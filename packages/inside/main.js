@@ -142,11 +142,18 @@ function treeOf({fit,ways,xr=false,eye=1.4}){
  stops:{palate:-1.3,carpet:-4.5,'virus/virus':-7.1,'nucleus/nucleus':-5.8},
  };
 }
-WAYS.heart={
- hand:-1.2,turn:0,building:true,
- keys:[[-.7,[0,0,0],2],[-1.1,[0,0,0],2]],
- marks:[['heart',.12]],stops:{},
-};
+{
+ const roll=17.797*Math.PI/180,c=Math.cos(roll),s=Math.sin(roll),at=(x,y,z)=>[(x*c-y*s)*1e-6,(x*s+y*c)*1e-6,z*1e-6-2.6e-3];
+ const end=(x,y,z)=>at(-20.45+x,-2.9+y,5.6+z);
+ WAYS.heart={
+ hand:-1.2,turn:0,
+ keys:[[-.7,[0,0,0],2,0],[-1.1,[0,0,0],2,0],[-2,[0,0,-.5e-3],0,0],[-3,at(0,0,0),0,0],[-4,at(-19,-2.4,6),4,8],[-5,end(0,0,.1),8,20],[-6,end(.05,0,.06),10,32],[-6.7,end(.02,-.01,0),10,32],[-7.25,end(0,-5e-3,0),8,26],
+ [-7.62,end(0,-6.7e-3,0),5,16],[-7.9,end(-1e-3,-5e-3,2e-3),4,12]],
+ marks:[['heart',.12],['heartcell',1.1e-4],['sarcomere',2.2e-6],['motor',1.9e-8]],
+ stops:{net:-3.35,cell:-4.45,rod:-5.95,motors:-6.85,motor:-7.8},
+ cards:[[-1.2,'heart.wall'],[-3,'heart.net'],[-4.1,'heart.cell'],[-5.5,'heart.rod'],[-6.4,'heart.motors'],[-7.4,'heart.motor']],
+ };
+}
 WAYS.liver={
  hand:-1.5,turn:0,
  keys:[[-.75,[0,0,0],2],[-1.15,[0,0,0],0],[-1.6,[0,0,-.004],0],[-2.5,[0,0,-.006],0],[-8.7,[0,0,-.006],0]],
@@ -245,7 +252,7 @@ const mountOf=(()=>{
 const TREES={page:treeOf({fit:FITS,ways:WAYS}),xr:null,of(xr,eye){if(!xr)return TREES.page;if(!TREES.xr||Math.abs(TREES.xr.eye-eye)>.02)TREES.xr=treeOf({fit:FITS,ways:WAYS,xr:true,eye});return TREES.xr;}};
 const FX=fxLight({cuts:FXMELT});
 function lookMore(o,xr){if(!xr)o.back*=GL.fit;}
-const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell"],"sets":{"br_block":{"lw":[-1.9,-2.3,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]}}},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"}}}};
+const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell"],"sets":{"br_block":{"lw":[-1.9,-2.3,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]}}},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.2,-5.35]},"ht_cell":{"lw":[-3.2,-3.35,-6.75,-6.95]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-7,-7.18,-99,-100]}}},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"}}}};
 const WINGS=(()=>{
  const on=new Map(),PLACE={},S0={},BIG={page:420,xr:200};for(const n in WING_LIST)if(WING_LIST[n].organ)PLACE[WING_LIST[n].organ]=n;
  let give=null,work=null,turn=0,heard=false;
