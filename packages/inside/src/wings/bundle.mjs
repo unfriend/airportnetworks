@@ -15,14 +15,31 @@ export const EDITS = {
     ['const rows=D3_MOOD.map(m=>{', 'const rows=viennaMood(D3_MOOD).map(m=>{'],
     // (no ember in the light round the town: that sun stands too high for it)
     ['EMBER=[[6.2,0],[5.75,.35],[4.9,.35],[3.6,.40],[2.6,0]]', 'EMBER=[[6.2,0],[2.6,0]]'],
+    // (no pool of light round the town with the rest in shade: the evening lies on all of the land alike)
+    ['SHADY=[[6.36,1],[5.9,.66]],SHADE=[.76,.90,1.03]', 'SHADY=[[6.36,1],[5.9,.999]],SHADE=[1,1,1]'],
+    // (the land within 300 km is a picture of its own, a yellower green than the one round it: brought to the same green, but for the town, whose streets are painted to go with it)
+    ['vOver = vec4(lOver, 1.0); vSun = lSun; vAmb = lAmb;', 'vOver = vec4(lOver, 1.0); { float r = uReach.x * dot(p.xz, p.xz) * m2; vec3 c = mix(vec3(1.0), vec3(1.045, 0.975, 1.19), smoothstep(0.000006, 0.000025, r) * (1.0 - smoothstep(0.0051, 0.0144, r))); vSun = lSun * c; vAmb = lAmb * c; }'],
+    // (from high up the land is clear: a thinner veil of air over it, and the bright line of air round it stays)
+    ['VEIL=[[7.3,1],[4.4,1],', 'VEIL=[[7.3,.5],[6.1,.5],[5.4,.75],[4.6,1],[4.4,1],'],
+    ['RIM=[[7.3,1.1],[6.4,.8],[5.4,.28],', 'RIM=[[7.3,1.5],[6.2,1.5],[5.4,.75],'],
   ],
   globe: [
     ['W.xr = !!(r.xr && r.xr.isPresenting);', 'W.xr = WING.xr;'],
-    ['opens(cam);', 'if (!WING.opens) opens(cam);'],
+    ['opens(cam);', ''],
     // (the mountains sink on the way down)
     ['attribute float aH; varying vec3 vP, vV; varying float vH;', 'attribute float aH; uniform float uRelief; varying vec3 vP, vV; varying float vH;'],
     ['vec3 p = position; float h = aH;', 'vec3 p = position; float h = aH * uRelief;'],
-    ["uTime: { value: 0 }, uA: set.uA,", "uTime: { value: 0 }, uRelief: WING.uRelief, uA: set.uA,"],
+    ["uTime: { value: 0 }, uA: set.uA,", "uTime: { value: 0 }, uRelief: WING.uRelief, uGain: WING.uGain, uVeil: WING.uVeil, uOpen1: WING.uOpen1, uOpen2: WING.uOpen2, uA: set.uA,"],
+    // (its light eases to the other Earth's before that one takes over)
+    ['vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }',
+      'uniform vec3 uGain, uVeil;\nvec3 film(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }\nvec3 finish(vec3 c) { return film(c * (1.0 + uGain / (1.0 + 6.0 * c)) + uVeil); }'],
+    // (the red of the day's edge in the air goes with it: the other Earth has none so far round)
+    ['gl_FragColor = vec4(finish(dimmed(L * 1.15)), al) * uA;', 'gl_FragColor = vec4(film(dimmed(L * 1.15) * (vec3(1.0) - uGain * vec3(0.55, 0.45, 0.0) * (1.0 - smoothstep(-0.12, 0.30, mu)))), al) * uA;'],
+    // (and its clouds open where that one's are open, over the Alps, the Danube and Italy: the same two ellipses, earth-bake.mjs CLEAR)
+    ['uniform vec2 uCl, uThin; uniform vec4 uClear; uniform float uClearR;', 'uniform vec2 uCl, uThin; uniform vec4 uClear; uniform float uClearR; uniform mat3 uOpen1, uOpen2;'],
+    ['vec3 d = q - uClear.xyz; float w = dot(d, d) * uClearR;', 'vec3 d = uOpen1 * q, e = uOpen2 * q; float w = sqrt(min(d.z > 0.0 ? dot(d.xy, d.xy) : 9.0, e.z > 0.0 ? dot(e.xy, e.xy) : 9.0));'],
+    ['w *= 1.0 + 0.45 * sin(dot(q, vec3(19.0, 31.0, -13.0)) + 2.2 * sin(dot(q, vec3(-27.0, 11.0, 37.0))));', 'w *= 1.0;'],
+    ['return uClear.w * (1.0 - smoothstep(0.10, 1.70, w));', 'return uClear.w * (1.0 - smoothstep(0.95, 2.0, w));'],
   ],
 };
 const edit = (t, list) => list.reduce((s, [a, b]) => { const n = s.split(a).length - 1; if (n !== 1) { console.log(`a giver no longer has this line once (${n} times): ${a}`); process.exit(1); } return s.replace(a, () => b); }, t);
@@ -41,7 +58,7 @@ return VIENNA;
 };
 WINGS.globe = function (THREE, HOST) {
 'use strict';
-const WING = { xr: false, opens: null, uRelief: { value: 1 }, get relief() { return this.uRelief.value; }, set relief(v) { this.uRelief.value = v; } };
+const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };
 ${air}
 ${read('globe.js')}
 return LIVING;

@@ -30,7 +30,7 @@ function put(Z, o = {}) {
   if (o.crop) camera.setViewOffset(W, H, ...o.crop); else camera.clearViewOffset && camera.view && camera.clearViewOffset();
   camera.updateMatrixWorld(true);
   const px = H / 2 * camera.projectionMatrix.elements[5] / 1; for (const w of [V, G]) if (w) { w.K.U.uTime.value = t; w.K.U.uPx.value = xr ? H / 2 : H / 2; }
-  const show = o.show || (Z >= OUTSIDE.AT.swap[0] ? 'globe' : Z <= OUTSIDE.AT.swap[1] ? 'vienna' : 'both');
+  const show = o.show || (Z >= OUTSIDE.AT.swap[0] ? 'globe' : Z <= OUTSIDE.AT.swapc[1] ? 'vienna' : 'both');
   if (V) { V.root.visible = show !== 'globe'; if (V.root.visible) V.put(P, t, { cam: CAM, near: camera.near, far: camera.far }); }
   if (G) { G.root.visible = show !== 'vienna'; if (G.root.visible) G.put(P, t, { net: o.net || 0 }); }
   if (window.HALL) HALL.put(P);

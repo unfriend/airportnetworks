@@ -19,8 +19,9 @@ const OUTSIDE = (() => {
     land: [7.15, 6.6],             // what is looked at goes from the ball's middle to its ground
     level0: [7.0, 6.6],            // in a headset the ball, till then leaning so that Vienna faces you, comes to lie level under you
     relief: [6.72, 6.36],          // the mountains, twenty times too high, sink to dive3's
+    like: [6.70, 6.34],            // the living Earth's light and clouds become the other's
     life: [6.40, 6.33],            // ships, planes, routes go
-    swap: [6.30, 6.15],            // one Earth gives way to the other
+    swap: [6.30, 6.21], swapc: [6.23, 6.15],   // one Earth gives way to the other: its ground, its clouds and air
     hold: 1.4,                     // from here on a page turns no further: the hall's own heading
     level: [1.35, .35],            // a page's view comes down from 55 degrees to the figures' height
     seat: [.8, .15],               // a headset's focus leaves the ground for the figures
@@ -62,7 +63,7 @@ const OUTSIDE = (() => {
     let q = xr ? about(1, 0, 0, LEAN * (1 - on(AT.level0, Z))) : mul(about(1, 0, 0, tilt(Z)), about(0, 1, 0, az(Z) - HEAD));
     if (o.held && o.turned < 1) q = slerp(o.held, q, o.turned || 0); if (o.az) q = mul(q, about(0, 1, 0, o.az));
     const u = xr ? on(AT.seat, Z, step) : on([1.35, .30], Z, step), f = k < 1 ? [0, -R * (1 - k), 0] : [MID[0] * u, MID[1] * u, MID[2] * u];
-    return { Z, D: xr ? Z - GIVER : Z, lw: l, w, f, q, k, xr, az: xr ? HEAD : az(Z) + (o.az || 0), relief: 1 - on(AT.relief, Z, step), life: 1 - on(AT.life, Z, step), swap: on(AT.swap, Z, step) };
+    return { Z, D: xr ? Z - GIVER : Z, lw: l, w, f, q, k, xr, az: xr ? HEAD : az(Z) + (o.az || 0), relief: 1 - on(AT.relief, Z, step), life: 1 - on(AT.life, Z, step), like: on(AT.like, Z, step), swap: on(AT.swap, Z, step), swapc: on(AT.swapc, Z, step) };
   }
   const apart = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) / D;
   // one summer evening, from the globe to the meadow: about six on 8 August, the sun due west and 22 degrees up, as the park's own shadows have it (dive3's
