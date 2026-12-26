@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { tool, fail, secs } from './lib.mjs';
+import { engineFile, hasEngine } from '../engine/groups.mjs';
 const { S, more } = tool({ name: 'gate', usage: 'node tools/story/gate.mjs <key> plan <out.json> [names,...] | read <record.json> | count',
   about: 'What a film story\'s materials cost on a headset: a job for the bench, its record read, and the same scenes counted here.', positionals: '<key> plan <out.json> [names,...] | read <record.json> | count', most: 4, flags: {} });
 const bare = s => s.split('\n').map(l => l.replace(/^\s*\/\/.*$/, '').replace(/\s{2,}\/\/ .*$/, '').replace(/^ +/, m => ' '.repeat(m.length >> 1)).trimEnd()).filter(Boolean).join('\n');
@@ -79,9 +80,9 @@ async function gate(api, args) {
   return out;
 }
 
-const [cmd, file, names] = more, look = path.join(S.src, 'sets', 'look.js'), e1 = path.join(S.src, 'engine', 'e1_head.js');
-// (the film layer's parts it stands on, by its own //#use line, in the order they are packed)
-const uses = fs.existsSync(e1) ? [...fs.readFileSync(e1, 'utf8').matchAll(/^\/\/#use (.*)$/gm)].flatMap(m => m[1].split(' ')) : [], film = ['FXK', 'fxMakers', 'FXMELT', 'fxLight'].filter(n => uses.includes(n));
+const [cmd, file, names] = more, look = path.join(S.src, 'sets', 'look.js');
+// (the film layer's parts it stands on, as its build reads its head: its own //#use lines, or the film layer's head with what it adds; in the order they are packed)
+const uses = hasEngine(S.src, 'e1_head') ? engineFile(S.src, 'e1_head').uses.map(u => u.name) : [], film = ['FXK', 'fxMakers', 'FXMELT', 'fxLight'].filter(n => uses.includes(n));
 if (cmd !== 'read' && !(film.length && fs.existsSync(look))) fail(`${S.key} does not draw with the film layer's materials (tools/engine/SPEC.md, "The film layer"), and they are what this measures; node tools/story/cost.mjs ${S.key} counts its scenes.`);
 if (cmd === 'plan' && file) {
   const { packed } = await import('../engine/pack.mjs'), P = packed().parts.e1_head, own = f => bare(fs.readFileSync(path.join(S.src, 'sets', f), 'utf8').replace(/if \(typeof module[^\n]*\n?/, ''));

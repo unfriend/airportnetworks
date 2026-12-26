@@ -13,6 +13,7 @@ import { args } from '../lib/args.mjs';
 import { OPENING } from '../lib/manifest.mjs';
 import { root, FIELDS, readDecl, storyOf, momentsOf, middles, seconds, fill } from './lib.mjs';
 import { part } from './part.mjs';
+import { isFilm } from '../engine/groups.mjs';
 
 const { values: V, positionals } = args({ tool: 'tools/story/test-story-tools.mjs', usage: 'node tools/story/test-story-tools.mjs [--browser [key]]', about: 'The story tools\' own test.', positionals: '[key]', flags: { browser: { type: 'boolean', help: 'the tools that draw, run on one story (hello)' } } });
 const here = path.dirname(fileURLToPath(import.meta.url)); let n = 0, bad = 0;
@@ -100,9 +101,10 @@ async function followed(k, at) {
   const few = [['seat', '--every', '-6'], ['seat', '--every', '0'], ['cost', '--every', '-6'], ['all', '--every', '-6'], ['all', '--every', '0'], ['opening', '--runs', '0'], ['film', '--fps', '0'], ['seat', '--at', ''], ['cost', '--at', '3', '--every', '4']].map(([t, ...a]) => [[t, ...a].join(' '), run(t, 'hello', ...a)]).filter(([, r]) => r.code !== 2 || !/--(every|runs|fps|at) /.test(r.text) || /moments in|things,/.test(r.text));
   ok(!few.length, 'each refuses a number that leaves it nothing to look at, before it starts', few);
   const g = run('gate', 'hello', 'plan', path.join(os.tmpdir(), 'never.json')); ok(g.code === 2 && lines(g.text).length === 1 && /does not draw with the film layer's materials/.test(g.text) && !fs.existsSync(path.join(os.tmpdir(), 'never.json')), 'gate says why it cannot, where a story does not draw with the film layer', g);
-  const film = keys.filter(k => { const f = path.join(PK, k, 'src', 'engine', 'e1_head.js'); return fs.existsSync(f) && /^\/\/#use .*\bfxMakers\b/m.test(fs.readFileSync(f, 'utf8')); }), d = fs.mkdtempSync(path.join(os.tmpdir(), 'story-tools-'));
+  // (every story whose head asks for the film layer, or whose light is the film layer's, however its head says so)
+  const film = keys.filter(k => { const src = path.join(PK, k, 'src'), f = path.join(src, 'sets', 'look.js'); return isFilm(src) || (fs.existsSync(f) && /(?<![\w$.])FX\.\w/.test(fs.readFileSync(f, 'utf8'))); }), d = fs.mkdtempSync(path.join(os.tmpdir(), 'story-tools-'));
   const G = film.map(k => { const f = path.join(d, k + '.json'), r = run('gate', k, 'plan', f), p = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; return p && r.code === 0 && p.label.startsWith(storyOf(k).sj.title) && p.steps.some(s => s.cmd === 'script' && s.code.length > 3e4) ? '' : k + ': ' + r.text; }).filter(Boolean);
-  ok(film.length > 0 && !G.length, `gate writes a plan for each of the ${film.length} that do (its code read by Node)`, G.join('\n')); fs.rmSync(d, { recursive: true, force: true });
+  ok(film.length > 6 && !G.length, `gate writes a plan for each of the ${film.length} that do (${film.join(', ')}; its code read by Node)`, G.join('\n')); fs.rmSync(d, { recursive: true, force: true });
 }
 
 // ---- a part of all.mjs is not believed for its exit code alone
