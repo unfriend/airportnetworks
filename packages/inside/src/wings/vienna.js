@@ -44,7 +44,7 @@ const VIENNA = (() => {
   diveSetup(K, sets, root);
   const files = [...new Set(['places', 'meadow', 'weather', 'clear'].concat(LEVELS.flatMap(k => sets[k].files || [])))];
   // ---- as the story has a wing (SPEC 9.3): each level's files, then the level a piece at a time
-  const on = {}, up = {}, got = {}, give = {}, FILES = Object.fromEntries(LEVELS.map(k => [k, [...new Set(['places', ...(k === 'park' ? ['meadow'] : k === 'city' ? [] : ['weather', 'clear']), ...(sets[k].files || [])])]]));
+  const on = {}, up = {}, got = {}, give = {}, FILES = Object.fromEntries(LEVELS.map(k => [k, [...new Set(['places', ...(k === 'park' ? ['meadow'] : k === 'city' ? ['earth'] : ['weather', 'clear']), ...(sets[k].files || [])])]]));
   for (const k of LEVELS) {
     S[k] = {}; on[k] = 0;
     give[k] = {
