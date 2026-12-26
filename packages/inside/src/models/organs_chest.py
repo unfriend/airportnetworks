@@ -30,7 +30,7 @@ def cage(s, whole=False):
     def cutz(x, y):   # (tilted to the middle, more nearly across the ribs)
         a, b = (np.interp(y, ys, zc[i]) + .55 * np.clip((1 if i else -1) * (x - np.interp(y, side[i][:, 1], side[i][:, 0])), -45, 25) for i in (0, 1)); return a + (b - a) * smoothstep(-20, 20, x - mx)
     s.cutz = cutz
-    if not whole: d = np.maximum(d, X[..., 2] - s.cutz(X[..., 0], X[..., 1]))
+    if not whole: d = np.maximum(d, X[..., 2] - s.cutz(X[..., 0], X[..., 1])); d = np.maximum(d, np.minimum(-(s.out[sl[0], sl[1]][..., None] + 15.0), X[..., 2] - s.cutz(X[..., 0], X[..., 1]) + 46.0))   # (a rib's end stands only along the wall: none in the middle of the opening)
     s.put('cage', sl, d, 'hard')
 
 def ends(s):
