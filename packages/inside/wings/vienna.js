@@ -1999,11 +1999,11 @@ vKind.x = 3.0; vUv *= vec2(9.0, 23.0); vBake.z = 0.26 * (1.0 - smoothstep(0.8, 3
 vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
 vUv = (vUv * vec2(512.0, 256.0) - vec2(0.0, 1.0)) * z; float o = k < 0.5 ? 0.22 : 0.62; vKind.w = 1.0 / (z.y * w + 0.02); vBake.w = 0.5 + (k < 0.5 ? 0.25 : 0.42) * vKind.w; vKind.y *= 0.36; vKind.x = 0.0; vBake.y = 1.0 - gone; vBake.z = dark * (1.0 - gone); vCol.a = (4.0 * o * vKind.y + 0.19 * dark) * gone;
 if (k > 3.5) vCol.rgb *= 0.7 + 0.006 * p.y * 15000.0;
-vKind.y *= 1.0 - smoothstep(0.35, 0.75, w); vCol.rgb *= (1.0 - 0.72 * o * gone - 0.24 * smoothstep(0.5, 1.4, w)) * (1.0 - 0.6 * smoothstep(1.2, 3.2, w));
+vKind.y *= 1.0 - smoothstep(0.35, 0.75, w); vCol.rgb *= (1.0 - 0.72 * o * gone - 0.10 * smoothstep(0.5, 1.4, w)) * (1.0 - 0.22 * smoothstep(1.2, 3.2, w)) * mix(vec3(1.0), vec3(1.16, 1.12, 1.02), smoothstep(0.5, 1.6, w));
 } else {
-bool strip = k < 1.5 && vKind.y > 0.5; vKind.x = strip ? 4.0 : k > 4.5 ? 2.0 : 1.0; vCol.rgb *= strip ? vec3(1.20, 1.25, 1.12) : k > 4.5 ? vec3(2.55, 2.55, 2.45) : vec3(k > 2.5 ? 1.0 - 0.35 * smoothstep(2.0, 5.0, w) : 1.0);
+bool strip = k < 1.5 && vKind.y > 0.5; vKind.x = strip ? 4.0 : k > 4.5 ? 2.0 : 1.0; vCol.rgb *= strip ? vec3(1.36, 1.44, 1.36) : k > 4.5 ? vec3(2.55, 2.55, 2.45) : vec3(k > 2.5 ? 1.0 - 0.35 * smoothstep(2.0, 5.0, w) : 1.0);
 if (k > 2.5 && k < 3.5) vCol.rgb = mix(vCol.rgb, vec3(0.095, 0.100, 0.050), 0.8 * (1.0 - smoothstep(4.6, 6.0, low)) * smoothstep(0.9, 2.4, w));
-vUv = strip ? vUv * vec2(2.0, 1.6842105) : m * (k > 4.5 ? 0.00390625 : 0.0041); if (strip) vBake.w = 1.4 * smoothstep(0.9, 2.9, w);
+vUv = strip ? vUv * vec2(2.0, 1.6842105) : m * (k > 4.5 ? 0.00390625 : 0.0041); if (strip) vBake.w = 2.5 * smoothstep(0.7, 2.4, w);
 
 vCol.a = dot(vCol.rgb, vec3(0.5, 0.4, 0.1)) * (strip ? dark * 0.25 : k > 2.5 && k < 3.5 ? mix(vKind.y * (2.4 + 3.6 * exp2(-p.y * 330.0)), 0.6, vWorn.x) : k > 4.5 ? 0.0 : k > 1.5 ? dark * 0.6 : dark * 2.0);
 }
@@ -2448,7 +2448,7 @@ function viennaMood(rows){
  });
 }
 function viennaCopper(c){const t=c.tint;if(!t||c.plum)return c;c.plum=true;for(let i=0;i<c.n;i++){const r=t[4*i],g=t[4*i+1];if(r>1.3*g){t[4*i]=r*.56;t[4*i+1]=g*.84;t[4*i+2]*=.72;}
- else{const x=c.pos[4*i],z=c.pos[4*i+2],k=.80+.42*(.5+.5*Math.sin(1.7*x+2.3*Math.sin(1.1*z))),w=.5*Math.sin(1.3*z+1.9*Math.sin(.9*x+2)),most=t instanceof Float32Array?9:255;t[4*i]=Math.min(most,r*k*(1+.26*w));t[4*i+1]=Math.min(most,g*k);t[4*i+2]=Math.min(most,t[4*i+2]*k*(1-.34*w));}}return c;}
+ else{const x=c.pos[4*i],z=c.pos[4*i+2],k=.78+.38*(.5+.5*Math.sin(1.7*x+2.3*Math.sin(1.1*z))),w=.5*Math.sin(1.3*z+1.9*Math.sin(.9*x+2)),most=t instanceof Float32Array?9:255;t[4*i]=Math.min(most,r*k*(1+.26*Math.min(.18,w)));t[4*i+1]=Math.min(most,g*k);t[4*i+2]=Math.min(most,t[4*i+2]*k*(1-.34*w));}}return c;}
 function*viennaClear(geo,from=0){
  const I=geo.index.array,A=geo.attributes.position,b=geo.userData.box,n=A.count,at=(i,k)=>(b?b[0][k]+A.array[A.itemSize*i+k]/(A.normalized?65535:1)*b[1][k]:A.array[A.itemSize*i+k]);
  const Q=1.5,G=new Map(),key=i=>Math.floor(at(i,0)/Q)*4096+Math.floor(at(i,2)/Q),near=i=>{const d=OUTSIDE.clear(at(i,0),at(i,2));return d<OUTSIDE.CLEAR+9&&d>OUTSIDE.CLEAR-9;};

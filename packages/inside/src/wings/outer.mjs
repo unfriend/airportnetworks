@@ -115,6 +115,10 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     ['varying highp vec4 vWater, vGl, vN2, vMix, vRag; uniform sampler2D uPic, uTile;', 'varying highp vec4 vWater, vGl, vN2, vMix, vRag; vec3 vTile(vec3 c, vec3 L) { float y = dot(c, vec3(0.3, 0.6, 0.1)), r = length(L.xz * 15000.0 - vec2(-1600.0, 780.0)), o = smoothstep(820.0, 540.0, r); c = mix(c, y * vec3(1.22, 0.95, 0.83), min(0.52 + 0.24 * o, 0.74) * clamp(1.6 * (c.r / (y + 0.001) - 1.2), 0.0, 1.0)); return c * (1.0 + 0.35 * o) * (1.0 - 0.38 * smoothstep(0.17, 0.27, y) * smoothstep(540.0, 700.0, r) * smoothstep(1300.0, 1050.0, r)); } uniform sampler2D uPic, uTile;'],
     // (from three kilometres up its roofs would be a glitter of single points: the picture's smaller copies; and Saint Stephen's, by which one knows the town, half as large again from up there)
     ['vRag.zw -= 0.5; vGl =', 'vBake.z += 0.75 * smoothstep(3.2, 3.6, uZ); vRag.zw -= 0.5; vGl ='],
+    // (plaster is light: the walls that face the evening are the brightest thing in a town, and they went dark with the distance)
+    ['- 0.24 * smoothstep(0.5, 1.4, w)) * (1.0 - 0.6 * smoothstep(1.2, 3.2, w));', '- 0.10 * smoothstep(0.5, 1.4, w)) * (1.0 - 0.22 * smoothstep(1.2, 3.2, w)) * mix(vec3(1.0), vec3(1.16, 1.12, 1.02), smoothstep(0.5, 1.6, w));'],
+    ['if (strip) vBake.w = 1.4 * smoothstep(0.9, 2.9, w);', 'if (strip) vBake.w = 2.5 * smoothstep(0.7, 2.4, w);'],
+    ['strip ? vec3(1.20, 1.25, 1.12) :', 'strip ? vec3(1.36, 1.44, 1.36) :'],
     ['float low = p.y * 15000.0, w = cityLift(p),', 'vec2 own = p.xz; { vec2 c = vec2(-1601.0, 780.0) / 15000.0, d = p.xz - c; if (dot(d, d) < 4.6e-5) { float s = 1.0 + 0.55 * smoothstep(2.9, 3.4, uZ); p.xz = c + d * s; p.y *= s; } } float low = p.y * 15000.0, w = cityLift(p),'],
     ['vPic = p.xz * uWin.x + uWin.yz;', 'vPic = own * uWin.x + uWin.yz;'],
     // (the far town goes into the same air as the land round it, or it is a brown island in a blue country)

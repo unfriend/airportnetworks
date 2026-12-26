@@ -26,7 +26,7 @@ function viennaMood(rows) {
 // the red trees of a crowd, their red taken down (once)
 function viennaCopper(c) { const t = c.tint; if (!t || c.plum) return c; c.plum = true; for (let i = 0; i < c.n; i++) { const r = t[4 * i], g = t[4 * i + 1]; if (r > 1.3 * g) { t[4 * i] = r * .56; t[4 * i + 1] = g * .84; t[4 * i + 2] *= .72; }
   // (and no two trees are of one green: lighter and darker, warmer and cooler, by where each stands, so that a tree in the round and its picture are of the same)
-    else { const x = c.pos[4 * i], z = c.pos[4 * i + 2], k = .80 + .42 * (.5 + .5 * Math.sin(1.7 * x + 2.3 * Math.sin(1.1 * z))), w = .5 * Math.sin(1.3 * z + 1.9 * Math.sin(.9 * x + 2)), most = t instanceof Float32Array ? 9 : 255; t[4 * i] = Math.min(most, r * k * (1 + .26 * w)); t[4 * i + 1] = Math.min(most, g * k); t[4 * i + 2] = Math.min(most, t[4 * i + 2] * k * (1 - .34 * w)); } } return c; }
+    else { const x = c.pos[4 * i], z = c.pos[4 * i + 2], k = .78 + .38 * (.5 + .5 * Math.sin(1.7 * x + 2.3 * Math.sin(1.1 * z))), w = .5 * Math.sin(1.3 * z + 1.9 * Math.sin(.9 * x + 2)), most = t instanceof Float32Array ? 9 : 255; t[4 * i] = Math.min(most, r * k * (1 + .26 * Math.min(.18, w))); t[4 * i + 1] = Math.min(most, g * k); t[4 * i + 2] = Math.min(most, t[4 * i + 2] * k * (1 - .34 * w)); } } return c; }
 // a mesh of the park's people without the groups that lay where the house is and round it: each group whole (its corners are its own, so a group is what hangs together). from: where its
 // index begins another part, kept right in userData.whole
 function* viennaClear(geo, from = 0) {   // (a piece at a time)
