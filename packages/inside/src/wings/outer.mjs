@@ -11,6 +11,8 @@ export const EDITS = {
   vienna: [
     // (dive3's page has a dusk of its own over the plain, for a sun on the horizon; ours is one evening on every device: the headset's)
     ['const onPage=()=>D3.u.uSeat.value.length()<3.7;', 'const onPage=()=>false;'],
+    // (while the city with its park is not there yet the region stands whole, with no hole where they belong: vienna.js, put)
+    ['const GONE=REGION_CITY.hand-REGION_CITY.slow;', 'let GONE=REGION_CITY.hand-REGION_CITY.slow;REGION_CITY.alone=x=>{GONE=x?-99:REGION_CITY.hand-REGION_CITY.slow;};'],
     // (one evening: its sun stands still)
     ['const rows=D3_MOOD.map(m=>{', 'const rows=viennaMood(D3_MOOD).map(m=>{'],
     // (no ember in the light round the town: that sun stands too high for it)
@@ -34,10 +36,12 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     ['float d = 5.0 * texture2D(uFine, u, uSoft).r - 2.5;', `float d = texture2D(uFine, u, uSoft).r, cv = 0.0;
   if (vWe.w > 0.004) { vec2 e = vec2(u.x, (u.y - uRing.x) * uRing.y); a = mix(a, texture2D(uLandC, e), vWe.w); vec2 f = texture2D(uFineC, e, uSoft).rg; d = mix(d, f.r, vWe.w); cv = f.g; } d = 5.0 * d - 2.5;`],
     // (round the town, seen from near: fields calmer and larger, and the suburbs what they are, roofs among gardens, not a crumble of sand)
-    ['mix(d, clamp(2.8 * d, -0.7, 0.7), vLs.z) + q * clamp(9.0 * a.g, 0.25, 1.0)', 'mix(d, clamp(1.7 * d, -0.48, 0.48), vLs.z) * (1.0 - 0.25 * uWe.w) + q * (1.0 - 0.6 * uWe.w) * clamp(9.0 * a.g, 0.25, 1.0)'],
+    ['mix(d, clamp(2.8 * d, -0.7, 0.7), vLs.z) + q * clamp(9.0 * a.g, 0.25, 1.0)', 'mix(d, clamp(1.7 * d, -0.48, 0.48), vLs.z) * (1.0 - 0.45 * uWe.w) + q * (1.0 - 0.72 * uWe.w) * clamp(9.0 * a.g, 0.25, 1.0)'],
     ['s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb)', `vec3 cl = vec3(0.0); float on = 0.0, sh = 0.0;
   { vec2 m = vWe.xy * 360.0 - vec2(-1.5, 1.0); float t = uWe.w * smoothstep(14.0, 8.0, length(m)) * smoothstep(0.90, 1.0, a.r / (a.g + 0.0001)), y = clamp(dot(a.rgb, vec3(0.3, 0.6, 0.1)) / 0.105, 0.66, 1.25);
-    a.rgb = mix(a.rgb, y * mix(vec3(0.046, 0.076, 0.030), mix(vec3(0.205, 0.100, 0.068), vec3(0.155, 0.142, 0.122), smoothstep(0.40, 0.60, b)), smoothstep(-0.35, 0.45, d + 1.2 * (c - 0.5))), 0.92 * t); }
+    a.rgb = mix(a.rgb, y * mix(vec3(0.046, 0.076, 0.030), mix(vec3(0.205, 0.100, 0.068), vec3(0.155, 0.142, 0.122), smoothstep(0.40, 0.60, b)), smoothstep(-0.35, 0.45, d + 1.2 * (c - 0.5))), 0.92 * t);
+    // (an August plain under an evening sun: straw and green, not khaki; the fields' own colours a little further apart, their brightest ones held back)
+    y = dot(a.rgb, vec3(0.3, 0.6, 0.1)); a.rgb = mix(a.rgb, max(mix(vec3(y), a.rgb, 1.30), vec3(0.0)) * vec3(0.90, 1.03, 0.84) / (0.86 + 0.14 * max(y / 0.12, 1.0)), uWe.w); }
   if (vWe.z > 0.004) {
     float hi = texture2D(uWea, vWe.xy * 0.21 + vec2(0.61, 0.15), 5.2).r, c = clamp(3.4 * (hi - 0.15) + 1.3 * cv, 0.0, 1.05); vec4 w = texture2D(uWea, vWe.xy); on = weAt(w, c); vec2 q = uKey.xz / max(length(uKey.xz), 0.01) * uWe.y;
     sh = max(weAt(texture2D(uWea, vWe.xy + q, 1.3), c), max(0.85 * weAt(texture2D(uWea, vWe.xy + 1.7 * q, 2.0), c), 0.6 * weAt(texture2D(uWea, vWe.xy + 2.6 * q, 2.6), c))) * vWe.z;
@@ -48,7 +52,7 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
   s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a * (1.0 - 0.90 * sh)) + vAmb * (1.0 - 0.2 * sh))`],
     ['clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w) + vOver.rgb;', 'clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w); s.glow = mix(s.glow, cl, on) + vOver.rgb;'],
     ['U={uDay:{value:day}', "for(const n of['evening.clouds','evening.land','evening.fine']){const w=FORMS.tex(n);w.wrapS=THREE.RepeatWrapping;if(n==='evening.clouds')w.wrapT=THREE.RepeatWrapping;w.anisotropy=n==='evening.clouds'?8:16;if(n!=='evening.land'){if('colorSpace'in w)w.colorSpace=THREE.NoColorSpace;else w.encoding=THREE.LinearEncoding;}w.needsUpdate=true;}U={uWe:{value:new THREE.Vector4()},uWea:{value:FORMS.tex('evening.clouds')},uLandC:{value:FORMS.tex('evening.land')},uFineC:{value:FORMS.tex('evening.fine')},uRing:{value:(a=>new THREE.Vector2(a.v0,1/(a.v1-a.v0)))(FORMS.anchor('evening.land'))},uDay:{value:day}"],
-    ['{const w=U.uGl.value;', "U.uWe.value.set(at([[6.12,0],[5.8,1],[5.05,1],[4.7,0]],Z),at([[6.0,.020],[5.2,.010],[4.7,.007]],Z),at([[6.16,0],[5.9,1],[4.9,1],[4.6,0]],Z),at([[4.7,0],[4.2,1]],Z));{const w=U.uGl.value;"],
+    ['{const w=U.uGl.value;', "U.uWe.value.set(at([[6.12,0],[5.8,1],[5.05,1],[4.7,0]],Z),at([[6.0,.020],[5.2,.010],[4.7,.007]],Z),at([[6.16,0],[5.9,1],[4.9,1],[4.2,.75],[3.6,.35],[3.2,0]],Z),at([[4.7,0],[4.2,1]],Z));{const w=U.uGl.value;"],
     ['CLOUD=[[6.1,0],[5.75,1],[4.35,1],[3.98,0]]', 'CLOUD=[[5.1,0],[4.75,1],[4.35,1],[3.98,0]]'],
     ['WIND=[[5.7,.10],[4.9,.035],[4.4,.0045]]', 'WIND=[[5.9,.035],[5.4,.016],[4.9,.012],[4.4,.0045]]'],
     ['GOLDEN=[[6.25,0],[5.8,3.4],[5.4,2.4]', 'GOLDEN=[[6.25,0],[5.8,3.0],[5.4,1.9]'],
@@ -72,12 +76,14 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     ['all=FORMS.crowd(name),FOUR', 'all=viennaCopper(FORMS.crowd(name)),FOUR'],
     ['uLawn:{value:FORMS.tex(name)}', "uLawn:{value:FORMS.tex(name)},uHall:{value:FORMS.tex('park.hall')},uWest:{value:FORMS.tex('park.west')},uWst:name==='P0'?{get value(){const t=Math.min(1,Math.max(0,(3.02-D3.u.uZ.value)/.2));return t*t*(3-2*t);}}:{value:0},uAway:{get value(){const t=Math.min(1,Math.max(0,(D3.u.uZ.value-2.7)/.7));return t*t*(3-2*t);}}"],
     ['HAND=1.8,OUT=PARK_OUT', 'HAND=-9,OUT=PARK_OUT'],
+    // (the light all four levels share is made once: the globe made it anew, so a level that stood before it kept a light that nobody set, and was black)
+    ['EARTH.forget();EARTH.shared();yield;', 'EARTH.shared();yield;'],
     // (and what stood where the house is, and twenty metres round it: trees, people, their blankets)
     ['const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(', 'const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(OUTSIDE.clear(all.pos[4*i],all.pos[4*i+2])>=OUTSIDE.CLEAR&&('],
     ['r<some[1]))I.push(i);}', 'r<some[1])))I.push(i);}'],
-    ["const all=FORMS.geo('park.people'),", "const all=viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),"],
+    ["const all=FORMS.geo('park.people'),", "const all=yield*viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),"],
     ["whole=3*FORMS.anchor('park.whole'),", 'whole=all.userData.whole,'],
-    ["const g=FORMS.geo('park.specks');", "const g=viennaClear(FORMS.geo('park.specks'));"],
+    ["const g=FORMS.geo('park.specks');", "const g=yield*viennaClear(FORMS.geo('park.specks'));"],
   ],
   globe: [
     ['W.xr = !!(r.xr && r.xr.isPresenting);', 'W.xr = WING.xr;'],
@@ -92,6 +98,9 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     // (its light eases to the other Earth's before that one takes over)
     ['vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }',
       'uniform vec3 uGain, uVeil;\nvec3 film(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }\nvec3 finish(vec3 c) { return film(c * (1.0 + uGain / (1.0 + 6.0 * c)) + uVeil); }'],
+    // (the evening's broad belt of land, which a camera set for the noon side would leave nearly black: the eye that looks at it has got used to it)
+    ['vec3 land = alb * (sun * nl * shade * lit.x', 'vec3 land = alb * (sun * (nl * (1.0 + 1.1 * smoothstep(0.03, 0.24, mu) * (1.0 - smoothstep(0.34, 0.72, mu)))) * shade * lit.x'],
+    ['land = alb * (vSu * (max(dot(n, S), 0.0) * shade)', 'land = alb * (vSu * (max(dot(n, S), 0.0) * shade * (1.0 + 1.1 * smoothstep(0.03, 0.24, mu) * (1.0 - smoothstep(0.34, 0.72, mu))))'],
     // (the red of the day's edge in the air goes with it: the other Earth has none so far round)
     ['gl_FragColor = vec4(finish(dimmed(L * 1.15)), al) * uA;', 'gl_FragColor = vec4(film(dimmed(L * 1.15) * (vec3(1.0) - uGain * vec3(0.55, 0.45, 0.0) * (1.0 - smoothstep(-0.12, 0.30, mu)))), al) * uA;'],
     // (and its clouds open where that one's are open, over the Alps, the Danube and Italy: the same two ellipses, earth-bake.mjs CLEAR)
@@ -112,7 +121,7 @@ export function viennaProgram(slim, pick) {
   let t = edit(own('dive3', '--harness', '--out'), EDITS.vienna); t = without(t, /^ ?function makeKit\(/m, '}');
   for (const m of [...t.matchAll(/^SETS\.(\w+)\s*=/gm)]) if (!LEVELS.includes(m[1])) t = without(t, new RegExp('^SETS\\.' + m[1] + '\\s*=', 'm'));
   const glue = slim(read('vienna.js')); t = t.replace(/\bHOST\.pkgUrl\b/g, 'HOST.pkgUrl').replace(/(?<![.\w])pkgUrl\b/g, 'fileUrl');
-  return `// The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3\n${slim(read('outside.js'))}${MINE('meadow|weather|clear')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
+  return `// The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3\n${slim(read('outside.js'))}${MINE('meadow|weather|clear|outside_sh')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
 }
 // ---- the wing `globe`: the airports' living Earth and its network
 const WING = `const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };\n`;

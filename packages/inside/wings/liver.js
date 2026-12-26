@@ -3158,7 +3158,8 @@ gl_FragColor = vec4(col * cov, cov);
 const LIVER=(()=>{
  const PARTS=[...DIVE_CHAIN,'around'],K1=diveKit(makeKit(THREE)),root=new THREE.Group(),sets={},S={},on={},P={dz:-1},D=Math.PI/180,LOG=Math.log10;
  root.name='liver';for(const k of DIVE_CHAIN){const s=sets[k]=SETS[k](K1);s.uA.value=1;s.group.visible=false;root.add(s.group);}
- diveSetup(K1,sets,root);const FILES=Object.fromEntries(DIVE_CHAIN.map(k=>[k,['places',...(sets[k].files||[])]]));FILES.around=[...new Set(['nucleus','chromatin','helix'].flatMap(k=>FILES[k]).concat(AROUND.files))];
+ diveSetup(K1,sets,root);const FILES=Object.fromEntries(DIVE_CHAIN.map(k=>[k,['places',...(sets[k].files||[])]]));FILES.cell.push('cells');
+ FILES.around=[...new Set(['nucleus','chromatin','helix'].flatMap(k=>FILES[k]).concat(AROUND.files))];
  const UNIT=xr=>(xr? .36/.45:3.6/DIVE.seat.page),F=[0,0,-.006],give={},got={},up={};
  for(const k of PARTS){
  S[k]={};on[k]=0;

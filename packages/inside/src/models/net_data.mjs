@@ -9,7 +9,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), pk = path.join(here, 
 const PET = read('pet/src/sets/data.js', 'PET_DATA'), full = PET.nets.find(n => n.id === 'full'), way = json('net_body.json'), name = Object.fromEntries(PET.organs.map(o => [o.id, o.name]));
 const body = { scans: PET.cohort.scans, cancer: PET.cohort.cancer, male: +PET.cohort.table1.rows.find(r => r[0] === 'Male (%)')[1], organs: way.organs, names: way.organs.map(o => name[o]), links: full.edges.map(e => [way.organs.indexOf(e[0]), way.organs.indexOf(e[1]), e[2]]), w: way.w, m: way.m };
 // ---- the liver's cells: the patch of topo's
-// (the lines the poster draws first: two cells no farther than 13 thousandths of a millimetre apart)
+// (the lines that are there once a circle round every cell has grown to 13 thousandths of a millimetre: neighbours whose circles meet, up to twice that apart)
 const near = (E, most) => { const o = []; for (let i = 0; i < E.length; i += 3) if (E[i + 2] <= most) o.push(E[i], E[i + 1], E[i + 2]); return o; };
 const TOPO = read('topo/src/sets/data.js', 'TOPO_DATA'), p = TOPO.patch, cells = { side: p.side, tile: TOPO.tile.side, patch: TOPO.tile.patch, reach: 13, pts: p.pts, links: near(p.edges, 13) };
 // ---- the six machines: net_small.mjs

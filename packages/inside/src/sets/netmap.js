@@ -26,7 +26,7 @@ const NETMAP = (() => {
   // what each place has at each size: a network, or why not. best: the width it is best seen at (where the button travels to)
   const NETS = {
     routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 },
-    body: { label: 'the body', best: .45 }, organ: { label: 'this organ\'s links', best: -.55 },
+    body: { label: 'the body', best: .45 }, organ: { label: 'this organ\'s links', best: -.98 },
     cells: { label: 'the liver\'s cells', best: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.6 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95 },
     map: { label: 'the proteins of a cell', best: -4.6 },
     gate: { label: 'the gate of the nucleus', best: -6.55 }, gene: { label: 'the start of the albumin gene', best: -6.75 }, synapse: { label: 'the synapse', best: -6.1 },

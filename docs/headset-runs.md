@@ -8730,7 +8730,39 @@ About .75 ms for each 100,000. The owner was right: the budget went up to 300,00
 | the liver's lobules, its cell | -3, -5 | 11.11 | 0 | 98k, 136k |
 | the liver's nucleus | -7 | 11.26 | 4 of 223, longest 41 ms | 100k |
 
-At 5.75, 4.6 and 3.6 Vienna had not been built yet: the numbers there are of an empty view and count for nothing.
+At 5.75, 4.6 and 3.6 Vienna had not been built yet in that job. Measured again with a script that waits for it (job `20261226-174144-8qq9`):
+
+| place | log10 m a unit | there after | mean ms | missed | longest ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Austria from space | 5.75, 5, 4.6 | 4.3 s, 1.4 s, 1.2 s | 11.19, 11.17, 11.23 | 2, 2, 3 of about 230 | 21, 33, 25 |
+| the city | 3.6 | 2.1 s | 11.32 | 5 of 221 | 33 |
+| above the park | 3 | 50.9 s, and still an empty grey view | 11.87 | 17 of 214 | 46 |
+| the park | 2.4 | not in 60 s: a bare hole round the hall | 11.22 | 4 of 224 | 30 |
+
+So the way down from above has a fault: the park never comes, though it stood at once when the job went straight from the globe to 2.8.
+
+**The same way after the first repairs** (two joins later, 26 December, about 18:00 UTC; jobs `20261226-175417-emz1`, `20261226-175922-9tlh`, ten stops in one visit). The cause: over 200 MB the story let go of the very
+part one stood in and built it again for ever; now nothing is let go that was on show in the last six seconds, and the limit is 260 MB. Every stop stood at once and came back: Austria, the city, the park and the
+liver's nucleus 11.11 to 11.12 ms with no frame missed (up to 126k triangles an eye), the roof 11.22 (3 of 225 missed, 211k), the heart's cell 11.33 (3 of 222). Still wrong: the ground is black for the first ten
+seconds, since the shapes come before their pictures.
+
+**The hall's new materials for a headset** (job `20261226-175924-kfjh`, 120 Hz): with both figures opened **8.81 ms, before 13.74**; closed 8.78, with 16 of 290 frames missed. At the first opening the hall
+stuttered (job `20261226-175417-emz1`: 36 of 223 missed, the longest 92 ms); not at the second.
+
+**The globe, the opened body, the brain and the networks** (seventh join, 26 December, about 18:08 UTC; jobs `20261226-180630-viex`, `20261226-180632-682h`, the older figures and organs still):
+
+| place | log10 m a unit | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| the globe, just arrived | 6.8 | 11.53 | 6 of 219, longest 37 ms | 70k |
+| Europe under one | 6.2 | 11.11 | 0 | 79k |
+| the hall, both opened | home | 11.11 (before the new materials 12.74) | 0 | 197k |
+| the liver in the open body, just arrived | -.55 | 11.67 | 9 of 216 | 196k |
+| the brain: opened head, cortex, cells, finer cells, synapse | -.9, -2.4, -4.1, -5.1, -6 | 11.11 each | 0 | 64k to 182k |
+| the body's network, closed and glass | home | 11.11, 11.16 | 0, 1 | 111k, 261k |
+| the proteins' network in the nose's cell | -5, -5.3 | 11.60, 11.12 | 5 of 221, 0 | 137k, 112k |
+
+What is missed is missed in the first seconds at a place whose parts have just come. Seen: the opened head is empty, the cortex floats as a slab in the dark, and the brain's tissue ends about 25 degrees under
+the level with black below.
 
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.

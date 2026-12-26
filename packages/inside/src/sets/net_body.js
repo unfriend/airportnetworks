@@ -38,14 +38,21 @@ SETS.net_body = function (K) {
     // the organs themselves light up a little, from inside
     const spots = []; D.organs.forEach((o, k) => F.at[o].forEach((p, j) => spots.push([k, add(mm(p), F.out[o][j], -.02)]))); const gl = FX.glow(set, spots.length, { fall: 2.2, light: 1, order: 57, uniforms: { uLit, uNet: U.uNet }, head: 'uniform float uLit[' + D.organs.length + ']; uniform vec4 uNet;', move: 'light *= uLit[int(iPos.w)] * smoothstep(0.0, 1.0, uNet.x); r = ' + 'fract(iPos.w) * 0.2;' });
     spots.forEach(([k, p], j) => { gl.at.iPos.set([...p, k + WIDE[D.organs[k]] / .2], 4 * j); gl.at.iCol.set([255, 178, 132, 17], 4 * j); }); gl.material.depthTest = false;
-    g.add(gl, th); L.g.add(g); set[w] = { th, gl };
+    const say = NETKIT.names(set, D.organs.length, U, { high: .052 }); g.add(gl, th, say); L.g.add(g); set[w] = { th, gl, say };
   }
   const id = o => D.organs.indexOf(o), touch = (o, l) => D.links[l][0] === o || D.links[l][1] === o, whole = set.w.th.geometry.instanceCount;
+  // the names of an organ and of those it is linked to, beside them: read on either figure from the side where there is room
+  let told = null; const tell = i => { if (told === i) return; told = i; for (const w of ['w', 'm']) set[w].say.say(i < 0 ? [] : D.organs.map((o, k) => { const p = mm(D[w].at[o][0]); return [D.names[k], p, WIDE[o] * .55, p[0] < 0 ? -1 : 1, k === i ? 1 : .86]; }).filter((_, k) => k === i || D.links.some(l => (l[0] === i && l[1] === k) || (l[1] === i && l[0] === k)))); };
   return Object.assign(set, {
     params: { net_body: 0, net_organ: 0, net_node: 0, net_link: 0, net_sel: '' }, U, uOn,
+    // the organ a ray meets, on either figure: the one whose middle it passes nearest to, for its size
+    hit(ray) {
+      let best = null, least = 1.15; for (const w of ['w', 'm']) { const g = fig[w]; if (!g.visible) continue; g.updateWorldMatrix(true, false); const sc = g.matrixWorld.getMaxScaleOnAxis(); D.organs.forEach(o => { for (const p of D[w].at[o]) { const v = new THREE.Vector3(...mm(p)).applyMatrix4(g.matrixWorld), d = Math.sqrt(ray.distanceSqToPoint(v)) / (sc * WIDE[o]); if (d < least) { least = d; best = { sel: 'body:' + o, at: v }; } } }); }
+      return best;
+    },
     update(S) {
       const a = S.net_body || 0, o = S.net_organ || 0; if (!L.put(S) || a + o <= 0) { L.g.visible = false; return; }
-      const V = TRIP.view, near = id(V.organ), sel = /^body:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30); uLit.value.fill(0);
+      const V = TRIP.view, near = id(V.organ), sel = /^body:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30); uLit.value.fill(0); tell(sel); for (const w of ['w', 'm']) set[w].say.uName.z = U.uNet.value.x * a;
       for (let l = 0; l < D.links.length; l++) { const x = uOn.value[l] = (a + o * +touch(near, l)) * (sel < 0 || touch(sel, l) ? 1 : .2); for (let c = 0; c < 2; c++) { const k = D.links[l][c]; uLit.value[k] = Math.max(uLit.value[k], x); } }
       uLook.value.set(S.hall_glass || 0, Math.max(S.w_open || 0, S.m_open || 0) * (1 - (S.hall_glass || 0))); u.x = S.net_node; u.y = S.net_link; b.x = Math.max(1, Math.min(1.7, W / .8)); b.y = Math.min(1, W / .8);
       const both = V.xr && ROOT.w.on > .01 && ROOT.m.on > .01; uMuch.value = Math.max(1, Math.min(3, W / .7)) * (both ? 2 : 1); for (const w of ['w', 'm']) { const g = fig[w], r = ROOT[w]; g.visible = r.on > .01; if (g.visible) figureAt(w, g); set[w].th.geometry.instanceCount = N * Math.round(set[w].th.at.iSee.length / N * (both ? .3 : 1) * (1 - .4 * uLook.value.y)); }

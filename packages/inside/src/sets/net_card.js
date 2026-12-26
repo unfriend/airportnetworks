@@ -2,7 +2,7 @@
 // and the sets that hang there (their nodes' places).
 //   NETCARD.net()            the network on show: one of NETMAP.NETS, or ''
 //   NETCARD.rows(sel, go)    the panel's rows: a network's own card, or, with one node chosen, its name, where it stands, how many it is joined to and up to twelve of them, each a chip. go(sel): what a chip does
-//   NETCARD.pick(ray)        the node nearest to a ray (THREE.Ray, the world's), as X.sel has it: 'map:GRB2', 'cell:31', 'gene:HNF1A', 'body:liver'; '' where there is none
+//   NETCARD.hit(ray)         the node nearest to a ray (THREE.Ray, the world's): { sel: as X.sel has it ('map:GRB2', 'cell:31', 'gene:HNF1A', 'body:liver'), at: its place in the world }, or null
 //   NETCARD.name(sel)        what the tip at the pointer says of it: [its name, a few words]
 const NETCARD = (() => {
   const nf = NETMAP.nf, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch' };
@@ -14,7 +14,7 @@ const NETCARD = (() => {
   const FACTS = {
     body: () => ({ scans: B.scans, cancer: B.cancer, male: B.male, organs: B.organs.length, links: B.links.length, less: B.links.filter(l => l[2] < 0).length }),
     organ: () => ({ name: o => upper(who(o)), of, links: B.links.length, say: o => { const L = of(o), a = L.filter(l => l[1] > 0).map(l => low(who(l[0]))), b = L.filter(l => l[1] < 0).map(l => low(who(l[0]))); return [...(a.length ? [`Together with it (blue): ${list(a)}.`] : []), ...(b.length ? [`The other way (rose, broken): ${list(b)}.`] : [])]; } }),
-    cells: () => { const C = NETDATA.cells; let r = 0; for (let i = 2; i < C.links.length; i += 3) r = Math.max(r, C.links[i]); return { cells: C.pts.length / 2, links: C.links.length / 3, side: C.tile, reach: Math.ceil(r) }; },
+    cells: () => { const C = NETDATA.cells; let r = 0; for (let i = 0; i < C.links.length; i += 3) r = Math.max(r, Math.hypot(C.pts[2 * C.links[i]] - C.pts[2 * C.links[i + 1]], C.pts[2 * C.links[i] + 1] - C.pts[2 * C.links[i + 1] + 1])); return { cells: C.pts.length / 2, links: C.links.length / 3, side: C.tile, reach: Math.ceil(r) }; },
     map: () => NETPROT.facts(),
     unit: () => (setOf('unit') || {}).facts, touch: () => (setOf('touch') || {}).facts,
   };
@@ -28,19 +28,22 @@ const NETCARD = (() => {
     const D = NETDATA.small && NETDATA.small[k]; if (!D) return null; const i = D.nodes.findIndex(n => n[0] === v); if (i < 0) return null; const P = D.links.filter(l => l[0] === i || l[1] === i).map(l => D.nodes[l[0] === i ? l[1] : l[0]][0]);
     return { name: v, tag: '', lines: [D.nodes[i][1], `Joined to ${nf(P.length)} of the others here.`], more: P.slice(0, 12).map(p => [k + ':' + p, p]), all: P.length, source: `Links: Menche and others, Science 2015. Place: ${D.nodes[i][2]}.` };
   }
+  // (what was chosen in one network says nothing in the next)
+  const fits = (sel, k) => sel.split(':')[0] === (k === 'cells' ? 'cell' : k === 'organ' ? 'body' : k);
   function rows(sel, go) {
-    const k = net(); if (!k) return null; const n = sel && node(sel);
-    if (n) { const R = [{ title: n.name, px: 40, lh: 50, lines: 1, gap: 8 }, { sub: n.lines.join(' '), px: 27, lh: 38, lines: 5, col: 'ink', gap: 12 }]; if (n.more.length) R.push({ head: n.all > n.more.length ? `${n.more.length} of the ${nf(n.all)}` : 'All of them', chips: () => n.more.map(([s, l]) => ({ id: 'mate:' + s, label: l, act: () => go(s) })), px: 22, h: 46, gap: 10 }); R.push({ note: n.source, px: 21, lh: 28, lines: 2, gap: 8 }, { chips: [{ id: 'mate:all', label: 'The whole network', act: () => go('') }], px: 24, h: 52, gap: 18 }); return R; }
+    const k = net(); if (!k) return null; const n = sel && fits(sel, k) && node(sel);
+    if (n) { const R = [{ title: n.name, px: 40, lh: 50, lines: 1, gap: 8 }, { sub: n.lines.join(' '), px: 28, lh: 39, lines: 5, col: 'ink', gap: 12 }]; if (n.more.length) R.push({ head: n.all > n.more.length ? `${n.more.length} of the ${nf(n.all)}` : 'All of them', chips: () => n.more.map(([s, l]) => ({ id: 'mate:' + s, label: l, act: () => go(s) })), px: 22, h: 46, gap: 10 }); R.push({ note: n.source, px: 21, lh: 28, lines: 2, gap: 8 }, { chips: [{ id: 'mate:all', label: 'The whole network', act: () => go('') }], px: 24, h: 52, gap: 18 }); return R; }
     const f = FACTS[k] && FACTS[k](); if (!f) return null; const o = k === 'organ' ? { organ: NETSHOW.at.organ || NETSHOW.at.at } : { flu: sel === 'flu' }; const c = NETMAP.card(k, f, o);
-    const R = [{ title: c.title, px: 40, lh: 50, lines: 1, gap: 8 }, { sub: c.lines.join(' '), px: 27, lh: 38, lines: 7, col: 'ink', gap: 10 }]; if (c.count) R.push({ sub: c.count, px: 24, lh: 34, lines: 2, gap: 8 }); R.push({ note: c.source, px: 21, lh: 28, lines: 3, gap: 18 });
+    const R = [{ title: c.title, px: 40, lh: 50, lines: 1, gap: 8 }, { sub: c.lines.join(' '), px: 28, lh: 39, lines: 7, col: 'ink', gap: 10 }]; if (c.count) R.push({ sub: c.count, px: 24, lh: 34, lines: 2, gap: 8 }); R.push({ note: c.source, px: 21, lh: 28, lines: 3, gap: 18 });
     if (k === 'map' && NETSHOW.at.at === 'nose') R.push({ chips: [{ id: 'flu', label: `The ${nf(f.held)} the flu holds on to`, on: sel === 'flu', act: () => go(sel === 'flu' ? '' : 'flu') }], px: 24, h: 52, gap: 18 });
     return R;
   }
   const _i = typeof THREE === 'undefined' ? null : new THREE.Matrix4(), _o = _i && new THREE.Vector3(), _d = _i && new THREE.Vector3();
-  function pick(ray) {
-    const k = net(), s = k && setOf(k); if (!s || !s.pos) return ''; const g = s.th.parent; g.updateWorldMatrix(true, false); _i.copy(g.matrixWorld).invert(); _o.copy(ray.origin).applyMatrix4(_i); _d.copy(ray.direction).transformDirection(_i);
-    const P = s.seen ? s.seen() : s.pos, i = NETMAP.pick([_o.x, _o.y, _o.z], [_d.x, _d.y, _d.z], P, P.length / 3, .012, s.shown); if (i < 0) return ''; return k === 'map' ? 'map:' + NETPROT.name(i) : k === 'cells' ? 'cell:' + i : s.nameOf ? s.nameOf(i) : '';
+  function hit(ray) {
+    const k = net(), s = k && setOf(k); if (!s) return null; if (s.hit) return s.hit(ray); if (!s.pos) return null; const g = s.th.parent; g.updateWorldMatrix(true, false); _i.copy(g.matrixWorld).invert(); _o.copy(ray.origin).applyMatrix4(_i); _d.copy(ray.direction).transformDirection(_i);
+    const P = s.seen ? s.seen() : s.pos, i = NETMAP.pick([_o.x, _o.y, _o.z], [_d.x, _d.y, _d.z], P, P.length / 3, s.near || .014, s.shown); if (i < 0) return null;
+    return { sel: k === 'map' ? 'map:' + NETPROT.name(i) : k === 'cells' ? 'cell:' + i : s.nameOf(i), at: new THREE.Vector3(P[3 * i], P[3 * i + 1], P[3 * i + 2]).applyMatrix4(g.matrixWorld) };
   }
   const name = sel => { const n = sel && node(sel); return n ? [n.name, n.all ? `: joined to ${nf(n.all)}` : ''] : null; };
-  return { net, rows, pick, name, node, facts: k => FACTS[k] && FACTS[k]() };
+  return { net, rows, hit, name, node, facts: k => FACTS[k] && FACTS[k]() };
 })();
