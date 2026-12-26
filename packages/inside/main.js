@@ -277,7 +277,7 @@ function handOf(TREE,o={}){
  const inRoom=(lw,r)=>cl(lw,r.bottom,TREE.TOP);
  function begin(r,lw,aim){next={it:TREE.walk(base,W.rail(s),r,lw),r,lw,aim};if(!o.clock)work();}
  function work(){
- let q;do q=next.it.next();while(!q.done&&(!o.clock||o.clock()));if(!q.done)return;const way=q.value,{aim,lw,r}=next,l=live;next=null;if(way.to===W.to&&way.whole&&W.whole)return;
+ let q;do q=next.it.next();while(!q.done&&(!o.clock||o.clock()));if(!q.done)return;const way=q.value,{aim,lw,r}=next,l=live;next=null;if(way.to===W.to&&way.whole&&W.whole){if(!aim)goal=way.goalOf(lw);return;}
  if(way.whole)way.start=way.where(base[3]);else if(o.clock){let a=1e9;for(let x=0;x<=.8;x+=.01){const d=TREE.apart(way.at(x,_g),base);if(d<a-1e-9){a=d;way.start=x;}}}
  take(way,way.goalOf(aim?max(W.at(goal,_g)[3],r.bottom):lw));live=l;
  }
