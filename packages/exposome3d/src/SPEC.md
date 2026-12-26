@@ -1,6 +1,6 @@
 # One ordinary morning: the design
 
-The rules of the engine (sets, FX, MODELS, budgets) are in `packages/future/src/SPEC.md`, sections 3 and 4: they hold here too. This file says only what is this story's own.
+The rules of the engine (sets, FX, MODELS, budgets) are in `packages/future/src/SPEC.md`, sections 3 and 4: they hold here too. The light and the materials are the shared ones (`tools/engine/SPEC.md`, "The film layer"); `sets/look.js` states the wood round the first scene and what stands behind. This file says only what is this story's own.
 
 ## 1. The thread
 

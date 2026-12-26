@@ -316,7 +316,7 @@ ${Rect(16, 356, 270, 70, 'b-shell', 10)}${T(30, 380, 'The headset Stories screen
 <line class="ad" x1="300" y1="136" x2="300" y2="184"/><line class="ad" x1="300" y1="200" x2="300" y2="297"/>
 <line class="ad" x1="314" y1="136" x2="314" y2="184"/><line class="ad" x1="314" y1="200" x2="314" y2="387"/>
 ${T(324, 250, `parts pasted in at build: studio ${STUDIO_PARTS}, home ${HOME_PARTS}`, 'lb')}
-${Rect(mid, 44, 300, 92, 'b-shell', 10)}${T(mid + 14, 68, 'engine.js', 'mb')}${T(mid + 90, 68, `${KB(eng)}, a shell file`, 'q')}${T(mid + 14, 88, 'every part and the kit, packed;', 'q')}${T(mid + 14, 106, land.length ? `${land.join(', ')} (${KB(landB)}) beside it,` : 'a change here is a shell release', 'q')}${T(mid + 14, 124, land.length ? 'only for the globe stories' : '', 'q')}
+${Rect(mid, 44, 300, 92, 'b-shell', 10)}${T(mid + 14, 68, 'engine.js', 'mb')}${T(mid + 90, 68, `${KB(eng)}, a shell file`, 'q')}${T(mid + 14, 88, 'every part and the kit, packed;', 'q')}${T(mid + 14, 106, land.length ? `${land.join(', ')} (${KB(landB)}) beside it,` : 'a change here is a shell release', 'q')}${T(mid + 14, 124, land.length ? 'only for globe and film stories' : '', 'q')}
 ${Rect(mid, 154, 300, 76, 'b-story', 10)}${T(mid + 14, 178, 'packages/<key>/main.js', 'mb')}${T(mid + 14, 200, 'its own code only, with //#use lines', 'q')}${T(mid + 14, 218, 'naming the parts it needs', 'q')}
 ${Rect(mid, 266, 300, 70, 'b-studio', 10)}${T(mid + 14, 290, 'stories/studio.js', 'mb')}${T(mid + 14, 312, 'complete as built, parts inside', 'q')}
 ${Rect(mid, 356, 300, 70, 'b-shell', 10)}${T(mid + 14, 380, 'home.js', 'mb')}${T(mid + 14, 402, 'complete as built, parts inside', 'q')}
@@ -703,7 +703,7 @@ ${figure(FIGBY.device, 'The shell keeps the one renderer and any VR or AR sessio
       <tbody>
         <tr>
           <th class="shell">The shell</th>
-          <td data-l="Files"><code>index.html</code> ${KB(bytes('index.html'))}, <code>shared.js</code> ${MB(bytes('shared.js'))}, <code>engine.js</code> ${KB(eng)}${landF.length ? ` (and ${landF.map(f => `<code>${f}</code> ${KB(bytes(f))}`).join(', ')} for the globe stories)` : ''}, <code>home.js</code> ${KB(bytes('home.js'))}, <code>sfx.js</code>, <code>sw.js</code>; when needed: ${MODS.filter(m => !['engine.js', ...landF].includes(m.file)).map(m => `<code>${m.file}</code>`).join(', ')}, and the files <code>shared.js</code> loads for rooms.</td>
+          <td data-l="Files"><code>index.html</code> ${KB(bytes('index.html'))}, <code>shared.js</code> ${MB(bytes('shared.js'))}, <code>engine.js</code> ${KB(eng)}${landF.length ? ` (and ${landF.map(f => `<code>${f}</code> ${KB(bytes(f))}`).join(', ')} for the globe and the film stories)` : ''}, <code>home.js</code> ${KB(bytes('home.js'))}, <code>sfx.js</code>, <code>sw.js</code>; when needed: ${MODS.filter(m => !['engine.js', ...landF].includes(m.file)).map(m => `<code>${m.file}</code>`).join(', ')}, and the files <code>shared.js</code> loads for rooms.</td>
           <td data-l="Provides"><ul>
             <li>The one renderer, the VR or AR session, placement and anchors.</li>
             <li>Loading, swapping and updating stories; the offline copy.</li>

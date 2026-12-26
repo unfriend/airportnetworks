@@ -35,7 +35,8 @@ at most, a scale bar always on screen, the Zoom tab and the zoom template (S4, 9
 (S4)"), and data and sources as a standard: one lookup of the authors' numbers with each number's source, the Sources tab
 and the data template (S5, 9 December 2026; "Data and sources (S5)"), and the engine contract: no part a story or a
 released story names is dropped without an alias (EC, 17 December 2026; "The engine contract"), and the film layer: the paced
-load, the model reader and the lens the film stories share, in a file of their own (25 December 2026; "The film layer").
+load, the model reader, the lens, the light and the materials the film stories share, in a file of their own (25 December
+2026; "The film layer").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -4061,13 +4062,16 @@ of model files and the same lens, copied from one to the next, so that a fault f
 hand. They are parts now, seven of them, and each story states only what is its own. `ovary3d` takes the lens; its load and
 its reader are another design and stay its own.
 
+The light and the materials (`FX`) came the same day, the same way: four parts more, eleven in all. All six stories make their
+things from them, `ovary3d` too; `soil3d` keeps a light of its own (daylight) over the shared makers.
+
 ### Where it is: `film-layer.js`
 
-The seven parts stand in `tools/engine/e1_head.js` and `e7_app.js` like any other, but `pack.mjs` keeps them out of
+The eleven parts stand in `tools/engine/e1_head.js` and `e7_app.js` like any other, but `pack.mjs` keeps them out of
 `engine.js` (`AWAY`'s `filmLayer`, as it keeps the globe's land: "The land, a file of its own"): they go into
-`film-layer.js` (84 KB, 30 KB gzip), which the shell fetches beside `engine.js`, at the same time, only for a story whose
-`//#use` lines name one of them. The 47 other stories neither fetch nor parse it, and the next step (the light and the
-materials, about as large again) goes into the same file.
+`film-layer.js` (152 KB, 53 KB gzip), which the shell fetches beside `engine.js`, at the same time, only for a story whose
+`//#use` lines name one of them. The 47 other stories neither fetch nor parse it. It is one file, not two: all six stories
+take parts of both halves, so a second file would be one more fetch for each and spare nobody anything.
 
 - Offline: it is in `sw.js`'s `SHELL`, so an installed app has it from its install, like `engine.js`.
 - It did not come (a first visit whose network fails): *Could not load the muscle story*, and it is asked for again at
@@ -4086,11 +4090,79 @@ materials, about as large again) goes into the same file.
 | `TURN` | `e1_head` | turns: `late()` and `late8()` say that this turn is over; `inTurn`, `inSlices` and `bitsOf` make a loop or a set in pieces (`src/slices.mjs` writes them into the sets); and the load's own state: `LOAD_REST`, `LOAD_WAIT`, `PACE`, `SEND` |
 | `MODELS` | `e1_head` | the reader of `data/<name>.bin` (*FUT1*, written by a story's `src/models/lib.mjs`): meshes, arrays, pictures; in the load a Worker reads the files, and twins of the program work out beside the page what a set's `prep` hands to `MODELS.away` |
 | `LENS` | `e1_head` | the page's camera: soft focus, glow, a contact shade, the film curve, grain; never in a headset. `LENS.after`, the groups drawn after it, over everything (none unless a story sets it). This device's choice is kept as `<key>.lens` |
+| `FXK` | `e1_head` | what every light stands on: colours, the studio and the grain as numbers and as pictures, the pieces of shader both halves of a light use |
+| `fxMakers` | `e1_head` | the makers over a light: `solid`, `glass`, `floor`, `beads`, `links`, `threads`, `glow`, and what they stand on (`of`, `own`, `shader`, `over`, `add`, `inst`) |
+| `FXMELT` | `e1_head` | for a story that goes from scale to scale: things melt in, are cut with a clean edge, and leave the headset's text panel free |
+| `fxLight` | `e1_head` | the whole light: the studio, the backdrop, a frame's mood, and the makers over them. `const FX = fxLight()` |
 | `loadTurns` | `e7_app` | the pace: `loadStep`, `loadPaced`, `loadBeat`, `loadNext`, `loadMs`, `loadSay`, `loadHold`. In a headset a turn of 3.5 to 4.5 ms after each frame, so the loading card stays still while you look round; on a page 40 ms at a time |
 | `loadSend` | `e7_app` | everything to the graphics card before the first frame, in strips: `sendFind`, `sendPut`, `sendAttr`, `sendIndex`, `sendTurn`, `sendPicture`, `sendNow`, `askNow`, `sendAsk`, `sendReady`, `sendPlaces`, `sendDraw`, `sendSome`, `sendFirst` |
 | `loadFilm` | `e7_app` | the steps: `init` (in place of the engine's) and `loadTwins`, `loadPrep`, `loadSet`, `loadKinds`, `loadPanels`, `loadOnce`, `loadTidy` |
 
-What was measured on the headset, and why each piece is as it is: `packages/future/src/SPEC.md`, section 7.
+What was measured on the headset, and why each piece is as it is: `packages/future/src/SPEC.md`, section 7 (the load) and
+section 4 (the light).
+
+### The light and the makers
+
+One studio for a whole story: a warm softbox (the key, high on the left behind you), a cold blue strip (the rim, behind on the
+right), dark walls that are not black. No three.js lights and no shadow maps: how open a place lies and how much sun reaches
+it is baked into the model, a small picture of the studio is what shiny things mirror, and everything is worked out in linear
+light and finished by one line, by the lens on a page, by the shader itself in a headset.
+
+What a set asks of it (`FX.of(set)` is the set's own light; colours are written as they look on a screen):
+
+| Maker | What it is for | What it takes, beside `move`, `head`, `body`, `uniforms`, `defines` (shader text and numbers of a thing's own) |
+| --- | --- | --- |
+| `FX.of(set)` | the set's own light | `.gain(key, fill, mirrored, exposure)`, `.fog(near, per unit)` |
+| `FX.solid(set, o)` | every solid thing; never see-through, a set's fade takes its light down into the backdrop | `geo` (a model's own: always give it), `col`, `rough`, `metal`, `coat` (lacquer, wet), `thin` (light through it), `wrap` (soft things), `emi` (its own light), `map`, `grain: { tile, scale, bump, col, rough }`, `side` |
+| `FX.glass(set, o)` | clear shells, laid over by blending; at most one before the subject | the same, and `cover` (tint face on, .04), `edge` (at the rim, .35), `shine` |
+| `FX.floor(set, o)` | the studio's floor, lost in the backdrop at its rim (in the load, a piece a turn) | `r`, `y`, `col`, `rough`, `gloss`, `shade(x, z)` (what is baked on it), `pool(x, z)` (where the light lies) |
+| `FX.beads(set, n, o)` | many lit balls, two triangles each: `at.iPos`, `at.iCol`, `at.iAux` | `rough`, `metal`, `coat`, `thin`, `wrap`, `glow`, `minPx`, `adds` (it comes and goes as light), `deep` (balls that meet; dear), `split` |
+| `FX.links(set, n, o)` | straight threads of light: `at.iA`, `at.iB`, `at.iCol`, `at.iAux` | `light`, `hot`, `minPx`, `maxPx`, `pulse`, `depth`, `order`, `own` (the arrays themselves) |
+| `FX.threads(set, curves, o)` | bent ones, from lists of points (or a number: so many pieces, for the set to write); in the load, a piece a turn | the same |
+| `FX.glow(set, n, o)` | soft points of light | `light`, `fall`, `order` |
+| `FX.inst(geo, n)` | copies of one model: `iPos`, `iQuat`, `iTint` | |
+
+`FX.lin('#hex')` and `FX.hex` are linear light; `FX.back('#hex')` the linear light that shows as that colour once the picture is
+finished. A set says its backdrop in `mood: { top, low, pool, size, .. }` (`FX.moodOf` its defaults) and frames between two sets
+mix theirs. Each number and what it costs a headset stands beside its line in `e1_head.js`.
+
+With `FXMELT` every maker takes `part` besides (its own share of a set's coming in), and a mesh's: `near` (nothing of it nearer the
+seat than so many view units), `gone` and `hole` (nothing outside, or inside, a ball), `soft`, `free`, `flat`; the set's light has
+`uMelt`, `uDeep` and `panel`, and `FX.cap(k)` closes a set's far end with haze. Its comment in `e1_head.js` says each.
+
+What a story states of its own, each only where it differs (`fxLight({ .. })`; a name that is none of these stops the story with
+a sentence, and so does one of `fxMakers`):
+
+| Opening | What it says | Who |
+| --- | --- | --- |
+| nothing | the light as it is | `muscle` |
+| `cuts: FXMELT` | things melt and are cut | `infection` |
+| `behind(set, f)` | how far back a set's depth is moved, 0 to 1, read as it is drawn | `future`, `exposome3d` |
+| `focus()` | whether threads say under the lens how near they are | `future` |
+| `core` | how bright a thread must be before another set to keep its depth | `exposome3d` |
+| `uniforms`, `names`, `places`, `head` | more numbers of the light, how the shaders declare them, and shader text after them | `exposome3d`, `ovary3d` |
+| `back` | what lies behind a direction (`fxBack`) | `exposome3d`, `ovary3d` |
+| `mood(o)`, `tone(..)` | more numbers of a set's mood; the last word on a frame's | `exposome3d` both, `ovary3d` `tone` |
+| `eye`, `clip` | the vertex half's seat, eye and place | `ovary3d` |
+| `pixel: true` | the backdrop behind a point is worked out in the pixel | `ovary3d` |
+| `out: { solid, bead }` | the line that writes a colour | `ovary3d` |
+| `set(set, f)`, `ask(o)` | more numbers of each set's; the last word on what a set asks for | `ovary3d` |
+| `order: { beads, threads, glow }` | when they are drawn (59, 60, 62) | `ovary3d` |
+| `prep(u, ms)`, `each(scene)` | the two pictures made another way; before each picture of the set harness | `ovary3d` |
+
+A light of another kind takes the makers without `fxLight`: `fxMakers({ u, text, .. })` over its own uniforms and its own text of
+the light. `soil3d` does (`sets/look.js`, 255 lines: daylight from a sun and a sky as numbers, no picture; its own bodies of a
+solid and of its crumbs of earth). `OWN` in `hooks.mjs` says so, so a change to `fxLight` names it as not reached.
+
+Three rules for who changes these parts:
+
+- **No comment and no indent in a shader's text.** `pack.mjs` writes the parts as they stand, and `slim` takes comments out of a
+  story's own code only: a comment inside a text would reach the headset's compiler, and be paid for in the file. What is to be
+  said stands beside the text, in JavaScript. `test-extend.mjs` holds it.
+- **Some lines are looked for by their words.** The sets change a maker's text for a thing of their own
+  (`m.fragmentShader.replace('vec3 c = fxLight(m, V);', ..)`, 102 places in the six stories), and a line reworded here would leave
+  such a set as it was made, with nobody told. `test-extend.mjs` looks each of them up and names the story.
+- **What a set gives wins.** `own` puts a set's numbers after the light's, a thing's after the set's.
 
 ### What a story states
 
@@ -4107,10 +4179,13 @@ waits or works), `SETS.<name>.heavy = true` (its `prep` works something out: a t
 
 What the parts read of the story, which the build asks for by name (`NEEDS_DECL`): `KEY`, `pkgUrl`, `SETS_END` and the name
 `STORY` in `engine/e1_head.js`; `lookStage()` in `engine/e2_scene.js`; and `FX`, the story's light (`sets/look.js`), of which the
-load calls `prep(ms)` and `mix(sets)` and reads `u.uEnv` and `u.uGrain`, the lens `u.uFin` and `u.uJoin`. A light worked out in
-the shaders has no picture to hand over: its `uEnv` is a number (`soil3d`).
+load calls `prep(ms)` and `mix(sets)` and reads `u.uEnv` and `u.uGrain`, the lens `u.uFin` and `u.uJoin`. `fxLight()` gives all of
+it. A light worked out in the shaders has no picture to hand over: its `uEnv` is a number (`soil3d`).
 
 ### What a new film story writes
+
+Six files beside the text and the timeline: the four below, `src/slices.mjs` (`packages/muscle`'s, copied) and the word `'look'`
+in `src/build.mjs`'s list of sets, before the sets. The whole of it was built and played before it was written here.
 
 `engine/e1_head.js`, whole (the brackets make the browser compile the program with the script, off the main thread, and the
 name `STORY` lets a twin read its text; the parts stand after `KEY`, which the lens reads at once, and before the sets):
@@ -4122,14 +4197,36 @@ HOST.register('@@KEY@@', (function STORY(HOST) {
 const KEY = '@@KEY@@';
 const pkgUrl = file => (HOST.pkgUrl ? HOST.pkgUrl(KEY, file) : `packages/${KEY}/${file}`);
 const pkgMeta = () => (HOST.packages && HOST.packages.get(KEY)) || (HOST.meta && HOST.meta(KEY)) || null;
-//#use CARD TURN MODELS LENS
+//#use CARD TURN MODELS LENS FXK fxMakers fxLight
 const SETS = {};
 //@@SETS@@
 const SETS_END = true;
 ```
 
-`engine/e2_scene.js`: `//#extend`, then the light: `lookStage()`, once the sets are there, and `lookFrame(t, xr)`, each frame
-(`packages/muscle/src/engine/e2_scene.js`, 21 lines).
+(`FXMELT` too, before `fxLight`, for a story that goes from scale to scale.)
+
+`sets/look.js`, whole:
+
+```
+// The story's light and materials (FX): the film layer's (tools/engine/SPEC.md, "The film layer").
+const FX = fxLight();
+if (typeof module !== 'undefined') module.exports = { FX };
+```
+
+`engine/e2_scene.js`, whole: `lookStage()`, once the sets are there (the backdrop; the story gone, the lens and the files let go of
+their memory), and `lookFrame(t, xr)`, each frame (who looks from where, and the backdrop's colours from the sets on show):
+
+```
+//#extend
+const LOOK = { o: { t: 0, eye: new THREE.Vector3(), at: LENS.at } };
+function lookStage() { FX.stage(GL.scene).geometry.addEventListener('dispose', () => { LENS.dispose(); MODELS.dispose(); }); }
+function lookFrame(t, xr) {
+  const o = LOOK.o; GL.stars.visible = false;
+  if (xr) { o.eye.copy(GL.rig.position); GL.world.localToWorld(LENS.at.set(0, 0, 0)); } else { o.eye.setFromMatrixPosition(GL.camera.matrixWorld); LENS.at.copy(_vt); }
+  o.t = t; o.back = xr ? 1 : narrowK(); o.ar = !!xr && !XR.clear; o.linear = !xr && LENS.step > 0;
+  FX.mix(GL.sets); FX.frame(o);
+}
+```
 
 `engine/e7_app.js`, whole:
 
@@ -4141,23 +4238,48 @@ function frameDraw(S, t, dt, xr) { lookFrame(t, xr); return !xr && LENS.draw(GL.
 ```
 
 (The last line closes the bracket `e1_head.js` opened; the default's own last line then closes an empty function.) `story.json`:
-`"engine": 1, "needs": 407`. `src/build.mjs` cuts the sets with `src/slices.mjs`, as `packages/muscle`'s does; `'look'` stands
-in its list of sets, the reader and the lens do not.
+`"engine": 1, "needs": 407`. `src/build.mjs` cuts the sets with `src/slices.mjs`, as `packages/muscle`'s does.
 
-- A story may take the lens alone (`//#use CARD LENS`: `ovary3d`), or the reader alone.
+A set, with one solid thing and one of glass round it (`sets/thing.js`):
+
+```
+SETS.thing = function (K) {
+  const { THREE } = K, set = K.newSet('thing'), ball = new THREE.IcosahedronGeometry(1, 5);
+  FX.of(set).gain(1, 1, 1);
+  const core = new THREE.Mesh(ball, FX.solid(set, { col: '#c8452e', rough: .4, coat: .5, grain: { tile: 3, scale: 2 } }));
+  const shell = new THREE.Mesh(ball, FX.glass(set, { col: '#9fc4ff', edge: .5 }));
+  core.scale.setScalar(.45); shell.scale.setScalar(.7); set.group.add(core, shell);
+  return Object.assign(set, {
+    mood: { top: '#101624', low: '#07080c', pool: '#2d3a55', size: .9 },
+    params: { thing_a: 1 },
+    update(S, t) { core.rotation.y = .3 * t; },
+    anchors: { core: [0, .5, 0] }, labels: [], cam: { default: [20, 14, 3.6, 0, 0, 0] },
+    controls: [], explore() { return {}; },
+  });
+};
+```
+
+- A story may take the lens alone (`//#use CARD LENS`), the reader alone, or the light without either (`//#use FXK fxMakers
+  fxLight`: no reader, no lens, `u.uFin` then stays 1).
 - Nothing here is made anew each frame; a story's openings keep to that too.
 - A twin runs the program's text up to `SETS_END` with a stand-in for the page: what stands before that line may not touch
   the page as the program starts.
 
 ### Who has it, and what is left
 
-- `ovary3d`: the lens, and `CARD` in its own load (`sets/calm.js`: one program asked for at a time; its reader answers
-  questions, `AWAY.clerk`). `OWN` in `tools/engine/hooks.mjs`.
-- `dive3`: nothing yet. Its load is the one all of these grew from; its lens is a larger one.
+- `exposome3d`, `future`, `infection`, `muscle`: all of it (`FXMELT` only `infection`).
+- `ovary3d`: the lens, `FXK`, `fxMakers`, `fxLight`, and `CARD` in its own load (`sets/calm.js`: one program asked for at a time; its
+  reader answers questions, `AWAY.clerk`). `OWN` in `tools/engine/hooks.mjs`. Its shaders are shortened on the way to the headset by its
+  own `lean.mjs`, so a change to a maker's text needs `node packages/ovary3d/src/shaders.mjs` after it.
+- `soil3d`: all but `fxLight`: daylight of its own over the shared makers and `FXMELT`.
+- `dive3`: nothing yet. Its load is the one all of these grew from; its lens is a larger one, and its light (`D3`) another one: a mood
+  by the height you have fallen to, eight families of shader, three ways to cut a level.
 - `cdk5live`, `endo3d`, `micro3d`, `mutation3d`, `pass3d`, `pet3d`, `ppicell3d`, `qubits3d` and `topo3d`: nothing yet. They read
   another file format (*CEL1*, in `sets/look.js`) and an older, smaller lens (`LENS.draw(renderer, scene, camera, focus, t)`),
-  and load with the engine's `init` through `loadMore`.
-- The light and the materials (`FX`, `LK`, `sets/look.js`) are the next step.
+  and load with the engine's `init` through `loadMore`. Their light (`LK`) is no form of `FX`: one key, a sky and a ground as
+  numbers, no studio mirrored; a corner carries its own shade, sky, key and thinness; a set fades by a second material that leaves
+  pixels out. On the makers of `FX` they would look otherwise. They are three families (`cdk5live` `micro3d` `mutation3d` `pet3d`;
+  `endo3d` `ppicell3d` `topo3d`, with `qubits3d` near them; `pass3d`), alike enough within each for parts of their own.
 
 ### The proof (25 December 2026)
 
@@ -4182,3 +4304,18 @@ Before is `dev` with the openings (cb68e609), after this step; both in software 
   the longest in `soil3d`, before and after alike. The smoke step *loads in steps* counts that frame (its limit is 4 s) and
   may be red on a busy machine; it is not a step of the load.
 - Untested: a real headset (the opening's frames there, a first opening that fetches one file more, comfort).
+
+The light and the makers (the same day; before is e82b19b8, one step earlier):
+
+- Pictures on a page, 640x360, eight moments of each story and two of explore mode, before, after and before again: all 48 moments
+  of the stories the same pixel for pixel, with the same programs, draws, uniforms and textures a frame; explore mode differs as much as before
+  differs from itself (it goes by the clock of the load). In a pretend headset, VR and AR, four moments a story: 48 pictures the same.
+- Every mesh of every set, before beside after: the same defines, uniforms, states and shader texts, but for the light's notation in
+  five stories (they take `ovary3d`'s, the same arithmetic) and one line of `exposome3d`'s two floors.
+- `packages/ovary3d/data/shaders.bin`: the same 39 programs and one page; only the fingerprint of `src/sets/` changed.
+- **What pixels found that the texts had not**: `own` had put the light's `uPx` last, over a set's own (`ovary3d`'s room, its lines too
+  thin by a shade, 951 points of one picture). A test holds the order now.
+- `test-extend.mjs` (112 checks). In a copy: each of thirteen faults (an opening dropped or misspelt, an option that does nothing, a comment in a
+  shader, a looked-for line reworded, the floor lowered) turns it red. A change put into `fxMakers`: `reach.mjs` names all six
+  stories; into `fxLight`: five, and `soil3d` as not reached, with a light of its own.
+- After an update a device compiles the programs of five stories once anew, since their texts are not the same letters (`ovary3d`'s are).

@@ -16,8 +16,8 @@ const pkgUrl = file => (HOST.pkgUrl ? HOST.pkgUrl(KEY, file) : `packages/${KEY}/
 // what the index says about this package (its title, its files), or null
 const pkgMeta = () => (HOST.packages && HOST.packages.get(KEY)) || (HOST.meta && HOST.meta(KEY)) || null;
 // the film layer (tools/engine/SPEC.md): what the load's turns share with the sets (late, inTurn ...), the reader of data/*.bin (MODELS) and the page's
-// lens (LENS); before the sets, so that a twin's program has them too
-//#use CARD TURN MODELS LENS
+// lens (LENS), and the light and the makers of things (sets/look.js); before the sets, so that a twin's program has them too
+//#use CARD TURN MODELS LENS FXK fxMakers fxLight
 // ================================================================== SETS ==
 // Each set is one 3D scene of the story, centred on the origin. The story fades sets in and out and drives them
 // through their params (see SETS.x.params); the set contract is packages/lbi/src/SPEC.md, "What a set exports".

@@ -134,12 +134,12 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   // (25 December 2026: the film's page card; the engine's frame, init and applyTheme read what it makes by the name PAGECARD)
   pageCard: ['PAGECARD', 'LANG', 'pageIdle'],
   // (25 December 2026: the film layer, tools/engine/SPEC.md; LENS reads KEY as the program starts, so its line stands after the story's const KEY; the
-  // rest when called. FX and lookStage: the story's light, its own until the next step)
-  LENS: ['KEY', 'CARD', 'FX'], MODELS: ['KEY', 'pkgUrl'], loadTurns: ['TURN', 'loadSend'], loadSend: ['CARD', 'TURN', 'loadTurns'],
+  // rest when called. FX and lookStage: the story's light and how it is set up)
+  LENS: ['KEY', 'CARD', 'FX'], fxMakers: 'FXK', FXMELT: 'FXK', fxLight: ['FXK', 'fxMakers'], MODELS: ['KEY', 'pkgUrl'], loadTurns: ['TURN', 'loadSend'], loadSend: ['CARD', 'TURN', 'loadTurns'],
   loadFilm: ['TURN', 'MODELS', 'LENS', 'loadTurns', 'loadSend', 'FX', 'lookStage', 'SETS_END'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
-export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst', LANG: 'LANGS', CH: 'LANG' };
+export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst', LANG: 'LANGS', CH: 'LANG', FXMELT: 'FXK' };
 // (the fix round of step 15) what a PANES search row reads besides, by the part that draws it: renderPane the page's box,
 // its suggestions and the story's pick; drawPane the headset's field and keyboard (drawKeyboard then reads what NEEDS_DECL
 // says). Asked only of a story whose PANES holds a search row (paneSearch), which also needs SEARCH_ROW_FLOOR: an older
@@ -173,10 +173,11 @@ const FILM_HOW = 'tools/engine/SPEC.md, "The film layer"';
 const DECL_HOW = {
   // (the film layer)
   ...Object.fromEntries(['CARD', 'TURN', 'MODELS', 'LENS'].map(n => [n, `take the part: //#use CARD TURN MODELS LENS in engine/e1_head.js, after const KEY and before //@@SETS@@; ${FILM_HOW}`])),
+  ...Object.fromEntries(['FXK', 'fxMakers'].map(n => [n, `take the part: //#use FXK fxMakers fxLight in engine/e1_head.js, in this order; ${FILM_HOW}`])),
   ...Object.fromEntries(['loadTurns', 'loadSend'].map(n => [n, `take the part: //#use loadTurns loadSend loadFilm in engine/e7_app.js; ${FILM_HOW}`])),
   KEY: `const KEY = '@@KEY@@' in engine/e1_head.js, as tools/engine/defaults/e1_head.js has it; ${FILM_HOW}`,
   pkgUrl: `const pkgUrl in engine/e1_head.js, as tools/engine/defaults/e1_head.js has it; ${FILM_HOW}`,
-  FX: `const FX, the story's light and materials (sets/look.js, with prep(ms), mix(sets) and u.uEnv, uGrain, uFin, uJoin); ${FILM_HOW}`,
+  FX: `const FX = fxLight(); in sets/look.js, the story's light and materials (or one of its own with prep(ms), mix(sets) and u.uEnv, uGrain, uFin, uJoin); ${FILM_HOW}`,
   lookStage: `function lookStage() in engine/e2_scene.js: the light set up once the sets are there; ${FILM_HOW}`,
   SETS_END: `const SETS_END = true; in engine/e1_head.js, straight after //@@SETS@@: a twin's program is the story's text up to it; ${FILM_HOW}`,
   XDEF: 'const XDEF = { <field>: { first, kind, ... } } in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once"',
@@ -375,7 +376,7 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (25 December 2026: the film's page card; the frame and the init that read what it makes are 407's too: STATED_FLOOR)
   { pageCard: 407 },
   // (25 December 2026: the film layer, film-layer.js: an older shell has neither the file nor its names)
-  Object.fromEntries(['CARD', 'TURN', 'MODELS', 'LENS', 'loadTurns', 'loadSend', 'loadFilm'].map(n => [n, 407])));
+  Object.fromEntries(['CARD', 'TURN', 'MODELS', 'LENS', 'FXK', 'fxMakers', 'FXMELT', 'fxLight', 'loadTurns', 'loadSend', 'loadFilm'].map(n => [n, 407])));
 const fail = m => { console.log(m); process.exit(1); };
 // all of a text to the standard output, before an exit: once process.stdout is in use a pipe there is non-blocking, and
 // one fs.writeSync to a reader slow under load writes only what the pipe holds (146451 bytes of hello's whole program),

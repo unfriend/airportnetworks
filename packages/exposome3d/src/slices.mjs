@@ -5,12 +5,11 @@
 // piece (but for a forEach's, FX.floor and FX.threads): over a few ms it wants a loop of the set's own, or its work in the set's prep.
 //   slices(text, { mark })   the text of a sets file, its SETS.<name> functions cut; mark(at): a number to name each place by (measuring)
 import { tokens } from '../../../tools/engine/slim.mjs';
-// the helpers of the light's (FX, sets/look.js) that take long, by their names there
+// the makers of the light's (FX; the film layer, tools/engine/e1_head.js, fxMakers) that take long: written there in turns already, so a set only goes through them
 const HELP = ['floor', 'threads'];
 // what the cuts call (engine/e1_head.js): a set that has a thing of its own by one of these names would be cut with that
 const OURS = ['late', 'late8', 'inTurn'];
 export function slices(text, { mark } = {}) {
-  const look = /^const FX = /m.test(text);
   const T = tokens(text).filter(t => t.k !== 'c'), puts = [], is = (i, v) => T[i] && T[i].v === v && T[i].k !== 'str' && !T[i].prop, put = (at, s, to = at) => puts.push([at, s, to]), swap = (i, j, s) => put(T[i].at, s, end(j)), end = i => T[i].at + T[i].v.length;
   // the token after the group that opens at i
   const over = i => { let d = 0; for (; i < T.length; i++) { d += deep(i); if (d === 0) return i + 1; } throw new Error('slices: a bracket that is not closed'); };
@@ -41,7 +40,7 @@ export function slices(text, { mark } = {}) {
       if (is(i, '=>')) { if (is(i + 1, '{')) { i = over(i + 1) - 1; continue; } arrow.push(d); continue; }
       if (is(i, 'function')) { while (!is(i, '{')) i = is(i, '(') ? over(i) : i + 1; i = over(i) - 1; continue; }
       if (!arrow.length) {
-        // FX.floor( .. ), FX.threads( .. ): these two of the light's helpers are cut as well (below)
+        // FX.floor( .. ), FX.threads( .. ): these two makers of the light's stop between their turns as well
         if (is(i, 'FX') && is(i + 1, '.') && T[i + 2] && HELP.includes(T[i + 2].v) && is(i + 3, '(')) { put(T[i].at, '(yield*'); put(end(i + 2), '.bits'); put(end(over(i + 3) - 1), ')'); }
         // new THREE.Mesh(a geometry, a material): between the two
         if (is(i, 'new') && is(i + 1, 'THREE') && T[i + 3] && T[i + 3].v === 'Mesh' && is(i + 4, '(')) { const e = over(i + 4) - 1; for (let j = i + 5, q = 0; j < e; j++) { if (!q && is(j, ',')) { put(end(j), '(late()?(yield):0,'); put(T[e].at, ')'); break; } q += deep(j); } }
@@ -74,10 +73,6 @@ export function slices(text, { mark } = {}) {
     if (!d && is(i, 'SETS') && is(i + 1, '.') && T[i + 2] && is(i + 3, '=') && !is(i + 4, '=')) {
       if (!is(i + 5, '=>') || !is(i + 6, '{')) throw new Error('slices: SETS.' + T[i + 2].v + ' is neither function (K) { ... } nor K => { ... }: it would not be cut');
       put(T[i + 4].at, 'inSlices(function*('); swap(i + 5, i + 5, ')'); const e = list(i + 7, 0); put(end(e), ')'); i = e; continue;
-    }
-    // (function floor(set, o) { ... } of FX, sets/look.js: the same)
-    if (is(i, 'function') && T[i + 1] && HELP.includes(T[i + 1].v) && is(i + 2, '(') && look) {
-      const b = over(i + 2); swap(i, i + 1, `const ${T[i + 1].v}=inSlices(function*`); const e = list(b + 1, 0); put(end(e), ');'); i = e; continue;
     }
     d += deep(i);
   }

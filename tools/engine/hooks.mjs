@@ -6,7 +6,9 @@
 // - HOOKS: the names a story fills in by design (the shared part is the default, a story's own declaration its version);
 // - TODO: story:name pairs still to be shared, a baseline that only shrinks (a pair in TODO is to-do even when the name
 //   is in HOOKS: that story's version does more than the hook means);
-// - OWN: story:name pairs that stay the story's own, each with its reason (the owner's list; later slices add to it);
+// - OWN: story:name pairs that stay the story's own, each with its reason (the owner's list; later slices add to it); in the
+//   area e1_head story:part, a part whose work a file of the story's sets does itself (its text is no part's, so no
+//   declaration here shows it: the list alone knows);
 // - NEW: anything else, a warning (a replacement nobody listed): a new story needs no line in any list here.
 // ownCopies(): the other way round, for a change to the parts: which stories keep their own copy of a part that changed, in
 // every area; tools/engine/reach.mjs and, after its builds, tools/engine/all.mjs name them.
@@ -208,7 +210,8 @@ export const TODO = {
 // (25 December 2026, the film layer: the two stories with a load of their own)
 const OVARY_LOAD = 'its load is another design (sets/calm.js): one program asked for at a time, a file reader that answers questions (AWAY.clerk), its scenes drawn with their own buffers';
 const DIVE_LOAD = 'its load is the one the film layer\'s and the living ovary\'s grew out of, with its own order of programs and levels: not taken over yet';
-export const OWN = { e2_scene: {}, e5_xr: {}, e6_panels: {}, e7_app: { 'ovary3d:init': OVARY_LOAD,
+const SOIL_LIGHT = 'its light is a sky with a sun, which every hour and scale of its one world shares, not a studio\'s picture: its own mesh (crumbs of earth, half precision), moods and frame in sets/look.js, on fxMakers and FXMELT';
+export const OWN = { e1_head: { 'soil3d:fxLight': SOIL_LIGHT }, e2_scene: {}, e5_xr: {}, e6_panels: {}, e7_app: { 'ovary3d:init': OVARY_LOAD,
   ...Object.fromEntries(['loadPaced', 'loadBeat', 'loadNext', 'loadStep', 'loadSay', 'sendFind', 'sendAsk', 'sendDraw', 'sendPicture', 'init'].map(n => ['dive3:' + n, DIVE_LOAD])) } };
 // a variant part's contract: { 'area:part': ['name the story must declare', ...] }; --check fails on a story that takes the
 // variant (//#use) and does not declare each name at the top of that area's text
@@ -314,6 +317,8 @@ export function replaces(root, key, areas = AREAS) {
 // (name~2) a story whose own text shares no line with it, or more with the part itself or another variant
 const lines = t => new Set(norm(t).split('\n').filter(l => l.length > 12));
 const shared = (A, B) => { let n = 0; for (const l of A) if (B.has(l)) n++; return n; };
+// (OWN's e1_head: [<story>, <part>] pairs, what the part makes there told as FX, the name a film story's light has)
+const inSets = () => Object.keys(OWN.e1_head).map(p => p.split(':'));
 export function ownCopies(root, changed) {
   const out = new Map(), areas = [...new Set(changed.map(c => c.area))];
   for (const k of fs.readdirSync(path.join(root, 'packages')).sort()) {
@@ -324,6 +329,7 @@ export function ownCopies(root, changed) {
       const f = storyFile(root, k, a), { P } = partsOf(root, a), used = taken(P, f.text), mine = replaces(root, k, [a])[a];
       for (const c of changed) {
         if (c.area !== a || !P.has(c.name)) continue;
+        if (a === 'e1_head' && inSets().some(([s, n]) => s === k && n === c.name)) { const id = a + ' ' + c.name; if (!out.has(id)) out.set(id, []); out.get(id).push([k, ['FX']]); continue; }
         const names = decls(P.get(c.name)).flatMap(d => d.names), own = names.filter(n => mine.includes(n)), hooks = HOOKS[a] || {};
         if (names.length && names.every(n => n in hooks)) continue;
         const base = c.name.replace(/~\d+$/, '');
@@ -396,6 +402,10 @@ export function table(root = ROOT, keys = storyKeys(root)) {
       if (!all && !keys.includes(k)) continue;
       if (!storyKeys(root).includes(k) || !replaces(root, k)[a].includes(n)) stale.push(`${a} ${pair} (${TODO[a].includes(pair) ? 'TODO' : 'OWN'}) is no longer replaced: take it out of the list`);
     }
+  }
+  for (const [k, n] of inSets()) if (all || keys.includes(k)) {
+    const text = storyText(root, k, 'e1_head') || '';
+    if (!text || [...text.matchAll(/^\/\/#use (.+)$/gm)].some(m => m[1].trim().split(/\s+/).includes(n))) stale.push(`e1_head ${k}:${n} (OWN) is no longer the story's own: take it out of the list`);
   }
   return { rows, stale };
 }

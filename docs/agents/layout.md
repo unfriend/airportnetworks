@@ -69,9 +69,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   the exposome), its parts then joined to `HOST.engine.parts`; in `sw.js` `SHELL`, the relay's `APP_FILES` and
   `SHELL_FILES` and the shell's id. `tools/engine/SPEC.md`, "The land, a file of its own".
 - `film-layer.js` - the film stories' shared layer (25 December 2026, `HOST.filmLayer`): the parts `CARD`, `TURN`, `MODELS`,
-  `LENS` (`tools/engine/e1_head.js`), `loadTurns`, `loadSend` and `loadFilm` (`e7_app.js`), kept out of `engine.js` and
+  `LENS`, `FXK`, `fxMakers`, `FXMELT`, `fxLight` (`tools/engine/e1_head.js`), `loadTurns`, `loadSend` and `loadFilm` (`e7_app.js`), kept out of `engine.js` and
   packed as the land is (`node tools/engine/pack.mjs`; never edit it by hand); fetched by `HOST.mods` (`filmLayer`) only
-  for a story whose `//#use` lines name one (exposome3d, future, infection, muscle, soil3d; ovary3d the lens).
+  for a story whose `//#use` lines name one (exposome3d, future, infection, muscle, soil3d; ovary3d the lens and the light).
   `tools/engine/SPEC.md`, "The film layer".
 - `tools/home/` - `home.js`'s sources (v268): `home.src.js` (the home's own code), `e5.js` and `e6.js` (the `//#use` lines of
   `tools/engine/e5_xr.js` and `e6_panels.js`), `build.mjs` (the stand-ins for `XR`, `GL` and `XR_HERE`, then the parts, in
