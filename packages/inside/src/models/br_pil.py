@@ -129,18 +129,18 @@ def inner(C):
     bl = np.floor(u / 1.6); ok = (B > .30) & (u_(run, 86) < .55) & (L != BOUT); q = P + w * (B * .38)[:, None]; o.append((q[ok], np.full(ok.sum(), .105), D[ok], (mix_(run, 87) % 60000 + 1)[ok]))
     # ours: one in the bouton, away from the touch; and one in the measured cell's branch under the thorn
     t = np.linspace(-1, 1, 60)[:, None]
-    for m, d, h, r_, n in ((np.array([-.38, .93, -.02]), np.array([.93, .30, .05]), .30, .115, 7001), (np.array([.75, -2.35, .05]), np.array([.9, -.36, 0]), 1.0, .17, 7002)): d = norm(d); o.append((m + d * t * h + np.array([0, 1., 0]) * (np.sin(t * 3) * .03), np.full(60, r_), np.tile(d, (60, 1)), np.full(60, n)))
+    for m, d, h, r_, n in ((np.array([-.38, .93, -.02]), np.array([.93, .30, .05]), .30, .115, 7001), (np.array([2.5, -3.10, .05]), np.array([.957, -.29, 0]), .95, .16, 7002)): d = norm(d); o.append((m + d * t * h + np.array([0, 1., 0]) * (np.sin(t * 3) * .03), np.full(60, r_), np.tile(d, (60, 1)), np.full(60, n)))
     return [np.concatenate([a[i] for a in o]) for i in range(4)]
 DISH = np.array([.045, .085, .11, .05])   # (how deep a cut one lies open under its skin's edge: glia, dendrites, axons, glia's branches)
 PSD = np.array([-.04, 0.]); ACT = .25   # (the middle of the touch in the thorn's plane, and half its width: set by where the two skins run side by side)
-def rind(s): return S_(.028, .019, s) * S_(.004, .010, s)   # (the skin itself, seen cut)
-def mosaic(S, C, soup_kind=20, raw=.35, rim=2.4, by=4., felt=.05):
+def rind(s, k='F'): a, b = dict(F=(.028, .019), G=(.023, .0165), H=(.0170, .0145))[k]; return S_(a, b, s) * S_(.0085 if k == 'H' else .004, .010, s)   # (the skin itself, seen cut: at its true 5 nanometres where the picture is fine enough)
+def mosaic(S, C, soup_kind=20, raw=.35, rim=2.4, by=4., felt=.05, flat=1., wall=(.024, .028, .010)):
     """the cut face as one skin: each profile a shallow dish under its own raised edge, its mitochondria standing in it, cut too"""
     n = C.n; X = C.lo[0] + (np.arange(n[0]) + .5) * C.h; Y = C.lo[1] + (np.arange(n[1]) + .5) * C.h; Z = C.lo[2] + (np.arange(n[2]) + .5) * C.h; G = np.empty(n, F); m = len(C.col); own = (u_(np.arange(m), 71) - .5) * 2; own[[HERO, BOUT]] = 0; k_ = C.kind; gh = C.h * .8
     P, R, D, L = inner(C); C.mito = (P, R, D, L, cKDTree(P)) if len(P) else None; M = np.full(n, .4, F)
-    if len(P): q = np.zeros((1, 1, 1), np.uint16); m2 = np.full(n, 9., F); la, lb = np.zeros(n, np.uint16), np.zeros(n, np.uint16); _paint(P, R, L.astype(np.int64), C.lo, C.h, C.lie, .06, M, m2, la, lb); del m2, la, lb
+    if len(P): q = np.zeros((1, 1, 1), np.uint16); m2 = np.full(n, 9., F); la, lb = np.zeros(n, np.uint16), np.zeros(n, np.uint16); _paint(P, R, L.astype(np.int64), C.lo, C.h, C.lie, .06, M, m2, la, lb); del m2, lb; own_ = np.zeros(65536, np.uint16); w_ = C.who(P)[0]; a_, n_ = np.unique(np.stack([L.astype(np.int64), w_.astype(np.int64)], 1), axis=0, return_counts=True); o_ = np.argsort(n_, kind='stable'); own_[a_[o_, 0]] = a_[o_, 1]   # (whose each is: it ends within its own cell, never cut off straight at the next one's skin)
     for i in range(n[0]):
-        l = C.l1[i]; s_ = C.s[i]; w = np.clip((np.hypot(X[i] + .05, Y - .1) - rim) / by, 0, 1)[:, None]; w = w * w * (3 - 2 * w); M[i] = np.maximum(M[i], .036 - s_); u = M[i]; dish = DISH[k_[l]] * (1 - np.exp(-np.clip(s_ - .024, 0, None) / .028)); inm = S_(.004, -.012, u); dish = dish * (1 - inm) + (.030 + .025 * S_(-.018, -.05, u)) * inm; top = own[l] * (.02 + raw * w) - dish + .010 * S_(.028, .02, s_); a = s_ - .010; b = top - Z[None]; q = np.clip(.5 + .5 * (b - a) / (gh * 2), 0, 1); G[i] = np.maximum(b * (1 - q) + a * q - gh * 2 * q * (1 - q), top - felt - Z[None])
+        l = C.l1[i]; s_ = C.s[i]; w = np.clip((np.hypot(X[i] + .05, Y - .1) - rim) / by, 0, 1)[:, None]; w = w * w * (3 - 2 * w); M[i] = np.maximum(np.where(own_[la[i]] == l, M[i], .4) if len(P) else M[i], .036 - s_); u = M[i]; dish = DISH[k_[l]] * flat * (1 - np.exp(-np.clip(s_ - wall[0], 0, None) / wall[1])); inm = S_(.004, -.012, u); dish = dish * (1 - inm) + (.030 + .025 * S_(-.018, -.05, u)) * inm; top = own[l] * (.02 + raw * w) - dish + wall[2] * S_(wall[0] + .004, wall[0] - .004, s_); top = np.maximum(top, C.lo[2] + 4 * C.h); a = s_ - .010; b = top - Z[None]; q = np.clip(.5 + .5 * (b - a) / (gh * 2), 0, 1); G[i] = np.maximum(b * (1 - q) + a * q - gh * 2 * q * (1 - q), top - felt - Z[None])
     C.m = M; v, f, nn, _ = measure.marching_cubes(G, 0.); del G; v = C.lo + (v + .5) * C.h; nn = -nn if nn[:, 2].mean() < 0 else nn; ij = ((v[:, :2] - C.lo[:2]) / C.h - .5).T; gx, gy = np.gradient(C.lie, C.h); w = lambda a: ndimage.map_coordinates(a, ij, order=1, mode='nearest'); nn = norm(nn - nn[:, 2:] * np.stack([w(gx), w(gy), 0 * w(gx)], 1)); v[:, 2] += C.lift(v); S.add(v + THORN, nn, f, np.full((len(v), 3), .5, F), soup_kind); say('cut face', len(f)); return S
 def paint_cut(C, k):
     """each point of the picture told by the tissue's own numbers there: the cell's hue, its skin, a mitochondrion's folds, the dense band under a touch"""
@@ -148,7 +148,7 @@ def paint_cut(C, k):
     def tint(P, N, col, K):
         col = np.array(col); b = K == 20
         if b.any():
-            q = P[b] - THORN; s = C.at(q, C.s); a, o = C.who(q); c = C.col[a]; kd = C.kind[a]; ko = C.kind[o]; e = rind(s)[:, None]; g = nz.fbm(q * (9 if k == 'F' else 30), 1., 3)[:, None] * .10; inner = c * ((.50 + .16 * (kd == 1) + .06 * (kd == 2))[:, None] + g); edge = (c * .75 + np.array([.13, .115, .105])) if k == 'F' else c * .60 + np.array([.34, .30, .275])
+            q = P[b] - THORN; s = C.at(q, C.s); a, o = C.who(q); c = C.col[a]; kd = C.kind[a]; ko = C.kind[o]; e = rind(s, k)[:, None]; g = nz.fbm(q * (9 if k == 'F' else 30), 1., 3)[:, None] * .10; inner = c * ((.50 + .16 * (kd == 1) + .06 * (kd == 2))[:, None] + g); edge = (c * .75 + np.array([.13, .115, .105])) if k == 'F' else c * .60 + np.array([.34, .30, .275])
             # the dense band: in the thorn (or dendrite) under a swelling that touches it
             band = np.zeros(len(q)); ours = (a == HERO) & (o == BOUT) & (np.abs(q[:, 0] - PSD[0]) < ACT + .02); band[ours] = 1
             if tb is not None: j = np.where((kd == 1) & (ko == 2) & ~ours & (s < .09))[0]; d, i = tb.query(q[j], distance_upper_bound=.62); ok = np.isfinite(d); ok[ok] = lb[i[ok]] == o[j[ok]]; band[j] = ok * S_(.15, .45, u_(a[j].astype(np.int64), o[j].astype(np.int64), 91)) * S_(.62, .48, d)
@@ -204,23 +204,25 @@ def gap_line(C):
     film(os.path.join(HERE, '..', '..', 'data', 'br_syn.bin'), arrays={'mid': np.stack([t * 1e3, xx * 1e3, yy * 1e3, -b], 1).astype(np.float32).ravel()}, meta={'gap': 20})
 def fine(k, px, ss=2, ao=16, keys=6):
     pl = plate(k, px); S = Soup(); m = pl.w * .04 + .05; X0, X1, Y0, Y1 = pl.x - THORN[0] - pl.w / 2 - m, pl.x - THORN[0] + pl.w / 2 + m, pl.y - THORN[1] - pl.h / 2 - m, pl.y - THORN[1] + pl.h / 2 + m
-    o = dict(F=dict(h=.034, up=.5, deep=.62, step=.04, wild=1), G=dict(h=.0075, up=.03, deep=.17, step=.012), H=dict(h=.0026, up=.02, deep=.15, step=.005))[k]; C = Cut(X0, X1, Y0, Y1, **o); gap_line(C) if k == 'H' else None; ax = lambda a: C.kind[a] == 2; mosaic(S, C, raw=.45, rim=5.5, by=6.5, felt=.09) if k == 'F' else mosaic(S, C, raw=.03, felt=.022 if k == 'H' else .035); strands(S, pl) if k == 'F' else None; g = np.random.default_rng(9)
+    o = dict(F=dict(h=.034, up=.5, deep=.62, step=.04, wild=1), G=dict(h=.0075, up=.03, deep=.17, step=.012), H=dict(h=.0026, up=.02, deep=.15, step=.005))[k]; C = Cut(X0, X1, Y0, Y1, **o); gap_line(C) if k == 'H' else None; ax = lambda a: C.kind[a] == 2; mosaic(S, C, raw=.45, rim=5.5, by=6.5, felt=.09) if k == 'F' else mosaic(S, C, raw=.03, felt=.013, flat=.42, wall=(.0165, .010, .002)) if k == 'H' else mosaic(S, C, raw=.03, felt=.035); strands(S, pl) if k == 'F' else None; g = np.random.default_rng(9)
     # the small bags of messenger in every swelling: 40 nanometres across, crowded where ours touches the thorn
     BL = C.lines; tb = cKDTree(BL[0][BL[4] > 0]) if (BL[4] > 0).any() else None; lb = BL[2][BL[4] > 0]; free = lambda q, s: (s > .034) * (C.at(q, C.m) > .024)
     def bags(q, a, s):
         if tb is None: return 0 * s
-        d, i = tb.query(q, distance_upper_bound=.55); ok = np.isfinite(d); h = np.zeros(len(q)); h[ok] = lb[i[ok]] == a[ok]; near = np.exp(-(np.linalg.norm(q[:, :2] - PSD - [0, .14], axis=1) / .26) ** 2); return ax(a) * free(q, s) * h * np.where(a == BOUT, .10 + .9 * near, .22)
-    V = spots(C, bags, .021, 5, (.035, .12, 900 if k == 'F' else 1500), tries=4)
-    if k == 'H': from br_mol import bags as own_, PAL; V = own_(V) * 1e-3
-    a, _ = C.who(V); say('bags', len(V)); dots(S, V, .0205 if k != 'F' else .023, C.col[a] * .40 + np.array([.42, .41, .42]), 21, 1 if k == 'F' else 2 if k == 'G' else 3)
+        d, i = tb.query(q, distance_upper_bound=.55); ok = np.isfinite(d); h = np.zeros(len(q)); h[ok] = lb[i[ok]] == a[ok]; near = np.exp(-(np.linalg.norm(q[:, :2] - PSD - [0, .14], axis=1) / .26) ** 2); return ax(a) * free(q, s) * h * np.where(a == BOUT, (.10 if k != 'H' else .25) + (.9 if k != 'H' else .75) * near, .22)
+    V = spots(C, bags, .021, 5, (.035, .12, 900 if k == 'F' else 1500), tries=4) if k != 'H' else np.concatenate([spots(C, bags, .021, 5, (-.003, .011, 700), tries=4), spots(C, bags, .021, 6, (.021, .031, 700), tries=3)])
+    if k == 'H': from br_mol import bags as own_, among, lumps, clear, PAL; V = V[cKDTree(V).query(V, k=2)[0][:, 1] > .034]; V = own_(V); among(S, C, V); BG, V = V, V[:0]   # (they come with the crowd, opened by the cut)
+    a, _ = C.who(V); say('bags', len(V)); dots(S, V, .0205 if k != 'F' else .023, C.col[a] * .40 + np.array([.42, .41, .42]), 21, 1 if k == 'F' else 2) if k == 'F' else None
+    if k == 'G':   # (every other one opened by the cut: a pale ring about its gold)
+        b = ball(2); z_ = b.pos[:, 2]; b.pos = b.pos.copy(); b.pos[:, 2] = np.minimum(z_, .30); r_ = np.hypot(b.pos[:, 0], b.pos[:, 1]); b.at['col'] = np.where(((z_ >= .30) & (r_ < .74))[:, None], lin('#f0ab48') * .9, C.col[BOUT] * .40 + np.array([.42, .41, .42])).astype(np.float32); o = u_(np.arange(len(V)), 55) < .55; I3 = lambda n: np.tile(np.eye(3)[None], (n, 1, 1)); E = I3(o.sum()); S.copies(b, V[o] + THORN, E[:, 0], E[:, 1], E[:, 2], np.full(o.sum(), .0205), np.ones((o.sum(), 3)), 21); dots(S, V[~o], .0205, C.col[a[~o]] * .40 + np.array([.36, .35, .37]), 21, 2)
     if k != 'F':
         rods(S, C)
         # what else fills a cell: proteins everywhere, thick as a crowd in the dense band under the touch, and little cones of them where the bags open
-        P = spots(C, lambda q, a, s: free(q, s) * (.35 + .4 * (C.kind[a] == 1)), .007, 6, (.03, .125, 9000 if k == 'G' else 34000), tries=1 if k == 'G' else 2, least=.6); a, _ = C.who(P); pc = C.col[a] * g.uniform(.45, .95, (len(P), 1)) + .05
+        P = spots(C, lambda q, a, s: free(q, s) * (.35 + .4 * (C.kind[a] == 1)), .007, 6, (.03, .125, 9000), tries=1, least=.6) if k == 'G' else spots(C, lambda q, a, s: (s > .0185) * (C.at(q, C.m) > .016) * 1., .0026, 6, (-.001, .052, 90000), tries=2, least=1.); P = P if k == 'G' else clear(P, BG, g); a, _ = C.who(P); pc = C.col[a] * g.uniform(.45, .95, (len(P), 1)) + .05
         for l_, n_ in ((BOUT, 'up'), (HERO, 'low')): j = np.where(a == l_)[0]; pc[j] = np.array([lin(v) for v in PAL[n_]])[g.integers(len(PAL[n_]), size=len(j))] * g.uniform(.55, 1.05, (len(j), 1)) if k == 'H' else pc[j]
-        dots(S, P, g.uniform(.003, .0075, len(P)), pc, 23, 0 if k == 'G' else 1)
-        P = spots(C, lambda q, a, s: (a == HERO) * (s > .017) * S_(.070, .050, s) * (np.abs(q[:, 0] - PSD[0]) < ACT) * (np.abs(q[:, 1] - PSD[1]) < .25), .005, 7, (.0, .10, 60000), tries=3, least=.7); dots(S, P, g.uniform(.004, .0085, len(P)), lin('#8f4a5c') * g.uniform(.5, 1.25, (len(P), 1)), 24, 1); say('band', len(P))
-        P = spots(C, lambda q, a, s: (a == BOUT) * (s > .017) * S_(.055, .02, s + .03 * np.abs(np.sin((q[:, 0] - PSD[0]) * 3.1416 / .085))) * (np.abs(q[:, 0] - PSD[0]) < ACT) * (q[:, 1] < .3), .005, 8, (.0, .09, 60000), tries=2, least=.7); dots(S, P, g.uniform(.004, .007, len(P)), lin('#5d5f86') * g.uniform(.6, 1.2, (len(P), 1)), 24, 1); say('cones', len(P))
+        dots(S, P, g.uniform(.003, .0075, len(P)), pc, 23, 0) if k == 'G' else lumps(S, P, pc, g)
+        if k == 'G': P = spots(C, lambda q, a, s: (a == HERO) * (s > .017) * S_(.070, .050, s) * (np.abs(q[:, 0] - PSD[0]) < ACT) * (np.abs(q[:, 1] - PSD[1]) < .25), .005, 7, (.0, .10, 60000), tries=3, least=.7); dots(S, P, g.uniform(.004, .0085, len(P)), lin('#8f4a5c') * g.uniform(.5, 1.25, (len(P), 1)), 24, 1); say('band', len(P))
+        if k == 'G': P = spots(C, lambda q, a, s: (a == BOUT) * (s > .017) * S_(.055, .02, s + .03 * np.abs(np.sin((q[:, 0] - PSD[0]) * 3.1416 / .085))) * (np.abs(q[:, 0] - PSD[0]) < ACT) * (q[:, 1] < .3), .005, 8, (.0, .09, 60000), tries=2, least=.7); dots(S, P, g.uniform(.004, .007, len(P)), lin('#5d5f86') * g.uniform(.6, 1.2, (len(P), 1)), 24, 1); say('cones', len(P))
     S.done(); S.tint = paint_cut(C, k); say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles'); return render(S, pl, ss=ss, ao=ao, reach=dict(F=.5, G=.14, H=.05)[k], keys=keys, thin=.05, haze=pool_wide if k == 'F' else pool)
 if __name__ == '__main__':
     if 'grow' in sys.argv or not os.path.exists(NPIL): grow()

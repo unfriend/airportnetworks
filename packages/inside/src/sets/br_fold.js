@@ -60,7 +60,8 @@ else { vec4 z = ${q4(ZA[0])}, a = ${q4(ZA[1])}; vec2 u = vW.zw, qz = vec2(0.5 + 
   return Object.assign(set, {
     mood: { top: '#3a2c2b', low: '#171011', pool: '#5a423e', size: 1.3 }, params: { brain_who: 0 },
     update(S) {
-      if (!L.put(S)) return; BR.lean(L, S.brain_who > .5 ? 'm' : 'w'); L.focus(e); wayPath.back(BR.q, e, f); const lw = L.lw, k = L.k, mm = 1 / k / 1000, open = smooth(-1.25, -1.95, lw);
+      if (!L.put(S)) return; if (L.lw < -1.12) FX.hide(false);   // (the hall, left with a leap, never puts the backdrop back)
+      BR.lean(L, S.brain_who > .5 ? 'm' : 'w'); L.focus(e); wayPath.back(BR.q, e, f); const lw = L.lw, k = L.k, mm = 1 / k / 1000, open = smooth(-1.25, -1.95, lw);
       U.uAt.value.set(f[0] / 1000, 0, mm, 0); U.uCut.value.set(open, Math.min(1, .32 * mm) * smooth(0, .3, open), 45 + (M.edge - 45) * smooth(-1.12, -1.5, lw), -DEEP * open); U.uEye.value.set(f[0] / 1000, f[1] / 1000, f[2] / 1000, 1 / mm); { const l = i => Math.max(0, 1 + Math.log2(.03 * mm * 256 / P[i].w)); U.uLd.value.set(l(0), l(1), l(2), l(3)); } U.uFr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion)); notch.visible = open > .02;
     },
   });

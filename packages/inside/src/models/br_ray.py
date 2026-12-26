@@ -16,9 +16,9 @@ class Plate:
     def xy(s, i, j): return s.x + ((i + .5) / s.px - .5) * s.w, s.y + (.5 - (j + .5) / s.py) * s.h
     def ray(s, X, Y, back): return np.stack([X - VIEW[0] * back, Y - VIEW[1] * back, np.full_like(X, s.z) - VIEW[2] * back], -1)
 
-def render(soup, pl, ss=2, ao=20, reach=None, keys=8, haze=None, back=None, far=None, thin=None, post=None, workers=2, seed=0, lit=LIT):
+def render(soup, pl, ss=2, ao=20, reach=None, lift=.15, keys=8, haze=None, back=None, far=None, thin=None, post=None, workers=2, seed=0, lit=LIT):
     """linear colour, normal in the view's axes, how far the first thing stands from the plane Z = z towards you (micrometres), and which kind it is"""
-    e = rtcs.EmbreeScene(); TriangleMesh(e, soup.V, soup.I); t0 = time.time(); e.run(np.zeros((1, 3), F), np.array([[0, 0, 1]], F)); say(f'   ray tree of {len(soup.I) / 1e6:.1f} M triangles in {time.time() - t0:.0f} s'); W, H = pl.px * ss, pl.py * ss; back = back or pl.w * 2; reach = reach or pl.w * .03; row = 48; HM = hemi(ao * 8, 3); KH = hemi(keys * 8, 1); kt, kb = onb(KEY[None].astype(F)); eps = pl.w / pl.px * .15
+    e = rtcs.EmbreeScene(); TriangleMesh(e, soup.V, soup.I); t0 = time.time(); e.run(np.zeros((1, 3), F), np.array([[0, 0, 1]], F)); say(f'   ray tree of {len(soup.I) / 1e6:.1f} M triangles in {time.time() - t0:.0f} s'); W, H = pl.px * ss, pl.py * ss; back = back or pl.w * 2; reach = reach or pl.w * .03; row = 48; HM = hemi(ao * 8, 3); KH = hemi(keys * 8, 1); kt, kb = onb(KEY[None].astype(F)); eps = pl.w / pl.px * lift
     thick = thin or pl.w * .01; far = far if far is not None else pl.w * .4; q = Plate(pl.x, pl.y, pl.w, pl.h, W, pl.z); q.py = H; L = {k: np.array(v) for k, v in lit.items() if k != 'soft'}
     def part(j0):
         j1 = min(H, j0 + row); r = rng(seed * 7919 + j0); jj, ii = np.mgrid[j0:j1, 0:W]; X, Y = q.xy(ii.ravel(), jj.ravel()); O = q.ray(X, Y, back).astype(F); n = len(O); D = np.broadcast_to(VIEW.astype(F), O.shape).copy(); g = e.run(O, D, output=1); t = g['primID']; more = np.zeros(n, F)

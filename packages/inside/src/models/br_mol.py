@@ -4,6 +4,7 @@ Measured shapes (Protein Data Bank, public domain, as the giver keeps them: pack
 potassium channel. Drawn by us after what is published of their size: CaMKII (two rings of six), the bag's pump, PSD-95 as five beads on a string, the pairs that bridge the gap, the snares; and
 the other proteins of the crowd, lumps of the size of common ones. How crowded: after Wilhelm and others, Science 2014 (a rat's synapse counted), and cryo-electron tomograms. Where each stands is ours."""
 from br_pil import *
+from br_site import giver
 BAGS = os.path.join(WORK, 'bags.npz'); FOLK = os.path.join(WORK, 'folk.npz'); H0, FAT = 10., 4.6   # (half the gap, and how thick a skin is, nanometres)
 POCKET = (0., H0 + FAT + 21.5); DOCK = (-172, -112, -56, 58, 116, 176)
 def mid():
@@ -22,9 +23,9 @@ def SH(P):
 def bags(V=None):
     """the bags of messenger: those of plate H (micrometres from the thorn) with six at the skin and some that the cut goes through, set in first; plate H draws the same. x, y, z (nanometres), 1: the cut opens it"""
     r = rng(5); C = [np.r_[P_(s, H0 + FAT + 21 + 3 * r.random(), 0)[:2], r.uniform(-13, 3)] for s in DOCK]; keep = [np.r_[P_(*POCKET, 0)[:2], 0.]]
-    for _ in range(900):
-        s, h, z = r.uniform(-250, 250), r.uniform(70, 250), r.uniform(-12, 4); p = np.r_[P_(s, h, 0)[:2], z]
-        if len(C) < 20 and min(np.linalg.norm(p - q) for q in C + keep) > 47: C.append(p)
+    for _ in range(4000):
+        s, h = r.uniform(-300, 300), 62 + 240 * r.random() ** 1.4; z = r.uniform(-11, 3) if r.random() < .55 else r.uniform(-30, -21); p = np.r_[P_(s, h, 0)[:2], z]
+        if len(C) < 46 and min(np.hypot(*(p - q)[:2]) for q in C + keep) > 43.5: C.append(p)
     C = np.array(C); far_ = cKDTree(np.concatenate([C, keep]))
     if V is not None: V = V * 1e3; V = V[far_.query(V)[0] > 43]; C = np.concatenate([C, V]); np.savez(BAGS, B=C)
     return np.load(BAGS)['B'] if V is None and os.path.exists(BAGS) else C
@@ -47,14 +48,16 @@ def lobes(C, R, k, tris, h):
     C = np.array(C, float); R = np.array(R, float); m = field_mesh(f, (C - R[:, None]).min(0) - 1.5, (C + R[:, None]).max(0) + 1.5, h); return simplify(m, tris) if m.tris > tris else m
 def shapes(fine):
     """name: (mesh about its middle, its reach)"""
-    o = {}; k = 5 if fine else 1; own = lambda n, t: (lambda m: Mesh(m.pos, m.idx, m.nrm))(giver('mols', n)[0]); tr = lambda m, t: simplify(m, t) if m.tris > t else m
-    for n, t in (('hsp90', 420), ('p1433', 260), ('pkm', 380), ('ubiquitin', 90), ('actin', 90), ('calpain', 460), ('cdk5', 380), ('kv', 900), ('pump', 700)): m = own(n, t); m.pos = m.pos - (m.pos.mean(0) if n not in ('kv', 'pump') else 0); o[n] = tr(m, t * k)
+    o = {}; k = dict(H=.24, I=1, J=5)[fine]; own = lambda n, t: (lambda m: Mesh(m.pos, m.idx, m.nrm))(giver('mols', n)[0]); tr = lambda m, t: simplify(m, int(t)) if m.tris > t else m
+    for n, t in (('hsp90', 420), ('p1433', 160), ('pkm', 240), ('ubiquitin', 60), ('actin', 64), ('calpain', 260), ('cdk5', 220), ('kv', 900), ('pump', 700)): m = own(n, t); m.pos = m.pos - (m.pos.mean(0) if n not in ('kv', 'pump') else 0); o[n] = tr(m, t * k)
     for n in ('ampa', 'nmda'): m = own(n, 0); m.pos = m.pos * [1, -1, -1]; m.nrm = m.nrm * [1, -1, -1]; o[n] = tr(m, 2200 * k)
-    for i in range(9): o[f'l{i}'] = lump(40 + i, 1.55 + .12 * i, 2 + i % 4, 200 * k)
-    for i in range(5): o[f's{i}'] = lump(80 + i, 1.15 + .1 * i, 1 + i % 3, 90 * k)
+    for i in range(9): o[f'l{i}'] = lump(40 + i, 1.55 + .12 * i, 2 + i % 4, 104 * k)
+    for i in range(5): o[f's{i}'] = lump(80 + i, 1.15 + .1 * i, 1 + i % 3, 48 * k)
     a = np.arange(6) * np.pi / 3; ring_ = lambda R, y, t=0: [(R * np.cos(q + t), y, R * np.sin(q + t)) for q in a]
     o['camk'] = lobes(ring_(6.4, 2.9) + ring_(6.4, -2.9, .5) + ring_(3.0, 0), [2.35] * 12 + [2.2] * 6, 1.0, 1300 * k, .55)
     o['turbine'] = lobes(ring_(3.7, 13) + ring_(3.5, 10, .5) + [(0, y, 0) for y in (2, 4, 6, 8)] + [(4.6, 7, 0), (4.9, 4, 0), (4.4, 10, 0), (2.4, 1.2, 0), (0, -1.5, 0), (2, -1.5, 1.5), (-1.6, -1.5, 1)], [2.6] * 6 + [2.3] * 6 + [1.35] * 4 + [1.0, 1.0, 1.0, 1.5, 2.6, 2.2, 2.2], .8, 1500 * k, .5)
+    if fine == 'H':   # (from further off a small one is a pebble: the same size and lie, twenty faces)
+        for n in [q for q in o if q[0] in 'ls' and q[1:].isdigit()] + ['ubiquitin', 'p1433']: m = o[n]; b = ball(0); g = rng(int(n[1]) + 7 if n[1].isdigit() else 3); s = np.sqrt((m.pos ** 2).mean(0) * 3) * 1.22; o[n] = Mesh(b.pos * s * (1 + .16 * g.normal(size=(len(b.pos), 1))), b.idx)
     return {n: (m, float(np.linalg.norm(m.pos, axis=1).max()), float(np.sqrt((m.pos ** 2).sum(1).mean()))) for n, m in o.items()}
 # ------------------------------------------------------------------- who stands where --
 @nb.njit(cache=True)
@@ -95,13 +98,14 @@ PAL = dict(up=['#7f93c4', '#6a86b8', '#93a9d2', '#7d81b8', '#9ea6cd', '#5f82ac',
 def folk():
     """every thing of the crowd: its shape, place, turn and colour; once, for both plates"""
     if os.path.exists(FOLK): return np.load(FOLK, allow_pickle=True)['L'].item()
-    r = rng(17); S = shapes(False); reach = {n: v[2] * 1.18 for n, v in S.items()}; lo = np.array([-262., -160., -78.]); G = np.zeros((540, 400, 84), np.uint8); B = bags(); L = {n: [] for n in S}; Li = []; c0 = P_(0., 0., 0.); lo[:2] += c0[:2]
+    r = rng(17); S = shapes('I'); reach = {n: v[2] * 1.18 for n, v in S.items()}; lo = np.array([-320., -340., -78.]); G = np.zeros((640, 680, 94), np.uint8); B = bags(); L = {n: [] for n in S}; Li = []; c0 = P_(0., 0., 0.); lo[:2] += c0[:2]
     def put(n, P, q, c): P = np.atleast_2d(P); L[n].append(np.concatenate([P, np.atleast_2d(q), np.broadcast_to(np.atleast_2d(c), (len(P), 3))], 1))
     def line(P, rad, c): Li.append((np.asarray(P, float), float(rad), np.asarray(c, float))); _stamp(G, lo, np.asarray(P, float), np.full(len(P), rad + .3))
     # the skins and the bags take their room first
     s = np.arange(-300, 300, 1.4); z = np.arange(-78, 6, 1.4); ss, zz = [a.ravel() for a in np.meshgrid(s, z)]
     for h in (H0 + .9, H0 + 2.4, H0 + 3.9, -H0 - .9, -H0 - 2.4, -H0 - 3.9): _stamp(G, lo, P_(ss, np.full(len(ss), h), zz), np.full(len(ss), 1.5))
-    _stamp(G, lo, B.astype(float), np.full(len(B), 21.5)); pk = np.r_[P_(*POCKET, 0)[:2], 0.]; _stamp(G, lo, pk[None], np.array([24.5]))
+    _stamp(G, lo, B.astype(float), np.full(len(B), 21.5)); pk = np.r_[P_(*POCKET, 0)[:2], 0.]; _stamp(G, lo, pk[None], np.array([24.5])); [_stamp(G, lo, (B + [0, 0, dz]).astype(float), np.where(B[:, 2] < -17, 20.5, 23.)) for dz in (9., 18., 27.)]; nz = Noise(23); bt = cKDTree(np.concatenate([B, pk[None]])[:, :2])
+    ztop = lambda P: -1.5 - 20 * S_(-.05, .55, nz.fbm(np.c_[P[:, :2], 0 * P[:, 0]], 1 / 46., 2)) - 7 * S_(36, 23, bt.query(P[:, :2])[0])
     # receptors, thickest over the felt; the pairs that hold the two sides together
     q = []
     for _ in range(9000):
@@ -127,50 +131,71 @@ def folk():
     # threads of actin: in the thorn thick ones that come up under the felt, two thin ones among the bags
     def thread(s, h, way, n, z, c):
         p = P_(s, h, 0.); d = np.array([np.cos(way), np.sin(way)]); P, D = [], []
-        for k in range(n): P.append([p[0], p[1], z]); D.append([d[0], d[1], 0]); p = np.r_[p[:2] + d * 2.75, 0]; way += r.normal(0, .012); d = np.array([np.cos(way), np.sin(way)])
-        P, D = np.array(P), np.array(D); a = np.arange(n) * 2.909; x = np.cross(D, [0, 0, 1.]); o = x * np.cos(a)[:, None] + np.array([0, 0, 1.]) * np.sin(a)[:, None]; put('actin', P + o * 2.2, to_way(o, r), c * r.uniform(.88, 1.08, (n, 1))); _stamp(G, lo, P, np.full(n, 4.4))
-    for s, h, w, z in ((-150, -58, -1.9, -6), (-92, -50, -1.25, -14), (-28, -60, -1.75, -5), (34, -52, -1.2, -12), (82, -58, -2.0, -7), (150, -54, -1.45, -10), (205, -62, -1.75, -20)): thread(s, h, w, 62, z, lin('#d79a6e'))
+        for k in range(n): P.append([p[0], p[1], z]); D.append([d[0], d[1], 0]); p = np.r_[p[:2] + d * 2.75, 0]; way += r.normal(0, .009); d = np.array([np.cos(way), np.sin(way)])
+        P, D = np.array(P), np.array(D); a = np.arange(n) * 2.909; x = np.cross(D, [0, 0, 1.]); o = x * np.cos(a)[:, None] + np.array([0, 0, 1.]) * np.sin(a)[:, None]; put('actin', P + o * 2.2, to_way(o, r), c * r.uniform(.88, 1.08, (n, 1))); [_stamp(G, lo, P + [0, 0, dz], np.full(n, 4.6)) for dz in (0., 5., 10.)]
+    for s, h, w, z in ((-150, -58, -1.9, -6), (-92, -50, -1.25, -14), (-28, -60, -1.75, -5), (34, -52, -1.2, -12), (82, -58, -2.0, -7), (150, -54, -1.45, -10), (205, -62, -1.75, -20)): thread(s, h, w, int(r.integers(130, 230)), z, lin('#d79a6e'))
+    for s, h, w, z in ((-190, -210, -.5, -12), (-60, -250, -2.6, -8), (90, -190, -.7, -15), (180, -260, -2.9, -11), (-120, -390, -.2, -9), (60, -420, -2.8, -13), (150, -480, -2.2, -8), (-80, -560, -.9, -12), (20, -330, -1.5, -18)): thread(s, h, w, int(r.integers(90, 200)), z, lin('#c98c64'))
     for s, h, w, z in ((-215, 40, 1.15, -24), (30, 64, 1.9, -27), (200, 60, 1.4, -22)): thread(s, h, w, 90, z, lin('#86a6d2'))
     # the felt under the lower skin; then everybody else, the great ones first, till nothing more goes in
-    def crowd_(names, n, box, col, ok, most, dens=None):
-        i = r.integers(len(names), size=n); s, h, z = r.uniform(*box[0], n), r.uniform(*box[1], n), box[2][1] - (box[2][1] - box[2][0]) * r.random(n); k = r.random(n) < dens(s, h) if dens else np.ones(n, bool); i, s, h, z = i[k], s[k], h[k], z[k]; P = P_(s, h, z); R = np.array([reach[m] for m in names])[i]; keep_ = np.zeros(len(P), np.uint8); _seat(G, lo, P, R, ok, keep_, most); k = keep_ > 0; P, i = P[k], i[k]; c = np.array([lin(v) for v in col])[r.integers(len(col), size=len(P))] * np.exp(r.normal(0, .16, (len(P), 1))); q = turn(r, len(P))
+    def crowd_(names, n, box, col, ok, most, dens=None, other=None, alt=None):
+        i = r.integers(len(names), size=n); s, h, z = r.uniform(*box[0], n), r.uniform(*box[1], n), box[2][1] - (box[2][1] - box[2][0]) * r.random(n); k = r.random(n) < dens(s, h) if dens else np.ones(n, bool); i, s, h, z = i[k], s[k], h[k], z[k]; P = P_(s, h, z); R = np.array([reach[m] for m in names])[i]; k = P[:, 2] < ztop(P) - .5 * R; P, R, i, s, h = P[k], R[k], i[k], s[k], h[k]; keep_ = np.zeros(len(P), np.uint8); _seat(G, lo, P, R, ok, keep_, most); k = keep_ > 0; P, i, R, s, h = P[k], i[k], R[k], s[k], h[k]; pick = lambda col: np.array([lin(v) for v in col])[r.integers(len(col), size=len(P))]; c = pick(col); m_ = other(s, h) if other else 0 * s; c = np.where((r.random(len(P)) < m_)[:, None], pick(alt), c) if other else c; c = c * (np.exp(r.normal(0, .16, len(P))) * (.42 + .75 * S_(1.2, 5.2, R)))[:, None]; q = turn(r, len(P))
         for j, m in enumerate(names): put(m, P[i == j], q[i == j], c[i == j])
         return len(P)
-    felt = lambda s, h: S_(232, 170, np.abs(s)) * S_(-H0 - FAT - 44, -H0 - FAT - 26, h); zone = lambda s, h: S_(230, 180, np.abs(s)) * S_(52, 30, h); Z = (-70, 1.); top = (H0 + FAT + 1, 215); bot = (-190, -H0 - FAT - 1); W = (-258, 258); globs = [f'l{i}' for i in range(9)]; small = [f's{i}' for i in range(5)] + ['ubiquitin']
-    N = [crowd_(['camk'], 5000, (W, (-70, -H0 - FAT - 8), Z), PAL['felt'], .8, .03, lambda s, h: felt(s, h + 8) * .5), crowd_(globs + ['p1433', 'cdk5', 'pkm'], 60000, (W, (-62, -H0 - FAT - 1), Z), PAL['felt'], .84, .10, felt), crowd_(small, 60000, (W, (-62, -H0 - FAT - 1), Z), PAL['felt'], .85, .12, felt)]
-    N += [crowd_(globs + ['calpain', 'cdk5'], 26000, (W, (H0 + FAT + 1, 52), Z), PAL['zone'], .84, .08, zone)]
-    for box, col in ((top, PAL['up']), (bot, PAL['low'])): N += [crowd_(['hsp90', 'pkm', 'calpain', 'camk'], 9000, (W, box, Z), col, .86, .03, lambda s, h: 0 * s + .35), crowd_(globs + ['p1433', 'cdk5', 'p1433', 'actin'], 190000, (W, box, Z), col, .86, .07), crowd_(small, 240000, (W, box, Z), col, .86, .09)]
-    say('the crowd', N, 'full', round(float(G[60:480, 60:340, 20:70].mean()), 2)); L = {n: np.concatenate(v) for n, v in L.items() if v}; L['lines'] = Li; np.savez(FOLK, L=np.array(L, object)); return L
+    felt = lambda s, h: S_(245, 165, np.abs(s)) * S_(-H0 - FAT - 58, -H0 - FAT - 22, h + 7 * np.sin(s / 13.) + 5 * np.sin(s / 5.7)); zone = lambda s, h: S_(230, 180, np.abs(s)) * S_(52, 30, h); Z = (-50, 1.); top = (H0 + FAT + 1, 285); bot = (-325, -H0 - FAT - 1); W = (-300, 300); ends = ends_; globs = [f'l{i}' for i in range(9)]; small = [f's{i}' for i in range(5)] + ['ubiquitin']
+    N = [crowd_(['camk'], 9000, (W, (-85, -H0 - FAT - 8), Z), PAL['felt'], .8, .03, lambda s, h: felt(s, h + 14) * .6)]
+    for box, col, ot, al in ((top, PAL['up'], zone, PAL['zone']), (bot, PAL['low'], felt, PAL['felt'])): N += [crowd_(['hsp90', 'pkm', 'calpain', 'camk', 'hsp90'], 26000, (W, box, Z), col, .86, .03, lambda s, h: .5 * ends(s, h), ot, al), crowd_(globs + ['p1433', 'cdk5', 'p1433', 'actin'], 330000, (W, box, Z), col, .86, .07, ends, ot, al), crowd_(small, 380000, (W, box, Z), col, .86, .09, ends, ot, al)]
+    # in the gap itself: thin stuff, further back
+    N += [crowd_(small, 9000, ((-300, 300), (-H0, H0), (-50, -20.)), ['#5d6a86', '#6f7690', '#7b7f98'], .9, .05)]
+    say('the crowd', N, 'full', round(float(G[120:520, 160:520, 20:70].mean()), 2)); L = {n: np.concatenate(v) for n, v in L.items() if v}; L['lines'] = Li; np.savez(FOLK, L=np.array(L, object)); return L
 # ------------------------------------------------------------------- drawn --
 def grid(f, a, b):
     """a net of corners over a and b (rows along b): places and ways by f"""
     A, B_ = np.meshgrid(a, b); P, N = f(A.ravel(), B_.ravel()); n, m = len(a), len(b); i = np.arange((m - 1) * n).reshape(m - 1, n)[:, :-1].ravel(); return P, N, np.concatenate([np.stack([i, i + 1, i + n], 1), np.stack([i + 1, i + n + 1, i + n], 1)])
-def heads(S, P, c, r=.56, sub=0): E = np.tile(np.eye(3)[None], (len(P), 1, 1)); S.copies(ball(sub), P, E[:, 0], E[:, 1], E[:, 2], np.full(len(P), r), c, 21)
-def cleft(k, px, ss=2, ao=20, keys=8):
-    x, y, w, h = PLATES[k]; pl = Plate((x - THORN[0]) * 1e3, (y - THORN[1]) * 1e3, w * 1e3, h * 1e3, px, 0.); S = Soup(); fine_ = k == 'J'; r = rng(3); sub = 1 if fine_ else 0; mx = 14 if fine_ else 12; S.win = (pl.x - pl.w / 2 - mx, pl.x + pl.w / 2 + mx, pl.y - pl.h / 2 - mx, pl.y + pl.h / 2 + mx + 14); T = shapes(fine_); L = folk(); B = bags(); s0, _ = SH(np.array([[S.win[0], pl.y, 0], [S.win[1], pl.y, 0]])); sa, sb = s0.min() - 12, s0.max() + 12; pk = np.r_[P_(*POCKET, 0)[:2], 0.]
-    film(os.path.join(HERE, '..', '..', 'data', 'br_syn.bin'), arrays={'mid': mid().astype(np.float32).ravel(), 'rec': L['rec'].astype(np.float32).ravel()}, meta={'gap': 2 * H0})
+def heads(S, P, c, r=.56, sub=0):
+    if S.plain and r < .6: return   # (from further off a skin is smooth)
+    E = np.tile(np.eye(3)[None], (len(P), 1, 1)); S.copies(ball(sub), P, E[:, 0], E[:, 1], E[:, 2], np.full(len(P), r), c, 21)
+def crammed(S, L, B, fine_, sub, r):
+    """the crowd and the bags of messenger, into the picture's window (S.win)"""
+    T = shapes(fine_)
     for n, (m, _, _) in T.items():
         if n in L: q = L[n]; X, Y, Z = axes(q[:, 3:7]); S.copies(m, q[:, :3], X, Y, Z, 1., q[:, 7:10], 24 if n in ('ampa', 'nmda') else 23)
-    Q = [q for q in L['lines'] if (q[0][:, 0] > S.win[0]).any() and (q[0][:, 0] < S.win[1]).any()]; off = np.r_[0, np.cumsum([len(q[0]) for q in Q])]; S.lines((np.concatenate([q[0] for q in Q]), off, np.concatenate([np.full(len(q[0]), q[1]) for q in Q])), 9 if fine_ else 6, np.array([q[2] for q in Q]), 22)
+    Q = [q for q in L['lines'] if (q[0][:, 0] > S.win[0]).any() and (q[0][:, 0] < S.win[1]).any()]; off = np.r_[0, np.cumsum([len(q[0]) for q in Q])]; S.lines((np.concatenate([q[0] for q in Q]), off, np.concatenate([np.full(len(q[0]), q[1]) for q in Q])), 9 if fine_ == 'J' else 6 if fine_ == 'I' else 3, np.array([q[2] for q in Q]), 22)
+    # the bags: those the cut goes through show their double skin and the messenger inside
+    for b in B[(B[:, 2] > -64) & (B[:, 0] > S.win[0] - 22) & (B[:, 0] < S.win[1] + 22) & (B[:, 1] > S.win[2] - 22) & (B[:, 1] < S.win[3] + 22)]:
+        cut = b[2] > -17; c = lin('#dde5f7')
+        for R in ((20.2, 15.9) if cut else (20.2,)):
+            n = int(4 * np.pi * R * R / .84); i = np.arange(n) + .5; v = np.stack([np.cos(i * 2.39996) * np.sqrt(1 - (1 - 2 * i / n) ** 2), 1 - 2 * i / n, np.sin(i * 2.39996) * np.sqrt(1 - (1 - 2 * i / n) ** 2)], 1); p = b + v * R; g = (p[:, 2] < -.1) & ((v @ -VIEW > -.25) | cut); heads(S, p[g], c * r.uniform(.84, 1.06, (g.sum(), 1)) * (1 if R > 18 else .9), .56, sub)
+            a1 = np.arccos(np.clip(b[2] / R, -1, 1)) if b[2] > -R else np.pi; r_ = R - .3 if R > 18 else R + .3; sgn = 1 if R > 18 else -1; f = lambda a, q: (lambda v: (b + v * r_, v * sgn))(np.stack([np.sin(q) * np.cos(a), np.sin(q) * np.sin(a), -np.cos(q)], 1)); g = grid(f, np.linspace(0, 2 * np.pi, 36 if S.plain else 72), np.linspace(.01, a1, 20 if S.plain else 40)); S.add(g[0] - [0, 0, .35], g[1], g[2], c * (.95 if S.plain else .5), 21)
+        if cut:
+            q0 = np.sqrt(max(1., 15.9 ** 2 - b[2] ** 2)); q1 = np.sqrt(20.2 ** 2 - b[2] ** 2); g = grid(lambda a, q: (np.stack([b[0] + q * np.cos(a), b[1] + q * np.sin(a), 0 * a - 1.6], 1), np.tile([0, 0, 1.], (len(a), 1))), np.linspace(0, 2 * np.pi, 40 if S.plain else 90), np.array([q0 + .4, q1 - .4])); S.add(*g, lin('#8a90ab') * .5, 22); n = int(2 * np.pi * q1 / .62); a = np.repeat(np.arange(n) / n * 2 * np.pi, 2); e = np.tile([0, 1], n); t = np.linspace(0, 1, 4)[None]; m_ = (q0 + q1) / 2; q = np.where(e[:, None], q1 - .5 - t * (q1 - .5 - m_ - .1), q0 + .5 + t * (m_ - .1 - q0 - .5)); an = a[:, None] + .010 * np.sin(t * 5 + a[:, None] * 90); u = np.stack([b[0] + q * np.cos(an), b[1] + q * np.sin(an), np.repeat(-.35 - .4 * (np.arange(len(a)) % 3)[:, None], 4, 1)], 2).reshape(-1, 3); S.lines((u, np.arange(0, len(u) + 1, 4), np.full(len(u), .20)), 5, lin('#9aa0bd') * r.uniform(.8, 1.1, (len(a), 1)), 22)
+            if S.plain: g = grid(lambda a, q: (np.stack([b[0] + q * np.cos(a), b[1] + q * np.sin(a), -1.6 - .5 * r.random(len(a))], 1), norm(np.c_[r.normal(0, .5, (len(a), 2)), np.ones(len(a))])), np.linspace(0, 2 * np.pi, 40), np.linspace(.1, 14.6, 12)); S.add(*g, lin('#f3b04c') * r.uniform(.55, 1.12, (len(g[0]), 1)), 21); continue
+            q = np.stack(np.meshgrid(*[np.arange(-10, 11)] * 3, indexing='ij'), -1).reshape(-1, 3) * 1.62; q[:, 0] += .81 * (np.round(q[:, 1] / 1.62) % 2); q = q + r.normal(0, .26, q.shape); p = b + q; g = (np.linalg.norm(q, axis=1) < 14.4) & (p[:, 2] < -.6 - 2.2 * r.random(len(p))) & (p[:, 2] > -11) & (r.random(len(p)) < .92); heads(S, p[g], lin('#f3b04c') * r.uniform(.75, 1.12, (g.sum(), 1)), .74, 0 if S.plain else sub + 1)
+def lumps(S, P, col, g):
+    """folded proteins of no name at these places (micrometres from the thorn), as in the crowd"""
+    T = shapes('H'); n = [f'l{i}' for i in range(9)] + [f's{i}' for i in range(5)]; i = g.integers(len(n), size=len(P)); X, Y, Z = axes(turn(g, len(P))); say('lumps', len(P))
+    for j, m in enumerate(n): q = i == j; S.copies(T[m][0], P[q] + THORN, X[q], Y[q], Z[q], 1e-3, col[q] * (.42 + .75 * S_(1.2, 5.2, T[m][2] * 1.18)), 23)
+def ends_(s, h): return S_(300, 236, np.abs(s)) * S_(288, 236, h) * S_(-325, -262, h)
+def clear(P, B, g):
+    """lumps for plate H (micrometres) where the packed crowd ends: none before a bag or a thread"""
+    q = P * 1e3; s, h = SH(q); k = g.random(len(q)) > ends_(s, h); a = folk()['actin']; k &= cKDTree(a[:, :2]).query(q[:, :2])[0] > 6.; t = cKDTree(B[:, :2]); d, i = t.query(q[:, :2], k=3)
+    for j in range(3): k &= ~((d[:, j] < 22.5) & (q[:, 2] > B[i[:, j], 2] - 9))
+    return P[k]
+def among(S, C, V):
+    """the same, coarser, into plate H (micrometres), so that plate I lies in it without a rim"""
+    T = Soup(); T.plain = True; e = C.lo * 1e3; T.win = (e[0], e[0] + C.n[0] * C.h * 1e3, e[1], e[1] + C.n[1] * C.h * 1e3); L = dict(folk()); a = L['actin']; L['actin'] = a[C.at(a[:, :3] * 1e-3 * [1, 1, 0], C.s) > .020]; crammed(T, L, V, 'H', 0, rng(3)); T.done(); S.add(T.V * 1e-3 + THORN.astype(F), T.N, T.I, T.C, T.K); say('the crowd in it', len(T.I)); T.V = T.N = T.C = T.I = None
+def cleft(k, px, ss=2, ao=20, keys=8):
+    x, y, w, h = PLATES[k]; pl = Plate((x - THORN[0]) * 1e3, (y - THORN[1]) * 1e3, w * 1e3, h * 1e3, px, 0.); S = Soup(); S.plain = False; fine_ = k; r = rng(3); sub = 1 if k == 'J' else 0; mx = 14 if k == 'J' else 12; S.win = (pl.x - pl.w / 2 - mx, pl.x + pl.w / 2 + mx, pl.y - pl.h / 2 - mx, pl.y + pl.h / 2 + mx + 14); L = folk(); B = bags(); s0, _ = SH(np.array([[S.win[0], pl.y, 0], [S.win[1], pl.y, 0]])); sa, sb = s0.min() - 12, s0.max() + 12; pk = np.r_[P_(*POCKET, 0)[:2], 0.]
+    film(os.path.join(HERE, '..', '..', 'data', 'br_syn.bin'), arrays={'mid': mid().astype(np.float32).ravel(), 'rec': L['rec'].astype(np.float32).ravel()}, meta={'gap': 2 * H0})
     # the two skins: rows of heads, their tails where the cut goes through; a hole over the middle, where the story's own bag opens
     for sg, col, tail in ((1, '#cdd7ef', '#8a90ab'), (-1, '#f3dfc1', '#b4977a')):
         col, tail = lin(col), lin(tail); hole = lambda s, z: (sg > 0) & (s * s + z * z < 14.6 ** 2)
         for h_ in (H0 + .5, H0 + FAT - .5):
-            n = int((sb - sa) / .98); s, z = np.meshgrid(sa + (np.arange(n) + .5) * .98, -.25 - np.arange(96) * .86); s = s + .49 * (np.arange(96) % 2)[:, None]; s, z = s.ravel(), z.ravel(); g = ~hole(s, z) & ((z > -8) | (h_ > 12) if sg > 0 else (z > -8) | (h_ < 12)); s, z = s[g], z[g]; e = r.normal(0, .10, (3, len(s))); heads(S, P_(s + e[0], sg * h_ + e[1], z + e[2]), col * r.uniform(.82, 1.08, (len(s), 1)), .56, sub)
-            g = grid(lambda a, b: (P_(a, np.full(len(a), sg * (h_ + (.25 if h_ < 12 else -.25))), b), np.tile([0, float(sg if h_ > 12 else -sg), 0], (len(a), 1))), np.arange(sa, sb, 1.5), np.arange(-84, .5, 1.5) - .5); c = g[0]; t = SH(c); f = ~hole(t[0], c[:, 2])[g[2]].any(1); S.add(c, g[1], g[2][f], col * .45, 21)
+            n = int((sb - sa) / .98); s, z = np.meshgrid(sa + (np.arange(n) + .5) * .98, -.25 - np.arange(60) * .86); s = s + .49 * (np.arange(60) % 2)[:, None]; s, z = s.ravel(), z.ravel(); g = ~hole(s, z) & ((z > -8) | (h_ > 12) if sg > 0 else (z > -8) | (h_ < 12)); s, z = s[g], z[g]; e = r.normal(0, .10, (3, len(s))); heads(S, P_(s + e[0], sg * h_ + e[1], z + e[2]), col * r.uniform(.82, 1.08, (len(s), 1)), .56, sub)
+            g = grid(lambda a, b: (P_(a, np.full(len(a), sg * (h_ + (.25 if h_ < 12 else -.25))), b), np.tile([0, float(sg if h_ > 12 else -sg), 0], (len(a), 1))), np.arange(sa, sb, 1.5), np.arange(-54, .5, 1.5) - .5); c = g[0]; t = SH(c); f = ~hole(t[0], c[:, 2])[g[2]].any(1); S.add(c, g[1], g[2][f], col * .45, 21)
         n = int((sb - sa) / .62); s = np.repeat(sa + (np.arange(n) + .5) * .62, 2); z = -.35 - .55 * (np.arange(len(s)) % 3) * .8; h0 = np.tile([H0 + .75, H0 + FAT - .75], n); up = np.tile([1., -1.], n); g = ~hole(s, z); s, z, h0, up = s[g], z[g], h0[g], up[g]; t = np.linspace(0, 1, 5); u = P_((s[:, None] + .22 * np.sin(t * 5 + s[:, None] * 7)).ravel(), (sg * (h0[:, None] + up[:, None] * t * 1.55)).ravel(), np.repeat(z, 5)); S.lines((u, np.arange(0, len(u) + 1, 5), np.full(len(u), .20)), 5, tail * r.uniform(.8, 1.1, (len(s), 1)), 22)
         g = grid(lambda a, b: (P_(a, sg * b, np.full(len(a), -1.7)), np.tile([0, 0, 1.], (len(a), 1))), np.arange(sa, sb, 2.), np.array([H0 + .6, H0 + FAT - .6])); t = SH(g[0]); f = ~hole(t[0], 0 * t[0])[g[2]].any(1); S.add(g[0], g[1], g[2][f], tail * .5, 22)
-    # the bags: those the cut goes through show their double skin and the messenger inside
-    for b in B[(B[:, 2] > -70) & (B[:, 0] > S.win[0] - 22) & (B[:, 0] < S.win[1] + 22) & (B[:, 1] > S.win[2] - 22) & (B[:, 1] < S.win[3] + 22)]:
-        cut = b[2] > -17; c = lin('#dde5f7')
-        for R in ((20.2, 15.9) if cut else (20.2,)):
-            n = int(4 * np.pi * R * R / .84); i = np.arange(n) + .5; v = np.stack([np.cos(i * 2.39996) * np.sqrt(1 - (1 - 2 * i / n) ** 2), 1 - 2 * i / n, np.sin(i * 2.39996) * np.sqrt(1 - (1 - 2 * i / n) ** 2)], 1); p = b + v * R; g = (p[:, 2] < -.1) & ((v @ -VIEW > -.25) | cut); heads(S, p[g], c * r.uniform(.84, 1.06, (g.sum(), 1)) * (1 if R > 18 else .9), .56, sub)
-            a1 = np.arccos(np.clip(b[2] / R, -1, 1)) if b[2] > -R else np.pi; r_ = R - .3 if R > 18 else R + .3; sgn = 1 if R > 18 else -1; f = lambda a, q: (lambda v: (b + v * r_, v * sgn))(np.stack([np.sin(q) * np.cos(a), np.sin(q) * np.sin(a), -np.cos(q)], 1)); g = grid(f, np.linspace(0, 2 * np.pi, 72), np.linspace(.01, a1, 40)); S.add(g[0] - [0, 0, .35], g[1], g[2], c * .5, 21)
-        if cut:
-            q0 = np.sqrt(max(1., 15.9 ** 2 - b[2] ** 2)); q1 = np.sqrt(20.2 ** 2 - b[2] ** 2); g = grid(lambda a, q: (np.stack([b[0] + q * np.cos(a), b[1] + q * np.sin(a), 0 * a - 1.6], 1), np.tile([0, 0, 1.], (len(a), 1))), np.linspace(0, 2 * np.pi, 90), np.array([q0 + .4, q1 - .4])); S.add(*g, lin('#8a90ab') * .5, 22); n = int(2 * np.pi * q1 / .62); a = np.repeat(np.arange(n) / n * 2 * np.pi, 2); e = np.tile([0, 1], n); t = np.linspace(0, 1, 4)[None]; m_ = (q0 + q1) / 2; q = np.where(e[:, None], q1 - .5 - t * (q1 - .5 - m_ - .1), q0 + .5 + t * (m_ - .1 - q0 - .5)); an = a[:, None] + .010 * np.sin(t * 5 + a[:, None] * 90); u = np.stack([b[0] + q * np.cos(an), b[1] + q * np.sin(an), np.repeat(-.35 - .4 * (np.arange(len(a)) % 3)[:, None], 4, 1)], 2).reshape(-1, 3); S.lines((u, np.arange(0, len(u) + 1, 4), np.full(len(u), .20)), 5, lin('#9aa0bd') * r.uniform(.8, 1.1, (len(a), 1)), 22)
-            q = np.stack(np.meshgrid(*[np.arange(-10, 11)] * 3, indexing='ij'), -1).reshape(-1, 3) * 1.62; q[:, 0] += .81 * (np.round(q[:, 1] / 1.62) % 2); q = q + r.normal(0, .26, q.shape); p = b + q; g = (np.linalg.norm(q, axis=1) < 14.4) & (p[:, 2] < -.6 - 2.2 * r.random(len(p))) & (p[:, 2] > -11) & (r.random(len(p)) < .92); heads(S, p[g], lin('#f3b04c') * r.uniform(.75, 1.12, (g.sum(), 1)), .74, sub + 1)
-    S.done(); say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles')
+    crammed(S, L, B, fine_, sub, r); S.done(); say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles')
     def depth(c, P, h_):
         # (the crowd goes on and on, into the dark of its own side)
-        s, h = SH(P); t = (S_(-7, -56, P[:, 2]) * .94)[:, None].astype(F); d = np.where((h > 0)[:, None], lin('#0d1424'), lin('#1c0e0c')).astype(F); mid_ = np.hypot(P[:, 0] - pk[0], (P[:, 1] - pk[1] + 26) * 1.2); w = (.62 + .38 * S_(230, 40, mid_))[:, None].astype(F); return c * (1 - t) * w + d * (t * .55 + (1 - w) * .3)
-    R = render(S, pl, ss=ss, ao=ao, reach=13. if k == 'I' else 9., keys=keys, thin=1.6, haze=depth, back=400., far=70.); R[2] = R[2] * 1e-3; return R
+        s, h = SH(P); t = (S_(-6, -44, P[:, 2]) * .95)[:, None].astype(F); d = np.where((np.abs(h) < H0)[:, None], lin('#2c3346'), np.where((h > 0)[:, None], lin('#101a30'), lin('#22110e'))).astype(F); mid_ = np.hypot(P[:, 0] - pk[0], (P[:, 1] - pk[1] + 26) * 1.2); w = (.62 + .38 * S_(230, 40, mid_))[:, None].astype(F); return c * (1 - t) * w + d * (t * .55 + (1 - w) * .3)
+    R = render(S, pl, ss=ss, ao=ao, reach=8., lift=.8 if k == 'J' else .4, keys=keys, thin=1.6, haze=depth, back=400., far=70.); R[2] = R[2] * 1e-3; return R

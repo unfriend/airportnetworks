@@ -48,14 +48,14 @@ def protos(tris):
             h = .09 if tris < 1500 else .05; _proto[tris] = ([pyramid_body(20 + i, tris, h) for i in range(9)], [star_body(40 + i, tris * 3 // 4, h, 3 + i % 3, 1.9, .21) for i in range(5)], [star_body(60 + i, tris, h, 9 + i % 4, 2.3, .13) for i in range(4)], [star_body(80 + i, tris // 2, h, 2, 1.5, .1) for i in range(3)]); pickle.dump(_proto[tris], open(cache + '.p', 'wb'))
     return _proto[tris]
 
-def crowd(S, C, tris=300, by=2, sides=5, spines=0., box=None, golgi=1., trunks=1., dim=1., least=.45, stain=1.):
+def crowd(S, C, tris=300, by=2, sides=5, spines=0., box=None, golgi=1., trunks=1., dim=1., least=.45, stain=1., hush=0.):
     """Bodies and branches of these cells. golgi: the share of the cells whose whole tree is drawn, as such a stain picks a few out of all; trunks: the share that show their trunk; dim: how much the
-    others stand back; by: every how manyth point of a branch is drawn; least: the thinnest radius, micrometres; spines: thorns a micrometre, in box."""
+    others stand back; hush: how much more the small ones do, most of them, so that a few large cells carry the picture; by: every how manyth point of a branch is drawn; least: the thinnest radius, micrometres; spines: thorns a micrometre, in box."""
     PR = protos(tris); P, kind, half, up, d, key, low = (C[k] for k in ('P', 'kind', 'half', 'up', 'd', 'key', 'low')); n = len(P); g = lambda *k: u_(key, *k); nrm = lambda k: (way_(key, k) * (g(k, 3) ** .5)[:, None])
     tilt = nrm(1) * .19; tilt[kind >= 2] *= 14; Y = norm(up + tilt); X = norm(np.cross(Y, way_(key, 2))); Z = np.cross(X, Y); hue = g(5)
     full = g(6) < np.where(kind == 1, max(golgi, .5), np.where(kind == 0, golgi, golgi * .5)) * np.where(np.linalg.norm(P - SOMA, axis=1) < 210, .25, 1); trunk = full | (g(7) < trunks); full_ = full; full = full & ~low
     warm = np.where(hue[:, None] < .5, COL['ivory'], np.where(hue[:, None] < .78, COL['sand'], COL['rose'])) * (.85 + .22 * g(8))[:, None]
-    lay = bands(d, [COL['b1'], COL['b2'], COL['b3'], COL['b4'], COL['b5'], COL['b6'], COL['bw']]) * np.exp((g(9) - .5) * .5)[:, None] * np.exp((np.stack([g(10), g(11), g(12)], 1) - .5) * .16) * dim; c = np.where(full_[:, None], np.where((kind == 2)[:, None], COL['lilac'] * (.9 + .25 * g(8))[:, None], warm) * stain, lay); c = np.where((kind == 3)[:, None] & ~full_[:, None], COL['glia'] * (.7 + .3 * g(8))[:, None] * dim, c); c = np.where((kind == 4)[:, None], COL['oligo'] * (.7 + .3 * g(8))[:, None] * dim, c)
+    lay = bands(d, [COL['b1'], COL['b2'], COL['b3'], COL['b4'], COL['b5'], COL['b6'], COL['bw']]) * np.exp((g(9) - .5) * .5)[:, None] * np.exp((np.stack([g(10), g(11), g(12)], 1) - .5) * .16) * dim * (1 - hush * (1 - np.clip((half - 6.5) / 7, 0, 1) * .7) * (1 - g(15) ** 3))[:, None]; c = np.where(full_[:, None], np.where((kind == 2)[:, None], COL['lilac'] * (.9 + .25 * g(8))[:, None], warm) * stain, lay); c = np.where((kind == 3)[:, None] & ~full_[:, None], COL['glia'] * (.7 + .3 * g(8))[:, None] * dim, c); c = np.where((kind == 4)[:, None], COL['oligo'] * (.7 + .3 * g(8))[:, None] * dim, c)
     st = {k: [] for k in ('S', 'D', 'R', 'C', 'H', 'U', 'K', 'G', 'T', 'k', 'low')}; b_ = ~low; S.hearts.append((P[b_] - Y[b_] * half[b_, None] * .02, half[b_] * np.where(kind[b_] < 2, .50, .62)))
     for fam, sel in ((0, kind <= 1), (1, kind == 2), (2, kind == 3), (3, kind == 4)):
         fam_ = PR[fam]; w = np.where(sel)[0]; pick = mix_(key[w], 13) % len(fam_)
@@ -117,9 +117,11 @@ def vessels(box, seed=5, gap=62., cap_r=2.9):
 def seen_by(W, col, pl, m=60.):
     """those lines that touch a plate's window"""
     P, off, R, T, key = W; inn = (np.abs(P[:, 0] - pl.x) < pl.w / 2 + m) & (np.abs(P[:, 1] - pl.y) < pl.h / 2 + m); k = np.add.reduceat(inn, off[:-1]) > 0; n = np.diff(off); q = np.repeat(k, n); return (P[q], np.r_[0, np.cumsum(n[k])], R[q], T[q], key[k]), col[k]
-def lay_vessels(S, VS, pl, sides=8, by=1, m=60.):
+def lay_vessels(S, VS, pl, sides=8, by=1, m=60., few=1., dull=1.):
+    """few, dull: from far off the finest ones are fewer and darker, so that the great ones lead"""
     for W, c, more in VS:
       W, c = seen_by(W, c, pl, m)
+      if more == 0 and few < 1 and len(W[1]) > 1: k = u_(W[4], 77) < few; q = np.repeat(k, np.diff(W[1])); W = (W[0][q], np.r_[0, np.cumsum(np.diff(W[1])[k])], W[2][q], W[3][q], W[4][k]); c = c[k] * dull
       if len(W[1]) > 1:
         W = thinned(W, by); S.lines(W, sides + 2 * more, c, 8); E = np.concatenate([W[1][:-1], W[1][1:] - 1]); b = ball(1 if sides < 10 else 2); I3 = np.tile(np.eye(3)[None], (len(E), 1, 1)); S.copies(b, W[0][E], I3[:, 0], I3[:, 1], I3[:, 2], W[2][E] * .995, np.concatenate([c, c]), 8)
 
@@ -168,8 +170,8 @@ def nest(P):
         A, B = P[a], P[b]; xa, ya, wa, ha = PLATES[a]; xb, yb, wb, hb = PLATES[b]; H, W = A['h'].shape; x0 = ((xb - wb / 2 - xa) / wa + .5) * W; x1 = ((xb + wb / 2 - xa) / wa + .5) * W; y0 = (.5 - (yb + hb / 2 - ya) / ha) * H; y1 = (.5 - (yb - hb / 2 - ya) / ha) * H; i0, i1, j0, j1 = [int(round(v)) for v in (x0, x1, y0, y1)]; w, h = i1 - i0, j1 - j0
         if a in 'ABC': even_tone(A, B, PLATES[a], PLATES[b], (i0, i1, j0, j1))
         if a in 'FH': as_near(A, B, PLATES[a], (i0, i1, j0, j1), *dict(F=(4., 13.), H=(.22, .62))[a])
-        m = edge_of(((np.arange(w) + .5) / w - .5)[None], ((np.arange(h) + .5) / h - .5)[:, None])[..., None]; m = m if b != 'F' else S_(12.6, 9.2, np.hypot(((np.arange(w) + .5) / w - .5)[None] * wb, ((np.arange(h) + .5) / h - .5)[:, None] * hb) + .5 * np.sin(np.arange(w) / w * 31.)[None] * np.sin(np.arange(h) / h * 27.)[:, None])[..., None].astype(F); si, sj = slice(max(i0, 0), i1)   # (F lies in E by its smooth cut alone: round it both show the same strands)
-       , slice(max(j0, 0), j1); m = m[max(-j0, 0):, max(-i0, 0):]
+        m = edge_of(((np.arange(w) + .5) / w - .5)[None], ((np.arange(h) + .5) / h - .5)[:, None])[..., None]; m = m if b != 'F' else S_(12.6, 9.2, np.hypot(((np.arange(w) + .5) / w - .5)[None] * wb, ((np.arange(h) + .5) / h - .5)[:, None] * hb) + .5 * np.sin(np.arange(w) / w * 31.)[None] * np.sin(np.arange(h) / h * 27.)[:, None])[..., None].astype(F); si, sj = slice(max(i0, 0), i1), slice(max(j0, 0), j1);   # (F lies in E by its smooth cut alone: round it both show the same strands)
+        m = m[max(-j0, 0):, max(-i0, 0):]
         for q in ('c', 'n', 'h'): z = shrink(B[q], w, h); z = z if z.ndim == 3 else z[..., None]; z = z[max(-j0, 0):, max(-i0, 0):]; t = A[q][sj, si]; t3 = t if t.ndim == 3 else t[..., None]; k = z.shape[0], z.shape[1]; t3 = t3[:k[0], :k[1]]; o = t3 * (1 - m[:t3.shape[0], :t3.shape[1]]) + z[:t3.shape[0], :t3.shape[1]] * m[:t3.shape[0], :t3.shape[1]]; A[q][sj.start:sj.start + o.shape[0], si.start:si.start + o.shape[1]] = o if t.ndim == 3 else o[..., 0]
     return P
 def front(q, w, h, tris, net=620):
@@ -185,7 +187,9 @@ def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000):
     import io; ks = [k for k in PLATES if os.path.exists(os.path.join(WORK, f'plate_{k}.npz'))]; P = nest({k: take(k) for k in ks}); im = {}; arr = {}; meta = {'zt': ZT, 'pitch': PITCH, 'plates': []}
     for k in ks:
         q = P[k]; x, y, w, h = PLATES[k]; W, H = px, int(round(px * h / w))
-        if (q['kind'] == 255).any(): i = ndimage.distance_transform_edt(q['kind'] == 255, return_distances=False, return_indices=True); q['c'] = q['c'][i[0], i[1]]; q['n'] = q['n'][i[0], i[1]]   # (no black seam along the skin)
+        if (q['kind'] == 255).any():
+            i = ndimage.distance_transform_edt(q['kind'] == 255, return_distances=False, return_indices=True); q['c'] = q['c'][i[0], i[1]]; q['n'] = q['n'][i[0], i[1]]
+            if k in 'EFGHIJ': q['h'] = q['h'][i[0], i[1]]; q['kind'][q['kind'] == 255] = 1   # (no black seam along the skin; and deep inside no hole)
         c = np.sqrt(np.clip(shrink(q['c'], W, H), 0, 1)); f = lambda a, **o: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, **o), b.getvalue())[1])(io.BytesIO()); im[f'c{k}'] = f((c * 255 + .5).astype(np.uint8), quality=qual[0])
         W2 = npx or px // 2; H2 = int(round(W2 * h / w)); hh = q['h']; none = q['kind'] == 255; far = on = None
         if k in 'BCDEFGHIJ': m, far, on = front(q, w, h, tris); far_ = np.asarray(Image.fromarray(far.astype(np.float32)).resize(hh.shape[::-1], Image.BILINEAR)); hh = np.where(on, hh, far_)
@@ -275,8 +279,8 @@ def make(k, px, ss=2, **o):
 def tile(k, pl, pt, ss=2, **o):
     S = Soup(); m_ = dict(A=130, B=70, C=45, D=40, E=12)[k]; S.win = (pt.x - pt.w / 2 - m_, pt.x + pt.w / 2 + m_, pt.y - pt.h / 2 - m_, pt.y + pt.h / 2 + m_); r = rng(7); C, VS = crew(); side = lambda P, up, r: np.stack([up[:, 1], -up[:, 0] + .25, 0 * up[:, 0]], 1); rise = lambda P, up, r: up + .12 * r.normal(size=up.shape)
     if k in 'ABCDE':
-        q = dict(A=dict(tris=80, by=3, sides=3, golgi=.022, trunks=.07, least=.8), B=dict(tris=300, by=2, sides=4, golgi=.025, trunks=.08, least=.5), C=dict(tris=1500, by=1, sides=7, golgi=.03, trunks=.10, spines=.6), D=dict(tris=4000, by=1, sides=10, golgi=.05, trunks=.12, spines=1.), E=dict(tris=4000, by=1, sides=16, golgi=.05, trunks=.12, spines=1.8))[k]
-        q['box'] = (pt.x - pt.w / 2 - 5, pt.x + pt.w / 2 + 5, pt.y - pt.h / 2 - 20, pt.y + pt.h / 2 + 5, -90.); q['dim'] = .78; crowd(S, near(C, pt), **q); lay_vessels(S, VS, pt, dict(A=5, B=7, C=12, D=20, E=28)[k], dict(A=3, B=2, C=1, D=1, E=1)[k])
+        q = dict(A=dict(tris=80, by=3, sides=3, golgi=.016, trunks=.05, least=.9, hush=.75), B=dict(tris=300, by=2, sides=4, golgi=.020, trunks=.06, least=.6, hush=.75), C=dict(tris=1500, by=1, sides=7, golgi=.03, trunks=.10, spines=.6, hush=.5), D=dict(tris=4000, by=1, sides=10, golgi=.05, trunks=.12, spines=1.), E=dict(tris=4000, by=1, sides=16, golgi=.05, trunks=.12, spines=1.8))[k]
+        q['box'] = (pt.x - pt.w / 2 - 5, pt.x + pt.w / 2 + 5, pt.y - pt.h / 2 - 20, pt.y + pt.h / 2 + 5, -90.); q['dim'] = .78; crowd(S, near(C, pt), **q); lay_vessels(S, VS, pt, dict(A=5, B=7, C=12, D=20, E=28)[k], dict(A=3, B=2, C=1, D=1, E=1)[k], few=dict(A=.22, B=.5, C=.8)[k] if k in 'ABC' else 1., dull=dict(A=.5, B=.6, C=.8)[k] if k in 'ABC' else 1.)
         sheaths(S, pt, _held['B'], dict(A=3, B=4, C=6, D=10, E=16)[k], dict(A=16, B=6, C=1.6, D=1.6, E=1.6)[k])
         wm = lambda d: S_(THICK * .55, THICK * 1.02, d) * .5 + .5 * (d > THICK)
         if k in 'AB': fibres(S, pl, -80, -6, dict(A=26e3, B=60e3)[k], (1.6, 3.6) if k == 'A' else (.8, 1.8), (300, 900), wm, COL['wm'], white, .012, 200, 3, dict(A=6, B=3)[k], 3)
