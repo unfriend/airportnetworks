@@ -3,10 +3,10 @@
 // A file of helpers, not a set. A set of ours may be made in a giver's scope as well (src/SPEC.md, section 9): all it takes from there is K, FX, THREE and, for a place that is drawn bent, that place's own text.
 //   NETKIT.uni()                  a network's numbers, one object for all its materials: uNet: x the nodes' coming in, y the links', z how much is left of what is not chosen, w 1 while something is chosen;
 //                                 uNetB: x how wide the cords are drawn, y how far they arch (both 1: as made), z the least width of a thread in pixels, w its light
-//   NETKIT.silk(set, n, U, o)     n pieces of thread. at: iA, iB (ends, half width), iTa, iTb (the way it runs there; w: how its arch rises), iOa, iOb (the strand's place in its cord; w: its share of the arch),
-//                                 iCol (bytes: square-root colour, own light), iAux (bytes: where on the thread the piece begins and ends, when it comes, a seed), iSee (byte, live: chosen), iMid (bytes, o.ride)
+//   NETKIT.silk(set, n, U, o)     n pieces of thread, each a bend of o.sub straight parts (1). at: iA, iB (ends, half width), iTa, iTb (the way it runs there; w: how its arch rises), iOa, iOb (the strand's place in its cord; w: its share of the arch),
+//                                 iCol (bytes: square-root colour, own light), iAux (bytes: where on the thread the piece begins and ends, when it comes, a seed), iSee (byte, live: chosen), iMid (bytes, with o.ride or o.mid)
 //   NETKIT.pearls(set, n, U, o)   n pearls, a triangle each. at: iPos (place, radius), iCol (square-root colour, own light), iAux (bytes: when it comes, chosen (live), iMid's two)
-//     o: move (GLSL: may change P, r / A, B), head (its functions), ride: { head, uniforms } a place that is drawn bent, dash (threads with a seed over .5 are dashed: so many a unit), uniforms, order, sheen, lit
+//     o: move (GLSL: may change P, r / A, B, Ta, Tb, wa, wb, col, light, more: how much of it is there), head (its functions), ride: { head, uniforms } a place that is drawn bent, dash (threads with a seed over .5 are dashed: so many a unit), uniforms, order, sheen, lit
 //   NETKIT.lay(e, i, c)           writes one thread into pieces i ..: c: { pts, off, lift, w, col, light, when, seed, mid }; gives the next free piece
 const NETKIT = (() => {
   const v4 = (...a) => ({ value: new THREE.Vector4(...a) }), sq = c => (typeof c === 'string' ? FX.lin(c) : c).map(Math.sqrt), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v))), cuts = typeof FXMELT === 'undefined' ? null : FXMELT, share = cuts ? cuts.share : '';
@@ -15,21 +15,23 @@ const NETKIT = (() => {
   const SEAT = 'float fxRoom(vec3 P) { return smoothstep(0.80, 1.05, length(fxSeat() - P)); }\n';
   const VSILK = `
 attribute vec4 iA, iB, iTa, iTb, iOa, iOb, iCol, iAux; attribute float iSee;
-#ifdef NET_RIDE
+#ifdef NET_MID
 attribute vec4 iMid;
 #endif
 varying vec3 vC, vL; varying vec4 vX; varying vec4 vS;
 ${HEAD}${SEAT}FX_HEAD
 void main() {
-float k = position.x * 0.5 + 0.5, wa = iA.w, wb = iB.w, light = iCol.a, s0 = iAux.x, s1 = max(iAux.y, iAux.x + 1e-4); vec3 col = iCol.rgb * iCol.rgb, up = vec3(0.0, 0.0, 1.0);
+float k = position.x, wa = iA.w, wb = iB.w, light = iCol.a, s0 = iAux.x, s1 = max(iAux.y, iAux.x + 1e-4); vec3 col = iCol.rgb * iCol.rgb, up = vec3(0.0, 0.0, 1.0); float more = 1.0;
 vec3 A = iA.xyz + iOa.xyz * uNetB.x + up * (iOa.w * uNetB.y), B = iB.xyz + iOb.xyz * uNetB.x + up * (iOb.w * uNetB.y), Ta = iTa.xyz + up * (iTa.w * uNetB.y), Tb = iTb.xyz + up * (iTb.w * uNetB.y);
 FX_MOVE
 float grow = clamp(uNet.y * 1.75 - iAux.z, 0.0, 0.75) / 0.75; grow = grow * grow * (3.0 - 2.0 * grow);
-float e = clamp((grow * 1.0002 - s0) / (s1 - s0), 0.0, 1.0); if (grow < 1.0) { B = mix(A, B, e); s1 = mix(s0, s1, e); }
-mat4 W = uSI * modelMatrix; float sc = length(W[0].xyz), s = mix(s0, s1, k), w = mix(wa, wb, k) * uNetB.x * sc;
-vec3 P = (W * vec4(mix(A, B, k), 1.0)).xyz, T = normalize(mat3(W) * mix(Ta, Tb, k)), E = fxEye() - P; float d = length(E); vec3 V = E / max(d, 1e-4);
+float e = clamp((grow * 1.0002 - s0) / (s1 - s0), 0.0, 1.0); k *= e;
+// (a piece is a bend of its own, from A along Ta to B along Tb: Hermite's)
+mat4 W = uSI * modelMatrix; float sc = length(W[0].xyz), s = mix(s0, s1, k), w = mix(wa, wb, k) * uNetB.x * sc, l = distance(A, B), k2 = k * k, k3 = k2 * k;
+vec3 P = (2.0 * k3 - 3.0 * k2 + 1.0) * A + (k3 - 2.0 * k2 + k) * l * Ta + (3.0 * k2 - 2.0 * k3) * B + (k3 - k2) * l * Tb, T = 6.0 * (k2 - k) * (A - B) + l * ((3.0 * k2 - 4.0 * k + 1.0) * Ta + (3.0 * k2 - 2.0 * k) * Tb);
+P = (W * vec4(P, 1.0)).xyz; T = normalize(mat3(W) * T + vec3(1e-9)); vec3 E = fxEye() - P; float d = length(E); vec3 V = E / max(d, 1e-4);
 float px = fxWide(fxClip(P)), wide = max(w, uNetB.z * px); vec3 side = cross(V, T); side /= max(length(side), 1e-4); vec3 F = normalize(cross(T, side));
-float see = mix(uNet.z, 1.0, max(iSee, 1.0 - uNet.w)), on = uA${share} * fxFog(d) * fxRoom(P) * min(w / wide, 1.0) * see * step(1e-5, e);
+float see = mix(uNet.z, 1.0, max(iSee, 1.0 - uNet.w)), on = uA${share} * fxFog(d) * fxRoom(P) * min(w / wide, 1.0) * see * more * step(1e-5, e);
 FX_LAST
 P += side * (wide * position.y);
 float tl = dot(T, uKey), tv = dot(T, V), sl = sqrt(max(1.0 - tl * tl, 0.0)), sv = sqrt(max(1.0 - tv * tv, 0.0)), sp = max(sl * sv - tl * tv, 0.0); sp *= sp; sp *= sp; sp *= sp; sp *= sp;
@@ -58,14 +60,15 @@ c *= uGain.w * uNetB.w; vec3 o = fxFin(c); gl_FragColor = vec4(o * a, a);
   const flat = n => { const g = new THREE.InstancedBufferGeometry(); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); return g; };
   const put = (g, k, w, T, n, live) => { const a = new THREE.InstancedBufferAttribute(new T(n * w), w, T !== Float32Array); if (live) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
   const uni = () => ({ uNet: v4(1, 1, .2, 0), uNetB: v4(1, 1, .75, 1) });
-  const extra = (m, o) => { if (o.ride) m.defines.NET_RIDE = 1; if (o.dash) m.defines.NET_DASH = 1; return m; };
+  const extra = (m, o) => { if (o.ride || o.mid) m.defines.NET_MID = 1; if (o.dash) m.defines.NET_DASH = 1; return m; };
   // (what only the vertex half may hold, a place's own functions: put in after the maker has given its head to both)
   const vertexOnly = (m, o) => { if (o.ride) m.vertexShader = m.vertexShader.replace('/*RIDE*/', o.ride.head); return m; };
   const asked = o => ({ head: (o.ride ? '/*RIDE*/' : '') + (o.head || ''), move: o.move, last: o.last, body: o.body, part: o.part });
   function mesh(g, m, order) { const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = order; e.at = {}; for (const k in g.attributes) if (k !== 'position') e.at[k] = g.attributes[k].array; e.sent = (...ks) => { for (const k of ks.length ? ks : Object.keys(e.at)) g.attributes[k].needsUpdate = true; return e; }; return e; }
   function silk(set, n, U, o = {}) {
-    const g = flat(n); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 2, 1, 3]);
-    for (const k of ['iA', 'iB', 'iTa', 'iTb', 'iOa', 'iOb']) put(g, k, 4, Float32Array, n); for (const k of ['iCol', 'iAux']) put(g, k, 4, Uint8Array, n); put(g, 'iSee', 1, Uint8Array, n, true); if (o.ride) put(g, 'iMid', 4, Uint8Array, n);
+    const sub = o.sub || 1, strip = { a: [], ix: [] }; for (let j = 0; j <= sub; j++) { strip.a.push(j / sub, -1, 0, j / sub, 1, 0); if (j) { const q = 2 * j; strip.ix.push(q - 2, q, q - 1, q - 1, q, q + 1); } }
+    const g = flat(n); g.setAttribute('position', new THREE.Float32BufferAttribute(strip.a, 3)); g.setIndex(strip.ix);
+    for (const k of ['iA', 'iB', 'iTa', 'iTb', 'iOa', 'iOb']) put(g, k, 4, Float32Array, n); for (const k of ['iCol', 'iAux']) put(g, k, 4, Uint8Array, n); put(g, 'iSee', 1, Uint8Array, n, true); if (o.ride || o.mid) put(g, 'iMid', 4, Uint8Array, n);
     const own = Object.assign({ uSilk: v4(o.base === undefined ? .34 : o.base, o.sheen === undefined ? .9 : o.sheen, o.lit === undefined ? .55 : o.lit, o.dash || 0) }, U, o.uniforms, o.ride && o.ride.uniforms);
     const m = over(vertexOnly(extra(FX.shader(set, 'net-silk', VSILK, FSILK, asked(o), own), o), o)), e = mesh(g, m, o.order === undefined ? 60 : o.order); e.name = 'net-silk';
     // (what covers by a share leaves no depth, so a page's lens would blur it as the wall behind it: its middle is drawn once more, depth alone, and never in a headset)
@@ -76,12 +79,12 @@ c *= uGain.w * uNetB.w; vec3 o = fxFin(c); gl_FragColor = vec4(o * a, a);
 attribute vec4 iPos, iCol, iAux; varying vec3 vC, vK, vBk; varying vec2 vQ; varying vec4 vS;
 ${HEAD}${SEAT}FX_HEAD
 void main() {
-vec3 P = iPos.xyz, col = iCol.rgb * iCol.rgb; float r = iPos.w, lit = iCol.a, see = mix(uNet.z, 1.0, max(iAux.y, 1.0 - uNet.w));
+vec3 P = iPos.xyz, col = iCol.rgb * iCol.rgb; float r = iPos.w, lit = iCol.a, see = mix(uNet.z, 1.0, max(iAux.y, 1.0 - uNet.w)), more = 1.0;
 FX_MOVE
 float u = clamp(uNet.x * 1.4 - iAux.x, 0.0, 0.4) / 0.4; r *= u * u * (3.0 - 2.0 * u);
 mat4 W = uSI * modelMatrix; r *= length(W[0].xyz); P = (W * vec4(P, 1.0)).xyz;
 vec3 E = fxEye() - P; float d = length(E); vec3 F = E / max(d, 1e-4), X = normalize(cross(vec3(0.0, 1.0, 0.0), F) + vec3(1e-5, 0.0, 0.0)), Y = cross(F, X);
-vec4 c0 = fxClip(P); float px = fxWide(c0), big = max(r, 0.75 * px), grow = 1.0 + 0.6 * px / big, on = uA${share} * fxFog(d) * fxRoom(P) * mix(min(r / big, 1.0), 1.0, 0.4 * lit) * see;
+vec4 c0 = fxClip(P); float px = fxWide(c0), big = max(r, 0.75 * px), grow = 1.0 + 0.6 * px / big, on = uA${share} * fxFog(d) * fxRoom(P) * mix(min(r / big, 1.0), 1.0, 0.4 * lit) * see * more;
 vQ = position.xy * grow; vec3 Q = P + (X * vQ.x + Y * vQ.y) * big, D = P + F * r;
 vec4 n1 = vec4(F, 1.0); vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0);
 vC = col; vK = vec3(dot(X, uKey), dot(Y, uKey), dot(F, uKey)); vS = vec4(on, lit, big / px, 0.0); vBk = col * all * uGain.y;

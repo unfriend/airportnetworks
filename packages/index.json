@@ -1477,10 +1477,10 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "1825358d2f8631e6",
-      "bytes": 43589,
+      "fp": "8b1307b7f922348c",
+      "bytes": 93496,
       "files": {
-        "main.js": "c747633614eb9824",
+        "main.js": "6c08c0e6e145a00e",
         "story.json": "df534b2146023bea"
       }
     },
