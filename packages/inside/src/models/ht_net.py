@@ -6,7 +6,7 @@ What is ours: working muscle of the heart as a scanning microscope shows it (not
 straight, each joined to a neighbour here and there (the two run into one trunk that ends at one disc); narrow gaps; clefts between bundles, where one sees the next layer, which runs at a small angle; a fine vessel
 in most grooves; the strands of collagen that tie the cells.
 Two stages of packages/muscle's program are run as they are: its noise and its light (for the picture that is lit beforehand); ties.json."""
-import os, re, sys, tempfile; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(HERE, '../../../../tools/forms'))
+import os, re, sys, tempfile; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
 from kit import *
 import numba as nb
 from scipy import ndimage as nd
@@ -18,7 +18,10 @@ QUICK = '--quick' in sys.argv; WORK = os.environ.get('WORK') or tempfile.mkdtemp
 P9 = re.split(r'^#={8} (\w+): (.*)$', open(os.path.join(HERE, '../../../muscle/src/models/heart.py'), encoding='utf8').read(), flags=re.M)[1:]
 for i in range(0, len(P9), 3):
     if P9[i] in ('noise', 'light'): open(f'{WORK}/ht_net/giver_{P9[i]}.py', 'w', encoding='utf8').write(P9[i + 2])
+# (the two stages just written into WORK, named as tools/forms/test-models.mjs reads them)
+#@ giver_noise
 from giver_noise import fbm
+#@ giver_light
 from giver_light import lit
 D8 = np.float64; rg = np.random.default_rng(37)
 def ss(x, a, b): t = np.clip((np.asarray(x, D8) - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
