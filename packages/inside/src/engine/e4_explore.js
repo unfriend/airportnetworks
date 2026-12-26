@@ -167,7 +167,7 @@ function bodyStep(S, dt) {
     for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind ? 1 : 0, dt / 1.2); const by = sm01(BODY.kind[n]) * deep * sm01(on * 1.25); S[w + '_' + k] = k === 'open' ? Math.max(open, by) : by; }
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });
-  NETSHOW.glass = glass; V.nets = NETSHOW.step(V, X.net, X.net ? X.sel : '', dt); Object.assign(S, V.nets);
+  NETSHOW.glass = glass; V.nets = NETSHOW.step(V, X.net, X.net ? X.sel || (BODY.over && (!BODY.xr || performance.now() - BODY.overAt < 250) ? BODY.over : '') : '', dt); Object.assign(S, V.nets);
   WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25) * (1 - sm01((lw - .8) / .4)); bodyPick(S, r, lw, dt);
   // the names beside the figure one points at, or whose body it is: while one stands before the two
   const h = Math.min(TREE.home, .02), shown = APP.mode === 'explore' ? sm01((lw - h + .22) / .12) * (1 - sm01((lw - .28) / .2)) : 0; if (r.organ && lw < h - .05) BODY.near = ''; for (const w of ['w', 'm']) { BODY.names[w] = toward(BODY.names[w], (BODY.near || X.who) === w ? 1 : 0, dt / .3); S['names_' + w] = sm01(BODY.names[w]) * shown; }
@@ -207,9 +207,10 @@ const collabView = () => null; function collabSetView() {}
 const _pm = new THREE.Matrix4(), _po = new THREE.Vector3(), _pd = new THREE.Vector3(), _pq = [0, 0, 0], _pt = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 }, SPOT = { liver: .085, heart: .06, nose: .08, brain: .085, muscle: .07 };
 // (a place of the world, metres, in view units)
 function seen(p, o) { const Q = TRIP.own, w = Math.pow(10, Q.lw); _pq[0] = (p[0] - Q.f[0]) / w; _pq[1] = (p[1] - Q.f[1]) / w; _pq[2] = (p[2] - Q.f[2]) / w; return TRIP.turn(Q.q, _pq, o); }
-// (while the network is on, one of its nodes: { net: 'map:GRB2' })
+// (while the network is on, one of its nodes: { net: 'map:GRB2' }; an organ only pointed at lights its own links on this device, BODY.over, and nothing of it is in the state)
 function pickWith(rc) {
-  if (BODY.dark > .2) return null; const g = GL.sets.trip.group; g.updateWorldMatrix(true, false); _pm.copy(g.matrixWorld).invert(); if (X.net) { const h = NETCARD.hit(rc.ray); if (h) { h.at.applyMatrix4(_pm); return { net: h.sel, at: [h.at.x, h.at.y, h.at.z] }; } }
+  if (BODY.dark > .2) return null; const g = GL.sets.trip.group; g.updateWorldMatrix(true, false); _pm.copy(g.matrixWorld).invert(); if (X.net) { const h = NETCARD.hit(rc.ray); if (h) { if (h.sel.startsWith('body:')) { BODY.over = h.sel; BODY.overAt = performance.now(); } h.at.applyMatrix4(_pm); return { net: h.sel, at: [h.at.x, h.at.y, h.at.z] }; } }
+  if (!BODY.xr) BODY.over = '';
   if (TRIP.own.lw > .9 || TRIP.own.lw < -1) return null; _po.copy(rc.ray.origin).applyMatrix4(_pm); _pd.copy(rc.ray.direction).transformDirection(_pm);
   const c = [0, 0, 0], w0 = Math.pow(10, TRIP.own.lw); let best = null, least = 1, by = 1e9; const off = (c, r) => { const x = c[0] - _po.x, y = c[1] - _po.y, z = c[2] - _po.z, t = x * _pd.x + y * _pd.y + z * _pd.z; return t > 0 ? Math.sqrt(Math.max(0, x * x + y * y + z * z - t * t)) / r : 9; };
   for (const w of ['w', 'm']) if (ROOT[w].on > .5) {
@@ -244,7 +245,7 @@ function bindCanvas() {
   });
   // (a press while the view goes only stops it; a press on an organ goes there)
   const end = ev => { pts.delete(ev.pointerId); if (pts.size < 2 && pinch) { pinch = 0; told(); } if (down && !down.moved && !down.went && ev.type === 'pointerup') choosePick(pickAt(ev.clientX, ev.clientY)); else if (down) told(); if (!pts.size) down = null; };
-  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', () => { tip.style.opacity = 0; });
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', () => { tip.style.opacity = 0; BODY.over = ''; });
   // (a notch of the wheel, 100 or 120 of its units, is a tenth of a tenfold; a touchpad's many small ones add up alike)
   cv.addEventListener('wheel', ev => { ev.preventDefault(); const u = ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 100 : 1; bodyNudge(-clamp(ev.deltaY * u, -150, 150) / 1100, bodyPoint(ev.clientX, ev.clientY)); BODY.wheel = performance.now(); }, { passive: false });
   document.addEventListener('keydown', ev => { if (ev.target.closest('input, textarea')) return; if (ev.key === '+' || ev.key === '=') bodyNudge(.1, null); else if (ev.key === '-' || ev.key === '_') bodyNudge(-.1, null); });
