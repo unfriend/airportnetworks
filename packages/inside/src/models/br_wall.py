@@ -41,7 +41,7 @@ def near(C, pl, m=None):
 _proto = {}
 def protos(tris):
     if tris not in _proto:
-        cache = os.path.join(WORK, f'proto{tris}.npz')
+        cache = os.path.join(WORK, f'body2_{tris}')
         import pickle
         if os.path.exists(cache + '.p'): _proto[tris] = pickle.load(open(cache + '.p', 'rb'))
         else:
@@ -146,11 +146,18 @@ def take(k): z = np.load(os.path.join(WORK, f'plate_{k}.npz')); return {q: z[q].
 def shrink(a, W, H):
     """a picture made smaller by the mean of what each new point covers"""
     im = [np.asarray(Image.fromarray(a[..., i].astype(F), 'F').resize((W, H), Image.BOX)) for i in range(a.shape[2])] if a.ndim == 3 else [np.asarray(Image.fromarray(a.astype(F), 'F').resize((W, H), Image.BOX))]; return np.stack(im, -1) if a.ndim == 3 else im[0]
+def even_tone(A, B, pa, pb, box):
+    i0, i1, j0, j1 = box; w, h = i1 - i0, j1 - j0; H, W = A['h'].shape; z = shrink(B['c'], w, h); on = shrink((B['kind'] != 255).astype(F), w, h) > .98; dep = lambda p, W, H: down(np.stack([(p[0] + ((np.arange(W) + .5) / W - .5) * p[2])[None].repeat(H, 0).ravel(), (p[1] + (.5 - (np.arange(H) + .5) / H) * p[3])[:, None].repeat(W, 1).ravel(), np.zeros(W * H)], 1))[0].reshape(H, W)
+    d = dep(pa, W, H); si, sj = np.clip([i0, i1], 0, W), np.clip([j0, j1], 0, H); z = z[sj[0] - j0:h - (j1 - sj[1]), si[0] - i0:w - (i1 - si[1])]; on = on[sj[0] - j0:h - (j1 - sj[1]), si[0] - i0:w - (i1 - si[1])]; q = A['c'][sj[0]:sj[1], si[0]:si[1]]; dd = d[sj[0]:sj[1], si[0]:si[1]]; e = np.linspace(0, THICK * 1.3, 40); r = np.ones((40, 3)); n = np.zeros(40)
+    for i in range(40): k = on & (np.abs(dd - e[i]) < 60); n[i] = k.sum(); r[i] = z[k].mean(0) / np.maximum(q[k].mean(0), 1e-4) if n[i] > 400 else 1
+    if (n > 400).any():
+        k = np.where(n > 400)[0]; r = np.stack([np.interp(np.arange(40), k, r[k, c]) for c in range(3)], 1); r = np.clip(ndimage.gaussian_filter1d(r, 1.2, axis=0, mode='nearest'), .5, 2.); say('tone', np.round(r[k][::max(1, len(k) // 4)], 2).tolist()); A['c'] = A['c'] * np.stack([np.interp(d, e, r[:, c]) for c in range(3)], -1).astype(F)
 def nest(P):
     """the finer picture set into the coarser one, so that one passes into the other unseen"""
     ks = [k for k in PLATES if k in P]
     for a, b in list(zip(ks, ks[1:]))[::-1]:
         A, B = P[a], P[b]; xa, ya, wa, ha = PLATES[a]; xb, yb, wb, hb = PLATES[b]; H, W = A['h'].shape; x0 = ((xb - wb / 2 - xa) / wa + .5) * W; x1 = ((xb + wb / 2 - xa) / wa + .5) * W; y0 = (.5 - (yb + hb / 2 - ya) / ha) * H; y1 = (.5 - (yb - hb / 2 - ya) / ha) * H; i0, i1, j0, j1 = [int(round(v)) for v in (x0, x1, y0, y1)]; w, h = i1 - i0, j1 - j0
+        even_tone(A, B, PLATES[a], PLATES[b], (i0, i1, j0, j1))
         u = np.abs((np.arange(w) + .5) / w - .5) * 2; v = np.abs((np.arange(h) + .5) / h - .5) * 2; m = (S_(1., .80, u)[None] * S_(1., .80, v)[:, None])[..., None]; si, sj = slice(max(i0, 0), i1), slice(max(j0, 0), j1); m = m[max(-j0, 0):, max(-i0, 0):]
         for q in ('c', 'n', 'h'): z = shrink(B[q], w, h); z = z if z.ndim == 3 else z[..., None]; z = z[max(-j0, 0):, max(-i0, 0):]; t = A[q][sj, si]; t3 = t if t.ndim == 3 else t[..., None]; k = z.shape[0], z.shape[1]; t3 = t3[:k[0], :k[1]]; o = t3 * (1 - m[:t3.shape[0], :t3.shape[1]]) + z[:t3.shape[0], :t3.shape[1]] * m[:t3.shape[0], :t3.shape[1]]; A[q][sj.start:sj.start + o.shape[0], si.start:si.start + o.shape[1]] = o if t.ndim == 3 else o[..., 0]
     return P
@@ -167,7 +174,7 @@ def packed(name, px, qual=(80, 82), npx=None, folder=None):
 BOX = (-4750, 4750, -4600, 150, -125, -5)
 _held = {}
 def crew():
-    if not _held: _held['C'] = people(BOX); _held['V'] = vessels(BOX); say('cells of the wall', len(_held['C']['P']), 'lines of vessels', sum(len(v[0][1]) - 1 for v in _held['V']))
+    if not _held: _held['C'] = people(BOX); _held['V'] = vessels(BOX); _held['B'] = bundles(BOX); say('cells of the wall', len(_held['C']['P']), 'lines of vessels', sum(len(v[0][1]) - 1 for v in _held['V']))
     return _held['C'], _held['V']
 def white(P, up, r):   # (the white matter's fibres: along the fold's core, and up into the cortex in sheaves)
     d, _, s = down(P); a = S_(THICK * 1.16, THICK * .98, d)[:, None]; t = np.stack([up[:, 1], -up[:, 0], 0 * d], 1); return up * a + t * (1 - a) * (.9 + .1 * np.sin(s / 300.))[:, None] + up * (1 - a) * (.45 * np.sin(s / 700. + d / 500.))[:, None] + .10 * r.normal(size=P.shape)
@@ -185,25 +192,38 @@ def nuclei(S):
         if not len(i): return C
         v = P[i] - c[j]; q = v - (v @ VIEW)[:, None] * VIEW; b = np.linalg.norm(q, axis=1) / h[j]; w = S_(1.08, .86, b) * .30; r_ = S_(.92, 1.0, b) * S_(1.12, 1.0, b) * .12; dot = S_(.30, .20, np.linalg.norm(q - .25 * h[j, None] * np.stack([np.sin(j * 1.7), np.cos(j * 2.3), 0 * j], 1), axis=1) / h[j]) * .42; C[i] = C[i] * (1 + w - r_ - dot)[:, None] + (C[i].mean(1) * w * .5)[:, None] * np.array([1.0, .96, 1.06], F); return C
     return f
-def sheaths(S, pl, z0, z1, bundles, seed, sides=8, each=(4, 9), lay=None, rad=(.55, 1.1), spread=3.2, way=None, m=60.):
-    """bundles of axons in their fatty sheaths, that run one way: thick between, thin at the nodes"""
-    r = rng(seed); n = bundles; A = np.stack([r.uniform(pl.x - pl.w / 2, pl.x + pl.w / 2, n), r.uniform(pl.y - pl.h / 2, pl.y + pl.h / 2, n), r.uniform(z0, z1, n)], 1); _, up, _ = down(A); D = norm(way(A, up, r)); L = pl.h * 1.7 + 2 * m; c = r.integers(*each, n); i = np.repeat(np.arange(n), c); a, b = around(D, r); th = r.uniform(0, 6.283, len(i)); q = spread * np.sqrt(r.random(len(i))) * np.sqrt(c[i] / 4); O = A[i] - D[i] * L / 2 + (a[i] * np.cos(th)[:, None] + b[i] * np.sin(th)[:, None]) * q[:, None]
-    ra = r.uniform(*rad, len(i)); W = walks(O, D[i], L, ra, ra, D[i], .02, .035, 1.6, mix_(i, seed), 1); W2 = walks(O, D[i], L, ra, ra, D[i], .02, .030, 1.6, mix_(np.arange(len(i)), seed, 5), 1); P = W[0] * .72 + W2[0] * .28; n_ = np.diff(W[1]); k = (np.arange(len(P)) - np.repeat(W[1][:-1], n_)) * 1.6; I_ = np.repeat(r.uniform(38, 85, len(i)), n_); x = (k + np.repeat(r.uniform(0, 80, len(i)), n_)) % I_; e = np.minimum(x, I_ - x); R = W[2] * (.42 + .58 * S_(.9, 3.2, e) + .16 * S_(9, 3.5, e) * S_(2, 3.5, e)); W = (P, W[1], R, W[3], W[4]); S.lines(W, sides, COL['sheath'] * r.uniform(.72, 1.0, (len(i), 1)) * np.array([1, .97, .93]), 6); return W
+def bundles(box, seed=21, per=24.):
+    """bundles of axons in their fatty sheaths, the same for every plate: most rise out of the white matter, some run along the layers"""
+    r = rng(seed); x0, x1, y0, y1, z0, z1 = box; n = int((x1 - x0) * (y1 - y0) * 1e-6 * per); A = np.stack([r.uniform(x0, x1, n), r.uniform(y0, y1, n), r.uniform(-74, -36, n)], 1); d, up, _ = down(A); k = (d > 60) & (d < THICK * 1.05) & (r.random(n) < .35 + .65 * S_(0, THICK, d)); A, up, d = A[k], up[k], d[k]; n = len(A); flat = r.random(n) < .24 + .5 * (d < 200)
+    D = norm(np.where(flat[:, None], np.stack([up[:, 1], -up[:, 0] + .22, 0 * d], 1), up + .12 * r.normal(size=up.shape))); L = r.uniform(420, 900, n); c = np.where(flat, r.integers(5, 11, n), r.integers(3, 8, n)); i = np.repeat(np.arange(n), c); a, b = around(D, r); th = r.uniform(0, 6.283, len(i)); q = 3.2 * np.sqrt(r.random(len(i))) * np.sqrt(c[i] / 4)
+    O = A[i] - D[i] * (L[i] / 2)[:, None] + (a[i] * np.cos(th)[:, None] + b[i] * np.sin(th)[:, None]) * q[:, None]; return dict(O=O, D=D[i], L=L[i], r=r.uniform(.55, 1.1, len(i)), i=i, k=mix_(np.arange(len(i)), seed), c=COL['sheath'] * r.uniform(.62, .95, (len(i), 1)) * np.array([1, .97, .93]), I=r.uniform(38, 85, len(i)), o=r.uniform(0, 80, len(i)))
+def sheaths(S, pl, B, sides=8, st=1.6, m=30.):
+    """those that touch a plate: thick between, thin at the nodes"""
+    e = B['O'] + B['D'] * B['L'][:, None]; lo, hi = np.minimum(B['O'], e), np.maximum(B['O'], e); k = (hi[:, 0] > pl.x - pl.w / 2 - m - 40) & (lo[:, 0] < pl.x + pl.w / 2 + m + 40) & (hi[:, 1] > pl.y - pl.h / 2 - m - 40) & (lo[:, 1] < pl.y + pl.h / 2 + m + 40); O, D, L, ra, i, key, c, I0, o0 = (B[q][k] for q in ('O', 'D', 'L', 'r', 'i', 'k', 'c', 'I', 'o'))
+    # (one walk a line and one a bundle, mixed: they keep together and part again)
+    s0 = 1.6; W = walks(O, D, L, ra, ra, D, .02, .035, s0, key, 1); W2 = walks(O, D, L, ra, ra, D, .02, .030, s0, mix_(i, 5), 1); P = W[0] * .72 + W2[0] * .28; n_ = np.diff(W[1]); q = (np.arange(len(P)) - np.repeat(W[1][:-1], n_)) * s0; I_ = np.repeat(I0, n_); x = (q + np.repeat(o0, n_)) % I_; e = np.minimum(x, I_ - x)
+    fine = st <= 1.6; R = W[2] * ((.42 + .58 * S_(.9, 3.2, e) + .16 * S_(9, 3.5, e) * S_(2, 3.5, e)) if fine else 1); j = np.repeat(np.arange(len(L)), n_); P, off, R = clip_to(P, W[1], R, j, pl, m); W = (P, off, R, np.zeros(len(P)), np.arange(len(off) - 1)); W = thinned(W, max(1, int(round(st / s0)))) if not fine else W; S.lines(W, sides, c[clip_to.of], 6)
+def clip_to(P, off, R, j, pl, m):
+    """a set of lines cut to what lies near a plate"""
+    inn = (np.abs(P[:, 0] - pl.x) < pl.w / 2 + m) & (np.abs(P[:, 1] - pl.y) < pl.h / 2 + m); st = inn & ~np.r_[False, inn[:-1] & (j[1:] == j[:-1])]; run = np.cumsum(st) - 1; P, R, run, jj = P[inn], R[inn], run[inn], j[inn]; n = np.bincount(run); ok = n[run] > 2; P, R, jj, run = P[ok], R[ok], jj[ok], run[ok]; _, first, n = np.unique(run, return_index=True, return_counts=True); clip_to.of = jj[first]; return P, np.r_[0, np.cumsum(n)], R
 def threads(S, pl, z0, z1, n, seed, col, rad=(.16, .30), every=(4, 9), big=(.38, .72), sides=6, length=None, m=30.):
     """thin bare axons with their swellings, the boutons, strung along them"""
     r = rng(seed); O = np.stack([r.uniform(pl.x - pl.w / 2 - m, pl.x + pl.w / 2 + m, n), r.uniform(pl.y - pl.h / 2 - m, pl.y + pl.h / 2 + m, n), r.uniform(z0, z1, n)], 1); D = norm(r.normal(size=(n, 3)) * [1, 1, .35]); L = length or pl.w * 1.2; ra = r.uniform(*rad, n); W = walks(O - D * L / 2, D, L, ra, ra, D, .008, .05, .45 if pl.w < 100 else .8, mix_(np.arange(n), seed), 1); P, off, R, T, key = W; n_ = np.diff(off); st = .45 if pl.w < 100 else .8; k = (np.arange(len(P)) - np.repeat(off[:-1], n_)) * st; ev = np.repeat(r.uniform(*every, n), n_); x = k / ev + np.repeat(r.random(n), n_); j = np.floor(x); f = (x - j - .5 + .5 * (u_(j, np.repeat(key, n_)) - .5)) * ev; b = big[0] + (big[1] - big[0]) * u_(j, np.repeat(key, n_), 3); on = u_(j, np.repeat(key, n_), 4) < .8; R = np.maximum(R, np.where(on, b * np.exp(-(f / (b * 1.25)) ** 2), 0)); P[:, 2] = z1 - np.abs(z1 - P[:, 2]); S.lines((P, off, R, T, key), sides, np.asarray(col) * r.uniform(.7, 1.1, (n, 1)), 5); return W
 def make(k, px, ss=2, **o):
     pl = plate(k, px); S = Soup(); r = rng(7); C, VS = crew(); side = lambda P, up, r: np.stack([up[:, 1], -up[:, 0] + .25, 0 * up[:, 0]], 1); rise = lambda P, up, r: up + .12 * r.normal(size=up.shape)
     if k in 'ABCD':
-        q = dict(A=dict(tris=80, by=3, sides=3, golgi=.016, trunks=.05, least=.9), B=dict(tris=300, by=2, sides=4, golgi=.025, trunks=.08, least=.5), C=dict(tris=1500, by=1, sides=7, golgi=.03, trunks=.10, spines=.6), D=dict(tris=4000, by=1, sides=10, golgi=.05, trunks=.12, spines=1.))[k]
+        q = dict(A=dict(tris=80, by=3, sides=3, golgi=.022, trunks=.07, least=.8), B=dict(tris=300, by=2, sides=4, golgi=.025, trunks=.08, least=.5), C=dict(tris=1500, by=1, sides=7, golgi=.03, trunks=.10, spines=.6), D=dict(tris=4000, by=1, sides=10, golgi=.05, trunks=.12, spines=1.))[k]
         q['box'] = (pl.x - pl.w * .53, pl.x + pl.w * .53, pl.y - pl.h * .55, pl.y + pl.h * .55, -90.); q['dim'] = .78; crowd(S, near(C, pl), **q); lay_vessels(S, VS, pl, dict(A=5, B=7, C=12, D=20)[k], dict(A=3, B=2, C=1, D=1)[k])
+        sheaths(S, pl, _held['B'], dict(A=3, B=4, C=6, D=10)[k], dict(A=16, B=6, C=1.6, D=1.6)[k])
         wm = lambda d: S_(THICK * .55, THICK * 1.02, d) * .5 + .5 * (d > THICK)
         if k in 'AB': fibres(S, pl, -80, -6, dict(A=26e3, B=60e3)[k], (1.6, 3.6) if k == 'A' else (.8, 1.8), (300, 900), wm, COL['wm'], white, .012, 200, 3, dict(A=6, B=3)[k], 3)
         if k in 'CD':
             fibres(S, pl, -90, dict(C=-60, D=-50)[k], dict(C=.6e6, D=1.6e6)[k], (.3, .55) if k == 'C' else (.16, .42), (120, 420), None, COL['felt'], lambda P, up, r: r.normal(size=P.shape) + up * 1.2 * np.sign(r.normal(size=(len(P), 1))), .06, 60, 4, 1, 3 if k == 'C' else 5, .5)
-            sheaths(S, pl, -70, -34, dict(C=9, D=3)[k], 21, 6 if k == 'C' else 10, way=rise); sheaths(S, pl, -66, -40, dict(C=3, D=1)[k], 23, 6 if k == 'C' else 10, (6, 12), way=side); threads(S, pl, -48, -8, dict(C=170, D=60)[k], 31, COL['rose'] * .55, sides=4 if k == 'C' else 7); threads(S, pl, -48, -8, dict(C=110, D=40)[k], 33, COL['b6'] * .9, sides=4 if k == 'C' else 7)
+            threads(S, pl, -48, -8, dict(C=170, D=60)[k], 31, COL['rose'] * .55, sides=4 if k == 'C' else 7); threads(S, pl, -48, -8, dict(C=110, D=40)[k], 33, COL['b6'] * .9, sides=4 if k == 'C' else 7)
         ground(S, pl, dict(A=70, B=74, C=78, D=84)[k], dict(A=18, B=20, C=20, D=16)[k], r); reach = dict(A=60, B=45, C=30, D=22)[k]; hz = mist(*dict(A=(-30, 110, .5), B=(-16, 80, .8), C=(-12, 68, .88), D=(-10, 68, .9))[k])
-    S.done(); S.tint = nuclei(S) if k in 'BCD' else None; say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles'); R = render(S, pl, ss=ss, ao=o.get('ao', 16), reach=reach, keys=o.get('keys', 6), haze=hz, thin=o.get('thin', 4.)); return R
+    if k in 'BCD':
+        from br_cell import cell; H = cell('neuron_hi' if k == 'D' else 'neuron')[0]; S.n_seen = sum(len(q) for q in S.I); S.add(H.pos, H.nrm, H.idx, np.tile(COL['sand'], (len(H.pos), 1)), 1)
+    S.done(); S.veil = getattr(S, 'n_seen', 0); S.tint = nuclei(S) if k in 'BCD' else None; say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles'); R = render(S, pl, ss=ss, ao=o.get('ao', 16), reach=reach, keys=o.get('keys', 6), haze=hz, thin=o.get('thin', 4.)); return R
 if __name__ == '__main__':
     px = int(sys.argv[2]); ss = int(sys.argv[3]) if len(sys.argv) > 3 else 2
     for k in sys.argv[1]:

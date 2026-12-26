@@ -72,7 +72,7 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
   // ---- as the story has a wing (SPEC 9.3)
   const all = new THREE.Group(); all.name = 'living';
   // (in a group of its own, for the story turns a set's group; space is dark, and from out there nothing is out of focus)
-  const thing = (k, what) => { const uA = { value: 0 }, group = new THREE.Group(); group.add(what); all.add(group); up[k] = true; return { group, uA, labels: [], anchors: {}, mood: { top: '#04060b', low: '#04060b', pool: '#070a12', size: 1.2 }, scene: 'world', stop: 0, setAlpha(a) { uA.value = a; group.visible = a > 0; }, update() {} }; };
+  const thing = (k, what) => { const uA = { value: 0 }, group = new THREE.Group(); group.add(what); all.add(group); up[k] = true; return { group, uA, labels: [], anchors: {}, mood: { top: '#04060b', low: '#04060b', pool: '#070a12', size: 1.2 }, scene: 'world', stop: .001, setAlpha(a) { uA.value = a; group.visible = a > 0; }, update() {} }; };
   const give = {
     flights: { prep: () => true, bits: function* () { VIA.make(); VIA.root.traverse(o => { if (o.material) plain(o.material); }); yield; return thing('flights', VIA.root); } },
     world: { prep: ms => SETS.world.prep(ms), bits: function* () { make(); yield; const w = thing('world', root); w.group.add(sky); return w; } },

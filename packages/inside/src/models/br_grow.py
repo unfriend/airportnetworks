@@ -69,7 +69,7 @@ def points_on(W, per, lo=.05, hi=1., salt=0):
 
 class Soup:
     """Everything one picture is taken of: corners, normals, colours, and what each triangle is of."""
-    def __init__(s): s.V, s.N, s.C, s.I, s.K, s.n = [], [], [], [], [], 0; s.tint = None; s.hearts = []
+    def __init__(s): s.V, s.N, s.C, s.I, s.K, s.n = [], [], [], [], [], 0; s.tint = None; s.hearts = []; s.veil = 0
     def add(s, V, N, I, col, kind=0):
         if not len(I): return s
         s.V.append(np.asarray(V, F)); s.N.append(np.asarray(N, F)); c = np.asarray(col, F); s.C.append(np.broadcast_to(c, (len(V), 3)).astype(F) if c.ndim < 2 or len(c) != len(V) else c); s.I.append(np.asarray(I, np.int64).astype(np.int32) + s.n); s.K.append(np.broadcast_to(np.asarray(kind, np.uint8), (len(I),)).copy()); s.n += len(V); return s

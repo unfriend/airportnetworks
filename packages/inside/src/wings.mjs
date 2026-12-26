@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 // what the story hands a wing (sets/wings.js, wingGives): of these a wing's program takes the names it uses
-export const GIVES = ['K', 'FX', 'FXK', 'THREE', 'HOST', 'GL', 'XR', 'APP', 'KEY', 'T', 'TEXT', 'FITS', 'ROOT', 'VIEW', 'TURN', 'late', 'late8', 'inSlices', 'bitsOf', 'inTurn', 'LENS', 'LOOK', 'D2R', 'clamp', 'smooth', 'makeKit', 'tagsOf'];
+export const GIVES = ['K', 'FX', 'FXK', 'THREE', 'HOST', 'GL', 'XR', 'APP', 'KEY', 'T', 'TEXT', 'FITS', 'ROOT', 'VIEW', 'TURN', 'late', 'late8', 'inSlices', 'bitsOf', 'inTurn', 'LENS', 'LOOK', 'D2R', 'clamp', 'smooth', 'makeKit', 'tagsOf', 'NETMAP', 'NETKIT', 'NETPROT', 'NETSHOW', 'NETDATA', 'netMapSet'];
 export const HOSTS = ['pkgUrl', 'session', 'bench'];
 const PLAIN = new Set(['STORY', 'pkgMeta',   // (in MODELS: the twins', which a wing has none of)
   ...Object.getOwnPropertyNames(globalThis), 'window', 'document', 'navigator', 'location', 'localStorage', 'innerWidth', 'innerHeight', 'matchMedia', 'devicePixelRatio', 'createImageBitmap', 'Worker', 'Image', 'ImageData', 'OffscreenCanvas', 'DecompressionStream', 'requestAnimationFrame', 'getComputedStyle', 'self', 'postMessage', 'onmessage', 'importScripts', 'undefined', 'arguments', 'NaN', 'Infinity']);

@@ -6167,7 +6167,7 @@ function lookFrame(t, xr) {
   GL.stars.visible = false;
   if (xr) { LOOK.eye.copy(GL.rig.position); LENS.at.set(0, 0, 0); GL.world.localToWorld(LENS.at); } else { LOOK.eye.setFromMatrixPosition(GL.camera.matrixWorld); LENS.at.copy(_vt); for (const k in GL.sets) { const g = GL.sets[k]; if (g.focus && g.group.visible) g.focus(LOOK.eye, LENS.at); } }
   LENS.aperture = 0.25; if (!xr) for (const k in GL.sets) { const g = GL.sets[k]; if (g.stop && g.group.visible) LENS.aperture *= 1 + (g.stop - 1) * g.uA.value; }
-  const o = LOOK.o; o.t = t; o.back = xr ? 1 : narrowK(); o.ar = !!xr && !XR.clear; o.hs = !!xr; o.linear = !xr && LENS.step > 0;   // (hs, in full VR too: a headset draws the coarser of two shapes)
+  const o = LOOK.o; o.t = t; o.back = xr ? 1 : narrowK() * Math.max(1, GL.fit || 1); o.ar = !!xr && !XR.clear; o.hs = !!xr; o.linear = !xr && LENS.step > 0;   // (hs, in full VR too: a headset draws the coarser of two shapes)
   if (typeof lookMore === 'function') lookMore(o, xr);
   FX.mix(GL.sets); FX.frame(o);
 }

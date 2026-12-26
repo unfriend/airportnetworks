@@ -111,10 +111,14 @@ builder owns it.
 - One to one first: the start in a headset is the hall at life size (lw -.35), the focus .74 m before the figures and at the height
   that puts the hall's floor on the real floor; a second stop, *As figurines*, has the two some 80 cm tall with their bases risen until their heads are at eye height; on a page the start is both figures whole (lw .02).
 - Seat rule: nothing nearer than 0.35 m to the seat (`near: 1` cuts). Never by the live head.
-- **Budget**: 90 pictures a second in every place, never under 72: at most 140,000 triangles and 22 draws on show, 180,000 while two levels
-  hand over; one see-through layer before the subject. A figure closed 14,000 triangles; one figure opened with its organs up to 80,000 while the other is closed,
-  50,000 each when both are; glass 55,000; the hall 17,000 (a coarse form of 4,500 below lw -.5, gone by -1.35); one organ looked at closely 45,000. The second
-  figure leaves between lw -.5 and -.65.
+- **Budget, measured on a Quest 3 on 26 December 2026** (q3x, at 90 Hz, eye 1680 x 1760, nothing over the room; the owner: "i think we can do more triangles"): 90 pictures
+  a second in every place, never under 72. Triangles cost .75 ms for 100,000 an eye; the pixels cost more. With the hall as it was (10 ms with two closed figures of 40,000), 250,000
+  triangles an eye held 90 and 500,000 held 72. **Now: up to 300,000 triangles an eye on show, 400,000 while two levels hand over, 30 draws.** A figure closed 40,000 to 60,000; the opened
+  one that is looked at 150,000 with its organs, the other 80,000; glass 80,000 each; one organ looked at closely 120,000; a deep level 250,000 with its network's 25,000 in it.
+- **Pixels are the scarce thing** (at 120 Hz, both opened: the hall takes 5.1 ms of 13.7 with 12,000 triangles, both shells 2.0, both insides 2.1): model a form rather than shade it, bake
+  light into the corners or a texture rather than reckon it a pixel, never two big see-through layers over each other, cheap materials on whatever fills the view (floor, ceiling, park). **The hall
+  may cost 2.5 ms.** A new material that covers more than a fifth of the view is measured on the headset before it is kept.
+- The second figure leaves between lw -.5 and -.65; the hall goes coarse below lw -.5 and is gone by -1.35.
 - Over a real room (AR) there is no hall: the figures stand on their plinths on your own floor.
 
 ## 7. Networks
