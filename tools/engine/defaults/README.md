@@ -10,6 +10,8 @@ own.
 
 `film/` holds the same five for a film story, one whose own `e1_head.js` begins with `//#extend film`: each is the default
 here with the film layer's parts in it (`tools/engine/SPEC.md`, "The film layer"), so a change here reaches them too.
+A film story's own engine file says in its first line which default it goes with: `//#extend film` (the one in `film/`),
+`//#extend plain` (the one here) or `//#extend none` (it stands in place of both). Anything else is refused by the build.
 
 - `e1_head.js`: the head: `HOST.register` with the story's key (`@@KEY@@`, put in by the build), `KEY`, `pkgUrl`,
   `pkgMeta`, `SETS` and the sets (`//@@SETS@@`). cellstress, crowds, dive, the exposome, hello, ppicell,

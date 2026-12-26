@@ -314,6 +314,10 @@ const lines = t => t.split('\n');
   throws(() => light({ order: { bead: 45 } }), /^order: bead is no opening of it \(beads threads glow\)/, 'and a name inside order that is none');
   throws(() => light({ out: { solids: 'gl_FragColor = vec4(1.0);' } }), /^out: solids is no opening of it \(solid bead\)/, 'and one inside out');
   throws(() => C.fxMakers({ u: {}, text: { floors: '' } }), /^text: floors is no opening of it/, 'and one inside the makers\' text');
+  // (an option of the wrong kind is said by the maker's name, before anything is made of it)
+  { const no = (o, re, who = 'FX.solid') => throws(() => C.FXK.fits(who, o), re, `a maker's option of the wrong kind: ${Object.keys(o)[0]}`);
+    no({ emi: .5 }, /^FX\.solid: emi is 0\.5, and wants a colour, '#a8242c' or \[red, green, blue\]/); no({ col: 'red' }, /col is "red", and wants a colour/); no({ hole: [0, 0, 0, 1] }, /hole is \[0,0,0,1\], and wants \{ value: new THREE\.Vector4/); no({ part: 1 }, /part is 1, and wants \{ value/); no({ pulse: 2 }, /^FX\.threads: pulse is 2, and wants \[turns a second/, 'FX.threads'); no({ rough: '.4' }, /rough is "\.4", and wants a number/);
+    throws(() => { C.FXK.fits('FX.solid', { emi: [.5, .1, 0], col: '#a8242c', rough: .4, coat: true, near: null, grain: true, part: { value: 1 }, gone: { value: { isVector4: true } }, pulse: [1, 2, 200, 3], move: '', anything: {} }); throw new Error('none'); }, /^none$/, 'what fits passes, and a name of the story\'s own'); }
   throws(() => light({ uniforms: { uZip: v(1) } }), /^fxLight: uniforms states uZip, and no shader declares it: say it in names/, 'and a number no shader declares, with a sentence, not a compiler\'s line');
   throws(() => light({ uniforms: { uZip: v(1) }, names: ', uZap', back: 'vec3 fxBack(vec3 d) { return d * uZip; }\n' }), /^fxLight: uniforms states uZip/, 'used is not declared');
   { let why = ''; try { light({ uniforms: { uZip: v(1), uZap: v(1), uZop: v(1), uT: v(2) }, names: ', uZip', places: ', uZap', head: 'uniform highp vec4 uZop;\n' }); } catch (e) { why = e.message; } ok(!why, 'declared in names, places or head, or one of the light\'s own: taken', why); }

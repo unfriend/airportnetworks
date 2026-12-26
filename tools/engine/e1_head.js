@@ -3997,7 +3997,12 @@ gl_FragColor = vec4(o, a) * ${share ? `(vOn${share})` : 'vOn'};
   }
   // what a story states, by its names alone: one that is none of them would do nothing, and nobody would say so
   const only = (who, o, names) => { for (const k in o) if (!names.includes(k)) throw new Error(`${who}: ${k} is no opening of it (${names.join(' ')})`); };
-  return { v1, v3, v4, hex, lin, curve, uncurve, back, norm, cut, over8, only, room, picture, studioMap, round, grain, grainMap, uni, CURVE, BACKDROP, EYE, TURNS, CLIP, WIDE, light, shell, stage, demo };
+  // what a maker is asked for, each by its kind (fits: the names, the makers' table in tools/engine/SPEC.md, "The light and the makers"): one of another kind would fail somewhere below, or draw nothing
+  const row = n => x => Array.isArray(x) && x.length >= n && x.slice(0, n).every(Number.isFinite), num = [x => typeof x === 'boolean' || Number.isFinite(x), 'a number'], ball = [x => x.value && x.value.isVector4, '{ value: new THREE.Vector4(x, y, z, radius) }, in the set\'s frame'];
+  const KIND = { colour: [x => row(3)(x) || /^#[0-9a-f]{6}$/i.test(x), "a colour, '#a8242c' or [red, green, blue], each 0 to 1 (more: brighter)"], num, ball, share: [x => Number.isFinite(x.value), '{ value: 0 to 1 }'], pulse: [row(4), '[turns a second, pulses a thread, how short, how bright]'], pic: [x => x.isTexture, 'a texture'], obj: [x => x === true || typeof x === 'object', '{ tile, scale, bump, col, rough }'], text: [x => typeof x === 'string', 'shader text'], fn: [x => typeof x === 'function', '(x, z) => ..'] };
+  const LIKE = { col: 'colour', emi: 'colour', gone: 'ball', hole: 'ball', part: 'share', pulse: 'pulse', map: 'pic', grain: 'obj', move: 'text', body: 'text', last: 'text', head: 'text', shade: 'fn', pool: 'fn' }; for (const k of 'rough metal coat thin wrap cover edge shine near r y rings sectors gloss minPx maxPx glow light hot fall order'.split(' ')) LIKE[k] = 'num';
+  const fits = (who, o) => { for (const k in o) { const x = o[k], [is, says] = KIND[LIKE[k]] || []; if (is && x !== undefined && x !== null && x !== false && !is(x)) throw new Error(`${who}: ${k} is ${typeof x === 'function' ? 'a function' : Array.isArray(x) ? '[' + x + ']' : typeof x === 'object' ? 'an object' : JSON.stringify(x)}, and wants ${says}`); } };
+  return { v1, v3, v4, hex, lin, curve, uncurve, back, norm, cut, over8, only, fits, room, picture, studioMap, round, grain, grainMap, uni, CURVE, BACKDROP, EYE, TURNS, CLIP, WIDE, light, shell, stage, demo };
 })();
 //#part fxMakers
 // ---- the makers of a film story's things, over a light: materials for meshes, and beads, threads and glows ready to fill (what each takes: tools/engine/SPEC.md) ----
@@ -4008,7 +4013,7 @@ gl_FragColor = vec4(o, a) * ${share ? `(vOn${share})` : 'vOn'};
 // under the lens how near they are), ready() (called before the first material). A name that is none of these throws
 function fxMakers(B) {
   FXK.only('fxMakers', B, ['u', 'text', 'cuts', 'set', 'ask', 'shader', 'defs', 'numbers', 'bead', 'core', 'order', 'focus', 'ready']); FXK.only('order', B.order, ['beads', 'threads', 'glow']); FXK.only('text', B.text, ['shared', 'vshared', 'light', 'mesh', 'solid', 'glass', 'floor']);
-  const { u, text, cuts } = B, { v1, v3, v4, lin, norm, cut, over8 } = FXK, late1 = () => (typeof late === 'undefined' ? false : late()), order = Object.assign({ beads: 59, threads: 60, glow: 62 }, B.order), share = cuts ? cuts.share : '';
+  const { u, text, cuts } = B, { v1, v3, v4, lin, norm, cut, over8, fits } = FXK, late1 = () => (typeof late === 'undefined' ? false : late()), order = Object.assign({ beads: 59, threads: 60, glow: 62 }, B.order), share = cuts ? cuts.share : '';
   // each set's own light. The set's matrices are taken as the scene brings them up to date, so never a frame late
   function of(set) {
     if (set.fx) return set.fx;
@@ -4047,11 +4052,12 @@ function fxMakers(B) {
     if (cuts) cuts.defs(d, o, of(set)); if (B.defs) B.defs(d, o);
     return d;
   }
+  // (every maker's options and arrays, with their forms and what one sees: the table in tools/engine/SPEC.md, "The light and the makers")
   // o: geo; col (colour over the model's own), rough, metal (plain geometries without aMat), coat 0 to 1, thin (light through),
   // wrap (how far light reaches round, soft things), emi (own light, linear), map (a texture on aUv, square-root colours),
   // grain: { tile, scale (tiles a unit), bump, col, rough }, side, head, move, last, body, fhead, uniforms, defines
   function meshOwn(o, set) {
-    const g = o.geo, b = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], gr = o.grain || {}, c = o.col === undefined ? [1, 1, 1] : lin(o.col), e = o.emi || [0, 0, 0];
+    const g = o.geo, b = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], gr = o.grain || {}, c = o.col === undefined ? [1, 1, 1] : lin(o.col), e = typeof o.emi === 'string' ? lin(o.emi) : o.emi || [0, 0, 0];
     const U = { uCol: v3(...c), uRM: v1(new THREE.Vector2(o.rough === undefined ? .5 : o.rough, o.metal || 0)), uEmi: v3(...e), uMore: v4(o.coat || 0, o.thin || 0, o.wrap || 0, 0), uBox0: v3(...b[0]), uBox1: v3(...b[1]) };
     if (o.map) U.uMap = v1(o.map);
     if (o.grain) { U.uGrainK = v4(gr.scale || 3, gr.bump === undefined ? .5 : gr.bump, 0, gr.tile || 0); U.uGrainC = v4(gr.col || 0, gr.rough || 0, 0, 0); }
@@ -4059,12 +4065,12 @@ function fxMakers(B) {
     return U;
   }
   function solid(set, o = {}) {
-    const m = shader(set, 'solid', text.mesh, text.solid, o, meshOwn(o, set), meshDefs(o, set));
+    fits('FX.solid', o); const m = shader(set, 'solid', text.mesh, text.solid, o, meshOwn(o, set), meshDefs(o, set));
     m.side = o.side === undefined ? THREE.FrontSide : o.side;
     return settle(m, set, o);
   }
   function glass(set, o = {}) {
-    const U = meshOwn(o, set); U.uMore.value.set(o.cover === undefined ? .04 : o.cover, o.edge === undefined ? .35 : o.edge, o.shine === undefined ? 1 : o.shine, 0);
+    fits('FX.glass', o); const U = meshOwn(o, set); U.uMore.value.set(o.cover === undefined ? .04 : o.cover, o.edge === undefined ? .35 : o.edge, o.shine === undefined ? 1 : o.shine, 0);
     const m = shader(set, 'glass', text.mesh, text.glass, o, U, Object.assign(meshDefs(o, set), { FX_BOTH: 1 }));
     m.side = o.side === undefined ? THREE.FrontSide : o.side;
     return over(m);
@@ -4086,7 +4092,7 @@ function fxMakers(B) {
   }
   // o: r (its radius), y, col, rough, gloss, shade(x, z) -> [open, sun], pool(x, z) -> its share of light, 0 to 1 (else a soft disc). Made in turns, as threads is (TURN)
   const floor = cut(function* (set, o = {}) {
-    const R = o.r || 2.2, nr = o.rings || 40, ns = o.sectors || 72, P = [], S = [], I = [], sh = o.shade || (() => [1, 1]), po = o.pool || ((x, z) => { const q = Math.min(1, Math.hypot(x, z) / R), k = 1 - q * q; return k * k * k; });
+    fits('FX.floor', o); const R = o.r || 2.2, nr = o.rings || 40, ns = o.sectors || 72, P = [], S = [], I = [], sh = o.shade || (() => [1, 1]), po = o.pool || ((x, z) => { const q = Math.min(1, Math.hypot(x, z) / R), k = 1 - q * q; return k * k * k; });
     for (let i = 0; i <= nr; i++) { if (late1()) yield; for (let j = 0; j < ns; j++) { if (over8()) yield; const r = R * Math.pow(i / nr, 1.35), a = j / ns * Math.PI * 2, x = r * Math.cos(a), z = r * Math.sin(a), s = sh(x, z); P.push(x, 0, z); S.push(Math.max(0, s[0]) * 255, Math.max(0, s[1]) * 255, Math.max(0, po(x, z)) * 255, 0); if (i < nr) { const b = i * ns + j, c = i * ns + (j + 1) % ns; I.push(b, c, b + ns, c, c + ns, b + ns); } } }
     if (late1()) yield; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (late1()) yield; g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 1 ? 1 : 0)), 3)); if (late1()) yield; g.setAttribute('aSh', new THREE.BufferAttribute(new Uint8Array(S), 4, true)); if (late1()) yield; g.setIndex(I); if (late1()) yield;
     const U = meshOwn(Object.assign({ rough: .45 }, o), set); U.uMore.value.set(o.gloss === undefined ? 1 : o.gloss, 0, 0, 0); if (late1()) yield;
@@ -4181,6 +4187,7 @@ gl_FragDepth = gl_FragCoord.z;
 }
 `;
   function beads(set, n, o = {}) {
+    fits('FX.beads', o);
     const g = instanced(n, quad.a, quad.ix, [['iPos', 4], ['iCol', 4, 1], ['iAux', 4, 1]]); g.attributes.iAux.array.fill(255);
     const d = {}; if (o.coat) d.FX_COAT = 1; if (o.thin) d.FX_THIN = 1;
     const split = !o.body && !o.deep && o.split !== false; if (split) d.FX_SPLIT = 1; if (o.adds) d.FX_ADDS = 1;
@@ -4240,7 +4247,7 @@ gl_FragColor = vec4(o, 0.0);
 }
 `;
   function line(set, g, o, d) {
-    const p = o.pulse || [0, 1, 200, 0]; if (o.pulse) d.FX_PULSE = 1;
+    fits(d.FX_BENT ? 'FX.threads' : 'FX.links', o); const p = o.pulse || [0, 1, 200, 0]; if (o.pulse) d.FX_PULSE = 1;
     const m = add(shader(set, 'threads', VLINK, FLINK, o, { uLine: v4(o.minPx === undefined ? .8 : o.minPx, o.light === undefined ? 1 : o.light, o.hot || 0, o.maxPx || 5), uPulse: v4(...p), uGrow: v1(1) }, d));
     const e = holder(g, m, o.order === undefined ? order.threads : o.order);
     if (o.depth === false) return e;
@@ -4294,7 +4301,7 @@ FX_BODY
 vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); }
 `;
   function glow(set, n, o = {}) {
-    const g = instanced(n, quad.a, quad.ix, [['iPos', 4], ['iCol', 4, 1]]);
+    fits('FX.glow', o); const g = instanced(n, quad.a, quad.ix, [['iPos', 4], ['iCol', 4, 1]]);
     return holder(g, add(shader(set, 'glow', VGLOW, FGLOW, o, { uLine: v4(o.light === undefined ? 1 : o.light, o.fall === undefined ? 14 : o.fall, 0, 0) }, {})), o.order === undefined ? order.glow : o.order);
   }
   // copies of a model placed by hand: at.iPos, at.iQuat, at.iTint on the returned geometry's arrays
