@@ -29,7 +29,7 @@ def marks(k):   # where things are on a body: joints, and places of the skin met
 def ell(p, c, r): return np.linalg.norm((p - np.asarray(c)) / np.asarray(r, float), axis=1)
 # what they wear: a fitted top without sleeves that hangs over the hips, shorts to the middle of the thigh. front, back, half, up: the neckline (under the notch, metres); hole, low: the armholes;
 # waist: the top's lower edge (a share of the height); leg: where the shorts end along the thigh
-CLOTH = dict(w=dict(front=-.052, back=-.016, half=.084, up=.080, hole=.010, low=.118, leg=.40, waist=.545, thick=.0027), m=dict(front=-.030, back=.004, half=.088, up=.080, hole=.004, low=.135, leg=.50, waist=.528, thick=.0028))
+CLOTH = dict(w=dict(front=-.036, back=-.012, half=.084, up=.080, hole=.010, low=.118, leg=.40, waist=.545, thick=.0027), m=dict(front=-.016, back=.008, half=.088, up=.080, hole=.004, low=.135, leg=.50, waist=.528, thick=.0028))
 NOTCH = dict(w=[-.007, 1.376, .060], m=[.006, 1.500, .080])   # (between the collarbones; found on the skin)
 def round_(k, p):   # a place of the trunk as on paper: along its girth (metres, 0 in the middle of the front, her left over nought), and height
     j, _ = marks(k); c = np.interp(p[:, 1], np.arange(41) * B.STEP, B.bend(k)[0]); a = np.arctan2(p[:, 0] - c, p[:, 2] - j['upperleg01.L'][2] - .035); return np.stack([a * .135, p[:, 1]], 1)
@@ -44,7 +44,7 @@ def cloth(k, p, n, arm=None):   # how far inside the top (over 0) and the shorts
         a0, a1 = j['upperleg01' + q], j['lowerleg01' + q]; ax = nz(a1 - a0); t = nz(ax + [s * -.06, 0, 0]); r = p - a0 - np.outer((p - a0) @ ax, ax); w = np.arctan2(r[:, 0], r[:, 2]); f = np.linalg.norm(a1 - a0) * c['leg'] - (p - a0) @ t + .0022 * np.sin(3 * w + s) + .0014 * np.sin(5 * w + 2); g = -np.tile(t, (len(p), 1)); L.append(np.where((p[:, 0] - (j['upperleg01.L'][0] + j['upperleg01.R'][0]) / 2) * s < 0, 1, al(f, g, .4)))
     leg = np.min(L, 0); r = np.interp(c['waist'] * h, np.arange(41) * B.STEP, B.bend(k)[1]); w = nz(np.array([-r * .6, 1, .05])); at = np.array([0, c['waist'] * h, 0]); u = round_(k, p)[:, 0] / .135; f = (p - at) @ w + .0032 * np.sin(u * 3 + 1) + .0022 * np.sin(u * 5 + 3) + .0012 * np.sin(u * 9 + 2); return top, leg, al(f, np.tile(w, (len(p), 1)), .4)
 def hem(d, thick, band, loose=0, deep=.00045):   # a cloth's edge: up from what lies under it, a turned-in band with its seam; loose: how far its last centimetres stand off
-    return (thick + loose * np.exp(-np.maximum(d, 0) / .016)) * sm(.0004, .0045, d) - deep * (G(d - band - .0002, .0008) + .5 * G(d - band + .0032, .0005))
+    return (thick + loose * np.exp(-np.maximum(d, 0) / .016)) * sm(.0004, .0045, d) - deep * G(d - band - .0010, .0015)
 def fold(q, pts, w, a):   # one fold: a soft ridge along a line on the paper, a hollow on its lower side, dying away at both ends
     from scipy.interpolate import PchipInterpolator as P
     L = np.array(pts, float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; o = np.zeros(len(q)); tt = np.linspace(0, t[-1], 24); C = P(t, L)(tt) if len(L) > 2 else L[0] + (L[1] - L[0]) * (tt / t[-1])[:, None]; m = np.where(((q > C.min(0) - 5 * w) & (q < C.max(0) + 5 * w)).all(1))[0]
@@ -107,7 +107,12 @@ def relief(k, p, n, more=None):   # what is cut into the skin or laid on it, met
         d += f * sm(0, .12, t) * (1 - sm(.65, .95, t)) * dict(w=.0014, m=.0020)[k] * (G(v, .0075) - .5 * G(v - s * .016, .009))
     d -= .0034 * G(np.linalg.norm((p - (N + [0, .004, 0])) * [1, 1, .4], axis=1), .0105); return d + limbs(k, p, n)
 def limbs(k, p, n):   # arms and legs: what a sculptor leaves standing of bone, sinew and muscle. Metres along the normal
-    j, J = marks(k); d = np.zeros(len(p)); man = dict(w=.72, m=1.)[k]; tail = lambda b: J[b][0].apply(B.bone(B.rest(k), b, 'tail')) + J[b][1]
+    j, J = marks(k); d0 = np.zeros(len(p)); p0, n0 = p, n; p, n, d, at = p0[:0], n0[:0], d0[:0], None; man = dict(w=.72, m=1.)[k]; tail = lambda b: J[b][0].apply(B.bone(B.rest(k), b, 'tail')) + J[b][1]
+    def use(c=None, r=0):   # (only the places round here are looked at)
+        nonlocal p, n, d, at
+        if at is not None: d0[at] += d
+        if c is None: return
+        at = np.where(((p0 - c) ** 2).sum(1) < r * r)[0]; p, n, d = p0[at], n0[at], np.zeros(len(at))
     def spot(o, ax, c, r, a, face=None):   # a soft hump (a over 0) or hollow at c, in the frame ax round o
         q = (p - o) @ ax.T; e = (((q - c) / np.asarray(r, float)) ** 2).sum(1); m = e < 9; z = a * np.exp(-e[m]); 
         if face is not None: z *= sm(-.1, .35, n[m] @ nz(np.asarray(face, float) @ ax))
@@ -117,38 +122,41 @@ def limbs(k, p, n):   # arms and legs: what a sculptor leaves standing of bone, 
     for s, q in ((1, '.L'), (-1, '.R')):
         h, kn, an = j['upperleg01' + q], j['lowerleg01' + q], j['foot' + q]; toe = tail('foot' + q); fw = nz((toe - an) * [1, 0, 1]); up = nz(h - kn) + nz(kn - an); up = nz(up); z = nz(fw - up * (fw @ up)); x = np.cross(up, z) * 1.; x = x * np.sign(x[0] * s) ; A = np.stack([x, up, z])   # (x: outwards)
         hit = lambda o, dr, lim=.09: o + dr * max(1e-3, float(np.max(((p - o) @ dr)[(np.linalg.norm((p - o) - np.outer((p - o) @ dr, dr), axis=1) < .006) & ((p - o) @ dr > 0) & ((p - o) @ dr < lim)], initial=.04)))
-        K = hit(kn + up * .010, z); o = K
+        use(kn, .20); K = hit(kn + up * .010, z); o = K
         spot(o, A, [0, 0, 0], [.021, .025, .03], .0036 * man + .0006, [0, 0, 1]); spot(o, A, [0, .001, 0], [.012, .015, .03], -.0008, [0, 0, 1])   # kneecap
         for g in (1, -1): spot(o, A, [g * .031, -.004, -.012], [.012, .020, .03], -.0026, [g * .5, 0, 1]); spot(o, A, [g * .018, -.036, -.004], [.009, .012, .03], -.0014, [g * .3, 0, 1])
         spot(o, A, [0, -.040, 0], [.008, .020, .03], .0012, [0, 0, 1]); spot(o, A, [0, -.064, -.004], [.012, .013, .03], .0018, [0, 0, 1]); spot(o, A, [0, .042, 0], [.022, .014, .03], -.0014, [0, 0, 1])
         spot(o, A, [-.034, .058, -.012], [.022, .036, .035], .0034 * man, [-.6, 0, 1]); spot(o, A, [.034, .085, -.014], [.020, .050, .035], .0022 * man, [.6, 0, 1]); spot(o, A, [.0, .115, 0], [.010, .060, .04], -.0010 * man, [0, 0, 1])   # the thigh's muscles over it
         bk = kn - z * .045; [spot(bk, A, [g * .030, .012, 0], [.008, .045, .03], .0020 * man, [g * .3, 0, -1]) for g in (1, -1)]; spot(bk, A, [0, .0, 0], [.018, .034, .03], -.0022, [0, 0, -1])
-        us = nz(kn - an); zs = nz(z - us * (z @ us)); xs = np.cross(us, zs); xs = xs * np.sign(xs[0] * s); C = np.stack([xs, us, zs]); L = np.linalg.norm(kn - an)
+        use((kn + an) / 2, .30); us = nz(kn - an); zs = nz(z - us * (z @ us)); xs = np.cross(us, zs); xs = xs * np.sign(xs[0] * s); C = np.stack([xs, us, zs]); L = np.linalg.norm(kn - an)
         rib(K - up * .064 - z * .002, an + xs * -.020 + us * .022 + zs * .026, .0065, .0014, nz(zs - .35 * xs), .0, .92)   # the shin's edge
         spot(an, C, [0, .62 * L, -.052], [.007, .085, .04], -.0018 * man, [0, 0, -1]); spot(an, C, [-.030, .50 * L, -.040], [.022, .030, .03], .0022 * man, [-.6, 0, -1]); spot(an, C, [.028, .56 * L, -.042], [.020, .030, .03], .0016 * man, [.6, 0, -1])   # the calf's two heads
         spot(an, C, [.036, .30 * L, .0], [.012, .11, .03], -.0010 * man, [1, 0, .1])
         im, om = hit(an + us * .010 + zs * .002, -xs, .06), hit(an - us * .004 - zs * .006, xs, .06)
         spot(im, C, [0, 0, 0], [.02, .012, .012], .0040, [-1, 0, 0]); spot(om, C, [0, 0, 0], [.02, .013, .0105], .0044, [1, 0, 0]); [spot(an, C, [g * .024, .018, -.030], [.012, .036, .012], -.0040, [g, 0, -.5]) for g in (1, -1)]; [spot(an, C, [g * .030, -.026, -.004], [.012, .010, .013], -.0018, [g, 0, 0]) for g in (1, -1)]
+        use(an + fw * .08, .20)
         for i in range(1, 6):   # the foot's sinews to the toes, and the nails
             try: a, b = j[f'toe{i}-1' + q], tail(f'toe{i}-{2 if i == 1 else 3}' + q)
             except KeyError: continue
-            t0 = an + zs * .035 + us * .004; rib(t0, a + np.array([0, .012, 0]), .0034, .0010, np.array([0, 1., 0]), .15, 1.02); nail(d, p, n, a, b, np.array([0, 1., 0]), dict(w=.0062, m=.0070)[k] * (1.55 if i == 1 else .82), .010 * (1.4 if i == 1 else .75))
+            t0 = an + zs * .035 + us * .004; rib(t0, a + np.array([0, .012, 0]), .0034, .0010, np.array([0, 1., 0]), .15, 1.02); nail(d, p, n, a, b, np.array([0, 1., 0]), dict(w=.0056, m=.0064)[k] * (1.5 if i == 1 else .80), .0088 * (1.4 if i == 1 else .75))
         # the arm
         S, E, W = j['upperarm01' + q], j['lowerarm01' + q], j['wrist' + q]; ua, fa = nz(E - S), nz(W - E); f3, f2, f5 = j['finger3-1' + q], j['finger2-1' + q], j['finger5-1' + q]; dors = nz(np.cross(f2 - W, f5 - W)) * s; dors = dors * (1 if dors[0] * s > 0 else -1); front = nz(np.array([0, 0, 1.]) - ua * ua[2]); lat = np.cross(ua, front); lat = lat * np.sign(lat[0] * s); U = np.stack([lat, -ua, front]); l1 = np.linalg.norm(E - S)
-        spot(S + ua * l1 * .56, U, [0, 0, .030], [.020, .062, .035], .0028 * man, [0, 0, 1]); spot(S + ua * l1 * .50, U, [.036, .0, .010], [.012, .035, .022], -.0024 * man, [1, 0, .3]); spot(S + ua * l1 * .60, U, [.012, 0, -.034], [.018, .060, .03], .0020 * man, [.4, 0, -1])
-        el = E - front * .030; ol = hit(E + ua * .002, -nz(front - .15 * lat), .07); spot(ol, U, [0, 0, 0], [.011, .015, .02], .0040, [0, 0, -1]); [spot(ol, U, [g * .020, .010, .006], [.009, .016, .02], -.0020, [g * .4, 0, -1]) for g in (1, -1)]; spot(E, U, [0, -.004, .036], [.016, .012, .03], -.0022, [0, 0, 1])
+        use((S + E) / 2, .24); spot(S + ua * l1 * .56, U, [0, 0, .030], [.020, .062, .035], .0028 * man, [0, 0, 1]); spot(S + ua * l1 * .50, U, [.036, .0, .010], [.012, .035, .022], -.0024 * man, [1, 0, .3]); spot(S + ua * l1 * .60, U, [.012, 0, -.034], [.018, .060, .03], .0020 * man, [.4, 0, -1])
+        use(E, .16); ol = hit(E + ua * .002, -nz(front - .15 * lat), .07); spot(ol, U, [0, 0, 0], [.011, .015, .02], .0040, [0, 0, -1]); [spot(ol, U, [g * .020, .010, .006], [.009, .016, .02], -.0020, [g * .4, 0, -1]) for g in (1, -1)]; spot(E, U, [0, -.004, .036], [.016, .012, .03], -.0022, [0, 0, 1])
         l2 = np.linalg.norm(W - E); side = nz(np.cross(dors, fa)); side = side * np.sign(side @ (f2 - f5)); V = np.stack([side, -fa, dors])   # (side: to the thumb)
-        spot(E + fa * l2 * .24, V, [.028, 0, .008], [.018, .055, .025], .0026 * man, [1, 0, .3]); spot(E + fa * l2 * .28, V, [-.004, 0, .034], [.013, .060, .025], .0016 * man, [0, 0, 1]); spot(E + fa * l2 * .40, V, [.012, 0, .030], [.007, .070, .02], -.0014 * man, [.3, 0, 1])
-        un = W - fa * .016 - side * .020 + dors * .012; spot(un, V, [0, 0, 0], [.009, .010, .014], .0036, [-.2, 0, 1]); [rib(W - fa * .055 - dors * .02 + side * g, W - dors * .016 + side * g, .0024, .0012, -dors, .0, 1.) for g in (.002, .010)]
+        use((E + W) / 2, .22); spot(E + fa * l2 * .24, V, [.028, 0, .008], [.018, .055, .025], .0026 * man, [1, 0, .3]); spot(E + fa * l2 * .28, V, [-.004, 0, .034], [.013, .060, .025], .0016 * man, [0, 0, 1]); spot(E + fa * l2 * .40, V, [.012, 0, .030], [.007, .070, .02], -.0014 * man, [.3, 0, 1])
+        un = W - fa * .016 - side * .020 + dors * .012; spot(un, V, [0, 0, 0], [.009, .010, .014], .0036, [-.2, 0, 1]); [rib(W - fa * .055 - dors * .02 + side * g, W - dors * .016 + side * g, .0024, .0010, -dors, .0, 1.) for g in (.002, .010)]
+        use(W + fa * .09, .17)
         for i in range(1, 6):
             a, m1, b = j[f'finger{i}-1' + q], j[f'finger{i}-2' + q], j[f'finger{i}-3' + q]; e = tail(f'finger{i}-3' + q)
-            if i > 1: rib(W + side * (.010 - .0045 * i) + dors * .012, a + dors * .010, .0030, .0006, dors, .20, .92, .2); spot(a + dors * .012, V, [0, -.001, 0], [.0070, .0085, .012], .0015, [0, 0, 1])
+            if i > 1: rib(W + side * (.010 - .0045 * i) + dors * .012, a + dors * .010, .0030, .00048, dors, .20, .92, .2); spot(a + dors * .012, V, [0, -.001, 0], [.0070, .0085, .012], .0015, [0, 0, 1])
             up2 = nz(np.cross(np.cross(b - m1, dors), b - m1)); up2 = up2 * np.sign(up2 @ dors) if i > 1 else nz(np.cross(e - b, np.cross(nz(side + .45 * dors), e - b)))
             nail(d, p, n, b, e, up2, dict(w=.0049, m=.0058)[k] * (1.22 if i == 1 else .84 if i == 5 else 1), dict(w=.0070, m=.0074)[k] * (1.15 if i == 1 else .85 if i == 5 else 1))
+            tt = nz(e - b); u = (p - b) @ tt / np.linalg.norm(e - b); m = np.linalg.norm(p - b, axis=1) < .045; m &= np.linalg.norm((p - b) - np.outer((p - b) @ tt, tt), axis=1) < (.013 if i == 1 else .0105); d[m] -= (.0014 if i == 1 else .0011) * sm(.05, .95, u[m])   # (fingers taper)
             for c0, c1, c2 in ((m1, a, b), (b, m1, e)):   # the creases over a finger's joints
                 if i == 1 and c0 is m1: continue
-                t = nz(c2 - c1); u = (p - c0) @ t; m = (abs(u) < .008) & (np.linalg.norm(p - c0, axis=1) < .016); f = sm(.1, .7, n[m] @ up2); d[m] += f * (.0007 * G(u[m], .0055) - .00020 * (G(u[m] - .0019, .0006) + G(u[m], .0006) + .7 * G(u[m] + .0019, .0006)))
-    return d
+                t = nz(c2 - c1); u = (p - c0) @ t; m = (abs(u) < .008) & (np.linalg.norm(p - c0, axis=1) < .016); f = sm(.1, .7, n[m] @ up2); d[m] += f * (.0007 * G(u[m], .0055) - .00012 * (G(u[m] - .0019, .0006) + G(u[m], .0006) + .7 * G(u[m] + .0019, .0006)))
+    use(); return d0
 def nail(d, p, n, a, b, up, w, l):   # a nail near the end of a finger or toe from a to b: a plate let into its fold, its free edge standing a little proud
     ax = b - a; L = np.linalg.norm(ax); ax = ax / L; up = nz(up - ax * (up @ ax)); sd = np.cross(ax, up); c = b - ax * (l * 1.02); m = np.where(np.linalg.norm(p - b, axis=1) < 4.2 * l)[0]; q = p[m] - c; u, v, z = q @ sd / w, q @ ax / l, q @ up; f = sm(-.05, .35, n[m] @ up) * (z > -.001); e = (abs(u) ** 2.6 + np.where(v < 0, abs(v) ** 2.2, abs(v) ** 5)) ** (1 / 2.4); x = (e - 1) * w
     d[m] += f * (-.00055 * G(x + .0001, .00055) + .00030 * G(x - .0012, .0011) * (v < .7) + .00022 * (1 - sm(-.0009, -.0002, x)) + .00030 * G((v - .97) * l, .0008) * (abs(u) < .9))
@@ -168,7 +176,7 @@ def face(k, p, lines, c):   # brows, the lids' edges and lashes, the lips' borde
 
 
 def dressed(k, p, n, arm):   # how far the clothes lie over the skin at each place, whether there are any, and how far inside their edge the place is (metres)
-    top, leg, wa = cloth(k, p, n, arm); c = CLOTH[k]; bare = arm > .5; T = c['thick']; shorts = hem(leg, T, .012, .0022); up = np.where(top < wa, hem(top, T, .0085), hem(wa, T, .012, .0030)); over = sm(-.0002, .0013, wa) * sm(-.0002, .0013, top); f1, f2 = folds(k, p) * sm(.004, .030, top) * sm(-.002, .004, wa), folds2(k, p) * sm(.0, .030, leg) * (1 - sm(-.012, .004, wa))
+    top, leg, wa = cloth(k, p, n, arm); c = CLOTH[k]; bare = arm > .5; T = c['thick']; shorts = hem(leg, T, .012, .0022); up = np.where(top < wa, hem(top, T, .0085, deep=0), hem(wa, T, .012, .0030)); over = sm(-.0002, .0013, wa) * sm(-.0002, .0013, top); f1, f2 = folds(k, p) * sm(.010, .034, top) * sm(.013, .034, wa), folds2(k, p) * sm(.013, .036, leg) * (1 - sm(-.012, .004, wa))
     d = np.where(top > -.001, shorts * (1 - sm(.02, .05, wa)) + up * (wa > -.001) + f1 + f2, np.where(wa > 0, 0, shorts + f2)); return np.where(bare, 0, d), np.where(bare, 0, np.where(wa > 0, sm(0, .0014, top), sm(0, .0014, leg))), np.where(bare, -1, np.where(wa > 0, top, leg))
 def rings(T, V, g, keep):   # the lines on a mesh along which g is nought (where keep), as closed rings of places
     a, b, c = T.T; e = np.concatenate([np.stack([a, b], 1), np.stack([b, c], 1), np.stack([c, a], 1)]); n = len(T); x = (g[e[:, 0]] > 0) != (g[e[:, 1]] > 0); q = np.sort(e, 1); key = q[:, 0] * len(V) + q[:, 1]; X = x.reshape(3, n).T; two = np.where(X.sum(1) == 2)[0]; K3 = key.reshape(3, n).T[two]; E = K3[X[two]].reshape(-1, 2); pt = {}; nb_ = {}
@@ -184,7 +192,7 @@ def rings(T, V, g, keep):   # the lines on a mesh along which g is nought (where
         P = [at(u) for u in L]
         if np.mean([w_ for _, w_ in P]) > .5 and len(P) > 60: out.append(np.array([w_ for w_, _ in P]))
     return out
-def hems(k, q, step=.0066):   # every edge of the clothes as a rolled band of its own: how it goes round, set on the cloth's edge
+def bands(k, q, step=.0066):   # every edge of the clothes as a rolled band of its own: how it goes round, set on the cloth's edge
     from scipy.ndimage import gaussian_filter1d as g1; from scipy.spatial import cKDTree
     w = F.Quads(q.v, q.f, q.t, q.ft, q.W)
     for _ in range(3): w = w.finer()
@@ -216,7 +224,7 @@ def fine(k):
         v = a.v + n * d[:, None]; o.update(v0=a.v, n0=n, v=v, n=B.normals(v, T), f=a.f[a.keep], t=a.t, ft=a.ft[a.keep], W=a.W, d=d, third=a.third, of=np.where(m)[0]); out.append(o)
     if k == 'w':
         P, f, t = H.knot(); Q, tr, _ = _J(k)['head']; d = nz(np.array(H.KNOT)); z = nz(d * [1, .55, 1]); x = np.array([1., 0, 0]); y = np.cross(z, x); s = out[0]; R = np.stack([x, y, z]); at = (s['v'][(nz((s['v'] - Q.apply(c + H.MID[k]) - tr)) @ Q.apply(d)).argmax()]); v = Q.apply(P @ R) + at + Q.apply(z) * .005; T = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); n = B.normals(v, T); out.append(dict(name='knot', v0=v, n0=n, v=v, n=n, f=f, t=t, ft=f, W=np.zeros((len(v), 2)), d=np.zeros(len(v))))
-    out.append(hems(k, q)); return out, q
+    out.append(bands(k, q)); return out, q
 def _J(k): return marks(k)[1]
 
 
@@ -303,7 +311,7 @@ def made(k, tris=(56000, 14000)):
     N_ = SHEET; hi = np.zeros((N_, N_, 5), np.float32); has = np.zeros((N_, N_), np.uint8); thin = {}
     for p in P:
         if p['name'] == 'band': continue
-        tt = KNOT_AT(p['t']) if p['name'] == 'knot' else sheetof(p, q, t); a2, b2, I2 = split(p['f'], p['ft']); u = np.unique(a2); ao = np.zeros(len(p['v'])); ao[u] = R.open(p['v'][u], p['n'][u], 40 if p['name'] in ('head', 'scalp', 'knot') else 32); draw(tt[b2] * N_, np.c_[p['n'][a2], ao[a2], np.clip(.5 + p['in'][a2] / .016, 0, 1) if 'in' in p else np.zeros(len(a2))].astype(np.float32), I2, hi, has)
+        tt = KNOT_AT(p['t']) if p['name'] == 'knot' else sheetof(p, q, t); a2, b2, I2 = split(p['f'], p['ft']); u = np.unique(a2); ao = np.zeros(len(p['v'])); ao[u] = R.open(p['v'][u], p['n'][u], 30 if p['name'] in ('head', 'scalp', 'knot') else 22); draw(tt[b2] * N_, np.c_[p['n'][a2], ao[a2], np.clip(.5 + p['in'][a2] / .016, 0, 1) if 'in' in p else np.zeros(len(a2))].astype(np.float32), I2, hi, has)
     lo = np.zeros((N_, N_, 3), np.float32); h2 = np.zeros((N_, N_), np.uint8); g = forms[0]; draw(np.asarray(g.at['uv'], float) * N_, g.nrm.astype(np.float32), g.idx, lo, h2); ok = (has > 0) & (h2 > 0); lo = lo / np.maximum(np.linalg.norm(lo, axis=2, keepdims=True), 1e-6); hn = hi[:, :, :3] / np.maximum(np.linalg.norm(hi[:, :, :3], axis=2, keepdims=True), 1e-6); D = np.where(ok[..., None], hn - lo, 0); AO, CL = hi[:, :, 3], hi[:, :, 4]
     from scipy.ndimage import distance_transform_edt as edt; gap, (i, j) = edt(~ok, return_indices=True); far = (gap > 7)[..., None]; D, AO, CL = np.where(far, 0, D[i, j]), np.where(gap > 7, 1, AO[i, j]), CL[i, j];   # (between the islands: their edge's colour, then nothing)
     E = np.sign(D) * np.sqrt(np.clip(abs(D), 0, 1)); y_, x_ = next((y, x) for y in range(8, N_ - 40, 8) for x in range(8, N_ - 60, 8) if gap[y:y + 24, x:x + 48].min() > 9); E[y_:y_ + 24, x_:x_ + 48] = 0; AO[y_:y_ + 24, x_:x_ + 48] = np.clip((np.arange(48) - 6) / 35, 0, 1); CL[y_:y_ + 24, x_:x_ + 48] = 1; pic = np.concatenate([E * .5 + .5, AO[..., None], CL[..., None]], 2);   # (a small slope from dark to light, where the bands take their openness from)
