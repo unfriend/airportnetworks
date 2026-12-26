@@ -5,7 +5,7 @@
 //   NETCARD.hit(ray)         the node nearest to a ray (THREE.Ray, the world's): { sel: as X.sel has it ('map:GRB2', 'cell:31', 'gene:HNF1A', 'body:liver'), at: its place in the world }, or null
 //   NETCARD.name(sel)        what the tip at the pointer says of it: [its name, a few words]
 const NETCARD = (() => {
-  const nf = NETMAP.nf, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch' };
+  const nf = NETMAP.nf, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end' };
   const net = () => { let best = '', most = .5; for (const k in NETMAP.NETS) { const a = NETSHOW.now['net_' + k]; if (a >= most) { most = a; best = k; } } return best; };
   // the set that draws it: the hall's own, or a wing's
   const setOf = k => { if (k === 'body' || k === 'organ') return GL.sets.net_body; const w = WINGS.on.get(WINGS.PLACE[NETSHOW.at.at]); return w && w.up[HANG[k] || 'net_small']; };
@@ -24,6 +24,7 @@ const NETCARD = (() => {
     const [k, v] = sel.split(':'); if (!v) return null;
     if (k === 'map') { const i = NETPROT.find(v); if (i < 0) return null; const c = NETPROT.card(i); return { name: c.name, tag: upper(c.address), lines: [`Its main address: ${low(c.address)}.${c.also.length ? ` Also seen: ${list(c.also.slice(0, 3).map(low))}.` : ''}`, `Known to meet ${nf(c.links)} other protein${c.links === 1 ? '' : 's'}${c.self ? ', and its own kind' : ''}.`, ...(c.held ? ['The flu\'s own proteins are known to hold on to it.'] : [])], more: c.partners.map(p => ['map:' + p, p]), all: c.links, source: 'Links: Menche and others, Science 2015. Addresses: Human Protein Atlas.' }; }
     if (k === 'cell') { const s = setOf('cells'), i = +v; if (!s || !(i < s.n)) return null; const d = s.G.deg[i]; return { name: 'One liver cell', tag: '', lines: [d ? `${nf(d)} other cell${d === 1 ? ' lies' : 's lie'} near enough to be joined to it.` : 'No other cell lies near enough to be joined to it.'], more: [], all: d, source: 'HistoPLUS, CC BY 4.0.' }; }
+    if (k === 'touch') { const s = setOf('touch'), i = +v; if (!s || !(i < s.n)) return null; return { name: 'One touch point', tag: '', lines: [`Another cell touches this one here. We don't know whose it is.`, `Along the branches it is ${nf(s.far[i])} thousandths of a millimetre to the cell's body.`], more: [], all: 0, source: 'H01, Shapson-Coe and others, Science 2024, CC BY 4.0.' }; }
     if (k === 'body') { const L = of(v); if (!L.length) return null; return { name: upper(who(v)), tag: '', lines: FACTS.organ().say(v), more: L.map(l => ['body:' + l[0], upper(who(l[0]))]), all: L.length, source: 'Geist and others, Med 2025, CC BY 4.0.' }; }
     const D = NETDATA.small && NETDATA.small[k]; if (!D) return null; const i = D.nodes.findIndex(n => n[0] === v); if (i < 0) return null; const P = D.links.filter(l => l[0] === i || l[1] === i).map(l => D.nodes[l[0] === i ? l[1] : l[0]][0]);
     return { name: v, tag: '', lines: [D.nodes[i][1], `Joined to ${nf(P.length)} of the others here.`], more: P.slice(0, 12).map(p => [k + ':' + p, p]), all: P.length, source: `Links: Menche and others, Science 2015. Place: ${D.nodes[i][2]}.` };

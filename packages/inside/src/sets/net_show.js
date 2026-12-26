@@ -10,7 +10,7 @@ const NETSHOW = (() => {
   const IDS = Object.keys(NETMAP.NETS), now = { net_node: 0, net_link: 0, net_dim: 0, net_sel: '' }, own = {}; for (const k of IDS) { now['net_' + k] = 0; own[k] = -1; }
   const Z = { now, off: null, ready: {}, gone: 1, LEFT: .45, at: { at: 'hall', fork: '', organ: '' } }; let t = 0, out = 1, seenAt = '', seenF = '', seenW = 99, R = { on: [], off: null };
   // (a network of a way is begun once its set hangs there: its wing says so)
-  const SET = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch' }, here = k => { if (typeof WINGS === 'undefined' || k === 'body' || k === 'organ' || k === 'routes' || k === 'vienna') return true; const w = WINGS.on.get(WINGS.PLACE[Z.at.at]); return !!(w && w.up[SET[k] || 'net_small']); };
+  const SET = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end' }, here = k => { if (typeof WINGS === 'undefined' || k === 'body' || k === 'organ' || k === 'routes' || k === 'vienna') return true; const w = WINGS.on.get(WINGS.PLACE[Z.at.at]); return !!(w && w.up[SET[k] || 'net_small']); };
   Z.step = (V, on, sel, dt) => {
     Z.at.at = V.organ || 'hall'; Z.at.fork = V.fork || ''; if (!on && out >= 1 && now.net_dim === 0 && !t) { Z.off = null; return now; }      // (off, and gone: nothing to work out)
     if (Z.at.at !== seenAt || Z.at.fork !== seenF || Math.abs(V.lw - seenW) > 1e-4) { R = NETMAP.at(Z.at, V.lw + .30); seenAt = Z.at.at; seenF = Z.at.fork; seenW = V.lw; } Z.off = on ? R.off : null;
@@ -22,7 +22,7 @@ const NETSHOW = (() => {
     const C = NETMAP.come(young); now.net_node = C.node; now.net_link = C.link; now.net_dim = dim * C.dim; now.net_sel = sel || ''; return now;
   };
   // (a set may say its exposure anew in any frame: what it said last is kept beside what we made of it)
-  let laid = 1; Z.lay = sets => { const k = 1 - (1 - Z.LEFT) * now.net_dim; if (k === 1 && laid === 1) return; laid = k; for (const id in sets) { const f = sets[id].fx; if (!f || /(^|:)net_/.test(id)) continue; const g = f.uGain.value; if (g.w !== f.netW) f.net0 = g.w; g.w = f.netW = f.net0 * k; } };
+  let laid = 1; Z.lay = sets => { const k = 1 - (1 - Z.LEFT) * now.net_dim; if (k === 1 && laid === 1) return; laid = k; for (const id in sets) { const f = sets[id].fx; if (!f) continue; if (f.netOwn === undefined) f.netOwn = /(^|:)net_/.test(id); if (f.netOwn) continue; const g = f.uGain.value; if (g.w !== f.netW) f.net0 = g.w; g.w = f.netW = f.net0 * k; } };
   Z.light = (dim, gain) => gain * (1 - (1 - Z.LEFT) * dim);
   return Z;
 })();

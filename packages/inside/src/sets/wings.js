@@ -20,7 +20,7 @@ const WINGS = (() => {
     if (w.asked) return; w.asked = 1; if (!heard) { heard = true; document.addEventListener('inside-wing', e => { const w = on.get(e.detail.name); if (w) w.make = e.detail.make; }); }
     const s = document.createElement('script'); s.src = HOST.pkgUrl(KEY, `wings/${w.name}.js`); s.onload = () => { s.remove(); if (!w.make) w.fail = 'it said nothing'; }; s.onerror = () => { s.remove(); w.asked = 0; w.fail = 'it could not be fetched'; }; document.head.appendChild(s);
   }
-  const wants = (w, fork) => w.parts.filter(k => !w.D.sets[k].fork || w.D.sets[k].fork === fork);
+  const wants = (w, fork) => w.parts.filter(k => !w.D.sets[k].net && (!w.D.sets[k].fork || w.D.sets[k].fork === fork));      // (what one waits for: never a network)
   // a set made, hung, sent and drawn once unseen, a turn at a time
   function* setUp(w, k) {
     const W = w.W, id = w.name + ':' + k, d = W.SETS[k], ms = () => Math.max(1, TURN.end - performance.now()); API.at = id + ' files';

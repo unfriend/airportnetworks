@@ -19,6 +19,7 @@ export default {
     ['core', "const NEAR = 1.05, sheet = (n, o) => add(geo(n), FX.solid(set, Object.assign({", "const uOpen = v1(new THREE.Vector4(0, 0, 1, 2)), openD = new THREE.Vector3(), CUT = 'float cutAt = dot(normalize(vO3), uOpen.xyz) - uOpen.w; if (cutAt > 0.0) discard; m.col = mix(m.col, vec3(0.62, 0.5, 0.86), 0.75 * smoothstep(-0.012, -0.004, cutAt)); ';\n  const NEAR = 1.05, sheet = (n, o) => add(geo(n), FX.solid(set, Object.assign({ uniforms: { uOpen }, head: 'uniform highp vec4 uOpen; varying vec3 vO3;', move: 'vO3 = p;', "],
     ['core', "body: 'm.col *= 0.88 + 0.24 * sin(vP.x", "body: CUT + 'm.col *= 0.88 + 0.24 * sin(vP.x"],
     ['core', "uniforms: { uFrom: own }, head: 'uniform float uFrom;', move: 'if (float(gl_InstanceID) < uFrom) on = 0.0;'", "uniforms: { uFrom: own, uOpen }, head: 'uniform float uFrom; uniform highp vec4 uOpen;', move: 'if (float(gl_InstanceID) < uFrom || dot(normalize(at.xyz), uOpen.xyz) > uOpen.w - 0.01) on = 0.0;'"],
+    // (and by the gate the way ends at the window's edge runs close before it: one sees it from the side, the cell above it and the nucleus under it)
     // (its 900 pores as rings of 36 triangles, not 112: they are ten pixels wide where they are seen)
     ['core', "[0, 1, 2].map(l => crowd(geo('gate', l), gp, gq, [3, 13, gn][l], uG[l]))", "[0, 1, 2].map(l => crowd(l < 2 ? geo('gate', l) : ringOf(), gp, gq, [3, 13, gn][l], uG[l]))"],
     ['core', 'const crowd = (g, p, q, n, own) =>', "const ringOf = () => { const g = new THREE.BufferGeometry(), P = [], N = [], C = [], I = [], n = 9; for (let i = 0; i <= n; i++) { const a = i / n * 6.28319, c = Math.cos(a), s = Math.sin(a); for (const [r, y, nr, ny] of [[34, 6, -.8, .6], [52, 40, 0, 1], [70, 2, .8, .6]]) { P.push(r * c, y, r * s); N.push(nr * c, ny, nr * s); C.push(.80, .74, .47); } if (i < n) for (const k of [0, 1]) { const a = 3 * i + k; I.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; }, crowd = (g, p, q, n, own) =>"],
@@ -35,16 +36,17 @@ export default {
     cell: { lw: [-4.6, -4.7, -12, -12], at: 203 },
     virus: { lw: [-5.72, -5.95, -12, -12], at: 202.95, fork: 'virus' },
     core: { lw: [-5.02, -5.22, -12, -12], at: 299.54, fork: 'nucleus' },
-    net_map: { lw: [-4.3, -4.55, -6.0, -6.25], at: 203 },
+    net_map: { lw: [-4.3, -4.55, -6.0, -6.25], net: true, at: 203 },
+    net_small: { lw: [-5.7, -5.95, -12, -12], net: true, at: 203, fork: 'nucleus' },
   },
   site: 'WORLD.SITE',
   params(S, V, k) {
-    if (k === 'net_map') { Object.assign(S, V.nets); return; }
+    if (k === 'net_map' || k === 'net_small') { Object.assign(S, V.nets); return; }
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'head') { S.head_open = sm((-.62 - V.lw) / .34); S.head_air = 1; S.head_catch = 0; }
     if (k === 'cell') V_CORE = V.fork === 'nucleus';
     // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
-    if (k === 'core') { S.core_gate = S.core_copy = 0; S.core_open = sm((-5.36 - V.lw) / .3); S.core_net = S.core_grab = 0; }
+    if (k === 'core') { S.core_gate = S.core_copy = 0; S.core_open = sm((-5.36 - V.lw) / .3) + .17 * sm((-5.95 - V.lw) / .35); S.core_net = S.core_grab = 0; }
   },
 };

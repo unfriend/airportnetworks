@@ -2,7 +2,7 @@
 // Each machine's frame, nanometres (the set that hangs it says where that is: sets/net_small.js):
 //   heart, arm   x along a rod of muscle, 0 its middle line, the discs at minus x; y across it; z towards you. The last number of a room: 1 it goes with the disc as the muscle pulls, 0 it stays with the middle line
 //   gate         y along the channel, up out of the nucleus; x and z across it: a room is [nearest, farthest from the axis, y0, y1, degrees round it]
-//   gene         x along the DNA, 0 where the reading starts, y up from it;   ending   y up out of the muscle's skin, 0 on it;   synapse   x across the gap, 0 its middle, the listening side at plus x
+//   gene         x along the DNA, 0 where the reading starts, y up in the picture, z towards the eye (sets hang it so);   ending   y up out of the muscle's skin, 0 on it;   synapse   y across the gap, 0 its middle, the sending side above
 // A protein stands anywhere in its room: where, is worked out here so that links are short and nobody stands on another. Ours, not measured.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
