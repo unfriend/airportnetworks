@@ -8846,6 +8846,22 @@ is as small as a stamp from the seat.
 
 Up to about 390k an eye glass holds 90; both figures at 700k do not. The skin is drawn twice (248k), the organs (272k) and the brains (150k) in their full forms: each needs its lighter form in glass.
 
+**Lighter glass, the way out of the hall, and what the first ride really waits for** (`894af7c2`, 26 December, 21:27 to 21:34 UTC, 90 Hz; jobs `20261226-212719-ih4c` first rides, `20261226-212722-vtxa` whole rides, `20261226-212723-7wns` glass,
+`20261226-212725-43am` outdoors, `20261226-213133-2bd6` the way back; triangles for one eye):
+
+| place | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: |
+| both in glass, just switched; with the network | 11.11, 11.67 | 1 of 272, 14 of 261 (before: 105 of 170, 87 of 183) | 388k, 400k |
+| his liver, her brain, her chest with the network, in glass | 11.11, 11.11, 11.91 | 0 of 272, 0 of 271, 21 of 255 (longest 90 ms, just arrived) | 480k, 294k, 299k |
+| above the hall, the roof, the park, Vienna, Austria | 11.49, 11.11 each | 9 of 265 (just arrived), then 0 or 1 of 270 | 67k to 239k |
+
+The park stands above the roof now. **First rides with nothing in the browser's memory** still halt: in their first nine seconds 280 of 532 frames missed towards the nose (longest 308 ms), 211 of 594 towards the liver (208 ms), 186 of 613
+towards the heart (163 ms). The story's own work is 4 to 6 ms in every one of those frames; each halt follows a part's first drawing. It is the first link of its graphics program, 35 to 152 ms each on this headset (part 141), which a page
+cannot do beside the picture. The proof is the next job: with the programs known, whole rides miss 0 to 5 frames of 135 a slice (hall to synapse 32 s, back 22 s, hall to virus 35 s, virus to DNA through the hall 62 s; once 11, at -4.0). So the
+programs are to be linked while the view stands still in the hall, never during a ride.
+
+A fault no measurement had shown: from a place entered at once, *The hall* did nothing, because the way back up was the one the view stood on already and its new goal was forgotten. Mended with a test (`4f9b30e1`; 36 cases failed before).
+
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
 
