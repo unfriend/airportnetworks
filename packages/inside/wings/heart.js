@@ -1159,12 +1159,12 @@ SETS.ht_wall=inSlices(function*(K){
  let U=null;if(late())yield;
  tis.traverse(m=>{const s=m.material;if(!s||!s.vertexShader||!/attribute vec4 aNN, aS, aBk; uniform vec4 uC/.test(s.vertexShader))return;
  U=s.uniforms;s.uniforms.uOpenK={value:new THREE.Vector4(...HT.open)};
- s.vertexShader=s.vertexShader.replace('varying vec4 vG;','varying vec4 vG, vHero;').replace(/(p = position \* [\d.]+;)/,'$1 vHero = vec4(p, 1.0 - step(0.5, abs(aS.w - 66.0)));');
+ s.vertexShader=s.vertexShader.replace('varying vec4 vG;','varying vec4 vG, vHero;').replace('; n = normalize(aNN.xyz);','; vHero = vec4(p, 1.0 - step(0.5, abs(aS.w - 66.0))); n = normalize(aNN.xyz);');
  s.fragmentShader=s.fragmentShader.replace('varying vec4 vG;','varying vec4 vG, vHero; uniform vec4 uOpenK;\n'+HT.TEAR).replace('vec3 V = normalize(vV), N = normalize(vN); vec4 k','float tear = vHero.w > 0.99 && vHero.z > 0.0 ? htTear(vHero.xy, uOpenK) : 9.0; if (tear < 0.0) discard;\n  vec3 V = normalize(vV), N = normalize(vN); vec4 k');
  });if(late())yield;
  set.mood=HT.mood;if(late())yield;const uPress={value:new THREE.Vector4(0,0,1.8,3)};if(late())yield;let hairs=null;if(late())yield;
  set.group.traverse(m=>{const s=m.material,end='gl_Position = on > 0.5 ? fxClip(vP)';if(!s||!s.vertexShader)return;if(!s.vertexShader.includes(end)){if(m.parent===tis)hairs=m;return;}if(s.uniforms.uPress)return;
- s.uniforms.uPress=uPress;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>').replace(/void main\(\) *\{/,FLESH.LOW+'void main() {').replace(end,FLESH.LOWED+'\n'+end);
+ s.uniforms.uPress=uPress;s.vertexShader=s.vertexShader.replace(/void main\(\) *\{/,FLESH.LOW+'void main() {').replace(end,FLESH.LOWED+'\n'+end);
  s.fragmentShader=s.fragmentShader.replace('vec3(0.02, 0.12, 0.12)','vec3(0.10, 0.034, 0.020)').replace('vec3(0.005, 0.026, 0.029)','vec3(0.034, 0.011, 0.008)');});if(late())yield;
  root.traverse(m=>{const s=m.material;if(s&&s.fragmentShader&&/float cov = 1\.0; vec3 tk/.test(s.fragmentShader))s.fragmentShader=s.fragmentShader.replace('float cov = uMelt * uPart;','cov *= uMelt * uPart;');});if(late())yield;
  set.update=(S,t)=>{

@@ -113,7 +113,8 @@ const R = await usesTable(ROOT);
 ok(!R.errors.length, 'every real build\'s --uses runs', JSON.stringify(R.errors));
 // (the builds' own words beside the table: build.mjs and the scripts beside it, comments out, then each '<key>/<set>' that is
 // another story's set. A build may name one it pastes only when asked (dive3's): not taken, and its lines not in main.js)
-const codeOf = k => fs.readdirSync(path.join(ROOT, 'packages', k, 'src')).filter(f => f.endsWith('.mjs') && !f.startsWith('test-')).map(f => fs.readFileSync(path.join(ROOT, 'packages', k, 'src', f), 'utf8')).join('\n').replace(/^\s*\/\/.*$/gm, '').replace(/ \/\/ .*$/gm, '');
+// (and the descriptions of a story's wings, src/wings/<name>.mjs, where it has them: its build reads them and they name the giver)
+const codeOf = k => ['.', 'wings'].map(d => path.join(ROOT, 'packages', k, 'src', d)).filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d).filter(f => f.endsWith('.mjs') && !f.startsWith('test-')).map(f => fs.readFileSync(path.join(d, f), 'utf8'))).join('\n').replace(/^\s*\/\/.*$/gm, '').replace(/ \/\/ .*$/gm, '');
 const BUILDS = fs.readdirSync(path.join(ROOT, 'packages')).sort().filter(k => fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'build.mjs'))), CODE = new Map(BUILDS.map(k => [k, codeOf(k)]));
 const named = BUILDS.flatMap(k => [...new Set([...CODE.get(k).matchAll(/'([a-z][a-z0-9-]*)\/([A-Za-z0-9_]+)'/g)].filter(m => m[1] !== k).map(m => `packages/${m[1]}/src/sets/${m[2]}.js`))].filter(f => fs.existsSync(path.join(ROOT, f))).map(f => [k, f]));
 const longest = f => fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l) && l.length < 4000).sort((a, b) => b.length - a.length)[0].trim();
