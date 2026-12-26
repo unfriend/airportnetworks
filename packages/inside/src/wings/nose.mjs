@@ -35,7 +35,7 @@ export default {
     cell: { lw: [-4.6, -4.7, -12, -12], at: 203 },
     virus: { lw: [-5.72, -5.95, -12, -12], at: 202.95, fork: 'virus' },
     core: { lw: [-5.02, -5.22, -12, -12], at: 299.54, fork: 'nucleus' },
-    net_map: { lw: [-4.3, -4.55, -5.75, -5.95], at: 203 },
+    net_map: { lw: [-4.3, -4.55, -6.0, -6.25], at: 203 },
   },
   site: 'WORLD.SITE',
   params(S, V, k) {
@@ -44,7 +44,7 @@ export default {
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'head') { S.head_open = sm((-.62 - V.lw) / .34); S.head_air = 1; S.head_catch = 0; }
     if (k === 'cell') V_CORE = V.fork === 'nucleus';
-    // a healthy nucleus: nothing of the virus in it; the switch brings out the map of our proteins, and those the flu is known to hold
-    if (k === 'core') { S.core_gate = S.core_copy = 0; S.core_open = sm((-5.36 - V.lw) / .3); S.core_net = V.netOn; S.core_grab = sm((V.netOn - .6) / .4); }
+    // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
+    if (k === 'core') { S.core_gate = S.core_copy = 0; S.core_open = sm((-5.36 - V.lw) / .3); S.core_net = S.core_grab = 0; }
   },
 };
