@@ -1,10 +1,10 @@
 // Written by packages/inside/src/build.mjs from src/wings/heart.mjs and packages/muscle/src, whose sets it takes as they are: never edited by hand
-document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'heart', make: function (O) {
+document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'heart', make: (function* (O) {
 'use strict';
 const { FX, HOST, KEY, T, TEXT, THREE, inSlices, inTurn, late, late8, netSmallSet } = O;
-const SETS = {};
+yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('muscle', f);
-const wayPath=Object.assign(function(keys,o={}){
+yield;const wayPath=Object.assign(function(keys,o={}){
  const sm=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),add=(a,b)=>a.map((v,i)=>v+b[i]),rampIn=(a,b,x)=>(a===b?1:sm((a-x)/(a-b))),rampOut=(c,d,x)=>(c===d?1:sm((x-d)/(c-d)));
  keys.forEach((k,i)=>{const no=!(k[1]&&k[1].length>2)?'what is looked at, a place in metres [x, y, z]':!(k[2]>0)?'the metres a view unit':!(k[3]&&k[3].length>3)?'the turn, [x, y, z, w]':'';if(no)throw Error('the way of the view: its place '+(i+1)+', at '+k[0]+' s, lacks '+no+'. Give WAY({ ... }) every name the script\'s way uses (src/sets/world.js; src/sets/way.js says which)');});
  const SOFT=o.soft||1,M=o.steps||32,JUMP=o.jump?o.jump.by:[0,0,0],FROM=o.jump?o.jump.at:Infinity,ALL=[9,9,-12,-12];
@@ -73,7 +73,7 @@ const wayPath=Object.assign(function(keys,o={}){
  const ground=(pitch,yaw=0)=>{const D=Math.PI/180,a=pitch*D/2,b=yaw*D/2,x=Math.sin(a),k=Math.cos(a),y=Math.sin(b),d=Math.cos(b);return[x*d,k*y,x*y,k*d];};
  return{turn,back,ground};
 })());
-const MODELS=(()=>{
+yield;const MODELS=(()=>{
  const files={},geos={},texs={},TYPE={u8:Uint8Array,s8:Int8Array,u16:Uint16Array,s16:Int16Array,u32:Uint32Array,f32:Float32Array};
  const ATTR={position:[3,true],aN:[2,true],aCol:[4,true],aBake:[4,true],aKind:[4,false],aUv:[2,true]};
  const unzip=b=>{const h=new Uint8Array(b,0,2);return h[0]===0x1f&&h[1]===0x8b?new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b;};
@@ -218,8 +218,8 @@ const MODELS=(()=>{
  dispose(){MODELS.end();for(const k in texs){const b=texs[k].image;texs[k].dispose();if(b&&b.close)b.close();delete texs[k];}for(const k in geos){geos[k].dispose();delete geos[k];}for(const k in files)delete files[k];}};
 })();
 const fmt=n=>Math.round(n).toLocaleString('en-US');
-const TRIP = wayPath([[0, [0, 0, 0], 1, wayPath.ground(0)], [1, [0, 0, 0], 1, wayPath.ground(0)]], { far: 40 });
-const MUSCLE_DATA=(()=>{
+yield;const TRIP = wayPath([[0, [0, 0, 0], 1, wayPath.ground(0)], [1, [0, 0, 0], 1, wayPath.ground(0)]], { far: 40 });
+yield;const MUSCLE_DATA=(()=>{
  const FRONT=[0.866,0,0.5],SIDE=[-0.5,0,0.866];
  const join={
  front:FRONT,side:SIDE,
@@ -237,7 +237,7 @@ const MUSCLE_DATA=(()=>{
  };
  return{join,colours:{titin:'#f2b84b',nerve:'#cfe9ff',messenger:'#8ef0c0',calcium:'#b9a2ff',muscle:'#e0564a',heart:'#e0564a',walker:'#fff3dc',places:['#8fd3ff','#8fd3ff','#8fd3ff','#e0564a','#e0564a']},prep:()=>true};
 })();
-const FLESH=(()=>{
+yield;const FLESH=(()=>{
  const D=Math.PI/180,smooth=x=>{x=x<0?0:x>1?1:x;return x*x*(3-2*x);};
  const B={c:0,w:0,a:0,v:0,s:0,p:0};
  const heart=t=>(SETS.heart&&SETS.heart.curves?SETS.heart.curves(B,t,62):B);
@@ -269,7 +269,7 @@ const FLESH=(()=>{
  const _one=_i?new THREE.Matrix4():null;
  return{D,smooth,heart,arm,quat,about,times,fitTo,motor,dark,LOW,LOWED};
 })();
-const HT=(()=>{
+yield;const HT=(()=>{
  const roll=17.797,deep=2.6e-3,open=[-20.5,-2.25,27,7.9],slant=.11,mline=-20,fall=[mline-.45,-2.9,5.6],c=Math.cos(roll*FLESH.D),s=Math.sin(roll*FLESH.D);
  const place=(x,y,z)=>[(x*c-y*s)*1e-6,(x*s+y*c)*1e-6,z*1e-6-deep];
  const TEAR=`float htTear(vec2 p, vec4 o) { vec2 q = p - o.xy; q.y -= ${slant.toFixed(3)} * q.x; float a = atan(q.y / o.w, q.x / o.z), r = length(q / o.zw), e = 1.0 + 0.07 * sin(a * 5.0 + 1.3) + 0.05 * sin(a * 11.0 + 0.4) + 0.025 * sin(a * 23.0 + 2.0); return (r - e) * o.w; }
@@ -1602,8 +1602,8 @@ SETS.ht_motor.prep=ms=>SETS.head.prep(ms);
 SETS.ht_motor.heavy=true;
 SETS.net_small=inSlices(function*(K){return netSmallSet(K,{TRIP,net:'heart',world:SETS.net_small.world,pull:(t,lw)=>1100-1000*HT.beat(t,lw)[0]});});
 SETS.net_small.world=Object.assign({},SETS.ht_rods.world,{lw:[-5.0,-5.2,-6.7,-6.95]});
-const WING_D = { sets: {"ht_wall":{"lw":[-1.02,-1.2,-5.2,-5.35]},"ht_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-7,-7.18,-99,-100]},"net_small":{"lw":[-5,-5.2,-6.7,-6.95],"net":true}}, tracks: {"sarco_in":[0,[115.2,3.4,0,1],[121.2,2.5,1,1.5],[125,2,1.5,2]],"sarco_ca":[0,[133.4,2.4,0,1],[142.8,1.4,1,0],[147.8,1.4,0,1]],"sarco_gold":[0,[146.8,1.2,0,1],[157.2,0.8,1,0]],"sarco_pull":[0,[139,2.9,0,1],[143,2.4,1,0],[148.8,2.1,0,1],[151.1,1.7,1,0],[153.2,1.6,0,0.6]],"sarco_near":[0,[154,2.6,0,1]],"heart_rate":[62],"heart_cells":[1,[183.6,2.4,1,0.915],[190.1,4.3,0.915,0]],"heart_home":[0,[220.4,1.8,0,0.65],[224.3,1.7,0.65,1]],"heart_cut":[0,[202.3,1.9,0,1],[208.5,1.05,1,0]],"heart_ghost":[0,[203.6,0.8,0,1],[206.2,0.6,1,2],[208.2,0.45,2,0]],"heart_gold":[0,[218,1,0,1],[224.2,0.9,1,0]],"head_all":[0,[172,1.8,0,1]],"head_turns":[0,[156.5,0.1,0.86,0.86],[158.6,0.85,0.86,1],[159.55,0.5,1,1.25],[160.05,0.6,1.25,1.42],[160.65,0.6,1.42,1.55],[161.25,0.5,1.55,1.67],[161.95,1.2,1.67,2],[163.6,3.3,2,3],[167.4,1.2,3,3.25],[169,1,3.25,3.45],[172,8.7,3.45,5.4]]}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: null };
-const WING=(()=>{
+yield;const WING_D = { sets: {"ht_wall":{"lw":[-1.02,-1.2,-5.2,-5.35]},"ht_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-7,-7.18,-99,-100]},"net_small":{"lw":[-5,-5.2,-6.7,-6.95],"net":true}}, tracks: {"sarco_in":[0,[115.2,3.4,0,1],[121.2,2.5,1,1.5],[125,2,1.5,2]],"sarco_ca":[0,[133.4,2.4,0,1],[142.8,1.4,1,0],[147.8,1.4,0,1]],"sarco_gold":[0,[146.8,1.2,0,1],[157.2,0.8,1,0]],"sarco_pull":[0,[139,2.9,0,1],[143,2.4,1,0],[148.8,2.1,0,1],[151.1,1.7,1,0],[153.2,1.6,0,0.6]],"sarco_near":[0,[154,2.6,0,1]],"heart_rate":[62],"heart_cells":[1,[183.6,2.4,1,0.915],[190.1,4.3,0.915,0]],"heart_home":[0,[220.4,1.8,0,0.65],[224.3,1.7,0.65,1]],"heart_cut":[0,[202.3,1.9,0,1],[208.5,1.05,1,0]],"heart_ghost":[0,[203.6,0.8,0,1],[206.2,0.6,1,2],[208.2,0.45,2,0]],"heart_gold":[0,[218,1,0,1],[224.2,0.9,1,0]],"head_all":[0,[172,1.8,0,1]],"head_turns":[0,[156.5,0.1,0.86,0.86],[158.6,0.85,0.86,1],[159.55,0.5,1,1.25],[160.05,0.6,1.25,1.42],[160.65,0.6,1.42,1.55],[161.25,0.5,1.55,1.67],[161.95,1.2,1.67,2],[163.6,3.3,2,3],[167.4,1.2,3,3.25],[169,1,3.25,3.45],[172,8.7,3.45,5.4]]}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: null };
+yield;const WING=yield*(function*(){
  const{sets,tracks,site,turn,unit,params}=WING_D,order=Object.keys(sets),S={},on={},own=TRIP.own,un=Math.log10(unit),v=[0,0,0],d=[0,0,0],names=Object.keys(tracks),was={};
  for(const k of order){
  if(!SETS[k])throw Error(`a wing's description names the set ${k}, and none of its files gives it`);
@@ -1612,7 +1612,7 @@ const WING=(()=>{
  const ease=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),track=(T,t)=>{let r=T[0];for(let i=1;i<T.length;i++){const e=T[i];if(t<e[0])break;r=e[2]+(e[3]-e[2])*ease((t-e[0])/(e[1]||1e-9));}return r;};
  const second=(a,lw)=>{if(!Array.isArray(a))return a||0;if(lw>=a[0][0])return a[0][1];for(let i=1;i<a.length;i++)if(lw>=a[i][0]){const p=a[i-1],q=a[i];return p[1]+(q[1]-p[1])*(p[0]-lw)/(p[0]-q[0]);}return a[a.length-1][1];};
  const lay=(k,V)=>{const s=S[k],t=second(sets[k].at,V.lw);if(was[k]!==t){was[k]=s.trip_at=t;}for(let i=0;i<names.length;i++)s[names[i]]=track(tracks[names[i]],t);if(params)params(s,V,k);return s;};
- for(const k of order)lay(k,{lw:0,who:'w',organ:'',fork:'',look:'closed',net:false,netOn:0,xr:false,t:0,dt:0});
+ yield;for(const k of order)lay(k,{lw:0,who:'w',organ:'',fork:'',look:'closed',net:false,netOn:0,xr:false,t:0,dt:0});
  return{
  order,S,on,SETS,models:typeof MODELS==='object'?MODELS:null,
  drive(V){
@@ -1622,5 +1622,6 @@ const WING=(()=>{
  },
  };
 })();
+yield;
 return WING;
-} } }));
+}) } }));

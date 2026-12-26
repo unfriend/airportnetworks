@@ -1,10 +1,10 @@
 // Written by packages/inside/src/build.mjs from src/wings/vienna.mjs and packages/dive3/src, whose sets it takes as they are: never edited by hand
-document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'vienna', make: function (O) {
+document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'vienna', make: (function* (O) {
 'use strict';
 const { FX, GL, HOST, K, THREE, TURN, makeKit } = O;
 const pkgUrl = f => HOST.pkgUrl('dive3', f);
 // The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3
-const OUTSIDE=(()=>{
+yield;const OUTSIDE=(()=>{
  const D=Math.PI/180,R=6371000,LAT=48.2155,LON=16.39464,HEAD=47;
  const AT={
  top:7.2,topXR:7.05,
@@ -77,9 +77,9 @@ const fileUrl = f => HOST.pkgUrl(/(^|\/)data\/(meadow|grove|weather|clear|around
 // src/build.mjs --harness: the kit and the sets, for src/harness.html (never committed)
 // Shared helpers for the 3D sets (the tour's kit): makeKit(THREE) returns K.
 
-const SETS = {}, D3_STUBS = [];
+yield;const SETS = {}, D3_STUBS = [];
 // The light and the lens follow methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt beside this file
-const ALB_EXONS={
+yield;const ALB_EXONS={
  gene:'ALB',gene_id:'ENSG00000163631',assembly:'GRCh38',release:116,chrom:'4',band:'q13.3',strand:1,
  start:73404287,end:73421482,transcript:'ENST00000295897.9',tss:73404287,atg:73404328,cds:[73404328,73420298],aa:609,
  exons:[[73404287,73404406],[73405116,73405173],[73406629,73406761],[73408594,73408805],[73409355,73409487],
@@ -88,11 +88,11 @@ const ALB_EXONS={
  seq:{from:-40,focus:40,tata:[10,16],atg:[81,83],s:'GTTAAAGAAGTATATTAGTGCTAATTTCCCTCCGTTTGTCCTAGCTTTTCTCTTCTGTCAACCCCACACGCCTTTGGCACAATGAAGTGGGTAACCTTTATTTCCCTTCTTTTTCTCTTTAGCTCGGCTTATTCCAGGGGTGTGTTTCGTCGAGATGCAC'},
  src:'Ensembl REST release 116 (GRCh38): lookup ENST00000295897 (expand) and sequence 4:73404247..73404406:1, fetched 2 December 2026',
 };
-const CHROM_BP=[248956422,242193529,198295559,190214555,181538259,170805979,159345973,145138636,138394717,133797422,
+yield;const CHROM_BP=[248956422,242193529,198295559,190214555,181538259,170805979,159345973,145138636,138394717,133797422,
  135086622,133275309,114364328,107043718,101991189,90338345,83257441,80373285,58617616,64444167,46709983,50818468,
  156040895,57227415];
-const DIVE_PLACES={Vienna:[48.202,16.3647],Bratislava:[48.15,17.117]};
-const FACTS=(()=>{
+yield;const DIVE_PLACES={Vienna:[48.202,16.3647],Bratislava:[48.15,17.117]};
+yield;const FACTS=(()=>{
  const U=true;
  const fmt=n=>String(Math.round(n)).replace(/\B(?=(?:\d{3})+$)/g,',');
  const auto=CHROM_BP.slice(0,22).reduce((s,n)=>s+n,0),X=CHROM_BP[22],Y=CHROM_BP[23];
@@ -181,7 +181,7 @@ const FACTS=(()=>{
  alb_gene_len:{n:ALB_EXONS.end-ALB_EXONS.start+1,text:`${fmt(ALB_EXONS.end-ALB_EXONS.start+1)} letters`,src:`ALB from its start to its end (${ALB_EXONS.transcript}, Ensembl ${ALB_EXONS.release})`},
  };
 })();
-const GEO={
+yield;const GEO={
  ref:[48.202,16.3647],
 };
 function geoLocal(lat,lon){
@@ -190,7 +190,7 @@ function geoLocal(lat,lon){
  const k=c<1e-12?1:c/Math.sin(c);
  return[Rk*k*Math.cos(p)*Math.sin(dl),Rk*k*(Math.cos(p0)*Math.sin(p)-Math.sin(p0)*Math.cos(p)*Math.cos(dl))];
 }
-const DIVE_BANDS=[
+yield;const DIVE_BANDS=[
  {key:'earth',name:'The Earth',z0:7.3,z1:6.0,t0:0,t1:20,set:'globe'},
  {key:'river',name:'A river in Europe',z0:6.0,z1:4.6,t0:20,t1:33.5,set:'region'},
  {key:'city',name:'The city',z0:4.6,z1:3.0,t0:33.5,t1:51,set:'city'},
@@ -204,10 +204,10 @@ const DIVE_BANDS=[
  {key:'chromatin',name:'Chromatin',z0:-6.6,z1:-7.6,t0:188,t1:208,set:'chromatin'},
  {key:'helix',name:'The double helix',z0:-7.6,z1:-8.4,t0:208,t1:232.5,set:'helix'},
 ];
-const DIVE_RATE={min:0.03,max:0.15,acc:0.02,accEnd:0.04,end:3,slope:0.08};
-const DIVE_CHAIN=['globe','region','city','park','picnic','body','liver','lobule','cell','nucleus','chromatin','helix'];
+yield;const DIVE_RATE={min:0.03,max:0.15,acc:0.02,accEnd:0.04,end:3,slope:0.08};
+yield;const DIVE_CHAIN=['globe','region','city','park','picnic','body','liver','lobule','cell','nucleus','chromatin','helix'];
 const DIVE_REF='region';
-const DIVE_LKEY={globe:'size_earth',region:'size_region',city:'size_city',park:'size_park',picnic:'size_picnic',
+yield;const DIVE_LKEY={globe:'size_earth',region:'size_region',city:'size_city',park:'size_park',picnic:'size_picnic',
  body:'size_person',liver:'size_liver',lobule:'size_lobule',cell:'size_hepatocyte',nucleus:'size_nucleus',
  chromatin:'size_chromatin_view',helix:'size_helix_view'};
 const ZF=k=>{const f=FACTS[k];return f&&isFinite(f.n)&&f.n>0?f.n:1;};
@@ -256,7 +256,7 @@ function divePiece(C,t){
  while(lo<hi){const m=(lo+hi+1)>>1;if(P[m].t0<=t)lo=m;else hi=m-1;}
  return P[lo];
 }
-let DIVE_CLOCK=diveClock(DIVE_BANDS);
+yield;let DIVE_CLOCK=diveClock(DIVE_BANDS);
 function diveZ(t,C=DIVE_CLOCK){
  if(!(t>0))return C.z0;
  if(t>=C.T)return C.z1;
@@ -304,12 +304,12 @@ function diveFrames(S){
  for(const k of C)Q[k]=dqMul(ri,Qg[k]);
  return{F,Q};
 }
-const DIVE_R=[[Math.SQRT1_2,-Math.SQRT1_2,0],[0,0,1],[-Math.SQRT1_2,-Math.SQRT1_2,0]];
+yield;const DIVE_R=[[Math.SQRT1_2,-Math.SQRT1_2,0],[0,0,1],[-Math.SQRT1_2,-Math.SQRT1_2,0]];
 const diveRotP=v=>DIVE_R.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
 const diveBodyO=()=>PL.body.blanketTop-PL.geo.bodyGy*ZF('size_person')/2;
 const diveToBody=p=>diveRotP([p[0],p[1],p[2]-diveBodyO()]).map(v=>v/(ZF('size_person')/2));
 const DIVE_AXES=()=>(typeof PL.geo.axes==='function'?PL.geo.axes():PL.geo.axes);
-const DIVE_CHILD={
+yield;const DIVE_CHILD={
  globe(k){const{V,E,N}=DIVE_AXES(),g=PL.geo.gy;return{at:V.map(x=>x*(1-g*k)),q:dqBasis(E,V,N.map(x=>-x))};},
  region:k=>({at:[0,PL.geo.gy-PL.geo.gy*k,0]}),
  city(k){const s=PL.geo.city(PL.geo.spot[0],PL.geo.spot[1]);return{at:[s[0],PL.geo.gy-PL.geo.gy*k,s[2]]};},
@@ -328,7 +328,7 @@ function diveChild(key){
  return Object.assign({q:[0,0,0,1]},DIVE_CHILD[key](k));
 }
 function diveKit(K){D3.u.uPx=K.U.uPx;D3.u.uTime=K.U.uTime;K.U=D3.u;return K;}
-const DIVE={
+yield;const DIVE={
  get u(){return D3.u;},
  z:7.3,root:null,sets:null,F:null,Q:null,E:90,az:0,xr:false,ar:false,sur:{on:false},far:12/0.36,air:400,
  seat:{ahead:1.2,below:0.7,m:0.36,page:3.5},eye:[0,0,1],bg:null,light:{az:0,xr:false,ar:false,linear:false,eye:null,near:.05,far:50},
@@ -348,7 +348,7 @@ function diveGround(){
  const m=DIVE.bg=new THREE.Mesh(g,D3.mat('haze',{geo:g}));while(D3.lean&&D3.lean(m.material));
  D3.outside([m.material]);m.name='d3:back';m.frustumCulled=false;m.renderOrder=1000;if(D3.hook)D3.hook(m);DIVE.root.add(m);
 }
-const DIVE_TURN={end:Infinity},diveLate=()=>performance.now()>=DIVE_TURN.end;
+yield;const DIVE_TURN={end:Infinity},diveLate=()=>performance.now()>=DIVE_TURN.end;
 const diveFoot=()=>PL.body.blanketTop-PL.body.Fo[2]-0.012;
 function*diveLean(...all){
  const M=new Set(),add=m=>{if(m&&m.isMaterial)M.add(m);};
@@ -379,7 +379,7 @@ function diveDiscCover(c,rho,v=1){
  return a/(Math.PI*v*v);
 }
 const clampD=x=>(x<-1?-1:x>1?1:x);
-const PL=(function(){
+yield;const PL=(function(){
 const PL_DATA={
 lob:{seed:1,get seeds(){return FORMS.table('places.lob.seeds');},get corners(){return FORMS.table('places.lob.corners');},get plans(){return FORMS.table('places.lob.plans');},get vessels(){return FORMS.table('places.lob.vessels');},get veins(){return FORMS.table('places.lob.veins');},get lines(){return FORMS.table('places.lob.lines');},get links(){return FORMS.table('places.lob.links');},get cells(){return FORMS.table('places.lob.cells');}},
 world:{get danube(){return FORMS.table('places.world.danube');},get ring(){return FORMS.table('places.world.ring');},quay:[-1790,109.4,-1787.7,105.9,-1736,29.2,-1683.7,-52,-1627.8,-136.5,-1560,-206.6,-1491.6,-241.3,-1427.3,-257.7,-1368.4,-271.5,-1309.8,-286.7,-1252.2,-300.7,-1199.4,-317.6,-1149.1,-340.9,-1097.7,-369.4,-1044.4,-399.5,-991.3,-427.6,-940.6,-454.9,-891.6,-485.6,-830.9,-534.2,-807.9,-554.9],get canal(){return FORMS.table('places.world.canal');},avenue:[26.6,166.8,3637,-1932.2],get town(){return FORMS.table('places.world.town');}},
@@ -616,7 +616,7 @@ const PL=(()=>{
 })();
 return PL;
 })();
-const FORMS=(function(){
+yield;const FORMS=(function(){
 const FORMS=(()=>{
  const BORN=0.3,MORPH=0.2,SMALL=8/12;
  const TYPE={u8:Uint8Array,u16:Uint16Array,s16:Int16Array,u32:Uint32Array,f32:Float32Array,s32:Int32Array,f64:Float64Array};
@@ -799,7 +799,7 @@ const FORMS=(()=>{
 })();
 return FORMS;
 })();
-const D3=(function(){
+yield;const D3=(function(){
 // method of Cloud Forest by Robin Witzner (MIT), written anew here: no code of theirs is copied.
 const D3_MOOD=[
  {Z:7.3,key:['#ffe9d0',3.4,276,27,0],fill:['#3a5a9c',1.70],bounce:['#1a2440',0.48],med:'#0b1020',top:'#070b18',haze:0,exp:.60,ap:0,fh:0,lamps:1,sky:['#7fa6f0',.8],rim:['#5f9cff',.40],thru:['#ffd9a8',1.0],strip:[60,25,.55],soft:.06},
@@ -1735,7 +1735,7 @@ gl_FragColor = vec4(c, 1.0);
 })();
 return D3;
 })();
-const EARTH=(()=>{
+yield;const EARTH=(()=>{
  const EYE='mat3 B = mat3(uDraw); float m2 = dot(B[0], B[0]); vec3 e = (uEyeC - uDraw[3].xyz) * B / m2;';
  const WATER=`uniform highp vec4 uEs, uGl, uPl, uSh, uHz; uniform highp vec3 uSun, uAmb, uAir; uniform highp vec3 uReach;
 vec3 d3Sky(float nv) { float f = 1.0 - nv; f *= f; return uAir * mix(vec3(0.30, 0.47, 0.82), vec3(1.0, 1.05, 1.08), f) * (0.028 + 0.60 * f * f); }
@@ -1920,7 +1920,7 @@ SETS.globe=function(K){
  cover(Z,view=1){const s=Math.pow(10,L-Z),F=dqRot(DIVE.Q.globe,set.F||[0,0,0]);return diveDiscCover(Math.hypot(F[0],F[2])*s,s,view);},
  });
 };
-const REGION_CITY={from:5.7,hand:4.9,slow:.1,edge:8000,under:3300,fade:[3700,5500]};
+yield;const REGION_CITY={from:5.7,hand:4.9,slow:.1,edge:8000,under:3300,fade:[3700,5500]};
 SETS.region=function(K){
  const set=K.newSet('region'),L=ZL('size_region'),UNIT=ZF('size_region')/2,STEP=[6.55,6.0,5.5,5.0,4.4,3.0];
  const RIVER=[[6.35,0],[5.8,1]],CLOUD=[[5.1,0],[4.75,1],[4.35,1],[3.98,0]],THIN=[[5.5,1.1e6],[4.4,1.7e5]],LAMP=[[6.75,0],[6.35,1],[5.6,.7],[5.0,.4]];
@@ -1966,7 +1966,7 @@ return distance((uDraw * vec4(p, 1.0)).xyz, uSeat) * exp2(3.3219281 * uZ) / 2856
 
 float cityFar(float w) { return w * 2856.0 * length(modelMatrix[0].xyz) / (uPx * projectionMatrix[1][1]); }
 `;
-const CITY_LAND=EARTH.WATER+CITY_LIFT+`varying highp vec3 vAir, vHaze; uniform highp vec4 uGr; uniform highp vec3 uDusk; uniform highp float uFar;
+yield;const CITY_LAND=EARTH.WATER+CITY_LIFT+`varying highp vec3 vAir, vHaze; uniform highp vec4 uGr; uniform highp vec3 uDusk; uniform highp float uFar;
 
 vec4 cityLand(vec3 p, float own, vec2 lit, out float so) {
 mat3 B = mat3(uDraw); vec3 n = vec3(0.0, 1.0, 0.0), V = normalize((uEyeC - uDraw[3].xyz) * B / dot(B[0], B[0]) - p);
@@ -1978,9 +1978,9 @@ float cityEdge() { return mix(24.0, 10.0, smoothstep(3.05, 3.35, uZ)); }
 
 float cityShade() { float e = cityEdge(); return 0.04386 * e * citySun() + 0.5 - 0.05 * e; }
 `;
-const CITY_UP=[4.05,3.35],cityBorn=Z=>{const t=Math.min(1,Math.max(0,(Z-CITY_UP[0])/(CITY_UP[1]-CITY_UP[0])));return t*t*(3-2*t);};
+yield;const CITY_UP=[4.05,3.35],cityBorn=Z=>{const t=Math.min(1,Math.max(0,(Z-CITY_UP[0])/(CITY_UP[1]-CITY_UP[0])));return t*t*(3-2*t);};
 const cityUnder=(m,Z)=>{const h=Z<=CITY_UP[0]?12*(1-cityBorn(Z)):0;m.polygonOffset=h>0;m.polygonOffsetUnits=14e4*h/Math.pow(10,Z);};
-const CITY_MOVE=CITY_LAND+`varying highp vec3 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear, uSink;
+yield;const CITY_MOVE=CITY_LAND+`varying highp vec3 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear, uSink;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 { vec2 g = p.xz * 15000.0; p.y *= 1.0 - uSink * 0.85 * smoothstep(2500.0, 4100.0, length(g) + 420.0 * sin(g.x * 0.0049 + 1.3 * sin(g.y * 0.0031)) + 330.0 * sin(g.y * 0.0083 + 0.6)); }
 float low = p.y * 15000.0, w = cityLift(p), k = vKind.x, dark = 1.0 - vBake.x, so; vec2 m = p.xz * 15000.0;
@@ -2015,7 +2015,7 @@ n = normalize(mix(n, vec3(0.0, 1.0, 0.0), y)); vWorn = vec3(y, mix(1.0, so, x), 
 }
 }
 }`;
-const CITY_BODY=`varying highp vec3 vAir, vHaze, vWorn; varying highp vec2 vPic; uniform sampler2D uPic, uTown, uRoof; uniform vec3 uLit; uniform highp float uWear; uniform highp vec3 uStreet;
+yield;const CITY_BODY=`varying highp vec3 vAir, vHaze, vWorn; varying highp vec2 vPic; uniform sampler2D uPic, uTown, uRoof; uniform vec3 uLit; uniform highp float uWear; uniform highp vec3 uStreet;
 void d3Body(inout Surf s, vec3 L) {
 vec4 c = vec4(0.0), h = c; if (uWear > 0.5) c = texture2D(uTown, vPic, uWear);
 vec3 b = vec3(1.0); if (vKind.x > 3.5) b = texture2D(uRoof, vUv, vBake.w).rgb; else if (vKind.x > 1.5 && vKind.x < 2.5) { discard; }
@@ -2035,7 +2035,7 @@ s.glow += s.alb * vAir;
 }
 }
 `;
-const CITY_GMOVE=CITY_LAND+`varying highp vec4 vWater, vGl, vN2, vMix, vRag; varying highp vec3 vLow; uniform highp vec4 uOut; uniform highp vec3 uPi, uStreet;
+yield;const CITY_GMOVE=CITY_LAND+`varying highp vec4 vWater, vGl, vN2, vMix, vRag; varying highp vec3 vLow; uniform highp vec4 uOut; uniform highp vec3 uPi, uStreet;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 vUv = vUv * uPi.x + uPi.yz; { float r = vKind.y, b = 5.0 * r * (1.0 - r); vRag = vec4(1.3 - 2.3 * r - 0.5 * b, b, 0.0, 0.0); }
 float w = cityLift(p); vKind.z = cityShade(); vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.3 * max(smoothstep(1.0, 3.0, w), smoothstep(4.0, 12.0, cityFar(w))) - 0.3 * smoothstep(9.0, 18.0, w); vKind.w = mix(12.0, 5.5, smoothstep(1.5, 4.0, w));
@@ -2045,7 +2045,7 @@ vec4 V = cityLand(p, vCol.r, vec2(1.0), vBake.x); vWater = vec4(d3Water(V.xyz, v
 vAir *= mix(vec3(1.0), vec3(1.55, 1.30, 1.65), vCol.g * smoothstep(3.6, 4.0, uZ)) * (1.0 - 0.45 * smoothstep(0.0, 0.3, vKind.y) * smoothstep(3.22, 3.02, uZ)); vLow = vAir * (1.0 - uStreet); vAir *= uStreet;
 vN2 = vec4(dot(p.xz, vec2(0.8, 0.6)) * 8.6, dot(p.xz, vec2(-0.6, 0.8)) * 2.9, p.xz * 210.0); float k = 0.6 * smoothstep(2200.0, 4200.0, 15000.0 * length(p.xz)) * smoothstep(0.2, 0.7, w) * (1.0 - smoothstep(4.0, 7.0, w)); vMix = vec4(k, vBake.y, 1.0 - 0.5 * (k + vBake.y), 0.168 + 0.2277 * vKind.w); vBake.y = cityEdge();
 }`;
-const CITY_GROUND=`varying highp vec3 vAir, vHaze, vLow; varying highp vec4 vWater, vGl, vN2, vMix, vRag; uniform sampler2D uPic, uTile;
+yield;const CITY_GROUND=`varying highp vec3 vAir, vHaze, vLow; varying highp vec4 vWater, vGl, vN2, vMix, vRag; uniform sampler2D uPic, uTile;
 void d3Body(inout Surf s, vec3 L) {
 float t = texture2D(uTile, vec2(vGl.w, vWater.w)).r; vec4 c = texture2D(uPic, vUv + vMix.x * 0.0008 * (t - 0.5), vBake.z), h = texture2D(uNoise, c.a < 0.11 ? vN2.xy : vN2.zw); float k = clamp(vMix.w - vKind.w * c.a, 0.0, 1.0), sun = clamp(vKind.z - vBake.y * c.a, 0.0, 1.25); vec2 q = vRag.zw + h.rg;
 c.rgb *= vMix.x * t + vMix.y * h.b + vMix.z; s.sun = sun; s.ao = 1.0;
@@ -2063,7 +2063,7 @@ function*cityFans(g){
  g.setIndex(new THREE.BufferAttribute(id,1));g.userData.tris=m;
  const e=b[1],v=q=>b[0][q]+(lo[q]+hi[q])/2*e[q];g.userData.reach=[lo,hi].map(L=>L.map((v,q)=>b[0][q]+v*e[q]));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(v(0),v(1),v(2)),Math.hypot(...[0,1,2].map(q=>(hi[q]-lo[q])*e[q]))/2+60/CITY_U);return g;
 }
-const CITY_FINE=[-650,350,2400];
+yield;const CITY_FINE=[-650,350,2400];
 function*cityParted(g){
  const I=g.index.array,A=g.attributes.position,b=g.userData.box,n=A.count,fine=new Uint8Array(n),id=new I.constructor(I.length);let w=0,cut=0;
  const P=A.array,near=(i,q)=>Math.abs((b[0][2*q]+P[A.itemSize*i+2*q]/65535*b[1][2*q])*CITY_U-CITY_FINE[q])<CITY_FINE[2]-12;
@@ -2119,7 +2119,7 @@ SETS.city=function(K){
  cover(Z,view=1){const s=Math.pow(10,L-Z),F=dqRot(DIVE.Q.city,set.F||[0,0,0]);return diveDiscCover(Math.hypot(F[0],F[2])*s,s,view);},
  });
 };
-const PARK_LEAF_MOVE=`uniform vec4 uWind;
+yield;const PARK_LEAF_MOVE=`uniform vec4 uWind;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 if (vKind.x > 4.5) {
 vec4 k = q; q = vec4(0.0, 0.0, 0.0, 1.0); mat3 A = mat3(uDraw); A /= length(A[0]);
@@ -2153,7 +2153,7 @@ vKind.y = vKind.y > 0.0 ? mix(-5.0, -1.6, smoothstep(0.10, 0.34, s)) : vKind.x >
 c = (uDraw * vec4(at.xyz, 1.0)).xyz; vKind.z = mix(uHaze.w, 1.0, clamp((uEdge.x - dot(c, c) * uEdge.y) * 2.2 - step(1e-4, uWind.w) * 0.055 * p.y * at.w, 0.0, 1.0));
 if (uWind.w > 0.0 && vKind.x > 1.5) n = normalize(n + 0.42 * d3Turn(vec4(-q.xyz, q.w), normalize(uKey * mat3(uDraw))));
 }`;
-const PARK_LEAF=`uniform sampler2D uLeaf;
+yield;const PARK_LEAF=`uniform sampler2D uLeaf;
 void d3Body(inout Surf s, vec3 L) {
 vec4 c = texture2D(uLeaf, vUv, vKind.w); d3Cov = min(1.0, vBake.w * c.a + s.wet); if (d3Cov <= 0.0) discard; s.wet = 0.35;
 if (vKind.x > 4.5) {
@@ -2163,8 +2163,8 @@ s.alb = c.a > 0.97 ? vec3(0.13, 0.10, 0.075) : s.alb * (vec3(1.27, 1.44, 1.54) +
 d3Hz.x = max(0.64 * d3Hz.x, 2.44 * d3Hz.x - 1.44);
 }
 `;
-const PARK_PX={get value(){return D3.u.uPx.value;}};
-const PARK_WHEEL_MOVE=`void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+yield;const PARK_PX={get value(){return D3.u.uPx.value;}};
+yield;const PARK_WHEEL_MOVE=`void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 float k = vKind.x, a = uT * 0.02464; vec2 h = vec2(0.0, 34.27), r = vec2(cos(a), sin(a));
 if (k < 0.5) { vec2 d = p.xy - h; p.xy = vec2(d.x * r.x - d.y * r.y, d.x * r.y + d.y * r.x) + h; n.xy = vec2(n.x * r.x - n.y * r.y, n.x * r.y + n.y * r.x); }
 else if (k < 16.0) { float b = (k - 1.0) * 0.4188790, w = 0.026 * sin(uT * 1.3 + k * 2.1), c = cos(w), s = sin(w); vec2 d = p.xy - h - 30.48 * vec2(cos(b), sin(b)); p.xy = vec2(d.x * c - d.y * s, d.x * s + d.y * c) + h + 30.48 * vec2(cos(a + b), sin(a + b)); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); }
@@ -2173,8 +2173,8 @@ float t = (1.0 - vBake.z) * uThickMax, d = smoothstep(0.02, 0.20, normalize(e).y
 float o = 1.0 - 1.0 / w; p += n * t * (v > 7.0 - 4.2 * d ? -1.0 : w - 1.0);
 vCol.rgb = mix(vCol.rgb, vec3(0.076, 0.070, 0.052), max(o, smoothstep(1.1, 2.6, v)) * d); vBake.x = mix(vBake.x, 1.0, o); vBake.z = 0.55 * o * (1.0 - d);
 }`;
-const PARK_WHEEL='void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x * 0.42, 1.0, smoothstep(0.6, 1.0, d3Hz.x)), 1.0, s.thin); s.thin = 0.0; }\n';
-const PARK_LAWN=`uniform sampler2D uLawn, uTurf, uTuft, uHall, uWest, uPark; uniform float uWst, uAway; uniform vec2 uReal; uniform vec4 uLie, uSpan; uniform vec3 uTrim;
+yield;const PARK_WHEEL='void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x * 0.42, 1.0, smoothstep(0.6, 1.0, d3Hz.x)), 1.0, s.thin); s.thin = 0.0; }\n';
+yield;const PARK_LAWN=`uniform sampler2D uLawn, uTurf, uTuft, uHall, uWest, uPark; uniform float uWst, uAway; uniform vec2 uReal; uniform vec4 uLie, uSpan; uniform vec3 uTrim;
 void d3Body(inout Surf s, vec3 L) {
 vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); { vec2 m = L.xz - vec2(62.0, -90.0) * clamp(dot(L.xz, vec2(0.00519, -0.00754)), 0.0, 1.0); c = mix(c, texture2D(uHall, clamp((L.xz + vec2(78.0, 134.0)) / 212.0, 0.0, 1.0)), smoothstep(5000.0, 3300.0, dot(m, m))); if (uWst > 0.0) { m = abs((L.xz - vec2(-240.0, 270.0)) / 800.0); c = mix(c, texture2D(uWest, (L.xz + vec2(640.0, 130.0)) / 800.0), uWst * smoothstep(0.499, 0.475, max(m.x, m.y))); } } vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a, w, t = uLie.y * s.wet, e = clamp(10.0 * c.g / c.r - 8.6, 0.0, 1.0); vec4 k = texture2D(uTuft, q * 2.2);
 w = t * clamp(50.0 * (0.46 * c.g - c.r) + k.a + g - 0.5, 0.0, 1.0); c.r += 0.034 * w; { float y = dot(c.rgb, vec3(0.3, 0.6, 0.1)); c.rgb = mix(vec3(y), c.rgb, 0.76) * vec3(1.08, 0.97, 0.88); c.rgb = mix(c.rgb, y * mix(vec3(1.0, 1.0, 0.84), vec3(0.50, 0.86, 0.36), uAway), (0.8 + 0.2 * uAway) * clamp(9.0 * (c.r - 1.06 * c.g) / y, 0.0, 1.0) * smoothstep(1.85, 1.55, c.r / (c.g + 0.001))); } if (uReal.x > 0.0) { vec4 r = texture2D(uPark, vec2((L.x + 632.0) / 1640.0, (L.z + 688.0) / 1366.667)); vec2 m = abs((L.xz - vec2(-240.0, 270.0)) / 800.0); c = mix(c, vec4(r.rgb, mix(c.a, 1.0, uReal.y)), r.a * uReal.x * (1.0 - uWst * smoothstep(0.499, 0.475, max(m.x, m.y)))); } f = mix(f, k.rgb, w); f.r *= 0.80 + 0.40 * g;
@@ -2185,7 +2185,7 @@ d3Hz.y = clamp(uTrim.x * d3Hz.y + uTrim.y * g - uTrim.z, 0.0, 1.0);
 D3.u.uLeaf={get value(){return FORMS.has('tex','park.leaf')?FORMS.tex('park.leaf'):null;}};
 D3.u.uWind={value:new THREE.Vector4(.16,.035,.5,.05)};
 const parkGreen=(geo,wind,pic)=>{const m=D3.mat('leaf',{geo,soft:'whole',side:'both',pull:true,crowd:true,move:PARK_LEAF_MOVE,body:PARK_LEAF,uniforms:Object.assign({...PARK_LIGHT,uPx:PARK_PX,uGround:{value:new THREE.Vector4(.108,.176,.042,1)}},wind?{uWind:{value:new THREE.Vector4(...wind)}}:null,pic?{uLeaf:{value:FORMS.tex(pic)}}:null)});m.defines.D3_GROWN=1;return m;};
-const TONED={x:.93,y:.86,z:.88},parkFar=Z=>{const t=Math.min(1,Math.max(0,(Z-2.95)/.5));return t*t*(3-2*t);},parkLand=new THREE.Vector4();
+yield;const TONED={x:.93,y:.86,z:.88},parkFar=Z=>{const t=Math.min(1,Math.max(0,(Z-2.95)/.5));return t*t*(3-2*t);},parkLand=new THREE.Vector4();
 const parkTone=(i,c,w,q,n,a,b)=>c[i]*(1+w*(TONED[i]*parkLand[i]/(q[i]*n+a[i]+b[i])-1));
 const parkLight=(k,far=true)=>{const v=new THREE.Vector3(),c0=new THREE.Vector3(-9,0,0);let z0=99,k0=-1,s0=0,out=v;return{get value(){
  const U=D3.u,s=U.uKeyC.value.x+3.1*U.uFillA.value.y+7.3*U.uFillB.value.z+1.7*U.uKey.value.y+.3*U.uWrap.value.x+.7*U.uWrap.value.y+(FORMS.has('tex','earth.day')?100:0);
@@ -2193,8 +2193,8 @@ const parkLight=(k,far=true)=>{const v=new THREE.Vector3(),c0=new THREE.Vector3(
  return out;}};
  function light(){
  const D=D3.u,Z=D.uZ.value,w=far?parkFar(Z):0,c=D[k].value;if(D3.dim.k<1)return v.copy(c).multiply(D3.dim.v);if(!w||!FORMS.has('tex','earth.day'))return c;EARTH.level(Z,parkLand);const q=D.uKeyC.value,a=D.uFillA.value,b=D.uFillB.value,n=Math.min(1,Math.max(0,D.uKey.value.y*D.uWrap.value.x+D.uWrap.value.y));return v.set(parkTone('x',c,w,q,n,a,b),parkTone('y',c,w,q,n,a,b),parkTone('z',c,w,q,n,a,b));}};
-const parkAir={v:new THREE.Vector4(),get value(){const h=D3.u.uHaze.value,Z=D3.u.uZ.value;return Z>=-.42?h:this.v.set(.001522*Math.pow(10,Z+.42),h.y,h.z,h.w);}};
-const PARK_LIGHT={uKeyC:parkLight('uKeyC'),uFillA:parkLight('uFillA'),uFillB:parkLight('uFillB'),uThruC:parkLight('uThruC',false),uSky:parkLight('uSky',false),uRim:parkLight('uRim',false),uHaze:parkAir,uShare:{get value(){const Z=D3.u.uZ.value,w=parkFar(Z);if(D3.dim.k<1)return Math.pow(1-D3.dim.k,6);return w&&FORMS.has('tex','earth.day')?w*EARTH.level(Z,parkLand).w:0;}}};
+yield;const parkAir={v:new THREE.Vector4(),get value(){const h=D3.u.uHaze.value,Z=D3.u.uZ.value;return Z>=-.42?h:this.v.set(.001522*Math.pow(10,Z+.42),h.y,h.z,h.w);}};
+yield;const PARK_LIGHT={uKeyC:parkLight('uKeyC'),uFillA:parkLight('uFillA'),uFillB:parkLight('uFillB'),uThruC:parkLight('uThruC',false),uSky:parkLight('uSky',false),uRim:parkLight('uRim',false),uHaze:parkAir,uShare:{get value(){const Z=D3.u.uZ.value,w=parkFar(Z);if(D3.dim.k<1)return Math.pow(1-D3.dim.k,6);return w&&FORMS.has('tex','earth.day')?w*EARTH.level(Z,parkLand).w:0;}}};
 const PARK_R=36/DIVE_PX,PARK_PIN=`uniform highp vec4 uPin, uSlim;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 vec3 d = p - uPin.xyz; if (dot(d.xz, d.xz) < uPin.w) p = uPin.xyz;
@@ -2206,7 +2206,7 @@ else if (vBake.z > 0.5) vCol.a = mix(vCol.a, 0.70, f);
 else { p.xz += n.xz * clamp(w - 0.07, 0.0, 0.16); p.y += (0.1 + 0.2 * step(0.9995, n.y)) * w; vCol.rgb = mix(clamp(vCol.rgb, vec3(0.045), vec3(0.62, 0.56, 0.48)), uSlim.rgb, 0.34 * f); }
 }
 }`;
-const parkReal={v:new THREE.Vector2(),get value(){const Z=D3.u.uZ.value,s=(a,b)=>{const t=Math.min(1,Math.max(0,(Z-a)/(b-a)));return t*t*(3-2*t);};return this.v.set(s(1.3,2.2)*(.78+.16*s(2.6,3.3)),.10+.30*s(2.6,3.3));}};const parkTrim={v:new THREE.Vector3(),get value(){const t=Math.min(1,Math.max(0,(1-D3.u.uZ.value)/.2));return this.v.set(1+15*t,7*t,11*t);}};
+yield;const parkReal={v:new THREE.Vector2(),get value(){const Z=D3.u.uZ.value,s=(a,b)=>{const t=Math.min(1,Math.max(0,(Z-a)/(b-a)));return t*t*(3-2*t);};return this.v.set(s(1.3,2.2)*(.78+.16*s(2.6,3.3)),.10+.30*s(2.6,3.3));}};const parkTrim={v:new THREE.Vector3(),get value(){const t=Math.min(1,Math.max(0,(1-D3.u.uZ.value)/.2));return this.v.set(1+15*t,7*t,11*t);}};
 const parkLawn=(geo,name,wide,turf)=>{const f=FORMS.tex('park.turf'),k=FORMS.tex('park.clover');f.wrapS=f.wrapT=k.wrapS=k.wrapT=THREE.RepeatWrapping;return D3.mat('dry',{geo,pull:true,move:PARK_PIN,body:PARK_LAWN,uniforms:{...PARK_LIGHT,uPx:PARK_PX,uPin:{value:new THREE.Vector4(0,0,0,0)},uSlim:{value:new THREE.Vector4(.108,.176,.042,0)},uLawn:{value:FORMS.tex(name)},uHall:{value:FORMS.tex('park.hall')},uWest:{value:FORMS.tex('park.west')},uPark:{value:FORMS.tex('park.real')},uReal:parkReal,uWst:name==='P0'?{get value(){const t=Math.min(1,Math.max(0,(3.02-D3.u.uZ.value)/.2));return t*t*(3-2*t);}}:{value:0},uAway:{get value(){const t=Math.min(1,Math.max(0,(D3.u.uZ.value-2.7)/.7));return t*t*(3-2*t);}},uTurf:{value:f},uTuft:{value:k},uSpan:{value:name==='P0'?new THREE.Vector4(1/1640,1/1366.667,632/1640,688/1366.667):new THREE.Vector4(1/wide,1/wide,.5,.5)},uLie:{value:new THREE.Vector4(1/1.2,turf,.1,0)},uTrim:turf?parkTrim:{value:new THREE.Vector3(1,0,0)}}});};
 function*parkCopies(name,of,level,some,part=1){
  const s0=FORMS.geo(of,level),s=part===1?s0:Object.assign(s0.clone(),{index:new THREE.BufferAttribute(s0.index.array.slice(0,3*Math.round(part*s0.index.count/3)),1),userData:Object.assign({},s0.userData,{tris:Math.round(part*s0.index.count/3)}),boundingSphere:s0.boundingSphere});
@@ -2218,7 +2218,7 @@ function*parkCopies(name,of,level,some,part=1){
  yield;const O=I.slice().sort((a,b)=>all.win[2*b]-all.win[2*a]);yield;g.userData.born=crowd(yield*pick(O),name+' born');return g;
 }
 const parkFoot=()=>PL.body.blanketTop-PL.body.Fo[2]-0.012;
-const PARK_EDGE={v:new THREE.Vector4(),get value(){const e=D3.u.uEdge.value;if(D3.u.uMed.value.w<.5||D3.u.uZ.value>=-.35)return e;const b=BODY_OUT.uEdge.value;return this.v.set(b.x,b.y,e.z,e.w);}};
+yield;const PARK_EDGE={v:new THREE.Vector4(),get value(){const e=D3.u.uEdge.value;if(D3.u.uMed.value.w<.5||D3.u.uZ.value>=-.35)return e;const b=BODY_OUT.uEdge.value;return this.v.set(b.x,b.y,e.z,e.w);}};
 function parkSet(K,key,o){
  const set=K.newSet(key),Lkey=DIVE_LKEY[key],L=ZL(Lkey),U=ZF(Lkey)/2,f=diveRotP([PL.body.Fo[0],PL.body.Fo[1],0]),y0=parkFoot()/U,P=[],soon=D3.meltW||(()=>0);
  const at=(e,n,h=0)=>[(e-f[0])/U,y0+h/U,(-n-f[2])/U],here=(p,Z)=>Z<=(p.from===undefined?99:p.from)&&Z>(p.to===undefined?-99:p.to);
@@ -2301,8 +2301,8 @@ const bodyAir=(AWAY,ROOM,inside)=>{
  for(const[n,a]of[['uMed',()=>{const c=dark();return lawn.set(c.x,c.y,c.z,0);}],['uTop',dark],['uEve',()=>none],['uMead',()=>none]])o[n]={get value(){return on()?a():D3.u[n].value;}};}
  return{uEdge:o.uEdge,uClose:o.uClose,own(mats){for(const m of mats)for(const k in o)if(m.uniforms&&m.uniforms[k])m.uniforms[k]=o[k];}};
 };
-const BODY_ROOM=[[-.35,26.7,33.3],[-.6,13,15.5],[-.78,5.6,7],[-.92,2.85,3.3],[-1.02,.32,.36],[-1.2,.32,.36]],BODY_LEFT=[-.92,-1.02];
-const BODY_OUT=bodyAir([[-.35,26.7,33.3],[-.7,14,60],[-1.0,10,100],[-1.5,10,100]],BODY_ROOM,false);
+yield;const BODY_ROOM=[[-.35,26.7,33.3],[-.6,13,15.5],[-.78,5.6,7],[-.92,2.85,3.3],[-1.02,.32,.36],[-1.2,.32,.36]],BODY_LEFT=[-.92,-1.02];
+yield;const BODY_OUT=bodyAir([[-.35,26.7,33.3],[-.7,14,60],[-1.0,10,100],[-1.5,10,100]],BODY_ROOM,false);
 const PB_R=8;
 function pbSurf(M,nu,nv,at){
  const b=M.p.length,unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);};
@@ -2350,9 +2350,9 @@ const pbBall=(R,cols,o={})=>(u,v)=>{
  return{p:d.map((x,i)=>c[i]+x*R),n:d.map((x,i)=>s*x+.25*Math.sin(7*d[(i+1)%3]+2*i)),t:[-Math.sin(a),0,Math.cos(a)],col:cols[0].map((x,i)=>x+(cols[1][i]-x)*k),rough:(o.rough||.4)+.05*w,ao:.8+.1*w,thick:.5+.2*w};
 };
 const pbClear=()=>({uHaze:{value:new THREE.Vector4(0,0,100,1)},uClose:{value:new THREE.Vector2(1e5,1e6)}});
-const PB_TONE='s.alb *= 0.86 + 0.28 * d3G.z; s.rough += (d3G.w - 0.5) * 0.3;';
+yield;const PB_TONE='s.alb *= 0.86 + 0.28 * d3G.z; s.rough += (d3G.w - 0.5) * 0.3;';
 const pbBody=(tone,pic)=>`void d3Body(inout Surf s, vec3 L) {\n${pic?'  vec4 w = texture(uNoise, vUv * vec2(9.0, 5.0)); s.alb *= 0.6 + 0.8 * w.x;\n':''}#ifdef D3_GRAIN\n  ${tone}\n#endif\n}\n`;
-const PB_FAM={
+yield;const PB_FAM={
  dry:{cols:['#a83a30','#84261f'],rough:.9,grain:2,two:true},gloss:{cols:['#24507f','#c08a5c'],rough:.42,grain:7,two:true,o:{gloss:true}},
  leaf:{cols:['#5d7a30','#a4ac48'],rough:.6,grain:3},wet:{cols:['#a03a3c','#7a2430'],rough:.28,grain:5,two:true},
  lacquer:{cols:['#b7a8dc','#ffb25e'],rough:.3,grain:7},water:{cols:['#1c3f63','#3c6a72'],rough:.1},glass:{cols:['#ffd8c0','#b8d4ff'],rough:.1},
@@ -2382,7 +2382,7 @@ function pbLamp(){
  o.name='lamp';o.frustumCulled=false;
  return{parts:[o],tick(){dot.y=dot.z=Math.max(2,.0095*2*D3.u.uPx.value);}};
 }
-const PB_LOAF={h:.24,r:.19,w:.05,k:[.55,-.35],cut:.04},PB_IN=`uniform vec3 uBend;
+yield;const PB_LOAF={h:.24,r:.19,w:.05,k:[.55,-.35],cut:.04},PB_IN=`uniform vec3 uBend;
 float d3In(vec3 d, vec3 N) {
 vec3 q = vL + vLV * (d.y / vV.y);
 q.y -= (uBend.x + uBend.y * q.x) * q.x * q.x;
@@ -2390,7 +2390,7 @@ q.x = max(abs(q.x) - uBend.z, 0.0);
 float w = dot(q, q); d3Q = w;
 return d3Soft(min(w - vCut.y * vCut.y, vCut.z * vCut.z - w));
 }`;
-const PB_LIE={near:{y:1.1,s:1.7,k:1,rows:5},far:{y:3.3,s:5.1,k:3,rows:5},low:{y:.38,s:1.7,k:1,rows:2}};
+yield;const PB_LIE={near:{y:1.1,s:1.7,k:1,rows:5},far:{y:3.3,s:5.1,k:3,rows:5},low:{y:.38,s:1.7,k:1,rows:2}};
 function pbLoaves(where,whole){
  const{h,r,w,k,cut}=PB_LOAF,L=PB_LIE[where],M={p:[],i:[]},cols=['#d9822b','#f0b060'].map(D3.lin);
  const skin=(R,sg,col)=>(u,v)=>{
@@ -2423,7 +2423,7 @@ function pbTris(){
  }
  return{parts};
 }
-const DIVE_PROBES={empty:{make:()=>({parts:[]}),over:0}};
+yield;const DIVE_PROBES={empty:{make:()=>({parts:[]}),over:0}};
 for(const f of['dry','gloss','leaf','wet','lacquer','water','haze','glass'])DIVE_PROBES[f]={make:()=>pbShell(f),over:1,glass:f==='glass'?1:0};
 DIVE_PROBES.lamp={make:pbLamp,over:1.48};
 for(const[w,a,b,add]of[['near',1.32,.48,1.3],['far',1.32,.48,1.3],['low',2.13,.7,0]]){DIVE_PROBES['loaf.'+w]={make:()=>pbLoaves(w,false),over:a,seen:b,add};DIVE_PROBES['loaf.'+w+'.whole']={make:()=>pbLoaves(w,true),over:b};}
@@ -2450,8 +2450,8 @@ function*viennaClear(geo,from=0){
  const J=[];let whole=0;for(let i=0;i<I.length;i+=3){if(i%3072===3069)yield;if(i===from)whole=J.length;const g=near(I[i])?G.get(key(I[i])):OUTSIDE.clear(at(I[i],0),at(I[i],2));if(g>=OUTSIDE.CLEAR)J.push(I[i],I[i+1],I[i+2]);}
  const g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex(new THREE.BufferAttribute(Uint32Array.from(J),1));g.userData=Object.assign({},geo.userData,{tris:J.length/3,whole});g.boundingSphere=geo.boundingSphere;g.name=geo.name;return g;
 }
-const STORY_PX=K.U.uPx;
-const VIENNA=(()=>{
+yield;const STORY_PX=K.U.uPx;
+yield;const VIENNA=(()=>{
  const LEVELS=['globe','region','city','park'],K=diveKit(makeKit(THREE)),S={at:{}},root=new THREE.Group(),sets={};
  const API={ahead:true};
  root.name='vienna';
@@ -2493,5 +2493,6 @@ const VIENNA=(()=>{
  const counts=Z=>Object.fromEntries(LEVELS.filter(k=>sets[k].group.visible&&sets[k].counts).map(k=>{const c=sets[k].counts(Z);return[k,[c.draws,Math.round(c.tris)]];}));
  return Object.assign(API,{order:LEVELS,S,on,SETS:give,models:null,root,drive,put,counts,K,D3,DIVE,PL,FORMS,EARTH,sets,dispose(){if(DIVE.bg){DIVE.bg.geometry.dispose();DIVE.bg.material.dispose();}if(FORMS.dispose)FORMS.dispose();}});
 })();
+yield;
 return VIENNA;
-} } }));
+}) } }));

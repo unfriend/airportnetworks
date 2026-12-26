@@ -381,6 +381,31 @@ const ORDER=(()=>{
  }
  return{next,drop,rank,along};
 })();
+const STALLS=(()=>{
+ const N=40,two=()=>({n:0,ms:new Float64Array(N),who:new Array(N).fill(''),t:0,end:0,lw:0,of:''}),marks=[];let A=two(),B=two(),since=0,seen=null,count=[0,0,0];
+ const over=()=>{const i=GL.renderer.info;let more='';if(i.programs&&i.programs.length>count[0])more+=` +${i.programs.length-count[0]} programs`;if(i.memory.textures>count[1])more+=` +${i.memory.textures-count[1]} pictures`;if(i.memory.geometries>count[2])more+=` +${i.memory.geometries-count[2]} meshes`;API.part(more?'the drawing ('+more.trim()+')':'the drawing');A.end=performance.now();};
+ const add=(n,d)=>{if(A.n<N){A.who[A.n]=n;A.ms[A.n++]=d;}};
+ const told=F=>{const L=[];for(let i=0;i<F.n;i++)if(F.ms[i]>=.4)L.push([F.ms[i],F.who[i]]);L.sort((a,b)=>b[0]-a[0]);return L.slice(0,5).map(l=>l[1]+' '+l[0].toFixed(1)).join(', ');};
+ function watch(){seen=0;try{seen=new PerformanceObserver(l=>{for(const e of l.getEntries())for(const k in API.slow)for(const r of API.slow[k])if(e.startTime>=r.end-2&&e.startTime<r.at+r.ms)r.out+=`${r.out?', ':''}a task of ${Math.round(e.duration)} ms, ${Math.round(e.startTime-r.end)} ms after the frame's script`;});seen.observe({type:'longtask'});}catch(e){seen=0;}}
+ const API={
+ slow:{},all:null,worst:0,
+ did(name,t0){
+ const t=performance.now(),d=t-t0;since=t;if(d<.05)return;add(name,d);if(API.all)API.all.push([d,name]);
+ if(d>=2){const n='inside: '+name;try{performance.measure(n,{start:t0,end:t});}catch(e){return;}marks.push(n);if(marks.length>300)performance.clearMeasures(marks.shift());}
+ },
+ part(name){const t=performance.now(),d=t-since;since=t;if(d>.05)add(name,d);},
+ drawn(){API.part('panels and hands');const i=GL.renderer.info;count[0]=i.programs?i.programs.length:0;count[1]=i.memory.textures;count[2]=i.memory.geometries;},
+ frame(xr,lw,of){
+ const t=performance.now(),gap=t-A.t,hz=xr&&HOST.session&&HOST.session.frameRate||60;if(seen===null)watch();
+ if(A.t&&gap>(xr?1500/hz:45)&&gap<4000){
+ const k=A.of||'view',L=API.slow[k]||(API.slow[k]=[]);if(L.length<10||gap>L[L.length-1].ms){L.push({ms:Math.round(gap*10)/10,js:Math.round((A.end-A.t)*10)/10,lw:Math.round(A.lw*100)/100,ran:told(A),before:told(B),out:'',at:A.t,end:A.end});L.sort((a,b)=>b.ms-a.ms);L.length=Math.min(L.length,10);}
+ }
+ const F=B;B=A;A=F;A.n=0;A.t=since=t;A.end=t;A.lw=lw;A.of=of;queueMicrotask(over);
+ },
+ clear(){API.slow={};},gone(){if(seen)seen.disconnect();seen=null;},
+ };
+ return API;
+})();
 const LADDER=(()=>{
  const W=330,H=1040,X0=236,TOP=7.25,LOW=-8.6,yOf=w=>34+(TOP-w)/(TOP-LOW)*(H-68);
  let o=null,page=null,xr=null,sayEl=null,sig='',size='';
@@ -434,7 +459,7 @@ const WINGS=(()=>{
  const on=new Map(),PLACE={},S0={},BIG={page:420,xr:260},list=[];
  for(const n in WING_LIST)if(WING_LIST[n].organ)PLACE[WING_LIST[n].organ]=n;
  const OUT=Object.keys(WING_LIST).filter(n=>WING_LIST[n].place);
- const jobs=new Map();let give=null,rest=0,heard=false,plan=null,stuck=0,stood='',ago=0,last=0,lwas=0;
+ const jobs=new Map();let give=null,rest=0,heard=false,plan=null,stuck=0,stood='',ago=0,lwas=0;
  const shell={pkgUrl:(k,f)=>HOST.pkgUrl(k,f),get session(){return HOST.session;},get bench(){return HOST.bench;}};
  const gives=()=>give||(give={K,FX,FXK,THREE,HOST:shell,GL,XR,APP,KEY,T,TEXT,FITS,ROOT,VIEW:TRIP.view,TURN,late,late8,inSlices,bitsOf,inTurn,LENS,LOOK,D2R,clamp,smooth,makeKit,tagsOf,NETMAP,NETKIT,NETPROT,NETSHOW,NETDATA,netMapSet,netCellsSet,netSmallSet});
  const wing=n=>{let w=on.get(n);if(!w){on.set(n,w={name:n,D:WING_LIST[n],make:null,W:null,up:{},half:new Set(),used:0,mb:0,t:0,asked:0,fail:'',parts:Object.keys(WING_LIST[n].sets)});list.push(w);}return w;};
@@ -452,7 +477,7 @@ const WINGS=(()=>{
  }
  function*hang(w,k,s){
  const W=w.W,id=w.name+':'+k;if(!W.root)GL.world.add(s.group);else if(!W.root.parent)GL.world.add(W.root);yield LOAD_REST;
- API.at=id+' sent';sendLarge(s.group);sendFind(s.group);yield*sendAll(id);yield LOAD_REST;
+ API.at=id+' sent';sendLarge(s.group);sendFind(s.group);for(const g of SEND.q)if(!g.called)g.called=(g.bytes?'numbers of ':'a picture of ')+id;yield*sendAll(id);yield LOAD_REST;
  GL.sets[id]=s;SET_ORDER.push(id);wingLabels(id,s,W.S[k]);w.up[k]=s;w.half.delete(s);w.used=performance.now();yield LOAD_REST;w.mb+=weigh(s.group);
  }
  function sendLarge(root){
@@ -478,7 +503,7 @@ const WINGS=(()=>{
  function weigh(root){let b=0;const seen=new Set(),one=t=>{if(t&&t.isTexture&&!seen.has(t)){seen.add(t);const im=Array.isArray(t.image)?t.image[0]:t.image;if(im)b+=(im.width||1)*(im.height||1)*(im.depth||1)*(t.format===THREE.RedFormat?1:4)*1.33;}};root.traverse(o=>{const g=o.geometry;if(g&&!seen.has(g)){seen.add(g);for(const k in g.attributes){const a=g.attributes[k].data||g.attributes[k];if(!seen.has(a)){seen.add(a);b+=a.array.byteLength;}}if(g.index)b+=g.index.array.byteLength;}for(const m of[].concat(o.material||[])){one(m.map);for(const k in m.uniforms||{})one(m.uniforms[k].value);}});return b/1e6;}
  function*bring(w){
  API.at=w.name+' fetched';while(!w.make){fetchIt(w);if(w.fail)return;yield LOAD_WAIT;}
- if(!w.W){yield LOAD_REST;API.at=w.name+' program';w.W=w.make(gives());if(w.W.models){w.W.models.sender=sendNow;w.W.models.asker=askNow;w.W.models.lazyFX(true);w.W.models.open(w.D.files);}yield LOAD_REST;}
+ if(!w.W){yield LOAD_REST;API.at=w.name+' program';{const g=w.make(gives());let r;while(!(r=g.next()).done){yield true;API.at=w.name+' program';}w.W=r.value;}yield true;API.at=w.name+' files asked';if(w.W.models){w.W.models.sender=sendNow;w.W.models.asker=askNow;w.W.models.lazyFX(true);w.W.models.open(w.D.files);}yield LOAD_REST;}
  let up=null,next=null;for(;;){
  if(up){const r=up.j.next();if(r.done){up=null;continue;}if(r.value!==LOAD_WAIT){yield r.value;continue;}}
  if(!next){const n=ORDER.next([w],view,up?up.k:'');if(n)next={k:n.set,s:null,j:make(w,n.set)};else if(!up)return;}
@@ -499,19 +524,19 @@ const WINGS=(()=>{
  on,PLACE,view,BIG,get plan(){return plan;},get work(){return!!plan&&plan.rank<10;},
  fore(organ){if(PLACE[organ])view.hint=organ;},
  step(dt,xr,waits,dark){
- const t0=performance.now(),V=view,ms=xr?(dark?6:1.5):dark?30:waits?14:6,gap=t0-last,fast=Math.abs(V.lw-lwas)>.05*dt;last=t0;lwas=V.lw;if(API.log&&gap>(xr?15:40)&&gap<3000)API.note(gap);for(const n in WING_LIST)wing(n);for(const w of list)if(w.W)w.t+=dt;
+ const t0=performance.now(),V=view,ms=xr?(dark?6:1.5):dark?30:waits?14:6,fast=Math.abs(V.lw-lwas)>.05*dt;lwas=V.lw;for(const n in WING_LIST)wing(n);for(const w of list)if(w.W)w.t+=dt;
  rest=Math.abs(V.goal-V.lw)<1e-3&&!V.skip?rest+dt:0;V.now=t0;V.big=BIG[xr?'xr':'page'];V.still=rest>1.2&&!BODY.test&&!(navigator.connection&&navigator.connection.saveData);if(V.organ)V.hint='';if(V.lw>-.6)for(const o of OUT)for(const k of wing(o).parts)if(ORDER.rank(wing(o),k,V)<1.5){wing(o).used=t0;break;}
  plan=ORDER.next(list,V);const w=plan&&plan.w,old=ORDER.drop(list,V,w);if(old)drop(old);if(!w){stuck=0;return;}
  if(xr&&fast&&!waits&&!dark&&plan.rank>3)return;
  let job=jobs.get(w.name),r=null;if(!job)jobs.set(w.name,job=bring(w));
  const was=PACE.ms;PACE.ms=ms;TURN.end=t0+ms;try{
- if(SEND.q.length)sendTurn(xr&&!dark?5e5:waits?2e6:1e6);do{r=job.next();}while(!r.done&&r.value===true&&performance.now()<TURN.end);if(r.done)jobs.delete(w.name);
+ if(SEND.q.length){const n0=SEND.q[0].called||(SEND.q[0].bytes?'numbers':'a picture');sendTurn(xr&&!dark?5e5:waits?2e6:1e6);STALLS.did(w.name+' to the card: '+n0,t0);}do{const t1=performance.now();API.it='';r=job.next();STALLS.did(API.it?API.at+': '+API.it:API.at,t1);}while(!r.done&&r.value===true&&performance.now()<TURN.end);if(r.done)jobs.delete(w.name);
  const at=API.at+'|'+SEND.q.length+'|'+SEND.ask.length+'|'+SEND.draw.length;stuck=r.value===LOAD_WAIT&&at===stood?stuck+Math.min((t0-ago)/1000,.1):0;stood=at;ago=t0;if(stuck>(/files|fetched/.test(API.at)?30:10)){stuck=0;throw new Error('it waits for ever at '+API.at);}
  }catch(e){console.error(e);const m=String(e.message||e),n=(w.tries||0)+1;drop(w);w.tries=n;w.fail=m;if(n<2)setTimeout(()=>{if(w.fail===m)API.again(w.name);},2500);}finally{TURN.end=Infinity;PACE.ms=was;}
  const d=performance.now()-t0;if(d>API.worst)API.worst=d;if(API.log){API.log.push([d,API.at,r&&(r.done?'done':String(r.value)),API.it]);API.it='';}
  },
  sum(){const by={};for(const[d,what]of API.log||[]){const o=by[what]||(by[what]=[0,0,0]);o[0]++;o[1]+=d;o[2]=Math.max(o[2],d);}return Object.keys(by).map(k=>`${k}: ${by[k][0]} turns, ${by[k][1].toFixed(0)} ms, longest ${by[k][2].toFixed(0)}`);},
- note(gap){const L=API.log.slice(-3).map(l=>`${l[1]}${l[3]?' ('+l[3]+')':''} ${l[0].toFixed(1)} ms`);if(!L.length)return;const n=API.at.split(/[: ]/)[0],Q=API.slow[n]||(API.slow[n]=[]);Q.push([Math.round(gap),L.join(', ')]);Q.sort((a,b)=>b[0]-a[0]);Q.length=Math.min(Q.length,10);},slow:{},it:'',
+ get slow(){return STALLS.slow;},it:'',
  worst:0,log:null,at:'',
  ready(organ,fork){const n=PLACE[organ];if(!n)return true;const w=on.get(n);return!!(w&&w.W&&wants(w,fork).every(k=>w.up[k]));},
  gate(r,lw,now){if(now>.25)for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now>=s.lw[0])lw=Math.max(lw,s.lw[0]);}}const n=PLACE[r.organ];if(!n)return lw;const w=wing(n);let g=lw;for(const k of wants(w,r.fork))if(!w.up[k])g=Math.max(g,w.D.sets[k].lw[0]);return g;},
@@ -1821,10 +1846,11 @@ function bodyHand(){
  if(xr===BODY.xr&&eye===BODY.eye)return;
  const end=HAND.end,home=end==='hall'&&Math.abs(HAND.goal-TREE.home)<.02,lw=HAND.goal,pace=HAND.speed;BODY.xr=xr;BODY.eye=eye;TREE=TREES.of(xr,eye);HAND=handOn(TREE);HAND.speed=pace;HAND.jump(end,home?TREE.home:lw);told(true);
 }
-function told(quiet){X.at=HAND.end;X.lw=Math.round(1000*HAND.goal)/1000;if(X.at!=='hall')X.who=X.at[0];if(!quiet)renderAll();}
-function bodyGo(end,lw,sound='whoosh'){HAND.go(end,lw);told();if(sound)sfxAct(sound,'trip',null,{dur:.8});}
+function told(quiet){X.at=HAND.end;X.lw=Math.round(1000*HAND.goal)/1000;if(X.at!=='hall')X.who=X.at[0];if(!quiet)paneled();}
+function paneled(){const t0=performance.now();renderAll();STALLS.did('the panel told',t0);}
+function bodyGo(end,lw,sound='whoosh'){const t0=performance.now();HAND.go(end,lw);STALLS.did('the way to '+end,t0);told();if(sound)sfxAct(sound,'trip',null,{dur:.8});}
 function bodySkip(end,lw){BODY.next=[end,lw];}
-function bodyJump(end,lw){HAND.jump(end,lw);for(const k in BODY.kind)BODY.kind[k]=0;const[w,o]=endOf(end);if(o)BODY.kind[w+(WAYS[o].opens||'open')]=1;told();}
+function bodyJump(end,lw){const t0=performance.now();HAND.jump(end,lw);STALLS.did('there at once, '+end,t0);for(const k in BODY.kind)BODY.kind[k]=0;const[w,o]=endOf(end);if(o)BODY.kind[w+(WAYS[o].opens||'open')]=1;told();}
 function bodyStand(end,lw,twist){bodyHand();HAND.twist=twist||0;bodyJump(end,lw);BODY.dark=0;BODY.next=null;}
 function goPress(o,w=X.who){
  const end=w+'.'+o,lw=restOf(o),here=endOf(HAND.end)[0]===w&&endOf(HAND.end)[1]===o;
@@ -1845,6 +1871,7 @@ function bodyAim(at){
  if(best&&!HAND.end.startsWith(best)){HAND.aim(best);X.who=best[0];}
 }
 function bodyMove(dt){
+ STALLS.frame(BODY.xr,HAND.lw,WINGS.plan&&WINGS.plan.w?WINGS.plan.w.name:'');
  {const r=HAND.rail;BODY.opened=!!r.organ&&HAND.lw<-.3;}
  bodyHand();const c=orbit.cur;orbit.to=null;
  if(Math.abs(c[2]-3.6)>1e-5&&dt>0){const v=clamp(-Math.log(c[2]/3.6)/(1.5*dt),-1,1);if(v>0)bodyAim(null);HAND.push(v);BODY.pushed=true;c[2]=3.6;}else if(BODY.pushed){BODY.pushed=false;HAND.let();told();}
@@ -1852,13 +1879,13 @@ function bodyMove(dt){
  if(!BODY.veil){BODY.veil=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0x05070b,side:THREE.BackSide,transparent:true,depthTest:false,depthWrite:false,fog:false}));BODY.veil.renderOrder=2000;BODY.veil.frustumCulled=false;BODY.veil.visible=false;GL.scene.add(BODY.veil);}
  const ar=LOOK.o.ar,to=BODY.next||[HAND.end,HAND.riding?HAND.goal:HAND.lw],[,o1,f1]=endOf(to[0]),Q=WINGS.view;BODY.waits=BODY.next?WINGS.busy(to[0],to[1]):HAND.held!==null?Math.max(.01,WINGS.busy(HAND.end,HAND.held-.02),WINGS.busy('hall',HAND.held+.02)):0;
  Q.organ=o1||'';Q.fork=f1||'';Q.from=HAND.rail.organ||'';Q.fromFork=HAND.rail.fork||'';Q.lw=HAND.lw;Q.skip=!!BODY.next;Q.net=X.net;Q.goal=BODY.next?to[1]:HAND.held!==null?HAND.held+(HAND.held<HAND.lw+.01?-.4:.4):HAND.riding?HAND.goal:Math.abs(HAND.lw-BODY.lwas)>1e-4?HAND.lw+1.5*Math.sign(HAND.lw-BODY.lwas):HAND.lw;BODY.lwas=HAND.lw;
- if(!HAND.riding)TREE.warm(40);
+ STALLS.part('the shell and the story, before the view');if(!HAND.riding){const t0=performance.now();TREE.warm(40);STALLS.did('ways worked out ahead',t0);}
  WINGS.step(dt,BODY.xr,BODY.waits>0,BODY.dark>=1);
  if(BODY.next&&(BODY.dark>=1||ar)&&!BODY.waits){const[e,lw]=BODY.next;BODY.next=null;bodyJump(e,lw);}
  BODY.dark=clamp(BODY.dark+(BODY.next&&!BODY.waits?dt/.22:-dt/.5),0,1);BODY.veil.visible=BODY.dark>.002&&!ar;BODY.veil.material.opacity=sm01(BODY.dark);if(BODY.veil.visible){BODY.veil.position.setFromMatrixPosition(GL.camera.matrixWorld);BODY.veil.scale.setScalar(Math.max(1,3*GL.camera.near));}
  HAND.step(Math.min(dt,.05));
  const n=performance.now();if(BODY.wheel&&n-BODY.wheel>200){BODY.wheel=0;told();}
- const L=stopsOf(HAND.end);BODY.stop=stopAt(L,HAND.lw);BODY.card=cardNow();const said=HAND.end+'|'+HAND.rail.id+'|'+BODY.stop+'|'+BODY.card+'|'+(X.net?(NETSHOW.off?NETSHOW.off.why:NETCARD.net()+X.sel):'')+'|'+BODY.opened+WINGS.failed(HAND.rail.organ)+'|'+(Math.abs(HAND.v)<.02?(BODY.wide=LADDER.long(Math.pow(10,HAND.lw+.3))):'');if(BODY.told!==said&&n-BODY.sent>150){BODY.sent=n;BODY.told=said;renderAll();}
+ const L=stopsOf(HAND.end);BODY.stop=stopAt(L,HAND.lw);BODY.card=cardNow();const said=HAND.end+'|'+HAND.rail.id+'|'+BODY.stop+'|'+BODY.card+'|'+(X.net?(NETSHOW.off?NETSHOW.off.why:NETCARD.net()+X.sel):'')+'|'+BODY.opened+WINGS.failed(HAND.rail.organ)+'|'+(Math.abs(HAND.v)<.02?(BODY.wide=LADDER.long(Math.pow(10,HAND.lw+.3))):'');if(BODY.told!==said&&n-BODY.sent>150){BODY.sent=n;BODY.told=said;paneled();}
  const fail=WINGS.failed(endOf(to[0])[1]),wait=BODY.waits>0&&(BODY.waited+=dt)>.35;if(!(BODY.waits>0))BODY.waited=0;const o=BODY.say;o.stops=L;o.now=BODY.stop;o.end=HAND.end==='hall'?TREE.home:TREE.rail(HAND.end).bottom;o.lw=HAND.lw;o.on=APP.mode==='explore'?1:0;o.say=(fail&&(BODY.next||HAND.held!==null))||wait?T(fail?'x.failed':'x.coming',upper(comes(to))):'';o.share=fail?0:BODY.waits;LADDER.step(o);
  if(APP.mode!==BODY.mode){if(APP.mode==='story'&&BODY.mode){X.look='closed';X.net=false;X.sel='';if(HAND.end!=='hall'||Math.abs(HAND.lw-TREE.home)>.02)bodySkip('hall',TREE.home);}BODY.mode=APP.mode;if(APP.mode==='explore')$('#btnMode').textContent=T('x.again');}
 }
@@ -2048,9 +2075,9 @@ LOAD.t=setTimeout(init,40);
 //#use loadTurns loadSend loadFilm
 function frameView(v,dt,xr){bodyMove(dt);return REST;}
 function frameSets(at,S,t,dt,xr){
- if(at==='before'){bodyStep(S,dt);TRIP.drive(S);}
- else{NETSHOW.lay(GL.sets);if(HOST.bench&&HOST.bench.ab)benchHide(HOST.bench.ab(KEY+'.hide',''));}
+ if(at==='before'){bodyStep(S,dt);TRIP.drive(S);STALLS.part('the view');}
+ else{STALLS.part('the levels laid');GL.scene.onBeforeRender=STALLS.drawn;NETSHOW.lay(GL.sets);if(HOST.bench&&HOST.bench.ab)benchHide(HOST.bench.ab(KEY+'.hide',''));}
 }
-function loadAlso(at){if(at==='explore')bodyFirst();else if(at==='gone'){WINGS.dispose();LADDER.gone();}}
+function loadAlso(at){if(at==='explore')bodyFirst();else if(at==='gone'){STALLS.gone();WINGS.dispose();LADDER.gone();}}
 })),void(function(){
 });
