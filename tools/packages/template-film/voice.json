@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "about": "How long the voice takes over each spoken line: [the words' fingerprint, seconds of the recording, where its second, third ... sentence begins]. Written by node tools/story/score.mjs YOURKEY --speak: never by hand.",
+  "lines": {
+    "cell.hero": ["4b049f5597", 6.85, 2.07],
+    "cell.ferry": ["9de9869195", 6.53, 1.57, 3.76],
+    "cell.in": ["027e69b519", 3.18, 1.75],
+    "crowd.full": ["010c825335", 6.95, 4.3, 5.37],
+    "crowd.many": ["557f92ec56", 7.17, 4.7],
+    "seats.iron": ["256b22cd40", 9.79, 2.01, 4.62, 7.83],
+    "seats.first": ["1c1c3092a5", 9.64, 2.7, 5.33, 7.69, 8.51, 9.16],
+    "seats.full": ["007df4d7ff", 10.94, 3.97, 7.7]
+  }
+}

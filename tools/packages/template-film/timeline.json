@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "about": "YOURTITLE: its chapters and timed changes as data (tools/packages/AUTHORING.md, section 4), laid out by node tools/story/score.mjs YOURKEY from src/script.mjs and the voice's lengths (src/voice.json): change those. Times are story seconds.",
+  "chapters": [
+    { "key": "cell", "name": "The ferry", "a": 0, "b": 21 },
+    { "key": "crowd", "name": "Packed full", "a": 21, "b": 38.5 },
+    { "key": "seats", "name": "Four seats", "a": 38.5, "b": 73 }
+  ],
+  "start": { "trip_at": 0, "globin_open": 0, "globin_o2": 0 },
+  "narration": {
+    "about": "[seconds in the recording, story seconds], and where each chapter's words end: no recording for these times yet; node tools/voice/narrate.mjs YOURKEY makes one and writes this.",
+    "sync": [
+      [0, 0],
+      [80.3, 73]
+    ],
+    "ends": {}
+  },
+  "ev": [
+    { "t": 0, "on": "camera", "what": "cam", "set": "trip", "view": "default" },
+    { "t": 0, "on": "trip_at", "what": "ramp", "dur": 73, "from": 0, "to": 73, "note": "the way itself: story seconds, at an even pace" },
+    { "t": 0.3, "on": "panel", "what": "line", "line": "cell.title" },
+    { "t": 0.3, "on": "panel", "what": "line", "line": "cell.lede" },
+    { "t": 1.2, "on": "panel", "what": "line", "line": "cell.credits" },
+    { "t": 1.4, "on": "panel", "what": "line", "line": "cell.hero" },
+    { "t": 8.78, "on": "panel", "what": "line", "line": "cell.ferry" },
+    { "t": 15.87, "on": "panel", "what": "line", "line": "cell.in" },
+    { "t": 17.87, "on": "sound", "what": "cue", "name": "whoosh", "set": "trip", "at": "origin", "opt": { "gain": 0.3, "dur": 5, "pitch": 0.9 }, "note": "down into the cell" },
+    { "t": 21.3, "on": "panel", "what": "line", "line": "crowd.title" },
+    { "t": 22.4, "on": "panel", "what": "line", "line": "crowd.full" },
+    { "t": 29.87, "on": "panel", "what": "line", "line": "crowd.many" },
+    { "t": 38.8, "on": "panel", "what": "line", "line": "seats.title" },
+    { "t": 39.9, "on": "panel", "what": "line", "line": "seats.iron" },
+    { "t": 42, "on": "globin_open", "what": "ramp", "dur": 2.6, "from": 0, "to": 1 },
+    { "t": 42, "on": "sound", "what": "cue", "name": "rise", "set": "trip", "at": "origin", "opt": { "gain": 0.16 }, "note": "the body clears" },
+    { "t": 49.95, "on": "panel", "what": "line", "line": "seats.first" },
+    { "t": 49.95, "on": "globin_o2", "what": "ramp", "dur": 3.6, "from": 0, "to": 1 },
+    { "t": 53.45, "on": "sound", "what": "cue", "name": "snap", "set": "trip", "at": "origin", "opt": { "gain": 0.3 }, "note": "the first seat" },
+    { "t": 57.21, "on": "globin_o2", "what": "ramp", "dur": 0.7, "from": 1, "to": 2, "note": "two" },
+    { "t": 57.81, "on": "sound", "what": "cue", "name": "snap", "set": "trip", "at": "origin", "opt": { "gain": 0.3, "pitch": 1.12 }, "note": "the second" },
+    { "t": 57.96, "on": "globin_o2", "what": "ramp", "dur": 0.5, "from": 2, "to": 3, "note": "three" },
+    { "t": 58.36, "on": "sound", "what": "cue", "name": "snap", "set": "trip", "at": "origin", "opt": { "gain": 0.3, "pitch": 1.26 }, "note": "the third" },
+    { "t": 58.55, "on": "globin_o2", "what": "ramp", "dur": 0.6, "from": 3, "to": 4, "note": "four" },
+    { "t": 59.05, "on": "sound", "what": "cue", "name": "snap", "set": "trip", "at": "origin", "opt": { "gain": 0.34, "pitch": 1.5 }, "note": "the fourth" },
+    { "t": 59.96, "on": "panel", "what": "line", "line": "seats.full" },
+    { "t": 62.36, "on": "sound", "what": "cue", "name": "whoosh", "set": "trip", "at": "origin", "opt": { "gain": 0.3, "dur": 5, "pitch": 1.1 }, "note": "back out" },
+    { "t": 71.21, "on": "panel", "what": "line", "line": "seats.credits" }
+  ]
+}
