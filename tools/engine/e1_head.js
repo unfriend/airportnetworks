@@ -3995,7 +3995,9 @@ gl_FragColor = vec4(o, a) * ${share ? `(vOn${share})` : 'vOn'};
       busy = false;
     };
   }
-  return { v1, v3, v4, hex, lin, curve, uncurve, back, norm, cut, over8, room, picture, studioMap, round, grain, grainMap, uni, CURVE, BACKDROP, EYE, TURNS, CLIP, WIDE, light, shell, stage, demo };
+  // what a story states, by its names alone: one that is none of them would do nothing, and nobody would say so
+  const only = (who, o, names) => { for (const k in o) if (!names.includes(k)) throw new Error(`${who}: ${k} is no opening of it (${names.join(' ')})`); };
+  return { v1, v3, v4, hex, lin, curve, uncurve, back, norm, cut, over8, only, room, picture, studioMap, round, grain, grainMap, uni, CURVE, BACKDROP, EYE, TURNS, CLIP, WIDE, light, shell, stage, demo };
 })();
 //#part fxMakers
 // ---- the makers of a film story's things, over a light: materials for meshes, and beads, threads and glows ready to fill (what each takes: tools/engine/SPEC.md) ----
@@ -4005,7 +4007,7 @@ gl_FragColor = vec4(o, a) * ${share ? `(vOn${share})` : 'vOn'};
 // mesh), bead(c) (the line that writes a bead's colour c), core (how bright a thread must be before another set to keep its depth), order ({ beads, threads, glow }), focus() (whether threads say
 // under the lens how near they are), ready() (called before the first material). A name that is none of these throws
 function fxMakers(B) {
-  const KNOWN = ['u', 'text', 'cuts', 'set', 'ask', 'shader', 'defs', 'numbers', 'bead', 'core', 'order', 'focus', 'ready']; for (const k in B) if (!KNOWN.includes(k)) throw new Error(`fxMakers: ${k} is no opening of the makers' (${KNOWN.join(' ')})`);
+  FXK.only('fxMakers', B, ['u', 'text', 'cuts', 'set', 'ask', 'shader', 'defs', 'numbers', 'bead', 'core', 'order', 'focus', 'ready']); FXK.only('order', B.order, ['beads', 'threads', 'glow']); FXK.only('text', B.text, ['shared', 'vshared', 'light', 'mesh', 'solid', 'glass', 'floor']);
   const { u, text, cuts } = B, { v1, v3, v4, lin, norm, cut, over8 } = FXK, late1 = () => (typeof late === 'undefined' ? false : late()), order = Object.assign({ beads: 59, threads: 60, glow: 62 }, B.order), share = cuts ? cuts.share : '';
   // each set's own light. The set's matrices are taken as the scene brings them up to date, so never a frame late
   function of(set) {
@@ -4403,7 +4405,7 @@ gl_FragColor = (uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, v
 //   core, order, focus: fxMakers; mood(o) more numbers of a mood, []; tone(W, sets, a1, a2, first, sum, by) the last word on a frame's mood, before it is written into the light
 //   prep(u, ms) the two pictures made another way; each(scene) before each picture of demo's
 function fxLight(o = {}) {
-  const KNOWN = ['uniforms', 'names', 'places', 'head', 'back', 'eye', 'clip', 'cuts', 'pixel', 'out', 'set', 'ask', 'behind', 'core', 'order', 'focus', 'mood', 'tone', 'prep', 'each']; for (const k in o) if (!KNOWN.includes(k)) throw new Error(`fxLight: ${k} is no opening of the light's (${KNOWN.join(' ')})`);
+  FXK.only('fxLight', o, ['uniforms', 'names', 'places', 'head', 'back', 'eye', 'clip', 'cuts', 'pixel', 'out', 'set', 'ask', 'behind', 'core', 'order', 'focus', 'mood', 'tone', 'prep', 'each']); FXK.only('out', o.out, ['solid', 'bead']);
   const { v1, v3, v4, hex, lin, curve, uncurve, back, room, picture, studioMap, round, grain, grainMap } = FXK, { cuts, out = {} } = o, { KEY } = room();
   const SH = o.prep ? [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]] : round(room);
 
@@ -4419,6 +4421,8 @@ ${FXK.uni((cuts ? cuts.names : '') + (o.names || ''), o.places)}
 ${cuts ? cuts.PANEL : ''}${o.head || ''}${FXK.CURVE}${o.back || FXK.BACKDROP}`;
   // (behind: every depth of a set's moved towards the far end by so much of the way: a buffer wiped in the middle of a picture would cost a headset one to two milliseconds)
   const vshared = '\n' + (o.eye || FXK.EYE) + FXK.TURNS + (o.clip || (o.behind ? 'uniform highp float uBehind; vec4 fxClip(vec3 P) { vec4 c = projectionMatrix * (viewMatrix * (uS * vec4(P, 1.0))); c.z += uBehind * (c.w - c.z); return c; }\n' : FXK.CLIP)) + FXK.WIDE, light = FXK.light();
+  // (a number no text declares would only be told by the browser's compiler, as a line of shader)
+  for (const k in o.uniforms) if (!new RegExp(`\\buniform [^;]*\\b${k}\\b`).test(shared + vshared)) throw new Error(`fxLight: uniforms states ${k}, and no shader declares it: say it in names (', ${k}', a float), in places (', ${k}', a vec3) or in head ('uniform highp vec4 ${k};')`);
 
   // ================================================================ a mesh ==
   // geometries: a model's file (MODELS: packed, aN aCol aBake), or a plain one (position, normal, and where it has them color,
