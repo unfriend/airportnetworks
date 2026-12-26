@@ -73,7 +73,7 @@ def fbm(x, y, seed, n=5):
     for g in [r.random((64, 64)) for _ in range(n)]:
         a, b = x * o, y * o; i, j = np.floor(a).astype(int), np.floor(b).astype(int); u, w = a - i, b - j; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w); q = lambda p, v: g[p % 64, v % 64]; s = s + ((q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - w) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * w) / o; k += 1 / o; o *= 2.03
     return s / k
-SKY = np.array([(0, 1.30, .95, .58), (.035, 1.22, .97, .66), (.09, 1.04, .95, .77), (.17, .74, .83, .88), (.30, .46, .64, .88), (.55, .27, .45, .74), (1, .14, .28, .52)])
+SKY = np.array([(0, 1.30, .95, .58), (.035, 1.22, .97, .66), (.09, 1.10, .94, .76), (.17, .82, .84, .90), (.30, .48, .64, .90), (.55, .27, .45, .74), (1, .14, .28, .52)])
 def sky(d, clouds=True):   # a clear evening sky away from the sun: warm cream at the land's edge, clean soft blue above it, a little high thin cloud lit from below
     y = np.clip(d[:, 1], 0, 1); s = np.clip(d @ SUN, -1, 1)[:, None]; k = np.sqrt(y); c = np.stack([np.interp(k, np.sqrt(SKY[:, 0]), SKY[:, i]) for i in (1, 2, 3)], 1)
     c = c + np.array([1.5, .95, .45]) * (.35 * np.exp((s - 1) * 6) + 1.2 * np.exp((s - 1) * 60))
