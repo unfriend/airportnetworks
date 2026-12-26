@@ -31,9 +31,8 @@ Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here
 - **three.js** (plan row TJ): r187 is the default since v370 (16 December). Left, on the owner's word: step 11 (r128
   removed) and stage 2.
 - **The guard hook** is in **log** mode (`.claude/hooks/guard-mode`; the owner, 14 December: *Keep logging*).
-- **The logbook**: posts are known up to 22 December, 04:25 UTC. Whether those for networks-v403 to v407 are in is to be
-  looked up (`node tools/logbook/pull.mjs`) and what is missing added (`docs/agents/releases.md`, "The logbook and the md
-  files").
+- **The logbook** is up to date (read on 26 December 2026, 15:25 UTC): every release from networks-v402 to v407 has its
+  post (v403's and v404's do not carry the number in their titles or tags), and the full body explorer's decision is in.
 
 **In flight**
 
