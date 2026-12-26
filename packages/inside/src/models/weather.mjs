@@ -2,8 +2,12 @@
 // clouds in streets along a west-north-west wind, a few heaped ones among them, many small, few large (their widths by a power law, as in satellite pictures of fair-weather cumulus).
 // Where they stand and how thick the giver's own satellite clouds say (the shader: src/wings/bundle.mjs): each cloud has a number, and is there where the sky is cloudier than that.
 //   red: how thick a cloud is (a root); green, blue: which way its top looks (east, south); alpha: its number
-// and the sky's own long clouds, seen from under them ('evening.sky')
-//   node tools/forms/run.mjs packages/inside/src/models/weather.mjs     -> packages/inside/data/weather.bin
+// and the sky one sees from under them ('evening.sky'): real clouds, and the hills on the skyline
+//   sources, in <folder>: rocky_ridge_puresky_4k.hdr and drackenstein_quarry_puresky_4k.hdr from polyhaven.com (CC0; dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/); the heights dive3's earth-fetch.mjs fetches
+//   node tools/forms/run.mjs packages/inside/src/models/weather.mjs --src <folder> --limit 500     -> packages/inside/data/weather.bin
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
 import { clamp, smooth, rng, noise3, fbm } from '../../../../tools/forms/math.mjs';
 const N = 1024, KM = 360, SS = 2, M = N * SS, PX = M / KM;
 function field() {
@@ -37,22 +41,56 @@ export default {
     }, { raw: true });
     P.repeat = true; return { maps: { 'evening.clouds': { col: P, q: .8 } } };
   } },
-  // the sky over the city and the park, a dome drawn once (stereographic, from overhead to a little under the level): dive3's (park.mjs, 'park.sky') with its long torn banks, lit from the west, all the
-  // way round; its small heaps in the east stood there as round pale spots, and are gone: nothing thinner than a bank is left alone in the blue. Grey: a cloud's light; alpha: how thick
-  'evening.sky': { closed: false, build(F) {
-    const S = 640, n3 = noise3(909), W = 512, H = 256, mix = (a, b, t) => a + (b - a) * t, at = (u, v, fx, fy, o, s) => { let a = 0, q = 0; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const w = (i ? u : 1 - u) * (j ? v : 1 - v); a += w * fbm(n3, (u - i) * fx + s, (v - j) * fy, s, o); q += w * w; } return a / Math.sqrt(q); };
-    const D = new Float32Array(W * H), tile = f => { const a = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) a[y * W + x] = f(x, y); return (u, v) => { u = (u - Math.floor(u)) * W - .5; v = (v - Math.floor(v)) * H - .5; const x = Math.floor(u), y = Math.floor(v), p = u - x, q = v - y, g = (i, j) => a[((y + j + H) % H) * W + (x + i + W) % W]; return (g(0, 0) * (1 - p) + g(1, 0) * p) * (1 - q) + (g(0, 1) * (1 - p) + g(1, 1) * p) * q; }; };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x / W, v = y / H, w = .09 * at(u, v, 4, 5, 2, 3); D[y * W + x] = at((u + w + 1) % 1, (v + .7 * w + 1) % 1, 3.2, 9.5, 5, 7) + .55 * at(u, v, 1.6, 2.4, 2, 13); }
-    const L = [...D].sort((a, b) => a - b), mid = L[Math.floor(.70 * L.length)], top = L[Math.floor(.985 * L.length)], g = (x, y) => clamp(.5 + .5 * (D[((y + H) % H) * W + (x + W) % W] - mid) / (top - mid));
-    // (the banks once more, soft: where there is no bank there is no wisp)
-    const bank = tile(g), wide = tile((x, y) => { let s = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) s += g(x + 3 * i, y + j); return s / 81; }), small = tile((x, y) => clamp(.5 + .9 * at(x / W, y / H, 9, 11, 4, 21))), light = tile((x, y) => { let l = 0; for (let k = 1; k < 7; k++) l += g(x - 2 * k, y) - g(x, y); return clamp(.62 - .55 * l / 6 - .35 * (g(x, y) - .5)); });
-    const look = (u, v) => { const x = (u - .5) / .47, z = (v - .5) / .47, r = Math.hypot(x, z), e = Math.PI / 2 - 2 * Math.atan(r), y = Math.sin(e), h = .105 / (Math.max(y, 0) + .13) * Math.cos(e) / (r || 1), p = x * h, q = z * h, f = smooth(.12, .60, r), s = f * smooth(-.1, .75, z / (r || 1)), o = f * smooth(.2, .9, x / (r || 1));
-      const one = (p, q, k, b) => k * bank(p, q) - b + .55 * (small(3.1 * p + .37, 4.3 * q + .37) - .5), here = mix(mix(wide(p, q), wide(p + .17, q + .55), o), wide(p + .4, q + .3), s), m = clamp((mix(mix(one(p, q, 2.1, .95), one(p + .17, q + .55, 1.9, .95), o), one(p + .4, q + .3, 1.6, .74), s) + .22 * smooth(.35, .8, y)) * smooth(.36, .56, here));
-      return [mix(light(p, q), light(p + .17, q + .55), o), m * m * (3 - 2 * m) * clamp(9 * Math.max(y, 0) - .25)]; };
-    const A = new Float32Array(S * S), G = new Float32Array(S * S), keep = new Float32Array(S * S), of = new Int32Array(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) for (const i of [-1, 1]) for (const j of [-1, 1]) { const o = look((x + .5 + i / 4) / S, (y + .5 + j / 4) / S); G[y * S + x] += o[0] / 4; A[y * S + x] += o[1] / 4; }
-    // (a cloud that hangs together over less than some fifty by fifty texels is a spot, not a bank: out with it)
-    for (let k = 0, n = 0; k < S * S; k++) { if (of[k] || A[k] < .015) continue; const L = [k]; of[k] = ++n; for (let i = 0; i < L.length; i++) for (const d of [-1, 1, -S, S]) { const q = L[i] + d; if (q >= 0 && q < S * S && !of[q] && A[q] >= .015) { of[q] = n; L.push(q); } } if (L.length > 2600) for (const q of L) keep[q] = 1; }
-    const P = F.image(S, S, (u, v, x, y) => { const k = y * S + x, a = G[k]; return [a, a, a, A[k] * keep[k]]; }, { raw: true });
-    P.repeat = false; return { maps: { 'evening.sky': { col: P, q: .74 } } };
+  // the sky over the city and the park, a dome of one picture (stereographic, from overhead to three degrees under the level; right is east, down is south). Its clouds are real ones, taken out of two
+  // photographed skies of Poly Haven's (CC0): high thin streaks all over it (rocky_ridge_puresky), and low down a broken bank, thick in the west before the sun, loose elsewhere (drackenstein_quarry_puresky);
+  // both turned so that their sun stands where ours does. Under them the hills one sees from the meadow, worked out from the heights of the land (Terrain Tiles), kilometres off.
+  //   red, green: a cloud's light; blue: the hills, 1 near and dark, .3 far; alpha: how thick a cloud is
+  'evening.sky': { closed: false, async build(F) {
+    const S = 1280, dir = process.argv[process.argv.indexOf('--src') + 1], D2 = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t, high = sky(path.join(dir, 'rocky_ridge_puresky_4k.hdr')), low = sky(path.join(dir, 'drackenstein_quarry_puresky_4k.hdr')), hills = await ridges(dir), n3 = noise3(909);
+    // (the high ones are drawn out along the wind, which their streaks meet at, ten degrees west of north: a photograph's grain is torn flakes on a dome this coarse, a cloud of ice is fibres and a soft rim)
+    const wind = [Math.sin(-10 * D2), Math.cos(-10 * D2)], place = (x, y) => { const x1 = (x + .5) / S - .5, z1 = (y + .5) / S - .5, X = x1 / .47, Z = z1 / .47; return [(Math.PI / 2 - 2 * Math.atan(Math.hypot(X, Z))) / D2, Math.atan2(X, -Z) / D2]; };
+    const T0 = new Float32Array(S * S), L0 = new Float32Array(S * S), T1 = new Float32Array(S * S), L1 = new Float32Array(S * S), read = (A, u, v) => { u = clamp(u * S - .5, 0, S - 1.001); v = clamp(v * S - .5, 0, S - 1.001); const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, k = j * S + i; return (A[k] * (1 - f) + A[k + 1] * f) * (1 - g) + (A[k + S] * (1 - f) + A[k + S + 1] * f) * g; };
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let t = 0, l = 0; for (const i of [-.25, .25]) for (const j of [-.25, .25]) { const [e, w] = place(x + i, y + j), h = high(w, e); t += h[1] / 4; l += h[0] / 4; } T0[y * S + x] = t; L0[y * S + x] = l; }
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const [e, w] = place(x, y), k = y * S + x; if (e < 1.5) continue; const c = 1 / Math.tan(e * D2), X = Math.sin(w * D2) * c, Y = Math.cos(w * D2) * c; let t = 0, l = 0, n = 0; for (let i = -17; i <= 17; i++) for (const o of [-1, 0, 1]) { const g = Math.exp(-i * i / 90 - o * o * .7), s = .0095 * i, X1 = X + wind[0] * s - wind[1] * o * .007, Y1 = Y + wind[1] * s + wind[0] * o * .007, q = .47 / (1 + Math.sqrt(X1 * X1 + Y1 * Y1 + 1)), u = X1 * q + .5, v = .5 - Y1 * q; t += read(T0, u, v) * g; l += read(L0, u, v) * g; n += g; } T1[k] = t / n; L1[k] = l / n; }
+    const soft = t => 1 - Math.exp(-2.1 * Math.max(0, t - .10) * smooth(.05, .42, t)), thick = (u, v, e) => { const t = read(T1, u, v); return soft(.74 * t + .26 * read(T0, u, v) * smooth(.12, .5, t)) * smooth(1.5, 9, e); };
+    const P = F.image(S, S, (u, v) => {
+      let a = 0, l = 0, b = 0; for (const i of [-1, 1]) for (const j of [-1, 1]) {
+        const x = (u + i / 4 / S - .5) / .47, z = (v + j / 4 / S - .5) / .47, r = Math.hypot(x, z), e = (Math.PI / 2 - 2 * Math.atan(r)) / D2, w = Math.atan2(x, -z) / D2, west = .5 + .5 * Math.cos((w - 270) * D2);
+        // (its light: brighter where it is thinner towards the sun, that is on the side one sees lit)
+        const q = [.47 * x + .5, .47 * z + .5], H = thick(...q, e), ha = .92 * H, hl = clamp(.42 + .5 * (read(L1, ...q) - .5) + 1.1 * (H - thick(q[0] - .010, q[1], e)) + .16 * (1 - H));
+        const L = low(w, e), la = Math.min(1, L[1]) * (.45 + .55 * west) * smooth(-.3, 1.2, e) * smooth(24 + 16 * west, 9, e) * smooth(-.35, .25, fbm(n3, Math.sin(w * D2) * 2.2, Math.cos(w * D2) * 2.2, 4, 2) + .9 * west - .25), t = la + ha * (1 - la);
+        a += t / 4; l += (t > .002 ? (L[0] * la + hl * ha * (1 - la)) / t : .5) / 4; b += hills(w, e) / 4;
+      }
+      return [l, l, b, a];
+    }, { raw: true });
+    P.repeat = false; return { maps: { 'evening.sky': { col: P, q: .8 } } };
   } } },
 };
+// a photographed sky (Radiance's .hdr, a half turn over a whole one), as the clouds in it: (bearing, height, degrees) -> [their light, .5 their mean; how thick they are]. The sky behind them is what is bluest round
+// about; a cloud is as thick as it is greyer than that. Turned so that its sun stands due west
+function sky(file) {
+  const B = fs.readFileSync(file); let at = B.indexOf('\n\n') + 2; const end = B.indexOf('\n', at), [, h0, , w] = B.toString('latin1', at, end).split(' ').map(Number), W = w, H = Math.round(h0 * .53); at = end + 1; const R = new Float32Array(W * H), Lu = new Float32Array(W * H), row = new Uint8Array(4 * W); let best = 0, sun = [0, 0];
+  for (let y = 0; y < H; y++) {
+    at += 4; for (let c = 0; c < 4; c++) for (let x = 0; x < W;) { const n = B[at++]; if (n > 128) { const v = B[at++]; for (let k = n - 128; k--;) row[4 * x++ + c] = v; } else for (let k = n; k--;) row[4 * x++ + c] = B[at++]; }
+    for (let x = 0; x < W; x++) { const e = Math.pow(2, row[4 * x + 3] - 136), r = row[4 * x] * e, g = row[4 * x + 1] * e, b = row[4 * x + 2] * e, l = .25 * r + .65 * g + .1 * b, k = y * W + x; R[k] = Math.log((r + 1e-4) / (b + 1e-4)); Lu[k] = Math.log(l + 1e-4); if (l > best) { best = l; sun = [x, y]; } }
+  }
+  // (in squares of eight: the bluest tenth of what lies within twelve degrees to the sides and three up and down)
+  const q = 8, w1 = W / q, h1 = Math.floor(H / q), A = new Float32Array(w1 * h1), E = new Float32Array(w1 * h1), T = new Float32Array(w1 * h1); for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) { let s = 0; for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) s += R[(y * q + j) * W + x * q + i]; A[y * w1 + x] = s / (q * q); }
+  for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) { const L = []; for (let j = -4; j <= 4; j++) for (let i = -17; i <= 17; i += 2) if (y + j >= 0 && y + j < h1) L.push(A[(y + j) * w1 + (x + i + w1) % w1]); L.sort((a, b) => a - b); E[y * w1 + x] = L[Math.floor(.1 * L.length)]; T[y * w1 + x] = L[Math.floor(.93 * L.length)]; }
+  const soft = (F, r) => { for (let t = 0; t < 2; t++) for (const [dx, dy] of [[1, 0], [0, 1]]) { const c = F.slice(); for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) { let s = 0; for (let d = -r; d <= r; d++) s += c[clamp(y + d * dy, 0, h1 - 1) * w1 + (x + d * dx + w1) % w1]; F[y * w1 + x] = s / (2 * r + 1); } } return F; };
+  soft(E, 4); soft(T, 10); const M = new Float32Array(w1 * h1); for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) M[y * w1 + x] = Lu[(y * q + 4) * W + x * q + 4]; soft(M, 6);
+  const get = (F, w, h, x, y) => { y = clamp(y, 0, h - 1.001); const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = (i % w + w) % w, b = (a + 1) % w; return (F[j * w + a] * (1 - f) + F[j * w + b] * f) * (1 - g) + (F[(j + 1) * w + a] * (1 - f) + F[(j + 1) * w + b] * f) * g; };
+  console.log('  ' + path.basename(file), 'its sun', (90 - sun[1] / h0 * 180).toFixed(1), 'degrees up');
+  return (bearing, e) => {
+    const x = sun[0] + (bearing - 270) / 360 * W, y = (90 - e) / 180 * h0 - .5, s = Math.hypot((bearing - 270 + 540) % 360 - 180, e - 90 + sun[1] / h0 * 180), X = x / q - .5, Y = y / q - .5, lo = get(E, w1, h1, X, Y), hi = get(T, w1, h1, X, Y), r = get(R, W, H, x, y), gap = Math.max(hi - lo, .16);
+    return [clamp(.5 + .75 * (get(Lu, W, H, x, y) - get(M, w1, h1, X, Y))), clamp((r - lo) / gap - .06, 0, 1.2) * (.25 + .75 * smooth(4, 13, s))];
+  };
+}
+// the hills round Vienna from sixty metres over the meadow: (bearing, height, degrees) -> 0 no hill, up to 1 a near one, paler the farther. The finest heights lie within forty kilometres
+async function ridges(dir) {
+  const { sources, heightAt } = await import('../../../dive3/src/models/earth-bake.mjs'), { PL } = createRequire(import.meta.url)('../../../dive3/src/sets/places.js'), { dems } = sources(dir), N = 1800, eye = 220, D2 = Math.PI / 180, bands = [[2.5, 9], [9, 20], [20, 45], [45, 130]].map(([a, b], i) => {
+    const T = new Float32Array(N); for (let k = 0; k < N; k++) { const w = k / N * 360 * D2; let top = -9; for (let d = a * 1000; d < b * 1000; d *= 1.012) { const g = PL.latlon(d * Math.sin(w), d * Math.cos(w)), h = heightAt(dems, g[0], g[1], d * .003 / 111195) + (d < 20000 ? 12 : 0) - eye - .87 * d * d / 12742000; top = Math.max(top, Math.atan2(h, d) / D2); } T[k] = top; }
+    console.log('  hills', a, 'to', b, 'km: up to', Math.max(...T).toFixed(2), 'degrees'); return [T, [1, .78, .56, .36][i]];
+  });
+  return (w, e) => { if (e > 4 || e < -4) return e < 0 ? 1 : 0; const x = ((w % 360 + 360) % 360) / 360 * N, i = Math.floor(x), f = x - i; for (const [T, v] of bands) { const t = T[i % N] * (1 - f) + T[(i + 1) % N] * f; if (e < t) return v; } return e < -.05 ? .36 : 0; };
+}

@@ -14,8 +14,8 @@ KEYS = ['brain', 'nose', 'heart', 'liver', 'muscle', 'fat', 'lungs', 'gall', 'st
 TILE = dict(liver=0, lung=1, bowel=2, fat=3, muscle=4, membrane=5, bone=6, gland=7)
 P_ = lambda k, t, c, p, d, rough=.42, thin=6: dict(k=KEYS.index(k), t=TILE[t], c=c, p=p, d=d, rough=rough, thin=thin)
 PAINT = {
-    'lung': P_('lungs', 'lung', '#cf9f98', '#e9cdc3', '#7c6b80', .46, 10), 'liver': P_('liver', 'liver', '#6c271e', '#8c4636', '#44150f', .44, 5), 'falx': P_('liver', 'membrane', '#c08272', '#dcaa98', '#8c4a40', .36, 12), 'cord': P_('liver', 'membrane', '#dcb498', '#f2dcc0', '#b07860', .38, 8), 'gall': P_('gall', 'membrane', '#5f8f7c', '#9dbb9c', '#2f5a58', .34, 7),
-    'spleen': P_('spleen', 'liver', '#5c2433', '#84475a', '#33121d', .38, 5), 'pancreas': P_('pancreas', 'gland', '#d3a070', '#ecc79a', '#a8683e', .5, 6), 'kidney': P_('kidneys', 'liver', '#7d2f22', '#9f5138', '#4a1712', .36, 5),
+    'lung': P_('lungs', 'lung', '#cf9f98', '#e9cdc3', '#7c6b80', .46, 10), 'liver': P_('liver', 'liver', '#6c271e', '#8c4636', '#44150f', .44, 5), 'falx': P_('liver', 'membrane', '#c08272', '#dcaa98', '#8c4a40', .36, 12), 'cord': P_('liver', 'membrane', '#dcb498', '#f2dcc0', '#b07860', .38, 8), 'gall': P_('gall', 'membrane', '#7f9a68', '#b4c08e', '#4d6a40', .34, 7),
+    'spleen': P_('spleen', 'liver', '#5c2628', '#80463f', '#331417', .38, 5), 'pancreas': P_('pancreas', 'gland', '#d3a070', '#ecc79a', '#a8683e', .5, 6), 'kidney': P_('kidneys', 'liver', '#7d2f22', '#9f5138', '#4a1712', .36, 5),
     'bladder': P_('bladder', 'membrane', '#cf9c88', '#e8c4ac', '#a06052', .42, 7), 'duo': P_('gut', 'membrane', '#d4877a', '#eab8a4', '#a24c44', .40, 8), 'colon': P_('colon', 'membrane', '#c28a7c', '#e8cdb8', '#8e5450', .42, 9), 'tags': P_('colon', 'fat', '#e4c080', '#f6e4b8', '#c48a4c', .42, 8), 'gut': P_('gut', 'bowel', '#d88b7d', '#efbfac', '#a64c46', .38, 9),
     'uterus': P_('uterus', 'membrane', '#cf7f7c', '#e6aba0', '#96464a', .40, 7), 'tubes': P_('uterus', 'membrane', '#d58a80', '#e8b0a0', '#a04c4c', .42, 6), 'ovaries': P_('ovaries', 'gland', '#e2c3ac', '#f0dcc8', '#b88a74', .45, 6), 'prostate': P_('prostate', 'gland', '#c98a6a', '#e0ae8c', '#98583e', .45, 6),
     'stomach': P_('stomach', 'membrane', '#d99a86', '#efc6ae', '#a85c4e', .40, 9), 'gullet': P_('gullet', 'muscle', '#b8705c', '#d89c84', '#84443a', .45, 7), 'aorta': P_('vessels', 'membrane', '#e2b89c', '#f2dcc6', '#b4705c', .40, 6), 'cava': P_('veins', 'membrane', '#7a5872', '#a58aa0', '#4c3448', .40, 6), 'pulm': P_('veins', 'membrane', '#c99a98', '#e4c4bc', '#8c5a62', .40, 6),
@@ -62,16 +62,17 @@ def tint(m, name, no, s):
         t = np.clip(n(38, 80) * 1.6, -1, 1); col = col * (1 + np.clip(t, 0, 1)[:, None] * (np.array([.96, .80, .52]) - 1)) + (lin('#f3e6d0') - col) * (np.clip(-t, 0, 1) * .45)[:, None]
     if name == 'lining': t = smoothstep(*((1120, 1160) if s.w else (1260, 1300)), X[:, 1])[:, None] * .6; col = col + (lin('#a4594c') * (1 + .2 * e[:, None]) - col) * t
     if name == 'omentum': r = ndi.map_coordinates(s.sheets[name][1], ((X[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T, order=1, mode='nearest'); t = smoothstep(-9, 0, r)[:, None]; m.edge = t[:, 0]; col = col + (lin('#e8b08c') - col) * t * .5; f = ndi.map_coordinates(s.lobes, ((X[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T, order=1, mode='nearest')[:, None]; f = smoothstep(.12, .6, f + .12 * e[:, None]); m.edge = np.maximum(m.edge, .75 * (1 - f[:, 0])); col = lin('#cc8468') * (1 + .25 * b[:, None]) * (1 - f) + col * f; q_ = smoothstep(1.0, .75, f) * f; col = col * (1 - .35 * q_ * [.3, .8, 1.2])
-    if name in ('cage', 'ends'): col = cage_colour(m, s, no, col)
+    if name in ('cage', 'ends'): col = cage_colour(m, s, no, col, name == 'ends')
     if name == 'diaphragm':   # (tendon, white and shining, over the height; its flesh in bundles below)
         t = smoothstep(64, 40, np.abs(X[:, 0] - s.I[:, 0].mean() - 6) + 9 * b + 4 * e) * smoothstep(-10, -26, X[:, 2] - np.interp(X[:, 0], s.crest[0], s.crest[2]) + 4 * b); col = col + (lin('#e6cfbe') - col) * (t * .85)[:, None]; m.other = t
     if name == 'stomach': t = np.clip(.5 + 1.2 * n(30, 40), 0, 1) * .35; col = col + (lin('#c4685c') - col) * t[:, None]
     if name == 'liver': t = np.clip(n(60, 70) * 1.4, 0, 1) * .25; col = col + (lin('#6c3c3c') - col) * t[:, None]
     m.set(col=col, rough=np.clip(r + .10 * e, .2, .9)); return m
 
-def cage_colour(m, s, no, col):
-    """Bone where a rib runs, gristle bluish white, flesh between; on the cut a white rim round red marrow."""
-    X = m.pos.astype(F); all_ = tuple(slice(0, n) for n in s.L.n); r, g = s.L.grid(all_, s.rib)(X), s.L.grid(all_, s.gristle)(X); q = np.minimum(r, g); f = .5 * no.fbm(X / 9, 1.0, 2) + .5 * no.fbm(X / 3.5, 1.0, 2); flesh = lin('#a04a3e') * (1 + .35 * f[:, None]); bone = lin('#e8d6bc') * (1 + .10 * f[:, None]); c = flesh + (bone - flesh) * smoothstep(2.2, .4, q)[:, None]; c = c + (lin('#b4bfbe') * (1 + .10 * f[:, None]) - c) * (smoothstep(.5, -.5, g) * (g < r))[:, None]; mar = lin('#b4604a') * (1 + .45 * f[:, None]); inn = smoothstep(-1.0, -2.0, r)[:, None]; m.other = (q < .8).astype(F); return c + (mar - c) * inn
+def cage_colour(m, s, no, col, rim=False):
+    """Bone where a rib runs, gristle bluish white, flesh between; """
+    X = m.pos.astype(F); all_ = tuple(slice(0, n) for n in s.L.n); r, g = s.L.grid(all_, s.rib)(X), s.L.grid(all_, s.gristle)(X); q = np.minimum(r, g); f = .5 * no.fbm(X / 9, 1.0, 2) + .5 * no.fbm(X / 3.5, 1.0, 2); flesh = lin('#a04a3e') * (1 + .35 * f[:, None]); bone = lin('#e8d6bc') * (1 + .10 * f[:, None]); c = flesh + (bone - flesh) * smoothstep(2.2, .4, q)[:, None]; c = c + (lin('#b4bfbe') * (1 + .10 * f[:, None]) - c) * (smoothstep(.5, -.5, g) * (g < r))[:, None]; mar = lin('#b4604a') * (1 + .45 * f[:, None]); inn = smoothstep(-1.0, -2.0, r)[:, None]; m.other = (q < .8).astype(F) * 0; c = c + (mar - c) * inn; film = lin('#a8604f') * (1 + .16 * f[:, None])
+    return c + (film * (.92 if rim else 1.0) - c) * (.88 if rim else .66)   # (over all of it the wet skin that lines the chest: the ribs show through it, paler; at the wall hardly: there the wall itself shows them sawn through)
 
 def by_colour(m, tris):
     """Fewer triangles that keep where one colour meets another."""
@@ -131,8 +132,8 @@ def body(k):
         if getattr(m, 'host', '') == 'fat': t = .45; m.at['col'] = (m.at['col'] * (1 - t) + lin('#d9a878') * t).astype(F)
         elif getattr(m, 'host', '') == 'stomach': t = .38; m.at['col'] = (m.at['col'] * (1 - t) + lin('#c9786a') * t).astype(F)
     say('baked')
-    N_ = list(PAINT); parts = []; info = {}
-    for n, m in ms: j = max((i for i, a in enumerate(N_) if n.startswith(a)), key=lambda i: len(N_[i])); q = PAINT[N_[j]]; m.set(kind=np.column_stack([np.full(len(m.pos), KEYS.index(m.host) if hasattr(m, 'host') else q['k']), (np.where(m.other > .5, N_.index(OTHER[n]), j) if n in OTHER else np.full(len(m.pos), j)), np.full(len(m.pos), 255), m.at['own'] * 255])); m.at.setdefault('uv', np.zeros((len(m.pos), 2), F)); parts.append(Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))
+    N_ = list(PAINT); parts = []; info = {}; free = lambda P: smoothstep(2, 42, -ndi.map_coordinates(s.out, ((P[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T, order=1, mode='nearest')) * 255
+    for n, m in ms: j = max((i for i, a in enumerate(N_) if n.startswith(a)), key=lambda i: len(N_[i])); q = PAINT[N_[j]]; m.set(kind=np.column_stack([np.full(len(m.pos), KEYS.index(m.host) if hasattr(m, 'host') else q['k']), (np.where(m.other > .5, N_.index(OTHER[n]), j) if n in OTHER else np.full(len(m.pos), j)), free(m.pos), m.at['own'] * 255])); m.at.setdefault('uv', np.zeros((len(m.pos), 2), F)); parts.append(Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))
     for n, m in [q for q in ms if not hasattr(q[1], 'host')] + [('heart', he)]: K_ = KEYS[paint_of(n)['k']] if n != 'heart' else 'heart'; info.setdefault(K_, []).append(m.pos)
     M = join(parts); M = cache_order(M); coarse = fewer(M, sum(share_of(n)[1] for n, _ in ms)); fine, nf = seen_first(M, M.idx, skin, s, every); coarse, nc = seen_first(M, coarse, skin, s, every); M.idx = fine
     he = cache_order(he); hc = fewer(he, 8000); hf, h0 = seen_first(he, he.idx, skin, s, every); he.idx = hf; hc, h1 = seen_first(he, hc, skin, s, every)
@@ -166,6 +167,7 @@ def stand_in(o):
 if __name__ == '__main__':
     from PIL import Image; import io
     who = next((a for a in sys.argv[1:] if a in ('w', 'm', 'wm')), 'wm'); B = {}
+    if '--shapes' in sys.argv: [S.shape(k) for k in who]; raise SystemExit   # (the shapes alone, kept for the next run: with the skins in one run they take 5 GB)
     for k in 'wm':
         p = f'{WORK}/body_{k}.pkl'
         if k in who and '--pack' not in sys.argv: B[k] = body(k); pickle.dump(B[k], open(p, 'wb'), 4)
@@ -175,5 +177,5 @@ if __name__ == '__main__':
     pics = {}
     for k, o in B.items():
         if '--wall' in sys.argv: meshes['wall_' + k] = stand_in(o)
-        meshes[k] = o['M']; meshes['heart_' + k] = o['he']; arrays[f'{k}_1'] = o['coarse'].ravel().astype(np.uint32); arrays[f'heart_{k}_1'] = o['hc'].ravel().astype(np.uint16 if len(o['he'].pos) < 65536 else np.uint32); arrays[f'heart_{k}_sq'] = np.round(o['he'].at['sq'] * 1000).astype(np.int16); arrays[f'heart_{k}_at'] = np.round(o['he'].at['atr'] * 1000).astype(np.int16); meta[k] = dict(wall='--wall' in sys.argv, front=[o['nf'] * 3, o['nc'] * 3], heart=[o['h0'] * 3, o['h1'] * 3], where=o['where'], balls=o.get('balls', {}), many=o['many']); pics = o['pics']
+        meshes[k] = o['M']; meshes['heart_' + k] = o['he']; arrays[f'{k}_1'] = o['coarse'].ravel().astype(np.uint32); arrays[f'heart_{k}_1'] = o['hc'].ravel().astype(np.uint16 if len(o['he'].pos) < 65536 else np.uint32); arrays[f'heart_{k}_sq'] = np.round(o['he'].at['sq'] * 1000).astype(np.int16); arrays[f'heart_{k}_at'] = np.round(o['he'].at['atr'] * 1000).astype(np.int16); arrays[f'heart_{k}_2'] = fewer(o['he'], 2500).ravel().astype(np.uint16 if len(o['he'].pos) < 65536 else np.uint32); meta[k] = dict(wall='--wall' in sys.argv, front=[o['nf'] * 3, o['nc'] * 3], heart=[o['h0'] * 3, o['h1'] * 3], where=o['where'], balls=o.get('balls', {}), many=o['many']); pics = o['pics']
     film(data_file(__file__, 'organs'), meshes=meshes, arrays=arrays, images={'tiles': b.getvalue(), 'heartCol': pics['extCol'], 'heartHgt': pics['extHgt']}, meta=meta, order=lambda m: m)

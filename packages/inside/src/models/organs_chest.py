@@ -35,7 +35,7 @@ def cage(s, whole=False):
 
 def ends(s):
     """The face of that cut, finely: a height over the front, where the cage was cut through."""
-    w = s.w; h = .8; x = np.arange(-150, 150, h) if w else np.arange(-176, 176, h); y = np.arange(1070, 1330, h) if w else np.arange(1200, 1480, h); X, Y = np.meshgrid(x, y, indexing='ij'); Z = s.cutz(X, Y) + .35; sl, d = s.hollow; g = s.L.grid(sl, d)(np.stack([X, Y, Z], -1)); r = s.L.grid(tuple(slice(0, n) for n in s.L.n), np.minimum(s.rib, s.gristle))(np.stack([X, Y, Z], -1)); Z = Z - 1.6 * smoothstep(-1.2, .4, g) + .5 * smoothstep(.4, -.5, r); o = np.maximum(s.L.grid((slice(0, s.L.n[0]), slice(0, s.L.n[1]), slice(0, s.L.n[2])), np.repeat(s.out[:, :, None], s.L.n[2], 2))(np.stack([X, Y, 0 * X], -1)), 0); return X, Y, Z, (g < .3) & (o < 1.5)
+    w = s.w; h = .8; x = np.arange(-150, 150, h) if w else np.arange(-176, 176, h); y = np.arange(1070, 1330, h) if w else np.arange(1200, 1480, h); X, Y = np.meshgrid(x, y, indexing='ij'); Z = s.cutz(X, Y) + .35; sl, d = s.hollow; g = s.L.grid(sl, d)(np.stack([X, Y, Z], -1)); r = s.L.grid(tuple(slice(0, n) for n in s.L.n), np.minimum(s.rib, s.gristle))(np.stack([X, Y, Z], -1)); Z = Z - 1.6 * smoothstep(-1.2, .4, g) - 1.2 * smoothstep(.6, -.4, r); o = np.maximum(s.L.grid((slice(0, s.L.n[0]), slice(0, s.L.n[1]), slice(0, s.L.n[2])), np.repeat(s.out[:, :, None], s.L.n[2], 2))(np.stack([X, Y, 0 * X], -1)), 0); return X, Y, Z, (g < .3) & (o < 1.5)
 
 def great(s):
     """Aorta, trunk of the lungs, hollow veins and what branches off, as tubes; rows x y z half-width."""
