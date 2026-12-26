@@ -80,7 +80,7 @@ const NETMAP = (() => {
 
   // ---- the words
   const nf = x => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ','), many = (n, one, more) => `${nf(n)} ${n === 1 ? one : more}`;
-  const PROT = 'Links: Menche and others, Science 2015.', HPA = 'Addresses: Human Protein Atlas, seen in cells grown in the lab.';
+  const PROT = 'Links: Menche et al., Science 347, 1257601 (2015).', HPA = 'Addresses: Human Protein Atlas, proteinatlas.org (CC BY 4.0), seen in cells grown in the lab.';
   const CARD = {
     routes: f => ({ title: 'The airline routes', lines: [`${nf(f.airports)} airports, ${nf(f.routes)} routes. This is how a flu travels.`], count: f.shown < f.routes ? `The ${nf(f.shown)} busiest are drawn.` : '', source: 'OpenFlights, ODbL.' }),
     vienna: f => ({ title: 'Vienna\'s own routes', lines: [`${nf(f.direct)} airports are one flight away from Vienna.`], count: '', source: 'OpenFlights, ODbL.' }),
