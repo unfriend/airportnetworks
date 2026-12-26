@@ -27,7 +27,7 @@ class Make:
     def box(s, lo, hi, col, skip='', nu=1, nv=1, **o):
         (x, y, z), (X, Y, Z) = lo, hi; Q = dict(front=((x, y, Z), (X, y, Z), (X, Y, Z), (x, Y, Z)), back=((X, y, z), (x, y, z), (x, Y, z), (X, Y, z)), left=((x, y, z), (x, y, Z), (x, Y, Z), (x, Y, z)), right=((X, y, Z), (X, y, z), (X, Y, z), (X, Y, Z)), top=((x, Y, Z), (X, Y, Z), (X, Y, z), (x, Y, z)), low=((x, y, z), (X, y, z), (X, y, Z), (x, y, Z)))
         for k, q in Q.items():
-            if k not in skip: s.quad(*q, col, nu, nv, **o)
+            if k not in skip.split(): s.quad(*q, col, nu, nv, **o)
     def lathe(s, at, prof, sides, col, **o):   # prof: [radius, height, slope of its normal (out, up)] going up
         a = np.arange(sides + 1) / sides * 2 * np.pi; ca, sa = np.cos(a), np.sin(a); prof = [(p if len(p) > 2 else (*p, None)) for p in prof]
         for (r0, y0, *q0), (r1, y1, *q1) in zip(prof[:-1], prof[1:]):
@@ -74,8 +74,10 @@ def door(M):   # two frosted leaves in a slim white frame, set 14 cm into the ba
     M.box((-w - .06, h, z - .035), (w + .06, h + .16, z), WHITE, 'front low' if 0 else 'front', nu=4)
 def light(M):   # the roof light's shaft, from the ceiling to its rim
     a, b, c, d = -4., 4., 6., 14.; y, Y = TOP - .06, ROOF + .28; N = dict(nu=4, nv=2); M.quad((a, y, c), (b, y, c), (b, Y, c), (a, Y, c), WHITE, **N); M.quad((b, y, d), (a, y, d), (a, Y, d), (b, Y, d), WHITE, **N); M.quad((a, y, d), (a, y, c), (a, Y, c), (a, Y, d), WHITE, **N); M.quad((b, y, c), (b, y, d), (b, Y, d), (b, Y, c), WHITE, **N)
-def reveals(M):   # the left wall's clear slots lie 24 cm further out than its etched panes
+def reveals(M):   # the left wall: etched panes between slim white fins that stand 9 cm into the hall; the clear slots lie 24 cm further out
     for k in range(8):
+        for z in ((Z0 + 4 * k,) if k else ()) + (Z0 + 4 * k + 1.2,): M.box((X0 - .26, 0, z - .025), (X0 + .09, TOP, z + .025), WHITE, 'left top low', nv=6)
+        M.box((X0 - .02, 0, Z0 + 4 * k + 1.225), (X0 + .035, .035, Z0 + 4 * k + 3.975), ALU, 'left low back front'); M.box((X0 - .02, TOP - .05, Z0 + 4 * k + 1.225), (X0 + .035, TOP, Z0 + 4 * k + 3.975), ALU, 'left top back front')
         z, x, y = Z0 + 4 * k, X0, X0 - .24; M.quad((x, 0, z), (y, 0, z), (y, TOP, z), (x, TOP, z), WHITE, 1, 6) if k else None; M.quad((y, 0, z + 1.2), (x, 0, z + 1.2), (x, TOP, z + 1.2), (y, TOP, z + 1.2), WHITE, 1, 6)
 # the walls and the ceiling show the picture of light (kind 5, 6; uv is the place in it), joints and gaps are drawn by the set; what one sees from outside (7 white, 8 the roof's skin, 9 a sliding pane, 10 the lawn)
 UVS = {}
@@ -93,8 +95,8 @@ def outside(M):
     o = dict(kind=7)
     for lo, hi, sk in (((a, Y - .05, c), (b, Y + f, c + e), 'low'), ((a, Y - .05, d - e), (b, Y + f, d), 'low'), ((a, Y - .05, c + e), (a + e, Y + f, d - e), 'low front back'), ((b - e, Y - .05, c + e), (b, Y + f, d - e), 'low front back')): M.box(lo, hi, WHITE, sk, **o)
     M.quad((b, TOP, c), (a, TOP, c), (a, Y - .05, c), (b, Y - .05, c), WHITE, **o); M.quad((a, -.15, d), (b, -.15, d), (b, Y - .05, d), (a, Y - .05, d), WHITE, **o); M.quad((a, -.15, Z0), (a, -.15, d), (a, Y - .05, d), (a, Y - .05, Z0), WHITE, **o); M.quad((b, -.15, d), (b, -.15, Z0), (b, Y - .05, Z0), (b, Y - .05, d), WHITE, **o); M.quad((a, TOP, c), (a, TOP, Z0), (a, Y - .05, Z0), (a, Y - .05, c), WHITE, **o); M.quad((b, TOP, Z0), (b, TOP, c), (b, Y - .05, c), (b, Y - .05, Z0), WHITE, **o)
-    for lo, hi in (((-4.2, Y, 5.8), (4.2, Y + .28, 6)), ((-4.2, Y, 14), (4.2, Y + .28, 14.2)), ((-4.2, Y, 6), (-4, Y + .28, 14)), ((4, Y, 6), (4.2, Y + .28, 14))): M.box(lo, hi, WHITE, 'low', **o)
-    for x in (-12.4, -7.9): M.box((x, Y, 13.2), (x + 1.4, Y + .62, 15.4), .74, 'low', **o)   # (what every flat roof carries: the two boxes of its air)
+    for lo, hi, sk in (((-4.2, Y, 5.8), (4.2, Y + .28, 6), 'low front'), ((-4.2, Y, 14), (4.2, Y + .28, 14.2), 'low back'), ((-4.2, Y, 6), (-4, Y + .28, 14), 'low right front back'), ((4, Y, 6), (4.2, Y + .28, 14), 'low left front back')): M.box(lo, hi, WHITE, sk, **o)
+    for x in (-14.6, -11.4): M.box((x, Y, 15.0), (x + 1.4, Y + .62, 17.0), .74, 'low', **o)   # (what every flat roof carries: the two boxes of its air)
     M.quad((-70, -.15, 70), (70, -.15, 70), (70, -.15, -70), (-70, -.15, -70), 1, 14, 14, kind=10)
 def panes(M, q):   # the roof light's two halves: glass in slim white frames; they slide apart to the left and the right (uv.x says which, uv.y nothing)
     y, t = ROOF + .30, .07; w = .06
@@ -118,6 +120,7 @@ def sunlit(p):   # the sun's own light at a point in the hall: through the slots
 TP, TN, TA, FROM = [], [], [], {}
 for n, w, h, o, a, b, nn, alb, at in F: u, v = np.meshgrid((np.arange(w) + .5) / w, (np.arange(h) + .5) / h); FROM[n] = sum(len(p) for p in TP); TP.append(np.array(o) + u.reshape(-1, 1) * np.array(a) + v.reshape(-1, 1) * np.array(b)); TN.append(np.broadcast_to(np.array(nn, float), (w * h, 3))); TA.append(np.full(w * h, alb))
 TP, TN, TA = np.concatenate(TP).astype(float), np.concatenate(TN), np.concatenate(TA); NT = len(TP); FROM['front'] = FROM['roof'] = -1
+skin = lambda x, z: .34 + .66 * np.exp(-(x / 8.5) ** 2 - ((z - 1.5) / 8.) ** 2)   # (the lit ceiling is turned down towards its edges: over the plinths it is the brightest)
 panel = lambda x, z: (np.abs(x) < 12) & (z > -10) & (z < 14) & ~((np.abs(x) < 4) & (z > 6))
 scene = rs.EmbreeScene(); keep = A.f[A.k[A.f[:, 0]] < 5]; small = (keep[:, 0] >= A.small[0]) & (keep[:, 0] < A.small[1]); mesh = mc.TriangleMesh(scene, A.v[keep].astype(np.float32)); big = rs.EmbreeScene(); mesh2 = mc.TriangleMesh(big, A.v[keep[~small]].astype(np.float32)); little = rs.EmbreeScene(); mesh3 = mc.TriangleMesh(little, A.v[keep[small]].astype(np.float32))   # (walls, ceiling and what is outside are no things: the rays know them)
 def cast(p, n, m, seed, scene=scene):   # m rays from every point: where they land (a square's number, or -1), and what they bring at once of S D C N
@@ -131,7 +134,7 @@ def cast(p, n, m, seed, scene=scene):   # m rays from every point: where they la
     out = lambda d: np.where(d[:, 1] > .24, .52 - .16 * sm(.3, .9, d[:, 1]), np.where(d[:, 1] > 0, .30 + .22 * sm(.05, .24, d[:, 1]), .20))
     k = np.flatnonzero((w == 5) & ~obj); y = q[k, 1] + d[k, 1] / np.maximum(-d[k, 2], 1e-6) * 2.4; E[k, 1] = np.where(y > TOP, .26, out(d[k])); to[k] = -1
     k = np.flatnonzero((w == 4) & ~obj); cl = slot(q[k, 2]); E[k[cl], 1] = out(d[k[cl]]); to[k[cl]] = -1; g = k[~cl]; E[g, 0] = .20 + .95 * look(WALLT, (q[g, 2] - Z0) / 32, 1 - q[g, 1] / 7); E[g, 1] = .22
-    k = np.flatnonzero((w == 1) & ~obj); x, z = q[k, 0], q[k, 2]; L = panel(x, z); E[k[L], 2] = 1; R = (np.abs(x) < 4) & (z > 6) & (z < 14); E[k[R], 1] = .42; to[k[R]] = -1
+    k = np.flatnonzero((w == 1) & ~obj); x, z = q[k, 0], q[k, 2]; L = panel(x, z); E[k[L], 2] = skin(x[L], z[L]); R = (np.abs(x) < 4) & (z > 6) & (z < 14); E[k[R], 1] = .42; to[k[R]] = -1
     k = np.flatnonzero((w >= 2) & (w <= 4) & ~obj & (q[:, 1] < .04)); E[k, 3] = 0
     return to.reshape(K, m), E.reshape(K, m, 4), al.reshape(K, m)
 def nightline(p, n):   # the thin line of light under the walls, and under the plinths' rims, on floor and walls
@@ -142,7 +145,8 @@ def nightline(p, n):   # the thin line of light under the walls, and under the p
 to, E0, al = [], [], []; m = RAYS
 for b in range(0, NT, 6000): t, e, a = cast(TP[b:b + 6000], TN[b:b + 6000], m, b, big); to.append(t.astype(np.int32)); E0.append(e.mean(1)); 
 to = np.concatenate(to); E0 = np.concatenate(E0).astype(float); say('rays', to.size)
-E0[:, 3] += nightline(TP, TN); direct = sunlit(TP) * np.clip(TN @ SUN, 0, 1) * 2.3
+wash = lambda p, n: np.where((np.abs(n[:, 1]) < .5) & ((n[:, 0] < -.5) & (p[:, 0] > X1 - .1) | (n[:, 2] < -.5) & (p[:, 2] > Z1 - .1)), .34 * np.exp(-(TOP - p[:, 1]) / 1.9) + .03, 0)
+E0[:, 2] += wash(TP, TN); E0[:, 3] += nightline(TP, TN); direct = sunlit(TP) * np.clip(TN @ SUN, 0, 1) * 2.3
 E = E0.copy()
 for it in range(5):
     B = E * TA[:, None]; B[:, 0] += TA * direct; B = np.concatenate([B, np.zeros((1, 4))]); G = np.stack([B[to, c].mean(1) for c in range(4)], 1); new = E0 + G; say('bounce', it, np.abs(new - E).max(0).round(3)); E = new
@@ -193,6 +197,6 @@ meta['az'] = az_of(); picture('mirror', mirror(), None, 90); del meta['az']
 C, Al = np.zeros((512, 1024, 3)), np.zeros((512, 1024)); K = N['ferris']; spots = {}
 def lay(n, c, a, x, y): h, w = a.shape; C[y:y + h, x:x + w] = c; Al[y:y + h, x:x + w] = a; spots[n] = [x / 1024, y / 512, w / 1024, h / 512]
 for n, x, y in (('ring', 2, 2), ('tower', 424, 2), ('cabin', 850, 2)): lay(n, K[n + '_c'], K[n + '_a'], x, y)
-lay('wall', np.repeat(WALLT[..., None], 3, 2) * SCALE, np.ones_like(WALLT), 424, 260); PS, PO = patch(); lay('patch', np.stack([PS, PO, PO], -1) ** 2 * SCALE, np.ones_like(PS), 420, 334); lay('roof', np.repeat(ROOFT[..., None], 3, 2) * SCALE, np.ones_like(ROOFT), 760, 260)
-T3 = np.load(TMP + 'above.npz')['c']; picture('above', T3, None, 82); picture('bits', C, Al, 88, 90); meta['bits'] = spots; meta['scale'] = SCALE; meta['probe'] = PROBE; meta['board'] = BOARD; meta['patch'] = PATCH
+lay('wall', np.repeat(WALLT[..., None], 3, 2) * SCALE, np.ones_like(WALLT), 424, 260);  PS, PO = patch(); lay('patch', np.stack([PS, PO, PO], -1) ** 2 * SCALE, np.ones_like(PS), 420, 334); lay('roof', np.repeat(ROOFT[..., None], 3, 2) * SCALE, np.ones_like(ROOFT), 760, 260)
+T3 = np.load(TMP + 'above.npz')['c']; picture('above', T3, None, 82); picture('bits', C, Al, 88, 90); Q = np.load(TMP + 'leaves.npz'); lf = np.concatenate([Q['a'], Q['b']]); b = io.BytesIO(); Image.fromarray((np.clip(lf, 0, 1) * 255 + .5).astype(np.uint8)).save(b, 'WEBP', quality=72, method=6); images['leaves'] = [blob(b.getvalue()), len(b.getvalue()), 'image/webp']; say('leaves', lf.shape, len(b.getvalue()) // 1024, 'KB'); meta['bits'] = spots; meta['scale'] = SCALE; meta['probe'] = PROBE; meta['board'] = BOARD; meta['patch'] = PATCH
 js = json.dumps(dict(meshes={}, arrays=arrays, images=images, meta=meta), separators=(',', ':')).encode(); head = b'FUT1' + struct.pack('<I', len(js)) + js; head += b'\0' * (-len(head) % 4); raw = head + b''.join(blobs); out = os.path.join(HERE, '../../data/hall.bin'); os.makedirs(os.path.dirname(out), exist_ok=True); z = gzip.compress(raw, 9, mtime=0); open(out, 'wb').write(z); say('hall.bin', len(raw) // 1024, 'KB,', len(z) // 1024, 'KB packed')
