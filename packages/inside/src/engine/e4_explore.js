@@ -91,7 +91,7 @@ const X = { tw: 0, tm: 0, tab: TABS[0][0], scene: SCENES[0][0], ctl: {}, t0: 0, 
 const handOn = t => handOf(t, { gate: WINGS.gate, wide: WINGS.wide, clock: () => performance.now() < HANDS.till }), HANDS = { till: 0 }; let TREE = TREES.page, HAND = handOn(TREE);
 // open, glass: how far the switch has got (0 to 1); kind: how much each figure's own opening (round the organ one goes to) counts; dark: the short dark of a skip; next: what it hides
 const BODY = { xr: false, eye: 0, open: 0, glass: 0, net: 0, kind: {}, dark: 0, next: null, veil: null, told: '', sent: 0, hands: { page: HAND }, first: true, waited: 0, say: {}, mode: '' };
-BODY.stop = 0; BODY.card = 'hall'; BODY.opened = false; BODY.wide = ''; BODY.lwas = 0; BODY.near = ''; BODY.names = { w: 0, m: 0 }; const KINDS = ['open', 'head', 'skull', 'arm']; for (const w of ['w', 'm']) for (const k of KINDS) BODY.kind[w + k] = 0;
+BODY.stop = 0; BODY.card = 'hall'; BODY.opened = false; BODY.wide = ''; BODY.lwas = 0; BODY.near = ''; BODY.names = { w: 0, m: 0 }; BODY.goes = 0; BODY.lit = 0; BODY.ring = 0; const KINDS = ['open', 'head', 'skull', 'arm']; for (const w of ['w', 'm']) for (const k of KINDS) BODY.kind[w + k] = 0;
 const sm01 = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), toward = (a, b, d) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
 // a headset has a tree of its own (its places at life size, at one's own eyes' height): the place stays
 function bodyHand() {
@@ -171,6 +171,9 @@ function bodyStep(S, dt) {
   WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25) * (1 - sm01((lw - .8) / .4)); bodyPick(S, r, lw, dt);
   // the names beside the figure one points at, or whose body it is: while one stands before the two
   const h = Math.min(TREE.home, .02), shown = APP.mode === 'explore' ? sm01((lw - h + .22) / .12) * (1 - sm01((lw - .28) / .2)) : 0; if (r.organ && lw < h - .05) BODY.near = ''; for (const w of ['w', 'm']) { BODY.names[w] = toward(BODY.names[w], (BODY.near || X.who) === w ? 1 : 0, dt / .3); S['names_' + w] = sm01(BODY.names[w]) * shown; }
+  // the organ one is on the way to: lit at the press, a ring round it while one waits, until its inside is there
+  const to = BODY.next && BODY.next[0] !== 'hall' ? BODY.next[0] : HAND.end, [w1, o1] = endOf(to), i1 = o1 ? NAMES.list.indexOf(o1) : -1, going = i1 >= 0 && APP.mode === 'explore' && lw > -.5 && (HAND.held !== null || !!BODY.next || (HAND.riding && HAND.goal < lw - .02)); if (going) BODY.goes = (i1 + 1) * (w1 === 'm' ? -1 : 1); else if (BODY.lit <= 0) BODY.goes = 0;
+  BODY.lit = toward(BODY.lit, going ? 1 : 0, dt / (going ? .12 : .4)); BODY.ring = toward(BODY.ring, going && BODY.waits > 0 ? 1 : 0, dt / .25); S.names_go = BODY.goes; S.names_lit = sm01(BODY.lit) * sm01((lw + .6) / .15); S.names_ring = sm01(BODY.ring);
 }
 
 // an organ seen close comes a little forward out of its neighbours, and goes back as one leaves

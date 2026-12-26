@@ -34,7 +34,7 @@ await pg.put('__m', big => {
 // a picture's smaller copies as the wings make them, piece by piece, against the card's own
 { const R = await pg.p.evaluate(() => window.__m.copies()); for (const [n, d, e] of R) ok(d <= 2.5 && !e, `${n}: its smaller copies piece by piece are the card's own (${d.toFixed(2)} of 255 apart at most on average${e ? ', the card says ' + e : ''})`); }
 const stand = async (e, l) => { const t = Date.now(); let n = 0, s; await pg.p.evaluate(([e, l]) => { window.__m.go(e, l); window.__k.draw(null, .011); }, [e, l]); for (;;) { n += await pg.p.evaluate(() => window.__m.work(2500)); s = await pg.p.evaluate(() => window.__m.st()); if (!s.left || Date.now() - t > V.limit * 1000) break; } ok(!s.left && !s.fail, `${e} ${l.toFixed(2)}: ${s.left ? 'NEVER there, at ' + s.at : 'there'}, ${n} turns, ${((Date.now() - t) / 1000).toFixed(1)} s; holds ${s.holds || 'nothing'}; ${s.geo} geometries, ${s.tex} pictures${s.fail ? '; FAILED ' + s.fail : ''}`); if (V.long) for (const l of await pg.p.evaluate(() => window.__m.sum())) say('        ' + l); return s; };
-if (V.at) { for (const q of V.at.split(',')) { const [e, l] = q.split('@'); await stand(e, Number(l)); } }
+if (V.at) { for (const q of V.at.split(',')) { const [e, l] = q.split('@'); if (l === undefined && e !== 'hall') throw new Error(`--at: ${q} says no width (${q}@-4)`); await stand(e, Number(l || .02)); } }
 else {
   const P = await pg.p.evaluate(() => window.__m.places()), L = Object.keys(P).filter(n => !V.only || V.only.split(',').includes(n)), seen = {};
   for (let round = 0; round < 2; round++) for (const n of L) { for (const [e, l] of P[n]) seen[n + round + e + l] = await stand(e, l); await stand('hall', .02); }

@@ -1,5 +1,5 @@
 // What holds the picture up, named on the device where it happens: each frame's work in steps with their lengths, and the longest frames with what ran in them. A file of helpers, not a set.
-//   STALLS.did(name, t0)     a step of ours that began at t0 (performance.now()) is over (from 2 ms on also a performance.measure, 'inside: <name>')
+//   STALLS.did(name, t0)     a step of ours that began at t0 (performance.now()) is over (from 2 ms on also a performance.measure, 'inside: <name>'); what ran since the step before it and has no name is told as 'before <name>'
 //   STALLS.frame(xr, lw, of)    a frame begins (engine/e4_explore.js), at this width; of: the wing being made just now, or ''
 //   STALLS.js, .ms, .late   how long the last frame's script was, how long a frame may be here, and whether the last one came too late
 //   STALLS.part(name)        what has run since the last part (or the frame's beginning, or the last step) was this: the levels laid, the panels, the drawing
@@ -7,7 +7,7 @@
 //                            the ten longest of each; STALLS.clear() forgets them. WINGS.slow is the same list
 const STALLS = (() => {
   const N = 40, two = () => ({ n: 0, ms: new Float64Array(N), who: new Array(N).fill(''), t: 0, end: 0, lw: 0, of: '' }), marks = []; let A = two(), B = two(), since = 0, seen = null, count = [0, 0, 0];
-  const over = () => { const i = GL.renderer.info; let more = ''; if (i.programs && i.programs.length > count[0]) more += ` +${i.programs.length - count[0]} programs`; if (i.memory.textures > count[1]) more += ` +${i.memory.textures - count[1]} pictures`; if (i.memory.geometries > count[2]) more += ` +${i.memory.geometries - count[2]} meshes`; API.part(more ? 'the drawing (' + more.trim() + ')' : 'the drawing'); A.end = performance.now(); };
+  const over = () => { const i = GL.renderer.info; let more = ''; if (i.programs && i.programs.length > count[0]) more += ` +${i.programs.length - count[0]} programs`; if (i.memory.textures > count[1]) more += ` +${i.memory.textures - count[1]} pictures`; if (i.memory.geometries > count[2]) more += ` +${i.memory.geometries - count[2]} meshes`; API.part(more ? 'the drawing (' + more.trim() + ')' : 'the drawing'); A.end = performance.now(); since = Infinity; };   // (what is pressed between two frames belongs to none)
   const add = (n, d) => { if (A.n < N) { A.who[A.n] = n; A.ms[A.n++] = d; } };
   const told = F => { const L = []; for (let i = 0; i < F.n; i++) if (F.ms[i] >= .4) L.push([F.ms[i], F.who[i]]); L.sort((a, b) => b[0] - a[0]); return L.slice(0, 5).map(l => l[1] + ' ' + l[0].toFixed(1)).join(', '); };
   // (the browser's own list of what held the page up for 50 ms or more comes a little later: put to the frames it fell between)
@@ -15,7 +15,7 @@ const STALLS = (() => {
   const API = {
     slow: {}, all: null, js: 0, ms: 11.1, late: false,
     did(name, t0) {
-      const t = performance.now(), d = t - t0; since = t; if (d < .05) return; add(name, d); if (API.all) API.all.push([d, name]);
+      const t = performance.now(), d = t - t0; if (t0 - since > .4) add('before ' + name, t0 - since); since = t; if (d < .05) return; add(name, d); if (API.all) API.all.push([d, name]);
       if (d >= 2) { const n = 'inside: ' + name; try { performance.measure(n, { start: t0, end: t }); } catch (e) { return; } marks.push(n); if (marks.length > 300) performance.clearMeasures(marks.shift()); }
     },
     part(name) { const t = performance.now(), d = t - since; since = t; if (d > .05) add(name, d); },

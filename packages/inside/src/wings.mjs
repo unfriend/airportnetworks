@@ -42,15 +42,17 @@ export async function wingsOf({ here, root, only = null }) {
     // the names it reads and does not say: the story's, or a part of the engine's head (its own copy: MODELS keeps this wing's files, wayPath this wing's way)
     for (let more = true; more;) {
       more = false; const all = head + body + tail, say = known(all);
-      for (const n of refs(all)) { if (say.has(n) || PLAIN.has(n) || GIVES.includes(n) || lib.has(n)) continue; if (n === 'SETS' || n === 'MARK' || n === 'STOPS') { head = `const ${n} = {};\n` + head; more = true; lib.add(n); break; } if (HEAD.has(n)) { head += slim(HEAD.get(n) + '\n'); lib.add(n); more = true; break; } }
+      for (const n of refs(all)) { if (say.has(n) || PLAIN.has(n) || GIVES.includes(n) || lib.has(n)) continue; if (n === 'SETS' || n === 'MARK' || n === 'STOPS') { head = `const ${n} = {};\n` + head; more = true; lib.add(n); break; } if (HEAD.has(n)) { let t = HEAD.get(n) + '\n'; if (n === 'MODELS') { const a = 'return { open, twins,'; if (t.split(a).length !== 2) no('MODELS gives back other things than it did: ' + a); t = t.replace(a, 'return { hand: (n, v) => { AW.got.set(n, v); }, open, twins,'); } head += slim(t); lib.add(n); more = true; break; } }
     }
     const all = head + body + tail, say = known(all), free = [...refs(all)].filter(n => !say.has(n)), miss = free.filter(n => !PLAIN.has(n) && !GIVES.includes(n) && !(D.allow || []).includes(n)); if (miss.length) no(`its program reads what nothing gives it: ${miss.join(' ')}`);
     { const h = [...new Set([...all.matchAll(/\bHOST\.(\w+)/g)].map(m => m[1]))].filter(n => !HOSTS.includes(n)); if (h.length) no(`of HOST a wing has only ${HOSTS.join(', ')} (sets/wings.js), and it uses ${h.join(' ')}`); }
     const take = free.filter(n => GIVES.includes(n)).sort(), gives = D.gives || 'WING', text = `// Written by packages/inside/src/build.mjs from src/wings/${name}.mjs${D.giver ? ` and packages/${D.giver}/src, whose sets it takes as they are` : ''}: never edited by hand\ndocument.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: '${name}', make: (function* (O) {\n'use strict';\nconst { ${take.join(', ')} } = O;\n${rests(all.trimEnd(), topLevel)}\nyield;\nreturn ${gives};\n}) } }));\n`;
     try { new vm.Script(text, { filename: name }); } catch (e) { const l = (/:(\d+)/.exec(e.stack || '') || [])[1]; no(`does not compile: ${e.message} (${l ? text.split('\n')[l - 1].slice(0, 160) : ''})`); }
     // which data files its sets wait for, read from their preps where the description does not say
+    for (const k of D.twin || []) if (!D.sets || !D.sets[k]) no(`twin names the set ${k}, which it does not have`);
+    // (hand: what a twin of the wing worked out, sets/wings.js twinOf)
     const files = D.data || [...new Set([...body.matchAll(/MODELS\.prep\('([^']+)'/g)].flatMap(m => m[1].split(' ')))]; for (const f of files) if (!fs.existsSync(path.join(root, 'packages', giver, 'data', f + '.bin'))) no(`packages/${giver}/data/${f}.bin is missing`);
-    out.set(name, text); list[name] = { organ: D.organ || '', place: D.place || '', giver, files, sets: Object.fromEntries(Object.entries(D.sets || D.widths || {}).map(([k, s]) => [k, { lw: s.lw, ...(s.fork ? { fork: s.fork } : {}), ...(s.net ? { net: true } : {}), ...(s.after ? { after: s.after } : {}) }])), ...(D.program ? { whole: true } : {}) };
+    out.set(name, text); list[name] = { organ: D.organ || '', place: D.place || '', giver, files, sets: Object.fromEntries(Object.entries(D.sets || D.widths || {}).map(([k, s]) => [k, { lw: s.lw, ...(s.fork ? { fork: s.fork } : {}), ...(s.net ? { net: true } : {}), ...(s.after ? { after: s.after } : {}) }])), ...(D.program ? { whole: true } : {}), ...(D.twin ? { twin: D.twin } : {}) };
   }
   return { files: out, table: `// what the wings hold (src/wings.mjs, from src/wings/<name>.mjs): their sets' widths, and the giver whose data they read\nconst WING_LIST = ${JSON.stringify(list)};\n` };
 }
