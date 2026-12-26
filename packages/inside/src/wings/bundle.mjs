@@ -82,6 +82,9 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
   globe: [
     ['W.xr = !!(r.xr && r.xr.isPresenting);', 'W.xr = WING.xr;'],
     ['opens(cam);', ''],
+    // (the thinned ground, src/models/globe.mjs, comes zipped; a headset's sheet of clouds with half the triangles)
+    ["take('ground.bin', r => r.arrayBuffer().then(b => { L.ground = b; }));", "take('ground.bin', r => r.arrayBuffer().then(async b => { L.ground = new Uint8Array(b)[0] === 0x1f ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }));"],
+    ['sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);', 'sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 16);'],
     // (the mountains sink on the way down)
     ['attribute float aH; varying vec3 vP, vV; varying float vH;', 'attribute float aH; uniform float uRelief; varying vec3 vP, vV; varying float vH;'],
     ['vec3 p = position; float h = aH;', 'vec3 p = position; float h = aH * uRelief;'],
@@ -113,8 +116,9 @@ ${dive}
 ${read('vienna.js')}
 return VIENNA;
 };
-WINGS.globe = function (THREE, HOST) {
+WINGS.globe = function (THREE, HOST0) {
 'use strict';
+const HOST = Object.assign(Object.create(HOST0), { pkgUrl: (k, f) => (/(^|\\/)data\\/ground\\.bin$/.test(f) ? HOST0.pkgUrl('inside', 'data/globe.bin') : HOST0.pkgUrl(k, f)) });
 const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };
 ${air}
 ${read('globe.js')}

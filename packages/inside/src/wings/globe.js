@@ -23,7 +23,7 @@ const LIVING = (() => {
     WING.xr = P.xr; WING.uRelief.value = .05 + .95 * P.relief; { const m = P.like; WING.uGain.value.set(...GAIN.map(v => v * m)); WING.uVeil.value.set(...VEIL.map(v => v * m)); }
     WING.uOpen1.value.copy(CLEAR[0]); WING.uOpen2.value.copy(CLEAR[1]);
     root.scale.setScalar(OUTSIDE.R / P.w); root.quaternion.set(P.q[0], P.q[1], P.q[2], P.q[3]); v.set(-P.f[0], -OUTSIDE.R - P.f[1], -P.f[2]).multiplyScalar(1 / P.w).applyQuaternion(root.quaternion); root.position.copy(v); root.quaternion.multiply(own);
-    S.world_life = P.life; S.world_planes = P.life; S.world_nodes = S.world_routes = (o.net || 0) * P.life; root.updateMatrixWorld(true);
+    S.world_life = P.life; S.world_planes = P.life * (P.xr ? .55 : 1); S.world_nodes = S.world_routes = (o.net || 0) * P.life; root.updateMatrixWorld(true);
     set.setAlpha(1 - P.swap); over.value = 1 - P.swapc; set.update(S, t); U.uSun.value.set(sun[0], sun[1], sun[2]);
     { let a = (t * .0012) % (2 * Math.PI); a += (CLOUDS - a) * k; U.uCl.value.set(Math.cos(a), Math.sin(a)); } U.uClear.value.w = P.like;
   }
