@@ -65,7 +65,7 @@ const OUTSIDE=(()=>{
  if(t>0){const r=R/w,y=up(l)+r,z0=back(l),a=Math.atan2(y,z0),b=a+(HANG[1]*D-a)*t,g=Math.hypot(y,z0)-r,d=r+g+(HANG[0]-g)*t;v=un([0,Math.sin(b)*d,Math.cos(b)*d-BACK.xr]);f=[w*v[0],w*v[1]-R,w*v[2]];}
  else{v=un([0,up(l),back(l)-BACK.xr]);f=f.map((x,i)=>x+w*v[i]);}
  }
- else f[1]+=.93*on([1.6,.32],Z,step);
+ else f[1]+=.97*on([1.6,.32],Z,step);
  if(o.held&&o.turned<1)q=slerp(o.held,q,o.turned||0);if(o.az)q=mul(q,about(0,1,0,o.az));
  return{Z,D:xr?Z-GIVER:Z,lw:l,w,f,q,k,xr,pitch,yaw,az:xr?HEAD:az(Z)+(o.az||0),relief:1-on(AT.relief,Z,step),life:1-on(AT.life,Z,step),like:on(AT.like,Z,step),swap:on(AT.swap,Z,step),swapc:on(AT.swapc,Z,step)};
  }
@@ -85,7 +85,7 @@ const TREE_POSE=11;
 function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  const D=Math.PI/180,{min,max,abs,log10,hypot,pow,exp,cos,sin}=Math,cl=(v,a,b)=>(v<a?a:v>b?b:v),sm=x=>{x=cl(x,0,1);return x*x*x*(x*(6*x-15)+10);};
  const N=TREE_POSE,pose=()=>new Float64Array(N),R=6371000;
- const yaw=lw=>(xr?0:cl(8*(lw-1.1),0,47)),HALL=xr?[[0,eye/.45,0],0,0]:[[0,.93,0],.02,3.5],HOME=xr?[[0,eye,.74],-.35,0]:null;
+ const yaw=lw=>(xr?0:cl(8*(lw-1.1),0,47)),HALL=xr?[[0,eye/.45,0],0,0]:[[0,.97,0],.04,3.5],HOME=xr?[[0,eye,.74],-.35,0]:null;
  const RISE=xr?eye/.45-1.6:0,rise=lw=>RISE*sm((lw+.33)/.33)*sm((.55-lw)/.5);
  const TRUNK=trunk?trunk({xr,eye}):[[6.95,[0,-R,0],42],[6.7,[0,-R,0],90],[6.0,[0,0,0],90],[5.7,[0,0,0],90],[3.7,[0,0,0],55],[2.6,[0,0,0],52],[1.5,[0,.4,0],42],[.75,[0,xr?2:1,0],29],[.3,[0,xr?2.6:.97,0],xr?8:12],[HALL[1],HALL[0],HALL[2]]];
  const TOP=TRUNK[0][0],CLEAR=-.95;
@@ -116,14 +116,20 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  for(let c=0;c<3;c++)raw[c]=B[c]+(A[c]-B[c])*g;
  raw[4]=a.p+(b.p-a.p)*u;raw[5]=a.y+(b.y-a.y)*u;raw[8]=a.a+(b.a-a.a)*(1-g);return raw;
  }
- const M=9,SOFT=.1,ks=Array.from({length:2*M+1},(_,i)=>{const x=(i-M)/M*2.4;return[x*SOFT,exp(-x*x/2)];});
- r={id,who:one?who:'',organ:W?organ:'',fork:fork||'',end:id,bottom,home,turn,W,theta,
+ const M=9,n2=2*Math.ceil((TOP-bottom)/.0266),g=(TOP-bottom)/n2,G=new Float64Array(n2*N+N),Q=new Float64Array((n2+1)*7),ks=Array.from({length:2*M+1},(_,i)=>{const x=(i-M)/M*2.4;return exp(-x*x/2);}),vs=ks.map((k,i)=>k*pow(10,2*g*(i-M)));let made=0,seen=0;
+ const node=i=>{const q=rawAt(TOP-g*i),k=7*i;Q[k]=q[0];Q[k+1]=q[1];Q[k+2]=q[2];Q[k+3]=q[4];Q[k+4]=q[5];Q[k+5]=q[8];};
+ function even(i){
+ const near=min(1,min(i,n2-i)/(2*M)),o=i*N;let s=0,sw=0,p=0,y=0,a=0;wt[0]=wt[1]=wt[2]=0;
+ for(let j=-M;j<=M;j++){const z=i+2*j*near,z0=min(n2-1,Math.floor(z)),u=z-z0,k=ks[j+M],v=near===1?vs[j+M]:k*pow(10,2*g*j*near),A=7*z0,B=A+7;s+=k;sw+=v;for(let c=0;c<3;c++)wt[c]+=v*(Q[A+c]+(Q[B+c]-Q[A+c])*u);p+=k*(Q[A+3]+(Q[B+3]-Q[A+3])*u);y+=k*(Q[A+4]+(Q[B+4]-Q[A+4])*u);a+=k*(Q[A+5]+(Q[B+5]-Q[A+5])*u);}
+ const lw=TOP-g*i,th=theta(lw);for(let c=0;c<3;c++)G[o+c]=wt[c]/sw;G[o+3]=lw;G[o+4]=p/s;G[o+5]=y/s;G[o+6]=who==='w'?th:0;G[o+7]=who==='m'?th:0;G[o+8]=who==='w'?a/s:0;G[o+9]=who==='m'?a/s:0;G[o+10]=rise(lw);
+ if(xr&&W&&W.sink){const k=sm((W.sink[0]-lw)/(W.sink[0]-W.sink[1]))*pow(10,lw),e=G[o+5]*D;G[o+1]+=k*W.sink[2];G[o]+=k*W.sink[3]*sin(e);G[o+2]-=k*W.sink[3]*cos(e);}
+ }
+ r={id,who:one?who:'',organ:W?organ:'',fork:fork||'',end:id,bottom,home,turn,W,theta,G,n:n2,
+ make(most){let k=most;while(seen<=n2&&k-- >0)node(seen++);if(seen>n2)while(made<=n2&&k-- >0)even(made++);return made<=n2;},
  at(lw,o){
- lw=cl(lw,bottom,TOP);let s=0,sw=0,p=0,y=0,a=0;wt[0]=wt[1]=wt[2]=0;
- const near=cl(min(lw-bottom,TOP-lw)/(2.4*SOFT),0,1);
- for(const[dx,k]of ks){const q=rawAt(lw+dx*near),v=k*pow(10,-(dx*near));s+=k;sw+=v;for(let c=0;c<3;c++)wt[c]+=v*q[c];p+=k*q[4];y+=k*q[5];a+=k*q[8];}
- for(let c=0;c<3;c++)o[c]=wt[c]/sw;o[3]=lw;o[4]=p/s;o[5]=y/s;const th=theta(lw);o[6]=who==='w'?th:0;o[7]=who==='m'?th:0;o[8]=who==='w'?a/s:0;o[9]=who==='m'?a/s:0;o[10]=rise(lw);
- if(xr&&W&&W.sink){const k=sm((W.sink[0]-lw)/(W.sink[0]-W.sink[1]))*pow(10,lw),e=(o[5])*D;o[1]+=k*W.sink[2];o[0]+=k*W.sink[3]*sin(e);o[2]-=k*W.sink[3]*cos(e);}return o;
+ if(made<=n2)this.make(Infinity);lw=cl(lw,bottom,TOP);const x=(TOP-lw)/g,i=min(n2-1,Math.floor(x)),u=x-i,v=1-u,A=i*N,B=A+N,Z=i?A-N:A,C=i<n2-1?B+N:B,hz=i? .5:1,hc=i<n2-1? .5:1;
+ for(let c=0;c<N;c++){const a=G[A+c],b=G[B+c],d=b-a,ta=(b-G[Z+c])*hz,tb=(G[C+c]-a)*hc;o[c]=a+d*u*u*(3-2*u)+u*v*(ta*v-tb*u);}
+ o[3]=lw;return o;
  }};
  {const T=W&&W.tip&&W.tip[xr?'xr':'page'];r.tip=T?lw=>T[2]*sm((T[0]-lw)/(T[0]-T[1])):()=>0;}
  rails.set(id,r);return r;
@@ -159,7 +165,8 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  where(lw){let i=halfAt,k=n-1;if(P[k*N+3]>=lw)return s[k];while(k-i>1){const m=(i+k)>>1;if(P[m*N+3]>lw)i=m;else k=m;}const x=P[i*N+3],y=P[k*N+3];return s[i]+(s[k]-s[i])*cl((x-lw)/(x-y||1),0,1);}};
  }
  const whole=new Map();
- function line(r){let L=whole.get(r.id);if(L)return L;const P=[],n=Math.ceil((TOP-r.bottom)/STEP);for(let i=0;i<=n;i++)P.push(r.at(TOP+(r.bottom-TOP)*i/n,pose()));L=finish(P,0,0,r,r);L.whole=true;whole.set(r.id,L);return L;}
+ let warmed=null;function warm(most){warmed=warmed||ends();while(warmed.length){const r=rail(warmed[0]);if(r.make(most))return true;line(r);warmed.shift();return true;}return false;}
+ function line(r){let L=whole.get(r.id);if(L)return L;const P=[];r.make(Infinity);for(let i=0;i<=r.n;i+=2)P.push(r.G.subarray(i*N,i*N+N));L=finish(P,0,0,r,r);L.whole=true;whole.set(r.id,L);return L;}
  const on=(p,r,most=1e-3)=>{if(p[3]<r.bottom-1e-6||p[3]>TOP+1e-6)return false;const q=r.at(p[3],pose());return apart(p,q)<most;};
  function clear(ra,rb){
  if(ra.organ&&ra.who===rb.who&&ra.organ===rb.organ){const a=pose(),b=pose();for(let lw=max(ra.bottom,rb.bottom);lw<CLEAR;lw+=.05){ra.at(lw,a);rb.at(lw,b);if(apart(a,b)<.35)return lw;}}
@@ -190,7 +197,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  return src;
  }
  const ends=()=>{const o=[];for(const w of['w','m'])for(const k in ways){if(ways[k].figs&&!ways[k].figs.includes(w))continue;o.push(`${w}.${k}`);for(const f in ways[k].forks||{})o.push(`${w}.${k}.${f}`);}return o;};
- return{N,TOP,CLEAR,SLOW,HALL,HOME,home:xr?HOME[1]:HALL[1],figurines:xr?HALL[1]:null,rise,rail,line,path,turned,apart,over,ends,pose,intoFig,intoWorld,xr,eye};
+ return{N,TOP,CLEAR,SLOW,HALL,HOME,home:xr?HOME[1]:HALL[1],figurines:xr?HALL[1]:null,rise,rail,line,path,warm,turned,apart,over,ends,pose,intoFig,intoWorld,xr,eye};
 }
 {
  const B=(x,y,z=.3)=>{const a=40*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return[x*1e-6,(y*c-z*s)*1e-6,(y*s+z*c)*1e-6];},T=[110.1,-774.6];
@@ -210,6 +217,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  nucleus:{from:-4.6,keys:[[-4.95,[0,-6*UM,-1*UM],17],[-5.45,[1.2*UM,-16*UM,-3.6*UM],11],[-5.8,[1.3*UM,-17*UM,-4*UM],10]]},
  },
  marks:[['head',.23],['nose',.05],['aircell',1.8e-5],['hair',7*UM],['virus',1.2e-7],['hook',1.35e-8]],
+ cards:[[-1.0,'nose.inside'],[-2.4,'nose.carpet'],[-5.15,'nose.virus','virus'],[-5.0,'nose.nucleus','nucleus']],
  stops:{palate:-1.3,carpet:-4.5,'virus/virus':-7.1,'nucleus/nucleus':-5.8},
  };
 }
@@ -230,6 +238,7 @@ WAYS.liver={
  keys:[[-.75,[0,0,0],2],[-1.15,[0,0,0],0],[-1.6,[0,0,-.004],0],[-2.5,[0,0,-.006],0],[-8.7,[0,0,-.006],0]],
  marks:[['liver',.16],['lobule',1.1e-3],['cell',2.5e-5],['nucleus',7e-6],['nucleosome',1.1e-8],['helix',2e-9]],
  tip:{page:[-1.45,-2.7,35],xr:[-1.45,-3.35,90]},sink:[-1.45,-3.1,1.556,.133],
+ cards:[[-1.9,'liver.lobule'],[-4.05,'liver.cell'],[-5.75,'liver.nucleus'],[-7.9,'liver.helix']],
  stops:{lobule:-3.05,cell:-4.95,nucleus:-5.6,helix:-8.7},
 };
 WAYS.muscle={
@@ -322,7 +331,7 @@ function handOf(TREE,o={}){
 }
 const ROOT={w:null,m:null};
 for(const w of['w','m'])ROOT[w]={x:FITS[w].x,y:FITS.plinth,z:0,turn:0,q:[0,0,0,1],on:1};
-const TRIP=wayPath([[0,[0,.93,0],Math.pow(10,.02),wayPath.ground(3.5)],[10,[0,.93,0],Math.pow(10,.02),wayPath.ground(3.5)]],{far:40});
+const TRIP=wayPath([[0,[0,.97,0],Math.pow(10,.02),wayPath.ground(3.5)],[10,[0,.97,0],Math.pow(10,.02),wayPath.ground(3.5)]],{far:40});
 TRIP.view={P:null,end:'hall',who:'',organ:'',fork:'',lw:.02,netOn:0,xr:false,root:ROOT};
 const figureAt=(w,g)=>{const r=ROOT[w];g.position.set(r.x,r.y,r.z);g.quaternion.set(r.q[0],r.q[1],r.q[2],r.q[3]);};
 const mountOf=(()=>{
@@ -360,10 +369,10 @@ const ORDER=(()=>{
  if(V.hint&&w.D.organ===V.hint)return 30-Math.max(-9,s.lw[0])/2+(s.fork?3:0)+off;
  let n=0;for(const j in w.D.sets)if(j!==k&&(p?w.D.sets[j].lw[0]<s.lw[0]:w.D.sets[j].lw[0]>s.lw[0]))n++;return 40+2*n+(p?1:0)+off;
  }
- function next(wings,V){
+ function next(wings,V,not){
  R.w=null;R.rank=1e9;let held=0;for(const w of wings)if(w.W)held+=w.mb;
- for(const w of wings){if(w.fail)continue;for(const k in w.D.sets){if(w.up[k])continue;const r=rank(w,k,V);if(r>=R.rank||r>=90||(r>=10&&r<25&&w.D.place&&held+(w.W?30:w.size||80)>V.big)||(r>=40&&(!V.still||held+(w.W?30:w.size||80)>V.big)))continue;R.w=w;R.set=k;R.rank=r;}}
- return R.w?R:null;
+ for(const w of wings){if(w.fail)continue;for(const k in w.D.sets){if(w.up[k]||k===not)continue;const r=rank(w,k,V);if(r>=R.rank||r>=90||(r>=10&&r<25&&w.D.place&&held+(w.W?30:w.size||80)>V.big)||(r>=40&&(!V.still||held+(w.W?30:w.size||80)>V.big)))continue;R.w=w;R.set=k;R.rank=r;}}
+ if(R.w){const a=R.w.D.sets[R.set].after;if(a&&!R.w.up[a]&&a!==not)R.set=a;}return R.w?R:null;
  }
  function drop(wings,V,made){
  let held=0,old=null;for(const w of wings)if(w.W)held+=w.mb;if(held<=V.big)return null;
@@ -392,7 +401,7 @@ const LADDER=(()=>{
  const signed=()=>(o?o.end.toFixed(2)+'|'+o.now+'|'+o.stops.map(s=>s.name()+s.lw.toFixed(2)).join('|'):'');
  function onPage(){
  const el=document.createElement('div');el.id='ladder';el.setAttribute('aria-hidden','true');
- el.innerHTML='<style>#ladder{position:fixed;right:10px;top:50%;height:min(66vh,560px);aspect-ratio:'+W+'/'+H+';transform:translateY(-52%);z-index:4;opacity:0;transition:opacity .3s;pointer-events:none}#ladder.on{pointer-events:auto}#ladder canvas{width:100%;height:100%;display:block}#ladder i{position:absolute;left:'+(100*X0/W)+'%;top:0;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#46d9ff;box-shadow:0 0 0 3px rgba(3,8,16,.55),0 0 14px rgba(70,217,255,.7)}#ladder b{position:absolute;left:calc('+(100*X0/W)+'% + 13px);top:0;transform:translateY(-50%);font:600 12px B612,system-ui,sans-serif;color:#eaf6ff;background:rgba(3,8,16,.8);border-radius:5px;padding:2px 6px;white-space:nowrap}#insidesay{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:5;font:14px B612,system-ui,sans-serif;color:#eaf6ff;background:rgba(6,12,22,.82);border-radius:18px;padding:8px 16px 8px 12px;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .25s;pointer-events:none}#insidesay svg{width:18px;height:18px}@media (max-width:760px),(max-height:460px){#ladder{display:none}}body:not(.exploring) #ladder,body:not(.exploring) #insidesay{display:none}</style><canvas width="'+W+'" height="'+H+'"></canvas><i></i><b></b>';
+ el.innerHTML='<style>body.exploring #explore .tabs{display:none}#explore .pane .grp{display:flex;align-items:center;gap:12px;margin:0 0 14px}#explore .pane .grp>span{color:var(--muted);font-size:14px;min-width:84px}#ladder{position:fixed;right:6px;border-radius:14px;background:rgba(5,10,18,.46);backdrop-filter:blur(7px);top:50%;height:min(58vh,500px);aspect-ratio:'+W+'/'+H+';transform:translateY(-52%);z-index:4;opacity:0;transition:opacity .3s;pointer-events:none}#ladder.on{pointer-events:auto}#ladder canvas{width:100%;height:100%;display:block}#ladder i{position:absolute;left:'+(100*X0/W)+'%;top:0;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#46d9ff;box-shadow:0 0 0 3px rgba(3,8,16,.55),0 0 14px rgba(70,217,255,.7)}#ladder b{position:absolute;left:calc('+(100*X0/W)+'% + 13px);top:0;transform:translateY(-50%);font:600 12px B612,system-ui,sans-serif;color:#eaf6ff;background:rgba(3,8,16,.8);border-radius:5px;padding:2px 6px;white-space:nowrap}#insidesay{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:5;font:14px B612,system-ui,sans-serif;color:#eaf6ff;background:rgba(6,12,22,.82);border-radius:18px;padding:8px 16px 8px 12px;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .25s;pointer-events:none}#insidesay svg{width:18px;height:18px}@media (max-width:760px),(max-height:460px){#ladder{display:none}}body:not(.exploring) #ladder,body:not(.exploring) #insidesay{display:none}</style><canvas width="'+W+'" height="'+H+'"></canvas><i></i><b></b>';
  const cv=el.querySelector('canvas'),P={w:W,h:H,regions:[],hover:null,ctx:null,el,bead:el.querySelector('i'),tag:el.querySelector('b')},at=ev=>{const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;return P.regions.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);};
  cv.addEventListener('pointermove',ev=>{const q=at(ev),h=q?q.id:null;if(h!==P.hover){P.hover=h;cv.style.cursor=q?'pointer':'default';paint(P);}});cv.addEventListener('pointerleave',()=>{if(P.hover){P.hover=null;paint(P);}});cv.addEventListener('click',ev=>{const q=at(ev);if(q)q.fn();});
  P.cv=cv;GL.canvas.parentNode.appendChild(el);sayEl=document.createElement('div');sayEl.id='insidesay';sayEl.setAttribute('role','status');sayEl.innerHTML='<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="rgba(149,166,189,.35)" stroke-width="3"/><circle cx="10" cy="10" r="8" fill="none" stroke="#46d9ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 60" transform="rotate(-90 10 10)"/></svg><span></span>';GL.canvas.parentNode.appendChild(sayEl);return P;
@@ -400,7 +409,7 @@ const LADDER=(()=>{
  function paint(P){if(!P.ctx){P.ctx=P.cv.getContext('2d');fontTag(P.ctx);}P.ctx.clearRect(0,0,W,H);P.regions.length=0;draw(P.ctx,P);}
  let shown=0,saying='',shareIs=-1;
  const API={
- draw,sig:signed,long,W,H,
+ draw,sig:signed,long,W,H,gone(){if(page){page.el.remove();sayEl.remove();page=null;}},
  step(n){
  o=n;const inXR=XR.on,y=yOf(clamp(o.lw+.3,LOW,TOP));if(!page)page=onPage();const s=inXR?'':signed();if(s&&s!==sig){sig=s;paint(page);}
  const a=Math.round((inXR?0:o.on)*20)/20;if(a!==shown){shown=a;page.el.style.opacity=a;page.el.classList.toggle('on',a>.5);}
@@ -409,7 +418,8 @@ const LADDER=(()=>{
  if(xr)xr.say(say,o.share);
  },
  xr(){
- const mw=.20,mh=mw*H/W,P=makePanel(W,H,mw,draw,()=>signed()),g=new THREE.Group(),px=.53,pz=-.93;g.position.set(px,-.10,pz);g.rotation.y=Math.atan2(-px,-pz);P.mesh.material.depthTest=false;g.add(P.mesh);GL.rig.add(g);XR.panels.push(P);XR.panelMeshes.push(P.mesh);
+ panelsOver();
+ const mw=.20,mh=mw*H/W,P=makePanel(W,H,mw,draw,()=>signed()),g=new THREE.Group(),px=.53,pz=-.93;g.position.set(px,-.55,pz);g.rotation.y=Math.atan2(-px,-pz);P.mesh.material.depthTest=false;g.add(P.mesh);GL.rig.add(g);XR.panels.push(P);XR.panelMeshes.push(P.mesh);
  const flat=(w,h,mw,fn)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const tex=new THREE.CanvasTexture(cv),m=new THREE.Mesh(new THREE.PlaneGeometry(mw,mw*h/w),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));m.renderOrder=52;let c=null;return{m,draw(...a){if(!c){c=cv.getContext('2d');fontTag(c);}c.clearRect(0,0,w,h);fn(c,...a);tex.needsUpdate=true;}};};
  const k=mw/W,bead=flat(150,44,150*k,(c,t)=>{c.beginPath();c.arc(14,22,9,0,7);c.fillStyle='#46d9ff';c.fill();setFont(c,vfont(19,700));const w=textW(c,t)+16;rr(c,30,6,w,32,6);c.fillStyle='rgba(3,8,16,0.85)';c.fill();c.fillStyle=VC.ink;c.textBaseline='middle';c.fillText(t,38,23);});g.add(bead.m);bead.m.position.set((X0-W/2+61)*k,0,.002);
  const line=flat(640,72,.42,(c,t,s)=>{setFont(c,vfont(26));const w=Math.min(560,textW(c,t)),x=(640-w-60)/2;rr(c,x,6,w+76,60,30);c.fillStyle='rgba(6,12,22,0.86)';c.fill();c.lineWidth=6;c.strokeStyle='rgba(149,166,189,0.35)';c.beginPath();c.arc(x+32,36,14,0,7);c.stroke();c.strokeStyle=VC.cyan;c.beginPath();c.arc(x+32,36,14,-1.571,-1.571+6.283*s);c.stroke();c.fillStyle=VC.ink;c.textBaseline='middle';c.fillText(fitText(c,t,560),x+58,38);});GL.rig.add(line.m);line.m.position.set(0,-.52,-1.05);line.m.rotation.x=-.42;line.m.visible=false;line.m.renderOrder=60;
@@ -419,34 +429,48 @@ const LADDER=(()=>{
  };
  return API;
 })();
-const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell"],"sets":{"br_block":{"lw":[-1.9,-2.3,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","sarco","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.2,-5.35]},"ht_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-7,-7.18,-99,-100]}}},"liver":{"organ":"liver","place":"","giver":"dive3","files":["places","organs","tissue","cells","cell","nucleus","dna","around"],"sets":{"liver":{"lw":[-1.25,-1.35,-2.6,-2.8]},"lobule":{"lw":[-1.7,-1.8,-5.3,-5.6]},"cell":{"lw":[-3.6,-3.8,-6.3,-6.6]},"nucleus":{"lw":[-4.3,-4.5,-7.6,-7.9]},"chromatin":{"lw":[-6.2,-6.5,-12,-12]},"helix":{"lw":[-7.1,-7.4,-12,-12]},"around":{"lw":[-5.6,-5.8,-12,-12]}},"whole":true},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6,-6.25]}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,2.4,2.3]},"region":{"lw":[6,5.95,1.6,1.5]},"city":{"lw":[4.85,4.8,0.5,0.4]},"park":{"lw":[4.85,4.8,0.35,0.3]}},"whole":true}};
+const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell"],"sets":{"br_block":{"lw":[-1.9,-2.3,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","sarco","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.2,-5.35]},"ht_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-7,-7.18,-99,-100]}}},"liver":{"organ":"liver","place":"","giver":"dive3","files":["places","shaders","organs","tissue","cells","cell","nucleus","dna","around"],"sets":{"liver":{"lw":[-1.25,-1.35,-2.6,-2.8]},"lobule":{"lw":[-1.7,-1.8,-5.3,-5.6]},"cell":{"lw":[-3.6,-3.8,-6.3,-6.6]},"nucleus":{"lw":[-4.3,-4.5,-7.6,-7.9]},"chromatin":{"lw":[-6.2,-6.5,-12,-12]},"helix":{"lw":[-7.1,-7.4,-12,-12]},"around":{"lw":[-5.6,-5.8,-12,-12],"after":"nucleus"}},"whole":true},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6,-6.25]}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,2.4,2.3]},"region":{"lw":[6,5.95,1.6,1.5]},"city":{"lw":[4.85,4.8,0.5,0.4]},"park":{"lw":[4.85,4.8,0.35,0.3]}},"whole":true}};
 const WINGS=(()=>{
  const on=new Map(),PLACE={},S0={},BIG={page:420,xr:260},list=[];
  for(const n in WING_LIST)if(WING_LIST[n].organ)PLACE[WING_LIST[n].organ]=n;
  const OUT=Object.keys(WING_LIST).filter(n=>WING_LIST[n].place);
- const jobs=new Map();let give=null,rest=0,heard=false,plan=null,stuck=0,stood='',ago=0;
+ const jobs=new Map();let give=null,rest=0,heard=false,plan=null,stuck=0,stood='',ago=0,last=0,lwas=0;
  const shell={pkgUrl:(k,f)=>HOST.pkgUrl(k,f),get session(){return HOST.session;},get bench(){return HOST.bench;}};
  const gives=()=>give||(give={K,FX,FXK,THREE,HOST:shell,GL,XR,APP,KEY,T,TEXT,FITS,ROOT,VIEW:TRIP.view,TURN,late,late8,inSlices,bitsOf,inTurn,LENS,LOOK,D2R,clamp,smooth,makeKit,tagsOf,NETMAP,NETKIT,NETPROT,NETSHOW,NETDATA,netMapSet});
- const wing=n=>{let w=on.get(n);if(!w){on.set(n,w={name:n,D:WING_LIST[n],make:null,W:null,up:{},used:0,mb:0,t:0,asked:0,fail:'',parts:Object.keys(WING_LIST[n].sets)});list.push(w);}return w;};
+ const wing=n=>{let w=on.get(n);if(!w){on.set(n,w={name:n,D:WING_LIST[n],make:null,W:null,up:{},half:new Set(),used:0,mb:0,t:0,asked:0,fail:'',parts:Object.keys(WING_LIST[n].sets)});list.push(w);}return w;};
  function fetchIt(w){
  if(w.asked)return;w.asked=1;if(!heard){heard=true;document.addEventListener('inside-wing',e=>{const w=on.get(e.detail.name);if(w)w.make=e.detail.make;});}
  const s=document.createElement('script');s.src=HOST.pkgUrl(KEY,`wings/${w.name}.js`);s.onload=()=>{s.remove();if(!w.make)w.fail='it said nothing';};s.onerror=()=>{s.remove();w.asked=0;w.fail='it could not be fetched';};document.head.appendChild(s);
  }
  const wants=(w,fork)=>w.parts.filter(k=>!w.D.sets[k].fork||w.D.sets[k].fork===fork);
- function*setUp(w,k){
+ function*make(w,k){
  const W=w.W,id=w.name+':'+k,d=W.SETS[k],ms=()=>Math.max(1,TURN.end-performance.now());API.at=id+' files';
- while(d.prep&&!d.prep(ms()))yield LOAD_WAIT;
- API.at=id+' made';const g=d.bits?d.bits(K):null;let s;if(g){let r;while(!(r=g.next()).done)yield true;s=r.value;}else s=d(K);
- s.group.visible=false;if(s.params)for(const p in s.params)if(W.S[k][p]===undefined)W.S[k][p]=s.params[p];if(W.made)W.made(k,s);
- const up=s.update,X=W.S[k];s.update=(S,t,dt)=>up.call(s,X,t,dt);s.setAlpha(0);s.wing=w.name;if(!W.root)GL.world.add(s.group);else if(!W.root.parent)GL.world.add(W.root);yield LOAD_REST;
- API.at=id+' sent';sendFind(s.group);yield*sendAll();yield LOAD_REST;
- GL.sets[id]=s;SET_ORDER.push(id);wingLabels(id,s,X);w.up[k]=s;w.mb+=weigh(s.group);
+ while(d.prep&&!d.prep(ms())){yield LOAD_WAIT;API.at=id+' files';}
+ API.at=id+' made';const g=d.bits?d.bits(K):null;let s;if(g){let r;while(!(r=g.next()).done){yield true;API.at=id+' made';}s=r.value;}else s=d(K);
+ s.group.visible=false;w.half.add(s);if(s.params)for(const p in s.params)if(W.S[k][p]===undefined)W.S[k][p]=s.params[p];if(W.made)W.made(k,s);
+ const up=s.update,X=W.S[k];s.update=(S,t,dt)=>up.call(s,X,t,dt);s.setAlpha(0);s.wing=w.name;return s;
  }
- function*sendAll(){
- while(SEND.ask.length){yield*sendSome();yield LOAD_REST;}while(SEND.q.length)yield LOAD_REST;const seen=new Set(),t0=performance.now();API.at=API.at.replace('sent','drawn');
+ function*hang(w,k,s){
+ const W=w.W,id=w.name+':'+k;if(!W.root)GL.world.add(s.group);else if(!W.root.parent)GL.world.add(W.root);yield LOAD_REST;
+ API.at=id+' sent';sendLarge(s.group);sendFind(s.group);yield*sendAll(id);yield LOAD_REST;
+ GL.sets[id]=s;SET_ORDER.push(id);wingLabels(id,s,W.S[k]);w.up[k]=s;w.half.delete(s);w.used=performance.now();yield LOAD_REST;w.mb+=weigh(s.group);
+ }
+ function sendLarge(root){
+ const has=Object.prototype.hasOwnProperty,PART=2.5e5,one=(at,index)=>{
+ const b=at.data||at,L=b.array,put=()=>(index?sendIndex(at):sendAttr(at));if(SEND.seen.has(b)||!L||L.byteLength<1.4*PART||has.call(b,'onUploadCallback')||b.updateRanges.length)return;SEND.seen.add(b);
+ SEND.q.push(Object.assign((function*(){
+ const gl=GL.renderer.getContext(),own=has.call(gl,'bufferData'),was=gl.bufferData,k=L.BYTES_PER_ELEMENT,n=Math.floor(PART/k);
+ gl.bufferData=(t,v,u)=>was.call(gl,t,v&&v.byteLength!==undefined?v.byteLength:v,u);try{put();}finally{if(own)gl.bufferData=was;else delete gl.bufferData;}yield 1e4;
+ for(let i=0;i<L.length;i+=n){const m=Math.min(n,L.length-i);b.addUpdateRange(i,m);b.needsUpdate=true;put();yield k*m;}
+ })(),{bytes:PART}));
+ };
+ root.traverse(o=>{const g=o.geometry;if(!g||SEND.seen.has(g))return;for(const k in g.attributes)one(g.attributes[k],false);if(g.index)one(g.index,true);});
+ }
+ function*sendAll(id){
+ while(SEND.ask.length){yield*sendSome();yield LOAD_REST;}while(SEND.q.length)yield LOAD_REST;const seen=new Set(),t0=performance.now();
  while(SEND.draw.length){
- let i=SEND.draw.findIndex(p=>sendReady(p.m));if(i<0){if(performance.now()-t0<12000){yield LOAD_WAIT;continue;}i=0;}
- const{o,m}=SEND.draw.splice(i,1)[0],g=o.geometry,q=CARD.prog(GL.renderer,m);if(q&&seen.has(q))continue;if(q)seen.add(q);if(q&&q.getUniforms){sendPlaces(q);yield LOAD_REST;}if(BODY.test)continue;
+ API.at=id+' drawn';let i=SEND.draw.findIndex(p=>sendReady(p.m));if(i<0){if(performance.now()-t0<12000){yield LOAD_WAIT;continue;}i=0;}
+ const{o,m}=SEND.draw.splice(i,1)[0],g=o.geometry,q=CARD.prog(GL.renderer,m);if(q&&seen.has(q))continue;if(q)seen.add(q);API.it=m.name;if(q&&q.getUniforms){API.it='places of '+m.name;sendPlaces(q);yield LOAD_REST;API.it='first drawing of '+m.name;}if(BODY.test)continue;
  const st=o.isPoints?new THREE.Points(g,m):o.isLineSegments?new THREE.LineSegments(g,m):o.isLine?new THREE.Line(g,m):new THREE.Mesh(g,m),a=g.drawRange.start,b=g.drawRange.count,c=g.instanceCount;st.frustumCulled=false;if(o.onBeforeRender)st.onBeforeRender=o.onBeforeRender;if(g.isInstancedBufferGeometry)g.instanceCount=1;g.setDrawRange(0,96);
  try{sendDraw(st);}catch(e){console.warn(KEY+': not drawn ahead',e);}finally{g.setDrawRange(a,b);if(g.isInstancedBufferGeometry)g.instanceCount=c;}yield LOAD_REST;
  }
@@ -455,30 +479,39 @@ const WINGS=(()=>{
  function*bring(w){
  API.at=w.name+' fetched';while(!w.make){fetchIt(w);if(w.fail)return;yield LOAD_WAIT;}
  if(!w.W){yield LOAD_REST;API.at=w.name+' program';w.W=w.make(gives());if(w.W.models){w.W.models.sender=sendNow;w.W.models.asker=askNow;w.W.models.lazyFX(true);w.W.models.open(w.D.files);}yield LOAD_REST;}
- for(;;){const n=ORDER.next([w],view);if(!n)return;w.now=n.set;yield*setUp(w,n.set);w.now='';}
+ let up=null,next=null;for(;;){
+ if(up){const r=up.j.next();if(r.done){up=null;continue;}if(r.value!==LOAD_WAIT){yield r.value;continue;}}
+ if(!next){const n=ORDER.next([w],view,up?up.k:'');if(n)next={k:n.set,s:null,j:make(w,n.set)};else if(!up)return;}
+ if(next&&!next.s){const r=next.j.next();if(!r.done){yield r.value;continue;}next.s=r.value;}
+ if(next&&!up){up={k:next.k,j:hang(w,next.k,next.s)};next=null;continue;}
+ yield LOAD_WAIT;
+ }
  }
  const view={lw:0,goal:0,organ:'',fork:'',from:'',fromFork:'',skip:false,net:false,hint:'',still:false,big:0,now:0};
  const miss=lw=>{let n=0,up=0;for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(s.net||lw>=s.lw[0]||lw<=s.lw[3])continue;n++;if(w.up[k])up++;}}return up===n?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/n));};
  function drop(w){
- jobs.delete(w.name);w.now='';if(!w.W){w.fail='';return;}
+ jobs.delete(w.name);if(!w.W){w.fail='';return;}
  const keep=new Set(),all=new Set(),eat=(root,into)=>root.traverse(o=>{if(o.geometry)into.add(o.geometry);for(const m of[].concat(o.material||[])){into.add(m);if(m.map)into.add(m.map);for(const k in m.uniforms||{}){const v=m.uniforms[k].value;if(v&&v.isTexture)into.add(v);}}}),ids=w.parts.map(k=>w.name+':'+k);
- for(const k of w.parts)if(w.up[k])eat(w.up[k].group,all);for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root)GL.world.remove(w.W.root);wingLabels(w.name);eat(GL.scene,keep);
+ for(const k of w.parts)if(w.up[k])eat(w.up[k].group,all);for(const s of w.half){eat(s.group,all);if(s.group.parent)s.group.parent.remove(s.group);}w.half.clear();for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root)GL.world.remove(w.W.root);wingLabels(w.name);eat(GL.scene,keep);
  for(const x of all)if(!keep.has(x)){x.dispose();SEND.seen.delete(x);}if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();w.W=null;w.up={};w.size=Math.max(w.size||0,w.mb);w.mb=0;w.fail='';jobs.delete(w.name);
  }
  const API={
  on,PLACE,view,BIG,get plan(){return plan;},get work(){return!!plan&&plan.rank<10;},
  fore(organ){if(PLACE[organ])view.hint=organ;},
  step(dt,xr,waits,dark){
- const t0=performance.now(),V=view,ms=xr?(dark?8:waits?4.5:2):dark?30:waits?14:6;for(const n in WING_LIST)wing(n);for(const w of list)if(w.W)w.t+=dt;
+ const t0=performance.now(),V=view,ms=xr?(dark?6:1.5):dark?30:waits?14:6,gap=t0-last,fast=Math.abs(V.lw-lwas)>.05*dt;last=t0;lwas=V.lw;if(API.log&&gap>(xr?15:40)&&gap<3000)API.note(gap);for(const n in WING_LIST)wing(n);for(const w of list)if(w.W)w.t+=dt;
  rest=Math.abs(V.goal-V.lw)<1e-3&&!V.skip?rest+dt:0;V.now=t0;V.big=BIG[xr?'xr':'page'];V.still=rest>1.2&&!BODY.test&&!(navigator.connection&&navigator.connection.saveData);if(V.organ)V.hint='';if(V.lw>-.6)for(const o of OUT)for(const k of wing(o).parts)if(ORDER.rank(wing(o),k,V)<1.5){wing(o).used=t0;break;}
  plan=ORDER.next(list,V);const w=plan&&plan.w,old=ORDER.drop(list,V,w);if(old)drop(old);if(!w){stuck=0;return;}
+ if(xr&&fast&&!waits&&!dark&&plan.rank>3)return;
  let job=jobs.get(w.name),r=null;if(!job)jobs.set(w.name,job=bring(w));
  const was=PACE.ms;PACE.ms=ms;TURN.end=t0+ms;try{
  if(SEND.q.length)sendTurn(xr&&!dark?5e5:waits?2e6:1e6);do{r=job.next();}while(!r.done&&r.value===true&&performance.now()<TURN.end);if(r.done)jobs.delete(w.name);
  const at=API.at+'|'+SEND.q.length+'|'+SEND.ask.length+'|'+SEND.draw.length;stuck=r.value===LOAD_WAIT&&at===stood?stuck+Math.min((t0-ago)/1000,.1):0;stood=at;ago=t0;if(stuck>(/files|fetched/.test(API.at)?30:10)){stuck=0;throw new Error('it waits for ever at '+API.at);}
  }catch(e){console.error(e);const m=String(e.message||e),n=(w.tries||0)+1;drop(w);w.tries=n;w.fail=m;if(n<2)setTimeout(()=>{if(w.fail===m)API.again(w.name);},2500);}finally{TURN.end=Infinity;PACE.ms=was;}
- const d=performance.now()-t0;if(d>API.worst)API.worst=d;if(API.log)API.log.push([d,API.at,r&&(r.done?'done':String(r.value))]);
+ const d=performance.now()-t0;if(d>API.worst)API.worst=d;if(API.log){API.log.push([d,API.at,r&&(r.done?'done':String(r.value)),API.it]);API.it='';}
  },
+ sum(){const by={};for(const[d,what]of API.log||[]){const o=by[what]||(by[what]=[0,0,0]);o[0]++;o[1]+=d;o[2]=Math.max(o[2],d);}return Object.keys(by).map(k=>`${k}: ${by[k][0]} turns, ${by[k][1].toFixed(0)} ms, longest ${by[k][2].toFixed(0)}`);},
+ note(gap){const L=API.log.slice(-3).map(l=>`${l[1]}${l[3]?' ('+l[3]+')':''} ${l[0].toFixed(1)} ms`);if(!L.length)return;const n=API.at.split(/[: ]/)[0],Q=API.slow[n]||(API.slow[n]=[]);Q.push([Math.round(gap),L.join(', ')]);Q.sort((a,b)=>b[0]-a[0]);Q.length=Math.min(Q.length,10);},slow:{},it:'',
  worst:0,log:null,at:'',
  ready(organ,fork){const n=PLACE[organ];if(!n)return true;const w=on.get(n);return!!(w&&w.W&&wants(w,fork).every(k=>w.up[k]));},
  gate(r,lw,now){if(now>.25)for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now>=s.lw[0])lw=Math.max(lw,s.lw[0]);}}const n=PLACE[r.organ];if(!n)return lw;const w=wing(n);let g=lw;for(const k of wants(w,r.fork))if(!w.up[k])g=Math.max(g,w.D.sets[k].lw[0]);return g;},
@@ -512,7 +545,24 @@ function wingLabels(id,s,X){
  if(!s){for(let i=LBL.sets.length-1;i>=0;i--)if(LBL.sets[i].set.startsWith(id+':')){const L=LBL.sets[i];if(typeof dropSprite==='function'&&L.sp)dropSprite(L);L.el.remove();LBL.sets.splice(i,1);}return;}
  for(const L of s.labels||[]){const fn=typeof L.text==='function'?L.text:null,[b,r]=fn?fn():L.text;if(!b||/^lbl\./.test(b))continue;LBL.sets.push({kind:'set',el:labelEl(`<b>${esc(b)}</b>${sfxSpan(r||'')}`,L.cls),set:id,at:L.at,alpha:L.alpha?()=>L.alpha(X):null,minor:!!L.minor,o:-1,fn,tx:fn?b+'|'+r:'',none:false,cls:L.cls});}
 }
-SETS.trip=inSlices(function*(K){const set=K.newSet('trip');if(late())yield;return Object.assign(set,{params:{trip_at:0},anchors:{origin:[0,0,0]},labels:[],controls:[],explore:()=>({}),cam:{default:[0,0,3.6,0,0,0]},update(){}});});
+const NAMES={list:Object.keys(WAYS).filter(o=>!WAYS[o].short),at:{},on:{},seen(p,o){const Q=TRIP.own,w=Math.pow(10,Q.lw),q=NAMES.q;q[0]=(p[0]-Q.f[0])/w;q[1]=(p[1]-Q.f[1])/w;q[2]=(p[2]-Q.f[2])/w;return TRIP.turn(Q.q,q,o);},q:[0,0,0]};
+SETS.trip=inSlices(function*(K){
+ const set=K.newSet('trip');if(late())yield;const L=NAMES.list;if(late())yield;const n=L.length;if(late())yield;const pos=new Float32Array(n*24);if(late())yield;const geo=new THREE.BufferGeometry();if(late())yield;const idx=[];if(late())yield;const anchors={origin:[0,0,0]};if(late())yield;const labels=[];if(late())yield;const M={at:[0,0,0],q:[0,0,0,1],k:1};if(late())yield;const c=L.map(()=>[0,0,0]);if(late())yield;const ax=[0,0,0];if(late())yield;const y=new Float64Array(n);if(late())yield;const order=L.map((_,i)=>i);if(late())yield;
+ for(let i=0;i<2*n;i++){if(late())yield;idx.push(4*i,4*i+1,4*i+2,4*i,4*i+2,4*i+3);}if(late())yield;geo.setAttribute('position',new THREE.BufferAttribute(pos,3));if(late())yield;geo.setIndex(idx);if(late())yield;geo.attributes.position.setUsage(THREE.DynamicDrawUsage);if(late())yield;
+ const mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthTest:false,depthWrite:false,fog:false});if(late())yield;const mesh=new THREE.Mesh(geo,(late()?(yield):0,mat));if(late())yield;mesh.frustumCulled=false;if(late())yield;mesh.renderOrder=9;if(late())yield;mesh.visible=false;if(late())yield;set.group.add(mesh);if(late())yield;
+ for(const w of['w','m']){if(late())yield;for(const o of L){if(late8())yield;const id=w+o;NAMES.at[id]=[0,0,0];anchors[id]=()=>NAMES.at[id];labels.push({text:()=>[T('organ.'+o)],at:id,alpha:()=>NAMES.on[w]||0});}}if(late())yield;
+ const quad=(i,x0,y0,x1,y1,z,h)=>{const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,nx=-dy/l*h,ny=dx/l*h,k=12*i;pos[k]=x0+nx;pos[k+1]=y0+ny;pos[k+3]=x0-nx;pos[k+4]=y0-ny;pos[k+6]=x1-nx;pos[k+7]=y1-ny;pos[k+9]=x1+nx;pos[k+10]=y1+ny;pos[k+2]=pos[k+5]=pos[k+8]=pos[k+11]=z;};if(late())yield;
+ return Object.assign(set,{
+ params:{names_w:0,names_m:0},anchors,labels,controls:[],explore:()=>({}),cam:{default:[0,0,3.6,0,0,0]},
+ update(S){
+ const a=Math.max(S.names_w||0,S.names_m||0),w=(S.names_w||0)>=(S.names_m||0)?'w':'m';NAMES.on.w=S.names_w||0;NAMES.on.m=S.names_m||0;mesh.visible=a>.01;if(!mesh.visible)return;mat.opacity=.8*a;
+ const r=ROOT[w],u=Math.pow(10,TRIP.own.lw),side=w==='w'?1:-1,gap=.115;ax[0]=r.x;ax[1]=r.y+1;ax[2]=r.z;NAMES.seen(ax,ax);const x=ax[0]+side*(w==='w'? .36:.40)/u;
+ for(let i=0;i<n;i++){mountOf(w,L[i],M);NAMES.seen(M.at,c[i]);y[i]=c[i][1];}order.sort((p,q)=>c[q][1]-c[p][1]);
+ for(let k=0;k<12;k++)for(let j=1;j<n;j++){const p=order[j-1],q=order[j],d=gap-(y[p]-y[q]);if(d>0){y[p]+=d/2;y[q]-=d/2;}}
+ for(let i=0;i<n;i++){const p=NAMES.at[w+L[i]],z=ax[2]+.12,x0=c[i][0],y0=c[i][1];p[0]=w==='w'?x:x-.30;p[1]=y[i];p[2]=z;quad(i,x0,y0,x,y[i],z,.0022);quad(n+i,x0-.009,y0,x0+.009,y0,z,.009);}geo.attributes.position.needsUpdate=true;
+ },
+ });
+});
 const HALL={
  feet:{w:[[-.086,.003,.040,.108,-3],[.155,.086,.043,.112,24]],m:[[-.189,.097,.048,.136,-28],[.101,.007,.046,.136,6]]},
  aside:[.60,1.64,-24],
@@ -1379,7 +1429,7 @@ SETS.net_body=inSlices(function*(K){
 });
 SETS.net_body.world={unit:1,at:[0,0,0],lw:[2.2,1.6,-2.4,-2.6]};
 const TIMELINE={"v":1,"chapters":[{"key":"hall","name":"The hall","a":0,"b":7}],"start":{},"ev":[{"t":0,"on":"camera","what":"cam","set":"trip","view":"default"},{"t":0.3,"on":"panel","what":"line","line":"hall.title"},{"t":0.3,"on":"panel","what":"line","line":"hall.lede"},{"t":0.8,"on":"panel","what":"line","line":"hall.two"},{"t":1.4,"on":"panel","what":"line","line":"hall.out"},{"t":1.8,"on":"panel","what":"line","line":"hall.go"},{"t":2,"on":"panel","what":"line","line":"hall.credits"}],"fp":"38cbafe4","narration":{"sync":[[0,0],[7.7,7]],"ends":{}}};
-const TEXT={"langs":["en"],"strings":{"ch.hall":{"en":"The hall"},"hall.title":{"en":"Inside us"},"hall.lede":{"en":"Two people, and everything inside them at its true size"},"hall.two":{"en":"A woman and a man, both closed. Choose an organ, and we go in."},"hall.out":{"en":"Or go the other way: out through the roof, over Vienna, to the whole Earth."},"hall.go":{"en":"Look for yourself"},"hall.credits":{"en":"Bodies: MakeHuman (CC0). Organs: Human Reference Atlas (CC BY 4.0). What each size shows, and what is drawn, stands on its card."},"ch.explore":{"en":"Explore"},"scene.trip":{"en":"Inside us"},"scene.trip.about":{"en":"From the living Earth to a molecule in a cell, in one picture."},"tab.body":{"en":"The way"},"x.who":{"en":"Whose body"},"x.who.w":{"en":"Hers"},"x.who.m":{"en":"His"},"x.of.w":{"en":"of the woman"},"x.of.m":{"en":"of the man"},"x.deep":{"en":"Go all the way down"},"x.look":{"en":"The two"},"x.look.closed":{"en":"Closed"},"x.look.open":{"en":"Opened"},"x.look.glass":{"en":"Glass"},"x.pace":{"en":"Speed"},"x.pace.calm":{"en":"Calm"},"x.pace.normal":{"en":"Normal"},"x.pace.quick":{"en":"Quick"},"x.down":{"en":"On, all the way down"},"organ.liver":{"en":"Liver"},"organ.nose":{"en":"Nose"},"organ.heart":{"en":"Heart"},"organ.muscle":{"en":"Arm muscle"},"organ.brain":{"en":"Brain"},"x.the.w":{"en":"Her {0}"},"x.the.m":{"en":"His {0}"},"x.close":{"en":"See it close"},"x.down.virus":{"en":"On, down to a flu virus"},"x.down.nucleus":{"en":"On, down to the nucleus"},"x.net":{"en":"Network"},"x.net.on":{"en":"On"},"x.net.off":{"en":"Off"},"x.net.none":{"en":"No network here."},"x.net.near":{"en":"Go to {0}"},"x.step":{"en":"Zoom"},"x.out":{"en":"Out"},"x.in":{"en":"In"},"x.again":{"en":"Start again"},"x.coming":{"en":"{0} is coming"},"x.failed":{"en":"{0} could not be fetched"},"x.retry":{"en":"Try again"},"x.across":{"en":"{0} across"},"organ.lungs":{"en":"Lungs"},"organ.stomach":{"en":"Stomach"},"organ.spleen":{"en":"Spleen"},"organ.pancreas":{"en":"Pancreas"},"organ.kidneys":{"en":"Kidneys"},"organ.gut":{"en":"Small bowel"},"organ.colon":{"en":"Large bowel"},"organ.bladder":{"en":"Bladder"},"organ.uterus":{"en":"Womb"},"organ.prostate":{"en":"Prostate"},"stop.earth":{"en":"The Earth"},"stop.austria":{"en":"Austria"},"stop.vienna":{"en":"Vienna"},"stop.park":{"en":"The park"},"stop.hall":{"en":"The hall"},"stop.figurines":{"en":"As figurines"},"stop.liver.lobule":{"en":"Its lobules"},"stop.liver.cell":{"en":"One liver cell"},"stop.liver.nucleus":{"en":"The nucleus"},"stop.liver.helix":{"en":"DNA"},"stop.nose.palate":{"en":"Inside the nose"},"stop.nose.carpet":{"en":"The moving lawn"},"stop.nose.virus":{"en":"A flu virus"},"stop.nose.nucleus":{"en":"The nucleus"},"stop.heart.net":{"en":"The net of cells"},"stop.heart.cell":{"en":"One heart cell"},"stop.heart.rod":{"en":"A rod of muscle"},"stop.heart.motors":{"en":"The motors"},"stop.heart.motor":{"en":"One motor"},"card.earth.title":{"en":"The living Earth"},"card.earth.text":{"en":"Everybody we know lives on this ball. Somewhere on it, in a hall in Vienna, a woman and a man are standing. We go to them."},"card.earth.n1":{"en":"Across | 12,742 km"},"card.earth.is":{"en":"Land, clouds and city lights: NASA satellite pictures."},"card.austria.title":{"en":"Down to Austria"},"card.austria.text":{"en":"The Alps come in from the west and end here, at the Danube. Where the last hills meet the river lies Vienna."},"card.austria.is":{"en":"Sentinel-2 cloudless 2016 by EOX (modified Copernicus data), CC BY 4.0."},"card.vienna.title":{"en":"Vienna"},"card.vienna.text":{"en":"Two million people live here, on both sides of the Danube. The green wedge between its arms is the Prater, and that is where we are going."},"card.vienna.is":{"en":"City: basemap.at and Stadt Wien, data.wien.gv.at (CC BY 4.0). The evening is ours."},"card.park.title":{"en":"The park"},"card.park.text":{"en":"An evening in the Prater, with the big Ferris wheel over the trees. The white roof below us is our hall."},"card.park.is":{"en":"The hall is drawn: it does not stand there."},"card.hall.title":{"en":"Two of us"},"card.hall.text":{"en":"A woman and a man, as large as life. Point at one of them, or choose an organ here, and we go in."},"card.hall.is":{"en":"Bodies: MakeHuman (CC0). Organs: Human Reference Atlas (CC BY 4.0)."},"card.close.text":{"en":"We have the shape of this organ and its place among the others, nothing deeper yet."},"card.close.is":{"en":"Organ: Human Reference Atlas (CC BY 4.0), fitted into our two bodies."},"card.liver.title":{"en":"The liver"},"card.liver.text":{"en":"The largest organ inside us, tucked up under the ribs on the right. While we rest, about a quarter of our blood is on its way through it."},"card.liver.n1":{"en":"Weight | about 1.5 kg"},"card.liver.is":{"en":"Organ: Human Reference Atlas (CC BY 4.0)."},"card.liver.lobule.title":{"en":"Small six-sided houses"},"card.liver.lobule.text":{"en":"The liver is built from about a million of these, all alike. Blood seeps in at the corners and leaves through the vein in the middle."},"card.liver.lobule.n1":{"en":"One of them | about 1 mm across"},"card.liver.lobule.is":{"en":"Drawn after textbook anatomy, at true size."},"card.liver.cell.title":{"en":"One liver cell"},"card.liver.cell.text":{"en":"A chemical works with more than a thousand power stations: the orange beans. The violet ball in the middle keeps the plans."},"card.liver.cell.n1":{"en":"Across | about 25 µm"},"card.liver.cell.is":{"en":"Drawn after electron micrographs; the numbers of its parts are thinned out."},"card.liver.nucleus.title":{"en":"Inside the nucleus"},"card.liver.nucleus.text":{"en":"Two metres of DNA lie in here, wound round millions of small spools. Some of it is packed tight, some lies open to be read."},"card.liver.nucleus.n1":{"en":"Across | about 7 µm"},"card.liver.nucleus.is":{"en":"The packing is a model, drawn at true size."},"card.liver.helix.title":{"en":"DNA"},"card.liver.helix.text":{"en":"Two strands wound round each other, and between them the letters. Three thousand million pairs of them write out one of us."},"card.liver.helix.n1":{"en":"Thick | 2 nm"},"card.liver.helix.is":{"en":"Shape from the Protein Data Bank; colours are ours. This is as far as our pictures of the liver go."},"card.nose.title":{"en":"The nose"},"card.nose.text":{"en":"About ten thousand litres of air pass through here every day. The folds inside warm it, wet it and catch the dust."},"card.nose.is":{"en":"Head cut down the middle: drawn after anatomy, at true size."},"card.nose.inside.title":{"en":"Behind the nostrils"},"card.nose.inside.text":{"en":"Three folds hang in the airway like curtains, so that all the air brushes past a warm, wet wall."},"card.nose.inside.is":{"en":"Drawn after anatomy, at true size."},"card.nose.carpet.title":{"en":"The moving lawn"},"card.nose.carpet.text":{"en":"Most cells of the lining carry some two hundred tiny hairs. Ten times a second they beat, and sweep the slime, with all that sticks in it, down the throat."},"card.nose.carpet.n1":{"en":"One hair | 7 µm long"},"card.nose.carpet.is":{"en":"Drawn after electron micrographs of human airways. This is a healthy nose."},"card.nose.virus.title":{"en":"A flu virus arrives"},"card.nose.virus.text":{"en":"It cannot fly, swim or walk; somebody breathed it out, and here it lands. Its hooks feel for the sugars on the cell."},"card.nose.virus.n1":{"en":"Across | about 0.12 µm"},"card.nose.virus.is":{"en":"Hook and scissors: PDB 3LZG and 4B7R. Numbers: Harris et al. 2006. This is as far as our pictures of the nose go; the rest is told in The stowaway."},"card.nose.nucleus.title":{"en":"The cell’s nucleus"},"card.nose.nucleus.text":{"en":"Under the hairs lies the cell itself, and deep in it the nucleus with its plans. It is here that a flu virus wants to go."},"card.nose.nucleus.n1":{"en":"Across | about 7 µm"},"card.nose.nucleus.is":{"en":"Drawn after electron micrographs. This is as far as our pictures go here."},"card.heart.title":{"en":"The heart"},"card.heart.text":{"en":"A muscle the size of a fist. It beats about a hundred thousand times a day and never takes a day off."},"card.heart.n1":{"en":"Beats in a lifetime | about 3 thousand million"},"card.heart.is":{"en":"Organ: Human Reference Atlas (CC BY 4.0)."},"card.heart.wall.title":{"en":"The wall of the heart"},"card.heart.wall.text":{"en":"Under a little fat, and the vessels that feed it, lies nothing but muscle. When it tightens, the blood is pressed out into the body."},"card.heart.wall.is":{"en":"Drawn after anatomy, at true size."},"card.heart.net.title":{"en":"A net of cells"},"card.heart.net.text":{"en":"The cells of the heart branch and hold on to each other. What excites one runs on into the next, and so they all pull as one."},"card.heart.net.is":{"en":"Drawn after micrographs; the net is ours."},"card.heart.cell.title":{"en":"One heart cell"},"card.heart.cell.text":{"en":"Its stripes are thousands of short pulling pieces, one behind the other. Between them lie the power stations, more than in any other muscle."},"card.heart.cell.n1":{"en":"Long | about 0.1 mm"},"card.heart.cell.is":{"en":"Drawn after electron micrographs, at true size."},"card.heart.rod.title":{"en":"A rod of muscle"},"card.heart.rod.text":{"en":"Thick threads lie between thin ones. When the muscle pulls, neither gets shorter: they slide past each other."},"card.heart.rod.n1":{"en":"One pulling piece | about 2 µm"},"card.heart.rod.is":{"en":"Threads in their true order and spacing; drawn from measured structures."},"card.heart.motors.title":{"en":"Rows of motors"},"card.heart.motors.text":{"en":"Out of every thick thread stick nearly six hundred small heads, in pairs. Each is a motor that can take hold of the thin thread beside it."},"card.heart.motors.is":{"en":"Shapes from the Protein Data Bank, in their measured order."},"card.heart.motor.title":{"en":"One motor"},"card.heart.motor.text":{"en":"It takes hold, pulls, and lets go: one step of a few millionths of a millimetre. Every heartbeat is made of nothing else."},"card.heart.motor.n1":{"en":"One step | 5 to 10 nm"},"card.heart.motor.is":{"en":"Shape from the Protein Data Bank; the pace is ours. This is as far as our pictures of the heart go."},"card.brain.title":{"en":"The brain"},"card.brain.text":{"en":"A kilo and a half of soft, folded tissue. The grey rim, a few millimetres thick, does most of what we call thinking."},"card.brain.n1":{"en":"Nerve cells | about 86 thousand million"},"card.brain.is":{"en":"Organ: Human Reference Atlas (CC BY 4.0)."},"card.muscle.title":{"en":"The arm’s muscle"},"card.muscle.text":{"en":"The biceps bends the elbow. It can only pull, never push: the muscle behind the arm brings it back."},"card.muscle.is":{"en":"Organ: drawn after anatomy, at true size."}}};
+const TEXT={"langs":["en"],"strings":{"ch.hall":{"en":"The hall"},"hall.title":{"en":"Inside us"},"hall.lede":{"en":"Two people, and everything inside them at its true size"},"hall.two":{"en":"A woman and a man, both closed. Choose an organ, and we go in."},"hall.out":{"en":"Or go the other way: out through the roof, over Vienna, to the whole Earth."},"hall.go":{"en":"Look for yourself"},"hall.credits":{"en":"Bodies: MakeHuman (CC0). Organs: Human Reference Atlas (CC BY 4.0). What each size shows, and what is drawn, stands on its card."},"ch.explore":{"en":"Explore"},"scene.trip":{"en":"Inside us"},"scene.trip.about":{"en":"From the living Earth to a molecule in a cell, in one picture."},"tab.body":{"en":"The way"},"x.who":{"en":"Whose body"},"x.who.w":{"en":"Hers"},"x.who.m":{"en":"His"},"x.of.w":{"en":"of the woman"},"x.of.m":{"en":"of the man"},"x.deep":{"en":"All the way in"},"x.deeper":{"en":"From here"},"x.look":{"en":"How they stand"},"x.look.closed":{"en":"Closed"},"x.look.open":{"en":"Opened"},"x.look.glass":{"en":"Glass"},"x.pace":{"en":"Speed"},"x.pace.calm":{"en":"Calm"},"x.pace.normal":{"en":"Normal"},"x.pace.quick":{"en":"Quick"},"x.down":{"en":"On, all the way down"},"organ.liver":{"en":"Liver"},"organ.nose":{"en":"Nose"},"organ.heart":{"en":"Heart"},"organ.muscle":{"en":"Arm muscle"},"organ.brain":{"en":"Brain"},"x.the.w":{"en":"Her {0}"},"x.the.m":{"en":"His {0}"},"x.close":{"en":"See it close"},"x.down.virus":{"en":"On, down to a flu virus"},"x.down.nucleus":{"en":"On, down to the nucleus"},"x.net":{"en":"Network"},"x.net.on":{"en":"On"},"x.net.off":{"en":"Off"},"x.net.none":{"en":"No network here."},"x.net.near":{"en":"Go to {0}"},"x.step":{"en":"Zoom"},"x.out":{"en":"Out"},"x.in":{"en":"In"},"x.again":{"en":"Start again"},"x.coming":{"en":"{0} is coming"},"x.failed":{"en":"{0} could not be fetched"},"x.retry":{"en":"Try again"},"x.across":{"en":"{0} across"},"organ.lungs":{"en":"Lungs"},"organ.stomach":{"en":"Stomach"},"organ.spleen":{"en":"Spleen"},"organ.pancreas":{"en":"Pancreas"},"organ.kidneys":{"en":"Kidneys"},"organ.gut":{"en":"Small bowel"},"organ.colon":{"en":"Large bowel"},"organ.bladder":{"en":"Bladder"},"organ.uterus":{"en":"Womb"},"organ.prostate":{"en":"Prostate"},"stop.earth":{"en":"The Earth"},"stop.austria":{"en":"Austria"},"stop.vienna":{"en":"Vienna"},"stop.park":{"en":"The park"},"stop.hall":{"en":"The hall"},"stop.figurines":{"en":"As figurines"},"stop.liver.lobule":{"en":"Its lobules"},"stop.liver.cell":{"en":"One liver cell"},"stop.liver.nucleus":{"en":"The nucleus"},"stop.liver.helix":{"en":"DNA"},"stop.nose.palate":{"en":"Inside the nose"},"stop.nose.carpet":{"en":"The moving lawn"},"stop.nose.virus":{"en":"A flu virus"},"stop.nose.nucleus":{"en":"The nucleus"},"stop.heart.net":{"en":"The net of cells"},"stop.heart.cell":{"en":"One heart cell"},"stop.heart.rod":{"en":"A rod of muscle"},"stop.heart.motors":{"en":"The motors"},"stop.heart.motor":{"en":"One motor"},"card.earth.title":{"en":"The living Earth"},"card.earth.text":{"en":"Everybody we know lives on this ball. Somewhere on it, in a hall in Vienna, a woman and a man are standing. We go to them."},"card.earth.n1":{"en":"Across | 12,742 km"},"card.earth.is":{"en":"Land, clouds and city lights: NASA satellite pictures."},"card.austria.title":{"en":"Down to Austria"},"card.austria.text":{"en":"The Alps come in from the west and end here, at the Danube. Where the last hills meet the river lies Vienna."},"card.austria.is":{"en":"Sentinel-2 cloudless 2016 by EOX (modified Copernicus data), CC BY 4.0."},"card.vienna.title":{"en":"Vienna"},"card.vienna.text":{"en":"Two million people live here, on both sides of the Danube. The green wedge between its arms is the Prater, and that is where we are going."},"card.vienna.is":{"en":"City: basemap.at and Stadt Wien, data.wien.gv.at (CC BY 4.0). The evening is ours."},"card.park.title":{"en":"The park"},"card.park.text":{"en":"An evening in the Prater, with the big Ferris wheel over the trees. The white roof below us is our hall."},"card.park.is":{"en":"The hall is drawn: it does not stand there."},"card.hall.title":{"en":"Two of us"},"card.hall.text":{"en":"A woman and a man, as large as life. Point at one of them, or choose an organ here, and we go in."},"card.hall.is":{"en":"Bodies: MakeHuman (CC0). Organs: Human Reference Atlas (CC BY 4.0)."},"card.close.text":{"en":"We have the shape of this organ and its place among the others, nothing deeper yet."},"card.close.is":{"en":"Organ: Human Reference Atlas (CC BY 4.0), fitted into our two bodies."},"card.liver.title":{"en":"The liver"},"card.liver.text":{"en":"The largest organ inside us, tucked up under the ribs on the right. While we rest, about a quarter of our blood is on its way through it."},"card.liver.n1":{"en":"Weight | about 1.5 kg"},"card.liver.is":{"en":"Organ: Human Reference Atlas (CC BY 4.0)."},"card.liver.lobule.title":{"en":"Small six-sided houses"},"card.liver.lobule.text":{"en":"The liver is built from about a million of these, all alike. Blood seeps in at the corners and leaves through the vein in the middle."},"card.liver.lobule.n1":{"en":"One of them | about 1 mm across"},"card.liver.lobule.is":{"en":"Drawn after textbook anatomy, at true size."},"card.liver.cell.title":{"en":"One liver cell"},"card.liver.cell.text":{"en":"A chemical works with more than a thousand power stations: the orange beans. The violet ball in the middle keeps the plans."},"card.liver.cell.n1":{"en":"Across | about 25 µm"},"card.liver.cell.is":{"en":"Drawn after electron micrographs; the numbers of its parts are thinned out."},"card.liver.nucleus.title":{"en":"Inside the nucleus"},"card.liver.nucleus.text":{"en":"Two metres of DNA lie in here, wound round millions of small spools. Some of it is packed tight, some lies open to be read."},"card.liver.nucleus.n1":{"en":"Across | about 7 µm"},"card.liver.nucleus.is":{"en":"The packing is a model, drawn at true size."},"card.liver.helix.title":{"en":"DNA"},"card.liver.helix.text":{"en":"Two strands wound round each other, and between them the letters. Three thousand million pairs of them write out one of us."},"card.liver.helix.n1":{"en":"Thick | 2 nm"},"card.liver.helix.is":{"en":"Shape from the Protein Data Bank; colours are ours. This is as far as our pictures of the liver go."},"card.nose.title":{"en":"The nose"},"card.nose.text":{"en":"About ten thousand litres of air pass through here every day. The folds inside warm it, wet it and catch the dust."},"card.nose.is":{"en":"Head cut down the middle: drawn after anatomy, at true size."},"card.nose.inside.title":{"en":"Behind the nostrils"},"card.nose.inside.text":{"en":"Three folds hang in the airway like curtains, so that all the air brushes past a warm, wet wall."},"card.nose.inside.is":{"en":"Drawn after anatomy, at true size."},"card.nose.carpet.title":{"en":"The moving lawn"},"card.nose.carpet.text":{"en":"Most cells of the lining carry some two hundred tiny hairs. Ten times a second they beat, and sweep the slime, with all that sticks in it, down the throat."},"card.nose.carpet.n1":{"en":"One hair | 7 µm long"},"card.nose.carpet.is":{"en":"Drawn after electron micrographs of human airways. This is a healthy nose."},"card.nose.virus.title":{"en":"A flu virus arrives"},"card.nose.virus.text":{"en":"It cannot fly, swim or walk; somebody breathed it out, and here it lands. Its hooks feel for the sugars on the cell."},"card.nose.virus.n1":{"en":"Across | about 0.12 µm"},"card.nose.virus.is":{"en":"Hook and scissors: PDB 3LZG and 4B7R. Numbers: Harris et al. 2006. This is as far as our pictures of the nose go; the rest is told in The stowaway."},"card.nose.nucleus.title":{"en":"The cell’s nucleus"},"card.nose.nucleus.text":{"en":"Under the hairs lies the cell itself, and deep in it the nucleus with its plans. It is here that a flu virus wants to go."},"card.nose.nucleus.n1":{"en":"Across | about 7 µm"},"card.nose.nucleus.is":{"en":"Drawn after electron micrographs. This is as far as our pictures go here."},"card.heart.title":{"en":"The heart"},"card.heart.text":{"en":"A muscle the size of a fist. It beats about a hundred thousand times a day and never takes a day off."},"card.heart.n1":{"en":"Beats in a lifetime | about 3 thousand million"},"card.heart.is":{"en":"Organ: Human Reference Atlas (CC BY 4.0)."},"card.heart.wall.title":{"en":"The wall of the heart"},"card.heart.wall.text":{"en":"Under a little fat, and the vessels that feed it, lies nothing but muscle. When it tightens, the blood is pressed out into the body."},"card.heart.wall.is":{"en":"Drawn after anatomy, at true size."},"card.heart.net.title":{"en":"A net of cells"},"card.heart.net.text":{"en":"The cells of the heart branch and hold on to each other. What excites one runs on into the next, and so they all pull as one."},"card.heart.net.is":{"en":"Drawn after micrographs; the net is ours."},"card.heart.cell.title":{"en":"One heart cell"},"card.heart.cell.text":{"en":"Its stripes are thousands of short pulling pieces, one behind the other. Between them lie the power stations, more than in any other muscle."},"card.heart.cell.n1":{"en":"Long | about 0.1 mm"},"card.heart.cell.is":{"en":"Drawn after electron micrographs, at true size."},"card.heart.rod.title":{"en":"A rod of muscle"},"card.heart.rod.text":{"en":"Thick threads lie between thin ones. When the muscle pulls, neither gets shorter: they slide past each other."},"card.heart.rod.n1":{"en":"One pulling piece | about 2 µm"},"card.heart.rod.is":{"en":"Threads in their true order and spacing; drawn from measured structures."},"card.heart.motors.title":{"en":"Rows of motors"},"card.heart.motors.text":{"en":"Out of every thick thread stick nearly six hundred small heads, in pairs. Each is a motor that can take hold of the thin thread beside it."},"card.heart.motors.is":{"en":"Shapes from the Protein Data Bank, in their measured order."},"card.heart.motor.title":{"en":"One motor"},"card.heart.motor.text":{"en":"It takes hold, pulls, and lets go: one step of a few millionths of a millimetre. Every heartbeat is made of nothing else."},"card.heart.motor.n1":{"en":"One step | 5 to 10 nm"},"card.heart.motor.is":{"en":"Shape from the Protein Data Bank; the pace is ours. This is as far as our pictures of the heart go."},"card.brain.title":{"en":"The brain"},"card.brain.text":{"en":"A kilo and a half of soft, folded tissue. The grey rim, a few millimetres thick, does most of what we call thinking."},"card.brain.n1":{"en":"Nerve cells | about 86 thousand million"},"card.brain.is":{"en":"Organ: Human Reference Atlas (CC BY 4.0)."},"card.muscle.title":{"en":"The arm’s muscle"},"card.muscle.text":{"en":"The biceps bends the elbow. It can only pull, never push: the muscle behind the arm brings it back."},"card.muscle.is":{"en":"Organ: drawn after anatomy, at true size."}}};
 const SET_ORDER=['trip','hall','shell','organs','net_body'];
 const SETS_END=true;
 //#from e2_scene
@@ -1411,7 +1461,7 @@ const XDEF={
  who:{first:'w',kind:'str',in:['w','m']},look:{first:'closed',kind:'str',in:LOOKS},net:{first:false,kind:'bool'},sel:{first:'',kind:'str'},
  at:{first:'hall',kind:'str'},lw:{first:.02,kind:'str'},
 };
-const COLLAB_V=1;
+const COLLAB_V=2;
 const restOf=o=>WAYS[o].rest||(WAYS[o].hand+.22),endOf=id=>id.split('.');
 const OUTSTOPS=[['earth',99],['austria',5.7],['vienna',3.9],['park',2.3]],hasT=k=>Object.prototype.hasOwnProperty.call(TEXT.strings,k),upper=s=>s.charAt(0).toUpperCase()+s.slice(1),bodyOf=(w,o)=>T('x.the.'+w,T('organ.'+o).toLowerCase());
 const NAMED=new Map();
@@ -1428,15 +1478,16 @@ function bodyStep1(d){
  const L=stopsOf(HAND.end),at=HAND.riding?HAND.goal:HAND.lw;let to=null;if(d<0){for(const s of L)if(s.lw>at+.04)to=s;}else to=L.find(s=>s.lw<at-.04)||null;
  if(!to&&d>0&&HAND.end==='hall')return goPress(X.sel&&WAYS[X.sel]?X.sel:DEEP5[0]);if(to)stopGo(to);
 }
-const DEEP5=Object.keys(WAYS).filter(o=>!WAYS[o].short),CLOSE=Object.keys(WAYS).filter(o=>WAYS[o].short);
+const DEEP5=Object.keys(WAYS).filter(o=>!WAYS[o].short),DOWN=DEEP5.filter(o=>!WAYS[o].building),CLOSE=Object.keys(WAYS).filter(o=>WAYS[o].building||WAYS[o].short);
 const CARDS=[[99,'earth'],[6.2,'austria'],[4.7,'vienna'],[3.05,'park'],[1,'hall']];
 function cardNow(){
  const lw=TRIP.own.lw,[,o,f]=endOf(HAND.rail.id);let k='hall';for(const[l,c]of CARDS)if(lw<l)k=c;if(o&&lw<-.3)k=WAYS[o].short?'close':o;if(o)for(const[l,c,g]of WAYS[o].cards||[])if(lw<l&&(!g||g===f))k=c;
  return k;
 }
+const card=(c,n)=>{const R=[{title:c[0],px:40,lh:50,lines:1,gap:8}];if(c[1])R.push({sub:c[1],px:29,lh:41,lines:5,col:'ink',gap:n.length?14:10});if(n.length)R.push({stats:n,kw:330,gap:4});if(hasT(`card.${c[2]}.is`))R.push({note:T(`card.${c[2]}.is`),px:23,lh:32,lines:3,gap:24});for(const r of R)r.only='xr';return R;};
 function cardRows(){
  const k=BODY.card||'hall',o=endOf(X.at)[1],c=k==='close'?[bodyOf(X.who,o),T('card.close.text'),'close']:[hasT(`card.${k}.title`)?T(`card.${k}.title`):WAYS[k]?bodyOf(X.who,k):hasT('stop.'+k)?T('stop.'+k):'',hasT(`card.${k}.text`)?T(`card.${k}.text`):'',k],n=[1,2,3].filter(i=>hasT(`card.${k}.n${i}`)).map(i=>T(`card.${k}.n${i}`).split('|').map(s=>s.trim()));
- const R=[{title:c[0],px:40,lh:50,lines:1,gap:8}];if(c[1])R.push({sub:c[1],px:29,lh:41,lines:5,col:'ink',gap:n.length?14:10});if(n.length)R.push({stats:n,kw:330,gap:4});if(hasT(`card.${c[2]}.is`))R.push({note:T(`card.${c[2]}.is`),px:23,lh:32,lines:3,gap:24});
+ const R=[{only:'page',html:()=>`<h3 style="margin-bottom:6px">${esc(c[0])}</h3>${c[1]?`<p style="margin:0 0 12px;line-height:1.5">${esc(c[1])}</p>`:''}${n.length?statsHtml(n):''}${hasT(`card.${c[2]}.is`)?`<p style="margin:0 0 18px;font-size:12.5px;line-height:1.45;color:var(--muted)">${esc(T(`card.${c[2]}.is`))}</p>`:''}`},...card(c,n)];
  const lost=WINGS.failed(o);if(lost)R.push({note:T('x.failed',o?bodyOf(X.who,o):T('stop.'+(lost==='globe'?'earth':'vienna'))),px:23,lh:32,lines:2,gap:6},{chips:[{id:'again',label:T('x.retry'),act:()=>{WINGS.again(lost);renderAll();}}],px:26,h:56});
  const off=X.net&&NETSHOW.off;if(off){R.push({note:T('x.net.none')+' '+(off.why||''),px:22,lh:30,lines:3,gap:8});if(off.near&&off.near.at)R.push({chips:[{id:'near',label:T('x.net.near',off.near.label||''),act:()=>bodyNear(off.near)}],px:22,h:46});}
  return R;
@@ -1452,19 +1503,25 @@ const crumbRow={
  return cy-y+66;
  },
 };
+const group=(label,items,row,o={})=>[{...row,items,chips:row.head?items:undefined,when:o.when,only:'page'},{only:'xr',when:o.when,items,gap:o.gap||18,draw(ctx,P,x,y,W){
+ const px=o.px||28,h=o.h||62,x0=x+204;let bx=x0,by=y;setFont(ctx,vfont(25));ctx.fillStyle=VC.muted;ctx.fillText(fitText(ctx,T(label),198),x,y+h/2-13);
+ for(const it of items()){setFont(ctx,vfont(px));const w=textW(ctx,it.label)+44;if(bx+w>x+W&&bx>x0){bx=x0;by+=h+10;}vButton(ctx,P,it.id,bx,by,w,h,it.label,it.act,{on:it.on,px});bx+=w+10;}return by-y+h;}}];
+const rule={only:'xr',gap:22,draw(ctx,P,x,y,W){ctx.fillStyle=VC.line;ctx.fillRect(x,y,W,1);return 1;}};
+const zooms=()=>[{id:'out',label:T('x.out'),act:()=>bodyStep1(-1)},{id:'in',label:T('x.in'),act:()=>bodyStep1(1)}],goes=L=>L.map(o=>({id:'go:'+o,label:T('organ.'+o),on:endOf(X.at)[1]===o,act:()=>goPress(o)}));
 const PANES={
  body:()=>[
- crumbRow,...cardRows(),
- {seg:T('x.who'),items:()=>['w','m'].map(w=>({id:'who:'+w,label:T('x.who.'+w),on:X.who===w,act:()=>bodyWho(w)})),h:62,gap:20},
- {head:T('x.deep'),chips:()=>DEEP5.map(o=>({id:'go:'+o,label:T('organ.'+o),on:endOf(X.at)[1]===o,act:()=>goPress(o)})),px:28,h:62,gap:10},
- {when:()=>{const o=endOf(X.at)[1];return!!o&&!WAYS[o].short;},chips:()=>{const[w,o,f]=endOf(X.at),F=Object.keys(WAYS[o].forks||{});return F.length?F.map(k=>({id:'deep:'+k,label:T('x.down.'+k),on:f===k,act:()=>bodyDown(k)})):[{id:'deep',label:T('x.down'),act:()=>bodyDown()}];},px:26,h:58,gap:20},
- {when:()=>HAND.lw>-1.45,head:T('x.close'),chips:()=>CLOSE.filter(o=>WAYS[o].figs.includes(X.who)).map(o=>({id:'go:'+o,label:T('organ.'+o),on:endOf(X.at)[1]===o,act:()=>goPress(o)})),px:24,h:52,gap:20},
- {seg:T('x.pace'),items:()=>PACES.map(k=>({id:'pace:'+k,label:T('x.pace.'+k),on:HAND.speed===k,act:()=>{HAND.speed=k;sfxAct('step','trip',null);renderAll();}})),h:62},
+ crumbRow,...cardRows(),rule,
+ ...group('x.deep',()=>goes(DOWN),{head:T('x.deep')},{gap:12}),
+ ...group('x.deeper',()=>{const[,o,f]=endOf(X.at),F=Object.keys(WAYS[o].forks||{});return F.length?F.map(k=>({id:'deep:'+k,label:T('x.down.'+k),on:f===k,act:()=>bodyDown(k)})):[{id:'deep',label:T('x.down'),act:()=>bodyDown()}];},{head:T('x.deeper')},{when:()=>{const o=endOf(X.at)[1];return!!o&&DOWN.includes(o)&&HAND.goal>TREE.rail(HAND.end).bottom+.05;},px:26,h:58,gap:12}),
+ ...group('x.close',()=>goes(CLOSE.filter(o=>!WAYS[o].figs||WAYS[o].figs.includes(X.who))),{head:T('x.close')},{when:()=>HAND.lw>-1.45,px:24,h:54,gap:22}),rule,
+ ...group('x.who',()=>['w','m'].map(w=>({id:'who:'+w,label:T('x.who.'+w),on:X.who===w,act:()=>bodyWho(w)})),{seg:T('x.who')},{gap:12}),
+ ...group('x.step',zooms,{seg:T('x.step')},{gap:12,when:()=>XR.on}),
+ ...group('x.pace',()=>PACES.map(k=>({id:'pace:'+k,label:T('x.pace.'+k),on:HAND.speed===k,act:()=>{HAND.speed=k;sfxAct('step','trip',null);renderAll();}})),{seg:T('x.pace')}),
  ],
  bar:()=>[
- {seg:T('x.look'),items:()=>LOOKS.map(k=>({id:'look:'+k,label:T('x.look.'+k),on:lookSeen()===k,act:()=>bodyLook(k)}))},
- {seg:T('x.net'),items:()=>[['on',true],['off',false]].map(([k,v])=>({id:'net:'+k,label:T('x.net.'+k),on:X.net===v,act:()=>bodyNet(v)}))},
- {seg:T('x.step'),same:true,items:()=>[{id:'out',label:T('x.out'),act:()=>bodyStep1(-1)},{id:'in',label:T('x.in'),act:()=>bodyStep1(1)}]},
+ ...group('x.look',()=>LOOKS.map(k=>({id:'look:'+k,label:T('x.look.'+k),on:lookSeen()===k,act:()=>bodyLook(k)})),{seg:T('x.look')},{gap:8}),
+ ...group('x.net',()=>[['on',true],['off',false]].map(([k,v])=>({id:'net:'+k,label:T('x.net.'+k),on:X.net===v,act:()=>bodyNet(v)})),{seg:T('x.net')}),
+ {seg:T('x.step'),same:true,items:zooms,only:'page'},
  ],
 };
 //#use statsHtml~2 segHtml itemAttrs
@@ -1475,10 +1532,10 @@ const PANES={
 //#use chip cap buildExplore setTurn showTab pickTab renderAll sceneRows
 //#use PANE_ACT paneWords paneRows~2 ctlRow paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter updateExtraLabels
 //#use _rc pickAt
-const X={tab:TABS[0][0],scene:SCENES[0][0],ctl:{},t0:0,turn:'off',...xFirst()};
+const X={tw:0,tm:0,tab:TABS[0][0],scene:SCENES[0][0],ctl:{},t0:0,turn:'off',...xFirst()};
 const handOn=t=>handOf(t,{gate:WINGS.gate,wide:WINGS.wide});let TREE=TREES.page,HAND=handOn(TREE);
 const BODY={xr:false,eye:0,open:0,glass:0,net:0,kind:{},dark:0,next:null,veil:null,told:'',sent:0,hands:{page:HAND},first:true,waited:0,say:{},mode:''};
-BODY.stop=0;BODY.card='hall';BODY.opened=false;BODY.wide='';BODY.lwas=0;const KINDS=['open','head','skull','arm'];for(const w of['w','m'])for(const k of KINDS)BODY.kind[w+k]=0;
+BODY.stop=0;BODY.card='hall';BODY.opened=false;BODY.wide='';BODY.lwas=0;BODY.near='';BODY.names={w:0,m:0};const KINDS=['open','head','skull','arm'];for(const w of['w','m'])for(const k of KINDS)BODY.kind[w+k]=0;
 const sm01=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),toward=(a,b,d)=>(a<b?Math.min(b,a+d):Math.max(b,a-d));
 function bodyHand(){
  const xr=!!(XR.on||GL.seat),up=XR.on?GL.rig.position.y:1.6,eye=!xr?0:up>.9&&up<2.1?Math.round(up*20)/20:1.6;
@@ -1495,9 +1552,9 @@ function goPress(o,w=X.who){
  if(here&&HAND.riding){bodySkip(HAND.end,HAND.goal);return;}
  if(here&&Math.abs(HAND.lw-lw)<.06){bodyDown();return;}bodyGo(end,lw);
 }
-function bodyDown(fork){const[w,o,f]=endOf(HAND.end);if(!o||WAYS[o].short)return;const F=Object.keys(WAYS[o].forks||{}),end=F.length?`${w}.${o}.${fork||f||F[0]}`:HAND.end;bodyGo(end,TREE.rail(end).bottom);}
+function bodyDown(fork){const[w,o,f]=endOf(HAND.end);if(!DOWN.includes(o))return;const F=Object.keys(WAYS[o].forks||{}),end=F.length?`${w}.${o}.${fork||f||F[0]}`:HAND.end;bodyGo(end,TREE.rail(end).bottom);}
 function bodyNet(v){if(X.net===v)return;X.net=v;sfxAct(v?'rise':'whoosh','trip',null,{dur:1.2});renderAll();}
-function bodyWho(w){if(X.who===w)return;X.who=w;const[a,o,f]=endOf(HAND.end);if(o)bodyGo([w,o,f].filter(Boolean).join('.'),HAND.goal);else{sfxAct('step','trip',null);renderAll();}}
+function bodyWho(w){if(X.who===w)return;X.who=w;const[a,o,f]=endOf(HAND.end);if(o&&!FITS[w].site[o])bodyGo('hall',TREE.home);else if(o)bodyGo([w,o,f].filter(Boolean).join('.'),HAND.goal);else{sfxAct('step','trip',null);renderAll();}}
 const lookSeen=()=>(X.look==='closed'&&BODY.opened?'open':X.look);
 function bodyLook(k){if(k==='closed'&&BODY.opened){X.look=k;bodyGo('hall',TREE.home);return;}if(X.look===k)return;X.look=k;sfxAct(k==='glass'?'rise':'whoosh','trip',null,{dur:1.6});renderAll();}
 function bodyNudge(d,at){if(BODY.next||BODY.dark>.3)return;if(d>0)bodyAim(at);HAND.nudge(d,at);told(true);}
@@ -1512,10 +1569,11 @@ function bodyMove(dt){
  {const r=HAND.rail;BODY.opened=!!r.organ&&HAND.lw<-.3;}
  bodyHand();const c=orbit.cur;orbit.to=null;
  if(Math.abs(c[2]-3.6)>1e-5&&dt>0){const v=clamp(-Math.log(c[2]/3.6)/(1.5*dt),-1,1);if(v>0)bodyAim(null);HAND.push(v);BODY.pushed=true;c[2]=3.6;}else if(BODY.pushed){BODY.pushed=false;HAND.let();told();}
- if(c[0]||c[1]){HAND.turn(-c[0],c[1]);c[0]=c[1]=0;}c[3]=c[4]=c[5]=0;
+ if(c[0]||c[1]){HAND.turn(-c[0],c[1]);c[0]=c[1]=0;}c[3]=c[4]=c[5]=0;if(HAND.lw<.4)X.tw=X.tm=Math.round(HAND.user.azT);
  if(!BODY.veil){BODY.veil=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0x05070b,side:THREE.BackSide,transparent:true,depthTest:false,depthWrite:false,fog:false}));BODY.veil.renderOrder=2000;BODY.veil.frustumCulled=false;BODY.veil.visible=false;GL.scene.add(BODY.veil);}
  const ar=LOOK.o.ar,to=BODY.next||[HAND.end,HAND.riding?HAND.goal:HAND.lw],[,o1,f1]=endOf(to[0]),Q=WINGS.view;BODY.waits=BODY.next?WINGS.busy(to[0],to[1]):HAND.held!==null?Math.max(.01,WINGS.busy(HAND.end,HAND.held-.02),WINGS.busy('hall',HAND.held+.02)):0;
  Q.organ=o1||'';Q.fork=f1||'';Q.from=HAND.rail.organ||'';Q.fromFork=HAND.rail.fork||'';Q.lw=HAND.lw;Q.skip=!!BODY.next;Q.net=X.net;Q.goal=BODY.next?to[1]:HAND.held!==null?HAND.held+(HAND.held<HAND.lw+.01?-.4:.4):HAND.riding?HAND.goal:Math.abs(HAND.lw-BODY.lwas)>1e-4?HAND.lw+1.5*Math.sign(HAND.lw-BODY.lwas):HAND.lw;BODY.lwas=HAND.lw;
+ if(!HAND.riding)TREE.warm(40);
  WINGS.step(dt,BODY.xr,BODY.waits>0,BODY.dark>=1);
  if(BODY.next&&(BODY.dark>=1||ar)&&!BODY.waits){const[e,lw]=BODY.next;BODY.next=null;bodyJump(e,lw);}
  BODY.dark=clamp(BODY.dark+(BODY.next&&!BODY.waits?dt/.22:-dt/.5),0,1);BODY.veil.visible=BODY.dark>.002&&!ar;BODY.veil.material.opacity=sm01(BODY.dark);if(BODY.veil.visible){BODY.veil.position.setFromMatrixPosition(GL.camera.matrixWorld);BODY.veil.scale.setScalar(Math.max(1,3*GL.camera.near));}
@@ -1538,10 +1596,12 @@ function bodyStep(S,dt){
  });
  V.nets=NETSHOW.step(V,X.net,X.net?X.sel:'',dt);Object.assign(S,V.nets);
  WINGS.drive(S,V,dt);S.hall_glass=glass;S.hall_roof=sm01((lw-.1)/.25)*(1-sm01((lw-.8)/.4));bodyPick(S,r,lw,dt);
+ const h=Math.min(TREE.home,.02),shown=APP.mode==='explore'?sm01((lw-h+.22)/.12)*(1-sm01((lw-.28)/.2)):0;if(r.organ&&lw<h-.05)BODY.near='';for(const w of['w','m']){BODY.names[w]=toward(BODY.names[w],(BODY.near||X.who)===w?1:0,dt/.3);S['names_'+w]=sm01(BODY.names[w])*shown;}
 }
 function bodyPick(S,r,lw,dt){const K=BODY.keys||(BODY.keys=MODELS.meta('organs').keys),o=r.organ&&r.W.short?r.organ:'',up=o?sm01((-.35-lw)/.3):0;if(up>0)BODY.pick=K.indexOf(o)+1;S.org_lift=up;S.org_pick=up>0?BODY.pick:0;}
-BODY.wait=()=>{const[,o,f]=endOf(HAND.end);return o?!WINGS.ready(o,f||'')&&!WINGS.failed(o):WINGS.busy('hall',HAND.lw)>0;};
+BODY.wait=()=>!!BODY.next||BODY.waits>0||(!WINGS.failed(endOf(HAND.end)[1])&&WINGS.busy(HAND.end,HAND.lw)>0);
 function bodyFirst(){
+ while(TREES.page.warm(1e9));
  const h=new URLSearchParams(location.hash.slice(1)),num1=(k,d)=>{const v=parseFloat(h.get(k));return Number.isFinite(v)?v:d;};
  let at=h.get('at')||'hall';if(WAYS[at.split('.')[0]])at='w.'+at;try{TREES.page.rail(at);}catch(e){at='hall';}
  const o=endOf(at)[1];if(LOOKS.includes(h.get('look'))){X.look=h.get('look');BODY.open=+(X.look==='open');BODY.glass=+(X.look==='glass');}
@@ -1550,19 +1610,22 @@ function bodyFirst(){
  if(!h.get('t'))NEXT_OPEN=()=>APP.enterExplore();
 }
 let NEXT_OPEN=null;
-function collabState(){const o={v:COLLAB_V,who:X.who,at:X.at,lw:X.lw,look:X.look,net:X.net,sel:X.sel};if(X.ts)o.ts=X.ts;if(X.h)o.h=1;return o;}
+function collabState(){const o={v:COLLAB_V,who:X.who,at:X.at,lw:X.lw,look:X.look,net:X.net,sel:X.sel,tw:X.tw||0,tm:X.tm||0};if(X.ts)o.ts=X.ts;if(X.h)o.h=1;return o;}
 function collabApply(v){
  if(!v||typeof v!=='object'||v.v!==COLLAB_V)return;const at=typeof v.at==='string'&&(v.at==='hall'||TREE.ends().includes(v.at))?v.at:X.at,lw=Number.isFinite(v.lw)?v.lw:X.lw;
  if(v.who==='w'||v.who==='m')X.who=v.who;if(LOOKS.includes(v.look))X.look=v.look;if(typeof v.net==='boolean')X.net=v.net;if(typeof v.sel==='string')X.sel=v.sel;X.ts=Number.isFinite(v.ts)&&v.ts>0?Math.round(v.ts):0;X.h=v.h===1?1:0;
- if(at!==X.at||Math.abs(lw-X.lw)>5e-4){HAND.go(at,lw);X.at=at;X.lw=lw;}renderAll();
+ if(at!==X.at||Math.abs(lw-X.lw)>5e-4){HAND.go(at,lw);X.at=at;X.lw=lw;}const t=at[0]==='m'?v.tm:v.tw;if(Number.isFinite(t)&&Math.abs(t)<=360&&Math.abs(t-HAND.user.azT)>=1){HAND.user.azT=t;X.tw=X.tm=Math.round(t);}renderAll();
 }
 const collabView=()=>null;function collabSetView(){}
 const _pm=new THREE.Matrix4(),_po=new THREE.Vector3(),_pd=new THREE.Vector3(),_pq=[0,0,0],_pt={at:[0,0,0],q:[0,0,0,1],k:1},SPOT={liver:.085,heart:.06,nose:.08,brain:.085,muscle:.07};
 function seen(p,o){const Q=TRIP.own,w=Math.pow(10,Q.lw);_pq[0]=(p[0]-Q.f[0])/w;_pq[1]=(p[1]-Q.f[1])/w;_pq[2]=(p[2]-Q.f[2])/w;return TRIP.turn(Q.q,_pq,o);}
 function pickWith(rc){
  if(BODY.dark>.2||TRIP.own.lw>.9||TRIP.own.lw<-1)return null;const g=GL.sets.trip.group;g.updateWorldMatrix(true,false);_pm.copy(g.matrixWorld).invert();_po.copy(rc.ray.origin).applyMatrix4(_pm);_pd.copy(rc.ray.direction).transformDirection(_pm);
- const c=[0,0,0],w0=Math.pow(10,TRIP.own.lw);let best=null,least=1;
- for(const w of['w','m'])if(ROOT[w].on>.5)for(const o of DEEP5){mountOf(w,o,_pt);seen(_pt.at,c);const x=c[0]-_po.x,y=c[1]-_po.y,z=c[2]-_po.z,t=x*_pd.x+y*_pd.y+z*_pd.z,e=Math.sqrt(Math.max(0,x*x+y*y+z*z-t*t))/Math.max(SPOT[o]/w0,.05);if(t>0&&e<least){least=e;best={who:w,organ:o,at:c.slice()};}}
+ const c=[0,0,0],w0=Math.pow(10,TRIP.own.lw);let best=null,least=1,by=1e9;const off=(c,r)=>{const x=c[0]-_po.x,y=c[1]-_po.y,z=c[2]-_po.z,t=x*_pd.x+y*_pd.y+z*_pd.z;return t>0?Math.sqrt(Math.max(0,x*x+y*y+z*z-t*t))/r:9;};
+ for(const w of['w','m'])if(ROOT[w].on>.5){
+ const r=ROOT[w];_pt.at[0]=r.x;_pt.at[1]=r.y+1;_pt.at[2]=r.z;seen(_pt.at,c);const t=(c[2]-_po.z)/(_pd.z||-1),dx=Math.abs(_po.x+t*_pd.x-c[0])*w0;if(dx<by&&dx<.5&&Math.abs(_po.y+t*_pd.y-c[1])*w0<1.1){by=dx;if(dx<.3)BODY.near=w;}
+ for(const o of DEEP5){mountOf(w,o,_pt);seen(_pt.at,c);let e=off(c,Math.max(SPOT[o]/w0,.05));if(NAMES.on[w]>.5){const p=NAMES.at[w+o];c[0]=p[0]+.16;c[1]=p[1];c[2]=p[2];for(let k=0;k<3;k++){e=Math.min(e,off(c,.055));c[0]+=k?-.2:.1;}}if(e<least){least=e;seen(_pt.at,c);best={who:w,organ:o,at:c.slice()};}}
+ }
  return best;
 }
 const pickPos=p=>p.at,pickText=p=>(WINGS.fore(p.organ),[T('organ.'+p.organ),' '+T('x.of.'+p.who)]);
@@ -1624,6 +1687,7 @@ const XR_NEAREST=1.2;
 const sigMainXS=()=>[BODY.told,HAND.speed];
 const xrModeBtn=story=>(story?null:[T('x.again'),170]);
 function drawExplorePane(ctx,P,x,y,W){drawTabPane(ctx,P,x+6,y+6,W-12,P.h-24);}
+function panelsOver(){for(const P of[XR.main,XR.foot]){panelDepth(P,false);Object.defineProperty(P,'inScene',{get:()=>XR.cm==='fixed',set(){}});}}
 //#from e7_app
 //#use AUD
 //#use narrationName narrationFile~2 hasNarration~2 audioInit~2 audioLang
@@ -1704,6 +1768,6 @@ function frameSets(at,S,t,dt,xr){
  if(at==='before'){bodyStep(S,dt);TRIP.drive(S);}
  else{NETSHOW.lay(GL.sets);if(HOST.bench&&HOST.bench.ab)benchHide(HOST.bench.ab(KEY+'.hide',''));}
 }
-function loadAlso(at){if(at==='explore')bodyFirst();else if(at==='gone')WINGS.dispose();}
+function loadAlso(at){if(at==='explore')bodyFirst();else if(at==='gone'){WINGS.dispose();LADDER.gone();}}
 })),void(function(){
 });

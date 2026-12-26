@@ -10,6 +10,7 @@
       nucleus: { from: -4.6, keys: [[-4.95, [0, -6 * UM, -1 * UM], 17], [-5.45, [1.2 * UM, -16 * UM, -3.6 * UM], 11], [-5.8, [1.3 * UM, -17 * UM, -4 * UM], 10]] },
     },
     marks: [['head', .23], ['nose', .05], ['aircell', 1.8e-5], ['hair', 7 * UM], ['virus', 1.2e-7], ['hook', 1.35e-8]],
+    cards: [[-1.0, 'nose.inside'], [-2.4, 'nose.carpet'], [-5.15, 'nose.virus', 'virus'], [-5.0, 'nose.nucleus', 'nucleus']],
     stops: { palate: -1.3, carpet: -4.5, 'virus/virus': -7.1, 'nucleus/nucleus': -5.8 },
   };
 }
