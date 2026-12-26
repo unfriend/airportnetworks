@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/brain.mjs: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'brain', make: (function* (O) {
 'use strict';
-const { FX, HOST, KEY, NETKIT, T, TEXT, THREE, inSlices, inTurn, late, late8, netSmallSet } = O;
+const { FX, HOST, KEY, NETKIT, T, TEXT, THREE, VIEW, inSlices, inTurn, late, late8, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('inside', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -236,28 +236,30 @@ yield;const BR=(()=>{
 })();
 SETS.br_fold=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};if(late())yield;const set=K.newSet('br_fold');if(late())yield;const L=TRIP.level(set,SETS.br_fold.world);if(late())yield;const M=MODELS.meta('br_fold');if(late())yield;const P=M.plates;if(late())yield;const R0=M.r0;if(late())yield;const WL=BR.hi?'br_wall':'br_wall_s';if(late())yield;const WP=MODELS.meta(WL).plates;if(late())yield;const ZA=['Z','A'].map(k=>WP.find(p=>p.k===k));if(late())yield;
- FX.of(set).gain(1.05,.75,1);if(late())yield;
+ FX.of(set).gain(1,1,.32,1).fog(9,.05);if(late())yield;
  const tex=n=>{const t=MODELS.tex('br_fold',n);t.anisotropy=8;return t;};if(late())yield;const C=P.map(p=>tex('c'+p.k));if(late())yield;const H=P.map(p=>tex('n'+p.k));if(late())yield;const G=P.map(p=>{const a=MODELS.arr('br_fold','h'+p.k),t=new THREE.DataTexture(a.subarray(0,65536),256,256,THREE.RedFormat,THREE.HalfFloatType);let o=0;for(let n=256;n;n>>=1){t.mipmaps.push({data:a.subarray(o,o+n*n),width:n,height:n});o+=n*n;}t.generateMipmaps=false;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;if(set.own)set.own(t);return t;});if(late())yield;const v4=(a=0,b=0,c=0,d=0)=>({value:new THREE.Vector4(a,b,c,d)});if(late())yield;
- const U={uFr:{value:new THREE.Matrix3()},uAt:v4(),uCut:v4(),uLd:v4(),uEye:v4(),uMk:{value:tex('mask')}};if(late())yield;yield*inTurn(P,function*(p,i){U['uC'+i]={value:C[i]};U['uH'+i]={value:H[i]};U['uZ'+i]={value:G[i]};U['uP'+i]=v4(p.u,p.v,1/p.w,0);});
+ const U={uFr:{value:new THREE.Matrix3()},uAt:v4(),uCut:v4(),uLd:v4(),uEye:v4(),uTint:{value:new THREE.Vector3(1,1,1)},uMk:{value:tex('mask')}};if(late())yield;yield*inTurn(P,function*(p,i){U['uC'+i]={value:C[i]};U['uH'+i]={value:H[i]};U['uZ'+i]={value:G[i]};U['uP'+i]=v4(p.u,p.v,1/p.w,0);});
  const each=(f,s=', ')=>P.map((p,i)=>f(i)).join(s);if(late())yield;const W=6.2;if(late())yield;const D=15;if(late())yield;const DEEP=5.4;if(late())yield;const N=2.6;if(late())yield;
- const head=`uniform highp mat3 uFr; uniform highp vec4 uAt, uCut, uLd, uEye, ${each(i=>'uP'+i)}; uniform highp sampler2D ${each(i=>`uH${i}, uZ${i}`)}, uMk; varying highp vec2 vG;
+ const head=`uniform highp mat3 uFr; uniform highp vec4 uAt, uCut, uLd, uEye, ${each(i=>'uP'+i)}; uniform highp sampler2D ${each(i=>`uH${i}, uZ${i}`)}, uMk; varying highp vec2 vG; varying highp float vR;
 vec2 plq(vec2 g, vec4 q) { return vec2(0.5 + (g.x - q.x) * q.z, 0.5 + (g.y - q.y) * q.z); }
 float plin(vec2 q) { vec2 u = q - 0.5, w = u * u; return smoothstep(1.0, 0.86, 2.0 * sqrt(sqrt(dot(w, w)))); }
-float surf_(vec2 g) { vec2 q = plq(g, uP0); float h = textureLod(uZ0, q, uLd.x).r; ${P.slice(1).map((p,j)=>`q = plq(g, uP${j+1}); h = mix(h, textureLod(uZ${j+1}, q, uLd.${'yzw'[j]}).r, plin(q));`).join(' ')} return h; }
+float bend_(highp sampler2D t, vec2 q, float l) { float s = 256.0 * exp2(-l); vec2 p = q * s - 0.5, i = floor(p), f = p - i, e = 1.0 - f, w0 = e * e * e / 6.0, w1 = (4.0 + f * f * (3.0 * f - 6.0)) / 6.0, w3 = f * f * f / 6.0, g1 = 1.0 - w0 - w1, a = (i - 0.5 + w1 / (w0 + w1)) / s, b = (i + 1.5 + w3 / g1) / s; return mix(mix(textureLod(t, a, l).r, textureLod(t, vec2(b.x, a.y), l).r, g1.x), mix(textureLod(t, vec2(a.x, b.y), l).r, textureLod(t, b, l).r, g1.x), g1.y); }
+float surf_(vec2 g) { vec2 q = plq(g, uP0); float h = bend_(uZ0, q, uLd.x); ${P.slice(1).map((p,j)=>`q = plq(g, uP${j+1}); { float w = plin(q); if (w > 0.0) h = mix(h, bend_(uZ${j+1}, q, uLd.${'yzw'[j]}), w); }`).join(' ')} return h; }
 vec3 lift_(vec2 g, float h) { float a = max(length(g), 1e-5), th = a * ${(1/R0).toFixed(8)}, sA = sin(th), sB = sin(th * 0.5); return vec3(g.x / a * sA * (${R0.toFixed(3)} + h), h * cos(th) - ${(2*R0).toFixed(3)} * sB * sB, g.y / a * sA * (${R0.toFixed(3)} + h)); }
 float rim_(vec2 g) { vec2 q = vec2(g.x * ${(1/W).toFixed(6)}, g.y * ${(1/D).toFixed(6)}); float a = atan(q.y, q.x), r = pow(pow(abs(q.x) + 1e-5, ${N}) + pow(abs(q.y) + 1e-5, ${N}), ${(1/N).toFixed(6)}); return r / (1.0 + sin(a) * (0.035 * sin(a * 5.0 + 1.0) + 0.020 * sin(a * 11.0 + 2.0))); }`;if(late())yield;
- const fhead=`uniform highp sampler2D ${each(i=>`uC${i}`)};
-vec3 pia_(vec2 g, out vec3 b) { vec2 q = plq(g, uP0); vec3 c = texture2D(uC0, q).rgb; b = texture2D(uH0, q).rgb; ${P.slice(1).map((p,j)=>`q = plq(g, uP${j+1}); { float w = plin(q); if (w > 0.002) { c = mix(c, texture2D(uC${j+1}, q).rgb, w); b = mix(b, texture2D(uH${j+1}, q).rgb, w); } }`).join(' ')} return c * c; }
-vec3 wet_(vec3 W, vec3 V, float k, float open, float sun) { vec3 r = 2.0 * dot(W, V) * W - V, e3 = textureLod(uEnv, r, 1.5).rgb; e3 *= e3 / (e3 + 2.0); float e = 1.0 - max(dot(W, V), 0.0), hs = max(dot(W, normalize(uKey + V)), 0.0); return e3 * (0.050 + 0.20 * e * e * e * e) * k * open + uKeyC * (pow(hs, 420.0) * 1.1 + pow(hs, 80.0) * 0.045) * k * sun; }`;if(late())yield;
- const move=`vG = uAt.xy + vec2(p.x, p.z) * uAt.z; vG.y *= step(0.0, p.y); p = lift_(vG, surf_(vG)) * 1000.0; n = vec3(0.0, 1.0, 0.0);`;if(late())yield;
- const body=`{ float rim = length(vG) + 1.6 * sin(vG.x * 0.31 + 2.0 * sin(vG.y * 0.17)) * sin(vG.y * 0.29); if (rim > uCut.z) discard; if (vG.y > 0.0 && uCut.x > 0.02 && rim_(vG / uCut.x) < 1.0) discard;
-vec3 g; m.col = pia_(vG, g); vec3 gs = textureLod(uH0, plq(vG, uP0), 3.5).rgb; vec2 t = g.xy * 2.0 - 1.0, ts = gs.xy * 2.0 - 1.0; vec3 N = vec3(t.x, sqrt(max(1.0 - dot(t, t), 0.02)), t.y), NS = normalize(vec3(ts.x, sqrt(max(1.0 - dot(ts, ts), 0.02)), ts.y));
-float gr = texture2D(uMk, vec2(0.5) + vG * ${(1/M.maskW).toFixed(7)}).g; m.open = mix(1.0, 0.42, gr); m.sun = mix(1.0, 0.55, gr); m.rough = 0.42; N = normalize(uFr * N); NS = normalize(uFr * NS); m.n = N; m.emi += wet_(normalize(mix(NS, N, 0.35)), V, 1.0, m.open, m.sun) + m.col * vec3(0.05, 0.03, 0.028); }`;if(late())yield;
- const V=BR.hi?[330,200]:[290,190];if(late())yield;const WX=BR.hi?5.2:11;if(late())yield;const WZ=13;if(late())yield;const bow=(u,w,b=.35)=>w*(b*u+(1-b)*u*u*u);if(late())yield;const nets=[-1,1].map(sg=>{
- const[nx,nz]=V,pos=new Float32Array((nx+1)*(nz+1)*3),nor=new Float32Array(pos.length),ix=new Uint32Array(nx*nz*6);for(let j=0,i=0;j<=nz;j++)for(let k=0;k<=nx;k++,i+=3){pos[i]=bow(k/nx*2-1,WX);pos[i+1]=1;pos[i+2]=sg*bow(j/nz,WZ,.12);nor[i+1]=1;}
+ const fhead=`uniform highp sampler2D ${each(i=>`uC${i}`)}; uniform vec3 uTint;
+vec3 pia_(vec2 g, out vec3 b) { vec2 q = plq(g, uP0); vec3 c = texture2D(uC0, q).rgb; b = texture2D(uH0, q).rgb; ${P.slice(1).map((p,j)=>`q = plq(g, uP${j+1}); { float w = plin(q); if (w > 0.002) { c = mix(c, texture2D(uC${j+1}, q).rgb, w); b = mix(b, texture2D(uH${j+1}, q).rgb, w); } }`).join(' ')} return c * c * uTint; }
+vec3 wet_(vec3 W, vec3 V, float k, float open) { vec3 r = 2.0 * dot(W, V) * W - V; float e = 1.0 - max(dot(W, V), 0.0), a1 = dot(r, vec3(-0.300, 0.620, 0.725)) - 1.0, a2 = dot(r, vec3(0.560, 0.300, 0.772)) - 1.0; return vec3(1.0, 0.96, 0.92) * (1.05 * exp2(460.0 * a1) + 0.045 * exp2(40.0 * a1) + 0.32 * exp2(300.0 * a2)) * (0.75 + 2.0 * e * e * e) * k * smoothstep(0.15, 0.65, open); }`;if(late())yield;
+ const skin=(g,own='0.0',n0='vec3(0.0)')=>`{ vec3 b_, a_ = texture2D(uMk, vec2(0.5) + ${g} * ${(1/M.maskW).toFixed(7)}).rgb; m.col = pia_(${g}, b_); vec2 t_ = b_.xy * 2.0 - 1.0, u_ = textureLod(uH0, plq(${g}, uP0), 2.5).rg * 2.0 - 1.0; vec3 N_ = normalize(uFr * vec3(t_.x, sqrt(max(1.0 - dot(t_, t_), 0.02)), t_.y)), S_ = normalize(uFr * vec3(u_.x, sqrt(max(1.0 - dot(u_, u_), 0.02)), u_.y)); float o_ = ${own};
+if (o_ > 0.0) { N_ = normalize(mix(N_, ${n0}, o_)); S_ = normalize(mix(S_, ${n0}, o_)); } float f_ = max(dot(S_, V), 0.0); m.n = N_; m.rough = 0.45; m.open = max(a_.r, 0.14 + 0.16 * f_); m.sun = max(a_.g, 0.14 * f_ * f_); m.thin = a_.b * 0.7; m.col *= mix(vec3(1.0, 0.80, 0.78), vec3(1.0), smoothstep(0.1, 0.7, m.open)); m.emi += m.col * vec3(0.055, 0.040, 0.038) + wet_(normalize(mix(S_, N_, 0.8)), V, 1.0, m.open); }`;if(late())yield;
+ const move=`vG = uAt.xy + vec2(p.x, p.z) * uAt.z; vG.y *= step(0.0, p.y); p = lift_(vG, surf_(vG)); vR = length(p); p *= 1000.0; n = vec3(0.0, 1.0, 0.0);`;if(late())yield;
+ const body=`if (vR > uCut.z || dot(vG, vG) > 8100.0 || vG.y > 0.0 && uCut.x > 0.02 && rim_(vG / uCut.x) < 1.0) discard;
+${skin('vG')}`;if(late())yield;
+ const V=BR.hi?[345,215]:[300,200];if(late())yield;const WX=BR.hi?5.2:11;if(late())yield;const WZ=sg=>(sg<0?13:BR.hi?4.5:8);if(late())yield;const bow=(u,w,b=.35)=>w*(b*u+(1-b)*u*u*u);if(late())yield;const nets=[-1,1].map(sg=>{
+ const[nx,nz]=V,pos=new Float32Array((nx+1)*(nz+1)*3),nor=new Float32Array(pos.length),ix=new Uint32Array(nx*nz*6);for(let j=0,i=0;j<=nz;j++)for(let k=0;k<=nx;k++,i+=3){pos[i]=bow(k/nx*2-1,WX);pos[i+1]=1;pos[i+2]=sg*bow(j/nz,WZ(sg),.12);nor[i+1]=1;}
  for(let j=0,i=0;j<nz;j++)for(let k=0;k<nx;k++){const a=j*(nx+1)+k,b=a+1,d=a+nx+1,e=d+1;const t=sg>0?[a,d,b,b,d,e]:[a,b,d,b,e,d];for(const v of t)ix[i++]=v;}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setIndex(new THREE.BufferAttribute(ix,1));
- const m=new THREE.Mesh(geo,FX.solid(set,{col:'#ffffff',rough:.42,wrap:.30,near:1,uniforms:U,head,fhead,move,body}));m.frustumCulled=false;m.name=sg<0?'folds behind':'folds before';L.g.add(m);return m;
+ const m=new THREE.Mesh(geo,FX.solid(set,{col:'#ffffff',rough:.45,wrap:.30,thin:.7,near:1,uniforms:U,head,fhead,move,body}));m.frustumCulled=false;m.name=sg<0?'folds behind':'folds before';L.g.add(m);return m;
  });if(late())yield;
  const notch=(yield*(function*(){
  const rho=a=>{const c=Math.cos(a),s=Math.sin(a),r=(1+s*(.035*Math.sin(a*5+1)+.02*Math.sin(a*11+2)))/Math.pow(Math.pow(Math.abs(c)+1e-5,N)+Math.pow(Math.abs(s)+1e-5,N),1/N);return[W*r*c,Math.max(0,D*r*s)];};if(late())yield;
@@ -274,14 +276,15 @@ float gr = texture2D(uMk, vec2(0.5) + vG * ${(1/M.maskW).toFixed(7)}).g; m.open 
  strip(wall,Array.from({length:15},(q,i)=>i/14),(b,q)=>[[0,1,2],[-1.0,0],[1,q.x,crown(q.x),b]]);if(late())yield;
  const g=new THREE.BufferGeometry();if(late())yield;const put=(n,a,k)=>g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),k));if(late())yield;put('position',pos,3);if(late())yield;put('normal',nor,3);if(late())yield;put('aW',aW,4);if(late())yield;put('aV',aV,4);if(late())yield;g.setIndex(ix);if(late())yield;
  const u2=Object.assign({uWz:{value:MODELS.tex(WL,'cZ')},uWa:{value:MODELS.tex(WL,'cA')}},U);if(late())yield;const q4=p=>`vec4(${[p.x,p.y,1000/p.w,1000/p.h].map((v,i)=>(i<2?v/1000:v).toFixed(6)).join(', ')})`;if(late())yield;
- const m=new THREE.Mesh(g,(late()?(yield):0,FX.solid(set,{col:'#ffffff',rough:.45,wrap:.3,near:1,side:THREE.DoubleSide,uniforms:u2,head:'#ifdef attribute\nattribute vec4 aW, aV;\n#endif\nvarying highp vec4 vW; varying highp vec3 vAt;\n'+head,fhead:'uniform sampler2D uWz, uWa;\n'+fhead,
- move:`{ vec2 g0_ = p.xy * uCut.x, dr_ = aW.xy; float li_ = uCut.y * n.y, kd_ = n.z, no_ = p.z, nh_ = n.x; if (kd_ < 0.5) { vG = g0_ + dr_ * aW.z * li_; p = lift_(vG, surf_(vG) + aW.w * li_); n = normalize(vec3(dr_.x * no_, nh_, dr_.y * no_)); vW = vec4(0.0, aW.w, 0.0, 0.0); }
-else { vG = g0_ + dr_ * aW.z * uCut.x; vec3 top_ = lift_(g0_, surf_(g0_)); vec2 g1_ = vec2(vG.x, max(vG.y, 0.0) * (1.0 - aV.w)); p = lift_(vG, 0.0); p.y = mix(top_.y - 0.05 * uCut.y, uCut.w - 0.012 * g1_.y * g1_.y + 0.10 * sin(g1_.x * 1.3 + g1_.y * 0.8) * step(0.001, aV.w), aV.x); if (kd_ > 1.5) { p.x = g1_.x; p.z = g1_.y; } n = kd_ > 1.5 ? vec3(0.0, 1.0, 0.0) : normalize(vec3(dr_.x * no_, nh_, dr_.y * no_)); float dn_ = top_.y - p.y; vW = kd_ > 1.5 ? vec4(2.0, dn_, g1_.x, uCut.w - 11.0 + abs(11.0 - g1_.y)) : vec4(1.0, dn_, aV.y, aV.z - dn_); }
-vAt = p; p *= 1000.0; }`,
+ const m=new THREE.Mesh(g,(late()?(yield):0,FX.solid(set,{col:'#ffffff',rough:.45,wrap:.3,thin:.7,near:1,side:THREE.DoubleSide,uniforms:u2,head:'#ifdef attribute\nattribute vec4 aW, aV;\n#endif\nvarying highp vec4 vW; varying highp vec3 vAt; varying highp float vF;\n'+head,fhead:'uniform sampler2D uWz, uWa;\n'+fhead,
+ move:`vF = 0.0; { vec2 g0_ = p.xy * uCut.x, dr_ = aW.xy; float li_ = uCut.y * n.y, kd_ = n.z, no_ = p.z, nh_ = n.x; if (kd_ < 0.5) { vG = g0_ + dr_ * aW.z * li_; p = lift_(vG, surf_(vG) + aW.w * li_); n = normalize(vec3(dr_.x * no_, nh_, dr_.y * no_)); vW = vec4(0.0, aW.w, smoothstep(1.55, 0.85, aW.z), 0.0); }
+else { vG = g0_ + dr_ * aW.z * uCut.x; vec3 top_ = lift_(g0_, surf_(g0_)); vec2 g1_ = vec2(vG.x, max(vG.y, 0.0) * (1.0 - aV.w)); p = lift_(vG, 0.0); p.y = mix(top_.y - 0.05 * uCut.y, uCut.w - 0.012 * g1_.y * g1_.y + 0.10 * sin(g1_.x * 1.3 + g1_.y * 0.8) * step(0.001, aV.w), aV.x); if (kd_ > 1.5) { p.x = g1_.x; p.z = g1_.y; } n = kd_ > 1.5 ? vec3(0.0, 1.0, 0.0) : normalize(vec3(dr_.x * no_, nh_, dr_.y * no_)); float dn_ = top_.y - p.y; vF = kd_ > 1.5 ? aV.w : -1.0; vW = kd_ > 1.5 ? vec4(2.0, dn_, g1_.x, uCut.w - 11.0 + abs(11.0 - g1_.y)) : vec4(1.0, dn_, aV.y, aV.z - dn_); }
+vAt = p; vR = 0.0; p *= 1000.0; }`,
  body:`{ vec3 N = normalize(vN); if (dot(N, V) < 0.0) N = -N; if (uCut.x < 0.03) discard;
-if (vW.x < 0.5) { vec3 g; vec3 c = pia_(vG, g); m.col = mix(c * vec3(1.02, 0.90, 0.88), vec3(0.30, 0.075, 0.06), smoothstep(0.10, -0.12, vW.y) * 0.75); m.n = N; m.rough = 0.38; m.open = mix(0.55, 1.0, smoothstep(-0.1, 0.2, vW.y)); m.sun = m.open; m.emi += wet_(N, V, 1.35, m.open, m.sun) + m.col * vec3(0.05, 0.03, 0.028); }
+if (vW.x < 0.5) { ${skin('vG','vW.z','N')} m.col = mix(m.col * mix(vec3(1.0), vec3(1.02, 0.90, 0.88), vW.z), vec3(0.30, 0.075, 0.06), smoothstep(0.10, -0.12, vW.y) * vW.z * 0.75); { float o = mix(0.55, 1.0, smoothstep(-0.1, 0.2, vW.y)); o = mix(1.0, o, vW.z); m.open *= o; m.sun *= o; } }
 else { vec4 z = ${q4(ZA[0])}, a = ${q4(ZA[1])}; vec2 u = vW.zw, qz = vec2(0.5 + (u.x - z.x) * z.z, 0.5 - (u.y - z.y) * z.w), qa = vec2(0.5 + (u.x - a.x) * a.z, 0.5 - (u.y - a.y) * a.w); vec3 c = texture2D(uWz, qz).rgb; float w = plin(qa); c = mix(c, texture2D(uWa, qa).rgb, w); float l = dot(c, vec3(0.4)); vec3 T = normalize(cross(N, vec3(0.31, 0.2, 0.93))); N = normalize(N + T * dFdx(l) * 0.6 + cross(N, T) * dFdy(l) * 0.6);
-float lit = 0.66 + 0.40 * max(dot(N, uKey), 0.0), deep = vW.x > 1.5 ? 0.80 : mix(1.0, 0.80, smoothstep(1.0, 5.4, vW.y)); vec3 o = (vAt - uEye.xyz) * uEye.w; c *= mix(1.0, 0.62, smoothstep(1.4, 6.5, length(o))); m.col = vec3(0.0); m.n = N; m.open = deep; m.sun = deep * 0.8; m.emi = c * c * lit * deep + wet_(N, V, 0.8, deep * 0.6, deep * 0.7); } }`})));if(late())yield;
+float lit = 0.62 + 0.46 * max(dot(N, uKey), 0.0), deep = vW.x > 1.5 ? 0.60 : mix(1.0, 0.72, smoothstep(0.6, 5.4, vW.y)); deep *= vW.x > 1.5 ? mix(0.55, 1.0, smoothstep(0.0, 0.55, vF)) * mix(0.72, 1.0, smoothstep(0.0, 1.8, vAt.z)) : mix(1.0, 0.70, smoothstep(3.6, 5.5, vW.y)) * mix(0.72, 1.0, smoothstep(0.0, 1.8, vAt.z));
+vec3 o = (vAt - uEye.xyz) * uEye.w; c *= mix(1.0, 0.62, smoothstep(1.4, 6.5, length(o))); m.col = vec3(0.0); m.n = N; m.open = deep; m.sun = deep * 0.8; m.emi = c * c * lit * deep + wet_(N, V, 0.35, deep); } }`})));if(late())yield;
  m.frustumCulled=false;if(late())yield;m.name='the notch';if(late())yield;m.renderOrder=1;if(late())yield;L.g.add(m);if(late())yield;return m;
  })());if(late())yield;
  const f=[0,0,0];if(late())yield;const e=[0,0,0];if(late())yield;const m4=new THREE.Matrix4();if(late())yield;
@@ -290,7 +293,8 @@ float lit = 0.66 + 0.40 * max(dot(N, uKey), 0.0), deep = vW.x > 1.5 ? 0.80 : mix
  update(S){
  if(!L.put(S))return;if(L.lw<-1.12)FX.hide(false);
  BR.lean(L,S.brain_who>.5?'m':'w');L.focus(e);wayPath.back(BR.q,e,f);const lw=L.lw,k=L.k,mm=1/k/1000,open=smooth(-1.25,-1.95,lw);
- U.uAt.value.set(f[0]/1000,0,mm,0);U.uCut.value.set(open,Math.min(1,.32*mm)*smooth(0,.3,open),45+(M.edge-45)*smooth(-1.12,-1.5,lw),-DEEP*open);U.uEye.value.set(f[0]/1000,f[1]/1000,f[2]/1000,1/mm);{const l=i=>Math.max(0,1+Math.log2(.03*mm*256/P[i].w));U.uLd.value.set(l(0),l(1),l(2),l(3));}U.uFr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));notch.visible=open>.02;
+ U.uAt.value.set(f[0]/1000,0,mm,0);U.uCut.value.set(open,Math.min(1,.32*mm)*smooth(0,.3,open),lw<-1.4?77:VIEW.brim||0,-DEEP*open);{const w=smooth(-1.25,-1.8,lw);U.uTint.value.set(1-.06*w,1-.17*w,1-.23*w);}
+ U.uEye.value.set(f[0]/1000,f[1]/1000,f[2]/1000,1/mm);{const l=i=>Math.max(0,Math.log2(.03*mm*256/P[i].w));U.uLd.value.set(l(0),l(1),l(2),l(3));}U.uFr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));notch.visible=open>.02;
  },
  });
 });
@@ -300,19 +304,19 @@ SETS.br_block=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};if(late())yield;const set=K.newSet('br_block');if(late())yield;const L=TRIP.level(set,SETS.br_block.world);if(late())yield;const F=BR.hi?'br_wall':'br_wall_s';if(late())yield;const M=MODELS.meta(F);if(late())yield;const P=M.plates;if(late())yield;const N=P.length;if(late())yield;const D=Math.PI/180;if(late())yield;const s=Math.sin(M.pitch*D);if(late())yield;const c=Math.cos(M.pitch*D);if(late())yield;
  FX.of(set).gain(1,1,.9);if(late())yield;
  const tex=(k,n)=>{const t=MODELS.tex(F,k+P[n].k);t.anisotropy=8;return t;};if(late())yield;const C=P.map((p,i)=>tex('c',i));if(late())yield;const H=P.map((p,i)=>tex('n',i));if(late())yield;const Q=P.map(p=>{const t=new THREE.DataTexture(MODELS.arr(F,'f'+p.k),p.far[0],p.far[1],THREE.RedFormat,THREE.UnsignedByteType);t.unpackAlignment=1;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;if(set.own)set.own(t);return t;});if(late())yield;
- const v4=(a=0,b=0,c=0,d=0)=>({value:new THREE.Vector4(a,b,c,d)});if(late())yield;const SL=['a','b','m'];if(late())yield;const U={uMix:{value:0},uBr:{value:new THREE.Matrix3()},uLd:v4(),uHush:{value:1},uOut:{value:1}};if(late())yield;yield*inTurn(P,function*(p,i){U['xC'+i]={value:C[i]};U['xH'+i]={value:H[i]};U['xF'+i]={value:Q[i]};});
+ const v4=(a=0,b=0,c=0,d=0)=>({value:new THREE.Vector4(a,b,c,d)});if(late())yield;const SL=['a','b','m'];if(late())yield;const U={uMix:{value:0},uBr:{value:new THREE.Matrix3()},uLd:v4(),uHush:{value:1},uOut:{value:1},uNot:v4()};if(late())yield;yield*inTurn(P,function*(p,i){U['xC'+i]={value:C[i]};U['xH'+i]={value:H[i]};U['xF'+i]={value:Q[i]};});
  yield*(function*(){for(const q of SL){if(late())yield;Object.assign(U,{['uC'+q]:{value:C[0]},['uH'+q]:{value:H[0]},['uF'+q]:{value:Q[0]},['uA'+q]:v4(),['uR'+q]:v4()});}})();if(late())yield;
- const HEAD=`uniform highp sampler2D uCa, uCb, uCm, uHa, uHb, uHm, uFa, uFb, uFm; uniform highp vec4 uAa, uAb, uAm, uRa, uRb, uRm, uLd; uniform highp float uMix, uHush, uOut; uniform highp mat3 uBr; varying highp vec3 vG;
+ const HEAD=`uniform highp sampler2D uCa, uCb, uCm, uHa, uHb, uHm, uFa, uFb, uFm; uniform highp vec4 uAa, uAb, uAm, uRa, uRb, uRm, uLd, uNot; uniform highp float uMix, uHush, uOut; uniform highp mat3 uBr; varying highp vec3 vG;
 vec2 at_(vec4 A, vec2 g) { return A.xy + vec2(g.x, -g.y) * A.zw; }
 float torn(vec2 q) { vec2 u = q - 0.5, w = u * u; return smoothstep(1.0, 0.8, 2.0 * sqrt(sqrt(dot(w, w))) + 0.075 * sin(u.x * 23.0 + 1.3 + 2.0 * sin(u.y * 17.0)) * sin(u.y * 29.0 + 2.0 * sin(u.x * 13.0))); }`;if(late())yield;
- const LOOK=back=>`vec2 ua = at_(uAa, vG.xy), ub = at_(uAb, vG.xy), um = at_(uAm, vG.xy); float wa = max(torn(ua), uLd.x), wb = torn(ub) * uMix;
+ const LOOK=back=>`if (abs(vG.x + uNot.x) > uNot.y) discard; vec2 ua = at_(uAa, vG.xy), ub = at_(uAb, vG.xy), um = at_(uAm, vG.xy); float wa = max(torn(ua), uLd.x), wb = torn(ub) * uMix;
 float nn = 0.5 + 0.22 * sin(vG.x * 21.0 + 2.0 * sin(vG.y * 13.0)) * sin(vG.y * 19.0 + 2.0 * sin(vG.x * 11.0));
 ${back?'':`if (uSl < 0.5 ? wb > nn || wa < nn : wb <= nn) discard;`}
 vec3 c0 = texture2D(uCa, ua).rgb, n0 = texture2D(uHa, ua).rgb; float there = n0.b; ${back?'if (wb <= nn && wa >= nn) c0 = mix(c0, textureLod(uCa, ua, uLd.y).rgb * 0.62, uLd.w * smoothstep(0.62, 0.86, n0.b));':''}
 if (wa < 0.998) { vec3 c1 = texture2D(uCm, um).rgb, n1 = texture2D(uHm, um).rgb; if (max(abs(um.x - 0.5), abs(um.y - 0.5)) > 0.5) n1.b = 0.0; c0 = mix(c1 * uOut, c0, wa); there = mix(n1.b, there, wa); n0 = mix(n1, n0, wa); } else if (max(abs(ua.x - 0.5), abs(ua.y - 0.5)) > 0.5) there = 0.0;
 if (wb > 0.002) { vec3 c1 = texture2D(uCb, ub).rgb, n1 = texture2D(uHb, ub).rgb; ${back?'if (wb > nn) c1 = mix(c1, textureLod(uCb, ub, uLd.z).rgb * 0.62, smoothstep(0.62, 0.86, n1.b));':''} c0 = mix(c0, c1, wb); n0 = mix(n0, n1, wb); there = mix(there, n1.b, wb); }
 if (there < 0.25) discard;
-c0 *= mix(1.0, 0.62, smoothstep(1.4, 6.5, length(vG.xy - vec2(-0.4, 0.3)))) * uHush;
+c0 *= mix(1.0, 0.62, smoothstep(1.4, 6.5, length(vG.xy - vec2(-0.4, 0.3)))) * uHush * mix(0.62, 1.0, smoothstep(0.0, 1.0, (vG.y + uNot.z) * uNot.w));
 m.emi = c0 * c0; vec2 t = n0.xy * 2.0 - 1.0; float tz = sqrt(max(1.0 - dot(t, t), 0.05)); m.n = normalize(uBr * vec3(t.x, t.y * ${c.toFixed(5)} + tz * ${s.toFixed(5)}, tz * ${c.toFixed(5)} - t.y * ${s.toFixed(5)})); m.sun = clamp(dot(c0, vec3(0.6)), 0.0, 1.0); m.open = m.sun;`;if(late())yield;const OUT=`p.xyz = vec3(vG.xy, 0.0) + vec3(0.0, ${s.toFixed(5)}, ${c.toFixed(5)}) * vG.z;`;if(late())yield;
  const nx=BR.hi?150:140;if(late())yield;const ny=BR.hi?110:124;if(late())yield;const pos=new Float32Array((nx+1)*(ny+1)*3);if(late())yield;const nor=new Float32Array(pos.length);if(late())yield;const ix=new Uint32Array(nx*ny*6);if(late())yield;const bow=(u,w)=>w*(.42*u+.58*u*u*u);if(late())yield;
  yield*(function*(){for(let j=0,i=0;j<=ny;j++){if(late())yield;for(let k=0;k<=nx;k++,i+=3){if(late8())yield;pos[i]=bow(k/nx*2-1,BR.hi?5.6:12);pos[i+1]=bow(1-j/ny*2,BR.hi?3.9:12);nor[i+2]=1;}}})();if(late())yield;
@@ -322,7 +326,8 @@ m.emi = c0 * c0; vec2 t = n0.xy * 2.0 - 1.0; float tz = sqrt(max(1.0 - dot(t, t)
  move:`vG = vec3(p.xy, 0.0); { vec2 ua = at_(uAa, p.xy), ub = at_(uAb, p.xy), um = at_(uAm, p.xy); float wa = max(torn(ua), uLd.x), wb = torn(ub) * uMix; vG.z = mix(mix(uRm.x + uRm.y * textureLod(uFm, um, 0.0).r, uRa.x + uRa.y * textureLod(uFa, ua, 0.0).r, wa), uRb.x + uRb.y * textureLod(uFb, ub, 0.0).r, wb); } ${OUT}`,body:LOOK(true)})));if(late())yield;
  wall.frustumCulled=false;if(late())yield;wall.name='the depths';if(late())yield;wall.renderOrder=1;if(late())yield;L.g.add(wall);if(late())yield;
  const mats=[0,1].map(i=>FX.solid(set,{col:'#000000',rough:.42,near:1,uniforms:Object.assign({uSl:{value:i}},U),head:HEAD+' uniform highp float uSl;',move:`{ vec4 A = uSl < 0.5 ? uAa : uAb, R = uSl < 0.5 ? uRa : uRb; vG = vec3((p.x - A.x) / A.z, -(p.y - A.y) / A.w, R.x + R.y * p.z); } ${OUT}`,body:LOOK(false)}));if(late())yield;
- const near=P.map(p=>{if(!p.front)return null;const g=new THREE.BufferGeometry(),q=MODELS.arr(F,'q'+p.k);g.setAttribute('position',new THREE.BufferAttribute(q,3,true));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(q.length).fill(73),3,true));g.setIndex(new THREE.BufferAttribute(MODELS.arr(F,'i'+p.k),1));const m=new THREE.Mesh(g,mats[0]);m.frustumCulled=false;m.visible=false;m.name='before '+p.k;L.g.add(m);return m;});if(late())yield;
+ const near=P.map(p=>{if(!p.front)return null;const g=new THREE.BufferGeometry(),d=MODELS.arr(F,'q'+p.k),nv=d.length/3,q=new Uint16Array(d.length),r=MODELS.arr(F,'i'+p.k),ix=new Uint32Array(r.length);for(let c=0;c<3;c++)for(let v=0,a=0;v<nv;v++)q[v*3+c]=a=a+d[c*nv+v]&65535;for(let j=0,top=0;j<r.length;j++){ix[j]=top-r[j];if(!r[j])top++;}
+ g.setAttribute('position',new THREE.BufferAttribute(q,3,true));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(q.length).fill(73),3,true));g.setIndex(new THREE.BufferAttribute(ix,1));const m=new THREE.Mesh(g,mats[0]);m.frustumCulled=false;m.visible=false;m.name='before '+p.k;L.g.add(m);return m;});if(late())yield;
  const f=[0,0,0];if(late())yield;const e=[0,0,0];if(late())yield;const m4=new THREE.Matrix4();if(late())yield;const W=2.2*1.6;if(late())yield;let now=-1;if(late())yield;
  const lay=(q,p,x,y,k)=>{U['uA'+q].value.set(.5+(x-p.x)/p.w,.5-(y-p.y)/p.h,1/(k*p.w),1/(k*p.h));U['uR'+q].value.set(p.lo*k,(p.hi-p.lo)*k,0,0);};if(late())yield;
  return Object.assign(set,{
@@ -331,6 +336,7 @@ m.emi = c0 * c0; vec2 t = n0.xy * 2.0 - 1.0; float tz = sqrt(max(1.0 - dot(t, t)
  if(!L.put(S))return;BR.lean(L,S.brain_who>.5?'m':'w');L.focus(e);wayPath.back(BR.q,e,f);const k=L.k,y=f[1]+(M.zt-f[2])*(s/c),x=f[0],at=[x,y,M.zt];for(const m of[wall,...near])if(m){m.scale.setScalar(1/k);m.position.set(at[0],at[1],at[2]);}
  const w=W/k;let i=0;while(i<N-2&&w<P[i+1].w*.5)i++;const j=Math.min(i+1,N-1),o=Math.max(i-1,0),a=P[i],b=P[j],u=Math.log(w/b.w)/Math.LN2,mix=N<2?0:b.k==='E'?1-smooth(-.05,.55,u):1-smooth(.9,1.9,u);
  U.uMix.value=mix;U.uHush.value=1-.15*smooth(-2.7,-3.15,L.lw)*(1-smooth(-4.35,-4.75,L.lw));
+ {const o=smooth(-1.25,-1.95,L.lw);U.uNot.value.set(x*k,(6200*o+40)*k,(y+5400*o)*k,1/(1500*k));}
  U.uOut.value=1-.5*smooth(0,.6,Math.log(a.w*.5/w)/Math.LN2);
  if(i!==now){now=i;SL.forEach((q,n)=>{const z=[i,j,o][n];U['uC'+q].value=C[z];U['uH'+q].value=H[z];U['uF'+q].value=Q[z];});}
  near.forEach((m,n)=>{if(!m)return;m.visible=n===i?!(mix>.99&&w<b.w*.5):n===j&&j!==i&&mix>.2;if(m.visible)m.material=mats[n===i?0:1];});
@@ -445,7 +451,7 @@ SETS.net_small.with=()=>{
 };
 SETS.net_small.world=Object.assign({},SETS.br_syn.world,{lw:[-5.35,-5.6,-7.2,-7.4]});
 SETS.net_small.prep=ms=>MODELS.prep('br_syn',ms);
-yield;const WING_D = { sets: {"br_fold":{"lw":[-0.92,-1.05,-3.2,-3.35]},"br_block":{"lw":[-0.95,-1.08,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]},"br_syn":{"lw":[-6.35,-6.6,-99,-100]},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.35,-6.57,-7.45,-7.6],"net":true}}, tracks: {}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V) { S.brain_who = V.who === 'm' ? 1 : 0; } };
+yield;const WING_D = { sets: {"br_fold":{"lw":[-0.92,-1.05,-3.2,-3.35]},"br_block":{"lw":[-0.95,-1.08,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]},"br_syn":{"lw":[-5.45,-5.6,-99,-100]},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.35,-6.57,-7.45,-7.6],"net":true}}, tracks: {}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V) { S.brain_who = V.who === 'm' ? 1 : 0; } };
 yield;const WING=yield*(function*(){
  const{sets,tracks,site,turn,unit,params}=WING_D,order=Object.keys(sets),S={},on={},own=TRIP.own,un=Math.log10(unit),v=[0,0,0],d=[0,0,0],names=Object.keys(tracks),was={};
  for(const k of order){

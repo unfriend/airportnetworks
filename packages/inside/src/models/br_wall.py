@@ -174,6 +174,11 @@ def nest(P):
         m = m[max(-j0, 0):, max(-i0, 0):]
         for q in ('c', 'n', 'h'): z = shrink(B[q], w, h); z = z if z.ndim == 3 else z[..., None]; z = z[max(-j0, 0):, max(-i0, 0):]; t = A[q][sj, si]; t3 = t if t.ndim == 3 else t[..., None]; k = z.shape[0], z.shape[1]; t3 = t3[:k[0], :k[1]]; o = t3 * (1 - m[:t3.shape[0], :t3.shape[1]]) + z[:t3.shape[0], :t3.shape[1]] * m[:t3.shape[0], :t3.shape[1]]; A[q][sj.start:sj.start + o.shape[0], si.start:si.start + o.shape[1]] = o if t.ndim == 3 else o[..., 0]
     return P
+def skirt(m, by):
+    """a hem round every open edge, at the edge's own height: the set cuts the outline out of it by the picture's own depths, so that no triangle's edge is ever seen"""
+    f = m.idx; e = np.concatenate([f[:, [0, 1, 2]], f[:, [1, 2, 0]], f[:, [2, 0, 1]]]); k = np.sort(e[:, :2], 1); _, i, n = np.unique(k[:, 0].astype(np.int64) * len(m.pos) + k[:, 1], return_index=True, return_counts=True); e = e[i[n == 1]]; P = m.pos.astype(float); d = P[e[:, 1], :2] - P[e[:, 0], :2]; o = np.stack([d[:, 1], -d[:, 0]], 1); o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-9; o *= np.sign(((P[e[:, 0], :2] - P[e[:, 2], :2]) * o).sum(1) + 1e-12)[:, None]
+    N = np.zeros((len(P), 2)); np.add.at(N, e[:, 0], o); np.add.at(N, e[:, 1], o); v = np.unique(e[:, :2]); to = np.full(len(P), -1); to[v] = len(P) + np.arange(len(v)); l = np.linalg.norm(N[v], axis=1, keepdims=True); q = P[v].copy(); q[:, :2] += N[v] / np.maximum(l, .6) * by; a, b = e[:, 0], e[:, 1]
+    return Mesh(np.concatenate([P, q]), np.concatenate([f, np.stack([b, a, to[a]], 1), np.stack([b, to[a], to[b]], 1)]))
 def front(q, w, h, tris, net=620):
     """what stands before the depths of a plate, as true skin in the round: the picture's own heights as a net, torn where one thing ends and a farther one begins, then thinned out; with it the
     depths behind, smooth (far), and where in the picture the skin lies (on). Seen straight on it looks like the picture itself; to two eyes, or a moving one, every branch has its place"""
@@ -181,12 +186,15 @@ def front(q, w, h, tris, net=620):
     s = ndimage.zoom(G, .25, order=1); f = ndimage.percentile_filter(s, 12, size=max(5, int(nx / 4 / 9))); f = ndimage.gaussian_filter(np.minimum(f, ndimage.gaussian_filter(f, 4)), 4); far = np.asarray(Image.fromarray(f.astype(np.float32)).resize((nx, ny), Image.BILINEAR)); go = G - far > w * .010
     a = np.arange(nx * ny).reshape(ny, nx); A_, B_, C_, D_ = a[:-1, :-1].ravel(), a[:-1, 1:].ravel(), a[1:, :-1].ravel(), a[1:, 1:].ravel(); T = np.concatenate([np.stack([A_, C_, B_], 1), np.stack([B_, C_, D_], 1)]); g = G.ravel()[T]; T = T[(np.ptp(g, axis=1) < 2.4 * c) & go.ravel()[T].any(1) & ~none[np.ix_(jj, ii)].ravel()[T].any(1)]
     X, Y = np.meshgrid((np.arange(nx) + .5) / nx * w, (np.arange(ny) + .5) / ny * h); m = pieces(Mesh(np.stack([X.ravel(), -Y.ravel(), G.ravel()], 1), T), 40); n0 = m.tris; m = simplify(m, tris, 4., plain=True) if m.tris > tris else m; m = pieces(m, 12); e = Scene([m]).e; X, Y = np.meshgrid((np.arange(nx_) + .5) / nx_ * w, (np.arange(ny_) + .5) / ny_ * h); O = np.stack([X.ravel(), -Y.ravel(), np.full(X.size, G.max() + 9)], 1).astype(F); D = np.zeros_like(O); D[:, 2] = -1
-    on = (e.run(O, D, query='DISTANCE') < 1e6).reshape(X.shape); say('  before the depths', n0, '->', m.tris, 'triangles over', round(float(on.mean()), 2)); return m, f, on
-def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000):
+    on = (e.run(O, D, query='DISTANCE') < 1e6).reshape(X.shape); say('  before the depths', n0, '->', m.tris, 'triangles over', round(float(on.mean()), 2)); return skirt(m, 2.4 * c), f, on
+def close_(m):
+    """a net's corners and triangles as small steps from one to the next (the set adds them up again): half as large in the file"""
+    i = m.idx.ravel().astype(np.int64); _, at = np.unique(i, return_index=True); order = i[np.sort(at)]; new = np.empty(len(m.pos), np.int64); new[order] = np.arange(len(order)); i = new[i]; top = np.maximum.accumulate(np.r_[-1, i[:-1]]) + 1; return m.pos[order], (top - i).astype(np.uint32)
+def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000, wide={}):
     """data/<name>.bin: the plates' pictures (colour as its square root; the way of the skin and how far it stands out), and what they are"""
     import io; ks = [k for k in PLATES if os.path.exists(os.path.join(WORK, f'plate_{k}.npz'))]; P = nest({k: take(k) for k in ks}); im = {}; arr = {}; meta = {'zt': ZT, 'pitch': PITCH, 'plates': []}
     for k in ks:
-        q = P[k]; x, y, w, h = PLATES[k]; W, H = px, int(round(px * h / w))
+        q = P[k]; x, y, w, h = PLATES[k]; W = wide.get(k, px); H = int(round(W * h / w))
         if (q['kind'] == 255).any():
             i = ndimage.distance_transform_edt(q['kind'] == 255, return_distances=False, return_indices=True); q['c'] = q['c'][i[0], i[1]]; q['n'] = q['n'][i[0], i[1]]
             if k in 'EFGHIJ': q['h'] = q['h'][i[0], i[1]]; q['kind'][q['kind'] == 255] = 1   # (no black seam along the skin; and deep inside no hole)
@@ -195,7 +203,8 @@ def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000):
         if k in 'BCDEFGHIJ': m, far, on = front(q, w, h, tris); far_ = np.asarray(Image.fromarray(far.astype(np.float32)).resize(hh.shape[::-1], Image.BILINEAR)); hh = np.where(on, hh, far_)
         real = hh[~none]; lo, hi = np.percentile(real, .05), np.percentile(real, 99.95)
         if far is None: far = ndimage.gaussian_filter(np.where(none, np.median(real), hh), hh.shape[1] / 90); far = np.asarray(Image.fromarray(far.astype(np.float32)).resize((155, int(round(155 * h / w))), Image.BILINEAR)); hh = np.asarray(Image.fromarray(far).resize(hh.shape[::-1], Image.BILINEAR)); lo, hi = float(far.min()) - 1, float(far.max()) + 1; arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
-        else: lo = min(lo, float(far.min())); hi = max(hi, float(m.pos[:, 2].max())); m = cache_order(m); arr['q' + k] = np.clip((m.pos * [1 / w, -1 / h, 1 / (hi - lo)] - [0, 0, lo / (hi - lo)]) * 65535 + .5, 0, 65535).astype(np.uint16).ravel(); arr['i' + k] = m.idx.astype(np.uint32).ravel(); arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
+        else: lo = min(lo, float(far.min())); hi = max(hi, float(m.pos[:, 2].max())); pos, arr['i' + k] = close_(cache_order(m)); c_ = np.clip((pos * [1 / w, -1 / h, 1 / (hi - lo)] - [0, 0, lo / (hi - lo)]) * 65535 + .5, 0, 65535).astype(np.int64); arr['q' + k] = (np.diff(c_, axis=0, prepend=0) & 65535).astype(np.uint16).T.ravel(); arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
+        if on is not None: im[f'h{k}'] = f((np.clip((shrink(hh, W2, H2) - lo) / (hi - lo), 0, 1) * 255 + .5).astype(np.uint8), quality=72)
         n = norm(shrink(q['n'], W2, H2)); there = shrink((~none).astype(F), W2, H2); fore = shrink(((on if on is not None else none * False) & ~none).astype(F), W2, H2)
         im[f'n{k}'] = f((np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, there * (.5 + .5 * fore)], -1) * 255 + .5).astype(np.uint8), quality=qual[1]); meta['plates'].append({'k': k, 'x': x, 'y': y, 'w': w, 'h': h, 'lo': float(lo), 'hi': float(hi), 'far': list(far.shape[::-1]), 'front': bool(on is not None)})
     film(os.path.join(folder or os.path.join(HERE, '..', '..', 'data'), name + '.bin'), arrays=arr, images=im, meta=meta)

@@ -17,7 +17,9 @@ def hero_skin():
 class Skin:
     """how far a place lies outside the measured cell's skin (inside: under nought)"""
     def __init__(s): s.P, s.N = hero_skin(); s.t = cKDTree(s.P); H = cell('neuron_hi')[0]; q = H.pos - THORN; k = (np.abs(q[:, 0]) < 60) & (np.abs(q[:, 1]) < 48) & (np.linalg.norm(q, axis=1) > 12); s.P2, s.N2 = q[k], H.nrm[k]; s.t2 = cKDTree(s.P2)
-    def near(s, X, k=8, sig=.10): d, i = s.t.query(X, k=k, workers=2); w = np.exp(-((d - d[:, :1]) / sig) ** 2); return ((((X[:, None] - s.P[i]) * s.N[i]).sum(2)) * w).sum(1) / w.sum(1)
+    def near(s, X, k=8, sig=.10):
+        if len(X) > 300000: return np.concatenate([s.near(X[q:q + 300000], k, sig) for q in range(0, len(X), 300000)])   # (little memory at a time)
+        d, i = s.t.query(X, k=k, workers=2); w = np.exp(-((d - d[:, :1]) / sig) ** 2); return ((((X[:, None] - s.P[i]) * s.N[i]).sum(2)) * w).sum(1) / w.sum(1)
     def far(s, X): d, i = s.t2.query(X, workers=2); return np.where(d < 4, ((X - s.P2[i]) * s.N2[i]).sum(1), d)
 # ---------------------------------------------------------------------------------- who is there --
 def swell(W, st, every, big, seed, share=.85):
