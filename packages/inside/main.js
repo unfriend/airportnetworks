@@ -209,7 +209,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  const B=(x,y,z=.3)=>{const a=40*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return[x*1e-6,(y*c-z*s)*1e-6,(y*s+z*c)*1e-6];},T=[110.1,-774.6];
  WAYS.brain={
  hand:-1.0,opens:'skull',turn:-105,face:105,size:{w:.948,m:.954},
- keys:[[-.7,[0,-.012,-.02],8],[-1.0,[0,-.004,-.006],9],[-1.5,B(0,-400),-4],[-2.2,B(20,-1050),-13],[-2.6,B(40,-1000),-19],[-3.2,B(60,-700),-28],[-3.7,B(40,-745),-28],[-4.2,B(88,-768),-28],[-4.7,B(...T),-28],[-6.4,B(...T),-28],[-7.0,B(T[0]-.035,T[1]+.004,.27),-24],[-7.7,B(T[0]-.035,T[1]+.003,.26),-21]],
+ keys:[[-.7,[0,-.012,-.02],8],[-1.0,[0,-.004,-.006],9],[-1.5,B(-900,-2200,3200),-2],[-1.9,B(-1100,-3300,2400),-6],[-2.2,B(-500,-3300,500),-10],[-2.6,B(0,-2500),-18],[-2.9,B(40,-1650),-25],[-3.2,B(60,-950),-28],[-3.7,B(40,-745),-28],[-4.2,B(88,-768),-28],[-4.7,B(...T),-28],[-6.4,B(...T),-28],[-7.0,B(T[0]-.035,T[1]+.004,.27),-24],[-7.7,B(T[0]-.035,T[1]+.003,.26),-21]],
  marks:[['brain',.16],['layers',3e-3],['cell',2e-5],['thorn',1.2e-6],['bag',4e-8],['receptor',1.3e-8]],stops:{layers:-2.4,cell:-3.75,thorn:-4.9,synapse:-5.95,gap:-7.25},
  cards:[[-1.9,'brain.layers'],[-3.2,'brain.cell'],[-4.4,'brain.thorn'],[-5.5,'brain.synapse'],[-6.6,'brain.gap']],
  };
@@ -1328,11 +1328,11 @@ if (uGlass > 0.0) { float r = 1.0 - max(dot(m.n, V), 0.0); m.emi = mix(m.emi, m.
  mood:{top:'#3a3230',low:'#141011',pool:'#6a5348',size:1.4},params:{w_skull:0,m_skull:0,w_glass:0,m_glass:0,organs_brain_a:1},anchors:{origin:[0,0,0]},labels:[],
  update(S){
  if(!L.put(S)||!made())return;const V=TRIP.view;
- for(const F of figs){const r=ROOT[F.k],open=S[F.k+'_skull']||0,glass=S[F.k+'_glass']||0;F.g.visible=r.on>0&&(open>.001||glass>.001);if(!F.g.visible)continue;figureAt(F.k,F.g);F.share.value=r.on;F.uGlass.value=Math.min(1,glass*7);F.bag.visible=open>.001&&glass<.5;{const e=smooth((-1.15-V.lw)/.95);if(V.who===F.k){{const now=performance.now();F.up=now-(V.foldsAt||-1e9)<400?Math.min(1,(F.up||0)+Math.min(.1,(now-(F.upAt||now))/500)):0;F.upAt=now;}V.brim=V.organ==='brain'?66*smooth((-1.06-V.lw)/.30)*smooth(F.up):0;F.uHole.value=Math.max(0,V.brim-.8);}else F.uHole.value=0;if(e!==F.e){F.e=e;F.nod.quaternion.setFromAxisAngle(F.axis,-e*NOD[F.k][3]*Math.PI/180);F.nod.position.set(...F.at).applyQuaternion(F.nod.quaternion).multiplyScalar(-1);F.nod.position.x+=F.at[0];F.nod.position.y+=F.at[1];F.nod.position.z+=F.at[2];}}{const inside=V.organ&&V.who===F.k&&V.lw<(F.fine?-.22:-.28);F.fine=inside;F.m.geometry=forms[inside?0:glass>.999?2:1];}}
+ for(const F of figs){const r=ROOT[F.k],open=S[F.k+'_skull']||0,glass=S[F.k+'_glass']||0;F.g.visible=r.on>0&&(open>.001||glass>.001);if(!F.g.visible)continue;figureAt(F.k,F.g);F.share.value=r.on;F.uGlass.value=Math.min(1,glass*7);F.bag.visible=open>.001&&glass<.5;{const e=smooth((-1.15-V.lw)/.95);if(V.who===F.k){{const now=performance.now();F.up=now-(V.foldsAt||-1e9)<5000?Math.min(1,(F.up||0)+Math.min(.1,(now-(F.upAt||now))/500)):0;F.upAt=now;}V.brim=V.organ==='brain'?66*smooth((-1.06-V.lw)/.30)*smooth(F.up):0;F.uHole.value=Math.max(0,V.brim-.8);}else F.uHole.value=0;if(e!==F.e){F.e=e;F.nod.quaternion.setFromAxisAngle(F.axis,-e*NOD[F.k][3]*Math.PI/180);F.nod.position.set(...F.at).applyQuaternion(F.nod.quaternion).multiplyScalar(-1);F.nod.position.x+=F.at[0];F.nod.position.y+=F.at[1];F.nod.position.z+=F.at[2];}}{const inside=V.organ&&V.who===F.k&&V.lw<(F.fine?-.22:-.28);F.fine=inside;F.m.geometry=forms[inside?0:glass>.999?2:1];}}
  },
  });
 });
-SETS.organs_brain.world={unit:1,at:[0,0,0],lw:[2.2,1.6,-2.45,-2.6]};
+SETS.organs_brain.world={unit:1,at:[0,0,0],lw:[2.2,1.6,-2.1,-2.25]};
 const NETMAP=(()=>{
  const SOFT=.25,SIZES=[['globe',99,6],['country',6,5],['land',5,.8],['body',.8,-.7],['organ',-.7,-2],['tissue',-2,-4],['cell',-4,-5.5],['machine',-5.5,-7],['molecule',-7,-99]];
  const WHY={

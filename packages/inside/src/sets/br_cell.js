@@ -4,7 +4,7 @@
 //   SETS.br_cell.touch()   the places where others touch it, for the network at a cell's size: Float32Array x, y, z in the block's micrometres (BR.of), 900 of its 10,893 (the giver's array syn)
 SETS.br_cell = function (K) {
   const { THREE } = K, set = K.newSet('br_cell'), L = TRIP.level(set, SETS.br_cell.world), G = BR.cel('cdk5live', 'neuron'), H = G.head, A = G.mesh('hero'), M = MODELS.meta('br_cell'), far = MODELS.arr('br_cell', 'far');
-  FX.of(set).gain(.95, .55, .95);
+  FX.of(set).gain(1.3, .66, 1.05);   // (the one lit thing in its forest)
   // the giver's frame into the block's: turned half round about its own upright, its body where the generator left room for it
   const put = m => { m.rotation.y = Math.PI; m.scale.setScalar(A.s / H.unit); m.position.set(M.soma[0] + H.at[0] / H.unit, M.soma[1] - H.at[1] / H.unit, M.soma[2] + H.at[2] / H.unit); return m; };
   const at = (T, a, n, norm, w = 4, o = 0) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, w), n, o, norm), pos = at(THREE, A.p, 3, true), nor = at(THREE, A.nr, 3, true), mat = new Uint8Array(A.n * 4);
@@ -18,7 +18,7 @@ SETS.br_cell = function (K) {
   return Object.assign(set, {
     mood: SETS.br_block.mood, params: {},
     update(S) {
-      if (!L.put(S)) return; const lw = L.lw, i = lw > -3.15 ? 0 : lw > -3.75 ? 1 : 2, t = FX.u.uT.value % 9 / 9;
+      if (!L.put(S)) return; const lw = L.lw, i = lw > -3.15 ? 0 : lw > (BR.hi ? -3.75 : -4.15) ? 1 : 2, t = FX.u.uT.value % 9 / 9;
       lev.forEach((m, k) => { m.visible = k === i && lw > -5.0; }); body.visible = i > 0 && lw > -4.9; bough.visible = i === 2; arm[0].visible = i === 2 && lw < -4.35; arm[1].visible = i === 2 && lw >= -4.35;
       // its front opens over the touch, from there outwards, onto the cut that the wall shows in the same place
       { const q = (-4.62 - lw) / .45; uBite.value = q <= 0 ? 0 : 1.1 * (Math.pow(10, Math.min(q, 1.6) * 1.05) - 1); } uWave.value = 1.1 - 2.2 * t;
