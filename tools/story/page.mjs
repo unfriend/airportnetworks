@@ -3,7 +3,8 @@
 //   const app = await start();   const pg = await app.page(key, { w, h, bare, lens, scale, headset, look, tilt, fov, route });
 //   await pg.at(s)            the story drawn at s, story seconds (not the recording's), once nothing is still on its way:
 //                             { calls, tris, points, lens }
-//   await pg.explore(set, { key: value }, turn, tab)   a scene of explore mode, as pg.at
+//   await pg.explore(set, { key: value }, turn, tab)   a scene of explore mode, as pg.at; key: a control of the scene or a field of XDEF (a film
+//                             story's way: a story second or a stop's name), each picture from the values explore mode opens with
 //   await pg.turn(l, t)       (headset) the eye looks l degrees to the left and t up from now on
 //   pg.errors, pg.dead        what the page said was wrong; the story did not open at all
 //   await app.sheet(tiles, file, cols, cw)   pictures side by side, each with a line of words; await app.end()
@@ -22,7 +23,7 @@ const { serve } = await import('../lib/serve.mjs'), { launch, setTestPage } = aw
 const ROOM = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128" preserveAspectRatio="none"><defs><linearGradient id="w" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="#c9c2b4"/><stop offset="1" stop-color="#8f897e"/></linearGradient><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d5f45"/><stop offset="1" stop-color="#a47f5d"/></linearGradient></defs><rect width="160" height="128" fill="url(#w)"/><rect y="86" width="160" height="42" fill="url(#f)"/><path d="M0 86h160v2H0z" fill="#e4ded2"/><g stroke="#6b5039" stroke-width=".4"><path d="M20 88L-30 128M50 88L25 128M80 88V128M110 88L135 128M140 88L190 128"/></g><rect x="8" y="18" width="34" height="44" fill="#eef4f8" stroke="#fff" stroke-width="2"/><path d="M25 18v44M8 40h34" stroke="#fff" stroke-width="1.5"/><path d="M104 26h44v2h-44zM104 44h44v2h-44z" fill="#5d4632"/><g><rect x="107" y="15" width="3" height="11" fill="#a8483c"/><rect x="111" y="13" width="4" height="13" fill="#3e5f6d"/><rect x="116" y="16" width="3" height="10" fill="#d9b25c"/><rect x="120" y="14" width="5" height="12" fill="#50633f"/><rect x="132" y="33" width="9" height="11" fill="#dcd6cb"/></g><path d="M88 74q0-8 8-8h48q8 0 8 8v24H88z" fill="#57636b"/><path d="M84 82q0-4 5-4t5 4v8h52v-8q0-4 5-4t5 4v20H84z" fill="#6b7880"/></svg>`;
 
 // (in the page, inside the story: every name below is the story's own program's. What a story has not, is asked for with has)
-/* global GL, APP, X, XS, XR, K, ST, LBL, LENS, PAGE, CH, THREE, HOST, orbit, EXV, frame, narrT, storyT, storyState, storyOwn, storyCam, exploreTargets, openScene, ctlsOf, setCtl, pickTab, view, viewCam, fitShift, pageBusy */
+/* global GL, APP, X, XS, XR, XDEF, NUM, STOPS, HAND, K, ST, LBL, LENS, PAGE, CH, THREE, HOST, orbit, EXV, frame, narrT, storyT, storyState, storyOwn, storyCam, exploreTargets, openScene, ctlsOf, setCtl, xOk, xSet, renderAll, pickTab, view, viewCam, fitShift, pageBusy */
 /* global frameView, frameSets, frameDraw, xrPlace, xrPlaceLife, xrOnEnter, updateLight, updateSets, arrPlace, xrStars, panelTick, placeLabelXR, setLabelAlpha, xrExtraAlpha, fadeVal, T_END */
 function KEEPER(o) {
   const has = f => { try { return f() !== undefined; } catch (e) { return false; } }, R = GL.renderer;
@@ -108,6 +109,17 @@ function KEEPER(o) {
     };
     of.all = all; return of;
   };
+  // explore mode's own fields (XDEF), each with the values it takes, in words, and a value read from them
+  const fields = () => {
+    if (fields.all) return fields.all; const L = fields.all = []; if (!has(() => XDEF) || !has(() => xOk)) return L;
+    for (const k in XDEF) k.split(' ').forEach((name, i, ns) => {
+      const e = XDEF[k], pick = x => (ns.length > 1 && Array.isArray(x) ? x[i] : x), kind = String(pick(e.kind) || ''), n = has(() => NUM) && NUM[name], way = has(() => STOPS) && has(() => HAND) && e.set === HAND.set, base = kind.replace(/\|null$/, '');
+      const list = n || !Array.isArray(e.in) ? null : e.in, says = way ? `${n.min}..${n.max} or ${Object.keys(STOPS).join('|')}` : n ? `${n.min}..${n.max}` : base === 'bool' ? 'on|off' : list ? list.join('|') : kind;
+      const of = t => { const x = way && t in STOPS ? STOPS[t] : t === 'null' ? null : base === 'bool' ? { on: true, true: true, 1: true, off: false, false: false, 0: false }[t] : base === 'int' || base === 'num' ? (t.trim() === '' ? NaN : +t) : base === 'int[]' ? t.split('+').map(Number) : t; return x !== undefined && xOk(e, x, name, i) ? x : undefined; };
+      L.push({ name, kind, says, of });
+    });
+    return L;
+  };
   const picture = () => seated(o.headset === 'ar', o.high, (S, t, story) => {
     const cc = new THREE.Color(), ca = R.getClearAlpha(); R.getClearColor(cc);
     lit(S, t); cards(true); if (o.words) names(S, t, story, true);
@@ -115,23 +127,29 @@ function KEEPER(o) {
     if (o.words) names(S, t, story, false); cards(false); R.setClearColor(cc, ca);
   });
   return {
-    draw(s, dt) { if (s !== null) { if (APP.mode !== 'story') APP.enterStory(0); APP.playing = false; APP.t = narrT(s); } PAGE.wake = 1; now += 1000 * (dt || 0.033); frame(now); if (o.headset) picture(); return st(); },
+    draw(s, dt) { if (s !== null) { if (APP.mode !== 'story') APP.enterStory(0); APP.playing = false; APP.t = narrT(s); } if (has(() => PAGE)) PAGE.wake = 1; now += 1000 * (dt || 0.033); frame(now); if (o.headset) picture(); return st(); },
     busy: () => (has(() => pageBusy) ? !!pageBusy() : false),
     turn, seated, lit, raw, was, nameOf, twins,
     explore(set, ctl, turn, tab) {
       if (APP.mode !== 'explore') APP.enterExplore();
       openScene(set, false); X.ctl[set] = {};
+      // (a control of the scene's own, or a field of the story's, XDEF: a slider, a switch, a value, and for the place along a film story's way a stop's name; as by hand, and there at once)
+      const F = fields(); if (!F.first) { F.first = {}; for (const f of F) F.first[f.name] = X[f.name]; } for (const f of F) if (X[f.name] !== F.first[f.name]) X[f.name] = F.first[f.name];
       for (const k in ctl) {
-        const c = ctlsOf(set).find(x => x.key === k), v = c && c.options.find(v => String(v[0]) === ctl[k] || String(v[1]) === ctl[k]);
-        if (!v) throw Error('no control ' + k + '=' + ctl[k] + ' in ' + set + ': ' + ctlsOf(set).map(c => c.key + '=' + c.options.map(v => v[0]).join('|')).join('  '));
-        setCtl(set, k, v[0]);
+        const c = ctlsOf(set).find(x => x.key === k), v = c && c.options.find(v => String(v[0]) === ctl[k] || String(v[1]) === ctl[k]), f = c ? null : F.find(x => x.name === k);
+        if (v) { setCtl(set, k, v[0]); continue; }
+        const x = f && f.of(ctl[k]);
+        if (!f || x === undefined) throw Error('no control ' + k + '=' + ctl[k] + ' in ' + set + '; it has: ' + (ctlsOf(set).map(c => c.key + '=' + c.options.map(v => v[0]).join('|')).concat(F.map(x => x.name + '=' + x.says)).join('  ') || 'none'));
+        xSet(k, x, false);
       }
+      if (has(() => HAND) && 'at' in HAND) HAND.at = X.way;
+      if (has(() => renderAll)) renderAll();   // (the panel as the picture)
       if (tab) pickTab(tab);
       Object.assign(XS, exploreTargets());
       const v = view(set, viewCam(set) || 'default').slice(0, 6); v[0] += turn; orbit.cur = v; orbit.to = null;
       for (let i = 0; i < 3; i++) EXV[7 + i] = GL.bare ? 0 : fitShift(set, viewCam(set) || 'default')[i];
     },
-    scenes: () => Object.keys(GL.sets),
+    scenes: () => Object.keys(GL.sets), fields,
     // the story as it runs: its chapters and its end in story seconds (a story with no timeline.json)
     facts: () => { const L = has(() => CH) ? CH.map(c => ({ key: c.key || c.id || '', name: c.name || c.label || '', a: storyT(c.t0 !== undefined ? c.t0 : c.a), b: storyT(c.t1 !== undefined ? c.t1 : c.b) })) : []; return { end: storyT(T_END), chapters: L.every(c => Number.isFinite(c.a) && Number.isFinite(c.b)) ? L : [] }; },
   };

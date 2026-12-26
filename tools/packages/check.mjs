@@ -20,7 +20,8 @@
 // warning).
 // Since 25 December 2026 it looks at the running story too (look.mjs): a picture of one colour and a control nothing follows
 // fail; a view that holds nothing, a leap of the view, a moment that differs when jumped to, a set never shown and words changed
-// since the recording (tools/voice/words.mjs) are warnings; the panel is painted in every explore scene; and an error names the
+// since the recording (tools/voice/words.mjs) are warnings, and so is a control of explore mode that moves nothing (each is given its other values in
+// every scene: neither the params, the picture nor the words change); the panel is painted in every explore scene; and an error names the
 // author's own file and line (where.mjs). CHECK_NUMBERS=<file> (the environment) writes what was measured there, as JSON.
 // A story with more than one language (T1): the page's switch and the headset's lang:<code> regions found, each other
 // language put on (setLang, not kept), its words changed and both panels painted in the story and in explore mode, then
@@ -662,6 +663,8 @@ async function load() {
     const near = n => { const L = (N.names && N.names.params) || [], g = nearest(n, L.filter(x => x.split('_')[0] === n.split('_')[0])); return g ? ` (did you mean ${g}?)` : ''; };
     for (const [who, n, k, sc] of lost.values()) fail(at, `explore scene ${sc}: ${who} drives ${n}, which no set has as a param${near(n)}: the control moves and nothing in the picture follows. Write the param's name as the set's params have it, or add it there`);
     for (const [k, n, sc] of never.values()) warn(at, `explore scene ${sc}: the update of the set ${k} reads ${n}, which no set has as a param${near(n)}: it is undefined there, so what it should move stands still`);
+    const dead = Object.keys(N.controls).filter(n => N.controls[n] === false);
+    for (const n of dead) warn(at, `explore mode's control ${n} moves nothing: whatever value it is given, the params, the picture and the words stay as they are (a field of XDEF needs its param, or the story's own code that reads X.${n.split(': ').pop()}; tools/packages/look.mjs, controls)`);
     if (N.seen) for (const h of HIDDEN) if (!N.seen.includes(h.set)) warn(show, h.text);
     if (process.env.CHECK_NUMBERS) fs.writeFileSync(process.env.CHECK_NUMBERS, JSON.stringify({ ...N, words: READ_NOW }));   // (what was measured, for whoever sets the limits)
   };

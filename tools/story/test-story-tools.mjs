@@ -56,6 +56,20 @@ async function unopened(k) {
   ok(r.every(x => x[0] && x[1] < 60000) && /asks for a newer app/.test(r[0][2]) && /Could not load/.test(r[1][2]), `${k}: a page that will not open says so at once (${r.map(x => Math.round(x[1] / 1000) + ' s').join(', ')})`, r); await app.end();
 }
 
+// check.mjs's look at explore mode's controls (tools/packages/look.mjs, controls): each of the story's own moves something, one put in that nothing follows is named, and one that waits for another is not
+async function steered(k) {
+  const { start } = await import('./page.mjs'), { LOOK, differs } = await import('../packages/look.mjs'), app = await start(), pg = await app.page(k, { w: 640, h: 360, lens: 0 }); await pg.at(5);
+  const r = await pg.p.evaluate(src => {
+    const peek = t => HOST.cur.peek(t); if (!peek("typeof XDEF !== 'undefined' && typeof SCENES !== 'undefined' && typeof openScene === 'function'")) return null;
+    peek("APP.mode === 'explore' || APP.enterExplore()"); window.__look = peek(src); const key = peek('(s => (Array.isArray(s) ? s[0] : s.key || s))(SCENES[0])'); peek(`openScene(${JSON.stringify(key)})`); __look.arrive(); const L = () => __look.controls(key).map(c => [c.name, c.moves]), own = L();
+    // (two made up: one whose param no set has; one without which the first moves nothing, a thing in the sets that grows where both are on)
+    peek("XDEF.test_idle = { first: false, kind: 'bool', param: 'nobody_reads_this' }; X.test_idle = false; 0"); const idle = L();
+    peek("XDEF.test_lets = { first: false, kind: 'bool', param: 'nobody_either' }; (() => { const v = { test_idle: false, test_lets: false }, O = Object.values(GL.sets).filter(q => q.group).map(q => { const o = new THREE.Object3D(); q.group.add(o); return o; }); for (const n in v) Object.defineProperty(X, n, { get: () => v[n], set: x => { v[n] = x; for (const o of O) o.scale.setScalar(v.test_idle && v.test_lets ? 2 : 1); }, enumerable: true, configurable: true }); const C = HOST.cur.collab, { state, apply } = C; C.state = () => ({ ...state.call(C), ...v }); C.apply = o => { apply.call(C, o); X.test_idle = o.test_idle; X.test_lets = o.test_lets; }; })(); 0");
+    return { own, idle, both: L() };
+  }, `(${LOOK})(${differs})`), of = (L, n) => (L.find(c => c[0] === n) || [])[1];
+  if (r) ok(!r.own.some(c => c[1] === false) && of(r.idle, 'test_idle') === false && of(r.both, 'test_idle') === true && of(r.both, 'test_lets') === true && !pg.errors.length, `${k}: a control of explore mode that moves nothing is found, and one that waits for another is not taken for it (${r.own.length} of its own)`, [r, pg.errors]); await app.end();
+}
+
 // ---- what the stories declare
 {
   const files = keys.map(k => [k, path.join(PK, k, 'src', 'tools.json')]).filter(([, f]) => fs.existsSync(f)), wrong = files.flatMap(([k, f]) => readDecl(fs.readFileSync(f, 'utf8'), k).bad);
@@ -139,19 +153,21 @@ async function unopened(k) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'story-tools-')), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), typeof t === 'string' ? t : JSON.stringify(t)); };
   const say = (needs, listed, said) => { put('sw.js', "const VERSION = 'networks-v407';\n"); put('packages/x/story.json', { key: 'x', api: 1, engine: 1, needs }); put('packages/index.json', { packages: listed === null ? [] : [{ key: 'x', needs: listed }] }); return whyNot(d, 'x', said); };
   const L = [[say(407, 407), /^$/], [say(408, 408), /"needs": 408, a newer app than this one, 407 .*Write "needs": 407 there, then node tools\/packages\/scan\.mjs/], [say(407, 408), /index\.json is older than its story\.json/], [say(407, null), /does not list x, .*scan\.mjs/], [say(407, 407, 'refused'), /by its api \(1\) or its engine \(1\)/],
-    [say(407, 407, 'The X story needs a newer version of the app'), /asks for parts engine\.js has not\. node tools\/engine\/pack\.mjs/], [say(407, 407, 'Could not load the x story'), /Could not load the x story\. Is packages\/x\/main\.js what its sources build/]].filter(([t, re]) => !re.test(t));
+    [say(407, 407, 'The X story needs a newer version of the app'), /node tools\/engine\/pack\.mjs, then node tools\/release\.mjs$/], [say(407, 407, 'Could not load the x story'), /Could not load the x story\. Is packages\/x\/main\.js what its sources build/]].filter(([t, re]) => !re.test(t));
   ok(!L.length, 'a story the app will not open: the reason and what to run', L.map(String)); fs.rmSync(d, { recursive: true, force: true });
 }
 
 // ---- by hand: the four that draw
 if (V.browser) {
   const k = positionals[0] || 'hello', S = storyOf(k), d = fs.mkdtempSync(path.join(os.tmpdir(), 'story-tools-')), at = S.end ? String(Math.round(S.end / 2)) : '10', same = (a, b) => fs.readFileSync(a).equals(fs.readFileSync(b)), pngs = o => fs.readdirSync(o).filter(f => /\.png$/.test(f)).map(f => path.join(o, f));
-  const a = run('shot', k, '--at', at, '--out', d + '/a'), b = run('shot', k, '--at', at, '--out', d + '/b'); ok(a.code === 0 && b.code === 0 && pngs(d + '/a').length === 1 && same(pngs(d + '/a')[0], pngs(d + '/b')[0]), `${k}: a picture, and the same picture twice`, a.text + b.text);
+  const a = run('shot', k, '--at', at, '--bare', '--out', d + '/a'), b = run('shot', k, '--at', at, '--bare', '--out', d + '/b');   // (bare: the shell's own buttons may stand a fraction of a pixel elsewhere)
+  ok(a.code === 0 && b.code === 0 && pngs(d + '/a').length === 1 && same(pngs(d + '/a')[0], pngs(d + '/b')[0]), `${k}: a picture, and the same picture twice`, a.text + b.text);
   const h = run('shot', k, '--at', at, '--headset', '--six', '--size', '300x300', '--out', d + '/h'); ok(h.code === 0 && pngs(d + '/h').length === 6, `${k}: six ways from the headset's seat`, h.text);
   const f = run('film', k, '--from', at, '--to', String(+at + .5), '--fps', '10', '--out', d + '/f'), R = fs.existsSync(d + '/f/report.json') ? JSON.parse(fs.readFileSync(d + '/f/report.json', 'utf8')) : []; ok(f.code === 0 && R.length === 6 && R.every(Boolean), `${k}: half a second frame by frame`, f.text);
   const c = run('cost', k, '--at', at, '--json', d + '/c.json'), C = fs.existsSync(d + '/c.json') ? JSON.parse(fs.readFileSync(d + '/c.json', 'utf8')) : []; ok(C.length === 1 && C[0].ms > 3.5 && C[0].tris > 0 && Object.keys(C[0].layers).length > 0, `${k}: what the moment costs`, c.text);
   const s = run('seat', k, '--at', at); ok([0, 1].includes(s.code) && /nearest \d+\.\d\d m/.test(s.text), `${k}: how near it comes`, s.text); fs.rmSync(d, { recursive: true, force: true });
   await unopened(k);
   await followed(k, +at);
+  await steered(k);
 }
 console.log(`${n - bad} of ${n} checks passed`); process.exitCode = bad ? 1 : 0;

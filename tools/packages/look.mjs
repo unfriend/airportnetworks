@@ -11,6 +11,7 @@
 
 import { LIVE, SEEK_MOVING } from './lint.mjs';
 /* global GL, APP, XR, DEF, DEFK, SET_ORDER, PAGE, storyState, storyT, frame, performance, document, HOST, X, XS, TR, THREE */
+/* global XDEF, NUM, TOGGLE, TABS, paneRows, HAND, EXV, xOk, orbit, xSet, setCtl, ctlsOf, ctlShown, ctlValue, renderAll */
 /* eslint-disable no-global-assign, no-func-assign */
 export function LOOK(differs) {
   const has = f => { try { return f() !== undefined; } catch (e) { return false; } };
@@ -238,9 +239,80 @@ export function LOOK(differs) {
   const setPlan = list => { plan = list.slice(); };
   // (a planned moment jumped to, against the walk's: the sets whose numbers differ, and then how much of the picture does)
   const compare = m => { if (!kept[m]) return null; const d = differs(kept[m][0], jumped(m)); return { d, pics: d.length ? [kept[m][1], picture()] : null }; };
+  // ---- does each control of explore mode move anything? Every field of XDEF with a slider, a switch or a list of values (done: those already
+  // seen to), and every control of the scene on show: set by hand to another value and the scene let run four seconds, from the same moment of the clock
+  // each time; then the params the sets were given, the things on show, the view and the words of the panel (but the control's own) against those
+  // before. What moves none of these is drawn and looked at. [{ name, scene: a control of the scene's own, moves }]; moves null: it takes values nobody can guess here
+  const controls = (k, done = []) => {
+    if (!has(() => X) || APP.mode !== 'explore' || !HOST.cur.collab) return [];
+    const was = JSON.stringify(HOST.cur.collab.state()), eye = has(() => orbit) && orbit.cur ? orbit.cur.slice() : null, sway = X.sway, exv = has(() => EXV) ? EXV.slice() : [], tab = X.tab, out = [], still = performance.now();
+    const back = () => { clock = still; HOST.cur.collab.apply(JSON.parse(was)); X.t0 = still; if (eye) { orbit.cur = eye.slice(); orbit.to = null; X.sway = sway; } for (let i = 0; i < exv.length; i++) EXV[i] = exv[i]; if (X.tab !== tab) { X.tab = tab; if (has(() => renderAll)) renderAll(); } };
+    // (its own row left out: a slider's number, a switch's word, which button is lit)
+    const words = n => ['#panel', '#labels'].map(q => { const e = document.querySelector(q); if (!e) return ''; const c = e.cloneNode(true); c.querySelectorAll(`[data-numv="${n}"], [data-v="${n}"]`).forEach(x => x.remove()); return c.textContent; }).join('|');
+    const rest = m => { try { lastNow = clock; } catch (e) { /* a frame of its own */ } if (has(() => HAND) && HAND && 'at' in HAND) HAND.at = X.way; for (let i = 0; i < m; i++) turn(0.1); };
+    const pose = n => { rest(40); const D = digest(); D['the params'] = {}; for (const p in given) if (typeof given[p] === 'number') D['the params'][p] = [given[p]]; D['the view'] = { eye: Array.from(GL.camera.matrixWorld.elements), world: Array.from(GL.world.matrixWorld.elements), on: shown(0.05).map(x => order().indexOf(x)) }; return [D, words(n)]; };
+    // (the fields the rows of a pane speak of, a button after its name: 'lamp:red' is one of lamp; now: only the rows shown at this moment)
+    const L = [], tabKeys = has(() => TABS) ? TABS.map(t => (Array.isArray(t) ? t[0] : t && (t.key || t.id))).filter(t => typeof t === 'string') : [];
+    const speaks = (t, now) => { const o = new Set(); try { for (const r of paneRows(t)) { if (now && typeof r.when === 'function' && !r.when()) continue; for (const w of ['num', 'field', 'toggle']) if (typeof r[w] === 'string') o.add(r[w]); for (const w of ['chips', 'items', 'seg']) { const q = typeof r[w] === 'function' ? r[w]() : r[w]; if (Array.isArray(q)) for (const x of q) if (x && typeof x.id === 'string') { const [a, b] = x.id.split(':'); o.add(a === 'toggle' ? b : a); } } } } catch (e) { return null; } return o; };
+    const named = new Set(has(() => paneRows) ? tabKeys.flatMap(t => [...(speaks(t) || [])]) : []);
+    if (has(() => XDEF) && has(() => xSet)) for (const key in XDEF) key.split(' ').forEach((n, i, ns) => {
+      const e = XDEF[key], pick = x => (ns.length > 1 && Array.isArray(x) ? x[i] : x), kind = String(pick(e.kind) || ''), o = has(() => NUM) && NUM[n], v = X[n], whole = x => (/^int/.test(kind) ? Math.round(x) : x);
+      if (done.includes(n)) return;
+      const vals = o ? [v - o.min > o.max - v ? o.min : o.max, v - o.min > o.max - v ? o.max : o.min, whole((o.min + o.max) / 2)].filter((x, j, a) => x !== v && a.indexOf(x) === j) : /^bool/.test(kind) ? [!v] : Array.isArray(e.in) ? e.in.filter(x => x !== v).slice(0, 8) : null;
+      // (a field with no slider, switch, param or button of its own may be the story's own note of something: no control, but another control may wait for it)
+      const mine = o || (has(() => TOGGLE) && TOGGLE[n] !== undefined) || (e.param !== undefined && pick(e.param)) || named.has(n), guess = vals || (has(() => xOk) ? (/^int\[\]/.test(kind) ? [[0], [1], [2]] : /^(int|num)/.test(kind) ? [0, 1, 2] : []).filter(x => xOk(e, x, n, i)) : []);
+      L.push({ name: n, own: !!mine, vals, guess, set: x => xSet(n, x, true) });
+    });
+    // (a control shown only while another one is at a value: that value is put on first; one nobody can bring on show is not judged)
+    const opts = c => (c.options || []).map(o => (Array.isArray(o) ? o[0] : o)), shows = c => !has(() => ctlShown) || ctlShown(k, c);
+    if (has(() => ctlsOf) && has(() => setCtl)) for (const c of ctlsOf(k)) {
+      let first = shows(c) ? [] : null;
+      if (!first) for (const o of ctlsOf(k)) { if (o !== c) for (const v of opts(o)) { setCtl(k, o.key, v); if (shows(c)) { first = [o.key, v]; break; } } back(); if (first) break; }
+      const now = ctlValue(k, c); L.push({ name: c.key, scene: k, ready: () => { if (first && first.length) setCtl(k, ...first); }, own: true, vals: first && opts(c).filter(x => x !== now).slice(0, 8), set: x => setCtl(k, c.key, x) });
+    }
+    // (moved: how far a thing's numbers are from a's in b, against how far they are from them in a2, the same values set again: what drifts, turns or lives by itself does not count)
+    const gap = (x, y) => (!x || !y || x.length !== y.length ? (x === y ? 0 : 1e9) : x.reduce((m, v, i) => Math.max(m, Math.abs(v - y[i]) / Math.max(1, Math.abs(v), Math.abs(y[i]))), 0));
+    const moved = (a, b, a2) => (a[1] !== b[1] && a[1] === a2[1]) || Object.keys({ ...a[0], ...b[0] }).some(s => {
+      const p = a[0][s] || {}, q = b[0][s] || {}, r = a2[0][s] || {}; return Object.keys({ ...p, ...q }).some(id => { const d = gap(p[id], q[id]); return d > 1e-4 && d > 4 * gap(p[id], r[id]); });
+    });
+    const none = [];
+    quiet(() => {
+      performance.now = () => clock;   // (the page's clock goes with the frames made by hand, from the same moment each time: a scene may play its part by it)
+      back(); pose(''); back();
+      const moves = (c, vals, before) => {
+        const again = v => { back(); if (c.ready) c.ready(); if (before) before(); if (v !== undefined) c.set(v); return pose(c.name); };
+        let A = again(); for (const v of vals) { const B = again(v), A2 = again(); if (moved(A, B, A2)) return true; A = A2; } return false;
+      };
+      // (what moves nothing as explore mode opens may wait for something: the panel's other tabs, another control at another value, a thing picked)
+      for (const c of L) {
+        if (!c.own) continue; const said = m => out.push({ name: c.name, scene: c.scene, moves: m });
+        if (!c.vals || !c.vals.length) { said(null); continue; }
+        if (moves(c, c.vals)) { said(true); continue; }
+        const few = c.vals.slice(0, 2), others = L.filter(o => o !== c).sort((p, q) => (q.scene === c.scene) - (p.scene === c.scene));
+        // (each tab as it is, then with every other control at another value: a field only where its row is on show then)
+        const on = t => { if (X.tab !== t) { X.tab = t; if (has(() => renderAll)) renderAll(); } }, open = tabKeys.length ? tabKeys : [tab], sets = others.flatMap(o => (o.vals || o.guess || []).slice(0, o.scene ? 8 : 3).map(v => () => o.set(v)));
+        const when = [...open.map(t => () => on(t)), ...sets.flatMap(f => open.map(t => () => { on(t); f(); on(t); }))].filter(f => { if (c.scene || !named.has(c.name)) return true; back(); f(); const o = speaks(X.tab, true); return !o || o.has(c.name); }).slice(0, 90);
+        if (when.some(f => moves(c, few, f))) said(true); else none.push(c);
+      }
+      back();
+    });
+    // (drawn: what a digest cannot see, a picture made anew. The clock stands still here too)
+    const gl = R.getContext(), size = () => gl.drawingBufferWidth * gl.drawingBufferHeight * 4, shot = () => { const r = R.render; R.render = () => {}; try { rest(40); } finally { R.render = r; } turn(0); const px = new Uint8Array(size()); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); px.labels = Array.from(document.querySelectorAll('#labels > *'), e => e.textContent + Math.round(10 * +(e.style.opacity || 1))).join(); return px; };
+    const far = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 12) n++; return n; };
+    if (none.length) {
+      clock = still; performance.now = () => clock;
+      try {
+        for (const c of none) {
+          const again = v => { back(); if (c.ready) c.ready(); if (v !== undefined) c.set(v); return shot(); };
+          again(); const A = again(), own = far(A, again()); out.push({ name: c.name, scene: c.scene, moves: c.vals.some(v => { const B = again(v); return far(A, B) > 2 * own + 25 || A.labels !== B.labels; }) });
+        }
+      } finally { delete performance.now; end(); back(); drawn = -1; }
+    }
+    return out;
+  };
   // (explore mode's flight to a scene's view and its fades over, by 2.5 s of frames)
   const arrive = () => { quiet(() => { for (let i = 0; i < 25; i++) turn(0.1); }); begin(); clock = performance.now() + 1e4; try { frame(clock); } finally { end(); } drawn = tick(); };
-  return { took, step, setPlan, compare, kept: () => Object.keys(kept).map(Number), grab, inView, framed, picture, played, jumped, motion, fills, wiring, asked, names, moments, see, seen: () => [...seen], arrive, shown, order };
+  return { took, controls, step, setPlan, compare, kept: () => Object.keys(kept).map(Number), grab, inView, framed, picture, played, jumped, motion, fills, wiring, asked, names, moments, see, seen: () => [...seen], arrive, shown, order };
 }
 
 // ------------------------------------------------------------------ the verdicts
@@ -323,6 +395,8 @@ export function differs(a, b, eps = 4e-3) {
 // looker: what check.mjs asks as it goes through a story on its page p. fail and warn take a message; place(error text) gives its
 // file and line; T: the story's length. Its functions never throw: what cannot be looked at (a story without the engine's own
 // frame, say) is one warning, and the rest of the check goes on
+// (controls that are there to write something down, not to move anything: { story: [a name's beginning, why] })
+const NOTES = { drawlab: ['hidden: v_', 'the lab\'s own form: which way of hiding balls looked right to you'] };
 // (the sets that live rather than follow the time, by AGENTS.md: the flock, the robots, the pass story's fish, the tutorial's guide.
 // Their one list is lint.mjs's; a moment one of them is on show is not compared)
 const lives = (name, set) => [...(LIVE[name] || []), ...Object.keys(SEEK_MOVING[name] || {})].some(k => k === '*' || k === set);
@@ -330,7 +404,7 @@ export const DULL = 4;   // (s: a picture of one colour or a view that holds not
 const DARK = 0.015;      // (the share of the picture the sets must fill for a leap to be seen: less is a scale or a few specks left on show through a cut)
 const S15 = 1 / 15;
 export function looker({ p, name, T, fail, warn, place }) {
-  const N = { T, steps: [], scenes: [], ms: {} };
+  const N = { T, steps: [], scenes: [], controls: {}, ms: {} }, moved = new Set();
   let on = false;
   const why = e => String(e && e.message).split('\n')[0].replace(/^page\.evaluate: /, '');
   const ask = async (what, f, a, bad) => { if (!on) return null; const t0 = Date.now(); try { return await p.evaluate(f, a); } catch (e) { bad ? bad(e) : warn(`${what} could not be looked at: ${why(e)}${place(e)}`); return null; } finally { N.ms[what] = (N.ms[what] || 0) + Date.now() - t0; } };
@@ -373,6 +447,8 @@ export function looker({ p, name, T, fail, warn, place }) {
       const r = await ask(`explore scene ${k}`, () => { __look.arrive(); __look.see(); const on = __look.shown(), g = __look.grab(); return { on, ...g, inside: __look.framed(on), holds: on.length ? __look.inView() : 255, wiring: __look.wiring(), asked: __look.asked() }; });
       if (!r) return;
       N.scenes.push({ k, ...r });
+      const C = await ask(`the controls of explore scene ${k}`, ([k, done]) => __look.controls(k, done), [k, [...moved]]) || [];
+      for (const c of C) { const id = c.scene ? `${c.scene}: ${c.name}` : c.name; if (NOTES[name] && id.startsWith(NOTES[name][0])) continue; N.controls[id] = N.controls[id] || c.moves; if (c.moves && !c.scene) moved.add(c.name); }
       if (r.on.length && oneColour(r) && r.inside) fail(`explore scene ${k}: the picture is one colour, though ${q(r.on)} is on show: nothing is drawn, or something covers it all (#${name}&explore&scene=${k})`);
       else if (r.on.length && (oneColour(r) || r.holds <= 3)) warn(`explore scene ${k}: the view holds nothing: ${q(r.on)} is on show, but no part of it is in the picture. The set's default view (cam: { default: [...] }) looks past it`);
     },

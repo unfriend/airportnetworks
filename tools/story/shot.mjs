@@ -20,7 +20,7 @@ const { S, V } = tool({ name: 'shot',
     bare: { type: 'boolean', help: 'no panel, bars or labels, the view centred' },
     lens: { type: 'number', value: '<0..3>', default: 3, help: 'the page\'s lens (3; 0: without it)' },
     explore: { type: 'string', value: '<set>', help: 'explore mode\'s scene instead' },
-    ctl: { type: 'string', value: '<k=v,k=v>', multiple: true, help: 'its controls; again for another picture' },
+    ctl: { type: 'string', value: '<k=v,k=v>', multiple: true, help: 'its controls and the story\'s own sliders and switches (way=<a stop>); a wrong one is told what there is; again for another picture' },
     turn: { type: 'number', value: '<deg>', default: 0, help: 'round its view' }, tab: { type: 'string', value: '<tab>', help: 'the panel\'s tab in explore mode' },
     size: { type: 'string', value: '<WxH>', help: 'the picture (1280x720)' }, scale: { type: 'number', over: 0, value: '<n>', default: 1, help: 'the device\'s pixels a CSS pixel' },
     cols: { type: 'number', least: 1, value: '<n>', help: 'the sheet\'s columns' }, type: { type: 'string', value: 'png|jpg', default: 'png', help: 'the single pictures\' kind' },
@@ -43,7 +43,7 @@ await Promise.all(Array.from({ length: jobs }, async (_, j) => {
   const pg = j ? await app.page(S.key, opts) : first;
   while (!pg.dead) {
     const i = next++; if (i >= list.length) break; const L = list[i];
-    try { if (L.way) await pg.turn(...L.way); L.st = V.explore ? await pg.explore(V.explore, L.ctl, V.turn, V.tab) : await pg.at(L.s); } catch (e) { errors.add(`${L.label}: ${String(e.message).split('\n')[0]}`); continue; }
+    try { if (L.way) await pg.turn(...L.way); L.st = V.explore ? await pg.explore(V.explore, L.ctl, V.turn, V.tab) : await pg.at(L.s); } catch (e) { errors.add(`${L.label}: ${String(e.message).split('\n')[0].replace(/^page\.evaluate: (Error: )?/, '')}`); continue; }
     L.file = path.join(out, `${L.name}.${ext}`); await pg.p.screenshot(ext === 'jpg' ? { path: L.file, type: 'jpeg', quality: 90 } : { path: L.file }); res[i] = L; done();
   }
   for (const e of pg.errors) errors.add(e);

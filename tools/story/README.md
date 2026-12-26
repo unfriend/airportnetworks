@@ -282,8 +282,11 @@ a field it does not know, a value that is none (seconds written as words, a nega
 move that goes on after its end, a mark given twice, a way that runs back. Each with its chapter, its line and what belongs
 there. A note: a movement that begins before the last one of the same param has ended, a start value nothing moves, a mark
 nobody reads. The build refuses the names no set has: a view, a param nothing reads (`pond_dya`), the place of a label or a
-sound. (Of a set that works its params or places out in code it says nothing: `check.mjs --load` knows its places.) `--check` runs with the cheap checks (`node tools/checks.mjs scripts`) for every story that
-has a script.
+sound, and in a film story a mark, a stop, a place of the way or a word in `text.json`; and a label or a level whose end
+comes before its beginning, as happens when lines change places ("the label cell shows from 11.4 to 1.9 s: never"). (Of a
+set that works its params or places out in code it says nothing: `check.mjs --load` knows its places.) `--check` runs with
+the cheap checks (`node tools/checks.mjs scripts`) for every story that has a script; it also refuses a `text.json` whose
+lines stand in another order than the script's, since the panel shows them in that order.
 
 ### Marks
 
@@ -305,7 +308,7 @@ A story may be one long shot through one world, from the field down to a molecul
 `way`: what is looked at, how many metres a view unit is, the turn. The first and the last are names or expressions of
 places in the story's own file; `way: { names: 'POND, flat' }` says which there are. Between two of them the view goes evenly
 by powers of ten. To hold still, say the same place twice. `tempo` names how fast time runs from here on (`text.json`,
-`pace.<word>`; `''`: nothing; give the ruler `tempo: TEMPO`), `stop` a place for explore mode: the second it stands at, by
+`pace.<word>`; `''`: nothing; give the ruler `tempo: TEMPO`; a script without one tells no tempo), `stop` a place for explore mode: the second it stands at, by
 name. The tool writes `sets/way.js`: `WAY`, `TEMPO`, `STOPS`, `MARK`; it has to be in the build's list. Only this tool writes
 that file: one of that name it did not write is left alone and said.
 
@@ -442,6 +445,8 @@ laid out), `import.mjs`, `way.mjs`, `typed.mjs`.
 - Run it: after any change you can see. Some 15 s for two moments of a film story.
 - Read it: `--headset` is an eye at the seat, 84 degrees tall, with the panel and the labels where they hang, `--ar` the
   same over a drawn room, `--six` looks all ways round. Your head is 1.35 m over the floor. No lens, no edges of a glass.
+- `--ctl` takes the controls of explore mode: a scene's own, the fields of the story's `XDEF`, and in a film story `way=` a
+  stop's name or a second (`--explore trip --ctl way=cell,o2=1`). A name it does not know is answered with those there are.
 
 **film.mjs** `<key> [--from 60 --to 75] [--headset | --ar] [--mp4 <file>]`
 
