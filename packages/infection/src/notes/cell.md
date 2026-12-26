@@ -39,7 +39,7 @@ Credit line: "Structures: Protein Data Bank (CC0), 7Z8F, 6DPU, 6Y5G, 6Y5K, 1QU1,
 ## Rebuild
 
 ```
-~/cellenv/b/bin/python -I packages/infection/src/models/cell-atoms.py <folder of .cif.gz files> <atoms folder>      # 7Z8F 6Y5G 6Y5K 1QU1 6WM2 6DPU
+node tools/forms/python.mjs packages/infection/src/models/cell-atoms.py <folder of .cif.gz files> <atoms folder>      # 7Z8F 6Y5G 6Y5K 1QU1 6WM2 6DPU
 node packages/infection/src/models/cell.mjs <atoms folder> <the folder virus-atoms.py wrote to>      # data/cell.bin, about a minute
 ```
 

@@ -538,7 +538,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   languages (the pass story) gets a recording per language on one timeline: English with `af_heart`, German with
   Piper's Thorsten voice (`de_DE-thorsten-high`, the owner's choice), `packages/pass/audio/narration.mp3` and
   `packages/pass/audio/narration-de.mp3`.
-- `tools/forms/` - the model kit: `run.mjs` builds, checks and packs a story's model files (`packages/<key>/src/models/`) into `data/*.bin`; `render.mjs` pictures them; `proofs/` examples; `test-forms.mjs` (`README.md`). `dive3` uses it.
+- `tools/forms/` - the model kit every story's models are made with (`README.md`: which way for which shape, the one setup, the raw files, a first model to copy): `kit.mjs` and its parts, the makers in Node; `models.mjs`, what writes a film story's `data/*.bin`, structure files, molecules; `kit.py`, the sculpting kit in Python; `python.mjs` (`--setup`, `--check`, `--lock`, runs a script), `python.toml`, `python.lock`, its libraries by version and hash; `raw.json`, the fetched files' hashes; `example/`; `test-models.mjs`. `run.mjs` builds, checks and packs a story's model files (`packages/<key>/src/models/`) into `data/*.bin`; `render.mjs` pictures them; `proofs/` examples; `test-forms.mjs` (`README.md`). `dive3` uses it.
 - `tools/story/` - the story tools, for every built story (26 December 2026; its `README.md`): `shot.mjs` (pictures, page or headset's seat), `film.mjs` (pops and flicker), `cost.mjs` (about how many ms), `seat.mjs` (how near), `opening.mjs` (the load's turns; in the push tier for a story that asks), `gate.mjs` (the film layer's materials on a headset), `all.mjs` (all of them), over `lib.mjs` (a story's `src/tools.json`, its moments), `page.mjs` (its page, the headset's seat) and `count.mjs` (the prices); `test-story-tools.mjs`.
 - `tools/engine/slices.mjs` - cuts a story's sets into short pieces for the load (`build({ .., slices })` in `story.mjs`; the film stories).
 - `tools/lib/sheet.mjs` - a contact sheet out of pictures, and how much each differs from the last.
@@ -568,7 +568,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   "Panes and state described once"; step 15 adds the search parts' checks), `uses.mjs` (step 15, slice P1-8: who takes
   what, the table from every build's `--uses`; `--json`, `--of <file>`, `--check`, run by `all.mjs --check`; read by
   `all.mjs <file>`, the relay's `--build` and `tools/packages/publish.mjs`; `SPEC.md`, "Taking another story's sets:
-  uses"), `test-uses.mjs` (its test, on a made-up app in the system's temporary folder and on the real builds),
+  uses"), `ties.mjs` (what a story's offline model scripts read of another story, named in its `src/ties.json`; printed and
+  checked by `uses.mjs`), `test-uses.mjs` (its test, on a made-up app in the system's temporary folder and on the real builds),
   `timeline.mjs` (step 16, slice P1-9: a story's `src/timeline.json` read, checked with the story's own `TL_KINDS` and
   `tlNorm` run in a vm, fingerprinted, pasted by the build as `const TIMELINE = ...`, found again in a `main.js`, written
   in its one form; `SPEC.md`, "The timeline as data"), `bake.mjs` (step 16: `node tools/engine/bake.mjs <key>`, a copy's

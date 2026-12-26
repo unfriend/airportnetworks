@@ -112,7 +112,7 @@ side turns towards the eye from within. Nothing of its silhouette, its rim or it
 Download BodyParts3D 4.0 (part-of, 99 %) into a folder of its own outside the repository, then, with `HEAD_SRC`
 pointing at it and a work folder of your own:
 
-    ~/cellenv/b/bin/python -I packages/infection/src/models/head.py <work>     # draw wall paint mesh air; about 4 min
+    node tools/forms/python.mjs packages/infection/src/models/head.py <work>     # draw wall paint mesh air; about 4 min
     HEAD_RAW=<work>/raw node packages/infection/src/models/head.mjs            # writes packages/infection/data/head.bin
 
 The steps may be named one at a time: `draw` the outlines (cached in `<work>/draw.pkl`; name it to draw them again),

@@ -25,15 +25,15 @@ node tools/voice/narrate.mjs ppicell3d                       # tools/voice/READM
 
 ## The models
 
-Only needed to change a shape: the built files are in `../data/`. They are made with Python outside the repository:
+Only needed to change a shape: the built files are in `../data/`. They are made with the shared kit; its Python is one command
+(`tools/forms/README.md`, "Setup"), with igraph for `place.py`: `node tools/forms/python.mjs --setup --with igraph`. `py` below is
+`node <the repository>/tools/forms/python.mjs`:
 
 ```
-uv venv ~/cellenv/b --python 3.13
-uv pip install --python ~/cellenv/b/bin/python numpy scipy numba scikit-image trimesh fast_simplification meshoptimizer gemmi pillow embreex rtree igraph bpy
-~/cellenv/b/bin/python models/cell.py [--only part,part]          # data/cell.bin; parts are kept in ~/cellenv/cache
-~/cellenv/b/bin/python models/mols.py [--only name,name]          # data/mols.bin, pore.bin: PDB files, fetched into ~/cellenv/pdb
-~/cellenv/b/bin/python models/closeups.py [crowd] [ring] [wall] [around]
-node models/net.mjs <net.json> && ~/cellenv/b/bin/python models/place.py <net.json> [--only groups,map,links]   # data/net.bin
+py models/cell.py [--only part,part]          # data/cell.bin; parts are kept in ~/cellenv/cache
+py models/mols.py [--only name,name]          # data/mols.bin, pore.bin: PDB files, fetched into ~/cellenv/pdb
+py models/closeups.py [crowd] [ring] [wall] [around]
+node models/net.mjs <net.json> && py models/place.py <net.json> [--only groups,map,links]   # data/net.bin
 ```
 
 `place.py` finds each protein's spot by rays in the finished cell (so a bead is never inside a wall), draws the map from

@@ -25,7 +25,8 @@ Built from this folder by `node packages/pet3d/src/build.mjs`, then `node tools/
 
 ## The models
 
-`kit.py` holds the tools (fields, surfaces, simplifying, baked light, the file format). Each maker writes a light file for
+The tools (fields, surfaces, simplifying, baked light, the file format) are the shared kit, `tools/forms/kit.py`; its README tells
+the one command that sets its Python up. Each maker writes a light file for
 headsets and phones and, with `--hi` (`mols.py`: `--fine`), a finer one that only computers load (`LK.hi()`).
 
 | Maker | Makes | From |
@@ -34,8 +35,7 @@ headsets and phones and, with `--hi` (`mols.py`: `--fine`), a finer one that onl
 | `scanner.py` | `scan*.bin` (the housing, the detector blocks with their boards, fins, cables and pipes, the couch) | our own drawing, after how such machines are built, no maker's plans; the mattress is pressed in by `fig_hi.bin`, so it runs after `body.py` |
 | `mols.py` | `mols*.bin` | `~/petraw/pdb`: fetched from the Protein Data Bank and OPM when missing |
 
-They need Python with numpy, scipy, scikit-image, gemmi, embreex, meshoptimizer and fast-simplification. The raw files stay
-outside the repository.
+The raw files stay outside the repository.
 
 ## What is ours, and why it is still right
 

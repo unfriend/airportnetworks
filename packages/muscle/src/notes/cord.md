@@ -76,7 +76,7 @@ three units of the place we look at, every fibre is a real, domed, many-sided en
 
 ## Making it again
 
-Python 3 with numpy, scipy, numba, trimesh, embreex, fast_simplification, scikit-image and Pillow; `CORD_SRC` the folder with the cord's atlas model, `CORD_ARM`
+Python as `tools/forms/README.md`, "Setup" sets it up; `CORD_SRC` the folder with the cord's atlas model, `CORD_ARM`
 the file `isa_BP3D_4.0_obj_99.zip` of BodyParts3D 4.0, `CORD_HAND` the file `parts.pkl` that `arm.py` leaves in its own folder of steps (the finger is cut from its skin), `CORD_OUT` an empty folder for the steps:
 
     python cord.py                 (all steps, about 20 minutes; or by name: face tiles striped plan body cutmesh wall tip nerve mosaic paint near walls branches arm bulk link finish)

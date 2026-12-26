@@ -8,7 +8,7 @@
 | `engine/*.js` | the shared program's parts this story takes and extends (`tools/engine/SPEC.md`) |
 | `sets/<name>.js` | a scene each; `look`, `stand`, `mol`, `orb`, `data`: helpers. The light and the materials, the reader of the model files, the page's lens and the opening are shared parts (`tools/engine/SPEC.md`, "The film layer") |
 | `data/gen.mjs`, `data/mols.py` | make `../data/*.bin` and `sets/facts.js` from the authors' deposit |
-| `models/*` | make the sculpted and baked models (`../data/*.bin`), offline |
+| `models/*` | make the sculpted and baked models (`../data/*.bin`), offline, with the shared kit; its Python (here with rdkit, and bpy for three steps) is one command: `tools/forms/README.md`, "Setup" |
 | `notes/<set>.md` | what is data and what is drawing in a scene, its sources and their licences, what it costs |
 | `panel.mjs` | what hides the text panel in a headset |
 | `tools.json` | what the shared story tools must know of this story: pictures, films, cost, how near anything comes to a face and the opening's test are `node tools/story/<tool>.mjs exposome3d` (`tools/story/README.md`) |

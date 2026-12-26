@@ -43,8 +43,8 @@ meet, the last picture of one becomes the first of the next (section 5).
 
 ## 2. Files
 
-As in *The future, remade* (`packages/future/src/SPEC.md`, section 2, on its branch), from which the kit is copied (commit named in `README.md`):
-`models/lib.mjs`. The picture tools are every story's (`tools/story/`). FX, MODELS, LENS and the paced opening are shared parts (`tools/engine/SPEC.md`, "The film layer"). `sets/data.js` holds `MUSCLE_DATA`: what the story quotes, counted from `NMD_DATA`, and
+As in *The future, remade* (`packages/future/src/SPEC.md`, section 2, on its branch), from which the kit came (`README.md`).
+The models' kit is shared (`tools/forms/README.md`), the picture tools are every story's (`tools/story/`). FX, MODELS, LENS and the paced opening are shared parts (`tools/engine/SPEC.md`, "The film layer"). `sets/data.js` holds `MUSCLE_DATA`: what the story quotes, counted from `NMD_DATA`, and
 the few facts from papers, each with its source beside it. `sets/<set>.js` one set each; `models/<set>.mjs` makes `data/<set>.bin` offline; `notes/<set>.md` says sources, licences, what is illustrative, what is weak.
 Raw downloads never go into the repository.
 

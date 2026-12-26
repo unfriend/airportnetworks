@@ -9,16 +9,17 @@
 | `sets/data.js` | `MUSCLE_DATA`: the facts, the genes, layers, links, strands, ropes and the walk, worked out once from `NMD_DATA`; `join`, the places where two scenes meet; the colours that mean something; the heart's beat |
 | `sets/look.js` | the light and the materials (`FX`), one line: the shared ones as they are. They, the page's camera (`LENS`), the reader of model files (`MODELS`) and the paced opening are shared parts: `tools/engine/SPEC.md`, "The film layer" |
 | `sets/<set>.js` | one scene each: `arm cord gap sarco head heart stack twin` |
-| `models/lib.mjs`, `models/<set>.mjs` | what makes `data/<set>.bin` out of public sources, offline |
+| `models/<set>.mjs`, `models/*.py` | what makes `data/<set>.bin` out of public sources, offline, with the shared kit (`tools/forms/README.md`: its Python is one command) |
 | `notes/<set>.md` | how a scene was made: sources, licences, what is illustrative, what is weak |
 | `engine/e1_head.js` ... `e7_app.js` | this story's own lines over the engine's defaults: `e3` the panel's text and the views' framing, `e4` explore mode, `e2` the light, `e7` the frame with the light and the lens, and the shared opening taken |
 | `minis.js` | the card's icon (`node tools/lowpoly/build.mjs --only muscle`) |
 | `test-data.mjs` | the numbers and the seams |
 | `tools.json` | what the shared story tools must know of this story (`tools/story/README.md`): pictures, film, cost, the seat, the opening on a slow device |
 
-**Where the kit comes from.** `models/lib.mjs` was copied from *The future, remade*
-(`packages/future/src`) as it stood after commit `53410d14134c6d3867aa8a24894d2643445d4b8c` ("The future, remade: the stomach wall after the last critique"), and renamed; a mend there is
-taken over by hand. The light and the materials, the opening, the reader and the lens came the same way and are shared parts since 25 December 2026 (release 407), mended once for all; so are the picture tools, the opening's test (`tools/story/`) and the build's cutting of the sets (`tools/engine/slices.mjs`) since the day after.
+**Where the kit comes from.** The writer of the model files, the light and the materials, the opening, the reader and the lens were copied from *The future, remade*
+(`packages/future/src`) as it stood after commit `53410d14134c6d3867aa8a24894d2643445d4b8c`. They are shared now, mended once for all: the models' kit in `tools/forms/` (its README.md: which way for
+which shape, the one setup, the raw files), the light, the opening, the reader and the lens in the film layer (release 407), the picture tools and the opening's test in `tools/story/`, the build's cutting
+of the sets in `tools/engine/slices.mjs`.
 
 ## Stand-ins
 

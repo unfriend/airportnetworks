@@ -111,7 +111,7 @@ The goal in a headset: 72 new pictures in every second, from the first one on; u
 
 ### The places' painter
 
-`models/place/` is Python (numba, numpy, scipy, Pillow, embreex; in an environment of its own, outside the repository): `trace.py` the path tracer, `scenes.py` water, laboratory and reading room, `body.py` the inside of the body (the broad ligament and three veils hung as cloth, the womb's dome, a loop of bowel, the side wall's vessels under their lining), `wood.py` the wood, `shell.py` the coarse shell, `place.py` runs them. No picture or shape in it comes from outside.
+`models/place/` is Python (set up as `tools/forms/README.md`, "Setup" says): `trace.py` the path tracer, `scenes.py` water, laboratory and reading room, `body.py` the inside of the body (the broad ligament and three veils hung as cloth, the womb's dome, a loop of bowel, the side wall's vessels under their lining), `wood.py` the wood, `shell.py` the coarse shell, `place.py` runs them. No picture or shape in it comes from outside.
 `python place.py <folder> body --w 2560 --spp 12 --turns 3` paints one (3 to 8 minutes, the body 25; the same again where it says so), `python wood.py <folder>` grows the near trees, `python place.py <folder> --pack` fits the shells and packs the pictures; then `OVARY3D_PLACE=<folder>` with `models/place.mjs` and `models/grove.mjs`.
 
 ### In a headset

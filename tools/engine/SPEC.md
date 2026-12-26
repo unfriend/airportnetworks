@@ -1333,7 +1333,15 @@ airports, proteins and pass (`all.mjs packages/airports/src/sets/graph.js`).
   `packages/<key>/src/` outside `shots/` and `gen/`, and each that takes it; a file that is not there, a misspelt
   package key among them, is refused with exit 1 before the table is read); `--check`: fails when a build's `--uses`
   fails or a build, or a module beside it that it names (`'<name>.mjs'`), names another story's file by hand
-  (`packages/<key>/` or `'packages', '<key>'` outside comments) instead of by `use()`.
+  (`packages/<key>/` or `'packages', '<key>'` outside comments) instead of by `use()`; and when an offline script reads
+  another story's file that is not named (next point).
+- **Ties of the model scripts.** A story's offline scripts make its `data/` files; no build runs them, so `--uses` does not see
+  what they read. `tools/engine/ties.mjs` reads every `.mjs`, `.js` and `.py` file of `packages/<key>/src/models/` and `src/data/`
+  and finds each path into another story outside comments. Each must be named in the story's
+  `src/ties.json`: `{ "ties": [{ "file": "models/a.mjs", "from": ["packages/<key>/.."], "what": ".." }] }`, `from` a file or a
+  folder. `uses.mjs` prints them under its table, `uses.mjs --of <file>` the scripts that read the file (nothing rebuilds them: a
+  person decides whether the model is made again), and `uses.mjs --check` refuses a tie that is not named, one the script no longer
+  has and one to a file that is gone. What is plainly general goes into the model kit instead (`tools/forms/README.md`).
 - `node tools/engine/all.mjs <file> ...` rebuilds only the builds a change to those files reaches (printed, a line a
   file), then the index; a file outside `packages/` rebuilds everything, as without files; a file that is not there is
   refused (exit 1) before anything runs (for a file deleted, run it without files). `all.mjs --check` runs
@@ -4095,7 +4103,7 @@ take parts of both halves, so a second file would be one more fetch for each and
 | --- | --- | --- |
 | `CARD` | `e1_head` | the layer's one way into three.js's inside: `CARD.prog(r, m)`, the program a material was given, and `CARD.pic(r, t)`, a texture's own on the card. Its comment lists everything the layer leans on that three.js promises nobody: look there first when three.js takes a step |
 | `TURN` | `e1_head` | turns: `late()` and `late8()` say that this turn is over; `inTurn`, `inSlices` and `bitsOf` make a loop or a set in pieces (`tools/engine/slices.mjs` writes them into the sets); and the load's own state: `LOAD_REST`, `LOAD_WAIT`, `PACE`, `SEND` |
-| `MODELS` | `e1_head` | the reader of `data/<name>.bin` (*FUT1*, written by a story's `src/models/lib.mjs`): meshes, arrays, pictures; in the load a Worker reads the files, and twins of the program work out beside the page what a set's `prep` hands to `MODELS.away` |
+| `MODELS` | `e1_head` | the reader of `data/<name>.bin` (*FUT1*, written by the model kit: `tools/forms/README.md`): meshes, arrays, pictures; in the load a Worker reads the files, and twins of the program work out beside the page what a set's `prep` hands to `MODELS.away` |
 | `LENS` | `e1_head` | the page's camera: soft focus, glow, a contact shade, the film curve, grain; never in a headset. `LENS.after`, the groups drawn after it, over everything (none unless a story sets it). This device's choice is kept as `<key>.lens` |
 | `FXK` | `e1_head` | what every light stands on: colours, the studio and the grain as numbers and as pictures, the pieces of shader both halves of a light use |
 | `fxMakers` | `e1_head` | the makers over a light: `solid`, `glass`, `floor`, `beads`, `links`, `threads`, `glow`, and what they stand on (`of`, `own`, `shader`, `over`, `add`, `inst`) |

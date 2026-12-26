@@ -42,7 +42,7 @@ src/sets/look.js       FX (section 4), in a few lines: what this story states of
 (shared)               tools/engine/slices.mjs, what the build does to SETS.<name> = function (K): cut so that a turn of the load can stop in it (section 7)
 src/tools.json         what the shared story tools must know of this story (tools/story/README.md): the planet's prices, the opening's place in the push tier
 src/sets/<set>.js      one set each (crowd.js defines crowd and team, from data/crowd.bin and data/team.bin); place.js, what city and crowd share
-src/models/lib.mjs     the writer of data/*.bin, readers for PDB, mmCIF and GLB, and helpers over tools/forms/
+(shared)               tools/forms/models.mjs: the writer of data/*.bin, readers for PDB, mmCIF and GLB; the setup and the raw files: tools/forms/README.md
 src/models/<set>.mjs   makes data/<set>.bin offline (node packages/future/src/models/<set>.mjs)
 src/notes/<set>.md     sources, licences, what is illustrative, what is weak
 data/<set>.bin         committed; at most the size in section 7

@@ -38,16 +38,16 @@ only where the water is seen at a low angle, and the golden islands are their ow
 
 ## The models
 
-Only needed to change a shape: the built files are in `../data/`. Python outside the repository (numpy, scipy, numba, pillow,
-scikit-image, trimesh, fast_simplification, meshoptimizer):
+Only needed to change a shape: the built files are in `../data/`. They are made with the shared kit; its
+Python is one command (`tools/forms/README.md`, "Setup"). `py` is `node <the repository>/tools/forms/python.mjs`:
 
 ```
 node models/dump.mjs <data.json>                     # the numbers, from packages/topo
-python models/land.py <data.json> ../data/land.bin   # a minute; the patch, its passes held to topocyte's
-python models/slice.py <data.json> ../data/slice.bin
-python models/block.py <data.json> ../data/block.bin
-python models/scar.py <data.json> ../data/scar.bin
+py models/land.py <data.json> ../data/land.bin   # a minute; the patch, its passes held to topocyte's
+py models/slice.py <data.json> ../data/slice.bin
+py models/block.py <data.json> ../data/block.bin
+py models/scar.py <data.json> ../data/scar.bin
 ```
 
-`models/kit.py` packs a file, `models/paint.py` paints a stained section round given cells (plates of liver cells, sinusoids,
+The kit packs a file; `models/paint.py` paints a stained section round given cells (plates of liver cells, sinusoids,
 fibres, blood) and gives `land.py` its colours.

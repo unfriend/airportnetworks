@@ -19,13 +19,13 @@ shares and the model files against the study's numbers. The words: `text.json`; 
 - `aged.js`: an ovary, a pituitary, a slice of the heart, an artery, each growing older on its cut (`<set>_age`).
 - `lens.js`: the page's lens (soft far and near, glow); not in a headset.
 
-## The models (`models/`, python with numpy, scipy, scikit-image, Pillow)
+## The models (`models/`, on the shared kit: `tools/forms/README.md`, "Setup")
 
-Each is run as `python <file> ../../data [--hi]`: without `--hi` the light file for headsets, with it the fine one for a page.
+Each is run in `models/` as `py <file> ../../data [--hi]` (`py`: `node <the repository>/tools/forms/python.mjs`): without `--hi` the light file for headsets, with it the fine one for a page.
 
 - `gut.py`, `paint.py`, `wall.py`, `wall_pic.py`: the wall block and its painted cuts. `city.py`: its slice as squares: what
   each looks like alone, and after asking its neighbours twice and fourteen times.
 - `slides.py`: a stained slice of each of the 29 organs, its districts as large as in the study's map.
 - `aged.py`: the four organs that grow older. The ovary's scars and the pituitary's front lobe take up what the study found at 20
   and at 70; the heart's scar and the artery's plaque are illustrative.
-- `kit.py`: writes the model files ("CEL1").
+- The kit (`tools/forms/kit.py`) writes the model files ("CEL1").

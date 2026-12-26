@@ -34,7 +34,7 @@ stand where that scene has nobody.
 
 ## How it is made
 
-`node packages/future/src/models/city.mjs` (30 to 90 s; Node, and what `lib.mjs` needs for pictures) writes `data/city.bin`, or the
+`node packages/future/src/models/city.mjs` (30 to 90 s; Node, and headless Chromium for the pictures) writes `data/city.bin`, or the
 same into the folder `FUTURE_DATA` names. It reads `sets/data.js`, `data/net.bin` and `data/crowd.bin`: **run it again after either
 changes** (from the crowd it takes where the woman stands and where the people are). `--plan f.json` stops after the plan;
 `--maps dir` writes the ground's pictures. ImageMagick on the build machine writes every webp at one quality whatever `webp(...)`

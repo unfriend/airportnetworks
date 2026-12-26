@@ -38,14 +38,15 @@ the two walkers side by side and for the row of bricks), the map and the chip ta
 
 ## The models
 
-Only needed to change a shape: the built files are in `../data/`. Python outside the repository (numpy, scipy, numba, shapely,
-triangle, scikit-image, fast_simplification, embreex, meshoptimizer, pillow):
+Only needed to change a shape: the built files are in `../data/`. They are made with the shared kit; its Python is one command
+(`tools/forms/README.md`, "Setup"), with triangle: `node tools/forms/python.mjs --setup --with triangle`. `py` is
+`node <the repository>/tools/forms/python.mjs`:
 
 ```
-python models/fridge.py ../data/fridge.bin    # half a minute; --quick for a rough one
-python models/chip.py ../data/chip.bin
+py models/fridge.py ../data/fridge.bin    # half a minute; --quick for a rough one
+py models/chip.py ../data/chip.bin
 ```
 
 `models/metal.py` makes the parts (plates, rods, tubes, screws, connectors) and bakes how much of the room each point sees,
-`models/kit.py` packs a file. The chip's face is a picture of distances (`sdf`): the distance to the nearest edge, which part
+the kit packs a file. The chip's face is a picture of distances (`sdf`): the distance to the nearest edge, which part
 it is, and how far along its line a point lies; the shader cuts the grooves and runs the pulses from it.

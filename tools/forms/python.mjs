@@ -2,7 +2,7 @@
 // The Python the model scripts run with (tools/forms/README.md, "Setup"): exactly python.lock (every library's version and sha256,
 // uv checks each), in a folder outside the repository, once a lock: networks-models-<hash> in the system's temporary folder, or the
 // one --dir or $MODELS_PYTHON names. Nothing of it reaches the app.
-//   node tools/forms/python.mjs --setup [--with bpy,rdkit]    sets it up (some 15 s on a good line, 0.6 GB); --with: heavy or rare ones too, by name
+//   node tools/forms/python.mjs --setup [--with bpy,rdkit]    sets it up (some 20 s on a good line, 0.5 GB); --with: heavy or rare ones too, by name
 //   node tools/forms/python.mjs --check [--with ..]           what is there, in a few seconds: exit 0 all of it, 3 not set up, 1 not as the lock says
 //   node tools/forms/python.mjs <script.py> [its arguments]   runs a script with it (its compiled files stay in the same folder)
 //   node tools/forms/python.mjs --lock                        python.lock written again from python.toml (uv, network); --upgrade: with newer versions

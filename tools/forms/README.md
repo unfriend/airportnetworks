@@ -31,7 +31,7 @@ layer"). Two older kinds stay with the stories that have them, each with its rea
 Node's side needs nothing: Node 22 and this folder. Python's side is one command, once a machine:
 
 ```
-node tools/forms/python.mjs --setup            # some 20 s on a good line, 0.7 GB; Python itself too
+node tools/forms/python.mjs --setup            # some 20 s on a good line, 0.5 GB
 node tools/forms/python.mjs --check            # what is there, in a second: exit 0, or 3 (not set up), or 1 (not as the lock says)
 node tools/forms/python.mjs packages/<key>/src/models/<script>.py [its arguments]
 ```
@@ -39,6 +39,7 @@ node tools/forms/python.mjs packages/<key>/src/models/<script>.py [its arguments
 - It installs exactly `python.lock` (every library's version and sha256) with [uv](https://docs.astral.sh/uv/), which must be there
   (`python3 -m pip install uv`), into a folder outside the repository: `networks-models-<hash of the lock>` in the system's temporary
   folder, or the one `$MODELS_PYTHON` or `--dir` names. A changed lock is a new folder. Numba's compiled code stays there too.
+  Python 3.13 is the machine's, or uv fetches it.
 - Offline, without uv, or where a library cannot be built, it says so and exits with 3. It never passes for a setup.
 - One library of the base (and scikit-fmm) comes only as source, so a C++ compiler must be there (`gcc` or `clang`; on Windows the
   Visual Studio build tools).
@@ -71,7 +72,9 @@ node tools/forms/python.mjs packages/<key>/src/models/<script>.py [its arguments
 | scikit-fmm 2025.6.23, xatlas 0.0.11 | BSD-3-Clause; MIT | `muscle`: `heart.py` |
 
 They bring with them: llvmlite (BSD-2-Clause, Apache-2.0), imageio (BSD-2-Clause), tifffile, lazy-loader (BSD-3-Clause), packaging
-(Apache-2.0 or BSD-2-Clause), and with igraph texttable (MIT). All of it only makes files here; none of it is given on with the app.
+(Apache-2.0 or BSD-2-Clause); with igraph texttable (MIT); with bpy attrs, cattrs, charset-normalizer, urllib3 (MIT), cython, requests
+(Apache-2.0), idna, zstandard (BSD-3-Clause), typing-extensions (PSF-2.0) and certifi (MPL-2.0). All of it only makes files here; none
+of it is given on with the app.
 
 ## Raw files
 
@@ -124,7 +127,7 @@ write('first', { meshes: { cell, protein: finish(p, { tris: 9000, reach: 9, thic
 
 2. `example/models/first.py` makes the same file with the Python kit; copied too, it runs as
    `node tools/forms/python.mjs packages/<key>/src/models/first.py`. Take one of the two.
-3. Copy `example/sets/first.js` into `packages/<key>/src/sets/` and name it in `src/build.mjs`. It draws both side by side:
+3. Copy `example/sets/first.js` into `packages/<key>/src/sets/` and name it in `src/build.mjs`, after `'look'`. It draws both side by side:
    `SETS.first.prep = () => MODELS.prep('first')`, then `MODELS.geo('first', 'cell', 0)` into `FX.solid`. The story stands on the film
    layer (`tools/engine/SPEC.md`, "What a new film story writes": four short files).
 

@@ -44,9 +44,9 @@ Only coarse, smoothed surfaces of the measured structures are shipped, no coordi
 
 ## Built again
 
-`P=~/cellenv/b/bin/python`, `W` a scratch folder, `PDB` the folder with the two files of the Protein Data Bank:
+`P="node tools/forms/python.mjs"` (`tools/forms/README.md`, "Setup"), `W` a scratch folder, `PDB` the folder with the two files of the Protein Data Bank:
 
-    $P -I packages/infection/src/models/core-parts.py $PDB $W
-    $P -I packages/infection/src/models/core-heaps.py $W
-    $P -I packages/infection/src/models/core-room.py $W      (--only skin or clouds for one of the two)
+    $P packages/infection/src/models/core-parts.py $PDB $W
+    $P packages/infection/src/models/core-heaps.py $W
+    $P packages/infection/src/models/core-room.py $W      (--only skin or clouds for one of the two)
     node packages/infection/src/models/core.mjs $W packages/infection/data/virus.bin
