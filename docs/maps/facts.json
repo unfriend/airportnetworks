@@ -377,8 +377,8 @@
   },
   {
    "map": "story",
-   "says": "Starts from a starter: globe, network, cell, protein, body, zoom or data.",
-   "value": 7,
+   "says": "Starts from a starter: globe, network, cell, protein, body, zoom, data or film.",
+   "value": 8,
    "probe": {
     "count": "tools/packages",
     "match": "^template-",

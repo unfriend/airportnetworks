@@ -41,7 +41,7 @@ One page, filled in before the script is written and kept true while the story g
 
 **What is worst now.** A living list, the worst first; the next hour of work goes to its first line.
 
-1. The copies in the crowd are plain when one stands right beside them.
+1. The crowd's outer molecules are plain balls: from the headset's seat one sees them to the left and overhead.
 2. Nothing shows that the bench shifts when the first seat is taken; the voice says it alone.
 3. On the way out, from the headset's seat, one can see for half a second where the copies end and the painted ground goes on (story second 64.6).
 4. In a headset: untested.
