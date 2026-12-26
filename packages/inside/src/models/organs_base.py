@@ -10,10 +10,10 @@ import os, sys, json, struct
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms')); HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(HERE)
 from kit import *
 from scipy import ndimage as ndi
-TMP = '/tmp/claude-0/s/160159453242/scratchpad'
-HRA = os.environ.get('INSIDE_HRA', TMP + '/hra'); BP3D = os.environ.get('INSIDE_BP3D', TMP + '/fb/src/organs/bp3d'); WORK = os.environ.get('INSIDE_WORK', TMP + '/fb/src/organs/work'); LOOK = os.environ.get('INSIDE_LOOK', TMP + '/fb/look/organs')
+RAW_ = os.path.expanduser('~/insideraw')   # (raw files, what is kept between runs, pictures to look at: outside the repository; each folder by its own name in the environment)
+HRA = os.environ.get('INSIDE_HRA', RAW_ + '/hra'); BP3D = os.environ.get('INSIDE_BP3D', RAW_ + '/bp3d'); WORK = os.environ.get('INSIDE_WORK', RAW_ + '/work'); LOOK = os.environ.get('INSIDE_LOOK', RAW_ + '/look')
 PK = os.path.join(HERE, '../../..')
-os.makedirs(WORK, exist_ok=True)
+[os.makedirs(q, exist_ok=True) for q in (WORK, LOOK)]
 
 # ------------------------------------------------------- the figure's frame --
 _f = os.environ.get('INSIDE_FIT') or os.path.join(HERE, 'fit.json'); FIT = json.load(open(_f))   # (the shell builder's: its first lines say the rule)
