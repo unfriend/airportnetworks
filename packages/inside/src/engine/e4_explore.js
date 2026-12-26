@@ -27,7 +27,7 @@ const X = { tab: TABS[0][0], scene: SCENES[0][0], ctl: {}, t0: 0, turn: 'off', .
 // ----------------------------------------------------- where one stands --
 const handOn = t => handOf(t, { gate: WINGS.gate }); let TREE = TREES.page, HAND = handOn(TREE);
 // open, glass: how far the switch has got (0 to 1); kind: how much each figure's own opening (round the organ one goes to) counts; dark: the short dark of a skip; next: what it hides
-const BODY = { xr: false, eye: 0, open: 0, glass: 0, kind: {}, dark: 0, next: null, veil: null, told: '', sent: 0, hands: { page: HAND }, first: true };
+const BODY = { xr: false, eye: 0, open: 0, glass: 0, net: 0, kind: {}, dark: 0, next: null, veil: null, told: '', sent: 0, hands: { page: HAND }, first: true };
 const KINDS = ['open', 'head', 'skull', 'arm']; for (const w of ['w', 'm']) for (const k of KINDS) BODY.kind[w + k] = 0;
 const sm01 = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), toward = (a, b, d) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
 // a headset has a tree of its own (its places at life size, at one's own eyes' height): the place stays
@@ -70,8 +70,8 @@ function bodyMove(dt) {
 function bodyStep(S, dt) {
   const P = HAND.pose, lw = P[3], O = TRIP.own, V = TRIP.view, r = HAND.rail, a = P[4] * D2R / 2, b = P[5] * D2R / 2, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
   O.u = 1; O.n++; O.f[0] = P[0]; O.f[1] = P[1]; O.f[2] = P[2]; O.lw = lw; O.q[0] = sa * cb; O.q[1] = ca * sb; O.q[2] = sa * sb; O.q[3] = ca * cb;
-  V.P = P; V.end = HAND.end; V.who = r.who; V.organ = r.organ; V.fork = r.fork; V.lw = lw; V.xr = BODY.xr; V.look = X.look; V.net = X.net;
-  BODY.open = toward(BODY.open, X.look === 'open' ? 1 : 0, dt / (X.look === 'open' ? 2.4 : 1.8)); BODY.glass = toward(BODY.glass, X.look === 'glass' ? 1 : 0, dt / 1.8);
+  V.P = P; V.end = HAND.end; V.who = r.who; V.organ = r.organ; V.fork = r.fork; V.lw = lw; V.xr = BODY.xr; V.ar = !!LOOK.o.ar; V.tip = r.tip(lw); V.look = X.look; V.net = X.net;
+  BODY.open = toward(BODY.open, X.look === 'open' ? 1 : 0, dt / (X.look === 'open' ? 2.4 : 1.8)); BODY.glass = toward(BODY.glass, X.look === 'glass' ? 1 : 0, dt / 1.8); BODY.net = toward(BODY.net, X.net ? 1 : 0, dt / 2.2); V.netOn = sm01(BODY.net);
   const kind = r.organ ? r.who + (r.W.opens || 'open') : '', deep = sm01((-.15 - lw) / .4), leave = sm01((-.5 - lw) / .15), glass = sm01(BODY.glass), open = sm01(BODY.open);
   ['w', 'm'].forEach((w, i) => {
     const R = ROOT[w], on = P[8 + i], other = P[9 - i]; R.turn = P[6 + i]; R.y = FITS.plinth + P[10]; R.q[1] = Math.sin(R.turn * D2R / 2); R.q[3] = Math.cos(R.turn * D2R / 2); R.on = 1 - leave * sm01(other * 1.2);

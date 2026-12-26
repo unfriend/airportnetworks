@@ -7,10 +7,10 @@
 - 88: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
 - 121: The shorter loop (0.5 KB)
 - 129: After a push (6.3 KB)
-- 184: Reading a measurement (19 December 2026) (3.4 KB)
-- 221: Pushes and measurements (1.3 KB)
-- 235: A headset picture hunt (0.5 KB)
-- 242: Charts for the logbook (0.3 KB)
+- 184: Reading a measurement (19 December 2026) (3.9 KB)
+- 225: Pushes and measurements (1.3 KB)
+- 239: A headset picture hunt (0.5 KB)
+- 246: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -193,6 +193,10 @@ command's 590 s).
 - A page the cable helper opened (`send open --to adb`) reads about 0.12 ms lower in a whole airports run than a page
   that reloaded for an update (1.135 to 1.174 against 1.263 to 1.332 ms); pages differ by about 0.05 ms among
   themselves. Compare like with like and say which kind each page was (part 114).
+- **Compare only runs drawn at one eye size** (`eyeW` and `eyeH` in a job's report). After a long heavy stretch the app's automatic
+  quality draws the next headset session at 0.9 (1512 x 1584 for 1680 x 1760), and a reload after a release may bring the full
+  size back: v407 read 6 to 10 % slower so, where the GPU was full, and was not (part 158). `whole --read --against` says when
+  two runs differ. Sure is old and new on one page in turn: `overlay put <key> --root <a folder with the old package>`.
 - Compare releases by more than one run: the studio-edit plan and the datanet plan three times each, the means
   compared with the spreads (one release's three runs spread 0.13 to 0.16 ms in the mean, 0.2 ms in script time; the
   first run on a page is the lowest), and a whole airports run before and after (parts 112 to 114).

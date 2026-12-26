@@ -139,7 +139,7 @@ class Rays:   # how open a place is, how much of the key it gets, how thin the t
             if floor: g = np.where(d[:, 1] < -1e-3, -e[:, 1] / np.minimum(d[:, 1], -1e-3), 9.); f = np.minimum(f, np.maximum(g, 0))
             o += np.clip(f / reach, 0, 1) ** .55
         return o / rays
-    def key(s, p, n, K, rays=12, soft=.16, eps=9e-4):
+    def key(s, p, n, K, rays=20, soft=.24, eps=9e-4):
         t = nz(np.cross(K, [0, 1, 0])); b = np.cross(K, t); o = np.zeros(len(p)); e = p + n * eps
         for j in range(rays): r = soft * np.sqrt((j + .5) / rays); a = j * 2.4; o += s.far(e, np.tile(nz(K + t * r * np.cos(a) + b * r * np.sin(a)), (len(p), 1))) > 3
         return o / rays
@@ -180,8 +180,12 @@ def made(k, tris=(40000, 14000)):
     from scipy.ndimage import distance_transform_edt as edt; gap, (i, j) = edt(~ok, return_indices=True); far = (gap > 7)[..., None]; D, AO = np.where(far, 0, D[i, j]), np.where(gap > 7, 1, AO[i, j]);   # (between the islands: their edge's colour, then nothing)
     E = np.sign(D) * np.sqrt(np.clip(abs(D), 0, 1)); pic = np.concatenate([E * .5 + .5, AO[..., None]], 2); print('   sheet covered', round(float(ok.mean()), 3), flush=True)
     for g in forms:
-        g.at['key8'] = np.stack([R.key(g.pos, g.nrm, turnkey(i)) for i in range(8)], 1); g.at['ao'] = R.open(g.pos, g.nrm, 40); g.at['thick'] = R.thin(g.pos, g.nrm)
+        g.at['ao'] = R.open(g.pos, g.nrm, 40); g.at['thick'] = R.thin(g.pos, g.nrm)
     return forms, pic, q
+def calm(g, a, n=2):   # evened out over the form's own corners (points told apart by the paper count as one), more where its triangles are large
+    u, i = np.unique(np.round(g.pos, 6), axis=0, return_inverse=True); i = i.ravel(); T = i[g.idx]; b = np.zeros((len(u), a.shape[1])); c = np.bincount(i, minlength=len(u)); [np.add.at(b[:, j], i, a[:, j]) for j in range(a.shape[1])]; b /= c[:, None]; E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); l = np.linalg.norm(u[E[:, 0]] - u[E[:, 1]], axis=1); w = sm(.003, .010, l) + .1
+    for _ in range(n): z = b * .6; W = np.full(len(u), .6); [(np.add.at(z, E[:, x], b[E[:, y]] * w[:, None]), np.add.at(W, E[:, x], w)) for x, y in ((0, 1), (1, 0))]; b = z / W[:, None]
+    return b[i]
 def j_(k): return marks(k)[0]
 def sheetof(p, q, t):   # a patch's own paper is its quads' paper divided; the islands move as wholes, so each piece goes by its first quad's island
     isl = F.islands(q.ft, len(q.t)); g = isl[p['of']]; per = len(p['ft']) // len(p['of']); o = p['t'].copy()
@@ -191,14 +195,17 @@ def sheetof(p, q, t):   # a patch's own paper is its quads' paper divided; the i
 def pack():   # both figures' forms, sheets and openings into data/shell.bin
     import kit, pickle, io, shell_open as O
     from PIL import Image
-    M, I, A, X = {}, {}, {}, {'from': 'MakeHuman base mesh and targets (CC0); the Human Reference Atlas skins (CC BY 4.0) as the bodies they are fitted to; BodyParts3D 4.0 (CC BY 4.0) for the ribs'}
+    fit = {}; M, I, A, X = {}, {}, {}, {'from': 'MakeHuman base mesh and targets (CC0); the Human Reference Atlas skins (CC BY 4.0) as the bodies they are fitted to; BodyParts3D 4.0 (CC BY 4.0) for the ribs'}
     def web(a, **o): b = io.BytesIO(); Image.fromarray(a).save(b, 'WEBP', method=6, **o); return b.getvalue()
     for k in 'wm':
         forms, pic = pickle.load(open(os.path.join(TMP, f'made-{k}.pkl'), 'rb')); L = []
-        for g in forms: q = g.at['key8']; L.append(kit.cache_order(kit.Mesh(g.pos, g.idx, g.nrm, uv=g.at['uv'], col=q[:, :3] ** 2, rough=q[:, 3], kind=np.round(q[:, 4:8] * 255), ao=g.at['ao'], key=g.at['arm'], arm=g.at['arm'], thin=np.exp(-np.maximum(g.at['thick'] - .003, 0) / .011))))
-        M[k] = L; I[k] = web(pic, quality=86, exact=True, alpha_quality=80); ring, st, rb, X[k] = O.opened(k, L); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True)
+        R = Rays(forms[0].pos, forms[0].idx)
+        for g in forms: q = calm(g, np.stack([R.key(g.pos, g.nrm, turnkey(i), eps=.002) for i in range(8)], 1)); L.append(kit.cache_order(kit.Mesh(g.pos, g.idx, g.nrm, uv=g.at['uv'], col=q[:, :3] ** 2, rough=q[:, 3], kind=np.round(q[:, 4:8] * 255), ao=g.at['ao'], key=np.asarray(g.at['arm']) * (g.pos[:, 0] < 0), arm=g.at['arm'], thin=np.exp(-np.maximum(g.at['thick'] - .003, 0) / .011))))
+        M[k] = L; src, kept = os.path.join(TMP, f'made-{k}.pkl'), os.path.join(TMP, f'sheet-{k}.webp')
+        if not os.path.exists(kept) or os.path.getmtime(kept) < os.path.getmtime(src): open(kept, 'wb').write(web(pic, quality=86, exact=True, alpha_quality=80))
+        I[k] = open(kept, 'rb').read(); ring, st, rb, more, X[k], fit[k] = O.opened(k, L, kit); M.update({k + '_' + n: g for n, g in more.items()}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
         for i, t in enumerate(st): A[f'{k}_stage{i}'] = t
-    I['meat'] = web(O.meat(), quality=88, exact=True, alpha_quality=88); kit.film(kit.data_file(__file__, 'shell'), M, A, I, X, order=lambda m: m)
+    I['meat'] = web(O.meat(), quality=88, exact=True, alpha_quality=88); kit.film(kit.data_file(__file__, 'shell'), M, A, I, X, order=lambda m: m); O.A.also(fit)
 if __name__ == '__main__':   # shell.py w | m: a figure worked out (some minutes; kept in SHELL_TMP); shell.py pack: data/shell.bin
     sys.path.insert(0, os.path.join(B.HERE, '../../../../tools/forms')); import kit, pickle
     for k in sys.argv[1:] or ['w', 'm', 'pack']:

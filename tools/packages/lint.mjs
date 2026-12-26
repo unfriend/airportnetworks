@@ -6,7 +6,7 @@
 //   Date) that times a motion there (scaled: / * % or a sine; a read that marks a start or budgets the update's own work,
 //   t0 = performance.now() or performance.now() - t0 < ms, is left out): update depends only on its params and the time,
 //   so seeking and a shared room's jumps show the same picture. The live simulations AGENTS.md names are the exceptions
-//   (LIVE below: the flock, the robots, the pass story's fish).
+//   (LIVE below: the flock, the robots, the fish of the pass story and of its remake).
 // - alloc: new ..., an array or an object literal in per-frame code (a set's update, a draw hook, the story's own copy of
 //   a frame hook: FRAME_HOOKS): an allocation a frame comes back as a garbage collection of 5 to 6 missed frames about
 //   every 40 s (docs/agents/stories.md, "Frame time in a headset", "Garbage and load"). Only what runs every time the
@@ -196,8 +196,8 @@ const FRAME_HOOKS = ['frame', 'frameLife', 'frameLow', 'frameFloor', 'sfxLive', 
 // tables and leaves their sets out. A new exception goes into one of them here, with its reason, and into AGENTS.md's rule
 // (its list of exceptions); docs/agents/testing.md's seeking step names them.
 // LIVE: the live simulations AGENTS.md names, whose update is allowed its own clock and dice ("... the live simulations,
-// the flock, the robots and the pass story's fish, excepted"): a package's key and its sets (* every one)
-export const LIVE = { flock: ['*'], robots: ['*'], pass: ['fish'] };
+// the flock, the robots and the fish of the pass story and its remake, excepted"): a package's key and its sets (* every one)
+export const LIVE = { flock: ['*'], robots: ['*'], pass: ['fish'], pass3d: ['sea'] };
 // SEEK_MOVING: sets that are no simulation but keep moving on the page's own clock with the story's time standing still,
 // paused too (a look the owner keeps): the lint has nothing to say of them (that clock is no Math.random, performance.now
 // or Date.now in the update), but seeking cannot show them the same; a package's key, then each set and why
