@@ -1052,7 +1052,7 @@ const NETMAP=(()=>{
  const NETS={
  routes:{label:'the airline routes',best:7.1},vienna:{label:'Vienna\'s own routes',best:5.6},
  body:{label:'the body',best:.45},organ:{label:'this organ\'s links',best:-.98},
- cells:{label:'the liver\'s cells',best:-3.15},unit:{label:'one nerve cell and its fibres',best:-2.6},touch:{label:'the nerve cell\'s touch points',best:-2.95},
+ cells:{label:'the liver\'s cells',best:-3.55},unit:{label:'one nerve cell and its fibres',best:-2.6},touch:{label:'the nerve cell\'s touch points',best:-2.95},
  map:{label:'the proteins of a cell',best:-4.6},
  gate:{label:'the gate of the nucleus',best:-6.55},gene:{label:'the start of the albumin gene',best:-6.95},synapse:{label:'the synapse',best:-6.1},
  ending:{label:'the nerve\'s ending',best:-5.95},arm:{label:'the muscle\'s engine',best:-5.55},heart:{label:'the heart\'s engine',best:-5.55},
@@ -1183,7 +1183,7 @@ FX_LAST
 P += side * (wide * position.y);
 float tl = dot(T, uKey), tv = dot(T, V), sl = sqrt(max(1.0 - tl * tl, 0.0)), sv = sqrt(max(1.0 - tv * tv, 0.0)), sp = max(sl * sv - tl * tv, 0.0); sp *= sp; sp *= sp; sp *= sp; sp *= sp;
 vL = vec3(dot(side, uKey), dot(F, uKey), sp * (0.35 + 0.65 * sl)); vC = col; vX = vec4(position.y, s, wide / px, iAux.w); vS = vec4(on, light, see, phase);
-vec4 c1 = fxClip(P), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w;  gl_Position = on > 0.003 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
+vec4 c1 = fxClip(P), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; NET_NIGH gl_Position = on > 0.003 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
  const FSILK=`
@@ -1208,8 +1208,8 @@ c *= uGain.w * uNetB.w; vec3 o = fxFin(c); gl_FragColor = vec4(o * a, a);
  const put=(g,k,w,T,n,live)=>{const a=new THREE.InstancedBufferAttribute(new T(n*w),w,T!==Float32Array);if(live)a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a.array;};
  const uni=()=>({uNet:v4(1,1,.2,0),uNetB:v4(1,1,.75,1)});
  const extra=(m,o)=>{if(o.ride||o.mid)m.defines.NET_MID=1;if(o.dash)m.defines.NET_DASH=1;return m;};
- const vertexOnly=(m,o)=>{if(o.ride)m.vertexShader=m.vertexShader.replace('/*RIDE*/',o.ride.head).replace('/*DEPTH*/',o.ride.depth||'');return m;};
- const asked=o=>({head:(o.ride?'/*RIDE*/':'')+(o.head||''),move:o.move,last:o.last,body:o.body,part:o.part});
+ const vertexOnly=(m,o)=>{const R=o.ride||{};m.vertexShader=m.vertexShader.replace('NET_RIDE',R.head||'').replace('NET_NIGH',R.depth||'');m.fragmentShader=m.fragmentShader.replace('NET_RIDE','');return m;};
+ const asked=o=>({head:(o.ride?'NET_RIDE':'')+(o.head||''),move:o.move,last:o.last,body:o.body,part:o.part});
  function mesh(g,m,order){const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.renderOrder=order;e.at={};for(const k in g.attributes)if(k!=='position')e.at[k]=g.attributes[k].array;e.sent=(...ks)=>{for(const k of ks.length?ks:Object.keys(e.at))g.attributes[k].needsUpdate=true;return e;};return e;}
  function silk(set,n,U,o={}){
  const sub=o.sub||1,strip={a:[],ix:[]};for(let j=0;j<=sub;j++){strip.a.push(j/sub,-1,0,j/sub,1,0);if(j){const q=2*j;strip.ix.push(q-2,q,q-1,q-1,q,q+1);}}
@@ -1234,7 +1234,7 @@ vQ = position.xy * grow; vec3 Q = P + (X * vQ.x + Y * vQ.y) * big, D = P + F * r
 vec4 n1 = vec4(F, 1.0); vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0);
 vC = col; vK = vec3(dot(X, uKey), dot(Y, uKey), dot(F, uKey)); vS = vec4(on, lit, big / px, 0.0); vBk = col * all * uGain.y;
 FX_LAST
-vec4 c1 = fxClip(Q), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w;
+vec4 c1 = fxClip(Q), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; NET_NIGH
 gl_Position = on > 0.003 && r > 0.0 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
@@ -1387,7 +1387,7 @@ void main() {
 vec3 p = position; float lay = 1.0 - uLie.x;
 if (aK.x < 2.5) { p.y += lay * (uLie.y + p.z * 0.16 + p.x * 0.05); } else { p.xz *= 1.0 + 0.10 * lay; p.xz += vec2(16.0, 20.0) * lay; }
 mat4 W = uSI * modelMatrix; vec3 P = (W * vec4(p, 1.0)).xyz; vO = position; vK = aK; vV = fxEye() - P; vN1 = normalize(mat3(W) * normal);
-vec4 c1 = fxClip(P);  gl_Position = c1;
+vec4 c1 = fxClip(P); NET_NIGH gl_Position = c1;
 }
 `;
  const FRAG=`
@@ -1418,13 +1418,13 @@ a *= uA * uMelt * uPart * uLie.z; c *= uGain.w; if (a < 0.004) discard; gl_FragC
 `;
  function make(K,o){
  const{THREE}=K,set=K.newSet(o.name||'net_cells'),L=(o.TRIP||TRIP).level(set,o.world),D=NETDATA.cells,n=D.pts.length/2,m=D.links.length/3,U=NETKIT.uni(),half=D.side/2,G=NETMAP.graph(n,Array.from({length:m},(_,i)=>D.links[3*i]),Array.from({length:m},(_,i)=>D.links[3*i+1])),TOP=16,most=Math.max(...G.deg),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
- FX.of(set).fog(6,.02);const ride=o.ride&&{head:'',uniforms:o.ride.uniforms,depth:o.ride.depth};
+ FX.of(set).fog(6,.02);const ride=o.ride&&{head:o.ride.head||'',uniforms:o.ride.uniforms,depth:o.ride.depth};
  const S=D.tile/2,B=S+30,uLie={value:new THREE.Vector4(1,90,1,0)},uOn={value:0},g=new THREE.BufferGeometry(),P=[],N=[],Q=[],I=[],quad=(a,b,c,d,nn,k)=>{const i=P.length/3;for(const[p,v]of[[a,0],[b,0],[c,1],[d,1]]){P.push(...p);N.push(...nn);Q.push(k,v,0,0);}I.push(i,i+1,i+2,i,i+2,i+3);};
  const E=B+26;quad([-E,1,E],[E,1,E],[E,1,-E],[-E,1,-E],[0,1,0],3);
  for(const[x,z]of[[0,-1],[-1,0],[1,0],[0,1]]){const c=[x*B+z*B,z*B-x*B],d=[x*B-z*B,z*B+x*B];quad([d[0],2,d[1]],[c[0],2,c[1]],[c[0],TOP,c[1]],[d[0],TOP,d[1]],[x,0,z],2);}
  quad([-B,TOP,B],[B,TOP,B],[B,TOP,-B],[-B,TOP,-B],[0,1,0],1);quad([-S,TOP+.6,S],[S,TOP+.6,S],[S,TOP+.6,-S],[-S,TOP+.6,-S],[0,1,0],0);
  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('aK',new THREE.Float32BufferAttribute(Q,4));g.setIndex(I);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4);
- const mat=FX.over(FX.shader(set,'net-slide',VERT.replace('/*DEPTH*/',ride?ride.depth:''),FRAG,{},Object.assign({uPic:{value:pic},uLie,uOn,uPatch:{value:new THREE.Vector4(D.side,0,B,D.tile)}},ride&&ride.uniforms)));mat.side=THREE.DoubleSide;const slide=new THREE.Mesh(g,mat);slide.name='net-slide';slide.frustumCulled=false;slide.renderOrder=57;
+ const mat=FX.over(FX.shader(set,'net-slide',VERT.replace('NET_NIGH',ride?ride.depth:'').replace('uniform float uOn;','uniform float uOn; '+(ride?ride.head:'')),FRAG,{},Object.assign({uPic:{value:pic},uLie,uOn,uPatch:{value:new THREE.Vector4(D.side,0,B,D.tile)}},ride&&ride.uniforms)));mat.side=THREE.DoubleSide;const slide=new THREE.Mesh(g,mat);slide.name='net-slide';slide.frustumCulled=false;slide.renderOrder=57;
  const pos=new Float32Array(3*n),V=i=>[pos[3*i],pos[3*i+1],pos[3*i+2]],far=half*1.25,when=p=>.02+.6*Math.min(1,Math.hypot(p[0],p[2])/far);for(let i=0;i<n;i++){pos[3*i]=D.pts[2*i]-half;pos[3*i+1]=TOP+2.6;pos[3*i+2]=D.pts[2*i+1]-half;}
  const small={ride:ride&&Object.assign({call:null},ride)},WARM='#ffd9a0',PALE='#fff1d6',COOL='#bfe3dc',pe=NETKIT.pearls(set,n,U,Object.assign({key:.95,shine:.6,lit:.9,move:'r *= 1.0 + 0.35 * iAux.y * uNet.w;'+(ride?'':'')},small));
  for(let i=0;i<n;i++){const p=V(i),k=G.deg[i]/most;NETKIT.pearl(pe,i,p,1.35+1.5*Math.sqrt(k),G.deg[i]?FX.lin(COOL).map((v,c)=>v+(FX.lin(WARM)[c]-v)*k):FX.lin('#8f9aa0'),.12+.6*k,when(p));}
@@ -1450,7 +1450,7 @@ const NET_ROOMS={
 const netSmallSet=(K,o)=>{
  const{THREE}=K,set=K.newSet(o.name||'net_small'),L=(o.TRIP||TRIP).level(set,o.world),D=NETDATA.small[o.net],n=D.nodes.length,G=NETMAP.graph(n,D.links.map(l=>l[0]),D.links.map(l=>l[1])),U=NETKIT.uni(),rnd=NETKIT.dice(11),most=Math.max(...G.deg),pos=new Float32Array(3*n),V=i=>[pos[3*i],pos[3*i+1],pos[3*i+2]],half=o.net==='heart'||o.net==='arm',round=o.net==='gate';
  let lo=[1e9,1e9],hi=[-1e9,-1e9];D.nodes.forEach((q,i)=>{for(let c=0;c<3;c++)pos[3*i+c]=q[3+c];for(let c=0;c<2;c++){lo[c]=Math.min(lo[c],q[3+c]);hi[c]=Math.max(hi[c],q[3+c]);}});const mid=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2],far=Math.max(hi[0]-lo[0],hi[1]-lo[1])/2,one=far/24;
- FX.of(set).fog(4.5,.03);const uPull={value:0},uFront={value:o.front||0},tint=i=>FX.lin(NET_ROOMS[o.net][D.nodes[i][7]]),when=p=>.02+.5*Math.min(1,Math.hypot(p[0]-mid[0],p[1]-mid[1])/far),size=i=>one*(.62+.85*Math.sqrt(G.deg[i]/most)),more={uPull,uFront},HEAD='uniform float uPull, uFront;',ride=o.ride&&{head:'',uniforms:o.ride.uniforms,depth:o.ride.depth||''};
+ FX.of(set).fog(4.5,.03);const uPull={value:0},uFront={value:o.front||0},tint=i=>FX.lin(NET_ROOMS[o.net][D.nodes[i][7]]),when=p=>.02+.5*Math.min(1,Math.hypot(p[0]-mid[0],p[1]-mid[1])/far),size=i=>one*(.62+.85*Math.sqrt(G.deg[i]/most)),more={uPull,uFront},HEAD='uniform float uPull, uFront;',ride=o.ride&&{head:o.ride.head||'',uniforms:o.ride.uniforms,depth:o.ride.depth||''};
  const pe=NETKIT.pearls(set,n,U,{ride,uniforms:more,head:HEAD,key:1,shine:.7,lit:.8,move:'P.x += iAux.z * uPull; r *= 1.0 + 0.3 * iAux.y * uNet.w;',last:'D += F * (uFront * length(W[0].xyz));'});for(let i=0;i<n;i++)NETKIT.pearl(pe,i,V(i),size(i),tint(i),G.deg[i]? .25+.5*G.deg[i]/most:.02,when(V(i)),255*D.nodes[i][6],0);
  let m=0;for(const l of D.links)m+=Math.min(3,l[2]);const link=new Uint16Array(m),th=NETKIT.silk(set,m,U,{sub:8,mid:true,ride,base:.42,sheen:.8,lit:.75,uniforms:more,head:HEAD,move:'A = iA.xyz; B = iB.xyz; A.x += iMid.x * uPull; B.x += iMid.y * uPull; col = mix(iOa.xyz, iOb.xyz, k);',last:'D = P + V * (uFront * sc); { float mid1 = sin(3.14159 * s); on *= 1.0 - 0.35 * mid1 * mid1; }'});
  {let k=0;D.links.forEach(([a,b,c],l)=>{

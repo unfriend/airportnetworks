@@ -38,7 +38,7 @@ FX_LAST
 P += side * (wide * position.y);
 float tl = dot(T, uKey), tv = dot(T, V), sl = sqrt(max(1.0 - tl * tl, 0.0)), sv = sqrt(max(1.0 - tv * tv, 0.0)), sp = max(sl * sv - tl * tv, 0.0); sp *= sp; sp *= sp; sp *= sp; sp *= sp;
 vL = vec3(dot(side, uKey), dot(F, uKey), sp * (0.35 + 0.65 * sl)); vC = col; vX = vec4(position.y, s, wide / px, iAux.w); vS = vec4(on, light, see, phase);
-vec4 c1 = fxClip(P), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; /*DEPTH*/ gl_Position = on > 0.003 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
+vec4 c1 = fxClip(P), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; NET_NIGH gl_Position = on > 0.003 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
   const FSILK = `
@@ -64,8 +64,8 @@ c *= uGain.w * uNetB.w; vec3 o = fxFin(c); gl_FragColor = vec4(o * a, a);
   const uni = () => ({ uNet: v4(1, 1, .2, 0), uNetB: v4(1, 1, .75, 1) });
   const extra = (m, o) => { if (o.ride || o.mid) m.defines.NET_MID = 1; if (o.dash) m.defines.NET_DASH = 1; return m; };
   // (what only the vertex half may hold, a place's own functions: put in after the maker has given its head to both)
-  const vertexOnly = (m, o) => { if (o.ride) m.vertexShader = m.vertexShader.replace('/*RIDE*/', o.ride.head).replace('/*DEPTH*/', o.ride.depth || ''); return m; };
-  const asked = o => ({ head: (o.ride ? '/*RIDE*/' : '') + (o.head || ''), move: o.move, last: o.last, body: o.body, part: o.part });
+  const vertexOnly = (m, o) => { const R = o.ride || {}; m.vertexShader = m.vertexShader.replace('NET_RIDE', R.head || '').replace('NET_NIGH', R.depth || ''); m.fragmentShader = m.fragmentShader.replace('NET_RIDE', ''); return m; };
+  const asked = o => ({ head: (o.ride ? 'NET_RIDE' : '') + (o.head || ''), move: o.move, last: o.last, body: o.body, part: o.part });
   function mesh(g, m, order) { const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = order; e.at = {}; for (const k in g.attributes) if (k !== 'position') e.at[k] = g.attributes[k].array; e.sent = (...ks) => { for (const k of ks.length ? ks : Object.keys(e.at)) g.attributes[k].needsUpdate = true; return e; }; return e; }
   function silk(set, n, U, o = {}) {
     const sub = o.sub || 1, strip = { a: [], ix: [] }; for (let j = 0; j <= sub; j++) { strip.a.push(j / sub, -1, 0, j / sub, 1, 0); if (j) { const q = 2 * j; strip.ix.push(q - 2, q, q - 1, q - 1, q, q + 1); } }
@@ -91,7 +91,7 @@ vQ = position.xy * grow; vec3 Q = P + (X * vQ.x + Y * vQ.y) * big, D = P + F * r
 vec4 n1 = vec4(F, 1.0); vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0);
 vC = col; vK = vec3(dot(X, uKey), dot(Y, uKey), dot(F, uKey)); vS = vec4(on, lit, big / px, 0.0); vBk = col * all * uGain.y;
 FX_LAST
-vec4 c1 = fxClip(Q), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; /*DEPTH*/
+vec4 c1 = fxClip(Q), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; NET_NIGH
 gl_Position = on > 0.003 && r > 0.0 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;

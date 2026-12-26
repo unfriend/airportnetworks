@@ -20,7 +20,7 @@ void main() {
 vec3 p = position; float lay = 1.0 - uLie.x;
 if (aK.x < 2.5) { p.y += lay * (uLie.y + p.z * 0.16 + p.x * 0.05); } else { p.xz *= 1.0 + 0.10 * lay; p.xz += vec2(16.0, 20.0) * lay; }
 mat4 W = uSI * modelMatrix; vec3 P = (W * vec4(p, 1.0)).xyz; vO = position; vK = aK; vV = fxEye() - P; vN1 = normalize(mat3(W) * normal);
-vec4 c1 = fxClip(P); /*DEPTH*/ gl_Position = c1;
+vec4 c1 = fxClip(P); NET_NIGH gl_Position = c1;
 }
 `;
   const FRAG = `
@@ -51,14 +51,14 @@ a *= uA * uMelt * uPart * uLie.z; c *= uGain.w; if (a < 0.004) discard; gl_FragC
 `;
   function make(K, o) {
     const { THREE } = K, set = K.newSet(o.name || 'net_cells'), L = (o.TRIP || TRIP).level(set, o.world), D = NETDATA.cells, n = D.pts.length / 2, m = D.links.length / 3, U = NETKIT.uni(), half = D.side / 2, G = NETMAP.graph(n, Array.from({ length: m }, (_, i) => D.links[3 * i]), Array.from({ length: m }, (_, i) => D.links[3 * i + 1])), TOP = 16, most = Math.max(...G.deg), sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    FX.of(set).fog(6, .02); const ride = o.ride && { head: '', uniforms: o.ride.uniforms, depth: o.ride.depth };
+    FX.of(set).fog(6, .02); const ride = o.ride && { head: o.ride.head || '', uniforms: o.ride.uniforms, depth: o.ride.depth };
     // ---- the glass, the tissue on it, its shadow: one mesh
     const S = D.tile / 2, B = S + 30, uLie = { value: new THREE.Vector4(1, 90, 1, 0) }, uOn = { value: 0 }, g = new THREE.BufferGeometry(), P = [], N = [], Q = [], I = [], quad = (a, b, c, d, nn, k) => { const i = P.length / 3; for (const [p, v] of [[a, 0], [b, 0], [c, 1], [d, 1]]) { P.push(...p); N.push(...nn); Q.push(k, v, 0, 0); } I.push(i, i + 1, i + 2, i, i + 2, i + 3); };
     const E = B + 26; quad([-E, 1, E], [E, 1, E], [E, 1, -E], [-E, 1, -E], [0, 1, 0], 3);
     for (const [x, z] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) { const c = [x * B + z * B, z * B - x * B], d = [x * B - z * B, z * B + x * B]; quad([d[0], 2, d[1]], [c[0], 2, c[1]], [c[0], TOP, c[1]], [d[0], TOP, d[1]], [x, 0, z], 2); }
     quad([-B, TOP, B], [B, TOP, B], [B, TOP, -B], [-B, TOP, -B], [0, 1, 0], 1); quad([-S, TOP + .6, S], [S, TOP + .6, S], [S, TOP + .6, -S], [-S, TOP + .6, -S], [0, 1, 0], 0);
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(Q, 4)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
-    const mat = FX.over(FX.shader(set, 'net-slide', VERT.replace('/*DEPTH*/', ride ? ride.depth : ''), FRAG, {}, Object.assign({ uPic: { value: pic }, uLie, uOn, uPatch: { value: new THREE.Vector4(D.side, 0, B, D.tile) } }, ride && ride.uniforms))); mat.side = THREE.DoubleSide; const slide = new THREE.Mesh(g, mat); slide.name = 'net-slide'; slide.frustumCulled = false; slide.renderOrder = 57;
+    const mat = FX.over(FX.shader(set, 'net-slide', VERT.replace('NET_NIGH', ride ? ride.depth : '').replace('uniform float uOn;', 'uniform float uOn; ' + (ride ? ride.head : '')), FRAG, {}, Object.assign({ uPic: { value: pic }, uLie, uOn, uPatch: { value: new THREE.Vector4(D.side, 0, B, D.tile) } }, ride && ride.uniforms))); mat.side = THREE.DoubleSide; const slide = new THREE.Mesh(g, mat); slide.name = 'net-slide'; slide.frustumCulled = false; slide.renderOrder = 57;
     // ---- the cells: a pearl on each nucleus, larger the more neighbours it has; the lines: three hairs that leave a cell as one, part a little and meet again, the nearer two cells lie the stronger
     const pos = new Float32Array(3 * n), V = i => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]], far = half * 1.25, when = p => .02 + .6 * Math.min(1, Math.hypot(p[0], p[2]) / far); for (let i = 0; i < n; i++) { pos[3 * i] = D.pts[2 * i] - half; pos[3 * i + 1] = TOP + 2.6; pos[3 * i + 2] = D.pts[2 * i + 1] - half; }
     const small = { ride: ride && Object.assign({ call: null }, ride) }, WARM = '#ffd9a0', PALE = '#fff1d6', COOL = '#bfe3dc', pe = NETKIT.pearls(set, n, U, Object.assign({ key: .95, shine: .6, lit: .9, move: 'r *= 1.0 + 0.35 * iAux.y * uNet.w;' + (ride ? '' : '') }, small));
