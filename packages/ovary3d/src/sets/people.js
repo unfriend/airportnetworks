@@ -157,7 +157,7 @@ vec4 fxSlide(float lit, float full, float clean) {   // its light laid over what
     body: 'vec3 nn = normalize(vN); vec4 s = fxSlide(vWv.x, vR.x, 0.0); s.rgb += textureLod(uEnv, reflect(-V, nn), 1.5).rgb * 0.05 * (1.0 - TIS); gl_FragColor = vec4(fxFin(s.rgb * uA), s.a * uA) * (1.0 - uFrom.w); return;' }))), uShow = uOne.uShow.value; one.frustumCulled = false; one.renderOrder = 47.5; one.matrixAutoUpdate = false; set.group.add(one);
   for (const k of ['vertexShader', 'fragmentShader']) one.material[k] = one.material[k].replace('void main()', 'uniform vec4 uShow; uniform mat4 uInv;\nvoid main()');
   const UP = new THREE.Vector3(0, 1, 0), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0))), QT = new THREE.Quaternion(), E1 = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), hand = glow.material.uniforms.uHand.value, Q = { x: 0, y: 0, z: 0, s: 1, q: 1, c: 1, n: 0 };
-  // (GL.seat: the tools' pictures from the headset's seat, src/pages.mjs)
+  // (GL.seat: the tools' pictures from the headset's seat, tools/story/page.mjs)
   const seated = () => (typeof XR !== 'undefined' && XR.on) || (typeof GL !== 'undefined' && !!GL.seat), sst = (a, b, x) => smooth(clamp((x - a) / (b - a), 0, 1)), exp2 = x => Math.pow(2, x);
   // k: how far it has gone (people_pick); down: how high your eyes are; turn: how far the ring is turned; sort, wave: the ring's own numbers
   function pose(k, down, turn, sort) {   // (Q: its place, turn and size in the scene's own frame)

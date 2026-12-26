@@ -3164,8 +3164,8 @@ const CARD = { prog: (r, m) => r.properties.get(m).currentProgram, pic: (r, t) =
 //#part TURN
 // ---- turns (loadTurns, e7_app) ----
 // Whatever works long at the load does it a turn at a time. late(): whether this turn is over; late8, for loops in loops, asks the clock at every
-// eighth call at most, and at each while the pieces between are long. inSlices: what a build makes of SETS.<name> = function (K) (a story's
-// src/slices.mjs): a set made in one go when it is called, as ever, and by its .bits a turn at a time (loadSet)
+// eighth call at most, and at each while the pieces between are long. inSlices: what a build makes of SETS.<name> = function (K)
+// (tools/engine/slices.mjs): a set made in one go when it is called, as ever, and by its .bits a turn at a time (loadSet)
 const TURN = { end: Infinity, n: 0, k: 1, at: 0 };
 const late = () => { const t = performance.now(), d = t - TURN.at; TURN.k = d > 0.25 ? 1 : d < 0.06 && TURN.k < 8 ? TURN.k + 1 : TURN.k; TURN.n = TURN.k; TURN.at = t; return t > TURN.end; }, late8 = () => (--TURN.n > 0 ? false : late());
 // bitsOf(f)(..): f's own turns, or f in one go where it has none
@@ -3982,7 +3982,7 @@ gl_FragColor = vec4(o, a) * ${share ? `(vOn${share})` : 'vOn'};
     const e = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), m); e.frustumCulled = false; e.renderOrder = 50; e.name = 'fx-back'; scene.add(e);
     return e;
   }
-  // for pictures of a set by itself (src/look.mjs, the harness): the backdrop, the moods and the lens round every frame it draws. each(o): before each
+  // for pictures of a set by itself (the harness, tools/engine/shot.mjs): the backdrop, the moods and the lens round every frame it draws. each(o): before each
   function demo(FX, GL, o = {}, each) {
     const r = GL.renderer, real = r.render.bind(r), eye = new THREE.Vector3(), at = new THREE.Vector3(...(o.at || [0, 0, 0])); let busy = false; FX.stage(GL.scene);
     r.render = (s, c) => {
