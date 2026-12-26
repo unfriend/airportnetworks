@@ -1,0 +1,13 @@
+{
+  "key": "inside",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "Inside us",
+  "kick": "FILL IN: a short line above the title",
+  "col": "#8fd3ff",
+  "desc": "FILL IN: one sentence for its card",
+  "authors": "FILL IN: who made it",
+  "list": "hidden",
+  "needs": 407,
+  "engine": 1
+}
