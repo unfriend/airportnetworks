@@ -363,7 +363,7 @@ void main() {
   const EYE = [0, 0, 0], _e = new THREE.Vector3(), _i = new THREE.Matrix4();
   cg.addEventListener('dispose', () => near.free());
   near.floor.onBeforeRender = (r, sc, cam) => { _e.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(_i.copy(G.matrixWorld).invert()); const u = near.sides, t = U.uTurn.value, a = (x, d) => ((Math.atan2(x - _e.x, -_e.z) / (2 * PI) * 32 - d * 32 / 360) % 32 + 32) % 32; u.x = a(-.55, t.x); u.y = a(.55, t.y); };   // (from which side their picture in the floor is seen)
-  return Object.assign(set, { params: { hall_glass: 0, hall_roof: 0, plinth_w: 0, plinth_m: 0, plinth_up: .06 }, mood: { top: '#8f9499', low: '#a9a8a4', pool: '#c9c6bf', size: 1.2 },
+  return Object.assign(set, { params: { hall_glass: 0, hall_roof: 0, plinth_w: 0, plinth_m: 0, plinth_up: .06 }, mood: { top: '#8f9499', low: '#a9a8a4', pool: '#c9c6bf', size: 1.2 }, scene: 'world',
     update(S, t) {
       if (!L.put(S)) { if (set.lit !== null) FX.hide(false); set.lit = null; return; } const rows = SETS.hall.board || HALL.rows; if (rows !== shown) paint(rows); const g = S.hall_glass;
       // (a good theatre's change: the windows first, the ceiling after them, and when it is dark the thin line along the floor)

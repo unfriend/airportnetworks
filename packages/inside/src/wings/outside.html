@@ -6,19 +6,19 @@
 <style>html, body { margin: 0; background: #000; overflow: hidden; } canvas { display: block; } #i { position: absolute; left: 8px; bottom: 6px; font: 11px monospace; color: #9fb0c6; white-space: pre; }</style>
 <script src="tools/three/pick.js"></script>
 <script>const WING_PROGRAMS = []; document.addEventListener('inside-wing', e => WING_PROGRAMS.push(e.detail));</script>
-<script src="packages/inside/src/shots/outside-wings.js"></script>
+<script src="packages/inside/src/shots/outside-wings.txt"></script>
 </head><body><div id="i"></div>
 <script>
 'use strict';
 window.__errors = []; window.__at = 'script'; window.addEventListener('error', e => __errors.push(String(e.message))); window.addEventListener('unhandledrejection', e => __errors.push(String(e.reason && e.reason.stack || e.reason)));
-const Q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, ONLY = Q.get('only') || '';
+const Q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, ONLY = Q.get('only') || '', ALONE = Q.get('alone') || '', ORDER = Q.has('order') ? Q.get('order').split(',') : null;   // (alone: one level of a wing with its own files and no more, as a view that comes straight there has it: test-outside.mjs)
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setClearColor(0x03060d, 1); renderer.info.autoReset = false; document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), world = new THREE.Group(), camera = new THREE.PerspectiveCamera(2 * Math.atan(1.1 / 3.6) * 180 / Math.PI, W / H, .05, 60); scene.add(world); scene.add(camera);
-const url = k => f => `packages/${k}/${f.replace(/^\//, '')}`, GL = { sets: {}, renderer, camera, scene, world }, XR = { on: false, viewH: 1600, R: .45, head: new THREE.Vector3() };
+const url = k => f => new URL(`packages/${k}/${f.replace(/^\//, '')}`, document.baseURI).href, GL = { sets: {}, renderer, camera, scene, world }, XR = { on: false, viewH: 1600, R: .45, head: new THREE.Vector3() };
 // (what the story hands a wing, as much of it as these two take)
 const FX = { u: { uFin: { value: 1 } } }, HK = makeKit(THREE), GIVEN = { THREE, GL, XR, FX, K: HK, makeKit, HOST: { pkgUrl: (k, f) => url(k)(f), session: null, bench: null }, late: () => false, late8: () => false, TURN: { end: Infinity } }, W_ = {};
 for (const w of WING_PROGRAMS) if (!ONLY || w.name === ONLY) W_[w.name] = w.make(GIVEN);
-const V = W_.vienna, G = W_.globe; if (V) world.add(V.root); if (G) world.add(G.root);
+const V = W_.vienna, G = W_.globe; if (V && ALONE) V.ahead = false; if (V) world.add(V.root); if (G) world.add(G.root);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const CAM = [0, 0, 3.6]; let last = null;
 function put(Z, o = {}) {
@@ -38,11 +38,12 @@ function put(Z, o = {}) {
 }
 function draw() { renderer.info.reset(); renderer.render(scene, camera); const I = renderer.info.render; return { calls: I.calls, tris: I.triangles, points: I.points }; }
 window.__shot = (Z, o = {}) => { put(Z, o); const s = draw(); document.getElementById('i').textContent = o.quiet ? '' : `Z ${Z}  ${s.calls} draws  ${s.tris} triangles`; return Object.assign(s, { Z, vienna: V && V.root.visible ? V.counts(last.xr ? last.D : last.Z) : null }); };
+window.__small = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(renderer.domElement, 0, 0, w, h); return [...x.getImageData(0, 0, w, h).data]; };   // (the picture made small: two of them compared, test-outside.mjs)
 window.__pic = (type, q) => renderer.domElement.toDataURL(type || 'image/png', q);
 (async () => {
   try {
-    for (const w of [V, G]) if (w) for (const k of w.order.filter(k => w.SETS[k])) { const d = w.SETS[k]; __at = 'files ' + k; while (!d.prep(20)) await wait(1); __at = 'build ' + k; const run = d.bits(HK); let r, t0 = performance.now(), top = 0; do { const t1 = performance.now(); r = run.next(); top = Math.max(top, performance.now() - t1); if (performance.now() - t0 > 40) { await wait(0); t0 = performance.now(); } } while (!r.done); r.value.setAlpha(1); (window.__built = window.__built || []).push(`${k}: longest piece ${top.toFixed(0)} ms`); }
-    window.__ready = true; if (Q.has('z')) __shot(+Q.get('z'), { t: +(Q.get('t') || 0) });
+    for (const w of [V, G]) if (w) for (const k of (ORDER || w.order).filter(k => w.SETS[k] && (!ALONE || k === ALONE))) { const d = w.SETS[k]; __at = 'files ' + k; const p0 = performance.now(); let own = 0, sum = 0; for (;;) { const t = performance.now(), done = d.prep(20); own += performance.now() - t; if (done) break; await wait(1); } const prep = performance.now() - p0; __at = 'build ' + k; const run = d.bits(HK); let r, n = 0, t0 = performance.now(), top = 0; do { const t1 = performance.now(); r = run.next(); const t = performance.now() - t1; sum += t; top = Math.max(top, t); n++; (window.__pieces = window.__pieces || []).push([k, n, t, t1]); if (performance.now() - t0 > 40) { await wait(0); t0 = performance.now(); } } while (!r.done); r.value.setAlpha(1); (window.__built = window.__built || []).push(`${k}: files ${prep.toFixed(0)} ms (${own.toFixed(0)} of them work), built in ${sum.toFixed(0)} ms, longest piece ${top.toFixed(0)}`); }
+    { const a = performance.now(); (function pieceMark() { while (performance.now() - a < 60); })(); window.__markAt = a; } window.__ready = true; if (Q.has('z')) __shot(+Q.get('z'), { t: +(Q.get('t') || 0) });
   } catch (e) { __errors.push(String(e.stack || e)); window.__ready = true; }
 })();
 let z = +(Q.get('z') || 7); addEventListener('wheel', e => { z = Math.max(.2, Math.min(7.2, z + e.deltaY * .0006)); __shot(z, {}); });

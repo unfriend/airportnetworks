@@ -35,10 +35,21 @@ function lawn(e, n) {   // (dive3's ground, healed)
   let g = ground(e, n, .5); const [d, w] = off(e, n, OLD), k = T(4.4, 2.2, d + 1.2 * f(e, n, 2.6)) * T(.13, .20, w); if (k > 0) g = mix3(g, ground(e + 5.5, n + 13, .5), k);
   const q = T(13, 7, Math.hypot(e - SOLO[0], n - SOLO[1]) + 2 * f(e, n, 3)); if (q > 0) g = mix3(g, ground(e - 19, n + 9, .5), q); return g;
 }
+// what the gardeners leave: islands of long grass between the mown ways, straw and seed heads by August, a hand's breadth of shadow at their east side. How far inside one, metres, about (below 0: outside)
+const inPicture = (e, n) => { const t = clamp(e * .00519 + n * .00754); return 54 - Math.hypot(e - 62 * t, n - 90 * t); };
+function wild(e, n) {
+  const [x, z] = toHall(e, n), d = box(x, z); if (d < 17) return -9; let v = 15 * (f(x, z, 25, 2, 11.3) + .30 * f(x, z, 8, 2, 5.1) - .05);
+  for (const L of WAYS) v = Math.min(v, off(x, z, L)[0] - 2.3); return Math.min(v, d - 19, front(x, z) - 2.6, inPicture(e, n));
+}
 function paint(e, n) {   // [red, green, blue], and how much of the turf's own light and shade there is
   const [x, z] = toHall(e, n), d = box(x, z), a = f(x, z, 5.5), b = f(x, z, .8, 2, 3), r = f(x, z, .33, 1, 7); let g = lawn(e, n);
   // mown round the house, shorter and evener than the meadow; the edge of the mowing wanders
   const mown = T(15, 6, d + 3 * f(x, z, 14)); g = mix3(g, mul([.112, .186, .044], 1 + .16 * a + .10 * b), .55 * mown);
+  // the mower's lanes, there and back, each its own light: two metres wide round the house and along its walls, four on the meadow, and across them; drier and greener ground under all of it
+  const inside = T(0, 9, inPicture(e, n)), lane = (u, w, s0) => { const t = u / w, i = Math.floor(t), q = Math.abs(t - i - .5); return (i & 1 ? 1 : -1) * T(.5, .40, q) * (.75 + .5 * n3(i * 1.7, s0, .3)); };
+  { const near = T(16, 14.5, d + .8 * a), wave = .5 * f(x, z, 18, 2, 4), l = near * .085 * lane(x + wave * .3, 2.1, 2) + (1 - near) * .055 * lane(e * .62 + n * .78 + 2 * wave, 4.2, 8), dry = T(.10, .62, f(x, z, 21, 3, 9) + .25 * f(x, z, 4.5, 2, 2)), lush = T(.05, .55, f(x, z, 30, 2, 17)); if (g[1] > 1.15 * g[0]) { g = mix3(g, [g[1] * 1.02, g[1] * .92, g[1] * .40], .52 * dry * inside); g = mul(g, (1 + l * inside) * (1 - .16 * lush * inside)); } }
+  // the long grass: straw over green, lying in the wind's way, a few flowers
+  { const v = wild(e, n), k = T(-.22, .30, v + .30 * b + .12 * r); if (k > 0) { const u = (x * .8 + z * .6) / .32, w = (z * .8 - x * .6) / 1.7, blade = n3(u, w, 3.7), tuft = f(x, z, 1.3, 2, 6), s0 = clamp(.52 + .55 * f(x, z, 7, 2, 8) + .30 * tuft); let c = mul(mix3([.118, .150, .046], [.246, .235, .100], s0), 1 + .26 * blade + .22 * tuft + .12 * r); const h = n3(e / .19, n / .19, 9.4), m = f(x, z, 6, 2, 21); if (h > .60 && m > .02) c = mix3(c, m > .30 ? [.42, .055, .030] : h > .7 ? [.46, .45, .40] : [.40, .31, .05], .75); g = mix3(g, c, k); } }
   // the ways: gravel, trodden pale in the middle, grass creeping in at the rim
   const lay = (w, half, col, soft = .22) => { const k = T(half + soft, half - soft, w + .26 * a * soft * 4 + .10 * b); if (w < half + 2.6) g = mix3(g, [.196, .188, .086], .30 * T(half + 2.2, half, w + .6 * a)); if (k > 0) g = mix3(g, mul(col, (1 + .10 * a + .10 * b + .14 * r) * (1 + .07 * T(half, 0, w))), k); };
   WAYS.forEach((L, i) => { const [w, t] = off(x, z, L), far = T(i ? .62 : .60, i ? .94 : .92, t); lay(w + .55 * far * (f(x, z, 1.5) + .3), mix(1.15, .55, far), mix3(GRAVEL, [.226, .192, .130], far), mix(.13, .4, far)); }); lay(front(x, z), 1.15, GRAVEL, .14);
@@ -75,7 +86,7 @@ export default {
         const e = E0 + WIDTH * u, n = N1 - WIDTH * v, t = .041, g = [0, 0, 0]; let q = 0, a = 0;
         { const p = paint(e, n); for (let j = 0; j < 3; j++) g[j] = p[j]; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e + i * t, n + j * t); q += w[0] / 4; a += w[1] / 4; }
         // the sky a wall takes from the ground at its foot, half of it at the wall
-        const d = Math.max(0, box(...toHall(e, n))), o = 1 - .46 * Math.exp(-d / 2.6), h = high(e, n) - high(e - .7, n), l = a * o * (1 + .30 * Math.max(0, h) + .45 * Math.min(0, h)), green = d > 1 && g[1] > 1.2 * g[0];
+        const d = Math.max(0, box(...toHall(e, n))), here = T(-.2, .3, wild(e, n)), o = (1 - .46 * Math.exp(-d / 2.6)) * (1 - .42 * Math.max(0, T(-.2, .3, wild(e - .55, n)) - here)) * (1 + .16 * Math.max(0, here - T(-.2, .3, wild(e - .8, n)))), h = high(e, n) - high(e - .7, n), l = a * o * (1 + .30 * Math.max(0, h) + .45 * Math.min(0, h)), green = d > 1 && g[1] > 1.2 * g[0];
         return (green ? coded(g, cloverAt(e, n)) : g).map(v => v * l).concat(q);
       });
       P.repeat = false; return { maps: { 'park.hall': { col: P, q: .78 } } };

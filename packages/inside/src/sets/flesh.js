@@ -35,8 +35,11 @@ const FLESH = (() => {
   }
   // (in place of the 80,000 places of its points of light: none)
   const dark = () => ({ p: new Float32Array(3), s: new Uint8Array(4), go: new Float32Array(1), stay: 1, back: 0 });
+  // nothing near the face: in the picture's frame (+z to the viewer, the focus at 0) what stands up from the focus is pressed back, softly and in its order, so that nothing comes nearer than two thirds of the way (.9 m in a headset);
+  // and what lies far to the side goes into the dusk. uPress: how much of the one, how much of the other, from and to how far out. For FX.solid's `last`
+  const LOW = 'uniform vec4 uPress;\n', LOWED = '{ float h9 = vP.z - 0.25; if (h9 > 0.0) vP.z -= uPress.x * (h9 - 0.55 * (1.0 - exp(-h9 / 0.55))); vOn *= 1.0 - uPress.y * smoothstep(uPress.z, uPress.w, length(vP.xy)); } ';
   const _one = _i ? new THREE.Matrix4() : null;
-  return { D, smooth, heart, arm, quat, about, times, fitTo, motor, dark };
+  return { D, smooth, heart, arm, quat, about, times, fitTo, motor, dark, LOW, LOWED };
 })();
 // the heart's way. roll: how far the wall's fibres are turned from the branch's x (degrees; reckoned from the giver's focus and its turn in the chest). deep: how far under the skin the last sheet's cells lie (m).
 // open: the window torn into our own cell, in its own frame (x along it, z out of the wall, um, the giver's `tis`): middle, half axes; at: where the fall ends, on one rod of its muscle
@@ -47,7 +50,7 @@ const HT = (() => {
   const TEAR = `float htTear(vec2 p, vec4 o) { vec2 q = p - o.xy; q.y -= ${slant.toFixed(3)} * q.x; float a = atan(q.y / o.w, q.x / o.z), r = length(q / o.zw), e = 1.0 + 0.07 * sin(a * 5.0 + 1.3) + 0.05 * sin(a * 11.0 + 0.4) + 0.025 * sin(a * 23.0 + 2.0); return (r - e) * o.w; }
 `;
   // the squeeze of a cell with the beat: along it and across it, about the fall's end: a sarcomere 2.2 um long at rest and 1.8 drawn together (its bulk kept)
-  const beat = (t, lw = -9) => { const c = FLESH.heart(t).c, g = FLESH.smooth((-3.5 - lw) / .7), c2 = c * (1 - .9 * FLESH.smooth((-5.9 - lw) / .8)), x = (1 - .07 * c) * (1 - g) + (1.1 - .2 * c2) * g; return [x, 1 / Math.sqrt(x)]; }, mood = { top: '#1d0e0c', low: '#0c0605', pool: '#45211a', size: 1.35, up: .04 };
+  const beat = (t, lw = -9) => { const c = FLESH.heart(t).c, g = FLESH.smooth((-3.5 - lw) / .7), c2 = c * (1 - .9 * FLESH.smooth((-5.9 - lw) / .8)), x = (1 - .07 * c) * (1 - g) + (1.1 - .2 * c2) * g; return [x, 1 / Math.sqrt(x)]; }, mood = { top: '#26120f', low: '#160a08', pool: '#56291f', size: 1.45, up: .04 };
   // among the motors: one stroke a beat (packages/muscle's turn: it pulls from .25 to .55 of one), and the thin threads go with it, 12 nm a stroke. act: how many of the motors hold
   let t0 = null; const T0 = 60 / 62, start = () => { if (t0 !== null) return t0; let b = 0, was = FLESH.heart(0).c; t0 = 0; for (let i = 1; i <= 200; i++) { const c = FLESH.heart(i / 200 * T0).c; if (c - was > b) { b = c - was; t0 = i / 200 * T0; } was = c; } t0 -= .06; return t0; };
   const turns = t => { const x = (t - start()) / T0 + 400, n = Math.floor(x), f = x - n; return n + .27 + .55 * f + .45 * FLESH.smooth(f / .34) - (f > .6 ? 0 : 0); }, glide = t => 12.0 * turns(t), act = t => FLESH.heart(t).c;

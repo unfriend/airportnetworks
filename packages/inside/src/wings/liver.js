@@ -5,7 +5,8 @@
 const LIVER = (() => {
   const PARTS = [...DIVE_CHAIN, 'around'], K1 = diveKit(makeKit(THREE)), root = new THREE.Group(), sets = {}, S = {}, on = {}, P = { dz: -1 }, D = Math.PI / 180, LOG = Math.log10;
   root.name = 'liver'; for (const k of DIVE_CHAIN) { const s = sets[k] = SETS[k](K1); s.uA.value = 1; s.group.visible = false; root.add(s.group); }
-  diveSetup(K1, sets, root); const FILES = Object.fromEntries(DIVE_CHAIN.map(k => [k, ['places', ...(sets[k].files || [])]])); FILES.around = [...new Set(['nucleus', 'chromatin', 'helix'].flatMap(k => FILES[k]).concat(AROUND.files))];
+  diveSetup(K1, sets, root); const FILES = Object.fromEntries(DIVE_CHAIN.map(k => [k, ['places', ...(sets[k].files || [])]])); FILES.cell.push('cells');   // (one's lids are the tissue's: whoever comes straight to one cell has not seen the tissue)
+  FILES.around = [...new Set(['nucleus', 'chromatin', 'helix'].flatMap(k => FILES[k]).concat(AROUND.files))];
   // (a unit of theirs: as large in a headset's room as it is there, .36 m; on a page so that their eye stands where ours does)
   const UNIT = xr => (xr ? .36 / .45 : 3.6 / DIVE.seat.page), F = [0, 0, -.006], give = {}, got = {}, up = {};
   for (const k of PARTS) {

@@ -16,16 +16,25 @@ PK = os.path.join(HERE, '../../..')
 os.makedirs(WORK, exist_ok=True)
 
 # ------------------------------------------------------- the figure's frame --
-_f = next(p for p in (os.path.join(HERE, 'fit.json'), WORK + '/fit.json') if os.path.exists(p)); FIT = json.load(open(_f))   # (the shell builder's: its first lines say the rule)
-def bent(k, q):
-    """The body's bend taken out: metres in, metres out."""
-    b = FIT[k]['bend']; h = np.arange(len(b['x'])) * b['step']; q = np.array(q, float); x = q[..., 0].copy(); y = q[..., 1].copy(); q[..., 0] += np.interp(y, h, b['x']); q[..., 1] += x * np.interp(y, h, b['roll']); return q
-def fitted(k, P):
-    """A place of the atlas (metres, from its own origin) as millimetres of the figure."""
-    a = FIT[k]['atlas']; return bent(k, (np.asarray(P, float) - a['from']) * a['scale'] + a['shift']) * 1000
+_f = os.environ.get('INSIDE_FIT') or os.path.join(HERE, 'fit.json'); FIT = json.load(open(_f))   # (the shell builder's: its first lines say the rule)
+REF = json.load(open(os.path.join(HERE, 'organs_frame.json')))   # (the frame all is made in: the first fit, so that the numbers here keep their meaning when the figures' stance moves; the last step takes everything into fit.json's)
+def bent(k, q, fit=None):
+    """The body's bend: metres in, metres out."""
+    b = (fit or REF)[k]['bend']; h = np.arange(len(b['x'])) * b['step']; q = np.array(q, float); x = q[..., 0].copy(); y = q[..., 1].copy(); q[..., 0] += np.interp(y, h, b['x']); q[..., 1] += x * np.interp(y, h, b['roll']); return q
+def straight(k, q, fit):
+    """The other way round."""
+    b = fit[k]['bend']; h = np.arange(len(b['x'])) * b['step']; q = np.array(q, float); X, Y = q[..., 0].copy(), q[..., 1].copy(); x, y = X.copy(), Y.copy()
+    for _ in range(8): x, y = X - np.interp(y, h, b['x']), Y - x * np.interp(y, h, b['roll'])
+    q[..., 0] = x; q[..., 1] = y; return q
+def fitted(k, P, fit=None):
+    """A place of the atlas (metres, from its own origin) as millimetres of our frame (fit=FIT: of the figure)."""
+    a = (fit or REF)[k]['atlas']; return bent(k, (np.asarray(P, float) - a['from']) * a['scale'] + a['shift'], fit) * 1000
+def unfitted(k, P, fit): a = fit[k]['atlas']; return (straight(k, np.asarray(P, float) / 1000, fit) - a['shift']) / a['scale'] + a['from']
+def home(k, P): """From our frame into the figure's (mm).""" ; return fitted(k, unfitted(k, P, REF), FIT)
+def back(k, P): """From the figure's into ours.""" ; return fitted(k, unfitted(k, P, FIT), REF)
 def boned(k, P):
-    """A place of BodyParts3D (its millimetres, turned to x left, y up, z front) as millimetres of the figure."""
-    b = FIT[k]['bones']; m = 2 / 1719.16; p = (np.asarray(P, float) - [0, -78.31, 100]) * m - [0, 1.45, 0]; q = p * b['scale'] + b['shift']; q[..., 2] += b['lean'] * p[..., 1] * b['scale'][1]; return bent(k, q) * 1000
+    """A place of BodyParts3D (its millimetres, turned to x left, y up, z front) as millimetres of our frame."""
+    b = REF[k]['bones']; m = 2 / 1719.16; p = (np.asarray(P, float) - [0, -78.31, 100]) * m - [0, 1.45, 0]; q = p * b['scale'] + b['shift']; q[..., 2] += b['lean'] * p[..., 1] * b['scale'][1]; return bent(k, q) * 1000
 
 # ------------------------------------------------------------- the atlas --
 class Atlas:
@@ -144,6 +153,15 @@ def look(ms, name, cam=(0, 0, 1), at=None, size=(900, 900), high=None, up=(0, 1,
     o = np.empty((W * H, 3)); o[:] = back; o[hit] = col * l[:, None] + h[:, None]; o = np.clip(o, 0, 1) ** (1 / 2.2); fn = name if name.startswith('/') else f'{LOOK}/{name}'; Image.fromarray((o.reshape(H, W, 3) * 255).astype(np.uint8)).save(fn); return fn
 
 # ------------------------------------------------------------ BodyParts3D --
+def wall_of(k):
+    """The wall round the opened trunk as the figures' skin has it (data/shell.bin, its last ring): the skin's edge C and the wall's inner edge I, 192 places each, mm."""
+    d = gzip.decompress(open(os.path.join(HERE, '../../data/shell.bin'), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); o, c, _ = h['arrays'][k + '_ring']; a = np.frombuffer(d, np.int16, c, (8 + n + 3) // 4 * 4 + o).reshape(4, 17, 192, 12)[0, 16] / 32767 * 1000; C = a[:, :3] * .5 + np.array(h['meta'][k]['mid']) * 1000; I = C + a[:, 3:6] * .1; return back(k, C), back(k, I)
+
+def shell_of(k):
+    """The figure's own closed skin (data/shell.bin, its finest mesh), points in our frame and triangles."""
+    d = gzip.decompress(open(os.path.join(HERE, '../../data/shell.bin'), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); b = (8 + n + 3) // 4 * 4; m = h['meshes'][k][0]; o, c, t = m['arrays']['position']; lo, e = np.array(m['box'][0]), np.array(m['box'][1]); hi = e if (e > lo).all() and k and 0 else lo + e
+    P = np.frombuffer(d, np.uint16, c, b + o).reshape(-1, 3) / 65535 * (hi - lo) + lo; o, c, t = m['arrays']['index']; return back(k, P * 1000), np.frombuffer(d, np.uint16 if t == 'u16' else np.uint32, c, b + o).reshape(-1, 3)
+
 class Parts3D:
     """BodyParts3D's body: parts by the name of what they are, in its own millimetres turned to our axes (x left, y up, z front)."""
     def __init__(s):

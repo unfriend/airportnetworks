@@ -8698,3 +8698,91 @@ The pictures with and without it differ by 0.5 % at every moment, at 36 s too, w
 
 ***Why a leaf is green* at 31 s** (job `20261226-155353-n2b7`, 10.95 ms): no one drawing is to blame. Each of the groups of piles gives back 0.2 to 0.5 ms; the skins between them and the dust were not tried.
 Left as it is.
+
+## Part 160: the full body explorer for the first time in a headset, and how many triangles it may have (q3x, 26 December 2026)
+
+*Inside us* (`packages/inside`, branch `fullbodyexplorer`, served as an overlay on networks-v408), a first rough version, 90 Hz (full speed 11.11 ms), the hall drawn as in VR, occlusion off. The owner: "test
+them on the quest headsets, i think we can do more triangles". All triangle counts here are for one eye.
+
+**How many triangles** (job `20261226-171718-hhvm`): the closed figures in the hall, with copies of a figure added until it slowed down.
+
+| triangles, one eye | 192k | 292k | 392k to 412k | 492k | 692k | 892k | 1.09M | 1.41M |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| mean ms | 11.11 | 11.87 | 12.9 | 13.57 | 15.05 | 16.69 | 18.03 | 20.34 |
+
+About .75 ms for each 100,000. The owner was right: the budget went up to 300,000 an eye, 400,000 while two levels hand over (`packages/inside/src/SPEC.md`, section 6). Pixels are the scarcer thing.
+
+**What the opened view is made of** (job `20261226-171828-66lc`, 120 Hz, one part hidden at a time): 13.74 ms in all; the hall 5.14, both insides 2.05, both skins 2.0. The hall is to come down to 2.5 ms.
+
+**Places** (jobs `20261226-171517-a5b2`, `20261226-173647-2flu`, `20261226-173648-2ta4`; the last two with the globe, Vienna and the heart joined in):
+
+| place | log10 m a unit | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| the globe | 6.8 | 11.11 | 0 | 69k |
+| the park, the meadow, the roof, through it | 2.8 to .6 | 11.11 | 0 | 46k to 149k |
+| the hall, both closed | home | 11.11 | 0 | 92k |
+| the hall, both opened | home | **12.74** | | 220k |
+| the liver in the open body | -.4 | **11.94** | | |
+| the heart in the chest | -1.3 | 11.11 | 0 | 176k |
+| its wall, its cell | -3.3, -5.2 | 11.11 | 0 | 120k, 97k |
+| its rods | -6.9 | **12.60** | 0 | 80k |
+| its motor | -7.85 | 11.11 | 0 | 65k |
+| the liver's lobules, its cell | -3, -5 | 11.11 | 0 | 98k, 136k |
+| the liver's nucleus | -7 | 11.26 | 4 of 223, longest 41 ms | 100k |
+
+At 5.75, 4.6 and 3.6 Vienna had not been built yet in that job. Measured again with a script that waits for it (job `20261226-174144-8qq9`):
+
+| place | log10 m a unit | there after | mean ms | missed | longest ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Austria from space | 5.75, 5, 4.6 | 4.3 s, 1.4 s, 1.2 s | 11.19, 11.17, 11.23 | 2, 2, 3 of about 230 | 21, 33, 25 |
+| the city | 3.6 | 2.1 s | 11.32 | 5 of 221 | 33 |
+| above the park | 3 | 50.9 s, and still an empty grey view | 11.87 | 17 of 214 | 46 |
+| the park | 2.4 | not in 60 s: a bare hole round the hall | 11.22 | 4 of 224 | 30 |
+
+So the way down from above has a fault: the park never comes, though it stood at once when the job went straight from the globe to 2.8.
+
+**The same way after the first repairs** (two joins later, 26 December, about 18:00 UTC; jobs `20261226-175417-emz1`, `20261226-175922-9tlh`, ten stops in one visit). The cause: over 200 MB the story let go of the very
+part one stood in and built it again for ever; now nothing is let go that was on show in the last six seconds, and the limit is 260 MB. Every stop stood at once and came back: Austria, the city, the park and the
+liver's nucleus 11.11 to 11.12 ms with no frame missed (up to 126k triangles an eye), the roof 11.22 (3 of 225 missed, 211k), the heart's cell 11.33 (3 of 222). Still wrong: the ground is black for the first ten
+seconds, since the shapes come before their pictures.
+
+**The hall's new materials for a headset** (job `20261226-175924-kfjh`, 120 Hz): with both figures opened **8.81 ms, before 13.74**; closed 8.78, with 16 of 290 frames missed. At the first opening the hall
+stuttered (job `20261226-175417-emz1`: 36 of 223 missed, the longest 92 ms); not at the second.
+
+**The globe, the opened body, the brain and the networks** (seventh join, 26 December, about 18:08 UTC; jobs `20261226-180630-viex`, `20261226-180632-682h`, the older figures and organs still):
+
+| place | log10 m a unit | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| the globe, just arrived | 6.8 | 11.53 | 6 of 219, longest 37 ms | 70k |
+| Europe under one | 6.2 | 11.11 | 0 | 79k |
+| the hall, both opened | home | 11.11 (before the new materials 12.74) | 0 | 197k |
+| the liver in the open body, just arrived | -.55 | 11.67 | 9 of 216 | 196k |
+| the brain: opened head, cortex, cells, finer cells, synapse | -.9, -2.4, -4.1, -5.1, -6 | 11.11 each | 0 | 64k to 182k |
+| the body's network, closed and glass | home | 11.11, 11.16 | 0, 1 | 111k, 261k |
+| the proteins' network in the nose's cell | -5, -5.3 | 11.60, 11.12 | 5 of 221, 0 | 137k, 112k |
+
+What is missed is missed in the first seconds at a place whose parts have just come. Seen: the opened head is empty, the cortex floats as a slab in the dark, and the brain's tissue ends about 25 degrees under
+the level with black below.
+
+**The rebuilt figures, the outdoors and the heart** (eighth join, `4379f677`, 26 December, about 18:28 UTC; jobs `20261226-182552-m6qh`, `20261226-182553-oef5`; what each part of the heart costs: `20261226-183521-qpcc`, 120 Hz):
+
+| place | log10 m a unit | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| the hall, closed, just opened | home | 11.39 | 6 of 222 | 130k |
+| both opened for the first time | home | 12.12 | 19 of 207, longest 99 ms | 211k |
+| the glass look (the figures are not glass yet) | home | 11.10 | 0 | 282k |
+| her liver, his liver, her chest, her head | -.55 to -.9 | 11.11 | 1 of 226, 0, 0, 0 | 116k to 211k |
+| Vienna, the city, the park, the roof, the roof window | 3.6, 3, 2.4, 1.5, .8 | 11.11 | 0 at all five | 122k to 238k |
+| the heart's cells, just arrived | -5.2 | **17.32** (standing 10.47) | 83 of 147, longest 207 ms | 84k |
+| a rod of muscle | -6.3 | **15.29** (standing, at 120 Hz: 16.04) | 24 of 166 | 143k |
+| the motors, just arrived | -6.9 | **16.10** (standing 9.73) | 71 of 160, longest 200 ms | 43k |
+| one motor | -7.4 | 11.11 | 0 | 68k |
+
+Two causes. At -6.3 one mesh of long thin rods lying over one another costs 7.3 of the 16 ms: pixels, not triangles. At -5.2 and -6.9 the picture itself is cheap, but the levels below are fetched and made in those seconds, in steps of up to
+200 ms. Both are under the floor of 72 frames a second and are being mended before anything else there. Seen: the river has water, the grey band above the roof is gone; the hall turns brown when one stands close.
+
+**The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
+probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
+
+**What only the headset showed**: it sees far past the edge of a flat picture. The panel covers the left half of the scene; the heart cell's neighbour hangs in front of the panel; the cut chest has holes
+where the bones should be; the park floats as an island in the sky; Vienna came more than fifteen seconds late, with empty dark until then. All are with their builders. Nobody has worn it yet.

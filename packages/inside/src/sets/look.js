@@ -1,5 +1,5 @@
 // The story's light and materials (FX): the film layer's studio, its things cut and melted from scale to scale (tools/engine/SPEC.md, "The film layer"). A file of helpers, not a set.
-const FX = fxLight({ cuts: FXMELT, tone(W, sets) { hallLight(sets.hall); } });
+const FX = fxLight({ cuts: FXMELT, tone(W, sets) { hallLight(sets.hall); const g = sets['globe:world']; if (g && g.group.visible) for (let i = 0; i < 9; i++) W[i] *= .1; } });   // (round the globe it is as dark as space is)
 function lookMore(o, xr) { if (!xr) o.back *= GL.fit; }   // (a small page stands further off: the haze steps back with it, or it would swallow the picture)
 // The light on the two figures while they stand in the hall (notes/hall.md): not the dark studio's but the evening's. The sun low on the left, warm, a little further round and higher than it lies on the
 // floor, so that it grazes a body and models it across; the lit ceiling, strongest before them on the left; the floor's warm light from below; the shaded side cool and clear, about half as bright. It

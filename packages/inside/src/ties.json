@@ -1,0 +1,19 @@
+{
+  "about": "What this story's offline scripts and the builds of its wings read of another story (tools/engine/ties.mjs; node tools/engine/uses.mjs prints them all, its --check refuses a tie that is not named here). Whoever changes such a file asks whether the script should run again; nothing does it by itself, but the wings: src/wings.mjs --check says when one is out of step with its giver. from: a file, or the folder where the script puts the name together; given: the path is handed to it on its command line.",
+  "ties": [
+    { "file": "models/br_site.py", "from": ["packages/cdk5live/data"], "what": "The living neuron's published nerve cell (H01, credited) and its surroundings: the shapes the brain's levels are placed round" },
+    { "file": "models/clear.mjs", "from": ["packages/dive3/src/models"], "what": "All the way in 3's program for the clouds over Vienna, run without the great systems, for a clear evening" },
+    { "file": "models/globe.mjs", "from": ["packages/airports3d/data/ground.bin"], "what": "The living network's ground: heights and coasts of the Earth" },
+    { "file": "models/hall-park.mjs", "from": ["packages/dive3/src/models/park-place.mjs", "packages/dive3/src/models/park-wheel.mjs"], "what": "Where the trees and the wheel of the park stand, and the wheel's shape: what is seen through the hall's windows" },
+    { "file": "models/meadow.mjs", "from": ["packages/dive3/src/models/park-sun.mjs", "packages/dive3/src/models/park-ground.mjs", "packages/dive3/src/models/park-meadow.mjs", "packages/dive3/src/models/park-place.mjs", "packages/dive3/src/models/park-tree.mjs", "packages/dive3/src/models/park-wheel.mjs", "packages/dive3/src/models/park-fair.mjs"], "what": "The park of All the way in 3: its sun, ground, meadow, trees, wheel and fair, made again round the hall" },
+    { "file": "models/net_body.py", "from": ["packages/pet"], "what": "The organs and links of the body's network (Geist and others, Med 6, 100881, 2025, CC BY 4.0), from packages/pet/src/sets/data.js" },
+    { "file": "models/net_data.mjs", "from": ["packages/pet/src/sets/data.js", "packages/topo"], "what": "The numbers of the body's network, and the patch of liver cells and its neighbour links (HistoPLUS, CC BY 4.0), from packages/topo/src/sets/data.js" },
+    { "file": "models/net_map.mjs", "from": ["packages/ppicell/src/sets/pdata.js", "packages/infection/src/models/flu-partners.json", "packages/dive3/src/models/cell-place.mjs", "packages/infection/src/sets/cell.js"], "what": "The proteins with their rooms and contacts, which of them the flu's proteins hold, and where the parts of the two cells lie, so that each protein of the map stands in its room" },
+    { "file": "models/organs_heart.py", "from": ["packages/muscle/data/heart.bin"], "what": "The muscle story's heart: its surface pictures" },
+    { "file": "models/shell_body.py", "from": ["packages/infection/src/models", "packages/future/data/body.bin"], "what": "The flu story's program for the head (its rig and base body), and the skeleton of the future's body" },
+    { "file": "models/shell_fit.py", "from": ["packages/future/data/body.bin"], "what": "The skeleton of the future's body, fitted into the two figures" },
+    { "file": "models/shell_open.py", "from": ["packages/infection/data/head.bin", "packages/infection/src/models/you-profile.json", "packages/future/data/body.bin"], "what": "The flu story's opened head and its profile, and the skeleton's ribs and breastbone, for the openings" },
+    { "file": "wings/liver.mjs", "from": ["packages/dive3"], "what": "The liver's levels of All the way in 3 (sets, tables, helpers), with the licence note of the light they carry" },
+    { "file": "wings/outer.mjs", "from": ["packages", "packages/dive3"], "what": "The whole programs of dive3 (globe, region, city, park) and airports3d (the living Earth and its network), built by their own build.mjs and cut down to what the outdoor wings need" }
+  ]
+}

@@ -17,15 +17,25 @@ def cage(s, whole=False):
     """Ribs, spine and breastbone and the flesh between; open in front: past a plane at the armpits, below the first ribs. Its colours need how far each place lies from bone: s.rib, s.gristle."""
     w, L = s.w, s.L; bp = lambda n: [(q[0], boned(s.k, q[1]), q[2]) for q in s.B.parts(n)]
     rib, gri, spine = merged(s, bp('rib')), merged(s, bp('costal cartilage')), merged(s, bp('thoracic vertebra') + bp('sternum'), close=2.5); s.rib = np.minimum(rib, spine); s.gristle = gri
-    bone = np.minimum(s.rib, gri); sl, d = closed(L, bone < 0, 38.0); X = L.xyz(sl); q = X[..., 1] - (1318 if w else 1462); d = np.maximum(d + .3, q); d = np.minimum(d, bone[sl]); d = ndi.gaussian_filter(d, .8); z1, y1 = (24.0, 1314.0) if w else (30.0, 1458.0)
+    bone = np.minimum(s.rib, gri); sl, d = closed(L, bone < 0, 38.0); X = L.xyz(sl); q = X[..., 1] - (1318 if w else 1462); d = np.maximum(d + .3, q); d = np.minimum(d, bone[sl]); d = ndi.gaussian_filter(d, .8);
     s.hollow = (sl, d)
-    s.cutz = lambda y: z1 + 3.0 * np.sin(y / 31.0) * smoothstep(y1, y1 - 20, y) + np.maximum(y - y1, 0) / .75   # (the cut: a plane at the armpits, sloping forward over the first ribs, so that one looks onto it)
-    if not whole: d = np.maximum(d, (X[..., 2] - s.cutz(X[..., 1])) * np.where(X[..., 1] > y1, .6, 1.0))
+    # the cut: just inside the wall's inner edge, so that the ribs' ends frame the opening
+    zc = np.full((2, L.n[1]), np.nan); full = np.full(L.n, 60.0, F); full[sl] = d; ys = L.lo[1] + np.arange(L.n[1]) * H; xs = L.lo[0] + np.arange(L.n[0]) * H; mx = s.I[:, 0].mean()
+    for j, y in enumerate(ys):
+        for i in (0, 1):
+            q = s.I[(s.I[:, 0] < mx) == (i == 0)]; q = q[np.argsort(q[:, 1])]; x = np.interp(y, q[:, 1], q[:, 0]) + (7 if i == 0 else -7); m = np.where(full[int(round((x - L.lo[0]) / H)), j] < 0)[0]
+            if len(m) and (1168 if w else 1308) < y < (1285 if w else 1435): zc[i, j] = L.lo[2] + m[-1] * H
+    zc = np.stack([ndi.gaussian_filter1d(np.interp(ys, ys[np.isfinite(r)], r[np.isfinite(r)]), 10) for r in zc]); say('the ribs are cut at z', zc[:, ::40].round().tolist())
+    side = [(lambda q: q[np.argsort(q[:, 1])])(s.I[(s.I[:, 0] < mx) == (i == 0)]) for i in (0, 1)]
+    def cutz(x, y):   # (tilted to the middle, more nearly across the ribs)
+        a, b = (np.interp(y, ys, zc[i]) + .55 * np.clip((1 if i else -1) * (x - np.interp(y, side[i][:, 1], side[i][:, 0])), -45, 25) for i in (0, 1)); return a + (b - a) * smoothstep(-20, 20, x - mx)
+    s.cutz = cutz
+    if not whole: d = np.maximum(d, X[..., 2] - s.cutz(X[..., 0], X[..., 1]))
     s.put('cage', sl, d, 'hard')
 
 def ends(s):
     """The face of that cut, finely: a height over the front, where the cage was cut through."""
-    w = s.w; h = .8; x = np.arange(-150, 150, h) if w else np.arange(-176, 176, h); y = np.arange(1070, 1352, h) if w else np.arange(1200, 1500, h); X, Y = np.meshgrid(x, y, indexing='ij'); Z = s.cutz(Y) + .35; sl, d = s.hollow; g = s.L.grid(sl, d)(np.stack([X, Y, Z], -1)); r = s.L.grid(tuple(slice(0, n) for n in s.L.n), np.minimum(s.rib, s.gristle))(np.stack([X, Y, Z], -1)); Z = Z - 1.6 * smoothstep(-1.2, .4, g) + .5 * smoothstep(.4, -.5, r); return X, Y, Z, g < .3
+    w = s.w; h = .8; x = np.arange(-150, 150, h) if w else np.arange(-176, 176, h); y = np.arange(1070, 1330, h) if w else np.arange(1200, 1480, h); X, Y = np.meshgrid(x, y, indexing='ij'); Z = s.cutz(X, Y) + .35; sl, d = s.hollow; g = s.L.grid(sl, d)(np.stack([X, Y, Z], -1)); r = s.L.grid(tuple(slice(0, n) for n in s.L.n), np.minimum(s.rib, s.gristle))(np.stack([X, Y, Z], -1)); Z = Z - 1.6 * smoothstep(-1.2, .4, g) + .5 * smoothstep(.4, -.5, r); o = np.maximum(s.L.grid((slice(0, s.L.n[0]), slice(0, s.L.n[1]), slice(0, s.L.n[2])), np.repeat(s.out[:, :, None], s.L.n[2], 2))(np.stack([X, Y, 0 * X], -1)), 0); return X, Y, Z, (g < .3) & (o < 1.5)
 
 def great(s):
     """Aorta, trunk of the lungs, hollow veins and what branches off, as tubes; rows x y z half-width."""
@@ -52,5 +62,6 @@ def bag(s):
 def dome(s):
     """The diaphragm: three millimetres of flesh over liver, stomach and spleen, tendon at its height; its front hangs down over the liver a little way and ends in a cut edge."""
     L, w = s.L, s.w; a = s.union([n for n in ('liver', 'stomach', 'spleen') if n in s.O], 60.0); y0 = 1100 if w else 1235; a[:, :np.searchsorted(L.lo[1] + np.arange(L.n[1]) * H, y0 - 30)] = 60; sl, c = closed(L, a < 0, 24.0); q = tuple(slice(max(z.start - 5, 0), min(z.stop + 5, n)) for z, n in zip(sl, L.n)); a = np.full(L.n, 60.0, F); a[sl] = ndi.gaussian_filter(c, 1.4); m = ndi.gaussian_filter(signed(a[q] < 0, H), 1.6); X = L.xyz(q); x, y, z = X[..., 0], X[..., 1], X[..., 2]; no = Noise(71)
-    P = [(-140, 1150), (-110, 1166), (-75, 1180), (-35, 1176), (0, 1168), (30, 1166), (60, 1172), (90, 1172), (112, 1158), (140, 1140)] if w else [(-170, 1296), (-130, 1312), (-85, 1324), (-40, 1318), (0, 1308), (35, 1306), (70, 1312), (100, 1312), (130, 1298), (170, 1280)]
-    ye = np.interp(x, *np.array(P, float).T) + 4 * no.fbm(X / 24, 1.0, 2) - 70 * smoothstep(20, -40, z); th = 1.5 + .35 * no.fbm(X / 9, 1.0, 2); e = np.abs(m - 3.0) - th; e = smax(e, s.skin(X) + 27.0, 3.0); s.put('diaphragm', q, np.maximum(e, (ye - y) * .85).astype(F), 'hard'); s.under = (q, m)
+    top = np.where((m < 0).any(1), y[0, :, 0][np.maximum(m.shape[1] - 1 - np.argmax((m < 0)[:, ::-1], 1), 0)], -9e3); top[:, z[0, 0] > (62 if w else 92)] = -9e3; j = top.argmax(1); yc = top.max(1); ok = yc > 0; xs = x[:, 0, 0]; yc = ndi.gaussian_filter1d(np.interp(xs, xs[ok], yc[ok]), 4, mode='nearest'); zc = ndi.gaussian_filter1d(np.interp(xs, xs[ok], z[0, 0][j][ok]), 6, mode='nearest'); s.crest = (xs, yc, zc); mx = s.I[:, 0].mean()
+    # (cut just before it turns down in front: a thin line of red over the liver; at both sides it runs down along the ribs it springs from)
+    ye = yc[:, None, None] - 3.0 + .8 * no.fbm(X / 30, 1.0, 1) - 60 * smoothstep(6, -30, z - zc[:, None, None]) - 50 * smoothstep(82, 102, np.abs(x - mx)); u = np.clip((y - ye) / 12, 0, 1); th = .55 + .95 * u + .2 * no.fbm(X / 9, 1.0, 2); e = np.abs(m - 1.2 - 1.6 * u) - th; e = smax(e, s.skin(X) + 27.0, 3.0); s.put('diaphragm', q, np.maximum(e, (ye - y) * .85).astype(F), 'hard'); s.under = (q, m)
