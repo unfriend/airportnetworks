@@ -120,7 +120,7 @@ vec3 hBoard(vec2 q) { vec3 t = textureGrad(uBoard, vec2(q.x / 1024.0, 1.0 - q.y 
   const ceiling = add(cg, FX.solid(set, { geo: cg, col: '#ffffff', uv: true, side: THREE.DoubleSide, uniforms: U, head: HEAD + `varying vec3 vLit;\n#ifdef attribute\n${PIC0}\n#endif\n`, move: 'vMet = p; vNo = n;', last: `{ vec2 q = vMet.xz; vec4 l = hLm((vec2(160.5, 0.5) + clamp((q + vec2(16.0, 14.0)) / 32.0, 0.0, 1.0) * 95.0) / 256.0); vec3 e = 0.84 * hLit(l), s = H_COOL * (hSkin(q) * uDim.z); float k = aUv.x; vec2 g = abs(mod(q + 2.0, 4.0) - 2.0), b = 1.0 - g / 2.0; float m = max(b.x, b.y); m *= m * m; m *= m;
     vLit = k < 0.5 ? e : k < 1.5 ? s * (1.0 - 0.13 * m) + e * 0.25 : k < 2.5 ? (s + e * 0.25) * 0.62 : k < 3.5 ? (s * mix(0.62, 0.40, aUv.y) + e * 0.2) : H_COOL * (uDim.z * (0.40 + 0.95 * hSkin(q))) + e * 0.2; }`,
     body: 'vec3 k = fxFin(vLit * uBack) + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0 * uFin; gl_FragColor = vec4(k, 1.0) * (uMelt * uPart); return;' }), 4);
-  const pick = (g, ks) => { const k = g.attributes.aCol.array, I = g.index.array, o = []; for (let i = 0; i < I.length; i += 3) if (ks.includes(Math.round(k[4 * I[i] + 3] / 20))) o.push(I[i], I[i + 1], I[i + 2]); const q = new THREE.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(o); q.userData = g.userData; return q; }, NOT6 = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11];   // (some of a mesh's triangles, by their kind)
+  const pick = (g, ks) => { const k = g.attributes.aCol.array, I = g.index.array, o = []; for (let i = 0; i < I.length; i += 3) if (ks.includes(Math.round(k[4 * I[i] + 3] / 20))) o.push(I[i], I[i + 1], I[i + 2]); const q = new THREE.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(o); q.userData = g.userData; return q; }, NOT6 = [0, 1, 2, 3, 4, 5, 7, 8, 9, 11];   // (some of a mesh's triangles, by their kind)
   const house = add(pick(hg, NOT6), FX.solid(set, { geo: hg, col: '#ffffff', uv: true, near: 1, uniforms: U, head: HEAD + 'varying vec4 vLamp; flat varying float vKind;', fhead: PIC + FLAPS, move: 'vKind = floor(aCol.a * 12.75 + 0.5); if (vKind > 8.5 && vKind < 9.5 || vKind > 10.5) p.x += (aUv.x < 0.5 ? -4.1 : 4.1) * uOpenR; if (vKind > 0.5 && vKind < 1.5 || vKind > 2.5 && vKind < 3.5) { p = hBoardAt(p, 1.0); n = hBoardAt(n, 0.0); } vMet = p; vNo = n; vLamp = aBake * aBake * ' + M.scale.toFixed(3) + ';', last: TOEYE, body: `{
   vec3 D = normalize(vMet - vEye), N = normalize(vNo), c; float px = max(length(fwidth(vMet)), 1e-4); ${NOLIGHT}
   if (vKind < 4.5) {
@@ -137,7 +137,7 @@ vec3 hBoard(vec2 q) { vec3 t = textureGrad(uBoard, vec2(q.x / 1024.0, 1.0 - q.y 
   } else if (vKind < 9.5) {   // the house from outside, and the roof light's frames
     float s = max(dot(N, H_SUNO), 0.0); if (s > 0.0 && vMet.y > 7.2 && vKind < 9.0) s *= hRoofSun(vMet, N); vec3 sky = vec3(0.22, 0.28, 0.40) * (0.62 + 0.38 * N.y); if (vKind > 7.5 && vKind < 8.5) { vec2 g = abs(mod(vMet.xz + 2.0, 4.0) - 2.0), e = vec2(16.06, 17.0) - abs(vMet.xz - vec2(0.0, 1.0)); vec2 r = max(abs(vMet.xz - vec2(0.0, 10.0)) - 4.2, 0.0); sky *= 1.0 - 0.45 * exp(-max(min(e.x, e.y), 0.0) / 0.20) - 0.40 * exp(-length(r) / 0.16); s *= 1.0 - 0.25 * hLine(g.x, 0.06, px); sky *= 1.0 - 0.18 * hLine(g.x, 0.06, px); float n = hNo(vMet.xz * vec2(0.5, 0.22)) * 0.6 + hNo(vMet.xz * vec2(3.0, 1.2)) * 0.4; s *= 0.90 + 0.16 * n; sky *= 0.93 + 0.12 * n; }
     c = vCol.rgb * (H_WARM * vec3(1.0, 1.08, 1.25) * 1.55 * s + sky); if (vKind > 8.5) { vec3 e = vCol.rgb * hLit(vLamp); c = N.y < -0.5 ? e : vEye.y < 7.0 ? mix(e, c, 0.5) : c; }
-  } else if (vKind < 10.5) { vec2 u = (vMet.xz + 70.0) / 140.0; c = hSq(texture2D(uAbove, u).rgb); float gy = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(gy) * vec3(0.95, 1.0, 0.86), c, 0.62) * 0.52; float n1 = hNo(vMet.xz * 3.1), n2 = hNo(vMet.xz * 11.0) * smoothstep(0.12, 0.03, px), n3 = hNo(vMet.xz * 0.45); c *= 0.72 + 0.26 * n1 + 0.24 * n2 + 0.10 * n3; fxCov *= smoothstep(69.0, 48.0, length(vMet.xz)); }
+  } else if (vKind < 10.5) { vec2 u = (vMet.xz + 70.0) / 140.0; c = hSq(texture2D(uAbove, u).rgb); float gy = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(gy) * vec3(0.95, 1.0, 0.86), c, 0.62) * 0.52; float n1 = hNo(vMet.xz * 3.1), n2 = hNo(vMet.xz * 11.0) * smoothstep(0.12, 0.03, px), n3 = hNo(vMet.xz * 0.45); c *= 0.72 + 0.26 * n1 + 0.24 * n2 + 0.10 * n3; fxCov = 0.0; }
   else { vec3 R = reflect(D, N); float up = clamp(R.y, 0.0, 1.0), k = 0.10 + 0.75 * pow(1.0 - up, 3.0); c = mix(vec3(0.30, 0.34, 0.42), vec3(0.10, 0.16, 0.27), up) * k * 1.6; c += vec3(0.16, 0.165, 0.165) * uDim.z * up * up + vec3(0.010, 0.014, 0.016); c += H_WARM * 0.10 * smoothstep(0.55, 0.8, hNo(R.xz * 5.0 + vMet.xz * 0.05)) * k; }
   m.emi = c * uBack; }` })), house0 = add(pick(form('hall0'), NOT6), house.material);
   // ================================================================ the floor ==
@@ -251,7 +251,7 @@ void main() {
     const matt = put(pick(hg, [0, 2, 3]), mat(hg, { head: HEAD + LIT, move: 'vKind = floor(aCol.a * 12.75 + 0.5); if (vKind > 2.5) { p = hBoardAt(p, 1.0); n = hBoardAt(n, 0.0); } vMet = p; vNo = n;',
       last: `TOEYE { vec3 D = normalize(vMet - vEye), N = vNo; vec4 lamp = aBake * aBake * ${M.scale.toFixed(3)}; vec3 e = hLit(lamp); float s = uDim.x > 0.001 ? max(dot(N, H_SUN), 0.0) : 0.0; if (s > 0.0) s *= hSunny(vMet + N * 0.02, 0.0); e += H_WARM * (1.25 * s * uDim.x); vLit = aCol.rgb * e;
       if (vKind > 1.5 && vKind < 2.5) vLit = vLit * 0.45 + mix(vec3(0.40, 0.37, 0.32), vec3(0.62, 0.60, 0.55), smoothstep(0.0, 0.9, aUv.y)) * (0.95 * uDim.z) * (0.80 + 0.20 * sin(3.1416 * aUv.x)) + H_NIGHT * 0.035 * uDim.w; float F = pow(1.0 - max(dot(N, -D), 0.0), 5.0); vLit += e * (0.03 + 0.22 * F) * (vKind > 1.5 ? 1.0 : 0.6); }`.replace('TOEYE', TOEYE), body: 'vec3 c = vLit; ' + END }), 2, 'matt');
-    const rich = put(pick(hg, [1, 4, 9, 11]), house.material, 2, 'small'), above = put(pick(hg, [7, 8, 10]), house.material, 5, 'above');   // (little of the picture: the page's own; the house from above: only when one is above it)
+    const rich = put(pick(hg, [1, 4, 9, 11]), house.material, 2, 'small'), above = put(pick(hg, [7, 8]), house.material, 5, 'above');   // (little of the picture: the page's own; the house from above: only when one is above it)
     const wg = pick(hg, [5]), walls = put(wg, mat(wg, { uniforms: { uOnce: own(rtF.texture) }, head: HEAD, fhead: 'uniform sampler2D uOnce;' + PIC0, move: 'vMet = p; vNo = n;', body: `float a = abs(vNo.x) > 0.5 ? vMet.z : vMet.x, px = max(fwidth(a) + fwidth(vMet.y), 1e-4), j = max(hLine(mod(a + 1.0, 2.0) - 1.0, 0.014, px), hLine(vMet.y - 2.72, 0.014, px)); vec4 lamp = texture2D(uLight, vUv); vec3 c = hLit(lamp * lamp * H_S);
       if (vNo.x < -0.5) { float s = texture2D(uOnce, vec2((vMet.z + 14.0) / 32.0, (1028.0 + vMet.y * 32.0) / 1280.0)).r; c += H_WARM * (1.25 * 1.25 * 0.71515 * uDim.x) * (s * s); } c *= vCol.rgb * (1.0 - 0.62 * j); float g = smoothstep(px, -px, vMet.y - 0.045); c = mix(c * (1.0 - 0.10 * exp(-vMet.y * 14.0) * (1.0 - uDim.w)), c * 0.16 + H_NIGHT * 1.1 * uDim.w, g); ${END}` }), 4, 'walls');
 
@@ -318,7 +318,7 @@ void main() {
       G.updateWorldMatrix(true, false); set.group.updateMatrixWorld(true); G.matrixWorld.decompose(eye6.position, eye6.quaternion, _s); eye6.position.set(...HC).applyMatrix4(G.matrixWorld); for (const c of eye6.children) { c.near = .1 * _s.x; c.far = 400 * _s.x; c.updateProjectionMatrix(); } eye6.updateMatrixWorld(true);
       try { eye6.update(r, G); } finally { for (const e of hide) e.visible = true; FX.u.uFin.value = fin; set.fx.uMelt.value = melt; FX.u.uAR.value = ar; U.uBack.value = bk; }
     }
-    return { all, floor: floorN, above, look6, paintOnce, once, sides: floorN.material.uniforms.uSideE.value, free() { rtF.dispose(); rtG.dispose(); room.dispose(); } };
+    return { all, floor: floorN, above, small: rich, look6, paintOnce, once, sides: floorN.material.uniforms.uSideE.value, free() { rtF.dispose(); rtG.dispose(); room.dispose(); } };
   })();
   // ================================================================ how it lives ==
   const EYE = [0, 0, 0], _e = new THREE.Vector3(), _i = new THREE.Matrix4();
@@ -331,12 +331,14 @@ void main() {
       set.stop = .1 + .9 * sm(-.15, -.7, L.lw);   // (the lens: all of the hall sharp, the evening outside is painted soft; close to a body it opens)
       set.lit = sm(-1, -.35, L.lw) * L.share * (1 - sm(0, .7, g));   // (how much of the light on the figures is the hall's: sets/look.js)
      
-      const hs = !!(XR.on || HALL.hs), ar = FX.u.uAR.value > .5, few = L.lw < -.5; glass.visible = !ar && !hs; house.visible = !ar && !few && !hs; house0.visible = !ar && few && !hs; plinths.visible = !few; plinths0.visible = few; ceiling.visible = !ar; floor.visible = ar || !hs; for (const e of near.all) e.visible = hs && !ar;
+      const hs = !!(XR.on || HALL.hs), ar = FX.u.uAR.value > .5, few = L.lw < -.5, far = L.lw > 1.7, up = L.eye(EYE)[1] > 6.4;   // (beyond 1.7 only the house from above is left, in the outside's own Vienna)
+      glass.visible = !ar && !far && !hs; house.visible = !ar && !few && !hs; house0.visible = !ar && few && !hs; plinths.visible = !few && !far; plinths0.visible = few; ceiling.visible = !ar && !far; floor.visible = !far && (ar || !hs);
+      for (const e of near.all) e.visible = hs && !ar && !far; near.above.visible = hs && !ar && up; near.small.visible = hs && !ar;
       { const m = hs ? HALL.aside : null, a = m ? m[2] * PI / 180 : 0; U.uMove.value.set(m ? m[0] : 0, m ? m[1] : 0, cos(a), sin(a)); }
       { const s = U.uSunS.value, a = Math.atan2(s.x, s.y) / (2 * PI) * 32; s.z = ((a - S.plinth_w * 32 / 360) % 32 + 32) % 32; s.w = ((a - S.plinth_m * 32 / 360) % 32 + 32) % 32; }
-      if (hs && !ar) { const r = GL.renderer; L.eye(EYE); near.above.visible = EYE[1] > 6.4; if (r && near.once.at < 1) near.paintOnce(r); else if (r) near.look6(r); }
+      if (hs && !ar && !far) { const r = GL.renderer; if (r && near.once.at < 1) near.paintOnce(r); else if (r) near.look6(r); }
       U.uBack.value = 1 - .5 * sm(-.25, -.75, L.lw);   // (close to a figure the hall steps back: a wet organ carries the picture then)
     }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
 SETS.hall.prep = () => MODELS.prep('hall') && FX.prep();
-SETS.hall.world = { unit: 1, at: [0, 0, 0], lw: [1.5, 1.2, -1.15, -1.35] };
+SETS.hall.world = { unit: 1, at: [0, 0, 0], lw: [3.35, 3.1, -1.15, -1.35] };
