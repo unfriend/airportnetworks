@@ -12,7 +12,7 @@ export default {
         two @ begin+.8 = A woman and a man, both closed. Choose an organ, and we go in.
         out @ begin+1.4 = Or go the other way: out through the roof, over Vienna, to the whole Earth.
         go @ begin+1.8 = Look for yourself
-        credits @ begin+2 = Bodies: MakeHuman (CC0). Organs: Human Reference Atlas (CC BY 4.0). What each size shows, and what is drawn, stands on its card.
+        credits @ begin+2 = Bodies: MakeHuman (CC0). Organs: Human Reference Atlas, HuBMAP. Bones, stomach: BodyParts3D, © The Database Center for Life Science. Heart: Rodero et al. 2021. All three CC BY 4.0, changed by us. More on each card.
       `,
       on: { begin: [[0, 'view', 'trip.default']], go: [[4, 'mark', 'rest', 'all is said']] }, tail: 7,
     },

@@ -12,10 +12,10 @@ What one sees when a figure or its skull is opened, and in glass. The sets are `
 | lungs, liver, gallbladder, spleen, pancreas, kidneys, bladder, duodenum, large bowel, womb, tubes, ovaries, prostate, windpipe, great vessels, pelvis; the vessel trees of the glass figures; the brain's place and size in each head | Human Reference Atlas, united female and male, v1.10 (HuBMAP) | CC BY 4.0 |
 | stomach, gullet; ribs, cartilage, spine, breastbone, collar and shoulder bones | BodyParts3D 4.0, (c) The Database Center for Life Science | CC BY 4.0 |
 | the heart, its form and its beat | `packages/muscle/data/heart.bin`, after Rodero and others 2021 | CC BY 4.0 |
-| the brain's folds | fsaverage, FreeSurfer's average of 40 brains (Fischl and others 1999), as `packages/cdk5live/data/brain_hi.bin` has it, changed by us | FreeSurfer's own licence: copies and changed versions may be passed on if its part B goes with them (`licences/freesurfer.txt`) |
-| the cerebellum and the stem | the MNI ICBM152 average (Fonov and others 2009), from the same file, its fine leaves ours | may be passed on with its notice (`licences/mni.txt`) |
+| the brain's folds | fsaverage, FreeSurfer's average of 40 brains (Fischl and others 1999), as `packages/cdk5live/data/brain_hi.bin` has it, changed by us | FreeSurfer's own licence: copies and changed versions may be passed on if its part B goes with them (`../../licences/freesurfer.txt`) |
+| the cerebellum and the stem | the MNI ICBM152 average (Fonov and others 2009), from the same file, its fine leaves ours | may be passed on with its notice (`../../licences/mni.txt`) |
 
-The two brain averages are not CC BY: their texts have to stay in this folder, which is deployed with the app. The owner has not confirmed them yet
+The two brain averages are not CC BY: their texts have to travel with the app: they lie in `packages/inside/licences/` (a package's `src/` is not part of an installed copy). The owner has not confirmed them yet
 (`docs/data-and-permissions.md`, "TO FILL", has the same question open for `cdk5live`).
 
 The placenta of the female atlas body is left out. No photograph is in the files: colours and relief were drawn here after looking at surgical photographs.

@@ -1,0 +1,134 @@
+Inside us: the sources of what is in this package, their terms, and what we changed
+
+"Our files" are data/, wings/ and main.js. "Lent" means read from another story's folder when the page runs, or built into
+ours from it. CC BY 4.0 is Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/ .
+CC0 1.0 is a dedication to the public domain, https://creativecommons.org/publicdomain/zero/1.0/ .
+
+BODIES AND ORGANS
+
+1. MakeHuman: base mesh, targets and rig. The MakeHuman community. https://github.com/makehumancommunity/makehuman
+   CC0 1.0.
+   In: data/shell.bin; the figures' outlines in data/hall.bin.
+   Changed: mixed anew into a woman and a man, posed, refined; hair and clothes are ours. Nobody's likeness.
+
+2. Human Reference Atlas, united female and male, version 1.10. HuBMAP. https://humanatlas.io
+   CC BY 4.0.
+   In: data/organs.bin, data/organs_brain.bin (the brain's place and size), data/shell.bin (the bodies the figures are
+   fitted to), data/hall.bin (by way of the skins), main.js (where the cords of the body's network lie).
+   Changed: made one solid each, evened, pressed together, some moved or reshaped for the picture, coloured by us.
+
+3. BodyParts3D 4.0, (c) The Database Center for Life Science, licensed under CC Attribution 4.0 International.
+   http://lifesciencedb.jp/bp3d/   CC BY 4.0.
+   In: data/organs.bin (stomach, gullet, ribs, cartilage, spine, breastbone, collar and shoulder bones), data/shell.bin
+   (ribs, skull, arm and leg bones). Lent: the head cut down the middle (packages/infection/data/head.bin, the way into
+   the nose) and the heart's coronary arteries (packages/muscle/data/heart.bin).
+   Changed: fitted by landmarks into our two bodies, reduced, coloured by us.
+
+4. The shape and fibre directions of a healthy heart: mesh 05 of a virtual cohort of four-chamber hearts. Rodero and
+   others, PLOS Computational Biology, 2021. https://doi.org/10.5281/zenodo.4590294   CC BY 4.0.
+   In: data/organs.bin (the heart in both figures). Lent: packages/muscle/data/heart.bin (the way into the heart).
+   Changed: set where the atlas's heart lies; vessels, valves, fat, cells and the beat are drawn or worked out by us.
+
+5. fsaverage, FreeSurfer's average cortex of 40 brains. Fischl and others, 1999. From TemplateFlow (tpl-fsaverage).
+   FreeSurfer's own software licence. Its text lies in this package: licences/freesurfer.txt.
+   In: data/organs_brain.bin, data/br_fold.bin.
+   This is a changed version, not the original: reduced, set to each figure's size and place; arachnoid, vessels, the
+   cut and all colours are ours.
+
+6. MNI ICBM152 2009 average: cerebellum and brain stem. Fonov and others, 2009.
+   In: data/organs_brain.bin. Changed: reduced; the fine leaves of the cerebellum are ours.
+   Its notice (also in licences/mni.txt):
+   "Copyright (C) 1993-2004 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill
+   University. Permission to use, copy, modify, and distribute this software and its documentation for any purpose and
+   without fee is hereby granted, provided that the above copyright notice appear in all copies. The authors and McGill
+   University make no representations about the suitability of this software for any purpose. It is provided "as is"
+   without express or implied warranty. The authors are not responsible for any data loss, equipment damage, property
+   loss, or injury to subjects or patients resulting from the use or misuse of this software package."
+
+CELLS, TISSUE AND MOLECULES
+
+7. H01: a sample of human temporal cortex, release proofread_104. Shapson-Coe and others, Science, 2024.
+   gs://h01-release/data/20210601/proofread_104   CC BY 4.0.
+   In: data/br_cell.bin, wings/brain.js, main.js. Lent: packages/cdk5live/data/neuron.bin.
+   Changed: smoothed and drawn over finer, turned, set at a site of the motor cortex, the thorn's neck and head grown by
+   us; everything round the cell is grown by us. The tissue was removed in an operation; the person is not named.
+
+8. OpenOrganelle, jrc_mus-skel-muscle-1 (mouse skeletal muscle). HHMI Janelia. CC BY 4.0.
+   Lent: packages/muscle/data/sarco.bin (the way into the heart loads it). Changed there: tinted and cut out.
+
+9. Protein Data Bank (wwPDB). https://www.rcsb.org   CC0 1.0.
+   Receptors 3KG2, 7EU8 (lent: packages/cdk5live). Heart motor and threads 6KN8, 8ACT, 8EFE, 8EFH, 8EFI, 8G4L, 9YKN, 37PY
+   (lent: packages/muscle). Virus, gate and the nose's cell: the entries listed in packages/infection/README.md (lent).
+   DNA, spool and reading enzyme of the liver's way: 1BNA, 1KX5, 5FLM (lent: packages/dive3).
+
+10. Ensembl, release 116 (GRCh38): 800 letters at the start of the albumin gene. https://www.ensembl.org
+    Public. Lent: packages/dive3 (the way into the liver). No person's data.
+
+NETWORKS
+
+11. The body's network: Geist and others, Med 6, 100881 (2025), Fig. 2A. CC BY 4.0.
+    In: main.js (through packages/pet). Changed: the links and strengths are theirs; how the cords lie is ours.
+
+12. The liver's cells: HistoPLUS cell positions on a slide of healthy liver of the GTEx project. CC BY 4.0.
+    In: main.js (through packages/topo). Changed: one tile, laid on our drawn liver; a line joins near neighbours. No
+    slide picture, sample or donor identifier and no donor detail.
+
+13. Protein contacts: J. Menche and others, Uncovering disease-disease relationships through the incomplete
+    interactome, Science 347, 1257601 (2015). https://doi.org/10.1126/science.1257601
+    CC BY 4.0 as packages/infection records it; packages/ppicell also records Jörg Menche's permission.
+    In: data/net_map.bin, main.js, wings (through packages/ppicell). Changed: a chosen part is drawn; places are ours.
+
+14. Where each protein is found: the Human Protein Atlas. https://www.proteinatlas.org
+    CC BY 4.0 for all copyrightable parts of its database (https://www.proteinatlas.org/about/licence, read on
+    26 December 2026). Subcellular locations: Thul and others, A subcellular map of the human proteome, Science 356,
+    eaal3321 (2017), https://doi.org/10.1126/science.aal3321 . In: data/net_map.bin, main.js (through
+    packages/ppicell). Changed: its places put onto the parts of our cells.
+
+15. Which proteins the flu's own proteins hold: IntAct, Del Toro and others, Nucleic Acids Research 50, D648 (2022).
+    CC BY 4.0. In: data/net_map.bin (through packages/infection). Changed: kept as a yes or no for each protein.
+
+THE EARTH, VIENNA AND THE HALL
+
+16. OpenFlights, airports and routes, 2014. https://openflights.org
+    Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/
+    Lent: packages/airports3d (the airline network over the globe and Vienna's flights). The routes database, and any
+    database made from it and used in public, stays under the ODbL.
+
+17. NASA: Blue Marble, Black Marble 2016, VIIRS clouds of 22 September 2024, sea ice (AMSR2, JAXA and NASA, through
+    GIBS). NOAA: ETOPO 2022, currents. Public domain or free to use, credit asked. Natural Earth: public domain.
+    In: data/clear.bin, data/globe.bin. Lent: packages/airports3d and packages/dive3.
+    "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of
+    NASA's Earth Science Data and Information System (ESDIS)."
+
+18. Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016).
+    CC BY 4.0. In: data/clear.bin. Lent: packages/dive3.
+    Changed: brought to the colour of the Blue Marble, reprojected, lit anew, some ground recoloured.
+
+19. Datenquelle: basemap.at. CC BY 4.0. https://basemap.at
+    In: data/clear.bin, data/around.bin, data/meadow.bin. Lent: packages/dive3.
+    Changed: recoloured, reprojected, shifted with the city's plan, lit for one evening.
+
+20. Datenquelle: Stadt Wien - data.wien.gv.at. CC BY 4.0. Tree register, land survey, land use, streets.
+    https://data.wien.gv.at
+    In: data/hall.bin, data/meadow.bin, data/grove.bin. Lent: packages/dive3 (the city and the park).
+    Changed: simplified and moved a little; no name or number comes with it; how each tree has grown is ours.
+
+21. Terrain Tiles (heights), each part with its own terms. In: data/globe.bin, data/clear.bin. Lent: packages/airports3d
+    and packages/dive3. The words asked for:
+    ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science
+    Foundation awards 1043681, 1559691, and 1542736; Australia terrain data (c) Commonwealth of Australia (Geoscience
+    Australia) 2017; Austria terrain data (c) offene Daten Oesterreichs - Digitales Gelaendemodell (DGM) Oesterreich;
+    Canada terrain data contains information licensed under the Open Government Licence - Canada; Europe terrain data
+    produced using Copernicus data and information funded by the European Union - EU-DEM layers; Global ETOPO1 terrain
+    data U.S. National Oceanic and Atmospheric Administration; Mexico terrain data source: INEGI, Continental relief,
+    2016; New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand
+    Government (All rights reserved); Norway terrain data (c) Kartverket; United Kingdom terrain data (c) Environment
+    Agency copyright and/or database right 2015. All rights reserved; United States 3DEP (formerly NED) and global
+    GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+
+METHOD AND THE REST
+
+The light in the liver's way and outdoors follows methods of Cloud Forest by Robin Witzner (MIT), written anew: no code
+of theirs is copied (packages/dive3/LICENSE-cloud-forest.txt).
+Sizes and numbers from papers and textbooks are named in src/notes/ and in the lending stories' notes. Micrographs and
+photographs were only looked at: none is in the files. Everything else is our own drawing.
