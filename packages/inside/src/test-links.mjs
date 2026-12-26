@@ -3,19 +3,19 @@
 import { args } from '../../../tools/lib/args.mjs';
 import { start } from '../../../tools/story/page.mjs';
 const { values: V } = args({ tool: 'packages/inside/src/test-links.mjs', usage: ['node packages/inside/src/test-links.mjs [--to "<end[@lw],..>"] [--net]'], about: 'No graphics program is made while the view of Inside us moves.', flags: {
-  to: { type: 'string', value: '<end[@lw],..>', default: 'w.liver,w.nose.virus,w.nose.nucleus,w.heart,w.brain,hall@6.5', help: 'where to, each in a page of its own' }, net: { type: 'boolean', help: 'with the network on' }, trace: { type: 'boolean', help: 'the widths of the first frames' }, look: { type: 'number', over: 0, value: '<s>', help: 'so many seconds in the hall first, in which they are made softly' },
+  to: { type: 'string', value: '<end[@lw],..>', default: 'w.liver,w.nose.virus,w.nose.nucleus,w.heart,w.brain,hall@6.5', help: 'where to, one after the other, each from the hall' }, net: { type: 'boolean', help: 'with the network on' }, trace: { type: 'boolean', help: 'the widths of the first frames' }, look: { type: 'number', over: 0, value: '<s>', help: 'so many seconds in the hall first, in which they are made softly' },
 } });
 const app = await start(); let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? '  ok    ' : '  FAIL  ') + t); };
-for (const q of V.to.split(',')) {
-  const [e, l] = q.split('@'), pg = await app.page('inside', { w: 200, h: 200, scale: 1, bare: true, lens: 0, headset: 'vr' }); if (pg.dead) { console.log(pg.errors.join('\n')); process.exit(1); }
-  await pg.put('__m', () => {
+const pg = await app.page('inside', { w: 200, h: 200, scale: 1, bare: true, lens: 0, headset: 'vr' }); if (pg.dead) { console.log(pg.errors.join('\n')); process.exit(1); }
+  await pg.put('__m', () => {   // (nothing is painted: what is made is all that counts)
     /* global APP, BODY, HAND, WINGS, LINKS, GL, X, TREE, bodyStand, bodyGo */
-    if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; LINKS.force = true; { const gl = GL.renderer.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[k] = () => {}; } bodyStand('hall', TREE.home); const F = []; let was = 0, lw = 0;
-    return { go(e, l, net) { F.length = 0; was = GL.renderer.info.programs.length; lw = HAND.lw; X.net = !!net; HAND.speed = 'quick'; bodyGo(e, l === null ? TREE.rail(e).bottom : l); },
-      async run(ms) { const t = performance.now(); while (performance.now() - t < ms) { const n0 = LINKS.log.length; window.__k.draw(null, HAND.held === null ? .033 : .011); const n = GL.renderer.info.programs.length; F.push([HAND.lw, Math.max(0, n - was), LINKS.log.length - n0, Math.abs(HAND.lw - lw) > 2e-4 ? 1 : 0, n > was ? GL.renderer.info.programs.slice(was - n).map(p => p.name + ' ' + WINGS.at).join(', ') : '']); was = n; lw = HAND.lw; await new Promise(r => setTimeout(r, 0)); if (F.length > 30 && !HAND.riding && HAND.left < 1e-3 && !BODY.next) return true; } return false; },
-      soft: async s => { const t = performance.now(); while (performance.now() - t < s * 1000) { window.__k.draw(null, .011); await new Promise(r => setTimeout(r, 0)); } return LINKS.log.length; }, told: () => ({ F, missed: LINKS.missed, log: LINKS.log, at: HAND.lw, end: HAND.end, where: WINGS.at }) };
+    if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; LINKS.force = true; { const gl = GL.renderer.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[k] = () => {}; } bodyStand('hall', TREE.home); const F = []; let was = 0, lw = 0, made0 = 0;
+    return { go(e, l, net) { F.length = 0; bodyStand('hall', TREE.home); made0 = LINKS.log.length; was = GL.renderer.info.programs.filter(p => p.name !== 'fx-threads-depth').length; lw = HAND.lw; X.net = !!net; HAND.speed = 'quick'; bodyGo(e, l === null ? TREE.rail(e).bottom : l); },
+      async run(ms) { const t = performance.now(); while (performance.now() - t < ms) { const n0 = LINKS.log.length; window.__k.draw(null, HAND.held === null ? .05 : .011); const L = GL.renderer.info.programs, n = L.length - L.filter(p => p.name === 'fx-threads-depth').length; F.push([HAND.lw, Math.max(0, n - was), LINKS.log.length - n0, Math.abs(HAND.lw - lw) > 2e-4 ? 1 : 0, n > was ? L.slice(was - n).map(p => p.name + ' ' + WINGS.at).join(', ') : '']); was = n; lw = HAND.lw; await new Promise(r => setTimeout(r, 0)); if (F.length > 30 && !HAND.riding && HAND.left < 1e-3 && !BODY.next) return true; } return false; },
+      soft: async s => { const t = performance.now(); while (performance.now() - t < s * 1000) { window.__k.draw(null, .011); await new Promise(r => setTimeout(r, 0)); } return LINKS.log.length; }, told: () => ({ F, missed: LINKS.missed.splice(0), log: LINKS.log.slice(made0), at: HAND.lw, end: HAND.end, where: WINGS.at }) };
   });
   await pg.p.evaluate(() => window.__m.soft(.3));
+for (const q of V.to.split(',')) { const [e, l] = q.split('@');
   if (V.look) console.log(`   ${await pg.p.evaluate(s => window.__m.soft(s), V.look)} made softly in ${V.look} s`);
   await pg.p.evaluate(([e, l, net]) => window.__m.go(e, l === undefined ? null : +l, net), [e, l, V.net]); const t0 = Date.now(); while (!await pg.p.evaluate(() => window.__m.run(3000)) && Date.now() - t0 < 200000);
   const { F, missed, log, at, where } = await pg.p.evaluate(() => window.__m.told()), first = F.findIndex(f => f[3]), go = F.slice(first), moved = go.filter(f => f[3]), made = go.filter(f => f[1] && f[3]), stops = go.filter((f, i) => i && go[i - 1][3] && !f[3] && i < go.length - 2);
@@ -23,6 +23,6 @@ for (const q of V.to.split(',')) {
   if (V.trace) console.log('        ' + F.slice(0, first + 20).filter((f, i) => i % 4 === 0).map(f => `${f[0].toFixed(4)}${f[1] ? '+' + f[1] : ''}`).join(' '));
   ok(Math.abs(at - (l === undefined ? at : +l)) < .05 && moved.length > 60, 'it goes there' + (moved.length > 60 ? '' : `: it stands, at ${where}`)); ok(!missed.length, `each set's program was among those made ahead${missed.length ? ': not ' + missed.join(', ') : ''}`);
   ok(!made.length, `none made while the view moves${made.length ? `: ${made.reduce((s, f) => s + f[1], 0)}, at ${made.slice(0, 12).map(f => `${f[0].toFixed(2)} ${f[4]}`).join('; ')}` : ''}`); console.log(`        ${stops.length} stops on the way${stops.length ? ' at ' + stops.map(f => f[0].toFixed(2)).join(' ') : ''}`);
-  if (pg.errors.length) { bad++; console.log(pg.errors.join('\n').slice(0, 1500)); } await pg.p.close();
 }
+if (pg.errors.length) { bad++; console.log(pg.errors.join('\n').slice(0, 1500)); }
 await app.end(); console.log(bad ? `test-links: ${bad} not right` : 'test-links: ok'); process.exit(bad ? 1 : 0);

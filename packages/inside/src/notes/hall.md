@@ -27,6 +27,8 @@ The floor plan's rules: nothing coloured but the evening outside, the oak and th
 - Not a parameter, but the place: below `lw` -.42 the hall steps back as in a photograph (`uStep`): the same white, a quarter darker, a little cooler, and out of
   focus (the page's lens; in a headset the pictures' smaller copies). It was dimmed warmly at first, and looked brown and closed. From above, through the open roof, it is
   dimmer than the evening outside, so that the two stand out. `set.lit` (0 to 1) says how much of the light on the figures is the hall's; it is gone at `lw` -1.
+- The arrivals board on a page is whole in the picture or not there (`stand`: farther back where the picture is narrow; `beside`: out of it once one is close to a figure);
+  in a headset it stands a little aside (`HALL.aside`). When it is dark a small pool of light lies round each plinth (`hPool`) and the far floor stays nearly black.
 - `set.stop`: the page's lens is closed down in the hall (figures and board both sharp) and opens as one comes close.
 
 ## Two ways of drawing one place
@@ -72,5 +74,6 @@ picture with both figures opened went from 13.7 to 8.8 ms (26 December 2026):
 - A ceiling lit all over (white on white: the figures' heads were lost in it).
 - Figures as capsules in shadow and mirror (their own outlines now).
 - One see-through pane over the whole view in a headset (half of the hall's cost).
+- The roof's planting as patches of noise (camouflage, from above; it is cushions of stonecrop now, `hRoofSkin`), and round clouds over the roof window.
 - A warm dusk behind an open body (brown; the hall is white now, and soft).
 - The sun's bands falling on the figures too (they stand in the shade between two bands, and only lost their edge).

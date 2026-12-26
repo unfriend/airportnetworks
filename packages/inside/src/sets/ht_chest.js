@@ -21,5 +21,5 @@ HT.chest = (set, parent) => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aLung', new THREE.Float32BufferAttribute(L, 1)); g.setIndex(I); g.computeVertexNormals(); g.name = 'chest';
   if (g.attributes.normal.getZ(NA * 30) < 0) { const n = g.attributes.normal.array; for (let i = 0; i < n.length; i++) n[i] = -n[i]; for (let i = 0; i < I.length; i += 3) { const x = I[i]; I[i] = I[i + 1]; I[i + 1] = x; } g.setIndex(I); }
   const uChest = { value: new THREE.Vector2(0, 0) }, m = FX.solid(set, { geo: g, rough: .66, coat: .10, wrap: .45, side: THREE.DoubleSide, uniforms: { uChest }, head: '#ifdef attribute\nattribute float aLung;\n#endif\nuniform vec2 uChest;\n', move: 'p += n * (aLung * uChest.y);', last: 'vOn *= uChest.x;' }), e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 3; parent.add(e);     // (after the heart: what it hides is never worked out)
-  return { mesh: e, put(lw, t) { const on = sm(-1.18, -1.62, lw) * (1 - sm(-2.7, -2.95, lw)); e.visible = on > .004; uChest.value.set(on, 1.6 * Math.sin(t * 1.35)); } };
+  return { mesh: e, put(lw, t) { const on = sm(-1.18, -1.62, lw) * (1 - sm(-2.35, -2.5, lw)); e.visible = on > .004; uChest.value.set(on, 1.6 * Math.sin(t * 1.35)); } };
 };

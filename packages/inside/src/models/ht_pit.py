@@ -5,7 +5,7 @@ The wall is a bowl of many thin layers, each torn a little further in than the o
 (there more slowly: notes/ht_pit.md). A bundle is three strands that part where it has torn. The nearer to the bottom, the finer all is, so that it looks the same from every height."""
 import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
 from kit import *
-QUICK = '--quick' in sys.argv; g = rng(11); K = 15; DEEP = 2.6; TURN = -101.; TOP = 7.9; LOW = .98; LONG = 1.34
+QUICK = '--quick' in sys.argv; g = rng(11); K = 15; DEEP = 2.6; TURN = -101.; TOP = 7.9; LOW = .84; LONG = 1.34
 BEND = (-.0069, -.00344, -.00053, .03799, .00125); bend = lambda x, y: BEND[0] * x * x + BEND[1] * x * y + BEND[2] * y * y + BEND[3] * x + BEND[4] * y      # (how the skin curves there: the giver's focus.bend)
 half = lambda s: TOP * (LOW / TOP) ** s                 # half the breadth of the hole in layer s (0 the skin, 1 the last)
 deep = lambda b: .06 + (DEEP - .10) * (1 - np.clip((b - LOW) / (TOP - LOW), 0, 1)) ** .85 if np.ndim(b) == 0 else np.array([deep(float(q)) for q in np.ravel(b)]).reshape(np.shape(b))
@@ -25,7 +25,8 @@ for k in range(K):
         for side, x0 in runs:
             if out < .3 * w: continue
             if side:
-                a = x0 * (1 + .035 * slow[i % 400] + .02 * np.sin(vm / b * 5 + s1 + side)) - w * (7. * g.random() ** 2. + 1.5 * slow[(i * 3 + 7) % 400]); a = max(a, .15 * b if x0 > .4 * b else a); L = out + .55 * w * g.uniform(1, 4) - a
+                a = x0 * (1 + .035 * slow[i % 400] + .02 * np.sin(vm / b * 5 + s1 + side)) - w * (7. * g.random() ** 2. + 1.5 * slow[(i * 3 + 7) % 400]); a = max(a, .15 * b if x0 > .4 * b else a); a -= .62 * b * g.random() ** 1.6 * float(k >= K - 3);     # (at the bottom some lie in over the cells)
+                L = out + .55 * w * g.uniform(1, 4) - a
                 if L < 2 * w: continue
                 n = int(np.clip(L / (1.5 * w), 6, 15)); t = np.linspace(0, 1, n) ** 1.35; x = side * (a + L * t); far = a * 0 + L * t / w      # (far: how many of its own widths from the torn end)
             else: n = int(np.clip(2 * out / (2.2 * w), 6, 22)); x = np.linspace(-out, out, n); far = np.full(n, 99.)
@@ -44,7 +45,7 @@ for k in range(7):
 na, nr = 72, 30; b = np.geomspace(LOW * .92, 10.2, nr); an = np.arange(na) * 2 * np.pi / na; BB, AA = np.meshgrid(b, an, indexing='ij'); s = np.clip(np.log(BB / TOP) / np.log(LOW / TOP), 0, 1); T9 = np.deg2rad(TURN) * (1 - s) ** 1.15; ex, ey = LONG * BB * np.cos(AA), BB * np.sin(AA); X = .5 * (1 - s) + ex * np.cos(T9) - ey * np.sin(T9); Y = -.3 * (1 - s) + ex * np.sin(T9) + ey * np.cos(T9); Z = bend(X, Y) - deep(BB) - .055 * BB
 i, j = np.meshgrid(np.arange(nr - 1), np.arange(na), indexing='ij'); p = lambda i, j: i * na + j % na; I = np.stack([p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j), p(i + 1, j + 1), p(i, j + 1)], -1).reshape(-1, 3); bowl = Mesh(np.stack([X, Y, Z], -1).reshape(-1, 3), I)
 if bowl.nrm[:, 2].mean() < 0: bowl = Mesh(bowl.pos, bowl.idx[:, ::-1])
-N9 = len(bowl.pos); bowl.set(kind=np.stack([np.full(N9, 3., F), np.full(N9, 90., F), np.zeros(N9, F), (s * 255).ravel()], 1), uv=np.stack([np.clip(AA.ravel() / 6.2832, 0, 1), np.zeros(N9)], 1))
+N9 = len(bowl.pos); bowl.set(kind=np.stack([np.full(N9, 3., F), np.full(N9, 90., F), np.zeros(N9, F), (s * 255).ravel()], 1), uv=np.stack([np.clip(((X * np.cos(T9) + Y * np.sin(T9)) / 32 + .5).ravel(), 0, 1), np.clip(((Y * np.cos(T9) - X * np.sin(T9)) / 32 + .5).ravel(), 0, 1)], 1))     # (its grain: the way of the layer there)
 al = join(TUBES + [bowl]); lid = 30.; box = Mesh(np.array([[-lid, -lid, -4], [lid, -lid, -4], [lid, lid, -4], [-lid, lid, -4]], F), np.array([[0, 1, 2], [0, 2, 3]])); sc = Scene([al, box]); n0 = al.tris; al = seen(al, sc, 24 if QUICK else 64); say('seen', n0, al.tris)
 def fewer(m, A, tol, count):     # (fewer triangles the further they lie from the middle of the bottom)
     r = np.maximum(np.linalg.norm(m.pos + np.array([0, 0, DEEP], F), axis=1, keepdims=True), 1e-9); Q = (m.pos * (A * np.log1p(r / A) / r)).astype(F); e = float(np.ptp(Q, 0).max()); o = np.zeros(m.idx.size, np.uint32)
@@ -53,6 +54,6 @@ if '--holes' in sys.argv:     # (does the bowl close? rays straight down on it)
     for nm, m9 in (('bowl', bowl), ('all', al)):
         gx, gy = np.meshgrid(np.linspace(-9, 9, 37), np.linspace(-9, 9, 37)); o9 = np.stack([gx.ravel(), gy.ravel(), np.full(gx.size, 25.)], 1).astype(F); d9 = Scene([m9]).e.run(o9, np.broadcast_to(np.array([0, 0, -1], F), o9.shape).copy(), query='DISTANCE').reshape(gx.shape)
         print(nm, '\n'.join([''] + [''.join('.' if np.isfinite(q) else 'o' for q in r) for r in d9[::-1]]), 'n.z', m9.nrm[:, 2].min(), m9.nrm[:, 2].mean())
-al = fewer(al, .5, .006, 95000); say('thinned', al.tris); KEY = norm(np.array([-.62, .66, .58], F))     # (the light of the giver's story, as its shapes have it: it is turned into this frame by the set, near enough)
+al = fewer(al, .5, .0075, 84000); say('thinned', al.tris); KEY = norm(np.array([-.62, .66, .58], F))     # (the light of the giver's story, as its shapes have it: it is turned into this frame by the set, near enough)
 bake(al, Scene([al, box]), KEY, rays=48 if QUICK else 128, reach=1.1, soft=.16, thick=.15, eps=.002); even(al, 'ao', 1); even(al, 'key', 1); say('open', al.at['ao'].mean(), 'lit', al.at['key'].mean())
-film(data_file(__file__, 'ht_pit'), meshes={'pit': al}, meta={'deep': DEEP})
+film(data_file(__file__, 'ht_pit'), meshes={'pit': al}, meta={'deep': DEEP, 'bend': BEND, 'top': TOP})

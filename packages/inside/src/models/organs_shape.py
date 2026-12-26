@@ -195,7 +195,34 @@ def apron(s, Zf, m):
     for i, x in enumerate(np.sort(R.uniform(-46, 100, 5)) if w else np.sort(R.uniform(-8, 114, 6))): y = np.interp(x, [q[0] for q in P[1:6]], [q[1] for q in P[1:6]]) - 9; T.append(tree2(R, (x + R.normal() * 3, y), -np.pi / 2 + R.normal() * .45, R.uniform(.60, 1.30), R.uniform(80, 210) * (1 if w else 1.35), ok, turn, 23.0 if w else 30.0, .20, .19 if w else .12, (.45, 1.05), (.40, .70)))
     s.apron_tree = T; q = np.concatenate([p for t in T for p, _ in t]); wq = np.concatenate([v for t in T for _, v in t]); d, i = cKDTree(q).query(np.column_stack([X.ravel(), Y.ravel()])); d, wd = d.reshape(X.shape), wq[i].reshape(X.shape)
     fat = np.clip(1.15 * np.exp(-(d / (3.5 + 6.5 * wd)) ** 2) + .80 * N2(22, 11) + .22, 0, 1); fat = np.maximum(fat, .8 * smoothstep(-14, -4, r) * (N2(14, 15) > -.25)); l1, l2 = lumps(X, Y, 14.0, 43), lumps(X, Y, 7.0, 44); lobe = fat * (.35 + .65 * l1) * (.84 + .16 * l2) * (1 - .75 * np.exp(-(d / (1.2 + 1.6 * wd)) ** 2)); edge = np.clip(-r / 7, 0, 1); edge = np.sqrt(edge * (2 - edge)); fold = 2.2 * np.sin((X * .62 - Y * .10) / 5.0 + 2.0 * N2(38, 5)) * smoothstep(-6, -24, r)
-    Z = Z0 + edge * (1.1 + fold * .5 + (8.0 if w else 6.0) * lobe)  - 5 * smoothstep(0, 6, r); Z = np.where(s.out > -6, np.minimum(Z, s.wallz - 1.0 + 1.2 * np.maximum(-s.out, 0)), Z); s.sheets['omentum'] = (Z.astype(F), r.astype(F)); s.lobes = np.clip(lobe * 2.2 - .15, 0, 1).astype(F)
+    Z = Z0 + edge * (1.1 + fold * .5 + (8.0 if w else 6.0) * lobe)  - 5 * smoothstep(0, 6, r); Z = np.where(r < -3, np.maximum(Z, Zu + .9), Z); Z = np.where(s.out > -6, np.minimum(Z, s.wallz - 1.0 + 1.2 * np.maximum(-s.out, 0)), Z); s.sheets['omentum'] = (Z.astype(F), r.astype(F)); s.lobes = np.clip(lobe * 2.2 - .15, 0, 1).astype(F)
+
+def arcades(s, M, ok, R):
+    """The stomach's two rows of vessels: from where the gullet comes in to where the bowel leaves, one along the long curve, one along the short, an artery and a vein side by side, short branches over its front. M: how far forward it comes; ok: where it is in sight."""
+    from skimage import measure
+    f = s.F2; m = M > -900; lab, k = ndi.label(m); m = lab == 1 + np.argmax(np.bincount(lab.ravel())[1:]); e = ndi.gaussian_filter(np.where(m, ndi.distance_transform_edt(m), -ndi.distance_transform_edt(~m)) * H, 2.0); Mf = ndi.gaussian_filter(np.where(m, M, M[tuple(ndi.distance_transform_edt(~m, return_indices=True)[1])]), 1.0); z = lambda p: ndi.map_coordinates(Mf, ((np.asarray(p) - [f.x[0], f.y[0]]) / H).T, order=1, mode='nearest'); out = []
+    c = max(measure.find_contours(e, 5.0), key=len)[:-1]; c = np.column_stack([f.x[0] + c[:, 0] * H, f.y[0] + c[:, 1] * H]); b, d = s.O['gullet']; g = s.L.xyz(b)[d < 0]; g = g[g[:, 1] < g[:, 1].min() + 8].mean(0)[:2]; a = int(np.argmin(((c - g) ** 2).sum(1))); y = c[:, 1]; p = int(np.argmin(c[:, 0] + .25 * (c[:, 1] - y.min()))); mid = c.mean(0)
+    A = np.roll(c, -a, 0); q = (p - a) % len(c); parts = [A[:q + 1], np.concatenate([A[q:], A[:1]])[::-1]]; parts.sort(key=len)
+    def keep(P, W, kind, sink=.4):   # (only where it is in sight, its ends dipping under)
+        v = ok(P); lab, k = ndi.label(v)
+        for i in range(1, k + 1):
+            w = np.where(lab == i)[0]
+            if len(w) < 5: continue
+            h = ndi.gaussian_filter1d(z(P[w]), 1.2, mode='nearest') - W[w] * sink - 2.2 * smoothstep(.72, 1, np.arange(len(w)) / len(w)); out.append((np.column_stack([P[w], h]), W[w], kind, 'stomach'))
+    for long, q in zip((False, True), parts):
+        q = along(q, 2.4)[4:-4]; q = q + ndi.gaussian_filter1d(R.normal(size=q.shape), 7, axis=0, mode='nearest') * 5; n = norm(np.gradient(q, axis=0)); n = np.column_stack([-n[:, 1], n[:, 0]]); n *= np.sign(((mid - q) * n).sum(1).mean()) or 1; t = np.linspace(0, 1, len(q)); w0 = 1.25 if long else .95
+        for kind, dx, w in (('vein', 0, w0), ('art', 2.5, .72 * w0)): keep(q + n * dx, w * np.interp(t, [0, .5, 1], [1, .7, .95]), kind)
+        i = 4
+        while i < len(q) - 4:
+            kind = ('art', 'vein')[int(R.random() < .42)]; todo = [(q[i], np.arctan2(n[i][1], n[i][0]) + R.normal() * .22, w0 * R.uniform(.40, .56), R.uniform(30, 58) if long else R.uniform(18, 34))]
+            while todo:
+                p0, an, w, l = todo.pop(); P, W, r, bend = [p0], [w], 0, 0
+                while r < l and w > .16:
+                    an += .8 * bend + R.normal() * .05; bend = .86 * bend + R.normal() * .055; p0 = p0 + np.array([np.cos(an), np.sin(an)]) * 2.2; r += 2.2; P.append(p0); W.append(w * (1 - .75 * r / l))
+                    if R.random() < 2.2 / 19 and l > 12: todo.append((p0, an + R.choice([-1, 1]) * R.uniform(.40, .70), W[-1] * .78, (l - r) * .8))
+                if len(P) > 5: keep(np.array(P), np.array(W), kind, .75)
+            i += int(R.integers(7, 14))
+    return out
 
 def strands(s):
     """Vessels that lie on things, as lines with a width: [(places n x 3, radius n, 'art' or 'vein', whose)]. Drawn here: along the stomach's long curve with twigs up its front and down into the apron; over the apron."""
@@ -211,14 +238,7 @@ def strands(s):
         if len(P) > 3:
             P, W = np.array(P), np.array(W); h = ndi.gaussian_filter1d(z(M, P), 1.2, mode='nearest'); dip = ndi.gaussian_filter1d(R.normal(size=len(P) + 40), 5)[20:-20] * (1.5 if who == 'fat' else .9); h = h + W * lift + dip - 1.6 * smoothstep(.65, 1, np.arange(len(P)) / len(P)); out.append((np.column_stack([P, h]), W, kinds, who))
         for k in kids: walk(M, *k, ok, None, kinds, who, least, split * .8, wig, lift)
-    # the stomach's long curve: the lower left rim of what shows of it
-    m = tops['stomach'] > Zo - .5; m &= tops['stomach'] > -900; m &= ~(r < 0); lab, k = ndi.label(m); m = lab == 1 + np.argmax(np.bincount(lab.ravel())[1:]) if k else m; e = ndi.distance_transform_edt(m) * H; X, Y = f.X, f.Y; mid = np.array([X[m].mean(), Y[m].mean()])
-    from skimage import measure
-    c = max(measure.find_contours(np.where(e > 0, e, 0), 6.5), key=len); c = np.column_stack([f.x[0] + c[:, 0] * H, f.y[0] + c[:, 1] * H]); i = np.array([0, 0]); th = np.arctan2(c[:, 1] - mid[1], c[:, 0] - mid[0]); keep = (th > -2.25) & (th < 1.05); st = np.argmax(~keep) if (~keep).any() else 0; c = np.roll(c, -st, 0); keep = np.roll(keep, -st); c = c[keep]; c = along(np.column_stack([c]), 2.4)
-    c = c + ndi.gaussian_filter1d(R.normal(size=c.shape), 6, axis=0) * 5; ok = lambda q: own('stomach', q)
-    for kinds, dx, wd in (('vein', 0, 1.5), ('art', 2.6, 1.05)):
-        n_ = np.gradient(c, axis=0); n_ = norm(np.column_stack([-n_[:, 1], n_[:, 0]])); n_ *= np.sign(((mid - c) * n_).sum(1).mean()); p = c + n_ * dx; h = ndi.gaussian_filter1d(z(tops['stomach'], p), 2, mode='nearest') - 9 * smoothstep(8, 0, np.minimum(np.arange(len(p)), len(p) - 1 - np.arange(len(p)))); W = wd * np.interp(np.linspace(0, 1, len(p)), [0, .3, 1], [.8, 1, .55]); out.append((np.column_stack([p, h - W * .45]), W, kinds, 'stomach')); j = 3
-        while j < len(p) - 3: a = np.arctan2(*(n_[j][::-1])); walk(tops['stomach'], p[j], a + R.normal() * .25, wd * R.uniform(.30, .48), R.uniform(24, 60) * (1 if w else .42), ok, None, kinds, 'stomach', .20, 13 if w else 24, .26, -.45); j += int(R.integers(5, 11) * (1 if w else 2.2))
+    out += arcades(s, tops['stomach'], lambda q: own('stomach', q), R)
     # over the apron: the vessels its fat grew along, half sunk in it
     Zv = np.maximum(ndi.gaussian_filter(Zs, .7), .5 * ndi.gaussian_filter(Zs, 1.0) + .5 * ndi.gaussian_filter(ndi.grey_dilation(Zs, size=(3, 3)), 1.0))
     for t in s.apron_tree:

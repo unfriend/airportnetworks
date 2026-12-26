@@ -14,7 +14,7 @@ export default {
     ['head', "!!made('lights', litJob, Math.max(4, ms || 8)) && ", ''],
   ],
   sets: {
-    ht_wall: { lw: [-1.02, -1.2, -5.2, -5.35] },
+    ht_wall: { lw: [-1.02, -1.2, -5.85, -6.0] },
     ht_cell: { lw: [-3.2, -3.35, -6.58, -6.78] },
     ht_rods: { lw: [-5.3, -5.5, -99, -100] },
     ht_motor: { lw: [-7.0, -7.18, -99, -100] },
