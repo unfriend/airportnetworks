@@ -1,0 +1,13 @@
+{
+  "about": "What this story's offline scripts (src/models/, src/data/) read of another story (tools/engine/ties.mjs; node tools/engine/uses.mjs prints them all, its --check refuses a tie that is not named here). Whoever changes such a file asks whether the script should run again; nothing does it by itself.",
+  "ties": [
+    {
+      "file": "models/net.mjs",
+      "from": [
+        "packages/ppicell/src/sets/pdata.js",
+        "packages/ppicell/src/sets/psides.js"
+      ],
+      "what": "the interactome of Back into the cell and its reading of sides (PDATA, judge)"
+    }
+  ]
+}

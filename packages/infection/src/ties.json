@@ -1,0 +1,41 @@
+{
+  "about": "What this story's offline scripts (src/models/, src/data/) read of another story (tools/engine/ties.mjs; node tools/engine/uses.mjs prints them all, its --check refuses a tie that is not named here). Whoever changes such a file asks whether the script should run again; nothing does it by itself.",
+  "ties": [
+    {
+      "file": "models/core.mjs",
+      "from": [
+        "packages/future/src/models/layout.mjs",
+        "packages/future/data/net.bin"
+      ],
+      "what": "the interactome as The future, remade reads it (layout.mjs, which has it from Back into the cell) and the places it gave each protein (net.bin)"
+    },
+    {
+      "file": "models/globe.mjs",
+      "from": [
+        "packages/airports3d/src/sets/jets.js"
+      ],
+      "what": "The living network's aeroplane (JETS.hero), its corners as numbers"
+    },
+    {
+      "file": "models/ground.mjs",
+      "from": [
+        "packages/future/data/planet/ground.bin"
+      ],
+      "what": "The future, remade's ground (given on the command line), thinned again and opened where the flat map tears"
+    },
+    {
+      "file": "models/hall-crowd.mjs",
+      "from": [
+        "packages/future/src/models/crowd.mjs"
+      ],
+      "what": "The future, remade's people: their bodies and how they stand (person, rig)"
+    },
+    {
+      "file": "models/hall-two.mjs",
+      "from": [
+        "packages/future/src/models/crowd.mjs"
+      ],
+      "what": "The future, remade's people: their bodies and how they stand (person, rig)"
+    }
+  ]
+}
