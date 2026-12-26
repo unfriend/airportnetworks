@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { theirs } from '../../../dive3/src/models/city-place.mjs';
 const { PL } = createRequire(import.meta.url)('../../../dive3/src/sets/places.js');
 // [name, zoom, west, north, east, south]: metres about the hall's spot, as the story's town lies (city-place.mjs: a little pushed about)
-export const AIR = [['air-park', 16, -640, 700, 1020, -690], ['air-west', 17, -660, 150, 180, -690]];
+export const AIR = [['air-park', 16, -640, 700, 1020, -690]];
 export const real = (e, n) => PL.latlon(...theirs(e, n));
 if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1]))) {
   const dir = path.resolve(process.argv[2]), raw = path.join(dir, 'raw'); fs.mkdirSync(raw, { recursive: true });
