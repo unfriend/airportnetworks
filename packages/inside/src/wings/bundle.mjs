@@ -121,6 +121,7 @@ WINGS.globe = function (THREE, HOST0) {
 const HOST = Object.assign(Object.create(HOST0), { pkgUrl: (k, f) => (/(^|\\/)data\\/ground\\.bin$/.test(f) ? HOST0.pkgUrl('inside', 'data/globe.bin') : HOST0.pkgUrl(k, f)) });
 const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };
 ${air}
+${read('routes.js')}
 ${read('globe.js')}
 return LIVING;
 };
