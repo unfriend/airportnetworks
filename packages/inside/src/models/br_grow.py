@@ -69,23 +69,31 @@ def points_on(W, per, lo=.05, hi=1., salt=0):
 
 class Soup:
     """Everything one picture is taken of: corners, normals, colours, and what each triangle is of."""
-    def __init__(s): s.V, s.N, s.C, s.I, s.K, s.n = [], [], [], [], [], 0; s.tint = None; s.hearts = []
+    def __init__(s): s.V, s.N, s.C, s.I, s.K, s.n = [], [], [], [], [], 0; s.tint = None; s.hearts = []; s.veil = 0; s.win = None
     def add(s, V, N, I, col, kind=0):
         if not len(I): return s
         s.V.append(np.asarray(V, F)); s.N.append(np.asarray(N, F)); c = np.asarray(col, F); s.C.append(np.broadcast_to(c, (len(V), 3)).astype(F) if c.ndim < 2 or len(c) != len(V) else c); s.I.append(np.asarray(I, np.int64).astype(np.int32) + s.n); s.K.append(np.broadcast_to(np.asarray(kind, np.uint8), (len(I),)).copy()); s.n += len(V); return s
     def lines(s, W, sides, col, kind=0):
-        P, off, R = W[:3]; V, N, I = tubes(P, off, R, sides); c = np.asarray(col, F)
+        P, off, R = W[:3]; c = np.asarray(col, F)
+        if s.win and len(off) > 1:   # (only what may be seen from this window)
+            x0, x1, y0, y1 = s.win; q = (P[:, 0] > x0) & (P[:, 0] < x1) & (P[:, 1] > y0) & (P[:, 1] < y1); k = np.add.reduceat(q, off[:-1]) > 0; n = np.diff(off); g = np.repeat(k, n); c = c[k] if c.ndim == 2 and len(c) == len(n) else c[g] if c.ndim == 2 and len(c) == len(P) else c; P, R, off = P[g], R[g], np.r_[0, np.cumsum(n[k])]
+            if len(off) < 2: return s
+        V, N, I = tubes(P, off, R, sides)
         if c.ndim == 2 and len(c) == len(off) - 1: c = np.repeat(np.repeat(c, np.diff(off), 0), sides, 0)
         elif c.ndim == 2 and len(c) == len(P): c = np.repeat(c, sides, 0)
         return s.add(V, N, I, c, kind)
     def copies(s, m, pos, X, Y, Z, size, col, kind=0):
         """a mesh set down many times, by its three axes"""
         n = len(pos); k = len(m.pos)
+        if s.win and n:
+            x0, x1, y0, y1 = s.win; q = (pos[:, 0] > x0) & (pos[:, 0] < x1) & (pos[:, 1] > y0) & (pos[:, 1] < y1); pos, X, Y, Z = pos[q], X[q], Y[q], Z[q]; size = np.asarray(size)[q] if np.ndim(size) else size; col = np.asarray(col)[q] if np.ndim(col) == 2 else col; n = len(pos)
         if not n: return s
         A = np.stack([X, Y, Z], 2).astype(F); V = np.einsum('nij,kj->nki', A, m.pos) * np.asarray(size, F).reshape(-1, 1, 1) + np.asarray(pos, F)[:, None]; N = np.einsum('nij,kj->nki', A, m.nrm); I = (m.idx[None] + (np.arange(n) * k)[:, None, None]).reshape(-1, 3); c = np.asarray(col, F); c = np.repeat(c, k, 0) if c.ndim == 2 else c
         if 'col' in m.at: c = np.tile(m.at['col'], (n, 1)) * c
         return s.add(V.reshape(-1, 3), N.reshape(-1, 3), I, c, kind)
-    def done(s): s.V = np.concatenate(s.V); s.N = np.concatenate(s.N); s.C = np.concatenate(s.C); s.I = np.concatenate(s.I); s.K = np.concatenate(s.K); return s
+    def done(s):
+        for k in 'VNCIK': setattr(s, k, np.concatenate(getattr(s, k)))
+        return s
 
 def around(Y, r):
     """two axes across each of the ways Y, turned at random"""

@@ -1285,6 +1285,9 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
 // run's longest was about 0.5 s, a loaded one's 2.9 s), and the shared-room hooks see the scene only once all of it is
 // built. A story picked while another builds stops that one's steps and keeps the headset's controllers and place
 const LOAD_LIMIT = 4000;
+// (a story that takes longer here, in software drawing, and not in a headset: soil3d's longest step was 15 to 16 ms on q3x,
+// headset-runs part 156; the owner, 26 December 2026)
+const LOAD_SLOW = { soil3d: 6000 };
 code(async () => { for (const key of [...STORY_KEYS, ...EXTRA]) if (inGroup(key)) await step(`${key}: loads in steps, the page's bar shows and goes`, async () => {
   const built = k => page.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.collab.scene(), k, { timeout: 60000 });
   if (await page.evaluate(k => HOST.curKey === k, key)) { const o = key === 'flock' ? 'robots' : 'flock'; await page.evaluate(o => HOST.start(o), o); await built(o); }
@@ -1315,7 +1318,7 @@ code(async () => { for (const key of [...STORY_KEYS, ...EXTRA]) if (inGroup(key)
     if (seen.early) out.push('the shared-room hooks saw the scene before it was all built');
     if (Math.max(0, ...tasks) > limit || Math.max(...ms) > limit) out.push(`a task of ${Math.max(0, ...tasks)} ms (steps up to ${Math.max(...ms)} ms) while it loaded`);
     return out;
-  }, [key, LOAD_LIMIT]);
+  }, [key, LOAD_SLOW[key] || LOAD_LIMIT]);
   if (bad.length) errors.push(...bad.map(b => `${key} load: ${b}`));
 }); });
 group('switch while loading', () => step('a story picked while another builds: its steps stop, the headset\'s controllers and place stay', async () => {

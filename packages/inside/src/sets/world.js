@@ -16,4 +16,4 @@ const mountOf = (() => {
   return (w, organ, o) => { const W = WAYS[organ], r = ROOT[w], a = (r.turn + (W.face || 0)) * D / 2; TREES.page.intoFig(w, W, organ, [0, 0, 0], v); TREES.page.intoWorld(w, v, r.turn, o.at, r.y - FITS.plinth); o.q[0] = o.q[2] = 0; o.q[1] = Math.sin(a); o.q[3] = Math.cos(a); o.k = (W.size && W.size[w]) || 1; return o; };
 })();
 // the trees of ways (sets/tree.js): a page's; a headset's is made as one enters, for the height one's eyes are at
-const TREES = { page: treeOf({ fit: FITS, ways: WAYS }), xr: null, of(xr, eye) { if (!xr) return TREES.page; if (!TREES.xr || Math.abs(TREES.xr.eye - eye) > .02) TREES.xr = treeOf({ fit: FITS, ways: WAYS, xr: true, eye }); return TREES.xr; } };
+const TREES = { page: treeOf({ fit: FITS, ways: WAYS, trunk: OUTSIDE.keys }), xr: null, of(xr, eye) { if (!xr) return TREES.page; if (!TREES.xr || Math.abs(TREES.xr.eye - eye) > .02) TREES.xr = treeOf({ fit: FITS, ways: WAYS, trunk: OUTSIDE.keys, xr: true, eye }); return TREES.xr; } };

@@ -1,5 +1,6 @@
 {
   "cost": { "prices": { "planet-ground": 5, "planet-clouds": 1.2, "planet-air": 0.8 } },
-  "seat": { "not": [{ "name": "fog-fog", "why": "the fog you sit in: a veil drawn as a shell about the seat, no surface" }] },
+  "seat": { "not": [{ "name": "fog-fog", "why": "the fog you sit in: a veil drawn as a shell about the seat, no surface" },
+    { "name": "fog-sheet", "why": "the sheets of fog the flight goes through at 92 to 95 s: meant (the owner, 26 December 2026)" }] },
   "opening": { "push": true }
 }

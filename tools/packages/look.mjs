@@ -403,7 +403,7 @@ export function differs(a, b, eps = 4e-3) {
 // frame, say) is one warning, and the rest of the check goes on
 // (controls that are there to write something down, not to move anything: { story: [a name's beginning, why] })
 const NOTES = { drawlab: ['hidden: v_', 'the lab\'s own form: which way of hiding balls looked right to you'] };
-// (the sets that live rather than follow the time, by AGENTS.md: the flock, the robots, the pass story's fish, the tutorial's guide.
+// (the sets that live rather than follow the time, by AGENTS.md: the flock, the robots, the fish of the pass story and its remake, the tutorial's guide.
 // Their one list is lint.mjs's; a moment one of them is on show is not compared)
 const lives = (name, set) => [...(LIVE[name] || []), ...Object.keys(SEEK_MOVING[name] || {})].some(k => k === '*' || k === set);
 export const DULL = 4;   // (s: a picture of one colour or a view that holds nothing for less is a fade or a cut)

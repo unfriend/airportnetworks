@@ -46,10 +46,10 @@ if __name__ == '__main__':
     # the levels: the giver's own corners, fewer triangles
     def fewer(tris, keep=None):
         i = lo.idx if keep is None else lo.idx[keep]; i = i.astype(np.uint32).ravel(); o = np.zeros_like(i); w = [.12] * 3; n = simplify_attr(o, i, lo.pos, lo.nrm, w, int(tris) * 3, .02) if tris * 3 < len(i) else (o.__setitem__(slice(None), i), len(i))[1]; return o[:n].reshape(-1, 3).astype(np.int64)
-    ctr = lo.pos[lo.idx].mean(1); D = np.minimum(np.linalg.norm(ctr - SOMA, axis=1), np.linalg.norm(ctr - T, axis=1)); ds, dt = np.linalg.norm(lo.pos - (SOMA + [0, 3., 0]), axis=1), np.linalg.norm(lo.pos - T, axis=1); inb = (ds < 22.5)[lo.idx].all(1); ina = (dt < 12.6)[lo.idx].all(1); L = [fewer(16000), fewer(34000, ~inb), fewer(42000, (D < 105) & ~inb & ~ina)]; say('levels', [len(a) for a in L])
-    body = filled(hi, SOMA + [0, 3., 0], 25., .30, 30., 12000, 2.4); say('body', body.tris); arm = filled(hi, T, 14., .04, 900., 60000, 1.7, [(T + [.62, -2.05, .2], T + [.33, -1.0, .1], .19, .085), (T + [.33, -1.0, .1], T + [.05, -.25, 0], .085, .16)]); say('arm', arm.tris)
+    ctr = lo.pos[lo.idx].mean(1); D = np.minimum(np.linalg.norm(ctr - SOMA, axis=1), np.linalg.norm(ctr - T, axis=1)); ds, dt = np.linalg.norm(lo.pos - (SOMA + [0, 3., 0]), axis=1), np.linalg.norm(lo.pos - T, axis=1); inb = (ds < 22.5)[lo.idx].all(1); ina = (dt < 42.)[lo.idx].all(1); L = [fewer(16000), fewer(34000, ~inb), fewer(38000, (D < 125) & ~inb & ~ina)]; say('levels', [len(a) for a in L])
+    body = filled(hi, SOMA + [0, 3., 0], 25., .30, 30., 12000, 2.4); say('body', body.tris); arm = filled(hi, T, 14., .04, 900., 60000, 1.7, [(T + [.62, -2.05, .4], T + [.33, -1.0, .15], .19, .10), (T + [.33, -1.0, .15], T + [.05, -.42, 0], .10, .20), (T + [-.16, -.41, 0], T + [.10, -.41, 0], .40, .39)]); say('arm', arm.tris); bough = filled(hi, T, 44., .115, 260., 62000, 1.5); bough = tidy(Mesh(bough.pos, bough.idx[~(np.linalg.norm(bough.pos - T, axis=1) < 10.0)[bough.idx].all(1)], bough.nrm)); say('bough', bough.tris)
     s = Scene([hi]); 
-    for m, q in ((body, 8.), (arm, 1.2)): bake(m, Scene([m]), KEY, rays=64, reach=q, thick=q * .25, soft=.25, eps=q * .004, key_rays=16); even(m, 'ao'); even(m, 'key'); m.set(col=np.array([.9, .82, .7], F), rough=F(.4))
+    for m, q in ((body, 8.), (arm, 1.2), (bough, 1.6)): bake(m, Scene([m]), KEY, rays=64, reach=q, thick=q * .25, soft=.25, eps=q * .004, key_rays=16); even(m, 'ao'); even(m, 'key'); m.set(col=np.array([.9, .82, .7], F), rough=F(.4))
     np.savez(os.path.join(os.environ['BR_WORK'], 'arm.npz'), P=arm.pos, N=arm.nrm, I=arm.idx, ao=arm.at['ao'], key=arm.at['key'], thin=arm.at['thin']); near = np.where(np.linalg.norm(W - T, axis=1) < 30)[0]; np.savez(os.path.join(os.environ['BR_WORK'], 'way.npz'), W=W, up=up, d=d, near=near)
     arm2 = simplify(arm, 16000); A = simplify(arm, 30000); 
     for m in (A, arm2):
@@ -57,4 +57,4 @@ if __name__ == '__main__':
     ar = {'far': far}; meta = {'soma': SOMA.tolist(), 'thorn': T.tolist(), 'levels': []}
     for i, a in enumerate(L):
         import meshoptimizer as mo; f_ = a.astype(np.uint32).ravel(); o = np.zeros_like(f_); mo.optimize_vertex_cache(o, f_, len(f_), len(lo.pos)); ar[f'l{i}'] = o.astype(np.uint32); meta['levels'].append(len(a))
-    film(os.path.join(HERE, '..', '..', 'data', 'br_cell.bin'), meshes={'body': body, 'arm': [A, arm2]}, arrays=ar, meta=meta)
+    film(os.path.join(HERE, '..', '..', 'data', 'br_cell.bin'), meshes={'body': body, 'bough': bough, 'arm': [A, arm2]}, arrays=ar, meta=meta)

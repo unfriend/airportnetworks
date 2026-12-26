@@ -19,6 +19,10 @@ a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/
 Part 156 measures *The one that got away* as released, with its lighter load: 88 to 90 pictures a second at 90 Hz in every chapter, slowest second 77; an opening from a fresh page is calm (one step over 12 ms, 16 to 19 before), but two of five had 8 s at 13 to 23 near the end (open, as in *The stowaway* and *One ordinary morning*).
 
 Part 157 measures twelve 3D stories whole on networks-v406, at 120 Hz: 112 to 119 pictures a second, the slowest the last chapter of *The one that got away* (105). Set beside it, the software estimate of `tools/story/cost.mjs` has next to nothing in common with the headset.
+
+Part 158 measures networks-v407: old and new in turn on one page are the same in the four heaviest stretches (10.3 to 11.3 ms); the two small new films run at 114 and 107 pictures a second, *Four seats for oxygen* 84 at its haemoglobin.
+
+Part 159 finds what made the haemoglobin of *Four seats for oxygen* slow (11.6 to 16.8 ms: a crowd drawn behind the haze) and mends it: 8.3 to 10 ms.
 Part 153 measures the cat's final mesh and how its fur is shared out on q3u: one cat at half a metre 108 pictures a second over a heavy story, five at 1.3 m 104, five at 0.7 m all in view 83 with single seconds lower; the headset's GPU stays on level 2 and the story alone keeps it 80 % busy.
 Part 151 measures *One ordinary morning* before its merge, on q3u at 120 Hz: 117 pictures a second over the whole story, no five seconds under 114; but its very first opening falls to 17 to 42 in its worst second while the loading card shows (open).
 Part 150 measures *All the way in 3* as released on q3x: 90 Hz in all twelve chapters in AR and VR, GPU at most 85 %; the very first opening 23.7 s with never under 72 frames in a second (it was 64), later ones 12.8 s (worst second 70 and 71 of 72).
@@ -8588,6 +8592,9 @@ load's own list, `LOAD.ms`):
 From the test site (`dev` f0b67ad7, networks-v406, r187), not worn, a page the cable helper opened, AR at 120 Hz, the `fixed` view (`bench.mjs whole <key> --any-fp`). It is the
 *before* of networks-v407, which moved the light, the load and the frame of these stories into shared parts.
 
+**Drawn at 0.9 of the full size, an eye 1512 x 1584**: the app's automatic quality had set it after a long heavy stretch of an earlier session, and nobody asked for it. So these
+numbers are not to be set beside runs at 1680 x 1760 (part 158).
+
 | story | job | pictures a second | missed a second | longest frame, ms | GPU % | weakest chapter |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | *The stowaway* (infection) | `20261226-102836-4r75` | 115 | 1.87 | 34 | 87 | chapter 8 (244 s): 8.92 ms, 3.86 missed/s, GPU 90 % |
@@ -8618,3 +8625,147 @@ headset's own GPU share in the 5 s slices of these runs, 726 slices in twelve st
 **Three places nearer than 0.35 m to the face** (`tools/story/seat.mjs`), in pictures from the headset (job `20261226-120206-6blx`): *The living neuron* at 249 to 255 s (the membrane runs
 under the chin), *The living tissue* at 299 to 305 s (the slide, lower right), *The coldest map* at 265 to 271 s (the chip board with its wires, there at once). How they feel, only a worn
 headset can say.
+
+## Part 158: networks-v407 against v406, and the two small new films (q3x, 26 December 2026)
+
+From the test site (`dev` 7f2995fe, networks-v407, r187), not worn, AR at 120 Hz, 41 to 43 C, GPU level 2 throughout.
+
+**Old and new in turn, on one page and at one eye size (1680 x 1760).** The four heaviest stretches; the old packages of `dev` f0b67ad7 put over the new ones (`bench.mjs overlay put infection
+soil3d --root <folder>`), so the shell is v407's in both. Mean ms between frames, old, new, new, old (jobs `20261226-142648-4u7y`, `143148-c8bg`, `143533-d94u`, `143907-a7ae`):
+
+| stretch | old | new | new | old |
+| --- | ---: | ---: | ---: | ---: |
+| *The stowaway*, 213 to 241 s | 10.49 | 10.47 | 10.46 | 10.48 |
+| *The stowaway*, 318 to 344 s | 10.37 | 10.32 | 10.32 | 10.33 |
+| *The one that got away*, 22 to 50 s | 11.27 | 11.30 | 11.29 | 11.28 |
+| *The one that got away*, 287 to 305 s | 11.04 | 11.01 | 11.03 | 11.06 |
+
+- **The shared film layer costs nothing.** The GPU is 97 to 98 % busy in all sixteen, script 0.05 to 0.2 ms less in the new one. The graphics programs of *The stowaway*, read at two moments, differ in a
+  few rewritten lines; drawings and triangles are the same.
+
+**Every story whole** (`bench.mjs whole`). *Before* is part 157, **drawn at 0.9 of the size**, so where the GPU is full the two columns are not to be compared: the new runs have 23 % more pixels.
+
+| story | job | before, at 0.9 | now, pictures a second | missed a second | longest frame, ms | GPU % | weakest chapter |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| *The stowaway* (infection) | `20261226-125340-1cvg` | 115 | 111 | 2.43 | 42 | 90 | chapter 10 (337 s): 9.24 ms, 4.16 missed/s, GPU 93 % |
+| *The one that got away* (soil3d) | `20261226-125341-i0t1` | 112 | 107 | 6.08 | 45 | 91 | chapter 8 (281 s): 10.22 ms, 12.57 missed/s, GPU 98 % |
+| *One ordinary morning* (exposome3d) | `20261226-125343-qnl3` | 119 | 119 | 1.61 | 44 | 75 | chapter 11 (490 s): 8.46 ms, 2.55 missed/s, GPU 85 % |
+| *The living ovary* (ovary3d) | `20261226-125344-gsnm` | 118 | 116 | 1.78 | 48 | 83 | chapter 1 (4 s): 8.61 ms, 2.6 missed/s, GPU 92 % |
+| *The living muscle* (muscle) | `20261226-125346-9ybz` | 117 | 116 | 1.64 | 66 | 79 | chapter 3 (90 s): 8.59 ms, 4.47 missed/s, GPU 80 % |
+| *The future, remade* (future) | `20261226-125347-z6x5` | 116 | 115 | 3.26 | 49 | 78 | chapter 10 (423 s): 8.8 ms, 6.7 missed/s, GPU 80 % |
+| *Faster than the shark* (pass3d) | `20261226-125349-pu99` | 119 | 119 | 1.42 | 133 | 68 | chapter 1 (4 s): 8.54 ms, 3.72 missed/s, GPU 69 % |
+| *The living body* (pet3d) | `20261226-125350-56tt` | 119 | 119 | 0.84 | 142 | 68 | chapter 3 (83 s): 8.4 ms, 1.65 missed/s, GPU 83 % |
+| *The living neuron* (cdk5live) | `20261226-125355-y3xf` | 119 | 119 | 1.31 | 90 | 78 | chapter 8 (225 s): 8.48 ms, 3 missed/s, GPU 82 % |
+| *The living tissue* (topo3d) | `20261226-125356-87ot` | 119 | 119 | 0.85 | 48 | 80 | chapter 9 (261 s): 8.53 ms, 1.47 missed/s, GPU 90 % |
+| *The coldest map* (qubits3d) | `20261226-125358-infd` | 119 | 119 | 1.04 | 34 | 82 | chapter 11 (268 s): 8.4 ms, 1.68 missed/s, GPU 82 % |
+| *The living network* (airports3d) | `20261226-125359-73u0` | 115 | 115 | 5.36 | 149 | 84 | chapter 7 (140 s): 8.78 ms, 6.36 missed/s, GPU 81 % |
+| *Why a leaf is green* (greenleaf) | `20261226-125352-nyn0` | - | 114 | 5.14 | 25 | 82 | chapter 2 (28 s): 9.43 ms, 10.2 missed/s, GPU 93 % |
+| *Four seats for oxygen* (starter-film) | `20261226-125353-13c6` | - | 107 | 8.02 | 25 | 84 | chapter 3 (47 s): 10.47 ms, 15.87 missed/s, GPU 90 % |
+
+- **Seven of the twelve do not notice the larger picture** (pass3d, pet3d, cdk5live, topo3d, qubits3d, airports3d, exposome3d). *The one that got away* and *The stowaway* do, by 4 to 5 pictures a second.
+- **How it was nearly misread.** Set side by side, v407 looked 6 to 10 % slower in the heavy chapters. The reports of the jobs gave the reason: `eyeW` 1512 before, 1680 after. The app draws the next
+  session at 0.9 after a long heavy stretch (`xrAqScale`), and the reload for the release had brought the full size back. `whole --read --against` says so now.
+
+**The two small new films, for the first time in a headset** (pictures: job `20261226-141248-eq9e`).
+
+- *Why a leaf is green*: 114 pictures a second, 106 in its second chapter.
+- *Four seats for oxygen*: 107, but **83 to 85 from 47 to 63 s**, where the haemoglobin stands close (12 ms, GPU 98 %): that does not hold 90 either. It is the starter every new film is copied from, so it should be
+  made lighter. At 36 s blood cells drift in front of the text panel.
+
+***Faster than the shark* in VR** (black there until v406), after the owner had allowed VR in Quest Browser once: drawn at all nine moments pictured (job `20261226-153751-6fb3`), and whole at 8.38 ms, 119 pictures a
+second, GPU 68 % (job `20261226-153949-s80q`).
+
+**Not measured:** anything worn, sounds and voices.
+
+## Part 159: why the haemoglobin of *Four seats for oxygen* was slow, and what the haze hides (q3x, 26 December 2026)
+
+networks-v407, AR at 120 Hz, eye 1680 x 1760, the story held still. **One drawing hidden at a time at 55 s** (job `20261226-154629-scbe`; mean ms, all of it 11.6): without the 13,659 balls of the far crowd **8.34**, without the
+300 nearer copies 8.91, without the ground 11.25, the glass 11.26, the four seats 11.53. So the subject costs next to nothing and its surroundings everything. Of those balls the haze leaves
+about 350 to be seen: with none of them the picture is the same.
+
+**Only what the haze leaves is drawn** (`FX.seen`, tried by a script on v407 before it was built: job `20261226-155528-mapz`), mean ms without and with it, and how many of the balls are drawn:
+
+| at | without | with | balls |
+| ---: | ---: | ---: | ---: |
+| 36 s | 8.33 | 8.35 | 13,659 |
+| 44 s | 9.31 | 8.33 | 6,765 |
+| 46.5 s | 11.94 | 10.00 | 2,406 |
+| 48.5 s | 16.76 | 8.63 | 451 |
+| 55 s | 11.65 | 8.34 | 376 |
+| 62 s | 12.03 | 8.33 | 341 |
+
+The pictures with and without it differ by 0.5 % at every moment, at 36 s too, where nothing is left out: that is the drift of the crowd.
+
+***Why a leaf is green* at 31 s** (job `20261226-155353-n2b7`, 10.95 ms): no one drawing is to blame. Each of the groups of piles gives back 0.2 to 0.5 ms; the skins between them and the dust were not tried.
+Left as it is.
+
+## Part 160: the full body explorer for the first time in a headset, and how many triangles it may have (q3x, 26 December 2026)
+
+*Inside us* (`packages/inside`, branch `fullbodyexplorer`, served as an overlay on networks-v408), a first rough version, 90 Hz (full speed 11.11 ms), the hall drawn as in VR, occlusion off. The owner: "test
+them on the quest headsets, i think we can do more triangles". All triangle counts here are for one eye.
+
+**How many triangles** (job `20261226-171718-hhvm`): the closed figures in the hall, with copies of a figure added until it slowed down.
+
+| triangles, one eye | 192k | 292k | 392k to 412k | 492k | 692k | 892k | 1.09M | 1.41M |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| mean ms | 11.11 | 11.87 | 12.9 | 13.57 | 15.05 | 16.69 | 18.03 | 20.34 |
+
+About .75 ms for each 100,000. The owner was right: the budget went up to 300,000 an eye, 400,000 while two levels hand over (`packages/inside/src/SPEC.md`, section 6). Pixels are the scarcer thing.
+
+**What the opened view is made of** (job `20261226-171828-66lc`, 120 Hz, one part hidden at a time): 13.74 ms in all; the hall 5.14, both insides 2.05, both skins 2.0. The hall is to come down to 2.5 ms.
+
+**Places** (jobs `20261226-171517-a5b2`, `20261226-173647-2flu`, `20261226-173648-2ta4`; the last two with the globe, Vienna and the heart joined in):
+
+| place | log10 m a unit | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| the globe | 6.8 | 11.11 | 0 | 69k |
+| the park, the meadow, the roof, through it | 2.8 to .6 | 11.11 | 0 | 46k to 149k |
+| the hall, both closed | home | 11.11 | 0 | 92k |
+| the hall, both opened | home | **12.74** | | 220k |
+| the liver in the open body | -.4 | **11.94** | | |
+| the heart in the chest | -1.3 | 11.11 | 0 | 176k |
+| its wall, its cell | -3.3, -5.2 | 11.11 | 0 | 120k, 97k |
+| its rods | -6.9 | **12.60** | 0 | 80k |
+| its motor | -7.85 | 11.11 | 0 | 65k |
+| the liver's lobules, its cell | -3, -5 | 11.11 | 0 | 98k, 136k |
+| the liver's nucleus | -7 | 11.26 | 4 of 223, longest 41 ms | 100k |
+
+At 5.75, 4.6 and 3.6 Vienna had not been built yet in that job. Measured again with a script that waits for it (job `20261226-174144-8qq9`):
+
+| place | log10 m a unit | there after | mean ms | missed | longest ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Austria from space | 5.75, 5, 4.6 | 4.3 s, 1.4 s, 1.2 s | 11.19, 11.17, 11.23 | 2, 2, 3 of about 230 | 21, 33, 25 |
+| the city | 3.6 | 2.1 s | 11.32 | 5 of 221 | 33 |
+| above the park | 3 | 50.9 s, and still an empty grey view | 11.87 | 17 of 214 | 46 |
+| the park | 2.4 | not in 60 s: a bare hole round the hall | 11.22 | 4 of 224 | 30 |
+
+So the way down from above has a fault: the park never comes, though it stood at once when the job went straight from the globe to 2.8.
+
+**The same way after the first repairs** (two joins later, 26 December, about 18:00 UTC; jobs `20261226-175417-emz1`, `20261226-175922-9tlh`, ten stops in one visit). The cause: over 200 MB the story let go of the very
+part one stood in and built it again for ever; now nothing is let go that was on show in the last six seconds, and the limit is 260 MB. Every stop stood at once and came back: Austria, the city, the park and the
+liver's nucleus 11.11 to 11.12 ms with no frame missed (up to 126k triangles an eye), the roof 11.22 (3 of 225 missed, 211k), the heart's cell 11.33 (3 of 222). Still wrong: the ground is black for the first ten
+seconds, since the shapes come before their pictures.
+
+**The hall's new materials for a headset** (job `20261226-175924-kfjh`, 120 Hz): with both figures opened **8.81 ms, before 13.74**; closed 8.78, with 16 of 290 frames missed. At the first opening the hall
+stuttered (job `20261226-175417-emz1`: 36 of 223 missed, the longest 92 ms); not at the second.
+
+**The globe, the opened body, the brain and the networks** (seventh join, 26 December, about 18:08 UTC; jobs `20261226-180630-viex`, `20261226-180632-682h`, the older figures and organs still):
+
+| place | log10 m a unit | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| the globe, just arrived | 6.8 | 11.53 | 6 of 219, longest 37 ms | 70k |
+| Europe under one | 6.2 | 11.11 | 0 | 79k |
+| the hall, both opened | home | 11.11 (before the new materials 12.74) | 0 | 197k |
+| the liver in the open body, just arrived | -.55 | 11.67 | 9 of 216 | 196k |
+| the brain: opened head, cortex, cells, finer cells, synapse | -.9, -2.4, -4.1, -5.1, -6 | 11.11 each | 0 | 64k to 182k |
+| the body's network, closed and glass | home | 11.11, 11.16 | 0, 1 | 111k, 261k |
+| the proteins' network in the nose's cell | -5, -5.3 | 11.60, 11.12 | 5 of 221, 0 | 137k, 112k |
+
+What is missed is missed in the first seconds at a place whose parts have just come. Seen: the opened head is empty, the cortex floats as a slab in the dark, and the brain's tissue ends about 25 degrees under
+the level with black below.
+
+**The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
+probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
+
+**What only the headset showed**: it sees far past the edge of a flat picture. The panel covers the left half of the scene; the heart cell's neighbour hangs in front of the panel; the cut chest has holes
+where the bones should be; the park floats as an island in the sky; Vienna came more than fifteen seconds late, with empty dark until then. All are with their builders. Nobody has worn it yet.

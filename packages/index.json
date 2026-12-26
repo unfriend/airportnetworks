@@ -1223,10 +1223,10 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "exposome3d.table",
-      "needs": 407,
+      "needs": 408,
       "engine": 1,
-      "fp": "22c4b67ec15bbe4c",
-      "bytes": 20441109,
+      "fp": "02e96ea8ca693705",
+      "bytes": 20441046,
       "files": {
         "audio/narration.mp3": "3f53fc88e7013430",
         "data/airway.bin": "210385837c737498",
@@ -1249,9 +1249,9 @@
         "data/table.bin": "acb255107c91d9cc",
         "data/web.bin": "8f4c5fe48b013caf",
         "icon.png": "239a9d90f5528e98",
-        "main.js": "e40c847646da4d72",
+        "main.js": "09ea6ba645ea814d",
         "minis.js": "692c9f58472f5f8f",
-        "story.json": "7d8c0892b3365f17"
+        "story.json": "b1dbee2dd4fc7798"
       }
     },
     {
@@ -1300,8 +1300,8 @@
       "needs": 407,
       "engine": 1,
       "aside": true,
-      "fp": "7b38f49a4e8dc70c",
-      "bytes": 25795301,
+      "fp": "84c6d775b2fe82b4",
+      "bytes": 25795133,
       "files": {
         "audio/narration.mp3": "3ddddd0a7bd21ec2",
         "data/atp.bin": "00e66aee5642565d",
@@ -1342,7 +1342,7 @@
         "data/tower.bin": "b51452c449d5b9a7",
         "data/web.bin": "b01d4da66b60ad1a",
         "icon.png": "e690f6fb264c6215",
-        "main.js": "870ac8d2c9feb711",
+        "main.js": "9115f52589673ae5",
         "minis.js": "d64aec2504112d31",
         "story.json": "9b8d4f23f156bada"
       }
@@ -1359,15 +1359,15 @@
       "list": "experiments",
       "earlier": true,
       "len": "1:25",
-      "needs": 407,
+      "needs": 408,
       "engine": 1,
-      "fp": "fd4d53659ffa921b",
-      "bytes": 1650974,
+      "fp": "6ea83408aff6c1c8",
+      "bytes": 1650926,
       "files": {
         "audio/narration.mp3": "eaa88efe86275efd",
         "data/leaf.bin": "a70654f0ac9115d7",
-        "main.js": "e8e93cbc3519cefe",
-        "story.json": "427ef2a5bc27a8c0"
+        "main.js": "e5978a62830e3a50",
+        "story.json": "2b32b089d5b8b90d"
       }
     },
     {
@@ -1477,22 +1477,30 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "1d71817360edb8b2",
-      "bytes": 13496527,
+      "fp": "dcfabbab19eb9ff0",
+      "bytes": 22064765,
       "files": {
-        "data/br_cell.bin": "3afe7f332505869b",
+        "data/br_cell.bin": "53833e1f354cd296",
+        "data/br_wall.bin": "37275d0e22e1ceb7",
+        "data/br_wall_s.bin": "c0932cf47c0d3394",
         "data/clear.bin": "3e0fafeed5604944",
-        "data/hall.bin": "4d31b16926c5f656",
-        "data/ht_cell.bin": "f9b2ed2ca999ec25",
+        "data/globe.bin": "4f4d898772536f2e",
+        "data/hall.bin": "f2f6649b10f1ba47",
+        "data/ht_cell.bin": "5c1e16138e5d8875",
         "data/meadow.bin": "30d0effd9c4421ef",
-        "data/net_map.bin": "0abf767d01e90818",
+        "data/net_map.bin": "54b310e12f6db857",
         "data/organs.bin": "5a3f679d3d73a4ef",
-        "data/shell.bin": "aabffa8027918a9d",
+        "data/outside_sh.bin": "c1d9dcbde7aa23ce",
+        "data/shell.bin": "e6fa4cba89809d77",
         "data/weather.bin": "13a7f42c42fd47a6",
-        "main.js": "e3a402adc91b41e5",
+        "main.js": "4bab1a8a0a6b1732",
         "story.json": "df534b2146023bea",
-        "wings/brain.js": "514a4bbacfcc14bf",
-        "wings/nose.js": "427f8d46bdb4a3af"
+        "wings/brain.js": "52604d61df1ad955",
+        "wings/globe.js": "98a20c32cd6c493f",
+        "wings/heart.js": "d4467f5845398454",
+        "wings/liver.js": "d9f13c9ea9655af0",
+        "wings/nose.js": "91ccaecc843da28b",
+        "wings/vienna.js": "ded72485c6c6ade1"
       }
     },
     {
@@ -1636,8 +1644,8 @@
       "needs": 407,
       "engine": 1,
       "aside": true,
-      "fp": "6adb162ced0a88ed",
-      "bytes": 13905192,
+      "fp": "3c7235efe668ebed",
+      "bytes": 13905191,
       "files": {
         "audio/narration.mp3": "005b6c4dde16343a",
         "data/bench.bin": "3930b317b51a72a1",
@@ -1651,7 +1659,7 @@
         "data/people.bin": "12ccc1bed1cefcab",
         "data/place.bin": "560c2aedbfbd6904",
         "data/room.bin": "4526a29a3c835ad3",
-        "data/shaders.bin": "8f37456c756f9868",
+        "data/shaders.bin": "9fb3eed2a4d38139",
         "icon.png": "8e628708783cfebf",
         "main.js": "f26103dbf97feb2e",
         "minis.js": "35e5689fd3438597",
@@ -1979,14 +1987,14 @@
       "life": false,
       "list": "experiments",
       "earlier": true,
-      "needs": 407,
+      "needs": 408,
       "engine": 1,
-      "fp": "d65804d93c30ad38",
-      "bytes": 506704,
+      "fp": "593a88739e6cdbaa",
+      "bytes": 506888,
       "files": {
         "data/blood.bin": "0c18be12e8572aea",
-        "main.js": "a3b50382ced63a8a",
-        "story.json": "3375748676bcbf74"
+        "main.js": "25f520d67d6150b2",
+        "story.json": "2f730e70fb6cdb80"
       }
     },
     {
