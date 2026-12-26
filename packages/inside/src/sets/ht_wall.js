@@ -21,15 +21,25 @@ SETS.ht_wall = function (K) {
     s.fragmentShader = s.fragmentShader.replace('varying vec4 vG;', 'varying vec4 vG, vHero; uniform vec4 uOpenK;\n' + HT.TEAR).replace('vec3 V = normalize(vV), N = normalize(vN); vec4 k', 'float tear = vHero.w > 0.99 && vHero.z > 0.0 ? htTear(vHero.xy, uOpenK) : 9.0; if (tear < 0.0) discard;\n  vec3 V = normalize(vV), N = normalize(vN); vec4 k');
   });
   // a warm dusk behind it all in place of the giver's green one, in its cells' own haze too; and nothing near the face (FLESH.LOW)
-  set.mood = HT.mood; const uPress = { value: new THREE.Vector4(0, 0, 1.8, 3) }; let hairs = null;
-  set.group.traverse(m => { const s = m.material, end = 'gl_Position = on > 0.5 ? fxClip(vP)'; if (!s || !s.vertexShader) return; if (!s.vertexShader.includes(end)) { if (m.parent === tis) hairs = m; return; } if (s.uniforms.uPress) return;
-    s.uniforms.uPress = uPress; s.vertexShader = s.vertexShader.replace(/void main\(\) *\{/, FLESH.LOW + 'void main() {').replace(end, FLESH.LOWED + '\n' + end);
-    s.fragmentShader = s.fragmentShader.replace('vec3(0.02, 0.12, 0.12)', 'vec3(0.10, 0.034, 0.020)').replace('vec3(0.005, 0.026, 0.029)', 'vec3(0.034, 0.011, 0.008)'); });
+  set.mood = HT.mood; const uPress = { value: new THREE.Vector4(0, 0, 1.8, 3) }, uRim = { value: new THREE.Vector4(0, 0, 1, 2) }; let hairs = null, sheet = null; const uSheet = { value: new THREE.Vector4(0, 0, 1, 2) }, uClose = { value: 0 }, uTile = { value: FLESH.tile() }, uFur = { value: FLESH.fur() };     // (uRim: the torn sheets of the wall round the net: they go into the dusk sooner, before their ends are as thick as fingers)
+  const done = new Set(); set.group.traverse(m => { const s = m.material, end = 'gl_Position = on > 0.5 ? fxClip(vP)'; if (!s || !s.vertexShader) return; if (!s.vertexShader.includes(end)) { if (m.parent === tis) hairs = m; return; } if (done.has(s)) return; done.add(s);
+    if (m.geometry.attributes.aPit && m.parent === tis) sheet = m; s.uniforms.uPress = m === sheet ? uSheet : m.parent === hrt && m.renderOrder !== -1 ? uRim : uPress; s.vertexShader = s.vertexShader.replace(/void main\(\) *\{/, FLESH.LOW + 'void main() {').replace(end, FLESH.LOWED + '\n' + end);
+    s.fragmentShader = s.fragmentShader.replace('vec3(0.02, 0.12, 0.12)', 'vec3(0.10, 0.034, 0.020)').replace('vec3(0.005, 0.026, 0.029)', 'vec3(0.034, 0.011, 0.008)')
+      .replace('return c * c; }', 'c *= c; c.r = max(c.r, 0.42 * (c.g + c.b)); c.g = min(c.g, c.r * mix(0.30, 0.80, smoothstep(0.25, 0.60, c.r))); c.b = min(c.b, 0.80 * c.g); return c; }'); });     // (and in its picture of the wall's cells, whose gaps are green and whose meat is pink: ours is brick, as close by)
+  // from very near a cell's skin is not a striped cloth: its bands shine through it only faintly, it is drawn in a little at every Z line, and there, some 2 um apart, are the mouths of its tubules (notes/ht_wall.md)
+  const LIT = 'n = normalize(n); float nv = clamp(dot(n, V), 0.0, 1.0), e1'; { const s = tis.children.find(m => m.material && m.material.fragmentShader && m.material.fragmentShader.includes(LIT)).material; Object.assign(s.uniforms, { uClose, uTile, uFur });
+    s.fragmentShader = s.fragmentShader.replace('varying vec4 vG, vHero;', 'varying vec4 vG, vHero; uniform float uClose; uniform sampler2D uTile, uFur;\n' + FLESH.FUR).replace(LIT, `if (uClose > 0.0 && vS.w > 0.0) {
+    vec2 u = vHero.xy; float px = length(fwidth(vHero.xyz)) * 0.6, ph = vS.x * 0.5 + (k.r - 0.5) * 1.5 * uC.w, row = floor(ph), off = fract(ph) - 0.5, sd = fract(sin(row * 12.9898) * 43758.5453); vec4 a = texture2D(uTile, u * 0.13), f = flFur(uFur, u, px);
+    vec2 o = vec2(off * 2.0, (fract(u.y / 2.1 + sd) - 0.5) * 2.1 + 0.5 * (a.a - 0.5)); float hole = length(o * vec2(1.0, 0.8)), pit = 1.0 - smoothstep(0.085, 0.150, hole), brim = smoothstep(0.10, 0.17, hole) * (1.0 - smoothstep(0.17, 0.34, hole)), in_ = exp2(-off * off * 90.0);
+    vec3 c9 = mix(vec3(0.150, 0.024, 0.021), vec3(0.285, 0.070, 0.056), 0.55 * a.a + 0.45 * f.b) * vX.x * (1.0 - 0.32 * in_) + vec3(0.07, 0.030, 0.024) * brim; c = mix(c, mix(c9, c, 0.14), uClose); c = mix(c, vec3(0.030, 0.006, 0.008), pit * uClose);
+    float flat9 = smoothstep(0.10, 0.45, dot(N, V)); n = mix(n, N + flat9 * (vec3(0.55 * off * 2.0 * in_ * 2.4, 0.0, 0.0) + vec3(o / max(hole, 0.02), 0.0) * (0.45 * brim) + vec3(f.rg - 0.5, 0.0) * 1.1), uClose); }     // (flat9: along its rim the light would sparkle on them)
+    n = mix(n, N, (1.0 - smoothstep(0.10, 0.45, dot(N, V))) * min(uClose * 4.0, 1.0));
+  ` + LIT); }
   // (the giver's skin with a hole counts its own share of a pixel, `cov`, before the melt's: the two are one number here)
   root.traverse(m => { const s = m.material; if (s && s.fragmentShader && /float cov = 1\.0; vec3 tk/.test(s.fragmentShader)) s.fragmentShader = s.fragmentShader.replace('float cov = uMelt * uPart;', 'cov *= uMelt * uPart;'); });
   set.update = (S, t) => {
-    if (!L.put(S)) return; const lw = L.lw, sm = FLESH.smooth, net = sm((-3.5 - lw) / .5); uPress.value.set(sm((-1.5 - lw) / .5), sm((-2.7 - lw) / .4), 1.7 + .7 * net, 2.8 + 1.0 * net); if (hairs) hairs.visible = lw > -4.05;
-    const cl = clamp(Math.log(1e-3 / L.w / K0) / BIG, 0, 1); S0.heart_cells = inv(cl); H.curves(B, t, 62); was(S0, t);
+    if (!L.put(S)) return; const lw = L.lw, sm = FLESH.smooth, net = sm((-3.5 - lw) / .5); uPress.value.set(sm((-1.5 - lw) / .5), sm((-2.7 - lw) / .4), 1.7 + .7 * net, 2.8 + 1.0 * net); uRim.value.set(uPress.value.x, sm((-2.55 - lw) / .5), 1.0, 2.1); { const f = sm((-4.05 - lw) / .5); uClose.value = sm((-4.2 - lw) / .6); uSheet.value.set(uPress.value.x, uPress.value.y, uPress.value.z * (1 - f) - 2 * f, uPress.value.w * (1 - f) - f); }
+    const cl = clamp(Math.log(1e-3 / L.w / K0) / BIG, 0, 1); S0.heart_cells = inv(cl); H.curves(B, t, 62); was(S0, t); set.mood = lw < -4.1 ? HT.cave : HT.mood; if (hairs) hairs.visible = hairs.visible && lw > -4.05; if (sheet) sheet.visible = sheet.visible && lw > -4.55;     // (the hairs between the cells, and the wall behind them: gone into the dusk, close by)
     // while we are far off the wall goes with the beat; close to it we go with it (as the giver's own zoom does)
     const f = 1 - FLESH.smooth(cl / .5); go(w, FP, G.at); at.copy(w).sub(FP).multiplyScalar(f).applyQuaternion(qh); at.z -= PIT.deep;
     if (tis.visible) {   // (close by, every cell draws together about the place where the fall ends, as what lies within our own does: HT.beat)
@@ -40,5 +50,5 @@ SETS.ht_wall = function (K) {
   return set;
 };
 SETS.ht_wall.world = { unit: 1e-3, lw: [-1.02, -1.2, -5.2, -5.35] };
-SETS.ht_wall.prep = ms => SETS.heart.prep(ms);
+SETS.ht_wall.prep = ms => SETS.heart.prep(ms) && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8);
 SETS.ht_wall.heavy = true;

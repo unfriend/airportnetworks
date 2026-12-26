@@ -1,0 +1,13 @@
+{
+  "version": "networks-v409",
+  "date": "2026-12-26",
+  "new": [
+    "In the headset, the balls round you in the small film stories now really stay out of the text panel. In the version before, a few still stuck out of it as halves."
+  ],
+  "test": [
+    "In the headset, play Starter: a film (Experiments, the earlier ones) from 0:30 to 0:45: does the text panel stay free?"
+  ],
+  "untested": [
+    "Worn in a headset: we saw it only in pictures the headset took by itself."
+  ]
+}

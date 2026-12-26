@@ -2,7 +2,7 @@
 // and the threads of one rod (sets/flesh*.js, ht_*.js; notes/ht_*.md). Its files as they are; ours are read from our own folder (sets/flesh_file.js).
 export default {
   organ: 'heart', giver: 'muscle',
-  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_rods', 'sarco', 'heart', 'own:ht_wall', 'own:ht_cell', 'own:ht_rods', 'head', 'own:ht_motor', 'own:net_heart'],
+  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_cell', 'own:flesh_rods', 'sarco', 'heart', 'own:ht_wall', 'own:ht_cell', 'own:ht_rods', 'head', 'own:ht_motor', 'own:net_heart'],
   data: ['heart', 'sarco', 'head'], allow: ['k', 'j'],     // (k, j: loops' own numbers in head.js, which the build's reader takes for names from outside)
   edits: [
     // (none of its points of light, 80,000 places to work out: ht_motor shows the one motor)

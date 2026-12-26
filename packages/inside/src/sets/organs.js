@@ -47,10 +47,11 @@ uniform highp sampler2DArray uSkin; uniform vec4 uTile[${D.paint.length}], uReli
   const figs = ['w', 'm'].filter(k => D[k]).map(k => {
     const g = new THREE.Group(), M = D[k], share = { value: 1 }, U = { uLift: { value: D.keys.map(() => new THREE.Vector4(0, 0, 0, 0)) }, uState: { value: new THREE.Vector4(1, 0, -1, 0) }, uMany: { value: M.many } }; const inn = new THREE.Group(); inn.scale.setScalar(.001); g.add(inn); L.g.add(g);
     const two = (name, coarse, u32) => { const a = MODELS.geo('organs', name), b = new THREE.BufferGeometry(); for (const q in a.attributes) b.setAttribute(q, a.attributes[q]); b.userData = Object.assign({}, a.userData); b.setIndex(new THREE.BufferAttribute(MODELS.arr('organs', coarse), 1)); b.boundingSphere = a.boundingSphere; return [a, b]; };
-    const G = two(k, k + '_1'), body = new THREE.Mesh(G[0], FX.solid(set, { geo: G[0], uv: true, near, soft, part: share, wrap: .28, thin: .75, uniforms: Object.assign({}, SK, U), head: GLSL.head, fhead: GLSL.fhead, move: GLSL.move, last: GLSL.last, body: GLSL.body.replace('LIT', LIT).replace('WETS', LAMPS) })); body.frustumCulled = false; body.name = 'organs ' + k; inn.add(body);
+    // (what hangs here as the set is made is what the load sends to the card: in a session the coarser one, which is all a headset draws; it went there in the first frame of the opening, 1.8 MB at once)
+    const G = two(k, k + '_1'), as = HOST.session ? 1 : 0, body = new THREE.Mesh(G[as], FX.solid(set, { geo: G[0], uv: true, near, soft, part: share, wrap: .28, thin: .75, uniforms: Object.assign({}, SK, U), head: GLSL.head, fhead: GLSL.fhead, move: GLSL.move, last: GLSL.last, body: GLSL.body.replace('LIT', LIT).replace('WETS', LAMPS) })); body.frustumCulled = false; body.name = 'organs ' + k; inn.add(body);
     const H = two('heart_' + k, `heart_${k}_1`); for (const q of H) { q.setAttribute('aSq', new THREE.BufferAttribute(MODELS.arr('organs', `heart_${k}_sq`), 3)); q.setAttribute('aAt', new THREE.BufferAttribute(MODELS.arr('organs', `heart_${k}_at`), 3)); }
     const beat = { value: new THREE.Vector4(0, 0, 0, 0) }, ht = MODELS.tex('organs', 'heartCol'), hh = MODELS.tex('organs', 'heartHgt');
-    const heart = new THREE.Mesh(H[0], FX.solid(set, { geo: H[0], uv: true, near, soft, part: share, wrap: .28, thin: .7, rough: .40, uniforms: { uLift: U.uLift, uState: U.uState, uBeat: beat, uCol1: { value: ht }, uHgt: { value: hh } }, head: `
+    const heart = new THREE.Mesh(H[as], FX.solid(set, { geo: H[0], uv: true, near, soft, part: share, wrap: .28, thin: .7, rough: .40, uniforms: { uLift: U.uLift, uState: U.uState, uBeat: beat, uCol1: { value: ht }, uHgt: { value: hh } }, head: `
 #ifdef attribute
 attribute vec3 aSq, aAt;
 #endif

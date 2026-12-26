@@ -3165,7 +3165,7 @@ yield;const LIVER=yield*(function*(){
  for(const k of PARTS){
  S[k]={};on[k]=0;
  give[k]={
- prep:ms=>{if(!(got[k]=got[k]||FORMS.load(FILES[k]))(ms))return false;const n=PARTS.find(j=>!got[j]);if(n)got[n]=FORMS.load(FILES[n]);return D3.prep(ms,true);},
+ prep:ms=>{if(!(got[k]=got[k]||FORMS.load(FILES[k]))(ms))return false;const n=PARTS.find(j=>FILES[j]&&!got[j]);if(n)got[n]=FORMS.load(FILES[n]);return D3.prep(ms,true);},
  bits:function*(){
  if(!told){told=true;D3.given(FORMS.table('shaders.list'),FORMS.table('shaders.of'));yield;}
  if(!DIVE.bg){const g=new THREE.SphereGeometry(DIVE.far,24,16);g.userData={box:[[0,0,0],[1,1,1]],thickMax:1};const m=new THREE.Mesh(g,D3.mat('haze',{geo:g}));yield;while(D3.lean&&D3.lean(m.material))yield;m.name='d3:back';m.frustumCulled=false;m.renderOrder=1000;m.visible=false;if(D3.hook)D3.hook(m);root.add(DIVE.bg=m);yield;}

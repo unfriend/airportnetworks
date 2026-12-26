@@ -39,7 +39,9 @@ const FLESH = (() => {
   // and what lies far to the side goes into the dusk. uPress: how much of the one, how much of the other, from and to how far out. For FX.solid's `last`
   const LOW = 'uniform vec4 uPress;\n', LOWED = '{ float h9 = vP.z - 0.25; if (h9 > 0.0) vP.z -= uPress.x * (h9 - 0.55 * (1.0 - exp(-h9 / 0.55))); vOn *= 1.0 - uPress.y * smoothstep(uPress.z, uPress.w, length(vP.xy)); } ';
   const _one = _i ? new THREE.Matrix4() : null;
-  return { D, smooth, heart, arm, quat, about, times, fitTo, motor, dark, LOW, LOWED };
+  // a skin that is as fine as the picture however close one is (t: FLESH.fur()): two looks at it, one twice as fine as the other, change over as one comes closer. px: a pixel in q's own measure. For a skin seen from very near
+  const FUR = 'vec4 flFur(sampler2D t, vec2 q, float px) { float o = log2(max(px, 1e-7) * 240.0), f = floor(o), e = o - f; return mix(textureLod(t, q * exp2(-f), 1.1 + e), textureLod(t, q * exp2(-f - 1.0) + 0.37, 0.1 + e), e); }\n';
+  return { FUR, D, smooth, heart, arm, quat, about, times, fitTo, motor, dark, LOW, LOWED };
 })();
 // the heart's way. roll: how far the wall's fibres are turned from the branch's x (degrees; reckoned from the giver's focus and its turn in the chest). deep: how far under the skin the last sheet's cells lie (m).
 // open: the window torn into our own cell, in its own frame (x along it, z out of the wall, um, the giver's `tis`): middle, half axes; at: where the fall ends, on one rod of its muscle
@@ -54,5 +56,33 @@ const HT = (() => {
   // among the motors: one stroke a beat (packages/muscle's turn: it pulls from .25 to .55 of one), and the thin threads go with it, 12 nm a stroke. act: how many of the motors hold
   let t0 = null; const T0 = 60 / 62, start = () => { if (t0 !== null) return t0; let b = 0, was = FLESH.heart(0).c; t0 = 0; for (let i = 1; i <= 200; i++) { const c = FLESH.heart(i / 200 * T0).c; if (c - was > b) { b = c - was; t0 = i / 200 * T0; } was = c; } t0 -= .06; return t0; };
   const turns = t => { const x = (t - start()) / T0 + 400, n = Math.floor(x), f = x - n; return n + .27 + .55 * f + .45 * FLESH.smooth(f / .34) - (f > .6 ? 0 : 0); }, glide = t => 12.0 * turns(t), act = t => FLESH.heart(t).c;
-  return { roll, deep, open, fall, mline, place, TEAR, beat, mood, turns, glide, act };
+  // (among the threads the dusk is darker: there the one motor glows)
+  const night = { top: '#1d0e0c', low: '#0c0605', pool: '#45211a', size: 1.35, up: .04 };
+  const cave = { top: '#0c0605', low: '#070403', pool: '#170b09', size: 1.4, up: .04 };     // (between the cells and in one: what is behind them is darker than they are)
+  return { cave, roll, deep, open, fall, mline, place, TEAR, beat, mood, night, turns, glide, act };
+})();
+// the arm's way: its own dusk, red and wet; where the fall ends in the cut (mm: models/mu_cut.py says it, prep checks it), which way the fibre lies there and which way is out of it; a sarcomere at rest (mm); the
+// soft pull that runs through every level, about the fall's end: the whole muscle 3 % shorter, a fibre 14 % (2.6 um to 2.24). place: from the frame of the fibre's inside (um, x along it, the skin 1.75 over the fall) into the
+// branch's (m); q: how that frame is turned in it
+const MU = (() => {
+  const fall = [2.3065, -5.5193, -5.7498], axis = [-.0021, .9986, -.0527], out = [.0163, .0527, .9985], sarc = .0026, mood = { top: '#2a1311', low: '#140807', pool: '#5e2a20', size: 1.45, up: .05 }, night = { top: '#200e0c', low: '#0d0605', pool: '#4a2119', size: 1.35, up: .04 };
+  const beat = (t, lw = -9) => { const c = FLESH.arm(t), x = 1 - c * (.03 + .11 * FLESH.smooth((-2.2 - lw) / 1.0)) * (1 - .55 * FLESH.smooth((-5.9 - lw) / .8)); return [x, 1 / Math.sqrt(x)]; };
+  const X = axis, Z = out, Y = [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]], w = Math.sqrt(Math.max(0, 1 + X[0] + Y[1] + Z[2])) / 2, q = [(Y[2] - Z[1]) / (4 * w), (Z[0] - X[2]) / (4 * w), (X[1] - Y[0]) / (4 * w), w];
+  const place = (x, y, z) => { const a = x - HT.fall[0], b = y - HT.fall[1], c = z - HT.fall[2] - 1.75; return [0, 1, 2].map(i => fall[i] * 1e-3 + (X[i] * a + Y[i] * b + Z[i] * c) * 1e-6); };
+  // one stroke a pull, and the thin threads go with it, 12 nm a stroke
+  const turns = t => { const x = t / 3.2 + 400, n = Math.floor(x), f = x - n; return n + .27 + .55 * f + .45 * FLESH.smooth(f / .30); }, glide = t => 12.0 * turns(t), act = t => FLESH.arm(t);
+  // a fibre's skin: its bands come through it, its nuclei lie flat under it (nuc: how much of one is here). at: round it and along it, mm; px: a pixel, mm
+  const SKIN = `
+void muFibre(vec2 at, float px, float chance, float nuc, vec3 N, vec3 T, vec3 ax, inout vec3 col, inout vec3 n, inout float rough) {
+  vec4 t = texture2D(uTile, at * 3.0 + chance), t2 = texture2D(uTile, vec2(at.y * 1.1 + chance, at.x * 9.0)), t3 = texture2D(uTile, at * 31.0 + chance); float k2 = 1.0 - smoothstep(0.0004, 0.0020, px);
+  vec3 c = mix(vec3(0.250, 0.018, 0.017), vec3(0.440, 0.066, 0.048), chance * 0.6 + 0.4 * t.a) * (0.82 + 0.36 * smoothstep(0.3, 0.7, t2.b));
+  float s = at.y / ${sarc.toFixed(4)} + 1.4 * (t2.b - 0.5) + 0.8 * (t.a - 0.5), on9 = 1.0 - smoothstep(0.0007, 0.0014, px), f = abs(fract(s) - 0.5) * 2.0, a9 = clamp(px / ${sarc.toFixed(4)} * 2.0, 0.05, 0.5), dark = smoothstep(0.38 - a9, 0.38 + a9, 1.0 - f), z = smoothstep(0.06 + a9, 0.0, 1.0 - f);
+  col = mix(c, mix(c * vec3(1.45, 2.4, 2.4), c * 0.72, dark) * (1.0 - 0.40 * z), on9 * 0.85); n = normalize(N + T * ((t2.b - 0.5) * 0.55 + (t3.b - 0.5) * 0.40 * k2) + ax * ((dark - 0.5) * 0.18 * on9 + (t3.a - 0.5) * 0.25 * k2)); rough = 0.36;
+  col = mix(col, vec3(0.62, 0.38, 0.32), 0.20 * smoothstep(0.55, 0.75, t.r) + 0.16 * k2 * smoothstep(0.45, 0.75, t3.r)); col = mix(col, mix(vec3(0.120, 0.060, 0.170), vec3(0.230, 0.130, 0.290), t3.a), 0.78 * smoothstep(0.35, 0.75, nuc));
+}
+`;
+  // where the nerve ends on the same fibre, in its frame (um along it, across it, out of it, from the fall's end on its skin; how round the fibre is there), and how packages/muscle's ending is turned: its x along the fibre,
+  // its y out of it, so that its cut looks to the right
+  const gap = { at: [64, 0, 0], r: 30 }, gapAt = () => { const [a, b, c] = gap.at; return place(HT.fall[0] + a, HT.fall[1] + b, HT.fall[2] + 1.75 + c); }, h = Math.SQRT1_2, gapQ = FLESH.times(q, [h, 0, 0, h]);
+  return { fall, axis, out, sarc, mood, night, beat, q, place, turns, glide, act, gap, gapAt, gapQ, SKIN };
 })();
