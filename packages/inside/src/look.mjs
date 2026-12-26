@@ -38,7 +38,7 @@ await pg.put('__b', (k, given) => {
     },
   }; if (given.eval) eval(given.eval); return o;
 }, { look: V.look, net: V.net, pace: V.pace, twist: V.twist, turn: V.turn, tilt: V.tilt, eval: V.eval, parts: V.parts });
-const settle = async () => { for (let i = 0; i < 1500; i++) { const b = await pg.p.evaluate(() => { window.__k.draw(null, .016); return window.__b.busy(); }); if (!b && i > 2) return; await pg.p.evaluate(() => new Promise(r => setTimeout(r, 20))); } console.log('something was still on its way after 1500 frames'); };
+const settle = async () => { let calm = 0; for (let i = 0; i < 3000; i++) { const b = await pg.p.evaluate(() => { window.__k.draw(null, .03); return window.__b.busy(); }); calm = b ? 0 : calm + 1; if (calm > 5) return; await pg.p.evaluate(() => new Promise(r => setTimeout(r, 15))); } console.log('something of this place was still on its way after 3000 frames'); };
 const stand = (e, lw) => pg.p.evaluate(([e, lw]) => window.__b.stand(e, lw), [e, lw]), frame = async (dt, file) => { const r = await pg.p.evaluate(([dt, j]) => window.__b.shot(dt, j), [dt, !V.panel]); if (V.panel) await pg.p.screenshot({ path: file, type: 'jpeg', quality: 93 }); else fs.writeFileSync(file, Buffer.from(r.jpg, 'base64')); delete r.jpg; return r; };
 const R = [], tiles = [], name = i => path.join(out, `f${String(i).padStart(5, '0')}.jpg`);
 if (V.at) {

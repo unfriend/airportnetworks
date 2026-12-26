@@ -5,15 +5,19 @@
 const LIVER = (() => {
   const PARTS = [...DIVE_CHAIN, 'around'], K1 = diveKit(makeKit(THREE)), root = new THREE.Group(), sets = {}, S = {}, on = {}, P = { dz: -1 }, D = Math.PI / 180, LOG = Math.log10;
   root.name = 'liver'; for (const k of DIVE_CHAIN) { const s = sets[k] = SETS[k](K1); s.uA.value = 1; s.group.visible = false; root.add(s.group); }
-  diveSetup(K1, sets, root); const FILES = Object.fromEntries(DIVE_CHAIN.map(k => [k, ['places', ...(sets[k].files || [])]])); FILES.cell.push('cells');   // (one's lids are the tissue's: whoever comes straight to one cell has not seen the tissue)
+  diveSetup(K1, sets, root); const FILES = Object.fromEntries(DIVE_CHAIN.map(k => [k, ['places', 'shaders', ...(sets[k].files || [])]])); FILES.cell.push('cells');   // (one's lids are the tissue's: whoever comes straight to one cell has not seen the tissue)
   FILES.around = [...new Set(['nucleus', 'chromatin', 'helix'].flatMap(k => FILES[k]).concat(AROUND.files))];
   // (a unit of theirs: as large in a headset's room as it is there, .36 m; on a page so that their eye stands where ours does)
   const UNIT = xr => (xr ? .36 / .45 : 3.6 / DIVE.seat.page), F = [0, 0, -.006], give = {}, got = {}, up = {};
+  let told = false;
   for (const k of PARTS) {
     S[k] = {}; on[k] = 0;
     give[k] = {
-      prep: ms => (got[k] = got[k] || FORMS.load(FILES[k]))(ms) && D3.prep(ms),
+      // (the next level's files are asked for as soon as this one's are in; the light's grain is made in a Worker)
+      prep: ms => { if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = PARTS.find(j => !got[j]); if (n) got[n] = FORMS.load(FILES[n]); return D3.prep(ms, true); },
       bits: function* () {
+        // (the programs' texts as that story has them ready, data/shaders.bin: worked out here they take a headset some fifty milliseconds each)
+        if (!told) { told = true; D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of')); yield; }
         if (!DIVE.bg) { const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 }; const m = new THREE.Mesh(g, D3.mat('haze', { geo: g })); yield; while (D3.lean && D3.lean(m.material)) yield; m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; m.visible = false; if (D3.hook) D3.hook(m); root.add(DIVE.bg = m); yield; }
         let group; if (k === 'around') { while (AROUND.build()) yield; group = AROUND.group; yield* diveLean(group); } else { const s = sets[k], b = s.build && s.build(K1, DIVE.F[k]); if (b && b.next) yield* b; else if (b === true) while (s.build(K1, DIVE.F[k]) === true) yield; s.stood = true; group = s.group; yield* diveLean(group, s.mats); }
         up[k] = true; const uA = { value: 0 }; return { group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; }, update() {} };

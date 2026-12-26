@@ -2,6 +2,7 @@
 // clouds in streets along a west-north-west wind, a few heaped ones among them, many small, few large (their widths by a power law, as in satellite pictures of fair-weather cumulus).
 // Where they stand and how thick the giver's own satellite clouds say (the shader: src/wings/bundle.mjs): each cloud has a number, and is there where the sky is cloudier than that.
 //   red: how thick a cloud is (a root); green, blue: which way its top looks (east, south); alpha: its number
+// and the sky's own long clouds, seen from under them ('evening.sky')
 //   node tools/forms/run.mjs packages/inside/src/models/weather.mjs     -> packages/inside/data/weather.bin
 import { clamp, smooth, rng, noise3, fbm } from '../../../../tools/forms/math.mjs';
 const N = 1024, KM = 360, SS = 2, M = N * SS, PX = M / KM;
@@ -35,5 +36,20 @@ export default {
       gx *= .5 / (SS * SS); gy *= .5 / (SS * SS); const l = Math.hypot(gx, gy, 1); return [a, .5 - .5 * gx / l, .5 - .5 * gy / l, w ? clamp(k / w, .02, .98) : 1];
     }, { raw: true });
     P.repeat = true; return { maps: { 'evening.clouds': { col: P, q: .8 } } };
+  } },
+  // the sky over the city and the park, a dome drawn once (stereographic, from overhead to a little under the level): dive3's (park.mjs, 'park.sky') with its long torn banks, lit from the west, all the
+  // way round; its small heaps in the east stood there as round pale spots, and are gone: nothing thinner than a bank is left alone in the blue. Grey: a cloud's light; alpha: how thick
+  'evening.sky': { closed: false, build(F) {
+    const S = 640, n3 = noise3(909), W = 512, H = 256, mix = (a, b, t) => a + (b - a) * t, at = (u, v, fx, fy, o, s) => { let a = 0, q = 0; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const w = (i ? u : 1 - u) * (j ? v : 1 - v); a += w * fbm(n3, (u - i) * fx + s, (v - j) * fy, s, o); q += w * w; } return a / Math.sqrt(q); };
+    const D = new Float32Array(W * H), tile = f => { const a = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) a[y * W + x] = f(x, y); return (u, v) => { u = (u - Math.floor(u)) * W - .5; v = (v - Math.floor(v)) * H - .5; const x = Math.floor(u), y = Math.floor(v), p = u - x, q = v - y, g = (i, j) => a[((y + j + H) % H) * W + (x + i + W) % W]; return (g(0, 0) * (1 - p) + g(1, 0) * p) * (1 - q) + (g(0, 1) * (1 - p) + g(1, 1) * p) * q; }; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x / W, v = y / H, w = .09 * at(u, v, 4, 5, 2, 3); D[y * W + x] = at((u + w + 1) % 1, (v + .7 * w + 1) % 1, 3.2, 9.5, 5, 7) + .55 * at(u, v, 1.6, 2.4, 2, 13); }
+    const L = [...D].sort((a, b) => a - b), mid = L[Math.floor(.70 * L.length)], top = L[Math.floor(.985 * L.length)], g = (x, y) => clamp(.5 + .5 * (D[((y + H) % H) * W + (x + W) % W] - mid) / (top - mid));
+    // (the banks once more, soft: where there is no bank there is no wisp)
+    const bank = tile(g), wide = tile((x, y) => { let s = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) s += g(x + 3 * i, y + j); return s / 81; }), small = tile((x, y) => clamp(.5 + .9 * at(x / W, y / H, 9, 11, 4, 21))), light = tile((x, y) => { let l = 0; for (let k = 1; k < 7; k++) l += g(x - 2 * k, y) - g(x, y); return clamp(.62 - .55 * l / 6 - .35 * (g(x, y) - .5)); });
+    const look = (u, v) => { const x = (u - .5) / .47, z = (v - .5) / .47, r = Math.hypot(x, z), e = Math.PI / 2 - 2 * Math.atan(r), y = Math.sin(e), h = .105 / (Math.max(y, 0) + .13) * Math.cos(e) / (r || 1), p = x * h, q = z * h, f = smooth(.12, .60, r), s = f * smooth(-.1, .75, z / (r || 1)), o = f * smooth(.2, .9, x / (r || 1));
+      const one = (p, q, k, b) => k * bank(p, q) - b + .55 * (small(3.1 * p + .37, 4.3 * q + .37) - .5), here = mix(mix(wide(p, q), wide(p + .17, q + .55), o), wide(p + .4, q + .3), s), m = clamp((mix(mix(one(p, q, 2.1, .95), one(p + .17, q + .55, 1.9, .95), o), one(p + .4, q + .3, 1.6, .74), s) + .22 * smooth(.35, .8, y)) * smooth(.36, .56, here));
+      return [mix(light(p, q), light(p + .17, q + .55), o), m * m * (3 - 2 * m) * clamp(9 * Math.max(y, 0) - .25)]; };
+    const P = F.image(S, S, (u, v) => { let a = 0, b = 0; for (const i of [-1, 1]) for (const j of [-1, 1]) { const o = look(u + i / 4 / S, v + j / 4 / S); a += o[0] / 4; b += o[1] / 4; } return [a, a, a, b]; }, { raw: true });
+    P.repeat = false; return { maps: { 'evening.sky': { col: P, q: .74 } } };
   } } },
 };

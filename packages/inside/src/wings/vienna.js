@@ -11,7 +11,7 @@
 function viennaMood(rows) {
   const T = [[7.3, '#ffe9d0', '#3a5a9c', '#1a2440'], [6.4, '#ffe2bf', '#5c7fb8', '#3c4450'], [6.0, '#ffdcb2', '#6688bc', '#4a5250'], [5.0, '#ffd6a8', '#6d8fc4', '#54584c'], [4.0, '#ffd09c', '#7492c8', '#5e5c46']];
   // (what lies behind: seen from 1,000 km up it is black, from 100 km nearly; blue only once one is in the air. [Z, low, overhead])
-  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070d1c', '#03060d'], [5.2, '#1b2d4e', '#070d1f'], [4.8, '#5f7690', '#102448'], [4.6, '#8799ae', '#1d3b70'], [4.0, '#aab4c0', '#345890'], [3.6, '#c6bfae', '#466ea6'], [2.6, '#d8c4a5', '#5088b6'], [.4, '#ddc8a7', '#588eb8']];
+  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070d1c', '#03060d'], [5.2, '#1b2d4e', '#070d1f'], [4.8, '#5f7690', '#102448'], [4.6, '#8799ae', '#1d3b70'], [4.15, '#b9b4a8', '#345d95'], [3.7, '#cfc0a6', '#477199'], [2.6, '#d8c4a5', '#5088b6'], [.4, '#ddc8a7', '#588eb8']];
   // (rows of its own where the sky changes faster than the giver's have it)
   { const mid = (a, b, Z) => { const k = (a.Z - Z) / (a.Z - b.Z), n = (p, q) => p + (q - p) * k, c = (p, q) => '#' + new THREE.Color(p).lerp(new THREE.Color(q), k).getHexString(), two = (p, q) => p.map((v, i) => (typeof v === 'number' ? n(v, q[i]) : c(v, q[i]))), o = { Z }; for (const j in a) if (j !== 'Z') o[j] = typeof a[j] === 'number' ? n(a[j], b[j]) : typeof a[j] === 'string' ? c(a[j], b[j]) : two(a[j], b[j]); return o; };
     rows = rows.slice(); for (const Z of [5.1, 4.85, 4.2]) { const i = rows.findIndex(m => m.Z < Z); rows.splice(i, 0, mid(rows[i - 1], rows[i], Z)); } }
@@ -45,9 +45,9 @@ const VIENNA = (() => {
   // (every level of the chain has its place, for where the spot lies in each is worked out through them all; only ours are made)
   for (const k of DIVE_CHAIN) { const s = sets[k] = LEVELS.includes(k) ? SETS[k](K) : { L: ZL(DIVE_LKEY[k]), child: diveChild(k), group: new THREE.Group(), uA: { value: 1 } }; s.uA.value = 1; s.group.visible = false; if (LEVELS.includes(k)) root.add(s.group); }
   diveSetup(K, sets, root);
-  const files = [...new Set(['places', 'outside_sh', 'meadow', 'weather', 'clear'].concat(LEVELS.flatMap(k => sets[k].files || [])))];
+  const files = [...new Set(['places', 'outside_sh', 'meadow', 'grove', 'weather', 'clear', 'around'].concat(LEVELS.flatMap(k => sets[k].files || [])))];
   // ---- as the story has a wing (SPEC 9.3): each level's files, then the level a piece at a time
-  const on = {}, up = {}, got = {}, give = {}, things = {}, FILES = Object.fromEntries(LEVELS.map(k => [k, [...new Set(['places', 'outside_sh', ...(k === 'park' ? ['meadow'] : k === 'city' ? ['earth', 'weather', 'clear'] : ['weather', 'clear']), ...(sets[k].files || [])])]]));
+  const on = {}, up = {}, got = {}, give = {}, things = {}, FILES = Object.fromEntries(LEVELS.map(k => [k, [...new Set(['places', 'outside_sh', ...(k === 'park' ? ['meadow', 'grove', 'weather'] : k === 'city' ? ['earth', 'weather', 'clear', 'around'] : k === 'region' ? ['weather', 'clear', 'around'] : ['weather', 'clear']), ...(sets[k].files || [])])]]));
   for (const k of LEVELS) {
     S[k] = {}; on[k] = 0;
     give[k] = {
@@ -55,6 +55,7 @@ const VIENNA = (() => {
       prep: ms => { const grain = D3.prep(Math.min(ms, 3), true); if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = API.ahead && LEVELS.find(k => !got[k]); if (n) got[n] = FORMS.load(FILES[n]); return grain; },
       bits: function* () {
         if (!DIVE.bg) { D3.given(FORMS.table('sh.list'), FORMS.table('sh.of')); yield; diveGround(); yield; }   // (the programs' texts as shaders.mjs wrote them: worked out here they take a headset some fifty milliseconds each)
+        if (!D3.u.uClouds.value && FORMS.has('tex', 'evening.sky')) { const t = FORMS.tex('evening.sky'); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.needsUpdate = true; D3.u.uClouds.value = t; }
         // (its own clock is the story's: a level's build stops where the turn ends)
         const s = sets[k], go = f => { DIVE_TURN.end = TURN.end; return f(); }, b = s.build && go(() => s.build(K, DIVE.F[k])); if (b && b.next) while (!go(() => b.next()).done) yield; else if (b === true) do yield; while (go(() => s.build(K, DIVE.F[k])) === true);
         s.stood = true; yield* diveLean(s.group, s.mats); up[k] = true; const uA = { value: 0 }; return things[k] = { group: s.group, uA, labels: [], anchors: {}, mood: { top: '#8f9499', low: '#a9a8a4', pool: '#c9c6bf', size: 1.2 }, scene: 'world', stop: 1, setAlpha(a) { uA.value = a; if (!a) s.group.visible = false; }, update() {} };   // (the mood: the hall's own, whose light it stays)
