@@ -1,6 +1,6 @@
 // A new story package from the template (F5, 8 December 2026: the trial of that day copied the template by hand, renamed
 // its example set in five places of four files and could delete nothing; tools/packages/AUTHORING.md, "Start here").
-// usage (from anywhere): node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
+// usage (from anywhere): node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data | --film] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
 // It writes packages/<key>/ in the app's folder (the folder this tool is in, or --root's: a copy elsewhere, a test's):
 //   story.json   the key, the title (--title, else FILL IN), "list": "hidden", "engine": 1, needs the lowest the
 //                template's parts allow (the build's floor, tools/engine/story.mjs needsFloor; the shell's release,
@@ -14,17 +14,21 @@
 //                models placed by anatomy; template-zoom with --zoom: S4, 9 December 2026, one zoom across scales from the
 //                Earth to a person, a cell and a protein, a scale bar always on screen; template-data with --data: S5, 9
 //                December 2026, a data pack looked up with each number's source and a Sources tab, its generator in
-//                src/data/) build.mjs, timeline.json and
+//                src/data/; template-film with --film: 26 December 2026, a story told as one film, from a script: three
+//                chapters, two scenes, one way of the view through both) build.mjs, timeline.json and
 //                engine files, its set as sets/<set>.js and its data as sets/data.js, with the story's key and the set's
 //                name put in everywhere (build.mjs's SETS, from which the build writes SET_ORDER, NARROW, SCENES, the
 //                timeline, the set's params, the data's <KEY>_DATA): nothing left to rename or delete; src/README.md (what each file is for) and
 //                src/test-data.mjs (the story's own test of its data, a start); with --protein or --zoom also src/models.json (the
 //                structures' recipe, tools/mol/build.py's) and models/ (the structure files themselves, copied from
-//                packages/ppicell/models/ with their entries of its index.json, so the story runs before anyone builds one)
+//                packages/ppicell/models/ with their entries of its index.json, so the story runs before anyone builds one);
+//                with --film also src/BRIEF.md (one page to fill in first), src/script.mjs (the story, line by line),
+//                src/models/ and the file it makes, data/blood.bin (copied from packages/starter-film/data/)
 // --set <name>: the first set's name (a lower-case letter, then letters or digits; unsaid: the key without its dashes, or
 // earth with --globe, net with --net, cell with --cell, prot with --protein, body with --body, zoom with --zoom, island with
 // --data; with --zoom never
-// a level's name, earth, body, cell or prot). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
+// a level's name, earth, body, cell or prot; not with --film, whose two sets are files of their own, sets/cell.js and
+// sets/globin.js). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
 // --root), the only file it writes outside packages/<key>/. It refuses, writing nothing: a key that is not one (a lower-case
 // letter, then 1 to 30 lower-case letters, digits or -), one the app has (stories/list.js, a story in packages/: the app
 // this tool is in, with --root too, since a story made in a copy is meant to come into the app, where that key is taken),
@@ -39,7 +43,7 @@ import { shellRelease } from '../lib/shell.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(here, '..', '..');
 const A = process.argv.slice(2), val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : null; };
-const VALUED = ['--set', '--title', '--root'], FLAGS = ['--globe', '--net', '--cell', '--protein', '--body', '--zoom', '--data', '--build', '--help', '-h'];
+const VALUED = ['--set', '--title', '--root'], FLAGS = ['--globe', '--net', '--cell', '--protein', '--body', '--zoom', '--data', '--film', '--build', '--help', '-h'];
 const fail = m => { console.log(m); process.exit(1); };
 if (A.includes('--help') || A.includes('-h') || !A.length) {
   const t = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n');
@@ -51,16 +55,17 @@ if (A.includes('--help') || A.includes('-h') || !A.length) {
 const usage = m => { console.log(m); process.exit(2); };
 for (let i = 0; i < A.length; i++) {
   if (VALUED.includes(A[i])) { if (A[i + 1] === undefined || A[i + 1].startsWith('--')) usage(`${A[i]} wants a value`); i++; continue; }
-  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) usage(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 8)].join(' ')})`);
+  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) usage(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 9)].join(' ')})`);
 }
 const key = A.find((a, i) => !a.startsWith('-') && !VALUED.includes(A[i - 1]));
-const GLOBE = A.includes('--globe'), NETT = A.includes('--net'), CELLT = A.includes('--cell'), PROTT = A.includes('--protein'), BODYT = A.includes('--body'), ZOOMT = A.includes('--zoom'), DATAT = A.includes('--data'), ROOT = path.resolve(val('--root') || APP);
-if (GLOBE + NETT + CELLT + PROTT + BODYT + ZOOMT + DATAT > 1) fail(`${['--globe', '--net', '--cell', '--protein', '--body', '--zoom', '--data'].filter(f => A.includes(f)).join(' and ')}: one template at a time (a globe story, a network story, a cell story, a protein story, a body story, a zoom story or a data story)`);
-const TPL_DIR = GLOBE ? 'template-globe' : NETT ? 'template-net' : CELLT ? 'template-cell' : PROTT ? 'template-protein' : BODYT ? 'template-body' : ZOOMT ? 'template-zoom' : DATAT ? 'template-data' : 'template', TPL = path.join(here, TPL_DIR);
-const TPL_SET = GLOBE ? 'earth' : NETT ? 'net' : CELLT ? 'cell' : PROTT ? 'prot' : BODYT ? 'body' : ZOOMT ? 'zoom' : DATAT ? 'island' : 'orb';
+const GLOBE = A.includes('--globe'), NETT = A.includes('--net'), CELLT = A.includes('--cell'), PROTT = A.includes('--protein'), BODYT = A.includes('--body'), ZOOMT = A.includes('--zoom'), DATAT = A.includes('--data'), FILMT = A.includes('--film'), ROOT = path.resolve(val('--root') || APP);
+if (GLOBE + NETT + CELLT + PROTT + BODYT + ZOOMT + DATAT + FILMT > 1) fail(`${['--globe', '--net', '--cell', '--protein', '--body', '--zoom', '--data', '--film'].filter(f => A.includes(f)).join(' and ')}: one template at a time (a globe story, a network story, a cell story, a protein story, a body story, a zoom story, a data story or a film story)`);
+if (FILMT && A.includes('--set')) fail('--set: a film story\'s scenes are files of their own, sets/cell.js and sets/globin.js; rename them once the story is yours (tools/packages/AUTHORING.md, "From a working story to a finished one")');
+const TPL_DIR = GLOBE ? 'template-globe' : NETT ? 'template-net' : CELLT ? 'template-cell' : PROTT ? 'template-protein' : BODYT ? 'template-body' : ZOOMT ? 'template-zoom' : DATAT ? 'template-data' : FILMT ? 'template-film' : 'template', TPL = path.join(here, TPL_DIR);
+const TPL_SET = GLOBE ? 'earth' : NETT ? 'net' : CELLT ? 'cell' : PROTT ? 'prot' : BODYT ? 'body' : ZOOMT ? 'zoom' : DATAT ? 'island' : FILMT ? 'cell' : 'orb';
 
 // ---- the key and the set's name, checked before anything is written
-if (!key) fail('usage: node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data] [--set <name>] [--title "<title>"] [--build] [--root <dir>]');
+if (!key) fail('usage: node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data | --film] [--set <name>] [--title "<title>"] [--build] [--root <dir>]');
 if (!/^[a-z][a-z0-9-]{1,30}$/.test(key)) fail(`${key} is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or - (tools/packages/SPEC.md, "story.json")`);
 const ctx = { self: {} };
 vm.runInNewContext(fs.readFileSync(path.join(APP, 'stories', 'list.js'), 'utf8'), ctx, { filename: 'stories/list.js' });
@@ -82,7 +87,7 @@ const JS_WORDS = new Set(('break case catch class const continue debugger defaul
   + 'import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package '
   + 'private protected public await arguments eval').split(' '));
 const NOT_SET = new Set(['camera', 'panel', 'labels', 'sound', 'globe', 'data', 'constructor']);
-const set = val('--set') || (GLOBE ? 'earth' : NETT ? 'net' : CELLT ? 'cell' : PROTT ? 'prot' : BODYT ? 'body' : ZOOMT ? 'zoom' : DATAT ? 'island' : key.replace(/-/g, ''));
+const set = val('--set') || (GLOBE ? 'earth' : NETT ? 'net' : CELLT ? 'cell' : PROTT ? 'prot' : BODYT ? 'body' : ZOOMT ? 'zoom' : DATAT ? 'island' : FILMT ? 'cell' : key.replace(/-/g, ''));
 if (!/^[a-z][a-z0-9]{0,23}$/.test(set)) fail(`--set ${set}: a set's name is a lower-case letter, then up to 23 lower-case letters or digits (its params are ${set}_a ...)`);
 // (S4) a zoom's levels are sets of their own, named earth, body, cell and prot (their params earth_..., body_org ...): the
 // zoom's own name is none of them
@@ -204,12 +209,11 @@ out.set('README.md', `# ${T}
 FILL IN: what the story shows, in a sentence or two, for someone who has not opened it.
 
 - **Made by**: FILL IN (as \`story.json\`'s \`authors\`).
-- **Data**: FILL IN: where every number comes from. Until you replace them, the numbers are the template's made-up
-  example (\`src/sets/data.js\`).
+- **Data**: FILL IN: where every number comes from. Until you replace them, the numbers are the ${FILMT ? "example story's own, each from\n  the source named beside it" : "template's made-up\n  example"} (\`src/sets/data.js\`).
 - **Permission**: FILL IN: who allowed the data and pictures to be shown here, and how (made-up example data needs none).
 
 Its sources are \`src/\` (\`src/README.md\` says what each file is for). Made with \`node tools/packages/new.mjs\` from the
-${GLOBE ? 'globe template (`tools/packages/template-globe/`)' : NETT ? 'network template (`tools/packages/template-net/`)' : CELLT ? 'cell template (`tools/packages/template-cell/`)' : PROTT ? 'protein template (`tools/packages/template-protein/`)' : BODYT ? 'body template (`tools/packages/template-body/`)' : ZOOMT ? 'zoom template (`tools/packages/template-zoom/`)' : DATAT ? 'data template (`tools/packages/template-data/`)' : 'template (`tools/packages/template/`)'}.
+${GLOBE ? 'globe template (`tools/packages/template-globe/`)' : NETT ? 'network template (`tools/packages/template-net/`)' : CELLT ? 'cell template (`tools/packages/template-cell/`)' : PROTT ? 'protein template (`tools/packages/template-protein/`)' : BODYT ? 'body template (`tools/packages/template-body/`)' : ZOOMT ? 'zoom template (`tools/packages/template-zoom/`)' : DATAT ? 'data template (`tools/packages/template-data/`)' : FILMT ? 'film template (`tools/packages/template-film/`)' : 'template (`tools/packages/template/`)'}.
 `);
 out.set('src/README.md', `# ${T}: its sources
 
@@ -446,10 +450,19 @@ console.log(bad ? \`\${n - bad} of \${n} checks passed, \${bad} FAILED\` : \`\${
 process.exit(bad ? 1 : 0);
 `);
 
+// (26 December 2026) a film story's other files: its brief, its script and the voice's lengths, its own test, the scripts that make its models and the file they made, so the story runs before
+// anyone makes one; and in every file the story's key and title put in
+if (FILMT) {
+  for (const f of ['README.md', 'BRIEF.md', 'script.mjs', 'voice.json', 'test-data.mjs', ...fs.readdirSync(path.join(TPL, 'models')).sort().map(m => 'models/' + m)]) out.set('src/' + f, rename(read(f)));
+  for (const [f, t] of out) out.set(f, t.split('YOURKEY').join(key).split('YOURTITLE').join(title || 'FILL IN: the story\'s title'));
+  const from = path.join(APP, 'packages', 'starter-film', 'data');
+  for (const f of fs.existsSync(from) ? fs.readdirSync(from) : []) BIN.set('data/' + f, fs.readFileSync(path.join(from, f)));
+}
+
 // ---- written
 for (const [f, t] of [...out, ...BIN]) { const p = path.join(pkg, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t); }
 const R = ROOT === APP ? '' : ` --root ${rel(ROOT)}`;
-console.log(`wrote ${rel(pkg)}/: story.json (needs ${needs}: ${needsWhy}), README.md${BIN.size ? `, models/ (${[...BIN.keys()].map(f => f.slice(7)).join(' ')} and index.json, from packages/ppicell/models)` : ''} and src/ (${[...out.keys()].filter(f => f.startsWith('src/')).map(f => f.slice(4)).join(' ')}) from ${path.relative(APP, TPL)}; the set ${set}, the data ${DATA}`);
+console.log(`wrote ${rel(pkg)}/: story.json (needs ${needs}: ${needsWhy}), README.md${FILMT ? (BIN.size ? `, ${[...BIN.keys()].join(' ')} (from packages/starter-film)` : `, no model file (make it: node ${rel(path.join(pkg, 'src', 'models', 'blood.mjs'))})`) : BIN.size ? `, models/ (${[...BIN.keys()].map(f => f.slice(7)).join(' ')} and index.json, from packages/ppicell/models)` : ''} and src/ (${[...out.keys()].filter(f => f.startsWith('src/')).map(f => f.slice(4)).join(' ')}) from ${path.relative(APP, TPL)}${FILMT ? '' : `; the set ${set}, the data ${DATA}`}`);
 if (A.includes('--build')) {
   const run = (args, what) => { const r = spawnSync(process.execPath, args, { cwd: APP, encoding: 'utf8' }); process.stdout.write(r.stdout || ''); process.stderr.write(r.stderr || ''); if (r.status !== 0) fail(`${what} failed (exit ${r.status}): the files are written; fix what it says and run it again`); };
   run([path.join(pkg, 'src', 'build.mjs'), '--root', APP], 'the build');
@@ -458,6 +471,6 @@ if (A.includes('--build')) {
 console.log(`next, from the repository's root:
 ${A.includes('--build') ? '' : `  node ${rel(path.join(pkg, 'src', 'build.mjs'))}${ROOT === APP ? '' : ` --root ${rel(APP)}`} && node tools/packages/scan.mjs${R}   # after every change in src/\n`}  node ${rel(path.join(pkg, 'src', 'test-data.mjs'))}
   node tools/packages/check.mjs ${rel(pkg)} --load
-  ${NETT ? `node tools/packages/check.mjs packages/${key} --load --shots <dir>   (pictures; shot.mjs cannot draw a network set alone)` : `node tools/engine/shot.mjs ${key} ${set} --t 3${ROOT === APP ? '' : '   (shot.mjs reads packages/ of the app\'s own folder)'}`}
-${ROOT === APP ? `  node tools/story/shot.mjs ${key}   (the built story's pictures; what it costs and how near it comes: tools/story/README.md)\n` : ''}  node relay/server.mjs --static . --watch --build, then http://localhost:8787/#${key}
-${ROOT === APP ? `  node tools/packages/publish.mjs ${key} "<what changed>" --dry   (last: every check a push asks of the story; writes src/state-shape.json, commit it)\n` : ''}and write the fields that say FILL IN in story.json and README.md (check.mjs warns while one does)`);
+  ${FILMT ? `node tools/story/all.mjs ${key}   (every check of the film: pictures, the seat, what it costs, how it opens)` : NETT ? `node tools/packages/check.mjs packages/${key} --load --shots <dir>   (pictures; shot.mjs cannot draw a network set alone)` : `node tools/engine/shot.mjs ${key} ${set} --t 3${ROOT === APP ? '' : '   (shot.mjs reads packages/ of the app\'s own folder)'}`}
+${ROOT === APP && !FILMT ? `  node tools/story/shot.mjs ${key}   (the built story's pictures; what it costs and how near it comes: tools/story/README.md)\n` : ''}  node relay/server.mjs --static . --watch --build, then http://localhost:8787/#${key}
+${ROOT === APP ? `  node tools/packages/publish.mjs ${key} "<what changed>" --dry   (last: every check a push asks of the story; writes src/state-shape.json, commit it)\n` : ''}and write the fields that say FILL IN in story.json and README.md (check.mjs warns while one does)${FILMT ? `\nthe first thing to write is ${rel(path.join(pkg, 'src', 'BRIEF.md'))}, then src/script.mjs (tools/packages/AUTHORING.md, "From a working story to a finished one"); every place to change: grep -rn CHANGE: ${rel(path.join(pkg, 'src'))}` : ''}`);

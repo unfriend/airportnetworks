@@ -190,6 +190,7 @@ try {
   // (a film shows its sets by the way itself: only the running story can say which it never showed)
   const film = [...extra, [E3, 'function storyVals() {', 'const TRIP = { of: \'a film\' };\nfunction storyVals() {']];
   { const d = copy(film), t = build(d), r = check(d); ok(t.code === 0 && r.code === 0 && !/never shown/.test(r.out), 'names: of a film, no set is said to be never shown before it runs', t.out.slice(0, 300) + r.out.slice(0, 600)); }
+  { const d = copy([...extra, ['src/engine/e1_head.js', null, '//#extend film\n']]), u = unshown(path.join(d, 'src'), fs.readFileSync(path.join(d, 'main.js'), 'utf8'), { ev: [] }); ok(u.length > 0 && u.every(x => x.run), 'names: nor of one that only says //#extend film', u.map(x => x.text).join('\n')); }
   for (const k of fs.readdirSync(path.join(ROOT, 'packages'))) {
     const src = path.join(ROOT, 'packages', k, 'src'), main = path.join(src, '..', 'main.js'), tf = path.join(src, 'timeline.json');
     if (!fs.existsSync(path.join(src, 'engine')) || !fs.existsSync(main)) continue;

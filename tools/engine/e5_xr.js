@@ -1593,3 +1593,6 @@ function xrPickSuggestion(i) {
 const XR_NEAREST = GLOBE.r * (1 + GLOBE.near);
 const XR_FARTHEST = GLOBE.r * (1 + GLOBE.far);
 const XR_DRAG_LAT = GLOBE.dragLat;
+//#part xrZoom~2
+// (the film layer) the footer's Zoom in a story with one way of the view: a step along it at once (wayHand)
+function xrZoom(f) { HAND.zoom(f); }

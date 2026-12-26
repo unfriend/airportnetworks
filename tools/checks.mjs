@@ -65,7 +65,7 @@ export function syntaxTargets(files) {
   for (const f of files) {
     if (/^tools\/shell\/shared\/[^/]+\.js$/.test(f)) out.add('shared.js');
     else if (/^tools\/studio\/engine\/e[^/]*\.js$/.test(f)) out.add('stories/studio.js');
-    else if (/^tools\/engine\/(?:defaults\/)?[^/]+\.js$/.test(f)) every = true;
+    else if (/^tools\/engine\/(?:defaults\/(?:film\/)?)?[^/]+\.js$/.test(f)) every = true;
     else { const m = /^packages\/([^/]+)\/src\/engine\/[^/]+\.js$/.exec(f); if (m) keys.add(m[1]); else out.add(f); }
   }
   return { files: [...out], stories: every ? '*' : [...keys].sort() };

@@ -28,12 +28,13 @@
 // templates, tools/packages/template ("the template"), template-globe ("the globe template"), template-net ("the network
 // template"), template-cell ("the cell template", S1, 9 December 2026) and template-protein ("the protein template",
 // S2, 9 December 2026), template-body ("the body template", S3, 9 December 2026), template-zoom ("the zoom template",
-// S4, 9 December 2026) and template-data ("the data template", S5, 9 December 2026). Not the
+// S4, 9 December 2026), template-data ("the data template", S5, 9 December 2026) and template-film ("the film template",
+// 26 December 2026). Not the
 // studio, which takes its parts through tools/studio/taken.txt (docs/agents/studio.md, "Shared engine parts").
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GROUPS, groupNames, engineFile, hasEngine, resolve, DEFAULTABLE, DEFAULTS } from './groups.mjs';
+import { GROUPS, groupNames, engineFile, hasEngine, defaultTakers, DEFAULTABLE } from './groups.mjs';
 import { parts } from './parts.mjs';
 import { usesTable } from './uses.mjs';
 import { storyFiles } from './story.mjs';
@@ -52,7 +53,7 @@ export function takers(root = ROOT) {
     const src = path.join(P, k, 'src');
     if (fs.existsSync(path.join(src, 'engine'))) out.push({ name: k, label: k, src, story: true });
   }
-  for (const [k, label] of [['template', 'the template'], ['template-globe', 'the globe template'], ['template-net', 'the network template'], ['template-cell', 'the cell template'], ['template-protein', 'the protein template'], ['template-body', 'the body template'], ['template-zoom', 'the zoom template'], ['template-data', 'the data template']]) {
+  for (const [k, label] of [['template', 'the template'], ['template-globe', 'the globe template'], ['template-net', 'the network template'], ['template-cell', 'the cell template'], ['template-protein', 'the protein template'], ['template-body', 'the body template'], ['template-zoom', 'the zoom template'], ['template-data', 'the data template'], ['template-film', 'the film template']]) {
     const src = path.join(root, 'tools', 'packages', k);
     if (fs.existsSync(path.join(src, 'engine'))) out.push({ name: k, label, src, story: false });
   }
@@ -184,23 +185,15 @@ const KINDS = {
     return ['', row(['Area', 'Parts', 'Taken by']), row(['---', '---', '---']), ...rows.map(r => row([code(r.area), r.ns.map(code).join(', '), r.cell])), ''];
   },
   defaults(lines, args, ctx) {
-    const norm = t => t.split('\n').filter(l => /\S/.test(l) && !/^\s*\/\/(?!#use |@@)/.test(l)).join('\n');
     const rows = [];
-    for (const f of DEFAULTABLE) {
-      const def = path.join(DEFAULTS, f + '.js');
-      if (!fs.existsSync(def)) continue;
-      const want = resolve(fs.readFileSync(def, 'utf8'), f).text, take = [], ext = [], same = [], near = [];
-      for (const t of ctx.T) {
-        if (!fs.existsSync(path.join(t.src, 'engine', f + '.js'))) { take.push({ who: t }); continue; }
-        // (the story's own file as written, deliberately not storyFiles: whether that file may go is a question of its
-        // text. The row parts the build adds stay the same without it: an //#extend file's go to the default's text in
-        // its place, and a whole copy that builds lacks none, so the default gets none added either)
-        const e = engineFile(t.src, f), own = e.text;
-        if (own === want) same.push({ who: t });
-        else if (e.extends) ext.push({ who: t, drops: e.drops });
-        else if (norm(own) === norm(want)) near.push({ who: t });
-      }
-      rows.push([code(`defaults/${f}.js`), who(take, ctx.T), ext.length ? who(ext, ctx.T, { drops: true }) : 'none', same.length ? who(same, ctx.T) : 'none', near.length ? who(near, ctx.T) : 'none']);
+    for (const film of [false, true]) for (const f of DEFAULTABLE) {
+      // (the story's own file as written, deliberately not storyFiles: whether that file may go is a question of its
+      // text. The row parts the build adds stay the same without it: an //#extend file's go to the default's text in
+      // its place, and a whole copy that builds lacks none, so the default gets none added either)
+      const R = defaultTakers(f, film, ctx.T.map(t => ({ who: t, src: t.src })));
+      if (!R) continue;
+      const by = L => L.map(t => ({ who: t })), take = by(R.take), same = by(R.same), near = by(R.near), ext = R.ext;
+      rows.push([code(`defaults/${film ? 'film/' : ''}${f}.js`), who(take, ctx.T), ext.length ? who(ext, ctx.T, { drops: true }) : 'none', same.length ? who(same, ctx.T) : 'none', near.length ? who(near, ctx.T) : 'none']);
     }
     return ['', row(['Default', 'Taken by', 'Extended by (`//#extend`, with its drops)', 'Its own file the same (it may go)', 'Its own file the same but for comment and blank lines']), row(['---', '---', '---', '---', '---']), ...rows.map(row), ''];
   },

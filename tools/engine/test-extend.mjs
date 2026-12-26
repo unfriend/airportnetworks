@@ -32,8 +32,9 @@ import os from 'os';
 import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
-import { engineFile, resolve, DEFAULTS } from './groups.mjs';
-import { texts, dupes, compiles, needDecl, needsBad, needsFloor, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
+import { engineFile, resolve, isFilm, DEFAULTS } from './groups.mjs';
+import { slices as cutSets } from './slices.mjs';
+import { texts, dupes, compiles, needDecl, needsBad, needsFloor, scriptFaults, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
 import { parts as partsMap } from './parts.mjs';
 import { slim } from './slim.mjs';
 import { patches, words } from './patches.mjs';
@@ -353,7 +354,7 @@ const lines = t => t.split('\n');
     const ASKS = [{}, { near: .3, soft: true, pulse: [1, 1, 1, 1], grain: { tile: 1 } }, { adds: true, half: true }, { body: 'zip;', deep: true }], HALVES = ['vertex', 'fragment'], finds = (find, t) => (typeof find === 'string' ? t.includes(find) : new RegExp(find.source, find.flags.replace(/[gy]/g, '')).test(t));
     // [{ kind, vertex, fragment }] of a light: every maker's texts, asked for plainly and with what changes them
     const written = (F, asks) => asks.flatMap(o => Object.entries(P7).filter(([kind]) => F[kind]).flatMap(([kind, make]) => { const e = make(F, set(), o); return (e.isMaterial ? [e] : [e, ...e.children].map(x => x.material)).map(m => ({ kind, vertex: m.vertexShader, fragment: m.fragmentShader })); }));
-    const lost = [], bare = [], seenDead = new Set(), n = { maker: 0, own: 0 }, keys = fs.readdirSync(path.join(ROOT, 'packages')).filter(k => { const f = path.join(ROOT, 'packages', k, 'src', 'engine', 'e1_head.js'); return fs.existsSync(f) && uses(fs.readFileSync(f, 'utf8')).includes('fxMakers'); });
+    const lost = [], bare = [], seenDead = new Set(), n = { maker: 0, own: 0 }, keys = fs.readdirSync(path.join(ROOT, 'packages')).filter(k => { const src = path.join(ROOT, 'packages', k, 'src'); return fs.existsSync(path.join(src, 'engine', 'e1_head.js')) && uses(engineFile(src, 'e1_head').text).includes('fxMakers'); });
     for (const k of keys) {
       const dir = path.join(ROOT, 'packages', k, 'src', 'sets'), read = f => fs.readFileSync(path.join(dir, f), 'utf8'); let F = null;
       try { F = world(slim(read('look.js').replace(/^if \(typeof module.*$/m, ''))).FX; } catch (e) { lost.push(`${k} look.js: ${e.message.slice(0, 90)}`); continue; }
@@ -414,7 +415,39 @@ const lines = t => t.split('\n');
   const P = partsMap('e3_story').get('storyHTML'), TEXT = { strings: { 'a.title': 1, 'a.one': 1, 'a.one.say': 1, 'a.voice': 1, 'a.voice.say': 1, 'a.unused': 1, 'b.title': 1, 'b.credits': 1, 'b.go': 1 } }, W = { 'a.title': 'A', 'a.one': 'One', 'a.one.say': 'He said "one".', 'a.voice': '', 'a.voice.say': 'Heard.', 'b.title': 'B', 'b.credits': 'By us', 'b.go': 'Explore' };
   const TIMELINE = { chapters: [{ key: 'a' }, { key: 'b' }], ev: ['b.go', 'a.one', 'a.title', 'a.voice', 'b.title', 'b.credits'].map((line, t) => ({ t, what: 'line', line })) }, H = new Function('TEXT', 'T', 'TIMELINE', `${P}\nreturn storyHTML();`)(TEXT, k => W[k], TIMELINE);
   ok(H.a === '<h1 data-line="a.title" data-say="">A</h1><p data-line="a.one" data-say="He said &quot;one&quot;.">One</p><span data-line="a.voice" data-say="Heard."></span>' && /^<h2 [^>]*>B<\/h2><p class="credits" [^>]*>By us<\/p><p [^>]*><button [^>]*id="btnGoExplore"[^>]*>Explore<\/button><\/p>$/.test(H.b), 'storyHTML: headings, lines in the words\' order, the button, small print, a line for the voice alone; words the timeline does not time are left out', H);
+  const says = new Function('TEXT', 'T', 'TIMELINE', `const panelSays = () => ({ amber: ['a.one'], values: { 'a.one': [7, 8] }, head: '<style></style>' });\n${P}\nreturn storyHTML();`)({ strings: { ...TEXT.strings, 'a.lede': 1 } }, (k, ...v) => (W[k] || k) + v.join('+'), { ...TIMELINE, ev: [...TIMELINE.ev, { t: 9, what: 'line', line: 'a.lede' }] });
+  ok(/^<style><\/style><h1 /.test(says.a) && says.a.includes('<p class="amber" data-line="a.one" data-say="He said &quot;one&quot;.">One7+8</p>') && /<p class="lede" [^>]*>a\.lede<\/p>/.test(says.a) && !/style/.test(says.b), 'panelSays: the line that stands out, the numbers in its words, a style before the first line; a lede looks as one', says);
   ok(needsFloor('//#use storyHTML\n').floor === 407 && /TIMELINE/.test(needDecl("const KEY = 'x';\n//#use storyHTML\n").join()), 'it needs shell 407, and the build asks for the words and the timeline it reads');
+}
+
+// (26 December 2026) a film story: //#extend film at the head of its own e1_head.js, the defaults of defaults/film/, and the parts they take
+{
+  const src = path.join(TMP, 'packages', 'filmy', 'src'), at = f => path.join(src, 'engine', f), put = (f, t) => { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); fs.writeFileSync(at(f), t); };
+  put('e1_head.js', '//#extend film\n'); const head = engineFile(src, 'e1_head').text, plain = resolve(DEF('e1_head'), 'e1_head').text;
+  ok(isFilm(src) && /^\/\/#use CARD TURN MODELS LENS .*wayHand.*fxLight$/m.test(head) && !/wayHand/.test(plain) && /loadFilm/.test(engineFile(src, 'e7_app').text) && /LOOK/.test(engineFile(src, 'e2_scene').text), '//#extend film: the film layer\'s head, and every engine file the story does not write', [isFilm(src), head.length]);
+  put('e5_xr.js', '//#extend film -xrZoom~2\nconst xrZoom = d => d;\n'); const xr = engineFile(src, 'e5_xr').text; ok(!/xrZoom~2/.test(xr) && /const xrSize = /.test(xr) && /const xrZoom = d => d;/.test(xr), 'one of its own that begins so adds to the layer\'s, or takes something out of it', xr.slice(-300));
+  put('e1_head.js', '//#extend\n//#use wayPath\n'); ok(!isFilm(src) && !/loadFilm/.test(engineFile(src, 'e7_app').text), 'a story whose head begins with a plain //#extend is none');
+  let why = ''; put('e3_story.js', '//#extend film\n'); try { engineFile(src, 'e3_story'); } catch (e) { why = e.message; } ok(/defaults\/film\/ has none/.test(why) && /always the story's own/.test(why), 'the story\'s words and its explore mode have no default to add to', why);
+  const E3 = partsMap('e3_story'), says = new Function('SETS', 'SET_ORDER', `${E3.get('FIT~2')}\n${E3.get('DEF_MORE~2')}\nreturn { FIT, NARROW, LIN };`)({ a: Object.assign(() => 0, { fit: { default: [1] }, even: ['a_day'] }), b: Object.assign(() => 0, { narrow: { default: 1.2 } }) }, ['a', 'b']);
+  ok(JSON.stringify([says.FIT, says.NARROW, [...says.LIN]]) === '[{"a":{"default":[1]}},{"b":{"default":1.2}},["trip_at","a_day"]]', 'what a set says of its own views and params: fit, narrow, even', [says.FIT, says.NARROW, [...says.LIN]]);
+  // explore mode along the way
+  const X = { way: 40, n: 3 }, orbit = { to: null, cur: [0, 0, 3.6] }, XR = { on: false }, S = { trip_at: 0, sea_n: 3, sea_up: 9 }; let drawn = 0;
+  const HAND = new Function('TRIP', 'RULER', 'STOPS', 'T', 'storyState', 'X', 'XDEF', 'DEFK', 'orbit', 'XR', 'clamp', 'renderAll', 'syncNums', 'performance', `${partsMap('e1_head').get('wayHand')}\nreturn wayHand({ label: 'The way', more(S) { S.sea_up += 1; } });`)(
+    { pose: t => ({ lw: -t / 10, w: 10 ** (-t / 10) }) }, { round: w => w + ' m' }, { top: 10, low: 40 }, (k, v) => k + (v || ''), at => ({ trip_at: at, sea_n: 0, sea_up: 5 }), X, { way: {}, n: { param: 'sea_n' } }, ['trip_at', 'sea_n', 'sea_up'], orbit, XR, (x, a, b) => Math.min(b, Math.max(a, x)), () => { drawn++; }, () => {}, { now: () => 0 });
+  HAND.step(S, .1); ok(S.trip_at === 40 && S.sea_up === 6 && S.sea_n === 3, 'wayHand: each param is as the story has it at that place, the story\'s own on top; one a field names is the field\'s', S);
+  orbit.cur[2] = 36; HAND.step(S, .1); ok(Math.abs(X.way - 30) < 1e-9 && orbit.cur[2] === 3.6 && HAND.at < 40 && HAND.at > 30, 'a tenfold zoom out goes back along the way by a tenfold\'s seconds, and the view keeps its distance', [X.way, orbit.cur[2], HAND.at]);
+  const chips = HAND.stops(); chips[0].act(); ok(chips.map(c => c.label).join() === 'ctl.top,ctl.low' && X.way === 10 && drawn === 1 && HAND.num.min === 10 && HAND.num.max === 40, 'a chip a stop of the script, the slider from the first to the last', [X.way, HAND.num]); HAND.go(99); ok(X.way === 40, 'and no further');
+  // a build that cuts its sets into pieces leaves the ruler's alone, and still refuses a set it cannot read
+  const cut = t => { try { return cutSets(t, {}); } catch (e) { return 'no: ' + e.message; } }, RUL = 'const RULER = wayRuler(TRIP, {});\nSETS.trip = RULER.set;\n';
+  ok(cut(RUL) === RUL && /^no: /.test(cut('SETS.sea = other;\n')), 'the ruler of a way is no set to cut', [cut(RUL), cut('SETS.sea = other;\n')]);
+  // the script's names in the story's own files (sets/way.js as score.mjs writes it)
+  const set = (f, t) => { fs.mkdirSync(path.join(src, 'sets'), { recursive: true }); fs.writeFileSync(path.join(src, 'sets', f), t); }, W = '// Written by node tools/story/score.mjs filmy from src/script.mjs\nconst STOPS = { "top": 3 };\nconst MARK = { "fell": 4.5 };\n', words = { strings: { 'a.one': {} } };
+  set('way.js', W); set('sea.js', '// MARK.gone is a comment\nconst A = MARK.fell + 1, B = STOPS.top;\n'); put('e3_story.js', "const panelSays = () => ({ amber: ['a.one'], values: { 'a.one': [1.5] } });\nfunction buildStory() {}\n");
+  ok(!scriptFaults(src, words).length, 'a mark, a stop and a line the script has are fine', scriptFaults(src, words));
+  set('sea.js', 'const A = MARK.fell,\n  B = MARK.gone, C = STOPS.low;\n'); put('e3_story.js', "const panelSays = () => ({ amber: ['a.two'] });\nfunction buildStory() { return 'x.y'; }\n"); const sf = scriptFaults(src, words);
+  ok(sf.length === 3 && /^src\/sets\/sea\.js:2 goes by MARK\.gone, .* no mark of that name \(it has: fell\)$/.test(sf[0]) && /STOPS\.low.*\(it has: top\)/.test(sf[1]) && /panelSays speaks of the line a\.two/.test(sf[2]), 'one it has no more is refused, with its line and what there is', sf);
+  set('way.js', 'const MARK = {};\n'); ok(!scriptFaults(src, words).length, 'a way.js the script tool did not write is left alone');
+  ok(needsFloor('//#use @x\n//#use wayHand LOOK FIT~2 DEF_MORE~2 xrZoom~2 frameSets frameDraw labelEnd benchHide\n').floor === 407, 'they need shell 407');
 }
 
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up stories in ${TMP}${KEEP ? ', kept' : ', removed'})`);

@@ -200,13 +200,15 @@ function labelRead() {
 }
 //#part placeLabels
 // A story may fade labels itself (the airports: behind the globe): labelFade(null) once a frame gives what it needs (fc),
-// labelFade(L, fc) a label's factor; without it every label is as alphaOf says. The rows are kept (no arrays a frame)
+// labelFade(L, fc) a label's factor; without it every label is as alphaOf says. And labelEnd(), px, where something stands at
+// the window's right (the film layer's ladder of sizes): a label that would lie over it stands to the left of its point. A
+// label with mid stands over the middle of its point, not beside it. The rows are kept (no arrays a frame)
 const _lvis = [], _lrow = [], _lbox = [], _lvisBy = (p, q) => p[2] - q[2];
 function placeLabels(list, alphaOf) {
   _placed.length = 0; _lvis.length = 0;
   const W = window.innerWidth, H = window.innerHeight, fade = typeof labelFade === 'function', fc = fade ? labelFade(null) : null;
   if (LRECT.f !== (window.__frames || 0)) labelRead();
-  const pr = LRECT.pr, barTop = LRECT.bar;
+  const pr = LRECT.pr, barTop = LRECT.bar, end = typeof labelEnd === 'function' ? labelEnd() : Infinity;
   for (const L of list) {
     let o = alphaOf(L), x = 0, y = 0;
     if (fade && o > 0.001) o *= labelFade(L, fc);
@@ -220,7 +222,8 @@ function placeLabels(list, alphaOf) {
       if (L.nar !== !GL.wide) { L.nar = !GL.wide; const sx = L.el.querySelector('.sx'); if (sx) sx.style.display = L.nar ? 'none' : ''; L.w = 0; }
       if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
       const sx = (_v.x * 0.5 + 0.5) * W;
-      x = sx + 9; y = (-_v.y * 0.5 + 0.5) * H - 11;
+      x = sx + (L.mid ? -L.w / 2 : 9); y = (-_v.y * 0.5 + 0.5) * H - 11;
+      if (x + L.w > end - 8) x = Math.min(sx - 9, end - 8) - L.w;
       if (pr.width && y + L.h > pr.top && y < pr.bottom && x < pr.right + 6) {
         // a point just beside the panel keeps its label next to the panel; one behind it shows none
         if (GL.wide && sx > pr.right - 40) x = pr.right + 6; else o = 0;
@@ -1003,15 +1006,18 @@ const langSwitch = () => (LANGS.length < 2 ? '' : `<div class="seg" data-lang ro
   `<button type="button" data-lang="${l}" lang="${l}" aria-pressed="${l === LANG}">${l.toUpperCase()}</button>`).join('')}</div>`);
 //#part storyHTML
 // (26 December 2026) each chapter's panel text straight from the script (src/script.mjs, tools/story/README.md): a story that lays its panel out itself writes a storyHTML() of its own instead. Its lines are
-// those the timeline times, in the order text.json has them: <chapter>.title the heading (an h1 in the first chapter), <chapter>.go the button into explore mode, <chapter>.credits small print, any other a
-// paragraph; what the voice says with a line is <chapter>.<line>.say (none: it is silent), and a line without words of its own is there for the voice alone
+// those the timeline times, in the order text.json has them: <chapter>.title the heading (an h1 in the first chapter), <chapter>.go the button into explore mode, <chapter>.lede and <chapter>.credits with a look
+// of their own (the first sentence under the heading; small print), any other a paragraph; what the voice says with a line is <chapter>.<line>.say (none: it is silent), and a line without words of its own is
+// there for the voice alone. And what a story may state, function panelSays() { return { ... }; }: amber: ['<chapter>.<line>', ...] the lines that stand out, one a chapter; values: { '<chapter>.<line>':
+// [first, second] } the numbers for {0}, {1} in a line's words; head: HTML before the first line (a style of the story's own)
 function storyHTML() {
-  const own = k => Object.prototype.hasOwnProperty.call(TEXT.strings, k), timed = new Set(TIMELINE.ev.filter(e => e.what === 'line').map(e => e.line)), keys = Object.keys(TEXT.strings).filter(k => timed.has(k));
+  const o = typeof panelSays === 'function' ? panelSays() : {}, own = k => Object.prototype.hasOwnProperty.call(TEXT.strings, k), timed = new Set(TIMELINE.ev.filter(e => e.what === 'line').map(e => e.line)), keys = Object.keys(TEXT.strings).filter(k => timed.has(k));
   const line = (k, name, first) => {
-    const words = T(k), at = ` data-line="${k}" data-say="${own(k + '.say') ? T(k + '.say').replace(/"/g, '&quot;') : ''}"`, tag = name === 'title' ? (first ? 'h1' : 'h2') : words ? 'p' : 'span';
-    return `<${tag}${name === 'credits' ? ' class="credits"' : ''}${at}>${name === 'go' ? `<button class="btn primary" id="btnGoExplore" type="button">${words}</button>` : words}</${tag}>`;
+    const words = T(k, ...((o.values || {})[k] || [])), at = ` data-line="${k}" data-say="${own(k + '.say') ? T(k + '.say').replace(/"/g, '&quot;') : ''}"`, tag = name === 'title' ? (first ? 'h1' : 'h2') : words ? 'p' : 'span';
+    const look = name === 'lede' || name === 'credits' ? name : (o.amber || []).includes(k) ? 'amber' : '';
+    return `<${tag}${look ? ` class="${look}"` : ''}${at}>${name === 'go' ? `<button class="btn primary" id="btnGoExplore" type="button">${words}</button>` : words}</${tag}>`;
   };
-  return Object.fromEntries(TIMELINE.chapters.map((c, i) => [c.key, keys.filter(k => k.startsWith(c.key + '.')).map(k => line(k, k.slice(c.key.length + 1), !i)).join('')]));
+  return Object.fromEntries(TIMELINE.chapters.map((c, i) => [c.key, (i ? '' : o.head || '') + keys.filter(k => k.startsWith(c.key + '.')).map(k => line(k, k.slice(c.key.length + 1), !i)).join('')]));
 }
 //#part storyPanel
 // (T1) the story panel written from the story's words: storyHTML() (the story's own function: one chapter's panel text a
@@ -1077,3 +1083,10 @@ function setLang(l, keep = true) {
   if (typeof turnBar === 'function') turnBar();
   HOST.chrome(HOST.picking);   // (the top bar's title and the tab's: the story's words hook)
 }
+//#part FIT~2
+// (the film layer) what each set says of its own views: SETS.<name>.fit, their shift clear of the side panel (FIT), and SETS.<name>.narrow, how much further back they stand on a phone held upright
+const setSays = p => Object.fromEntries(SET_ORDER.filter(k => SETS[k][p]).map(k => [k, SETS[k][p]]));
+const FIT = setSays('fit'), NARROW = setSays('narrow');
+//#part DEF_MORE~2
+// (the film layer) the params that run at an even pace, not eased (LIN): the way of the view, and those a set names itself, SETS.<name>.even = ['<set>_day']
+const DEF_MORE = {}, LIN = new Set(['trip_at', ...Object.values(SETS).flatMap(s => s.even || [])]), LOG = new Set();

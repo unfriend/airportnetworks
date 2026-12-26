@@ -13,6 +13,9 @@
 //   template's). A missing file with no default fails the build; e3_story.js and e4_explore.js are always the story's own.
 //   An own file that begins with the line //#extend adds its lines to the default instead of replacing it (F2, 8 December
 //   2026: extended() below).
+// - A film story (26 December 2026) begins its e1_head.js with the line //#extend film: that file adds to the film layer's
+//   head, tools/engine/defaults/film/e1_head.js, and each of the other four the story does not have is the film layer's
+//   too. One it has says for itself which it adds to: //#extend film, or //#extend for the plain default.
 // - twice(): a name declared at top level more than once in a story's program (by a part it takes and again: another
 //   part, the same part taken twice, or the story's own text, its sets and the kit; or twice by its own text) fails the
 //   build, naming every place: a replaced part the story forgot to drop would otherwise win, or lose, silently by its
@@ -246,6 +249,9 @@ export const GROUPS = {
     '//#use pickWith~7 pickPos~7 pickText~7 choosePick~7',
   ].join('\n') },
 };
+// e3_story: the standard story of a film (26 December 2026), 74 parts: @story-std with what the sets say themselves of their views and params (FIT~2, which gives NARROW too, and DEF_MORE~2) and the
+// panel written from the script's lines (storyHTML; what a story may add: panelSays)
+GROUPS['story-film'] = { area: 'e3_story', text: GROUPS['story-std'].text.replace('//#use DEF_MORE C', '//#use DEF_MORE~2 C').replace('//#use FIT narrowOf', '//#use FIT~2 narrowOf') + '\n//#use storyHTML' };
 
 const USE = /^\/\/#use (.+)$/;
 const toks = line => line.trim().split(/\s+/);
@@ -350,17 +356,30 @@ export function resolve(text, area, file = `engine/${area}.js`, map = null) {
 // the own lines name that the default (after the drops) takes too (drop it there to take it here, in its place among the
 // own lines); and, as for every story, a name declared twice (twice(): a variant beside the default's part, or the
 // story's own const beside a default's part, says to write the -name on the //#extend line).
-const EXTEND = /^\/\/#extend(?=\s|$)/;
+// The word film first on that line (//#extend film -fxLight) is the film layer's default in place of the plain one:
+// tools/engine/defaults/film/<f>.js, itself most often an //#extend of the plain default.
+const EXTEND = /^\/\/#extend(?=\s|$)/, FILM = /^\/\/#extend[ \t]+film(?=\s|$)/;
 export const isExtend = raw => EXTEND.test(raw);
+// whether a story is a film story: its own e1_head.js says so on its first line
+export const isFilm = src => { const f = path.join(src, 'engine', 'e1_head.js'); return fs.existsSync(f) && FILM.test(fs.readFileSync(f, 'utf8')); };
+// a default as the build reads it, { file, raw, lines: [{ l, at }] }: the plain one, or the film layer's (film: true), its own //#extend carried out; null where there is none
+export function defaultFile(area, defaults = DEFAULTS, film = false) {
+  const file = film ? path.join(defaults, 'film', area + '.js') : path.join(defaults, area + '.js');
+  if (!DEFAULTABLE.includes(area) || !fs.existsSync(file)) return null;
+  const raw = fs.readFileSync(file, 'utf8');
+  if (!EXTEND.test(raw)) return { file, raw, lines: raw.split('\n').map((l, i) => ({ l, at: [rel(file), i + 1, true] })) };
+  if (!film) throw new Error(`${rel(file)}: a default is never an //#extend file itself (only the film layer's are)`);
+  const x = extended(raw, rel(file), area, defaults);
+  return { file, raw: x.raw, composed: true, lines: x.raw.split('\n').map((l, i) => ({ l, at: [x.map[i][0], x.map[i][1], true] })) };
+}
 function extended(ownRaw, ownName, area, defaults) {
   const OL = ownRaw.split('\n'), at = n => `${ownName} line ${n}`;
   for (let i = 1; i < OL.length; i++) if (/^\s*\/\/#extend(?=\s|$)/.test(OL[i])) throw new Error(`${at(i + 1)}: //#extend stands only on the file's first line`);
-  const def = path.join(defaults, area + '.js');
-  if (!DEFAULTABLE.includes(area) || !fs.existsSync(def)) throw new Error(`${at(1)}: //#extend adds to the default of the same name, and tools/engine/defaults/ has none${DEFAULTABLE.includes(area) ? ` (no ${area}.js)` : ` (${area}.js is always the story's own: write it whole)`}`);
-  const words = OL[0].replace(/\r$/, '').slice('//#extend'.length).trim().split(/\s+/).filter(Boolean), bad = words.filter(w => !/^-[\w$~]+$/.test(w));
-  if (bad.length) throw new Error(`${at(1)}: //#extend takes only -names, the default's parts to drop (//#extend -sigMainS -XR_TITLE): not ${bad.join(' ')}`);
-  const drops = new Set(words.map(w => w.slice(1))), found = new Set(), defName = rel(def);
-  const D = fs.readFileSync(def, 'utf8').split('\n').map((l, i) => ({ l, at: [defName, i + 1, true] }));
+  const film = FILM.test(ownRaw), def = defaultFile(area, defaults, film);
+  if (!def) throw new Error(`${at(1)}: //#extend${film ? ' film' : ''} adds to the default of the same name, and tools/engine/defaults/${film ? 'film/' : ''} has none${DEFAULTABLE.includes(area) ? ` (no ${area}.js)` : ` (${area}.js is always the story's own: write it whole)`}`);
+  const words = OL[0].replace(/\r$/, '').slice('//#extend'.length).trim().split(/\s+/).filter(Boolean).slice(film ? 1 : 0), bad = words.filter(w => !/^-[\w$~]+$/.test(w));
+  if (bad.length) throw new Error(`${at(1)}: //#extend takes only -names, the default's parts to drop (//#extend -sigMainS -XR_TITLE), after the word film where the default is the film layer's: not ${bad.join(' ')}`);
+  const drops = new Set(words.map(w => w.slice(1))), found = new Set(), defName = rel(def.file), D = def.lines;
   let last = -1;
   D.forEach((d, i) => { if (USE.test(d.l.replace(/\r$/, ''))) last = i; });
   if (last < 0) last = D.length - 2;   // (a default with no //#use line: the own lines at its end)
@@ -404,26 +423,45 @@ function extended(ownRaw, ownName, area, defaults) {
 // file's own); raw: the text before the groups are resolved (an //#extend file's: the default's and its own lines
 // together). defaults: another checkout's defaults folder (tools/engine/hooks.mjs --root)
 export function engineFile(src, f, defaults = DEFAULTS) {
-  const own = path.join(src, 'engine', f + '.js'), def = path.join(defaults, f + '.js');
-  let file, isDefault = false;
-  if (fs.existsSync(own)) file = own;
-  else if (DEFAULTABLE.includes(f) && fs.existsSync(def)) { file = def; isDefault = true; }
-  else throw new Error(`${rel(own)} is missing${DEFAULTABLE.includes(f) ? ` and tools/engine/defaults/ has no ${f}.js` : `: ${f}.js is always the story's own`}`);
-  const raw = fs.readFileSync(file, 'utf8'), name = rel(file);
-  if (!isDefault && EXTEND.test(raw)) {
+  const own = path.join(src, 'engine', f + '.js');
+  if (!fs.existsSync(own)) {
+    const d = defaultFile(f, defaults, isFilm(src)) || defaultFile(f, defaults);
+    if (!d) throw new Error(`${rel(own)} is missing${DEFAULTABLE.includes(f) ? ` and tools/engine/defaults/ has no ${f}.js` : `: ${f}.js is always the story's own`}`);
+    const r = resolve(d.raw, f, rel(d.file), d.composed ? d.lines.map(x => x.at) : null);
+    return { text: r.text, raw: d.raw, file: rel(d.file), isDefault: true, uses: r.uses, area: f };
+  }
+  const isDefault = false, raw = fs.readFileSync(own, 'utf8'), name = rel(own);
+  if (EXTEND.test(raw)) {
     const x = extended(raw, name, f, defaults), r = resolve(x.raw, f, name, x.map);
     // (a part named by the default and again by the own lines: refused, as twice() would refuse its names)
     const byDef = new Map(r.uses.filter(u => u.def).map(u => [u.name, u])), two = r.uses.filter(u => !u.def && byDef.has(u.name));
     if (two.length) throw new Error(two.map(u => `${u.file} line ${u.line}: ${u.name} is taken by ${x.extends} too (line ${byDef.get(u.name).line}): take it off this line, or write -${u.name} on the //#extend line to take it here`).join('\n'));
     return { text: r.text, raw: x.raw, file: name, isDefault, uses: r.uses, area: f, extends: x.extends, drops: x.drops, lines: x.map };
   }
-  if (!isDefault) { const i = raw.split('\n').findIndex(l => /^\s*\/\/#extend(?=\s|$)/.test(l)); if (i >= 0) throw new Error(`${name} line ${i + 1}: //#extend stands only on the file's first line`); }
+  { const i = raw.split('\n').findIndex(l => /^\s*\/\/#extend(?=\s|$)/.test(l)); if (i >= 0) throw new Error(`${name} line ${i + 1}: //#extend stands only on the file's first line`); }
   const r = resolve(raw, f, name);
   return { text: r.text, raw, file: name, isDefault, uses: r.uses, area: f };
 }
 // whether a story has an engine file of that area (its own or a default)
 export function hasEngine(src, f, defaults = DEFAULTS) {
   return fs.existsSync(path.join(src, 'engine', f + '.js')) || (DEFAULTABLE.includes(f) && fs.existsSync(path.join(defaults, f + '.js')));
+}
+
+// who takes a default (film: the film layer's), for the reports (below, tools/engine/takenby.mjs): { want: its text, take, ext: [{ who, drops }], same, near } of the stories [{ who, src }]; null where
+// there is no such default. same: an own file that reads as the default does (it may go; a film story's head may not: its first line says that it is one)
+export function defaultTakers(f, film, list, defaults = DEFAULTS) {
+  const d = defaultFile(f, defaults, film);
+  if (!d) return null;
+  const norm = t => t.split('\n').filter(l => /\S/.test(l) && !/^\s*\/\/(?!#use |@@)/.test(l)).join('\n'), R = { want: resolve(d.raw, f, rel(d.file)).text, take: [], ext: [], same: [], near: [] };
+  for (const { who, src } of list) {
+    const mine = fs.existsSync(path.join(src, 'engine', f + '.js')), e = mine || hasEngine(src, f, defaults) ? engineFile(src, f, defaults) : null;
+    if (!mine) { if (e && e.file === rel(d.file)) R.take.push(who); continue; }
+    if (e.extends && e.extends !== rel(d.file)) continue;
+    if (e.text === R.want && !(film && f === 'e1_head')) R.same.push(who);
+    else if (e.extends) R.ext.push({ who, drops: e.drops });
+    else if (norm(e.text) === norm(R.want)) R.near.push(who);
+  }
+  return R;
 }
 
 // ---- the duplicate-name check
@@ -566,20 +604,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   for (const [g, ks] of named) console.log(`@${g.padEnd(8)} ${GROUPS[g].area.padEnd(10)} ${String(groupNames(g).length).padStart(3)} parts  ${ks.length ? ks.join(', ') : '(no story names it)'}`);
   // (near: the same but for whole comment lines and blank lines (//#use and //@@ lines kept): without its own file such a
   // story's main.js changes in those lines only, so whether it goes is a choice, its comments lost)
-  const norm = t => t.split('\n').filter(l => /\S/.test(l) && !/^\s*\/\/(?!#use |@@)/.test(l)).join('\n');
-  for (const f of DEFAULTABLE) {
-    const def = path.join(DEFAULTS, f + '.js');
-    if (!fs.existsSync(def)) continue;
-    const want = resolve(fs.readFileSync(def, 'utf8'), f, rel(def)).text, take = [], same = [], near = [], ext = [];
-    for (const k of keys) {
-      const src = path.join(ROOT, 'packages', k, 'src');
-      if (!fs.existsSync(path.join(src, 'engine', f + '.js'))) { take.push(k); continue; }
-      const e = engineFile(src, f);
-      if (e.text === want) same.push(k);
-      else if (e.extends) ext.push(k + (e.drops.length ? ` (${e.drops.map(d => '-' + d).join(' ')})` : ''));
-      else if (norm(e.text) === norm(want)) near.push(k);
-    }
-    console.log(`defaults/${f}.js: taken by ${take.length ? take.join(', ') : 'no story'}${ext.length ? `; extended (//#extend) by ${ext.join(', ')}` : ''}; the same text in ${same.length ? same.join(', ') + ' (each may go)' : 'no story\'s own file'}${near.length ? `; the same but for comment and blank lines in ${near.join(', ')}` : ''}`);
+  for (const film of [false, true]) for (const f of DEFAULTABLE) {
+    const R = defaultTakers(f, film, keys.map(k => ({ who: k, src: path.join(ROOT, 'packages', k, 'src') })));
+    if (!R) continue;
+    const { take, same, near } = R, ext = R.ext.map(e => e.who + (e.drops.length ? ` (${e.drops.map(d => '-' + d).join(' ')})` : ''));
+    console.log(`defaults/${film ? 'film/' : ''}${f}.js: taken by ${take.length ? take.join(', ') : 'no story'}${ext.length ? `; extended (//#extend${film ? ' film' : ''}) by ${ext.join(', ')}` : ''}; the same text in ${same.length ? same.join(', ') + ' (each may go)' : 'no story\'s own file'}${near.length ? `; the same but for comment and blank lines in ${near.join(', ')}` : ''}`);
   }
   process.exit(bad.length ? 1 : 0);
 }

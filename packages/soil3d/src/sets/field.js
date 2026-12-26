@@ -224,4 +224,5 @@ SETS.field = function (K) {
       uFed.value = S.trip_at > MARK.trial ? 0 : S.field_fed * (1 - sm(5, 15, S.field_day)); uMk.value = S.field_marks; uBd.value = S.trip_at > MARK.trial && S.trip_at < MARK.feed - 2.91 ? S.field_marks : 0; uTp.value.x = 1 + 1.3 * sm(3, 9, L.w); uTp.value.y = L.w < 3.4 ? 1 : 0; GG.instanceCount = Math.min(gr.length, Math.ceil(gr.length * uFed.value) + 8); feed.visible = uFed.value > .002 && L.w < 9 && L.w > .05 && eye[1] > 0; frames.visible = S.field_marks > .002;
     } });
 };
+SETS.field.even = ['field_day'];   // (the field's days run at an even pace, not eased)
 SETS.field.world = { unit: 1, at: [0, 0, 0], lw: [2.6, 2.3, -2.1, -2.5] };

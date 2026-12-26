@@ -1,0 +1,18 @@
+{
+  "key": "starter-film",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "Starter: a film",
+  "kick": "Story starter: a film",
+  "col": "#ff5a4e",
+  "desc": "What a story made from the film starter looks like: one way of the view from a red blood cell down to one haemoglobin and its four seats for oxygen, and back out.",
+  "len": "Story 1:20 · no voice",
+  "aria": "Interactive 3D story: an example from the film starter, from a red blood cell down to one haemoglobin molecule and back",
+  "thing": "cell",
+  "authors": "The app's authors, from the film starter (tools/packages/template-film)",
+  "life": false,
+  "list": "experiments",
+  "earlier": true,
+  "needs": 407,
+  "engine": 1
+}

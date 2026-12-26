@@ -49,6 +49,11 @@
 //   src/data/gen_data.mjs and current (--check), the narration its five chapters' clock ([[0, 0], [64, 64]]), its test
 //   passing with every field read with its sources and the quoted numbers looked up again (tools/engine/datak.mjs); --data
 //   refused beside --zoom;
+// - (26 December 2026) from the film template (--film): its script, brief, voice's lengths, model script and own test with the
+//   key put in, the model file copied from packages/starter-film, no key or title of the template left, needs the film
+//   layer's floor, its engine files the film layer's (//#extend film), built and listed, its test passing, a CHANGE: line in
+//   every file a maker writes; packages/starter-film/src is what it writes, file for file; --film refused beside --data and
+//   with --set;
 // - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
 //   built and listed (the set's name is never a name the code binds; the review of F5);
 // - (T1) the story's words as data (src/text.json, English only, from the template): a second language added builds, a key
@@ -119,6 +124,8 @@ for (const [args, re, what] of [
   [['newx', '--body', '--protein'], /--protein and --body: one template at a time/, '--body beside --protein'],
   [['newx', '--zoom', '--body'], /--body and --zoom: one template at a time/, '--zoom beside --body'],
   [['newx', '--data', '--zoom'], /--zoom and --data: one template at a time/, '--data beside --zoom'],
+  [['newx', '--data', '--film'], /--data and --film: one template at a time/, '--film beside --data'],
+  [['newx', '--film', '--set', 'web'], /--set: a film story's scenes are files of their own/, '--film with a set\'s name'],
   [['newx', '--zoom', '--set', 'mol'], /--set mol: the name of one of the zoom template's levels/, '--zoom with a level\'s name for its set (mol)'],
 ]) {
   const r = node([NEW, ...args, '--root', R]);
@@ -339,6 +346,27 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   b = node([NEW, key, '--root', R]);
   ok(b.code === 1 && /is there already/.test(b.out), `${key}: a second new.mjs ${key} refused (the folder is there)`, b.out);
 }
+// ---- one from the film template: a script, two scenes, one way of the view
+{
+  const key = 'filmy', r = node([NEW, key, '--film', '--title', 'Some title', '--root', R, '--build']), pkg = path.join(R, 'packages', key), src = path.join(pkg, 'src'), at = f => path.join(src, f);
+  ok(r.code === 0 && /story\.json \(needs 407: the lowest/.test(r.out) && /data\/blood\.bin \(from packages\/starter-film\)/.test(r.out) && /packages\/index\.json written/.test(r.out) && /src\/BRIEF\.md, then src\/script\.mjs/.test(r.out), `${key}: written, built and listed (--build), and it says what to write first`, r.out);
+  if (has(key)) {
+    made.push(key); const T = f => fs.readFileSync(at(f), 'utf8'), sj = JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8')), M = fs.readFileSync(path.join(pkg, 'main.js'), 'utf8'), HAND = ['BRIEF.md', 'README.md', 'script.mjs', 'text.json', 'build.mjs', 'test-data.mjs', 'models/blood.mjs', 'engine/e3_story.js', 'engine/e4_explore.js', 'sets/data.js', 'sets/world.js', 'sets/trip.js', 'sets/look.js', 'sets/cell.js', 'sets/globin.js'];
+    ok(sj.key === key && sj.title === 'Some title' && sj.list === 'hidden' && sj.needs === 407, `${key}: story.json's key, title, list and needs`, JSON.stringify(sj));
+    const gone = [...HAND, 'voice.json', 'timeline.json', 'sets/way.js', 'engine/e1_head.js'].filter(f => !fs.existsSync(at(f))), left = textOf(src).filter(([, t]) => /YOURKEY|YOURTITLE|starter-film/.test(t)).map(([f]) => f);
+    ok(!gone.length && !left.length && T('README.md').includes(`packages/${key}/`), `${key}: every file there, the key and the title put in`, `missing: ${gone.join(' ')}; still the template's: ${left.join(' ')}`);
+    const mute = ['script.mjs', 'build.mjs', 'test-data.mjs', 'models/blood.mjs', 'engine/e3_story.js', 'engine/e4_explore.js', 'sets/data.js', 'sets/world.js', 'sets/trip.js', 'sets/look.js', 'sets/cell.js', 'sets/globin.js'].filter(f => !T(f).includes('CHANGE:')); ok(!mute.length, `${key}: every file a maker writes says what to change (CHANGE:)`, mute.join(' '));
+    ok(/^\/\/#extend film$/m.test(T('engine/e1_head.js')) && ['wayPath', 'wayRuler', 'wayHand', 'fxLight', 'LOOK', 'storyHTML', 'loadFilm', 'frameSets'].every(n => new RegExp(`^//#use (?:.* )?${n}(?= |$)`, 'm').test(M)), `${key}: main.js takes the film layer's parts, from one line of its own head`);
+    ok(fs.readFileSync(path.join(pkg, 'data', 'blood.bin')).equals(fs.readFileSync(path.join(ROOT, 'packages', 'starter-film', 'data', 'blood.bin'))), `${key}: its model file is the starter's`);
+    let b = node([at('build.mjs'), '--root', ROOT, '--check']); ok(b.code === 0, `${key}: its build is current`, b.out);
+    b = node([at('test-data.mjs')]); ok(b.code === 0 && /^(\d+) of \1 checks passed$/m.test(b.out), `${key}: its own test-data.mjs passes`, b.out);
+    b = node([path.join(here, 'check.mjs'), pkg]); ok(b.code === 0 && /story\.json: kick still says "FILL IN/.test(b.out), `${key}: check.mjs ok, warning on the fields to fill`, b.out);
+    const starter = path.join(ROOT, 'packages', 'starter-film', 'src'), all = (d, p = '') => fs.readdirSync(path.join(d, p), { withFileTypes: true }).flatMap(e => e.name === 'shots' ? [] : e.isDirectory() ? all(d, p + e.name + '/') : [p + e.name]).filter(f => !/^(program|shape|state-shape)\.json$/.test(f)).sort();
+    const off = [...new Set([...all(src), ...all(starter)])].filter(f => { const b = path.join(starter, f); return !fs.existsSync(at(f)) || !fs.existsSync(b) || T(f).split(key).join('starter-film').split('Some title').join('Starter: a film') !== fs.readFileSync(b, 'utf8'); });
+    ok(!off.length, 'packages/starter-film/src is what --film writes, file for file', `${off.join(' ')}: change the template (tools/packages/template-film/) and the starter alike`);
+  }
+}
+
 // ---- a set's name, made from the key, that the template's code also uses as a name (STEP, exploreStep, the step sound):
 // no clash, since the set's name is only ever a property, a key, a string or its params' start
 {

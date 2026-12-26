@@ -70,7 +70,7 @@ export const NEEDS_FLOOR = { textW: 289, addUpdateRange: 364, clearUpdateRanges:
 // shell would open the story and never call it (25 December 2026: the openings in frame and init, tools/engine/SPEC.md; a
 // story whose lens is its frameDraw would be drawn without it, and say nothing)
 export const STATED_FLOOR = { frameView: 407, frameSets: 407, frameDraw: 407, loadMore: 407, PAGECARD: 407,
-  loadAlso: 407, TWIN_JOBS: 407, DATA_FILES: 407 };
+  loadAlso: 407, TWIN_JOBS: 407, DATA_FILES: 407, labelEnd: 407 };
 const statesIt = (own, n) => new RegExp(`^(?:function|const|let|var)\\s+${n}\\b`, 'm').test(own);
 // the parts of the state and the panes described once (slice P1-7): the name a story must declare for each (XDEF, PANES),
 // which the build checks (needDecl), and each needs step 13's release (PART_FLOOR); and the set order, SET_ORDER, which
@@ -137,10 +137,15 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   // (25 December 2026: the film layer, tools/engine/SPEC.md; LENS reads KEY as the program starts, so its line stands after the story's const KEY; the
   // rest when called. FX and lookStage: the story's light and how it is set up)
   LENS: ['KEY', 'CARD', 'FX'], fxMakers: 'FXK', FXMELT: 'FXK', fxLight: ['FXK', 'fxMakers'], wayPath: ['SETS', 'T'], wayRuler: ['T', 'num'], MODELS: ['KEY', 'pkgUrl'], loadTurns: ['TURN', 'loadSend'], loadSend: ['CARD', 'TURN', 'loadTurns'],
-  loadFilm: ['TURN', 'MODELS', 'LENS', 'loadTurns', 'loadSend', 'FX', 'lookStage', 'SETS_END'] };
+  loadFilm: ['TURN', 'MODELS', 'LENS', 'loadTurns', 'loadSend', 'FX', 'lookStage', 'SETS_END'],
+  // (26 December 2026: what the film stories wrote alike)
+  LOOK: ['LENS', 'MODELS', 'FX', 'narrowK'], 'FIT~2': ['SETS', 'SET_ORDER'], 'DEF_MORE~2': 'SETS', wayHand: ['TRIP', 'RULER', 'STOPS', 'T', 'storyState'], 'xrZoom~2': 'HAND',
+  frameSets: ['TRIP', 'HAND', 'benchHide', 'KEY'], frameDraw: ['LENS', 'lookFrame'], labelEnd: 'TRIP', benchHide: 'SET_ORDER' };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst', LANG: 'LANGS', CH: 'LANG', FXMELT: 'FXK' };
+// what a part declares beside its own name that another part asks the story for
+export const PART_GIVES = { LOOK: ['lookStage', 'lookFrame'] };
 // (the fix round of step 15) what a PANES search row reads besides, by the part that draws it: renderPane the page's box,
 // its suggestions and the story's pick; drawPane the headset's field and keyboard (drawKeyboard then reads what NEEDS_DECL
 // says). Asked only of a story whose PANES holds a search row (paneSearch), which also needs SEARCH_ROW_FLOOR: an older
@@ -180,6 +185,12 @@ const DECL_HOW = {
   pkgUrl: `const pkgUrl in engine/e1_head.js, as tools/engine/defaults/e1_head.js has it; ${FILM_HOW}`,
   FX: `const FX = fxLight(); in sets/look.js, the story's light and materials (or one of its own with prep(ms), mix(sets) and u.uEnv, uGrain, uFin, uJoin); ${FILM_HOW}`,
   lookStage: `function lookStage() in engine/e2_scene.js: the light set up once the sets are there; ${FILM_HOW}`,
+  TRIP: `const TRIP = wayPath(WAY({ ... }), { ... }); in a helpers file before the sets, the way of the view through the one world; a film story without one drops frameSets, labelEnd and benchHide (//#extend film -frameSets -labelEnd -benchHide in engine/e7_app.js); ${FILM_HOW}`,
+  RULER: `const RULER = wayRuler(TRIP, { ... }); in a helpers file before the sets; ${FILM_HOW}`,
+  STOPS: `the way's file, sets/way.js, which node tools/story/score.mjs writes from src/script.mjs (its stop lines), first in build.mjs's SETS; ${FILM_HOW}`,
+  HAND: `const HAND = wayHand({ ... }); in engine/e4_explore.js: explore mode along the way of the view; ${FILM_HOW}`,
+  lookFrame: `take the part: //#use LOOK in engine/e2_scene.js (tools/engine/defaults/film/e2_scene.js has it); ${FILM_HOW}`,
+  benchHide: `take the part: //#use benchHide in engine/e7_app.js (tools/engine/defaults/film/e7_app.js has it); ${FILM_HOW}`,
   SETS_END: `const SETS_END = true; in engine/e1_head.js, straight after //@@SETS@@: a twin's program is the story's text up to it; ${FILM_HOW}`,
   XDEF: 'const XDEF = { <field>: { first, kind, ... } } in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once"',
   // (T1: the story's words)
@@ -379,7 +390,8 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (26 December 2026: the panel written from the script's lines, for a story that writes no storyHTML() of its own)
   { storyHTML: 407 },
   // (25 December 2026: the film layer, film-layer.js: an older shell has neither the file nor its names)
-  Object.fromEntries(['CARD', 'TURN', 'MODELS', 'LENS', 'FXK', 'fxMakers', 'FXMELT', 'fxLight', 'wayPath', 'wayRuler', 'loadTurns', 'loadSend', 'loadFilm'].map(n => [n, 407])));
+  Object.fromEntries(['CARD', 'TURN', 'MODELS', 'LENS', 'FXK', 'fxMakers', 'FXMELT', 'fxLight', 'wayPath', 'wayRuler', 'wayHand', 'LOOK', 'FIT~2', 'DEF_MORE~2', 'xrZoom~2',
+    'loadTurns', 'loadSend', 'loadFilm', 'frameSets', 'frameDraw', 'labelEnd', 'benchHide'].map(n => [n, 407])));
 const fail = m => { console.log(m); process.exit(1); };
 // all of a text to the standard output, before an exit: once process.stdout is in use a pipe there is non-blocking, and
 // one fs.writeSync to a reader slow under load writes only what the pipe holds (146451 bytes of hello's whole program),
@@ -1005,7 +1017,7 @@ export function needDecl(own) {
   // (PART_BEFORE: a part taken after the part that reads it as the program starts counts as not taken)
   const late = d => Object.entries(PART_BEFORE).some(([n, b]) => b === d && take.includes(n) && take.indexOf(d) > take.indexOf(n));
   // (T1, 9 December 2026) a variant taken declares its part's name (hasNarration~2 is a hasNarration)
-  const got = new Set(take.flatMap(n => [n, n.replace(/~\d+$/, '')]));
+  const got = new Set(take.flatMap(n => [n, n.replace(/~\d+$/, ''), ...(PART_GIVES[n] || [])]));
   // (25 December 2026) what an //#extend engine/e7_app.js writes stands after storyReturn's return: a function there is found,
   // a const or a let never set, and every use of it throws (pass3d's STAND: not one frame drawn in VR); a var stays
   // undefined, and a statement (an assignment, a call, a block) never runs
@@ -1303,7 +1315,7 @@ export function ctlWarnings(own, words) {
   }
   if (scenes) for (const [n, c] of ctl) {
     if (!c.params) continue;
-    const off = [...new Set(c.params.map(p => p.split('_')[0]))].filter(k => sets.has(k) && !scenes.includes(k) && !c.params.includes(k + '_a') && !more.has(k + '_a'));
+    const off = [...new Set(c.params.map(p => p.split('_')[0]))].filter(k => sets.has(k) && !scenes.includes(k) && !c.params.includes(k + '_a') && !more.has(k + '_a') && !text.includes('\nSETS.' + k + '.world = '));   // (.world: a level of the one way of the view, which says itself when it shows)
     for (const k of off) {
       const ps = c.params.filter(p => p.startsWith(k + '_'));
       out.push(`XDEF's ${n} drives ${ps.join(' and ')} in explore mode, but ${k} is no scene there (SCENES), so its fade ${k}_a stays 0 and nothing of it is drawn: drive ${k}_a with it (param: v => ({ ${k}_a: v ? 1 : 0, ${ps[0]}: v ? 1 : 0 })), or set it in exploreMore(tg, c) (tools/packages/AUTHORING.md, section 5, "A slider or a switch")`);
@@ -1437,6 +1449,18 @@ function codeOf(t) {
     if (c === '"' || c === "'" || c === '`') { let j = i + 1; for (; j < t.length && t[j] !== c; j++) if (t[j] === '\\') j++; out += t.slice(i, j + 1); i = j + 1; continue; }
     out += c; i++;
   }
+  return out;
+}
+// (26 December 2026) what a story's own files take from its script by name (sets/way.js, written by tools/story/score.mjs): a mark
+// or a stop the script gives no more, or a line of the panel panelSays speaks of, would only say undefined, somewhere in the engine
+export function scriptFaults(src, words) {
+  const read = f => { try { return fs.readFileSync(path.join(src, f), 'utf8'); } catch (e) { return ''; } }, way = read('sets/way.js'), out = [];
+  if (!way.startsWith('// Written by node tools/story/score.mjs')) return out;
+  const given = n => { const m = way.match(new RegExp(`^const ${n} = (\\{.*\\});$`, 'm')); return m ? JSON.parse(m[1]) : {}; }, G = { MARK: given('MARK'), STOPS: given('STOPS') };
+  for (const d of ['sets', 'engine']) for (const f of fs.existsSync(path.join(src, d)) ? fs.readdirSync(path.join(src, d)).sort() : []) if (f.endsWith('.js') && f !== 'way.js')
+    codeOf(read(`${d}/${f}`)).split('\n').forEach((l, i) => { for (const m of l.matchAll(/(?<![\w.$])(MARK|STOPS)\.(\w+)/g)) if (!(m[2] in G[m[1]])) out.push(`src/${d}/${f}:${i + 1} goes by ${m[0]}, but src/script.mjs gives no ${m[1] === 'MARK' ? 'mark' : 'stop'} of that name (it has: ${Object.keys(G[m[1]]).join(', ') || 'none'})`); });
+  const says = (codeOf(read('engine/e3_story.js')).match(/\bpanelSays\b[^]*?(?=\n(?:function|const|let|\/\/#)|$)/) || [''])[0];
+  if (words) for (const m of says.matchAll(/'([a-z][\w-]*\.[\w-]+)'/g)) if (!words.strings[m[1]]) out.push(`src/engine/e3_story.js: panelSays speaks of the line ${m[1]}, which src/script.mjs does not have`);
   return out;
 }
 // the arguments of a call, from just after its (: [[from, to], ...] (empty for none), or null where its ) is not found
@@ -1635,6 +1659,8 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     if (wf.out.length) fail(`packages/${key}: src/text.json:\n${wf.out.map(m => '  ' + m).join('\n')}`);
     for (const w of wf.warn) warn(`warning: packages/${key}: src/text.json: ${w}`);
   }
+  const sn = scriptFaults(src, tx && tx.data);
+  if (sn.length) fail(`packages/${key}: ${sn.join('\n')}`);
   const dup = dupes(src, sets, files, kit);
   if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
   const nc = compiles(full);

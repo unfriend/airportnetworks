@@ -1246,6 +1246,7 @@ vec3 c = vec3(aAt.z, 0.80, aAt.w); p = c + (p - c) * uTp.x; } else if (k > 0.5 &
  uFed.value=S.trip_at>MARK.trial?0:S.field_fed*(1-sm(5,15,S.field_day));uMk.value=S.field_marks;uBd.value=S.trip_at>MARK.trial&&S.trip_at<MARK.feed-2.91?S.field_marks:0;uTp.value.x=1+1.3*sm(3,9,L.w);uTp.value.y=L.w<3.4?1:0;GG.instanceCount=Math.min(gr.length,Math.ceil(gr.length*uFed.value)+8);feed.visible=uFed.value>.002&&L.w<9&&L.w>.05&&eye[1]>0;frames.visible=S.field_marks>.002;
  }});
 });
+SETS.field.even=['field_day'];
 SETS.field.world={unit:1,at:[0,0,0],lw:[2.6,2.3,-2.1,-2.5]};
 const TRIAL_FULL=113;
 SETS.trial=inSlices(function*(K){
@@ -2524,6 +2525,7 @@ B = mix(B, A, 0.6 * cut); col = own > 0.5 ? G.rgb : vec3(0.62, 0.70, 0.85); ligh
  const sky=GL.sets.sky&&GL.sets.sky.mood;set.moodK=sky&&up>.002?1:0;if(set.moodK){mood.set(sky);const a=2*up*(1-.8*calm)*L.share;mood[25]+=a*(.022+.050*fd);mood[26]+=a*(.030+.010*fd);mood[27]+=a*(.036-.020*fd);}
  }});
 });
+SETS.lights.even=['crowd_feed'];
 SETS.lights.world={unit:1,at:WORLD.MID,lw:[2,1.6,-1,-1.4],when:[[MARK.night,MARK.light+8,.5,3]]};
 const SAMPLES={
  big:8,size:1,full:{no3:160,nh4:400,n2o:1},keys:['no3','nh4','water','n2o','ph'],
@@ -2704,74 +2706,38 @@ const SETS_END=true;
 //#use head GL
 //#use STRIP_FIT FRAME frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
-const LOOK={on:false,eye:new THREE.Vector3(),o:{t:0,ar:false,linear:false,eye:null,at:null}};
-function lookStage(){
- LOOK.on=true;LENS.after=[GL.sets.trip.group];LOOK.o.eye=LOOK.eye;LOOK.o.at=LENS.at;
- FX.stage(GL.scene).geometry.addEventListener('dispose',()=>{LENS.dispose();MODELS.dispose();});
-}
-function lookFrame(t,xr){
- if(!LOOK.on)lookStage();
- GL.stars.visible=false;
- if(xr){LOOK.eye.copy(GL.rig.position);LENS.at.set(0,0,0);GL.world.localToWorld(LENS.at);}else{LOOK.eye.setFromMatrixPosition(GL.camera.matrixWorld);LENS.at.copy(_vt);for(const k in GL.sets){const g=GL.sets[k];if(g.focus&&g.group.visible)g.focus(LOOK.eye,LENS.at);}}
- LENS.aperture=0.25;if(!xr)for(const k in GL.sets){const g=GL.sets[k];if(g.stop&&g.group.visible)LENS.aperture*=1+(g.stop-1)*g.uA.value;}
- LOOK.o.t=t;LOOK.o.turn=TRIP.last.q;LOOK.o.world=GL.world.matrixWorld;LOOK.o.back=xr?1:narrowK();LOOK.o.ar=!!xr&&!XR.clear;LOOK.o.hs=!!xr;LOOK.o.linear=!xr&&LENS.step>0;
- FX.mix(GL.sets);FX.frame(LOOK.o);
-}
+//#use LOOK
+function lookMore(o){o.turn=TRIP.last.q;o.world=GL.world.matrixWorld;}
 //#from e3_story
 //#use head
 //#use LANGS langStart LANG T num chName langSwitch storyPanel langRows setLang
 //#use TL_KINDS tlNorm tlChapters~2 TLX CH tlNarration storyT narrT T_END chNarrT
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
-//#use narrowOf anchorOf API f2 word listOf inkCol swCol
+//#use DEF_MORE~2 C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use FIT~2 narrowOf anchorOf API f2 word listOf inkCol swCol
 //#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label~2 sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
-//#use setLabelAlpha~2 _v labelPos _placed curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
+//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
-const DEF_MORE={},LIN=new Set(['trip_at','field_day','crowd_feed']),LOG=new Set();
-const said_=p=>Object.fromEntries(SET_ORDER.filter(k=>SETS[k][p]).map(k=>[k,SETS[k][p]]));
-const FIT=said_('fit'),NARROW=said_('narrow');
+//#use storyHTML
 const FACTS=TRIAL.facts;
-function storyHTML(){
- const F=FACTS,said=k=>` data-line="${k}" data-say="${Object.prototype.hasOwnProperty.call(TEXT.strings,k+'.say')?T(k+'.say').replace(/"/g,'&quot;'):''}"`;
- const h=(tag,k,cls,...v)=>`<${tag}${cls?` class="${cls}"`:''}${said(k)}>${T(k,...v)}</${tag}>`,p=(k,...v)=>h('p',k,'',...v),hot=(k,...v)=>h('p',k,'amber',...v),title=k=>h('h2',k+'.title'),credits=(k,...v)=>h('p',k+'.credits','credits',...v);
- const close='<style>@media (min-width: 900px) and (max-height: 900px) { #story h2 { font-size: 32px; margin-bottom: 10px; } #story p { margin-bottom: 9px; line-height: 1.4; } #story .credits { line-height: 1.28; } #slides { margin-top: 10px; padding-top: 10px; } }</style>';
+function panelSays(){
+ const F=FACTS;
  return{
- sack:close+h('h1','sack.title')+h('p','sack.lede','lede')+p('sack.hungry')+p('sack.sack')+hot('sack.half')+credits('sack'),
- under:title('under')+p('under.grain')+p('under.ground')+p('under.about')+p('under.roots')+hot('under.clings')+credits('under'),
- relay:title('relay')+p('relay.else')+p('relay.empty')+p('relay.archaeon')+p('relay.takes')+hot('relay.next')+credits('relay'),
- ways:title('ways')+p('ways.down')+p('ways.up')+hot('ways.again')+credits('ways'),
- hold:title('hold')+p('hold.grass')+p('hold.seep')+p('hold.arm')+hot('hold.idea')+credits('hold'),
- trial:title('trial')+p('trial.plots',F.plots)+p('trial.days',F.samples)+p('trial.nitrate',F.no3[0],F.no3[1],F.no3p)+hot('trial.jar',F.jar[0],F.jar[1],F.n2o[0],F.n2o[1],F.n2op)+p('trial.green',F.green[0],F.green[1])+credits('trial'),
- crowd:title('crowd')+p('crowd.ask')+p('crowd.lights',num(F.kindsRound),num(F.drawn))+p('crowd.feed',num(F.byFert),num(F.common))+p('crowd.wheat',F.byLine,num(F.common))+hot('crowd.two')+p('crowd.hang',num(F.nodes),num(F.links),num(LIGHTS.drawn()))+p('crowd.mix')+credits('crowd'),
- one:title('one')+p('one.so')+hot('one.hints')+p('one.next')+p('one.this')+credits('one'),
+ amber:['sack.half','under.clings','relay.next','ways.again','hold.idea','trial.jar','crowd.two','one.hints'],
+ values:{
+ 'trial.plots':[F.plots],
+ 'trial.days':[F.samples],
+ 'trial.nitrate':[F.no3[0],F.no3[1],F.no3p],
+ 'trial.jar':[F.jar[0],F.jar[1],F.n2o[0],F.n2o[1],F.n2op],
+ 'trial.green':[F.green[0],F.green[1]],
+ 'crowd.lights':[num(F.kindsRound),num(F.drawn)],
+ 'crowd.feed':[num(F.byFert),num(F.common)],
+ 'crowd.wheat':[F.byLine,num(F.common)],
+ 'crowd.hang':[num(F.nodes),num(F.links),num(LIGHTS.drawn())],
+ },
+ head:'<style>@media (min-width: 900px) and (max-height: 900px) { #story h2 { font-size: 32px; margin-bottom: 10px; } #story p { margin-bottom: 9px; line-height: 1.4; } #story .credits { line-height: 1.28; } #slides { margin-top: 10px; padding-top: 10px; } }</style>',
  };
 }
-const FEED_NAMES=['n7','n8','n9'];
-const _box=[],_row=[],_rowBy=(p,q)=>p.y-q.y;
-function placeLabels(list,alphaOf){
- const W=window.innerWidth,H=window.innerHeight,end=GL.wide&&TRIP.ladder&&TRIP.ladderOn>=.02?TRIP.ladder:W;let n=0,m=0;if(LRECT.f!==(window.__frames||0))labelRead();const pr=LRECT.pr;
- _row.length=0;
- for(const L of list){
- let o=Math.round(alphaOf(L)*100)/100,x=0,y=0;
- if(o>0){labelPos(L,_v).applyMatrix4(GL.world.matrixWorld).project(GL.camera);if(_v.z>1||Math.abs(_v.x)>1.2||Math.abs(_v.y)>1.2)o=0;}
- if(o>0){
- if(L.nar!==!GL.wide){L.nar=!GL.wide;const sx=L.el.querySelector('.sx');if(sx)sx.style.display=L.nar?'none':'';L.w=0;}
- if(!L.w){L.w=L.el.offsetWidth||120;L.h=L.el.offsetHeight||22;}
- const sx=(_v.x*.5+.5)*W;x=L.set==='samples'&&FEED_NAMES.includes(L.at)?sx-L.w/2:sx+9;y=(-_v.y*.5+.5)*H-11;if(x+L.w>end-8)x=Math.min(sx-9,end-8)-L.w;
- if(pr.width&&y+L.h>pr.top&&y<pr.bottom&&x<pr.right+6){if(GL.wide&&sx>pr.right-40)x=pr.right+6;else o=0;}
- if(y+L.h>LRECT.bar-4||y<50)o=0;x=Math.max(6,Math.min(x,W-L.w-6));
- }
- if(o!==L.o){L.el.style.opacity=o;L.o=o;}
- if(o>0){const r=_box[n]||(_box[n]={L:null,x:0,y:0,w:0,h:0});n++;r.L=L;r.x=x;r.y=y;r.w=L.w;r.h=L.h;_row.push(r);}
- }
- _row.sort(_rowBy);
- for(m=0;m<n;m++){
- const r=_row[m];for(let pass=0;pass<6;pass++){let hit=null;for(let i=0;i<m;i++){const b=_row[i];if(r.x<b.x+b.w&&b.x<r.x+r.w&&r.y<b.y+b.h&&b.y<r.y+r.h){hit=b;break;}}if(!hit)break;r.y=hit.y+hit.h+2;}
- r.L.el.style.transform=`translate(${r.x.toFixed(1)}px, ${r.y.toFixed(1)}px)`;
- }
-}
-function storyVals(){return{};}
-function storyTimed(){}
 function buildStory(){
 //#use panelWrite
 //#use cam storyRun
@@ -2970,9 +2936,9 @@ function ladderHit(rc){
 //#use xrExtraAlpha xrClickPick xrMinD xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS
 //#use xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx
+function xrZoom(f){if(stands(PX.tab))flyTo([orbit.cur[0],orbit.cur[1],orbit.cur[2]*f,0,0,0],.4);else{liftBy(-Math.log10(f)/LIFT_GEAR*2);renderAll();}}
 const xrSize=d=>1.25*XR.baseR*clamp(Math.pow(3.6/d,0.85),0.12,10);
 const XR_NEAREST=1.2;
-function xrZoom(f){if(stands(PX.tab))flyTo([orbit.cur[0],orbit.cur[1],orbit.cur[2]*f,0,0,0],.4);else{liftBy(-Math.log10(f)/LIFT_GEAR*2);renderAll();}}
 //#from e6_panels
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
@@ -3061,18 +3027,13 @@ function initEnd(){
 LOAD.t=setTimeout(init,40);
 //#use ARR
 //#use storyReturn
+//#use frameDraw labelEnd benchHide
+//#use loadTurns loadSend loadFilm
 function frameView(v,dt,xr){if(APP.mode!=='explore')return v;wayMove(dt);return exploreView();}
 function frameSets(at,S,t,dt,xr){
  if(at==='before'){if(APP.mode==='explore')wayStep(S,dt);else wayLeave();TRIP.drive(S);}
- else if(HOST.bench&&HOST.bench.ab)benchHide(HOST.bench.ab('soil3d.hide',''));
+ else if(HOST.bench&&HOST.bench.ab)benchHide(HOST.bench.ab(KEY+'.hide',''));
 }
-function frameDraw(S,t,dt,xr){lookFrame(t,xr);return!xr&&LENS.draw(GL.renderer,GL.scene,GL.camera,t,dt);}
-function benchHide(list){
- if(!list&&!benchHide.last)return;const L=(','+list+',').toLowerCase();
- for(const k of SET_ORDER){const g=GL.sets[k]&&GL.sets[k].group;if(!g)continue;g.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine){const off=!!list&&(L.includes(','+k+',')||L.includes(','+k+'.'+(o.name||'').toLowerCase()+','));o.layers.mask=off?0:o.userData.lay0||(o.userData.lay0=o.layers.mask||1);}});}
- benchHide.last=list;
-}
-function loadAlso(at){if(at==='explore')wayEnter();}
-//#use loadTurns loadSend loadFilm
+function loadAlso(at){if(at==='labels'){for(const L of LBL.sets)L.mid=L.set==='samples'&&['n7','n8','n9'].includes(L.at);}else if(at==='explore')wayEnter();}
 })),void(function(){
 });

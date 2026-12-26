@@ -4978,3 +4978,33 @@ void main() {
   const fit = { default: [0, 0, 0, 0, 0, 0] }; Object.assign(make, { prep, fit });
   return { set: make, prep, fit, lay: SCALE.lay, nTop: SCALE.nTop, nBot: SCALE.nBot, get marks() { return SCALE_MARKS; }, get names() { return SCALE_NAMES; }, ladY: scaleLadY, round: scaleRound, ss: scaleSs };
 }
+//#part wayHand
+// ---- explore mode along the one way of the view (wayPath, wayRuler; tools/engine/SPEC.md, "The film layer") ----
+// Zooming by hand (the wheel, a pinch, the stick) goes along the way, a chip or the slider goes to a place on it, and at each place everything is what the story shows there (storyState): there is
+// nothing to keep in step.  const HAND = wayHand({ ... });  in engine/e4_explore.js, for a story whose names are TRIP, RULER and STOPS (sets/way.js):
+//   from, to      how far the hand may go, story seconds (unstated: the first of STOPS and the last)
+//   label         the slider's words
+//   notch         story seconds a tenfold zoom by hand is (from the one end to the other, by its powers of ten);  fast: one travels at most so many a second (the whole way in six seconds)
+//   more(S, dt)   every frame, once S holds each param as the story has it there: what explore mode shows otherwise. (A param that a field of XDEF names, param: '<set>_<param>', is the field's all along)
+// XDEF has  way: { first: STOPS.<name>, kind: 'num', num: HAND.num, set: HAND.set }  (the place alone is the room's: each device travels there by itself), PANES  { chips: HAND.stops }, a chip a
+// place of STOPS (its words: ctl.<name>), and { field: 'way' }, the slider. HAND.go(s), HAND.zoom(times): to a place; a step along the way (the headset's Zoom). HAND.at, HAND.S: where this device
+// has got to, and the params it shows
+function wayHand(o) {
+  const L = Object.values(STOPS), from = o.from === undefined ? L[0] : o.from, to = o.to === undefined ? L[L.length - 1] : o.to, tens = Math.abs(TRIP.pose(to).lw - TRIP.pose(from).lw) || 1;
+  const notch = o.notch || (to - from) / tens, fast = o.fast || (to - from) / 6, own = () => own.of || (own.of = new Set(Object.values(XDEF).map(d => d.param))); let sent = 0;
+  const H = {
+    at: -1, S: {}, go(s) { X.way = clamp(s, from, to); }, zoom(f) { H.go(X.way - notch * Math.log10(f)); renderAll(); },
+    num: { label: o.label, min: from, max: Math.ceil(to * 10) / 10, step: .1, text: v => T('x.wide', RULER.round(2 * TRIP.pose(v).w)) }, set(v) { X.way = v; },
+    stops: () => Object.keys(STOPS).map(k => ({ id: 'stop:' + k, label: T('ctl.' + k), on: Math.abs(X.way - STOPS[k]) < .3, act: () => { H.go(STOPS[k]); renderAll(); } })),
+    // each frame of explore mode, before the world is laid (frameSets): a zoom by hand is a step along the way (a stick held in a headset pulls slower) and the view's distance is put back; then
+    // on towards where one is going, every param as the story has it there, and the story's own on top
+    step(S, dt) {
+      if (H.at < 0) H.at = X.way;
+      if (!orbit.to && Math.abs(orbit.cur[2] - 3.6) > 1e-4) { H.go(X.way + (XR.on ? .4 : 1) * notch * Math.log10(3.6 / orbit.cur[2])); orbit.cur[2] = 3.6; const n = performance.now(); if (n - sent > 120) { sent = n; syncNums(); } }
+      const d = X.way - H.at; H.at = Math.abs(d) < .002 ? X.way : H.at + Math.sign(d) * Math.min(Math.abs(d) * 2.6, fast) * dt;
+      const P = storyState(H.at, H.S); for (const n of DEFK) if (!own().has(n)) S[n] = P[n];
+      if (o.more) o.more(S, dt);
+    },
+  };
+  return H;
+}

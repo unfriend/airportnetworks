@@ -1,7 +1,4 @@
-//#extend -init -loadStep -warm
-// The default app (tools/engine/defaults/e7_app.js) with the film layer's load in place of its init and loadStep, warm left out: a load that keeps a
-// headset's frames (tools/engine/SPEC.md, "The film layer"). The frame is the engine's, this story's lines in its openings
-// (tools/engine/SPEC.md, "The openings in frame and init").
+//#extend film -frameSets -frameDraw -labelEnd -benchHide
 // the picture: the picked proteins put away in the story; the light and the backdrop; then on the page the lens, unless it is
 // off (a headset is drawn straight)
 function frameDraw(S, t, dt, xr) { showPicked(); lookFrame(t, xr); return !xr && LENS.draw(GL.renderer, GL.scene, GL.camera, t, dt); }
@@ -22,6 +19,3 @@ function loadAlso(at, ms) {
   if (at === 'files') { PLANET.begin(); return true; }
   if (at === 'light') PLANET.prep(ms); else if (at === 'labels') labelTints(); else if (at === 'gone') { PLANET.dispose(); SETS.web.drop(); }
 }
-//#use loadTurns loadSend loadFilm
-// (the bracket engine/e1_head.js opens closed here; the default's own last line closes an empty function)
-})), void (function () {

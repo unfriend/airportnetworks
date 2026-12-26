@@ -1573,19 +1573,8 @@ const SETS_END=true;
 //#use head GL
 //#use STRIP_FIT FRAME frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
-const LOOK={on:false,eye:new THREE.Vector3(),o:{t:0,ar:false,linear:false,eye:null,at:null}};
-function lookStage(){
- LOOK.on=true;LOOK.o.eye=LOOK.eye;LOOK.o.at=LENS.at;
- FX.stage(GL.scene).geometry.addEventListener('dispose',()=>{LENS.dispose();MODELS.dispose();});
-}
-function lookFrame(t,xr){
- if(!LOOK.on)lookStage();
- GL.stars.visible=false;
- if(xr){LOOK.eye.copy(GL.rig.position);LENS.at.set(0,0,0);GL.world.localToWorld(LENS.at);}else{LOOK.eye.setFromMatrixPosition(GL.camera.matrixWorld);LENS.at.copy(_vt);for(const k in GL.sets){const g=GL.sets[k];if(g.focus&&g.group.visible)g.focus(LOOK.eye,LENS.at);}}
- LENS.aperture=0.25;if(!xr)for(const k in GL.sets){const g=GL.sets[k];if(g.stop&&g.group.visible)LENS.aperture*=1+(g.stop-1)*g.uA.value;}
- LOOK.o.t=t;LOOK.o.back=xr?1:Math.max(1,GL.fit||1)*narrowK();LOOK.o.ar=!!xr&&!XR.clear;LOOK.o.linear=!xr&&LENS.step>0;
- FX.mix(GL.sets);FX.frame(LOOK.o);
-}
+//#use LOOK
+function lookMore(o,xr){if(!xr)o.back*=Math.max(1,GL.fit||1);}
 //#from e3_story
 //#use head
 //#use LANGS langStart LANG T num chName langSwitch storyPanel langRows setLang
@@ -1596,8 +1585,7 @@ function lookFrame(t,xr){
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
-const said_=p=>Object.fromEntries(SET_ORDER.filter(k=>SETS[k][p]).map(k=>[k,SETS[k][p]]));
-const FIT=said_('fit'),NARROW=said_('narrow');
+//#use FIT~2
 const FACTS=EXPO.facts,about=n=>{const p=Math.pow(10,Math.floor(Math.log10(n))-1);return num(Math.round(n/p)*p);};
 function storyHTML(){
  const F=FACTS,G=EXPO.groups,say=k=>(Object.prototype.hasOwnProperty.call(TEXT.strings,k+'.say')?T(k+'.say').replace(/"/g,'&quot;'):''),said=k=>` data-line="${k}" data-say="${say(k)}"`;
@@ -1617,8 +1605,6 @@ function storyHTML(){
  dew:title('dew')+p('dew.back')+p('dew.web')+p('dew.map')+p('dew.not')+hot('dew.last')+p('dew.yours')+credits('dew'),
  };
 }
-function storyVals(){return{};}
-function storyTimed(){}
 function buildStory(){
 //#use panelWrite
 //#use cam storyRun
@@ -1784,9 +1770,9 @@ function xrAside(v){
 //#use drawExplorePane
 //#use drawTabPane drawPane flow head~2 vSlider
 //#use sigFoot drawFoot drawFootX
+//#use stats~3
 const sigMainXS=()=>[PX.miss];
 const KBD={hint:()=>T('kbd.hint'),get noun(){return T('kbd.noun');},get tip(){return T('kbd.tip');},row:{x:156,px:23,cut:400}};
-//#use stats~3
 //#use searchField KROWS drawKeyboard drawList
 //#from e7_app
 //#use AUD
@@ -1861,8 +1847,8 @@ function initEnd(){
 LOAD.t=setTimeout(init,40);
 //#use ARR
 //#use storyReturn
+//#use loadTurns loadSend loadFilm
 function frameDraw(S,t,dt,xr){showPicked();lookFrame(t,xr);return!xr&&LENS.draw(GL.renderer,GL.scene,GL.camera,t,dt);}
 function frameView(v,dt,xr){return xr?xrAside(v):v;}
-//#use loadTurns loadSend loadFilm
 })),void(function(){
 });
