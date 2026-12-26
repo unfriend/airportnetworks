@@ -12,7 +12,7 @@ SETS.br_cell = function (K) {
   const aMat = new THREE.BufferAttribute(mat, 4, true), uWave = { value: -9 }, uBite = { value: 0 };   // (how far a corner lies from the body travels in the metal's place)
   // the signal: soft light that gathers along the branches into the body
   const look = (o, geo) => FX.solid(set, Object.assign({ geo: geo || undefined, col: '#e4cbab', rough: .44, coat: .35, thin: .40, wrap: .30, grain: { tile: 4, scale: geo ? .42 : .05, bump: .16, col: .10, rough: .2 }, near: 1 }, o));
-  const lit = (far, geo) => look({ uniforms: { uWave, uBite, uFar: { value: far } }, head: 'uniform highp float uWave, uFar, uBite; varying highp vec2 vT;', move: geo ? `vT = p.xy - vec2(${BR.T[0].toFixed(1)}, ${BR.T[1].toFixed(1)});` : 'vT = vec2(99.0);', body: 'float bt = length(vT) + 0.05 * uBite * (sin(vT.x * 5.0 + 2.0 * sin(vT.y * 3.0)) + sin(vT.y * 7.0)) - uBite; if (bt < 0.0) discard; m.emi += vec3(0.30, 0.24, 0.18) * smoothstep(0.10, 0.0, bt) * step(0.001, uBite); float w = exp2(-abs((uFar < 0.0 ? m.metal : uFar) - uWave) * 26.0); m.metal = 0.0; m.emi += vec3(1.0, 0.56, 0.16) * (w * 0.55);' }, geo), skin = lit(-1);
+  const lit = (far, geo) => look({ uniforms: { uWave, uBite, uFar: { value: far } }, head: 'uniform highp float uWave, uFar, uBite; varying highp vec2 vT;', move: geo ? `vT = p.xy - vec2(${BR.T[0].toFixed(1)}, ${BR.T[1].toFixed(1)});` : 'vT = vec2(99.0);', body: 'float bt = length(vT) + 0.05 * uBite * (sin(vT.x * 5.0 + 2.0 * sin(vT.y * 3.0)) + sin(vT.y * 7.0)) - uBite; if (bt < 0.0) discard; m.emi += vec3(0.13, 0.10, 0.075) * smoothstep(0.10, 0.0, bt) * step(0.001, uBite); float w = exp2(-abs((uFar < 0.0 ? m.metal : uFar) - uWave) * 26.0); m.metal = 0.0; m.emi += vec3(1.0, 0.56, 0.16) * (w * 0.55);' }, geo), skin = lit(-1);
   const lev = M.levels.map((n, i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('aMat', aMat); g.setIndex(new THREE.BufferAttribute(MODELS.arr('br_cell', 'l' + i), 1)); const m = put(new THREE.Mesh(g, skin)); m.frustumCulled = false; m.name = 'cell' + i; L.g.add(m); return m; });
   const own = (n, i, far) => { const geo = MODELS.geo('br_cell', n, i); return new THREE.Mesh(geo, lit(far, geo)); }, body = own('body', 0, .01), bough = own('bough', 0, .12), arm = [0, 1].map(i => own('arm', i, .12)); for (const m of [body, bough, ...arm]) { m.frustumCulled = false; L.g.add(m); }
   return Object.assign(set, {
@@ -21,7 +21,7 @@ SETS.br_cell = function (K) {
       if (!L.put(S)) return; const lw = L.lw, i = lw > -3.15 ? 0 : lw > -3.75 ? 1 : 2, t = FX.u.uT.value % 9 / 9;
       lev.forEach((m, k) => { m.visible = k === i && lw > -5.0; }); body.visible = i > 0 && lw > -4.9; bough.visible = i === 2; arm[0].visible = i === 2 && lw < -4.35; arm[1].visible = i === 2 && lw >= -4.35;
       // its front opens over the touch, from there outwards, onto the cut that the wall shows in the same place
-      { const q = (-4.72 - lw) / .5; uBite.value = q <= 0 ? 0 : 1.1 * (Math.pow(10, Math.min(q, 1.6) * 1.05) - 1); } uWave.value = 1.1 - 2.2 * t;
+      { const q = (-4.62 - lw) / .45; uBite.value = q <= 0 ? 0 : 1.1 * (Math.pow(10, Math.min(q, 1.6) * 1.05) - 1); } uWave.value = 1.1 - 2.2 * t;
     },
   });
 };

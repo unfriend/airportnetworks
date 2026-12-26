@@ -113,21 +113,24 @@ def grow():
     os.makedirs(os.path.join(WORK, '..', 'share'), exist_ok=True); np.savez(os.path.join(WORK, '..', 'share', 'skin.npz'), **out); say('kept')
 
 # ------------------------------------------------------------------- the pictures: what the skin looks like, in the chart --
-PL = dict(P=(0., 0., 96.), Q=(0., -1.5, 28.), R=(0., -2.0, 8.4)); EDGE = 45.; MASKW = 60.; SDMAX = 12.; GRID = .3
+PL = dict(O=(0., 0., 176.), P=(0., 0., 72.), Q=(0., -1.5, 28.), R=(0., -2.0, 8.4)); EDGE = 84.; MASKW = 176.; GRID = .3
 class Left:
     lo = hull = phi = skin = None; at = Half.at
     def __init__(s): z = np.load(os.path.join(WORK, 'skin_l.npz')); s.lo = z['lo']; s.phi, s.hull, s.skin = [z[k].astype(F) for k in ('phi', 'hull', 'skin')]
 @functools.lru_cache(None)
 def ground():
     """heights over the ball on an even net of the chart, and how deep in a groove; along the cut's line the wall's own upper edge (br_site.json, crown)"""
-    H = Left(); k = np.load(os.path.join(WORK, '..', 'share', 'skin.npz')); m = Mesh(to_s(k['l_pos']), k['l_idx'].astype(np.int64)); e = Scene([m]).e; w = PL['P'][2] * .54; x = np.arange(-w, w + .01, GRID); U, V = np.meshgrid(x, x); O = lift(U, V, 34.); D = norm(CEN - O); d = e.run(O.reshape(-1, 3).astype(F), D.reshape(-1, 3).astype(F).copy(), query='DISTANCE').reshape(U.shape); h = 34. - np.where(d > 1e3, 40, d).astype(float)
-    for _ in range(3): P = lift(U, V, h); f = H.at(H.skin, to_g(P.reshape(-1, 3))).reshape(U.shape); h -= np.clip(f, -.4, .4) * .9
+    H = Left(); k = np.load(os.path.join(WORK, '..', 'share', 'skin.npz')); w = PL['O'][2] * .52; x = np.arange(-w, w + .01, GRID); U, V = np.meshgrid(x, x); O = lift(U, V, 34.); D = norm(CEN - O); d = []
+    for s in 'lr': e = Scene([Mesh(to_s(k[s + '_pos']), k[s + '_idx'].astype(np.int64))]).e; d.append(e.run(O.reshape(-1, 3).astype(F), D.reshape(-1, 3).astype(F).copy(), query='DISTANCE').reshape(U.shape))
+    ours = d[0] <= d[1]; d = np.minimum(*d); h = 34. - np.where(d > 1e3, 60, d).astype(float)
+    for _ in range(3): P = lift(U, V, h); f = H.at(H.skin, to_g(P.reshape(-1, 3))).reshape(U.shape); h -= np.clip(f, -.4, .4) * .9 * ours
+    wide = ndimage.gaussian_filter(np.maximum(h, ndimage.gaussian_filter(h, 6 / GRID) - 3), 5 / GRID); split = S_(2.5, 6., wide - h); h = np.maximum(h, wide - 6.5)   # (between the two halves a cleft without a floor: closed, and dark)
     h = ndimage.gaussian_filter(h, .55 / GRID); P = lift(U, V, h); cx = J['x0'] + np.arange(len(J['crown'])) * J['dx']; dy = np.interp(P[..., 0], cx, J['crown']) - P[..., 1]; line = np.argmin(abs(x)); d0 = np.interp(U, x, dy[line]); w_ = np.exp(-(V / 3.5) ** 2) * S_(6.6, 4.6, abs(U)); say('the wall edge against the skin', np.abs(d0[line][abs(x) < 5]).max().round(3), 'mm'); h += w_ * np.clip(d0, -1.2, 1.2)
-    g = np.clip(-H.at(H.hull, to_g(lift(U, V, h).reshape(-1, 3))) / SAG, 0, 1).reshape(U.shape); return x, h, ndimage.gaussian_filter(g, .6)
+    P = lift(U, V, h).reshape(-1, 3); g = np.clip(-H.at(H.hull, to_g(P)) / SAG, 0, 1).reshape(U.shape); q = ~ours.ravel(); g[~ours] = k['r_groove'][cKDTree(to_s(k['r_pos'])).query(P[q])[1]]; g = np.maximum(g, split); return x, h, ndimage.gaussian_filter(g, .6)
 def on(a, u, v): x = ground()[0]; return ndimage.map_coordinates(a, np.stack([(v - x[0]) / GRID, (u - x[0]) / GRID]), order=3, mode='nearest')
-def crown():
-    """how far a place of the crown lies from the grooves round it (millimetres), and how deep in a groove"""
-    x, h, g = ground(); n = 256; q = ((np.arange(n) + .5) / n - .5) * MASKW; U, V = np.meshgrid(q, q); G = on(g, U, V); lab, _ = ndimage.label(G < .42); me = lab == lab[n // 2, n // 2]; me = ndimage.binary_opening(me, iterations=4) & me; lab, _ = ndimage.label(me); me = lab == lab[n // 2, n // 2]; sd = ndimage.distance_transform_edt(me) * MASKW / n; say('the crown', me.sum() * (MASKW / n) ** 2, 'mm2; from the cut to its sides', sd[n // 2, n // 2].round(1)); return sd, np.clip(G, 0, 1)
+def grooves():
+    """how deep in a groove a place lies, over the whole of what is shown"""
+    n = 512; q = ((np.arange(n) + .5) / n - .5) * MASKW; return np.clip(on(ground()[2], *np.meshgrid(q, q)), 0, 1)
 def fine_end(q, r, L): return .38 + .62 * S_(0, min(26 * r, .7 * L), q)   # (a vessel's last stretch thins out: it goes down into the brain)
 def flat_tree(rgn, step, gap, roots, tip, most, seed, power=2.6, wild=.7):
     """finer vessels in the chart's own plane: from the ones already there into the field between them"""
@@ -146,16 +149,18 @@ def flat_tree(rgn, step, gap, roots, tip, most, seed, power=2.6, wild=.7):
         if len(L) > 3 and np.all(np.diff(L) > 1e-7): z = CubicSpline(L, z)(s_)
         else: z = np.stack([np.interp(s_, L, z[:, i_]) for i_ in (0, 1)], 1)
         e = np.c_[z, np.zeros(len(z))]; z = z + step * .40 * np.stack([nz.fbm(e + 9, .45 / step, 2), nz.fbm(e + 77, .45 / step, 2)], 1) * np.minimum(1, np.minimum(s_, L[-1] - s_) / (step * 3))[:, None]; out.append(np.c_[z, np.interp(s_, L, rr) * fine_end(L[-1] - s_, rr[-1], L[-1])])
-    say('  finer vessels', len(out), 'of', gap, 'mm'); T = np.concatenate(out); T[:, 2] *= .12 + .88 * S_(.50, .30, np.hypot(T[:, 0] - u0, T[:, 1] - v0) / w) if w < 60 else 1.; return T   # (thinner towards the picture's rim: no patch shows in the coarser one)
+    say('  finer vessels', len(out), 'of', gap, 'mm'); T = np.concatenate(out); T[:, 2] *= .12 + .88 * S_(.50, .30, np.hypot(T[:, 0] - u0, T[:, 1] - v0) / w) if w < 100 else 1.; return T   # (thinner towards the picture's rim: no patch shows in the coarser one)
 @functools.lru_cache(None)
 def pial():
     """every vessel of the skin: rows of u, v, radius; arteries and veins, first the great ones, then what is grown for each picture"""
     k = np.load(os.path.join(WORK, '..', 'share', 'skin.npz')); o = []
     for n in ('art', 'vein'):
-        P = to_s(k[f'l_{n}_P']); R = k[f'l_{n}_R']; off = k[f'l_{n}_off']; T = []
-        for a, b in zip(off[:-1], off[1:]): u, v, _ = lay(P[a:b]); L = np.r_[0, np.cumsum(np.hypot(np.diff(u), np.diff(v)))]; m = max(b - a, int(L[-1] / max(.06, .3 * R[a:b].min()))); t = np.linspace(0, L[-1], m); T.append(np.stack([np.interp(t, L, u), np.interp(t, L, v), np.interp(t, L, R[a:b]) * fine_end(L[-1] - t, R[b - 1], L[-1])], 1))
-        T = np.concatenate(T); o.append(T[(abs(T[:, 0]) < 56) & (abs(T[:, 1]) < 56)])
-    a, v = o; more = {}; ex = lambda T, p, s: np.concatenate([T, p]); P, Q, R = [(PL[k][0], PL[k][1], PL[k][2] * 1.06) for k in 'PQR']; more['P'] = (a, v)
+        T = []
+        for s in 'lr':
+            P = to_s(k[f'{s}_{n}_P']); R = k[f'{s}_{n}_R']; off = k[f'{s}_{n}_off']
+            for a, b in zip(off[:-1], off[1:]): u, v, w = lay(P[a:b]); L = np.r_[0, np.cumsum(np.hypot(np.diff(u), np.diff(v)))]; m = max(b - a, int(L[-1] / max(.06, .3 * R[a:b].min()))); t = np.linspace(0, L[-1], m); T.append(np.stack([np.interp(t, L, u), np.interp(t, L, v), (1.2 if n == 'vein' else .9) * np.interp(t, L, R[a:b]) * fine_end(L[-1] - t, R[b - 1], L[-1]), np.interp(t, L, w)], 1))
+        T = np.concatenate(T); T = T[(abs(T[:, 0]) < 92) & (abs(T[:, 1]) < 92)]; o.append(T[T[:, 3] > on(ground()[1], T[:, 0], T[:, 1]) - 1.8][:, :3])   # (none of those that run down between the halves)
+    a, v = o; more = {}; ex = lambda T, p, s: np.concatenate([T, p]); P, Q, R = [(PL[k][0], PL[k][1], PL[k][2] * 1.06) for k in 'PQR']; more['O'] = (a, v)
     a1 = ex(a, flat_tree(P, .42, 1.9, a, .034, .09, 3), 0); v1 = ex(v, flat_tree(P, .5, 3.0, v, .05, .14, 4), 0); more['P'] = (a1, v1)
     a2 = ex(a1, flat_tree(Q, .13, .62, a1, .013, .035, 5), 0); v2 = ex(v1, flat_tree(Q, .16, .95, v1, .019, .05, 6), 0); more['Q'] = (a2, v2)
     a3 = ex(a2, flat_tree(R, .042, .17, a2, .0045, .012, 7), 0); v3 = ex(v2, flat_tree(R, .05, .28, v2, .006, .017, 8), 0); more['R'] = (a3, v3); return more
@@ -168,28 +173,28 @@ def stamp(T, u, v, px):
         t = cKDTree(T[k, :2]); r = T[k, 2]; far = b * 2.4 + px * 2
         for c in range(0, len(q), 1 << 20): d, i = t.query(q[c:c + (1 << 20)], distance_upper_bound=far); ok = np.isfinite(d); j = np.where(ok)[0]; e = d[ok] - r[i[ok]]; z = np.clip(1 - (d[ok] / np.maximum(r[i[ok]], px * .6)) ** 2, 0, 1); j += c; w = z * r[i[ok]] >= inside[j] * rad[j]; g = j[w]; inside[g] = z[w]; rad[g] = r[i[ok]][w]; edge[j] = np.minimum(edge[j], e / r[i[ok]])
     return inside.reshape(shape), rad.reshape(shape), edge.reshape(shape)
-VEIN, ART = lin('#41202e'), lin('#8e1f18')
+VEIN, ART = lin('#41202e'), lin('#93201a')
 def paint(k, px):
     u0, v0, w = PL[k]; q = ((np.arange(px) + .5) / px - .5) * w; U, V = np.meshgrid(q + u0, q + v0); x, h0, g0 = ground(); h = on(h0, U, V); g = np.clip(on(g0, U, V), 0, 1).astype(F); A, B = pial()[k]; s = w / px; P3 = np.stack([U, V, 0 * U], -1).reshape(-1, 3); nz = Noise(41); fb = lambda f, n=3, o=0.: nz.fbm(P3 + o, f, n).reshape(U.shape).astype(F)
     ia, ra, ea = stamp(A, U, V, s); ib, rb, eb = stamp(B, U, V, s); say(k, 'vessels laid')
     # the pia: rose beige, never even; a blush where the finest vessels are too fine to see; the grooves deeper, under the thin milky skin that bridges them
-    base = lin('#cf9d86') * (1 + .13 * fb(.16, 3))[..., None] * (1 + .07 * fb(1.7, 3, 9.))[..., None]; bl = np.clip(.42 + .55 * fb(.35, 3, 31.) + .25 * fb(2.3, 2, 5.), 0, 1)[..., None]; c = base * (1 - .30 * bl) + lin('#b04f45') * .30 * bl; deep = lin('#7c4647') * (1 + .2 * fb(.5, 3, 17.))[..., None]; t = S_(.12, .85, g)[..., None]; c = c * (1 - .82 * t) + deep * .82 * t; milk = np.clip(.10 + .5 * t[..., 0] * (.5 + .5 * fb(.8, 3, 53.)), 0, .5)[..., None]
+    base = lin('#d1ab9a') * (1 + .13 * fb(.16, 3))[..., None] * (1 + .07 * fb(1.7, 3, 9.))[..., None]; bl = np.clip(.42 + .55 * fb(.35, 3, 31.) + .25 * fb(2.3, 2, 5.), 0, 1)[..., None]; c = base * (1 - .30 * bl) + lin('#b5665a') * .30 * bl; deep = lin('#7b5250') * (1 + .2 * fb(.5, 3, 17.))[..., None]; t = S_(.12, .85, g)[..., None]; c = c * (1 - .82 * t) + deep * .82 * t; milk = np.clip(.10 + .5 * t[..., 0] * (.5 + .5 * fb(.8, 3, 53.)), 0, .5)[..., None]
     for ins, r, e, col, dark in ((ib, rb, eb, VEIN, .42), (ia, ra, ea, ART, .40)):
-        halo = (np.exp(-np.clip(e, 0, 9) * 1.7) * dark * np.clip(r_of(e, r, s), 0, 1))[..., None]; c = c * (1 - halo); cov = np.clip(ins * 3.2, 0, 1) * np.clip(r * 2 / s, .12, 1); q_ = (col * (.72 + .55 * np.sqrt(ins))[..., None] * (1 + .25 * fb(1.1, 2, 70.))[..., None]); thin = np.clip(1 - r / .12, 0, 1)[..., None] * .45; q_ = q_ * (1 - thin) + c * lin('#d98a78') / lin('#cf9d86') * thin; c = c * (1 - cov[..., None]) + q_ * cov[..., None]
+        halo = (np.exp(-np.clip(e, 0, 9) * 1.7) * dark * np.clip(r_of(e, r, s), 0, 1))[..., None]; c = c * (1 - halo); cov = np.clip(ins * 3.2, 0, 1) * np.clip(r * 2 / s, .12, 1); q_ = (col * (.72 + .55 * np.sqrt(ins))[..., None] * (1 + .25 * fb(1.1, 2, 70.))[..., None]); thin = np.clip(1 - r / .12, 0, 1)[..., None] * .45; q_ = q_ * (1 - thin) + c * lin('#d98a78') / lin('#d1ab9a') * thin; c = c * (1 - cov[..., None]) + q_ * cov[..., None]
     c = c * (1 - .28 * milk) + lin('#b79a97') * .28 * milk
-    rel = np.maximum(ia * 0 + np.sqrt(ia) * ra * 1.05, np.sqrt(ib) * rb * .85) * (1 - .35 * g); mic = .010 * fb(1.1, 3, 90.) + (.0016 * fb(7., 2, 95.) if k != 'P' else 0) + (.0005 * fb(26., 2, 99.) if k == 'R' else 0); H_ = h + rel + mic; Q = lift(U, V, H_); du = np.gradient(Q, axis=1); dv = np.gradient(Q, axis=0); n = np.cross(dv, du); n = norm(n); n = n * np.sign(n[..., 1:2] + 1e-9)
+    rel = np.maximum(ia * 0 + np.sqrt(ia) * ra * 1.05, np.sqrt(ib) * rb * .85) * (1 - .35 * g); mic = .010 * fb(1.1, 3, 90.) + (.0016 * fb(7., 2, 95.) if k not in 'OP' else 0) + (.0005 * fb(26., 2, 99.) if k == 'R' else 0); H_ = h + rel + mic; Q = lift(U, V, H_); du = np.gradient(Q, axis=1); dv = np.gradient(Q, axis=0); n = np.cross(dv, du); n = norm(n); n = n * np.sign(n[..., 1:2] + 1e-9)
     return np.clip(c, 0, 1).astype(F), n.astype(F), H_.astype(F)
 def r_of(e, r, s): return np.where(e < 8, 1., 0.)
 def pack(px, npx, name='br_fold'):
-    import io; im = {}; arr = {}; meta = dict(r0=R0, maskW=MASKW, sd=SDMAX, edge=EDGE, plates=[]); web = lambda a, q: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, quality=q), b.getvalue())[1])(io.BytesIO()); D = {k: paint(k, px) for k in 'RQP'}; small = lambda a, n: np.stack([np.asarray(Image.fromarray(a[..., i]).resize((n, n), Image.BOX)) for i in range(a.shape[-1])], -1) if a.ndim == 3 else np.asarray(Image.fromarray(a).resize((n, n), Image.BOX))
+    import io; im = {}; arr = {}; meta = dict(r0=R0, maskW=MASKW, edge=EDGE, x0=J['x0'], dx=J['dx'], crown=[round(float(q), 4) for q in J['crown']], plates=[]); web = lambda a, q: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, quality=q), b.getvalue())[1])(io.BytesIO()); D = {k: paint(k, px) for k in 'RQPO'}; small = lambda a, n: np.stack([np.asarray(Image.fromarray(a[..., i]).resize((n, n), Image.BOX)) for i in range(a.shape[-1])], -1) if a.ndim == 3 else np.asarray(Image.fromarray(a).resize((n, n), Image.BOX))
     # the finer picture lies in the coarser, and the coarser takes its tone, so that nothing changes where one passes into the other
-    for a, b in (('Q', 'R'), ('P', 'Q')):
+    for a, b in (('Q', 'R'), ('P', 'Q'), ('O', 'P')):
         (u0, v0, w0), (u1, v1, w1) = PL[a], PL[b]; n = int(round(px * w1 / w0)); i = int(round((v1 - v0 - w1 / 2 + w0 / 2) / w0 * px)); j = int(round((u1 - u0 - w1 / 2 + w0 / 2) / w0 * px)); e = np.abs((np.arange(n) + .5) / n - .5) * 2; m = (S_(1., .8, (e[None] ** 4 + e[:, None] ** 4) ** .25))[..., None].astype(F); z = (slice(i, i + n), slice(j, j + n)); C = small(D[b][0], n); D[a][0][:] *= np.clip(C.mean((0, 1)) / D[a][0][z].mean((0, 1)), .7, 1.3); D[a][0][z] = D[a][0][z] * (1 - m) + C * m; D[a][1][z] = norm(D[a][1][z] * (1 - m) + small(D[b][1], n) * m); D[a][2][z] = D[a][2][z] * (1 - m[..., 0]) + small(D[b][2], n) * m[..., 0]
-    for k in 'PQR':
+    for k in 'OPQR':
         c, n, h = D[k]; im['c' + k] = web((np.sqrt(np.clip(c, 0, 1)) * 255 + .5).astype(np.uint8), 82); n = norm(small(n, npx)); lo, hi = float(h.min()), float(h.max()); h = small(h, 256); lev = [h]
         while len(lev[-1]) > 1: q = lev[-1]; lev.append((q[::2, ::2] + q[1::2, ::2] + q[::2, 1::2] + q[1::2, 1::2]) / 4)
         arr['h' + k] = np.concatenate([q.astype(np.float16).view(np.uint16).ravel() for q in lev]); im['n' + k] = web((np.stack([n[..., 0] * .5 + .5, n[..., 2] * .5 + .5, 0 * n[..., 0] + .5], -1) * 255 + .5).astype(np.uint8), 88); meta['plates'].append(dict(k=k, u=PL[k][0], v=PL[k][1], w=PL[k][2], lo=lo, hi=hi)); Image.fromarray((np.sqrt(np.clip(c, 0, 1)) * 255).astype(np.uint8)).save(os.path.join(os.environ.get('BR_LOOK', '.'), f's{k}.png'))
-    sd, g = crown(); im['mask'] = web((np.stack([np.clip(sd / SDMAX, 0, 1), g, 0 * g], -1) * 255 + .5).astype(np.uint8), 92); film(os.path.join(HERE, '..', '..', 'data', name + '.bin'), arrays=arr, images=im, meta=meta)
+    g = grooves(); im['mask'] = web((np.stack([g, g, g], -1) * 255 + .5).astype(np.uint8), 90); film(os.path.join(HERE, '..', '..', 'data', name + '.bin'), arrays=arr, images=im, meta=meta)
 if __name__ == '__main__':
     if sys.argv[1] == 'grow': grow()
     if sys.argv[1] == 'paint': pack(int(sys.argv[2]), int(sys.argv[3]), *(sys.argv[4:5]))

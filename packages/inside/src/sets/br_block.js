@@ -7,20 +7,20 @@ SETS.br_block = function (K) {
   const { THREE } = K, smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, set = K.newSet('br_block'), L = TRIP.level(set, SETS.br_block.world), F = BR.hi ? 'br_wall' : 'br_wall_s', M = MODELS.meta(F), P = M.plates, N = P.length, D = Math.PI / 180, s = Math.sin(M.pitch * D), c = Math.cos(M.pitch * D);
   FX.of(set).gain(1, 1, .9);
   const tex = (k, n) => { const t = MODELS.tex(F, k + P[n].k); t.anisotropy = 8; return t; }, C = P.map((p, i) => tex('c', i)), H = P.map((p, i) => tex('n', i)), Q = P.map(p => { const t = new THREE.DataTexture(MODELS.arr(F, 'f' + p.k), p.far[0], p.far[1], THREE.RedFormat, THREE.UnsignedByteType); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; if (set.own) set.own(t); return t; });
-  const v4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) }), SL = ['a', 'b', 'm'], U = { uMix: { value: 0 }, uBr: { value: new THREE.Matrix3() }, uHo: v4(0, 0, 1, 0), uLd: v4() }; for (const q of SL) Object.assign(U, { ['uC' + q]: { value: C[0] }, ['uH' + q]: { value: H[0] }, ['uF' + q]: { value: Q[0] }, ['uA' + q]: v4(), ['uR' + q]: v4() });
+  const v4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) }), SL = ['a', 'b', 'm'], U = { uMix: { value: 0 }, uBr: { value: new THREE.Matrix3() }, uLd: v4(), uHush: { value: 1 }, uOut: { value: 1 } }; P.forEach((p, i) => { U['xC' + i] = { value: C[i] }; U['xH' + i] = { value: H[i] }; U['xF' + i] = { value: Q[i] }; });   // (the last ones no program reads: so all the pictures are sent to the card ahead, none in the frame that first needs it)
+   for (const q of SL) Object.assign(U, { ['uC' + q]: { value: C[0] }, ['uH' + q]: { value: H[0] }, ['uF' + q]: { value: Q[0] }, ['uA' + q]: v4(), ['uR' + q]: v4() });
   // (uA: from the net to the plate; uR: its heights in the net's units: the lowest and the span. A picture's third colour: .5 where the depths show, 1 where something stands before them)
-  const HEAD = `uniform highp sampler2D uCa, uCb, uCm, uHa, uHb, uHm, uFa, uFb, uFm; uniform highp vec4 uAa, uAb, uAm, uRa, uRb, uRm, uHo, uLd; uniform highp float uMix; uniform highp mat3 uBr; varying highp vec3 vG;
+  const HEAD = `uniform highp sampler2D uCa, uCb, uCm, uHa, uHb, uHm, uFa, uFb, uFm; uniform highp vec4 uAa, uAb, uAm, uRa, uRb, uRm, uLd; uniform highp float uMix, uHush, uOut; uniform highp mat3 uBr; varying highp vec3 vG;
 vec2 at_(vec4 A, vec2 g) { return A.xy + vec2(g.x, -g.y) * A.zw; }
 float torn(vec2 q) { vec2 u = q - 0.5, w = u * u; return smoothstep(1.0, 0.8, 2.0 * sqrt(sqrt(dot(w, w))) + 0.075 * sin(u.x * 23.0 + 1.3 + 2.0 * sin(u.y * 17.0)) * sin(u.y * 29.0 + 2.0 * sin(u.x * 13.0))); }`;
   const LOOK = back => `vec2 ua = at_(uAa, vG.xy), ub = at_(uAb, vG.xy), um = at_(uAm, vG.xy); float wa = max(torn(ua), uLd.x), wb = torn(ub) * uMix;
-if (uHo.w > 0.5) { vec2 o = (vG.xy - uHo.xy) * uHo.z * vec2(1.0, 1.39); if (length(o) + 0.05 * sin(o.x * 19.0 + 3.0 * sin(o.y * 11.0)) < 1.0) discard; }
 float nn = 0.5 + 0.22 * sin(vG.x * 21.0 + 2.0 * sin(vG.y * 13.0)) * sin(vG.y * 19.0 + 2.0 * sin(vG.x * 11.0));
 ${back ? '' : `if (uSl < 0.5 ? wb > nn || wa < nn : wb <= nn) discard;`}
 vec3 c0 = texture2D(uCa, ua).rgb, n0 = texture2D(uHa, ua).rgb; float there = n0.b; ${back ? 'if (wb <= nn && wa >= nn) c0 = mix(c0, textureLod(uCa, ua, uLd.y).rgb * 0.62, uLd.w * smoothstep(0.62, 0.86, n0.b));' : ''}
-if (wa < 0.998) { vec3 c1 = texture2D(uCm, um).rgb, n1 = texture2D(uHm, um).rgb; if (max(abs(um.x - 0.5), abs(um.y - 0.5)) > 0.5) n1.b = 0.0; c0 = mix(c1, c0, wa); there = mix(n1.b, there, wa); n0 = mix(n1, n0, wa); } else if (max(abs(ua.x - 0.5), abs(ua.y - 0.5)) > 0.5) there = 0.0;
+if (wa < 0.998) { vec3 c1 = texture2D(uCm, um).rgb, n1 = texture2D(uHm, um).rgb; if (max(abs(um.x - 0.5), abs(um.y - 0.5)) > 0.5) n1.b = 0.0; c0 = mix(c1 * uOut, c0, wa); there = mix(n1.b, there, wa); n0 = mix(n1, n0, wa); } else if (max(abs(ua.x - 0.5), abs(ua.y - 0.5)) > 0.5) there = 0.0;
 if (wb > 0.002) { vec3 c1 = texture2D(uCb, ub).rgb, n1 = texture2D(uHb, ub).rgb; ${back ? 'if (wb > nn) c1 = mix(c1, textureLod(uCb, ub, uLd.z).rgb * 0.62, smoothstep(0.62, 0.86, n1.b));' : ''} c0 = mix(c0, c1, wb); n0 = mix(n0, n1, wb); there = mix(there, n1.b, wb); }
 if (there < 0.25) discard;
-c0 *= mix(1.0, 0.62, smoothstep(1.4, 6.5, length(vG.xy - vec2(-0.4, 0.3))));
+c0 *= mix(1.0, 0.62, smoothstep(1.4, 6.5, length(vG.xy - vec2(-0.4, 0.3)))) * uHush;
 m.emi = c0 * c0; vec2 t = n0.xy * 2.0 - 1.0; float tz = sqrt(max(1.0 - dot(t, t), 0.05)); m.n = normalize(uBr * vec3(t.x, t.y * ${c.toFixed(5)} + tz * ${s.toFixed(5)}, tz * ${c.toFixed(5)} - t.y * ${s.toFixed(5)})); m.sun = clamp(dot(c0, vec3(0.6)), 0.0, 1.0); m.open = m.sun;`, OUT = `p.xyz = vec3(vG.xy, 0.0) + vec3(0.0, ${s.toFixed(5)}, ${c.toFixed(5)}) * vG.z;`;
   // the depths: finer in the middle, as wide as an eye in a headset sees
   const nx = BR.hi ? 150 : 140, ny = BR.hi ? 110 : 124, pos = new Float32Array((nx + 1) * (ny + 1) * 3), nor = new Float32Array(pos.length), ix = new Uint32Array(nx * ny * 6), bow = (u, w) => w * (.42 * u + .58 * u * u * u);
@@ -40,10 +40,11 @@ m.emi = c0 * c0; vec2 t = n0.xy * 2.0 - 1.0; float tz = sqrt(max(1.0 - dot(t, t)
     mood: { top: '#3a2c2b', low: '#171011', pool: '#5a423e', size: 1.3 }, params: { brain_who: 0 },
     update(S) {
       if (!L.put(S)) return; BR.lean(L, S.brain_who > .5 ? 'm' : 'w'); L.focus(e); wayPath.back(BR.q, e, f); const k = L.k, y = f[1] + (M.zt - f[2]) * (s / c), x = f[0], at = [x, y, M.zt]; for (const m of [wall, ...near]) if (m) { m.scale.setScalar(1 / k); m.position.set(at[0], at[1], at[2]); }
-      { const o = SETS.br_syn, w = o && o.open; if (w) U.uHo.value.set((BR.T[0] + o.room[0] - x) * k, (BR.T[1] + o.room[1] - y) * k, 1 / (o.room[2] * k), 1); else U.uHo.value.w = 0; }
       // the plate whose picture is as wide as the view, and the next finer one, which comes in where the view is not yet much wider than it
-      const w = W / k; let i = 0; while (i < N - 2 && w < P[i + 1].w * .5) i++; const j = Math.min(i + 1, N - 1), o = Math.max(i - 1, 0), a = P[i], b = P[j], u = Math.log(w / b.w) / Math.LN2, mix = N < 2 ? 0 : 'EF'.includes(b.k) ? 1 - smooth(-.05, .55, u) : 1 - smooth(.9, 1.9, u);
-      U.uMix.value = mix; if (i !== now) { now = i; SL.forEach((q, n) => { const z = [i, j, o][n]; U['uC' + q].value = C[z]; U['uH' + q].value = H[z]; U['uF' + q].value = Q[z]; }); }
+      const w = W / k; let i = 0; while (i < N - 2 && w < P[i + 1].w * .5) i++; const j = Math.min(i + 1, N - 1), o = Math.max(i - 1, 0), a = P[i], b = P[j], u = Math.log(w / b.w) / Math.LN2, mix = N < 2 ? 0 : b.k === 'E' ? 1 - smooth(-.05, .55, u) : 1 - smooth(.9, 1.9, u);
+      U.uMix.value = mix; U.uHush.value = 1 - .15 * smooth(-2.7, -3.15, L.lw) * (1 - smooth(-4.35, -4.75, L.lw));   // (while the one cell is what one looks at, the crowd behind it stands back)
+      U.uOut.value = 1 - .5 * smooth(0, .6, Math.log(a.w * .5 / w) / Math.LN2);   // (what only the next coarser picture still shows, far out to the sides, goes softly into the dark)
+      if (i !== now) { now = i; SL.forEach((q, n) => { const z = [i, j, o][n]; U['uC' + q].value = C[z]; U['uH' + q].value = H[z]; U['uF' + q].value = Q[z]; }); }
       near.forEach((m, n) => { if (!m) return; m.visible = n === i ? !(mix > .99 && w < b.w * .5) : n === j && j !== i && mix > .2; if (m.visible) m.material = mats[n === i ? 0 : 1]; });
       lay('a', a, x, y, k); lay('b', b, x, y, k); lay('m', P[o], x, y, k); { const l = p => Math.max(0, Math.log2(.10 * C[0].image.width / (k * p.w))); U.uLd.value.set(i ? 0 : 1, l(a), l(b), a.front ? 1 : 0); } U.uBr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));
     },
