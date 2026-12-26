@@ -1223,9 +1223,9 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "exposome3d.table",
-      "needs": 407,
+      "needs": 408,
       "engine": 1,
-      "fp": "0e4c7fdcdd64527b",
+      "fp": "02e96ea8ca693705",
       "bytes": 20441046,
       "files": {
         "audio/narration.mp3": "3f53fc88e7013430",
@@ -1251,7 +1251,7 @@
         "icon.png": "239a9d90f5528e98",
         "main.js": "09ea6ba645ea814d",
         "minis.js": "692c9f58472f5f8f",
-        "story.json": "7d8c0892b3365f17"
+        "story.json": "b1dbee2dd4fc7798"
       }
     },
     {
@@ -1359,15 +1359,15 @@
       "list": "experiments",
       "earlier": true,
       "len": "1:25",
-      "needs": 407,
+      "needs": 408,
       "engine": 1,
-      "fp": "9da70af2eb61060c",
+      "fp": "6ea83408aff6c1c8",
       "bytes": 1650926,
       "files": {
         "audio/narration.mp3": "eaa88efe86275efd",
         "data/leaf.bin": "a70654f0ac9115d7",
         "main.js": "e5978a62830e3a50",
-        "story.json": "427ef2a5bc27a8c0"
+        "story.json": "2b32b089d5b8b90d"
       }
     },
     {
@@ -1606,7 +1606,7 @@
       "needs": 407,
       "engine": 1,
       "aside": true,
-      "fp": "6032c80e6686add1",
+      "fp": "3c7235efe668ebed",
       "bytes": 13905191,
       "files": {
         "audio/narration.mp3": "005b6c4dde16343a",
@@ -1621,7 +1621,7 @@
         "data/people.bin": "12ccc1bed1cefcab",
         "data/place.bin": "560c2aedbfbd6904",
         "data/room.bin": "4526a29a3c835ad3",
-        "data/shaders.bin": "122e70a88b2c00d3",
+        "data/shaders.bin": "9fb3eed2a4d38139",
         "icon.png": "8e628708783cfebf",
         "main.js": "f26103dbf97feb2e",
         "minis.js": "35e5689fd3438597",
@@ -1949,14 +1949,14 @@
       "life": false,
       "list": "experiments",
       "earlier": true,
-      "needs": 407,
+      "needs": 408,
       "engine": 1,
-      "fp": "e5929fbed6b87052",
+      "fp": "593a88739e6cdbaa",
       "bytes": 506888,
       "files": {
         "data/blood.bin": "0c18be12e8572aea",
         "main.js": "25f520d67d6150b2",
-        "story.json": "3375748676bcbf74"
+        "story.json": "2f730e70fb6cdb80"
       }
     },
     {

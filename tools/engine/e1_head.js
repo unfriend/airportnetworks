@@ -4320,7 +4320,7 @@ vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); 
     const f = of(set), inv = new THREE.Matrix4(), eye = new THREE.Vector3(), g = m.geometry, all = D.length;
     const hook = (r, s, cam) => {
       const k = f.uFogK.value; let n = all;
-      if (k.z > .999 && k.y > 0) {
+      if (k.z > .999 && k.y > 0 && !(f.uDeep && f.uDeep.value > 0)) {   // (uDeep: such a set sinks into the dark in a room, and what is dark still hides the room)
         const far = eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()).length() + (k.x + 4 / k.y) / u.uNear.value * f.uS.value.getMaxScaleOnAxis() / m.matrixWorld.getMaxScaleOnAxis() + more;
         let a = 0; while (a < n) { const h = (a + n) >> 1; if (D[h] < far) a = h + 1; else n = h; }
       }
@@ -4359,7 +4359,7 @@ const FXMELT = (() => {
 uniform highp mat4 uPan; uniform highp vec3 uPanE;
 float fxPanel(vec3 p, float more) { if (uPanE.z < 0.0) return 1.0; vec3 q = (uPan * vec4(p, 1.0)).xyz; if (q.z < 0.0 || q.z > uPanE.z - 0.02) return 1.0; vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / (uPanE.z - q.z)) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return max(h.x, h.y) - more; }
 float fxAside(vec3 p, float r) { vec3 q = (uPan * vec4(p, 1.0)).xyz; float k = uPanE.z - q.z; if (uPanE.z < 0.0 || k < 0.02) return r;
-vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / k) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return min(r, (max(max(h.x, h.y), 0.0) * k / uPanE.z + max(-q.z, 0.0)) / length(uPan[0].xyz)); }
+vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / k) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return min(r, max(max(max(h.x, h.y), 0.0) * k / uPanE.z, -q.z) / length(uPan[0].xyz)); }
 #endif
 `, NEAR: `#ifdef FX_NEAR
 varying vec3 vSeat;
