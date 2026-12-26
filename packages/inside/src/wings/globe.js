@@ -1,13 +1,15 @@
 // The wing `globe`: the living Earth of the airports in 3D (packages/airports3d/src/sets, unchanged), as the full body explorer sees it. This
-// text runs at the end of that story's own set program, in its scope (bundle.mjs). What is ours: its size and turn from the trunk's pose, the one
+// text runs at the end of that story's own set program, in its scope (globe.mjs, outer.mjs). What is ours: its size and turn from the trunk's pose, the one
 // evening's sun, the clouds that come to stand as they stand in the other Earth, the mountains that sink.
 //   LIVING.root, .set              the group it hangs in; the giver's set
 //   LIVING.prep(ms) -> true        its files and models, a slice a call; LIVING.make() once they are in
 //   LIVING.put(P, t, o)            this frame: P the trunk's pose (outside.js), o: { net: 0 to 1 the network switch }
+//   LIVING.net                     what the network lets one do: .pick(ray) -> an airport or -1, .select(i), .path(i, j) -> the airports of the shortest way or null, .none(), .towers (true: as many routes, as tall);
+//                                  while nothing is picked Vienna's own flights light up on the way down, and go over into VIA's (routes.js), over the region
 const LIVING = (() => {
   const CLOUDS = -3 * Math.PI / 180;   // (dive3's: the day's clouds three degrees west of where the satellite saw them)
   const root = new THREE.Group(), q = new THREE.Quaternion(), v = new THREE.Vector3(), EARTH2HALL = new THREE.Matrix4().makeBasis(new THREE.Vector3(...OUTSIDE.toHall([1, 0, 0])), new THREE.Vector3(...OUTSIDE.toHall([0, 1, 0])), new THREE.Vector3(...OUTSIDE.toHall([0, 0, 1])));
-  const own = new THREE.Quaternion().setFromRotationMatrix(EARTH2HALL), over = { value: 1 }, S = {}; root.name = 'globe'; let set = null;
+  const own = new THREE.Quaternion().setFromRotationMatrix(EARTH2HALL), over = { value: 1 }, S = { world: {}, flights: {} }, on = { world: 0, flights: 0 }, up = {}; root.name = 'globe'; let set = null;
   // where the other Earth's clouds are open (dive3's earth-bake.mjs, CLEAR: latitude, longitude, half height, half width, degrees), as that place's own axes in the clouds' frame:
   // x, y in those halves, z over nothing on its own side of the globe
   const CLEAR = [[47.7, 15.4, 2.6, 8.2], [42.6, 13.0, 5.2, 5.0]].map(([la, lo, h, w]) => { const D = Math.PI / 180, F = OUTSIDE.frame(la, lo), c = Math.cos(CLOUDS), s = Math.sin(CLOUDS), at = v => [c * v[0] - s * v[2], v[1], s * v[0] + c * v[2]], x = at(F.E).map(v => v / (w * D * Math.cos(la * D))), y = at(F.N).map(v => v / (h * D)), z = at(F.U); return new THREE.Matrix3().set(...x, ...y, ...z); });
@@ -16,16 +18,54 @@ const LIVING = (() => {
   const GAIN = [1.25, .92, .62], VEIL = [0, 0, .010];
   // (its ground goes first, under its clouds, and then they do, over the very same clouds of the other: so nothing of the weather ever thins)
   // (as it goes it is a sheet over the other Earth and all that is on it: drawn after it, a hair nearer to the eye, thinner and thinner)
-  function make() { set = SETS.world(K); root.add(set.group); Object.assign(S, set.params, { world_a: 1 }); set.uA.value = 1; set.group.traverse(o => { if (o.isGroup) o.renderOrder = 10; if (/^(clouds|air)$/.test(o.name)) o.material.uniforms.uA = over; if (o.material) { o.material.polygonOffset = true; o.material.polygonOffsetFactor = 0; o.material.polygonOffsetUnits = -9000; } }); return set; }
+  function make() {
+    set = SETS.world(K); root.add(set.group); Object.assign(S.world, set.params, { world_a: 1 }); set.uA.value = 1;
+    set.group.traverse(o => { if (o.isGroup) o.renderOrder = 10; if (/^(clouds|air)$/.test(o.name)) o.material.uniforms.uA = over; if (o.material) { o.material.polygonOffset = true; o.material.polygonOffsetFactor = 0; o.material.polygonOffsetUnits = -9000; plain(o.material); } }); return set;
+  }
+  // (a page's lens finishes the whole picture, by the film layer's own curve: what is drawn here is finished already, so there it is given as the light that will show as it is meant)
+  const uPlain = { value: 0 }, BACK = `
+uniform float uPlain; vec3 unCurve(vec3 y) { y = clamp(y, 0.0, 0.985); vec3 b = 0.5 - 1.7 * y, a = 12.4 * (1.0 - y); return (sqrt(max(b * b + 0.744 * y * (1.0 - y), 0.0)) * 1.0 - b) / a; }
+void main() { mainAsItWas(); if (uPlain > 0.5) { float k = max(gl_FragColor.a, 0.02); gl_FragColor.rgb = gl_FragColor.a > 0.02 ? unCurve(gl_FragColor.rgb / k) * k : unCurve(gl_FragColor.rgb); } }`;
+  function plain(m) { if (!m.fragmentShader || m.userData.plain) return; m.userData.plain = true; if (m.fragmentShader.split('void main()').length !== 2) throw new Error('globe: a shader with no main of its own: ' + m.name); m.fragmentShader = m.fragmentShader.replace('void main()', 'void mainAsItWas()') + BACK; m.uniforms.uPlain = uPlain; m.needsUpdate = true; }
+  // ---- the network: what is picked, a way between two, the towers (its explore mode's own look; what is left out: communities, closures)
+  const NETS = (() => {
+    const { NET, bestPath } = AIRNET, N = { sel: -1, way: null, towers: false, t0: 0, tower: 0 }, CYAN = [.30, .88, 1], VIOLET = [.72, .52, 1], ok = i => Number.isInteger(i) && i >= 0 && i < NET.N, SHOW = [6.98, 6.62]; let shown = null, hl = null;
+    const light = i => { if (shown === i) return; shown = i; const nb = ok(i) ? Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1])) : null; hl = set.highlight('sel', nb && nb.map(j => [i, j]), CYAN, { radius: .0015, spread: .5, seed: i + 1 }); };
+    Object.assign(N, {
+      pick: ray => set.pick(ray), at: i => set.top(i, true, .006), name: i => [NET.code[i], NET.city[i], NET.country[i], NET.deg[i]],
+      select(i) { N.none(); if (ok(i)) { N.sel = i; N.t0 = -1; } }, none() { N.sel = -1; N.way = null; set.onPath(null); set.highlight('xpath', null); },
+      path(i, j) { N.none(); const r = ok(i) && ok(j) && i !== j ? bestPath(i, j, null) : null; N.way = r && r.path; if (r) { N.t0 = -1; set.onPath(r.path); set.highlight('xpath', r.path.slice(0, -1).map((p, k) => [p, r.path[k + 1]]), VIOLET, { radius: .0026, hops: r.path.slice(0, -1).map((_, k) => k + 1) }); } return N.way; },
+      put(P, net, t) {
+        if (N.t0 < 0) N.t0 = t; const own = ok(N.sel), way = N.way, near = OUTSIDE.on(SHOW, P.Z, x => x), a = net * P.life; N.tower += ((N.towers ? 1 : 0) - N.tower) * .08; light(way ? -1 : own ? N.sel : near > 0 ? VIA.HOME : -1);
+        Object.assign(S.world, { world_x: 1, world_xrm: 1, world_nodes: a, world_routes: a, world_route_a: way ? .3 : own ? .45 : 1 - .7 * near, world_focus: way ? 1 : 0, world_sel: own ? N.sel : -1, world_degh: a * N.tower, world_dim: a * (own || way ? .34 : .26),
+          world_path: way ? Math.min(way.length - 1, (t - N.t0) / .8) : 0, world_selp: way || a <= 0 ? 0 : own ? Math.min(1, (t - N.t0) / 1.4) : near });
+      },
+      // (Vienna's own go over into the region's, one curve into the same curve, a little before the rest is gone)
+      after(P, net) { if (hl && shown === VIA.HOME) hl.material.uniforms.uHA.value = .9 * net * (1 - OUTSIDE.on([6.42, 6.33], P.Z, OUTSIDE.step)); },
+    }); return N;
+  })();
   function put(P, t, o = {}) {
     if (!set) return;
     const W = set.W, U = W.U, k = P.k, sun = OUTSIDE.sun;
     WING.xr = P.xr; WING.uRelief.value = .05 + .95 * P.relief; { const m = P.like; WING.uGain.value.set(...GAIN.map(v => v * m)); WING.uVeil.value.set(...VEIL.map(v => v * m)); }
     WING.uOpen1.value.copy(CLEAR[0]); WING.uOpen2.value.copy(CLEAR[1]);
     root.scale.setScalar(OUTSIDE.R / P.w); root.quaternion.set(P.q[0], P.q[1], P.q[2], P.q[3]); v.set(-P.f[0], -OUTSIDE.R - P.f[1], -P.f[2]).multiplyScalar(1 / P.w).applyQuaternion(root.quaternion); root.position.copy(v); root.quaternion.multiply(own);
-    S.world_life = P.life; S.world_planes = P.life; S.world_nodes = S.world_routes = (o.net || 0) * P.life; root.updateMatrixWorld(true);
-    set.setAlpha(1 - P.swap); over.value = 1 - P.swapc; set.update(S, t); U.uSun.value.set(sun[0], sun[1], sun[2]);
+    S.world.world_life = P.life; S.world.world_planes = P.life * (P.xr ? .55 : 1); NETS.put(P, o.net || 0, t); root.updateMatrixWorld(true);
+    set.setAlpha(1 - P.swap); over.value = 1 - P.swapc; set.update(S.world, t); NETS.after(P, o.net || 0); U.uSun.value.set(sun[0], sun[1], sun[2]);
     { let a = (t * .0012) % (2 * Math.PI); a += (CLOUDS - a) * k; U.uCl.value.set(Math.cos(a), Math.sin(a)); } U.uClear.value.w = P.like;
   }
-  return { root, prep: ms => SETS.world.prep(ms), make, put, get set() { return set; }, K, LG, AIRPORTS3D_DATA };
+  // ---- as the story has a wing (SPEC 9.3)
+  const all = new THREE.Group(); all.name = 'living'; all.add(root, VIA.root);
+  const thing = (k, group) => { const uA = { value: 0 }; up[k] = true; return { group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; if (!a) group.visible = false; }, update() {} }; };
+  const give = {
+    flights: { prep: () => true, bits: function* () { VIA.make(); VIA.root.traverse(o => { if (o.material) plain(o.material); }); yield; return thing('flights', VIA.root); } },
+    world: { prep: ms => SETS.world.prep(ms), bits: function* () { make(); yield; return thing('world', root); } },
+  };
+  const seat = new THREE.Vector3(), _z = new THREE.Vector2(), o = { net: 0 };
+  function drive(V) {
+    const P = OUTSIDE.seen(V), px = V.xr ? 0 : 2 / (Math.max(1, GL.renderer.domElement.clientHeight || 800) * GL.camera.projectionMatrix.elements[5]); uPlain.value = FX.u.uFin.value < .5 ? 1 : 0; o.net = V.netOn || 0; K.U.uTime.value = V.t; K.U.uPx.value = V.xr ? XR.viewH * .5 * XR.R : GL.renderer.getDrawingBufferSize(_z).y * .5;
+    root.visible = !!up.world && P.swapc < 1; on.world = root.visible ? 1 : 0; if (root.visible) put(P, V.t, o);
+    on.flights = up.flights && VIA.put(P, V.t, o.net, px, seat.set(0, 0, V.xr ? 0 : 99)) ? 1 : 0;
+  }
+  return { order: ['world', 'flights'], S, on, SETS: give, models: null, root: all, drive, net: NETS, via: VIA, get set() { return set; }, K, LG, AIRPORTS3D_DATA, dispose() {} };
 })();

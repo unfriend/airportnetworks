@@ -1477,11 +1477,12 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "6644322d42c448c0",
-      "bytes": 13474016,
+      "fp": "029f4d3227c77123",
+      "bytes": 14654241,
       "files": {
         "data/br_cell.bin": "3afe7f332505869b",
         "data/clear.bin": "3e0fafeed5604944",
+        "data/globe.bin": "4f4d898772536f2e",
         "data/hall.bin": "4d31b16926c5f656",
         "data/ht_cell.bin": "f9b2ed2ca999ec25",
         "data/meadow.bin": "30d0effd9c4421ef",
@@ -1489,11 +1490,13 @@
         "data/organs.bin": "5c3b4a6383c91bec",
         "data/shell.bin": "aabffa8027918a9d",
         "data/weather.bin": "13a7f42c42fd47a6",
-        "main.js": "a9f75e004c23c3f6",
+        "main.js": "67c10a52faea2b65",
         "story.json": "df534b2146023bea",
         "wings/brain.js": "514a4bbacfcc14bf",
+        "wings/globe.js": "2b49e87a27161989",
         "wings/liver.js": "d8a78ca008ac5c12",
-        "wings/nose.js": "427f8d46bdb4a3af"
+        "wings/nose.js": "427f8d46bdb4a3af",
+        "wings/vienna.js": "01f3249ad00aeed8"
       }
     },
     {
