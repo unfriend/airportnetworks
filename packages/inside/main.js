@@ -589,7 +589,7 @@ if (kd < 0.5 || kd > 1.5 && kd < 2.5) c = vec3(0.045) * e + H_NIGHT * uDim.w * 1
 if (kd > 2.5 && N.y < 0.6 && N.y > -0.5) { float t = degrees(a) / 10.0, s = abs(fract(t + 0.5) - 0.5) * 0.17453 * 0.45, h = vMet.y - uUp + 0.06, lng = abs(mod(floor(t + 0.5), 9.0)) < 0.5 ? 0.020 : 0.010; c *= 1.0 - 0.45 * hLine(s, 0.0014, px) * smoothstep(px, -px, abs(h - 0.036) - lng * 0.5); }
 if (top > 0.5) { vec2 q = vec2(cos(an) * o.x - sin(an) * o.y, sin(an) * o.x + cos(an) * o.y); float s = 0.0; for (int i = 0; i < 2; i++) { vec2 g = (q - vec2(i == 0 ? -0.095 : 0.095, 0.03)) / vec2(0.05, 0.125); float l = length(g); s = max(s, exp(-max(l - 0.7, 0.0) * 1.9)); } c *= 1.0 - (0.62 * s + 0.16 * exp(-dot(q, q) / 0.05)) * uFigs; c *= 1.0 - 0.10 * smoothstep(px, -px, abs(r - 0.425) - 0.0008); }
 c += H_NIGHT * uDim.w * 0.10 * smoothstep(0.40, 0.45, r) * (1.0 - top * 0.4); m.emi = c * mix(1.0, uBack, 0.5); }`}));if(late())yield;const plinths0=add(drum(36),plinths.material);if(late())yield;
- return Object.assign(set,{params:{hall_glass:0,hall_roof:0,plinth_w:0,plinth_m:0,plinth_up:.06},mood:{top:'#8f9499',low:'#a9a8a4',pool:'#c9c6bf',size:1.2},
+ return Object.assign(set,{params:{hall_glass:0,hall_roof:0,plinth_w:0,plinth_m:0,plinth_up:.06},mood:{top:'#8f9499',low:'#a9a8a4',pool:'#c9c6bf',size:1.2},scene:'world',
  update(S,t){
  if(!L.put(S))return;const rows=SETS.hall.board||HALL.rows;if(rows!==shown)paint(rows);const g=S.hall_glass;
  U.uDark.value=sm(0,.62,g);U.uDim.value.set(1-sm(0,.40,g),.85*(1-.97*sm(.05,.60,g)),(1-.965*sm(.22,.80,g))*.74,sm(.62,1,g));U.uSpin.value=-t*2*PI/255;U.uOpenR.value=S.hall_roof;U.uTurn.value.set(S.plinth_w,S.plinth_m);U.uUp.value=max(.06,S.plinth_up);

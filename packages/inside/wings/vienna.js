@@ -2445,7 +2445,7 @@ const VIENNA=(()=>{
  for(const k of DIVE_CHAIN){const s=sets[k]=LEVELS.includes(k)?SETS[k](K):{L:ZL(DIVE_LKEY[k]),child:diveChild(k),group:new THREE.Group(),uA:{value:1}};s.uA.value=1;s.group.visible=false;if(LEVELS.includes(k))root.add(s.group);}
  diveSetup(K,sets,root);
  const files=[...new Set(['places','meadow','weather','clear'].concat(LEVELS.flatMap(k=>sets[k].files||[])))];
- const on={},up={},got={},give={},FILES=Object.fromEntries(LEVELS.map(k=>[k,[...new Set(['places',...(k==='park'?['meadow']:k==='city'?[]:['weather','clear']),...(sets[k].files||[])])]]));
+ const on={},up={},got={},give={},things={},FILES=Object.fromEntries(LEVELS.map(k=>[k,[...new Set(['places',...(k==='park'?['meadow']:k==='city'?[]:['weather','clear']),...(sets[k].files||[])])]]));
  for(const k of LEVELS){
  S[k]={};on[k]=0;
  give[k]={
@@ -2453,7 +2453,7 @@ const VIENNA=(()=>{
  bits:function*(){
  if(!DIVE.bg){diveGround();yield;}
  const s=sets[k],b=s.build&&s.build(K,DIVE.F[k]);if(b&&b.next)yield*b;else if(b===true)while(s.build(K,DIVE.F[k])===true)yield;
- s.stood=true;yield*diveLean(s.group,s.mats);up[k]=true;const uA={value:0};return{group:s.group,uA,labels:[],anchors:{},setAlpha(a){uA.value=a;if(!a)s.group.visible=false;},update(){}};
+ s.stood=true;yield*diveLean(s.group,s.mats);up[k]=true;const uA={value:0};return things[k]={group:s.group,uA,labels:[],anchors:{},mood:{top:'#8f9499',low:'#a9a8a4',pool:'#c9c6bf',size:1.2},scene:'world',stop:1,setAlpha(a){uA.value=a;if(!a)s.group.visible=false;},update(){}};
  },
  };
  }
@@ -2470,6 +2470,7 @@ const VIENNA=(()=>{
  let any=false;
  for(const k of LEVELS){const l=sets[k],sc=Math.pow(10,l.L-Z),x=up[k]&&P.w<4e6&&P.lw>AWAY&&diveOn(DIVE_CHAIN.indexOf(k),Z);on[k]=x?1:0;l.group.visible=!!x;l.group.scale.setScalar(sc);l.f=sc;if(l.mats)divePx(l,sc*s);if(x){any=true;l.update(S.at,t);}}
  if(DIVE.bg)DIVE.bg.visible=any&&!DIVE.ar;
+ {let w=.5*D3.mood(Z).aperture/.25;w+=(1-w)*OUTSIDE.on([2.1,1.3],P.Z,OUTSIDE.step);for(const k of LEVELS)if(things[k]){things[k].stop=on[k]?w:1;if(on[k])w=1;}}
  }
  const AWAY=.30,CAM=[0,0,0],opt={cam:CAM};
  function drive(V){CAM[2]=V.xr?2.8:3.6;const P=OUTSIDE.seen(V);D3.u.uPx.value=STORY_PX.value;opt.ar=V.ar;opt.linear=FX.u.uFin.value<.5;opt.near=GL.camera.near;opt.far=GL.camera.far;if(P.swap<=0){for(const k of LEVELS){on[k]=0;sets[k].group.visible=false;}if(DIVE.bg)DIVE.bg.visible=false;return;}put(P,V.t,opt);}

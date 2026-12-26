@@ -193,7 +193,7 @@ float hShade(vec3 p) {   // the light they and their plinths keep from the floor
   if (top > 0.5) { vec2 q = vec2(cos(an) * o.x - sin(an) * o.y, sin(an) * o.x + cos(an) * o.y); float s = 0.0; for (int i = 0; i < 2; i++) { vec2 g = (q - vec2(i == 0 ? -0.095 : 0.095, 0.03)) / vec2(0.05, 0.125); float l = length(g); s = max(s, exp(-max(l - 0.7, 0.0) * 1.9)); } c *= 1.0 - (0.62 * s + 0.16 * exp(-dot(q, q) / 0.05)) * uFigs; c *= 1.0 - 0.10 * smoothstep(px, -px, abs(r - 0.425) - 0.0008); }
   c += H_NIGHT * uDim.w * 0.10 * smoothstep(0.40, 0.45, r) * (1.0 - top * 0.4); m.emi = c * mix(1.0, uBack, 0.5); }` })), plinths0 = add(drum(36), plinths.material);
   // ================================================================ how it lives ==
-  return Object.assign(set, { params: { hall_glass: 0, hall_roof: 0, plinth_w: 0, plinth_m: 0, plinth_up: .06 }, mood: { top: '#8f9499', low: '#a9a8a4', pool: '#c9c6bf', size: 1.2 },
+  return Object.assign(set, { params: { hall_glass: 0, hall_roof: 0, plinth_w: 0, plinth_m: 0, plinth_up: .06 }, mood: { top: '#8f9499', low: '#a9a8a4', pool: '#c9c6bf', size: 1.2 }, scene: 'world',
     update(S, t) {
       if (!L.put(S)) return; const rows = SETS.hall.board || HALL.rows; if (rows !== shown) paint(rows); const g = S.hall_glass;
       // (a good theatre's change: the windows first, the ceiling after them, and when it is dark the thin line along the floor)
