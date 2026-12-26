@@ -1882,7 +1882,7 @@ back, its partners, the cut that leaves it stuck on, Alzheimer's disease and a p
 - Data: the first story's map (`CDATA`), built in; `src/sets/map.js` scales the landscape (1.55 times; its outer shell 1.12)
   and colours its dots with its own palette, not the authors'. Real nerve cells from the H01 volume (CC BY 4.0), averaged
   brains, PDB molecules (`docs/data-and-permissions.md`).
-- H01's tissue came from an operation: the owner allowed it on 24 December 2026, credited (`docs/data-and-permissions.md`). Open: the map's
+- H01's tissue came from an operation: the owner allowed it on 24 December 2026, credited, and on 26 December for `inside` too (`docs/data-and-permissions.md`). Open: the map's
   colours are ours, not the authors'; the authors are asked first, before `main`.
 - Frame time: no headset figure in its papers.
 - Untested or unheard here: everything in a headset, and the recording.
