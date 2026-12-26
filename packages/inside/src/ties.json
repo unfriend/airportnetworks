@@ -1,7 +1,9 @@
 {
   "about": "What this story's offline scripts and the builds of its wings read of another story (tools/engine/ties.mjs; node tools/engine/uses.mjs prints them all, its --check refuses a tie that is not named here). Whoever changes such a file asks whether the script should run again; nothing does it by itself, but the wings: src/wings.mjs --check says when one is out of step with its giver. from: a file, or the folder where the script puts the name together; given: the path is handed to it on its command line.",
   "ties": [
-    { "file": "models/br_site.py", "from": ["packages/cdk5live/data"], "what": "The living neuron's published nerve cell (H01, credited) and its surroundings: the shapes the brain's levels are placed round" },
+    { "file": "models/br_site.py", "from": ["packages/cdk5live/data"], "what": "The living neuron's brain (fsaverage's folds): the place where the way enters, and the skin's line along the cut" },
+    { "file": "models/br_cell.py", "from": ["packages/cdk5live/data"], "what": "The living neuron's published nerve cell (H01, credited): its finer corners about the body and about the thorn the way goes through" },
+    { "file": "models/br_skin.py", "from": ["packages/cdk5live/data"], "what": "The living neuron's brain (fsaverage's folds): the surface over the hand area, and the crown's cut" },
     { "file": "models/clear.mjs", "from": ["packages/dive3/src/models"], "what": "All the way in 3's program for the clouds over Vienna, run without the great systems, for a clear evening" },
     { "file": "models/globe.mjs", "from": ["packages/airports3d/data/ground.bin"], "what": "The living network's ground: heights and coasts of the Earth" },
     { "file": "models/hall-park.mjs", "from": ["packages/dive3/src/models/park-place.mjs", "packages/dive3/src/models/park-wheel.mjs"], "what": "Where the trees and the wheel of the park stand, and the wheel's shape: what is seen through the hall's windows" },
