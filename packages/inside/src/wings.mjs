@@ -48,7 +48,7 @@ export async function wingsOf({ here, root, only = null }) {
     try { new vm.Script(text, { filename: name }); } catch (e) { const l = (/:(\d+)/.exec(e.stack || '') || [])[1]; no(`does not compile: ${e.message} (${l ? text.split('\n')[l - 1].slice(0, 160) : ''})`); }
     // which data files its sets wait for, read from their preps where the description does not say
     const files = D.data || [...new Set([...body.matchAll(/MODELS\.prep\('([^']+)'/g)].flatMap(m => m[1].split(' ')))]; for (const f of files) if (!fs.existsSync(path.join(root, 'packages', giver, 'data', f + '.bin'))) no(`packages/${giver}/data/${f}.bin is missing`);
-    out.set(name, text); list[name] = { organ: D.organ || '', place: D.place || '', giver, files, sets: Object.fromEntries(Object.entries(D.sets || D.widths || {}).map(([k, s]) => [k, { lw: s.lw, ...(s.fork ? { fork: s.fork } : {}), ...(s.net ? { net: true } : {}) }])), ...(D.program ? { whole: true } : {}) };
+    out.set(name, text); list[name] = { organ: D.organ || '', place: D.place || '', giver, files, sets: Object.fromEntries(Object.entries(D.sets || D.widths || {}).map(([k, s]) => [k, { lw: s.lw, ...(s.fork ? { fork: s.fork } : {}), ...(s.net ? { net: true } : {}), ...(s.after ? { after: s.after } : {}) }])), ...(D.program ? { whole: true } : {}) };
   }
   return { files: out, table: `// what the wings hold (src/wings.mjs, from src/wings/<name>.mjs): their sets' widths, and the giver whose data they read\nconst WING_LIST = ${JSON.stringify(list)};\n` };
 }

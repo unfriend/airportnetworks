@@ -32,7 +32,7 @@ const WINGS = (() => {
   function* hang(w, k, s) {
     const W = w.W, id = w.name + ':' + k; if (!W.root) GL.world.add(s.group); else if (!W.root.parent) GL.world.add(W.root); yield LOAD_REST;
     API.at = id + ' sent'; sendLarge(s.group); sendFind(s.group); yield* sendAll(id); yield LOAD_REST;
-    GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.mb += weigh(s.group); w.used = performance.now();
+    GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.used = performance.now(); yield LOAD_REST; w.mb += weigh(s.group);
   }
   // its large lists of numbers go to the card in pieces of a quarter of a megabyte, since a picture is running beside them (the shared sendFind, which skips what is found here, sends each whole): its room first, by
   // three.js's own first sending with the numbers held back, then a part a time by its own updates of a range

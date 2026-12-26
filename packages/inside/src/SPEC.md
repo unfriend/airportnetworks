@@ -213,6 +213,7 @@ export default {
 - A giver that is no film story, or has a light of its own, comes as a whole: `program({ root, read, slim })` gives its text, `gives` the name of the object in it that the story drives (`src/wings/liver.mjs` is the example).
 - `V` in `params`: `{ lw, who, organ, fork, look, net, netOn, xr, t, dt }`; `netOn`: the network switch, eased, 0 to 1; `t`: seconds since the wing was hung, which goes on at every stop: life (hairs, blood, beat) runs by `t` or by the light's clock `uT`, **never** by the giver's story second, which stands still where the view does.
 - **Every set asks for every file it uses** (`prep`, `files`), also one that another level fetches too: a visitor may come straight to it, by a skip or an address, and never see the level above.
+- **A level made of what another holds** says so (`after: '<set>'`): that one is made first, wherever the view is.
 - **Which level comes first** is `sets/order.js` (pure; `test-order.mjs` plays visits with it): what shows where the view stands, then what lies on its way, the nearest first, then the rest of that organ, then an organ pointed at, then, while
   somebody stands and looks, the first levels of the others. A wing is let go only for room (420 MB on a page, 260 in a headset), never while it shows, is wanted, or was in the last six seconds. A level that fails is tried once
   more by itself, then the panel says so and offers *Try again*. What the loading was spent on: `WINGS.log = []`, a visit, `WINGS.sum()` (turns, milliseconds and the longest turn, by level and stage).

@@ -349,7 +349,7 @@ const lines = t => t.split('\n');
   // else be hidden by the other place. Left: the words as a set writes them; right: the makers whose text holds them. A patch that needs a line here and has none is told below
   // (not one of a text the story's own look.js writes: soil3d's solid, ovary3d's last line)
   const EVERY = 'solid glass floor beads links threads glow', MESHES = 'solid glass floor', LINES = {
-    vertex: { "'void main()'": EVERY, "'void main() {'": EVERY, "': vec4(2.0, 2.0, 2.0, 1.0);'": EVERY, "'varying vec3 vP'": MESHES + ' beads', "'vec3 p = position, n = normal;'": MESHES,
+    vertex: { "'void main()'": EVERY, "'void main() {'": EVERY, '/void main\\(\\) *\\{/': EVERY, "'gl_Position = on > 0.5 ? fxClip(vP)'": MESHES, "': vec4(2.0, 2.0, 2.0, 1.0);'": EVERY, "'varying vec3 vP'": MESHES + ' beads', "'vec3 p = position, n = normal;'": MESHES,
       '/(centroid )?varying vec3 vP, vV/': MESHES + ' beads', '/vBk = fxBack\\(([^;]*)\\);/': MESHES + ' beads', '/fxClip\\((vP|P)\\) :/': MESHES + ' links threads glow', '/}\\s*$/': 'solid' },
     fragment: { "'void main()'": EVERY, "'void main() {'": EVERY, "'vec3 V = normalize(vV); Mat m;'": 'solid glass', "'vec3 c = fxLight(m, V);'": 'solid beads', "'mix(vBk, c, vOn)'": 'solid beads', "'vec3 o = fxFin(c);'": 'glass links threads glow',
       "'c *= uGain.w;'": 'glass floor', "'c *= uGain.w; vec3 o = fxFin(c);'": 'glass', "'* vOn;\\n}'": 'glass', "'gl_FragColor = vec4(o, a) * vOn;'": 'glass', "'< 0.02 +'": 'links threads', "'c = c * g'": 'links threads', "'gl_FragColor = vec4(o, 0.0);'": 'links threads',
@@ -360,12 +360,15 @@ const lines = t => t.split('\n');
     const ASKS = [{}, { near: .3, soft: true, pulse: [1, 1, 1, 1], grain: { tile: 1 } }, { adds: true, half: true }, { body: 'zip;', deep: true }], HALVES = ['vertex', 'fragment'], finds = (find, t) => (typeof find === 'string' ? t.includes(find) : new RegExp(find.source, find.flags.replace(/[gy]/g, '')).test(t));
     // [{ kind, vertex, fragment }] of a light: every maker's texts, asked for plainly and with what changes them
     const written = (F, asks) => asks.flatMap(o => Object.entries(P7).filter(([kind]) => F[kind]).flatMap(([kind, make]) => { const e = make(F, set(), o); return (e.isMaterial ? [e] : [e, ...e.children].map(x => x.material)).map(m => ({ kind, vertex: m.vertexShader, fragment: m.fragmentShader })); }));
+    // the sets a story's wings borrow of another story (packages/inside/src/wings/<name>.mjs: giver, files): what it changes in their shaders stands in the giver's own text
+    const lent = k => { const w = path.join(ROOT, 'packages', k, 'src', 'wings'); return !fs.existsSync(w) ? [] : fs.readdirSync(w).filter(f => f.endsWith('.mjs')).flatMap(f => { const t = fs.readFileSync(path.join(w, f), 'utf8'), giver = (/^  .*\bgiver: '([\w-]+)'/m.exec(t) || [])[1], list = (/^  files: \[([^\]]*)\]/m.exec(t) || [])[1];
+      return giver && list ? [...list.matchAll(/'([\w/-]+)'/g)].map(m => path.join(ROOT, 'packages', m[1].includes('/') ? m[1].split('/')[0] : giver, 'src', 'sets', m[1].split('/').pop() + '.js')).filter(x => fs.existsSync(x)).map(x => fs.readFileSync(x, 'utf8')) : []; }); };
     const lost = [], bare = [], seenDead = new Set(), n = { maker: 0, own: 0 }, keys = fs.readdirSync(path.join(ROOT, 'packages')).filter(k => { const src = path.join(ROOT, 'packages', k, 'src'); return fs.existsSync(path.join(src, 'engine', 'e1_head.js')) && uses(engineFile(src, 'e1_head').text).includes('fxMakers'); });
     for (const k of keys) {
       const dir = path.join(ROOT, 'packages', k, 'src', 'sets'), read = f => fs.readFileSync(path.join(dir, f), 'utf8'); let F = null;
       try { F = world(slim(read('look.js').replace(/^if \(typeof module.*$/m, ''))).FX; } catch (e) { lost.push(`${k} look.js: ${e.message.slice(0, 90)}`); continue; }
       F.u.uEnv.value = F.u.uGrain.value = 1;
-      const made = written(F, ASKS), files = fs.readdirSync(dir).filter(f => /\.js$/.test(f)).map(f => [f, read(f)]).filter(([, t]) => /Shader|\bFX(K|MELT)? ?\./.test(t)), own = files.flatMap(([, t]) => words(t)), stated = words(read('look.js'));
+      const made = written(F, ASKS), files = fs.readdirSync(dir).filter(f => /\.js$/.test(f)).map(f => [f, read(f)]).filter(([, t]) => /Shader|\bFX(K|MELT)? ?\./.test(t)), own = [...files.map(([, t]) => t), ...lent(k)].flatMap(words), stated = words(read('look.js'));
       for (const [f, t] of files) for (const p of patches(t)) {
         if (!p.shader || (p.find === null && !/^replace/.test(p.how))) continue;
         const say = `${k} ${f} ${p.raw}`; if (p.find === null) { lost.push(`${say} (line ${p.line}): worked out as it runs; write the words out`); continue; }

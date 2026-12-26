@@ -962,7 +962,7 @@ float nl = max(mix(dot(n, uSun), 0.08 + 0.92 * dot(n, uSun), close * smoothstep(
 
 vec3 ml = vec3(0.078, 0.128, 0.205) * night;
 
-float lit0 = 0.5 + 0.5 * dot(n, uMoon); vec3 land = alb * (sun * nl * shade * lit.x + sky * (0.75 + 0.25 * dot(n, p)) * lit.y) + mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.6) * ml * (0.10 + lit0 * lit0 * lit0) * (1.0 + 5.5 * near * (1.0 - stepped));
+float lit0 = 0.5 + 0.5 * dot(n, uMoon); vec3 land = alb * (sun * (nl * (1.0 + 1.1 * smoothstep(0.03, 0.24, mu) * (1.0 - smoothstep(0.34, 0.72, mu)))) * shade * lit.x + sky * (0.75 + 0.25 * dot(n, p)) * lit.y) + mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.6) * ml * (0.10 + lit0 * lit0 * lit0) * (1.0 + 5.5 * near * (1.0 - stepped));
 raw = rawC;
 
 
@@ -1073,7 +1073,7 @@ if (sea < 1.0) {
 vec3 alb = mix(raw * (1.0 + (n2.a - 0.5) * 0.35), vec3(0.094, 0.091, 0.086), clamp(s.r * 0.75 - 0.24, 0.0, 0.5));
 alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
 n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (n2.rgb - 0.5) * 0.5 * (0.15 + slope));
-float lit0 = 0.5 + 0.5 * dot(n, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade) + vSk * (0.75 + 0.25 * dot(n, P)) + ml * (0.10 + lit0 * lit0 * lit0));
+float lit0 = 0.5 + 0.5 * dot(n, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade * (1.0 + 1.1 * smoothstep(0.03, 0.24, mu) * (1.0 - smoothstep(0.34, 0.72, mu)))) + vSk * (0.75 + 0.25 * dot(n, P)) + ml * (0.10 + lit0 * lit0 * lit0));
 }
 if (sea > 0.0) {
 
@@ -3646,10 +3646,14 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
 #ifdef THIN
 gl_FragColor = vec4(unCurve(gl_FragColor.rgb), 1.0 - (1.0 - gl_FragColor.a) * (1.0 - gl_FragColor.a));
 #else
+#ifdef OVERLAID
 float k = max(gl_FragColor.a, 0.02); gl_FragColor.rgb = gl_FragColor.a > 0.02 ? unCurve(gl_FragColor.rgb / k) * k : unCurve(gl_FragColor.rgb);
+#else
+gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
+#endif
 #endif
 } }`;
- function plain(m){if(!m.fragmentShader||m.userData.plain)return;m.userData.plain=true;if(m.fragmentShader.split('void main()').length!==2)throw new Error('globe: a shader with no main of its own: '+m.name);m.fragmentShader=m.fragmentShader.replace('void main()','void mainAsItWas()')+BACK;m.uniforms.uPlain=uPlain;if(m.name==='air')m.defines=Object.assign({THIN:1},m.defines);m.needsUpdate=true;}
+ function plain(m){if(!m.fragmentShader||m.userData.plain)return;m.userData.plain=true;if(m.fragmentShader.split('void main()').length!==2)throw new Error('globe: a shader with no main of its own: '+m.name);m.fragmentShader=m.fragmentShader.replace('void main()','void mainAsItWas()')+BACK;m.uniforms.uPlain=uPlain;if(m.name==='air')m.defines=Object.assign({THIN:1},m.defines);else if(m.premultipliedAlpha||(m.blending===THREE.CustomBlending&&m.blendSrc===THREE.OneFactor))m.defines=Object.assign({OVERLAID:1},m.defines);m.needsUpdate=true;}
  const NETS=(()=>{
  const{NET,bestPath}=AIRNET,N={sel:-1,way:null,towers:false,t0:0,tower:0},CYAN=[.30,.88,1],VIOLET=[.72,.52,1],ok=i=>Number.isInteger(i)&&i>=0&&i<NET.N,SHOW=[6.98,6.62];let shown=null,hl=null;
  const light=i=>{if(shown===i)return;shown=i;const nb=ok(i)?Array.from(NET.adj.subarray(NET.adjS[i],NET.adjS[i+1])):null;hl=set.highlight('sel',nb&&nb.map(j=>[i,j]),CYAN,{radius:.0015,spread:.5,seed:i+1});};

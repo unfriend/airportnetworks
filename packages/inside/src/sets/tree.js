@@ -18,7 +18,7 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
   // ------------------------------------------------------------------- the trunk --
   // [lw, what is looked at, pitch, yaw]: the living globe about its middle; it turns until Vienna is on top and only then the picture narrows; the meadow, the hall. (the hall looks to bearing 47: with yaw 47 north is up; it comes round at 8 degrees a tenfold, as in
   // All the way in 3; round a headset's wearer the ground never turns)
-  const yaw = lw => (xr ? 0 : cl(8 * (lw - 1.1), 0, 47)), HALL = xr ? [[0, eye / .45, 0], 0, 0] : [[0, .97, 0], .02, 3.5], HOME = xr ? [[0, eye, .74], -.35, 0] : null;
+  const yaw = lw => (xr ? 0 : cl(8 * (lw - 1.1), 0, 47)), HALL = xr ? [[0, eye / .45, 0], 0, 0] : [[0, .97, 0], .04, 3.5], HOME = xr ? [[0, eye, .74], -.35, 0] : null;
   // (in a headset the hall's floor is the real floor at both its stops. As figurines, a view unit a metre: the two stand 75 and 82 cm tall, their bases risen until her head is at your eyes)
   const RISE = xr ? eye / .45 - 1.6 : 0, rise = lw => RISE * sm((lw + .33) / .33) * sm((.55 - lw) / .5);
   const TRUNK = trunk ? trunk({ xr, eye }) : [[6.95, [0, -R, 0], 42], [6.7, [0, -R, 0], 90], [6.0, [0, 0, 0], 90], [5.7, [0, 0, 0], 90], [3.7, [0, 0, 0], 55], [2.6, [0, 0, 0], 52], [1.5, [0, .4, 0], 42], [.75, [0, xr ? 2 : 1, 0], 29], [.3, [0, xr ? 2.6 : .97, 0], xr ? 8 : 12], [HALL[1], HALL[0], HALL[2]]];
@@ -56,16 +56,24 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
       for (let c = 0; c < 3; c++) raw[c] = B[c] + (A[c] - B[c]) * g;
       raw[4] = a.p + (b.p - a.p) * u; raw[5] = a.y + (b.y - a.y) * u; raw[8] = a.a + (b.a - a.a) * (1 - g); return raw;
     }
-    const M = 9, SOFT = .1, ks = Array.from({ length: 2 * M + 1 }, (_, i) => { const x = (i - M) / M * 2.4; return [x * SOFT, exp(-x * x / 2)]; });
-    r = { id, who: one ? who : '', organ: W ? organ : '', fork: fork || '', end: id, bottom, home, turn, W, theta,
+    // (evened out over a quarter of a tenfold, as the film layer's way is; near an end the window closes, so that the end is the key itself. Worked out once, at places evenly spread from the top to the bottom, a few at a
+    // time where there is time (tree.warm), and read between them by a cubic: worked out at each asking, a press on an organ held the picture up for a third of a second on a headset)
+    const M = 9, n2 = 2 * Math.ceil((TOP - bottom) / .0266), g = (TOP - bottom) / n2, G = new Float64Array(n2 * N + N), Q = new Float64Array((n2 + 1) * 7), ks = Array.from({ length: 2 * M + 1 }, (_, i) => { const x = (i - M) / M * 2.4; return exp(-x * x / 2); }), vs = ks.map((k, i) => k * pow(10, 2 * g * (i - M))); let made = 0, seen = 0;
+    const node = i => { const q = rawAt(TOP - g * i), k = 7 * i; Q[k] = q[0]; Q[k + 1] = q[1]; Q[k + 2] = q[2]; Q[k + 3] = q[4]; Q[k + 4] = q[5]; Q[k + 5] = q[8]; };
+    function even(i) {
+      const near = min(1, min(i, n2 - i) / (2 * M)), o = i * N; let s = 0, sw = 0, p = 0, y = 0, a = 0; wt[0] = wt[1] = wt[2] = 0;
+      for (let j = -M; j <= M; j++) { const z = i + 2 * j * near, z0 = min(n2 - 1, Math.floor(z)), u = z - z0, k = ks[j + M], v = near === 1 ? vs[j + M] : k * pow(10, 2 * g * j * near), A = 7 * z0, B = A + 7; s += k; sw += v; for (let c = 0; c < 3; c++) wt[c] += v * (Q[A + c] + (Q[B + c] - Q[A + c]) * u); p += k * (Q[A + 3] + (Q[B + 3] - Q[A + 3]) * u); y += k * (Q[A + 4] + (Q[B + 4] - Q[A + 4]) * u); a += k * (Q[A + 5] + (Q[B + 5] - Q[A + 5]) * u); }
+      const lw = TOP - g * i, th = theta(lw); for (let c = 0; c < 3; c++) G[o + c] = wt[c] / sw; G[o + 3] = lw; G[o + 4] = p / s; G[o + 5] = y / s; G[o + 6] = who === 'w' ? th : 0; G[o + 7] = who === 'm' ? th : 0; G[o + 8] = who === 'w' ? a / s : 0; G[o + 9] = who === 'm' ? a / s : 0; G[o + 10] = rise(lw);
+      // (a headset: what is held still sinks from straight ahead to under the eyes, where a way says so)
+      if (xr && W && W.sink) { const k = sm((W.sink[0] - lw) / (W.sink[0] - W.sink[1])) * pow(10, lw), e = G[o + 5] * D; G[o + 1] += k * W.sink[2]; G[o] += k * W.sink[3] * sin(e); G[o + 2] -= k * W.sink[3] * cos(e); }
+    }
+    r = { id, who: one ? who : '', organ: W ? organ : '', fork: fork || '', end: id, bottom, home, turn, W, theta, G, n: n2,
+      // (so many of its places more; true while there are more)
+      make(most) { let k = most; while (seen <= n2 && k-- > 0) node(seen++); if (seen > n2) while (made <= n2 && k-- > 0) even(made++); return made <= n2; },
       at(lw, o) {
-        lw = cl(lw, bottom, TOP); let s = 0, sw = 0, p = 0, y = 0, a = 0; wt[0] = wt[1] = wt[2] = 0;
-        // (evened out over a quarter of a tenfold, as the film layer's way is; near an end the window closes, so that the end is the key itself)
-        const near = cl(min(lw - bottom, TOP - lw) / (2.4 * SOFT), 0, 1);
-        for (const [dx, k] of ks) { const q = rawAt(lw + dx * near), v = k * pow(10, -(dx * near)); s += k; sw += v; for (let c = 0; c < 3; c++) wt[c] += v * q[c]; p += k * q[4]; y += k * q[5]; a += k * q[8]; }
-        for (let c = 0; c < 3; c++) o[c] = wt[c] / sw; o[3] = lw; o[4] = p / s; o[5] = y / s; const th = theta(lw); o[6] = who === 'w' ? th : 0; o[7] = who === 'm' ? th : 0; o[8] = who === 'w' ? a / s : 0; o[9] = who === 'm' ? a / s : 0; o[10] = rise(lw);
-        // (a headset: what is held still sinks from straight ahead to under the eyes, where a way says so)
-        if (xr && W && W.sink) { const k = sm((W.sink[0] - lw) / (W.sink[0] - W.sink[1])) * pow(10, lw), e = (o[5]) * D; o[1] += k * W.sink[2]; o[0] += k * W.sink[3] * sin(e); o[2] -= k * W.sink[3] * cos(e); } return o;
+        if (made <= n2) this.make(Infinity); lw = cl(lw, bottom, TOP); const x = (TOP - lw) / g, i = min(n2 - 1, Math.floor(x)), u = x - i, v = 1 - u, A = i * N, B = A + N, Z = i ? A - N : A, C = i < n2 - 1 ? B + N : B, hz = i ? .5 : 1, hc = i < n2 - 1 ? .5 : 1;
+        for (let c = 0; c < N; c++) { const a = G[A + c], b = G[B + c], d = b - a, ta = (b - G[Z + c]) * hz, tb = (G[C + c] - a) * hc; o[c] = a + d * u * u * (3 - 2 * u) + u * v * (ta * v - tb * u); }
+        o[3] = lw; return o;
       } };
     // (how far the branch's own levels have tipped at lw, degrees: W.tip { page, xr: [from, to, degrees] })
     { const T = W && W.tip && W.tip[xr ? 'xr' : 'page']; r.tip = T ? lw => T[2] * sm((T[0] - lw) / (T[0] - T[1])) : () => 0; }
@@ -112,8 +120,10 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
       where(lw) { let i = halfAt, k = n - 1; if (P[k * N + 3] >= lw) return s[k]; while (k - i > 1) { const m = (i + k) >> 1; if (P[m * N + 3] > lw) i = m; else k = m; } const x = P[i * N + 3], y = P[k * N + 3]; return s[i] + (s[k] - s[i]) * cl((x - lw) / (x - y || 1), 0, 1); } };
   }
   const whole = new Map();
+  // the ways worked out before anybody goes there, so many places a call; true while there is more
+  let warmed = null; function warm(most) { warmed = warmed || ends(); while (warmed.length) { const r = rail(warmed[0]); if (r.make(most)) return true; line(r); warmed.shift(); return true; } return false; }
   // a rail as a way of its own, from the top to its bottom
-  function line(r) { let L = whole.get(r.id); if (L) return L; const P = [], n = Math.ceil((TOP - r.bottom) / STEP); for (let i = 0; i <= n; i++) P.push(r.at(TOP + (r.bottom - TOP) * i / n, pose())); L = finish(P, 0, 0, r, r); L.whole = true; whole.set(r.id, L); return L; }
+  function line(r) { let L = whole.get(r.id); if (L) return L; const P = []; r.make(Infinity); for (let i = 0; i <= r.n; i += 2) P.push(r.G.subarray(i * N, i * N + N)); L = finish(P, 0, 0, r, r); L.whole = true; whole.set(r.id, L); return L; }
   const on = (p, r, most = 1e-3) => { if (p[3] < r.bottom - 1e-6 || p[3] > TOP + 1e-6) return false; const q = r.at(p[3], pose()); return apart(p, q) < most; };
   // where the ways of two ends of one organ are still in one picture; else where the seat is clear of the skin
   function clear(ra, rb) {
@@ -149,6 +159,6 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
   }
   // every end there is, and what a place is called for the address: [id, who, organ, fork]
   const ends = () => { const o = []; for (const w of ['w', 'm']) for (const k in ways) { if (ways[k].figs && !ways[k].figs.includes(w)) continue; o.push(`${w}.${k}`); for (const f in ways[k].forks || {}) o.push(`${w}.${k}.${f}`); } return o; };
-  return { N, TOP, CLEAR, SLOW, HALL, HOME, home: xr ? HOME[1] : HALL[1], figurines: xr ? HALL[1] : null, rise, rail, line, path, turned, apart, over, ends, pose, intoFig, intoWorld, xr, eye };
+  return { N, TOP, CLEAR, SLOW, HALL, HOME, home: xr ? HOME[1] : HALL[1], figurines: xr ? HALL[1] : null, rise, rail, line, path, warm, turned, apart, over, ends, pose, intoFig, intoWorld, xr, eye };
 }
 if (typeof module !== 'undefined') module.exports = { treeOf, WAYS, TREE_POSE };

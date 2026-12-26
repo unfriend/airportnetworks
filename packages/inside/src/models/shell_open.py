@@ -189,6 +189,7 @@ def opened(k, forms, kit):   # a figure's openings, as the story's file has them
     ang = np.arccos(np.clip((np.trace(R0) - 1) / 2, -1, 1)); ax = np.array([R0[2, 1] - R0[1, 2], R0[0, 2] - R0[2, 0], R0[1, 0] - R0[0, 1]]) / max(2 * np.sin(ang), 1e-9); J = B.figure(k)[1]; el = G['mid'](np.array([G['te']]))[0]; low = nz(G['J'][2] - G['J'][1]); hinge = nz(np.cross(low, nz(np.array([.22, 0, 1.])))); lift = np.radians(58)
     move = dict(head=[*c0.tolist(), *(-ax * ang).tolist(), float(J['neck01'][2][1]), float(c0[1] - .01)], arm=[*el.tolist(), *(hinge * lift).tolist(), *low.tolist()])
     fit = dict(head=dict(at=c0.round(5).tolist(), turn=R0.round(5).tolist(), about='q = turn * p + at takes a place of the straight head (from its bone; x its left, y up, z its front) into the figure'), brain=brain(k, S, HF), skull=dict(at=np.round(cap['at'], 5).tolist(), up=np.round(cap['up'], 5).tolist(), wall=.0153, about='the opened skull: its rim lies in the plane through at, square to up; the bone wall is so thick with skin and hair'), lifted=dict(elbow=el.round(5).tolist(), axis=hinge.round(5).tolist(), degrees=58, about='w_arm, m_arm at 1: the forearm has turned so far about the elbow'))
+    fit['tall'] = round(float(S.pos[:, 1].max()), 3)   # (as they stand, hair and all)
     return ring, st, pic, M, dict(ribs=box, mid=mids, sign=sign, move=move, front=[[round(float(x), 4) for x in q] for q in F[::8]]), fit
 if __name__ == '__main__':
     import pickle

@@ -29,10 +29,14 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
 #ifdef THIN
   gl_FragColor = vec4(unCurve(gl_FragColor.rgb), 1.0 - (1.0 - gl_FragColor.a) * (1.0 - gl_FragColor.a));
 #else
+#ifdef OVERLAID
   float k = max(gl_FragColor.a, 0.02); gl_FragColor.rgb = gl_FragColor.a > 0.02 ? unCurve(gl_FragColor.rgb / k) * k : unCurve(gl_FragColor.rgb);
+#else
+  gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
+#endif
 #endif
 } }`;
-  function plain(m) { if (!m.fragmentShader || m.userData.plain) return; m.userData.plain = true; if (m.fragmentShader.split('void main()').length !== 2) throw new Error('globe: a shader with no main of its own: ' + m.name); m.fragmentShader = m.fragmentShader.replace('void main()', 'void mainAsItWas()') + BACK; m.uniforms.uPlain = uPlain; if (m.name === 'air') m.defines = Object.assign({ THIN: 1 }, m.defines); m.needsUpdate = true; }   // (THIN: a glow over the dark; laid over it in light, it would shine far out)
+  function plain(m) { if (!m.fragmentShader || m.userData.plain) return; m.userData.plain = true; if (m.fragmentShader.split('void main()').length !== 2) throw new Error('globe: a shader with no main of its own: ' + m.name); m.fragmentShader = m.fragmentShader.replace('void main()', 'void mainAsItWas()') + BACK; m.uniforms.uPlain = uPlain; if (m.name === 'air') m.defines = Object.assign({ THIN: 1 }, m.defines); else if (m.premultipliedAlpha || (m.blending === THREE.CustomBlending && m.blendSrc === THREE.OneFactor)) m.defines = Object.assign({ OVERLAID: 1 }, m.defines); m.needsUpdate = true; }   // (THIN: a glow over the dark; laid over it in light, it would shine far out. OVERLAID: its colour is given times its alpha already; the ground's is not, and taken for such it shone while it gave way to the other)
   // ---- the network: what is picked, a way between two, the towers (its explore mode's own look; what is left out: communities, closures)
   const NETS = (() => {
     const { NET, bestPath } = AIRNET, N = { sel: -1, way: null, towers: false, t0: 0, tower: 0 }, CYAN = [.30, .88, 1], VIOLET = [.72, .52, 1], ok = i => Number.isInteger(i) && i >= 0 && i < NET.N, SHOW = [6.98, 6.62]; let shown = null, hl = null;
