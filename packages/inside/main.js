@@ -253,7 +253,7 @@ WAYS.muscle={
  keys:[[-.55,[0,0,0],2],[-.95,[0,0,0],2]],
  marks:[['biceps',.2]],stops:{},
 };
-const SEEN={"lungs":{"w":[-0.007,1.268,0.088,0.244],"m":[0.009,1.42,0.108,0.26]},"stomach":{"w":[0.041,1.131,0.089,0.175],"m":[0.059,1.264,0.108,0.169]},"spleen":{"w":[0.07,1.13,0.005,0.106],"m":[0.092,1.281,0.024,0.119]},"pancreas":{"w":[0.019,1.059,0.067,0.161],"m":[0.029,1.252,0.07,0.111]},"kidneys":{"w":[-0.01,1.03,0.036,0.217],"m":[0.016,1.204,0.044,0.208]},"gut":{"w":[-0.015,0.96,0.105,0.256],"m":[0.018,1.116,0.123,0.322]},"colon":{"w":[-0.022,0.919,0.13,0.261],"m":[0.029,1.116,0.128,0.38]},"bladder":{"w":[-0.036,0.808,0.06,0.055],"m":[0.019,0.943,0.074,0.069]},"uterus":{"w":[-0.032,0.838,0.071,0.121]},"prostate":{"m":[0.023,0.936,0.021,0.054]}};
+const SEEN={"lungs":{"w":[-0.007,1.268,0.088,0.244],"m":[0.009,1.42,0.108,0.26]},"stomach":{"w":[0.034,1.131,0.089,0.175],"m":[0.059,1.264,0.108,0.169]},"spleen":{"w":[0.07,1.13,0.005,0.106],"m":[0.092,1.281,0.024,0.119]},"pancreas":{"w":[0.019,1.059,0.067,0.161],"m":[0.029,1.252,0.07,0.111]},"kidneys":{"w":[-0.01,1.03,0.036,0.217],"m":[0.016,1.204,0.044,0.208]},"gut":{"w":[-0.017,0.96,0.105,0.257],"m":[0.018,1.116,0.123,0.322]},"colon":{"w":[-0.022,0.919,0.13,0.261],"m":[0.029,1.116,0.128,0.38]},"bladder":{"w":[-0.036,0.808,0.06,0.055],"m":[0.019,0.943,0.074,0.069]},"uterus":{"w":[-0.032,0.838,0.071,0.121]},"prostate":{"m":[0.023,0.936,0.021,0.054]}};
 for(const k in SEEN){
  const f=SEEN[k],figs=['w','m'].filter(w=>f[w]),size=Math.max(...figs.map(w=>f[w][3])),lw=Math.max(-1.2,Math.log10(size/1.35));
  for(const w of figs)FITS[w].site[k]=[f[w][0],f[w][1],f[w][2]];
@@ -1210,7 +1210,7 @@ SETS.shell.cams=(()=>{
 SETS.organs=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('organs');if(late())yield;const L=TRIP.level(set,SETS.organs.world);if(late())yield;const D=MODELS.meta('organs');if(late())yield;const f=FX.of(set).gain(1,1,.32,1).fog(9,.05);if(late())yield;const NK=D.keys.length;if(late())yield;const HEART=D.keys.indexOf('heart');if(late())yield;
  const flat=a=>a.map(p=>new THREE.Vector4(p.tile[0],p.tile[1],0,0));if(late())yield;const v3=k=>D.paint.map(p=>new THREE.Vector3(...p[k]));if(late())yield;
- const RELIEF=[.22,.20,.28,.50,.42,.24,.30,.50];if(late())yield;const WET=[.66,1.0,1.4,1.0,1.1,1.3,.4,1.2];if(late())yield;const RED=[[.30,.03,.02],[.45,.10,.11],[.42,.035,.03],[.50,.06,.03],[.35,.04,.03],[.42,.04,.035],[.5,.3,.2],[.45,.07,.05]];if(late())yield;const VEIN=[0,.35,.72,.55,0,.62,0,0];if(late())yield;const GRAIN=[.50,.55,.50,.60,.60,.55,.3,.6];if(late())yield;
+ const RELIEF=[.22,.20,.28,.50,.42,.24,.30,.50];if(late())yield;const WET=[.52,1.0,1.4,1.0,1.1,1.3,.4,1.2];if(late())yield;const RED=[[.30,.03,.02],[.45,.10,.11],[.42,.035,.03],[.50,.06,.03],[.35,.04,.03],[.42,.04,.035],[.5,.3,.2],[.45,.07,.05]];if(late())yield;const VEIN=[0,.35,.72,.55,0,.62,0,0];if(late())yield;const GRAIN=[.50,.55,.50,.60,.60,.55,.3,.6];if(late())yield;
  const SK={uSkin:{value:skins()},uTile:{value:flat(D.paint)},uPale:{value:v3('pale')},uDark:{value:v3('dark')},uRelief:{value:RELIEF.map((r,i)=>new THREE.Vector4(r,WET[i],VEIN[i],GRAIN[i]))},uRed:{value:RED.map(c=>new THREE.Vector3(...c))}};if(late())yield;
  function skins(){
  const im=MODELS.tex('organs','tiles').image,n=im.width/2,k=im.height/n,c=document.createElement('canvas');c.width=2*n;c.height=n;const x=c.getContext('2d',{willReadFrequently:true}),d=new Uint8Array(4*n*n*k);
@@ -1228,7 +1228,7 @@ uniform vec4 uLift[${NK}]; uniform vec4 uTone[${NK}]; uniform vec4 uState; unifo
  fhead:`
 uniform highp sampler2DArray uSkin; uniform vec4 uTile[${D.paint.length}], uRelief[8]; uniform vec3 uPale[${D.paint.length}], uDark[${D.paint.length}], uRed[8];
 `,
- move:`{ int o = int(aKind.x + 0.5); vQ = p; vM = n; vK = vec4(aKind.xyz, uLift[o].w); vLone = aKind.w * (1.0 / 255.0); p.y = SIDE(p.y, uLine); p += uLift[o].xyz; }`,
+ move:`{ int o = int(aKind.x + 0.5); vQ = p; vM = n; vK = vec4(aKind.xyz, uLift[o].w); vLone = aKind.w * (1.0 / 255.0); p.y = SIDE(p.y, uLine); p = uLift[o].w < -0.5 ? vec3(0.0) : p + uLift[o].xyz * (uLift[o].w > 0.0 ? 1.0 : aKind.z * (1.0 / 255.0)); }`,
  last:'vA0 = normalize(A[0]); vA1 = normalize(A[1]); vA2 = normalize(A[2]);',
  body:`
 { vec3 WETN; float wet; int k = int(vK.y + 0.5); vec4 tl = uTile[k]; int ti = int(tl.x + 0.5); vec4 s; vec3 g;
@@ -1259,18 +1259,25 @@ varying vec3 vQ; varying float vLone, vGl; flat varying vec4 vK; uniform vec4 uL
 `,fhead:'uniform sampler2D uCol1, uHgt;',move:`vGl = smoothstep(-25.0, 25.0, p.y - uLine); vLone = vBake.x; vK = vec4(${HEART}.0, 0.0, 0.0, uLift[${HEART}].w); p += (aSq * uBeat.x + aAt * uBeat.y) * 0.001 + uLift[${HEART}].xyz; vQ = p;`,body:`
 { vec3 WETN; float wet; vec3 c = texture2D(uCol1, vUv).rgb; m.col = pow(c, vec3(1.55, 1.75, 1.75)) * 1.15; float h = texture2D(uHgt, vUv).r; vec3 q1 = dFdx(vP), q2 = dFdy(vP); float hx = dFdx(h), hy = dFdy(h); vec3 r1 = cross(q2, m.n), r2 = cross(m.n, q1); float dt = dot(q1, r1); vec3 sg = sign(dt) * (hx * r1 + hy * r2); m.n = normalize(abs(dt) * m.n - sg * 0.0032 * length(q1) / max(length(dFdx(vQ)), 1e-4) * 1000.0 * 0.30); m.rough = 0.62; WETN = m.n; wet = 1.3;
 LIT }`.replace('LIT',LIT).replace('WETS',ROOM).replace(/\bGL\b/g,'vGl')}));heart.frustumCulled=false;heart.name='heart '+k;inn.add(heart);
- return{k,g,inn,line:U.uLine,M,U,G,H,body,heart,beat,share};
+ const lift=[U.uLift,0,0].map(q=>q||{value:D.keys.map(()=>new THREE.Vector4(0,0,0,0))});
+ return{k,g,inn,lift,line:U.uLine,M,U,G,H,body,heart,beat,share};
  });if(late())yield;
  let clear=null;if(late())yield;const thin={value:0};if(late())yield;
  function glassy(){
  if(clear||!lateFile('organs_glass'))return clear;clear=true;const C=MODELS.meta('organs_glass');
  for(const F of figs){
- const[o,t,b]=['organs_','tree_','bones_'].map(n=>MODELS.geo('organs_glass',n+F.k)),U={uLine:F.line,uThin:thin},body=new THREE.Mesh(o,skin(o,F.share,Object.assign({},SK,F.U,{uMany:{value:C[F.k].many}}),1));
+ const[o,t,b]=['organs_','tree_','bones_'].map(n=>MODELS.geo('organs_glass',n+F.k)),U={uLine:F.line,uThin:thin},body=new THREE.Mesh(o,skin(o,F.share,Object.assign({},SK,F.U,{uMany:{value:C[F.k].many},uLift:F.lift[1]}),1));
  const tree=new THREE.Mesh(t,FX.solid(set,{geo:t,near,soft,part:F.share,rough:.45,uniforms:U,head:'\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vVein; uniform float uLine, uThin;',move:'vVein = aKind.x; p += n * max(uThin - aKind.y * 0.05, 0.0); p.y = max(p.y, uLine);',body:'{ float e = 1.0 - max(dot(m.n, V), 0.0); m.col = vVein > 0.5 ? vec3(0.06, 0.09, 0.30) : vec3(0.50, 0.040, 0.028); m.emi += (vVein > 0.5 ? vec3(0.13, 0.20, 0.62) : vec3(0.95, 0.13, 0.08)) * (0.14 + 0.55 * e * e); }'}));
  const bones=new THREE.Mesh(b,FX.glass(set,{geo:b,near,part:F.share,col:'#c3d6ea',rough:.5,cover:.03,edge:.42,shine:.10,emi:[.24,.33,.45],uniforms:U,head:'varying float vHigh; uniform float uLine;',move:'vHigh = p.y;',body:'fxCov *= smoothstep(-2.0, 2.0, vHigh - uLine); { float e = 1.0 - abs(dot(m.n, V)); m.emi *= e * e; }'}));bones.renderOrder=29;
  F.clear=[body,tree,bones];['organs in glass ','vessels ','bones '].forEach((n,i)=>{const m=F.clear[i];m.name=n+F.k;m.frustumCulled=m.visible=false;F.inn.add(m);});
  }
  return clear;
+ }
+ let whole=null;if(late())yield;const WHOLE=['lungs','stomach','spleen','uterus'];if(late())yield;
+ function wholes(){
+ if(whole||!lateFile('organs_whole'))return whole;whole=MODELS.meta('organs_whole');
+ for(const F of figs){const geo=MODELS.geo('organs_whole','close_'+F.k),U=Object.assign({},SK,F.U,{uLift:F.lift[2]}),m=F.near=new THREE.Mesh(geo,skin(geo,F.share,U,0));m.userData.two=[m.material,skin(geo,F.share,U,1)];m.name='organ '+F.k;m.frustumCulled=m.visible=false;F.inn.add(m);}
+ return whole;
  }
  const pulse=t=>{const q=(t*70/60)%1,up=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};return[up(.16,.40,q)*(1-up(.46,.72,q)),up(.0,.12,q)*(1-up(.16,.34,q))];};if(late())yield;
  return Object.assign(set,{
@@ -1282,8 +1289,14 @@ LIT }`.replace('LIT',LIT).replace('WETS',ROOM).replace(/\bGL\b/g,'vGl')}));heart
  const open=S[F.k+'_open']||0,glass=S[F.k+'_glass']||0,r=ROOT[F.k];F.g.visible=r.on>0&&(open>.001||glass>.001);if(!F.g.visible)continue;
  figureAt(F.k,F.g);F.share.value=r.on;r.top=r.top||FITS[F.k].tall;if(glass>.001)glassy();F.line.value=1000*(glass>.001?r.top+.05-glass*(r.top+.12):9);F.body.visible=open>.001&&glass<.999;if(F.clear)for(const m of F.clear)m.visible=glass>.001;F.U.uState.value.set(open,glass,pick,0);F.beat.value.set(sq,at,0,0);
  const W=F.M.where,P=pick>=0&&W[D.keys[pick]];
- D.keys.forEach((k,i)=>{const u=F.U.uLift.value[i],q=W[k];u.set(0,0,0,0);if(!P||!q||!lift)return;if(i===pick)u.set(0,0,40+.5*P.size[2]+40,lift).multiplyScalar(lift).w=lift;else if(k!=='fat'&&k!=='diaphragm'&&k!=='vessels'&&k!=='veins'){const dx=q.mid[0]-P.mid[0],dy=q.mid[1]-P.mid[1],l=Math.hypot(dx,dy)||1,a=lift*16*Math.exp(-l/160);u.set(dx/l*a,dy/l*a,0,0);}});
- const V=TRIP.view,inside=V.organ&&V.who===F.k&&V.lw<(F.fine?-.22:-.28);F.fine=inside;const e=inside?0:1,some=open>.5&&glass<.01&&pick<0;F.body.geometry=F.G[e];const h=!inside&&glass>.999?2:e;F.heart.geometry=F.H[h];F.G[e].setDrawRange(0,some?F.M.front[e]:Infinity);F.H[h].setDrawRange(0,some?F.M.heart[h]:Infinity);
+ const V=TRIP.view,one=V.who===F.k&&WHOLE.includes(V.organ)&&wholes(),out=one&&P&&lift>.02&&one[F.k][D.keys[pick]];
+ D.keys.forEach((k,i)=>{
+ const u=F.lift[0].value[i],q=W[k];u.set(0,0,0,0);
+ if(P&&q&&lift){if(i===pick)u.set(0,0,40+.5*P.size[2]+40,1).multiplyScalar(lift);else if(k!=='fat'&&k!=='diaphragm'&&k!=='vessels'&&k!=='veins'){const dx=q.mid[0]-P.mid[0],dy=q.mid[1]-P.mid[1],l=Math.hypot(dx,dy)||1,a=lift*16*Math.exp(-l/160);u.set(dx/l*a,dy/l*a,0,0);}}
+ F.lift[1].value[i].copy(u);F.lift[2].value[i].copy(u);if(out&&i===pick)u.w=F.lift[1].value[i].w=-1;
+ });
+ if(F.near){F.near.visible=!!out;if(out){F.near.geometry.setDrawRange(out[0],out[1]);F.near.material=F.near.userData.two[glass>.5?1:0];}}
+ const inside=V.organ&&V.who===F.k&&V.lw<(F.fine?-.22:-.28);F.fine=inside;const e=inside?0:1,some=open>.5&&glass<.01&&pick<0;F.body.geometry=F.G[e];const h=!inside&&glass>.999?2:e;F.heart.geometry=F.H[h];F.G[e].setDrawRange(0,some?F.M.front[e]:Infinity);F.H[h].setDrawRange(0,some?F.M.heart[h]:Infinity);
  }
  },
  anchors:{origin:[0,0,0]},labels:[],
