@@ -173,7 +173,7 @@ vec2 hFigure(vec3 p, vec3 R, float blur) {   // how much of a figure (or its pli
     float half_ = sqrt(max(0.2025 - u * u, 0.0)) / hz, y0 = o.y + R.y * (t - half_), pl = smoothstep(-b, b, 0.45 - e) * smoothstep(b, -b, y0) * smoothstep(-0.01, 0.01, t - half_); a = max(a, pl); if (a > best.x) best = vec2(a, max(t - 0.1, 0.02)); } return best; }
 float hPosts(vec3 p) { p = hBoardOf(p, 1.0); float s = 1.0; for (int i = 0; i < 2; i++) { vec2 g = abs(p.xz - vec2(${fx(BD[0])} + (i == 0 ? -1.0 : 1.0) * ${fx(BD[3] / 2 + .03)}, ${fx(BD[2])})) - vec2(0.08, 0.26); s *= 1.0 - 0.45 * exp(-length(max(g, 0.0)) / 0.05); } return s; }   // (the feet of the board's posts)
 float hShade(vec3 p) {   // the light they and their plinths keep from the floor
-  float s = 1.0; for (int i = 0; i < 2; i++) { vec3 o = hIn(p, i); float r = length(o.xz), h = uUp; s *= 1.0 - 0.80 * exp(-max(r - 0.42, 0.0) / (0.016 + 0.05 * h)) * step(0.40, r) - (0.20 + 0.10 * min(h, 1.0)) * exp(-max(r - 0.45, 0.0) / (0.10 + 0.35 * h)) - 0.10 * uFigs * exp(-r * r / 1.6); s *= 1.0 - 0.95 * step(r, 0.41); } return s; }
+  float s = 1.0; for (int i = 0; i < 2; i++) { vec3 o = hIn(p, i); float r = length(o.xz), h = uUp; s *= 1.0 - 0.82 * exp(-max(r - 0.44, 0.0) / (0.012 + 0.05 * h)) * step(0.40, r) - (0.20 + 0.10 * min(h, 1.0)) * exp(-max(r - 0.45, 0.0) / (0.10 + 0.35 * h)) - 0.10 * uFigs * exp(-r * r / 1.6); s *= 1.0 - 0.95 * step(r, 0.41); } return s; }
 `;
   const FL = `{
   vec3 D = normalize(vMet - vEye), p = vMet; vec2 q = p.xz; float px = max(length(fwidth(vMet)), 1e-4); ${NOLIGHT}
