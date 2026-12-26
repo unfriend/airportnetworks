@@ -57,6 +57,7 @@ levels by `TRIP.level`. Sets of our own, each a file `src/sets/<name>.js` with i
 | `hall` | the clinic: floor, walls, roof light, glass front, seats, board, plinths, contact shadows, the picture outside | `hall_glass` (0 the bright clinic, 1 the dark reading room), `hall_roof` (1 open), `plinth_w`, `plinth_m` (turn, degrees) |
 | `shell` | both figures' porcelain skins, closed, opened and as glass, with the wall of the opening | `w_open`, `m_open`, `w_glass`, `m_glass`, `w_head`, `m_head` (the cut head), `w_skull`, `m_skull`, `w_arm`, `m_arm`; the turn of each plinth |
 | `organs` | everything inside both figures at body size | the same `*_open`, `*_glass`; `org_pick` (index, 0 none), `org_lift` (how far the picked one's neighbours have stepped aside) |
+| `organs_brain` | the whole brain in the opened skull and in glass, one shape for both, from the cap's first movement down to lw -2.5 (its file is fetched after the first picture) | `w_skull`, `m_skull`, `w_glass`, `m_glass` |
 
 Branches (their own programs, *wings*: section 5): `nose`, `liver`, `heart`, `muscle`, `brain`, and outwards `vienna` and `globe`.
 A wing of a giver's sets takes them unchanged where it can; a new level is a set of ours in `src/sets/` that the wing names.
@@ -164,7 +165,7 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
 - The params of section 3 are written **every frame** into `S`; do not ease them again. `w_open`, `m_open` and the rest are 0 to 1, already eased.
 - **Where a figure stands now: `ROOT.w`, `ROOT.m`**: `{ x, y, z, turn, q, on }`: the middle under its feet, its base's turn (degrees, and as a quaternion), and `on`, 1 to 0: how much of it is there (one figure leaves as you go
   into the other: draw it with `part`, and `visible = on > 0`). `figureAt('w', group)` puts a group whose children stand in the figure's own frame (feet at 0, metres, +x its left, +z its front) there. The base's top is at `ROOT.w.y`: it rises in a headset's *As figurines*.
-- **`TRIP.view`**: `{ P, end, who, organ, fork, lw, xr, look, net, root }`: what the view goes to now (`who` and `organ` empty in the hall). `TRIP.eyeIn`: the seat, metres of the hall.
+- **`TRIP.view`**: `{ P, end, who, organ, fork, lw, xr, look, net, root }`: what the view goes to now (`who` and `organ` empty in the hall).
 - `FITS.w`, `FITS.m`: `{ x, tall, site: { liver: [x, y, z], ... } }`, from `models/fit.json`.
 - Names in the picture: `const N = tagsOf(TRIP)(L, [[key, [x, y, z], from, to], ...])`, shown between two lw (from the wider), words `lbl.<key>` and `lbl.<key>.is` in `text.json`; give the set `anchors: N.anchors, labels: N.labels`.
 
@@ -180,8 +181,8 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
 | `rest` | the lw at which a first press on the organ rests (else `hand` + .22) |
 | `forks` | `{ <name>: { from: lw, keys } }`: another end, leaving the way at `from` |
 | `stops` | `{ <name>: lw }`, `'<fork>/<name>'` for one on a fork: places to rest at, a chip each (`stop.<organ>.<name>` in `text.json`) |
-| `marks` | `[[key, metres], ...]`: names on the ladder (`mark.<key>`) |
-| `cards` | `[[from lw, key, fork], ...]`: which card the panel shows from there down: `card.<key>.title`, `card.<key>.text`, `card.<key>.is` (what is measured, what is drawn) |
+| `cards` | `[[from lw, key, fork], ...]`: which card the panel shows from there down: `card.<key>.title`, `card.<key>.text` (two sentences, at most 35 words), `card.<key>.n1` to `.n3` (*name \| number*), `card.<key>.is` (what is measured, what is drawn). Above the first of them the organ's own: `card.<organ>.*` |
+| `building` | `true` while the way ends at the organ: the panel then lists it under *See it close*. Take it out when the first level below stands |
 | `look` | `[round, down, up]`: how far one may turn by hand deep inside (degrees; else 32, 20, 20) |
 | `size` | `{ w, m }`: the branch's size in each figure, within 8 % |
 | `on` | `'arm'`: it hangs on the limb's pose, not on the trunk (then SITE and `face` are the resting arm's; the pose comes from `ROOT.<w>.arm`) |
@@ -212,8 +213,13 @@ export default {
 - A set's labels show where `text.json` has their words (a giver's `lbl.virus.hook`: put it there), and are left out where not. By lw instead of story seconds: `const N = tagsOf(TRIP)(L, [[key, [x, y, z], from, to], ...])`, then `anchors: N.anchors, labels: N.labels`.
 - A giver that is no film story, or has a light of its own, comes as a whole: `program({ root, read, slim })` gives its text, `gives` the name of the object in it that the story drives (`src/wings/liver.mjs` is the example).
 - `V` in `params`: `{ lw, who, organ, fork, look, net, netOn, xr, t, dt }`; `netOn`: the network switch, eased, 0 to 1; `t`: seconds since the wing was hung, which goes on at every stop: life (hairs, blood, beat) runs by `t` or by the light's clock `uT`, **never** by the giver's story second, which stands still where the view does.
+- **Every set asks for every file it uses** (`prep`, `files`), also one that another level fetches too: a visitor may come straight to it, by a skip or an address, and never see the level above.
+- **A level made of what another holds** says so (`after: '<set>'`): that one is made first, wherever the view is.
+- **Which level comes first** is `sets/order.js` (pure; `test-order.mjs` plays visits with it): what shows where the view stands, then what lies on its way, the nearest first, then the rest of that organ, then an organ pointed at, then, while
+  somebody stands and looks, the first levels of the others. A wing is let go only for room (420 MB on a page, 260 in a headset), never while it shows, is wanted, or was in the last six seconds. A level that fails is tried once
+  more by itself, then the panel says so and offers *Try again*. What the loading was spent on: `WINGS.log = []`, a visit, `WINGS.sum()` (turns, milliseconds and the longest turn, by level and stage).
 - **The view waits**: it never goes narrower than a set's `lw[0]` before that set is built and sent to the card. So give each set its own true `lw`, and keep neighbours' `lw` overlapping by .2 to .3.
 - **Building**: a set function is cut into slices at its loops by the build. Work that cannot be cut and takes over 20 ms on a page (a big sort, one long array function) is written as a `prep(ms)` or taken into the model file.
 - Data stays in the giver's folder. Ours: `packages/inside/data/<name>*.bin`.
 
-**9.4 What is shared** (`state()`): `{ v: 1, who, at, lw, look, net, sel, tw, tm, ts, h }`. A part keeps nothing of its own in it; speed and looking round are each device's own.
+**9.4 What is shared** (`state()`): `{ v: 2, who, at, lw, look, net, sel, tw, tm, ts, h }` (`tw`, `tm`: how far each base is turned by hand, degrees). A part keeps nothing of its own in it; speed and looking round are each device's own.

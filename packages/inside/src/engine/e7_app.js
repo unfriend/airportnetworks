@@ -7,4 +7,4 @@ function frameSets(at, S, t, dt, xr) {
   else { NETSHOW.lay(GL.sets); if (HOST.bench && HOST.bench.ab) benchHide(HOST.bench.ab(KEY + '.hide', '')); }
 }
 // this story opens in explore mode, at the address's place if it names one (#inside&at=w.liver&lw=-4)
-function loadAlso(at) { if (at === 'explore') bodyFirst(); else if (at === 'gone') WINGS.dispose(); }
+function loadAlso(at) { if (at === 'explore') bodyFirst(); else if (at === 'gone') { WINGS.dispose(); LADDER.gone(); } }

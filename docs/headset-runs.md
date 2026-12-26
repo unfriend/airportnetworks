@@ -8781,6 +8781,19 @@ the level with black below.
 Two causes. At -6.3 one mesh of long thin rods lying over one another costs 7.3 of the 16 ms: pixels, not triangles. At -5.2 and -6.9 the picture itself is cheap, but the levels below are fetched and made in those seconds, in steps of up to
 200 ms. Both are under the floor of 72 frames a second and are being mended before anything else there. Seen: the river has water, the grey band above the roof is gone; the hall turns brown when one stands close.
 
+**Whole rides, down and back up** (`f3964eae`, 26 December, about 19:06 UTC; jobs `20261226-190505-wjqs`, `20261226-190507-iukk`; the normal pace, a first visit, measured in slices of 1.5 s, about 137 frames each):
+
+| ride | seconds | in the first seconds | on the way |
+| --- | ---: | --- | --- |
+| the hall to DNA in the liver | 54 | 14 and 17 missed; at -1.1 **51**, longest 130 ms | 0 to 6 missed a slice, 9 on arriving |
+| back to the hall | 35 | | 0 to 6 |
+| the hall to a motor in the heart | 35 | 12, longest 38 ms | 0 to 4; at -5.5 **48** (16.65 ms: the rods); 13 on arriving |
+| the hall to the virus in the nose | 32 | **59 and 107** missed, longest 321 ms | 0 to 5, once 9 |
+| back to the hall | 21 | | 1 to 5 |
+| the hall to a synapse in the brain | 30 | 1 | 0 to 2 |
+
+So the ride itself holds 90 frames a second. What does not is setting off for the first time while the parts of the way are still being fetched and made: towards the nose the picture stands still several times, for up to a third of a second.
+
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
 

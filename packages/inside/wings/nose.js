@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/nose.mjs and packages/infection/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'nose', make: function (O) {
 'use strict';
-const { FX, HOST, KEY, NETPROT, T, TEXT, THREE, inSlices, inTurn, late, late8, netMapSet } = O;
+const { FX, HOST, KEY, NETPROT, T, TEXT, THREE, inSlices, inTurn, late, late8, netMapSet, netSmallSet } = O;
 const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('infection', f);
 const wayPath=Object.assign(function(keys,o={}){
@@ -1397,7 +1397,7 @@ SETS.core=inSlices(function*(K){
  const add=(g,mat,order)=>{const e=new THREE.Mesh(g,mat);e.frustumCulled=false;if(order)e.renderOrder=order;G.add(e);return e;};if(late())yield;
  const corner=(e,s)=>{e.traverse(o=>{if(o.material)o.material.vertexShader=o.material.vertexShader.replace('/*own*/',s);});return e;};if(late())yield;
  const per=(g,name,a,w,norm)=>g.setAttribute(name,new THREE.InstancedBufferAttribute(a,w,!!norm));if(late())yield;
- const uOpen=v1(new THREE.Vector4(0,0,1,2));if(late())yield;const openD=new THREE.Vector3();if(late())yield;const CUT='float cutAt = dot(normalize(vO3), uOpen.xyz) - uOpen.w; if (cutAt > 0.0) discard; m.col = mix(m.col, vec3(0.62, 0.5, 0.86), 0.75 * smoothstep(-0.012, -0.004, cutAt)); ';if(late())yield;
+ const uOpen=v1(new THREE.Vector4(0,0,1,2));if(late())yield;const openD=new THREE.Vector3();if(late())yield;const SIDE=new THREE.Vector3(0,-.2,.98).normalize();if(late())yield;const CUT='float cutAt = dot(normalize(vO3), uOpen.xyz) - uOpen.w; if (cutAt > 0.0) discard; m.col = mix(m.col, vec3(0.62, 0.5, 0.86), 0.75 * smoothstep(-0.012, -0.004, cutAt)); ';if(late())yield;
  const NEAR=1.05;if(late())yield;const sheet=(n,o)=>add(geo(n),FX.solid(set,Object.assign({uniforms:{uOpen},head:'uniform highp vec4 uOpen; varying vec3 vO3;',move:'vO3 = p;',geo:geo(n),near:NEAR,grain:{tile:0,scale:17,bump:.22,col:.16,rough:.12},body:CUT+'m.col *= 0.88 + 0.24 * sin(vP.x * 2.1 + 1.7 * sin(vP.z * 1.7 + vP.y * 2.3)) * sin(vP.z * 2.9 + 1.1);'},o)));if(late())yield;const skin=sheet('skin',{col:'#b7a6e8',rough:.44,coat:.3,wrap:.25});if(late())yield;const wall=sheet('wall',{col:'#4a4488',rough:.8,coat:.001,wrap:.3});if(late())yield;
  const skinF=sheet('skin',{col:'#b7a6e8',rough:.44,coat:.3,wrap:.25,near:0,free:true,flat:true});if(late())yield;const wallF=sheet('wall',{col:'#4a4488',rough:.8,coat:.001,wrap:.3,near:0,free:true,flat:true});if(late())yield;
  const part=(g,own,coat,whole)=>add(g,FX.solid(set,{geo:g,rough:.58,wrap:.25,coat,near:whole?0:NEAR,flat:!!whole,side:THREE.DoubleSide,uniforms:{uFrom:own,uOpen},head:'uniform float uFrom; uniform highp vec4 uOpen;',move:'if (float(gl_InstanceID) < uFrom || dot(normalize(at.xyz), uOpen.xyz) > uOpen.w - 0.01) on = 0.0;',body:'if (!gl_FrontFacing) { m.n = normalize(m.n * 0.35 + V); m.col = mix(m.col, vec3(0.075, 0.055, 0.13), 0.9); m.sun = 0.12; m.open = 0.45; m.rough = 1.0; m.coat = 0.0; }',grain:{tile:0,scale:.16,bump:.25,col:.08}}));if(late())yield;const E8=FX.inst(geo('eighth'),8);if(late())yield;const EM=part(E8,v1(0),.12,true);if(late())yield;const gp=arr('gateP');if(late())yield;const gq=arr('gateQ');if(late())yield;const rp=arr('riboP');if(late())yield;const rq=arr('riboQ');if(late())yield;const gn=gp.length/3;if(late())yield;const rn=rp.length/3;if(late())yield;const Q0=new THREE.Quaternion(gq[0]/32767,gq[1]/32767,gq[2]/32767,gq[3]/32767);if(late())yield;const Q1=new THREE.Quaternion();if(late())yield;
@@ -1510,7 +1510,7 @@ light *= on * mix(1.0, 0.15, smoothstep(0.0, 0.16, uGrab)) * uBoost; if (iAux.z 
  update(S){
  if(!L.put(S))return;f.uDeep.value=1;
  const w=L.w/1e-6,copy=S.core_copy,net=S.core_net,grab=S.core_grab;eye.set(0,0,3.6).sub(G.position).applyQuaternion(QA.copy(G.quaternion).invert()).multiplyScalar(w);
- const deep=(GATE[0]-eye.x)*NG[0]+(GATE[1]-eye.y)*NG[1]+(GATE[2]-eye.z)*NG[2],sec=even(S.core_gate)*SECS,inside=deep>.02,open=S.core_open,roomy=Math.max(inside?1:0,open),close=w<.42,nearIn=deep>-.10,seen=inside||deep>-.24||open>0;openD.copy(eye).normalize();uOpen.value.set(openD.x,openD.y,openD.z,open>0?1-.62*open:2);
+ const deep=(GATE[0]-eye.x)*NG[0]+(GATE[1]-eye.y)*NG[1]+(GATE[2]-eye.z)*NG[2],sec=even(S.core_gate)*SECS,inside=deep>.02,open=S.core_open,side=S.core_side||0,roomy=Math.max(inside?1:0,open),close=w<.42,nearIn=deep>-.10,seen=inside||deep>-.24||open>0;openD.copy(eye).normalize().lerp(SIDE,side).normalize();uOpen.value.set(openD.x,openD.y,openD.z,open>0?(1-.62*open)*(1-side)+.169*side:2);
  {const plain=!inside&&deep<-2.6*w;skin.visible=!inside&&!plain;skinF.visible=plain;wallF.visible=seen&&plain;uPeep.value.set(GATE[0],GATE[1],GATE[2],inside||open>0||deep>-.012?0:.062);uFrom3.value.copy(eye);}dome.visible=deep>-.34&&deep<1&&copy<.3&&FX.u.uAR.value>.5&&S.trip_at<MARK.gate+1.6;if(dome.visible){dome.position.copy(eye);dome.scale.setScalar(w);}wall.visible=seen&&!wallF.visible;EM.visible=TM.visible=close&&deep<.3&&copy<.3;gauze.visible=EM.visible;U.far.value=sm((.42-w)/.2);
  gates[0].visible=close&&!inside;gates[1].visible=gates[0].visible&&!nearIn;uG[2].value=close?(nearIn?3:13):0;uR[2].value=close?170:0;gates[2].visible=!inside;{const d=eye.length(),R=Math.hypot(...GATE),a=Math.acos(Math.min(1,R/d))+Math.acos(Math.max(-1,Math.min(1,(eye.x*GATE[0]+eye.y*GATE[1]+eye.z*GATE[2])/(d*R))));gates[2].geometry.instanceCount=Math.max(60,Math.min(gn,Math.ceil(825*(1-Math.cos(Math.min(a+.12,Math.PI))))));}
  ribos[0].visible=ribos[1].visible=close&&!inside&&!nearIn;ribos[2].visible=!inside&&!nearIn;
@@ -1530,17 +1530,23 @@ light *= on * mix(1.0, 0.15, smoothstep(0.0, 0.16, uGrab)) * uBoost; if (iAux.z 
 });
 SETS.core.prep=ms=>MODELS.prep('core',ms);
 SETS.core.world={unit:1e-6,at:TRIP.at(1.3e-6,-17e-6,-4e-6),lw:[-5.4,-5.6,-12,-12],near:4.6e-6,far:18,when:[[MARK.gate-13.4,MARK.out+2]]};
-SETS.net_map=inSlices(function*(K){const set=netMapSet(K,{TRIP,cell:'airway',world:SETS.net_map.world});if(late())yield;return set;});
+SETS.net_map=inSlices(function*(K){return netMapSet(K,{TRIP,cell:'airway',world:SETS.net_map.world});});
+SETS.net_map.bits=function*(K){return yield*netMapSet.bits(K,{TRIP,cell:'airway',world:SETS.net_map.world});};
 SETS.net_map.world={unit:1e-6,at:WORLD.SITE,lw:[-4.3,-4.55,-6.0,-6.25]};
 SETS.net_map.prep=ms=>NETPROT.load(ms);
-const WING_D = { sets: {"head":{"lw":[-0.45,-0.7,-3.2,-3.7],"at":150},"carpet":{"lw":[-2.2,-2.6,-12,-12],"at":160},"cell":{"lw":[-4.6,-4.7,-12,-12],"at":203},"virus":{"lw":[-5.72,-5.95,-12,-12],"at":202.95,"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"at":299.54,"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6,-6.25],"at":203}}, tracks: {"head_open":[0,[124.03,2.73,0,1],[321.65,2.27,1,0],[330.67,1.09,0,1],[353.59,1.55,1,0]],"head_air":[0,[124.75,8.18,0,1]],"head_catch":[0,[138.44,4.55,0,1],[311.65,0.09,1,0],[330.04,1.09,0,1],[344.23,0.09,1,0]],"carpet_whole":[0,[311.65,0.09,0,1],[322.55,0.09,1,0],[344.68,0.09,0,1],[354.36,0.09,1,0]],"carpet_ring":[0,[312.01,2.36,0,0.07],[314.37,5.82,0.07,0.8],[344.95,0.91,0,0.024],[347.77,4.18,0.024,0.34]],"carpet_alarm":[0,[346.59,3.45,0,1]],"virus_anti":[0,[336.77,4.91,0,0.74],[341.68,3.09,0.74,1]],"virus_out":[0,[302.45,7.73,0,1]],"virus_in":[0,[185.76,13.18,0,0.17],[201.49,5.09,0.17,0.4],[211.55,6.36,0.4,1]],"cell_ride":[0,[219.91,15.5,0,1]],"cell_acid":[0,[234.34,4.73,0,1]],"cell_melt":[0,[239.96,8.64,0,0.7],[249.46,3.64,0.7,1]],"cell_go":[0,[253.65,8.73,0,0.5],[263.61,5.45,0.5,1]],"cell_full":[0,[297.72,5.45,0,1]],"core_copy":[0,[271.76,6.36,0,1]],"core_net":[0,[277.95,6.36,0,1]],"core_grab":[0,[292.26,5.45,0,1]],"core_gate":[0,[262.42,11.95,0,1]]}, site: WORLD.SITE, turn: [0,0,0,1], unit: 1, params: function (S, V, k) {
-    if (k === 'net_map') { Object.assign(S, V.nets); return; }
+SETS.net_small=inSlices(function*(K){return netSmallSet(K,{TRIP,net:'gate',world:SETS.net_small.world,front:62});});
+{
+ const y=new THREE.Vector3(.0815716,.81688651,.57100132),e=new THREE.Vector3(0,-.342,.940),z=e.addScaledVector(y,-e.dot(y)).normalize(),x=new THREE.Vector3().crossVectors(y,z),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
+ SETS.net_small.world={unit:1e-9,at:TRIP.at(1.5e-6,-13.2e-6,-2.6e-6),q:[q.x,q.y,q.z,q.w],lw:[-5.7,-5.95,-12,-12]};
+}
+const WING_D = { sets: {"head":{"lw":[-0.45,-0.7,-3.2,-3.7],"at":150},"carpet":{"lw":[-2.2,-2.6,-12,-12],"at":160},"cell":{"lw":[-4.6,-4.7,-12,-12],"at":203},"virus":{"lw":[-5.72,-5.95,-12,-12],"at":202.95,"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"at":299.54,"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6,-6.25],"net":true,"at":203},"net_small":{"lw":[-5.7,-5.95,-12,-12],"net":true,"at":203,"fork":"nucleus"}}, tracks: {"head_open":[0,[124.03,2.73,0,1],[321.65,2.27,1,0],[330.67,1.09,0,1],[353.59,1.55,1,0]],"head_air":[0,[124.75,8.18,0,1]],"head_catch":[0,[138.44,4.55,0,1],[311.65,0.09,1,0],[330.04,1.09,0,1],[344.23,0.09,1,0]],"carpet_whole":[0,[311.65,0.09,0,1],[322.55,0.09,1,0],[344.68,0.09,0,1],[354.36,0.09,1,0]],"carpet_ring":[0,[312.01,2.36,0,0.07],[314.37,5.82,0.07,0.8],[344.95,0.91,0,0.024],[347.77,4.18,0.024,0.34]],"carpet_alarm":[0,[346.59,3.45,0,1]],"virus_anti":[0,[336.77,4.91,0,0.74],[341.68,3.09,0.74,1]],"virus_out":[0,[302.45,7.73,0,1]],"virus_in":[0,[185.76,13.18,0,0.17],[201.49,5.09,0.17,0.4],[211.55,6.36,0.4,1]],"cell_ride":[0,[219.91,15.5,0,1]],"cell_acid":[0,[234.34,4.73,0,1]],"cell_melt":[0,[239.96,8.64,0,0.7],[249.46,3.64,0.7,1]],"cell_go":[0,[253.65,8.73,0,0.5],[263.61,5.45,0.5,1]],"cell_full":[0,[297.72,5.45,0,1]],"core_copy":[0,[271.76,6.36,0,1]],"core_net":[0,[277.95,6.36,0,1]],"core_grab":[0,[292.26,5.45,0,1]],"core_gate":[0,[262.42,11.95,0,1]]}, site: WORLD.SITE, turn: [0,0,0,1], unit: 1, params: function (S, V, k) {
+    if (k === 'net_map' || k === 'net_small') { Object.assign(S, V.nets); return; }
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'head') { S.head_open = sm((-.62 - V.lw) / .34); S.head_air = 1; S.head_catch = 0; }
     if (k === 'cell') V_CORE = V.fork === 'nucleus';
     // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
-    if (k === 'core') { S.core_gate = S.core_copy = 0; S.core_open = sm((-5.36 - V.lw) / .3); S.core_net = S.core_grab = 0; }
+    if (k === 'core') { S.core_gate = S.core_copy = 0; S.core_open = sm((-5.36 - V.lw) / .3); S.core_side = sm((-5.9 - V.lw) / .55); S.core_net = S.core_grab = 0; }
   } };
 const WING=(()=>{
  const{sets,tracks,site,turn,unit,params}=WING_D,order=Object.keys(sets),S={},on={},own=TRIP.own,un=Math.log10(unit),v=[0,0,0],d=[0,0,0],names=Object.keys(tracks),was={};

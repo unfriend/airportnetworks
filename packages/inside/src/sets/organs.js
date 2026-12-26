@@ -7,8 +7,8 @@
 SETS.organs = function (K) {
   const { THREE } = K, set = K.newSet('organs'), L = TRIP.level(set, SETS.organs.world), D = MODELS.meta('organs'), f = FX.of(set).gain(1, 1, .32, 1).fog(9, .05), NK = D.keys.length, HEART = D.keys.indexOf('heart');
   const flat = a => a.map(p => new THREE.Vector4(p.tile[0], p.tile[1], 0, 0)), v3 = k => D.paint.map(p => new THREE.Vector3(...p[k]));
-  const RELIEF = [.22, .20, .28, .50, .42, .24, .30, .50], WET = [.80, 1.0, 1.4, 1.0, 1.1, 1.3, .4, 1.2], RED = [[.30, .03, .02], [.45, .10, .11], [.42, .035, .03], [.50, .06, .03], [.35, .04, .03], [.42, .04, .035], [.5, .3, .2], [.45, .07, .05]], VEIN = [0, .35, .72, .55, 0, .62, 0, 0];
-  const SK = { uSkin: { value: skins() }, uTile: { value: flat(D.paint) }, uPale: { value: v3('pale') }, uDark: { value: v3('dark') }, uRelief: { value: RELIEF.map((r, i) => new THREE.Vector4(r, WET[i], VEIN[i], 0)) }, uRed: { value: RED.map(c => new THREE.Vector3(...c)) } };
+  const RELIEF = [.22, .20, .28, .50, .42, .24, .30, .50], WET = [.80, 1.0, 1.4, 1.0, 1.1, 1.3, .4, 1.2], RED = [[.30, .03, .02], [.45, .10, .11], [.42, .035, .03], [.50, .06, .03], [.35, .04, .03], [.42, .04, .035], [.5, .3, .2], [.45, .07, .05]], VEIN = [0, .35, .72, .55, 0, .62, 0, 0], GRAIN = [.95, .55, .50, .60, .60, .55, .3, .6];   // (how far the shine follows the fine relief: it breaks up into specks, as on a wet capsule)
+  const SK = { uSkin: { value: skins() }, uTile: { value: flat(D.paint) }, uPale: { value: v3('pale') }, uDark: { value: v3('dark') }, uRelief: { value: RELIEF.map((r, i) => new THREE.Vector4(r, WET[i], VEIN[i], GRAIN[i])) }, uRed: { value: RED.map(c => new THREE.Vector3(...c)) } };
   // eight skins of organs, one over the other in one picture: each its red, green, blue and beside it its vessels
   function skins() {
     const im = MODELS.tex('organs', 'tiles').image, n = im.width / 2, k = im.height / n, c = document.createElement('canvas'); c.width = 2 * n; c.height = n; const x = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(4 * n * n * k);
@@ -26,9 +26,9 @@ uniform vec4 uLift[${NK}]; uniform vec4 uState; uniform float uMany;
     fhead: `
 uniform highp sampler2DArray uSkin; uniform vec4 uTile[${D.paint.length}], uRelief[8]; uniform vec3 uPale[${D.paint.length}], uDark[${D.paint.length}], uRed[8];
 `,
-    move: `{ int o = int(aKind.x + 0.5); vQ = p; vM = n; vK = vec4(aKind.xyz, uLift[o].w); vLone = aKind.w * (1.0 / 255.0); p += uLift[o].xyz; }`,
+    move: `{ int o = int(aKind.x + 0.5); vQ = p; vM = n; vK = vec4(aKind.xyz, uLift[o].w); vLone = aKind.w * (1.0 / 255.0); p = uLift[o].w < -0.5 ? vec3(0.0) : p + uLift[o].xyz; }`,
     last: 'vA0 = normalize(A[0]); vA1 = normalize(A[1]); vA2 = normalize(A[2]);',
-    // (uState: how far opened, how far glass, how much of the light of the opened trunk counts; a picked organ is lit alone)
+    // (uState: how far opened, how far glass, the picked organ, -1 none; a picked organ is lit alone. uLift.w under 0: not drawn)
     body: `
 { vec3 WETN; float wet; int k = int(vK.y + 0.5); vec4 tl = uTile[k]; int ti = int(tl.x + 0.5); vec4 s; vec3 g;
   if (ti == 2) { s = texture(uSkin, vec3(vUv.x * uMany, vUv.y * 2.0, 2.0)); vec3 q1 = dFdx(vQ), q2 = dFdy(vQ); vec2 u1 = dFdx(vUv) * vec2(uMany, 2.0), u2 = dFdy(vUv) * vec2(uMany, 2.0); vec3 N = normalize(vM), a = cross(q2, N), b = cross(N, q1), tu = a * u1.x + b * u2.x, tv = a * u1.y + b * u2.y; float iv = inversesqrt(max(max(dot(tu, tu), dot(tv, tv)), 1e-12)); vec2 h = s.gb * 2.0 - 1.0; g = (tu * h.x + tv * h.y) * iv; }
@@ -36,16 +36,16 @@ uniform highp sampler2DArray uSkin; uniform vec4 uTile[${D.paint.length}], uReli
     vec3 an = abs(normalize(vM)), w = an * an * an * an; w /= w.x + w.y + w.z; float r = tl.y * 0.001; vec4 a = texture(uSkin, vec3(vQ.zy * r, tl.x)), b = texture(uSkin, vec3(vQ.xz * r + 0.37, tl.x)), c = texture(uSkin, vec3(vQ.xy * r + 0.71, tl.x));
     s = a * w.x + b * w.y + c * w.z; g = vec3(0.0, a.b * 2.0 - 1.0, a.g * 2.0 - 1.0) * w.x + vec3(b.g * 2.0 - 1.0, 0.0, b.b * 2.0 - 1.0) * w.y + vec3(c.g * 2.0 - 1.0, c.b * 2.0 - 1.0, 0.0) * w.z; }
   vec4 rl = uRelief[ti]; vec3 nn = m.n; float d = s.r * 2.0 - 1.0; m.col *= d > 0.0 ? mix(vec3(1.0), uPale[k], min(d * 1.25, 1.0)) : mix(vec3(1.0), uDark[k], min(-d * 1.25, 1.0)); m.col = mix(m.col, uRed[ti] * (0.55 + 0.45 * m.col / max(max(m.col.r, m.col.g), 0.02)), s.a * rl.z);
-  vec3 q = vA0 * g.x + vA1 * g.y + vA2 * g.z; m.n = normalize(m.n - (q - dot(q, m.n) * m.n) * rl.x); m.rough = clamp(m.rough + 0.24 - 0.10 * d, 0.10, 1.0); WETN = normalize(mix(nn, m.n, 0.40)); wet = rl.y;
+  vec3 q = vA0 * g.x + vA1 * g.y + vA2 * g.z; m.n = normalize(m.n - (q - dot(q, m.n) * m.n) * rl.x); m.rough = clamp(m.rough + 0.24 - 0.10 * d, 0.10, 1.0); WETN = normalize(mix(nn, m.n, rl.w)); wet = rl.y;
   LIT
 }`,
   };
   // the light: inside the opened trunk what the baking found; a thing taken out of it has its own hollows only. Deep places are a shaded lining, dark red, never black; wet, but no mirror along its edge
   // the wet: small hard lights, as an operating lamp makes them, which run over every fold and break up in its relief (no picture of the room: it lay on the liver like milk, and costs a look-up more)
   const ROOM = `{ vec3 wr = 2.0 * dot(WETN, V) * WETN - V, w3 = textureLod(uEnv, wr, 1.7).rgb; w3 *= w3 / (w3 + 3.0); float e = 1.0 - max(dot(WETN, V), 0.0); m.emi += w3 * vec3(1.0, 0.93, 0.84) * ((0.050 + 0.19 * e * e * e * e) * wet * smoothstep(0.10, 0.60, m.open) * smoothstep(0.02, 0.35, fc)); }`, LAMPS = `{ vec3 wr = 2.0 * dot(WETN, V) * WETN - V; float e = 1.0 - max(dot(WETN, V), 0.0), a1 = dot(wr, vec3(-0.300, 0.620, 0.725)) - 1.0, a2 = dot(wr, vec3(0.560, 0.300, 0.772)) - 1.0; m.emi += vec3(1.0, 0.95, 0.88) * ((1.10 * exp2(420.0 * a1) + 0.030 * exp2(38.0 * a1) + 0.30 * exp2(300.0 * a2)) * (0.75 + 2.2 * e * e * e) * wet * smoothstep(0.10, 0.60, m.open) * smoothstep(0.02, 0.35, fc)); }`;
-  const near = 1, soft = true, LIT = `float out1 = max(vK.w > 0.0 ? vK.w : 0.0, uState.y); m.open = mix(m.open, vLone, out1); m.sun = mix(m.sun, 0.85 * vLone, out1); float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.20 + 0.22 * fc); m.sun = max(m.sun, 0.16 * fc * fc); m.emi += m.col * vec3(0.060, 0.040, 0.036); WETS m.rough = mix(0.95, m.rough, smoothstep(0.25, 0.75, fc));`;
+  const near = 1, soft = true, LIT = `float out1 = max(max(vK.w, 0.0), uState.y); m.open = mix(m.open, vLone, out1); m.sun = mix(m.sun, 0.85 * vLone, out1); float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.20 + 0.22 * fc); m.sun = max(m.sun, 0.16 * fc * fc); m.emi += m.col * vec3(0.060, 0.040, 0.036); WETS m.rough = mix(0.95, m.rough, smoothstep(0.25, 0.75, fc)); if (uState.y > 0.0) { float quiet = uState.y * step(0.5, abs(vK.x - uState.z)), e = 1.0 - fc; vec3 hue = m.col / max(max(m.col.r, m.col.g), max(m.col.b, 0.02)); m.emi = mix(m.emi, m.emi * 0.35 + hue * (0.020 + 0.34 * e * e * e), quiet); m.col *= 1.0 - 0.74 * quiet; }`;
   const figs = ['w', 'm'].filter(k => D[k]).map(k => {
-    const g = new THREE.Group(), M = D[k], share = { value: 1 }, U = { uLift: { value: D.keys.map(() => new THREE.Vector4(0, 0, 0, 0)) }, uState: { value: new THREE.Vector4(1, 0, 1, 0) }, uMany: { value: M.many } }; const inn = new THREE.Group(); inn.scale.setScalar(.001); g.add(inn); L.g.add(g);
+    const g = new THREE.Group(), M = D[k], share = { value: 1 }, U = { uLift: { value: D.keys.map(() => new THREE.Vector4(0, 0, 0, 0)) }, uState: { value: new THREE.Vector4(1, 0, -1, 0) }, uMany: { value: M.many } }; const inn = new THREE.Group(); inn.scale.setScalar(.001); g.add(inn); L.g.add(g);
     const two = (name, coarse, u32) => { const a = MODELS.geo('organs', name), b = new THREE.BufferGeometry(); for (const q in a.attributes) b.setAttribute(q, a.attributes[q]); b.userData = Object.assign({}, a.userData); b.setIndex(new THREE.BufferAttribute(MODELS.arr('organs', coarse), 1)); b.boundingSphere = a.boundingSphere; return [a, b]; };
     const G = two(k, k + '_1'), body = new THREE.Mesh(G[0], FX.solid(set, { geo: G[0], uv: true, near, soft, part: share, wrap: .28, thin: .75, uniforms: Object.assign({}, SK, U), head: GLSL.head, fhead: GLSL.fhead, move: GLSL.move, last: GLSL.last, body: GLSL.body.replace('LIT', LIT).replace('WETS', LAMPS) })); body.frustumCulled = false; body.name = 'organs ' + k; inn.add(body);
     const H = two('heart_' + k, `heart_${k}_1`); for (const q of H) { q.setAttribute('aSq', new THREE.BufferAttribute(MODELS.arr('organs', `heart_${k}_sq`), 3)); q.setAttribute('aAt', new THREE.BufferAttribute(MODELS.arr('organs', `heart_${k}_at`), 3)); }
@@ -55,11 +55,23 @@ uniform highp sampler2DArray uSkin; uniform vec4 uTile[${D.paint.length}], uReli
 attribute vec3 aSq, aAt;
 #endif
 varying vec3 vQ; varying float vLone; flat varying vec4 vK; uniform vec4 uLift[${NK}]; uniform vec4 uState, uBeat;
-`, fhead: 'uniform sampler2D uCol1, uHgt;', move: `vLone = vBake.x; vK = vec4(0.0, 0.0, 0.0, uLift[${HEART}].w); p += (aSq * uBeat.x + aAt * uBeat.y) * 0.001 + uLift[${HEART}].xyz; vQ = p;`, body: `
+`, fhead: 'uniform sampler2D uCol1, uHgt;', move: `vLone = vBake.x; vK = vec4(${HEART}.0, 0.0, 0.0, uLift[${HEART}].w); p += (aSq * uBeat.x + aAt * uBeat.y) * 0.001 + uLift[${HEART}].xyz; vQ = p;`, body: `
 { vec3 WETN; float wet; vec3 c = texture2D(uCol1, vUv).rgb; m.col = pow(c, vec3(1.55, 1.75, 1.75)) * 1.15; float h = texture2D(uHgt, vUv).r; vec3 q1 = dFdx(vP), q2 = dFdy(vP); float hx = dFdx(h), hy = dFdy(h); vec3 r1 = cross(q2, m.n), r2 = cross(m.n, q1); float dt = dot(q1, r1); vec3 sg = sign(dt) * (hx * r1 + hy * r2); m.n = normalize(abs(dt) * m.n - sg * 0.0032 * length(q1) / max(length(dFdx(vQ)), 1e-4) * 1000.0 * 0.30); m.rough = 0.62; WETN = m.n; wet = 1.3;
   LIT }`.replace('LIT', LIT).replace('WETS', ROOM) })); heart.frustumCulled = false; heart.name = 'heart ' + k; inn.add(heart);
-    return { k, g, M, U, G, H, body, heart, beat, share };
+    return { k, g, inn, M, U, G, H, body, heart, beat, share };
   });
+  // what only glass shows, read when it is first asked for: the trunk's vessels as fine trees, its bones as an outline
+  const HID = new Set(['fat', 'muscle', 'diaphragm', 'bones', 'vessels', 'veins'].map(k => D.keys.indexOf(k))); let clear = null;
+  function glassy() {
+    if (clear || !MODELS.prep('organs_glass')) return clear; clear = true;
+    for (const F of figs) {
+      const t = MODELS.geo('organs_glass', 'tree_' + F.k), b = MODELS.geo('organs_glass', 'bones_' + F.k), U = { uGlass: F.glass = { value: 0 } };
+      const tree = new THREE.Mesh(t, FX.solid(set, { geo: t, near, soft, part: F.share, rough: .45, uniforms: U, head: '\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vVein; uniform float uGlass;', move: 'vVein = aKind.x;', body: '{ float e = 1.0 - max(dot(m.n, V), 0.0); m.col = vVein > 0.5 ? vec3(0.05, 0.10, 0.42) : vec3(0.52, 0.045, 0.03); m.emi += (vVein > 0.5 ? vec3(0.10, 0.22, 0.95) : vec3(1.05, 0.16, 0.09)) * (0.16 + 0.55 * e * e) * uGlass; }' }));
+      const bones = new THREE.Mesh(b, FX.glass(set, { geo: b, near, part: F.share, col: '#9fb8d8', cover: .0, edge: .22, shine: .10, rough: .6, emi: FX.lin('#8fb4e6').map(x => .30 * x) })); bones.renderOrder = 4;
+      F.clear = [tree, bones]; tree.name = 'vessels ' + F.k; bones.name = 'bones ' + F.k; for (const m of F.clear) { m.frustumCulled = false; m.visible = false; F.inn.add(m); }
+    }
+    return clear;
+  }
   // the beat, 70 a minute: the atria first, then the chambers, a third of the time
   const pulse = t => { const q = (t * 70 / 60) % 1, up = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; return [up(.16, .40, q) * (1 - up(.46, .72, q)), up(.0, .12, q) * (1 - up(.16, .34, q))]; };
   return Object.assign(set, {
@@ -69,10 +81,10 @@ varying vec3 vQ; varying float vLone; flat varying vec4 vK; uniform vec4 uLift[$
       if (!L.put(S)) return; const lens = TRIP.view.xr, pick = Math.round(S.org_pick || 0) - 1, lift = S.org_lift || 0, [sq, at] = pulse(t);
       for (const F of figs) {
         const open = S[F.k + '_open'] || 0, glass = S[F.k + '_glass'] || 0, r = ROOT[F.k]; F.g.visible = r.on > 0 && (open > .001 || glass > .001); if (!F.g.visible) continue;
-        figureAt(F.k, F.g); F.share.value = r.on; F.U.uState.value.set(open, glass, 1, 0); F.beat.value.set(sq, at, 0, 0);
+        figureAt(F.k, F.g); F.share.value = r.on; if (glass > .001) glassy(); if (F.clear) { F.glass.value = glass; for (const m of F.clear) m.visible = glass > .3; } F.U.uState.value.set(open, glass, pick, 0); F.beat.value.set(sq, at, 0, 0);
         const W = F.M.where, P = pick >= 0 && W[D.keys[pick]];
-        D.keys.forEach((k, i) => { const u = F.U.uLift.value[i], q = W[k]; u.set(0, 0, 0, 0); if (!P || !q || !lift) return; if (i === pick) u.set(0, 0, 40 + .5 * P.size[2] + 40, lift).multiplyScalar(lift).w = lift; else if (k !== 'fat' && k !== 'diaphragm' && k !== 'vessels' && k !== 'veins') { const dx = q.mid[0] - P.mid[0], dy = q.mid[1] - P.mid[1], l = Math.hypot(dx, dy) || 1, a = lift * 16 * Math.exp(-l / 160); u.set(dx / l * a, dy / l * a, 0, 0); } });
-        const e = lens ? 1 : 0, some = open > .5 && glass < .01 && pick < 0; F.body.geometry = F.G[e]; F.heart.geometry = F.H[e]; F.G[e].setDrawRange(0, some ? F.M.front[e] : Infinity); F.H[e].setDrawRange(0, some ? F.M.heart[e] : Infinity);
+        D.keys.forEach((k, i) => { const u = F.U.uLift.value[i], q = W[k]; u.set(0, 0, 0, glass > .3 && HID.has(i) ? -1 : 0); if (u.w < 0 || !P || !q || !lift) return; if (i === pick) u.set(0, 0, 40 + .5 * P.size[2] + 40, lift).multiplyScalar(lift).w = lift; else if (k !== 'fat' && k !== 'diaphragm' && k !== 'vessels' && k !== 'veins') { const dx = q.mid[0] - P.mid[0], dy = q.mid[1] - P.mid[1], l = Math.hypot(dx, dy) || 1, a = lift * 16 * Math.exp(-l / 160); u.set(dx / l * a, dy / l * a, 0, 0); } });
+        const e = lens && TRIP.view.who && TRIP.view.who !== F.k ? 1 : 0, some = open > .5 && glass < .01 && pick < 0; F.body.geometry = F.G[e]; F.heart.geometry = F.H[e]; F.G[e].setDrawRange(0, some ? F.M.front[e] : Infinity); F.H[e].setDrawRange(0, some ? F.M.heart[e] : Infinity);
       }
     },
     anchors: { origin: [0, 0, 0] }, labels: [],
