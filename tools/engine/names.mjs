@@ -21,6 +21,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { strip } from '../packages/lint.mjs';
+import { isFilm } from './groups.mjs';
 
 // a text read: code (its comments blanked) and bare (its strings' and patterns' words blanked too: every bracket and name left is
 // code), as long as the text itself. The last one is kept: a story's sets are a long text, asked for by each check here
@@ -284,9 +285,9 @@ export function nameFaults(src, sets, tld, pre = '') {
   return [...new Set(out)];
 }
 // ---- the params the timeline moves, or starts with, that nothing can read: no set declares one of that name, and it stands nowhere in the story's code or the
-// engine's, whole or put together from a set's name and '_<rest>'. Of a set whose params are not known for sure nothing is said
+// engine's (its comments left out), whole or put together from a set's name and '_<rest>'. Of a set whose params are not known for sure nothing is said
 let ENGINE = null;
-const engineText = () => (ENGINE = ENGINE || (d => fs.readdirSync(d).filter(f => /^e\d\w*\.js$/.test(f)).map(f => fs.readFileSync(path.join(d, f), 'utf8')).join('\n'))(path.dirname(fileURLToPath(import.meta.url))));
+const engineText = () => (ENGINE = ENGINE || (d => fs.readdirSync(d).filter(f => /^e\d\w*\.js$/.test(f)).map(f => strip(fs.readFileSync(path.join(d, f), 'utf8')).code).join('\n'))(path.dirname(fileURLToPath(import.meta.url))));
 export function unread(src, sets, tld, files = ownFiles(src), D = known(sets, files)) {
   if (!tld || !Array.isArray(tld.ev)) return [];
   const names = [...D.params.keys()], all = [...D.params.values()].flatMap(p => p || []), at = lineIn(src), out = [], done = new Set();
@@ -332,7 +333,7 @@ export function unshown(src, sets, tld, pre = '') {
   // (a story that lists its sets itself builds those alone: SET_ORDER, in its engine files or its sets)
   const SO = list('SET_ORDER'), order = SO && new Set(SO.map(word));
   // (a film that moves through one world shows its sets by the way itself, way.js: known only once it runs)
-  const way = E.some(f => /(?<![\w$.])(?:TRIP|wayStep)\b/.test(f.bare));
+  const way = isFilm(src) || E.some(f => /(?<![\w$.])(?:TRIP|wayStep)\b/.test(f.bare));
   const readable = !!tld && Array.isArray(tld.ev) && !!SC && !scenes.has(undefined) && !E.some(f => /\+\s*(['"])_a\1|\}_a`/.test(f.code));
   for (const [k, r, begins] of at) {
     if (order && !order.has(k)) continue;
