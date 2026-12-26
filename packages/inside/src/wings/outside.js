@@ -19,7 +19,7 @@ const OUTSIDE = (() => {
   const AT = {
     top: 7.2, topXR: 7.05,         // the far stop
     land: [7.3, 6.32],             // what is looked at goes from the ball's middle to its ground
-    level0: [7.05, 6.36],          // in a headset the ball, till then at the height of your eyes, north up, Vienna facing you, comes to lie level under you
+    level0: [7.05, 6.2],           // in a headset the ball, till then at the height of your eyes, north up, Vienna facing you, comes to lie level under you
     relief: [6.72, 6.36],          // the mountains, twenty times too high, sink to dive3's
     like: [6.70, 6.34],            // the living Earth's light and clouds become the other's
     life: [6.40, 6.33],            // ships, planes, routes go
@@ -75,7 +75,7 @@ const OUTSIDE = (() => {
     const xr = !!o.xr, k = on(AT.land, Z), l = lw(Z), w = Math.pow(10, l), pitch = xr ? LEAN * (1 - on(AT.level0, Z)) : tilt(Z), yaw = xr ? -HEAD * (1 - on(AT.level0, Z)) : az(Z) - HEAD;
     let q = mul(about(1, 0, 0, pitch), about(0, 1, 0, yaw)), f = [0, -R * (1 - k), 0];
     if (xr) {
-      const [up, back] = seat(o.eye || 1.4), t = 1 - on(AT.level0, Z), un = v => rot([-q[0], -q[1], -q[2], q[3]], v); let v;
+      const [up, back] = seat(o.eye || 1.6), t = 1 - on(AT.level0, Z), un = v => rot([-q[0], -q[1], -q[2], q[3]], v); let v;
       // (still a ball before you: its middle by how far off its near side is and how low it hangs, from the globe's place to where the ground lies under the seat)
       if (t > 0) { const r = R / w, y = up(l) + r, z0 = back(l), a = Math.atan2(y, z0), b = a + (HANG[1] * D - a) * t, g = Math.hypot(y, z0) - r, d = r + g + (HANG[0] - g) * t; v = un([0, Math.sin(b) * d, Math.cos(b) * d - BACK.xr]); f = [w * v[0], w * v[1] - R, w * v[2]]; }
       else { v = un([0, up(l), back(l) - BACK.xr]); f = f.map((x, i) => x + w * v[i]); }
