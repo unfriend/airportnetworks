@@ -157,7 +157,7 @@ def quick(s, names=None, h=2.2):
         b, d = s.O[n]; G = s.L.grid(b, d); q = max(1, 1)
         from skimage import measure
         if d.min() >= 0: continue
-        v, f, *_ = measure.marching_cubes(np.pad(d, 1, constant_values=9), 0, step_size=1); ms.append((Mesh((v - 1) * H + G.lo, f[:, ::-1]), next(c for q, c in COL.items() if n.startswith(q))))
+        v, f, *_ = measure.marching_cubes(np.pad(d, 1, constant_values=9), 0, step_size=1); ms.append((Mesh((v - 1) * H + G.lo, f), next(c for q, c in COL.items() if n.startswith(q))))
     ms.append((drape(s, s.bed, s.inside < 10), COL['bed']))
     for n, (Z, r) in s.sheets.items(): ms.append((drape(s, Z, r < 5), '#e8c060'))
     return ms
