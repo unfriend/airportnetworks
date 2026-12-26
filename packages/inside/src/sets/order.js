@@ -1,5 +1,5 @@
 // Which level of which wing is made next, and which wing is let go: numbers only, no three.js, so test-order.mjs asks it as the story does (sets/wings.js). A file of helpers, not a set.
-// A wing here is { name, D: { place or organ, sets: { <set>: { lw: [there from, whole, whole till, gone], fork, net } } }, up: { <set>: made }, fail, mb, W (its program), used (when it last showed, ms) }.
+// A wing here is { name, D: { place or organ, sets: { <set>: { lw: [there from, whole, whole till, gone], fork, net } } }, up: { <set>: made }, fail, mb, size (what it took last time), W (its program), used (when it last showed, ms) }.
 // The view, V: { lw: where it stands, goal: where it goes (the same: it rests), organ, fork: where it goes, from: the organ it is still in, skip: it goes there through the dark, net: the network switch,
 //   hint: an organ pointed at, still: it has stood a while, big: how many MB the wings may hold, now: ms }
 //   ORDER.next(wings, V)   { w, set, rank } or null.   rank below 10: the view needs it (what shows where it stands, then what comes on its way, the nearest first); below 40: somebody is about to; else while one looks
@@ -28,7 +28,7 @@ const ORDER = (() => {
   // of this wing alone, or of all: what is made next
   function next(wings, V) {
     R.w = null; R.rank = 1e9; let held = 0; for (const w of wings) if (w.W) held += w.mb;
-    for (const w of wings) { if (w.fail) continue; for (const k in w.D.sets) { if (w.up[k]) continue; const r = rank(w, k, V); if (r >= R.rank || r >= 90 || (r >= 10 && r < 25 && w.D.place && held + (w.W ? 30 : 80) > V.big) || (r >= 40 && (!V.still || held + (w.W ? 30 : 80) > V.big))) continue; R.w = w; R.set = k; R.rank = r; } }
+    for (const w of wings) { if (w.fail) continue; for (const k in w.D.sets) { if (w.up[k]) continue; const r = rank(w, k, V); if (r >= R.rank || r >= 90 || (r >= 10 && r < 25 && w.D.place && held + (w.W ? 30 : w.size || 80) > V.big) || (r >= 40 && (!V.still || held + (w.W ? 30 : w.size || 80) > V.big))) continue; R.w = w; R.set = k; R.rank = r; } }
     return R.w ? R : null;
   }
   function drop(wings, V, made) {
