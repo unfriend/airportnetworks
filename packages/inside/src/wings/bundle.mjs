@@ -22,6 +22,17 @@ export const EDITS = {
     // (from high up the land is clear: a thinner veil of air over it, and the bright line of air round it stays)
     ['VEIL=[[7.3,1],[4.4,1],', 'VEIL=[[7.3,.5],[6.1,.5],[5.4,.75],[4.6,1],[4.4,1],'],
     ['RIM=[[7.3,1.1],[6.4,.8],[5.4,.28],', 'RIM=[[7.3,1.5],[6.2,1.5],[5.4,.75],'],
+    // (the meadow the hall stands on: a picture of ours over all three of the park's grounds, src/models/meadow.mjs; it is as fine as the lawn round the blanket was, so that level is not needed)
+    ['uniform sampler2D uLawn, uTurf, uTuft;', 'uniform sampler2D uLawn, uTurf, uTuft, uHall;'],
+    ['vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw);', 'vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); { vec2 h = L.xz / 144.0 + 0.5, m = abs(h - 0.5); c = mix(c, texture2D(uHall, clamp(h, 0.0, 1.0)), smoothstep(0.497, 0.44, max(m.x, m.y))); }'],
+    ['uLawn:{value:FORMS.tex(name)}', "uLawn:{value:FORMS.tex(name)},uHall:{value:FORMS.tex('park.hall')}"],
+    ['HAND=1.8,OUT=PARK_OUT', 'HAND=-9,OUT=PARK_OUT'],
+    // (and what stood where the house is, and twenty metres round it: trees, people, their blankets)
+    ['const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(', 'const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(OUTSIDE.clear(all.pos[4*i],all.pos[4*i+2])>=OUTSIDE.CLEAR&&('],
+    ['r<some[1]))I.push(i);}', 'r<some[1])))I.push(i);}'],
+    ["const all=FORMS.geo('park.people'),", "const all=viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),"],
+    ["whole=3*FORMS.anchor('park.whole'),", 'whole=all.userData.whole,'],
+    ["const g=FORMS.geo('park.specks');", "const g=viennaClear(FORMS.geo('park.specks'));"],
   ],
   globe: [
     ['W.xr = !!(r.xr && r.xr.isPresenting);', 'W.xr = WING.xr;'],
@@ -50,8 +61,9 @@ export function bundle(out = path.join(here, '..', 'shots')) {
   const dive = edit(fs.readFileSync(D, 'utf8'), EDITS.vienna), air = edit(fs.readFileSync(A, 'utf8'), EDITS.globe).replace(/^[\s\S]*?HOST\.register\('airports3d', function \(HOST\) \{\n'use strict';\n/, '').replace(/\/\/ what the harness asks of the program[\s\S]*$/, '');
   const text = `// written by packages/inside/src/wings/bundle.mjs: the outer wings, each giver in its own scope; never committed\n${read('outside.js')}
 const WINGS = {};
-WINGS.vienna = function (THREE, HOST, GL, XR, pkgUrl) {
+WINGS.vienna = function (THREE, HOST, GL, XR, giverUrl) {
 'use strict';
+const pkgUrl = f => (/(^|\\/)data\\/meadow\\.bin$/.test(f) ? HOST.pkgUrl('inside', f) : giverUrl(f));
 ${dive}
 ${read('vienna.js')}
 return VIENNA;
