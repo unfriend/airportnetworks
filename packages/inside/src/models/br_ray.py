@@ -2,6 +2,8 @@
 (a warm key from the upper left, a cool one from the right, the open sky's share, light that comes through), with every point's way and depth beside it."""
 from br_grow import *
 from PIL import Image
+import resource
+resource.setrlimit(resource.RLIMIT_DATA, (int(3.9e9), resource.getrlimit(resource.RLIMIT_DATA)[1]))   # (the machine is shared: better this job stops than another's)
 PITCH = 12.; _c, _s = np.cos(np.radians(PITCH)), np.sin(np.radians(PITCH))
 VIEW = np.array([0, -_s, -_c]); UP = np.array([0, _c, -_s]); RIGHT = np.array([1., 0, 0])   # (block frame: the way you look, up and right in the picture)
 KEYV = norm(np.array([-.62, .66, .58])); KEY = RIGHT * KEYV[0] + UP * KEYV[1] - VIEW * KEYV[2]
@@ -43,10 +45,9 @@ def render(soup, pl, ss=2, ao=20, reach=None, keys=8, haze=None, back=None, far=
             hh = (back - d).astype(F); c = haze(c, P, hh) if haze else c; col[ok] = c; nv[ok] = np.stack([N @ RIGHT, N @ UP, N @ -VIEW], 1); hgt[ok] = hh; kind[ok] = K
         if post: col = post(col, X, Y, ok)
         k = (j1 - j0) // ss; f = lambda a: a.reshape(k, ss, pl.px, ss, -1).mean((1, 3)); return f(col).astype(F), f(nv).astype(F), f(hgt).astype(F)[..., 0], kind.reshape(j1 - j0, W)[::ss, ::ss]
-    row = row // ss * ss; global _part; _part = part; todo = list(range(0, H, row)); 
-    with mp.get_context('fork').Pool(workers) as pool: R = pool.map(_go, todo, 1)
+    row = row // ss * ss; todo = list(range(0, H, row)); 
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(workers) as pool: R = list(pool.map(part, todo))
     return [np.concatenate([a[i] for a in R]) for i in range(4)]
-_part = None
-def _go(j): return _part(j)
 def tone(c, ex=1.): return np.sqrt(np.clip(1 - np.exp(-np.clip(c, 0, None) * ex * 1.25), 0, 1))   # (only for looking at a plate alone)
 def save(c, path, ex=1.): Image.fromarray((tone(c, ex) * 255).astype(np.uint8)).save(path)
