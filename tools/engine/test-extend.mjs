@@ -34,7 +34,9 @@ import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { engineFile, resolve, isFilm, DEFAULTS } from './groups.mjs';
 import { slices as cutSets } from './slices.mjs';
-import { texts, dupes, compiles, needDecl, needsBad, needsFloor, scriptFaults, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
+import { spawnSync } from 'node:child_process';
+import { scriptFaults } from './names.mjs';
+import { texts, dupes, compiles, needDecl, needsBad, needsFloor, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
 import { parts as partsMap } from './parts.mjs';
 import { slim } from './slim.mjs';
 import { patches, words } from './patches.mjs';
@@ -454,14 +456,24 @@ const lines = t => t.split('\n');
   // a build that cuts its sets into pieces leaves the ruler's alone, and still refuses a set it cannot read
   const cut = t => { try { return cutSets(t, {}); } catch (e) { return 'no: ' + e.message; } }, RUL = 'const RULER = wayRuler(TRIP, {});\nSETS.trip = RULER.set;\n';
   ok(cut(RUL) === RUL && /^no: /.test(cut('SETS.sea = other;\n')), 'the ruler of a way is no set to cut', [cut(RUL), cut('SETS.sea = other;\n')]);
-  // the script's names in the story's own files (sets/way.js as score.mjs writes it)
-  const set = (f, t) => { fs.mkdirSync(path.join(src, 'sets'), { recursive: true }); fs.writeFileSync(path.join(src, 'sets', f), t); }, W = '// Written by node tools/story/score.mjs filmy from src/script.mjs\nconst STOPS = { "top": 3 };\nconst MARK = { "fell": 4.5 };\n', words = { strings: { 'a.one': {} } };
-  set('way.js', W); set('sea.js', '// MARK.gone is a comment\nconst A = MARK.fell + 1, B = STOPS.top;\n'); put('e3_story.js', "const panelSays = () => ({ amber: ['a.one'], values: { 'a.one': [1.5] } });\nfunction buildStory() {}\n");
-  ok(!scriptFaults(src, words).length, 'a mark, a stop and a line the script has are fine', scriptFaults(src, words));
-  set('sea.js', 'const A = MARK.fell,\n  B = MARK.gone, C = STOPS.low;\n'); put('e3_story.js', "const panelSays = () => ({ amber: ['a.two'] });\nfunction buildStory() { return 'x.y'; }\n"); const sf = scriptFaults(src, words);
-  ok(sf.length === 3 && /^src\/sets\/sea\.js:2 goes by MARK\.gone, .* no mark of that name \(it has: fell\)$/.test(sf[0]) && /STOPS\.low.*\(it has: top\)/.test(sf[1]) && /panelSays speaks of the line a\.two/.test(sf[2]), 'one it has no more is refused, with its line and what there is', sf);
-  set('way.js', 'const MARK = {};\n'); ok(!scriptFaults(src, words).length, 'a way.js the script tool did not write is left alone');
   ok(needsFloor('//#use @x\n//#use wayHand LOOK FIT~2 DEF_MORE~2 xrZoom~2 frameSets frameDraw labelEnd benchHide\n').floor === 407, 'they need shell 407');
+}
+
+// (the same day) what a film story takes by name from its script, its words and the engine: the film starter with one name wrong at a time, each refused with its file and line and the right name
+{
+  const from = path.join(ROOT, 'packages', 'starter-film', 'src'), src = path.join(TMP, 'packages', 'starter-film', 'src'); fs.cpSync(path.join(from, '..'), path.join(src, '..'), { recursive: true });
+  const T = f => fs.readFileSync(path.join(from, f), 'utf8'), put = (f, t) => fs.writeFileSync(path.join(src, f), t), tl = JSON.parse(T('timeline.json')), run = () => scriptFaults(src, ['way', 'data', 'world', 'look', 'trip', 'cell', 'globin'].map(n => fs.readFileSync(path.join(src, 'sets', n + '.js'), 'utf8')).join('\n'), tl);
+  const E3 = 'engine/e3_story.js', E4 = 'engine/e4_explore.js', LK = 'sets/look.js', CELL = 'sets/cell.js', GLOB = 'sets/globin.js', WAY = 'sets/way.js', add = t => x => x + '\n' + t + '\n', to = (a, b) => x => { if (!x.includes(a)) throw new Error('the starter has no ' + a); return x.split(a).join(b); };
+  const L = [['a mark', CELL, to('MARK.dive', 'MARK.dvie'), /^src\/sets\/cell\.js:\d+ goes by MARK\.dvie, .* no mark of that name \(did you mean dive\?\) \(it has: dive, /], ['a mark in brackets', CELL, to('MARK.dive', "MARK['dvie']"), /MARK\.dvie/], ['a mark taken apart', GLOB, add('const { bench, opne: o } = MARK;'), /MARK\.opne/], ['a stop', E4, to('STOPS.seats', 'STOPS.seat'), /^src\/engine\/e4_explore\.js:\d+ goes by STOPS\.seat, .*did you mean seats/],
+    ['how fast time runs', WAY, to("'slow'", "'slwo'"), /^src\/script\.mjs: from 22\.6 s on it says how fast time runs, 'slwo', and src\/text\.json has no "pace\.slwo" \(did you mean slow\?\)/], ['a label', CELL, to("['cell', [2.4", "['cel', [2.4"), /^src\/sets\/cell\.js:\d+: the scene has a label 'cel', .*"lbl\.cel" \(did you mean cell\?\)/], ['a mark of the ruler', 'sets/trip.js', to("['virus'", "['vrius'"), /^src\/sets\/trip\.js:\d+: the ruler has a mark 'vrius'.*did you mean virus/],
+    ['a mark of the ruler in a list of its own', 'sets/trip.js', x => "const THINGS = [['paper', 1e-4], ['bgu', 1e-6]];\n" + x.replace(/marks: \[\[.*?\]\]/, 'marks: THINGS'), /^src\/sets\/trip\.js:1: the ruler has a mark 'bgu'/], ['a stop without words', WAY, to('"crowd": 31', '"crwod": 31'), /it has a stop 'crwod', a chip in explore mode \(HAND\.stops\), and .* no "ctl\.crwod" \(did you mean crowd\?\)/],
+    ['a param read', CELL, to('S.globin_o2', 'S.globin_02'), /^src\/sets\/cell\.js:\d+ reads S\.globin_02, which the set globin has no param of \(did you mean globin_o2\?\)/], ['a line of the panel', E3, to("'cell.in'", "'cell.inn'"), /^src\/engine\/e3_story\.js:\d+: panelSays speaks of the line cell\.inn, .*did you mean cell\.in\?/], ['such lines in a list of its own, in another file', LK, x => { put(E3, T(E3).replace(/amber: \[.*?\]/, 'amber: BRIGHT')); return x + "\nconst BRIGHT = ['cell.in', 'crowd.mny'];\n"; }, /^src\/sets\/look\.js:\d+: panelSays speaks of the line crowd\.mny/],
+    ['lookMore', LK, to('lookMore', 'lookmore'), /^src\/sets\/look\.js:\d+: lookmore is called by nobody: .* is lookMore/], ['frameSets', E4, add('function frameSet(at, S) {}'), /frameSet is called by nobody: .* is frameSets/], ['labelEnd', E4, add('const labelEnds = () => 300;'), /labelEnds is called by nobody: .* is labelEnd /], ['loadAlso', 'engine/e7_app.js', () => '//#extend film\nfunction loadALso(at, ms) {}\n', /^src\/engine\/e7_app\.js:2: loadALso is called by nobody: .* is loadAlso/]];
+  ok(JSON.stringify(run()) === '{"out":[],"warn":[]}', 'the film starter as it is: no name wrong', run());
+  for (const [what, f, edit, re] of L) { const old = fs.existsSync(path.join(from, f)) ? T(f) : null, e3 = T(E3); put(f, edit(old)); const r = run(); ok(r.out.length === 1 && re.test(r.out[0]), `a wrong name is refused: ${what}`, r); if (old === null) fs.renameSync(path.join(src, f), path.join(src, f + '.off')); else put(f, old); put(E3, e3); }
+  put(E4, T(E4) + "\nfunction storyValues() {}\nconst reading = S => S.other_thing + S.cell_a;\nconst say = 'MARK.gone', k = 'dive', m = MARK[k];\n"); { const r = run(); ok(!r.out.length && r.warn.length === 1 && /storyValues is used nowhere; the engine asks a story for storyVals/.test(r.warn[0]), 'what the text cannot say for sure is said or left alone, never refused', r); } put(E4, T(E4));
+  put(WAY, T(WAY).replace(/^\/\/ Written by.*/, '// my own way')); put(CELL, T(CELL).replace('MARK.dive', 'MARK.other')); ok(!run().out.length, 'a way.js the script tool did not write is left alone', run()); put(WAY, T(WAY));
+  const b = spawnSync(process.execPath, [path.join(src, 'build.mjs'), '--root', ROOT], { encoding: 'utf8' }); ok(b.status === 1 && /^packages\/starter-film: src\/sets\/cell\.js:\d+ goes by MARK\.other/m.test(b.stdout), 'and the build stops at it', b.stdout + b.stderr);
 }
 
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up stories in ${TMP}${KEEP ? ', kept' : ', removed'})`);
