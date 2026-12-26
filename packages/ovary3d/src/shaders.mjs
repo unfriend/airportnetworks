@@ -2,7 +2,8 @@
 // only the page's lens asks for (page), and the moments of the story a load goes through once, unseen, so that nothing is used for the first time later (at; sets/calm.js, loadThrough).
 //   node packages/ovary3d/src/shaders.mjs [--check] [--list] [--salt word] [--cap 106]
 // The load fetches it first and can so have the programs made one by one from its first second on, while the models still come (sets/calm.js, askTurn). Run it after the build, after any change to
-// a scene's looks or to the timeline (test-data.mjs says when the file is behind). An old file is no fault in a headset: a text it does not know is asked for on the spot, one that nobody uses any
+// a scene's looks, to the timeline or to the shared light and makers (FXK, fxMakers, fxLight in tools/engine/e1_head.js; test-data.mjs, tools/engine/reach.mjs and all.mjs --check say when the
+// file is behind). An old file is no fault in a headset: a text it does not know is asked for on the spot, one that nobody uses any
 // more costs its 50 to 100 ms of a first opening.
 // --list: every program, by scene, with what it costs and which parts of the scenes draw with it.
 // Texts of one kind stand together in one program (src/merge.mjs), so long as that takes a driver no more than --cap ms.
@@ -16,10 +17,16 @@ import { fileURLToPath } from 'url';
 import { lean, cost, ops } from './lean.mjs';
 import { groups } from './merge.mjs';
 import { read, write } from './models/lib.mjs';
+import { parts } from '../../../tools/engine/parts.mjs';
+import { tokens } from '../../../tools/engine/slim.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), a = process.argv.slice(2), sa = a.indexOf('--salt'), salt = sa < 0 ? '' : a[sa + 1] || '-';
 if (salt && (!/^[A-Za-z0-9]{1,16}$/.test(salt) || a.includes('--check'))) { console.log('--salt <word>: up to 16 letters and digits, and not with --check'); process.exit(2); }
-// what the texts and the moments come from: the sets' files and the timeline
-export function sources() { const h = crypto.createHash('sha256'); for (const f of [...fs.readdirSync(path.join(here, 'sets')).filter(f => f.endsWith('.js')).sort().map(f => 'sets/' + f), 'timeline.json', 'lean.mjs', 'merge.mjs']) h.update(f + '\n').update(fs.readFileSync(path.join(here, f), 'utf8').replace(/\r/g, '')); return h.digest('hex').slice(0, 16); }
+// what the texts and the moments come from: the sets' files, the timeline, and of the engine's parts those the story's light and its things are made by (as engine/e1_head.js takes them; their words
+// alone: a comment in a part changes no text). P: the parts, name -> text (test-data.mjs tries a changed one)
+export function sources(P = parts('e1_head')) { const h = crypto.createHash('sha256'); for (const n of [...fs.readFileSync(path.join(here, 'engine', 'e1_head.js'), 'utf8').matchAll(/^\/\/#use (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/)).filter(n => /^fx/i.test(n)).sort()) h.update(n + '\n').update(tokens(P.get(n)).filter(t => t.k !== 'c').map(t => t.v).join(' '));
+  for (const f of [...fs.readdirSync(path.join(here, 'sets')).filter(f => f.endsWith('.js')).sort().map(f => 'sets/' + f), 'timeline.json', 'lean.mjs', 'merge.mjs']) h.update(f + '\n').update(fs.readFileSync(path.join(here, f), 'utf8').replace(/\r/g, '')); return h.digest('hex').slice(0, 16); }
+// '' while the file is what they give, else what to run (tools/engine/reach.mjs and all.mjs ask every package's src/shaders.mjs that has it)
+export const behind = () => (read('shaders').meta.src === sources() ? '' : 'packages/ovary3d/data/shaders.bin is behind the scenes or the shared makers: run node packages/ovary3d/src/shaders.mjs (a browser, about a minute), then node tools/packages/scan.mjs');
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { start } = await import('./pages.mjs'), app = await start(), pg = await app.page({ w: 320, h: 200, noUi: true, lens: 0, route: c => c.route(u => u.pathname.endsWith('/ovary3d/data/shaders.bin'), r => r.fulfill({ status: 404, body: '' })) });   // (without the file as it was: the scenes alone say what is in it)
   if (pg.dead) { console.log(pg.errors.join('\n')); await app.end(); process.exit(1); }

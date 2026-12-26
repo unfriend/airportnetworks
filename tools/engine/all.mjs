@@ -39,6 +39,8 @@
 // besides those whose own text changed. (25 December 2026) And it names the stories the change does not reach, since they
 // keep their own copy of the part (hooks.mjs ownCopies): a warning, never a failure.
 // [--since <commit>]: the commit the parts are compared with (default HEAD).
+// (26 December 2026) A file a story makes from the parts with a browser (ovary3d's data/shaders.bin) is not made here: when
+// it is behind, the command that makes it is named (reach.mjs behindLines), and --check fails.
 // 17 December 2026 (plan row IR), a giver's readers tested: with files of packages/ given, after the builds each story that
 // reads one of them (its takers, not the file's own story) is proved too: its own tests (src/test-*.mjs) run and, where
 // Playwright with Chromium is installed, it is opened headless (tools/packages/check.mjs --load); the readers with no test
@@ -55,7 +57,7 @@ import { packed } from './pack.mjs';
 import { engineFile, hasEngine, GROUPS, groupNames } from './groups.mjs';
 import { usesTable, reaches } from './uses.mjs';
 import { PROGRAM_MOVED, storyFiles } from './story.mjs';
-import { reachSince, ownLines } from './reach.mjs';
+import { reachSince, ownLines, behindLines } from './reach.mjs';
 import { proveReaders } from './readers.mjs';
 import { copiesOf, copyWarnings } from './copies.mjs';
 import { args as parseFlags } from '../lib/args.mjs';
@@ -131,6 +133,8 @@ if (!R.ok) console.log(`(engine.js at ${since} could not be read: the stories a 
 else if (R.parts.length || R.kit) console.log(`parts changed since ${since}: ${R.parts.map(p => `${p.area} ${p.name}${p.how === 'changed' ? '' : ` (${p.how})`}`).join(', ')}${R.kit ? (R.parts.length ? ', ' : '') + 'the kit' : ''}; ${byPart.length ? `taken by ${byPart.join(' ')}` : 'no story takes them'}`);
 // (and those it does not reach: a story that keeps its own copy of a part that changed, 25 December 2026)
 for (const l of ownLines(R.own)) console.log(l);
+// (and the files a build does not make: what to run for each that is behind)
+for (const l of await behindLines(root, only)) { if (check) bad++; console.log(l); }
 const ownMoved = [...moved];
 for (const k of byPart) moved.add(k);
 if (moved.size) {

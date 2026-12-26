@@ -10,12 +10,15 @@
 // (25 December 2026) And the stories a change does NOT reach: those that keep their own copy of a part that changed (they
 // declare its names themselves and do not take it, tools/engine/hooks.mjs ownCopies), which a fix is brought over to by
 // hand or not at all: own, ownLines(). Until then a change to the engine's frame was silent about sixteen stories.
-// exports: engineAt, partsChanged, takers, reachSince, ownLines
+// (26 December 2026) And the files a story makes from the parts besides its build (ovary3d's data/shaders.bin, the texts of
+// its programs): a package whose src/shaders.mjs exports behind() says itself whether its file is current and what to run:
+// behindLines(). all.mjs prints them too, and its --check fails on one.
+// exports: engineAt, partsChanged, takers, reachSince, ownLines, behindLines
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { spawnSync } from 'child_process';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { norm, ownCopies } from './hooks.mjs';
 import { packed, AWAY } from './pack.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
@@ -79,12 +82,22 @@ export function ownLines(own) {
   return [`not reached: stories with their own copy of a part that changed (look whether the change belongs there too, by hand):`,
     ...[...own].map(([id, L]) => `  ${id}: ${L.map(([k, names]) => k + (!names.length ? ' (left out)' : names.length === 1 && names[0] === id.split(' ')[1].replace(/~\d+$/, '') ? '' : ` (${names.join(' ')})`)).join(' ')}`)];
 }
+// what each package's src/shaders.mjs says of its file, [] when all are current (keys: those packages alone)
+export async function behindLines(root = ROOT, keys = null) {
+  const out = [];
+  for (const k of fs.readdirSync(path.join(root, 'packages')).sort()) {
+    const f = path.join(root, 'packages', k, 'src', 'shaders.mjs'); if ((keys && !keys.has(k)) || !fs.existsSync(f) || !/^export const behind\b/m.test(fs.readFileSync(f, 'utf8'))) continue;
+    try { const l = (await import(pathToFileURL(f).href)).behind(); if (l) out.push(l); } catch (e) { out.push(`packages/${k}/src/shaders.mjs cannot say whether its file is current: ${e.message}`); }
+  }
+  return out;
+}
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const A = process.argv.slice(2), si = A.indexOf('--since'), ref = si >= 0 ? A[si + 1] : 'HEAD';
   const r = reachSince(ref);
   if (A.includes('--json')) { console.log(JSON.stringify({ ok: r.ok, parts: r.parts, kit: r.kit, stories: Object.fromEntries(r.stories), own: Object.fromEntries(r.own) })); process.exit(r.ok ? 0 : 1); }
   if (!r.ok) { console.log(`engine.js at ${ref} could not be read (no such commit, or one from before engine.js, v276)`); process.exit(1); }
+  for (const l of await behindLines()) console.log(l);
   if (!r.parts.length && !r.kit) { console.log(`no part's code changed since ${ref} (comments and spaces aside)`); process.exit(0); }
   console.log(`parts changed since ${ref}: ${r.parts.map(p => `${p.area} ${p.name}${p.how === 'changed' ? '' : ` (${p.how})`}`).join(', ')}${r.kit ? (r.parts.length ? ', ' : '') + 'the kit' : ''}`);
   const K = [...r.stories.keys()];
