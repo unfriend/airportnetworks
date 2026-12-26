@@ -1,6 +1,6 @@
 // Pictures of any place on the ways, and a whole way down and up in steps, to judge the hand-overs by.
-//   node packages/inside/src/look.mjs --at w.liver --lw -4,-4.5 [--look open]       one picture a width
-//   node packages/inside/src/look.mjs --way w.liver [--from .02 --to -8.7] [--step .02] [--back] [--twist 120]      every step a frame: f00000.jpg ..., sheet.jpg, report.txt (what leaps from one to the next)
+//   node packages/inside/src/look.mjs --at w.liver --lw=-4,-4.5 [--look open]       one picture a width
+//   node packages/inside/src/look.mjs --way w.liver [--from=.02 --to=-8.7] [--step .02] [--back] [--twist 120]      every step a frame: f00000.jpg ..., sheet.jpg, report.txt (what leaps from one to the next)
 //   node packages/inside/src/look.mjs --ride hall@.02,w.liver@-4 [--pace normal] [--fps 15]                     as the hand rides it, in seconds
 // --headset: as an eye at the headset's seat sees it. --panel: the page with its panel. --size 960x600. --out <folder>. --twist: the base turned by so many degrees and the view with it: from the
 // organ's surface down the pictures must be the same as without. --eval '<js>' runs in the story first. Pictures go outside the repository: give --out
