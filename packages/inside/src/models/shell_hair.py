@@ -9,7 +9,7 @@ LINE = dict(   # the hairline, seen from that middle: degrees round from the fro
     m=[(0, 27), (14, 28), (28, 31), (38, 32), (47, 26), (56, 13), (63, 1), (68, -13), (73, -21), (77, -16), (82, -12), (93, -12), (101, -17), (109, -29), (121, -43), (146, -50), (180, -51)])
 
 
-def ear(k, p): x = abs(p[:, 0]); w = dict(w=.0755, m=.0800)[k]; return sm(w, w + .0035, x) * (1 - sm(.058, .064, p[:, 1]))   # (what stands out there is the ear: no hair on it)
+def ear(k, p): x = abs(p[:, 0]); w = dict(w=.0755, m=.0800)[k]; return sm(w, w + .0035, x) * (1 - sm(*dict(w=(.053, .060), m=(.047, .056))[k], p[:, 1]))   # (what stands out there is the ear: no hair on it)
 def seen(k, p): d = p - MID[k]; r = np.linalg.norm(d, axis=1); return d / r[:, None], r
 def edge(k):   # the hairline as places on the unit sphere, all the way round, a point every half degree
     from scipy.interpolate import PchipInterpolator as P
@@ -69,13 +69,14 @@ def hers(p, seed=4):
     hl = np.linspace(-np.pi, np.pi, 181); near = abs(far) < .004; ha = np.array([np.median(ro[near & (abs((th - a + np.pi) % (2 * np.pi) - np.pi) < .10)]) if (near & (abs((th - a + np.pi) % (2 * np.pi) - np.pi) < .10)).any() else np.nan for a in hl]); ok = ~np.isnan(ha); ha = np.interp(hl, hl[ok], ha[ok]); at = lambda a: np.interp((a + np.pi) % (2 * np.pi) - np.pi, hl, ha)
     def add(n, W, H, G, sit, first, last, long=None, gr=(3, 6)):
         for i in range(n):
-            m = -np.pi + 2 * np.pi * (i + .5 + rg.uniform(-.38, .38)) / n; a = at(m) + rg.uniform(*first); b = a + rg.uniform(*long) if long else end + rg.uniform(*last); w = W * rg.uniform(.65, 1.45); wav = .055 * np.cos(m) ** 2 + .02
+            m = -np.pi + 2 * np.pi * (i + .5 + rg.uniform(-.38, .38)) / n; a = at(m) + rg.uniform(*first); b = a + rg.uniform(*long) if long else end + rg.uniform(*last); w = W * rg.uniform(.65, 1.45); wav = .085 * np.cos(m) ** 2 + .030
             L.append([m, a, b, w, H * rg.uniform(.7, 1.3), wav * rg.uniform(.7, 1.3), rg.uniform(3.0, 3.6), m * 1.5 + rg.normal(0, .35), rg.choice([-1, 1]) * rg.uniform(.2, .6), rg.integers(*gr), G * rg.uniform(.6, 1.4), rg.uniform(0, 6.283), rg.uniform(.35, 1.1), .5, rg.uniform(-.04, .04), sit + rg.uniform(0, .0014)])
-    add(30, .25, .0048, .0010, .0, (-.12, .04), (-.4, .2), None, (4, 8)); add(24, .12, .0036, .0009, .0011, (-.05, .9), (-.4, .2), None, (3, 6)); add(34, .055, .0024, .0007, .0021, (-.05, 1.6), (0, 0), (.9, 2.4), (2, 4))
-    out = np.full(len(p), .0016); who = np.full(len(p), -1); locks(th, ro, sc, None, np.array(L, float), out, who)
-    fine = .00020 * np.sin(th * 170 + 3 * np.sin(ro * 2.3 + th * 5)) + .00014 * np.sin(th * 301 + 2 * np.sin(ro * 3.1 - th * 9)); comb = .5 + .5 * np.sin(th * 96 + 2.5 * np.sin(th * 13)) * np.sin(th * 41 + 1); top = sm(.55, .9, d[:, 2])   # (skin turns into hair lock by lock: each comb's tooth begins at its own place)
-    rag = far - (.0010 + .0070 * comb * (.35 + .65 * top)) * sm(.03, 0, far) + .0018 * np.sin(th * 7 + 1); e = sm(-.0005, .013, rag); dp = deep('w', p); vol = .0052 * (1 - np.exp(-np.minimum(dp, np.maximum(far, 0) * 1.5) / .017)) + .0040 * sm(.015, .075, dp)
-    h = np.where(rag > -.0005, e * (vol + np.maximum(out, 0)) + fine * sm(.0, .006, rag), 0)
+    add(22, .30, .0062, .0013, .0, (-.10, .16), (-.4, .2), None, (3, 6)); add(20, .15, .0056, .0011, .0014, (.0, .8), (-.4, .2), None, (2, 5)); add(26, .060, .0032, .0007, .0030, (-.02, 1.4), (0, 0), (.9, 2.4), (1, 3))
+    out = np.full(len(p), .0006); who = np.full(len(p), -1); locks(th, ro, sc, None, np.array(L, float), out, who)
+    fine = .00022 * np.sin(th * 150 + 3 * np.sin(ro * 2.3 + th * 5)) + .00014 * np.sin(th * 281 + 2 * np.sin(ro * 3.1 - th * 9)); front = sm(.55, .9, d[:, 2])
+    # the line itself: no step and no teeth. Hair lifts off the brow as a soft swell a thumb wide, and the cut deepens from a breath at the line to its full depth behind it; how fast changes from lock to lock
+    slow = 1 + .35 * np.sin(th * 5 + .6) + .25 * np.sin(th * 11 + 2); e = sm(.0005, .015, far * slow); cut = sm(.0015, .024, far * slow); dp = deep('w', p); vol = .0078 * (1 - np.exp(-np.minimum(dp, np.maximum(far, 0) * 1.5) / .021)) + .0046 * sm(.018, .080, dp)
+    h = np.where(far > .0002, e * vol + cut * np.maximum(out, 0) + e * .0006 * (1 - cut) * (.5 + .5 * np.sin(th * 61 + 2 * np.sin(th * 9))) + fine * sm(.001, .010, far), 0); rag = far
     # a few fine strands that would not lie, at the nape
     T = []
     for i in range(9):
@@ -85,12 +86,12 @@ def hers(p, seed=4):
 def his(p, seed=7):
     d, r = seen('m', p); far = inside('m', p); rg = np.random.default_rng(seed); W = nz(np.array([.10, .80, -.58]))   # (the whorl, on the crown a little to his left)
     # the roots: evenly over the scalp, nearest the whorl last, so that they lie on those before them like tiles
-    n = 5200; i = np.arange(n) + .5; f = np.arccos(1 - 2 * i / n); a = np.pi * (1 + 5 ** .5) * i; q = np.stack([np.cos(a) * np.sin(f), np.cos(f), np.sin(a) * np.sin(f)], 1); q = nz(q + rg.normal(0, .014, q.shape)); from scipy.spatial import cKDTree; t = cKDTree(d); D, ix = t.query(q); fr = far[ix]; ok = (D < .05) & (fr > -.0015 + .0035 * np.sin(q[:, 0] * 31) * np.sin(q[:, 0] * 13 + q[:, 1] * 17)); q, fr = q[ok], fr[ok]; o = np.argsort(-np.arccos(np.clip(q @ W, -1, 1)) + rg.normal(0, .05, len(q))); q, fr = q[o], fr[o]; T = []
+    n = 2300; i = np.arange(n) + .5; f = np.arccos(1 - 2 * i / n); a = np.pi * (1 + 5 ** .5) * i; q = np.stack([np.cos(a) * np.sin(f), np.cos(f), np.sin(a) * np.sin(f)], 1); q = nz(q + rg.normal(0, .014, q.shape)); from scipy.spatial import cKDTree; t = cKDTree(d); D, ix = t.query(q); fr = far[ix]; ok = (D < .05) & (fr > -.0015 + .0035 * np.sin(q[:, 0] * 31) * np.sin(q[:, 0] * 13 + q[:, 1] * 17)); q, fr = q[ok], fr[ok]; o = np.argsort(-np.arccos(np.clip(q @ W, -1, 1)) + rg.normal(0, .05, len(q))); q, fr = q[o], fr[o]; T = []
     for c, x in zip(q, fr):
         g = np.arccos(np.clip(c @ W, -1, 1)); away = nz(c * (c @ W) - W); az = np.arctan2(abs(c[0]), c[2]); side = np.sign(c[0]) or 1.; fwd = np.array([0, -.15, 1.]); fwd = nz(fwd - c * (fwd @ c)); down = nz(np.array([0, -1., .55]) - c * (np.array([0, -1., .55]) @ c)); back = nz(np.array([-.35 * side, -1., 0.]) - c * (np.array([-.35 * side, -1., 0.]) @ c))
         m = sm(.25, .7, g); front = 1 - sm(.7, 1.2, az); rear = sm(1.7, 2.2, az); go = nz(away * (1 - m * .75) + m * .75 * (front * (fwd + np.array([.30 * np.clip(c[0] * 4 - .25, -1, 1), 0, 0])) + (1 - front - rear) * down + rear * back)); go = nz(go - c * (go @ c)); sw = np.sin(5 * c[0] + 3 * c[1] + 4 * c[2]); an = .20 * sw + rg.normal(0, .10); s = np.cross(c, go); go = go * np.cos(an) + s * np.sin(an); s = np.cross(c, go); big = rg.uniform(0, 1) ** 1.5
-        tm = sm(.80, 1.1, az) * (1 - sm(1.75, 2.1, az)) * sm(.45, .15, c[1]); L = (.125 + .095 * big) * (1 - .35 * tm) * (.75 + .25 * sm(0, .025, x)); T.append([*c, *go, *s, L, (.016 + .017 * big) * (1 - .25 * tm), np.sign(np.sin(3 * c[0] - 4 * c[2] + 2 * c[1]) + rg.normal(0, .35)) * rg.uniform(.25, .55), (.0010 + .0011 * big + .0002 * rg.normal()) * (1 - .35 * tm), rg.integers(1, 3), rg.uniform(.0003, .0006), rg.uniform(0, 6.283), rg.uniform(0, .0007) * sm(0, .012, x), rg.uniform(-.45, .45)])
-    out = np.full(len(p), .0004); who = np.full(len(p), -1); tufts(d, np.array(T), out, who); az = np.arctan2(abs(d[:, 0]), d[:, 2]); tm = sm(.80, 1.15, az) * (1 - sm(1.8, 2.3, az)) * sm(.55, .1, d[:, 1]); dp = deep('m', p); vol = (.0034 * (1 - np.exp(-np.minimum(dp, np.maximum(far, 0) * 1.5) / .016)) + .0042 * sm(.02, .07, dp)) * (1 - .45 * tm)
+        tm = sm(.80, 1.1, az) * (1 - sm(1.75, 2.1, az)) * sm(.45, .15, c[1]); L = (.185 + .13 * big) * (1 - .35 * tm) * (.75 + .25 * sm(0, .025, x)); T.append([*c, *go, *s, L, (.027 + .024 * big) * (1 - .25 * tm), np.sign(np.sin(3 * c[0] - 4 * c[2] + 2 * c[1]) + rg.normal(0, .35)) * rg.uniform(.25, .55), (.0021 + .0020 * big + .0003 * rg.normal()) * (1 - .35 * tm), rg.integers(2, 5), rg.uniform(.0005, .0010), rg.uniform(0, 6.283), rg.uniform(0, .0007) * sm(0, .012, x), rg.uniform(-.45, .45)])
+    out = np.full(len(p), .0004); who = np.full(len(p), -1); tufts(d, np.array(T), out, who); az = np.arctan2(abs(d[:, 0]), d[:, 2]); tm = sm(.80, 1.15, az) * (1 - sm(1.8, 2.3, az)) * sm(.55, .1, d[:, 1]); dp = deep('m', p); vol = (.0050 * (1 - np.exp(-np.minimum(dp, np.maximum(far, 0) * 1.5) / .016)) + .0055 * sm(.02, .07, dp)) * (1 - .45 * tm)
     return np.where((far > .006) | (who >= 0), np.maximum(vol + out * sm(-.012, .006, far), 0) * sm(-.012, -.002, far), 0) * (1 - ear('m', p)), far
 
 
@@ -118,4 +119,4 @@ def knot(n=(560, 260), seed=3):   # her knot: a twist of hair wound into a flat 
     R = 1 + .0; h = .0072 * ridge * sm(0, .10, V) + g * (.25 + .75 * ridge) * sm(0, .06, V); lump = 1 + .035 * np.sin(U + .6) + .03 * np.sin(2 * U + 2.1); a, b = .0335 * lump, .0225
     N = np.stack([np.sin(f) * np.cos(U) / a, np.sin(f) * np.sin(U) / a, np.cos(f) / b], -1); N = nz(N); P = np.stack([a * np.sin(f) * np.cos(U), .92 * a * np.sin(f) * np.sin(U), b * np.cos(f)], -1) + N * h[..., None]; j = np.arange(n[0]); F = []
     for t in range(n[1] - 1): F.append(np.stack([j * n[1] + t, ((j + 1) % n[0]) * n[1] + t, ((j + 1) % n[0]) * n[1] + t + 1, j * n[1] + t + 1], 1))
-    return P.reshape(-1, 3), np.concatenate(F)[:, ::-1], np.stack([U.ravel() / (2 * np.pi), V.ravel()], 1)
+    j2, m = np.arange(n[0]), n[1]; ft = np.concatenate([np.stack([j2 * m + t, (j2 + 1) * m + t, (j2 + 1) * m + t + 1, j2 * m + t + 1], 1) for t in range(m - 1)])[:, ::-1]; U2, V2 = np.meshgrid(np.arange(n[0] + 1) / n[0], s, indexing='ij'); return P.reshape(-1, 3), np.concatenate(F)[:, ::-1], np.stack([U2.ravel(), V2.ravel()], 1), ft   # (its paper has a seam: one column more than the form)
