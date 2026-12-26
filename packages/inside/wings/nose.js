@@ -1,10 +1,10 @@
 // Written by packages/inside/src/build.mjs from src/wings/nose.mjs and packages/infection/src, whose sets it takes as they are: never edited by hand
-document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'nose', make: function (O) {
+document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'nose', make: (function* (O) {
 'use strict';
 const { FX, HOST, KEY, NETPROT, T, TEXT, THREE, inSlices, inTurn, late, late8, netMapSet } = O;
-const SETS = {};
+yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('infection', f);
-const wayPath=Object.assign(function(keys,o={}){
+yield;const wayPath=Object.assign(function(keys,o={}){
  const sm=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),add=(a,b)=>a.map((v,i)=>v+b[i]),rampIn=(a,b,x)=>(a===b?1:sm((a-x)/(a-b))),rampOut=(c,d,x)=>(c===d?1:sm((x-d)/(c-d)));
  keys.forEach((k,i)=>{const no=!(k[1]&&k[1].length>2)?'what is looked at, a place in metres [x, y, z]':!(k[2]>0)?'the metres a view unit':!(k[3]&&k[3].length>3)?'the turn, [x, y, z, w]':'';if(no)throw Error('the way of the view: its place '+(i+1)+', at '+k[0]+' s, lacks '+no+'. Give WAY({ ... }) every name the script\'s way uses (src/sets/world.js; src/sets/way.js says which)');});
  const SOFT=o.soft||1,M=o.steps||32,JUMP=o.jump?o.jump.by:[0,0,0],FROM=o.jump?o.jump.at:Infinity,ALL=[9,9,-12,-12];
@@ -73,7 +73,7 @@ const wayPath=Object.assign(function(keys,o={}){
  const ground=(pitch,yaw=0)=>{const D=Math.PI/180,a=pitch*D/2,b=yaw*D/2,x=Math.sin(a),k=Math.cos(a),y=Math.sin(b),d=Math.cos(b);return[x*d,k*y,x*y,k*d];};
  return{turn,back,ground};
 })());
-const MODELS=(()=>{
+yield;const MODELS=(()=>{
  const files={},geos={},texs={},TYPE={u8:Uint8Array,s8:Int8Array,u16:Uint16Array,s16:Int16Array,u32:Uint32Array,f32:Float32Array};
  const ATTR={position:[3,true],aN:[2,true],aCol:[4,true],aBake:[4,true],aKind:[4,false],aUv:[2,true]};
  const unzip=b=>{const h=new Uint8Array(b,0,2);return h[0]===0x1f&&h[1]===0x8b?new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b;};
@@ -326,10 +326,10 @@ const WAY=({C,CHI,face,ground,at,UM,NM})=>[
  [381.92,CHI.map((v,i)=>.5*C[i]+.25*v),5500000,face(26,-32)],
  [384.74,C,8300000,face(24,-5)],
 ];
-const TEMPO=[[0,''],[37.23,'days'],[53.37,''],[65.54,'week'],[77.04,''],[103.67,'life'],[149.45,''],[155.59,'slow'],[177.13,'half'],[202.04,'half'],[221.32,'minute'],[261.79,'ten'],[279.85,''],[302.45,'minute'],[312.1,'hours'],[322.1,'life'],[330.95,''],[345.14,'hours'],[352.41,''],[354.55,'life'],[361.64,''],[369.15,'week'],[376.55,'']];
-const STOPS={"globe":46.87,"map":70.81,"vienna":89.93,"hall":114.58,"nose":141.16,"lawn":167.8,"door":202.95,"ride":227.68,"nucleus":299.54,"ring":317.1};
-const MARK={"seed":16.02,"wave":35.23,"back":53.37,"bare":56.1,"front":64.63,"fold":73.4,"fly":80.08,"breath":103,"slime":176.22,"cut1":183.58,"cut2":184.72,"cut3":185.67,"free":186.45,"land":189.95,"sugar":201.13,"gulp":219.11,"walk":224.31,"pump":237.31,"gate":270.42,"net":280.22,"out":299.88,"snip":309.95,"again":327.68,"snap":381.83};
-const WORLD=(()=>{
+yield;const TEMPO=[[0,''],[37.23,'days'],[53.37,''],[65.54,'week'],[77.04,''],[103.67,'life'],[149.45,''],[155.59,'slow'],[177.13,'half'],[202.04,'half'],[221.32,'minute'],[261.79,'ten'],[279.85,''],[302.45,'minute'],[312.1,'hours'],[322.1,'life'],[330.95,''],[345.14,'hours'],[352.41,''],[354.55,'life'],[361.64,''],[369.15,'week'],[376.55,'']];
+yield;const STOPS={"globe":46.87,"map":70.81,"vienna":89.93,"hall":114.58,"nose":141.16,"lawn":167.8,"door":202.95,"ride":227.68,"nucleus":299.54,"ring":317.1};
+yield;const MARK={"seed":16.02,"wave":35.23,"back":53.37,"bare":56.1,"front":64.63,"fold":73.4,"fly":80.08,"breath":103,"slime":176.22,"cut1":183.58,"cut2":184.72,"cut3":185.67,"free":186.45,"land":189.95,"sugar":201.13,"gulp":219.11,"walk":224.31,"pump":237.31,"gate":270.42,"net":280.22,"out":299.88,"snip":309.95,"again":327.68,"snap":381.83};
+yield;const WORLD=(()=>{
  const D=Math.PI/180,R=6371000,LAT=48.1206,LON=16.5650,HEADING=300;
  const ecef=(la,lo)=>[Math.cos(la*D)*Math.cos(lo*D),Math.cos(la*D)*Math.sin(lo*D),Math.sin(la*D)];
  const frame=(la,lo)=>({U:ecef(la,lo),N:[-Math.sin(la*D)*Math.cos(lo*D),-Math.sin(la*D)*Math.sin(lo*D),Math.cos(la*D)],E:[-Math.sin(lo*D),Math.cos(lo*D),0]});
@@ -347,11 +347,11 @@ const WORLD=(()=>{
  const face=(la,lo)=>{const F=frame(la,lo);return rows(into(F.E),into(F.N),into(F.U));};
  return{R,LAT,LON,HEADING,D,dir,face,rows,X,Y,Z,C:[0,-R,0],CHI:dir(41.98,-87.90).map((v,i)=>v*R-(i===1?R:0)),SITE:[0.2500,1.5230,0]};
 })();
-const TRIP=(()=>{
+yield;const TRIP=(()=>{
  const S0=WORLD.SITE,at=(x,y,z=0)=>[S0[0]+x,S0[1]+y,S0[2]+z],UM=1e-6,NM=1e-9,{face,C,CHI}=WORLD;
  return Object.assign(wayPath(WAY({C,CHI,face,ground:wayPath.ground,at,UM,NM}),{steps:12,far:40,not:(L,p)=>p.at<MARK.seed&&L.unit<1e6&&!L.first&&!L.here}),{at,UM,NM});
 })();
-const INF_DATA=(()=>{
+yield;const INF_DATA=(()=>{
  const NET={N:0,E:0},ORD=0,VIE=0;let out=null,less=null,f=null;
  const outbreak=()=>out||(out=null),fewer=()=>less||(less=null);
  const facts=()=>{
@@ -452,14 +452,14 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
 });
 SETS.head.prep=()=>MODELS.prep('head');
 SETS.head.world={unit:.01,at:WORLD.SITE,lw:[-.45,-.7,-3.2,-3.7]};
-const BELT=(()=>{
+yield;const BELT=(()=>{
  const V=[[MARK.slime-8,8],[MARK.slime-.4,.022],[MARK.free+.4,.022],[MARK.free+2.6,1.7],[MARK.free+9,1.7],[MARK.free+20,8]],N=V.length,part=(i,u)=>(V[i+1][0]-V[i][0])*(V[i][1]*u+(V[i+1][1]-V[i][1])*(u*u*u-u*u*u*u/2));
  const S=[0];for(let i=0;i+1<N;i++)S.push(S[i]+part(i,1));
  const from0=t=>{if(t<=V[0][0])return(t-V[0][0])*V[0][1];for(let i=0;i+1<N;i++)if(t<V[i+1][0])return S[i]+part(i,(t-V[i][0])/(V[i+1][0]-V[i][0]));return S[N-1]+(t-V[N-1][0])*V[N-1][1];},zero=from0(MARK.free);
  const MOOD={top:'#80684a',low:'#3f2925',pool:'#cfb083',size:1.2,up:.5},sm=x=>(x<=0?0:x>=1?1:x*x*(3-2*x));
  return{MOOD,at:t=>from0(t)-zero,in:(t,lw)=>(t<MARK.slime-6||t>MARK.land?0:sm((-5.7-lw)/.7)*(1-sm((t-MARK.free-.4)/1.6)))};
 })();
-const HIGH=new Set();
+yield;const HIGH=new Set();
 SETS.carpet=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('carpet');if(late())yield;const f=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.carpet.world);if(late())yield;const G=L.g;if(late())yield;const M=MODELS;if(late())yield;const meta=M.meta('carpet');if(late())yield;const v1=x=>({value:x});if(late())yield;const lin=FX.lin;if(late())yield;
  f.fog(4.2,.13);if(late())yield;f.gain(1.22,.82,1.25);if(late())yield;
@@ -741,7 +741,7 @@ vOn *= smoothstep(160.0, 60.0, uW); uMore.x = soft * (0.12 + 0.30 * top + 0.26 *
 });
 SETS.carpet.prep=()=>MODELS.prep('carpet');
 SETS.carpet.world={unit:1e-6,at:WORLD.SITE,lw:[-2.2,-2.6,-12,-12],near:1e-3};
-const VIRUS=(()=>{
+yield;const VIRUS=(()=>{
  const R=65.5,RB=45,RIM=150,MAXB=9,HAND=MARK.gulp,f=v=>Number(v).toFixed(3),sm=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);},mix=(a,b,t)=>a+(b-a)*t;
  const bend=(th,r)=>mix(r*.5,6.5,sm(.3,2.5,th)),full=r=>Math.PI-Math.asin(9.2/(r+6.5));
  const middle=(th,r,rho)=>rho-(r+rho)*Math.cos(th);
@@ -1047,7 +1047,7 @@ if (!out_) { if (uSk.x < 0.0) { float R1 = uSize.w; vec3 c = uVP, e = P - c; flo
 });
 SETS.virus.prep=ms=>MODELS.prep('virus',ms);
 SETS.virus.world={unit:1e-9,at:WORLD.SITE,first:{at:WORLD.CHI,to:MARK.seed},lw:[-5.72,-5.95,-12,-12],near:6e-7,far:3.2};
-const CELL=(()=>{
+yield;const CELL=(()=>{
  const c01=x=>(x<0?0:x>1?1:x),sm=(a,b,x)=>{x=c01((x-a)/(b-a));return x*x*(3-2*x);},mix=(a,b,t)=>a+(b-a)*t;
  const even=u=>(u<=0?0:u>=1?1:.5-Math.sin(Math.asin(1-2*u)/3));
  const rnd=s=>()=>{s=Math.imul(s,48271)%2147483647;return(s&0xffffff)/16777216;};
@@ -1083,7 +1083,7 @@ float fuGive(float th) { float t0 = fuV0(); if (t0 < 1e-3) return th; float c0 =
 `;
  return{c01,sm,mix,even,rnd,curve,rail,S0,S1,LONG,way,legs,read,foot,steps,SITE,FUSE,GO,file};
 })();
-let V_CORE=false;
+yield;let V_CORE=false;
 SETS.cell=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('cell');if(late())yield;const f=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.cell.world);if(late())yield;const G=L.g;if(late())yield;const{c01,sm,mix,even,rnd,curve,rail,S0,S1,LONG,way,legs,read,foot,FUSE,GO,file}=CELL;if(late())yield;
  f.fog(4.6,.14);if(late())yield;f.gain(1.30,1.18,.5,1.12);if(late())yield;
@@ -1533,7 +1533,7 @@ SETS.core.world={unit:1e-6,at:TRIP.at(1.3e-6,-17e-6,-4e-6),lw:[-5.4,-5.6,-12,-12
 SETS.net_map=inSlices(function*(K){const set=netMapSet(K,{TRIP,cell:'airway',world:SETS.net_map.world});if(late())yield;return set;});
 SETS.net_map.world={unit:1e-6,at:WORLD.SITE,lw:[-4.3,-4.55,-6.0,-6.25]};
 SETS.net_map.prep=ms=>NETPROT.load(ms);
-const WING_D = { sets: {"head":{"lw":[-0.45,-0.7,-3.2,-3.7],"at":150},"carpet":{"lw":[-2.2,-2.6,-12,-12],"at":160},"cell":{"lw":[-4.6,-4.7,-12,-12],"at":203},"virus":{"lw":[-5.72,-5.95,-12,-12],"at":202.95,"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"at":299.54,"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6,-6.25],"at":203}}, tracks: {"head_open":[0,[124.03,2.73,0,1],[321.65,2.27,1,0],[330.67,1.09,0,1],[353.59,1.55,1,0]],"head_air":[0,[124.75,8.18,0,1]],"head_catch":[0,[138.44,4.55,0,1],[311.65,0.09,1,0],[330.04,1.09,0,1],[344.23,0.09,1,0]],"carpet_whole":[0,[311.65,0.09,0,1],[322.55,0.09,1,0],[344.68,0.09,0,1],[354.36,0.09,1,0]],"carpet_ring":[0,[312.01,2.36,0,0.07],[314.37,5.82,0.07,0.8],[344.95,0.91,0,0.024],[347.77,4.18,0.024,0.34]],"carpet_alarm":[0,[346.59,3.45,0,1]],"virus_anti":[0,[336.77,4.91,0,0.74],[341.68,3.09,0.74,1]],"virus_out":[0,[302.45,7.73,0,1]],"virus_in":[0,[185.76,13.18,0,0.17],[201.49,5.09,0.17,0.4],[211.55,6.36,0.4,1]],"cell_ride":[0,[219.91,15.5,0,1]],"cell_acid":[0,[234.34,4.73,0,1]],"cell_melt":[0,[239.96,8.64,0,0.7],[249.46,3.64,0.7,1]],"cell_go":[0,[253.65,8.73,0,0.5],[263.61,5.45,0.5,1]],"cell_full":[0,[297.72,5.45,0,1]],"core_copy":[0,[271.76,6.36,0,1]],"core_net":[0,[277.95,6.36,0,1]],"core_grab":[0,[292.26,5.45,0,1]],"core_gate":[0,[262.42,11.95,0,1]]}, site: WORLD.SITE, turn: [0,0,0,1], unit: 1, params: function (S, V, k) {
+yield;const WING_D = { sets: {"head":{"lw":[-0.45,-0.7,-3.2,-3.7],"at":150},"carpet":{"lw":[-2.2,-2.6,-12,-12],"at":160},"cell":{"lw":[-4.6,-4.7,-12,-12],"at":203},"virus":{"lw":[-5.72,-5.95,-12,-12],"at":202.95,"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"at":299.54,"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6,-6.25],"at":203}}, tracks: {"head_open":[0,[124.03,2.73,0,1],[321.65,2.27,1,0],[330.67,1.09,0,1],[353.59,1.55,1,0]],"head_air":[0,[124.75,8.18,0,1]],"head_catch":[0,[138.44,4.55,0,1],[311.65,0.09,1,0],[330.04,1.09,0,1],[344.23,0.09,1,0]],"carpet_whole":[0,[311.65,0.09,0,1],[322.55,0.09,1,0],[344.68,0.09,0,1],[354.36,0.09,1,0]],"carpet_ring":[0,[312.01,2.36,0,0.07],[314.37,5.82,0.07,0.8],[344.95,0.91,0,0.024],[347.77,4.18,0.024,0.34]],"carpet_alarm":[0,[346.59,3.45,0,1]],"virus_anti":[0,[336.77,4.91,0,0.74],[341.68,3.09,0.74,1]],"virus_out":[0,[302.45,7.73,0,1]],"virus_in":[0,[185.76,13.18,0,0.17],[201.49,5.09,0.17,0.4],[211.55,6.36,0.4,1]],"cell_ride":[0,[219.91,15.5,0,1]],"cell_acid":[0,[234.34,4.73,0,1]],"cell_melt":[0,[239.96,8.64,0,0.7],[249.46,3.64,0.7,1]],"cell_go":[0,[253.65,8.73,0,0.5],[263.61,5.45,0.5,1]],"cell_full":[0,[297.72,5.45,0,1]],"core_copy":[0,[271.76,6.36,0,1]],"core_net":[0,[277.95,6.36,0,1]],"core_grab":[0,[292.26,5.45,0,1]],"core_gate":[0,[262.42,11.95,0,1]]}, site: WORLD.SITE, turn: [0,0,0,1], unit: 1, params: function (S, V, k) {
     if (k === 'net_map') { Object.assign(S, V.nets); return; }
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
@@ -1542,7 +1542,7 @@ const WING_D = { sets: {"head":{"lw":[-0.45,-0.7,-3.2,-3.7],"at":150},"carpet":{
     // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
     if (k === 'core') { S.core_gate = S.core_copy = 0; S.core_open = sm((-5.36 - V.lw) / .3); S.core_net = S.core_grab = 0; }
   } };
-const WING=(()=>{
+yield;const WING=yield*(function*(){
  const{sets,tracks,site,turn,unit,params}=WING_D,order=Object.keys(sets),S={},on={},own=TRIP.own,un=Math.log10(unit),v=[0,0,0],d=[0,0,0],names=Object.keys(tracks),was={};
  for(const k of order){
  if(!SETS[k])throw Error(`a wing's description names the set ${k}, and none of its files gives it`);
@@ -1551,7 +1551,7 @@ const WING=(()=>{
  const ease=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),track=(T,t)=>{let r=T[0];for(let i=1;i<T.length;i++){const e=T[i];if(t<e[0])break;r=e[2]+(e[3]-e[2])*ease((t-e[0])/(e[1]||1e-9));}return r;};
  const second=(a,lw)=>{if(!Array.isArray(a))return a||0;if(lw>=a[0][0])return a[0][1];for(let i=1;i<a.length;i++)if(lw>=a[i][0]){const p=a[i-1],q=a[i];return p[1]+(q[1]-p[1])*(p[0]-lw)/(p[0]-q[0]);}return a[a.length-1][1];};
  const lay=(k,V)=>{const s=S[k],t=second(sets[k].at,V.lw);if(was[k]!==t){was[k]=s.trip_at=t;}for(let i=0;i<names.length;i++)s[names[i]]=track(tracks[names[i]],t);if(params)params(s,V,k);return s;};
- for(const k of order)lay(k,{lw:0,who:'w',organ:'',fork:'',look:'closed',net:false,netOn:0,xr:false,t:0,dt:0});
+ yield;for(const k of order)lay(k,{lw:0,who:'w',organ:'',fork:'',look:'closed',net:false,netOn:0,xr:false,t:0,dt:0});
  return{
  order,S,on,SETS,models:typeof MODELS==='object'?MODELS:null,
  drive(V){
@@ -1561,5 +1561,6 @@ const WING=(()=>{
  },
  };
 })();
+yield;
 return WING;
-} } }));
+}) } }));

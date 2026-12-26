@@ -10,7 +10,7 @@ const WINGS = (() => {
   const on = new Map(), PLACE = {}, S0 = {}, BIG = { page: 420, xr: 260 }, list = [];   // (megabytes of all wings together; what the view showed or wanted in the last six seconds is never let go: sets/order.js)
   for (const n in WING_LIST) if (WING_LIST[n].organ) PLACE[WING_LIST[n].organ] = n;
   const OUT = Object.keys(WING_LIST).filter(n => WING_LIST[n].place);
-  const jobs = new Map(); let give = null, rest = 0, heard = false, plan = null, stuck = 0, stood = '', ago = 0, last = 0, lwas = 0;   // (jobs: the work on each wing, which waits where it is while another is wanted more; rest: seconds the view has stood still; stuck: seconds without a step forward)
+  const jobs = new Map(); let give = null, rest = 0, heard = false, plan = null, stuck = 0, stood = '', ago = 0, lwas = 0;   // (jobs: the work on each wing, which waits where it is while another is wanted more; rest: seconds the view has stood still; stuck: seconds without a step forward)
   // what of the shell a wing may use, name by name (src/wings.mjs, HOSTS), and all that its program is handed (GIVES)
   const shell = { pkgUrl: (k, f) => HOST.pkgUrl(k, f), get session() { return HOST.session; }, get bench() { return HOST.bench; } };
   const gives = () => give || (give = { K, FX, FXK, THREE, HOST: shell, GL, XR, APP, KEY, T, TEXT, FITS, ROOT, VIEW: TRIP.view, TURN, late, late8, inSlices, bitsOf, inTurn, LENS, LOOK, D2R, clamp, smooth, makeKit, tagsOf, NETMAP, NETKIT, NETPROT, NETSHOW, NETDATA, netMapSet });
@@ -31,7 +31,7 @@ const WINGS = (() => {
   }
   function* hang(w, k, s) {
     const W = w.W, id = w.name + ':' + k; if (!W.root) GL.world.add(s.group); else if (!W.root.parent) GL.world.add(W.root); yield LOAD_REST;
-    API.at = id + ' sent'; sendLarge(s.group); sendFind(s.group); yield* sendAll(id); yield LOAD_REST;
+    API.at = id + ' sent'; sendLarge(s.group); sendFind(s.group); for (const g of SEND.q) if (!g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + id; yield* sendAll(id); yield LOAD_REST;
     GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.used = performance.now(); yield LOAD_REST; w.mb += weigh(s.group);
   }
   // its large lists of numbers go to the card in pieces of a quarter of a megabyte, since a picture is running beside them (the shared sendFind, which skips what is found here, sends each whole): its room first, by
@@ -61,7 +61,7 @@ const WINGS = (() => {
   function weigh(root) { let b = 0; const seen = new Set(), one = t => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); const im = Array.isArray(t.image) ? t.image[0] : t.image; if (im) b += (im.width || 1) * (im.height || 1) * (im.depth || 1) * (t.format === THREE.RedFormat ? 1 : 4) * 1.33; } }; root.traverse(o => { const g = o.geometry; if (g && !seen.has(g)) { seen.add(g); for (const k in g.attributes) { const a = g.attributes[k].data || g.attributes[k]; if (!seen.has(a)) { seen.add(a); b += a.array.byteLength; } } if (g.index) b += g.index.array.byteLength; } for (const m of [].concat(o.material || [])) { one(m.map); for (const k in m.uniforms || {}) one(m.uniforms[k].value); } }); return b / 1e6; }
   function* bring(w) {
     API.at = w.name + ' fetched'; while (!w.make) { fetchIt(w); if (w.fail) return; yield LOAD_WAIT; }
-    if (!w.W) { yield LOAD_REST; API.at = w.name + ' program'; w.W = w.make(gives()); if (w.W.models) { w.W.models.sender = sendNow; w.W.models.asker = askNow; w.W.models.lazyFX(true); w.W.models.open(w.D.files); } yield LOAD_REST; }
+    if (!w.W) { yield LOAD_REST; API.at = w.name + ' program'; { const g = w.make(gives()); let r; while (!(r = g.next()).done) { yield true; API.at = w.name + ' program'; } w.W = r.value; } yield true; API.at = w.name + ' files asked'; if (w.W.models) { w.W.models.sender = sendNow; w.W.models.asker = askNow; w.W.models.lazyFX(true); w.W.models.open(w.D.files); } yield LOAD_REST; }
     // (while the card makes the programs of one level, the next is made)
     let up = null, next = null; for (;;) {
       if (up) { const r = up.j.next(); if (r.done) { up = null; continue; } if (r.value !== LOAD_WAIT) { yield r.value; continue; } }
@@ -85,7 +85,7 @@ const WINGS = (() => {
     // an organ pointed at, or whose name is: its wing is begun, before anybody asks for it
     fore(organ) { if (PLACE[organ]) view.hint = organ; },
     step(dt, xr, waits, dark) {
-      const t0 = performance.now(), V = view, ms = xr ? (dark ? 6 : 1.5) : dark ? 30 : waits ? 14 : 6, gap = t0 - last, fast = Math.abs(V.lw - lwas) > .05 * dt; last = t0; lwas = V.lw; if (API.log && gap > (xr ? 15 : 40) && gap < 3000) API.note(gap); for (const n in WING_LIST) wing(n); for (const w of list) if (w.W) w.t += dt;
+      const t0 = performance.now(), V = view, ms = xr ? (dark ? 6 : 1.5) : dark ? 30 : waits ? 14 : 6, fast = Math.abs(V.lw - lwas) > .05 * dt; lwas = V.lw; for (const n in WING_LIST) wing(n); for (const w of list) if (w.W) w.t += dt;
       rest = Math.abs(V.goal - V.lw) < 1e-3 && !V.skip ? rest + dt : 0; V.now = t0; V.big = BIG[xr ? 'xr' : 'page']; V.still = rest > 1.2 && !BODY.test && !(navigator.connection && navigator.connection.saveData); if (V.organ) V.hint = ''; if (V.lw > -.6) for (const o of OUT) for (const k of wing(o).parts) if (ORDER.rank(wing(o), k, V) < 1.5) { wing(o).used = t0; break; }
       plan = ORDER.next(list, V); const w = plan && plan.w, old = ORDER.drop(list, V, w); if (old) drop(old); if (!w) { stuck = 0; return; }
       // (in a headset nothing is made while the view moves, but what it needs within three tenfolds: ten seconds at the usual speed)
@@ -93,7 +93,7 @@ const WINGS = (() => {
       let job = jobs.get(w.name), r = null; if (!job) jobs.set(w.name, job = bring(w));
       // (something to the card first; then a piece of work, as long as the turn lasts)
       const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try {
-        if (SEND.q.length) sendTurn(xr && !dark ? 5e5 : waits ? 2e6 : 1e6); do { r = job.next(); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) jobs.delete(w.name);
+        if (SEND.q.length) { const n0 = SEND.q[0].called || (SEND.q[0].bytes ? 'numbers' : 'a picture'); sendTurn(xr && !dark ? 5e5 : waits ? 2e6 : 1e6); STALLS.did(w.name + ' to the card: ' + n0, t0); } do { const t1 = performance.now(); API.it = ''; r = job.next(); STALLS.did(API.it ? API.at + ': ' + API.it : API.at, t1); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) jobs.delete(w.name);
         // (no step forward for long is a fault, and said: a file that does not come in half a minute, anything else in ten seconds; a second try of its own, then a person's: again)
         const at = API.at + '|' + SEND.q.length + '|' + SEND.ask.length + '|' + SEND.draw.length; stuck = r.value === LOAD_WAIT && at === stood ? stuck + Math.min((t0 - ago) / 1000, .1) : 0; stood = at; ago = t0; if (stuck > (/files|fetched/.test(API.at) ? 30 : 10)) { stuck = 0; throw new Error('it waits for ever at ' + API.at); }
       } catch (e) { console.error(e); const m = String(e.message || e), n = (w.tries || 0) + 1; drop(w); w.tries = n; w.fail = m; if (n < 2) setTimeout(() => { if (w.fail === m) API.again(w.name); }, 2500); } finally { TURN.end = Infinity; PACE.ms = was; }
@@ -101,8 +101,7 @@ const WINGS = (() => {
     },
     // (log = [] first: what the turns since were spent on, by level and by stage: how many, their milliseconds, the longest)
     sum() { const by = {}; for (const [d, what] of API.log || []) { const o = by[what] || (by[what] = [0, 0, 0]); o[0]++; o[1] += d; o[2] = Math.max(o[2], d); } return Object.keys(by).map(k => `${k}: ${by[k][0]} turns, ${by[k][1].toFixed(0)} ms, longest ${by[k][2].toFixed(0)}`); },
-    // (the ten longest frames of each wing, with what our work was in the three before them: the card's own process may take its time later)
-    note(gap) { const L = API.log.slice(-3).map(l => `${l[1]}${l[3] ? ' (' + l[3] + ')' : ''} ${l[0].toFixed(1)} ms`); if (!L.length) return; const n = API.at.split(/[: ]/)[0], Q = API.slow[n] || (API.slow[n] = []); Q.push([Math.round(gap), L.join(', ')]); Q.sort((a, b) => b[0] - a[0]); Q.length = Math.min(Q.length, 10); }, slow: {}, it: '',
+    get slow() { return STALLS.slow; }, it: '',   // (the ten longest frames of each wing, with what ran in them: sets/stalls.js)
     worst: 0, log: null, at: '',   // (what a test reads: the longest turn, ms; with log a list, each turn: ms, what, how it ended)
     ready(organ, fork) { const n = PLACE[organ]; if (!n) return true; const w = on.get(n); return !!(w && w.W && wants(w, fork).every(k => w.up[k])); },
     gate(r, lw, now) { if (now > .25) for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (!s.net && !w.up[k] && now >= s.lw[0]) lw = Math.max(lw, s.lw[0]); } } const n = PLACE[r.organ]; if (!n) return lw; const w = wing(n); let g = lw; for (const k of wants(w, r.fork)) if (!w.up[k]) g = Math.max(g, w.D.sets[k].lw[0]); return g; },
