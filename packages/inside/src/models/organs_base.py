@@ -7,7 +7,7 @@ Sources: Human Reference Atlas, united female and male v1.10 (CC BY 4.0, HuBMAP;
 the heart: packages/muscle/data/heart.bin (after Rodero et al. 2021, CC BY 4.0); the brain's folds: packages/cdk5live/data/brain.bin.
 What was made here and measured nowhere is said in src/notes/organs.md."""
 import os, sys, json, struct
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(HERE, '../../../../tools/forms')); sys.path.append(HERE)
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms')); HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(HERE)
 from kit import *
 from scipy import ndimage as ndi
 TMP = '/tmp/claude-0/s/160159453242/scratchpad'

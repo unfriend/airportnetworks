@@ -4,6 +4,8 @@ export default {
   organ: 'nose', giver: 'infection',
   files: ['way', 'world', 'data', 'head', 'carpet', 'virus', 'cell', 'core', 'own:net_nose'],
   edits: [
+    ['cell', 'rods = [0, 1, 2].map(l => { const g = rodGeo(l); return add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) })); });', 'rods = []; for (const l of [0, 1, 2]) { const g = rodGeo(l); rods.push(add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) }))); }'],
+    ['cell', 'const heroes = [0, 1, 2].map(l => { const o = copies(walkGeo(l), 1, 2, { hero: 1 }); o.n = 1; return o; }), hero = heroes[0],', 'const heroes = []; for (const l of [0, 1, 2]) { const o = copies(walkGeo(l), 1, 2, { hero: 1 }); o.n = 1; heroes.push(o); } const hero = heroes[0],'],
     // (the numbers of the outbreak are not told here: the colours alone, and no map of airports)
     ['data', "const { NET, A } = AIRNET, ORD = A('ORD'), VIE = A('VIE');", 'const NET = { N: 0, E: 0 }, ORD = 0, VIE = 0;'],
     ['data', 'EPI.run(ORD, { days: 120 })', 'null'], ['data', 'EPI.run(ORD, { days: 160, cut: .9 })', 'null'], ['data', 'const r = outbreak(), fit = EPI.fit(r), c = fewer();', 'const r = { at: [0] }, fit = { km: 0, d: 0 }, c = r;'],
@@ -30,6 +32,8 @@ export default {
     ['core', 'f.fog(inside ? 2.6 + .2 * r : close ? 3.6 : 4.6, inside ? .10 * Math.min(1, .12 + w / .13) + .20 * r : .30);', 'f.fog(inside ? 2.6 + .2 * r : close ? 3.6 : 4.6 - 1.4 * open, inside ? .10 * Math.min(1, .12 + w / .13) + .20 * r : .30);'],
     ['core', 'mood = Math.round(24 * (inside ? 1 : 0) * Math.max(sm(deep / .4), copy > .02 ? 1 : 0) + 24 * sm(net));', 'mood = Math.round(24 * Math.max(inside ? sm(deep / .4) : 0, .8 * open) + 24 * sm(net));'],
   ],
+  // (what is long in one piece, in a headset beside a running picture; the calls inside a map() become loops, for only a call of the set's own is cut)
+  cuts: { carpet: ['roots', 'front', 'rim', 'hairs', 'half', 'disc', 'lipped'], cell: ['copies', 'mk', 'rodGeo', 'hookGeo', 'walkGeo', 'tube'] },
   sets: {
     head: { lw: [-.45, -.7, -3.2, -3.7], at: 150 },
     carpet: { lw: [-2.2, -2.6, -12, -12], at: 160 },
@@ -41,7 +45,6 @@ export default {
   },
   site: 'WORLD.SITE',
   params(S, V, k) {
-    if (k === 'net_map' || k === 'net_small') { Object.assign(S, V.nets); return; }
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'head') { S.head_open = sm((-.62 - V.lw) / .34); S.head_air = 1; S.head_catch = 0; }

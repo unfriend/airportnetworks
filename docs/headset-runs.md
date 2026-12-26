@@ -8696,6 +8696,13 @@ about 350 to be seen: with none of them the picture is the same.
 
 The pictures with and without it differ by 0.5 % at every moment, at 36 s too, where nothing is left out: that is the drift of the crowd.
 
+**As released, networks-v408** (whole, `bench.mjs whole`, the same eye size as before): *Four seats for oxygen* 8.40 ms, 119 pictures a second (v407: 9.33, 107), its third chapter 8.40 (10.47), 1.0 missed a second (8.0) (job
+`20261226-164352-z3v1`). *Why a leaf is green* 8.67 (8.78), its second chapter unchanged at 9.46 (job `20261226-164353-qjdx`).
+
+**The text panel, seen only on the headset.** A ball before the panel is drawn smaller since v408 (`fxAside`), and in the pretend headset the panel was free; on q3x five or six half balls still stood out of it (job
+`20261226-164355-vpdh`). A ball is a disc across the line of sight at the ball's front, and the panel is seen at a slant, so half of the disc came through. Tried on the headset by a script that changed the shader's line: 0.65
+of the room beside and behind left slivers (job `20261226-165103-zvfv`), 0.65 beside and 0.5 behind left nothing at 33, 36, 39 and 42 s (job `20261226-165252-x06y`): networks-v409.
+
 ***Why a leaf is green* at 31 s** (job `20261226-155353-n2b7`, 10.95 ms): no one drawing is to blame. Each of the groups of piles gives back 0.2 to 0.5 ms; the skins between them and the dust were not tried.
 Left as it is.
 

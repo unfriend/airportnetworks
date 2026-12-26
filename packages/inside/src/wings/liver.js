@@ -2,10 +2,10 @@
 // wing of the film layer's sets (order, S, on, SETS, drive, dispose), and one group, root, in which all of it hangs, for its light is worked out in that group's frame.
 //   The levels hold one point still, a base pair 6 mm under the skin (F). They lie flat on the figure's liver at first, their up out of the body; then they tip (V.tip, degrees: sets/tree.js), till a page looks down
 //   on them at 55 degrees and a headset's wearer stands over them, level, as that story has it on each.
-const LIVER = (() => {
+const LIVER = yield* (function* () {
   const PARTS = [...DIVE_CHAIN, 'around'], K1 = diveKit(makeKit(THREE)), root = new THREE.Group(), sets = {}, S = {}, on = {}, P = { dz: -1 }, D = Math.PI / 180, LOG = Math.log10;
-  root.name = 'liver'; for (const k of DIVE_CHAIN) { const s = sets[k] = SETS[k](K1); s.uA.value = 1; s.group.visible = false; root.add(s.group); }
-  diveSetup(K1, sets, root); const FILES = Object.fromEntries(DIVE_CHAIN.map(k => [k, ['places', 'shaders', ...(sets[k].files || [])]])); FILES.cell.push('cells');   // (one's lids are the tissue's: whoever comes straight to one cell has not seen the tissue)
+  root.name = 'liver'; for (const k of DIVE_CHAIN) { yield; const s = sets[k] = SETS[k](K1); s.uA.value = 1; s.group.visible = false; root.add(s.group); }
+  yield; diveSetup(K1, sets, root); yield; const FILES = Object.fromEntries(DIVE_CHAIN.map(k => [k, ['places', 'shaders', ...(sets[k].files || [])]])); FILES.cell.push('cells');   // (one's lids are the tissue's: whoever comes straight to one cell has not seen the tissue)
   FILES.around = [...new Set(['nucleus', 'chromatin', 'helix'].flatMap(k => FILES[k]).concat(AROUND.files))];
   // (a unit of theirs: as large in a headset's room as it is there, .36 m; on a page so that their eye stands where ours does)
   const UNIT = xr => (xr ? .36 / .45 : 3.6 / DIVE.seat.page), F = [0, 0, -.006], give = {}, got = {}, up = {};
@@ -13,8 +13,8 @@ const LIVER = (() => {
   for (const k of PARTS) {
     S[k] = {}; on[k] = 0;
     give[k] = {
-      // (the next level's files are asked for as soon as this one's are in; the light's grain is made in a Worker)
-      prep: ms => { if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = PARTS.find(j => !got[j]); if (n) got[n] = FORMS.load(FILES[n]); return D3.prep(ms, true); },
+      // (the next level's files are asked for as soon as this one's are in, the networks' not: they bring their own; the light's grain is made in a Worker)
+      prep: ms => { if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = PARTS.find(j => FILES[j] && !got[j]); if (n) got[n] = FORMS.load(FILES[n]); return D3.prep(ms, true); },
       bits: function* () {
         // (the programs' texts as that story has them ready, data/shaders.bin: worked out here they take a headset some fifty milliseconds each)
         if (!told) { told = true; D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of')); yield; }

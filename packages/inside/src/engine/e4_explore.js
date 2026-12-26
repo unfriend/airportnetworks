@@ -41,7 +41,7 @@ function cardNow() {
 const card = (c, n) => { const R = [{ title: c[0], px: 40, lh: 50, lines: 1, gap: 8 }]; if (c[1]) R.push({ sub: c[1], px: 29, lh: 41, lines: 5, col: 'ink', gap: n.length ? 14 : 10 }); if (n.length) R.push({ stats: n, kw: 330, gap: 4 }); if (hasT(`card.${c[2]}.is`)) R.push({ note: T(`card.${c[2]}.is`), px: 23, lh: 32, lines: 3, gap: 24 }); for (const r of R) r.only = 'xr'; return R; };
 function cardRows() {
   if (X.net && !NETSHOW.off) { const N = NETCARD.rows(X.sel, netPress); if (N) return N; }      // (a network on show, or one of its nodes: sets/net_card.js)
-  const k = BODY.card || 'hall', o = endOf(X.at)[1], c = k === 'close' ? [bodyOf(X.who, o), T('card.close.text'), 'close'] : [hasT(`card.${k}.title`) ? T(`card.${k}.title`) : WAYS[k] ? bodyOf(X.who, k) : hasT('stop.' + k) ? T('stop.' + k) : '', hasT(`card.${k}.text`) ? T(`card.${k}.text`) : '', k], n = [1, 2, 3].filter(i => hasT(`card.${k}.n${i}`)).map(i => T(`card.${k}.n${i}`).split('|').map(s => s.trim()));
+  const k = BODY.card || 'hall', o = endOf(X.at)[1], c = k === 'close' ? [bodyOf(X.who, o), T('card.close.text'), hasT(`card.close.${o}.is`) ? 'close.' + o : 'close'] : [hasT(`card.${k}.title`) ? T(`card.${k}.title`) : WAYS[k] ? bodyOf(X.who, k) : hasT('stop.' + k) ? T('stop.' + k) : '', hasT(`card.${k}.text`) ? T(`card.${k}.text`) : '', k], n = [1, 2, 3].filter(i => hasT(`card.${k}.n${i}`)).map(i => T(`card.${k}.n${i}`).split('|').map(s => s.trim()));
   const R = [{ only: 'page', html: () => `<h3 style="margin-bottom:6px">${esc(c[0])}</h3>${c[1] ? `<p style="margin:0 0 12px;line-height:1.5">${esc(c[1])}</p>` : ''}${n.length ? statsHtml(n) : ''}${hasT(`card.${c[2]}.is`) ? `<p style="margin:0 0 18px;font-size:12.5px;line-height:1.45;color:var(--muted)">${esc(T(`card.${c[2]}.is`))}</p>` : ''}` }, ...card(c, n)];
   const lost = WINGS.failed(o); if (lost) R.push({ note: T('x.failed', o ? bodyOf(X.who, o) : T('stop.' + (lost === 'globe' ? 'earth' : 'vienna'))), px: 23, lh: 32, lines: 2, gap: 6 }, { chips: [{ id: 'again', label: T('x.retry'), act: () => { WINGS.again(lost); renderAll(); } }], px: 26, h: 56 });
   const off = X.net && NETSHOW.off; if (off) { R.push({ note: T('x.net.none') + ' ' + (off.why || ''), px: 22, lh: 30, lines: 3, gap: 8 }); if (off.near && off.near.at) R.push({ chips: [{ id: 'near', label: T('x.net.near', off.near.label || ''), act: () => bodyNear(off.near) }], px: 22, h: 46 }); }
@@ -88,7 +88,7 @@ const PANES = {
 const X = { tw: 0, tm: 0, tab: TABS[0][0], scene: SCENES[0][0], ctl: {}, t0: 0, turn: 'off', ...xFirst() };
 
 // ----------------------------------------------------- where one stands --
-const handOn = t => handOf(t, { gate: WINGS.gate, wide: WINGS.wide }); let TREE = TREES.page, HAND = handOn(TREE);
+const handOn = t => handOf(t, { gate: WINGS.gate, wide: WINGS.wide, clock: () => performance.now() < HANDS.till }), HANDS = { till: 0 }; let TREE = TREES.page, HAND = handOn(TREE);
 // open, glass: how far the switch has got (0 to 1); kind: how much each figure's own opening (round the organ one goes to) counts; dark: the short dark of a skip; next: what it hides
 const BODY = { xr: false, eye: 0, open: 0, glass: 0, net: 0, kind: {}, dark: 0, next: null, veil: null, told: '', sent: 0, hands: { page: HAND }, first: true, waited: 0, say: {}, mode: '' };
 BODY.stop = 0; BODY.card = 'hall'; BODY.opened = false; BODY.wide = ''; BODY.lwas = 0; BODY.near = ''; BODY.names = { w: 0, m: 0 }; const KINDS = ['open', 'head', 'skull', 'arm']; for (const w of ['w', 'm']) for (const k of KINDS) BODY.kind[w + k] = 0;
@@ -100,11 +100,12 @@ function bodyHand() {
   const end = HAND.end, home = end === 'hall' && Math.abs(HAND.goal - TREE.home) < .02, lw = HAND.goal, pace = HAND.speed; BODY.xr = xr; BODY.eye = eye; TREE = TREES.of(xr, eye); HAND = handOn(TREE); HAND.speed = pace; HAND.jump(end, home ? TREE.home : lw); told(true);
 }
 // what the room and the panel are told: the outcome of what the hand does (hand: 1 let go, 2 held)
-function told(quiet) { X.at = HAND.end; X.lw = Math.round(1000 * HAND.goal) / 1000; if (X.at !== 'hall') X.who = X.at[0]; if (!quiet) renderAll(); }
-function bodyGo(end, lw, sound = 'whoosh') { HAND.go(end, lw); told(); if (sound) sfxAct(sound, 'trip', null, { dur: .8 }); }
+function told(quiet) { X.at = HAND.end; X.lw = Math.round(1000 * HAND.goal) / 1000; if (X.at !== 'hall') X.who = X.at[0]; if (!quiet) paneled(); }
+function paneled() { const t0 = performance.now(); renderAll(); STALLS.did('the panel told', t0); }
+function bodyGo(end, lw, sound = 'whoosh') { const t0 = performance.now(); HAND.go(end, lw); STALLS.did('the way to ' + end, t0); told(); if (sound) sfxAct(sound, 'trip', null, { dur: .8 }); }
 // there at once, behind a short dark
 function bodySkip(end, lw) { BODY.next = [end, lw]; }
-function bodyJump(end, lw) { HAND.jump(end, lw); for (const k in BODY.kind) BODY.kind[k] = 0; const [w, o] = endOf(end); if (o) BODY.kind[w + (WAYS[o].opens || 'open')] = 1; told(); }
+function bodyJump(end, lw) { const t0 = performance.now(); HAND.jump(end, lw); STALLS.did('there at once, ' + end, t0); for (const k in BODY.kind) BODY.kind[k] = 0; const [w, o] = endOf(end); if (o) BODY.kind[w + (WAYS[o].opens || 'open')] = 1; told(); }
 // (for a picture, look.mjs: stood at a place, everything as it is there; twist: the base turned by so many degrees and the view with it)
 function bodyStand(end, lw, twist) { bodyHand(); HAND.twist = twist || 0; bodyJump(end, lw); BODY.dark = 0; BODY.next = null; }
 // an organ pressed: there, so that it fills the picture; pressed again on the way: there at once; pressed when there: all the way down
@@ -132,6 +133,7 @@ function bodyAim(at) {
 
 // each frame, after the sticks and buttons have moved the view (orbit, as in every story) and before the camera is set
 function bodyMove(dt) {
+  STALLS.frame(BODY.xr, HAND.lw, WINGS.plan && WINGS.plan.w ? WINGS.plan.w.name : '');
   { const r = HAND.rail; BODY.opened = !!r.organ && HAND.lw < -.3; }
   bodyHand(); const c = orbit.cur; orbit.to = null;
   if (Math.abs(c[2] - 3.6) > 1e-5 && dt > 0) { const v = clamp(-Math.log(c[2] / 3.6) / (1.5 * dt), -1, 1); if (v > 0) bodyAim(null); HAND.push(v); BODY.pushed = true; c[2] = 3.6; } else if (BODY.pushed) { BODY.pushed = false; HAND.let(); told(); }
@@ -139,14 +141,14 @@ function bodyMove(dt) {
   if (!BODY.veil) { BODY.veil = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0x05070b, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, fog: false })); BODY.veil.renderOrder = 2000; BODY.veil.frustumCulled = false; BODY.veil.visible = false; GL.scene.add(BODY.veil); }
   const ar = LOOK.o.ar, to = BODY.next || [HAND.end, HAND.riding ? HAND.goal : HAND.lw], [, o1, f1] = endOf(to[0]), Q = WINGS.view; BODY.waits = BODY.next ? WINGS.busy(to[0], to[1]) : HAND.held !== null ? Math.max(.01, WINGS.busy(HAND.end, HAND.held - .02), WINGS.busy('hall', HAND.held + .02)) : 0;
   Q.organ = o1 || ''; Q.fork = f1 || ''; Q.from = HAND.rail.organ || ''; Q.fromFork = HAND.rail.fork || ''; Q.lw = HAND.lw; Q.skip = !!BODY.next; Q.net = X.net; Q.goal = BODY.next ? to[1] : HAND.held !== null ? HAND.held + (HAND.held < HAND.lw + .01 ? -.4 : .4) : HAND.riding ? HAND.goal : Math.abs(HAND.lw - BODY.lwas) > 1e-4 ? HAND.lw + 1.5 * Math.sign(HAND.lw - BODY.lwas) : HAND.lw; BODY.lwas = HAND.lw;
-  if (!HAND.riding) TREE.warm(40);   // (the ways to the other places, before anybody asks for them)
+  STALLS.part('the shell and the story, before the view'); if (!HAND.riding) { const t0 = performance.now(), t1 = t0 + (BODY.xr ? .7 : 3); while (TREE.warm(1) && performance.now() < t1); STALLS.did('ways worked out ahead', t0); }   // (the ways to the other places, before anybody asks for them)
   WINGS.step(dt, BODY.xr, BODY.waits > 0, BODY.dark >= 1);
   if (BODY.next && (BODY.dark >= 1 || ar) && !BODY.waits) { const [e, lw] = BODY.next; BODY.next = null; bodyJump(e, lw); }
   BODY.dark = clamp(BODY.dark + (BODY.next && !BODY.waits ? dt / .22 : -dt / .5), 0, 1); BODY.veil.visible = BODY.dark > .002 && !ar; BODY.veil.material.opacity = sm01(BODY.dark); if (BODY.veil.visible) { BODY.veil.position.setFromMatrixPosition(GL.camera.matrixWorld); BODY.veil.scale.setScalar(Math.max(1, 3 * GL.camera.near)); }
-  HAND.step(Math.min(dt, .05));
+  { const t0 = performance.now(); HANDS.till = t0 + (BODY.xr ? 1.5 : 5); HAND.step(Math.min(dt, .05)); STALLS.did('the hand', t0); }
   const n = performance.now(); if (BODY.wheel && n - BODY.wheel > 200) { BODY.wheel = 0; told(); } 
   // what the panel says of where one is: drawn anew only as it changes; the ladder beside it, and what one waits for
-  const L = stopsOf(HAND.end); BODY.stop = stopAt(L, HAND.lw); BODY.card = cardNow(); const said = HAND.end + '|' + HAND.rail.id + '|' + BODY.stop + '|' + BODY.card + '|' + (X.net ? (NETSHOW.off ? NETSHOW.off.why : NETCARD.net() + X.sel) : '') + '|' + BODY.opened + WINGS.failed(HAND.rail.organ) + '|' + (Math.abs(HAND.v) < .02 ? (BODY.wide = LADDER.long(Math.pow(10, HAND.lw + .3))) : ''); if (BODY.told !== said && n - BODY.sent > 150) { BODY.sent = n; BODY.told = said; renderAll(); }
+  const L = stopsOf(HAND.end); BODY.stop = stopAt(L, HAND.lw); BODY.card = cardNow(); const said = HAND.end + '|' + HAND.rail.id + '|' + BODY.stop + '|' + BODY.card + '|' + (X.net ? (NETSHOW.off ? NETSHOW.off.why : NETCARD.net() + X.sel) : '') + '|' + BODY.opened + WINGS.failed(HAND.rail.organ) + '|' + (Math.abs(HAND.v) < .02 ? (BODY.wide = LADDER.long(Math.pow(10, HAND.lw + .3))) : ''); if (BODY.told !== said && n - BODY.sent > 150) { BODY.sent = n; BODY.told = said; paneled(); }
   const fail = WINGS.failed(endOf(to[0])[1]), wait = BODY.waits > 0 && (BODY.waited += dt) > .35; if (!(BODY.waits > 0)) BODY.waited = 0; const o = BODY.say; o.stops = L; o.now = BODY.stop; o.end = HAND.end === 'hall' ? TREE.home : TREE.rail(HAND.end).bottom; o.lw = HAND.lw; o.on = APP.mode === 'explore' ? 1 : 0; o.say = (fail && (BODY.next || HAND.held !== null)) || wait ? T(fail ? 'x.failed' : 'x.coming', upper(comes(to))) : ''; o.share = fail ? 0 : BODY.waits; LADDER.step(o);
   // (the short chapter again: from the hall, both closed)
   if (APP.mode !== BODY.mode) { if (APP.mode === 'story' && BODY.mode) { X.look = 'closed'; X.net = false; X.sel = ''; if (HAND.end !== 'hall' || Math.abs(HAND.lw - TREE.home) > .02) bodySkip('hall', TREE.home); } BODY.mode = APP.mode; if (APP.mode === 'explore') $('#btnMode').textContent = T('x.again'); }
@@ -177,7 +179,6 @@ function bodyPick(S, r, lw, dt) { const K = BODY.keys || (BODY.keys = MODELS.met
 // (whether what shows here is still on its way: for look.mjs and the measurements; what holds a visitor's hand is BODY.waits, for the levels of the way itself, never for those below)
 BODY.wait = () => !!BODY.next || BODY.waits > 0 || (!WINGS.failed(endOf(HAND.end)[1]) && WINGS.busy(HAND.end, HAND.lw) > 0);
 function bodyFirst() {
-  while (TREES.page.warm(1e9));
   const h = new URLSearchParams(location.hash.slice(1)), num1 = (k, d) => { const v = parseFloat(h.get(k)); return Number.isFinite(v) ? v : d; };
   let at = h.get('at') || 'hall'; if (WAYS[at.split('.')[0]]) at = 'w.' + at; try { TREES.page.rail(at); } catch (e) { at = 'hall'; }
   const o = endOf(at)[1]; if (LOOKS.includes(h.get('look'))) { X.look = h.get('look'); BODY.open = +(X.look === 'open'); BODY.glass = +(X.look === 'glass'); }

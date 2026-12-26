@@ -2,7 +2,7 @@
 numbers (notes/br_block.md says which), none of it is a measured cell. Lengths in micrometres, in the block's frame: X right, Y up (0 at the brain's skin over the
 hand area, down into it negative), Z towards you, 0 at the cut."""
 import os, sys
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', 'tools', 'forms')))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
 from kit import *
 import numba as nb
 
