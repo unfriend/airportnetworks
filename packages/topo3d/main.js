@@ -133,7 +133,7 @@ const TDATA = (() => {
 
 // The light, the materials and the model files of The living cell. A helpers file, not a set.
 //   LK.U            the shared uniforms (every material holds these very objects); LK.frame writes them, once a frame
-//   LK.need(name)   a model file (data/<name>.bin, "CEL1", written by src/models/kit.py): false until it is here
+//   LK.need(name)   a model file (data/<name>.bin, "CEL1", written by tools/forms/kit.py): false until it is here
 //   LK.file(name)   its head and arrays; LK.geo(name, mesh) one of its meshes as a geometry
 //   LK.solid(set, o)   the surface material; LK.balls(set, o) many lit balls, a point each; LK.copies(set, o) copies of a shape
 //   LK.show(set, mesh, make)   a mesh whose set fades by a fine dissolve: make(true) is its material while it does

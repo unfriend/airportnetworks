@@ -1,7 +1,7 @@
 // The light, the materials and the model files of One wrong letter. A helpers file, not a set. Grown from The living cell's
 // look (packages/ppicell3d on its branch): its light, its grain, its molecules and threads; new here: the lamps, the haze, the brain's three states.
 //   LK.U            the shared uniforms (every material holds these very objects); LK.frame writes them, once a frame
-//   LK.need(name)   a model file (data/<name>.bin, "CEL1", written by src/models/kit.py): false until it is here
+//   LK.need(name)   a model file (data/<name>.bin, "CEL1", written by tools/forms/kit.py): false until it is here
 //   LK.file(name)   its head and arrays; LK.geo(name, mesh) one of its meshes as a geometry
 //   LK.solid(set, o)   the surface material (o.morph: the brain's three states); LK.balls(set, o) many lit balls, a point each; LK.copies(set, o) copies of a shape
 //   LK.lamps(set, o)   glowing points, CDK5's light: green while it goes on and off, red when it is stuck
@@ -384,7 +384,7 @@ void main() {
   }
 
   // ============================================================= the files ==
-  // the triangles' corners as src/models/kit.py steps_ wrote them: how far each lies behind (even) or before (odd) the next new one, 7 bits a byte
+  // the triangles' corners as tools/forms/kit.py steps_ wrote them: how far each lies behind (even) or before (odd) the next new one, 7 bits a byte
   const corners = (f, m) => { if (m.ia) return m.ia; const a = m.ia = new (m.big ? Uint32Array : Uint16Array)(m.i), b = new Uint8Array(f.buf, f.at + m.ix, m.ib); for (let i = 0, p = 0, hi = 0; i < a.length; i++) { let q = b[p++], c = q & 127, s = 7; while (q > 127) { q = b[p++]; c |= (q & 127) << s; s += 7; } const x = hi - (c & 1 ? -(c + 1) / 2 : c / 2); a[i] = x; if (x >= hi) hi = x + 1; } return a; };
   const F = {}, KIND = { int16: Int16Array, uint8: Uint8Array, float32: Float32Array, uint16: Uint16Array, int32: Int32Array, uint32: Uint32Array, int8: Int8Array };
   function need(...names) {
