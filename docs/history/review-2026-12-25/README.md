@@ -149,6 +149,17 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 - **soil3d's red step** is not the loader's: it is the first picture after the load, when the software card builds its programs in one go (3.8 to 5.3 s, before and after alike).
 - One review (nothing high or medium, two gaps in the tests, both closed). **Not measured in a headset**, which this change's "done when" asks for.
 
+**Second half built on 25 and 26 December** (the same branch; `tools/engine/SPEC.md`, "The light and the makers"): the light and the materials of the six film stories.
+
+- **Four parts:** `FXK` (colours, studio, grain, pieces of shader), `fxMakers` (solid, glass, floor, beads, links, threads, glow), `FXMELT` (melting in, a clean cut), `fxLight` (the light, 20 openings).
+- **What a story still states:** muscle nothing, infection one word, future and exposome3d a few lines, ovary3d some hundred. soil3d takes three of the four and keeps its own daylight: sharing that would have cost more openings than it saved lines.
+- **Sizes:** `film-layer.js` 84 to 152 KB (30 to 53 zipped), each story's file about 30 to 40 KB less; 1,423 lines added, 7,507 removed.
+- **Pictures:** 48 story moments and 48 frames in the pretend headset the same pixel for pixel, with the same programs and draws; AR again with alpha.
+- **What guards it:** the scenes change 129 places in the shared shader texts by their words; a test looks up each one. ovary3d's file of prepared programs notices a change to the shared parts.
+- **Found on the way:** a patch for AR in future (`sets/net.js`) has matched nothing for some time. Mended in a trial it made the threads fainter, the opposite of its purpose: better removed.
+- **The nine other Blender stories cannot stand on this light:** their pictures would change. They fall into three families; cdk5live, micro3d, mutation3d and pet3d are the place to start. One reader for both model formats needs an adapter. Both are later steps.
+- One review (two medium, two low, all mended). **Not measured in a headset.**
+
 #### Are materials shared already, and what else could be? (asked by the owner after reading)
 
 **No, not between the new stories.** The engine shares only a few basic ones (`tools/engine/kit.js`, the molecule, globe and atmosphere materials). The film quality materials are pasted into each story's `look.js`, in two families:
