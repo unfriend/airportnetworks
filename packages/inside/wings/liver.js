@@ -3189,9 +3189,14 @@ yield;const LIVER=yield*(function*(){
  give[k]={prep:ms=>(k==='net_map'?NETPROT.load(ms)&&!!up.cell:k==='net_small'?!!up.chromatin:netCellsSet.prep(ms)),bits:function*(){const s=yield*NETS[k]();g.add(s.group);up[k]=s;return s;}};
  }
  const M=new THREE.Matrix4(),M2=new THREE.Matrix4(),ex=new THREE.Vector3(),ey=new THREE.Vector3(),ez=new THREE.Vector3(),I=new THREE.Matrix4();let room=null;
+ let field=null,clear=false;
+ function farther(map){
+ if(!map&&!clear)return;if(!field){field=[];root.traverse(m=>{if(m.isMesh&&/^lob\.field/.test(m.name))field.push(m.material);});if(!field.length){field=null;return;}}
+ clear=map;for(const m of field)if(m.transparent||!map)m.depthWrite=!map;
+ }
  function nets(V,Z){
  lwNow=V.lw;const N=V.nets||{};for(const k in NETS){Object.assign(S[k],N);on[k]=up[k]&&N[k==='net_small'?'net_gene':k]>0?1:0;}
- if(!on.net_cells&&!on.net_map&&!on.net_small)return light(N);
+ farther(on.net_map>0);if(!on.net_cells&&!on.net_map&&!on.net_small)return light(N);
  I.copy(root.matrix).invert();for(const k in NETS)if(on[k]){um[k].matrix.copy(I);um[k].matrixWorldNeedsUpdate=true;}
  if(on.net_cells){const s=Math.pow(10,-6-Z),a=V.xr?0:diveAz(-3.6)*D;lies.net_cells.matrix.copy(root.matrix).multiply(M.makeScale(s,s,s).setPosition(-Math.sin(a)*40*s,D3.u.uPlane.value,Math.cos(a)*40*s));}
  if(on.net_map){room=room||roomOf();room.updateWorldMatrix(true,false);lies.net_map.matrix.copy(root.matrix).multiply(M.copy(root.matrixWorld).invert()).multiply(room.matrixWorld).multiply(M2.makeScale(1/12.5,1/12.5,1/12.5));}
