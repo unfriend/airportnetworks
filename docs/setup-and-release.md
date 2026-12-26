@@ -175,10 +175,11 @@ tests use headless Chromium, which draws in software here and is slow, so run th
 | The trackers' solver | `node tools/studio/test-ik.mjs` | Node | under a second | the solver no longer finds a Mixamo rig's parts or follows the walking test rig |
 | The picture reader | `node tools/studio/test-images.mjs` | Node | seconds | a TIFF, PSD or DDS no longer reads back as the pixels it was made from, or a broken file is no longer refused in words |
 | A model to GLB | `node tools/studio/convert.mjs <model> [out.glb] [--max-texture 4096] [--shots <dir>]` | Playwright | seconds a model | it says what did not come through (an animation, a skin, a texture) and writes nothing |
-| One set | `cd packages/<key>/src && node shot.mjs <set> "<query>|<query>|..." <prefix> [width height]` | server | short | check the pictures in `packages/<key>/src/shots/` (git-ignored); page errors are printed |
+| One set | `node tools/engine/shot.mjs <key> <set> [--sweep param:0:1:8]` | Playwright | seconds | check the pictures in `packages/<key>/src/shots/` (git-ignored); page errors are printed |
+| A built story: pictures, film, cost, how near | `node tools/story/all.mjs <key>`, or one tool alone (`tools/story/README.md`) | Playwright | 15 s to 4 min | the lines that say FAIL, then the contact sheets |
 | A whole story | `cd packages/<key>/src && node sweep.mjs <prefix> "t1,t2,..." [width height]` | server | one page load | as for one set |
 
-Worked examples of `shot.mjs` and `sweep.mjs` are in [packages/lbi/src/README.md](../packages/lbi/src/README.md) ("Changing
+Worked examples of `sweep.mjs` are in [packages/lbi/src/README.md](../packages/lbi/src/README.md) ("Changing
 something"). After changing a story's text, also run `node tools/voice/narrate.mjs <key>` (every story but the airports
 has a synthetic narration: it speaks the changed lines again and re-times the story from the recording; update its length
 in `packages/<key>/story.json` (`len`) from what it prints; then `node tools/voice/check.mjs <key>`; see

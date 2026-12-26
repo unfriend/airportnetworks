@@ -70,7 +70,7 @@ screen. Light that fades along a thread must stay a little above nought (`START`
 
 ## Cost
 
-Per eye, without the page's lens, at a headset's fineness (`src/cost.mjs`): 54,000 triangles in 7 draws while TP53 is alone, 117,000 to 126,000
+Per eye, without the page's lens, at a headset's fineness (`tools/story/cost.mjs`): 54,000 triangles in 7 draws while TP53 is alone, 117,000 to 126,000
 in 5 or 6 with the whole map, 93,000 to 137,000 in 6 or 7 in the chapters. As it hands over to the crowd or the team the two together come to
 210,000 to 262,000 for a second (theirs is 143,000 and 120,000); its least threads are left out then. 4.3 to 8.4 ms of a Quest 3's
 frame, dearest at 250 s as immunity's genes set out. Counted in software, not measured on a headset. The page's lens

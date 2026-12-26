@@ -1479,6 +1479,7 @@ node tools/engine/shot.mjs hello ring --cam top --cam low   # two views: ring-1.
 node tools/engine/shot.mjs soil field,net --t 2             # two sets in one frame (the first one's params win): field+net.png
 ```
 
+- `--sweep ring_rw:0:1:8` runs a param through its range on one contact sheet; `--film` says where a sweep leaps.
 - `--t` story time in seconds (several, or `--t` again: a picture each); `--cam` a view the set names (its
   `cam.default` unless given) or six numbers `az,el,dist,tx,ty,tz`; several views: `--cam` again, or one `--cam` split by
   `|` and quoted (`--cam 'top|low'`: the shell reads a bare `|` as a pipe); `--params '<json>'` or `--p name:value,...`
@@ -1511,6 +1512,20 @@ reads a name your engine files declare themselves rather than take as a part (pr
 their own `e2_scene.js`; airports keeps its `GLOBE` and `AM` in `sets/globe.js`, so its globe is drawn), and the dive's sets, which only its chain (`diveApply`) places
 and shows: keep such a name in a set file or use the story's own harness. Only dive, flock, pass, tutorial and zoom keep
 one of their own (`packages/<key>/src/harness.html`); a new story needs none.
+
+**The built story, looked at.** The tools in `tools/story/` work on every built story, yours from its first build on, and need
+nothing declared:
+
+```
+node tools/story/shot.mjs hello --headset     # each chapter's middle from the headset's seat (without --headset: the page)
+node tools/story/film.mjs hello               # does anything pop or flicker where the chapters begin
+node tools/story/cost.mjs hello --every 6     # about how many ms of a Quest 3's frame each moment takes
+node tools/story/seat.mjs hello --every 6     # nothing nearer than 0.35 m to your face
+node tools/story/all.mjs hello                # all of them, and how the story opens on a slow device
+```
+
+Which one after which change, how to read what they say, and the small `src/tools.json` in which a story says what is special
+about it: `tools/story/README.md`. They estimate; a headset measures.
 
 **The smoke test** is the maintainers'. It runs before `main` moves. Every story on a set of cards (`list: "stories"` or
 `"experiments"`, with an `order` or not) has a block of its own, `--blocks <key>`: load, scrub, seeking, slideshow, cues,

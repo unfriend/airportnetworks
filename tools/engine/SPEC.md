@@ -794,7 +794,8 @@ tutorial's and zoom's stay (their builds or tests use them, or the shared one di
 
 `node tools/engine/shot.mjs <key> <set>[,<set>...] [--t s,s] [--cam view] [--params json] [--p name:value,...]
 [--size WxH] [--out file.png] [--build finish|slices|none] [--fov --near --far] [--sim s] [--anim s] [--see cam]
-[--call code] [--no-labels] [--no-info] [--bg rrggbb] [--no-build] [--port n]`, or `<key> --list` (the build's
+[--call code] [--no-labels] [--no-info] [--bg rrggbb] [--no-build] [--port n] [--sweep param:from:to:n] [--film] [--cols n]
+[--ar] [--room rrggbb] [--lens aperture] [--unlit] [--jobs n]`, or `<key> --list` (the build's
 `--sets --list`: no program written, no browser). `--t` and `--cam` may come again (`--cam top --cam low`), a `--cam` may
 hold several split by `|` (quoted: the shell reads a bare `|` as a pipe). It refuses, before building, a switch it does
 not know, a switch without its value, a word more than the key and the sets (`--cam top low`), and the numbers and values
@@ -806,6 +807,12 @@ Chromium with software graphics (SwiftShader, the smoke test's switches; `PLAYWR
 picture s seconds after the page is ready, the time running on from `--t`: not the same picture each run. It prints each
 picture's file and numbers, the page's notes and errors; exit 1 on an error. Output into a pipe that closes (`| head`)
 ends it quietly.
+
+Since 26 December 2026 it also does what the film stories' own `look.mjs` did. `--p` may come again (a picture each), `--sweep
+param:from:to:n` runs a param through (`t`, the story's time), and more than one picture also makes a contact sheet,
+`<name>-sheet.jpg` (`--cols`). `--film` says how much each picture differs from the last and marks the leaps. A story on the
+film layer is drawn in its own light (`FX.demo`), over a drawn room with `--ar` (`--room` its colour), through the page's lens with
+`--lens`; `--unlit` leaves the light out. The built story as a whole, from the page or the headset's seat: `tools/story/`.
 
 ### The proof (6 December 2026)
 
@@ -4087,7 +4094,7 @@ take parts of both halves, so a second file would be one more fetch for each and
 | Part | File | What it is |
 | --- | --- | --- |
 | `CARD` | `e1_head` | the layer's one way into three.js's inside: `CARD.prog(r, m)`, the program a material was given, and `CARD.pic(r, t)`, a texture's own on the card. Its comment lists everything the layer leans on that three.js promises nobody: look there first when three.js takes a step |
-| `TURN` | `e1_head` | turns: `late()` and `late8()` say that this turn is over; `inTurn`, `inSlices` and `bitsOf` make a loop or a set in pieces (`src/slices.mjs` writes them into the sets); and the load's own state: `LOAD_REST`, `LOAD_WAIT`, `PACE`, `SEND` |
+| `TURN` | `e1_head` | turns: `late()` and `late8()` say that this turn is over; `inTurn`, `inSlices` and `bitsOf` make a loop or a set in pieces (`tools/engine/slices.mjs` writes them into the sets); and the load's own state: `LOAD_REST`, `LOAD_WAIT`, `PACE`, `SEND` |
 | `MODELS` | `e1_head` | the reader of `data/<name>.bin` (*FUT1*, written by a story's `src/models/lib.mjs`): meshes, arrays, pictures; in the load a Worker reads the files, and twins of the program work out beside the page what a set's `prep` hands to `MODELS.away` |
 | `LENS` | `e1_head` | the page's camera: soft focus, glow, a contact shade, the film curve, grain; never in a headset. `LENS.after`, the groups drawn after it, over everything (none unless a story sets it). This device's choice is kept as `<key>.lens` |
 | `FXK` | `e1_head` | what every light stands on: colours, the studio and the grain as numbers and as pictures, the pieces of shader both halves of a light use |
@@ -4184,7 +4191,7 @@ it. A light worked out in the shaders has no picture to hand over: its `uEnv` is
 
 ### What a new film story writes
 
-Six files beside the text and the timeline: the four below, `src/slices.mjs` (`packages/muscle`'s, copied) and the word `'look'`
+Five files beside the text and the timeline: the four below and the word `'look'`
 in `src/build.mjs`'s list of sets, before the sets. The whole of it was built and played before it was written here.
 
 `engine/e1_head.js`, whole (the brackets make the browser compile the program with the script, off the main thread, and the
@@ -4238,7 +4245,7 @@ function frameDraw(S, t, dt, xr) { lookFrame(t, xr); return !xr && LENS.draw(GL.
 ```
 
 (The last line closes the bracket `e1_head.js` opened; the default's own last line then closes an empty function.) `story.json`:
-`"engine": 1, "needs": 407`. `src/build.mjs` cuts the sets with `src/slices.mjs`, as `packages/muscle`'s does.
+`"engine": 1, "needs": 407`. `src/build.mjs` has the sets cut by saying `slices: true` (`tools/engine/slices.mjs`; its head says what else it takes), as `packages/muscle`'s does.
 
 A set, with one solid thing and one of glass round it (`sets/thing.js`):
 
@@ -4289,7 +4296,7 @@ Before is `dev` with the openings (cb68e609), after this step; both in software 
   in two of explore mode the pictures move with the clock and differ a little: as the clock stood at the load's end (the shared
   load asks it less often), and a copy of the old program with its clock set so differs from itself as much.
 - In a pretend headset (VR; `future` in AR), four moments and explore mode: every frame the same pixel for pixel.
-- The load: the same steps, words and order. `src/test-opening.mjs` of the five, three to five runs each way, in turn: the
+- The load: the same steps, words and order. The opening test of the five (now `tools/story/opening.mjs`), three to five runs each way, in turn: the
   longest turn 65 to 155 ms before, 40 to 149 after; turns over 15 ms 25 to 67 before, 18 to 76 after (the limit is 90).
 - `test-extend.mjs` (74 checks, sixteen for this layer: it runs `loadFilm` in Node and holds that a story's `loadAlso` is told
   each of its five names, at its place, *gone* above all); the smoke block `engine` (who asks for `film-layer.js`, what is

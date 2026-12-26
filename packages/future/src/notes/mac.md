@@ -83,7 +83,7 @@ Explore's *Its screen* is `mac_crt` .5: the window black on paper, slowly turnin
 
 Measured (23 December 2026, in software): 6,000 triangles at the glass, 69,000 whole, 147,000 for a second and a half while the floor still goes (.05 to .36 of the
 way), 139,900 in the air, 144,000 with the wiring, 4,000 as a network; 3 to 8 draws; 1,589 kB of data; about 20 MB of pictures on the graphics side;
-`src/cost.mjs` 4.0 to 6.1 ms of 11.1 (7.7 at 21.7 to 22.4 s, together with the net).
+`tools/story/cost.mjs` 4.0 to 6.1 ms of 11.1 (7.7 at 21.7 to 22.4 s, together with the net).
 
 ## What is weak
 

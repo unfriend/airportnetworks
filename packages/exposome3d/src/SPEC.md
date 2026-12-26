@@ -65,7 +65,7 @@ of a cut a set shows its join state exactly.
 ## 6. Budgets (Quest 3, 90 pictures a second)
 
 An eye: 140,000 triangles, 16 draws, 1.6 shaded layers over the picture, one see-through layer, 20 MB of textures a set, no more than 200,000 triangles while two sets show. `update` under 0.4 ms with no
-new objects. Files: 1.6 MB zipped a set. Everything within 1.1 of the middle; nothing within 0.35 of the seat. `node packages/exposome3d/src/cost.mjs` counts.
+new objects. Files: 1.6 MB zipped a set. Everything within 1.1 of the middle; nothing within 0.35 of the seat. `node tools/story/cost.mjs exposome3d` counts.
 
 ## 7. Wording
 

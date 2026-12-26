@@ -10,7 +10,8 @@
 | `data/gen.mjs`, `data/mols.py` | make `../data/*.bin` and `sets/facts.js` from the authors' deposit |
 | `models/*` | make the sculpted and baked models (`../data/*.bin`), offline |
 | `notes/<set>.md` | what is data and what is drawing in a scene, its sources and their licences, what it costs |
-| `shot.mjs`, `film.mjs`, `slices.mjs`, `look.mjs`, `cost.mjs`, `seat.mjs`, `panel.mjs`, `test-opening.mjs` | pictures, films, flicker, cost, how near anything comes to a face, what hides the text panel in a headset, and the opening's test |
+| `panel.mjs` | what hides the text panel in a headset |
+| `tools.json` | what the shared story tools must know of this story: pictures, films, cost, how near anything comes to a face and the opening's test are `node tools/story/<tool>.mjs exposome3d` (`tools/story/README.md`) |
 
 Change a word: `words.mjs`, `node src/words.mjs`, `node src/weave.mjs --speak` (Kokoro: `tools/voice/README.md`), build, then `node tools/voice/narrate.mjs exposome3d`.
 

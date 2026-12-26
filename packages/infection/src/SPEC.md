@@ -48,7 +48,7 @@ SETS.x.world = { unit: 1e-6, at: WORLD.SITE, lw: [a, b, c, d], near: 1e-3 };
   3.6 view units before the focus (in a headset 2.785 before it, 1.25 m: **a view unit is 0.45 m there**, and 0.35 m is .78 view units; `seat.mjs` counts it).
 - `lw: [a, b, c, d]`: going down the level **melts in** as a view unit falls from 10^a to 10^b metres and out from 10^c to 10^d (`FX`'s `uMelt`: solids are laid over by their share and still write depth, for about 0.3 decades and no longer). **The finer level comes in over the coarser, whole, before the coarser goes.** `L.win(a, b, c, d)` gives a part its own
   share: `part: { value }` in a material's options.
-- `update` is a pure function of its params and the time: seeking gives the picture playing gives. Nothing allocated in it, nothing built in it (everything at the load, in steps under 4 ms: `slices.mjs` cuts the maker at its `// --` comments, `prep` waits for files).
+- `update` is a pure function of its params and the time: seeking gives the picture playing gives. Nothing allocated in it, nothing built in it (everything at the load, in steps under 4 ms: `tools/engine/slices.mjs` cuts the maker at its `// --` comments, `prep` waits for files).
 - Precision: your own units about your own origin; a vertex further than about 1e4 of your units from the focus shakes. Large grounds are log-polar rings about the focus.
 - Every texture has mipmaps or is a grain tile of `FX.prep`; nothing repeats visibly; nothing under two pixels is drawn (it shimmers): it ends, merges or becomes a ground's texture before.
 
@@ -99,7 +99,7 @@ Story seconds; `score.mjs --times` prints the present ones. What moves is in `sc
 | out | 6e-7 to 4e-4, .33 to 1.3 | new ones bud from the cell's skin; the ring runs out over the lining; two days later you, by day, with a suitcase, breathe out |
 | cut | all | antibodies on the hooks; the alarm runs ahead of the ring; mask, window, distance; fewer flights buys time; sunrise |
 
-## 7. Budgets (Quest 3; `cost.mjs`, `packages/future/src/SPEC.md` section 7 for prices)
+## 7. Budgets (Quest 3; `tools/story/cost.mjs`, `packages/future/src/SPEC.md` section 7 for prices)
 
 What is on show at once, both levels of a hand-over together: **140,000 triangles, 16 draws, 1.6 shaded layers over the view, one see-through layer over the subject**; in a hand-over up to 200,000 for half a second. `update` under .4 ms. A set's data at most 1.6 MB zipped (the hall 2.6), textures 20 MB on the card. Fewer, larger draws; what lies behind is drawn last (`renderOrder`). Programs: at most five a set.
 
@@ -114,5 +114,5 @@ What the headset taught (Quest 3, December 2026; a frame has 11.1 ms at 90, 13.9
 
 ## 8. Looking
 
-`node packages/infection/src/look.mjs <set> ...` one set alone; `shot.mjs "10,22.5" --out <dir>` the story at moments; `film.mjs <from> <to> --out <dir>` frames in a row; `cost.mjs` counts; `seat.mjs` what comes too near. Pictures beside real references (micrographs, photographs, the best films of the
+`node tools/engine/shot.mjs infection <set> ...` one set alone; the built story with the shared story tools (`tools/story/README.md`): `node tools/story/shot.mjs infection --at 10,22.5` at moments; `film.mjs infection --from <s> --to <s>` frames in a row; `cost.mjs` counts; `seat.mjs` what comes too near; `all.mjs infection` all of them. Pictures beside real references (micrographs, photographs, the best films of the
 trade), at full size, cropped in, at 1280 x 720. Three rounds of "what looks worst now?" at the least; something that still looks off after a few tweaks is thrown out and built anew.

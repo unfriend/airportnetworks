@@ -539,6 +539,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   Piper's Thorsten voice (`de_DE-thorsten-high`, the owner's choice), `packages/pass/audio/narration.mp3` and
   `packages/pass/audio/narration-de.mp3`.
 - `tools/forms/` - the model kit: `run.mjs` builds, checks and packs a story's model files (`packages/<key>/src/models/`) into `data/*.bin`; `render.mjs` pictures them; `proofs/` examples; `test-forms.mjs` (`README.md`). `dive3` uses it.
+- `tools/story/` - the story tools, for every built story (26 December 2026; its `README.md`): `shot.mjs` (pictures, page or headset's seat), `film.mjs` (pops and flicker), `cost.mjs` (about how many ms), `seat.mjs` (how near), `opening.mjs` (the load's turns; in the push tier for a story that asks), `gate.mjs` (the film layer's materials on a headset), `all.mjs` (all of them), over `lib.mjs` (a story's `src/tools.json`, its moments), `page.mjs` (its page, the headset's seat) and `count.mjs` (the prices); `test-story-tools.mjs`.
+- `tools/engine/slices.mjs` - cuts a story's sets into short pieces for the load (`build({ .., slices })` in `story.mjs`; the film stories).
+- `tools/lib/sheet.mjs` - a contact sheet out of pictures, and how much each differs from the last.
 - `tools/engine/slim.mjs` - takes comments and needless white space out of a built program (`story.mjs` `build({ slim: true })`, `dive3`); its test `test-slim.mjs`.
 - `tools/engine/names.mjs` - the views, controls, values and params a story names in words against what its sets declare (25 December 2026; the build and `check.mjs` refuse one no set has; `tools/packages/SPEC.md`, "The rules a package keeps").
 - `tools/engine/` - the engine parts every built story shares (`e1_head.js` ... `e7_app.js`: each part a

@@ -238,6 +238,7 @@ node packages/${key}/src/build.mjs && node tools/packages/scan.mjs   # after eve
 node packages/${key}/src/test-data.mjs                               # the data's own test
 node tools/packages/check.mjs packages/${key} --load                 # the rules, then the story in a page and the headset's panel
 ${NETT ? `node tools/packages/check.mjs packages/${key} --load --shots <dir>   # pictures of the story, explore mode and the headset's panel (the set harness, shot.mjs, cannot draw a network set alone: V3)` : `node tools/engine/shot.mjs ${key} ${set} --t 3                          # one set in a picture`}
+node tools/story/shot.mjs ${key}                                     # pictures of the built story (--headset: from the seat); film, cost and seat beside it: tools/story/README.md
 node tools/voice/narrate.mjs ${key} --lines                          # what a synthetic voice would read (the folder served first: tools/voice/README.md)
 \`\`\`
 `);
@@ -458,5 +459,5 @@ console.log(`next, from the repository's root:
 ${A.includes('--build') ? '' : `  node ${rel(path.join(pkg, 'src', 'build.mjs'))}${ROOT === APP ? '' : ` --root ${rel(APP)}`} && node tools/packages/scan.mjs${R}   # after every change in src/\n`}  node ${rel(path.join(pkg, 'src', 'test-data.mjs'))}
   node tools/packages/check.mjs ${rel(pkg)} --load
   ${NETT ? `node tools/packages/check.mjs packages/${key} --load --shots <dir>   (pictures; shot.mjs cannot draw a network set alone)` : `node tools/engine/shot.mjs ${key} ${set} --t 3${ROOT === APP ? '' : '   (shot.mjs reads packages/ of the app\'s own folder)'}`}
-  node relay/server.mjs --static . --watch --build, then http://localhost:8787/#${key}
+${ROOT === APP ? `  node tools/story/shot.mjs ${key}   (the built story's pictures; what it costs and how near it comes: tools/story/README.md)\n` : ''}  node relay/server.mjs --static . --watch --build, then http://localhost:8787/#${key}
 ${ROOT === APP ? `  node tools/packages/publish.mjs ${key} "<what changed>" --dry   (last: every check a push asks of the story; writes src/state-shape.json, commit it)\n` : ''}and write the fields that say FILL IN in story.json and README.md (check.mjs warns while one does)`);
