@@ -177,20 +177,21 @@ geo('hall', A, OB)
 q = enc(LM).astype(np.int16); d = q.copy(); d[1:] = q[1:] - q[:-1]; d2 = d.copy(); d2[:, 1:] = d[:, 1:] - d[:, :-1]; put('light', (d2 & 255).astype(np.uint8).transpose(2, 0, 1)); meta['light'] = dict(size=ATLAS, scale=SCALE)
 def picture(name, c, a, q, aq=80):
     rgba = np.concatenate([enc(c), (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)[..., None]], -1) if a is not None else enc(c); b = io.BytesIO(); Image.fromarray(rgba).save(b, 'WEBP', quality=q, method=6, alpha_quality=aq, exact=True); images[name] = [blob(b.getvalue()), len(b.getvalue()), 'image/webp']; say(name, rgba.shape, len(b.getvalue()) // 1024, 'KB')
-N = {n: np.load(TMP + n + '.npz') for n in ('far', 'ground', 'wood', 'garden', 'ferris')}; W = 3072; rows = [('far', 352), ('ground', 144), ('wood', 192), ('garden', 208)]; HO = 896; C, Al = np.zeros((HO, W, 3)), np.ones((HO, W)); y = 0; bands = {}
+N = {n: np.load(TMP + n + '.npz') for n in ('far', 'ground', 'wood', 'ferris')}; W = 3072; HO = 1504; C, Al = np.zeros((HO, W, 3)), np.ones((HO, W)); y = 0; bands = {}
 def fit(im, h):   # to so many rows, by areas
     H = im.shape[0]; e = np.linspace(0, H, h + 1); cum = np.concatenate([np.zeros((1,) + im.shape[1:]), np.cumsum(im, 0)]); i = np.minimum(e.astype(int), H - 1); f = (e - i).reshape(-1, *[1] * (im.ndim - 1)); at = cum[i] * (1 - f) + cum[i + 1] * f; return np.diff(at, axis=0) / (H / h)
-for n, h in rows: d = N[n]; C[y:y + h] = fit(d['c'], h); Al[y:y + h] = fit(d['a'], h) if 'a' in d.files else 1; bands[n] = [y / HO, h / HO]; y += h
-picture('out', C, Al, 78, 75); meta['out'] = bands
-CARD = [(13.2, -25.5, 3.5, 11.6), (16.4, -28.4, 3.1, 10.5), (-17.8, -30.5, 3.3, 11.2), (-24.6, -23.0, 3.0, 9.8), (8.4, -41.0, 3.0, 9.8)]; CR = np.load(TMP + 'cards.npz')   # (the birches: as in hall-park.py)
-def cards():   # side by side in one picture; meta: where each stands, half its width, its height, its place
-    TW, TH = 1536, 544; C, Al = np.zeros((TH, TW, 3)), np.zeros((TH, TW)); x = 0; out = []
-    for i, (cx, cz, hw, hh) in enumerate(CARD): c, a = CR['c%d' % i], CR['a%d' % i]; h, w = a.shape; C[:h, x:x + w] = c; Al[:h, x:x + w] = a; out.append([cx, cz, hw, hh, x / TW, 0, w / TW, h / TH]); x += w + 6
-    picture('trees', C, Al, 76, 78); meta['trees'] = out
-cards()
-C, Al = np.zeros((512, 1024, 3)), np.zeros((512, 1024)); K = N['ferris']; spots = {}
-def lay(n, c, a, x, y): h, w = a.shape; C[y:y + h, x:x + w] = c; Al[y:y + h, x:x + w] = a; spots[n] = [x / 1024, y / 512, w / 1024, h / 512]
-for n, x, y in (('ring', 2, 2), ('tower', 424, 2), ('cabin', 850, 2)): lay(n, K[n + '_c'], K[n + '_a'], x, y)
-lay('wall', np.repeat(WALLT[..., None], 3, 2) * SCALE, np.ones_like(WALLT), 424, 260);  PS, PO = patch(); lay('patch', np.stack([PS, PO, PO], -1) ** 2 * SCALE, np.ones_like(PS), 420, 334); lay('roof', np.repeat(ROOFT[..., None], 3, 2) * SCALE, np.ones_like(ROOFT), 760, 260)
+for n, hf, hb in (('far', 426, 242), ('wood', 382, 216), ('ground', 130, 84)):   # each in two strips: the front, and the rest of the way round, coarser (hall-park.py, warp)
+    for k, h in (('F', hf), ('B', hb)): d = N[n]; s_ = slice(0, W) if k == 'F' else slice(W, 2 * W); C[y:y + h] = fit(d['c'][:, s_], h); Al[y:y + h] = fit(d['a'][:, s_], h) if 'a' in d.files else 1; bands[n + k] = [y / HO, h / HO]; y += h + 4
+picture('out', C, Al, 80, 78); meta['out'] = bands
+B = np.load(TMP + 'birch.npz'); BT, BW = np.zeros((384, 1024, 3)), np.zeros((384, 1024)); BT[:256], BW[:256] = B['pic'] ** 2 * SCALE, B['al']; BT[256:] = .25 * SCALE   # (sprays of leaves; under them the three trees' shade, foot to tip along)
+for i in range(3): BW[256:, i * 260:i * 260 + 256] = B['sh'][i].T
+picture('birch', BT, BW, 82, 84); lo, size = B['v'].min(0), np.ptp(B['v'], axis=0).max(); put('birch.position', np.round((B['v'] - lo) / size * 65535).astype(np.uint16)); put('birch.aN', octa(B['n'])); put('birch.aCol', np.concatenate([enc(B['c'], 4.), (B['k'] * 128 + B['w'] * 100).astype(np.uint8)[:, None]], 1)); uv_ = B['uv'].copy(); w_ = B['k'] < .5; uv_[w_, 1] = np.clip(uv_[w_, 1], 0, 1); uv_[~w_, 1] *= 255 / 384; put('birch.aUv', np.round(np.clip(uv_, 0, 1) * 65535).astype(np.uint16)); put('birch.index', B['f'].astype(np.uint16).ravel()); meta['birch'] = dict(box=[lo.tolist(), [float(size)] * 3], tris=len(B['f'])); meta['stems'] = [[t[0], t[1], float(b[0]), float(b[1]), i * 260 / 1024, 256 / 384, 256 / 1024, 128 / 384] for i, (t, b) in enumerate(zip(((12.4, -26.5), (16.6, -30.0), (-17.6, -29.0)), B['sb']))]; say('birches', len(B['f']))
+C, Al = np.zeros((896, 1792, 3)), np.zeros((896, 1792)); K = N['ferris']; spots = {}
+def lay(n, c, a, x, y): h, w = a.shape; C[y:y + h, x:x + w] = c; Al[y:y + h, x:x + w] = a; spots[n] = [x / 1792, y / 896, w / 1792, h / 896]
+for n, x, y in (('ring', 2, 2), ('tower', 840, 2), ('cabin', 1680, 2)): lay(n, K[n + '_c'], K[n + '_a'], x, y)
+PS, PO = patch(); lay('patch', np.stack([PS, PO, PO], -1) ** 2 * SCALE, np.ones_like(PS), 1240, 488); lay('wall', np.repeat(WALLT[..., None], 3, 2) * SCALE, np.ones_like(WALLT), 1440, 488)
+def cap():   # the sky overhead, as a card laid over one would show it: up to a slope of 1.25 at its edge's middle
+    import importlib.util; sp = importlib.util.spec_from_file_location('park', os.path.join(HERE, 'hall-park.py')); K = importlib.util.module_from_spec(sp); sp.loader.exec_module(K); u, v = np.meshgrid(*[(np.arange(384) + .5) / 384 * 2 - 1] * 2); q = K.unit(np.stack([u / 1.2, 0 * u + 1, v / 1.2], -1).reshape(-1, 3)); return K.sky(q).reshape(384, 384, 3)
+lay('cap', cap(), np.ones((384, 384)), 846, 488)
 picture('bits', C, Al, 88, 90); Q = np.load(TMP + 'leaves.npz'); lf = np.concatenate([Q['a'], Q['b']]); b = io.BytesIO(); Image.fromarray((np.clip(lf, 0, 1) * 255 + .5).astype(np.uint8)).save(b, 'WEBP', quality=72, method=6); images['leaves'] = [blob(b.getvalue()), len(b.getvalue()), 'image/webp']; say('leaves', lf.shape, len(b.getvalue()) // 1024, 'KB'); b = io.BytesIO(); Image.fromarray(np.load(TMP + 'figures.npz')['a']).save(b, 'WEBP', quality=80, method=6); images['figures'] = [blob(b.getvalue()), len(b.getvalue()), 'image/webp']; say('figures', len(b.getvalue()) // 1024, 'KB'); meta['bits'] = spots; meta['scale'] = SCALE; meta['probe'] = PROBE; meta['board'] = BOARD; meta['patch'] = PATCH
 js = json.dumps(dict(meshes={}, arrays=arrays, images=images, meta=meta), separators=(',', ':')).encode(); head = b'FUT1' + struct.pack('<I', len(js)) + js; head += b'\0' * (-len(head) % 4); raw = head + b''.join(blobs); out = os.path.join(HERE, '../../data/hall.bin'); os.makedirs(os.path.dirname(out), exist_ok=True); z = gzip.compress(raw, 9, mtime=0); open(out, 'wb').write(z); say('hall.bin', len(raw) // 1024, 'KB,', len(z) // 1024, 'KB packed')

@@ -1,0 +1,17 @@
+// What the hall's painter takes from the outdoors (hall-park.py): its evening sky all round, the small houses and rides about the wheel, the few people on the meadow, photographed in the wing's own
+// scene (wings/outside.html, vienna's park) from the place in the hall the park is drawn from. Our own pictures of our own scene; what lies under it, and its licences: notes/outside.md.
+//   node packages/inside/src/models/hall-shots.mjs <folder outside the repository>        (a browser, half a minute; again whenever the outdoors' sky or fair has changed)
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { serve } from '../../../../tools/lib/serve.mjs'; import { chromium } from '../../../../tools/lib/browser.mjs'; import { bundle } from '../wings/bundle.mjs';
+const R = fileURLToPath(new URL('../../../../', import.meta.url)), out = process.argv[2]; if (!out) { console.log('node packages/inside/src/models/hall-shots.mjs <folder>'); process.exit(2); } fs.mkdirSync(out, { recursive: true });
+// each: name; b bearing to the right of the hall's front, p up, fov (degrees); near (metres); show, the names of what is drawn; clear, the ground it is drawn on
+const L = []; for (const [n, b, p] of [['px', 90, 0], ['nx', -90, 0], ['pz', 180, 0], ['nz', 0, 0], ['py', 0, 90]]) L.push({ n: 'S' + n, b, p, fov: 90, show: 'sky' });
+for (let i = 0; i < 24; i++) { const b = i * 15, n = String(i).padStart(2, '0'); L.push({ n: 'F' + n, b, p: 6, fov: 18, show: 'houses|rides|sky' }, { n: 'T' + n, b, p: 0, fov: 18, show: 'folk', clear: 0x03060d }, { n: 'U' + n, b, p: 0, fov: 18, show: 'folk', clear: 0xffffff }); }
+await bundle(); const srv = await serve(R), b = await (await chromium()).launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: { width: 1000, height: 1000 } }), errs = [];
+pg.on('pageerror', e => errs.push(e.message)); await pg.goto(`${srv.url}packages/inside/src/wings/outside.html?only=vienna&alone=park`); await pg.waitForFunction('window.__ready === true', null, { timeout: 240000 });
+await pg.evaluate(() => { const O = OUTSIDE; window.__shot = o => { const lw = .31, u = 10 ** lw, q = O.mul(O.about(1, 0, 0, -o.p), O.about(0, 1, 0, o.b)), v = O.rot([-q[0], -q[1], -q[2], q[3]], [0, 0, 3.6]), f = [0, 1.45, 2].map((x, i) => x - u * v[i]), r = new RegExp(o.show);
+  camera.position.set(0, 0, 3.6); camera.rotation.set(0, 0, 0); camera.fov = o.fov; camera.near = 1 / u; camera.far = 6000 / u; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); FX.u.uFin.value = 1; HK.U.uPx.value = innerHeight / 2; HK.U.uTime.value = 0;
+  V.drive({ lw, f, q, xr: false, ar: false, net: false, netOn: 0, nets: { net_sel: '' }, t: 0, dt: 0 }); V.root.visible = true; for (const m of V.sets.park.group.children) if (!r.test(m.name)) m.visible = false; if (V.DIVE.bg) V.DIVE.bg.visible = r.test('sky');
+  camera.near = 1 / u; camera.far = 6000 / u; camera.updateProjectionMatrix(); renderer.setClearColor(o.clear === undefined ? 0x03060d : o.clear, 1); renderer.render(scene, camera); return window.__pic('image/png', 1); }; });
+for (const o of L) fs.writeFileSync(path.join(out, o.n + '.png'), Buffer.from((await pg.evaluate(o => window.__shot(o), o)).split(',')[1], 'base64'));
+console.log(L.length, 'pictures', [...errs, ...await pg.evaluate(() => window.__errors)].slice(0, 5).join('\n')); await b.close(); await srv.close();
