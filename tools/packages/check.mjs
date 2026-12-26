@@ -227,6 +227,11 @@ for (const r of all) {
 if (total > 64 * MB) fail(show, `${(total / MB).toFixed(1)} MB: a package may be 64 MB at most`);
 if (!all.includes('README.md')) warn(show, 'no README.md (who made it, what it shows, its data and the permission to show it)');
 for (const r of served) if (r.split('/').length > 5) warn(`${show}/${r}`, 'more than 4 folders deep: not listed in the index, not served');
+// (a model file is fetched by everybody who opens the story, whether a scene draws it or not: a film story's load asks for every data/*.bin)
+{
+  const main = all.includes('main.js') ? fs.readFileSync(path.join(base, 'main.js'), 'utf8') : '';
+  for (const f of /\bMODELS\./.test(main) ? all.filter(f => /^data\/[\w-]+\.bin$/.test(f)) : []) { const n = f.slice(5, -4); if (!new RegExp(`['"\`/]${n}['"\`.]`).test(main)) warn(`${show}/${f}`, `nothing in the story names '${n}' (MODELS.prep('${n}'), MODELS.geo('${n}', ..)), and every visitor fetches its ${Math.round(fs.statSync(path.join(base, f)).size / 1024)} KB: it may go, with the script that makes it`); }
+}
 if (all.includes('icon.png')) {
   const b = fs.readFileSync(path.join(base, 'icon.png')), w = b.length > 24 ? b.readUInt32BE(16) : 0, h = b.length > 24 ? b.readUInt32BE(20) : 0;
   if (b.toString('latin1', 1, 4) !== 'PNG') fail(`${show}/icon.png`, 'not a PNG');
@@ -665,6 +670,9 @@ async function load() {
     for (const [k, n, sc] of never.values()) warn(at, `explore scene ${sc}: the update of the set ${k} reads ${n}, which no set has as a param${near(n)}: it is undefined there, so what it should move stands still`);
     const dead = Object.keys(N.controls).filter(n => N.controls[n] === false);
     for (const n of dead) warn(at, `explore mode's control ${n} moves nothing: whatever value it is given, the params, the picture and the words stay as they are (a field of XDEF needs its param, or the story's own code that reads X.${n.split(': ').pop()}; tools/packages/look.mjs, controls)`);
+    // (its card says how long it is: written by hand, and it stays behind when the words change)
+    const len = /\b(\d+):(\d\d)\b/.exec(String(sj.len || '')), mmss = `${Math.floor(Math.round(N.T) / 60)}:${String(Math.round(N.T) % 60).padStart(2, '0')}`;
+    if (len && N.T > 0 && Math.abs(60 * +len[1] + +len[2] - N.T) > 3) warn(`${show}/story.json`, `"len": ${JSON.stringify(sj.len)}, but the story runs ${mmss}: write ${JSON.stringify(sj.len.replace(len[0], mmss))}`);
     if (N.seen) for (const h of HIDDEN) if (!N.seen.includes(h.set)) warn(show, h.text);
     if (process.env.CHECK_NUMBERS) fs.writeFileSync(process.env.CHECK_NUMBERS, JSON.stringify({ ...N, words: READ_NOW }));   // (what was measured, for whoever sets the limits)
   };
