@@ -1,27 +1,30 @@
 // The nerve cell as a network: 900 of the 10,893 places where other cells touch it, small and cool, and from each of them the way along the cell's own branches to its body, warm: a river of threads, thicker the more of the places lie
 // beyond them. Real: the cell, the places, the ways (The living neuron's data/neuron.bin, packages/cdk5live: H01, Shapson-Coe et al., Science 2024, CC BY 4.0). Ours: that they are drawn as threads. Whose the touches are nobody knows.
 // Over the brain's own cell (br_cell.js), in its frame. Params: net_touch (its share), net_node, net_link, net_sel 'touch:512': that one place and its way
-SETS.net_touch = function (K) {
+SETS.net_touch = function (K) { const it = SETS.net_touch.bits(K); let r; while (!(r = it.next()).done); return r.value; };
+SETS.net_touch.bits = function* (K) {
   const { THREE } = K, set = K.newSet('net_touch'), L = TRIP.level(set, SETS.net_touch.world), G = BR.cel('cdk5live', 'neuron'), H = G.head, M = MODELS.meta('br_cell'), U = NETKIT.uni(), pos = SETS.br_cell.touch(), n = pos.length / 3, W = G.array('way'), from = G.array('from'), nw = W.length / 4, rnd = NETKIT.dice(5);
   const own = k => [M.soma[0] - (W[4 * k] - H.at[0]) / H.unit, M.soma[1] + (W[4 * k + 1] - H.at[1]) / H.unit, M.soma[2] - (W[4 * k + 2] - H.at[2]) / H.unit], P = []; for (let k = 0; k < nw; k++) P.push(own(k));
   const next = k => W[4 * k + 3], gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), dn = new Float32Array(nw), many = new Uint16Array(nw), kids = new Uint16Array(nw); for (let k = 1; k < nw; k++) { dn[k] = dn[next(k)] + gap(P[k], P[next(k)]); kids[next(k)]++; }
   for (let i = 0; i < n; i++) for (let k = from[i]; ; k = next(k)) { many[k]++; if (k === 0) break; }
   const V = i => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]], far = new Float32Array(n); let most = 0; for (let i = 0; i < n; i++) { far[i] = dn[from[i]] + gap(V(i), P[from[i]]); most = Math.max(most, far[i]); }
+  yield true;
   // the ways, each stretch of branch once: from the farthest place in to where another way has been already, then the next farthest; a step of some five micrometres
   const seen = new Uint8Array(nw), ways = [], order = Array.from({ length: n }, (_, i) => i).sort((a, b) => far[b] - far[a]); seen[0] = 1;
   for (const i of order) { const Q = []; let k = from[i]; if (seen[k]) continue; while (!seen[k]) { seen[k] = 1; const l = Q[Q.length - 1]; if (!Q.length || gap(P[l], P[k]) > 5 || kids[k] > 1) Q.push(k); k = next(k); } Q.push(k); if (Q.length > 1) ways.push(Q.reverse()); }
-  const hairs = Q => { const m = many[Q[1]]; return m > 70 ? 6 : m > 25 ? 4 : m > 8 ? 3 : m > 2 ? 2 : 1; }; let total = n; for (const Q of ways) total += hairs(Q) * (Q.length - 1);
+  const hairs = Q => { const m = many[Q[1]]; return m > 70 ? 6 : m > 25 ? 4 : m > 8 ? 3 : m > 2 ? 2 : 1; }; let total = n; for (const Q of ways) total += hairs(Q) * (Q.length - 1); yield true;
   FX.of(set).fog(4.2, .05);
   const HEAD = 'uniform vec4 uSee;', uSee = { value: new THREE.Vector4(1, 1, 0, 0) }, more = { uSee }, rad = k => .30 * Math.pow(many[k], .40), WARM = ['#ffd596', '#ffc27a', '#ffe6bf', '#f9b56c'], end = new Int32Array(total), when = d => .62 * Math.pow(d / most, .8);
   const th = NETKIT.silk(set, total, U, { sub: 2, mid: true, base: .5, sheen: .9, lit: .7, uniforms: more, head: HEAD, move: 'wa *= uSee.x; wb *= uSee.x;', last: 'D = P + V * (iMid.x * 14.0 * sc);' }); let at = 0;
-  for (const Q of ways) {
-    const N = hairs(Q), pts = Q.map(k => P[k]);
+  let done = 0; for (const Q of ways) {
+    if (++done % 60 === 0) yield true; const N = hairs(Q), pts = Q.map(k => P[k]);
     for (let h = 0; h < N; h++) {
       const a0 = 2 * Math.PI * (h / N + .1 * rnd()), off = Q.map((k, j) => { const r = N < 2 ? 0 : rad(k) * .62 * (.7 + .5 * rnd()), a = a0 + dn[k] / 26, T = [0, 1, 2].map(c => pts[Math.min(j + 1, pts.length - 1)][c] - pts[Math.max(0, j - 1)][c]), l = Math.hypot(...T) || 1, t = T.map(v => v / l), u = [t[1], -t[0], 0], ul = Math.hypot(...u) || 1, x = u.map(v => v / ul), y = [t[1] * x[2] - t[2] * x[1], t[2] * x[0] - t[0] * x[2], t[0] * x[1] - t[1] * x[0]]; return x.map((v, c) => r * (Math.cos(a) * v + Math.sin(a) * y[c])); }), a = at;
       at = NETKIT.lay(th, at, { pts, off, w: 1, col: WARM[Math.floor(rnd() * 4)], light: .35 + .35 * rnd(), when: Math.min(.6, when(dn[Q[0]])), seed: rnd(), mid: [0, 0, 0, 0] });
       for (let j = 0; j < Q.length - 1; j++) { const w = k => rad(k) / Math.sqrt(N) * .62; th.at.iA[4 * (a + j) + 3] = w(Q[Math.max(1, j)]); th.at.iB[4 * (a + j) + 3] = w(Q[j + 1]); th.at.iMid[4 * (a + j)] = Math.min(255, 255 * (1.5 + 2.6 * rad(Q[j + 1])) / 14); end[a + j] = Q[j + 1]; }
     }
   }
+  yield true;
   // (and the last step from the branch out to the place itself, on its thorn)
   for (let i = 0; i < n; i++) { const a = at; at = NETKIT.lay(th, at, { pts: [P[from[i]], V(i)], w: .20, col: '#ffdca6', light: .4, when: Math.min(.6, when(far[i])), seed: .3, mid: [255 * 2 / 14, 0, 0, 0] }); end[a] = -1 - i; }
   const pe = NETKIT.pearls(set, n, U, { uniforms: more, head: HEAD, key: 1, shine: .6, lit: .8, move: 'r *= uSee.y * (1.0 + 1.2 * iAux.y * uNet.w);', last: 'D += F * (2.5 * length(W[0].xyz));' }); for (let i = 0; i < n; i++) NETKIT.pearl(pe, i, V(i), .72 + .25 * rnd(), FX.lin(['#a9c8ff', '#c3d6ff', '#8fb4f2'][Math.floor(3 * rnd())]), .35, Math.min(.66, when(far[i])), 0, 0);
