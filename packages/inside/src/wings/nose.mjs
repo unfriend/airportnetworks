@@ -2,7 +2,7 @@
 // differs is said here: each level's widths, and which moment of that story it stands still at (its marks: packages/infection/src/sets/way.js). The hairs go on beating.
 export default {
   organ: 'nose', giver: 'infection',
-  files: ['way', 'world', 'data', 'head', 'carpet', 'virus', 'cell', 'core'],
+  files: ['way', 'world', 'data', 'head', 'carpet', 'virus', 'cell', 'core', 'own:net_nose'],
   edits: [
     // (the numbers of the outbreak are not told here: the colours alone, and no map of airports)
     ['data', "const { NET, A } = AIRNET, ORD = A('ORD'), VIE = A('VIE');", 'const NET = { N: 0, E: 0 }, ORD = 0, VIE = 0;'],
@@ -35,14 +35,16 @@ export default {
     cell: { lw: [-4.6, -4.7, -12, -12], at: 203 },
     virus: { lw: [-5.72, -5.95, -12, -12], at: 202.95, fork: 'virus' },
     core: { lw: [-5.02, -5.22, -12, -12], at: 299.54, fork: 'nucleus' },
+    net_map: { lw: [-4.3, -4.55, -6.0, -6.25], at: 203 },
   },
   site: 'WORLD.SITE',
   params(S, V, k) {
+    if (k === 'net_map') { Object.assign(S, V.nets); return; }
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'head') { S.head_open = sm((-.62 - V.lw) / .34); S.head_air = 1; S.head_catch = 0; }
     if (k === 'cell') V_CORE = V.fork === 'nucleus';
-    // a healthy nucleus: nothing of the virus in it; the switch brings out the map of our proteins, and those the flu is known to hold
-    if (k === 'core') { S.core_gate = S.core_copy = 0; S.core_open = sm((-5.36 - V.lw) / .3); S.core_net = V.netOn; S.core_grab = sm((V.netOn - .6) / .4); }
+    // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
+    if (k === 'core') { S.core_gate = S.core_copy = 0; S.core_open = sm((-5.36 - V.lw) / .3); S.core_net = S.core_grab = 0; }
   },
 };

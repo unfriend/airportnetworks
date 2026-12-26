@@ -4006,7 +4006,7 @@ gl_FragColor = vec4(o, a) * ${share ? `(vOn${share})` : 'vOn'};
 })();
 //#part fxMakers
 // ---- the makers of a film story's things, over a light: materials for meshes, and beads, threads and glows ready to fill (what each takes: tools/engine/SPEC.md) ----
-//   fxMakers({ u, text, .. }) -> { of, own, shader, solid, glass, floor, over, add, beads, links, threads, glow, inst }
+//   fxMakers({ u, text, .. }) -> { of, own, shader, solid, glass, floor, over, add, beads, links, threads, glow, inst, seen }
 // u: the light's uniforms; text: { shared, vshared, light, mesh, solid, glass, floor }, its shaders' texts. The rest is what differs from the usual: cuts (FXMELT), set(set, f) (numbers of each
 // set's own, for all its shaders), ask(o) (what a set asks for, before a shader is made of it), shader (the maker of a material itself), defs(d, o), numbers(U, o) (more defines, more uniforms of a
 // mesh), bead(c) (the line that writes a bead's colour c), core (how bright a thread must be before another set to keep its depth), order ({ beads, threads, glow }), focus() (whether threads say
@@ -4128,7 +4128,7 @@ FX_HEAD
 void main() {
 vec3 P = iPos.xyz, col = iCol.rgb * iCol.rgb; float r = iPos.w, lit = iCol.a, shade = iAux.x, on = 1.0;
 FX_MOVE
-mat4 W = uSI * modelMatrix; r *= length(W[0].xyz); P = (W * vec4(P, 1.0)).xyz;
+mat4 W = uSI * modelMatrix; r *= length(W[0].xyz); P = (W * vec4(P, 1.0)).xyz;${cuts ? '\n#ifdef FX_PANEL\nr = fxAside(P, r); if (r <= 0.0) on = 0.0;\n#endif' : ''}
 vec3 eye = fxEye(), E = eye - P; float d = length(E); vec3 F = E / max(d, 1e-4), X = normalize(cross(vec3(0.0, 1.0, 0.0), F) + vec3(1e-5, 0.0, 0.0)), Y = cross(F, X);
 vec4 c0 = fxClip(P); float px = fxWide(c0), least = uBead.x * px, big = max(r, least); vPxr = big / px;
 float grow = min(1.0 / sqrt(max(1.0 - big * big / (d * d), 0.05)), 2.0) * (1.0 + 0.6 / vPxr);
@@ -4192,6 +4192,7 @@ gl_FragDepth = gl_FragCoord.z;
     const d = {}; if (o.coat) d.FX_COAT = 1; if (o.thin) d.FX_THIN = 1;
     const split = !o.body && !o.deep && o.split !== false; if (split) d.FX_SPLIT = 1; if (o.adds) d.FX_ADDS = 1;
     const mine = { uBead: v4(o.minPx === undefined ? .8 : o.minPx, o.rough === undefined ? .35 : o.rough, o.metal || 0, o.coat || 0), uBead2: v4(o.thin || 0, o.wrap || .15, o.glow === undefined ? 1.6 : o.glow, 0) };
+    if (cuts && cuts.bead) cuts.bead(mine, d, o, of(set));
     const put = m => { if (!o.adds) return settle(m, set, o, true); m.blending = THREE.NoBlending; m.alphaToCoverage = true; lay(m, of(set)); return m; };
     const m = put(shader(set, 'beads', split ? text.light + VBEAD : VBEAD, FBEAD, o, mine, d)), e = holder(g, m, o.adds ? Math.max(order.beads, o.order || 0) : o.order); if (!split) return e;   // (order.beads: after the backdrop, which it is laid over, and every sky; before the threads)
     const f = shader(set, 'beads-far', text.light + VBEAD, FFAR, o, mine, Object.assign({ FX_FAR: 1 }, d)); f.uniforms = m.uniforms; put(f);
@@ -4312,7 +4313,22 @@ vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); 
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     return g;
   }
-  return { of, own, shader, solid, glass, floor, over, add, beads, links, threads, glow, inst };
+  // of a crowd only what the haze leaves: m, a mesh of instances (FX.inst, FX.beads) that stand by their distance from the set's middle, the nearest first; D: those distances, in the units of m's
+  // own frame; more: how far one may stand off its place, its own size with it. Where the haze has taken a thing whole (2^-8 of it left, 4 of its steps in) it is not sent to the card: a crowd
+  // goes on behind it layer on layer, and each costs a headset as much as the first (13,659 balls, a thousand of them seen: 11.6 ms a frame on a Quest 3 for 8.3)
+  function seen(set, m, D, more = 0) {
+    const f = of(set), inv = new THREE.Matrix4(), eye = new THREE.Vector3(), g = m.geometry, all = D.length;
+    const hook = (r, s, cam) => {
+      const k = f.uFogK.value; let n = all;
+      if (k.z > .999 && k.y > 0 && !(f.uDeep && f.uDeep.value > 0)) {   // (uDeep: such a set sinks into the dark in a room, and what is dark still hides the room)
+        const far = eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()).length() + (k.x + 4 / k.y) / u.uNear.value * f.uS.value.getMaxScaleOnAxis() / m.matrixWorld.getMaxScaleOnAxis() + more;
+        let a = 0; while (a < n) { const h = (a + n) >> 1; if (D[h] < far) a = h + 1; else n = h; }
+      }
+      g.instanceCount = n;
+    };
+    m.traverse(o => { o.onBeforeRender = hook; }); return m;   // (beads are drawn twice, the small ones by themselves)
+  }
+  return { of, own, shader, solid, glass, floor, over, add, beads, links, threads, glow, inst, seen };
 }
 //#part FXMELT
 // ---- for a story that goes from scale to scale: things melt in over what is there, are cut with a clean edge, and leave the headset's text panel free (a light's `cuts`) ----
@@ -4335,12 +4351,15 @@ const FXMELT = (() => {
   }
   const sharp = (o, f) => o.near || o.gone || o.hole || o.soft || f.panel;
   return {
-    // the pieces of its shaders. names: the uniforms; PANEL: whether a point stands before the text panel, > 0: not (uPan: into the panel's own frame, metres; uPanE: where you sat, in it); NEAR, SEAT:
+    // the pieces of its shaders. names: the uniforms; PANEL: whether a point stands before the text panel, > 0: not (uPan: into the panel's own frame, metres; uPanE: where you sat, in it), and fxAside, how large a ball may
+    // be there without touching the panel's outline as you see it, or the panel from behind; NEAR, SEAT:
     // the vertex half's, in its head and at its end; HEAD, CUTS, OUT: the pixel half's, in its head, after its body and in place of its last line (CUTS' step( .. * 0.85): a face seen along its edge
     // has a soft edge as wide as itself; OUT's first way out: the edge is the samples' share)
     share, names: ', uMelt, uPart, uDeep', PANEL: `#ifdef FX_PANEL
 uniform highp mat4 uPan; uniform highp vec3 uPanE;
 float fxPanel(vec3 p, float more) { if (uPanE.z < 0.0) return 1.0; vec3 q = (uPan * vec4(p, 1.0)).xyz; if (q.z < 0.0 || q.z > uPanE.z - 0.02) return 1.0; vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / (uPanE.z - q.z)) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return max(h.x, h.y) - more; }
+float fxAside(vec3 p, float r) { vec3 q = (uPan * vec4(p, 1.0)).xyz; float k = uPanE.z - q.z; if (uPanE.z < 0.0 || k < 0.02) return r;
+vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / k) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return min(r, max(max(max(h.x, h.y), 0.0) * k / uPanE.z, -q.z) / length(uPan[0].xyz)); }
 #endif
 `, NEAR: `#ifdef FX_NEAR
 varying vec3 vSeat;
@@ -4386,6 +4405,7 @@ gl_FragColor = (uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, v
     moved(f, u, world) { if (!f.panel) return; const g = typeof XR !== 'undefined' && XR.on && XR.panelGroup; if (!g || !g.visible) f.uPanE.value.z = -1; else { _pan.copy(g.matrixWorld).invert(); f.uPanE.value.copy(u.uSeat.value).applyMatrix4(_pan); f.uPan.value.multiplyMatrices(_pan, world); } },
     part: o => ({ uPart: o.part || ONE }),
     defs(d, o, f) { if (o.near) d.FX_NEAR = 1; if (o.gone) d.FX_LEAVE = 1; if (o.hole) d.FX_HOLE = 1; if (f.panel && !o.free) d.FX_PANEL = 1; if (o.near || o.gone || o.hole || o.soft || d.FX_PANEL) d.FX_SOFT = 1; if (o.flat) d.FX_FLAT = 1; },
+    bead(U, d, o, f) { if (f.panel && !o.free) { d.FX_PANEL = 1; U.uPan = f.uPan; U.uPanE = f.uPanE; } },   // (a ball before the panel is drawn smaller, not cut)
     numbers(U, o, f) { if (o.near) U.uNearK = v1(new THREE.Vector2(o.near, 0)); if (o.gone) U.uGone = o.gone; if (o.hole) U.uHole = o.hole; if (f.panel) { U.uPan = f.uPan; U.uPanE = f.uPanE; } },
     settle: (m, f, o, bead) => (bead ? melts(m, f, o.part || ONE, true) : melts(m, f, o.part || ONE, sharp(o, f), true)),
     // how much of a set counts in the mix of the moods

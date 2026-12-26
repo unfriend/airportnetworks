@@ -1,0 +1,126 @@
+// The text of the two outer wings' programs (vienna.mjs and globe.mjs describe them for the story's build, src/SPEC.md, section 9.3): what is taken of each giver, what is changed in it as it is
+// pasted (EDITS), and our own part after it (vienna.js; routes.js, globe.js). bundle.mjs puts both into one file for the driver page.
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..', '..'), read = f => fs.readFileSync(path.join(here, f), 'utf8').replace(/^if \(typeof module !== 'undefined'\).*\n?/m, '');
+// what is changed in a giver's program as it is pasted: [its text, the text instead, why]. A text that is not there exactly once stops the build
+export const EDITS = {
+  vienna: [
+    // (dive3's page has a dusk of its own over the plain, for a sun on the horizon; ours is one evening on every device: the headset's)
+    ['const onPage=()=>D3.u.uSeat.value.length()<3.7;', 'const onPage=()=>false;'],
+    // (while the city with its park is not there yet the region stands whole, with no hole where they belong: vienna.js, put)
+    ['const GONE=REGION_CITY.hand-REGION_CITY.slow;', 'let GONE=REGION_CITY.hand-REGION_CITY.slow;REGION_CITY.alone=x=>{GONE=x?-99:REGION_CITY.hand-REGION_CITY.slow;};'],
+    // (one evening: its sun stands still)
+    ['const rows=D3_MOOD.map(m=>{', 'const rows=viennaMood(D3_MOOD).map(m=>{'],
+    // (no ember in the light round the town: that sun stands too high for it)
+    ['EMBER=[[6.2,0],[5.75,.35],[4.9,.35],[3.6,.40],[2.6,0]]', 'EMBER=[[6.2,0],[2.6,0]]'],
+    // (no pool of light round the town with the rest in shade: the evening lies on all of the land alike)
+    ['SHADY=[[6.36,1],[5.9,.66]],SHADE=[.76,.90,1.03]', 'SHADY=[[6.36,1],[5.9,.999]],SHADE=[1,1,1]'],
+    // (the land within 300 km is a picture of its own, a yellower green than the one round it: brought to the same green, but for the town, whose streets are painted to go with it)
+    ['vOver = vec4(lOver, 1.0); vSun = lSun; vAmb = lAmb;', 'vOver = vec4(lOver, 1.0); { float r = uReach.x * dot(p.xz, p.xz) * m2; vec3 c = mix(vec3(1.0), vec3(1.045, 0.975, 1.19), smoothstep(0.000006, 0.000025, r) * (1.0 - smoothstep(0.0051, 0.0144, r))); vSun = lSun * c; vAmb = lAmb * c; }'],
+    // (from high up the land is clear: a thinner veil of air over it, and the bright line of air round it stays)
+    ['VEIL=[[7.3,1],[4.4,1],', 'VEIL=[[7.3,.5],[6.1,.5],[5.4,.6],[4.6,.9],[4.4,1],'],
+    ['RIM=[[7.3,1.1],[6.4,.8],[5.4,.28],', 'RIM=[[7.3,1.5],[6.2,1.5],[5.4,.75],'],
+    // (the evening's weather from Z 6.1 down to 5. dive3's ground has its clouds painted in, blots of one size once one is near: under them now lies the same land without a cloud (src/models/clear.mjs),
+    // and over it the clouds of a picture of ours (src/models/weather.mjs): where the giver's stood, in streets, of all sizes, lit from the west, their long shadows on the land; over them wide thin sheets.
+    // vWe: a place in the picture of the clouds, how much of all this is there, and how much of the clear land)
+    ['uniform highp vec4 uAirR, uGr, uTi;', 'uniform highp vec4 uAirR, uGr, uTi, uWe; varying highp vec4 vWe;'],
+    // (the lakes mirror the sun as the river does, and the land grows blue with the air towards the rim of the picture)
+    ['vHalf -= n; vLs.y = -24.0 * dot(vHalf, vHalf);', 'vHalf -= n; vLs.y = -24.0 * dot(vHalf, vHalf); if (abs(uGl.x) + abs(uGl.y) > 0.0) { vec2 g = d3Glint(V); vLs.y = -0.5 * dot(g, g); vLs.x *= 1.5; } { vec2 z = p.xz * sqrt(m2); float f = uWe.z * (0.09 * smoothstep(0.3, 1.9, length(z)) + 0.15 * smoothstep(0.1, -1.4, z.y)); vSun *= 1.0 - f; vAmb *= 1.0 - f; vRef *= 1.0 - f; vOver.rgb += uAir * vec3(0.62, 0.92, 1.36) * (f * day); }'],
+    ['vSun = vec3(0.0); vAmb = vec3(0.0); vRef = vec3(0.0); vLs = vec4(0.0);', 'vSun = vec3(0.0); vAmb = vec3(0.0); vRef = vec3(0.0); vLs = vec4(0.0); { vec2 m = p.xz * (sqrt(m2) * exp2(3.3219281 * uZ) * 0.5); float r = length(m); vWe = vec4(m / 3.6e5, uWe.x * (1.0 - smoothstep(8.0e5, 1.3e6, r)), uWe.z * (1.0 - smoothstep(8.0e5, 1.3e6, r)) * smoothstep(5.2e4, 7.0e4, r)); }'],
+    ['uniform highp vec3 uSun; uniform highp vec4 uTi; uniform highp float uSoft;', `uniform highp vec3 uSun; uniform highp vec4 uTi, uWe; uniform highp float uSoft; varying highp vec4 vWe; uniform sampler2D uWea, uLandC, uFineC; uniform highp vec2 uRing;
+float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); return smoothstep(k, k + 0.17, w.r); }`],
+    ['float d = 5.0 * texture2D(uFine, u, uSoft).r - 2.5;', `float d = texture2D(uFine, u, uSoft).r, cv = 0.0;
+  if (vWe.w > 0.004) { vec2 e = vec2(u.x, (u.y - uRing.x) * uRing.y); a = mix(a, texture2D(uLandC, e), vWe.w); vec2 f = texture2D(uFineC, e, uSoft).rg; d = mix(d, f.r, vWe.w); cv = f.g; } d = 5.0 * d - 2.5;`],
+    // (round the town, seen from near: fields calmer and larger, and the suburbs what they are, roofs among gardens, not a crumble of sand)
+    ['mix(d, clamp(2.8 * d, -0.7, 0.7), vLs.z) + q * clamp(9.0 * a.g, 0.25, 1.0)', 'mix(d, clamp(1.7 * d, -0.48, 0.48), vLs.z) * (1.0 - 0.25 * uWe.w) + q * (1.0 - 0.6 * uWe.w) * clamp(9.0 * a.g, 0.25, 1.0)'],
+    ['s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb)', `vec3 cl = vec3(0.0); float on = 0.0, sh = 0.0;
+  { vec2 m = vWe.xy * 360.0 - vec2(-1.5, 1.0); float t = uWe.w * smoothstep(14.0, 8.0, length(m)) * smoothstep(0.90, 1.0, a.r / (a.g + 0.0001)), y = clamp(dot(a.rgb, vec3(0.3, 0.6, 0.1)) / 0.105, 0.66, 1.25);
+    a.rgb = mix(a.rgb, y * mix(vec3(0.046, 0.076, 0.030), mix(vec3(0.205, 0.100, 0.068), vec3(0.155, 0.142, 0.122), smoothstep(0.40, 0.60, b)), smoothstep(-0.35, 0.45, d + 1.2 * (c - 0.5))), 0.92 * t); }
+  if (vWe.z > 0.004) {
+    float hi = texture2D(uWea, vWe.xy * 0.21 + vec2(0.61, 0.15), 5.2).r, c = clamp(3.4 * (hi - 0.15) + 1.3 * cv, 0.0, 1.05); vec4 w = texture2D(uWea, vWe.xy); on = weAt(w, c); vec2 q = uKey.xz / max(length(uKey.xz), 0.01) * uWe.y;
+    sh = max(weAt(texture2D(uWea, vWe.xy + q, 1.3), c), max(0.85 * weAt(texture2D(uWea, vWe.xy + 1.7 * q, 2.0), c), 0.6 * weAt(texture2D(uWea, vWe.xy + 2.6 * q, 2.6), c))) * vWe.z;
+    vec3 n = vec3(w.g - 0.5, 0.0, w.b - 0.5) * 2.0; n.y = sqrt(max(1.0 - dot(n, n), 0.04)); float l = clamp((dot(n, uKey) + 0.25) * 0.8, 0.0, 1.0) * (0.55 + 0.6 * w.r), t = texture2D(uWea, vWe.xy * 0.21 + 0.37, 2.5).r * smoothstep(0.10, 0.55, cv) * 0.55;
+    cl = vSun * vec3(0.98, 1.02, 1.0) * (0.02 + 0.44 * l) + vAmb * (0.30 + 0.16 * n.y); cl = mix(vSun * 0.16 + vAmb * 0.52, cl, on / max(on + t * (1.0 - on), 0.001)); on = (on + t * (1.0 - on)) * vWe.z;
+  }
+  a.rgb *= mix(vec3(1.0), vec3(0.90, 1.0, 1.06), uWe.z);
+  s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a * (1.0 - 0.90 * sh)) + vAmb * (1.0 - 0.2 * sh))`],
+    ['clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w) + vOver.rgb;', 'clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w); s.glow = mix(s.glow, cl, on) + vOver.rgb;'],
+    ['U={uDay:{value:day}', "for(const n of['evening.clouds','evening.land','evening.fine']){const w=FORMS.tex(n);w.wrapS=THREE.RepeatWrapping;if(n==='evening.clouds')w.wrapT=THREE.RepeatWrapping;w.anisotropy=n==='evening.clouds'?8:16;if(n!=='evening.land'){if('colorSpace'in w)w.colorSpace=THREE.NoColorSpace;else w.encoding=THREE.LinearEncoding;}w.needsUpdate=true;}U={uWe:{value:new THREE.Vector4()},uWea:{value:FORMS.tex('evening.clouds')},uLandC:{value:FORMS.tex('evening.land')},uFineC:{value:FORMS.tex('evening.fine')},uRing:{value:(a=>new THREE.Vector2(a.v0,1/(a.v1-a.v0)))(FORMS.anchor('evening.land'))},uDay:{value:day}"],
+    ['{const w=U.uGl.value;', "U.uWe.value.set(at([[6.12,0],[5.8,1],[5.05,1],[4.7,0]],Z),at([[6.0,.020],[5.2,.010],[4.7,.007]],Z),at([[6.16,0],[5.9,1],[4.9,1],[4.6,0]],Z),at([[4.7,0],[4.2,1]],Z));{const w=U.uGl.value;"],
+    ['CLOUD=[[6.1,0],[5.75,1],[4.35,1],[3.98,0]]', 'CLOUD=[[5.1,0],[4.75,1],[4.35,1],[3.98,0]]'],
+    ['WIND=[[5.7,.10],[4.9,.035],[4.4,.0045]]', 'WIND=[[5.9,.035],[5.4,.016],[4.9,.012],[4.4,.0045]]'],
+    ['GOLDEN=[[6.25,0],[5.8,3.4],[5.4,2.4]', 'GOLDEN=[[6.25,0],[5.8,3.0],[5.4,1.9]'],
+    // (a low sun: more of its light, less of the sky's)
+    ['LIT=[[7.3,1.45],[6.4,1.85],[5.7,2.45],[5.4,2.35],[4.6,2.35],[4.2,2.45],[3.6,2.25],[3.3,2.0],[3,1.9],[2.6,1.96]],SKYLIT=[[6.4,1],[5.7,1.2],[5.4,1.25],[4.6,1.45],[4.2,1.6],[3.6,2.0],[3.3,2.7],[3,3.3]]', 'LIT=[[7.3,1.45],[6.4,1.85],[6.1,2.1],[5.7,2.75],[5.4,2.75],[4.6,2.75],[4.2,2.75],[3.6,2.45],[3.3,2.2],[3,2.05],[2.6,2.05]],SKYLIT=[[6.4,1],[6.1,1.08],[5.7,.95],[5.4,.95],[4.6,1.1],[4.2,1.2],[3.6,1.55],[3.3,2.2],[3,2.8]]'],
+    // (on a page, which looks straight down, the river and the lakes would never mirror the sun: they lean a little, as dive3's do)
+    ['w.set(0,0,page?at(WIND,Z):RIPPLE,at(GLINT,Z)*(page?at(GOLDEN,Z):1));if(page&&w.w>0)', 'const flat=!DIVE.xr;w.set(0,0,flat?at(WIND,Z):RIPPLE,at(GLINT,Z)*(flat?at(GOLDEN,Z):1));if(flat&&w.w>0)'],
+    // (the meadow the hall stands on: a picture of ours over all three of the park's grounds, src/models/meadow.mjs; it is as fine as the lawn round the blanket was, so that level is not needed)
+    ['vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw);', 'vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); { vec2 m = L.xz - vec2(62.0, -90.0) * clamp(dot(L.xz, vec2(0.00519, -0.00754)), 0.0, 1.0); c = mix(c, texture2D(uHall, clamp((L.xz + vec2(78.0, 134.0)) / 212.0, 0.0, 1.0)), smoothstep(5000.0, 3300.0, dot(m, m))); if (uWst > 0.0) { m = abs((L.xz - vec2(-240.0, 270.0)) / 800.0); c = mix(c, texture2D(uWest, (L.xz + vec2(640.0, 130.0)) / 800.0), uWst * smoothstep(0.499, 0.475, max(m.x, m.y))); } }'],
+    // (the clover's own leaves only once one is so near that they are more than a pixel)
+    ['w = clamp(50.0 * (0.46 * c.g - c.r)', 'w = t * clamp(50.0 * (0.46 * c.g - c.r)'],
+    ['float k = 1.1 * smoothstep(2200.0, 4200.0', 'float k = 0.6 * smoothstep(2200.0, 4200.0'],
+    // (an evening's lawn is olive)
+    ['c.r += 0.034 * w;', 'c.r += 0.034 * w; { float y = dot(c.rgb, vec3(0.3, 0.6, 0.1)); c.rgb = mix(vec3(y), c.rgb, 0.76) * vec3(1.08, 0.97, 0.88); c.rgb = mix(c.rgb, y * mix(vec3(1.0, 1.0, 0.84), vec3(0.50, 0.86, 0.36), uAway), (0.8 + 0.2 * uAway) * clamp(9.0 * (c.r - 1.06 * c.g) / y, 0.0, 1.0) * smoothstep(1.85, 1.55, c.r / (c.g + 0.001))); }'],
+    // (the finer picture of the park in the south-west, where a headset's seat hangs: as the trees there stand up in the round)
+    ['uniform sampler2D uLawn, uTurf, uTuft;', 'uniform sampler2D uLawn, uTurf, uTuft, uHall, uWest; uniform float uWst, uAway;'],
+    // (the city's woods: greener, tree by tree lighter and darker, with lawns between the trees)
+    ['k > 4.5 ? vec3(3.3, 2.6, 2.8) : vec3(', 'k > 4.5 ? vec3(2.55, 2.55, 2.45) : vec3('],
+    ['else if (vKind.x > 1.5 && vKind.x < 2.5) b = texture2D(uPic, vUv).rgb;', 'else if (vKind.x > 1.5 && vKind.x < 2.5) { discard; }'],
+    // (a copper beech is a dark thing, plum and brown: not red)
+    ['all=FORMS.crowd(name),FOUR', 'all=viennaCopper(FORMS.crowd(name)),FOUR'],
+    ['uLawn:{value:FORMS.tex(name)}', "uLawn:{value:FORMS.tex(name)},uHall:{value:FORMS.tex('park.hall')},uWest:{value:FORMS.tex('park.west')},uWst:name==='P0'?{get value(){const t=Math.min(1,Math.max(0,(3.02-D3.u.uZ.value)/.2));return t*t*(3-2*t);}}:{value:0},uAway:{get value(){const t=Math.min(1,Math.max(0,(D3.u.uZ.value-2.7)/.7));return t*t*(3-2*t);}}"],
+    ['HAND=1.8,OUT=PARK_OUT', 'HAND=-9,OUT=PARK_OUT'],
+    // (and what stood where the house is, and twenty metres round it: trees, people, their blankets)
+    ['const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(', 'const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(OUTSIDE.clear(all.pos[4*i],all.pos[4*i+2])>=OUTSIDE.CLEAR&&('],
+    ['r<some[1]))I.push(i);}', 'r<some[1])))I.push(i);}'],
+    ["const all=FORMS.geo('park.people'),", "const all=yield*viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),"],
+    ["whole=3*FORMS.anchor('park.whole'),", 'whole=all.userData.whole,'],
+    ["const g=FORMS.geo('park.specks');", "const g=yield*viennaClear(FORMS.geo('park.specks'));"],
+  ],
+  globe: [
+    ['W.xr = !!(r.xr && r.xr.isPresenting);', 'W.xr = WING.xr;'],
+    ['opens(cam);', ''],
+    // (the thinned ground, src/models/globe.mjs, comes zipped; a headset's sheet of clouds with half the triangles)
+    ["take('ground.bin', r => r.arrayBuffer().then(b => { L.ground = b; }));", "take('ground.bin', r => r.arrayBuffer().then(async b => { L.ground = new Uint8Array(b)[0] === 0x1f ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }));"],
+    ['sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);', 'sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 16);'],
+    // (the mountains sink on the way down)
+    ['attribute float aH; varying vec3 vP, vV; varying float vH;', 'attribute float aH; uniform float uRelief; varying vec3 vP, vV; varying float vH;'],
+    ['vec3 p = position; float h = aH;', 'vec3 p = position; float h = aH * uRelief;'],
+    ["uTime: { value: 0 }, uA: set.uA,", "uTime: { value: 0 }, uRelief: WING.uRelief, uGain: WING.uGain, uVeil: WING.uVeil, uOpen1: WING.uOpen1, uOpen2: WING.uOpen2, uA: set.uA,"],
+    // (its light eases to the other Earth's before that one takes over)
+    ['vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }',
+      'uniform vec3 uGain, uVeil;\nvec3 film(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }\nvec3 finish(vec3 c) { return film(c * (1.0 + uGain / (1.0 + 6.0 * c)) + uVeil); }'],
+    // (the red of the day's edge in the air goes with it: the other Earth has none so far round)
+    ['gl_FragColor = vec4(finish(dimmed(L * 1.15)), al) * uA;', 'gl_FragColor = vec4(film(dimmed(L * 1.15) * (vec3(1.0) - uGain * vec3(0.55, 0.45, 0.0) * (1.0 - smoothstep(-0.12, 0.30, mu)))), al) * uA;'],
+    // (and its clouds open where that one's are open, over the Alps, the Danube and Italy: the same two ellipses, earth-bake.mjs CLEAR)
+    ['uniform vec2 uCl, uThin; uniform vec4 uClear; uniform float uClearR;', 'uniform vec2 uCl, uThin; uniform vec4 uClear; uniform float uClearR; uniform mat3 uOpen1, uOpen2;'],
+    ['vec3 d = q - uClear.xyz; float w = dot(d, d) * uClearR;', 'vec3 d = uOpen1 * q, e = uOpen2 * q; float w = sqrt(min(d.z > 0.0 ? dot(d.xy, d.xy) : 9.0, e.z > 0.0 ? dot(e.xy, e.xy) : 9.0));'],
+    ['w *= 1.0 + 0.45 * sin(dot(q, vec3(19.0, 31.0, -13.0)) + 2.2 * sin(dot(q, vec3(-27.0, 11.0, 37.0))));', 'w *= 1.0;'],
+    ['return uClear.w * (1.0 - smoothstep(0.10, 1.70, w));', 'return uClear.w * (1.0 - smoothstep(0.95, 2.0, w));'],
+  ],
+};
+// a text without what stands from `from` to the first line that is `to`
+const without = (t, from, to = '};') => { const a = t.search(from); if (a < 0) { console.log(`a giver no longer has ${from}`); process.exit(1); } const b = t.indexOf('\n' + to + '\n', a); return t.slice(0, a) + t.slice(b + to.length + 2); };
+const edit = (t, list) => list.reduce((s, [a, b]) => { const n = s.split(a).length - 1; if (n !== 1) { console.log(`a giver no longer has this line once (${n} times): ${a}`); process.exit(1); } return s.replace(a, () => b); }, t);
+const own = (k, ...a) => { const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'inside-')), 'giver.js'); execFileSync(process.execPath, [path.join(root, 'packages', k, 'src', 'build.mjs'), ...a, f], { stdio: ['ignore', 'ignore', 'inherit'] }); return fs.readFileSync(f, 'utf8'); };
+const MINE = names => `const fileUrl = f => HOST.pkgUrl(/(^|\\/)data\\/(${names})\\.bin$/.test(f) ? 'inside' : `;
+// ---- the wing `vienna`: of dive3's program its four outer levels, and of the rest what these name
+const LEVELS = ['globe', 'region', 'city', 'park'];
+export function viennaProgram(slim, pick) {
+  let t = edit(own('dive3', '--harness', '--out'), EDITS.vienna); t = without(t, /^ ?function makeKit\(/m, '}');
+  for (const m of [...t.matchAll(/^SETS\.(\w+)\s*=/gm)]) if (!LEVELS.includes(m[1])) t = without(t, new RegExp('^SETS\\.' + m[1] + '\\s*=', 'm'));
+  const glue = slim(read('vienna.js')); t = t.replace(/\bHOST\.pkgUrl\b/g, 'HOST.pkgUrl').replace(/(?<![.\w])pkgUrl\b/g, 'fileUrl');
+  return `// The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3\n${slim(read('outside.js'))}${MINE('meadow|weather|clear|outside_sh')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
+}
+// ---- the wing `globe`: the airports' living Earth and its network
+const WING = `const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };\n`;
+export function globeProgram(slim, pick) {
+  let t = own('airports3d', '--sets'); t = edit(t, EDITS.globe).replace(/^[\s\S]*?HOST\.register\('airports3d', function \(HOST\) \{\n'use strict';\n/, '').replace(/\/\/ what the harness asks of the program[\s\S]*$/, '');
+  t = without(t, /^function makeKit\(/m, '}').replace(/^const GL = \{\};$/m, ''); t = t.replace(/^const pkgUrl = .*$/m, "const fileUrl = f => HOST.pkgUrl(/(^|\\/)data\\/ground\\.bin$/.test(f) ? 'inside' : KEY, f.replace(/ground\\.bin$/, 'globe.bin'));").replace(/(?<![.\w])pkgUrl\b/g, 'fileUrl').replace(/^const K = makeKit\(THREE\);$/m, 'const K = makeKit(THREE);');
+  const glue = slim(read('routes.js')) + slim(read('globe.js'));
+  return slim(read('outside.js')) + WING + slim(pick(slim(t), new Set([...pick.names(glue), 'SETS'])).text) + '\n' + glue;
+}

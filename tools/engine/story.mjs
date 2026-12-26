@@ -64,8 +64,8 @@ export const FIRST_SHELL = 276;
 // opens it and its first paint throws (the T2 review, 6 December 2026). (three.js stage 1, step 3, plan row TJ) r187's
 // names that r128 has only through three-compat.js's r128 half, which a shell loads from release 364: update ranges as
 // addUpdateRange and clearUpdateRanges, copyTextureToTexture in r187's order (the name alone is read: robots' own text
-// calls it in r128's order and states 364 until step 4 writes it in r187's)
-export const NEEDS_FLOOR = { textW: 289, addUpdateRange: 364, clearUpdateRanges: 364, copyTextureToTexture: 364 };
+// calls it in r128's order and states 364 until step 4 writes it in r187's). FX.seen: a maker the film layer's light has from 408
+export const NEEDS_FLOOR = { textW: 289, addUpdateRange: 364, clearUpdateRanges: 364, copyTextureToTexture: 364, 'FX.seen': 408 };
 // a name a story states (hooks.mjs, STATED: a declaration at column 0) that the parts read only from this release: an older
 // shell would open the story and never call it (25 December 2026: the openings in frame and init, tools/engine/SPEC.md; a
 // story whose lens is its frameDraw would be drawn without it, and say nothing)

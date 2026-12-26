@@ -5,22 +5,23 @@
 //   10 up, how far both bases are risen (metres: a headset's stop As figurines)
 // A RAIL is one way from the living globe down to one end, a pose for every lw, always narrowing. The rails of a figure share the trunk (TRUNK) down to the hall and part there;
 // ends of one organ share its rail and part where the way file says (src/ways/<organ>.js: WAYS.<organ>).
-//   TREE = treeOf({ fit, ways, xr, eye })  eye: metres from the real floor to what a headset looks at
+//   TREE = treeOf({ fit, ways, xr, eye, trunk })  eye: metres from the real floor to your eyes, which is where a headset looks; trunk({ xr, eye }): the way from the globe to the hall, [[lw, what is looked at, pitch, yaw], ...]
+//                           (wings/outside.js, OUTSIDE.keys: the outdoors' own)
 //   TREE.rail(end)          the rail to 'w.liver', 'm.nose.nucleus' ... or 'hall' (the trunk alone): { id, who, organ, end, bottom, at(lw, out) }
 //   TREE.path(P0, r0, r1, lw)   the way from a pose on rail r0 to rail r1 at lw and on to r1's bottom: up until the seat is clear of the skin, across (van Wijk and Nuij's shortest way of zooming and panning,
 //                           Proc. IEEE InfoVis 2003), down: { n, s, P, goal, half, rail(s), at(s, out), rate(s, out) }; s is its length: 1 is a tenfold of zoom, 2.3 view units of pan, 60 degrees of turn, or 90 of a plinth
 const WAYS = {};
 const TREE_POSE = 11;
-function treeOf({ fit, ways, xr = false, eye = 1.4 }) {
+function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
   const D = Math.PI / 180, { min, max, abs, log10, hypot, pow, exp, cos, sin } = Math, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = x => { x = cl(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
   const N = TREE_POSE, pose = () => new Float64Array(N), R = 6371000;
   // ------------------------------------------------------------------- the trunk --
   // [lw, what is looked at, pitch, yaw]: the living globe about its middle; it turns until Vienna is on top and only then the picture narrows; the meadow, the hall. (the hall looks to bearing 47: with yaw 47 north is up; it comes round at 8 degrees a tenfold, as in
   // All the way in 3; round a headset's wearer the ground never turns)
   const yaw = lw => (xr ? 0 : cl(8 * (lw - 1.1), 0, 47)), HALL = xr ? [[0, eye / .45, 0], 0, 0] : [[0, .93, 0], .02, 3.5], HOME = xr ? [[0, eye, .74], -.35, 0] : null;
-  // (in a headset the hall's floor is the real floor at both its stops. As figurines, a view unit a metre: the two stand 75 and 82 cm tall, their bases risen until her head is at your eyes, 20 cm over what is looked at)
-  const RISE = xr ? eye / .45 + .2 / .45 - 1.6 : 0, rise = lw => RISE * sm((lw + .33) / .33) * sm((.55 - lw) / .5);
-  const TRUNK = [[6.95, [0, -R, 0], 42], [6.7, [0, -R, 0], 90], [6.0, [0, 0, 0], 90], [5.7, [0, 0, 0], 90], [3.7, [0, 0, 0], 55], [2.6, [0, 0, 0], 52], [1.5, [0, .4, 0], 42], [.75, [0, xr ? 2 : 1, 0], 29], [.3, [0, xr ? 2.6 : .97, 0], xr ? 8 : 12], [HALL[1], HALL[0], HALL[2]]];
+  // (in a headset the hall's floor is the real floor at both its stops. As figurines, a view unit a metre: the two stand 75 and 82 cm tall, their bases risen until her head is at your eyes)
+  const RISE = xr ? eye / .45 - 1.6 : 0, rise = lw => RISE * sm((lw + .33) / .33) * sm((.55 - lw) / .5);
+  const TRUNK = trunk ? trunk({ xr, eye }) : [[6.95, [0, -R, 0], 42], [6.7, [0, -R, 0], 90], [6.0, [0, 0, 0], 90], [5.7, [0, 0, 0], 90], [3.7, [0, 0, 0], 55], [2.6, [0, 0, 0], 52], [1.5, [0, .4, 0], 42], [.75, [0, xr ? 2 : 1, 0], 29], [.3, [0, xr ? 2.6 : .97, 0], xr ? 8 : 12], [HALL[1], HALL[0], HALL[2]]];
   const TOP = TRUNK[0][0], CLEAR = -.95;   // (the picture 22 cm wide: the seat is then some 28 cm before the skin in the figure's own measure, more than a metre in yours)
   const SLOW = [[.75, .28, .6]];   // (through the roof light: edges pass close there)
 
@@ -34,7 +35,7 @@ function treeOf({ fit, ways, xr = false, eye = 1.4 }) {
     let r = rails.get(id); if (r) return r;
     const [who, organ, fork] = id.split('.'), W = organ && ways[organ], one = who === 'w' || who === 'm';
     if (one && organ && !W) throw Error('no way to ' + id);
-    const keys = TRUNK.map(k => ({ lw: k[0], f: k[1], p: k[2], y: yaw(k[0]), a: 0 })); if (HOME) keys.push({ lw: HOME[1], f: HOME[0], p: HOME[2], y: 0, a: 0 });
+    const keys = TRUNK.map(k => ({ lw: k[0], f: k[1], p: k[2], y: k.length > 3 ? k[3] : yaw(k[0]), a: 0 })); if (HOME) keys.push({ lw: HOME[1], f: HOME[0], p: HOME[2], y: 0, a: 0 });
     const home = keys[keys.length - 1].lw, hand = W ? W.hand : 0, t0 = min(home, .02) - .02, turn = W ? W.turn || 0 : 0, t1 = max(hand + .04, min(t0 - .3, hand + .25, t0 - abs(turn) / 160)), T0 = t0;   // (the base turns from the hall on, and is still before the organ takes over)
     if (one) {
       const F = fig(who), at = (q, a) => ({ lw: q[0], l: intoFig(who, W, organ, q[1], [0, 0, 0]), p: q[2], y: q[3] || 0, a });
@@ -62,8 +63,12 @@ function treeOf({ fit, ways, xr = false, eye = 1.4 }) {
         // (evened out over a quarter of a tenfold, as the film layer's way is; near an end the window closes, so that the end is the key itself)
         const near = cl(min(lw - bottom, TOP - lw) / (2.4 * SOFT), 0, 1);
         for (const [dx, k] of ks) { const q = rawAt(lw + dx * near), v = k * pow(10, -(dx * near)); s += k; sw += v; for (let c = 0; c < 3; c++) wt[c] += v * q[c]; p += k * q[4]; y += k * q[5]; a += k * q[8]; }
-        for (let c = 0; c < 3; c++) o[c] = wt[c] / sw; o[3] = lw; o[4] = p / s; o[5] = y / s; const th = theta(lw); o[6] = who === 'w' ? th : 0; o[7] = who === 'm' ? th : 0; o[8] = who === 'w' ? a / s : 0; o[9] = who === 'm' ? a / s : 0; o[10] = rise(lw); return o;
+        for (let c = 0; c < 3; c++) o[c] = wt[c] / sw; o[3] = lw; o[4] = p / s; o[5] = y / s; const th = theta(lw); o[6] = who === 'w' ? th : 0; o[7] = who === 'm' ? th : 0; o[8] = who === 'w' ? a / s : 0; o[9] = who === 'm' ? a / s : 0; o[10] = rise(lw);
+        // (a headset: what is held still sinks from straight ahead to under the eyes, where a way says so)
+        if (xr && W && W.sink) { const k = sm((W.sink[0] - lw) / (W.sink[0] - W.sink[1])) * pow(10, lw), e = (o[5]) * D; o[1] += k * W.sink[2]; o[0] += k * W.sink[3] * sin(e); o[2] -= k * W.sink[3] * cos(e); } return o;
       } };
+    // (how far the branch's own levels have tipped at lw, degrees: W.tip { page, xr: [from, to, degrees] })
+    { const T = W && W.tip && W.tip[xr ? 'xr' : 'page']; r.tip = T ? lw => T[2] * sm((T[0] - lw) / (T[0] - T[1])) : () => 0; }
     rails.set(id, r); return r;
   }
 

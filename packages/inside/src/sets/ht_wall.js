@@ -3,7 +3,7 @@
 // The branch's frame: the origin on the skin of the left ventricle's front wall (the giver's focus F), +z out of the wall, +y the person's up; metres. The wall's fibres run there 17.8 degrees up to the right.
 // One thing is added: our own cell's skin stands open (sets/ht_cell.js: what lies within).
 SETS.ht_wall = function (K) {
-  const { THREE, clamp } = K, set = SETS.heart(K), was = set.update, [root, tis] = [...set.group.children], [hrt] = root.children, H = SETS.heart, D = MODELS.meta('heart'), F0 = D.focus, PIT = H.pit, G = H.got;
+  const { THREE, clamp } = K, set = /*cut*/ SETS.heart(K), was = set.update, [root, tis] = [...set.group.children], [hrt] = root.children, H = SETS.heart, D = MODELS.meta('heart'), F0 = D.focus, PIT = H.pit, G = H.got;
   set.key = 'ht_wall'; set.params = { trip_at: 0 }; set.labels = []; set.controls = []; set.anchors = { origin: [0, 0, 0] }; set.explore = () => ({}); set.cam = { default: [0, 0, 3.6, 0, 0, 0] };
   const L = TRIP.level(set, SETS.ht_wall.world), wrap = new THREE.Group(); L.g.add(wrap); wrap.add(root, tis);
   const V = a => new THREE.Vector3(...a), ou = V(F0.out).normalize(), al = V(F0.along).normalize(); al.addScaledVector(ou, -al.dot(ou)).normalize(); const ac = new THREE.Vector3().crossVectors(ou, al), F = V(F0.at), FP = F.clone().addScaledVector(ou, -PIT.deep);

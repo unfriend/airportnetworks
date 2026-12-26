@@ -7,6 +7,7 @@
 //            headset its unit was .36 m, ours is .45: what it draws and when goes by the size a thing has in the room).
 //            o: { xr, eye: a headset's eyes over the real floor, metres (1.4), turned: 0 to 1, how far the ball has turned from where somebody left it till Vienna faces you (a stretch of the
 //            rail of its own, before the picture narrows), held: where it was left, a turn of the hall's frame (OUTSIDE.face), az: degrees more }
+//   OUTSIDE.seen(V)      the same for the view as the story has it (V: { lw, f, q, xr })
 //   OUTSIDE.keys(o)      the same way as rows [lw, f, pitch, yaw] for a rail (sets/tree.js);  OUTSIDE.eyeOf(P)   where the eye is
 //   OUTSIDE.SUN          the one evening the whole world stands at: the sun's bearing and height over Vienna, degrees
 //   OUTSIDE.sun          the same as a direction in the Earth's own frame (y the north pole, lon 0 = +x, 90 E = -z)
@@ -17,7 +18,7 @@ const OUTSIDE = (() => {
   // where each thing changes, Z: from, to
   const AT = {
     top: 7.2, topXR: 7.0,          // the far stop
-    land: [7.15, 6.6],             // what is looked at goes from the ball's middle to its ground
+    land: [7.3, 6.32],             // what is looked at goes from the ball's middle to its ground
     level0: [7.0, 6.6],            // in a headset the ball, till then leaning so that Vienna faces you, comes to lie level under you
     relief: [6.72, 6.36],          // the mountains, twenty times too high, sink to dive3's
     like: [6.70, 6.34],            // the living Earth's light and clouds become the other's
@@ -72,14 +73,17 @@ const OUTSIDE = (() => {
   function pose(Z, o = {}) {
     const xr = !!o.xr, k = on(AT.land, Z), l = lw(Z), w = Math.pow(10, l), pitch = xr ? LEAN * (1 - on(AT.level0, Z)) : tilt(Z), yaw = xr ? 0 : az(Z) - HEAD;
     let q = mul(about(1, 0, 0, pitch), about(0, 1, 0, yaw)), f = [0, -R * (1 - k), 0];
-    if (xr) { const [up, back] = seat(o.eye || 1.4), v = rot([-q[0], -q[1], -q[2], q[3]], [0, up(l), back(l) - BACK.xr]); f = f.map((x, i) => x + w * v[i]); } else f[1] += .93 * on([1.6, .32], Z, step);
+    if (xr) { const [up, back] = seat(o.eye || 1.6), v = rot([-q[0], -q[1], -q[2], q[3]], [0, up(l), back(l) - BACK.xr]); f = f.map((x, i) => x + w * v[i]); } else f[1] += .93 * on([1.6, .32], Z, step);
     if (o.held && o.turned < 1) q = slerp(o.held, q, o.turned || 0); if (o.az) q = mul(q, about(0, 1, 0, o.az));
     return { Z, D: xr ? Z - GIVER : Z, lw: l, w, f, q, k, xr, pitch, yaw, az: xr ? HEAD : az(Z) + (o.az || 0), relief: 1 - on(AT.relief, Z, step), life: 1 - on(AT.life, Z, step), like: on(AT.like, Z, step), swap: on(AT.swap, Z, step), swapc: on(AT.swapc, Z, step) };
   }
+  // the same as the story gives it (V: lw, f, q, xr), wherever a hand has turned the view by then: one object, filled anew
+  const _s = { Z: 0, D: 0, lw: 0, w: 1, f: null, q: null, k: 0, xr: false, az: 0, relief: 0, life: 0, like: 0, swap: 0, swapc: 0 };
+  function seen(V) { const Z = z(V.lw), P = _s; P.Z = Z; P.xr = !!V.xr; P.D = P.xr ? Z - GIVER : Z; P.lw = V.lw; P.w = Math.pow(10, V.lw); P.f = V.f; P.q = V.q; P.k = on(AT.land, Z); P.az = HEAD + 2 * Math.atan2(V.q[1], V.q[3]) / D; P.relief = 1 - on(AT.relief, Z, step); P.life = 1 - on(AT.life, Z, step); P.like = on(AT.like, Z, step); P.swap = on(AT.swap, Z, step); P.swapc = on(AT.swapc, Z, step); return P; }
   // where the eye is, the hall's frame
   const eyeOf = P => { const v = rot([-P.q[0], -P.q[1], -P.q[2], P.q[3]], [0, 0, P.xr ? BACK.xr : BACK.page]); return P.f.map((x, i) => x + P.w * v[i]); };
   // the same way as a list of keys, from the ball down to the hall: [lw, what is looked at, pitch, yaw]
-  const keys = (o = {}) => { const L = [], a = lw(o.xr ? AT.topXR : AT.top), z0 = o.xr ? 0 : .02, n = Math.round((a - z0) / .15); for (let i = 0; i <= n; i++) { const P = pose(z(a + (z0 - a) * i / n), o); L.push([P.lw, P.f, P.pitch, P.yaw]); } return L; };
+  const keys = (o = {}) => { const L = [], a = lw(o.xr ? AT.topXR : AT.top), z0 = o.xr ? 0 : .02, n = Math.round((a - z0) / .05); for (let i = 0; i <= n; i++) { const P = pose(z(a + (z0 - a) * i / n), o); L.push([P.lw, P.f, P.pitch, P.yaw]); } return L; };
   const apart = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) / D;
   // one summer evening, from the globe to the meadow: about six on 8 August, the sun due west and 22 degrees up, as the park's own shadows have it (dive3's
   // park-sun.mjs). dive3's sun climbs as it falls, from 4 degrees over the plain to 22 over the park; ours stands still
@@ -87,6 +91,6 @@ const OUTSIDE = (() => {
   const bearing = (brg, up) => { const b = brg * D, e = up * D, s = Math.cos(e) * Math.sin(b), c = Math.cos(e) * Math.cos(b), u = Math.sin(e); return V.E.map((x, i) => x * s + V.N[i] * c + V.U[i] * u); }, sun = bearing(...SUN);
   // the house on the meadow, its outside in the hall's frame, metres [x, x, z, z], and how far off a place of dive3's park is (e east, s south of the spot): what stands nearer than CLEAR has gone
   const HOUSE = [-16.4, 16.4, -16.4, 18.4], CLEAR = 20, clear = (e, s) => { const x = e * ch + s * sh, z = -e * sh + s * ch, u = Math.max(HOUSE[0] - x, x - HOUSE[1]), v = Math.max(HOUSE[2] - z, z - HOUSE[3]); return u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v); };
-  return { HOUSE, CLEAR, clear, BACK, eyeOf, keys, R, LAT, LON, HEAD, AT, D, dir, frame, face, toHall, toEarth, X, Y, W, lw, z, pose, SUN, sun, bearing, apart, tilt, az, on, step, ease, mul, about, rot, slerp };
+  return { HOUSE, CLEAR, clear, BACK, eyeOf, seen, keys, R, LAT, LON, HEAD, AT, D, dir, frame, face, toHall, toEarth, X, Y, W, lw, z, pose, SUN, sun, bearing, apart, tilt, az, on, step, ease, mul, about, rot, slerp };
 })();
 if (typeof module !== 'undefined') module.exports = { OUTSIDE };
