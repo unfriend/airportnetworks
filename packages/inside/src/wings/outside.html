@@ -17,15 +17,13 @@ const url = k => f => `packages/${k}/${f.replace(/^\//, '')}`, GL = { sets: {}, 
 const V = ONLY === 'globe' ? null : WINGS.vienna(THREE, { pkgUrl: (k, f) => url(k)(f) }, GL, XR, url('dive3')), G = ONLY === 'vienna' ? null : WINGS.globe(THREE, { pkgUrl: (k, f) => url(k)(f) });
 if (V) world.add(V.root); if (G) world.add(G.root);
 const wait = ms => new Promise(r => setTimeout(r, ms));
-// a headset's seat over the focus, view units: .63 m under the eyes, 1.09 m ahead; .7 m up while one is outdoors (P.up)
-const SEAT = P => { const a = 1.09 / .45, b = (.45 + .25 * (1 - OUTSIDE.on(OUTSIDE.AT.seat, P.Z, OUTSIDE.step))) / .45; return [0, b, a]; };
 const CAM = [0, 0, 3.6]; let last = null;
 function put(Z, o = {}) {
   const xr = o.xr !== undefined ? !!o.xr : Q.has('xr'), P = Object.assign(OUTSIDE.pose(Z, { xr, turned: o.turned === undefined ? 1 : o.turned, held: OUTSIDE.face(...(o.face || [15, 20])), az: o.az }), o.pose || {}), t = o.t || 0, look = o.look || Q.get('look') || 'focus';
   if (xr) {
-    const s = SEAT(P); CAM[0] = 0; CAM[1] = s[1]; CAM[2] = s[2]; camera.position.set(s[0], s[1], s[2]); camera.rotation.set(0, 0, 0);
+    CAM[0] = CAM[1] = 0; CAM[2] = OUTSIDE.BACK.xr; camera.position.set(0, 0, CAM[2]); camera.rotation.set(0, 0, 0);
     if (look === 'eye') { const n = camera.near = .04, p = (o.pitch === undefined ? -22 : o.pitch) * Math.PI / 180; camera.rotation.set(p, (o.yaw || 0) * Math.PI / 180, 0, 'YXZ'); camera.projectionMatrix.makePerspective(-1.377 * n, .842 * n, .975 * n, -1.446 * n, n, 90); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
-    else { camera.fov = o.fov || 80; camera.near = .04; camera.far = 90; camera.updateProjectionMatrix(); if (look === 'down') camera.lookAt(0, -.6, s[2] - 1); else if (look !== 'level') camera.lookAt(0, o.up || 0, 0); }
+    else { camera.fov = o.fov || 80; camera.near = .04; camera.far = 90; camera.updateProjectionMatrix(); if (look === 'down') camera.rotation.x = -.54; else if (look !== 'level') { const E = OUTSIDE.eyeOf(P), k = P.k, y = -OUTSIDE.R * (1 - k) + (o.up || 0) * P.w, v = OUTSIDE.rot(P.q, [0 - E[0], y - E[1], 0 - E[2]]); camera.rotation.x = Math.atan2(v[1], -v[2]); } }
   } else { CAM[0] = CAM[1] = 0; CAM[2] = 3.6; camera.position.set(0, 0, 3.6); camera.rotation.set(0, 0, 0); camera.fov = o.fov || 2 * Math.atan(1.1 / 3.6) * 180 / Math.PI; camera.near = .05; camera.far = 60; camera.updateProjectionMatrix(); }
   if (o.crop) camera.setViewOffset(W, H, ...o.crop); else camera.clearViewOffset && camera.view && camera.clearViewOffset();
   camera.updateMatrixWorld(true);
