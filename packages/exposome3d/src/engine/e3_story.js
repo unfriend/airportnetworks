@@ -4,8 +4,7 @@
 //#use @story-std -FIT
 // what a set says of its own views, beside itself: SETS.<name>.fit = { <view>: [az, el, dist, x, y, z] }, added where there is a panel (two views that meet at a join take the same: EXPO.join.*.fit);
 // SETS.<name>.narrow = { <view>: 1.4 }, how much further back it stands on a phone held upright
-const said_ = p => Object.fromEntries(SET_ORDER.filter(k => SETS[k][p]).map(k => [k, SETS[k][p]]));
-const FIT = said_('fit'), NARROW = said_('narrow');
+//#use FIT~2
 // the numbers the story quotes (sets/facts.js, looked up in the authors' data), never typed into the text
 const FACTS = EXPO.facts, about = n => { const p = Math.pow(10, Math.floor(Math.log10(n)) - 1); return num(Math.round(n / p) * p); };
 // Each chapter's text. A line carries a name, data-line="<chapter>.<name>": its line event in timeline.json says when it comes in, and what the voice says while it does, data-say: the words <name>.say of
@@ -29,9 +28,6 @@ function storyHTML() {
     dew: title('dew') + p('dew.back') + p('dew.web') + p('dew.map') + p('dew.not') + hot('dew.last') + p('dew.yours') + credits('dew'),
   };
 }
-// nothing the timeline names by "$name", nothing it works out rather than places
-function storyVals() { return {}; }
-function storyTimed() {}
 // the story panel from storyHTML(), then everything timed, built from the data (@story-end)
 function buildStory() {
 //#use @story-end

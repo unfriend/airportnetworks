@@ -200,13 +200,15 @@ function labelRead() {
 }
 //#part placeLabels
 // A story may fade labels itself (the airports: behind the globe): labelFade(null) once a frame gives what it needs (fc),
-// labelFade(L, fc) a label's factor; without it every label is as alphaOf says. The rows are kept (no arrays a frame)
+// labelFade(L, fc) a label's factor; without it every label is as alphaOf says. And labelEnd(), px, where something stands at
+// the window's right (the film layer's ladder of sizes): a label that would lie over it stands to the left of its point. A
+// label with mid stands over the middle of its point, not beside it. The rows are kept (no arrays a frame)
 const _lvis = [], _lrow = [], _lbox = [], _lvisBy = (p, q) => p[2] - q[2];
 function placeLabels(list, alphaOf) {
   _placed.length = 0; _lvis.length = 0;
   const W = window.innerWidth, H = window.innerHeight, fade = typeof labelFade === 'function', fc = fade ? labelFade(null) : null;
   if (LRECT.f !== (window.__frames || 0)) labelRead();
-  const pr = LRECT.pr, barTop = LRECT.bar;
+  const pr = LRECT.pr, barTop = LRECT.bar, end = typeof labelEnd === 'function' ? labelEnd() : Infinity;
   for (const L of list) {
     let o = alphaOf(L), x = 0, y = 0;
     if (fade && o > 0.001) o *= labelFade(L, fc);
@@ -220,7 +222,8 @@ function placeLabels(list, alphaOf) {
       if (L.nar !== !GL.wide) { L.nar = !GL.wide; const sx = L.el.querySelector('.sx'); if (sx) sx.style.display = L.nar ? 'none' : ''; L.w = 0; }
       if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
       const sx = (_v.x * 0.5 + 0.5) * W;
-      x = sx + 9; y = (-_v.y * 0.5 + 0.5) * H - 11;
+      x = sx + (L.mid ? -L.w / 2 : 9); y = (-_v.y * 0.5 + 0.5) * H - 11;
+      if (x + L.w > end - 8) x = Math.min(sx - 9, end - 8) - L.w;
       if (pr.width && y + L.h > pr.top && y < pr.bottom && x < pr.right + 6) {
         // a point just beside the panel keeps its label next to the panel; one behind it shows none
         if (GL.wide && sx > pr.right - 40) x = pr.right + 6; else o = 0;
@@ -1064,4 +1067,23 @@ function setLang(l, keep = true) {
   if (typeof audioLang === 'function') audioLang();
   if (typeof turnBar === 'function') turnBar();
   HOST.chrome(HOST.picking);   // (the top bar's title and the tab's: the story's words hook)
+}
+//#part FIT~2
+// (the film layer) what each set says of its own views: SETS.<name>.fit, their shift clear of the side panel (FIT), and SETS.<name>.narrow, how much further back they stand on a phone held upright
+const setSays = p => Object.fromEntries(SET_ORDER.filter(k => SETS[k][p]).map(k => [k, SETS[k][p]]));
+const FIT = setSays('fit'), NARROW = setSays('narrow');
+//#part panelHTML
+// (the film layer) the story panel from the script alone: every line src/script.mjs gives a chapter, in its order, each with what the voice says beside it (data-say) and its name (data-line: its
+// line event in timeline.json says when it comes in). title is the chapter's heading, lede and credits have a look of their own, the others are paragraphs.
+//   function storyHTML() { return panelHTML({ amber: ['crowd.many'], values: { 'crowd.many': [num(F.many)] } }); }
+// amber: the lines that stand out, one a chapter; values: the numbers for {0}, {1} in a line's words. What it gives is a string a chapter, so a story may add to one
+function panelHTML(o = {}) {
+  const amber = o.amber || [], values = o.values || {}, timed = new Set(TIMELINE.ev.filter(e => e.what === 'line').map(e => e.line)), names = Object.keys(TEXT.strings).filter(k => timed.has(k)), out = {};
+  const line = (k, first) => {
+    const n = k.slice(k.indexOf('.') + 1), tag = n === 'title' ? (first ? 'h1' : 'h2') : 'p', cls = n === 'lede' || n === 'credits' ? n : amber.includes(k) ? 'amber' : '';
+    const say = Object.prototype.hasOwnProperty.call(TEXT.strings, k + '.say') ? T(k + '.say').replace(/"/g, '&quot;') : '';
+    return `<${tag}${cls ? ` class="${cls}"` : ''} data-line="${k}" data-say="${say}">${T(k, ...(values[k] || []))}</${tag}>`;
+  };
+  CH.forEach((c, i) => { out[c.key] = names.filter(k => k.startsWith(c.key + '.')).map(k => line(k, !i)).join(''); });
+  return out;
 }

@@ -33,7 +33,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GROUPS, groupNames, engineFile, hasEngine, resolve, DEFAULTABLE, DEFAULTS } from './groups.mjs';
+import { GROUPS, groupNames, engineFile, hasEngine, defaultTakers, DEFAULTABLE } from './groups.mjs';
 import { parts } from './parts.mjs';
 import { usesTable } from './uses.mjs';
 import { storyFiles } from './story.mjs';
@@ -184,23 +184,15 @@ const KINDS = {
     return ['', row(['Area', 'Parts', 'Taken by']), row(['---', '---', '---']), ...rows.map(r => row([code(r.area), r.ns.map(code).join(', '), r.cell])), ''];
   },
   defaults(lines, args, ctx) {
-    const norm = t => t.split('\n').filter(l => /\S/.test(l) && !/^\s*\/\/(?!#use |@@)/.test(l)).join('\n');
     const rows = [];
-    for (const f of DEFAULTABLE) {
-      const def = path.join(DEFAULTS, f + '.js');
-      if (!fs.existsSync(def)) continue;
-      const want = resolve(fs.readFileSync(def, 'utf8'), f).text, take = [], ext = [], same = [], near = [];
-      for (const t of ctx.T) {
-        if (!fs.existsSync(path.join(t.src, 'engine', f + '.js'))) { take.push({ who: t }); continue; }
-        // (the story's own file as written, deliberately not storyFiles: whether that file may go is a question of its
-        // text. The row parts the build adds stay the same without it: an //#extend file's go to the default's text in
-        // its place, and a whole copy that builds lacks none, so the default gets none added either)
-        const e = engineFile(t.src, f), own = e.text;
-        if (own === want) same.push({ who: t });
-        else if (e.extends) ext.push({ who: t, drops: e.drops });
-        else if (norm(own) === norm(want)) near.push({ who: t });
-      }
-      rows.push([code(`defaults/${f}.js`), who(take, ctx.T), ext.length ? who(ext, ctx.T, { drops: true }) : 'none', same.length ? who(same, ctx.T) : 'none', near.length ? who(near, ctx.T) : 'none']);
+    for (const film of [false, true]) for (const f of DEFAULTABLE) {
+      // (the story's own file as written, deliberately not storyFiles: whether that file may go is a question of its
+      // text. The row parts the build adds stay the same without it: an //#extend file's go to the default's text in
+      // its place, and a whole copy that builds lacks none, so the default gets none added either)
+      const R = defaultTakers(f, film, ctx.T.map(t => ({ who: t, src: t.src })));
+      if (!R) continue;
+      const by = L => L.map(t => ({ who: t })), take = by(R.take), same = by(R.same), near = by(R.near), ext = R.ext;
+      rows.push([code(`defaults/${film ? 'film/' : ''}${f}.js`), who(take, ctx.T), ext.length ? who(ext, ctx.T, { drops: true }) : 'none', same.length ? who(same, ctx.T) : 'none', near.length ? who(near, ctx.T) : 'none']);
     }
     return ['', row(['Default', 'Taken by', 'Extended by (`//#extend`, with its drops)', 'Its own file the same (it may go)', 'Its own file the same but for comment and blank lines']), row(['---', '---', '---', '---', '---']), ...rows.map(row), ''];
   },

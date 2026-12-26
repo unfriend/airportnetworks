@@ -8,8 +8,7 @@
 //   SETS.<name>.fit = { <view>: [az, el, dist, x, y, z] }   added where there is a panel: a view wider than the space beside it stands to its right.
 //     Two views that meet at a join, one of each set, take the same (MUSCLE_DATA.join.<place>.fit), or the join would jump
 //   SETS.<name>.narrow = { <view>: 1.4 }                    how much further back it stands on a phone held upright
-const said_ = p => Object.fromEntries(SET_ORDER.filter(k => SETS[k][p]).map(k => [k, SETS[k][p]]));
-const FIT = said_('fit'), NARROW = said_('narrow');
+//#use FIT~2
 // the numbers the story quotes (sets/data.js: counted, or each with its source), never typed into the text
 const FACTS = MUSCLE_DATA.facts;
 
@@ -36,9 +35,6 @@ function storyHTML() {
     next: title('next') + p('next.look') + p('next.drug') + hot('next.last') + credits('next'),
   };
 }
-// nothing the timeline names by "$name", nothing it works out rather than places
-function storyVals() { return {}; }
-function storyTimed() {}
 // the story panel from storyHTML(), then everything timed, built from the data (@story-end)
 function buildStory() {
 //#use @story-end

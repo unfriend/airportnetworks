@@ -57,9 +57,6 @@ function storyHTML() {
     mission: title('mission') + p('mission.who', num(F.researchers)) + steps(step('mission.a1'), step('mission.a2'), step('mission.a3'), step('mission.a4')) + hot('mission.last') + `<p data-line="mission.go" data-say=""><button class="btn primary" id="btnGoExplore" type="button">${T('mission.go')}</button></p>` + credits('mission'),
   };
 }
-// nothing the timeline names by "$name", nothing it works out rather than places
-function storyVals() { return {}; }
-function storyTimed() {}
 // the story panel from storyHTML(), then everything timed, built from the data (@story-end)
 function buildStory() {
 //#use @story-end

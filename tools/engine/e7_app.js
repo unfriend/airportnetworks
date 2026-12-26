@@ -1296,3 +1296,24 @@ function init() {
   loadSay();
   if (HOST.session) loadNext(); else loadStep();   // (in a headset the first turn too waits for a frame)
 }
+//#part frameSets
+// (the film layer) a story with one way of the view (TRIP, wayPath): before the sets are laid, explore mode's step along it (HAND, wayHand) and which scales of the one world show now; after them
+// the headset bench's switch (benchHide)
+function frameSets(at, S, t, dt, xr) {
+  if (at === 'before') { if (APP.mode === 'explore') HAND.step(S, dt); TRIP.drive(S); }
+  else if (HOST.bench && HOST.bench.ab) benchHide(HOST.bench.ab(KEY + '.hide', ''));
+}
+//#part frameDraw
+// (the film layer) the picture: the light and the backdrop (LOOK), then on the page the lens, unless it is off (a headset is drawn straight)
+function frameDraw(S, t, dt, xr) { lookFrame(t, xr); return !xr && LENS.draw(GL.renderer, GL.scene, GL.camera, t, dt); }
+//#part labelEnd
+// (the film layer) the page's labels keep left of the ladder of sizes while it shows (placeLabels, wayRuler)
+function labelEnd() { return GL.wide && TRIP.ladder && TRIP.ladderOn >= .02 ? TRIP.ladder : window.innerWidth; }
+//#part benchHide
+// (the film layer) a switch for the headset bench (tools/bench/SPEC.md 23), <key>.hide: names of sets, or of one drawing of a set, that are not drawn, with commas between: 'carpet,virus.skin'.
+// Nothing outside a bench job. (What it hid is kept on itself: the load's own frames come before a variable down here is there)
+function benchHide(list) {
+  if (!list && !benchHide.last) return; const L = (',' + list + ',').toLowerCase();
+  for (const k of SET_ORDER) { const g = GL.sets[k] && GL.sets[k].group; if (!g) continue; g.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) { const off = !!list && (L.includes(',' + k + ',') || L.includes(',' + k + '.' + (o.name || '').toLowerCase() + ',')); o.layers.mask = off ? 0 : o.userData.lay0 || (o.userData.lay0 = o.layers.mask || 1); } }); }
+  benchHide.last = list;
+}

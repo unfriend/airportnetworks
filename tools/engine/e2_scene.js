@@ -6150,3 +6150,24 @@ function pageCard(o) {
   };
   return C;
 }
+//#part LOOK
+// ---- what a frame does with the film story's light and lens (the film layer, tools/engine/SPEC.md): frameDraw and the film's load call these ----
+// once, with the scene made: the light's backdrop in place of the stars; the story gone, the lens lets go of its targets and the model files of their memory
+// (the shared dispose frees what hangs in the scene, so the backdrop's geometry says when). A set trip, the way's ruler, is drawn after the lens
+const LOOK = { on: false, eye: new THREE.Vector3(), o: { t: 0, ar: false, linear: false, eye: null, at: null } };
+function lookStage() {
+  LOOK.on = true; if (GL.sets.trip) LENS.after = [GL.sets.trip.group]; LOOK.o.eye = LOOK.eye; LOOK.o.at = LENS.at;
+  FX.stage(GL.scene).geometry.addEventListener('dispose', () => { LENS.dispose(); MODELS.dispose(); });
+}
+// a frame, the sets being up to date: the backdrop's colours from the sets on show, where the pool of light lies (behind the subject as you see it; in a headset as seen from the seat, so that it
+// stays put when your head moves), the focus. A set may say what the lens is set to, focus(eye, at) moves at, and how far it is stopped down, stop, 0 to 1. lookMore(o, xr), where a story states
+// one, changes what the light is told (FX.frame's o: back, how much further off than the view was made for we stand)
+function lookFrame(t, xr) {
+  if (!LOOK.on) lookStage();
+  GL.stars.visible = false;
+  if (xr) { LOOK.eye.copy(GL.rig.position); LENS.at.set(0, 0, 0); GL.world.localToWorld(LENS.at); } else { LOOK.eye.setFromMatrixPosition(GL.camera.matrixWorld); LENS.at.copy(_vt); for (const k in GL.sets) { const g = GL.sets[k]; if (g.focus && g.group.visible) g.focus(LOOK.eye, LENS.at); } }
+  LENS.aperture = 0.25; if (!xr) for (const k in GL.sets) { const g = GL.sets[k]; if (g.stop && g.group.visible) LENS.aperture *= 1 + (g.stop - 1) * g.uA.value; }
+  const o = LOOK.o; o.t = t; o.back = xr ? 1 : narrowK(); o.ar = !!xr && !XR.clear; o.hs = !!xr; o.linear = !xr && LENS.step > 0;   // (hs, in full VR too: a headset draws the coarser of two shapes)
+  if (typeof lookMore === 'function') lookMore(o, xr);
+  FX.mix(GL.sets); FX.frame(o);
+}

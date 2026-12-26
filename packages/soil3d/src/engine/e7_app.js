@@ -1,28 +1,12 @@
-//#extend -init -loadStep -warm
-// The default app (tools/engine/defaults/e7_app.js) with the film layer's load in place of its init and loadStep, warm left out: a load that keeps a
-// headset's frames (tools/engine/SPEC.md, "The film layer"). The frame is the engine's, this story's lines in its openings
-// (tools/engine/SPEC.md, "The openings in frame and init").
+//#extend film -frameSets
 // three of explore mode's views turn the world, not the camera (engine/e4_explore.js): the camera is then at rest
 function frameView(v, dt, xr) { if (APP.mode !== 'explore') return v; wayMove(dt); return exploreView(); }
 // before the sets are laid: explore mode's way through the same world (engine/e4_explore.js), and which scales of the one world show
 // now (sets/world.js); after: the bench's switch (benchHide, below)
 function frameSets(at, S, t, dt, xr) {
   if (at === 'before') { if (APP.mode === 'explore') wayStep(S, dt); else wayLeave(); TRIP.drive(S); }
-  else if (HOST.bench && HOST.bench.ab) benchHide(HOST.bench.ab('soil3d.hide', ''));
+  else if (HOST.bench && HOST.bench.ab) benchHide(HOST.bench.ab(KEY + '.hide', ''));
 }
-// the picture: the light and the backdrop, then on the page the lens, unless it is off (a headset is drawn straight)
-function frameDraw(S, t, dt, xr) { lookFrame(t, xr); return !xr && LENS.draw(GL.renderer, GL.scene, GL.camera, t, dt); }
-
-// A switch for the headset bench (tools/bench/SPEC.md 23): names of sets, or of one drawing of a set, that are not drawn, with commas between:
-// 'carpet,virus.skin'. Nothing outside a bench job
-function benchHide(list) {   // (what it hid is kept on itself: the load's own frames come before a variable down here is there)
-  if (!list && !benchHide.last) return; const L = (',' + list + ',').toLowerCase();
-  for (const k of SET_ORDER) { const g = GL.sets[k] && GL.sets[k].group; if (!g) continue; g.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) { const off = !!list && (L.includes(',' + k + ',') || L.includes(',' + k + '.' + (o.name || '').toLowerCase() + ',')); o.layers.mask = off ? 0 : o.userData.lay0 || (o.userData.lay0 = o.layers.mask || 1); } }); }
-  benchHide.last = list;
-}
-
-// this story's own work in the film's load (tools/engine/SPEC.md, "The film layer"): explore mode's way through the world, once explore mode is made
-function loadAlso(at) { if (at === 'explore') wayEnter(); }
-//#use loadTurns loadSend loadFilm
-// (the bracket engine/e1_head.js opens closed here; the default's own last line closes an empty function)
-})), void (function () {
+// this story's own work in the film's load (tools/engine/SPEC.md, "The film layer"): the names of the trial's feeds (sets/samples.js) over the middle of their plots, not beside it; explore mode's way
+// through the world, once explore mode is made
+function loadAlso(at) { if (at === 'labels') { for (const L of LBL.sets) L.mid = L.set === 'samples' && ['n7', 'n8', 'n9'].includes(L.at); } else if (at === 'explore') wayEnter(); }

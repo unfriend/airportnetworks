@@ -20,7 +20,7 @@ export function sources({ base, root, name, slim, show = `packages/${name}` }) {
   // (a set another story's build takes: packages/<owner>/src/sets/<set>.js; then the engine's own files)
   const pk = path.join(root, 'packages'), eng = path.join(root, 'tools', 'engine');
   if (fs.existsSync(pk)) for (const k of fs.readdirSync(pk)) { const d = path.join(pk, k, 'src', 'sets'); if (k !== name && fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.endsWith('.js')) add(path.join(d, f), `packages/${k}/src/sets/${f}`, false); }
-  if (fs.existsSync(eng)) for (const d of [eng, path.join(eng, 'defaults')]) if (fs.existsSync(d)) for (const f of fs.readdirSync(d).sort()) if (/^(e\d.*|kit)\.js$/.test(f)) add(path.join(d, f), path.relative(root, path.join(d, f)).split(path.sep).join('/'), false);
+  if (fs.existsSync(eng)) for (const d of [eng, path.join(eng, 'defaults'), path.join(eng, 'defaults', 'film')]) if (fs.existsSync(d)) for (const f of fs.readdirSync(d).sort()) if (/^(e\d.*|kit)\.js$/.test(f)) add(path.join(d, f), path.relative(root, path.join(d, f)).split(path.sep).join('/'), false);
   // (a story written slim, tools/engine/slim.mjs: each of its own files made so too, with the line each slim line comes from)
   if (slim) for (const e of list.slice()) if (!/^tools\/engine\/(?:e\d|kit)/.test(e.show)) try { const s = slim(e.lines.join('\n').replace(/^export (?=const |let |function |class )/gm, ''), { where: true }); list.push({ show: e.show, own: e.own, lines: s.text.split('\n'), from: s.lines }); } catch (x) { /* as written alone */ }
   const index = new Map();
