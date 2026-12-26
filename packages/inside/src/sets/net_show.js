@@ -4,7 +4,8 @@
 //                 get it by Object.assign(S, NETSHOW.now); a wing's by its params(S, V), from V.nets
 //   NETSHOW.off   null, or { why, near } while there is no network where one stands (the switch is greyed)
 //   NETSHOW.ready[net] = () => true once its data are there: until then it is not begun
-//   NETSHOW.light(f, dim, gain)    a place's light under a network: 45 % of it left
+//   NETSHOW.lay(sets)              once a frame, after the sets' updates and before they are drawn: what is not a network keeps 45 % of its light (FX.of(set).gain's exposure), whichever wing it comes from
+//   NETSHOW.light(dim, gain)       the same as a number, for a place whose light is its own
 const NETSHOW = (() => {
   const IDS = Object.keys(NETMAP.NETS), now = { net_node: 0, net_link: 0, net_dim: 0, net_sel: '' }, own = {}; for (const k of IDS) { now['net_' + k] = 0; own[k] = -1; }
   const Z = { now, off: null, ready: {}, gone: 1, LEFT: .45, at: { at: 'hall', fork: '', organ: '' } }; let t = 0, out = 1;
@@ -17,6 +18,8 @@ const NETSHOW = (() => {
     if (!on && out >= 1) for (const k of IDS) own[k] = -1;
     const C = NETMAP.come(young); now.net_node = C.node; now.net_link = C.link; now.net_dim = dim * C.dim; now.net_sel = sel || ''; return now;
   };
+  // (a set may say its exposure anew in any frame: what it said last is kept beside what we made of it)
+  Z.lay = sets => { const k = 1 - (1 - Z.LEFT) * now.net_dim; for (const id in sets) { const f = sets[id].fx; if (!f || /(^|:)net_/.test(id)) continue; const g = f.uGain.value; if (g.w !== f.netW) f.net0 = g.w; g.w = f.netW = f.net0 * k; } };
   Z.light = (dim, gain) => gain * (1 - (1 - Z.LEFT) * dim);
   return Z;
 })();

@@ -781,6 +781,7 @@ const NETSHOW=(()=>{
  if(!on&&out>=1)for(const k of IDS)own[k]=-1;
  const C=NETMAP.come(young);now.net_node=C.node;now.net_link=C.link;now.net_dim=dim*C.dim;now.net_sel=sel||'';return now;
  };
+ Z.lay=sets=>{const k=1-(1-Z.LEFT)*now.net_dim;for(const id in sets){const f=sets[id].fx;if(!f||/(^|:)net_/.test(id))continue;const g=f.uGain.value;if(g.w!==f.netW)f.net0=g.w;g.w=f.netW=f.net0*k;}};
  Z.light=(dim,gain)=>gain*(1-(1-Z.LEFT)*dim);
  return Z;
 })();
@@ -796,7 +797,7 @@ attribute vec4 iMid;
 varying vec3 vC, vL; varying vec4 vX; varying vec4 vS;
 ${HEAD}${SEAT}FX_HEAD
 void main() {
-float k = position.x, wa = iA.w, wb = iB.w, light = iCol.a, s0 = iAux.x, s1 = max(iAux.y, iAux.x + 1e-4); vec3 col = iCol.rgb * iCol.rgb, up = vec3(0.0, 0.0, 1.0); float more = 1.0, phase = 0.0;
+float k = position.x, wa = iA.w, wb = iB.w, light = iCol.a, s0 = iAux.x, s1 = max(iAux.y, iAux.x + 1e-4); vec3 col = iCol.rgb * iCol.rgb, up = vec3(0.0, 0.0, 1.0); float more = 1.0, phase = 0.0, much = 1.0;
 vec3 A = iA.xyz + iOa.xyz * uNetB.x + up * (iOa.w * uNetB.y), B = iB.xyz + iOb.xyz * uNetB.x + up * (iOb.w * uNetB.y), Ta = iTa.xyz + up * (iTa.w * uNetB.y), Tb = iTb.xyz + up * (iTb.w * uNetB.y);
 FX_MOVE
 float grow = clamp(uNet.y * 1.75 - iAux.z, 0.0, 0.75) / 0.75; grow = grow * grow * (3.0 - 2.0 * grow);
@@ -806,7 +807,7 @@ mat4 W = uSI * modelMatrix; float sc = length(W[0].xyz), s = mix(s0, s1, k), w =
 vec3 P = (2.0 * k3 - 3.0 * k2 + 1.0) * A + (k3 - 2.0 * k2 + k) * l * Ta + (3.0 * k2 - 2.0 * k3) * B + (k3 - k2) * l * Tb, T = 6.0 * (k2 - k) * (A - B) + l * ((3.0 * k2 - 4.0 * k + 1.0) * Ta + (3.0 * k2 - 2.0 * k) * Tb);
 P = (W * vec4(P, 1.0)).xyz; T = normalize(mat3(W) * T + vec3(1e-9)); vec3 E = fxEye() - P; float d = length(E); vec3 V = E / max(d, 1e-4);
 float px = fxWide(fxClip(P)), wide = max(w, uNetB.z * px); vec3 D = P; vec3 side = cross(V, T); side /= max(length(side), 1e-4); vec3 F = normalize(cross(T, side));
-float see = mix(uNet.z, 1.0, max(iSee, 1.0 - uNet.w)), on = uA${share} * fxFog(d) * fxRoom(P) * min(w / wide, 1.0) * see * more * step(1e-5, e);
+float see = mix(uNet.z, 1.0, max(iSee, 1.0 - uNet.w)), on = uA${share} * fxFog(d) * fxRoom(P) * min(w * much / wide, 1.0) * see * min(more, 1.0) * step(1e-5, e);
 FX_LAST
 P += side * (wide * position.y);
 float tl = dot(T, uKey), tv = dot(T, V), sl = sqrt(max(1.0 - tl * tl, 0.0)), sv = sqrt(max(1.0 - tv * tv, 0.0)), sp = max(sl * sv - tl * tv, 0.0); sp *= sp; sp *= sp; sp *= sp; sp *= sp;
@@ -911,10 +912,10 @@ SETS.net_body=inSlices(function*(K){
  const RNG=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};if(late())yield;const add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];if(late())yield;const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];if(late())yield;const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];if(late())yield;const len=a=>Math.hypot(a[0],a[1],a[2]);if(late())yield;const unit=a=>{const l=len(a)||1;return a.map(v=>v/l);};if(late())yield;const mm=p=>p.map(v=>v/1000);if(late())yield;const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};if(late())yield;
  const BLUE=['#9dbbe6','#86a6d8','#bcd2f2','#a9c6ea'];if(late())yield;const ROSE=['#d8857c','#c86d68','#e8a598','#dc9488'];if(late())yield;
  const order=D.links.map((l,i)=>i).sort((a,b)=>Math.abs(D.links[b][2])-Math.abs(D.links[a][2]));if(late())yield;const rank=[];if(late())yield;yield*inTurn(order,function*(l,i){rank[l]=i/(order.length-1);});
- const G='uniform float uOn['+D.links.length+'];';if(late())yield;
+ const G='uniform float uMuch, uOn['+D.links.length+'];';if(late())yield;const uMuch={value:1};if(late())yield;
  for(const w of['w','m']){if(late())yield;
  const F=D[w],g=fig[w]=new THREE.Group(),many=F.links.reduce((s,l)=>s+l.a.length,0);
- const th=NETKIT.silk(set,many*N,U,{mid:true,sub:4,dash:4,sheen:.8,base:.42,lit:.35,uniforms:{uOn},head:G,move:'more = uOn[int(iMid.x * 255.0 + 0.5)]; phase = iMid.y; { float fz = mix(A.z, B.z, k); more *= mix(0.22, 1.0, smoothstep(-0.13, 0.06, fz)); col *= mix(0.62, 1.30, smoothstep(-0.05, 0.17, fz)); }'});
+ const th=NETKIT.silk(set,many*N,U,{mid:true,sub:4,dash:4,sheen:.8,base:.42,lit:.35,uniforms:{uOn,uMuch},head:G,move:'much = uMuch; more = uOn[int(iMid.x * 255.0 + 0.5)]; phase = iMid.y; { float fz = mix(A.z, B.z, k); more *= mix(0.22, 1.0, smoothstep(-0.13, 0.06, fz)); col *= mix(0.62, 1.30, smoothstep(-0.05, 0.17, fz)); }'});
  const S=[];yield*inTurn(F.links,function*(l,k){for(let j=0;j<l.a.length;j++){if(late8())yield;S.push([(j+.5)/l.a.length,k,j]);}});S.sort((a,b)=>a[0]-b[0]);let i=0;const made=F.links.map((l,k)=>{
  const P=NETKIT.through(l.p.map(mm),40),long=P.reduce((s,p,j)=>(j?s+len(sub(p,P[j-1])):0),0),T=P.map((p,j)=>unit(sub(P[Math.min(40,j+1)],P[Math.max(0,j-1)]))),X=[unit(cross(T[0],[0,0,1]))];
  for(let j=1;j<=40;j++){const a=X[j-1],d=a[0]*T[j][0]+a[1]*T[j][1]+a[2]*T[j][2];X.push(unit(add(a,T[j],-d)));}
@@ -943,8 +944,8 @@ SETS.net_body=inSlices(function*(K){
  const a=S.net_body||0,o=S.net_organ||0;if(!L.put(S)||a+o<=0){L.g.visible=false;return;}
  const V=TRIP.view,near=id(V.organ),sel=/^body:/.test(S.net_sel||'')?id(S.net_sel.slice(5)):-1,u=U.uNet.value,b=U.uNetB.value,W=Math.pow(10,V.lw+.30);uLit.value.fill(0);
  for(let l=0;l<D.links.length;l++){const x=uOn.value[l]=(a+o*+touch(near,l))*(sel<0||touch(sel,l)?1:.2);for(let c=0;c<2;c++){const k=D.links[l][c];uLit.value[k]=Math.max(uLit.value[k],x);}}
- u.x=S.net_node;u.y=S.net_link;b.x=1;b.y=Math.min(1,W/.8);
- const both=V.xr&&ROOT.w.on>.01&&ROOT.m.on>.01;for(const w of['w','m']){const g=fig[w],r=ROOT[w];g.visible=r.on>.01;if(g.visible)figureAt(w,g);set[w].th.geometry.instanceCount=both?N*Math.round(set[w].th.at.iSee.length/N*.4):set[w].th.at.iSee.length;}
+ u.x=S.net_node;u.y=S.net_link;b.x=Math.max(1,Math.min(1.7,W/.8));b.y=Math.min(1,W/.8);
+ const both=V.xr&&ROOT.w.on>.01&&ROOT.m.on>.01;uMuch.value=Math.max(1,Math.min(3,W/.7))*(both?2:1);for(const w of['w','m']){const g=fig[w],r=ROOT[w];g.visible=r.on>.01;if(g.visible)figureAt(w,g);set[w].th.geometry.instanceCount=both?N*Math.round(set[w].th.at.iSee.length/N*.3):set[w].th.at.iSee.length;}
  },
  });
 });
@@ -1202,7 +1203,7 @@ LOAD.t=setTimeout(init,40);
 function frameView(v,dt,xr){bodyMove(dt);return REST;}
 function frameSets(at,S,t,dt,xr){
  if(at==='before'){bodyStep(S,dt);TRIP.drive(S);}
- else if(HOST.bench&&HOST.bench.ab)benchHide(HOST.bench.ab(KEY+'.hide',''));
+ else{NETSHOW.lay(GL.sets);if(HOST.bench&&HOST.bench.ab)benchHide(HOST.bench.ab(KEY+'.hide',''));}
 }
 function loadAlso(at){if(at==='explore')bodyFirst();else if(at==='gone')WINGS.dispose();}
 })),void(function(){

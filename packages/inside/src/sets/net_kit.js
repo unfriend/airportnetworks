@@ -6,7 +6,7 @@
 //   NETKIT.silk(set, n, U, o)     n pieces of thread, each a bend of o.sub straight parts (1). at: iA, iB (ends, half width), iTa, iTb (the way it runs there; w: how its arch rises), iOa, iOb (the strand's place in its cord; w: its share of the arch),
 //                                 iCol (bytes: square-root colour, own light), iAux (bytes: where on the thread the piece begins and ends, when it comes, a seed), iSee (byte, live: chosen), iMid (bytes, with o.ride or o.mid)
 //   NETKIT.pearls(set, n, U, o)   n pearls, a triangle each. at: iPos (place, radius), iCol (square-root colour, own light), iAux (bytes: when it comes, chosen (live), iMid's two)
-//     o: move (GLSL: may change P, r / A, B, Ta, Tb, wa, wb, col, light, more: how much of it is there), head (its functions), ride: { head, uniforms, depth (a giver that writes its depth its own way: GLSL that turns c1.z into it) } a place that is drawn bent, dash (threads with a seed over .5 are broken into pieces with soft pointed ends, 8 dash (2 seed - 1) of them; phase, for move, shifts them), uniforms, order, sheen, lit
+//     o: move (GLSL: may change P, r / A, B, Ta, Tb, wa, wb, col, light, more: how much of it is there, much: how many hairs one stands for where it is finer than a pixel), head (its functions), ride: { head, uniforms, depth (a giver that writes its depth its own way: GLSL that turns c1.z into it) } a place that is drawn bent, dash (threads with a seed over .5 are broken into pieces with soft pointed ends, 8 dash (2 seed - 1) of them; phase, for move, shifts them), uniforms, order, sheen, lit
 //   NETKIT.lay(e, i, c)           writes one thread into pieces i ..: c: { pts, off, lift, w, col, light, when, seed, mid }; gives the next free piece
 const NETKIT = (() => {
   const v4 = (...a) => ({ value: new THREE.Vector4(...a) }), sq = c => (typeof c === 'string' ? FX.lin(c) : c).map(Math.sqrt), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v))), cuts = typeof FXMELT === 'undefined' ? null : FXMELT, share = cuts ? cuts.share : '';
@@ -21,7 +21,7 @@ attribute vec4 iMid;
 varying vec3 vC, vL; varying vec4 vX; varying vec4 vS;
 ${HEAD}${SEAT}FX_HEAD
 void main() {
-float k = position.x, wa = iA.w, wb = iB.w, light = iCol.a, s0 = iAux.x, s1 = max(iAux.y, iAux.x + 1e-4); vec3 col = iCol.rgb * iCol.rgb, up = vec3(0.0, 0.0, 1.0); float more = 1.0, phase = 0.0;
+float k = position.x, wa = iA.w, wb = iB.w, light = iCol.a, s0 = iAux.x, s1 = max(iAux.y, iAux.x + 1e-4); vec3 col = iCol.rgb * iCol.rgb, up = vec3(0.0, 0.0, 1.0); float more = 1.0, phase = 0.0, much = 1.0;
 vec3 A = iA.xyz + iOa.xyz * uNetB.x + up * (iOa.w * uNetB.y), B = iB.xyz + iOb.xyz * uNetB.x + up * (iOb.w * uNetB.y), Ta = iTa.xyz + up * (iTa.w * uNetB.y), Tb = iTb.xyz + up * (iTb.w * uNetB.y);
 FX_MOVE
 float grow = clamp(uNet.y * 1.75 - iAux.z, 0.0, 0.75) / 0.75; grow = grow * grow * (3.0 - 2.0 * grow);
@@ -31,7 +31,7 @@ mat4 W = uSI * modelMatrix; float sc = length(W[0].xyz), s = mix(s0, s1, k), w =
 vec3 P = (2.0 * k3 - 3.0 * k2 + 1.0) * A + (k3 - 2.0 * k2 + k) * l * Ta + (3.0 * k2 - 2.0 * k3) * B + (k3 - k2) * l * Tb, T = 6.0 * (k2 - k) * (A - B) + l * ((3.0 * k2 - 4.0 * k + 1.0) * Ta + (3.0 * k2 - 2.0 * k) * Tb);
 P = (W * vec4(P, 1.0)).xyz; T = normalize(mat3(W) * T + vec3(1e-9)); vec3 E = fxEye() - P; float d = length(E); vec3 V = E / max(d, 1e-4);
 float px = fxWide(fxClip(P)), wide = max(w, uNetB.z * px); vec3 D = P; vec3 side = cross(V, T); side /= max(length(side), 1e-4); vec3 F = normalize(cross(T, side));
-float see = mix(uNet.z, 1.0, max(iSee, 1.0 - uNet.w)), on = uA${share} * fxFog(d) * fxRoom(P) * min(w / wide, 1.0) * see * more * step(1e-5, e);
+float see = mix(uNet.z, 1.0, max(iSee, 1.0 - uNet.w)), on = uA${share} * fxFog(d) * fxRoom(P) * min(w * much / wide, 1.0) * see * min(more, 1.0) * step(1e-5, e);
 FX_LAST
 P += side * (wide * position.y);
 float tl = dot(T, uKey), tv = dot(T, V), sl = sqrt(max(1.0 - tl * tl, 0.0)), sv = sqrt(max(1.0 - tv * tv, 0.0)), sp = max(sl * sv - tl * tv, 0.0); sp *= sp; sp *= sp; sp *= sp; sp *= sp;

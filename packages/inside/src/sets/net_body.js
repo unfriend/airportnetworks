@@ -6,10 +6,10 @@ SETS.net_body = function (K) {
   const RNG = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return a.map(v => v / l); }, mm = p => p.map(v => v / 1000), sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   const BLUE = ['#9dbbe6', '#86a6d8', '#bcd2f2', '#a9c6ea'], ROSE = ['#d8857c', '#c86d68', '#e8a598', '#dc9488'];
   const order = D.links.map((l, i) => i).sort((a, b) => Math.abs(D.links[b][2]) - Math.abs(D.links[a][2])), rank = []; order.forEach((l, i) => { rank[l] = i / (order.length - 1); });
-  const G = 'uniform float uOn[' + D.links.length + '];';
+  const G = 'uniform float uMuch, uOn[' + D.links.length + '];', uMuch = { value: 1 };
   for (const w of ['w', 'm']) {
     const F = D[w], g = fig[w] = new THREE.Group(), many = F.links.reduce((s, l) => s + l.a.length, 0);
-    const th = NETKIT.silk(set, many * N, U, { mid: true, sub: 4, dash: 4, sheen: .8, base: .42, lit: .35, uniforms: { uOn }, head: G, move: 'more = uOn[int(iMid.x * 255.0 + 0.5)]; phase = iMid.y; { float fz = mix(A.z, B.z, k); more *= mix(0.22, 1.0, smoothstep(-0.13, 0.06, fz)); col *= mix(0.62, 1.30, smoothstep(-0.05, 0.17, fz)); }' });
+    const th = NETKIT.silk(set, many * N, U, { mid: true, sub: 4, dash: 4, sheen: .8, base: .42, lit: .35, uniforms: { uOn, uMuch }, head: G, move: 'much = uMuch; more = uOn[int(iMid.x * 255.0 + 0.5)]; phase = iMid.y; { float fz = mix(A.z, B.z, k); more *= mix(0.22, 1.0, smoothstep(-0.13, 0.06, fz)); col *= mix(0.62, 1.30, smoothstep(-0.05, 0.17, fz)); }' });
     // (hairs of every link by turns, so that fewer of them, where both figures stand in a headset, are still every link)
     const S = []; F.links.forEach((l, k) => { for (let j = 0; j < l.a.length; j++) S.push([(j + .5) / l.a.length, k, j]); }); S.sort((a, b) => a[0] - b[0]); let i = 0; const made = F.links.map((l, k) => {
       const P = NETKIT.through(l.p.map(mm), 40), long = P.reduce((s, p, j) => (j ? s + len(sub(p, P[j - 1])) : 0), 0), T = P.map((p, j) => unit(sub(P[Math.min(40, j + 1)], P[Math.max(0, j - 1)]))), X = [unit(cross(T[0], [0, 0, 1]))];
@@ -41,8 +41,8 @@ SETS.net_body = function (K) {
       const a = S.net_body || 0, o = S.net_organ || 0; if (!L.put(S) || a + o <= 0) { L.g.visible = false; return; }
       const V = TRIP.view, near = id(V.organ), sel = /^body:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30); uLit.value.fill(0);
       for (let l = 0; l < D.links.length; l++) { const x = uOn.value[l] = (a + o * +touch(near, l)) * (sel < 0 || touch(sel, l) ? 1 : .2); for (let c = 0; c < 2; c++) { const k = D.links[l][c]; uLit.value[k] = Math.max(uLit.value[k], x); } }
-      u.x = S.net_node; u.y = S.net_link; b.x = 1; b.y = Math.min(1, W / .8);
-      const both = V.xr && ROOT.w.on > .01 && ROOT.m.on > .01; for (const w of ['w', 'm']) { const g = fig[w], r = ROOT[w]; g.visible = r.on > .01; if (g.visible) figureAt(w, g); set[w].th.geometry.instanceCount = both ? N * Math.round(set[w].th.at.iSee.length / N * .4) : set[w].th.at.iSee.length; }
+      u.x = S.net_node; u.y = S.net_link; b.x = Math.max(1, Math.min(1.7, W / .8)); b.y = Math.min(1, W / .8);
+      const both = V.xr && ROOT.w.on > .01 && ROOT.m.on > .01; uMuch.value = Math.max(1, Math.min(3, W / .7)) * (both ? 2 : 1); for (const w of ['w', 'm']) { const g = fig[w], r = ROOT[w]; g.visible = r.on > .01; if (g.visible) figureAt(w, g); set[w].th.geometry.instanceCount = both ? N * Math.round(set[w].th.at.iSee.length / N * .3) : set[w].th.at.iSee.length; }
     },
   });
 };
