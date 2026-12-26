@@ -5,7 +5,7 @@ Read-only review of branch `dev`, 25 December 2026.
 - **Commit reviewed:** `f374df7ad313a16070bb6d235082d190ea88590c`. It was still the tip of `dev` when the review ended. Nothing was changed, committed or pushed; every experiment ran in scratch clones.
 - **The 17 stories** (list "experiments", not "earlier"): airports3d, cdk5live, dive3, endo3d, exposome3d, future, infection, micro3d, muscle, mutation3d, ovary3d, pass3d, pet3d, ppicell3d, qubits3d, soil3d, topo3d.
 - **Marks:** *verified* = run or traced in the code. *agent-run* = run by one of the four sub-agents, not repeated by me. *read only* = read, not run.
-- **Two names used below.** The *film stories* are the six with the full camera lens, light and paced loading: soil3d, infection, muscle, future, exposome3d, ovary3d. The *Blender stories* are the ten with a copied Blender helper (`src/models/kit.py`): cdk5live, endo3d, exposome3d, micro3d, mutation3d, pass3d, pet3d, ppicell3d, qubits3d, topo3d. exposome3d is in both groups.
+- **Two names used below.** The *film stories* are the six with the full camera lens, light and paced loading: soil3d, infection, muscle, future, exposome3d, ovary3d. The *sculpted stories* are the ten with a copied sculpting kit (`src/models/kit.py`: Python that turns formulas and Protein Data Bank entries into meshes with baked light): cdk5live, endo3d, exposome3d, micro3d, mutation3d, pass3d, pet3d, ppicell3d, qubits3d, topo3d. exposome3d is in both groups, and the only one whose model scripts run Blender (its table light, tree and tablets). Until 26 December this report wrongly called the ten "Blender stories".
 
 ---
 
@@ -118,12 +118,12 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 - **Evidence (verified):** 16 of 17 stories (all but airports3d) replace the engine's `frame` and `init` whole. Their `frame` differs from the engine's (`tools/engine/e7_app.js:418`) by 1 to 8 lines, always starting with the same two: set the light, then let the lens draw.
 - **Why it matters (verified):** I changed one line of the shared `frame` in a clone and rebuilt everything. The tool listed 29 stories as reached and **said nothing about the 16 that keep their own copy**. The watcher for replaced parts covers only two engine areas, not this one (`tools/engine/hooks.mjs`).
 - **What:** openings for "before drawing", "draw the picture" and "one more step while loading". Seven stories also share one film-style page card (`pageLook`, `cardFit`, `namesFit`; five of the seven are nearly line for line the same): bring it in as a second step.
-- **Done when:** the nine Blender stories outside the film group use the engine's `frame` and `init`, with unchanged pictures, and the watcher names any that do not.
+- **Done when:** the nine sculpted stories outside the film group use the engine's `frame` and `init`, with unchanged pictures, and the watcher names any that do not.
 
 **Built on 25 December** (the same branch, networks-v407; `tools/engine/SPEC.md`, "The openings in frame and init" and "The film's page card").
 
 - **Five openings:** `frameView`, `frameSets`, `frameDraw`, `loadMore`, `PAGECARD`. A story states a few lines; the build asks for shell 407 where it does.
-- **Who takes what:** the nine Blender stories outside the film group take the engine's `frame` and `init`. The six film stories and dive3 take `frame`; their load waits for change 5. The card is one part for seven stories (cdk5live, micro3d, mutation3d, pass3d, pet3d, ovary3d, airports3d).
+- **Who takes what:** the nine sculpted stories outside the film group take the engine's `frame` and `init`. The six film stories and dive3 take `frame`; their load waits for change 5. The card is one part for seven stories (cdk5live, micro3d, mutation3d, pass3d, pet3d, ovary3d, airports3d).
 - **Private copies left, all older stories:** `frame` in six (22 before), `init` in ten (19 before, six of these ten are film stories).
 - **Pictures:** 16 stories at eight moments, each beside a second untouched copy: the same but for the noise the untouched copies show too. In the pretend headset 75 of 75 frames the same (15 stories).
 - **The watcher:** after a change to a shared part, `reach.mjs` and `all.mjs` name the stories that keep their own copy (*not reached*).
@@ -157,7 +157,7 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 - **Pictures:** 48 story moments and 48 frames in the pretend headset the same pixel for pixel, with the same programs and draws; AR again with alpha.
 - **What guards it:** the scenes change 129 places in the shared shader texts by their words; a test looks up each one. ovary3d's file of prepared programs notices a change to the shared parts.
 - **Found on the way:** a patch for AR in future (`sets/net.js`) has matched nothing for some time. Mended in a trial it made the threads fainter, the opposite of its purpose: better removed.
-- **The nine other Blender stories cannot stand on this light:** their pictures would change. They fall into three families; cdk5live, micro3d, mutation3d and pet3d are the place to start. One reader for both model formats needs an adapter. Both are later steps.
+- **The nine other sculpted stories cannot stand on this light:** their pictures would change. They fall into three families; cdk5live, micro3d, mutation3d and pet3d are the place to start. One reader for both model formats needs an adapter. Both are later steps.
 - One review (two medium, two low, all mended). **Not measured in a headset.**
 
 #### Are materials shared already, and what else could be? (asked by the owner after reading)
@@ -167,13 +167,13 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 | Family | Stories | What it offers | How alike |
 |---|---|---|---|
 | `FX` | the six film stories | solid, glass, floor, beads, links, threads, glow, backdrop, mood | Every one of these is identical in exposome3d, future and muscle. infection changed three, ovary3d small parts, soil3d the most (its own daylight) |
-| `LK` | the nine other Blender stories | solid, balls, copies, lamps, fading | Two dialects. cdk5live, micro3d, mutation3d and pet3d: 61 to 99 %. endo3d, ppicell3d and topo3d: 66 to 94 %. pass3d and qubits3d stand further off |
+| `LK` | the nine other sculpted stories | solid, balls, copies, lamps, fading | Two dialects. cdk5live, micro3d, mutation3d and pet3d: 61 to 99 %. endo3d, ppicell3d and topo3d: 66 to 94 %. pass3d and qubits3d stand further off |
 
 So materials are the best candidate of all: the same names and the same use, only pasted. They belong in this change, `FX` first, `LK` after it.
 
 | Other candidate | Needed today by | Verdict |
 |---|---|---|
-| Reader for model files | five film stories, nine Blender stories (another format) | **Share**, one reader for both formats |
+| Reader for model files | five film stories, nine sculpted stories (another format) | **Share**, one reader for both formats |
 | Film-style page card | airports3d, cdk5live, micro3d, mutation3d, ovary3d, pass3d, pet3d | **Share** (change 4) |
 | The journey: world, path, ruler | infection, soil3d | **Share** with the score tool (change 8) |
 | Building people | future, infection, muscle; infection already borrows future's scripts | **Share the model scripts** (change 9), not the figures |
@@ -265,7 +265,7 @@ infection's smoke block was red with the faults, but on exactly the step that is
 | `score`, `weave` + `words` | Script to timeline and camera | infection, soil3d, exposome3d | 17 %: same job, three designs | **Share with settings** (change 8) |
 | `gate` | Calibrates cost on a headset | future, ovary3d | 94 % | **Share with settings** |
 | `models/lib.mjs` | Packs models into one file | five | 91–100 % | **Share with settings** (change 9) |
-| `models/kit.py` | Blender helpers | ten | 83–100 % | **Share as is** (change 9) |
+| `models/kit.py` | The sculpting kit: formulas to meshes, baked light | ten | 83–100 % | **Share as is** (change 9) |
 | `look` | One scene alone | the six | about 93 %; fails on many scenes | **Drop**; give `tools/engine/shot.mjs` its sheet, sweep and light |
 | `lengths`, `tris` | Voice seconds; triangles by part | soil3d | – | **Drop as separate tools**; fold into score and cost |
 | `test-data` | Checks the story's own facts | 14 | the content differs, rightly | **Keep in the story** |
