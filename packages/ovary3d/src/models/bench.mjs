@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { F, write } from './lib.mjs';
+import { F, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 const L = F.lin, { cos, sin, hypot, abs, max, min, PI } = Math, N = F.noise3(2), N2 = F.noise3(11), cl = F.clamp, sm = F.smooth;
 const TY = -.46, X0 = -.42, YE = .10, ZE = -.30, SLOPE = 50 * PI / 180, FW = .42, FH = .42 * 2080 / 3072, X1 = -.24, Z1 = .42, BX = .50, BZ = .36, WL = TY + .105, LAMP = [.30, .36, -.80], X2 = .84, Z2 = .22, LEAN = 0, Y2 = TY + .108;
 // ---------------------------------------------------------------- exact things: outlines drawn out along an axis, every edge rounded, every flat face flat

@@ -5,6 +5,7 @@ shows the lining with its pits, pale tissue under it, muscle outside. On the lin
 
 at: kind: x which part (0 outside, 85 the cut, 170 the lining, 255 fat), y how deep into the wall at the cut or how high on the growth, z on a band of muscle, w how far round
 """
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 
 LEN = 2.5; TH = np.deg2rad([80, 200, 320]); CREASE = .60

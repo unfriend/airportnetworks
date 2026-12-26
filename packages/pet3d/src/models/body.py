@@ -4,6 +4,7 @@ posed.npz) and the finely folded brain of packages/cdk5live (fsaverage's surface
 import os, sys, json, struct, numpy as np
 from scipy import ndimage as ni
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 import kit; from kit import *; from hra import Body; import vol
 from skimage.measure import marching_cubes
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'data', ''); RAW = os.path.expanduser('~/petraw/'); HI = '--hi' in sys.argv

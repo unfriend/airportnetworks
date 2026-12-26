@@ -8,6 +8,7 @@ import gemmi, numba
 import numpy as np
 from scipy.spatial import cKDTree
 from nuc import RAW, BASE, VDW, fit, step, residues
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import lin
 
 @numba.njit(parallel=True, cache=True, fastmath=True)

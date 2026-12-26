@@ -5,6 +5,7 @@ usage: python close.py [--only rail|gene]   -> data/track.bin, data/gene.bin
 import pickle, sys
 from scipy.interpolate import CubicSpline
 from skimage import measure as ms_
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 import mols
 OUT = mols.OUT; KEY = norm(np.array([-.52, .74, .43])); arg = mols.arg

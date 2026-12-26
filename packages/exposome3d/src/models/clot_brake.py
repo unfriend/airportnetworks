@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gemmi
 from scipy import ndimage as ni
 from scipy.spatial import cKDTree
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 from fut import write, KEY
 U = .004; PDB = os.environ.get('EXPO_PDB', '.'); DRAFT = '--draft' in sys.argv

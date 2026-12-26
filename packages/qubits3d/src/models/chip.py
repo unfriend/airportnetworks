@@ -12,6 +12,7 @@ from shapely import affinity
 from PIL import Image, ImageDraw
 from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 import kit as Q
 from metal import *
 QUICK = '--quick' in sys.argv; CH = 4.2; N = 2048; S = .62; r = Q.rng(6)   # (the chip's side, mm; the picture's; units a mm)

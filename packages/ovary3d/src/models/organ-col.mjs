@@ -1,5 +1,5 @@
 // What the cut ovary is painted with: the colors, and the stroma's own color at every place of the cut (organ units). One for the sets organ and mark.
-import { F } from './lib.mjs';
+import { F } from '../../../../tools/forms/models.mjs';
 import { inside } from './organ-plan.mjs';
 const { noise3, fbm, clamp, smooth, mix3, lin } = F, n1 = noise3(61), n2 = noise3(62), n3 = noise3(63);
 export const C = { marrow: lin('#a9544c'), marrowD: lin('#712c38'), cream: lin('#d6ac90'), cortex: lin('#d8b09a'), cortexP: lin('#ebd2bb'), gray: lin('#bda198'), skin: lin('#efe0d6'), blush: lin('#a04a45'), theca: lin('#b0483f'), thecaX: lin('#cd8371'), memb: lin('#f3e2cf'), gran: lin('#e4b98c'), granD: lin('#d39c6c'), wall: lin('#ecc9a2'), wallR: lin('#dc9c82'), egg: lin('#f6e3bd'), eggD: lin('#e3b87c'), zona: lin('#fbf3e2'),

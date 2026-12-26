@@ -9,7 +9,8 @@
 // run: FUTURE_SRC=<downloads> node packages/future/src/models/net.mjs     (about a minute; layout.mjs about as long)
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { F, write, src, finish, readCIF, pick, molecule } from './lib.mjs';
+import { F, finish, readCIF, pick, molecule, story } from '../../../../tools/forms/models.mjs';
+const { write, src } = story(import.meta.url);
 import { P, N, E, la, lb, deg, adj, rng, boughs, bundle, at, RARE, DRUG, PLACES } from './layout.mjs';
 const L = JSON.parse(fs.readFileSync(src('layout/layout.json'))), X = Float64Array.from(L.X), G = Float64Array.from(L.G), S = P.sym, r = rng(77), T0 = Date.now(), say = (...a) => console.log(`${((Date.now() - T0) / 1000).toFixed(0)} s`, ...a);
 const near = i => [...new Set(Array.from(adj.n.subarray(adj.o[i], adj.o[i + 1])))].filter(j => j !== i), pos = i => [X[3 * i], X[3 * i + 1], X[3 * i + 2]], dist = (a, b) => Math.hypot(X[3 * a] - X[3 * b], X[3 * a + 1] - X[3 * b + 1], X[3 * a + 2] - X[3 * b + 2]);

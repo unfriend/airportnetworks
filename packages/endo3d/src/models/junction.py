@@ -7,7 +7,9 @@ fibre's own nuclei, mitochondria, Golgi and endosomes, and below those the threa
 every membrane (0.045 here, 0.008 in life), the vesicles (0.07, 0.05 in life).
 """
 import os, pickle, sys, json
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
+settings(simplify='edges', corners='numbers')   # (as data/*.bin were made: the story's reader knows no steps)
 arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
 Q = '--quick' in sys.argv; DATA, OUT = sys.argv[1], sys.argv[2]; CACHE = arg('--cache', os.path.expanduser('~/cellenv/endo')) + ('/q' if Q else '/f'); os.makedirs(CACHE, exist_ok=True); AGAIN = [a for a in (arg('--only') or '').split(',') if a]
 W = .235; H = .034 if Q else .021; T = F(.0225)

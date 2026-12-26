@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import vm from 'node:vm';
-import { F } from './lib.mjs';
+import { F } from '../../../../tools/forms/models.mjs';
 // how old the people of each sixty-fourth of the ring are (the study's 20 age groups, sets/data.js)
 const AGE = (() => { const src = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8').split('\nif (typeof module')[0], look = src('../../../ovary/src/sets/look.js'), ctx = vm.createContext({}); vm.runInContext(src('../../../ovary/src/sets/data.js') + '\n' + look.slice(0, look.indexOf('const OVARY_LOOK')) + '\n' + src('../sets/data.js') + '\nthis.G = OVARY3D_DATA.groups;', ctx); const A = []; for (const g of ctx.G) for (let i = 0; i < g.n; i++) A.push(g.from + (g.to - g.from) * (i + .5) / g.n); return Array.from({ length: 64 }, (_, k) => A[Math.min(A.length - 1, Math.floor((k + .5) / 64 * A.length))]); })();
 const sat = x => (x < 0 ? 0 : x > 1 ? 1 : x), soft = (a, b, x) => { x = sat((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), one = (a, b, t) => a + (b - a) * t;

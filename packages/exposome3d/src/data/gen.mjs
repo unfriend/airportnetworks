@@ -7,7 +7,8 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { write } from '../models/lib.mjs';
+import { story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { env: 'EXPO' });
 const here = path.dirname(fileURLToPath(import.meta.url)), pk = path.join(here, '..', '..', '..'), require = createRequire(import.meta.url), SRC = process.env.EXPO_SRC || '';
 const X = require(path.join(pk, 'exposome/src/sets/xdata.js'));
 for (const n of ['targets', 'ppi', 'diseases']) { const b = fs.readFileSync(path.join(pk, 'exposome/data', n + '.bin')); X.take(n, b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }

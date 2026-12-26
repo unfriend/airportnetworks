@@ -6,7 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import v8 from 'node:v8';
-import { F, write, src } from './lib.mjs';
+import { F, story } from '../../../../tools/forms/models.mjs';
+const { write, src } = story(import.meta.url);
 import { webps } from '../../../../tools/forms/maps.mjs';
 const { rng, clamp, mix, noise3 } = F, TAU = 2 * Math.PI, hyp = Math.hypot, s01 = x => { x = clamp(x); return x * x * (3 - 2 * x); }, smooth = (a, b, x) => s01((x - a) / (b - a)), arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
 const CACHE = arg('--cache'), FRESH = (arg('--fresh') || '').split(','), kept = (name, make) => { if (!CACHE) return make(); const f = path.join(CACHE, 'sarco-' + name + '.v8'); if (fs.existsSync(f) && !FRESH.includes(name)) return v8.deserialize(fs.readFileSync(f)); const t = Date.now(), r = make(); fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(f, v8.serialize(r)); console.log(`made: ${name}, ${((Date.now() - t) / 1000).toFixed(0)} s`); return r; };

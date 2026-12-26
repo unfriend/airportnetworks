@@ -5,6 +5,7 @@ python paint.py <out folder> [px per mm]: pictures to look at.
 import sys
 import numba
 import numpy as np
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import say, smoothstep, lerp, lin, F
 import gut as G
 from gut import nz, nz2, DOM

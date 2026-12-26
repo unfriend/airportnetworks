@@ -9,7 +9,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { F, src, write, gridSurface } from './lib.mjs';
+import { F, gridSurface, story } from '../../../../tools/forms/models.mjs';
+const { src, write } = story(import.meta.url);
 import * as LIFE from './life.mjs';
 
 // ================================================================ small maths ==

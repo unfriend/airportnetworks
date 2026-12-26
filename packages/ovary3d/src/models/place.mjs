@@ -7,7 +7,8 @@
 // to below), arrays <name>P (places, i16, mm) and <name>I (triangles, u16), meta <name>: { top, sh: nine numbers a colour }.
 import fs from 'node:fs';
 import path from 'node:path';
-import { write } from './lib.mjs';
+import { story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 const W = process.env.OVARY3D_PLACE; if (!W) throw new Error('set OVARY3D_PLACE to the folder place.py wrote');
 const info = JSON.parse(fs.readFileSync(path.join(W, 'place.json'), 'utf8')), arrays = {}, images = {}, meta = {}, raw = (n, T) => { const b = fs.readFileSync(path.join(W, n)); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 for (const n in info) { arrays[n + 'P'] = raw(n + '.pos', Int16Array); arrays[n + 'I'] = raw(n + '.idx', Uint16Array); images[n] = fs.readFileSync(path.join(W, n + '.webp')); meta[n] = { top: info[n].top, sh: info[n].sh }; }

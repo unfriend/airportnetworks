@@ -4,7 +4,8 @@
 // state, the vessels, follicles and older scars round it (the organ's own: organ-plan.mjs) and the ovary's back.   usage: node mark.mjs   -> data/mark.bin
 // Units: 1 = 11.8 mm; the origin is the organ's middle, the cut z = 0.
 import fs from 'node:fs';
-import { F, KEY, write } from './lib.mjs';
+import { F, KEY, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 import { FEATS, edge, dish, rimAt, inside, delaunay, radius, AX } from './organ-plan.mjs';
 import { uvStroma, PIC, FLAT } from './organ-paint.mjs';
 import { C, col3 as tint } from './organ-col.mjs';

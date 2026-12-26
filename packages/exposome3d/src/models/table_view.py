@@ -8,6 +8,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.signal import medfilt
 from table_kit import *
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import Noise
 Image.MAX_IMAGE_PIXELS = None
 PH = os.environ.get('TABLE_PH') or '.'; W, H = 1024, 640; CW, CH = 128, 80; TOPV = (.36, 1.9); LUM = np.array([.30, .55, .15])

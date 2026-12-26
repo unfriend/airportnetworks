@@ -3,14 +3,15 @@ the volume the molecule really has (0.133 cubic nanometres a residue). The way o
 Every molecule is turned here into the frame its scene wants, and says where its working places are (head.info).
 usage: python mols.py [--only key,key] [--fine]   -> data/mols.bin, data/mols_hi.bin   (entries: ~/cdk5raw/pdb, src/README.md)
 """
-import os, pickle, sys, urllib.request
+import os, pickle, sys
 import gemmi
 from scipy import ndimage
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 RAW = os.path.expanduser('~/cdk5raw/pdb/'); CACHE = os.path.expanduser('~/cdk5raw/cache-'); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/'); arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
 def entry(name, opm=False):
     ps = [RAW + 'opm/' + name.lower() + '.pdb'] if opm else [RAW + name + '.cif', RAW + name + '.cif.gz']; p = next((q for q in ps if os.path.exists(q)), None)
-    if not p: p = ps[-1]; urllib.request.urlretrieve(f'https://opm-assets.storage.googleapis.com/pdb/{name.lower()}.pdb' if opm else f'https://files.rcsb.org/download/{name}.cif.gz', p)
+    if not p: p = ps[-1]; fetch(f'https://opm-assets.storage.googleapis.com/pdb/{name.lower()}.pdb' if opm else f'https://files.rcsb.org/download/{name}.cif.gz', p)
     s = gemmi.read_structure(p); s.setup_entities(); return s
 def atoms(st, chains=None):
     X, C, R, A = [], [], [], []

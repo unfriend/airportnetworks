@@ -2,20 +2,22 @@
 A surface is where a blurred cloud of the atoms encloses the volume the molecule really has (0.133 cubic nanometres a residue).
 usage: python mols.py [--only key,key]   -> data/mols.bin (the crowd and the close-ups), data/pore.bin (one spoke of the pore)
 """
-import os, pickle, sys, urllib.request
+import os, pickle, sys
 import gemmi
 from scipy import ndimage
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
+settings(simplify='edges', corners='numbers')   # (as data/*.bin were made: the story's reader knows no steps)
 
 HERE = os.path.dirname(os.path.abspath(__file__)); PDB = os.path.expanduser('~/cellenv/pdb'); CACHE = os.path.expanduser('~/cellenv/cache/mol-'); arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
 def entry(name):
     p = os.path.join(PDB, name + '.cif.gz')
-    if not os.path.exists(p): os.makedirs(PDB, exist_ok=True); urllib.request.urlretrieve('https://files.rcsb.org/download/' + name + '.cif.gz', p)
+    if not os.path.exists(p): os.makedirs(PDB, exist_ok=True); fetch('https://files.rcsb.org/download/' + name + '.cif.gz', p)
     b = gemmi.cif.read(p).sole_block(); s = gemmi.make_structure_from_block(b); s.setup_entities(); t = b.find('_entity.', ['id', 'pdbx_description']); said = {gemmi.cif.as_string(r[0]): gemmi.cif.as_string(r[1]) for r in t}; return s, said
 def oriented(name):
     """The same entry as the OPM database lays it in a membrane (Lomize et al. 2012): z up through the sheet, its middle at 0."""
     p = os.path.join(PDB, 'opm', name + '.pdb')
-    if not os.path.exists(p): os.makedirs(os.path.dirname(p), exist_ok=True); urllib.request.urlretrieve('https://opm-assets.storage.googleapis.com/pdb/' + name + '.pdb', p)
+    if not os.path.exists(p): os.makedirs(os.path.dirname(p), exist_ok=True); fetch('https://opm-assets.storage.googleapis.com/pdb/' + name + '.pdb', p)
     s = gemmi.read_structure(p); s.setup_entities(); [ch.__delitem__(i) for ch in s[0] for i in reversed(range(len(ch))) if ch[i].name in ('DUM', 'HOH')]; return s, {}
 def atoms(both, keep=None):
     """Every atom but water and small ions: place (nm), chain, residue number, the entity's name."""

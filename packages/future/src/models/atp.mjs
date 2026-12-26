@@ -11,7 +11,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import v8 from 'node:v8';
-import { F, KEY, RADIUS, write, src, readCIF, readPDB, pick, molecule, gridSurface } from './lib.mjs';
+import { F, KEY, RADIUS, readCIF, readPDB, pick, molecule, gridSurface, story } from '../../../../tools/forms/models.mjs';
+const { write, src } = story(import.meta.url);
 import { clusters } from '../../../../tools/forms/leave.mjs';
 const { dot, cross, sub, add, mul, norm, dist, clamp, mix, rng } = F, D2R = Math.PI / 180, arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
 const CACHE = arg('--cache'), FRESH = (arg('--fresh') || '').split(','), kept = (name, make) => { if (!CACHE) return make(); const f = path.join(CACHE, 'atp-' + name + '.v8'); if (fs.existsSync(f) && !FRESH.includes(name)) return v8.deserialize(fs.readFileSync(f)); const t = Date.now(), r = make(); fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(f, v8.serialize(r)); console.log(`${name}: ${((Date.now() - t) / 1000).toFixed(0)} s`); return r; };
@@ -200,7 +201,7 @@ const BEADS = [], TAILS = [], bead = (p, r, c, up, id = 0, dim = 1) => BEADS.pus
 // ================================================================ what is round it ==
 // Everything that is not this machine, as measured too: its other half and the rows of its like, complexes I, III and IV in the sheet, and
 // what drifts in the matrix and under the sheet. Each a soft surface of the measured atoms, coarser the further off it stands, in quiet tones
-// soft atoms (as in molecule(), lib.mjs) as a picture in space: the logarithm of how much of them is there
+// soft atoms (as in molecule(), tools/forms/models.mjs) as a picture in space: the logarithm of how much of them is there
 const cloud = (a, cell, blur, iso = .42) => {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < a.n; i++) [a.x[i], a.y[i], a.z[i]].forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); }); const pad = 4 + 3 * blur, o = lo.map(v => v - pad), n = hi.map((v, k) => Math.ceil((v + pad - o[k]) / cell) + 1), g = new Float32Array(n[0] * n[1] * n[2]), s2 = 1 / (2 * blur * blur);
   for (let q = 0; q < a.n; q++) { const r0 = RADIUS[a.el[q]] || 1.7, w = Math.exp(r0 * r0 * s2) * iso, R = Math.sqrt(Math.log(w / 1e-3) / s2), p = [a.x[q], a.y[q], a.z[q]], P = p.map((v, k) => Math.max(0, Math.ceil((v - R - o[k]) / cell))), B = p.map((v, k) => Math.min(n[k] - 1, Math.floor((v + R - o[k]) / cell))); for (let k = P[2]; k <= B[2]; k++) for (let j = P[1]; j <= B[1]; j++) for (let i = P[0]; i <= B[0]; i++) { const d = (o[0] + i * cell - p[0]) ** 2 + (o[1] + j * cell - p[1]) ** 2 + (o[2] + k * cell - p[2]) ** 2; if (d < R * R) g[i + n[0] * (j + n[1] * k)] += w * Math.exp(-d * s2); } }

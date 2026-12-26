@@ -6,7 +6,8 @@
 // Lengths are metres until the end; a person faces +z, their left is +x, their feet stand on y = 0.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { F, write, KEY } from './lib.mjs';
+import { F, KEY, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url);
 import * as C from './crowd.mjs';
 import * as LIFE from './life.mjs';
 const { add, sub, mul, dot, cross, len, norm, lerp, mix, clamp, smooth, noise, rng, at, put, mv, tr, rot, cols, G2, D, STYLE, THING, ARM, FINE, PART, box, lathe, ringPts, ortho, tube, hexs, turn } = C;

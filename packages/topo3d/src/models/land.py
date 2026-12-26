@@ -12,7 +12,9 @@ from PIL import Image
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree, Delaunay
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 import kit as Q
+Q.settings(simplify='edges', corners='numbers')   # (as data/*.bin were made: the story's reader knows no steps)
 F = np.float32
 MARGIN = 14.0
 

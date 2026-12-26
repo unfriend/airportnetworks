@@ -6,6 +6,7 @@ The crystals themselves are drawn by the set; here is only how much light gets t
 import os, sys, json, struct, numpy as np
 from scipy import ndimage as ni
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'data', ''); HI = '--hi' in sys.argv
 KEY = norm(np.array([-.52, .74, .43], F)); FR = 3.0; TAU = 2 * np.pi

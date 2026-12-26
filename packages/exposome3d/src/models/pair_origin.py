@@ -7,6 +7,7 @@ Frame: the set's own axes (x right, y up, z to the viewer), the floor at FY.
 """
 import sys, os, json, io
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 from fut import write, KEY
 from scipy.spatial.transform import Rotation as AR

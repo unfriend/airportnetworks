@@ -8,7 +8,8 @@
 //             (6: where in the scar's own round frame it lies, -SCAR_W .. SCAR_W: a scar is painted into the tissue, sets/organ.js; it pushes nothing aside)
 //   aAge  s8 x 4   where it goes with age, of 0.16; the last: how high the one scar's folds stand there, of 0.04
 import fs from 'node:fs';
-import { F, KEY, write } from './lib.mjs';
+import { F, KEY, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 import { FEATS, KIND, edge, reach, dish, rimAt, inside, ageShift, delaunay, radius, hyp } from './organ-plan.mjs';
 import { RIPE, CROWN } from './organ.mjs';
 import { PIC, uvStroma, paintFace, jpg, LUT, lutH, FLAT, SCAR_E, SCAR_W } from './organ-paint.mjs';

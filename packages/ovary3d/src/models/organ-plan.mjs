@@ -2,7 +2,7 @@
 // cut face lies. Read by organ-face.mjs, organ-skin.mjs and organ-place.mjs, so that all of them fit each other.
 // One unit is 20 mm. The middle of the organ is 0, the hilum on top (+y), the uterus to the left (-x), the fringe to the right,
 // the cut z = 0 (the front half, z > 0, is the lid). Sizes: refs/organ.md (37 x 23 x 17 mm at 20).
-import { F } from './lib.mjs';
+import { F } from '../../../../tools/forms/models.mjs';
 import { outline, KIN } from './organ-scar.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F;
 export const AX = [.925, .575, .425], HIL = [.02, .50, -.10];

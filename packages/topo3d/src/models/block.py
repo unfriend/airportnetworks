@@ -9,6 +9,7 @@ from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 from skimage import measure
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 import kit as Q, land as L, paint
 F = np.float32
 DEEP, H = 110.0, 1.8

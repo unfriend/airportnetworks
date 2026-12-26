@@ -4,6 +4,7 @@ usage: python closeups.py [crowd] [ring] [wall]      lengths in nanometres
 """
 import os, pickle, sys
 import mols as M
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 
 D_ = D = os.path.join(M.HERE, '..', '..', 'data'); KEY = norm(np.array([-.52, .74, .43], F)); what = [a for a in sys.argv[1:] if a in ('crowd', 'ring', 'wall', 'around')] or ['crowd', 'ring', 'wall', 'around']; mol = M.one

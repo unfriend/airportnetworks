@@ -3,7 +3,8 @@
 // tone (half: the skin; under it the vessels, some crisp on the skin, some blurred under it; over it pale).
 // usage: node organ-skin.mjs   -> data/organskin.bin
 import fs from 'node:fs';
-import { F, KEY, write } from './lib.mjs';
+import { F, KEY, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 import { radius, rimAt, delaunay, hyp, FEATS, DOMES, AX, dish, inside } from './organ-plan.mjs';
 import { jpg } from './organ-paint.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, mix3, TAU, lin, oct } = F;

@@ -3,12 +3,13 @@
            oxygen and nitrogen tone, 0, 0. Kinds: 0-3 DNA A C G T, 4-7 RNA A C G U, 8-11 the loop UUCG (Protein Data Bank 2KOC) in the frame of its closing pair, 12 the two phosphates a free letter brings and loses
   enz      the enzyme and its ring (6TNY): place x, y, z and radius a ball (int16, .001 nm); enzL which way it is open, how open, how much of the key light (int8, 5 a ball); enzC what it is
            (0 the part that copies, 1 the part that proofreads, 2 to 4 its helpers, 5 to 7 the ring)
-usage: $PY models.py      ($PY: python with gemmi, numba, scipy; the entries in ~/muraw/pdb, fetched from files.rcsb.org)
+usage: node tools/forms/python.mjs models.py      (tools/forms/README.md, "Setup"; the entries in ~/muraw/pdb, fetched by hand from files.rcsb.org)
 """
 import os
 import gemmi, numpy as np
 from nuc import RAW, BASE, VDW, step, fit
 from enzyme import bake_balls
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import pack
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/')); os.makedirs(OUT, exist_ok=True)
 FL = np.diag([1., -1, -1]); turn = np.array([[0, 0, -1.], [0, 1, 0], [1, 0, 0]]); KEY = np.array([-.52, .74, .43]); KEY /= np.linalg.norm(KEY)

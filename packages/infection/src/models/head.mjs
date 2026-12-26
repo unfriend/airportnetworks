@@ -6,7 +6,8 @@
 // z to the viewer; the cut is the plane z = 0 and the far half lies behind it.
 import fs from 'node:fs';
 import path from 'node:path';
-import { F, KEY, write } from './lib.mjs';
+import { F, KEY, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url);
 
 const RAW = process.env.HEAD_RAW; if (!RAW) throw new Error('set HEAD_RAW (see the head of this file)');
 const meta = JSON.parse(fs.readFileSync(path.join(RAW, 'meta.json'), 'utf8'));

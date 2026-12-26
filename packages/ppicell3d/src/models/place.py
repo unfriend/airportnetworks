@@ -7,6 +7,7 @@ community's group in the map). Positions 16 bits, over 1.6.
 import json, sys
 import cell as C
 from cell import *
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 
 SRC = json.load(open(sys.argv[1])) if len(sys.argv) > 1 and sys.argv[1].endswith('.json') else None

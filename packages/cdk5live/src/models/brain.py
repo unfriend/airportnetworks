@@ -9,6 +9,7 @@ import nibabel as nib
 from scipy import ndimage
 from scipy.sparse import coo_matrix, diags
 from scipy.sparse.csgraph import dijkstra
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 RAW = os.path.expanduser('~/cdk5raw/brain/'); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/'); MM = 1 / 88; MID = np.array([0, -18, 8.])
 turn = lambda v: np.stack([-v[:, 0], v[:, 2], v[:, 1]], 1)   # (right, front, up) in mm -> x to the left of who looks at the face, y up, z to the front

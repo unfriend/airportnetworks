@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, numba
 from PIL import Image
 from scipy.ndimage import map_coordinates, gaussian_filter
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import Noise
 from table_kit import *
 PH = os.environ.get('TABLE_PH') or '.'

@@ -1,6 +1,6 @@
 # The heart's model: from a scan's mesh and a vessel atlas to the numbers that models/heart.mjs packs. What is measured and what is drawn: src/notes/heart.md.
-#   python -m venv v && v/bin/pip install numpy scipy numba scikit-image scikit-fmm trimesh fast_simplification xatlas pillow      (pyvista too: pictures of the steps between)
-#   HEART_WORK=<empty folder outside the repository, 3 GB> HEART_RODERO=<05.vtk> HEART_BODY=<BodyParts3D folder> v/bin/python -I packages/muscle/src/models/heart.py [from stage] [to stage]
+#   node tools/forms/python.mjs --setup --with scikit-fmm,xatlas      (tools/forms/README.md, "Setup"; with pyvista, which is not in it, pictures of the steps between)
+#   HEART_WORK=<empty folder outside the repository, 3 GB> HEART_RODERO=<05.vtk> HEART_BODY=<BodyParts3D folder> node tools/forms/python.mjs packages/muscle/src/models/heart.py [from stage] [to stage]
 #   HEART_OUT=$HEART_WORK/out node packages/muscle/src/models/heart.mjs                       about 20 minutes on four processors
 # HEART_RODERO: mesh 05 of "Virtual cohort of adult healthy four-chamber meshes" (Rodero et al. 2021), zenodo.org/records/4590294, CC BY 4.0.
 # HEART_BODY: BodyParts3D 4.0 (DBCLS, CC BY 4.0): isa_parts_list_e.txt, isa_element_parts.txt, partof_element_parts.txt, bp3d-isa/ and bp3d-partof/ (the .obj files).

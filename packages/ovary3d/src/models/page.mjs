@@ -8,7 +8,8 @@
 // Kinds: 0 vessel, 1 macrophage, 2 corpus albicans, 3 follicle, 4 cyst. The solids are kept as what they are drawn from: sets/page.js builds them.
 import fs from 'node:fs';
 import path from 'node:path';
-import { write } from './lib.mjs';
+import { story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 const WORK = process.env.OVARY3D_PAGE; if (!WORK) { console.error('OVARY3D_PAGE: the folder the painter wrote into (see above)'); process.exit(1); }
 const LAY = JSON.parse(fs.readFileSync(path.join(WORK, 'page-layout.json'))), CUT = JSON.parse(fs.readFileSync(path.join(WORK, 'page-cut.json')));
 const KW = LAY.waves;

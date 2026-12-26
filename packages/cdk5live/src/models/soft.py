@@ -5,6 +5,7 @@ Each has a second state on the same corners (p1): the thorn grown, the fibre tur
 usage: python soft.py [--only synapse|cone] [--hi]   -> data/synapse.bin, data/cone.bin
 """
 import os, sys
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data') + '/'
 KEY = norm(np.array([-.52, .74, .43])); A3 = lambda *v: np.array(v, F)

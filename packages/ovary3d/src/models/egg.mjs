@@ -4,7 +4,8 @@
 // How it looks was read off electron and light microscope pictures of human eggs just let go (Nottola and others): a first row of
 // long cells standing on the shell, two or three more, loosening outward into clumps and strings with clear jelly between; uneven, with bare places.
 // Usage: node packages/<key>/src/models/egg.mjs
-import { F, write } from './lib.mjs';
+import { F, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 const R = F.rng(41), N = F.noise3(5), N2 = F.noise3(17), norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const LIT = norm([-.42, .50, -.76]), EYE = norm([-.24, .16, .95]);
 const unit = () => { const z = 2 * R() - 1, a = 6.2832 * R(), r = Math.sqrt(1 - z * z); return [r * Math.cos(a), z, r * Math.sin(a)]; };

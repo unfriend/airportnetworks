@@ -9,7 +9,8 @@
 // direction, kind], ways: for each kind the end that is lit when it wins: { end, forks (how far from the foot), p, s } }, crowns (the far trees' lights: place, foot x and z, thickness), top
 import fs from 'node:fs';
 import path from 'node:path';
-import { write } from './lib.mjs';
+import { story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 const W = process.env.OVARY3D_PLACE; if (!W) throw new Error('set OVARY3D_PLACE to the folder wood.py wrote');
 const raw = (n, T) => { const b = fs.readFileSync(path.join(W, 'near.' + n)); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, J = JSON.parse(fs.readFileSync(path.join(W, 'near.json'), 'utf8'));
 write('grove', { arrays: { at: raw('at', Int16Array), nor: raw('nor', Int8Array), uv: raw('uv', Int16Array), col: raw('col', Uint8Array), way: raw('way', Uint8Array), up: raw('up', Uint8Array), idx: raw('idx', Uint16Array) },
