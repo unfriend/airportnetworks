@@ -33,7 +33,7 @@ const ORDER = (() => {
   }
   function drop(wings, V, made) {
     let held = 0, old = null; for (const w of wings) if (w.W) held += w.mb; if (held <= V.big) return null;
-    for (const w of wings) { if (!w.W || w === made || V.now - w.used < 3000 || (w.D.organ && (w.D.organ === V.organ || w.D.organ === V.from))) continue; let need = false; for (const k in w.D.sets) if (w.up[k] && rank(w, k, V) < 10) need = true; if (!need && (!old || w.used < old.used)) old = w; }
+    for (const w of wings) { if (!w.W || w === made || V.now - w.used < 6000 || (w.D.organ && (w.D.organ === V.organ || w.D.organ === V.from))) continue; let need = false; for (const k in w.D.sets) if (w.up[k] && rank(w, k, V) < 10) need = true; if (!need && (!old || w.used < old.used)) old = w; }
     return old;
   }
   return { next, drop, rank, along };
