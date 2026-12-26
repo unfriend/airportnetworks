@@ -26,12 +26,12 @@ function body(blur, levels) { const m = molecule(chain, { cell: blur * .6, blur 
 const haem = haems.map(h => { const m = molecule(h, { cell: .45, blur: .7, col: () => [1, 1, 1] }); m.rough.fill(.4); return finish(m, { tris: 1400, reach: 5, thick: 3 }); });
 // the crowd, the nearest first: none closer to another than its own width, 5.5 nm, and none above roof, where the cell's skin is
 function crowd(n, room, roof) {
-  const far = Math.cbrt(n * room * 3 / 2 / Math.PI), P = [[0, 0, 0]], G = new Map(), W = 5.5, key = (x, y, z) => `${Math.floor(x / W)},${Math.floor(y / W)},${Math.floor(z / W)}`, r = F.rng(7); G.set(key(0, 0, 0), [P[0]]);
+  const deep = 34, far = Math.sqrt(n * room / Math.PI / (roof + deep)), P = [[0, 0, 0]], G = new Map(), W = 5.5, key = (x, y, z) => `${Math.floor(x / W)},${Math.floor(y / W)},${Math.floor(z / W)}`, r = F.rng(7); G.set(key(0, 0, 0), [P[0]]);
   while (P.length < n) {
-    const p = [0, 1, 2].map(() => (2 * r() - 1) * far); if (p[1] > roof || Math.hypot(...p) > far) continue; let ok = true;
+    const p = [(2 * r() - 1) * far, roof - (roof + deep) * r(), (2 * r() - 1) * far]; if (Math.hypot(p[0], p[2]) > far) continue; let ok = true;
     for (let i = -1; i < 2 && ok; i++) for (let j = -1; j < 2 && ok; j++) for (let k = -1; k < 2 && ok; k++) for (const q of G.get(key(p[0] + i * W, p[1] + j * W, p[2] + k * W)) || []) if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < W) { ok = false; break; }
     if (ok) { P.push(p); const k = key(...p); if (G.has(k)) G.get(k).push(p); else G.set(k, [p]); }
   }
   return Int16Array.from(P.slice(1).sort((p, q) => Math.hypot(...p) - Math.hypot(...q)).flat(), v => Math.round(100 * v));
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) write('blood', { meshes: { cell: cell(), body: body(1.5, [14000]), copy: body(2.4, [1200, 420]), haem }, arrays: { crowd: crowd(14000, 333, 26) }, meta: { across: 2 * R, room: 333, iron, seat } });
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) write('blood', { meshes: { cell: cell(), body: body(1.5, [14000]), copy: body(2.4, [1000, 240]), haem }, arrays: { crowd: crowd(14000, 333, 26) }, meta: { across: 2 * R, room: 333, iron, seat } });

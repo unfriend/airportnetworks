@@ -3,18 +3,21 @@
 SETS.globin = function (K) {
   const { THREE } = K, set = K.newSet('globin'), L = TRIP.level(set, SETS.globin.world), M = MODELS.meta('blood'), A = .1, hash = i => { const x = Math.sin(i * 91.7 + 47.3) * 43758.5453; return x - Math.floor(x); };
   const f = FX.of(set).gain(1, 1, 1).fog(3.4, .3); f.panel = true;   // (panel: a scene all round you leaves the headset's text panel free)
-  const add = (m, name) => { m.name = name; m.frustumCulled = false; L.g.add(m); return m; }, free = { value: -2.3 }, crowd = { uniforms: { uClear: free }, head: 'uniform float uClear;' }, gone = 'length(fxSeat() - (uSI * modelMatrix * vec4(CENTRE, 1.0)).xyz)';
-  const clear = `smoothstep(uClear, uClear + 0.9, ${gone} - ${gone.replace('CENTRE', 'vec3(0.0)')})`;   // (none of the crowd nearer to you than the one we look at, by so many view units: `free`)
+  const add = (m, name) => { m.name = name; m.frustumCulled = false; L.g.add(m); return m; }, free = { value: -2.3 }, crowd = { uniforms: { uClear: free }, head: 'uniform float uClear;' };
+  // (none of the crowd nearer to your seat than .9 view units, nor nearer than the one we look at by more than `free`)
+  const to = p => `length(fxSeat() - (uSI * modelMatrix * vec4(${p}, 1.0)).xyz)`, clear = p => `smoothstep(0.9, 1.4, ${to(p)}) * smoothstep(uClear, uClear + 0.9, ${to(p)} - ${to('vec3(0.0)')})`;
   // the crowd: the nearest as copies of the model, the rest as balls
-  const P = MODELS.arr('blood', 'crowd'), N = P.length / 3, NEAR = [0, 70, 420], drift = '0.45 * sin(uT * vec3(0.7, 0.9, 0.8) + float(gl_InstanceID) * vec3(1.0, 2.0, 3.0))', put = (a, i, r) => a.set([P[3 * i] / 100, P[3 * i + 1] / 100, P[3 * i + 2] / 100, r]);
+  const P = MODELS.arr('blood', 'crowd'), N = P.length / 3, NEAR = [0, 45, 420], drift = '0.45 * sin(uT * vec3(0.7, 0.9, 0.8) + float(gl_InstanceID) * vec3(1.0, 2.0, 3.0))', put = (a, i, r) => a.set([P[3 * i] / 100, P[3 * i + 1] / 100, P[3 * i + 2] / 100, r]);
   for (const l of [0, 1]) {
     const from = NEAR[l], n = NEAR[l + 1] - from, g = FX.inst(MODELS.geo('blood', 'copy', l), n), q = new THREE.Quaternion();
     for (let i = 0; i < n; i++) { put(g.attributes.iPos.array.subarray(4 * i, 4 * i + 4), from + i, A); q.setFromEuler(new THREE.Euler(6 * hash(i), 6 * hash(i + .3), 6 * hash(i + .6))); g.attributes.iQuat.array.set([q.x, q.y, q.z, q.w], 4 * i); }
-    add(new THREE.Mesh(g, FX.solid(set, { ...crowd, geo: g, wrap: .3, coat: .15, move: `at.xyz += ${drift}; at.w *= ${clear.replace('CENTRE', 'at.xyz')}; if (at.w < 0.001) on = 0.0;` })), 'crowd');
+    add(new THREE.Mesh(g, FX.solid(set, { ...crowd, geo: g, wrap: .3, coat: .15, move: `at.xyz += ${drift}; at.w *= ${clear('at.xyz')}; if (at.w < 0.001) on = 0.0;` })), 'crowd');
   }
-  const balls = FX.beads(set, N - NEAR[2], { ...crowd, rough: .55, wrap: .3, move: `P += ${drift}; r *= ${clear.replace('CENTRE', 'P')};` });
+  const balls = FX.beads(set, N - NEAR[2], { ...crowd, rough: .55, wrap: .3, move: `P += ${drift}; r *= ${clear('P')};` });
   for (let i = 0; i < N - NEAR[2]; i++) { put(balls.at.iPos.subarray(4 * i, 4 * i + 4), i + NEAR[2], 2.7); balls.at.iCol.set([i % 2 ? 180 : 196, i % 2 ? 52 : 86, i % 2 ? 62 : 84, 0], 4 * i); }
   add(balls.sent(), 'balls');
+  // beyond the crowd: a ground with the same lumps in its grain, so that nobody sees where the copies end
+  add(new THREE.Mesh(new THREE.SphereGeometry(1000, 96, 48), FX.solid(set, { col: '#a03038', rough: .5, wrap: .3, grain: { tile: 5, scale: .011, bump: 1, col: .5 } })), 'ground').position.y = -1030;
   // the one we came for: solid, then a shell of glass (part: how much of it is there), its four seats inside, and the oxygen
   const one = new THREE.Group(), solid = { value: 1 }, shell = { value: 0 }, geo = MODELS.geo('blood', 'body', 0); L.g.add(one);
   const body = new THREE.Mesh(geo, FX.solid(set, { geo, wrap: .3, coat: .15, part: solid })), glass = new THREE.Mesh(geo, FX.glass(set, { geo, cover: .05, edge: .5, part: shell })), inner = new THREE.Group();

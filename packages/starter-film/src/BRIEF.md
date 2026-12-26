@@ -43,5 +43,5 @@ One page, filled in before the script is written and kept true while the story g
 
 1. The copies in the crowd are plain when one stands right beside them.
 2. Nothing shows that the bench shifts when the first seat is taken; the voice says it alone.
-3. On the way out one sees for a moment that the crowd is only a patch (story second 64.6, from the headset's seat).
+3. On the way out, from the headset's seat, one can see for half a second where the copies end and the painted ground goes on (story second 64.6).
 4. In a headset: untested.
