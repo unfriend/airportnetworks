@@ -8,6 +8,9 @@ the reader of a `main.js` (why a line is there, where the story's own part is); 
 in `tools/packages/AUTHORING.md` and the template's `README.md`. `e3_story.js` and `e4_explore.js` are always the story's
 own.
 
+`film/` holds the same five for a film story, one whose own `e1_head.js` begins with `//#extend film`: each is the default
+here with the film layer's parts in it (`tools/engine/SPEC.md`, "The film layer"), so a change here reaches them too.
+
 - `e1_head.js`: the head: `HOST.register` with the story's key (`@@KEY@@`, put in by the build), `KEY`, `pkgUrl`,
   `pkgMeta`, `SETS` and the sets (`//@@SETS@@`). cellstress, crowds, dive, the exposome, hello, ppicell,
   proteins, spatial and zoom take it (their own heads, the same but for comments, deleted on 7 December 2026); airports
