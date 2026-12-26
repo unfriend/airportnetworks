@@ -671,8 +671,8 @@ async function load() {
     const dead = Object.keys(N.controls).filter(n => N.controls[n] === false);
     for (const n of dead) warn(at, `explore mode's control ${n} moves nothing: whatever value it is given, the params, the picture and the words stay as they are (a field of XDEF needs its param, or the story's own code that reads X.${n.split(': ').pop()}; tools/packages/look.mjs, controls)`);
     // (its card says how long it is: written by hand, and it stays behind when the words change)
-    const len = /\b(\d+):(\d\d)\b/.exec(String(sj.len || '')), mmss = `${Math.floor(Math.round(N.T) / 60)}:${String(Math.round(N.T) % 60).padStart(2, '0')}`;
-    if (len && N.T > 0 && Math.abs(60 * +len[1] + +len[2] - N.T) > 3) warn(`${show}/story.json`, `"len": ${JSON.stringify(sj.len)}, but the story runs ${mmss}: write ${JSON.stringify(sj.len.replace(len[0], mmss))}`);
+    const len = /\b(\d+):(\d\d)\b/.exec(String(sj.len || '')), mmss = `${Math.floor(N.T / 60)}:${String(Math.floor(N.T) % 60).padStart(2, '0')}`;
+    if (len && N.T > 0 && Math.abs(60 * +len[1] + +len[2] - N.T) > 2) warn(`${show}/story.json`, `"len": ${JSON.stringify(sj.len)}, but the story runs ${mmss}: write ${JSON.stringify(sj.len.replace(len[0], mmss))}`);
     if (N.seen) for (const h of HIDDEN) if (!N.seen.includes(h.set)) warn(show, h.text);
     if (process.env.CHECK_NUMBERS) fs.writeFileSync(process.env.CHECK_NUMBERS, JSON.stringify({ ...N, words: READ_NOW }));   // (what was measured, for whoever sets the limits)
   };

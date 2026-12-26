@@ -120,7 +120,8 @@ export function LOOK(differs) {
         if (G && G.attributes) { const d = G.drawRange; put('range', [d.start, d.count === Infinity ? -1 : d.count, G.instanceCount === undefined || G.instanceCount === Infinity ? -1 : G.instanceCount]); for (const a in G.attributes) put('array ' + a, arr(G.attributes[a])); }
         for (const m of o.material ? [].concat(o.material) : []) {
           put('opacity', [m.opacity]); put('colour', flat(m.color)); put('glow', flat(m.emissive)); if (typeof m.emissiveIntensity === 'number') put('glow strength', [m.emissiveIntensity]);
-          for (const u in m.uniforms || {}) put('uniform ' + u, flat(m.uniforms[u] && m.uniforms[u].value));
+          // (uFin: whether the page's picture still goes through the film layer's lens. The lens steps down on a slow machine, between two moments compared: no word of the story's)
+          for (const u in m.uniforms || {}) if (u !== 'uFin') put('uniform ' + u, flat(m.uniforms[u] && m.uniforms[u].value));
         }
       });
     }
@@ -137,7 +138,9 @@ export function LOOK(differs) {
   const picture = () => { begin(); try { turn(0); } finally { end(); } drawn = tick(); return Array.from(cells()); };
   // ---- how the view moves: the story played dry, step s apart, from a to b, and how far everything on show moved past the eye
   // from one step to the next, as a share of its distance (the middle one of up to 40 things, so one that moves by itself does
-  // not count, whichever moves, the camera or the world): a list of numbers, one a step, null where nothing is on show at both
+  // not count, whichever moves, the camera or the world): a list of numbers, one a step, null where nothing is on show at both.
+  // Each with how much faster those same things move than a step before ([share, gain]): what comes on show among them moves at a speed of its own, and
+  // the middle one is then another one, though the view goes on as it did (a set that melts in on a way out: greenleaf, 1:14)
   let eyes = null;
   const things = () => {
     const out = [];
@@ -152,7 +155,7 @@ export function LOOK(differs) {
   const middle = o => { const s = o.geometry && o.geometry.boundingSphere; return (s && s.radius < 1e4 && isFinite(s.radius) ? v3.copy(s.center) : v3.set(0, 0, 0)).applyMatrix4(o.matrixWorld).applyMatrix4(GL.camera.matrixWorldInverse); };
   const motion = (a, b, s) => quiet(() => {
     const out = [];
-    let was = null, list = [], n = 0, on0 = '';
+    let was = null, list = [], n = 0, on0 = '', before = new Map();
     for (let t = a; t <= b; t += s) {
       put(t); turn(s);
       GL.scene.updateMatrixWorld(true); GL.camera.updateMatrixWorld();
@@ -161,10 +164,11 @@ export function LOOK(differs) {
       else if (n % 15 === 0 || !list.length) { list = things(); if (was) was = new Map([...was].filter(([o]) => list.includes(o))); }
       n++;
       for (const o of list) { let q = o, on = true; while (q && on) { on = q.visible; q = q.parent; } if (on) { const p = middle(o); now.set(o, [p.x, p.y, p.z]); } }
-      const d = [];
-      if (was) for (const [o, p] of now) { const w = was.get(o); if (w) d.push(Math.hypot(p[0] - w[0], p[1] - w[1], p[2] - w[2]) / Math.max(0.05, Math.min(Math.hypot(...p), Math.hypot(...w)))); }
-      out.push(d.length ? d.sort((x, y) => x - y)[d.length >> 1] : null);
-      was = now;
+      const went = new Map(), mid = L => L.sort((x, y) => x - y)[L.length >> 1];
+      if (was) for (const [o, p] of now) { const w = was.get(o); if (w) went.set(o, Math.hypot(p[0] - w[0], p[1] - w[1], p[2] - w[2]) / Math.max(0.05, Math.min(Math.hypot(...p), Math.hypot(...w)))); }
+      const same = [...went.keys()].filter(o => before.has(o));
+      out.push(went.size ? [mid([...went.values()]), same.length ? mid(same.map(o => went.get(o))) - mid(same.map(o => before.get(o))) : 0] : null);
+      was = now; before = went;
     }
     return out;
   });
@@ -312,7 +316,9 @@ export function LOOK(differs) {
   };
   // (explore mode's flight to a scene's view and its fades over, by 2.5 s of frames)
   const arrive = () => { quiet(() => { for (let i = 0; i < 25; i++) turn(0.1); }); begin(); clock = performance.now() + 1e4; try { frame(clock); } finally { end(); } drawn = tick(); };
-  return { took, controls, step, setPlan, compare, kept: () => Object.keys(kept).map(Number), grab, inView, framed, picture, played, jumped, motion, fills, wiring, asked, names, moments, see, seen: () => [...seen], arrive, shown, order };
+  // (a moment of the page's clock, the recording's, on the timeline's: what score.mjs and the other story tools count by)
+  const line = t => (has(() => storyT(t)) ? storyT(t) : t);
+  return { took, line, controls, step, setPlan, compare, kept: () => Object.keys(kept).map(Number), grab, inView, framed, picture, played, jumped, motion, fills, wiring, asked, names, moments, see, seen: () => [...seen], arrive, shown, order };
 }
 
 // ------------------------------------------------------------------ the verdicts
@@ -339,20 +345,20 @@ export function blanks(list, min) {
   return runs(list, none, min).map(([a, b]) => { const f = runs(list.filter(x => x.t >= a && x.t <= b), flat, min)[0], [c, d] = f || [a, b]; return { a: c, b: d, flat: !!f, on: list.find(x => x.t === c).on }; });
 }
 // ---- a leap of the view: from one step to the next everything starts to move at once, at a speed a planned move never
-// reaches that suddenly, and it is over within a moment. v: the steps' moves (motion), s: the step's seconds, from: the first
+// reaches that suddenly, and it is over within a moment. v: the steps' moves (motion; or plain shares), s: the step's seconds, from: the first
 // step's time. A move that takes its time gathers speed: smoothstepped over T seconds it gains at most 6 A / T^2 a second,
 // so a quarter turn in a second (A 1.6) gains about 0.6 of its distance a second from one step of 1/15 s to the next
 export const LEAP = { jump: 1, far: 0.12, most: 0.7 };
 export function leaps(v, s, from = 0) {
-  const out = [], sp = v.map(x => (x === null ? null : x / s));
+  const one = x => (Array.isArray(x) ? x[0] : x), out = [], sp = v.map(x => (x === null ? null : one(x) / s));
   for (let i = 1; i < sp.length; i++) {
-    if (sp[i] === null || sp[i - 1] === null || sp[i] - sp[i - 1] < LEAP.jump) continue;
+    if (sp[i] === null || sp[i - 1] === null || (Array.isArray(v[i]) ? v[i][1] / s : sp[i] - sp[i - 1]) < LEAP.jump) continue;
     // (its course: on while it is faster than a quarter of its highest speed, at most LEAP.most seconds)
     // (within a fifth of a second of a moment with nothing on show, or of another set coming on: a cut as one picture goes and the
     // next comes, in the dark or on a flash of light)
     const dark = Math.ceil(0.2 / s);
     let j = i, top = sp[i], gone = 0;
-    while (j < sp.length && sp[j] !== null && (sp[j] > 0.25 * top || j === i)) { top = Math.max(top, sp[j]); gone += v[j]; j++; }
+    while (j < sp.length && sp[j] !== null && (sp[j] > 0.25 * top || j === i)) { top = Math.max(top, sp[j]); gone += one(v[j]); j++; }
     if ((j - i) * s <= LEAP.most && gone >= LEAP.far && !sp.slice(Math.max(0, i - dark), j + dark).includes(null)) {
       const l = { t: from + (i - 1) * s, to: from + (j - 1) * s, far: gone, top, usual: median(sp.slice(Math.max(0, i - 30), i).concat(sp.slice(j, j + 30)).filter(x => x !== null)) }, w = out[out.length - 1];
       // (away and back within a moment is one leap)
@@ -429,10 +435,10 @@ export function looker({ p, name, T, fail, warn, place }) {
       for (const l of lives(name, '*') ? [] : leaps(N.motion, S15)) {
         const full = await ask('the picture at a leap', ([a, b]) => [__look.fills(a), __look.fills(b)], [Math.max(0, l.t - S15), l.to]);
         // (in the dark no one sees it: a cut)
-        (N.leaps = N.leaps || []).push({ ...l, full, dark: !!full && Math.min(...full) < DARK });
+        (N.leaps = N.leaps || []).push({ ...l, line: await ask('the timeline', t => __look.line(t), l.t), full, dark: !!full && Math.min(...full) < DARK });
       }
       const L = (N.leaps || []).filter(l => !l.dark);
-      for (const l of L.slice(0, 6)) warn(`the view leaps at ${m2(l.t)} (${l.t.toFixed(1)} s): within ${(l.to - l.t).toFixed(1)} s everything on show moves by ${Math.round(100 * l.far)}% of its distance${l.back ? ' and moves again, as if back' : ''}, ${l.usual > 0.02 ? `${Math.round(l.top / l.usual)} times as fast as just before and after` : 'where the view stands still before and after'}. In a headset that is a jolt: give the move its time (a cam event's dur), or cut while the picture is dark`);
+      for (const l of L.slice(0, 6)) warn(`the view leaps at ${m2(l.t)} (${l.t.toFixed(1)} s${l.line !== null && Math.abs(l.line - l.t) > .5 ? `, second ${l.line.toFixed(1)} of the timeline` : ''}): within ${(l.to - l.t).toFixed(1)} s everything on show moves by ${Math.round(100 * l.far)}% of its distance${l.back ? ' and moves again, as if back' : ''}, ${l.usual > 0.02 ? `${Math.round(l.top / l.usual)} times as fast as just before and after` : 'where the view stands still before and after'}. In a headset that is a jolt: give the move its time (a cam event's dur), or cut while the picture is dark`);
       if (L.length > 6) warn(`the view leaps ${L.length - 6} more times`);
       N.jumps = [];
       for (const m of N.moments.slice().reverse()) {
