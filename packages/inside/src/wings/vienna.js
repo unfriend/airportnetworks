@@ -1,10 +1,9 @@
 // The wing `vienna`: the Earth, the region, the city and the park of All the way in 3 (packages/dive3/src/sets, unchanged), as the
-// full body explorer sees them. This text runs at the end of that story's own program, in its scope (bundle.mjs), so every name
+// full body explorer sees them. This text runs at the end of that story's own program, in its scope (vienna.mjs, outer.mjs), so every name
 // of its sets is here: DIVE, D3, PL, FORMS, EARTH, SETS. What is ours: which levels stand, one pose for all of them that may leave the
 // spot they were made round, and the light told how far the view has turned.
 //   VIENNA.root, .K                the group all of it hangs in; its kit
-//   VIENNA.load(ms) -> true        its files, from the giver's own folder (fetched at the first call), read a slice a call
-//   VIENNA.build(ms) -> true       everything built, a slice a call
+//   VIENNA.order, .S, .on, .SETS, .drive(V), .dispose()   what the story drives (src/SPEC.md, section 9.3)
 //   VIENNA.put(P, t, o)            this frame: P the trunk's pose (outside.js), o: { cam: the camera's place in view units (a headset: the seat's), linear, near, far }
 //   VIENNA.counts()                what is drawn, by level
 // The light of the whole way down: one evening, its sun at one place in the sky (OUTSIDE.SUN), of one colour. dive3's own goes from a red sun on the horizon, over
@@ -36,35 +35,46 @@ function viennaClear(geo, from = 0) {
   const J = []; let whole = 0; for (let i = 0; i < I.length; i += 3) { if (i === from) whole = J.length; const g = near(I[i]) ? G.get(key(I[i])) : OUTSIDE.clear(at(I[i], 0), at(I[i], 2)); if (g >= OUTSIDE.CLEAR) J.push(I[i], I[i + 1], I[i + 2]); }
   const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(J), 1)); g.userData = Object.assign({}, geo.userData, { tris: J.length / 3, whole }); g.boundingSphere = geo.boundingSphere; g.name = geo.name; return g;
 }
+const STORY_PX = K.U.uPx;
 const VIENNA = (() => {
-  const LEVELS = ['globe', 'region', 'city', 'park'], K = diveKit(makeKit(THREE)), S = {}, root = new THREE.Group(), sets = {};
+  const LEVELS = ['globe', 'region', 'city', 'park'], K = diveKit(makeKit(THREE)), S = { at: {} }, root = new THREE.Group(), sets = {};
   root.name = 'vienna';
-  // (every level of the chain is made, which is cheap: where the spot lies in each is worked out through them all; only ours are ever built or shown)
-  for (const k of DIVE_CHAIN) { const s = sets[k] = SETS[k](K); s.uA.value = 1; s.group.visible = false; if (LEVELS.includes(k)) root.add(s.group); }
+  // (every level of the chain has its place, for where the spot lies in each is worked out through them all; only ours are made)
+  for (const k of DIVE_CHAIN) { const s = sets[k] = LEVELS.includes(k) ? SETS[k](K) : { L: ZL(DIVE_LKEY[k]), child: diveChild(k), group: new THREE.Group(), uA: { value: 1 } }; s.uA.value = 1; s.group.visible = false; if (LEVELS.includes(k)) root.add(s.group); }
   diveSetup(K, sets, root);
   const files = [...new Set(['places', 'meadow', 'weather', 'clear'].concat(LEVELS.flatMap(k => sets[k].files || [])))];
-  let step = 0;
-  function* work() {
-    while (!D3.prep()) yield;
-    diveGround(); yield;
-    for (const k of LEVELS) { const s = sets[k]; if (s.build) { const b = s.build(K, DIVE.F[k]); if (b && b.next) yield* b; else if (b === true) while (s.build(K, DIVE.F[k]) === true) yield; } s.stood = true; yield* diveLean(s.group, s.mats); }
+  // ---- as the story has a wing (SPEC 9.3): each level's files, then the level a piece at a time
+  const on = {}, up = {}, got = {}, give = {}, FILES = Object.fromEntries(LEVELS.map(k => [k, [...new Set(['places', ...(k === 'park' ? ['meadow'] : k === 'city' ? [] : ['weather', 'clear']), ...(sets[k].files || [])])]]));
+  for (const k of LEVELS) {
+    S[k] = {}; on[k] = 0;
+    give[k] = {
+      prep: ms => (got[k] = got[k] || FORMS.load(FILES[k]))(ms) && D3.prep(ms),
+      bits: function* () {
+        if (!DIVE.bg) { diveGround(); yield; }
+        const s = sets[k], b = s.build && s.build(K, DIVE.F[k]); if (b && b.next) yield* b; else if (b === true) while (s.build(K, DIVE.F[k]) === true) yield;
+        s.stood = true; yield* diveLean(s.group, s.mats); up[k] = true; const uA = { value: 0 }; return { group: s.group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; if (!a) s.group.visible = false; }, update() {} };
+      },
+    };
   }
-  let run = null, got = null;
-  function build(ms = 4) { run = run || work(); const t0 = performance.now(); do { if (run.next().done) { step = 1; return true; } } while (performance.now() - t0 < ms); return false; }
 
   const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), v0 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), GROUND = -.15;   // (the meadow lies a step under the hall's floor)
   function put(P, t, o = {}) {
     const Z = P.D, xr = !!P.xr, U = D3.u, G = DIVE.light, e = G.eye, unit = Math.pow(10, Z) / 2, s = unit / P.w;   // (unit: metres a unit of dive3's; s: view units a unit of it)
-    DIVE.z = S.dz = Z; DIVE.xr = DIVE.sur.on = xr; DIVE.ar = !!(xr && o.ar);
+    DIVE.z = S.at.dz = Z; DIVE.xr = DIVE.sur.on = xr; DIVE.ar = !!(xr && o.ar);
     root.scale.setScalar(s); root.quaternion.set(P.q[0], P.q[1], P.q[2], P.q[3]).multiply(q0.setFromAxisAngle(UP, OUTSIDE.HEAD * Math.PI / 180));
     // (the ground under the spot stands where the hall says; what is looked at may be elsewhere)
     v0.set(-P.f[0], GROUND - diveFoot() - P.f[1], -P.f[2]).multiplyScalar(1 / P.w).applyQuaternion(q1.set(P.q[0], P.q[1], P.q[2], P.q[3])); root.position.copy(v0); root.updateMatrixWorld(true);
     U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert();
     v0.set(o.cam[0], o.cam[1], o.cam[2]); if (root.parent) root.parent.localToWorld(v0); v0.applyMatrix4(U.uCI.value); e[0] = e.x = v0.x; e[1] = e.y = v0.y; e[2] = e.z = v0.z;
     DIVE.az = G.az = xr ? 0 : P.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear; G.near = (o.near || .05) / s; G.far = (o.far || 50) / s;
-    D3.apply(Z, t, G); if (DIVE.bg) DIVE.bg.visible = !DIVE.ar;
-    for (const k of LEVELS) { const l = sets[k], i = DIVE_CHAIN.indexOf(k), sc = Math.pow(10, l.L - Z), on = diveOn(i, Z); l.group.visible = on; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (on) l.update(S, t); }
+    D3.apply(Z, t, G);
+    let any = false;
+    for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = up[k] && P.w < 4e6 && P.lw > AWAY && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
+    if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar;
   }
+  // (inside the hall its glass front has its own picture of the meadow)
+  const AWAY = .30, CAM = [0, 0, 0], opt = { cam: CAM };
+  function drive(V) { CAM[2] = V.xr ? 2.8 : 3.6; const P = OUTSIDE.seen(V); D3.u.uPx.value = STORY_PX.value; opt.ar = V.ar; opt.linear = FX.u.uFin.value < .5; opt.near = GL.camera.near; opt.far = GL.camera.far; if (P.swap <= 0) { for (const k of LEVELS) { on[k] = 0; sets[k].group.visible = false; } if (DIVE.bg) DIVE.bg.visible = false; return; } put(P, V.t, opt); }
   const counts = Z => Object.fromEntries(LEVELS.filter(k => sets[k].group.visible && sets[k].counts).map(k => { const c = sets[k].counts(Z); return [k, [c.draws, Math.round(c.tris)]]; }));
-  return { K, root, sets, files, load: (ms = 10) => (got = got || FORMS.load(files))(ms), build, put, counts, get built() { return !!step; }, D3, DIVE, PL, FORMS, EARTH };
+  return { order: LEVELS, S, on, SETS: give, models: null, root, drive, put, counts, K, D3, DIVE, PL, FORMS, EARTH, sets, dispose() { if (DIVE.bg) { DIVE.bg.geometry.dispose(); DIVE.bg.material.dispose(); } if (FORMS.dispose) FORMS.dispose(); } };
 })();

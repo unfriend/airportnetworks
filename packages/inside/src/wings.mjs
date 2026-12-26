@@ -10,11 +10,11 @@ export const GIVES = ['K', 'FX', 'FXK', 'THREE', 'HOST', 'GL', 'XR', 'APP', 'KEY
 export const HOSTS = ['pkgUrl', 'session', 'bench'];
 const PLAIN = new Set(['STORY', 'pkgMeta',   // (in MODELS: the twins', which a wing has none of)
   ...Object.getOwnPropertyNames(globalThis), 'window', 'document', 'navigator', 'location', 'localStorage', 'innerWidth', 'innerHeight', 'matchMedia', 'devicePixelRatio', 'createImageBitmap', 'Worker', 'Image', 'ImageData', 'OffscreenCanvas', 'DecompressionStream', 'requestAnimationFrame', 'getComputedStyle', 'self', 'postMessage', 'onmessage', 'importScripts', 'undefined', 'arguments', 'NaN', 'Infinity']);
-export async function wingsOf({ here, root }) {
+export async function wingsOf({ here, root, only = null }) {
   const eng = f => import(pathToFileURL(path.join(root, 'tools', 'engine', f)).href), [{ use, refs }, { slim }, { slices }, { parts }, { topLevel }] = await Promise.all(['story.mjs', 'slim.mjs', 'slices.mjs', 'parts.mjs', 'groups.mjs'].map(eng));
   const dir = path.join(here, 'wings'), stop = m => { console.log('src/wings/' + m); process.exit(1); }, plain = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n?/m, '').trimEnd() + '\n\n', HEAD = parts('e1_head'), out = new Map(), list = {};
   // (a description is known by its export; the folder may hold a builder's tools too)
-  const names = fs.readdirSync(dir).filter(f => f.endsWith('.mjs') && /^export default \{/m.test(fs.readFileSync(path.join(dir, f), 'utf8'))).map(f => f.slice(0, -4)).sort();
+  const names = fs.readdirSync(dir).filter(f => f.endsWith('.mjs') && /^export default \{/m.test(fs.readFileSync(path.join(dir, f), 'utf8'))).map(f => f.slice(0, -4)).filter(n => !only || only.includes(n)).sort();
   for (const name of names) {
     const D = (await import(pathToFileURL(path.join(dir, name + '.mjs')).href)).default, giver = D.giver || 'inside', seen = new Set(), no = m => stop(`${name}.mjs: ${m}`);
     const read = f => (f.startsWith('own:') ? fs.readFileSync(path.join(here, 'sets', f.slice(4) + '.js'), 'utf8') : f.startsWith('wing:') ? fs.readFileSync(path.join(dir, f.slice(5) + '.js'), 'utf8') : use(f.includes('/') ? f : giver + '/' + f));
