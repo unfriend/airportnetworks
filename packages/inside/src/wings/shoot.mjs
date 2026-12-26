@@ -9,7 +9,7 @@ import { bundle } from './bundle.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..', '..'), A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, has = n => A.includes('--' + n);
 const out = opt('out', path.join(here, '..', 'shots')), name = opt('name', 'o'), [w, h] = opt('size', '1280x800').split('x').map(Number), zs = opt('z', '7.2').split(',').map(Number), O = JSON.parse(opt('o', '{}')), jpg = has('jpg'), cols = +opt('sheet', 0);
 if (has('xr')) O.xr = true;
-if (!has('keep')) bundle();
+if (!has('keep')) await bundle();
 const { serve } = await import(pathToFileURL(path.join(root, 'tools', 'lib', 'serve.mjs')).href), chromium = await (await import(pathToFileURL(path.join(root, 'tools', 'lib', 'browser.mjs')).href)).chromium();
 fs.mkdirSync(out, { recursive: true });
 const srv = await serve(root), b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: { width: w, height: h } }), errs = [];

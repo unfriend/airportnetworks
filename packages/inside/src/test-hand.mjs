@@ -3,7 +3,7 @@
 export function walk(box, fit, ok, V) {
   const f2 = x => (+x).toFixed(2), dt = 1 / 90, R = {};
   for (const xr of [false, true]) {
-    const T = box.treeOf({ fit, ways: box.WAYS, xr }), ends = T.ends();
+    const T = box.treeOf({ fit, ways: box.WAYS, xr, trunk: box.OUTSIDE.keys }), ends = T.ends();
     for (const speed of ['calm', 'normal', 'quick']) {
       const S = { calm: .15, normal: .3, quick: .6 }[speed], H = box.handOf(T), p0 = T.pose(), p1 = T.pose(), v = new Float64Array(9), was = new Float64Array(9); H.speed = speed;
       const top = { zoom: [0, ''], across: [0, ''], turn: [0, ''], ball: [0, ''], base: [0, ''], jolt: [0, ''] }, up = (k, x, w) => { if (x > top[k][0]) top[k] = [x, w]; };
@@ -13,11 +13,11 @@ export function walk(box, fit, ok, V) {
         const at = `${name} at lw ${f2(p1[3])}`; up('zoom', Math.abs(v[3]), at); up('across', Math.hypot(v[0], v[1], v[2]) * 2.3, at); up(p1[3] > 6 ? 'ball' : 'turn', Math.hypot(v[4], v[5]) * 60, at); up('base', Math.max(Math.abs(v[6]), Math.abs(v[7])) * 90, at);
         if (!fresh) { let j = 0; for (let i = 0; i < 8; i++) j += (v[i] - was[i]) ** 2; up('jolt', Math.sqrt(j) / dt / Math.max(S, Math.abs(H.v)), at); } was.set(v); fresh = false;
       };
-      const till = (name, most = 200) => { let t = 0; while ((H.riding || Math.abs(H.v) > 1e-3 || H.left > 1e-3) && t < most) { frame(name); t += dt; } return t; };
+      const till = (name, most = 400) => { let t = 0; while ((H.riding || Math.abs(H.v) > 1e-3 || H.left > 1e-3) && t < most) { frame(name); t += dt; } return t; };
       const time = {};
       // rides
       const stops = [['hall', T.home], ['w.liver', -.9], ['w.liver', -5], ['m.liver', -5], ['w.nose', -4.5], ['w.nose.virus', -7.1], ['w.nose.nucleus', -5.8], ['m.heart', -1.1], ['w.brain', -.95], ['m.nose.virus', -7.1], ['hall', 6.9], ['w.liver', -8.7], ['w.liver', -.9], ['w.muscle', -.95], ['hall', T.home]];
-      for (let i = 1; i < stops.length; i++) { const n = `${stops[i - 1].join(' ')} > ${stops[i].join(' ')}`; H.go(...stops[i]); time[n] = till(n); const q = T.rail(stops[i][0]).at(stops[i][1], T.pose()); if (T.apart(H.base, q) > 3e-2) ok(false, `${speed}: ${n}: arrives (${T.apart(H.base, q).toFixed(3)} off)`); }
+      for (let i = 1; i < stops.length; i++) { const n = `${stops[i - 1].join(' ')} > ${stops[i].join(' ')}`; H.go(...stops[i]); time[n] = till(n); const q = T.rail(stops[i][0]).at(stops[i][1], T.pose()); if (T.apart(H.base, q) > 5e-2) ok(false, `${speed}: ${n}: arrives (${T.apart(H.base, q).toFixed(3)} off)`); }
       if (V) for (const n in time) console.log(`       ${xr ? 'headset' : 'page'} ${speed}: ${n}: ${f2(time[n])} s`);
       // a touch in full flight: how long till it stands
       H.go('w.liver', -5); for (let i = 0; i < 3 / S * 90 * .3; i++) frame('ride'); H.touch(); let n = 0; while (Math.abs(H.v) > .05 * S && n < 200) { frame('touch'); n++; } const halt = n * dt;

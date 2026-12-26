@@ -8698,3 +8698,42 @@ The pictures with and without it differ by 0.5 % at every moment, at 36 s too, w
 
 ***Why a leaf is green* at 31 s** (job `20261226-155353-n2b7`, 10.95 ms): no one drawing is to blame. Each of the groups of piles gives back 0.2 to 0.5 ms; the skins between them and the dust were not tried.
 Left as it is.
+
+## Part 160: the full body explorer for the first time in a headset, and how many triangles it may have (q3x, 26 December 2026)
+
+*Inside us* (`packages/inside`, branch `fullbodyexplorer`, served as an overlay on networks-v408), a first rough version, 90 Hz (full speed 11.11 ms), the hall drawn as in VR, occlusion off. The owner: "test
+them on the quest headsets, i think we can do more triangles". All triangle counts here are for one eye.
+
+**How many triangles** (job `20261226-171718-hhvm`): the closed figures in the hall, with copies of a figure added until it slowed down.
+
+| triangles, one eye | 192k | 292k | 392k to 412k | 492k | 692k | 892k | 1.09M | 1.41M |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| mean ms | 11.11 | 11.87 | 12.9 | 13.57 | 15.05 | 16.69 | 18.03 | 20.34 |
+
+About .75 ms for each 100,000. The owner was right: the budget went up to 300,000 an eye, 400,000 while two levels hand over (`packages/inside/src/SPEC.md`, section 6). Pixels are the scarcer thing.
+
+**What the opened view is made of** (job `20261226-171828-66lc`, 120 Hz, one part hidden at a time): 13.74 ms in all; the hall 5.14, both insides 2.05, both skins 2.0. The hall is to come down to 2.5 ms.
+
+**Places** (jobs `20261226-171517-a5b2`, `20261226-173647-2flu`, `20261226-173648-2ta4`; the last two with the globe, Vienna and the heart joined in):
+
+| place | log10 m a unit | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| the globe | 6.8 | 11.11 | 0 | 69k |
+| the park, the meadow, the roof, through it | 2.8 to .6 | 11.11 | 0 | 46k to 149k |
+| the hall, both closed | home | 11.11 | 0 | 92k |
+| the hall, both opened | home | **12.74** | | 220k |
+| the liver in the open body | -.4 | **11.94** | | |
+| the heart in the chest | -1.3 | 11.11 | 0 | 176k |
+| its wall, its cell | -3.3, -5.2 | 11.11 | 0 | 120k, 97k |
+| its rods | -6.9 | **12.60** | 0 | 80k |
+| its motor | -7.85 | 11.11 | 0 | 65k |
+| the liver's lobules, its cell | -3, -5 | 11.11 | 0 | 98k, 136k |
+| the liver's nucleus | -7 | 11.26 | 4 of 223, longest 41 ms | 100k |
+
+At 5.75, 4.6 and 3.6 Vienna had not been built yet: the numbers there are of an empty view and count for nothing.
+
+**The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
+probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
+
+**What only the headset showed**: it sees far past the edge of a flat picture. The panel covers the left half of the scene; the heart cell's neighbour hangs in front of the panel; the cut chest has holes
+where the bones should be; the park floats as an island in the sky; Vienna came more than fifteen seconds late, with empty dark until then. All are with their builders. Nobody has worn it yet.
