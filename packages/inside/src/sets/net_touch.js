@@ -35,7 +35,7 @@ SETS.net_touch.bits = function* (K) {
   return Object.assign(set, {
     params: { net_touch: 0, net_node: 0, net_link: 0, net_sel: '' }, U, pos, n, pe, th, far, near: .012, nameOf: i => 'touch:' + i, facts: { all: H.incoming, shown: n },
     update(S, t, dt) {
-      const a = S.net_touch || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = Math.min(FX.of(set).uMelt.value, a); choose(S.net_sel || '');
+      const a = S.net_touch || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; choose(S.net_sel || '');
       // (seen from farther the threads and the places are drawn stouter, or the river would be finer than a pixel; near by they take their own size, a place that of a real one, some half a micrometre)
       const u = U.uNet.value, h = Math.min(.1, dt || .016), w = Math.pow(10, L.lw + 6.30); u.x = S.net_node; u.y = S.net_link; u.z = .10; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); uSee.value.x = Math.max(.26, Math.min(2.2, Math.pow(w / 260, w < 260 ? .95 : .55))); uSee.value.y = Math.max(.45, Math.min(5.0, Math.pow(w / 170, .82)));
     },

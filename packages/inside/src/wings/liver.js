@@ -20,11 +20,12 @@ const LIVER = yield* (function* () {
         if (!told) { told = true; D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of')); yield; }
         if (!DIVE.bg) { const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 }; const m = new THREE.Mesh(g, D3.mat('haze', { geo: g })); yield; while (D3.lean && D3.lean(m.material)) yield; m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; m.visible = false; if (D3.hook) D3.hook(m); root.add(DIVE.bg = m); yield; }
         let group; if (k === 'around') { while (AROUND.build()) yield; group = AROUND.group; yield* diveLean(group); } else { const s = sets[k], b = s.build && s.build(K1, DIVE.F[k]); if (b && b.next) yield* b; else if (b === true) while (s.build(K1, DIVE.F[k]) === true) yield; s.stood = true; group = s.group; yield* diveLean(group, s.mats); }
-        up[k] = true; const uA = { value: 0 }; return { group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; }, update() {} };
+        up[k] = true; const uA = { value: 0 }; return { group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; if (turned[k]) group.quaternion.copy(turned[k]); }, update() {} };
       },
     };
   }
   // the switch's networks on this way (sets/net_cells.js, net_map.js, net_small.js), in micrometres and nanometres: the slice lies in the plane of our lobule's top; the map stands in the cell as that level has it, bent as it is bent
+  const turned = {};     // (how a level lies, that story's own turn: the engine's updateSets, which comes after us, sets every set's turn about its up to 0; setAlpha puts it back)
   const NIGH = 'c1.z = uNigh * (c1.z + c1.w) - c1.w;', um = {}, lies = {}; let lwNow = 0;     // (um: takes the root's own turn and size away again, for the light and the haze are reckoned in view units; lies: how each lies in them)
   const hung = (k, unit = 1e-6) => ({ name: k, world: { unit }, TRIP: { view: VIEW, level: set => { const g = lies[k] = new THREE.Group(); g.matrixAutoUpdate = false; set.group.add(g); return { g, lw: 0, put() { this.lw = lwNow; g.visible = true; return true; } }; } } }), roomOf = () => { let m = null; sets.cell.group.traverse(o => { if (!m && o.isMesh && o.material && o.material.uniforms && o.material.uniforms.uSpread) m = o; }); return m; };
   function bend() {
@@ -41,7 +42,7 @@ const LIVER = yield* (function* () {
   // where they hang: the slice by the view's own width (root's unit is ten to the Z metres), the map by the matrix of the giver's own cell
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(), I = new THREE.Matrix4(); let room = null;
   function nets(V, Z) {
-    lwNow = V.lw; const N = V.nets || {}; for (const k in NETS) { Object.assign(S[k], N); on[k] = up[k] && N[k] > 0 ? 1 : 0; }
+    lwNow = V.lw; const N = V.nets || {}; for (const k in NETS) { Object.assign(S[k], N); on[k] = up[k] && N[k === 'net_small' ? 'net_gene' : k] > 0 ? 1 : 0; }
     if (!on.net_cells && !on.net_map && !on.net_small) return light(N);
     I.copy(root.matrix).invert(); for (const k in NETS) if (on[k]) { um[k].matrix.copy(I); um[k].matrixWorldNeedsUpdate = true; }
     // (whatever is on show, its upper face lies at one height over the middle of the picture: uPlane; there the slice comes to rest)
@@ -67,7 +68,7 @@ const LIVER = yield* (function* () {
     U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert(); v.set(0, 0, xr ? 2.8 : 3.6); if (root.parent) root.parent.localToWorld(v); v.applyMatrix4(U.uCI.value); e[0] = e.x = v.x; e[1] = e.y = v.y; e[2] = e.z = v.z;
     U.uPx.value = K.U.uPx.value * u; G.az = az; G.xr = xr; G.ar = DIVE.ar; G.linear = FX.u.uFin.value < .5;   // (a page's lens finishes the whole picture)
     G.near = GL.camera.near / u; G.far = GL.camera.far / u; D3.apply(Z, V.t, G);
-    let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); } });
+    let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion); } });
     nets(V, Z);
     if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar; if (up.around) { AROUND.apply(Z); on.around = AROUND.group.visible ? 1 : 0; }
   }

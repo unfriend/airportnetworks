@@ -48,7 +48,7 @@ const netSmallSet = (K, o) => {
     // (where they are now, for the finger)
     seen() { if (!half) return pos; const p = this.now || (this.now = new Float32Array(3 * n)); p.set(pos); for (let i = 0; i < n; i++) p[3 * i] += D.nodes[i][6] * uPull.value; return p; },
     update(S, t, dt) {
-      const a = S['net_' + o.net] || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = Math.min(FX.of(set).uMelt.value, a); choose(S.net_sel || ''); if (o.pull) uPull.value = o.pull(t, L.lw);
+      const a = S['net_' + o.net] || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; choose(S.net_sel || ''); if (o.pull) uPull.value = o.pull(t, L.lw);
       const u = U.uNet.value, h = Math.min(.1, dt || .016); u.x = S.net_node; u.y = S.net_link; u.z = .14; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); const W = Math.pow(10, L.lw + .30) / (o.world.unit || 1e-9), big = Math.pow(W / (4.4 * far), .4); U.uNetB.value.x = big;
       const vu = Math.pow(10, L.lw) / (o.world.unit || 1e-9); if (Math.abs(Math.log(vu / fitted)) > .12) fit(vu, false);
       { let m = 0; for (let i = 0; i < n; i++) { const d = want[i] - got[i]; if (d) { got[i] = Math.abs(d) < .02 ? want[i] : got[i] + d * Math.min(1, 7 * h); say.at.iAux[4 * i + 1] = NETKIT.b8(got[i]); m = 1; } } if (m) say.sent('iAux'); }

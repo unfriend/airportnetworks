@@ -27,7 +27,7 @@ export default {
   // where each level is wanted: lw
   widths: { liver: { lw: [-1.25, -1.35, -2.6, -2.8] }, lobule: { lw: [-1.7, -1.8, -5.3, -5.6] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] }, nucleus: { lw: [-4.3, -4.5, -7.6, -7.9] }, chromatin: { lw: [-6.2, -6.5, -12, -12] }, helix: { lw: [-7.1, -7.4, -12, -12] }, around: { lw: [-5.6, -5.8, -12, -12], after: 'nucleus' },
     // (the switch's networks here: src/wings/liver.js, NETS)
-    net_cells: { lw: [-2.95, -3.15, -4.6, -4.8], net: true }, net_map: { lw: [-4.1, -4.3, -6.35, -6.55], net: true, after: 'cell' }, net_small: { lw: [-6.65, -6.9, -7.75, -7.95], net: true, after: 'chromatin' } },
+    net_cells: { lw: [-2.95, -3.15, -4.6, -4.8], net: true }, net_map: { lw: [-4.1, -4.3, -6.35, -6.55], net: true, after: 'cell' }, net_small: { lw: [-6.75, -7.0, -7.95, -8.15], net: true, after: 'chromatin' } },
   program({ root, read }) {
     const used = new Set(), text = f => EDITS.filter(e => e[0] === f).reduce((s, e) => { used.add(e); if (s.split(e[1]).length !== 2) throw Error(`packages/dive3 no longer has this line once, in ${f}: ${e[1]}`); return s.replace(e[1], () => e[2]); }, read(f));
     const code = t => slim(t.replace(/^\/\/(?:#|@@).*$/gm, '')), scope = (n, t) => `const ${MODULES[n]} = (function () {\n${t.trimEnd()}\nreturn ${MODULES[n]};\n})();\n`;

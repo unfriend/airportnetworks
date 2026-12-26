@@ -21,7 +21,7 @@ SETS.net_unit = function (K) {
   L.g.add(th, pe);
   return Object.assign(set, {
     params: { net_unit: 0, net_node: 0, net_link: 0, net_sel: '' }, U, pos, n, pe, th, facts: { fibres: n }, nameOf: i => 'unit:' + i,
-    update(S, t) { const a = S.net_unit || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = Math.min(FX.of(set).uMelt.value, a); const u = U.uNet.value, b = MU.beat(t, L.lw); u.x = S.net_node; u.y = S.net_link; uPull.value.set(b[0], b[1], MU.act(t)); U.uNetB.value.x = Math.max(1, Math.min(2.5, Math.pow(10, L.lw + 3.3) / 2.2)); },
+    update(S, t) { const a = S.net_unit || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; const u = U.uNet.value, b = MU.beat(t, L.lw); u.x = S.net_node; u.y = S.net_link; uPull.value.set(b[0], b[1], MU.act(t)); U.uNetB.value.x = Math.max(1, Math.min(2.5, Math.pow(10, L.lw + 3.3) / 2.2)); },
   });
 };
 SETS.net_unit.world = { unit: 1e-3, at: [0, 0, 0], q: [0, 0, 0, 1], lw: [-2.05, -2.2, -4.2, -4.35] };

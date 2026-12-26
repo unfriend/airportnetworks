@@ -10,13 +10,13 @@ const dice = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15
 const flat = (a, b, h, s) => { const dx = b[0] - a[0], dy = b[1] - a[1], Q = new Float64Array(2 * M + 2); for (let i = 0; i <= M; i++) { const t = i / M, f = 4 * t * (1 - t) * (1 + s * (2 * t - 1)) * h; Q[2 * i] = a[0] + dx * t - dy * f; Q[2 * i + 1] = a[1] + dy * t + dx * f; } return Q; };
 const out = {};
 let start = null; for (const w of ['w', 'm']) {
-  const F = B[w], at = B.organs.map(o => F.at[o]), nodes = at.flatMap((L, o) => L.map((p, c) => ({ o, c, p }))), wide = w === 'w' ? 150 : 172, trunk = nodes.filter(n => !['muscle', 'thyroid'].includes(B.organs[n.o])), C = [0, 1].map(i => trunk.reduce((s, n) => s + n.p[i], 0) / trunk.length);
+  const F = B[w], at = B.organs.map(o => F.at[o]), nodes = at.flatMap((L, o) => L.map((p, c) => ({ o, c, p }))), wide = w === 'w' ? 112 : 132, trunk = nodes.filter(n => !['muscle', 'thyroid'].includes(B.organs[n.o])), C = [0, 1].map(i => trunk.reduce((s, n) => s + n.p[i], 0) / trunk.length);
   const line = (k, x) => flat(at[E[k][0]][x[0]], at[E[k][1]][x[1]], x[2], x[3]), force = k => .5 + 1.4 * Math.abs(E[k][2]);
   // what one way costs by itself
   const alone = (k, x, Q) => {
     const a = at[E[k][0]][x[0]], b = at[E[k][1]][x[1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = [(a[0] + b[0]) / 2 - C[0], (a[1] + b[1]) / 2 - C[1]], away = (-(b[1] - a[1]) * m[0] + (b[0] - a[0]) * m[1]) / (L * 60 || 1) * Math.sign(x[2]); let c = .004 * L + .9 * Math.pow((Math.abs(x[2]) - .27) / .22, 2) - .8 * Math.max(-1, Math.min(1, away)) * Math.min(1, Math.abs(x[2]) / .2) + .5 * x[3] * x[3];
     for (const n of nodes) { if ((n.o === E[k][0] && n.c === x[0]) || (n.o === E[k][1] && n.c === x[1])) continue; let d = 1e9; for (let i = 0; i <= M; i++) d = Math.min(d, Math.hypot(Q[2 * i] - n.p[0], Q[2 * i + 1] - n.p[1])); if (d < 20) c += 3.5 * Math.pow(1 - d / 20, 2); }
-    for (let i = 0; i <= M; i++) { const o = Math.abs(Q[2 * i] - 0) - wide; if (o > 0) c += .02 * o; const e = Math.hypot((Q[2 * i] - C[0]) / 34, (Q[2 * i + 1] - C[1]) / 80); if (e < 1) c += .07 * (1 - e); } return c;
+    for (let i = 0; i <= M; i++) { const o = Math.abs(Q[2 * i] - 0) - wide; if (o > 0) c += .05 * o; const e = Math.hypot((Q[2 * i] - C[0]) / 34, (Q[2 * i + 1] - C[1]) / 80); if (e < 1) c += .07 * (1 - e); } return c;
   };
   // what two cost each other: a crossing, running on one another, leaving a node side by side
   const both = (j, x, P, k, y, Q) => {
@@ -27,7 +27,7 @@ let start = null; for (const w of ['w', 'm']) {
   };
   let best = null, least = 1e9; for (let go = 0; go < 6; go++) {
     const rnd = dice(41 + go * 7), X = start && go < 3 ? start.map(x => [...x]) : E.map(([a, b]) => [at[a].length > 1 ? +(rnd() < .5) : 0, at[b].length > 1 ? +(rnd() < .5) : 0, (rnd() < .5 ? -1 : 1) * .27, 0]), P = X.map((x, k) => line(k, x)), one = (k, x, Q) => { let c = alone(k, x, Q); for (let j = 0; j < K; j++) if (j !== k) c += both(j, X[j], P[j], k, x, Q); return c; };
-    let cost = X.map((x, k) => one(k, x, P[k])); const N = 9000; for (let n = 0; n < N; n++) {
+    let cost = X.map((x, k) => one(k, x, P[k])); const N = 12000; for (let n = 0; n < N; n++) {
       const heat = 1.6 * Math.pow(1 - n / N, 2) + .004, k = Math.floor(rnd() * K), x = [...X[k]], how = rnd(); if (how < .16) x[2] = -x[2]; else if (how < .30 && at[E[k][0]].length > 1) x[0] = 1 - x[0]; else if (how < .44 && at[E[k][1]].length > 1) x[1] = 1 - x[1]; else { x[2] += (rnd() - .5) * .3 * (.2 + heat); x[3] = Math.max(-.7, Math.min(.7, x[3] + (rnd() - .5) * .5 * (.2 + heat))); } if (Math.abs(x[2]) > .85) continue;
       const Q = line(k, x), was = one(k, X[k], P[k]), now = one(k, x, Q); if (now < was || rnd() < Math.exp((was - now) / heat)) { X[k] = x; P[k] = Q; }
     }
