@@ -16,6 +16,7 @@ SETS.trip = function (K) {
   return Object.assign(set, {
     params: { names_w: 0, names_m: 0, names_go: 0, names_lit: 0, names_ring: 0 }, anchors, labels, controls: [], explore: () => ({}), cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S, t) {
+      set.uA.value = 0;   // (it is no place: it has no part in the air behind the others, nor stands beside them as a second one, FX.mix)
       const go = Math.abs(S.names_go || 0) - 1, lit = go >= 0 ? S.names_lit || 0 : 0, ring = lit * (S.names_ring || 0), a = Math.max(S.names_w || 0, S.names_m || 0), w = lit > .01 ? (S.names_go < 0 ? 'm' : 'w') : (S.names_w || 0) >= (S.names_m || 0) ? 'w' : 'm', on = S['names_' + w] || 0; NAMES.on.w = S.names_w || 0; NAMES.on.m = S.names_m || 0; NAMES.go = go >= 0 ? w + L[go] : ''; NAMES.lit = lit; mesh.visible = a > .01 || lit > .01; if (!mesh.visible) return;
       // the names stand in the gap: hers right of her, his left of him; from the top, each at its organ's height as far as the others leave room
       const r = ROOT[w], u = Math.pow(10, TRIP.own.lw), side = w === 'w' ? 1 : -1, gap = .115; ax[0] = r.x; ax[1] = r.y + 1; ax[2] = r.z; NAMES.seen(ax, ax); const x = ax[0] + side * (w === 'w' ? .36 : .40) / u;

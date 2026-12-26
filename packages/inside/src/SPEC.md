@@ -185,6 +185,7 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
 | `building` | `true` while the way ends at the organ: the panel then lists it under *See it close*. Take it out when the first level below stands |
 | `look` | `[round, down, up]`: how far one may turn by hand deep inside (degrees; else 32, 20, 20) |
 | `size` | `{ w, m }`: the branch's size in each figure, within 8 % |
+| `melt` | `[from, to]`: over which lw the figure and its organs give way to the branch's first level (else -1.35 to -1.6). That level is there and whole before `from`; two of the same organ are never seen side by side |
 | `on` | `'arm'`: it hangs on the limb's pose, not on the trunk (then SITE and `face` are the resting arm's; the pose comes from `ROOT.<w>.arm`) |
 
 `node packages/inside/src/test-tree.mjs -v` walks every rail and 240 ways between places, and rides them: it fails on a corner, a leap, a rail that widens, and a speed above AUTHORING 21.4's.
@@ -223,6 +224,15 @@ export default {
   only where the set calls it itself, not from inside a `map(..)`. Work that cannot be cut and takes over 5 ms on a page (a big sort, one long array function) is written as a `prep(ms)` that gives up when its milliseconds are over, done in a
   Worker (`MODELS.away`, `FORMS.away`), or taken into the model file. A wing's program itself rests before each thing it works out for good, so nothing long belongs into one `const X = (() => ...)()`.
 - **How much a frame**: in a headset what is left of half a frame when the picture's own script is done, 1 to 4 ms, and less for a while after a frame that came late (`turn`, `sets/wings.js`); nothing while the view moves fast, but what it needs next.
+- **Long work beside the page**: `twin: ['<file>', ...]` runs the wing's program once more in a Worker and goes through those sets' preps there: what `MODELS.away('<name>', function* () { ... return what; })` makes (numbers, geometries, data textures, plain lists;
+  no pictures, no functions) comes back to the page, whose own prep only hands it over.
+- **Its graphics programs come first** (a headset alone; `sets/links.js`): each stops the picture for 35 to 150 ms the first time it is made, so while one stands in the hall they are made one by one on stand-ins, and a ride waits in the hall
+  till those of its way are there. They stand in `data/links_<wing>.bin`. **After anything that changes a wing's materials** (a shader's text, a switch, a side, a set more): `node packages/inside/src/programs.mjs --only <wing>`; `--check`
+  says whether the file is right, `--list` what is in it. On the device: `LINKS.missed` (what a set asked for that was not among them: must be empty), `LINKS.log` (each program, ms from asking to there, ms of our own).
+  `node packages/inside/src/test-links.mjs --to w.heart@-6` rides there first thing and fails where one is made while the view moves. Few programs are kind to whoever stands in the hall: parts that differ by numbers share one text
+  (a uniform, not a word pasted in; the same switches on all).
+- **What a set at body size makes late** (when a file comes, or a switch is first used): `WINGS.send('<name>', group)` once it is made, and show it only when `WINGS.sent('<name>')`: it goes to the card in pieces and is drawn once unseen, not in
+  the middle of a ride (the brain in the skull, the organs in glass).
 - **What held the picture up**: `WINGS.slow`, the ten longest frames of each wing with what ran in them, on any device (`sets/stalls.js`; `STALLS.clear()` before a ride); every step from 2 ms on is a `performance.measure`, *inside: ...*. On this machine:
   `node packages/inside/src/test-ride.mjs --to w.heart@-6` rides there on a processor four times slower and lists our steps by their longest.
 - Data stays in the giver's folder. Ours: `packages/inside/data/<name>*.bin`.

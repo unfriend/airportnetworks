@@ -74,7 +74,7 @@ varying vec3 vQ; varying float vLone, vGl; flat varying vec4 vK; uniform vec4 uL
       const bones = new THREE.Mesh(b, FX.glass(set, { geo: b, near, part: F.share, col: '#c3d6ea', rough: .5, cover: .03, edge: .42, shine: .10, emi: [.24, .33, .45], uniforms: U, head: 'varying float vHigh; uniform float uLine;', move: 'vHigh = p.y;', body: 'fxCov *= smoothstep(-2.0, 2.0, vHigh - uLine); { float e = 1.0 - abs(dot(m.n, V)); m.emi *= e * e; }' })); bones.renderOrder = 29;
       F.clear = [body, tree, bones]; ['organs in glass ', 'vessels ', 'bones '].forEach((n, i) => { const m = F.clear[i]; m.name = n + F.k; m.frustumCulled = m.visible = false; F.inn.add(m); });
     }
-    return clear;
+    WINGS.send('organs_glass', set.group); return clear;
   }
   // the beat, 70 a minute: the atria first, then the chambers, a third of the time
   const pulse = t => { const q = (t * 70 / 60) % 1, up = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; return [up(.16, .40, q) * (1 - up(.46, .72, q)), up(.0, .12, q) * (1 - up(.16, .34, q))]; };
@@ -85,7 +85,7 @@ varying vec3 vQ; varying float vLone, vGl; flat varying vec4 vK; uniform vec4 uL
       if (!L.put(S)) return; thin.value = Math.min(2.2, .38 * Math.pow(10, TRIP.view.lw)); const pick = Math.round(S.org_pick || 0) - 1, lift = S.org_lift || 0, [sq, at] = pulse(t);
       for (const F of figs) {
         const open = S[F.k + '_open'] || 0, glass = S[F.k + '_glass'] || 0, r = ROOT[F.k]; F.g.visible = r.on > 0 && (open > .001 || glass > .001); if (!F.g.visible) continue;
-        figureAt(F.k, F.g); F.share.value = r.on; r.top = r.top || FITS[F.k].tall; if (glass > .001) glassy(); F.line.value = 1000 * (glass > .001 ? r.top + .05 - glass * (r.top + .12) : 9); F.body.visible = open > .001 && glass < .999; if (F.clear) for (const m of F.clear) m.visible = glass > .001; F.U.uState.value.set(open, glass, pick, 0); F.beat.value.set(sq, at, 0, 0);
+        figureAt(F.k, F.g); F.share.value = r.on; r.top = r.top || FITS[F.k].tall; if (glass > .001) glassy(); F.line.value = 1000 * (glass > .001 ? r.top + .05 - glass * (r.top + .12) : 9); F.body.visible = open > .001 && glass < .999; if (F.clear) for (const m of F.clear) m.visible = glass > .001 && WINGS.sent('organs_glass'); F.U.uState.value.set(open, glass, pick, 0); F.beat.value.set(sq, at, 0, 0);
         const W = F.M.where, P = pick >= 0 && W[D.keys[pick]];
         D.keys.forEach((k, i) => { const u = F.U.uLift.value[i], q = W[k]; u.set(0, 0, 0, 0); if (!P || !q || !lift) return; if (i === pick) u.set(0, 0, 40 + .5 * P.size[2] + 40, lift).multiplyScalar(lift).w = lift; else if (k !== 'fat' && k !== 'diaphragm' && k !== 'vessels' && k !== 'veins') { const dx = q.mid[0] - P.mid[0], dy = q.mid[1] - P.mid[1], l = Math.hypot(dx, dy) || 1, a = lift * 16 * Math.exp(-l / 160); u.set(dx / l * a, dy / l * a, 0, 0); } });
         const V = TRIP.view, inside = V.organ && V.who === F.k && V.lw < (F.fine ? -.22 : -.28); F.fine = inside; const e = inside ? 0 : 1, some = open > .5 && glass < .01 && pick < 0; F.body.geometry = F.G[e]; const h = !inside && glass > .999 ? 2 : e; F.heart.geometry = F.H[h]; F.G[e].setDrawRange(0, some ? F.M.front[e] : Infinity); F.H[h].setDrawRange(0, some ? F.M.heart[h] : Infinity);
