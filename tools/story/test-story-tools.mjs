@@ -88,8 +88,12 @@ async function followed(k, at) {
   // (gate.mjs draws its scenes over the example package: the one name there is)
   const found = files.flatMap(f => { const t = code(f); return keys.filter(k => new RegExp(`(['"\`/])${k}(?=['"\`/])`).test(t) && !(k === 'hello' && /gate\.mjs$/.test(f))).map(k => `${path.relative(root, f)}: ${k}`); });
   ok(!found.length, `no story's key in the ${files.length} files they share`, found.join(', '));
-  const ends = new Map(keys.map(k => [k, storyOf(k).end]).filter(([, e]) => e)), num = files.flatMap(f => { const t = code(f); return [...ends].filter(([, e]) => new RegExp(`(?<![\\w.#%-])${String(e).replace('.', '\\.')}(?![\\w.%])`).test(t) && e > 60 && ![90, 100, 120, 128, 160, 180, 200, 240, 300, 320, 360, 420, 480, 500].includes(e)).map(([k, e]) => `${path.basename(f)}: ${e}, ${k}'s end`); });
+  // (a whole number of seconds may be anything, 78 triangles say: it counts where its line speaks of an end or names the story)
+  const ends = new Map(keys.map(k => [k, storyOf(k).end]).filter(([, e]) => e)), round = [90, 100, 120, 128, 160, 180, 200, 240, 300, 320, 360, 420, 480, 500];
+  const typed = t => [...ends].filter(([k, e]) => e > 60 && !round.includes(e) && t.split('\n').some(l => new RegExp(`(?<![\\w.#%-])${String(e).replace('.', '\\.')}(?![\\w.%])`).test(l) && (e % 1 || /end|last|length|\blen\b|dur/i.test(l) || l.includes(k))));
+  const num = files.flatMap(f => typed(code(f)).map(([k, e]) => `${path.basename(f)}: ${e}, ${k}'s end`)), [key, end] = [...ends].find(([, e]) => e > 60 && !(e % 1) && !round.includes(e)) || [];
   ok(!num.length, 'no story\'s end either', num.join(', '));
+  ok(!key || typed(`const END = ${end};`).length && typed(`const T = { ${key}: ${end} };`).length && !typed(`many(${end}, 8);`).length, 'and one typed in would be seen, whole seconds too');
 }
 
 // ---- the command lines
