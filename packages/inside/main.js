@@ -384,7 +384,7 @@ const LADDER=(()=>{
  };
  return API;
 })();
-const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell"],"sets":{"br_block":{"lw":[-1.9,-2.3,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","sarco","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.2,-5.35]},"ht_cell":{"lw":[-3.2,-3.35,-6.75,-6.95]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-7,-7.18,-99,-100]}}},"liver":{"organ":"liver","place":"","giver":"dive3","files":["places","organs","tissue","cells","cell","nucleus","dna","around"],"sets":{"liver":{"lw":[-1.25,-1.35,-2.6,-2.8]},"lobule":{"lw":[-1.7,-1.8,-5.3,-5.6]},"cell":{"lw":[-3.6,-3.8,-6.3,-6.6]},"nucleus":{"lw":[-4.3,-4.5,-7.6,-7.9]},"chromatin":{"lw":[-6.2,-6.5,-12,-12]},"helix":{"lw":[-7.1,-7.4,-12,-12]},"around":{"lw":[-5.6,-5.8,-12,-12]}},"whole":true},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-5.75,-5.95]}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,2.4,2.3]},"region":{"lw":[6,5.95,1.6,1.5]},"city":{"lw":[4.6,4.4,0.5,0.4]},"park":{"lw":[3.3,3.1,0.35,0.3]}},"whole":true}};
+const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell"],"sets":{"br_block":{"lw":[-1.9,-2.3,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","sarco","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.2,-5.35]},"ht_cell":{"lw":[-3.2,-3.35,-6.75,-6.95]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-7,-7.18,-99,-100]}}},"liver":{"organ":"liver","place":"","giver":"dive3","files":["places","organs","tissue","cells","cell","nucleus","dna","around"],"sets":{"liver":{"lw":[-1.25,-1.35,-2.6,-2.8]},"lobule":{"lw":[-1.7,-1.8,-5.3,-5.6]},"cell":{"lw":[-3.6,-3.8,-6.3,-6.6]},"nucleus":{"lw":[-4.3,-4.5,-7.6,-7.9]},"chromatin":{"lw":[-6.2,-6.5,-12,-12]},"helix":{"lw":[-7.1,-7.4,-12,-12]},"around":{"lw":[-5.6,-5.8,-12,-12]}},"whole":true},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6,-6.25]}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,2.4,2.3]},"region":{"lw":[6,5.95,1.6,1.5]},"city":{"lw":[4.6,4.4,0.5,0.4]},"park":{"lw":[3.3,3.1,0.35,0.3]}},"whole":true}};
 const WINGS=(()=>{
  const on=new Map(),PLACE={},S0={},BIG={page:360,xr:200};for(const n in WING_LIST)if(WING_LIST[n].organ)PLACE[WING_LIST[n].organ]=n;
  const OUT=Object.keys(WING_LIST).filter(n=>WING_LIST[n].place).sort((a,b)=>low(a)-low(b));function low(n){return Math.min(...Object.values(WING_LIST[n].sets).map(s=>s.lw[3]));}
@@ -1223,9 +1223,9 @@ const NETPROT=(()=>{
  Z.card=i=>{const p=Z.partners(i,12);return{name:names[i],address:Z.places[Z.home[i]],also:Z.places.filter((_,k)=>k!==Z.home[i]&&Z.all[i]>>k&1),links:p.all,self:!!Z.own[i],held:!!Z.held[i],partners:p.some.map(([j])=>names[j])};};
  return Z;
 })();
-const NET_ROOM=['#c9d2da','#b7abf6','#f0a2d8','#79d2bd','#ecd193','#ff9a68','#93d884','#9bd6c4','#cde07a','#86c4ef','#9a8af6','#ead09a','#74d0de'];
+const NET_ROOM=['#a3bcc8','#b7abf6','#f0a2d8','#79d2bd','#ecd193','#ff9a68','#93d884','#9bd6c4','#cde07a','#86c4ef','#9a8af6','#ead09a','#74d0de'];
 function netMapSet(K,o){
- const{THREE}=K,set=K.newSet(o.name||'net_map'),L=(o.TRIP||TRIP).level(set,o.world),U=NETKIT.uni(),U2=NETKIT.uni(),D=NETPROT,SUB=5,MANY=Math.ceil(D.drawn.length*1.45),PICK=300,half=16.2,q=v=>Math.max(0,Math.min(255,Math.round(255*(v/(2*half)+.5))));
+ const{THREE}=K,set=K.newSet(o.name||'net_map'),L=(o.TRIP||TRIP).level(set,o.world),U=NETKIT.uni(),U2=NETKIT.uni(),D=NETPROT,SUB=5,MANY=D.drawn.length*2,PICK=300,half=16.2,q=v=>Math.max(0,Math.min(255,Math.round(255*(v/(2*half)+.5))));
  FX.of(set).fog(3.2,.10);U2.uNetB=U.uNetB;
  const info=D.meta[o.cell],scale=D.meta.scale,P=MODELS.arr('net_map',o.cell),M=info.mid===false||!o.ride?null:MODELS.arr('net_map',o.cell+'Mid'),GA=MODELS.arr('net_map',o.cell+'Gates'),n=D.n,mid=i=>(M?[q(M[2*i]*scale),q(M[2*i+1]*scale)]:[0,0]),ball=info.ball,tall=info.tall,UP=info.up;
  const pos=new Float32Array(3*n);for(let i=0;i<3*n;i++)pos[i]=P[i]*scale;const V=i=>[pos[3*i],pos[3*i+1],pos[3*i+2]];
@@ -1233,33 +1233,29 @@ function netMapSet(K,o){
 uniform vec4 uBall, uTint, uMain; uniform float uBig; vec2 nmMid(vec2 b) { return (b - 0.5) * ${(2*half).toFixed(3)}; }
 vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)}, 1.0); mat3 R = mat3(W); float s2 = dot(R[0], R[0]); vec3 o = ((P - (W * vec4(uBall.xyz, 1.0)).xyz) * R) / s2 / S, d = (F * R) / s2 / S; float r = uBall.w * 1.012, a = dot(d, d), b = dot(o, d), k = b * b - a * (dot(o, o) - r * r); return dot(o, o) < r * r ? P + F * ((sqrt(max(k, 0.0)) - b) / a) : P; }
 `,ride=(p,mc)=>(o.ride?o.ride.call(p,mc):''),uniforms=Object.assign({uBall,uBig,uTint,uMain},o.ride&&o.ride.uniforms),RIDE={head:HEAD,uniforms,depth:o.ride&&o.ride.depth},two=`{ vec2 ma = nmMid(iMid.xy), mb = nmMid(iMid.zw); ${ride('A','ma')} ${ride('B','mb')} }`;
- const far=Math.hypot(half,half),mag=i=>Math.min(1,Math.log10(1+D.G.deg[i])/2.7),size=i=>.020+.085*Math.pow(mag(i),2.2),key=c=>(typeof c==='string'?FX.lin(c):c);
+ const far=Math.hypot(half,half),mag=i=>Math.min(1,Math.log10(1+D.G.deg[i])/2.7),size=i=>.016+.095*Math.pow(mag(i),3.3),key=c=>(typeof c==='string'?FX.lin(c):c);
  const pe=NETKIT.pearls(set,n,U,{ride:RIDE,key:.9,shine:.45,lit:.95,move:`r *= uBig; { float ch = iAux.y * uNet.w, main = uMain.w * step(distance(iPos.xyz, uMain.xyz), 1e-3); r *= 1.0 + 0.45 * ch + 1.3 * main; lit = max(lit, 0.8 * ch); col = mix(col, uTint.rgb, uTint.w * ch); lit = max(lit, main); vec2 mc = nmMid(iAux.zw); ${ride('P','mc')} }`,last:'vec3 in1 = nmIn(P, F, W); float deep = dot(in1 - P, F); if (deep > 0.0) { D = in1; vS.x *= 1.0 - 0.62 * smoothstep(0.0, 1.5, deep / (uBall.w * length(W[0].xyz))); }'});
- {const c=info.up[1]?[0,0]:[0,7];for(let i=0;i<n;i++){const m=mid(i),p=V(i),R=Math.hypot(p[0]-c[0],(info.up[1]?p[2]:p[1])+c[1])/far,g=mag(i);NETKIT.pearl(pe,i,p,size(i),NET_ROOM[D.home[i]],.10+.62*g*g,.02+.55*Math.min(1,R)+.04*(i%7)/7,m[0],m[1]);}}
+ {const c=info.up[1]?[0,0]:[0,7];for(let i=0;i<n;i++){const m=mid(i),p=V(i),R=Math.hypot(p[0]-c[0],(info.up[1]?p[2]:p[1])+c[1])/far,g=mag(i);NETKIT.pearl(pe,i,p,size(i),NET_ROOM[D.home[i]],.06+.7*g*g*g,.02+.55*Math.min(1,R)+.04*(i%7)/7,m[0],m[1]);}}
  const gates=[];for(let i=0;i<GA.length;i+=3)gates.push([GA[i]*scale,GA[i+1]*scale,GA[i+2]*scale]);
- const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=a=>Math.hypot(a[0],a[1],a[2]),dist=(a,b)=>len(sub(a,b)),unit=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l];},on=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],within=i=>D.home[i]===1||D.home[i]===2,C=ball,out=p=>[p[0]-C[0],(p[1]-C[1])/tall,p[2]-C[2]],IV=FX.lin('#ffeccb');
- const hue=i=>key(NET_ROOM[D.home[i]]).map((v,k)=>.55*v+.45*IV[k]),mean=(a,b)=>a.map((v,k)=>(v+b[k])/2);
- function lay(e,k,i,j,w,light,when){
- const a=V(i),b=V(j),A=mid(i),B=mid(j),ca=hue(i),cb=hue(j),l=dist(a,b),d=unit(sub(b,a));
- const put=(P0,P1,T0,T1,u0,u1,ma,mb,c0,c1)=>{const x=4*k,E=e.at;E.iA.set([...P0,w],x);E.iB.set([...P1,w],x);E.iTa.set([...T0,0],x);E.iTb.set([...T1,0],x);E.iOa.set([...c0,0],x);E.iOb.set([...c1,0],x);E.iCol.set([255,255,255,NETKIT.b8(light)],x);E.iAux.set([u0*255,u1*255,when*255,0],x);E.iSee[k]=255;E.iMid.set([...ma,...mb],x);k++;};
- if(within(i)!==within(j)){
- let g=gates[0],s=1e9;for(const x of gates){const q=dist(a,x)+dist(x,b);if(q<s){s=q;g=x;}}const N=unit(out(g)).map(v=>(within(i)?v:-v)),s0=dist(a,g),s1=dist(g,b),S=s0/(s0+s1),mm=M?[q(ball[0]),q(ball[2])]:[0,0],cm=mean(ca,cb);
- put(a,g,on(unit(sub(g,a)),UP,within(i)?0:.5),N,0,S,A,mm,ca,cm);put(g,b,N,on(unit(sub(b,g)),UP,within(j)?0:-.5),S,1,mm,B,cm,cb);return k;
+ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=a=>Math.hypot(a[0],a[1],a[2]),dist=(a,b)=>len(sub(a,b)),unit=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l];},on=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],within=i=>D.home[i]===1||D.home[i]===2,C=ball,out=p=>[p[0]-C[0],(p[1]-C[1])/tall,p[2]-C[2]],IV=FX.lin('#ffdf9e'),VI=MODELS.arr('net_map',o.cell+'Via'),RU=MODELS.arr('net_map',o.cell+'Run');
+ const hue=i=>key(NET_ROOM[D.home[i]]).map((v,k)=>.8*(.74*v+.26*IV[k])),mean=(a,b)=>a.map((v,k)=>(v+b[k])/2);
+ function lay(e,k,i,j,w,light,when,m,t){
+ const a=V(i),b=V(j),A=mid(i),B=mid(j),ca=hue(i),cb=hue(j),cm=mean(ca,cb),s0=dist(a,m),s1=dist(m,b),S=s0/(s0+s1),mm=!M?[0,0]:within(i)!==within(j)?[q(ball[0]),q(ball[2])]:[Math.round((A[0]+B[0])/2),Math.round((A[1]+B[1])/2)];
+ const put=(P0,P1,T0,T1,u0,u1,ma,mb,c0,c1,w0,w1)=>{const x=4*k,E=e.at;E.iA.set([...P0,w0],x);E.iB.set([...P1,w1],x);E.iTa.set([...T0,0],x);E.iTb.set([...T1,0],x);E.iOa.set([...c0,0],x);E.iOb.set([...c1,0],x);E.iCol.set([255,255,255,NETKIT.b8(light)],x);E.iAux.set([u0*255,u1*255,when*255,0],x);E.iSee[k]=255;E.iMid.set([...ma,...mb],x);k++;};
+ put(a,m,on(on([0,0,0],unit(sub(m,a)),1.25),t,-.35),t,0,S,A,mm,ca,cm,.55*w,w);put(m,b,t,on(on([0,0,0],unit(sub(b,m)),1.25),t,-.35),S,1,mm,B,cm,cb,w,.55*w);return k;
  }
- const m=mean(a,b),o1=out(m),r=len(o1);
- if(within(i)){const c=on([0,0,0],unit(o1),-.35);put(a,b,on(d,c,1),on(d,c,-1),0,1,A,B,ca,cb);return k;}
- const need=C[3]+.25+.05*l,side=unit([UP[1]*d[2]-UP[2]*d[1],UP[2]*d[0],-UP[1]*d[0]]),bend=((i*7+j*13)%11-5)/5*.22;
- if(r<need&&l>1.5){const u=unit(o1),t=on(m,[u[0],u[1]*tall,u[2]],need-r),s0=dist(a,t),s1=dist(t,b),S=s0/(s0+s1),mm=[Math.round((A[0]+B[0])/2),Math.round((A[1]+B[1])/2)],cm=mean(ca,cb);put(a,t,on(unit(sub(t,a)),u,.5),d,0,S,A,mm,ca,cm);put(t,b,d,on(unit(sub(b,t)),u,-.5),S,1,mm,B,cm,cb);return k;}
- const top=m[0]*UP[0]+m[1]*UP[1]+m[2]*UP[2],h=Math.max(.12,Math.min(1.15,4*(info.lid-top)/l));put(a,b,on(on(d,UP,h),side,bend),on(on(d,UP,-h),side,-bend),0,1,A,B,ca,cb);return k;
+ function free(i,j){
+ const a=V(i),b=V(j),l=dist(a,b),d=unit(sub(b,a));if(within(i)!==within(j)){let g=gates[0],s=1e9;for(const x of gates){const q=dist(a,x)+dist(x,b);if(q<s){s=q;g=x;}}return[g,unit(out(g)).map(v=>(within(i)?v:-v))];}
+ const m=mean(a,b),r=out(m),u=unit(r);if(within(i))return[on(m,u,-.10*l),d];const top=m[0]*UP[0]+m[1]*UP[1]+m[2]*UP[2],h=on(m,UP,Math.max(.05,Math.min(.2*l,info.lid-top))),o=out(h),q=len(o),need=C[3]+.3;return[q<need?on(h,[unit(o)[0],unit(o)[1]*tall,unit(o)[2]],need-q):h,d];
  }
- const silk=(n,U,o1)=>NETKIT.silk(set,n,U,Object.assign({ride:RIDE,sub:SUB,sheen:.8,base:.42,lit:.7,move:`A = iA.xyz; B = iB.xyz; col = mix(iOa.xyz, iOb.xyz, k); wa *= 0.55 + 0.45 * abs(2.0 * s0 - 1.0); ${two}`,last:'vec3 in1 = nmIn(P, V, W); float deep = dot(in1 - P, V); if (deep > 0.0) { D = in1; on *= 1.0 - 0.6 * smoothstep(0.0, 1.5, deep / (uBall.w * sc)); }'},o1));
- const th=silk(MANY,U,{}),link=new Uint16Array(MANY);{let k=0;D.drawn.forEach((l,i)=>{const f=i/D.drawn.length,was=k;if(k+2>MANY)return;k=lay(th,k,D.a[l],D.b[l],.008+.012*Math.pow(1-f,2.5),.16+.5*Math.pow(1-f,2),.02+.5*f);for(let j=was;j<k;j++)link[j]=i;});th.geometry.instanceCount=k;}
+ const silk=(n,U,o1)=>NETKIT.silk(set,n,U,Object.assign({ride:RIDE,sub:SUB,sheen:.4,base:.36,lit:.7,move:`A = iA.xyz; B = iB.xyz; col = mix(iOa.xyz, iOb.xyz, k); ${two}`,last:'vec3 in1 = nmIn(P, V, W); float deep = dot(in1 - P, V); if (deep > 0.0) { D = in1; on *= 1.0 - 0.6 * smoothstep(0.0, 1.5, deep / (uBall.w * sc)); }'},o1));
+ const th=silk(MANY,U,{});{let k=0;D.drawn.forEach((l,i)=>{const f=i/D.drawn.length;k=lay(th,k,D.a[l],D.b[l],.006+.012*Math.pow(1-f,2.5),.06+.5*Math.pow(1-f,2),.02+.5*f,[VI[3*i]*scale,VI[3*i+1]*scale,VI[3*i+2]*scale],[RU[3*i]/127,RU[3*i+1]/127,RU[3*i+2]/127]);});}
  const pi=silk(PICK*2,U2,{lit:1,order:60.5});pi.name='net-chosen';pi.visible=false;pi.geometry.instanceCount=0;
  L.g.add(th,pi,pe);let was='',grow=0,tint=0,kept=0;
  function choose(sel){
  if(sel===was)return;was=sel;const i=/^map:/.test(sel)?D.find(sel.slice(4)):-1,flu=sel==='flu';tint=flu? .7:0;kept=i>=0||flu?1:0;uMain.value.w=0;pi.visible=false;
- if(i>=0){const some=D.partners(i,PICK).some.map(p=>p[0]),mine=new Set([i,...some]);NETKIT.choose(U,pe,th,k=>mine.has(k),()=>false);let k=0;for(const j of some)k=lay(pi,k,i,j,.014,.8,0);pi.geometry.instanceCount=k;pi.sent();pi.visible=k>0;grow=0;uMain.value.set(...V(i),1);}
- else if(flu)NETKIT.choose(U,pe,th,k=>D.held[k],k=>{const l=D.drawn[link[k]];return D.held[D.a[l]]||D.held[D.b[l]];});
+ if(i>=0){const some=D.partners(i,PICK).some.map(p=>p[0]),mine=new Set([i,...some]);NETKIT.choose(U,pe,th,k=>mine.has(k),()=>false);let k=0;for(const j of some)k=lay(pi,k,i,j,.013,.8,0,...free(i,j));pi.geometry.instanceCount=k;pi.sent();pi.visible=k>0;grow=0;uMain.value.set(...V(i),1);}
+ else if(flu)NETKIT.choose(U,pe,th,k=>D.held[k],k=>{const l=D.drawn[k>>1];return D.held[D.a[l]]||D.held[D.b[l]];});
  }
  return Object.assign(set,{
  params:{net_map:0,net_node:0,net_link:0,net_sel:''},U,pos,pe,th,pi,
