@@ -41,7 +41,7 @@ def _push(P, cell, lo, dim, r, F_, skip):
                             if d < r and d > 1e-6: f = (r - d) / d * .5; F_[i, 0] += dx * f; F_[i, 1] += dy * f; F_[i, 2] += dz * f
                         j = nxt[j]
 
-def grown(start, end, room, r, length, seed=3, step=6.0, rounds=2200, soft=.12):
+def grown(start, end, room, r, length, seed=3, step=6.0, rounds=2200, soft=.12, fwd=0.0):
     """The bowel: from start to end, r its half width, inside room (a Grid: under 0 there is place). Its middle line, some `step` apart."""
     R = rng(seed); n = 30; t = np.linspace(0, 1, n)[:, None]; start, end = np.asarray(start, float), np.asarray(end, float); P = start * (1 - t) + end * t + R.normal(size=(n, 3)) * 6 * np.sin(np.pi * t); lo = room.lo; dim = np.ceil((room.hi - lo) / (2 * r)).astype(np.int64) + 1; L0 = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); W = room.g; GR = np.stack(np.gradient(ndi.gaussian_filter(W, 2.0)), -1); GR /= np.linalg.norm(GR, axis=-1, keepdims=True) + 1e-6
     for k in range(rounds):
@@ -51,5 +51,6 @@ def grown(start, end, room, r, length, seed=3, step=6.0, rounds=2200, soft=.12):
         d = np.diff(P, axis=0); l = np.linalg.norm(d, axis=1, keepdims=True) + 1e-9; s = d / l * (l - rest) * .45; F_[:-1] += s; F_[1:] -= s
         F_[1:-1] += soft * (P[:-2] + P[2:] - 2 * P[1:-1]); F_[2:-2] += soft * .6 * (.5 * (P[:-4] + P[4:]) - P[2:-2])
         q = np.clip(np.round((P - lo) / room.h).astype(int), 0, np.array(W.shape) - 1); v = W[q[:, 0], q[:, 1], q[:, 2]] + r * .95; F_ -= GR[q[:, 0], q[:, 1], q[:, 2]] * np.clip(v, 0, 10)[:, None] * .6
+        F_[:, 2] += fwd   # (it lies against the front wall: gaps are at the back)
         F_ += R.normal(size=P.shape) * (.4 if k < rounds * .8 else 0); m = np.linalg.norm(F_, axis=1, keepdims=True); P += F_ * np.minimum(1, 3 / (m + 1e-6)) * .8; P[0] = start; P[-1] = end
     return evened(P, 3)

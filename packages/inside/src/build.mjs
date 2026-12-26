@@ -24,7 +24,7 @@ const fail = m => { console.log(m); process.exit(1); };
 // src/sets/body.js (uses: tools/packages/AUTHORING.md; tools/engine/SPEC.md). First the files that are not sets: the way
 // of the view (way, written from script.mjs), the numbers the story quotes (data), the world (world), its light (look); then the
 // sets, the way's ruler (trip) first.  CHANGE: a scene more is a name more here
-const SETS = ['way', 'data', 'world', 'look', 'trip', 'cell', 'globin'];
+const SETS = ['way', 'data', 'world', 'look', 'trip', 'cell', 'globin', 'organs'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
 while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
