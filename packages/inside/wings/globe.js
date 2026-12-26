@@ -53,7 +53,7 @@ const OUTSIDE=(()=>{
  function pose(Z,o={}){
  const xr=!!o.xr,k=on(AT.land,Z),l=lw(Z),w=Math.pow(10,l),pitch=xr?LEAN*(1-on(AT.level0,Z)):tilt(Z),yaw=xr?0:az(Z)-HEAD;
  let q=mul(about(1,0,0,pitch),about(0,1,0,yaw)),f=[0,-R*(1-k),0];
- if(xr){const[up,back]=seat(o.eye||1.4),v=rot([-q[0],-q[1],-q[2],q[3]],[0,up(l),back(l)-BACK.xr]);f=f.map((x,i)=>x+w*v[i]);}else f[1]+=.93*on([1.6,.32],Z,step);
+ if(xr){const[up,back]=seat(o.eye||1.6),v=rot([-q[0],-q[1],-q[2],q[3]],[0,up(l),back(l)-BACK.xr]);f=f.map((x,i)=>x+w*v[i]);}else f[1]+=.93*on([1.6,.32],Z,step);
  if(o.held&&o.turned<1)q=slerp(o.held,q,o.turned||0);if(o.az)q=mul(q,about(0,1,0,o.az));
  return{Z,D:xr?Z-GIVER:Z,lw:l,w,f,q,k,xr,pitch,yaw,az:xr?HEAD:az(Z)+(o.az||0),relief:1-on(AT.relief,Z,step),life:1-on(AT.life,Z,step),like:on(AT.like,Z,step),swap:on(AT.swap,Z,step),swapc:on(AT.swapc,Z,step)};
  }
