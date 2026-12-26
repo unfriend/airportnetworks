@@ -7,7 +7,9 @@
 //                            the ten longest of each; STALLS.clear() forgets them. WINGS.slow is the same list
 const STALLS = (() => {
   const N = 40, two = () => ({ n: 0, ms: new Float64Array(N), who: new Array(N).fill(''), t: 0, end: 0, lw: 0, of: '' }), marks = []; let A = two(), B = two(), since = 0, seen = null, count = [0, 0, 0];
-  const over = () => { const i = GL.renderer.info; let more = ''; if (i.programs && i.programs.length > count[0]) more += ` +${i.programs.length - count[0]} programs`; if (i.memory.textures > count[1]) more += ` +${i.memory.textures - count[1]} pictures`; if (i.memory.geometries > count[2]) more += ` +${i.memory.geometries - count[2]} meshes`; API.part(more ? 'the drawing (' + more.trim() + ')' : 'the drawing'); A.end = performance.now(); since = Infinity; };   // (what is pressed between two frames belongs to none)
+  // (which thing is on show for the first time, where a frame's own drawing had to send something: only such a frame looks for it)
+  const met = new WeakSet(); let first = true; const fresh = () => { let name = ''; for (const id in GL.sets) GL.sets[id].group.traverseVisible(o => { if (o.geometry && !met.has(o.geometry)) { met.add(o.geometry); if (!name) name = ', first ' + id + ' ' + (o.name || (o.material && o.material.name) || 'a mesh'); } }); return name; };
+  const over = () => { const i = GL.renderer.info; let more = ''; if (i.programs && i.programs.length > count[0]) more += ` +${i.programs.length - count[0]} programs`; if (i.memory.textures > count[1]) more += ` +${i.memory.textures - count[1]} pictures`; if (i.memory.geometries > count[2]) more += ` +${i.memory.geometries - count[2]} meshes`; API.part(more ? 'the drawing (' + more.trim() + fresh() + ')' : 'the drawing'); A.end = performance.now(); since = Infinity; };   // (what is pressed between two frames belongs to none)
   const add = (n, d) => { if (A.n < N) { A.who[A.n] = n; A.ms[A.n++] = d; } };
   const told = F => { const L = []; for (let i = 0; i < F.n; i++) if (F.ms[i] >= .4) L.push([F.ms[i], F.who[i]]); L.sort((a, b) => b[0] - a[0]); return L.slice(0, 5).map(l => l[1] + ' ' + l[0].toFixed(1)).join(', '); };
   // (the browser's own list of what held the page up for 50 ms or more comes a little later: put to the frames it fell between)
@@ -19,7 +21,7 @@ const STALLS = (() => {
       if (d >= 2) { const n = 'inside: ' + name; try { performance.measure(n, { start: t0, end: t }); } catch (e) { return; } marks.push(n); if (marks.length > 300) performance.clearMeasures(marks.shift()); }
     },
     part(name) { const t = performance.now(), d = t - since; since = t; if (d > .05) add(name, d); },
-    drawn() { API.part('panels and hands'); const i = GL.renderer.info; count[0] = i.programs ? i.programs.length : 0; count[1] = i.memory.textures; count[2] = i.memory.geometries; },
+    drawn() { if (first) { first = false; fresh(); } API.part('panels and hands'); const i = GL.renderer.info; count[0] = i.programs ? i.programs.length : 0; count[1] = i.memory.textures; count[2] = i.memory.geometries; },
     frame(xr, lw, of) {
       const t = performance.now(), gap = t - A.t, hz = xr && HOST.session && HOST.session.frameRate || (xr ? 72 : 60); if (seen === null) watch(); API.js = A.end - A.t; API.ms = 1000 / hz; API.late = !!A.t && gap > 1500 / hz;
       if (A.t && gap > (xr ? 1500 / hz : 45) && gap < 4000) {

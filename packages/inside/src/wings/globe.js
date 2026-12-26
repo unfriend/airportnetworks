@@ -20,9 +20,11 @@ const LIVING = (() => {
   const GAIN = [1.25, .92, .62], VEIL = [0, 0, .010];
   // (its ground goes first, under its clouds, and then they do, over the very same clouds of the other: so nothing of the weather ever thins)
   // (as it goes it is a sheet over the other Earth and all that is on it: drawn after it, a hair nearer to the eye, thinner and thinner)
+  // (each thing by its own place in the row, between the other Earth's last, 8.7, and the names, 10. Not by its group's: that would put it after all there is, the panel and the pointer's ray too)
+  const lift = () => set.group.traverse(o => { if (o.isGroup || o.userData.lifted) return; o.userData.lifted = true; if (o.renderOrder >= 0) o.renderOrder = 8.8 + .1 * o.renderOrder; });
   function make() {
     set = SETS.world(K); root.add(set.group); Object.assign(S.world, set.params, { world_a: 1 }); set.uA.value = 1;
-    set.group.traverse(o => { if (o.isGroup) o.renderOrder = 10; if (/^(clouds|air)$/.test(o.name)) o.material.uniforms.uA = over; if (o.material) { o.material.polygonOffset = true; o.material.polygonOffsetFactor = 0; o.material.polygonOffsetUnits = -9000; plain(o.material); } }); return set;
+    lift(); set.group.traverse(o => { if (/^(clouds|air)$/.test(o.name)) o.material.uniforms.uA = over; if (o.material) { o.material.polygonOffset = true; o.material.polygonOffsetFactor = 0; o.material.polygonOffsetUnits = -9000; plain(o.material); } }); return set;
   }
   // (a page's lens finishes the whole picture, by the film layer's own curve: what is drawn here is finished already, so there it is given as the light that will show as it is meant)
   const uPlain = { value: 0 }, BACK = `
@@ -42,7 +44,7 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
   // ---- the network: what is picked, a way between two, the towers (its explore mode's own look; what is left out: communities, closures)
   const NETS = (() => {
     const { NET, bestPath } = AIRNET, N = { sel: -1, way: null, towers: false, t0: 0, tower: 0 }, CYAN = [.30, .88, 1], VIOLET = [.72, .52, 1], ok = i => Number.isInteger(i) && i >= 0 && i < NET.N, ends = sel => (/^air:/.test(sel || '') ? sel.slice(4).split('-').map(c => N.find(c)) : [-1]), SHOW = [6.98, 6.62]; let shown = null, hl = null;
-    const light = i => { if (shown === i) return; shown = i; const nb = ok(i) ? Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1])) : null; hl = set.highlight('sel', nb && nb.map(j => [i, j]), CYAN, { radius: .0015, spread: .5, seed: i + 1 }); };
+    const light = i => { if (shown === i) return; shown = i; const nb = ok(i) ? Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1])) : null; hl = set.highlight('sel', nb && nb.map(j => [i, j]), CYAN, { radius: .0015, spread: .5, seed: i + 1 }); lift(); };
     Object.assign(N, {
       pick: ray => set.pick(ray.ray ? ray : { ray }), at: i => set.top(i, true, .006), name: i => [NET.code[i], NET.city[i], NET.country[i], NET.deg[i]],
       // (for the panel: sets/net_card.js. follow: what is chosen there, as 'air:VIE')
@@ -51,7 +53,7 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
       // (a second airport: the way to it; a third begins anew)
       next(sel, i) { const [a, b] = ends(sel); return 'air:' + (ok(a) && !ok(b) && a !== i ? NET.code[a] + '-' : '') + NET.code[i]; }, between(sel) { if (sel === N.wayOf) return N.wayIs; const [a, b] = ends(sel), r = ok(a) && ok(b) ? bestPath(a, b, null) : null; N.wayOf = sel; return (N.wayIs = (r && r.path) || null); },
       select(i) { N.none(); if (ok(i)) { N.sel = i; N.t0 = -1; } }, none() { N.sel = -1; N.way = null; set.onPath(null); set.highlight('xpath', null); },
-      path(i, j) { N.none(); const r = ok(i) && ok(j) && i !== j ? bestPath(i, j, null) : null; N.way = r && r.path; if (r) { N.t0 = -1; set.onPath(r.path); set.highlight('xpath', r.path.slice(0, -1).map((p, k) => [p, r.path[k + 1]]), VIOLET, { radius: .0026, hops: r.path.slice(0, -1).map((_, k) => k + 1) }); } return N.way; },
+      path(i, j) { N.none(); const r = ok(i) && ok(j) && i !== j ? bestPath(i, j, null) : null; N.way = r && r.path; if (r) { N.t0 = -1; set.onPath(r.path); set.highlight('xpath', r.path.slice(0, -1).map((p, k) => [p, r.path[k + 1]]), VIOLET, { radius: .0026, hops: r.path.slice(0, -1).map((_, k) => k + 1) }); lift(); } return N.way; },
       put(P, net, t) {
         if (N.t0 < 0) N.t0 = t; const own = ok(N.sel), way = N.way, near = OUTSIDE.on(SHOW, P.Z, x => x), a = net * P.life; N.tower += ((N.towers ? 1 : 0) - N.tower) * .08; light(way ? -1 : own ? N.sel : near > 0 ? VIA.HOME : -1);
         Object.assign(S.world, { world_x: 1, world_xrm: 1, world_nodes: a, world_routes: a, world_route_a: way ? .3 : own ? .45 : 1 - .7 * near, world_focus: way ? 1 : 0, world_sel: own ? N.sel : -1, world_degh: a * N.tower, world_dim: a * (own || way ? .34 : .26),

@@ -8885,6 +8885,9 @@ hall, and a ride waits where it is until those of its way are there.
 | the nose | 22 of 794 | 47 ms | 31 of 957 | 31 ms |
 | the brain | 75 of 741 | 122 ms | 16 of 979 | 89 ms (one frame, something drawn without having been sent) |
 
+**The same on `28631f97`** (23:16 UTC, with the reworked man, one organ a step and the heart joined; job `20261226-231559-zs4f`): brain 12 of 976 missed (one frame of 66 ms at -.46), liver 86 of 890, heart 64 of 890, nose 26 of 969, arm 110 of
+902. On the way nothing is longer than 30 ms but that one frame; the misses come while the view still stands and programs are linked, single frames of 100 to 222 ms with 3 to 5 ms of our own script in them. Aim: most of them behind the loading card.
+
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
 
