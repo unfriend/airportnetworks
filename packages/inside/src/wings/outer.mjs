@@ -12,7 +12,22 @@ export const EDITS = {
     // (dive3's page has a dusk of its own over the plain, for a sun on the horizon; ours is one evening on every device: the headset's)
     ['const onPage=()=>D3.u.uSeat.value.length()<3.7;', 'const onPage=()=>false;'],
     // (while the city with its park is not there yet the region stands whole, with no hole where they belong: vienna.js, put)
-    ['const GONE=REGION_CITY.hand-REGION_CITY.slow;', 'let GONE=REGION_CITY.hand-REGION_CITY.slow;REGION_CITY.alone=x=>{GONE=x?-99:REGION_CITY.hand-REGION_CITY.slow;};'],
+    // (the painted town lay over the land from far off, a round patch with an edge of its own: the land's picture of ours has the real town in it, and that serves until its texels show. Only then does the
+    // painted one come in, by height, over eight tenths of a decade, as one goes down)
+    ['REGION_CITY={from:5.7,hand:4.9,slow:.1,', 'REGION_CITY={solid:3.7,from:4.5,hand:4.9,slow:.1,'],
+    ['uOut.value.w=Math.min(1,Math.max(0,(HAND-Z)/REGION_CITY.slow));', 'uOut.value.w=Math.min(1,Math.max(0,(HAND-Z)/(HAND-REGION_CITY.solid)));'],
+    // (and until it is solid, and while it is not loaded at all, the ring of land round it is a whole piece, and so is the river: under it once it is)
+    ['[far]=yield*outer(g,g.index.array.subarray(q.start,q.start+q.count),9500)', '[far,near]=yield*outer(g,g.index.array.subarray(q.start,q.start+q.count),9500)'],
+    ['new THREE.BufferAttribute(Uint32Array.from(far),1)', 'new THREE.BufferAttribute(Uint32Array.from(far.concat(near)),1)'],
+    ['{tris:far.length/3})', '{tris:(far.length+near.length)/3,far:far.length,all:far.length+near.length})'],
+    ['ring.visible=here.ring(Z);', 'if((ring.visible=here.ring(Z))){const q=ring.geometry,d=q.userData;q.setDrawRange(0,Z<=REGION_CITY.solid?d.far:d.all);}'],
+    ['run=Z=>(Z<=GONE?runs.out:runs.all)', 'run=Z=>(Z<=REGION_CITY.solid?runs.out:runs.all)'],
+    ['const GONE=REGION_CITY.hand-REGION_CITY.slow;', 'const GONE=REGION_CITY.hand-REGION_CITY.slow;REGION_CITY.alone=x=>{REGION_CITY.solid=x?-99:3.7;};'],
+    // (and they are lit from one side by a low sun: bright flanks, grey ones, not white all over)
+    ['vC = uSun * vec3(4.0, 3.2, 2.15)', 'vC = uSun * vec3(3.7, 2.95, 2.05)'],
+    ['l = clamp(0.36 + dot(m.rg - 0.5, vK.xy) * 1.9 + 0.20 * vK.z, 0.0, 1.35);', 'l = clamp(0.18 + dot(m.rg - 0.5, vK.xy) * 2.9 + 0.14 * vK.z + 0.16 * min(vE.x, 1.0), 0.02, 1.35);'],
+    // (the small clouds' shadows on the land, which the giver keeps for a page: without them they are flecks lying on it)
+    ['shade.visible=puffs.visible&&EARTH.onPage()', 'shade.visible=puffs.visible'],
     // (one evening: its sun stands still)
     ['const rows=D3_MOOD.map(m=>{', 'const rows=viennaMood(D3_MOOD).map(m=>{'],
     // (no ember in the light round the town: that sun stands too high for it)
@@ -30,11 +45,11 @@ export const EDITS = {
     ['uniform highp vec4 uAirR, uGr, uTi;', 'uniform highp vec4 uAirR, uGr, uTi, uWe; varying highp vec4 vWe;'],
     // (the lakes mirror the sun as the river does, and the land grows blue with the air towards the rim of the picture. From under eighty kilometres the haze of a summer's evening lies in the plain: forty
     // kilometres off half the land is gone in it, blue, and at the skyline as pale as the sky; hills stand out of it, line behind line)
-    ['vHalf -= n; vLs.y = -24.0 * dot(vHalf, vHalf);', 'vHalf -= n; vLs.y = -24.0 * dot(vHalf, vHalf); if (abs(uGl.x) + abs(uGl.y) > 0.0) { vec2 g = d3Glint(V); vLs.y = -0.5 * dot(g, g); vLs.x *= 1.5; } { vec2 z = p.xz * sqrt(m2); float f = uWe.z * (0.09 * smoothstep(0.3, 1.9, length(z)) + 0.15 * smoothstep(0.1, -1.4, z.y)); vSun *= 1.0 - f; vAmb *= 1.0 - f; vRef *= 1.0 - f; vOver.rgb += uAir * mix(vec3(1.0, 0.98, 0.94), vec3(0.62, 0.92, 1.36), clamp((uZ - 4.0) * 2.0, 0.0, 1.0)) * (f * day); } { float w = smoothstep(4.9, 4.2, uZ); if (w > 0.0) { float k = sqrt(m2) * exp2(3.3219281 * uZ) * 0.5, up = (length(p + vec3(0.0, uAirR.y, 0.0)) - uAirR.y) * k, f = 1.0 - exp(-max(distance(p, e) * k * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0 * exp(-clamp((up - 190.0) / 420.0, 0.0, 0.8))); vec3 c = uAir * mix(vec3(0.44, 0.66, 1.12), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)); f *= w; vSun *= 1.0 - f; vAmb *= 1.0 - f; vRef *= 1.0 - f; vLs.x *= 1.0 - f; vOver.rgb += c * (f * day); } }'],
+    ['vHalf -= n; vLs.y = -24.0 * dot(vHalf, vHalf);', 'vHalf -= n; vLs.y = -24.0 * dot(vHalf, vHalf); if (abs(uGl.x) + abs(uGl.y) > 0.0) { vec2 g = d3Glint(V); vLs.y = -0.5 * dot(g, g); vLs.x *= 1.5; } { vec2 z = p.xz * sqrt(m2); float f = uWe.z * (0.09 * smoothstep(0.3, 1.9, length(z)) + 0.15 * smoothstep(0.1, -1.4, z.y)); vSun *= 1.0 - f; vAmb *= 1.0 - f; vRef *= 1.0 - f; vOver.rgb += uAir * mix(vec3(1.0, 0.98, 0.94), vec3(0.76, 0.94, 1.18), clamp((uZ - 4.0) * 2.0, 0.0, 1.0)) * (f * day); } { float w = smoothstep(4.9, 4.2, uZ); if (w > 0.0) { float k = sqrt(m2) * exp2(3.3219281 * uZ) * 0.5, up = (length(p + vec3(0.0, uAirR.y, 0.0)) - uAirR.y) * k, f = 1.0 - exp(-max(distance(p, e) * k * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0 * exp(-clamp((up - 190.0) / 420.0, 0.0, 0.8))); vec3 c = uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)); f *= w; vSun *= 1.0 - f; vAmb *= 1.0 - f; vRef *= 1.0 - f; vLs.x *= 1.0 - f; vOver.rgb += c * (f * day); } }'],
     // (in a headset one looks along the water and not down on it, and then a river at evening is as bright as the low sky in it)
     ['f = 0.055 + 0.52 * f;', 'f = 0.055 + 0.52 * f; f *= 1.0 + 1.9 * step(abs(uGl.x) + abs(uGl.y), 0.0) * smoothstep(2.6, 3.0, uZ) * smoothstep(4.8, 4.2, uZ);'],
     // (the river goes into that haze with its land: it shone through it, a white line before the hills)
-    ['vUv = vec2(sqrt(own / l), 10.0 / uBand.x);', 'vUv = vec2(sqrt(own / l), 10.0 / uBand.x); { float f = (1.0 - exp(-max(d * sqrt(m2) * exp2(3.3219281 * uZ) * 0.5 * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ); vWat.rgb *= 1.0 - f; vGl *= (1.0 - f) * (1.0 - f); vBar *= 1.0 - f; vVeil.rgb = vVeil.rgb * (1.0 - f) + uAir * mix(vec3(0.44, 0.66, 1.12), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f; }'],
+    ['vUv = vec2(sqrt(own / l), 10.0 / uBand.x);', 'vUv = vec2(sqrt(own / l), 10.0 / uBand.x); { float f = (1.0 - exp(-max(d * sqrt(m2) * exp2(3.3219281 * uZ) * 0.5 * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ); vWat.rgb *= 1.0 - f; vGl *= (1.0 - f) * (1.0 - f); vBar *= 1.0 - f; vVeil.rgb = vVeil.rgb * (1.0 - f) + uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f; }'],
     ['vSun = vec3(0.0); vAmb = vec3(0.0); vRef = vec3(0.0); vLs = vec4(0.0);', 'vSun = vec3(0.0); vAmb = vec3(0.0); vRef = vec3(0.0); vLs = vec4(0.0); { vec2 m = p.xz * (sqrt(m2) * exp2(3.3219281 * uZ) * 0.5); float r = length(m); vWe = vec4(m / 3.6e5, uWe.x * (1.0 - smoothstep(8.0e5, 1.3e6, r)), uWe.z * (1.0 - smoothstep(8.0e5, 1.3e6, r)) * smoothstep(5.2e4, 7.0e4, r)); }'],
     ['uniform highp vec3 uSun; uniform highp vec4 uTi; uniform highp float uSoft;', `uniform highp vec3 uSun; uniform highp vec4 uTi, uWe; uniform highp float uSoft; varying highp vec4 vWe; uniform sampler2D uWea, uLandC, uFineC, uAround, uWood; uniform highp vec2 uRing; uniform highp float uBy;
 float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); return smoothstep(k, k + 0.17, w.r); }`],
@@ -85,18 +100,25 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     ['uniform sampler2D uLawn, uTurf, uTuft;', 'uniform sampler2D uLawn, uTurf, uTuft, uHall, uWest, uPark; uniform float uWst, uAway; uniform vec2 uReal;'],
     // (the clouds hang eleven kilometres up: who goes up comes nearer to them, and they spread and sink away to the sides; uRise: how much of that height is still over the eye. Low down on the skyline stand
     // the hills round Vienna, in the picture's blue: seen from the meadow; from forty metres up the land itself is there, and its own hills)
-    ['uClouds:v1(null),', 'uClouds:v1(null),uRise:v1(1),'],
-    ['uniform sampler2D uClouds;', 'uniform sampler2D uClouds; uniform highp float uRise;'],
+    ['uClouds:v1(null),', 'uClouds:v1(null),uRise:v1(1),uLimb:v4(1,1,0,0),'],
+    // (the air on the Earth's edge, which the giver leaves out over its black: a thin blue light on the skyline, white and a little warm at its foot, forty kilometres of it however far off it is. uLimb: how far
+    // the skyline lies under the level, how broad that light, how much of it)
+    ['vec3 c = d3Far(normalize(vV));', 'vec3 c = d3Far(normalize(vV)); if (uLimb.z > 0.0) { vec3 D = normalize(vN); float e = max(D.y + uLimb.x, 0.0) / uLimb.y, k = dot(D, uKey) * 0.5 + 0.5; c += (vec3(0.20, 0.40, 0.88) * exp2(-1.6 * e) + vec3(0.62, 0.52, 0.42) * exp2(-6.0 * e)) * (uLimb.z * (0.45 + 0.75 * k)); }'],
+    ['uniform sampler2D uClouds;', 'uniform sampler2D uClouds; uniform highp float uRise; uniform highp vec4 uLimb;'],
     ['vec4 a = texture2D(uClouds, D.xz * (0.47 / (1.0001 + D.y)) + 0.5),', 'vec3 E = normalize(vec3(D.x * uRise, D.y, D.z * uRise)); vec4 a = texture2D(uClouds, E.xz * (0.47 / (1.0001 + E.y)) + 0.5); a.a *= mix(smoothstep(0.42, 0.84, uRise), 1.0, 0.7 * smoothstep(0.16, 0.03, abs(D.y))); vec4'],
     ['r = mix(a.y, 0.6, low),', 'r = a.y,'],
     ['+ 0.25 * m * g.x);', '+ 0.25 * m * g.x); c *= mix(vec3(1.0), vec3(0.52, 0.62, 0.76), texture2D(uClouds, D.xz * (0.47 / (1.0001 + D.y)) + 0.5).b * smoothstep(0.9945, 0.9968, uRise));'],
     // (Vienna's roofs are old tiles, browner than bricks, on the houses as in the ground's picture of them; the old town inside its ring no darker than the rest, and the ring a street, no band of gold)
-    ['varying highp vec2 vPic; uniform sampler2D uPic, uTown, uRoof;', 'varying highp vec2 vPic; vec3 vTile(vec3 c, vec3 L) { float y = dot(c, vec3(0.3, 0.6, 0.1)), r = length(L.xz * 15000.0 - vec2(-1600.0, 780.0)), o = smoothstep(820.0, 540.0, r); c = mix(c, y * vec3(1.32, 0.93, 0.76), min(0.36 + 0.3 * o, 0.6) * clamp(1.6 * (c.r / (y + 0.001) - 1.2), 0.0, 1.0)); return c * (1.0 + 0.35 * o) * (1.0 - 0.38 * smoothstep(0.17, 0.27, y) * smoothstep(540.0, 700.0, r) * smoothstep(1300.0, 1050.0, r)); } uniform sampler2D uPic, uTown, uRoof;'],
+    ['varying highp vec2 vPic; uniform sampler2D uPic, uTown, uRoof;', 'varying highp vec2 vPic; vec3 vTile(vec3 c, vec3 L) { float y = dot(c, vec3(0.3, 0.6, 0.1)), r = length(L.xz * 15000.0 - vec2(-1600.0, 780.0)), o = smoothstep(820.0, 540.0, r); c = mix(c, y * vec3(1.22, 0.95, 0.83), min(0.52 + 0.24 * o, 0.74) * clamp(1.6 * (c.r / (y + 0.001) - 1.2), 0.0, 1.0)); return c * (1.0 + 0.35 * o) * (1.0 - 0.38 * smoothstep(0.17, 0.27, y) * smoothstep(540.0, 700.0, r) * smoothstep(1300.0, 1050.0, r)); } uniform sampler2D uPic, uTown, uRoof;'],
     ['s.alb = mix(s.alb * b, c.rgb, vWorn.x);', 's.alb = vTile(mix(s.alb * b, c.rgb, vWorn.x), L);'],
     ['s.sun = clamp(vKind.z, 0.0, 1.0); s.alb *= b;', 's.sun = clamp(vKind.z, 0.0, 1.0); s.alb = vTile(s.alb * b, L);'],
-    ['varying highp vec4 vWater, vGl, vN2, vMix, vRag; uniform sampler2D uPic, uTile;', 'varying highp vec4 vWater, vGl, vN2, vMix, vRag; vec3 vTile(vec3 c, vec3 L) { float y = dot(c, vec3(0.3, 0.6, 0.1)), r = length(L.xz * 15000.0 - vec2(-1600.0, 780.0)), o = smoothstep(820.0, 540.0, r); c = mix(c, y * vec3(1.32, 0.93, 0.76), min(0.36 + 0.3 * o, 0.6) * clamp(1.6 * (c.r / (y + 0.001) - 1.2), 0.0, 1.0)); return c * (1.0 + 0.35 * o) * (1.0 - 0.38 * smoothstep(0.17, 0.27, y) * smoothstep(540.0, 700.0, r) * smoothstep(1300.0, 1050.0, r)); } uniform sampler2D uPic, uTile;'],
+    ['varying highp vec4 vWater, vGl, vN2, vMix, vRag; uniform sampler2D uPic, uTile;', 'varying highp vec4 vWater, vGl, vN2, vMix, vRag; vec3 vTile(vec3 c, vec3 L) { float y = dot(c, vec3(0.3, 0.6, 0.1)), r = length(L.xz * 15000.0 - vec2(-1600.0, 780.0)), o = smoothstep(820.0, 540.0, r); c = mix(c, y * vec3(1.22, 0.95, 0.83), min(0.52 + 0.24 * o, 0.74) * clamp(1.6 * (c.r / (y + 0.001) - 1.2), 0.0, 1.0)); return c * (1.0 + 0.35 * o) * (1.0 - 0.38 * smoothstep(0.17, 0.27, y) * smoothstep(540.0, 700.0, r) * smoothstep(1300.0, 1050.0, r)); } uniform sampler2D uPic, uTile;'],
+    // (from three kilometres up its roofs would be a glitter of single points: the picture's smaller copies; and Saint Stephen's, by which one knows the town, half as large again from up there)
+    ['vRag.zw -= 0.5; vGl =', 'vBake.z += 0.75 * smoothstep(3.2, 3.6, uZ); vRag.zw -= 0.5; vGl ='],
+    ['float low = p.y * 15000.0, w = cityLift(p),', 'vec2 own = p.xz; { vec2 c = vec2(-1601.0, 780.0) / 15000.0, d = p.xz - c; if (dot(d, d) < 4.6e-5) { float s = 1.0 + 0.55 * smoothstep(2.9, 3.4, uZ); p.xz = c + d * s; p.y *= s; } } float low = p.y * 15000.0, w = cityLift(p),'],
+    ['vPic = p.xz * uWin.x + uWin.yz;', 'vPic = own * uWin.x + uWin.yz;'],
     // (the far town goes into the same air as the land round it, or it is a brown island in a blue country)
-    ['vHaze = lOver * r; so = 1.0 - r;', 'vHaze = lOver * r; so = 1.0 - r; { float f = r * (1.0 - exp(-max(length((uEyeC - uDraw[3].xyz) * B / dot(B[0], B[0]) - p) * length(B[0]) * exp2(3.3219281 * uZ) * 0.5 * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ); vAir *= 1.0 - f; o *= 1.0 - f; vHaze = vHaze * (1.0 - f) + uAir * mix(vec3(0.44, 0.66, 1.12), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f; }'],
+    ['vHaze = lOver * r; so = 1.0 - r;', 'vHaze = lOver * r; so = 1.0 - r; { float f = r * (1.0 - exp(-max(length((uEyeC - uDraw[3].xyz) * B / dot(B[0], B[0]) - p) * length(B[0]) * exp2(3.3219281 * uZ) * 0.5 * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ); vAir *= 1.0 - f; o *= 1.0 - f; vHaze = vHaze * (1.0 - f) + uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f; }'],
     ['c.rgb *= vMix.x * t + vMix.y * h.b + vMix.z;', 'c.rgb = vTile(c.rgb, L) * (vMix.x * t + vMix.y * h.b + vMix.z);'],
     // (the city's woods: greener, tree by tree lighter and darker, with lawns between the trees)
     ['k > 4.5 ? vec3(3.3, 2.6, 2.8) : vec3(', 'k > 4.5 ? vec3(2.55, 2.55, 2.45) : vec3('],
@@ -110,10 +132,13 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     // (the light all four levels share is made once: the globe made it anew, so a level that stood before it kept a light that nobody set, and was black)
     ['EARTH.forget();EARTH.shared();yield;', 'EARTH.shared();yield;'],
     // (one evening sky from the hall up to forty kilometres over it: its warm low light and its long clouds, which the giver has only over the park; the clouds are a picture of ours, sets/vienna.js)
-    ['[4.6,.20,.110,.040,0],[3.8,.377,.205,.067,0],[3.3,.46,.250,.080,.6],[2.7,.50,.275,.095,1]', '[4.6,.20,.110,.040,0],[4.15,.38,.208,.070,.6],[3.7,.47,.256,.083,1],[2.7,.50,.275,.095,1]'],
+    ['[4.6,.20,.110,.040,0],[3.8,.377,.205,.067,0],[3.3,.46,.250,.080,.6],[2.7,.50,.275,.095,1]', '[4.6,.30,.165,.056,0],[4.15,.40,.219,.073,.6],[3.7,.47,.256,.083,1],[2.7,.50,.275,.095,1]'],
     ["()=>{const t=FORMS.tex('park.sky');t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;if(D3.u.uClouds)D3.u.uClouds.value=t;},", '()=>{},'],
     // (the trees next to the seat, all the way down, in the round and not as pictures: they stand round their own pictures, src/models/grove.mjs)
-    ["function*(){for(const[n,of]of[['cards','card'],", "function*(){for(const k of['a','b','c','o']){if(!FORMS.has('crowd','grove.at.'+k))continue;const geo=yield*parkCopies('grove.at.'+k,'grove.'+k,0),mat=parkGreen(geo,null,null);add({name:'near '+k,geo,mat,crowd:true,order:-1,to:1,share:.03,over:1.6});yield;}},function*(){for(const[n,of]of[['cards','card'],"],
+    ["function*(){for(const[n,of]of[['cards','card'],", "function*(){for(const k of['a','b','c','s','o']){if(!FORMS.has('crowd','grove.at.'+k))continue;const geo=yield*parkCopies('grove.at.'+k,'grove.'+k,0),mat=parkGreen(geo,null,null);add({name:'near '+k,geo,mat,crowd:true,order:-1,to:1,share:.03,over:1.6});yield;}},function*(){for(const[n,of]of[['cards','card'],"],
+    // (four kinds of tree were four trees: each one now has a crown of its own, by where it stands: leaning, one side fuller, the waist high or low, taller or broader; its picture is as broad as it is)
+    ['p.y *= 1.0 + k.x; vBake.y *= 1.0 - abs(k.z);', 'p.y *= 1.0 + k.x; vBake.y *= 1.0 - abs(k.z); { float g = at.x * 0.73 + at.z * 1.31, c = smoothstep(2.0, 7.0, p.y), r = dot(p.xz, p.xz) + 1.0; p.xz *= 1.0 + c * (0.04 + 0.15 * sin(p.y * 0.36 + g * 2.1) + 0.17 * (cos(g * 1.7) * (p.x * p.x - p.z * p.z) + 2.0 * sin(g * 1.7) * p.x * p.z) / r + 0.10 * sin(g * 3.1)); p.xz += c * 0.045 * p.y * vec2(sin(g * 4.3), cos(g * 2.7)); p.y *= 1.0 + 0.10 * sin(g * 5.3); }'],
+    ['(r * p.x + u * p.y * (1.0 + k.x) + e * p.z) * A', '(r * p.x * (1.06 + 0.20 * sin(at.x * 2.26 + at.z * 4.06)) + u * p.y * (1.0 + k.x) + e * p.z) * A'],
     // (and what stood where the house is, and twenty metres round it: trees, people, their blankets)
     ['const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(', 'const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(OUTSIDE.clear(all.pos[4*i],all.pos[4*i+2])>=OUTSIDE.CLEAR&&('],
     ['r<some[1]))I.push(i);}', 'r<some[1])))I.push(i);}'],
@@ -124,6 +149,11 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
   globe: [
     ['W.xr = !!(r.xr && r.xr.isPresenting);', 'W.xr = WING.xr;'],
     ['opens(cam);', ''],
+    // (in a headset its planes and ships had one size, made for a ball one holds; ours grows till it fills the room, and they were debris three hundred kilometres long: points of light on fine arcs, a few
+    // pixels each at any height)
+    ['F.uK.value = W.xr ? 1 : Math.max(0.10, Math.pow(Math.max(0.04, W.dist - 1) / 2.6, 0.55));', 'F.uK.value = W.xr ? Math.min(.8, Math.max(.03, .21 * (W.dist - 1))) : Math.max(.06, .62 * Math.pow(Math.max(.04, W.dist - 1) / 2.6, .7));'],
+    ['far = uK < 0.999 ? sm((uK - 0.25) / 0.40) : 0.6,', 'far = 0.75,'],
+    ['X.uSmall.value = W.xr ? 0.75 :', 'X.uSmall.value = W.xr ? Math.min(.75, Math.max(.05, .22 * near)) :'],
     // (the thinned ground, src/models/globe.mjs, comes zipped; a headset's sheet of clouds with half the triangles)
     ["take('ground.bin', r => r.arrayBuffer().then(b => { L.ground = b; }));", "take('ground.bin', r => r.arrayBuffer().then(async b => { L.ground = new Uint8Array(b)[0] === 0x1f ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }));"],
     ['sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);', 'sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 16);'],

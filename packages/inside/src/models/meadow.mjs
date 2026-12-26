@@ -83,8 +83,8 @@ function paint(e, n) {   // [red, green, blue], and how much of the turf's own l
 const AS = { a: ['a', 1, 0], b: ['b', 1, 0], c: ['c', 1, 0], d: ['d', 1, 0], e: ['d', WIDE.e / WIDE.d, .5], f: ['c', WIDE.f / WIDE.c, .9] }, KINDS = { a: ['chestnut', 21], b: ['lime', 8], c: ['poplar', 4], d: ['pine', 6] };
 function sun(k) {
   const S = new Shade(HALF, k), P = {}; for (const q in KINDS) P[q] = tree(plan(...KINDS[q]), LEVELS.t1); const near = (e, n, h) => e + 2.6 * h > -HALF && e < HALF + 9 && Math.abs(n) < HALF + 9;
-  for (const t of trees()) { if (t.over || (t.deep || 0) > 60 || gone(t) || !near(t.e, t.n, 24 * t.s)) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(t.e, t.n, .34 * t.wide, .42); }
-  for (const t of OURS) { S.cast(P[t.kind], t); S.under(t.e, t.n, .34 * t.wide, .42); }
+  for (const t of trees()) { if (t.over || (t.deep || 0) > 60 || gone(t) || !near(t.e, t.n, 24 * t.s)) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(t.e, t.n, .40 * t.wide, .56); }
+  for (const t of OURS) { S.cast(P[t.kind], t); S.under(t.e, t.n, .40 * t.wide, .56); }
   const bush = tree(plan('shrub', 3), LEVELS.bush); for (const t of shrubs()) if (near(t.e, t.n, 3)) { S.cast(bush, t); S.under(t.e, t.n, 1.8 * t.s, .5); }
   { const b = 215 * Math.PI / 180; S.cast(wheel(0), { e: WHEEL[0], n: WHEEL[1], yaw: -b }); S.under(WHEEL[0], WHEEL[1], 7, .4); } S.soft(1);
   // (in a wood's shade the coins of sun between the leaves, as dive3 has them)
@@ -97,7 +97,7 @@ function sun(k) {
 export const WEST = { e: -640, n: 380, w: 800 };
 function sunOver([ce, cn], half, k, long = 1) {   // (long: how much of a shadow's length)
   const S = new Shade(half, k), P = {}; for (const q in KINDS) P[q] = tree(plan(...KINDS[q]), LEVELS.t2 || LEVELS.t1); S.sx *= long; S.sz *= long;
-  for (const t of trees()) { const e = t.e - ce, n = t.n - cn, h = 24 * t.s; if (e + 2.6 * h < -half || e > half + 9 || Math.abs(n) > half + 9 || !AS[t.kind]) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, e, n, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(e, n, .34 * t.wide, .42); }
+  for (const t of trees()) { const e = t.e - ce, n = t.n - cn, h = 24 * t.s; if (e + 2.6 * h < -half || e > half + 9 || Math.abs(n) > half + 9 || !AS[t.kind]) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, e, n, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(e, n, .40 * t.wide, .56); }
   S.cast(houses().mesh, { e: -ce, n: -cn, s: 1 }); S.soft(1); return S;
 }
 // the whole park as it is, from an aeroplane (air-fetch.mjs; basemap.at, CC BY 4.0), over the giver's painted one: woods with no way through, the fair's roofs and streets, each path where it runs. Not
@@ -120,7 +120,7 @@ export default {
         const d = Math.max(0, box(...toHall(e, n))), here = T(-.5, .7, wildAt(e, n)), o = (1 - .46 * Math.exp(-d / 2.6)) * (1 - .34 * Math.max(0, T(-.5, .7, wildAt(e - .6, n)) - here)) * (1 + .14 * Math.max(0, here - T(-.5, .7, wildAt(e - .8, n)))), h = high(e, n) - high(e - .7, n), up = d > 1 && g[1] > .75 * g[0] ? clamp(1.5 * (bumps(e + .05, n) - bumps(e - .11, n)), -.42, .34) : 0, l = a * o * (1 + .30 * Math.max(0, h) + .45 * Math.min(0, h)) * (1 + up), green = d > 1 && g[1] > 1.2 * g[0];
         return (green ? coded(g, cloverAt(e, n)) : g).map(v => v * l).concat(q);
       });
-      P.repeat = false; return { maps: { 'park.hall': { col: P, q: .78 } } };
+      P.repeat = false; return { maps: { 'park.hall': { col: P, q: .70 } } };
     } },
     'park.real': { closed: false, async build(F) { const above = fromAbove(() => [1, 1]), { C, K } = await fromAir('air-park', REAL, (u, v) => above.at(u, v), 1.3), { w, h } = REAL, P = F.image(w, h, (u, v, x, y) => { const k = y * w + x; return [C[0][k], C[1][k], C[2][k], K[k]]; }); P.repeat = false; return { maps: { 'park.real': { col: P, q: .74 } } }; } },
     // the park west and south of the meadow, 800 m of it: somebody in a headset hangs over it, 300 m up, and looks straight down on it. The giver has two metres a texel there and crowns painted on the ground;

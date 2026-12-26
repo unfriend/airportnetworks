@@ -21,6 +21,11 @@ West of Vienna it is day, over the Black Sea the sun is setting, east of it is n
   which are the same day's in both and are open over the same two ellipses.
 - A headset's globe is a ball of about a metre at the height of your eyes, north up, its near side a metre off. It rolls towards you as it grows, and its surface never comes nearer than .7 m until it lies
   under you as land. From there on the ground stays level and never turns; only the seat over it moves.
+- Outdoors all of a headset's view stands further off than its seat says and is larger by as much (`OUTSIDE.stands`, read by `xrPlaceLife`: about 3 times from the park up, 2.2 round the ball, 1 at the roof
+  and in the hall): every angle stays, and nothing comes nearer than 2.3 m, so all of it is behind the panel. The globe's things take their place in the row one by one (8.8 to 9.7): a group's order would
+  put them after everything, the panel and the pointer too.
+- One air lies over the land, the river and the town (three texts, one formula: how far, times how much of that way is thick air at the eye's height). The painted town comes in by height, Z 4.5 to 3.7;
+  above that the land's own picture (`around.bin`) has it.
 - `globe` and `region` show as a pair, `city` and `park` as a pair. Until the second pair stands the region is drawn whole, so there is never a hole where the city will be.
 - The levels share one set of uniforms (`EARTH.shared`). The giver made it anew as its globe was built; here that line is changed, since from the hall the park is made first.
 - The story turns a set's group back to 0 each frame and sets its alpha: what a wing turns itself hangs in a group of its own inside.
