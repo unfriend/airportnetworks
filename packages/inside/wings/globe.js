@@ -3628,7 +3628,8 @@ void main() { vec3 n = normalize(gl_FrontFacing ? vN : -vN); float l = max(dot(n
  const k=O.R/P.w;root.scale.setScalar(k);q.set(P.q[0],P.q[1],P.q[2],P.q[3]);root.quaternion.copy(q);root.position.set(-P.f[0],-P.f[1],-P.f[2]).multiplyScalar(1/P.w).applyQuaternion(q);
  U.uT.value=t;U.uAll.value=a;U.uTall.value=line(TALL,P.Z);U.uUnit.value=k;U.uSize.value=P.xr? .8:1;U.uWide.value.set(P.xr? .0028:0,P.xr?0:1.55*px,0);if(seat)U.uSeat.value.copy(seat);return a;
  }
- return{HOME,ends,root,make,put,U};
+ const _b=new THREE.Vector3();function pick(ray){let best=-1,least=.022;for(const e of ends){_b.set(e.at[0],e.at[1],e.at[2]).applyMatrix4(root.matrixWorld).sub(ray.origin);const l=_b.length(),c=_b.dot(ray.direction)/l,w=Math.sqrt(Math.max(0,1-c*c));if(c>0&&l>.8&&w<least){least=w;best=e.i;}}return best;}
+ return{HOME,ends,root,make,put,pick,U};
 })();
 yield;const LIVING=(()=>{
  const CLOUDS=-3*Math.PI/180;
@@ -3655,12 +3656,13 @@ gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
 } }`;
  function plain(m){if(!m.fragmentShader||m.userData.plain)return;m.userData.plain=true;if(m.fragmentShader.split('void main()').length!==2)throw new Error('globe: a shader with no main of its own: '+m.name);m.fragmentShader=m.fragmentShader.replace('void main()','void mainAsItWas()')+BACK;m.uniforms.uPlain=uPlain;if(m.name==='air')m.defines=Object.assign({THIN:1},m.defines);else if(m.premultipliedAlpha||(m.blending===THREE.CustomBlending&&m.blendSrc===THREE.OneFactor))m.defines=Object.assign({OVERLAID:1},m.defines);m.needsUpdate=true;}
  const NETS=(()=>{
- const{NET,bestPath}=AIRNET,N={sel:-1,way:null,towers:false,t0:0,tower:0},CYAN=[.30,.88,1],VIOLET=[.72,.52,1],ok=i=>Number.isInteger(i)&&i>=0&&i<NET.N,SHOW=[6.98,6.62];let shown=null,hl=null;
+ const{NET,bestPath}=AIRNET,N={sel:-1,way:null,towers:false,t0:0,tower:0},CYAN=[.30,.88,1],VIOLET=[.72,.52,1],ok=i=>Number.isInteger(i)&&i>=0&&i<NET.N,ends=sel=>(/^air:/.test(sel||'')?sel.slice(4).split('-').map(c=>N.find(c)):[-1]),SHOW=[6.98,6.62];let shown=null,hl=null;
  const light=i=>{if(shown===i)return;shown=i;const nb=ok(i)?Array.from(NET.adj.subarray(NET.adjS[i],NET.adjS[i+1])):null;hl=set.highlight('sel',nb&&nb.map(j=>[i,j]),CYAN,{radius:.0015,spread:.5,seed:i+1});};
  Object.assign(N,{
- pick:ray=>set.pick(ray),at:i=>set.top(i,true,.006),name:i=>[NET.code[i],NET.city[i],NET.country[i],NET.deg[i]],
+ pick:ray=>set.pick(ray.ray?ray:{ray}),at:i=>set.top(i,true,.006),name:i=>[NET.code[i],NET.city[i],NET.country[i],NET.deg[i]],
  facts:()=>({airports:NET.N,routes:NET.E,shown:NET.E,direct:VIA.ends.length}),find:code=>NET.code.indexOf(code),mates:i=>Array.from(NET.adj.subarray(NET.adjS[i],NET.adjS[i+1])).sort((a,b)=>NET.deg[b]-NET.deg[a]),
- follow(sel){if(sel===N.asked)return;N.asked=sel;const i=/^air:/.test(sel)?N.find(sel.slice(4)):-1;if(ok(i))N.select(i);else if(N.sel>=0)N.none();},
+ follow(sel){if(sel===N.asked)return;N.asked=sel;const[i,j]=ends(sel);N.towers=sel==='air:^';if(ok(j)&&j!==i)N.path(i,j);else if(ok(i))N.select(i);else if(N.sel>=0||N.way)N.none();},
+ next(sel,i){const[a,b]=ends(sel);return'air:'+(ok(a)&&!ok(b)&&a!==i?NET.code[a]+'-':'')+NET.code[i];},between(sel){if(sel===N.wayOf)return N.wayIs;const[a,b]=ends(sel),r=ok(a)&&ok(b)?bestPath(a,b,null):null;N.wayOf=sel;return(N.wayIs=(r&&r.path)||null);},
  select(i){N.none();if(ok(i)){N.sel=i;N.t0=-1;}},none(){N.sel=-1;N.way=null;set.onPath(null);set.highlight('xpath',null);},
  path(i,j){N.none();const r=ok(i)&&ok(j)&&i!==j?bestPath(i,j,null):null;N.way=r&&r.path;if(r){N.t0=-1;set.onPath(r.path);set.highlight('xpath',r.path.slice(0,-1).map((p,k)=>[p,r.path[k+1]]),VIOLET,{radius:.0026,hops:r.path.slice(0,-1).map((_,k)=>k+1)});}return N.way;},
  put(P,net,t){

@@ -6,7 +6,7 @@
 //   NETKIT.silk(set, n, U, o)     n pieces of thread, each a bend of o.sub straight parts (1). at: iA, iB (ends, half width), iTa, iTb (the way it runs there; w: how its arch rises), iOa, iOb (the strand's place in its cord; w: its share of the arch),
 //                                 iCol (bytes: square-root colour, own light), iAux (bytes: where on the thread the piece begins and ends, when it comes, a seed), iSee (byte, live: chosen), iMid (bytes, with o.ride or o.mid)
 //   NETKIT.pearls(set, n, U, o)   n pearls, a triangle each. at: iPos (place, radius), iCol (square-root colour, own light), iAux (bytes: when it comes, chosen (live), iMid's two)
-//     o: move (GLSL: may change P, r / A, B, Ta, Tb, wa, wb, col, light, more: how much of it is there, much: how many hairs one stands for where it is finer than a pixel), head (its functions), ride: { head, uniforms, depth (a giver that writes its depth its own way: GLSL that turns c1.z into it) } a place that is drawn bent, dash (threads with a seed over .5 are broken into pieces with soft pointed ends, 8 dash (2 seed - 1) of them; phase, for move, shifts them), uniforms, order, sheen, lit
+//     o: move (GLSL: may change P, r / A, B, Ta, Tb, wa, wb, col, light, more: how much of it is there, much: how many hairs one stands for where it is finer than a pixel), head (its functions), ride: { head, uniforms, depth (a giver that writes its depth its own way: GLSL that turns c1.z into it) } a place that is drawn bent, clump (pearls: knobbly as a folded protein is), dash (threads with a seed over .5 are broken into pieces with soft pointed ends, 8 dash (2 seed - 1) of them; phase, for move, shifts them), uniforms, order, sheen, lit
 //   NETKIT.names(set, n, U, o)    n names beside their nodes, one drawing for all, never hidden by what stands before them. .say([[name, [x, y, z], radius, side (-1 left of it, 1 right), light, iMid's two], ...]) writes them.
 //                                 o: ride, move (as the pearls'), high: how high a line is, view units (.05), order
 //   NETKIT.lay(e, i, c)           writes one thread into pieces i ..: c: { pts, off, lift, w, col, light, when, seed, mid }; gives the next free piece
@@ -72,9 +72,9 @@ c *= uGain.w * uNetB.w; vec3 o = fxFin(c); gl_FragColor = vec4(o * a, a);
     const g = flat(n); g.setAttribute('position', new THREE.Float32BufferAttribute(strip.a, 3)); g.setIndex(strip.ix);
     for (const k of ['iA', 'iB', 'iTa', 'iTb', 'iOa', 'iOb']) put(g, k, 4, Float32Array, n); for (const k of ['iCol', 'iAux']) put(g, k, 4, Uint8Array, n); put(g, 'iSee', 1, Uint8Array, n, true); if (o.ride || o.mid) put(g, 'iMid', 4, Uint8Array, n);
     const own = Object.assign({ uSilk: v4(o.base === undefined ? .34 : o.base, o.sheen === undefined ? .9 : o.sheen, o.lit === undefined ? .55 : o.lit, o.dash || 0) }, U, o.uniforms, o.ride && o.ride.uniforms);
-    const m = over(vertexOnly(extra(FX.shader(set, 'net-silk', VSILK, FSILK, asked(o), own), o), o)), e = mesh(g, m, o.order === undefined ? 60 : o.order); e.name = 'net-silk';
-    // (what covers by a share leaves no depth, so a page's lens would blur it as the wall behind it: its middle is drawn once more, depth alone, and never in a headset)
-    const q = new THREE.ShaderMaterial({ name: 'net-silk-depth', defines: Object.assign({ NET_CORE: 1 }, m.defines), uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, transparent: true, depthWrite: true, colorWrite: false, toneMapped: false }); set.mats.push(q);
+    const m = over(vertexOnly(extra(FX.shader(set, 'net-silk', VSILK, FSILK, asked(o), own), o), o)), e = mesh(g, m, o.order === undefined ? 46 : o.order); e.name = 'net-silk';
+    // (what covers by a share leaves no depth, so a page's lens would blur it as the wall behind it: its middle is drawn once more, depth alone, and never in a headset: by this name the loader does not even make its program there)
+    const q = new THREE.ShaderMaterial({ name: 'fx-threads-depth', defines: Object.assign({ NET_CORE: 1 }, m.defines), uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, transparent: true, depthWrite: true, colorWrite: false, toneMapped: false }); set.mats.push(q);
     const w = new THREE.Mesh(g, q); w.frustumCulled = false; w.renderOrder = 900; Object.defineProperty(w, 'visible', { configurable: true, get: () => FX.u.uFin.value < .5, set() {} }); e.add(w); return e;
   }
   const VPEARL = `
@@ -89,7 +89,7 @@ vec3 E = fxEye() - P; float d = length(E); vec3 F = E / max(d, 1e-4), X = normal
 vec4 c0 = fxClip(P); float px = fxWide(c0), big = max(r, 0.75 * px), grow = 1.0 + 0.6 * px / big, on = uA${share} * fxFog(d) * fxRoom(P) * mix(min(r / big, 1.0), 1.0, 0.4 * lit) * see * more;
 vQ = position.xy * grow; vec3 Q = P + (X * vQ.x + Y * vQ.y) * big, D = P + F * r;
 vec4 n1 = vec4(F, 1.0); vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0);
-vC = col; vK = vec3(dot(X, uKey), dot(Y, uKey), dot(F, uKey)); vS = vec4(on, lit, big / px, 0.0); vBk = col * all * uGain.y;
+vC = col; vK = vec3(dot(X, uKey), dot(Y, uKey), dot(F, uKey)); vS = vec4(on, lit, big / px, fract(dot(iPos.xyz, vec3(0.0137, 0.0291, 0.0173)))); vBk = col * all * uGain.y;
 FX_LAST
 vec4 c1 = fxClip(Q), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; NET_NIGH
 gl_Position = on > 0.003 && r > 0.0 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
@@ -98,21 +98,25 @@ gl_Position = on > 0.003 && r > 0.0 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
   const FPEARL = `
 varying vec3 vC, vK, vBk; varying vec2 vQ; varying vec4 vS; uniform vec4 uPearl;
 ${HEAD}FX_HEAD
+NET_CLUMP
 void main() {
-float q = dot(vQ, vQ), a = clamp((1.0 - sqrt(q)) * vS.z + 0.5, 0.0, 1.0) * vS.x; if (a < 0.02) discard;
-float z = sqrt(max(1.0 - q, 0.0)), nk = dot(vec3(vQ, z), vK), k = clamp((nk + 0.25) / 1.25, 0.0, 1.0), h = clamp(2.0 * nk * z - vK.z, 0.0, 1.0); h *= h; h *= h; h *= h; h *= h;
-vec3 c = vBk * (0.45 + 0.55 * z) + vC * uKeyC * (k * uPearl.x * uGain.x) + (vC * 0.4 + vec3(0.5)) * (h * uPearl.y) + vC * (vS.y * uPearl.z * (0.35 + 0.65 * z)) + vC * ((1.0 - z) * (1.0 - z) * 0.6);
+float q = dot(vQ, vQ); NET_EDGE float a = clamp((1.0 - sqrt(q)) * vS.z + 0.5, 0.0, 1.0) * vS.x; if (a < 0.02) discard;
+float z = sqrt(max(1.0 - q, 0.0)), nk = dot(vec3(vQ, z), vK), sh = 1.0; NET_FACE float k = clamp((nk + 0.25) / 1.25, 0.0, 1.0), h = clamp(2.0 * nk * z - vK.z, 0.0, 1.0); h *= h; h *= h; h *= h; h *= h;
+vec3 c = vBk * ((0.45 + 0.55 * z) * sh) + vC * uKeyC * (k * uPearl.x * uGain.x) + (vC * 0.4 + vec3(0.5)) * (h * uPearl.y) + vC * (vS.y * uPearl.z * (0.35 + 0.65 * z) * sh) + vC * ((1.0 - z) * (1.0 - z) * 0.6);
 FX_BODY
 c *= uGain.w * uNetB.w; gl_FragColor = vec4(fxFin(c) * a, a);
 }
 `;
+  // (o.clump: seen from near not a ball but a folded chain: knobs in its outline and on its face, another for each; two waves in each other, asked twice, the second time a step towards the lamp)
+  const CLUMP = { NET_CLUMP: 'float cl9(vec3 p, float s) { vec3 v = vec3(1.0, 2.3, 3.7) * (6.283 * s); return dot(sin(p * 5.1 + v + 1.5 * sin(p.yzx * 3.3 + v.zxy)), vec3(0.3333)); }', NET_EDGE: 'float cs = smoothstep(4.0, 11.0, vS.z), c1 = cl9(vec3(vQ, sqrt(max(1.0 - q, 0.0))), vS.w); { float R9 = 1.0 - cs * 0.17 * (0.5 - 0.5 * c1); q /= R9 * R9; }',
+    NET_FACE: '{ float c2 = cl9(vec3(vQ, z) + 0.16 * normalize(vK + 1e-4), vS.w); nk += cs * 1.15 * (c1 - c2); sh = mix(1.0, 0.62 + 0.55 * smoothstep(-0.7, 0.6, c1), cs); }' };
   const C30 = Math.sqrt(3);
   function pearls(set, n, U, o = {}) {
     const g = flat(n); g.setAttribute('position', new THREE.Float32BufferAttribute([-C30, -1, 0, C30, -1, 0, 0, 2, 0], 3)); g.setIndex([0, 1, 2]);   // (one triangle round each: half of two)
     put(g, 'iPos', 4, Float32Array, n); put(g, 'iCol', 4, Uint8Array, n); put(g, 'iAux', 4, Uint8Array, n, true);
     const own = Object.assign({ uPearl: v4(o.key === undefined ? .9 : o.key, o.shine === undefined ? .55 : o.shine, o.lit === undefined ? 1.1 : o.lit, 0) }, U, o.uniforms, o.ride && o.ride.uniforms);
-    const m = over(vertexOnly(extra(FX.shader(set, 'net-pearls', VPEARL, FPEARL, asked(o), own), o), o)); m.depthWrite = true;
-    const e = mesh(g, m, o.order === undefined ? 61 : o.order); e.name = 'net-pearls'; return e;
+    const m = over(vertexOnly(extra(FX.shader(set, o.clump ? 'net-clumps' : 'net-pearls', VPEARL, FPEARL.replace(/NET_(CLUMP|EDGE|FACE)/g, k => (o.clump ? CLUMP[k] : '')), asked(o), own), o), o)); m.depthWrite = true;
+    const e = mesh(g, m, o.order === undefined ? 47 : o.order); e.name = 'net-pearls'; return e;
   }
   // ---- names
   const VNAME = `
@@ -130,7 +134,7 @@ vA1 = uA${share} * fxRoom(P) * more * iAux.y * smoothstep(0.55, 1.0, uNet.x) * u
   const FNAME = `
 varying vec2 vUv1; varying float vA1; uniform sampler2D uSay;
 ${HEAD}FX_HEAD
-void main() { vec4 t = texture2D(uSay, vUv1); float a = t.a * vA1; if (a < 0.01) discard; vec3 c = vec3(1.0, 0.95, 0.86) * 0.92;
+void main() { vec4 t = texture2D(uSay, vUv1); float a = t.a * vA1; if (a < 0.01) discard; vec3 c = vec3(1.0, 0.96, 0.89) * 1.25;
 FX_BODY
 gl_FragColor = vec4(fxFin(c) * t.r * vA1, a); }
 `;
@@ -138,10 +142,10 @@ gl_FragColor = vec4(fxFin(c) * t.r * vA1, a); }
     const rowsN = Math.ceil(n / 4), cv = document.createElement('canvas'), g = flat(0), c = cv.getContext('2d'); cv.width = 1024; cv.height = 64 * rowsN; const tx = new THREE.CanvasTexture(cv); tx.premultiplyAlpha = true; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4;
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); put(g, 'iPos', 4, Float32Array, n, true); put(g, 'iAux', 4, Uint8Array, n, true); put(g, 'iNo', 1, Float32Array, n);
     const uName = v4(o.high || .05, rowsN, 1, 0), m = over(vertexOnly(extra(FX.shader(set, 'net-names', VNAME, FNAME, asked(o), Object.assign({ uName, uSay: { value: tx } }, U, o.uniforms, o.ride && o.ride.uniforms)), o), o)); m.depthTest = false; m.depthWrite = false; m.side = THREE.DoubleSide;
-    const e = mesh(g, m, o.order === undefined ? 70 : o.order); e.name = 'net-names'; for (let i = 0; i < n; i++) e.at.iNo[i] = i; e.uName = uName.value;
+    const e = mesh(g, m, o.order === undefined ? 49 : o.order); e.name = 'net-names'; for (let i = 0; i < n; i++) e.at.iNo[i] = i; e.uName = uName.value;
     e.say = L => {
       c.clearRect(0, 0, cv.width, cv.height); c.font = '600 38px B612, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const m = Math.min(n, L.length);
-      for (let i = 0; i < m; i++) { const [s, p, r, side, light = 1, a = 0, b = 0] = L[i], x = 256 * (i % 4) + (side > 0 ? 8 : 248), y = 64 * Math.floor(i / 4) + 33; c.textAlign = side > 0 ? 'left' : 'right'; c.strokeStyle = 'rgba(0,0,0,.62)'; c.lineWidth = 9; c.strokeText(s, x, y, 236); c.fillStyle = '#fff'; c.fillText(s, x, y, 236); e.at.iPos.set([p[0], p[1], p[2], r], 4 * i); e.at.iAux.set([side > 0 ? 255 : 0, b8(light), a, b], 4 * i); }
+      for (let i = 0; i < m; i++) { const [s, p, r, side, light = 1, a = 0, b = 0] = L[i], x = 256 * (i % 4) + (side > 0 ? 8 : 248), y = 64 * Math.floor(i / 4) + 33; c.textAlign = side > 0 ? 'left' : 'right'; c.strokeStyle = 'rgba(0,0,0,.80)'; c.lineWidth = 11; c.strokeText(s, x, y, 236); c.fillStyle = '#fff'; c.fillText(s, x, y, 236); e.at.iPos.set([p[0], p[1], p[2], r], 4 * i); e.at.iAux.set([side > 0 ? 255 : 0, b8(light), a, b], 4 * i); }
       g.instanceCount = m; e.visible = m > 0; tx.needsUpdate = true; e.sent('iPos', 'iAux'); return e;
     }; e.visible = false; return e;
   }

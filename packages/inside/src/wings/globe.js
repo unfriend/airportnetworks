@@ -4,7 +4,9 @@
 //   LIVING.root, .set              the group it hangs in; the giver's set
 //   LIVING.prep(ms) -> true        its files and models, a slice a call; LIVING.make() once they are in
 //   LIVING.put(P, t, o)            this frame: P the trunk's pose (outside.js), o: { net: 0 to 1 the network switch }
-//   LIVING.net                     what the network lets one do: .pick(ray) -> an airport or -1, .select(i), .path(i, j) -> the airports of the shortest way or null, .none(), .towers (true: as many routes, as tall);
+//   LIVING.net                     what the network lets one do: .pick(ray) -> an airport or -1; .follow(sel): what is chosen, a word, the story's X.sel (the same on every device of a room): 'air:VIE' an
+//                                  airport, 'air:VIE-SYD' the shortest way between two, 'air:^' each airport a tower, as tall as it has routes; .next(sel, i): the word once i is pressed; .between(sel): that
+//                                  way's airports, or null
 //                                  while nothing is picked Vienna's own flights light up on the way down, and go over into VIA's (routes.js), over the region
 const LIVING = (() => {
   const CLOUDS = -3 * Math.PI / 180;   // (dive3's: the day's clouds three degrees west of where the satellite saw them)
@@ -39,13 +41,15 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
   function plain(m) { if (!m.fragmentShader || m.userData.plain) return; m.userData.plain = true; if (m.fragmentShader.split('void main()').length !== 2) throw new Error('globe: a shader with no main of its own: ' + m.name); m.fragmentShader = m.fragmentShader.replace('void main()', 'void mainAsItWas()') + BACK; m.uniforms.uPlain = uPlain; if (m.name === 'air') m.defines = Object.assign({ THIN: 1 }, m.defines); else if (m.premultipliedAlpha || (m.blending === THREE.CustomBlending && m.blendSrc === THREE.OneFactor)) m.defines = Object.assign({ OVERLAID: 1 }, m.defines); m.needsUpdate = true; }   // (THIN: a glow over the dark; laid over it in light, it would shine far out. OVERLAID: its colour is given times its alpha already; the ground's is not, and taken for such it shone while it gave way to the other)
   // ---- the network: what is picked, a way between two, the towers (its explore mode's own look; what is left out: communities, closures)
   const NETS = (() => {
-    const { NET, bestPath } = AIRNET, N = { sel: -1, way: null, towers: false, t0: 0, tower: 0 }, CYAN = [.30, .88, 1], VIOLET = [.72, .52, 1], ok = i => Number.isInteger(i) && i >= 0 && i < NET.N, SHOW = [6.98, 6.62]; let shown = null, hl = null;
+    const { NET, bestPath } = AIRNET, N = { sel: -1, way: null, towers: false, t0: 0, tower: 0 }, CYAN = [.30, .88, 1], VIOLET = [.72, .52, 1], ok = i => Number.isInteger(i) && i >= 0 && i < NET.N, ends = sel => (/^air:/.test(sel || '') ? sel.slice(4).split('-').map(c => N.find(c)) : [-1]), SHOW = [6.98, 6.62]; let shown = null, hl = null;
     const light = i => { if (shown === i) return; shown = i; const nb = ok(i) ? Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1])) : null; hl = set.highlight('sel', nb && nb.map(j => [i, j]), CYAN, { radius: .0015, spread: .5, seed: i + 1 }); };
     Object.assign(N, {
-      pick: ray => set.pick(ray), at: i => set.top(i, true, .006), name: i => [NET.code[i], NET.city[i], NET.country[i], NET.deg[i]],
+      pick: ray => set.pick(ray.ray ? ray : { ray }), at: i => set.top(i, true, .006), name: i => [NET.code[i], NET.city[i], NET.country[i], NET.deg[i]],
       // (for the panel: sets/net_card.js. follow: what is chosen there, as 'air:VIE')
       facts: () => ({ airports: NET.N, routes: NET.E, shown: NET.E, direct: VIA.ends.length }), find: code => NET.code.indexOf(code), mates: i => Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1])).sort((a, b) => NET.deg[b] - NET.deg[a]),
-      follow(sel) { if (sel === N.asked) return; N.asked = sel; const i = /^air:/.test(sel) ? N.find(sel.slice(4)) : -1; if (ok(i)) N.select(i); else if (N.sel >= 0) N.none(); },
+      follow(sel) { if (sel === N.asked) return; N.asked = sel; const [i, j] = ends(sel); N.towers = sel === 'air:^'; if (ok(j) && j !== i) N.path(i, j); else if (ok(i)) N.select(i); else if (N.sel >= 0 || N.way) N.none(); },
+      // (a second airport: the way to it; a third begins anew)
+      next(sel, i) { const [a, b] = ends(sel); return 'air:' + (ok(a) && !ok(b) && a !== i ? NET.code[a] + '-' : '') + NET.code[i]; }, between(sel) { if (sel === N.wayOf) return N.wayIs; const [a, b] = ends(sel), r = ok(a) && ok(b) ? bestPath(a, b, null) : null; N.wayOf = sel; return (N.wayIs = (r && r.path) || null); },
       select(i) { N.none(); if (ok(i)) { N.sel = i; N.t0 = -1; } }, none() { N.sel = -1; N.way = null; set.onPath(null); set.highlight('xpath', null); },
       path(i, j) { N.none(); const r = ok(i) && ok(j) && i !== j ? bestPath(i, j, null) : null; N.way = r && r.path; if (r) { N.t0 = -1; set.onPath(r.path); set.highlight('xpath', r.path.slice(0, -1).map((p, k) => [p, r.path[k + 1]]), VIOLET, { radius: .0026, hops: r.path.slice(0, -1).map((_, k) => k + 1) }); } return N.way; },
       put(P, net, t) {

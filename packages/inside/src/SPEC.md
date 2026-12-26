@@ -102,7 +102,7 @@ builder owns it.
   blood, the heart) goes on at every stop.
 - **A wing** is a file `wings/<name>.js` our build writes: the giver's sets in a scope of their own, fetched when its organ is chosen or has
   been the aim for .4 s; its data comes from the giver's own folder (`HOST.pkgUrl(giver, file)`), never copied; built in slices beside the
-  running picture (2 ms a frame in a headset, 4 while one waits); the view never passes a level that is not there: it eases to a
+  running picture (1 to 4 ms a frame in a headset, by what the picture leaves); the view never passes a level that is not there: it eases to a
   halt above it, says what is coming, and goes on by itself. Wings are let go oldest first when the card holds too much.
 - **No change to the shell** (`index.html`, `shared.js`, `sw.js`, `engine.js`, `film-layer.js`): a package alone can be tried on a headset
   without a release. What is needed is written in the package, or in `tools/engine/` as build code only.
@@ -219,7 +219,12 @@ export default {
   somebody stands and looks, the first levels of the others. A wing is let go only for room (420 MB on a page, 260 in a headset), never while it shows, is wanted, or was in the last six seconds. A level that fails is tried once
   more by itself, then the panel says so and offers *Try again*. What the loading was spent on: `WINGS.log = []`, a visit, `WINGS.sum()` (turns, milliseconds and the longest turn, by level and stage).
 - **The view waits**: it never goes narrower than a set's `lw[0]` before that set is built and sent to the card. So give each set its own true `lw`, and keep neighbours' `lw` overlapping by .2 to .3.
-- **Building**: a set function is cut into slices at its loops by the build. Work that cannot be cut and takes over 20 ms on a page (a big sort, one long array function) is written as a `prep(ms)` or taken into the model file.
+- **Building**: a set function is cut into slices at its loops by the build. A function inside it that takes long is cut too where the description names it (`cuts: { cell: ['copies', 'tube'] }`, or the mark `/*cut*/` before it in a file of ours), but
+  only where the set calls it itself, not from inside a `map(..)`. Work that cannot be cut and takes over 5 ms on a page (a big sort, one long array function) is written as a `prep(ms)` that gives up when its milliseconds are over, done in a
+  Worker (`MODELS.away`, `FORMS.away`), or taken into the model file. A wing's program itself rests before each thing it works out for good, so nothing long belongs into one `const X = (() => ...)()`.
+- **How much a frame**: in a headset what is left of half a frame when the picture's own script is done, 1 to 4 ms, and less for a while after a frame that came late (`turn`, `sets/wings.js`); nothing while the view moves fast, but what it needs next.
+- **What held the picture up**: `WINGS.slow`, the ten longest frames of each wing with what ran in them, on any device (`sets/stalls.js`; `STALLS.clear()` before a ride); every step from 2 ms on is a `performance.measure`, *inside: ...*. On this machine:
+  `node packages/inside/src/test-ride.mjs --to w.heart@-6` rides there on a processor four times slower and lists our steps by their longest.
 - Data stays in the giver's folder. Ours: `packages/inside/data/<name>*.bin`.
 
 **9.4 What is shared** (`state()`): `{ v: 2, who, at, lw, look, net, sel, tw, tm, ts, h }` (`tw`, `tm`: how far each base is turned by hand, degrees). A part keeps nothing of its own in it; speed and looking round are each device's own.

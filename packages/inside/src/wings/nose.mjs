@@ -40,8 +40,8 @@ export default {
     cell: { lw: [-4.6, -4.7, -12, -12], at: 203 },
     virus: { lw: [-5.72, -5.95, -12, -12], at: 202.95, fork: 'virus' },
     core: { lw: [-5.02, -5.22, -12, -12], at: 299.54, fork: 'nucleus' },
-    net_map: { lw: [-4.3, -4.55, -6.0, -6.25], net: true, at: 203 },
-    net_small: { lw: [-5.7, -5.95, -12, -12], net: true, at: 203, fork: 'nucleus' },
+    net_map: { lw: [-4.3, -4.55, -6.3, -6.5], net: true, at: 203 },
+    net_small: { lw: [-6.1, -6.35, -12, -12], net: true, at: 203, fork: 'nucleus' },
   },
   site: 'WORLD.SITE',
   params(S, V, k) {
