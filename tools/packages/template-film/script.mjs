@@ -28,8 +28,8 @@ export default {
       key: 'crowd', name: 'Packed full',
       words: `
         title = Packed with one protein
-        full = Under its skin there is hardly anything but one protein, <b>haemoglobin</b>.
-          say = Under its thin skin, the cell is packed with one single protein. Haemoglobin. That is what makes your blood red.  [.4]
+        full = Of all the proteins in it, nearly every one is the same: <b>haemoglobin</b>.
+          say = Under its thin skin, nearly every protein is one and the same. Haemoglobin. That is what makes your blood red.  [.4]
         many = About <b>{0} million</b> in this one cell, some {1} nanometres from one to the next.
           say = There are about two hundred and seventy million of them in here, shoulder to shoulder. And each of them is a bench, with four seats.
       `,

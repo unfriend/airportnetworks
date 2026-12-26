@@ -1928,11 +1928,11 @@
       "earlier": true,
       "needs": 407,
       "engine": 1,
-      "fp": "77a49a2d5c391e70",
-      "bytes": 506706,
+      "fp": "d65804d93c30ad38",
+      "bytes": 506704,
       "files": {
         "data/blood.bin": "0c18be12e8572aea",
-        "main.js": "e00c76cc8220fea8",
+        "main.js": "a3b50382ced63a8a",
         "story.json": "3375748676bcbf74"
       }
     },

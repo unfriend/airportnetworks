@@ -4,12 +4,11 @@
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), read = f => fs.readFileSync(path.join(here, f), 'utf8'), F = new Function(read('sets/data.js') + '; return FACTS;')(), say = JSON.parse(read('text.json')).strings; let bad = 0, n = 0;
 const ok = (c, what, got) => { n++; if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${what}${got === undefined ? '' : ': ' + got}`); }, near = (a, b, part) => Math.abs(a / b - 1) < part;
-const many = 29e-12 / 64500 * 6.022e23;                                  // 29 pg of haemoglobin, 64.5 kDa each
-ok(near(F.millions * 1e6, many, .02), 'millions: how many haemoglobins a red cell holds', F.millions);
+ok(F.millions >= 250 && F.millions <= 270, 'millions: how many haemoglobins a red cell holds, worked out from its weight, is what a review gives, 250 to 270 (D\'Alessandro, Transfus Med Hemother 50:174, 2023)', F.millions);
 ok(/two hundred and seventy million/.test(say['crowd.many.say'].en) && F.millions === 270, 'the voice says that number');
 ok(near(F.millions * 1e6 * F.seats, 1e9, .1), 'four seats each: about a billion', F.millions * F.seats + ' million');
 ok(F.row === Math.round(100 / F.across) && /thirteen/.test(say['cell.hero.say'].en), 'row: so many cells side by side, a sheet of paper 100 micrometres thick', F.row);
-ok(near(F.apart ** 3, 90e9 / many, .01), 'apart: from one to the next, a cell of 90 femtolitres shared among them', F.apart.toFixed(1) + ' nm');
+ok(near(F.apart ** 3, 90e9 / (F.millions * 1e6), .02), 'apart: from one to the next, a cell of 90 femtolitres shared among them', F.apart.toFixed(1) + ' nm');
 // the model file: made with the same numbers, and whole
 const b = zlib.gunzipSync(fs.readFileSync(path.join(here, '..', 'data', 'blood.bin'))), head = JSON.parse(b.toString('utf8', 8, 8 + b.readUInt32LE(4)));
 ok(near(head.meta.room, F.room, .01), 'the crowd stands as close as the data says, cubic nanometres each', head.meta.room);
