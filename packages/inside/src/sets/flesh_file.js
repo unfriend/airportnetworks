@@ -1,5 +1,5 @@
 // Our own model files (packages/inside/data/<name>.bin) in a wing whose other files are packages/muscle's: read as MODELS reads them (tools/engine, e1_head: a head of words, then the arrays), but from our folder.
-//   FLESH.file(name)   { prep(): true once it is here; geo(mesh): as MODELS.geo; arr(name); meta }
+//   FLESH.file(name)   { prep(): true once it is here; geo(mesh): as MODELS.geo; arr(name); pic(name): a picture of it as a texture, null until it is there; meta }
 FLESH.file = (() => {
   const all = {}, TYPE = { u8: Uint8Array, s8: Int8Array, u16: Uint16Array, s16: Int16Array, u32: Uint32Array, f32: Float32Array }, ATTR = { position: [3, true], aN: [2, true], aCol: [4, true], aBake: [4, true], aKind: [4, false], aUv: [2, true] };
   const open = name => {
@@ -14,6 +14,12 @@ FLESH.file = (() => {
     return f.api || (f.api = {
       prep() { if (f.error) throw f.error; return f.ready && (typeof FX === 'undefined' || FX.prep()); },
       arr: k => view(f.head.arrays[k]), get meta() { return f.head.meta; },
+      pic(k) {
+        if (f.error) throw f.error; const p = f.pics || (f.pics = {}); if (p[k] !== undefined) return p[k]; p[k] = null; const [o, len, mime] = f.head.images[k];
+        createImageBitmap(new Blob([new Uint8Array(f.ab, f.base + o, len)], { type: mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => {
+          const t = new THREE.Texture(b); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.name = name + '/' + k; p[k] = t;
+        }).catch(e => { f.error = new Error(`the picture '${k}' of '${name}' could not be read: ${e.message}`); }); return null;
+      },
       geo(mesh) {
         if (f.geos[mesh]) return f.geos[mesh]; const l = f.head.meshes[mesh][0], g = f.geos[mesh] = new THREE.BufferGeometry(), [a, b] = l.box; g.name = name + '/' + mesh;
         for (const at in l.arrays) { const v = view(l.arrays[at]); if (at === 'index') g.setIndex(new THREE.BufferAttribute(v, 1)); else if (ATTR[at]) g.setAttribute(at, new THREE.BufferAttribute(v, ATTR[at][0], ATTR[at][1] && !(v instanceof Float32Array))); }
