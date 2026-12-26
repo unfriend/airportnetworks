@@ -337,6 +337,36 @@ const hallLight=(()=>{
  round(u.uShR.value,base.r,HL.r,q,k);round(u.uShG.value,base.g,HL.g,q,k);round(u.uShB.value,base.b,HL.b,q,k);
  },{of:HL});
 })();
+const ORDER=(()=>{
+ const TOP=-.3,R={w:null,set:'',rank:0};
+ function along(s,a,b){const hi=s.lw[0],lo=s.lw[3];if(a<hi&&a>lo)return 0;if(b<a)return a>=hi&&b<hi?a-hi:-1;if(b>a)return a<=lo&&b>lo?lo-a:-1;return-1;}
+ function rank(w,k,V){
+ const s=w.D.sets[k],p=!!w.D.place,own=p||w.D.organ===V.organ,was=!p&&w.D.organ===V.from,off=s.net? .5:0;let d=-1;if(s.net&&!V.net)return 95;
+ if(!s.fork||(own&&!p?s.fork===V.fork:false)||(was&&V.from!==V.organ&&s.fork===V.fromFork)){
+ if(V.skip){if(own){d=along(s,V.goal,V.goal);if(d<0&&!p)d=.5+(s.lw[0]>V.goal?Math.abs(s.lw[3]-V.goal):9);}}
+ else if(p){d=along(s,V.lw,V.from&&V.from!==V.organ&&V.organ?TOP:V.goal);}
+ else if(own&&V.from===V.organ)d=along(s,V.lw,V.goal);
+ else if(own){d=along(s,Math.max(V.lw,TOP),V.goal);if(d>=0)d+=V.from?TOP-Math.min(TOP,V.lw):0;}
+ else if(was)d=along(s,V.lw,TOP);
+ if(d>=0&&d<10)return Math.min(9.9,d+off);
+ const ahead=V.goal-V.lw;if(p&&!V.organ){const up=s.lw[3]>=V.goal,x=up?s.lw[3]-V.goal:V.goal-s.lw[0];if(V.goal>.25||V.lw>.25)return 10+Math.max(0,x)+(ahead&&up!==ahead>0?5:0)+off;}
+ if(own&&!p)return 10+(V.goal>s.lw[0]?V.goal-s.lw[0]:9)+off;
+ }
+ if(V.hint&&w.D.organ===V.hint)return 30-Math.max(-9,s.lw[0])/2+(s.fork?3:0)+off;
+ let n=0;for(const j in w.D.sets)if(j!==k&&(p?w.D.sets[j].lw[0]<s.lw[0]:w.D.sets[j].lw[0]>s.lw[0]))n++;return 40+2*n+(p?1:0)+off;
+ }
+ function next(wings,V){
+ R.w=null;R.rank=1e9;let held=0;for(const w of wings)if(w.W)held+=w.mb;
+ for(const w of wings){if(w.fail)continue;for(const k in w.D.sets){if(w.up[k])continue;const r=rank(w,k,V);if(r>=R.rank||r>=90||(r>=10&&r<25&&w.D.place&&held+(w.W?30:80)>V.big)||(r>=40&&(!V.still||held+(w.W?30:80)>V.big)))continue;R.w=w;R.set=k;R.rank=r;}}
+ return R.w?R:null;
+ }
+ function drop(wings,V,made){
+ let held=0,old=null;for(const w of wings)if(w.W)held+=w.mb;if(held<=V.big)return null;
+ for(const w of wings){if(!w.W||w===made||V.now-w.used<3000||(w.D.organ&&(w.D.organ===V.organ||w.D.organ===V.from)))continue;let need=false;for(const k in w.D.sets)if(w.up[k]&&rank(w,k,V)<10)need=true;if(!need&&(!old||w.used<old.used))old=w;}
+ return old;
+ }
+ return{next,drop,rank,along};
+})();
 const LADDER=(()=>{
  const W=330,H=1040,X0=236,TOP=7.25,LOW=-8.6,yOf=w=>34+(TOP-w)/(TOP-LOW)*(H-68);
  let o=null,page=null,xr=null,sayEl=null,sig='',size='';
@@ -386,13 +416,12 @@ const LADDER=(()=>{
 })();
 const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell"],"sets":{"br_block":{"lw":[-1.9,-2.3,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","sarco","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.2,-5.35]},"ht_cell":{"lw":[-3.2,-3.35,-6.75,-6.95]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-7,-7.18,-99,-100]}}},"liver":{"organ":"liver","place":"","giver":"dive3","files":["places","organs","tissue","cells","cell","nucleus","dna","around"],"sets":{"liver":{"lw":[-1.25,-1.35,-2.6,-2.8]},"lobule":{"lw":[-1.7,-1.8,-5.3,-5.6]},"cell":{"lw":[-3.6,-3.8,-6.3,-6.6]},"nucleus":{"lw":[-4.3,-4.5,-7.6,-7.9]},"chromatin":{"lw":[-6.2,-6.5,-12,-12]},"helix":{"lw":[-7.1,-7.4,-12,-12]},"around":{"lw":[-5.6,-5.8,-12,-12]}},"whole":true},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6,-6.25]}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,2.4,2.3]},"region":{"lw":[6,5.95,1.6,1.5]},"city":{"lw":[4.85,4.8,0.5,0.4]},"park":{"lw":[4.85,4.8,0.35,0.3]}},"whole":true}};
 const WINGS=(()=>{
- const on=new Map(),PLACE={},S0={},BIG={page:420,xr:260};
- for(const n in WING_LIST)if(WING_LIST[n].organ)PLACE[WING_LIST[n].organ]=n;
- const OUT=Object.keys(WING_LIST).filter(n=>WING_LIST[n].place).sort((a,b)=>low(a)-low(b));function low(n){return Math.min(...Object.values(WING_LIST[n].sets).map(s=>s.lw[3]));}
- const jobs=new Map();let give=null,rest=0,heard=false;
+ const on=new Map(),PLACE={},S0={},BIG={page:400,xr:260},list=[];for(const n in WING_LIST)if(WING_LIST[n].organ)PLACE[WING_LIST[n].organ]=n;
+ const OUT=Object.keys(WING_LIST).filter(n=>WING_LIST[n].place);
+ const jobs=new Map();let give=null,rest=0,heard=false,plan=null,stuck=0,stood='';
  const shell={pkgUrl:(k,f)=>HOST.pkgUrl(k,f),get session(){return HOST.session;},get bench(){return HOST.bench;}};
  const gives=()=>give||(give={K,FX,FXK,THREE,HOST:shell,GL,XR,APP,KEY,T,TEXT,FITS,ROOT,VIEW:TRIP.view,TURN,late,late8,inSlices,bitsOf,inTurn,LENS,LOOK,D2R,clamp,smooth,makeKit,tagsOf,NETMAP,NETKIT,NETPROT,NETSHOW,NETDATA,netMapSet});
- const wing=n=>{let w=on.get(n);if(!w)on.set(n,w={name:n,D:WING_LIST[n],make:null,W:null,up:{},used:0,mb:0,t:0,asked:0,fail:'',parts:Object.keys(WING_LIST[n].sets)});return w;};
+ const wing=n=>{let w=on.get(n);if(!w){on.set(n,w={name:n,D:WING_LIST[n],make:null,W:null,up:{},used:0,mb:0,t:0,asked:0,fail:'',parts:Object.keys(WING_LIST[n].sets)});list.push(w);}return w;};
  function fetchIt(w){
  if(w.asked)return;w.asked=1;if(!heard){heard=true;document.addEventListener('inside-wing',e=>{const w=on.get(e.detail.name);if(w)w.make=e.detail.make;});}
  const s=document.createElement('script');s.src=HOST.pkgUrl(KEY,`wings/${w.name}.js`);s.onload=()=>{s.remove();if(!w.make)w.fail='it said nothing';};s.onerror=()=>{s.remove();w.asked=0;w.fail='it could not be fetched';};document.head.appendChild(s);
@@ -420,40 +449,36 @@ const WINGS=(()=>{
  function*bring(w){
  API.at=w.name+' fetched';while(!w.make){fetchIt(w);if(w.fail)return;yield LOAD_WAIT;}
  if(!w.W){yield LOAD_REST;API.at=w.name+' program';w.W=w.make(gives());if(w.W.models){w.W.models.sender=sendNow;w.W.models.asker=askNow;w.W.models.lazyFX(true);w.W.models.open(w.D.files);}yield LOAD_REST;}
- for(;;){const k=next(w);if(!k)return;yield*setUp(w,k);}
+ for(;;){const n=ORDER.next([w],view);if(!n)return;w.now=n.set;yield*setUp(w,n.set);w.now='';}
  }
- let want={name:'',fork:'',lw:0,at:0},hint='';
- const need=(w,k,a,b)=>{const s=w.D.sets[k];return!w.up[k]&&(s.net?TRIP.view.net:true)&&(a===undefined||(Math.min(a,b)<s.lw[0]&&Math.max(a,b)>s.lw[3]));};
- const outer=(lw,at)=>{const a=OUT.map(wing).filter(w=>!w.fail),one=a.find(w=>w.parts.some(k=>need(w,k,lw,at)))||(Math.max(lw,at)>-.6?a.find(w=>w.D.place==='vienna'&&w.parts.some(k=>need(w,k))):null);return one?one.name:'';};
- const miss=(lw,f)=>{let n=0,up=0;for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(s.net||lw>=s.lw[0]||lw<=s.lw[3])continue;n++;if(w.up[k]||w.fail)up++;}}return up===n?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/n));};
- function next(w){let best=null,least=1e9;for(const k of wants(w,w.name===want.name?want.fork:'')){if(w.up[k])continue;const l=w.D.sets[k].lw,v=w.D.place?(w.D.sets[k].net?50:0)+Math.max(0,l[3]-want.at,want.at-l[0]):(want.lw<l[0]&&want.lw>l[3]?0:100)-l[0];if(v<least){least=v;best=k;}}return best;}
+ const view={lw:0,goal:0,organ:'',fork:'',from:'',fromFork:'',skip:false,net:false,hint:'',still:false,big:0,now:0};
+ const miss=lw=>{let n=0,up=0;for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(s.net||lw>=s.lw[0]||lw<=s.lw[3])continue;n++;if(w.up[k]||w.fail)up++;}}return up===n?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/n));};
  function drop(w){
+ jobs.delete(w.name);w.now='';if(!w.W){w.fail='';return;}
  const keep=new Set(),all=new Set(),eat=(root,into)=>root.traverse(o=>{if(o.geometry)into.add(o.geometry);for(const m of[].concat(o.material||[])){into.add(m);if(m.map)into.add(m.map);for(const k in m.uniforms||{}){const v=m.uniforms[k].value;if(v&&v.isTexture)into.add(v);}}}),ids=w.parts.map(k=>w.name+':'+k);
  for(const k of w.parts)if(w.up[k])eat(w.up[k].group,all);for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root)GL.world.remove(w.W.root);wingLabels(w.name);eat(GL.scene,keep);
  for(const x of all)if(!keep.has(x)){x.dispose();SEND.seen.delete(x);}if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();w.W=null;w.up={};w.mb=0;w.fail='';jobs.delete(w.name);
  }
- function held(){let mb=0,old=null;for(const w of on.values())if(w.W){mb+=w.mb;if(w.name!==want.name&&performance.now()-w.used>6000&&(!old||w.used<old.used))old=w;}return[mb,old];}
- function soon(xr){if(BODY.test||(navigator.connection&&navigator.connection.saveData)||held()[0]+80>BIG[xr?'xr':'page'])return null;for(const o of ORGANS)if(PLACE[o]){const w=wing(PLACE[o]);if(!w.fail&&(!w.W||next(w)))return w;}return null;}
  const API={
- on,PLACE,get work(){const w=want.name&&on.get(want.name);return!!w&&!w.fail&&(!w.W||!!next(w));},
- ask(organ,fork,lw,at=lw){let n=PLACE[organ]||'';want.at=at;if(!n||(WINGS.ready(organ,fork)&&at>-.1))n=outer(lw,at)||n;if(at>-.6)for(const o of OUT)if(o==='vienna'?at<6.3:at>5.6)wing(o).used=performance.now();want.name=n;want.fork=fork;want.lw=lw;if(n)wing(n).used=performance.now();},
- step(dt,xr,waits,still,dark){
- const t0=performance.now(),ms=xr?(dark?8:waits?4:2):dark?30:waits?14:6;for(const w of on.values())if(w.W)w.t+=dt;rest=still?rest+dt:0;
- let w=want.name?wing(want.name):null;if(w&&(w.fail||(w.W&&!next(w))))w=null;if(!w&&hint){w=wing(hint);if(w.fail||(w.W&&!next(w))){w=null;hint='';}}if(!w&&rest>1.2)w=soon(xr);
- if(!w){const[mb,old]=held();if(old&&mb>BIG[xr?'xr':'page'])drop(old);return;}
+ on,PLACE,view,BIG,get plan(){return plan;},get work(){return!!plan&&plan.rank<10;},
+ fore(organ){if(PLACE[organ])view.hint=organ;},
+ step(dt,xr,waits,dark){
+ const t0=performance.now(),V=view,ms=xr?(dark?8:waits?4.5:2):dark?30:waits?14:6;for(const n in WING_LIST)wing(n);for(const w of list)if(w.W)w.t+=dt;
+ rest=Math.abs(V.goal-V.lw)<1e-3&&!V.skip?rest+dt:0;V.now=t0;V.big=BIG[xr?'xr':'page'];V.still=rest>1.2&&!BODY.test&&!(navigator.connection&&navigator.connection.saveData);if(V.organ)V.hint='';
+ plan=ORDER.next(list,V);const w=plan&&plan.w,old=ORDER.drop(list,V,w);if(old)drop(old);if(!w){stuck=0;return;}
  let job=jobs.get(w.name),r=null;if(!job)jobs.set(w.name,job=bring(w));
  const was=PACE.ms;PACE.ms=ms;TURN.end=t0+ms;try{
- if(SEND.q.length)sendTurn(xr?5e5:waits?2e6:1e6);do{r=job.next();}while(!r.done&&r.value===true&&performance.now()<TURN.end);if(r.done)jobs.delete(w.name);
- }catch(e){console.error(e);w.fail=String(e.message||e);jobs.delete(w.name);}finally{TURN.end=Infinity;PACE.ms=was;}
+ if(SEND.q.length)sendTurn(xr&&!dark?5e5:waits?2e6:1e6);do{r=job.next();}while(!r.done&&r.value===true&&performance.now()<TURN.end);if(r.done)jobs.delete(w.name);
+ const at=API.at+'|'+SEND.q.length+'|'+SEND.ask.length+'|'+SEND.draw.length;stuck=r.value===LOAD_WAIT&&at===stood?stuck+Math.min(dt,.1):0;stood=at;if(stuck>(/files|fetched/.test(API.at)?30:10)){stuck=0;throw new Error('it waits for ever at '+API.at);}
+ }catch(e){console.error(e);const m=String(e.message||e),n=(w.tries||0)+1;drop(w);w.tries=n;w.fail=m;if(n<2)setTimeout(()=>{if(w.fail===m)API.again(w.name);},2500);}finally{TURN.end=Infinity;PACE.ms=was;}
  const d=performance.now()-t0;if(d>API.worst)API.worst=d;if(API.log)API.log.push([d,API.at,r&&(r.done?'done':String(r.value))]);
  },
- fore(organ){if(PLACE[organ])hint=PLACE[organ];},
  worst:0,log:null,at:'',
  ready(organ,fork){const n=PLACE[organ];if(!n)return true;const w=on.get(n);return!!(w&&w.W&&wants(w,fork).every(k=>w.up[k]));},
  gate(r,lw,now){if(now>.25)for(const o of OUT){const w=wing(o);if(!w.fail)for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now>=s.lw[0])lw=Math.max(lw,s.lw[0]);}}const n=PLACE[r.organ];if(!n)return lw;const w=wing(n);let g=lw;for(const k of wants(w,r.fork))if(!w.up[k])g=Math.max(g,w.D.sets[k].lw[0]);return g;},
  wide(now){let c=99;for(const o of OUT){const w=wing(o);if(!w.fail)for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now<=s.lw[3]+.001)c=Math.min(c,s.lw[3]);}}return c;},
  busy(end,lw){const[,o,f]=end.split('.'),n=PLACE[o];if(!n||lw>.3)return miss(lw);const w=wing(n),L=wants(w,f||'').filter(k=>lw<w.D.sets[k].lw[0]&&lw>w.D.sets[k].lw[3]),up=L.filter(k=>w.up[k]).length;return up===L.length?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/L.length));},
- failed(organ){const w=on.get(PLACE[organ]);return w?w.fail:'';},again(organ){const w=on.get(PLACE[organ]);if(w){w.fail='';w.asked=w.make?1:0;}},
+ failed(organ){if(organ){const w=on.get(PLACE[organ]);return w&&w.fail?w.name:'';}for(const o of OUT){const w=on.get(o);if(w&&w.fail)return w.name;}return'';},again(n){const w=on.get(n);if(w){w.fail='';w.asked=w.make?1:0;}},
  drive(S,V,dt){
  for(const w of on.values()){
  if(!w.W)continue;const d=w.D;let any=false;if(d.place){outdoors(w,S,V,dt);continue;}if(V.organ===d.organ)w.who=V.who;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=d.sets[k].lw;if(V.lw<l[0]&&V.lw>l[3])any=true;}
@@ -462,7 +487,7 @@ const WINGS=(()=>{
  q.lw=O.lw-Math.log10(M.k);q.who=w.who;q.organ=d.organ;q.fork=V.organ===d.organ?V.fork:'';q.look=V.look;q.net=V.net;q.nets=V.nets;q.tip=V.tip||0;q.ar=!!V.ar;q.netOn=V.netOn;q.xr=V.xr;q.end=V.end;q.t=w.t;q.dt=dt;w.W.drive(q);for(const k in w.up)S[w.name+':'+k+'_a']=w.W.on[k];
  }
  },
- dispose(){for(const w of on.values())if(w.W){if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();}on.clear();jobs.clear();},
+ dispose(){for(const w of on.values())if(w.W){if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();}on.clear();list.length=0;jobs.clear();},
  },_d=[0,0,0];
  function outdoors(w,S,V,dt){
  const O=TRIP.own,q=w.V||(w.V={f:O.f,q:O.q,lw:0,t:0,dt:0,netOn:0});let any=false;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=w.D.sets[k].lw;if(O.lw<l[0]&&O.lw>l[3])any=true;}
@@ -1369,6 +1394,7 @@ function cardNow(){
 function cardRows(){
  const k=BODY.card||'hall',o=endOf(X.at)[1],c=k==='close'?[bodyOf(X.who,o),T('card.close.text'),'close']:[hasT(`card.${k}.title`)?T(`card.${k}.title`):WAYS[k]?bodyOf(X.who,k):hasT('stop.'+k)?T('stop.'+k):'',hasT(`card.${k}.text`)?T(`card.${k}.text`):'',k],n=[1,2,3].filter(i=>hasT(`card.${k}.n${i}`)).map(i=>T(`card.${k}.n${i}`).split('|').map(s=>s.trim()));
  const R=[{title:c[0],px:40,lh:50,lines:1,gap:8}];if(c[1])R.push({sub:c[1],px:29,lh:41,lines:5,col:'ink',gap:n.length?14:10});if(n.length)R.push({stats:n,kw:330,gap:4});if(hasT(`card.${c[2]}.is`))R.push({note:T(`card.${c[2]}.is`),px:23,lh:32,lines:3,gap:24});
+ const lost=WINGS.failed(o);if(lost)R.push({note:T('x.failed',o?bodyOf(X.who,o):T('stop.'+(lost==='globe'?'earth':'vienna'))),px:23,lh:32,lines:2,gap:6},{chips:[{id:'again',label:T('x.retry'),act:()=>{WINGS.again(lost);renderAll();}}],px:26,h:56});
  const off=X.net&&NETSHOW.off;if(off){R.push({note:T('x.net.none')+' '+(off.why||''),px:22,lh:30,lines:3,gap:8});if(off.near&&off.near.at)R.push({chips:[{id:'near',label:T('x.net.near',off.near.label||''),act:()=>bodyNear(off.near)}],px:22,h:46});}
  return R;
 }
@@ -1409,7 +1435,7 @@ const PANES={
 const X={tab:TABS[0][0],scene:SCENES[0][0],ctl:{},t0:0,turn:'off',...xFirst()};
 const handOn=t=>handOf(t,{gate:WINGS.gate,wide:WINGS.wide});let TREE=TREES.page,HAND=handOn(TREE);
 const BODY={xr:false,eye:0,open:0,glass:0,net:0,kind:{},dark:0,next:null,veil:null,told:'',sent:0,hands:{page:HAND},first:true,waited:0,say:{},mode:''};
-BODY.stop=0;BODY.card='hall';BODY.opened=false;BODY.wide='';const KINDS=['open','head','skull','arm'];for(const w of['w','m'])for(const k of KINDS)BODY.kind[w+k]=0;
+BODY.stop=0;BODY.card='hall';BODY.opened=false;BODY.wide='';BODY.lwas=0;const KINDS=['open','head','skull','arm'];for(const w of['w','m'])for(const k of KINDS)BODY.kind[w+k]=0;
 const sm01=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),toward=(a,b,d)=>(a<b?Math.min(b,a+d):Math.max(b,a-d));
 function bodyHand(){
  const xr=!!(XR.on||GL.seat),up=XR.on?GL.rig.position.y:1.6,eye=!xr?0:up>.9&&up<2.1?Math.round(up*20)/20:1.6;
@@ -1445,13 +1471,15 @@ function bodyMove(dt){
  if(Math.abs(c[2]-3.6)>1e-5&&dt>0){const v=clamp(-Math.log(c[2]/3.6)/(1.5*dt),-1,1);if(v>0)bodyAim(null);HAND.push(v);BODY.pushed=true;c[2]=3.6;}else if(BODY.pushed){BODY.pushed=false;HAND.let();told();}
  if(c[0]||c[1]){HAND.turn(-c[0],c[1]);c[0]=c[1]=0;}c[3]=c[4]=c[5]=0;
  if(!BODY.veil){BODY.veil=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0x05070b,side:THREE.BackSide,transparent:true,depthTest:false,depthWrite:false,fog:false}));BODY.veil.renderOrder=2000;BODY.veil.frustumCulled=false;BODY.veil.visible=false;GL.scene.add(BODY.veil);}
- const ar=LOOK.o.ar,to=BODY.next||[HAND.end,HAND.riding?HAND.goal:HAND.lw],[,o1,f1]=endOf(to[0]);BODY.waits=BODY.next?WINGS.busy(to[0],to[1]):HAND.held!==null?Math.max(.01,WINGS.busy(HAND.end,HAND.held-.02),WINGS.busy('hall',HAND.held+.02)):0;WINGS.ask(o1||'',f1||'',to[1],HAND.lw);WINGS.step(dt,BODY.xr,BODY.waits>0,!HAND.riding&&Math.abs(HAND.v)<1e-3&&!BODY.next,BODY.dark>=1);
+ const ar=LOOK.o.ar,to=BODY.next||[HAND.end,HAND.riding?HAND.goal:HAND.lw],[,o1,f1]=endOf(to[0]),Q=WINGS.view;BODY.waits=BODY.next?WINGS.busy(to[0],to[1]):HAND.held!==null?Math.max(.01,WINGS.busy(HAND.end,HAND.held-.02),WINGS.busy('hall',HAND.held+.02)):0;
+ Q.organ=o1||'';Q.fork=f1||'';Q.from=HAND.rail.organ||'';Q.fromFork=HAND.rail.fork||'';Q.lw=HAND.lw;Q.skip=!!BODY.next;Q.net=X.net;Q.goal=BODY.next?to[1]:HAND.held!==null?HAND.held+(HAND.held<HAND.lw+.01?-.4:.4):HAND.riding?HAND.goal:Math.abs(HAND.lw-BODY.lwas)>1e-4?HAND.lw+1.5*Math.sign(HAND.lw-BODY.lwas):HAND.lw;BODY.lwas=HAND.lw;
+ WINGS.step(dt,BODY.xr,BODY.waits>0,BODY.dark>=1);
  if(BODY.next&&(BODY.dark>=1||ar)&&!BODY.waits){const[e,lw]=BODY.next;BODY.next=null;bodyJump(e,lw);}
  BODY.dark=clamp(BODY.dark+(BODY.next&&!BODY.waits?dt/.22:-dt/.5),0,1);BODY.veil.visible=BODY.dark>.002&&!ar;BODY.veil.material.opacity=sm01(BODY.dark);if(BODY.veil.visible){BODY.veil.position.setFromMatrixPosition(GL.camera.matrixWorld);BODY.veil.scale.setScalar(Math.max(1,3*GL.camera.near));}
  HAND.step(Math.min(dt,.05));
  const n=performance.now();if(BODY.wheel&&n-BODY.wheel>200){BODY.wheel=0;told();}
- const L=stopsOf(HAND.end);BODY.stop=stopAt(L,HAND.lw);BODY.card=cardNow();const said=HAND.end+'|'+HAND.rail.id+'|'+BODY.stop+'|'+BODY.card+'|'+(X.net&&NETSHOW.off?NETSHOW.off.why:'')+'|'+BODY.opened+'|'+(Math.abs(HAND.v)<.02?(BODY.wide=LADDER.long(Math.pow(10,HAND.lw+.3))):'');if(BODY.told!==said&&n-BODY.sent>150){BODY.sent=n;BODY.told=said;renderAll();}
- const fail=WINGS.failed(endOf(to[0])[1]),wait=BODY.waits>0&&(BODY.waited+=dt)>.35;if(!(BODY.waits>0))BODY.waited=0;const o=BODY.say;o.stops=L;o.now=BODY.stop;o.end=HAND.end==='hall'?TREE.home:TREE.rail(HAND.end).bottom;o.lw=HAND.lw;o.on=APP.mode==='explore'?1:0;o.say=fail||wait?T(fail?'x.failed':'x.coming',upper(comes(to))):'';o.share=fail?0:BODY.waits;LADDER.step(o);
+ const L=stopsOf(HAND.end);BODY.stop=stopAt(L,HAND.lw);BODY.card=cardNow();const said=HAND.end+'|'+HAND.rail.id+'|'+BODY.stop+'|'+BODY.card+'|'+(X.net&&NETSHOW.off?NETSHOW.off.why:'')+'|'+BODY.opened+WINGS.failed(HAND.rail.organ)+'|'+(Math.abs(HAND.v)<.02?(BODY.wide=LADDER.long(Math.pow(10,HAND.lw+.3))):'');if(BODY.told!==said&&n-BODY.sent>150){BODY.sent=n;BODY.told=said;renderAll();}
+ const fail=WINGS.failed(endOf(to[0])[1]),wait=BODY.waits>0&&(BODY.waited+=dt)>.35;if(!(BODY.waits>0))BODY.waited=0;const o=BODY.say;o.stops=L;o.now=BODY.stop;o.end=HAND.end==='hall'?TREE.home:TREE.rail(HAND.end).bottom;o.lw=HAND.lw;o.on=APP.mode==='explore'?1:0;o.say=(fail&&(BODY.next||HAND.held!==null))||wait?T(fail?'x.failed':'x.coming',upper(comes(to))):'';o.share=fail?0:BODY.waits;LADDER.step(o);
  if(APP.mode!==BODY.mode){if(APP.mode==='story'&&BODY.mode){X.look='closed';X.net=false;X.sel='';if(HAND.end!=='hall'||Math.abs(HAND.lw-TREE.home)>.02)bodySkip('hall',TREE.home);}BODY.mode=APP.mode;if(APP.mode==='explore')$('#btnMode').textContent=T('x.again');}
 }
 function bodyStep(S,dt){
