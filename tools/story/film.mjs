@@ -18,10 +18,10 @@ const { S, V } = tool({ name: 'film', usage: 'node tools/story/film.mjs <key> [-
   about: 'The built story frame by frame: pops and flicker, in report.txt, report.json (every frame) and worst.jpg.',
   flags: {
     from: { type: 'number', value: '<s>', help: 'story seconds (none: a second and a half round each chapter\'s beginning)' }, to: { type: 'number', value: '<s>', help: 'the last' },
-    fps: { type: 'number', value: '<n>', help: 'frames a second (30; round the chapters\' beginnings 15)' },
+    fps: { type: 'number', over: 0, value: '<n>', help: 'frames a second (30; round the chapters\' beginnings 15)' },
     headset: { type: 'boolean', help: 'as an eye at the headset\'s seat sees it' }, ar: { type: 'boolean', help: 'the same over a drawn room' },
     bare: { type: 'boolean', help: 'no panel, bars or labels in the pictures, the view centred' }, lens: { type: 'number', value: '<0..3>', default: 3, help: 'the page\'s lens (3)' },
-    size: { type: 'string', value: '<WxH>', help: 'the picture (640x360)' }, jobs: { type: 'number', value: '<n>', help: 'pages side by side (2 from 300 frames on)' },
+    size: { type: 'string', value: '<WxH>', help: 'the picture (640x360)' }, jobs: { type: 'number', least: 1, value: '<n>', help: 'pages side by side (2 from 300 frames on)' },
     mp4: { type: 'string', value: '<file>', help: 'the frames joined with ffmpeg' }, out: { type: 'string', value: '<dir>', help: 'where (packages/<key>/src/shots/film, which git ignores)' },
   } });
 const [w, h] = sizeOf(V.size, '640x360'), headset = V.ar ? 'ar' : V.headset ? 'vr' : '', inside = V.bare || !!headset, t0 = Date.now(), TX = 32, TY = 18;

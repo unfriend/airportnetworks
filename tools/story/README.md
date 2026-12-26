@@ -64,7 +64,8 @@ that flips). Run it where you changed a picture, and once round every hand-over 
 - Tells: how the story opens in a pretend headset on a processor slowed six times: the longest turns of its load, those
   over 15 and over 30 ms, and whether a twin's work was refused.
 - Run it: after a change to what a story loads or builds. The push tier runs it for a story that asks (`opening.push`).
-- Read it: it fails over 160 ms for one turn, over 90 turns past 15 ms or 24 past 30 ms. `--steps` says in which step,
+- Read it: the limits are 160 ms for one turn, 90 turns past 15 ms and 30 past 30 ms. An opening over one is followed by a
+  second in a fresh browser, and only what both break fails; the last line says when it took two. `--steps` says in which step,
   `--parts` what ran in it. A story whose load is not cut into turns is told its numbers and held to nothing.
 
 **gate.mjs** `<key> plan <out.json> | read <record.json> | count`
@@ -80,9 +81,11 @@ that flips). Run it where you changed a picture, and once round every hand-over 
 - Tells: everything above that needs no headset, and whether the built `main.js` is what its sources build; one line
   each, one exit code, each tool's whole word in a file.
 - Run it: before a push of a story you worked on. Two to four minutes for a film story.
-- Read it: the lines that say FAIL, then the sheets. The opening runs last and alone, since it is a timing.
+- Read it: the lines that say FAIL, then the sheets. The opening runs last and alone, since it is a timing. A tool that says
+  nothing, stops short of its last line, or falls silent for five minutes (the opening ten; `--patience`) has failed too.
 
-`lib.mjs` (what they know of a story), `page.mjs` (the story's page and the headset's seat) and `count.mjs` (the prices)
+`lib.mjs` (what they know of a story), `page.mjs` (the story's page and the headset's seat), `count.mjs` (the prices),
+`near.mjs` (what is nearest) and `part.mjs` (a tool run by `all.mjs`)
 are shared; a tool of one story's own can stand on them too, as `packages/exposome3d/src/panel.mjs` does. Their test:
 `node tools/story/test-story-tools.mjs`, with `--browser [key]` by hand after a change to a tool. `tools/engine/slices.mjs`
 cuts a story's sets into small pieces as it is built (`build({ .., slices: true })`): not a tool to run.
@@ -96,15 +99,15 @@ nowhere below is refused, so a slip of the pen is not read as "nothing to say".
 | --- | --- |
 | `about` | a sentence for whoever reads the file |
 | `at` | story seconds worth looking at, for `shot`, `cost` and `seat` (none: each chapter's middle) |
-| `cost.prices` | ms a layer of the story's own materials by name, as a headset measured them (`{ "planet-ground": 5 }`) |
+| `cost.prices` | ms a layer of the story's own materials by name, as a headset measured them (`{ "planet-ground": 5 }`); `other` is no material and is refused |
 | `cost.most` | the ms a moment may take, where the story agreed to another limit than 9.4: then `cost` fails over it |
 | `cost.why` | who agreed to it and why (needed with `cost.most`) |
-| `seat.not` | what the seat tool takes for a surface and is none: `[{ "name", "why" }]`, a material's or a drawing's name |
+| `seat.not` | what the seat tool takes for a surface and is none: `[{ "name", "why" }]`, a material's or a drawing's own name, never a type such as `ShaderMaterial`; the tool says how many drawings each one left out, and which name fits nothing any more |
 | `seat.agreed` | a stretch that comes nearer than 0.35 m on purpose: `[{ "from", "to", "least", "why" }]`, story seconds and metres |
 | `opening.push` | `true`: the push tier runs the story's opening test whenever a push reaches it |
 | `opening.most` | the longest turn it may have, ms, where 160 is not its limit |
 | `opening.over15` | how many turns may take over 15 ms, where 90 is not its limit |
-| `opening.over30` | how many over 30 ms, where 24 is not |
+| `opening.over30` | how many over 30 ms, where 30 is not |
 | `opening.parts` | functions of its own that `--parts` should name (`["PLANET.prep"]`) |
 | `gate.sets` | files of its `src/sets/` that its `look.js` reads, which then travel with a gate's job (`["away"]`) |
 

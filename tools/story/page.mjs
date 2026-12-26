@@ -71,20 +71,41 @@ function KEEPER(o) {
     for (const L of LBL.extra) placeLabelXR(L, on && !story ? xrExtraAlpha(L) : 0, S);
   };
   // a material's twin, for a tool that asks what is drawn where: it stands and cuts out as the material does and says only what `says` (GLSL, an rgba; {it}: what the material itself put out) says.
+  // twins(how) gives a function, material -> twin, to be asked anew at every moment: a material that fades, turns solid, changes its picture or is switched off between two moments is
+  // followed (every value of it is handed on each time), and one whose program is another is copied afresh. how(m): { says, props: what the twin sets for itself, uniforms: () => its own }.
   // was: as it was before a story shortened it (sets/look.js); a built-in one is copied with its own changes to the program, so what bends still bends
   const was = m => (has(() => FX.was) ? FX.was(m) : m), nameOf = m => was(m).name || m.name || m.type;
-  const twin = (m0, says, props, uniforms = {}) => {
-    const m = was(m0), head = Object.keys(uniforms).map(k => 'uniform vec4 ' + k + ';\n').join(''); let o;
+  const copyOf = (m0, m, says, uniforms) => {
+    const head = Object.keys(uniforms).map(k => 'uniform vec4 ' + k + ';\n').join(''); let o;
     if (m.isShaderMaterial) {
       const f = m.fragmentShader, i = f.lastIndexOf('void main('), put = m.glslVersion === THREE.GLSL3 ? (f.match(/out\s+(?:highp |mediump )?vec4\s+(\w+)/) || [])[1] : 'gl_FragColor';
-      o = new (m.isRawShaderMaterial ? THREE.RawShaderMaterial : THREE.ShaderMaterial)(Object.assign({ defines: m.defines, uniforms: Object.assign({}, m.uniforms, uniforms), vertexShader: m.vertexShader, glslVersion: m.glslVersion, extensions: m.extensions,
-        fragmentShader: (m.isRawShaderMaterial ? f.slice(0, i) + head : head + f.slice(0, i)) + f.slice(i).replace('void main(', 'void mainWas(') + '\nvoid main() { mainWas(); ' + put + ' = ' + says.replaceAll('{it}', put) + '; }' }, props));
+      o = new (m.isRawShaderMaterial ? THREE.RawShaderMaterial : THREE.ShaderMaterial)({ defines: m.defines, uniforms: Object.assign({}, m.uniforms, uniforms), vertexShader: m.vertexShader, glslVersion: m.glslVersion, extensions: m.extensions,
+        fragmentShader: (m.isRawShaderMaterial ? f.slice(0, i) + head : head + f.slice(0, i)) + f.slice(i).replace('void main(', 'void mainWas(') + '\nvoid main() { mainWas(); ' + put + ' = ' + says.replaceAll('{it}', put) + '; }' });
     } else {
-      o = m.clone(); Object.assign(o, props); const key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+      o = m.clone();
       o.onBeforeCompile = (s, r) => { if (m.onBeforeCompile) m.onBeforeCompile(s, r); Object.assign(s.uniforms, uniforms); s.fragmentShader = head + s.fragmentShader.replace(/\}\s*$/, 'gl_FragColor = ' + says.replaceAll('{it}', 'gl_FragColor') + '; }'); };
-      o.customProgramCacheKey = () => 'story tools ' + says + ' ' + key;
+      o.customProgramCacheKey = () => 'story tools ' + says + ' ' + (m.customProgramCacheKey ? m.customProgramCacheKey() : '');
     }
-    o.toneMapped = false; return o;
+    o.toneMapped = false; o.own = uniforms; return o;
+  };
+  // (what is a twin's own: its name and program. The rest is the material's: a colour or a vector by its value, a picture or a number as it is)
+  const OWN = /^(is[A-Z].*|uuid|name|type|version|userData|toneMapped|defines|uniforms|vertexShader|fragmentShader|glslVersion|extensions|uniformsNeedUpdate)$/;
+  const follow = (o, m0, m, props) => {
+    for (const k of Object.keys(m0)) {
+      const n = k.replace(/^_/, ''), v = m0[n], w = o[n]; if (OWN.test(n) || n in props || typeof v === 'function' || !(n in o) || v === w) continue;
+      if (v && w && !v.isTexture && typeof v.copy === 'function' && v.constructor === w.constructor) w.copy(v); else o[n] = v;
+    }
+    if (m.isShaderMaterial) { o.defines = m.defines; for (const k in m.uniforms) if (!(k in o.own)) o.uniforms[k] = m.uniforms[k]; }
+    Object.assign(o, props); if (o.asOf !== undefined && o.asOf !== m0.version) o.needsUpdate = true; o.asOf = m0.version; return o;
+  };
+  const twins = how => {
+    const made = new Map(), all = new Set(), of = m0 => {
+      const { says, props = {}, uniforms = () => ({}) } = how(m0), m = was(m0); let L = made.get(m0), o; if (!L) made.set(m0, L = new Map()); o = L.get(says);
+      if (o && (o.text[0] !== m.vertexShader || o.text[1] !== m.fragmentShader)) { all.delete(o); o.dispose(); o = null; }
+      if (!o) { L.set(says, o = copyOf(m0, m, says, uniforms())); o.text = [m.vertexShader, m.fragmentShader]; all.add(o); }
+      return follow(o, m0, m, props);
+    };
+    of.all = all; return of;
   };
   const picture = () => seated(o.headset === 'ar', o.high, (S, t, story) => {
     const cc = new THREE.Color(), ca = R.getClearAlpha(); R.getClearColor(cc);
@@ -95,7 +116,7 @@ function KEEPER(o) {
   return {
     draw(s, dt) { if (s !== null) { if (APP.mode !== 'story') APP.enterStory(0); APP.playing = false; APP.t = narrT(s); } PAGE.wake = 1; now += 1000 * (dt || 0.033); frame(now); if (o.headset) picture(); return st(); },
     busy: () => (has(() => pageBusy) ? !!pageBusy() : false),
-    turn, seated, lit, raw, was, nameOf, twin,
+    turn, seated, lit, raw, was, nameOf, twins,
     explore(set, ctl, turn, tab) {
       if (APP.mode !== 'explore') APP.enterExplore();
       openScene(set, false); X.ctl[set] = {};

@@ -12,6 +12,7 @@
 //       check: { type: 'boolean', help: 'exits 1 when one is out of step' },
 //       root: { type: 'string', value: '<dir>', help: 'another copy of the app' },
 //       j: { type: 'number', short: 'j', value: '<k>', default: 1, help: 'k at a time' },
+//       every: { type: 'number', over: 0 },              // a number over nought; least: 1 takes 1 too. Else refused in the one line
 //       design: { type: 'boolean', hidden: true },  // taken, never listed (the tool says why itself)
 //     },
 //     positionals: '<file> ...',                    // or false (the default): no positional arguments
@@ -80,7 +81,7 @@ export function args(spec, argv = process.argv.slice(2)) {
     let v = r.values[k];
     if (f.multiple) { v = v || []; if (v.includes('')) return refuse(needs(flagName(k, f), f)); values[k] = v; continue; }
     if (v === '' && f.type !== 'boolean') return refuse(needs(flagName(k, f), f));
-    if (v !== undefined && f.type === 'number') { const n = Number(v); if (!Number.isFinite(n)) return refuse(`${flagName(k, f)} needs a number, not ${v}`); v = n; }
+    if (v !== undefined && f.type === 'number') { const n = Number(v); if (!Number.isFinite(n)) return refuse(`${flagName(k, f)} needs a number, not ${v}`); if (f.over !== undefined && n <= f.over) return refuse(`${flagName(k, f)} needs a number over ${f.over}, not ${v}`); if (f.least !== undefined && n < f.least) return refuse(`${flagName(k, f)} needs ${f.least} or more, not ${v}`); v = n; }
     values[k] = v !== undefined ? v : 'default' in f ? f.default : f.type === 'boolean' ? false : undefined;
   }
   for (const t of r.tokens) if (t.kind === 'option' && t.inlineValue && F[t.name] && F[t.name].separate)
