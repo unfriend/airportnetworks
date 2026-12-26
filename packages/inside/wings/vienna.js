@@ -8,7 +8,7 @@ const OUTSIDE=(()=>{
  const D=Math.PI/180,R=6371000,LAT=48.2155,LON=16.39464,HEAD=47;
  const AT={
  top:7.2,topXR:7.0,
- land:[7.15,6.6],
+ land:[7.3,6.32],
  level0:[7.0,6.6],
  relief:[6.72,6.36],
  like:[6.70,6.34],

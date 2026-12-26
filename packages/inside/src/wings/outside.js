@@ -18,7 +18,7 @@ const OUTSIDE = (() => {
   // where each thing changes, Z: from, to
   const AT = {
     top: 7.2, topXR: 7.0,          // the far stop
-    land: [7.15, 6.6],             // what is looked at goes from the ball's middle to its ground
+    land: [7.3, 6.32],             // what is looked at goes from the ball's middle to its ground
     level0: [7.0, 6.6],            // in a headset the ball, till then leaning so that Vienna faces you, comes to lie level under you
     relief: [6.72, 6.36],          // the mountains, twenty times too high, sink to dive3's
     like: [6.70, 6.34],            // the living Earth's light and clouds become the other's
