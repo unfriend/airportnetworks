@@ -194,8 +194,8 @@ See section 4 for the table and the command sketch. **Done when:** the copies ar
 - **Unchanged:** every `main.js` byte for byte; the page pictures too.
 - **Old faults found:** the opening test had missed turns, and a second opening in the same browser is about twice as slow, so each opening now has a browser of its own.
 - One review (one high, three medium, four low, all mended). The high one: `seat` left out a surface that was invisible when first seen. Old against new over 1,539 moments: no number changed.
-- **Faults the tools found in the stories (not mended):** nearer than 0.35 m: cdk5live's neuron (0.21 m at 252 s), topo3d's land (0.22 m at 302 s), qubits3d's chip board (0.24 m at 268 s). Over 9.4 ms an eye by estimate: pass3d (20.6), pet3d, cdk5live, infection, airports3d; the first three use materials nobody has priced. One load turn of pass3d takes 4.5 s on the slowed processor.
-- **Only a headset can show** real milliseconds and comfort; the prices rest on one run of 23 December.
+- **Faults the tools found in the stories (not mended):** nearer than 0.35 m: cdk5live's neuron (0.21 m at 252 s), topo3d's land (0.22 m at 302 s), qubits3d's chip board (0.24 m at 268 s). One load turn of pass3d takes 4.5 s on the slowed processor.
+- **Only a headset can show** real milliseconds and comfort. **Taken back on 26 December:** `cost` had called five stories too dear (pass3d at 20.6 ms first). Run whole on a Quest 3 they hold 115 to 119 pictures a second at 120 Hz, and over twelve stories the estimate has next to nothing in common with the headset, in size or in order (`docs/headset-runs.md`, part 157). The tool now says so and is good for one question only: does a moment draw much more than before.
 
 ### 7. A load check that sees more
 
@@ -272,6 +272,14 @@ infection's smoke block was red with the faults, but on exactly the step that is
 
 - **What:** `new.mjs --shot`: two scenes, one unbroken camera path, lens, one small model, a score file. With it, a chapter "From a working story to a finished one". It should be built last; written earlier, it would only teach copying.
 - **Done when:** an agent with only the guides gets from the starter to a three-chapter film story that passes every check, without opening another story.
+
+**Built on 26 December** (the same branch; `tools/packages/template-film/`, `AUTHORING.md`, section 21).
+
+- **The starter:** `new.mjs <key> --film` writes *Four seats for oxygen*: 80 seconds, one unbroken way from a red blood cell to its haemoglobin and back, about 280 lines of its own. Everything else comes from the film layer and from default engine files a story no longer copies.
+- **The guide:** 15 steps from the starter to a finished film, each with what to write, how to check it and when it is good.
+- **The proof (agent-run):** one agent, told to open no other story, made *Why a leaf is green* (`greenleaf`, three chapters, 85 seconds, with a voice) in 77 minutes and 0.27 million tokens. Its weak places: nothing comes for five seconds after "Now let the light in", and small pops on the way out. No scientist has read it.
+- **Two rounds of findings, 36 in all:** the review's 14 (a title with quotation marks broke the starter) and the trial's 22 (explore controls that did nothing, swapped lines in the old order on the panel, the makers' numbers told only in the source). Mended, or said in the guide.
+- **Untested in a headset:** both films' falls through a skin. The voices are unheard.
 
 ### Looked at and not recommended now
 

@@ -17,6 +17,8 @@ and what they found; anything only a person in the headset can judge is said as 
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
 Part 156 measures *The one that got away* as released, with its lighter load: 88 to 90 pictures a second at 90 Hz in every chapter, slowest second 77; an opening from a fresh page is calm (one step over 12 ms, 16 to 19 before), but two of five had 8 s at 13 to 23 near the end (open, as in *The stowaway* and *One ordinary morning*).
+
+Part 157 measures twelve 3D stories whole on networks-v406, at 120 Hz: 112 to 119 pictures a second, the slowest the last chapter of *The one that got away* (105). Set beside it, the software estimate of `tools/story/cost.mjs` has next to nothing in common with the headset.
 Part 153 measures the cat's final mesh and how its fur is shared out on q3u: one cat at half a metre 108 pictures a second over a heavy story, five at 1.3 m 104, five at 0.7 m all in view 83 with single seconds lower; the headset's GPU stays on level 2 and the story alone keeps it 80 % busy.
 Part 151 measures *One ordinary morning* before its merge, on q3u at 120 Hz: 117 pictures a second over the whole story, no five seconds under 114; but its very first opening falls to 17 to 42 in its worst second while the loading card shows (open).
 Part 150 measures *All the way in 3* as released on q3x: 90 Hz in all twelve chapters in AR and VR, GPU at most 85 %; the very first opening 23.7 s with never under 72 frames in a second (it was 64), later ones 12.8 s (worst second 70 and 71 of 72).
@@ -8580,3 +8582,39 @@ load's own list, `LOAD.ms`):
   store; not shown by a trace. The old program was not caught in such an opening here, so nothing is said about it.
 - After a reload at 08:46 UTC q3u did not come back into its session, its adb helper silent since about the same minute: it needs a look at the laptop.
 - Not measured: worn, controllers in explore mode, two people in a room; voice and sounds unheard.
+
+## Part 157: Twelve 3D stories whole before networks-v407, and what the software estimate is worth (q3x, 26 December 2026)
+
+From the test site (`dev` f0b67ad7, networks-v406, r187), not worn, a page the cable helper opened, AR at 120 Hz, the `fixed` view (`bench.mjs whole <key> --any-fp`). It is the
+*before* of networks-v407, which moved the light, the load and the frame of these stories into shared parts.
+
+| story | job | pictures a second | missed a second | longest frame, ms | GPU % | weakest chapter |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| *The stowaway* (infection) | `20261226-102836-4r75` | 115 | 1.87 | 34 | 87 | chapter 8 (244 s): 8.92 ms, 3.86 missed/s, GPU 90 % |
+| *The one that got away* (soil3d) | `20261226-102836-lmfw` | 112 | 4.84 | 42 | 88 | chapter 8 (282 s): 9.51 ms, 6.77 missed/s, GPU 96 % |
+| *One ordinary morning* (exposome3d) | `20261226-102837-uuc1` | 119 | 1.11 | 38 | 74 | chapter 11 (489 s): 8.41 ms, 1.63 missed/s, GPU 83 % |
+| *The living ovary* (ovary3d) | `20261226-102837-8bho` | 118 | 1.6 | 42 | 82 | chapter 5 (182 s): 8.61 ms, 2.84 missed/s, GPU 89 % |
+| *The living muscle* (muscle) | `20261226-102838-iouk` | 117 | 1.43 | 38 | 77 | chapter 3 (90 s): 8.49 ms, 3.1 missed/s, GPU 78 % |
+| *The future, remade* (future) | `20261226-102839-if76` | 116 | 2.6 | 59 | 77 | chapter 10 (423 s): 8.72 ms, 6.13 missed/s, GPU 79 % |
+| *Faster than the shark* (pass3d) | `20261226-102839-8pa9` | 119 | 1.3 | 134 | 67 | chapter 1 (3 s): 8.51 ms, 3 missed/s, GPU 67 % |
+| *The living body* (pet3d) | `20261226-102840-nbor` | 119 | 0.88 | 141 | 67 | chapter 3 (83 s): 8.43 ms, 1.58 missed/s, GPU 83 % |
+| *The living neuron* (cdk5live) | `20261226-113528-a96m` | 119 | 0.96 | 100 | 76 | chapter 8 (225 s): 8.43 ms, 1.8 missed/s, GPU 81 % |
+| *The living tissue* (topo3d) | `20261226-113529-uy9e` | 119 | 0.65 | 32 | 79 | chapter 9 (262 s): 8.41 ms, 0.93 missed/s, GPU 88 % |
+| *The coldest map* (qubits3d) | `20261226-113531-24kj` | 119 | 0.89 | 31 | 81 | chapter 12 (298 s): 8.44 ms, 1.35 missed/s, GPU 79 % |
+| *The living network* (airports3d) | `20261226-113532-b3uf` | 115 | 5.92 | 151 | 81 | chapter 6 (108 s): 8.85 ms, 7.28 missed/s, GPU 82 % |
+
+- **All twelve ran to their end** with the GPU at level 2, 67 to 88 % busy. The slowest is the last chapter of *The one that got away*: 105, GPU 96 %.
+- *The living network* misses the most refreshes, some 6 a second.
+
+**The software estimate against the headset.** `tools/story/cost.mjs` counts what an eye has to draw and gives milliseconds. Its moments (one every 6 s) were set beside the
+headset's own GPU share in the 5 s slices of these runs, 726 slices in twelve stories.
+
+- **They have next to nothing in common.** Correlation within a story: -0.32 (muscle) to 0.44 (pet3d); over all of them -0.10. Shifting one against the other by up to 30 s does not mend it (0.63 at best, in pet3d; most stay under 0.4).
+- The dearest estimate, 20.5 ms at 292 s of *Faster than the shark* (2.7 million triangles by the count), is a moment where the GPU was 70 % busy, about 6 ms. *The living body*: 13.0 against 6.4.
+- New prices do not help: fitted to eleven stories and tried on the twelfth, the correlation is 0.05. So the counts themselves do not hold what the headset spends its time on.
+- What follows: the tool, its README and the author's guide now say to read what is drawn, not the milliseconds nor their order. **The five stories it had called too dear are not** (pass3d, pet3d, cdk5live, infection, airports3d).
+- Not explained: what does take the time. The headset's GPU share is one number a second and holds the room's picture and the compositor too.
+
+**Three places nearer than 0.35 m to the face** (`tools/story/seat.mjs`), in pictures from the headset (job `20261226-120206-6blx`): *The living neuron* at 249 to 255 s (the membrane runs
+under the chin), *The living tissue* at 299 to 305 s (the slide, lower right), *The coldest map* at 265 to 271 s (the chip board with its wires, there at once). How they feel, only a worn
+headset can say.
