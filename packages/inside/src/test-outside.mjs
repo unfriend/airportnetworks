@@ -23,7 +23,11 @@ if (!args.includes('--way')) {
   for (const [w, k, Z] of [['vienna', 'globe', 5.9], ['vienna', 'region', 5.2], ['vienna', 'city', 3.6], ['vienna', 'park', 2.4], ['globe', 'world', 6.8]]) {
     const pg = await b.newPage({ viewport: { width: 320, height: 200 } }), errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/favicon|GL Driver|GPU stall/.test(m.text())) errs.push(m.text().slice(0, 300)); });
     await pg.goto(`${srv.url}packages/inside/src/wings/outside.html?only=${w}&alone=${k}`); await pg.waitForFunction('window.__ready === true', null, { timeout: 200000 }); const s = await pg.evaluate(z => { try { return window.__shot(z, {}); } catch (e) { return { bad: String(e.stack || e) }; } }, Z); errs.push(...await pg.evaluate(() => window.__errors)); if (s.bad) errs.push(s.bad);
-    ok(!errs.length, `${w}:${k} is made and drawn with its own files alone`, errs.length ? errs[0].slice(0, 260) : `${s.calls} draws`); ok(s.calls > 0, `${w}:${k} shows`); await pg.close();
+    ok(!errs.length, `${w}:${k} is made and drawn with its own files alone`, errs.length ? errs[0].slice(0, 260) : `${s.calls} draws`); ok(s.calls > 0, `${w}:${k} shows`);
+    // (airports pressed one after the other: a word that means the same on every device)
+    if (k === 'world') { const a = await pg.evaluate(() => { const g = W_.globe, P = (s, c) => g.press(s, { air: c }), one = P('', 'VIE'), two = P(one, 'SYD'); __shot(6.8, { net: 1, sel: two, t: 9 }); __shot(6.8, { net: 1, sel: 'air:NOPE-VIE^', t: 9 }); return { one, two, off: P(one, 'VIE'), next: P(two, 'JFK'), up: g.say(one).turn, back: g.say(one + '^').turn, routes: g.say(one).routes, by: g.say(two).by, bad: g.say('map:GRB2').from, errs: __errors.length }; });
+      ok(a.one === 'air:VIE' && a.two === 'air:VIE-SYD' && a.off === '' && a.next === 'air:JFK' && a.up === 'air:VIE^' && a.back === 'air:VIE' && a.bad === '' && !a.errs, 'airports pressed: chosen, a way between two, let go, towers', JSON.stringify(a)); ok(a.routes > 100 && a.by && a.by.length > 0, 'Vienna has its routes, and Sydney is a change away', `${a.routes}; by ${a.by}`); }
+    await pg.close();
   }
   // (and whichever level is made first, the picture is the same: one goes to them from the hall too, from below)
   const pics = []; for (const order of ['globe,region,city,park', 'park,city,region,globe']) {

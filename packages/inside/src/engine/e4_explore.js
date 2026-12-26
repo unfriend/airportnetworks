@@ -43,7 +43,13 @@ function cardRows() {
   const R = [{ title: c[0], px: 40, lh: 50, lines: 1, gap: 8 }]; if (c[1]) R.push({ sub: c[1], px: 29, lh: 41, lines: 5, col: 'ink', gap: n.length ? 14 : 10 }); if (n.length) R.push({ stats: n, kw: 330, gap: 4 }); if (hasT(`card.${c[2]}.is`)) R.push({ note: T(`card.${c[2]}.is`), px: 23, lh: 32, lines: 3, gap: 24 });
   const lost = WINGS.failed(o); if (lost) R.push({ note: T('x.failed', o ? bodyOf(X.who, o) : T('stop.' + (lost === 'globe' ? 'earth' : 'vienna'))), px: 23, lh: 32, lines: 2, gap: 6 }, { chips: [{ id: 'again', label: T('x.retry'), act: () => { WINGS.again(lost); renderAll(); } }], px: 26, h: 56 });
   const off = X.net && NETSHOW.off; if (off) { R.push({ note: T('x.net.none') + ' ' + (off.why || ''), px: 22, lh: 30, lines: 3, gap: 8 }); if (off.near && off.near.at) R.push({ chips: [{ id: 'near', label: T('x.net.near', off.near.label || ''), act: () => bodyNear(off.near) }], px: 22, h: 46 }); }
-  return R;
+  if (X.net && (k === 'earth' || k === 'austria') && !off) R.push(...airRows(k === 'earth')); return R;
+}
+// the airports, while the network is on: what is chosen (wings/globe.js), and each airport as a tower
+function bodyAir(s) { if (typeof s !== 'string' || s === X.sel) return; X.sel = s; sfxAct('step', 'trip', null); renderAll(); }
+function airRows(globe) {
+  const a = WINGS.outside('say', X.sel) || {}, n = a.by ? a.by.length : 0, note = !globe ? T('x.air.vienna') : !a.from ? T('x.air') : !a.to ? T('x.air.one', a.from, a.code, a.routes) : !a.by ? T('x.air.none', a.from, a.to) : T(n > 1 ? 'x.air.more' : n ? 'x.air.change' : 'x.air.direct', a.from, a.to, a.by.join(', '), n);
+  const R = [{ note, px: 23, lh: 32, lines: 3, gap: 8 }]; if (globe && a.turn) R.push({ chips: [{ id: 'towers', label: T('x.air.towers'), on: a.up, act: () => bodyAir(a.turn) }], px: 22, h: 46 }); R.push({ note: T('x.air.is'), px: 20, lh: 28, lines: 2, gap: 16 }); return R;
 }
 // to the nearest place that has a network
 function bodyNear(n) { const [, o] = endOf(HAND.end), at = n.at === 'hall' ? 'hall' : (X.who + '.' + n.at + (n.fork ? '.' + n.fork : '')); try { bodyGo(at, n.w - .30); } catch (e) { bodyGo('hall', TREE.home); } }
@@ -135,7 +141,7 @@ function bodyMove(dt) {
   HAND.step(Math.min(dt, .05));
   const n = performance.now(); if (BODY.wheel && n - BODY.wheel > 200) { BODY.wheel = 0; told(); } 
   // what the panel says of where one is: drawn anew only as it changes; the ladder beside it, and what one waits for
-  const L = stopsOf(HAND.end); BODY.stop = stopAt(L, HAND.lw); BODY.card = cardNow(); const said = HAND.end + '|' + HAND.rail.id + '|' + BODY.stop + '|' + BODY.card + '|' + (X.net && NETSHOW.off ? NETSHOW.off.why : '') + '|' + BODY.opened + WINGS.failed(HAND.rail.organ) + '|' + (Math.abs(HAND.v) < .02 ? (BODY.wide = LADDER.long(Math.pow(10, HAND.lw + .3))) : ''); if (BODY.told !== said && n - BODY.sent > 150) { BODY.sent = n; BODY.told = said; renderAll(); }
+  const L = stopsOf(HAND.end); BODY.stop = stopAt(L, HAND.lw); BODY.card = cardNow(); const said = HAND.end + '|' + HAND.rail.id + '|' + BODY.stop + '|' + BODY.card + '|' + (X.net && NETSHOW.off ? NETSHOW.off.why : '') + '|' + (X.net ? X.sel + !!WINGS.outside('say', '') : '') + '|' + BODY.opened + WINGS.failed(HAND.rail.organ) + '|' + (Math.abs(HAND.v) < .02 ? (BODY.wide = LADDER.long(Math.pow(10, HAND.lw + .3))) : ''); if (BODY.told !== said && n - BODY.sent > 150) { BODY.sent = n; BODY.told = said; renderAll(); }
   const fail = WINGS.failed(endOf(to[0])[1]), wait = BODY.waits > 0 && (BODY.waited += dt) > .35; if (!(BODY.waits > 0)) BODY.waited = 0; const o = BODY.say; o.stops = L; o.now = BODY.stop; o.end = HAND.end === 'hall' ? TREE.home : TREE.rail(HAND.end).bottom; o.lw = HAND.lw; o.on = APP.mode === 'explore' ? 1 : 0; o.say = (fail && (BODY.next || HAND.held !== null)) || wait ? T(fail ? 'x.failed' : 'x.coming', upper(comes(to))) : ''; o.share = fail ? 0 : BODY.waits; LADDER.step(o);
   // (the short chapter again: from the hall, both closed)
   if (APP.mode !== BODY.mode) { if (APP.mode === 'story' && BODY.mode) { X.look = 'closed'; X.net = false; X.sel = ''; if (HAND.end !== 'hall' || Math.abs(HAND.lw - TREE.home) > .02) bodySkip('hall', TREE.home); } BODY.mode = APP.mode; if (APP.mode === 'explore') $('#btnMode').textContent = T('x.again'); }
@@ -152,7 +158,7 @@ function bodyStep(S, dt) {
     for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind ? 1 : 0, dt / 1.2); const by = sm01(BODY.kind[n]) * deep * sm01(on * 1.25); S[w + '_' + k] = k === 'open' ? Math.max(open, by) : by; }
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });
-  V.nets = NETSHOW.step(V, X.net, X.net ? X.sel : '', dt); Object.assign(S, V.nets);
+  V.sel = X.net ? X.sel : ''; V.nets = NETSHOW.step(V, X.net, X.net ? X.sel : '', dt); Object.assign(S, V.nets);
   WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25) * (1 - sm01((lw - .8) / .4)); bodyPick(S, r, lw, dt);
 }
 
@@ -187,13 +193,13 @@ const _pm = new THREE.Matrix4(), _po = new THREE.Vector3(), _pd = new THREE.Vect
 // (a place of the world, metres, in view units)
 function seen(p, o) { const Q = TRIP.own, w = Math.pow(10, Q.lw); _pq[0] = (p[0] - Q.f[0]) / w; _pq[1] = (p[1] - Q.f[1]) / w; _pq[2] = (p[2] - Q.f[2]) / w; return TRIP.turn(Q.q, _pq, o); }
 function pickWith(rc) {
-  if (BODY.dark > .2 || TRIP.own.lw > .9 || TRIP.own.lw < -1) return null; const g = GL.sets.trip.group; g.updateWorldMatrix(true, false); _pm.copy(g.matrixWorld).invert(); _po.copy(rc.ray.origin).applyMatrix4(_pm); _pd.copy(rc.ray.direction).transformDirection(_pm);
+  if (BODY.dark > .2 || TRIP.own.lw < -1) return null; if (TRIP.own.lw > .9) return X.net ? WINGS.outside('pick', rc) : null; const g = GL.sets.trip.group; g.updateWorldMatrix(true, false); _pm.copy(g.matrixWorld).invert(); _po.copy(rc.ray.origin).applyMatrix4(_pm); _pd.copy(rc.ray.direction).transformDirection(_pm);
   const c = [0, 0, 0], w0 = Math.pow(10, TRIP.own.lw); let best = null, least = 1;
   for (const w of ['w', 'm']) if (ROOT[w].on > .5) for (const o of DEEP5) { mountOf(w, o, _pt); seen(_pt.at, c); const x = c[0] - _po.x, y = c[1] - _po.y, z = c[2] - _po.z, t = x * _pd.x + y * _pd.y + z * _pd.z, e = Math.sqrt(Math.max(0, x * x + y * y + z * z - t * t)) / Math.max(SPOT[o] / w0, .05); if (t > 0 && e < least) { least = e; best = { who: w, organ: o, at: c.slice() }; } }
   return best;
 }
-const pickPos = p => p.at, pickText = p => (WINGS.fore(p.organ), [T('organ.' + p.organ), ' ' + T('x.of.' + p.who)]);
-function choosePick(p) { if (!p) return; $('#tip').style.opacity = 0; if (X.who !== p.who) X.who = p.who; goPress(p.organ, p.who); }
+const pickPos = p => p.at, pickText = p => (p.air ? [p.city, ' ' + T('x.air.tip', p.air, p.land, p.routes)] : WINGS.fore(p.organ), [T('organ.' + p.organ), ' ' + T('x.of.' + p.who)]);
+function choosePick(p) { if (!p) return; $('#tip').style.opacity = 0; if (p.air) { bodyAir(WINGS.outside('press', X.sel, p)); return; } if (X.who !== p.who) X.who = p.who; goPress(p.organ, p.who); }
 // where in the picture the pointer is: view units from its middle, at the depth of what is looked at
 function bodyPoint(mx, my) { _m2.set(mx / window.innerWidth * 2 - 1, -(my / window.innerHeight) * 2 + 1); _rc.setFromCamera(_m2, GL.camera); const r = _rc.ray, t = -r.origin.z / (r.direction.z || -1); return [clamp(r.origin.x + t * r.direction.x, -2.5, 2.5), clamp(r.origin.y + t * r.direction.y, -1.5, 1.5)]; }
 

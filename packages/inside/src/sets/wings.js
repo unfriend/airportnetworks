@@ -81,6 +81,8 @@ const WINGS = (() => {
     busy(end, lw) { const [, o, f] = end.split('.'), n = PLACE[o]; if (!n || lw > .3) return miss(lw); const w = wing(n), L = wants(w, f || '').filter(k => lw < w.D.sets[k].lw[0] && lw > w.D.sets[k].lw[3]), up = L.filter(k => w.up[k]).length; return up === L.length ? 0 : Math.max(.01, Math.min(.99, (up + .5 * PACE.part) / L.length)); },
     // the wing that could not be had, of an organ, or ('') of the world outside: its name, or ''; again(name): once more
     failed(organ) { if (organ) { const w = on.get(PLACE[organ]); return w && w.fail ? w.name : ''; } for (const o of OUT) { const w = on.get(o); if (w && w.fail) return w.name; } return ''; }, again(n) { const w = on.get(n); if (w) { w.fail = ''; w.asked = w.make ? 1 : 0; } },
+    // what a wing outside lets one point at, press and say, while the network is on (wings/globe.js: an airport); null: nothing
+    outside(what, ...a) { for (const o of OUT) { const w = on.get(o); if (w && w.W && w.W[what]) return w.W[what](...a); } return null; },
     drive(S, V, dt) {
       for (const w of on.values()) {
         if (!w.W) continue; const d = w.D; let any = false; if (d.place) { outdoors(w, S, V, dt); continue; } if (V.organ === d.organ) w.who = V.who; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = d.sets[k].lw; if (V.lw < l[0] && V.lw > l[3]) any = true; }
@@ -95,7 +97,7 @@ const WINGS = (() => {
   // (a place stands in the world as it is: the view is told in the world's own metres)
   function outdoors(w, S, V, dt) {
     const O = TRIP.own, q = w.V || (w.V = { f: O.f, q: O.q, lw: 0, t: 0, dt: 0, netOn: 0 }); let any = false; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = w.D.sets[k].lw; if (O.lw < l[0] && O.lw > l[3]) any = true; }
-    if (w.W.root) w.W.root.visible = any; if (!any) return; w.used = performance.now(); q.f = O.f; q.q = O.q; q.lw = O.lw; q.look = V.look; q.net = V.net; q.netOn = V.netOn; q.xr = V.xr; q.ar = !!LOOK.o.ar; q.end = V.end; q.t = w.t; q.dt = dt; w.W.drive(q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
+    if (w.W.root) w.W.root.visible = any; if (!any) return; w.used = performance.now(); q.f = O.f; q.q = O.q; q.lw = O.lw; q.look = V.look; q.net = V.net; q.sel = V.sel; q.netOn = V.netOn; q.xr = V.xr; q.ar = !!LOOK.o.ar; q.end = V.end; q.t = w.t; q.dt = dt; w.W.drive(q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
   }
   return API;
 })();

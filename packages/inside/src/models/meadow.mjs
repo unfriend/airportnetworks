@@ -82,12 +82,12 @@ function sunOver([ce, cn], half, k) {
   S.cast(houses().mesh, { e: -ce, n: -cn, s: 1 }); S.soft(1); return S;
 }
 // the whole park as it is, from an aeroplane (air-fetch.mjs; basemap.at, CC BY 4.0), over the giver's painted one: woods with no way through, the fair's roofs and streets, each path where it runs. Not
-// on the lawn of ours, which is nowhere (alpha: how much of the picture there is). In the painted park's colours: a mean over eighty metres is the painted one's
+// on the lawn of ours, which is nowhere (alpha: how much of the picture there is). Light and dark over eighty metres are a third the painted park's, the colours almost all its own
 const REAL = { w: 1024, h: 854, e: -632, n: 688, wide: 1640, high: 1366.667 };
 async function fromAir(name, { w, h, e: e0, n: n0, wide, high }, painted, fine) {
   const { sources, blur } = await import('../../../dive3/src/models/earth-bake.mjs'), { real } = await import('./air-fetch.mjs'), p = sources(path.resolve(process.argv[process.argv.indexOf('--src') + 1])).p(name), A = [0, 1, 2].map(() => new Float32Array(w * h)), G = [0, 1, 2].map(() => new Float32Array(w * h)), v = [0, 0, 0], R = Math.round(43 * w / wide), K = new Float32Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x, e = e0 + wide * (x + .5) / w, n = n0 - high * (y + .5) / h, g = real(e, n); p.at(g[0], g[1], fine / 111195, v); const q = painted((x + .5) / w, (y + .5) / h, e, n); for (let c = 0; c < 3; c++) { A[c][k] = v[c]; G[c][k] = q[c]; } K[k] = T(1, 13, outside(e, n) + 5 * f(e, n, 14)); } const on = blur(G[0].map((v, k) => +(v + G[1][k] > .004)), R, w, h), b = G.map(c => blur(c, R, w, h).map((v, k) => v / Math.max(on[k], .02))), Y = A[0].map((_, k) => .3 * A[0][k] + .6 * A[1][k] + .1 * A[2][k]), m = blur(Y, R, w, h); let s = [0, 0, 0, 0, 0, 0]; for (let k = 0; k < w * h; k++) for (let c = 0; c < 3; c++) { s[c] += A[c][k] / (w * h); s[c + 3] += G[c][k] / (w * h); } console.log('  from the air, mean', s.map(v => v.toFixed(4)).join(' '));
-  const C = [0, 1, 2].map(c => A[c].map((v, k) => { const t = clamp(Y[k] / (m[k] + 1e-4), .25, 3.2), own = A[c][k] / (Y[k] + .002) / (s[c] / (.3 * s[0] + .6 * s[1] + .1 * s[2])), tone = (.3 * b[0][k] + .6 * b[1][k] + .1 * b[2][k]) * Math.pow(t, .86), hue = b[c][k] / (.3 * b[0][k] + .6 * b[1][k] + .1 * b[2][k] + 1e-4); return Math.min(.5, tone * (hue * .45 + .55 * own * s[c + 3] / (.3 * s[3] + .6 * s[4] + .1 * s[5]))); }));
+  const C = [0, 1, 2].map(c => A[c].map((v, k) => { const t = clamp(Y[k] / (m[k] + 1e-4), .25, 3.2), own = A[c][k] / (Y[k] + .002) / (s[c] / (.3 * s[0] + .6 * s[1] + .1 * s[2])), lit = .3 * b[0][k] + .6 * b[1][k] + .1 * b[2][k], tone = Math.pow(lit + 1e-4, .3) * Math.pow(.95 * m[k] + 1e-4, .7) * Math.pow(t, .9); return Math.min(.5, tone * (.15 * b[c][k] / (lit + 1e-4) + .85 * own * [.98, 1.03, .80][c])); }));
   return { C, K };
 }
 export default {

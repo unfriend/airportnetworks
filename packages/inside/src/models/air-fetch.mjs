@@ -8,6 +8,7 @@ import { theirs } from '../../../dive3/src/models/city-place.mjs';
 const { PL } = createRequire(import.meta.url)('../../../dive3/src/sets/places.js');
 // [name, zoom, west, north, east, south]: metres about the hall's spot, as the story's town lies (city-place.mjs: a little pushed about)
 export const AIR = [['air-park', 16, -640, 700, 1020, -690], ['air-west', 17, -660, 150, 180, -690]];
+const YEAR = [94, 128];   // (where the first of those words stands: 66, 32 from the corner)
 export const real = (e, n) => PL.latlon(...theirs(e, n));
 if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1]))) {
   const dir = path.resolve(process.argv[2]), raw = path.join(dir, 'raw'); fs.mkdirSync(raw, { recursive: true });
@@ -19,6 +20,8 @@ if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1])))
       const f = path.join(raw, `${name}-${x}-${y}`); if (!fs.existsSync(f)) { execFileSync('curl', ['-sS', '-f', '-m', '60', '--retry', '3', '-o', f + '.part', `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`]); fs.renameSync(f + '.part', f); }
       const t = execFileSync('python3', ['-I', '-c', 'import sys;from PIL import Image;sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("RGB").tobytes())', f], { maxBuffer: 1e8 }); for (let j = 0; j < 256; j++) t.copy(out, 3 * (((y - y0) * 256 + j) * W + (x - x0) * 256), 768 * j, 768 * (j + 1));
     }
+    // (each piece of the map has its year printed on it, small and pale, every 320 pixels: what lies just under the word is laid over it)
+    if (z === 17) { const was = Buffer.from(out); for (let q = 0; q < H; q++) for (let p = 0; p < W; p++) { const a = Math.abs((p + YEAR[0]) % 320 - 160), b = (q + YEAR[1]) % 320 - 160; if (a < 15 && b > -9 && b < 9 && q + 18 < H) was.copy(out, 3 * (q * W + p), 3 * ((q + 18) * W + p), 3 * ((q + 18) * W + p) + 3); } }
     fs.writeFileSync(to, Buffer.concat([Buffer.from(`P6 ${W} ${H} 255 ${[lon(x0), lat(y1 + 1), lon(x1 + 1), lat(y0)].join(' ')}\n`), out])); console.log(name, W, H);
   }
 }
