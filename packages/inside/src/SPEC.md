@@ -162,7 +162,7 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
   into the other: draw it with `part`, and `visible = on > 0`). `figureAt('w', group)` puts a group whose children stand in the figure's own frame (feet at 0, metres, +x its left, +z its front) there. The base's top is at `ROOT.w.y`: it rises in a headset's *As figurines*.
 - **`TRIP.view`**: `{ P, end, who, organ, fork, lw, xr, look, net, root }`: what the view goes to now (`who` and `organ` empty in the hall). `TRIP.eyeIn`: the seat, metres of the hall.
 - `FITS.w`, `FITS.m`: `{ x, tall, site: { liver: [x, y, z], ... } }`, from `models/fit.json`.
-- Names in the picture: `const N = TRIP.tags(L, [[key, [x, y, z], from, to], ...])`, shown between two lw (from the wider), words `lbl.<key>` and `lbl.<key>.is` in `text.json`; give the set `anchors: N.anchors, labels: N.labels`.
+- Names in the picture: `const N = tagsOf(TRIP)(L, [[key, [x, y, z], from, to], ...])`, shown between two lw (from the wider), words `lbl.<key>` and `lbl.<key>.is` in `text.json`; give the set `anchors: N.anchors, labels: N.labels`.
 
 **9.2 A way** (`src/ways/<organ>.js`: `WAYS.<organ> = { ... }`; the builder of the branch owns it)
 
@@ -193,19 +193,21 @@ export default {
   files: ['world', 'own:heartcell', 'soil3d/forms'],   // pasted in this order: the giver's, 'own:<name>' ours (src/sets/), '<key>/<name>' another story's
   edits: [['world', 'text that stands there once', 'text in its place']],      // the giver's file itself stays as it is; a text that is not there, or is there twice, stops the build
   sets: {                               // which of the sets, in the order they are drawn
-    heartcell: { lw: [-3.2, -3.5, -5, -5.3] },                    // its widths, in place of its own world.lw
+    heartcell: { lw: [-3.2, -3.5, -5, -5.3] },                    // its widths, in place of its own world.lw (near, far too, where given)
+    synapse: { lw: [-5, -5.2, -12, -12], fork: 'synapse' },       // fork: on the way to that end alone (neither built nor shown on the others)
     head: { lw: [...], at: [[-.6, 141], [-1.3, 150]] },            // at: which second of the giver's story it shows at which lw (a number: always that one)
   },
   site: [0, 0, 0],                      // where the giver's world has our SITE (its metres), a list or an expression in its own words: 'WORLD.SITE'
   turn: [0, 0, 0, 1], unit: 1,          // from the giver's frame into the branch's, and metres of the body a metre of the giver's is
-  light: 'ours',                        // 'own': its levels keep a light of their own (the liver's)
-  params(S, V) { S.heartcell_pull = V.beat; },        // every frame, after the giver's own params at that second; runs in the wing's scope
+  params(S, V, k) { if (k === 'heartcell') S.heartcell_pull = V.t % 1; },   // every frame, for each set on show: S is that set's own, with the giver's params as they are at its second (at); runs in the wing's scope
 };
 ```
 
 - In a wing `TRIP` is its own: **metres of the branch's frame** (or the giver's own, by `site`, `turn`, `unit`). A level is `TRIP.level(set, { unit, at, lw })` as in every film story; the machinery says where the view stands.
-- A wing's program is given `K`, `FX`, `THREE`, `HOST`, `GL`, `XR`, `APP`, `late`, a `MODELS` of its own (the giver's files), `TEXT` and `T` (the giver's words), `MARK`, `STOPS`, `FITS`, `ROOT`, `VIEW` (= `TRIP.view`). Nothing else of the story. In the running program a wing's set is `GL.sets['<wing>:<set>']`.
-- `V` in `params`: `{ lw, who, organ, fork, look, net, xr, t, dt, on }`; `t`: seconds since the wing was hung, which goes on at every stop: life (hairs, blood, beat) runs by `t` or by the light's clock `uT`, **never** by the giver's story second, which stands still where the view does.
+- A wing's program is given `K`, `FX`, `THREE`, `HOST` (`pkgUrl`, `session`, `bench` alone), `GL`, `XR`, `APP`, `late`, `T` and `TEXT` (**our** words, `text.json`), `FITS`, `ROOT`, `VIEW` (= `TRIP.view`), `tagsOf`, and copies of its own of any part of the engine's head it names (`MODELS`: the giver's data files; `wayPath`; `NETK` ...). Nothing else of the story: the build says which name nothing gives (`src/wings.mjs`, `GIVES`). In the running program a wing's set is `GL.sets['<wing>:<set>']`.
+- A set's labels show where `text.json` has their words (a giver's `lbl.virus.hook`: put it there), and are left out where not. By lw instead of story seconds: `const N = tagsOf(TRIP)(L, [[key, [x, y, z], from, to], ...])`, then `anchors: N.anchors, labels: N.labels`.
+- A giver that is no film story, or has a light of its own, comes as a whole: `program({ root, read, slim })` gives its text, `gives` the name of the object in it that the story drives (`src/wings/liver.mjs` is the example).
+- `V` in `params`: `{ lw, who, organ, fork, look, net, netOn, xr, t, dt }`; `netOn`: the network switch, eased, 0 to 1; `t`: seconds since the wing was hung, which goes on at every stop: life (hairs, blood, beat) runs by `t` or by the light's clock `uT`, **never** by the giver's story second, which stands still where the view does.
 - **The view waits**: it never goes narrower than a set's `lw[0]` before that set is built and sent to the card. So give each set its own true `lw`, and keep neighbours' `lw` overlapping by .2 to .3.
 - **Building**: a set function is cut into slices at its loops by the build. Work that cannot be cut and takes over 20 ms on a page (a big sort, one long array function) is written as a `prep(ms)` or taken into the model file.
 - Data stays in the giver's folder. Ours: `packages/inside/data/<name>*.bin`.
