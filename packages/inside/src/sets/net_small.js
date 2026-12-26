@@ -27,7 +27,7 @@ netSmallSet.bits = function* (K, o) {
   yield true;
   const say = NETKIT.names(set, n, U, { ride, uniforms: more, head: HEAD, high: .046, move: 'P.x += iAux.z * uPull;' }), weight = i => .84 + .16 * Math.sqrt(G.deg[i] / most);
   // which names find room at a width: the best joined first, each beside its pearl and never on another name or pearl; the others wait until one comes nearer. vu: lengths of the machine in a view unit; free: a name may change its side
-  const side = new Int8Array(n), want = new Float32Array(n), got = new Float32Array(n), order = [...pos.keys()].slice(0, n).sort((a, b) => G.deg[b] - G.deg[a]), wide = D.nodes.map(q => .20 + .39 * q[0].length); let fitted = 0, light = weight, first = -1;
+  const side = new Int8Array(n), want = new Float32Array(n), got = new Float32Array(n), order = [...pos.keys()].slice(0, n).sort((a, b) => G.deg[b] - G.deg[a]), wide = D.nodes.map(q => .20 + .39 * q[0].length); let fitted = 0, light = weight, first = -1, high = .046;      // (high: a name's line, view units; larger in a headset, which draws fewer dots to a degree)
   const put = new Float32Array(4 * n); let laid = 0;      // (the names laid so far: left, right, below, above)
   function fits(i, s, h) {
     const x = pos[3 * i] + s * (size(i) * (i === first ? 1.7 : 1.2) + .2 * h), w = wide[i] * h, l = s > 0 ? x : x - w, r = l + w, lo = pos[3 * i + 1] - .34 * h, hi = lo + .68 * h, j = 4 * laid;
@@ -38,7 +38,7 @@ netSmallSet.bits = function* (K, o) {
     put[j] = l; put[j + 1] = r; put[j + 2] = lo; put[j + 3] = hi; laid++; return true;
   }
   function fit(vu, free) {
-    fitted = vu; laid = 0; const h = .046 * vu;
+    fitted = vu; laid = 0; const h = high * vu;
     for (let o1 = first >= 0 ? -1 : 0; o1 < n; o1++) {
       const i = o1 < 0 ? first : order[o1]; if (o1 >= 0 && i === first) continue; const l = light(i), pref = pos[3 * i] < mid[0] - (half ? 0 : .25 * far) ? -1 : 1; want[i] = 0; if (free) side[i] = pref; if (l < .2) continue;
       if (fits(i, side[i], h)) want[i] = l; else if (free && fits(i, -pref, h)) { side[i] = -pref; want[i] = l; }
@@ -48,13 +48,13 @@ netSmallSet.bits = function* (K, o) {
   yield true; L.g.add(th, pe, say); let was = '', kept = 0;
   function choose(sel) { if (sel === was) return; was = sel; const i = sel.startsWith(o.net + ':') ? D.nodes.findIndex(q => q[0] === sel.slice(o.net.length + 1)) : -1; first = i; if (i < 0) { if (kept) tell(weight); kept = 0; return; } kept = 1; uMain.value.set(...V(i), 1); const mine = new Set([i]); for (let k = G.off[i]; k < G.off[i + 1]; k++) mine.add(G.to[k]); const w = U.uNet.value.w; NETKIT.choose(U, pe, th, k => mine.has(k), k => D.links[link[k]][0] === i || D.links[link[k]][1] === i); U.uNet.value.w = w; tell(k => (k === i ? 1 : mine.has(k) ? .9 : 0)); }
   return Object.assign(set, {
-    params: { ['net_' + o.net]: 0, net_node: 0, net_link: 0, net_sel: '' }, U, pos, n, pe, th, say, G, trip: o.TRIP, world0: o.world, nameOf: i => o.net + ':' + D.nodes[i][0],
+    params: { ['net_' + o.net]: 0, net_node: 0, net_link: 0, net_sel: '', net_xr: 0 }, U, pos, n, pe, th, say, G, trip: o.TRIP, world0: o.world, nameOf: i => o.net + ':' + D.nodes[i][0],
     // (where they are now, for the finger)
     seen() { if (!half) return pos; const p = this.now || (this.now = new Float32Array(3 * n)); p.set(pos); for (let i = 0; i < n; i++) p[3 * i] += D.nodes[i][6] * uPull.value; return p; },
     update(S, t, dt) {
       const a = S['net_' + o.net] || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; choose(S.net_sel || ''); if (o.pull) uPull.value = o.pull(t, L.lw);
       const u = U.uNet.value, h = Math.min(.1, dt || .016); u.x = S.net_node; u.y = S.net_link; u.z = .14; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); const W = Math.pow(10, L.lw + .30) / (o.world.unit || 1e-9), big = Math.pow(W / (4.4 * far), .58); U.uNetB.value.x = big;
-      const vu = Math.pow(10, L.lw) / (o.world.unit || 1e-9); if (Math.abs(Math.log(vu / fitted)) > .12) fit(vu, false);
+      const vu = Math.pow(10, L.lw) / (o.world.unit || 1e-9); const hi1 = S.net_xr ? .070 : .046; if (hi1 !== high) { high = say.uName.x = hi1; fitted = 1e-9; } if (Math.abs(Math.log(vu / fitted)) > .12) fit(vu, false);
       { let m = 0; for (let i = 0; i < n; i++) { const d = want[i] - got[i]; if (d) { got[i] = Math.abs(d) < .02 ? want[i] : got[i] + d * Math.min(1, 7 * h); say.at.iAux[4 * i + 1] = NETKIT.b8(got[i]); m = 1; } } if (m) say.sent('iAux'); }
     },
   });
