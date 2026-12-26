@@ -78,6 +78,7 @@ function bodyStep(S, dt) {
     for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind ? 1 : 0, dt / 1.2); const by = sm01(BODY.kind[n]) * deep * sm01(on * 1.25); S[w + '_' + k] = k === 'open' ? Math.max(open, by) : by; }
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });
+  V.nets = NETSHOW.step(V, X.net, X.net ? X.sel : '', dt); Object.assign(S, V.nets);
   WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25); S.org_pick = X.sel ? ORGANS.indexOf(X.sel) + 1 : 0; S.org_lift = 0;
 }
 
