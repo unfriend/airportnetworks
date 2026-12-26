@@ -87,7 +87,7 @@ The set stops the page's lens down (`stop: .12`, read by `engine/e2_scene.js`): 
 seen through it.
 
 Over a real room (`uAR`) the edges are a thin veil that lets the room through, the threads are dyed, and light in the glass is a dye as well.
-(`look.mjs --ar` lays its picture on a solid wall: threads look paler there than they will in a headset, where they also cover.)
+(`tools/engine/shot.mjs --ar` lays its picture on a solid wall: threads look paler there than they will in a headset, where they also cover.)
 
 ## How to make the data again
 

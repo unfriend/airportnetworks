@@ -57,4 +57,4 @@ the list of shapes bake all lights again.
 
 - At the two joins (`EXPO.join.three`, `join.sun`) the molecules and the sun stand exactly where the next set has them, in the story's
   usual light (`table_dim` 1); in the room they take the room's light.
-- Dust in the sun keeps off the seat (nothing within 0.35 m); `seat.mjs` leaves `uSeat` at the page's camera and so still reports it.
+- Dust in the sun keeps off the seat (nothing within 0.35 m); `tools/story/seat.mjs` sets `uSeat` to the seat and agrees.

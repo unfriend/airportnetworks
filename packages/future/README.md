@@ -18,7 +18,8 @@ from what and under which licence `src/notes/<set>.md`.
 Build: `node packages/future/src/build.mjs && node tools/packages/scan.mjs`, then `node tools/packages/check.mjs packages/future --load`
 and `node packages/future/src/test-data.mjs`.
 
-Look: `node packages/future/src/shot.mjs "10,22.5,60" --out <dir>` (the built story at story seconds; `--no-ui` the picture
-alone), `node packages/future/src/film.mjs 21 28 --out <dir> --mp4 <file>` (frame by frame, with a report of pops and
-flicker), `node packages/future/src/look.mjs <set>` (one set by itself; `--ar b8b4ac` as over a light room),
-`node packages/future/src/cost.mjs` (what each second costs a headset, from prices measured on a Quest 3).
+Look: `node tools/story/shot.mjs future --at 10,22.5,60` (the built story at story seconds; `--bare` the picture alone),
+`node tools/story/film.mjs future --from 21 --to 28 --mp4 <file>` (frame by frame, with a report of pops and flicker),
+`node tools/engine/shot.mjs future <set>` (one set by itself; `--ar` as over a room), `node tools/story/cost.mjs future` (what
+each second costs a headset, from prices measured on a Quest 3). All of them at once: `node tools/story/all.mjs future`
+(`tools/story/README.md`).

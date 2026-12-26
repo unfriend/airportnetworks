@@ -2,6 +2,7 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
+import vm from 'vm';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), D = createRequire(import.meta.url)('./sets/data.js'), F = D.facts, N = D.net.N, G = D.place.iei;
 const text = JSON.parse(fs.readFileSync(path.join(here, 'text.json'), 'utf8')), all = JSON.stringify(text);
@@ -28,4 +29,8 @@ is('the tower: no complex of 100 nm, no reaction of 10 ms', /"tower\.s2":\{"en":
   const mean = (A, B) => { const w = []; for (const [X, Y] of A === B ? [[A, A]] : [[A, B], [B, A]]) for (const a of X) { const d = from(a); let m = Infinity; for (const b of Y) if ((A !== B || a !== b) && d[b] >= 0) m = Math.min(m, d[b]); if (m < Infinity) w.push(m); } return w.reduce((s, v) => s + v, 0) / w.length; };
   const apart = (a, b) => mean(I[a], I[b]) - (mean(I[a], I[a]) + mean(I[b], I[b])) / 2;
   is('the city: multiple sclerosis and rheumatoid arthritis overlap', apart('ms', 'ra') < 0, true); is('the city: the peroxisomal disorders lie apart from both', Math.min(apart('ms', 'px'), apart('ra', 'px')) > 1, true); }
+// the balls of the planet's air and clouds (sets/planet.js makes them itself, a strip of a face a turn): three.js's own, number for number
+{ const c = vm.createContext({}), src = fs.readFileSync(path.join(here, 'sets', 'planet.js'), 'utf8'), cut = src.slice(src.indexOf('  function* ball(d) {')); c.self = c.window = c;
+  vm.runInContext(fs.readFileSync(path.join(here, '..', '..', '..', 'three.min.js'), 'utf8'), c); vm.runInContext(cut.slice(0, cut.indexOf('\n  }\n') + 5) + ';globalThis.ball = ball;', c);
+  for (const d of [0, 3, 12]) { const it = c.ball(d); let r; while (!(r = it.next()).done); const a = r.value.attributes.position.array, b = new c.THREE.IcosahedronGeometry(1, d).attributes.position.array; is(`the planet: a ball of detail ${d} has three.js's corners`, a.length, b.length); is(`the planet: a ball of detail ${d}, corners elsewhere than three.js's`, a.reduce((k, v, i) => k + (v !== b[i]), 0), 0); } }
 console.log(`${n - bad} of ${n} checks passed`); process.exit(bad ? 1 : 0);

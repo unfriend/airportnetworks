@@ -12,7 +12,7 @@ Object.assign(XR, { pf: -1, pt: -1, pick: 'from' });
 //#use xrPickSuggestion
 // how large a scene stands (metres a unit) for a view from d units off: the shared law, a quarter larger (a scene 1.1 units round
 // is about a metre across at arm's length and a half), levelling off at XR_MOST, so a close view (the flight into the planet, one
-// person in the square) brings nothing nearer than 0.35 m to where you sat as the scene was placed (src/seat.mjs measures it)
+// person in the square) brings nothing nearer than 0.35 m to where you sat as the scene was placed (tools/story/seat.mjs measures it)
 const XR_MOST = 0.7;
 const xrSize = d => Math.pow(Math.pow(1.25 * XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(XR_MOST, -6), -1 / 6);
 // the square and its people hang a little lower, or the nearest of them would stand under your chin: a set says how much of that it

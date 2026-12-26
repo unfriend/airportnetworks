@@ -66,7 +66,7 @@ the last fifth of their fade (they cannot be pushed back: the hall behind would 
 
 Views: `helix`, `chrom`, `fold`, `field`, `pick`. On the page the last four are moved clear of the story's panel (`FIT` in `engine/e3_story.js`).
 
-## What every state draws (`src/cost.mjs`, one eye of a Quest 3, worked out and not measured)
+## What every state draws (`tools/story/cost.mjs`, one eye of a Quest 3, worked out and not measured)
 
 | story second | state | draws | triangles | about |
 | --- | --- | --- | --- | --- |

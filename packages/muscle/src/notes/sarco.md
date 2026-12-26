@@ -56,7 +56,7 @@ Views `fibre`, `fibril`, `bundle`, `strand`, `rope`, `lattice`, `stripe`, `strip
 2. `python3 -I packages/muscle/src/models/sarco-face.py <folder>/sarco` (numpy, scipy, scikit-image, pillow)
 3. `MUSCLE_SRC=<folder> node packages/muscle/src/models/sarco.mjs [--cache <folder>]` (under a minute; `--fresh pictures,bundle` makes those stages again)
 
-Then `node packages/muscle/src/look.mjs sarco --cam threads --p sarco_in:2,sarco_hero:1,sarco_ca:1,sarco_rest:1 --sweep sarco_pull:0:1:5`.
+Then `node tools/engine/shot.mjs muscle sarco --cam threads --p sarco_in:2,sarco_hero:1,sarco_ca:1,sarco_rest:1 --sweep sarco_pull:0:1:5`.
 
 ## How it is drawn
 

@@ -7,7 +7,7 @@
 //   FORM.grid(nx, ny, f)                 a sheet: f(u, v) gives [x, y, z] (and more numbers, kept as aMore), its normals worked out; o.flip turns it over
 //   FORM.order(list, by)                 a list (or a typed array) put in order, by(a, b) as for sort, equals staying as they were: a new one
 //   FORM.normals(geo)                    the corners' normals of a geometry with an index, as three.js's computeVertexNormals has them
-//   (join, grid, tube, stone, normals and order are made a turn at a time where a set calls them: /*cut*/, src/slices.mjs)
+//   (join, grid, tube, stone, normals and order are made a turn at a time where a set calls them: /*cut*/, tools/engine/slices.mjs)
 //   FORM.copies(geo, list)               copies of a body: list [{ p: [x, y, z], s, q: [x, y, z, w], c: [r, g, b] square-root colour, w: a free number }]
 const FORM = (() => {
   const rng = s => { s = (s | 0) * 7919 + 17 & 0x7fffffff || 1; const f = () => { s = Math.imul(s, 48271) % 2147483647; if (s < 0) s += 2147483647; return (s & 0xffffff) / 16777216; }; f(); f(); return f; };

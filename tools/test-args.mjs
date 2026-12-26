@@ -54,6 +54,9 @@ ok(/^usage: node tools\/x\.mjs \[--check\] \[file \.\.\.\]\nA made-up tool\.\nfl
 // ---- as a command: one line and the usage, exit 2; --help exit 0, whole into a pipe
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'test-args-'));
 const tool = path.join(T, 'x.mjs');
+{ const F = { tilt: { type: 'number' }, ctl: { type: 'string', multiple: true }, check: { type: 'boolean' } }, V = (...a) => args({ tool: 't', flags: F, positionals: 'x', throw: true }, a).values;
+  ok(V('--tilt', '-60').tilt === -60 && V('--tilt', '-.5', '--check').tilt === -.5 && V('--tilt=-3').tilt === -3, 'a number below nought is a value, not a flag');
+  ok(JSON.stringify(V('--ctl', 'a=1', '--ctl', 'b=2').ctl) === '["a=1","b=2"]' && JSON.stringify(V().ctl) === '[]', 'multiple: every value of a flag given again, none: an empty list'); }
 const spec = { ...SPEC }; delete spec.throw;
 fs.writeFileSync(tool, `import { args } from ${JSON.stringify(pathToFileURL(path.join(HERE, 'lib', 'args.mjs')).href)};\n` +
   `const flags = ${JSON.stringify(spec.flags)};\n` +

@@ -67,7 +67,7 @@ A turn: 0 to .25 it holds, to .42 it swings, to .54 the fuel docks, to .66 it le
 
 `MUSCLE_SRC=<folder> node packages/muscle/src/models/head.mjs [--cache <folder>]` (about three minutes). The folder holds `head/<ID>.cif` for the entries
 above, from the Protein Data Bank, unpacked; no other data file is needed. With `--cache` the slow stages are kept, `--fresh head,cord` makes those again. Then
-`node packages/muscle/src/look.mjs head --cam hero --sweep head_turns:0:1:9` and `--cam stars --p head_all:1 --sweep head_far:0:1:16`. The places of the lights and the atoms' picture are worked out
+`node tools/engine/shot.mjs muscle head --cam hero --sweep head_turns:0:1:9` and `--cam stars --p head_all:1 --sweep head_far:0:1:16`. The places of the lights and the atoms' picture are worked out
 while the story opens, beside the page's own thread (`MODELS.away`).
 
 ## What is weak

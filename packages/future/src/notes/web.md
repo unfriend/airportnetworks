@@ -85,7 +85,7 @@ lamps|cables|ties` does one part again; the same file comes out to the last byte
 ## What it costs
 
 8 to 10 draws (12 or 13 under the page's lens); 125,000 triangles with the cables, 118,000 with the friendships at their fullest, 139,000 under the
-lens (84,200 are the planet's; a page with a graphics card draws some 30,000 more). `src/cost.mjs` puts the dearest second at 7.3 ms of the 11.1, most of it the
+lens (84,200 are the planet's; a page with a graphics card draws some 30,000 more). `tools/story/cost.mjs` puts the dearest second at 7.3 ms of the 11.1, most of it the
 planet close up; it does not know the friendships' two reads (guessed at 0.2 ms). `update` takes well under a millisecond on a computer. Not measured on a headset
 since the friendships became a map.
 

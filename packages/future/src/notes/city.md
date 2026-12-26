@@ -96,7 +96,7 @@ asks: to make a picture smaller, blur it or make it smaller.
 ## Numbers
 
 `data/city.bin` 1.46 MB. City view 138,000 triangles in 12 draws; hub 141,000 in 15; districts 140,000 in 15; route and diseases
-140,000 in 16; square 53,000 in 13 by itself, 159,000 in 17 with its people. By `src/cost.mjs` 5.3 to 6.4 ms of the 11.1 from 168 to 222 s. Unpacking: 176 steps, the longest
+140,000 in 16; square 53,000 in 13 by itself, 159,000 in 17 with its people. By `tools/story/cost.mjs` 5.3 to 6.4 ms of the 11.1 from 168 to 222 s. Unpacking: 176 steps, the longest
 31 ms on a machine three times over-busy. `update` 0.01 to 0.02 ms, nothing allocated.
 
 ## Licences
@@ -105,7 +105,7 @@ Own work throughout, but for the network (above). No picture, model or texture o
 
 ## What is weak
 
-- Measured only by `src/cost.mjs`, never in a headset: its estimate does not know how long the ground's and the houses' shaders are.
+- Measured only by `tools/story/cost.mjs`, never in a headset: its estimate does not know how long the ground's and the houses' shaders are.
 - For about 2 s of the join (168 to 170 s) both sets together stand at 200,000 to 250,000 triangles on the page (`net` alone 198,000 there;
   169,000 in a headset); in the dive the town, the square and its people stand at 159,000 to 175,000 from 219 to 222.4 s.
 - Houses other than TP53's are boxes: no L-shapes, and close up away from the square their fronts are flat. Trees in the town are one

@@ -44,7 +44,7 @@ meet, the last picture of one becomes the first of the next (section 5).
 ## 2. Files
 
 As in *The future, remade* (`packages/future/src/SPEC.md`, section 2, on its branch), from which the kit is copied (commit named in `README.md`):
-`models/lib.mjs`, `slices.mjs` and the picture tools (`shot`, `film`, `look`, `seat`, `cost`, `pages`). FX, MODELS, LENS and the paced opening are shared parts (`tools/engine/SPEC.md`, "The film layer"). `sets/data.js` holds `MUSCLE_DATA`: what the story quotes, counted from `NMD_DATA`, and
+`models/lib.mjs`. The picture tools are every story's (`tools/story/`). FX, MODELS, LENS and the paced opening are shared parts (`tools/engine/SPEC.md`, "The film layer"). `sets/data.js` holds `MUSCLE_DATA`: what the story quotes, counted from `NMD_DATA`, and
 the few facts from papers, each with its source beside it. `sets/<set>.js` one set each; `models/<set>.mjs` makes `data/<set>.bin` offline; `notes/<set>.md` says sources, licences, what is illustrative, what is weak.
 Raw downloads never go into the repository.
 
@@ -125,4 +125,4 @@ The nearest thing to the seat's head stays 0.35 m away (`keepClear`).
 
 ## 8. Looking
 
-`shot.mjs`, `film.mjs`, `look.mjs`, `cost.mjs`, `seat.mjs`, as in *The future, remade*. Every set is judged from its default view, from close by, from behind, halfway through every param, against its references, and in back-to-back frames.
+The story tools (`tools/story/README.md`): `node tools/story/all.mjs muscle`, one set alone `node tools/engine/shot.mjs muscle <set>`. Every set is judged from its default view, from close by, from behind, halfway through every param, against its references, and in back-to-back frames.

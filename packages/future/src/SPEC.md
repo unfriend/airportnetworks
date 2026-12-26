@@ -39,8 +39,8 @@ src/engine/e1..e7      //#extend files over the engine's defaults (e1 and e7 wit
 src/sets/data.js       FUTURE_DATA: the numbers the story quotes (facts)
 src/sets/look.js       FX (section 4), in a few lines: what this story states of its own over the shared light
 (shared)               the light and the makers of FX, MODELS, the loader of data/*.bin and the Workers of the opening (section 7), LENS and the opening itself: tools/engine/SPEC.md, "The film layer"
-src/slices.mjs         what the build does to SETS.<name> = function (K): cut so that a turn of the load can stop in it (section 7)
-src/test-opening.mjs   the opening in a pretend headset on a slowed processor (section 7)
+(shared)               tools/engine/slices.mjs, what the build does to SETS.<name> = function (K): cut so that a turn of the load can stop in it (section 7)
+src/tools.json         what the shared story tools must know of this story (tools/story/README.md): the planet's prices, the opening's place in the push tier
 src/sets/<set>.js      one set each (crowd.js defines crowd and team, from data/crowd.bin and data/team.bin); place.js, what city and crowd share
 src/models/lib.mjs     the writer of data/*.bin, readers for PDB, mmCIF and GLB, and helpers over tools/forms/
 src/models/<set>.mjs   makes data/<set>.bin offline (node packages/future/src/models/<set>.mjs)
@@ -217,7 +217,7 @@ a session keeps no frames and works 40 ms at a time, as every story does. The co
 - `MODELS.send(texture, renderer)` and `MODELS.ask(object, material)` do the same for a `prep` that draws (the planet's).
 - `FX.links(set, n, { own: { iA, iB, iCol, iAux } })` takes arrays that are there already instead of copying them; `FX.threads(set, n)` leaves n pieces to the set.
 
-`node packages/future/src/test-opening.mjs` opens the story in a pretend headset in a browser slowed six times and fails when a turn grows long. It counts a turn's
+`node tools/story/opening.mjs future` opens the story in a pretend headset in a browser slowed six times and fails when a turn grows long. It counts a turn's
 processor time (about three times the headset's), which changes little with the machine's load. `--parts` says what the longest did, `--main <file>` tries another build:
 
 | ms of the slowed processor | before | after (5 runs) |
@@ -233,7 +233,7 @@ paint; the start of the program itself; and in the sets the ground's normals in 
 A first opening ever, when the browser has kept none of the programs, may still halt where the driver links them (`docs/headset-runs.md`, part 138). The headset
 itself has not been asked since.
 
-### Measured on the Quest 3 (23 December 2026, `src/gate.mjs`, 90 Hz: 11.1 ms a frame, 3.5 of them gone before anything is drawn, at most 9.4 in all)
+### Measured on the Quest 3 (23 December 2026, now `tools/story/gate.mjs future plan`, 90 Hz: 11.1 ms a frame, 3.5 of them gone before anything is drawn, at most 9.4 in all)
 
 | what | ms |
 | --- | ---: |
@@ -253,20 +253,20 @@ itself has not been asked since.
 So a scene has about 5 ms at rest. Threads cost by the pixels they cover: at most some 2,200 units of length in a ball of radius 1 at rest, the faintest turned
 off in `move` (`light = 0.0` is free), `maxPx` 2.5 to 3 for the many. All glows together cover at most half an eye. Each scene's notes say what every state draws.
 
-**The estimate before the headset**: `node packages/future/src/cost.mjs "3,17,60"` (or `--every 4 --top 12`) counts, in the built story and from the
+**The estimate before the headset**: `node tools/story/cost.mjs future --at 3,17,60` (or `--every 4 --top 12`) counts, in the built story and from the
 headset's own view, how many layers of each kind an eye draws at a story second, and turns them into milliseconds with the prices above. On
 the gate's own scenes it is within 0.5 ms of the headset, and 1.5 ms too dear for a network seen from close by. A second over 85 % (9.4 ms) is
 made cheaper; the headset has the last word. It counts sets, not the panel or the script's own time, and needs a built story.
 
 ## 8. Looking
 
-`node packages/future/src/look.mjs <set> [--p a:0.5,b:1] [--sweep param:0:1:8] [--cam view|az,el,dist,x,y,z] [--t 3] [--size 900x600] [--lens 0.4] [--ar] [--out file.png]`
+`node tools/engine/shot.mjs future <set> [--p a:0.5,b:1] [--sweep param:0:1:8] [--cam view|az,el,dist,x,y,z] [--t 3] [--size 900x600] [--lens 0.4] [--ar] [--out file.png]`
 draws one set by itself: one picture, a contact sheet of a sweep, with the page's lens or as a headset shows it.
-`node packages/future/src/shot.mjs` draws the built story at given story seconds; `film.mjs` draws consecutive frames and says where the
-picture jumps or flickers. Every set is judged from its default view, from close by (as a head leans in), from behind, and halfway
+`node tools/story/shot.mjs future` draws the built story at given story seconds; `film.mjs` beside it draws consecutive frames and says where
+the picture jumps or flickers. Every set is judged from its default view, from close by (as a head leans in), from behind, and halfway
 through every param. Pictures go outside the repository.
 
 **Before a headset job**: `node tools/perf.mjs --only story:future --frames 10` plays the story in a pretend headset in a quarter of a minute. A line that only
 runs in a headset (`xrPlace`, `xrSize`, `xrStand` with a real frame time) and throws leaves the headset black, and its run looks splendid: 119 fps at 30 % of
-the graphics chip (23 December 2026). A whole run with no pictures, or with the same load from end to end, has drawn nothing. `src/seat.mjs` says how near
+the graphics chip (23 December 2026). A whole run with no pictures, or with the same load from end to end, has drawn nothing. `tools/story/seat.mjs` says how near
 anything comes to your face.

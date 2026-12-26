@@ -20,6 +20,8 @@
 //   tools/vendor/vendor.mjs --check                                          every vendored file against its record (plan row VL)
 //   tools/test-paste.mjs, tools/test-checks.mjs, tools/test-args.mjs         paste.mjs's rules, the one check command, the
 //                                                                           tools' declared flags (plan row MR)
+//   tools/story/test-story-tools.mjs                                         the story tools: what a story declares, no story's name
+//                                                                           in what they share
 //   tools/test-touched.mjs                                                   which stories a change opens (tools/lib/touched.mjs)
 //   tools/test-prepush.mjs                                                   the push tier and its pre-push hook, in a clone
 //                                                                           of their own (the second modularity review, row 3)
@@ -28,8 +30,8 @@
 // checkout, or --app <dir>: hello needs release 312) and a relay of its own for a minute or two; test-draw, nets' test and
 // test-convert have a browser part (Playwright, headless Chromium in software), which --no-browser skips with their own
 // switch; test-bake, spatial's layout.mjs --check and dive3's test-look and test-lens are browser runs only, so --no-browser leaves them out (said in the
-// table), and so are the stories' opening tests, every packages/<key>/src/test-opening.mjs by its name (OPENING in the
-// manifest; --opening below); pass's test-sets.mjs reads the cut-out originals a plain build of pass writes into its src/gen/ (git-ignored):
+// table), and so are the stories' opening tests, tools/story/opening.mjs <key> for each story that asks for it (OPENING in
+// the manifest: opening.push in packages/<key>/src/tools.json; --opening below); pass's test-sets.mjs reads the cut-out originals a plain build of pass writes into its src/gen/ (git-ignored):
 // built first when they are missing, only when the build's --check passes (main.js then comes out byte for byte the
 // same), the two within the test's own timeout (a build past it is stopped and the test reads TIME), and said in a line;
 // so a run may leave packages/pass/src/gen/ behind, and nothing else in the checkout.
@@ -75,7 +77,7 @@ const { values: OPT } = parseFlags({
     'failed or timed out. What runs and why some are left out: the comment at the top of tools/test-own.mjs, and --list.'],
   flags: {
     'no-browser': { type: 'boolean', help: 'skip the browser parts (the tests\' own switch) and the browser runs' },
-    opening: { type: 'string', value: '<a,b>', help: 'the opening tests alone (packages/<key>/src/test-opening.mjs, in a browser, one at a time, a failed one tried once more), of these stories (all: every one; -: none)' },
+    opening: { type: 'string', value: '<a,b>', help: 'the opening tests alone (tools/story/opening.mjs <key>, in a browser, one at a time, a failed one tried once more), of these stories (all: every one; -: none)' },
     shard: { type: 'string', value: '<i/n>', help: 'that share of the tests (2/3)' },
     only: { type: 'string', value: '<a,b>', help: 'tests whose path holds one of these words' },
     j: { type: 'number', short: 'j', value: '<k>', help: 'k at a time (default 1)' },
@@ -104,12 +106,12 @@ const LEFT = LEFT_TESTS;
 
 // ---- the tests, found afresh
 const ls = (d, re) => { try { return fs.readdirSync(path.join(ROOT, d)).filter(f => re.test(f)).sort().map(f => d + '/' + f); } catch (e) { return []; } };
-const found = [];
+const found = OPENING.list(ROOT);   // (a test named with its argument: 'tools/story/opening.mjs <key>')
 for (const k of fs.readdirSync(path.join(ROOT, 'packages')).sort()) found.push(...ls(`packages/${k}/src`, /^test-.*\.mjs$/), ...ls(`packages/${k}/src/data`, /^test-.*\.mjs$/));
 found.push(...ls('tools/engine', /^test-.*\.mjs$/), ...ls('tools/studio', /^test-.*\.mjs$/), ...ls('tools/packages', /^test-.*\.mjs$/), ...ls('tools/spec', /^test-.*\.mjs$/));
 for (const f of EXTRA) if (fs.existsSync(path.join(ROOT, f)) && !found.includes(f)) found.push(f);
 // (--opening: every opening test in the list, those of the stories not named left out with a word, so none goes unsaid)
-const OPENS = !OPT.opening ? null : OPT.opening === 'all' ? () => true : (L => f => L.includes(f.split('/')[1]))(OPT.opening.split(',').map(s => s.trim()).filter(s => s && s !== '-'));
+const OPENS = !OPT.opening ? null : OPT.opening === 'all' ? () => true : (L => f => L.includes(OPENING.story(f)))(OPT.opening.split(',').map(s => s.trim()).filter(s => s && s !== '-'));
 const tests = inShard(found.filter(f => OPENS ? OPENING.is(f) : true), SHARD).filter(f => !ONLY || ONLY.some(w => f.includes(w))).map(f => {
   const k = KNOWN[f] || (OPENING.is(f) ? OPENING.known : {}), t = { file: f, args: [...(k.args || [])], timeout: CAP || k.timeout || 300, skip: '', before: k.before || null };
   if (OPENS && !OPENS(f)) t.skip = 'its story is not one of those asked for (--opening)';
@@ -160,7 +162,7 @@ const TMPBASE = LOGS ? path.join(LOGS, 'tmp') : null;
 let runTmp = null;
 const tmpFor = t => {
   if (!TMPBASE && !runTmp) runTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-own-'));
-  const d = path.join(TMPBASE || runTmp, t.file.replace(/[\\/]/g, '_').replace(/\.mjs$/, ''));
+  const d = path.join(TMPBASE || runTmp, t.file.replace(/[\\/ ]/g, '_').replace(/\.mjs(?=$|_)/, ''));
   fs.mkdirSync(d, { recursive: true });
   return d;
 };
@@ -186,7 +188,7 @@ function run(t) {
   return new Promise(res => {
     const t0 = Date.now(), tmp = tmpFor(t);
     let out = '', timedOut = false, outlived = false, done = false;
-    const p = spawn(process.execPath, [path.join(ROOT, t.file), ...t.args], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: GROUP, env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp } });
+    const p = spawn(process.execPath, [path.join(ROOT, t.file.split(' ')[0]), ...t.file.split(' ').slice(1), ...t.args], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: GROUP, env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp } });
     running.add(p);
     p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
     const end = sig => { stop(p, sig); setTimeout(() => stop(p, 'SIGKILL'), 5000).unref(); };
@@ -203,7 +205,7 @@ function run(t) {
       const s = (Date.now() - t0) / 1000, L = out.split('\n').map(l => l.trim()).filter(Boolean);
       const status = timedOut ? 'TIME' : code === 0 ? 'ok' : 'FAIL';
       const notes = [outlived ? `it left a process of its own running${typeof outlived === 'string' ? ` (${outlived})` : ''}: stopped` : '', tidy(tmp, status === 'ok')].filter(Boolean);
-      if (LOGS) fs.writeFileSync(path.join(LOGS, t.file.replace(/[\\/]/g, '_') + '.txt'), `$ node ${t.file} ${t.args.join(' ')}\n${out}\n(exit ${code}${timedOut ? ', timed out' : ''}, ${s.toFixed(1)} s${notes.length ? '; ' + notes.join('; ') : ''})\n`);
+      if (LOGS) fs.writeFileSync(path.join(LOGS, t.file.replace(/[\\/ ]/g, '_') + '.txt'), `$ node ${t.file} ${t.args.join(' ')}\n${out}\n(exit ${code}${timedOut ? ', timed out' : ''}, ${s.toFixed(1)} s${notes.length ? '; ' + notes.join('; ') : ''})\n`);
       res({ file: t.file, status, s, last: timedOut ? `over ${t.timeout} s` : (L[L.length - 1] || `(no output, exit ${code})`).slice(0, 110), first: status === 'ok' ? [] : firstErrors(out), notes });
     });
   });

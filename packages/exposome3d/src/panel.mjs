@@ -2,8 +2,11 @@
 // and what is still seen of it is counted. A flat scene (the room's wall, the web) seen from its left swings through it: xrAside turns it away.
 // usage: node packages/exposome3d/src/panel.mjs "42,460" | --from 0 --to 489 --every 2 | --explore table --ctl view=web [--ctl ...]   [--most 1]
 // It ends with an error when more than --most percent is hidden anywhere (1 by default: a thread or a leaf crossing the edge).
-import { start, args } from './pages.mjs';
-const { opt, rest } = args;
+import { start } from '../../../tools/story/page.mjs';
+import { args } from '../../../tools/lib/args.mjs';
+const { values: V, positionals: rest } = args({ tool: 'packages/exposome3d/src/panel.mjs', usage: 'node packages/exposome3d/src/panel.mjs "42,460" | --from 0 --to 489 --every 2 | --explore table --ctl view=web', about: 'How much of a headset\'s text panel the scene hides.', positionals: '<s,s>', flags: {
+  from: { type: 'number', value: '<s>', default: 0, help: 'story seconds' }, to: { type: 'number', value: '<s>', default: 0, help: 'the last' }, every: { type: 'number', value: '<s>', default: 2, help: 'a moment every so many seconds (2)' },
+  explore: { type: 'string', value: '<set>', help: 'a scene of explore mode' }, ctl: { type: 'string', multiple: true, value: '<k=v,k=v>', help: 'its controls; again for another look' }, most: { type: 'number', value: '<n>', default: 1, help: 'percent hidden that is no fault (1)' } } });
 
 function counter() {   // (in the page, inside the story)
   const N = 256, r = GL.renderer, g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: '#ff00ff', side: THREE.DoubleSide, toneMapped: false, fog: false }), W = .62, H = W * 1200 / 1024, F = W * 176 / 1024;
@@ -17,9 +20,9 @@ function counter() {   // (in the page, inside the story)
     GL.scene.remove(g); r.setRenderTarget(tt); w.position.copy(keep[0]); w.quaternion.copy(keep[1]); w.scale.copy(keep[2]); w.updateMatrixWorld(true); GL.lensOff = false; return 100 * (1 - some / all);
   };
 }
-const most = +opt('--most', 1), set = opt('--explore'), from = +opt('--from', 0), to = +opt('--to', 0), every = +opt('--every', 2), ctls = []; for (let c; (c = opt('--ctl')) !== null;) ctls.push(Object.fromEntries(c.split(',').map(x => x.split('='))));
+const { most, explore: set, from, to, every } = V, ctls = V.ctl.map(c => Object.fromEntries(c.split(',').map(x => x.split('='))));
 const T = set ? (ctls.length ? ctls : [{}]) : (rest[0] || '').split(',').filter(Boolean).map(Number); for (let t = from; t <= to && to && !set; t += every) T.push(+t.toFixed(2));
-const app = await start(), pg = await app.page({ w: 320, h: 320, noUi: true, lens: 0 }); if (pg.dead) { console.log(pg.errors.join('\n')); process.exit(1); }
+const app = await start(), pg = await app.page('exposome3d', { w: 320, h: 320, bare: true, lens: 0 }); if (pg.dead) { console.log(pg.errors.join('\n')); process.exit(1); }
 await pg.p.evaluate(src => { window.__hid = HOST.cur.peek(`(${src})()`); window.__view = HOST.cur.peek('(s => (s === null ? orbit.cur : storyCam(s)))'); }, counter.toString());
 let bad = 0, worst = [0, ''];
 for (const t of T) {

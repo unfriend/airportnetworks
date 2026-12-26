@@ -23,6 +23,7 @@ export const QUIET = [
   [/^(README\.txt|LICENSE|architecture\.html)$/, 'read beside the app, never by it'],
   [/^whatsnew(\.json$|\/)/, 'the releases\' news: text in developer mode\'s box'],
   [/^(bench|relay|tools\/(bench|collab|docs|forms|logbook|notes|smoke|voice))\//, 'the bench\'s plans, the relay and tools of their own suites: the check serves the app without them, and what they write into a story is that story\'s file'],
+  [/^tools\/story\/(all|cost|count|film|gate|page|seat|shot)\.mjs$/, 'the story tools run by hand: no page loads one and no build reads one (opening.mjs, which the tier runs, opens every story)'],
   [/^tools\/(.*\/)?test-[^/]+\.mjs$/, 'a test: the tier runs those itself, all of them'],
 ];
 export const quiet = f => QUIET.some(([re]) => re.test(f));

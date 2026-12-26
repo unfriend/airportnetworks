@@ -17,10 +17,11 @@
 //     positionals: '<file> ...',                    // or false (the default): no positional arguments
 //   });
 // Types: boolean, string, number (a string turned into a number; not a number: refused). A flag given twice keeps the
-// last, as parseArgs does. separate: true on a flag refuses its --flag=value form, for a flag a tool also reads by
-// itself as the argument after it (a story's build.mjs finds the app's folder by --root before it can parse anything:
-// --root=/x was taken here and then left unread, the build going on with the folder it was in). Exit codes: 0 for --help, 2 for a usage error; the tool keeps its own for everything else (1:
-// a check failed). The text is written synchronously before the exit, so a pipe (| wc -l) gets every line.
+// last, as parseArgs does; with multiple: true (a string's) its value is the list of them all, empty when none was given.
+// A number may be below nought: --tilt -60. separate: true on a flag refuses its --flag=value form, for a flag a tool also
+// reads by itself as the argument after it (a story's build.mjs finds the app's folder by --root before it can parse
+// anything: --root=/x was taken here and then left unread, the build going on with the folder it was in). Exit codes: 0 for
+// --help, 2 for a usage error; the tool keeps its own for everything else (1: a check failed). The text is written synchronously before the exit, so a pipe (| wc -l) gets every line.
 // Node built-ins only; tools that copy a tool alone into a temporary tree copy this file with it (tools/docs/test-rules.mjs,
 // the smoke test's release round).
 import fs from 'node:fs';
@@ -62,19 +63,22 @@ function lineOf(e, spec) {
 export function args(spec, argv = process.argv.slice(2)) {
   const F = spec.flags || {}, own = Object.prototype.hasOwnProperty.call(F, 'help');
   const options = {};
-  for (const [k, f] of Object.entries(F)) options[k] = Object.assign({ type: f.type === 'boolean' ? 'boolean' : 'string' }, f.short ? { short: f.short } : {});
+  for (const [k, f] of Object.entries(F)) options[k] = Object.assign({ type: f.type === 'boolean' ? 'boolean' : 'string' }, f.short ? { short: f.short } : {}, f.multiple ? { multiple: true } : {});
   if (!own) options.help = { type: 'boolean', short: 'h' };
   const refuse = line => {
     if (spec.throw) throw Object.assign(new Error(line), { usage: true, line });
     say(`${spec.tool}: ${line}\n${usageOf(spec)}`);
     process.exit(2);
   };
+  // (a number below nought after its flag: parseArgs would take -60 for flags of its own)
+  const below = argv.reduce((L, a) => { const f = /^--([^=]+)$/.exec(L.length ? L[L.length - 1] : ''); if (f && F[f[1]] && F[f[1]].type === 'number' && !F[f[1]].separate && /^-\.?\d/.test(a)) L[L.length - 1] += '=' + a; else L.push(a); return L; }, []);
   let r;
-  try { r = parseArgs({ args: argv, options, strict: true, allowPositionals: !!spec.positionals, tokens: true }); }
+  try { r = parseArgs({ args: below, options, strict: true, allowPositionals: !!spec.positionals, tokens: true }); }
   catch (e) { if (!/^ERR_PARSE_ARGS_/.test(e.code || '')) throw e; return refuse(lineOf(e, spec)); }
   const values = {};
   for (const [k, f] of Object.entries(F)) {
     let v = r.values[k];
+    if (f.multiple) { v = v || []; if (v.includes('')) return refuse(needs(flagName(k, f), f)); values[k] = v; continue; }
     if (v === '' && f.type !== 'boolean') return refuse(needs(flagName(k, f), f));
     if (v !== undefined && f.type === 'number') { const n = Number(v); if (!Number.isFinite(n)) return refuse(`${flagName(k, f)} needs a number, not ${v}`); v = n; }
     values[k] = v !== undefined ? v : 'default' in f ? f.default : f.type === 'boolean' ? false : undefined;

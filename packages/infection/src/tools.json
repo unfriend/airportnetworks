@@ -1,0 +1,5 @@
+{
+  "cost": { "prices": { "planet-ground": 5, "planet-clouds": 1.2, "planet-air": 0.8 } },
+  "seat": { "not": [{ "name": "fog-fog", "why": "the fog you sit in: a veil drawn as a shell about the seat, no surface" }] },
+  "opening": { "push": true }
+}

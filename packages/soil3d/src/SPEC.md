@@ -58,10 +58,10 @@ SETS.x.world = { unit: 1e-3, at: WORLD.SITE, lw: [-.1, -.35, -6.2, -6.6] };
 - `lw: [a, b, c, d]`: the set comes in as a view unit falls from 10^a to 10^b metres and goes from 10^c to 10^d. `when`, `near`, `away`, `both`: the head of `sets/world.js`. It comes and goes by melting, never by dimming.
 - `L.w`, `L.lw` how wide the view is, `L.eye()`, `L.focus()` in the set's own units, `L.win(...)` a part's own share.
 - **What nobody sees is hidden** (`e.visible`) from the width or a mark. This is what keeps the triangles down: a set that is "on" costs all of itself.
-- Never name something of yours `late`, `late8`, `inTurn` or `bitsOf` (`slices.mjs` cuts the build there).
+- Never name something of yours `late`, `late8`, `inTurn` or `bitsOf` (`tools/engine/slices.mjs` cuts the build there).
 - **What takes over a few ms is cut.** A set's own statements and loops are, by the build. A helper of the set's is one piece until it is marked `/*cut*/`: `/*cut*/ function f(a) { .. }` or `f = /*cut*/ (a) => { .. }`, called as a
   statement of the set's own or in a loop, not from inside another arrow (`l.map(p => f(p))` runs in one go: write the loop). `FORM.join`, `grid`, `tube`, `stone`, `normals` and `order` (a sort) are cut already. `node
-  packages/soil3d/src/test-opening.mjs --steps` counts what is left (25 December 2026: 14 to 35 turns over 15 ms on a processor six times slowed, where it had been 90 to 168).
+  tools/story/opening.mjs soil3d --steps` counts what is left (25 December 2026: 14 to 35 turns over 15 ms on a processor six times slowed, where it had been 90 to 168).
 - **The seat.** Nothing nearer than 0.42 m to the seat, which is .93 of a view unit. In a headset the seat is nearer to the picture than the page's camera, so go by the seat and never by `L.eye`: `near: 1` on `FX.solid` cuts there;
   `FX.FROM` (in `vhead`, never in `head`) gives `fromSeat(foot, height)` for things that rather lie down, shrink or stay away as a whole.
 - Sheets seen from both sides (leaves): `keep: true`. A set's part that melts over glass: `renderOrder` over the glass's (`root.js`, `skin`).
@@ -85,21 +85,21 @@ Built, never edited: `main.js`, `sets/way.js`, `timeline.json`, `text.json`'s st
 
 ## 7. How to look
 
-One browser at a time; small pictures first. `S` is `packages/soil3d/src`.
+One browser at a time; small pictures first. `S` is `packages/soil3d/src`, `T` is `tools/story` (every story's tools: its `README.md`).
 
 ```
 node S/score.mjs [--times | --way]            after a change of words, way, marks, moves
 node S/build.mjs && node tools/packages/scan.mjs      after any change; --check says whether it is in step
-node S/shot.mjs "10,43,86" --out <dir> --size 640x360 --no-ui --sheet 3      moments, and a contact sheet
-node S/look.mjs <set> --sweep param:0:1:8 --out <dir>       one set alone
-node S/film.mjs 140 152 --out <dir> --fps 15 --size 320x180 --no-ui --lens 0    frame by frame: pops and flicker (report.txt, worst.jpg)
-node S/tris.mjs "2,43,188"        triangles, by drawing
-node S/cost.mjs "2,43,188"        about how long an eye takes on a Quest 3
-node S/seat.mjs --to 280 --every 4        what comes nearest to the face
-node S/test-data.mjs; node S/test-opening.mjs; node tools/packages/check.mjs packages/soil3d
+node T/shot.mjs soil3d --at 10,43,86 --bare              moments, and a contact sheet; --headset from the seat
+node tools/engine/shot.mjs soil3d <set> --sweep param:0:1:8       one set alone
+node T/film.mjs soil3d --from 140 --to 152 --bare        frame by frame: pops and flicker (report.txt, worst.jpg)
+node S/tris.mjs "2,43,188"        triangles, by drawing, as a page draws them (as a headset does: cost.mjs --whose)
+node T/cost.mjs soil3d --at 2,43,188        about how long an eye takes on a Quest 3
+node T/seat.mjs soil3d --every 4        what comes nearest to the face
+node S/test-data.mjs; node T/opening.mjs soil3d; node tools/packages/check.mjs packages/soil3d
 ```
 
-`seat.mjs` sometimes says 0.00 to 0.03 m for `land/plain` or `ground/cut`: a sheet seen edge-on, where its arithmetic gives out. Work out the seat's height over the ground before believing it.
+The story's old `seat.mjs` sometimes said 0.00 to 0.03 m for `land/plain` or `ground/cut`: a sheet seen edge-on, where its arithmetic gave out. The shared one looks three times and wants a neighbour to agree: over the whole story, every 2 s, the nearest is 0.39 m (244 s, the land under you).
 
 ## 8. The voice
 

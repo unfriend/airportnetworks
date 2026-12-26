@@ -13,12 +13,12 @@
 | `notes/<set>.md` | how a scene was made: sources, licences, what is illustrative, what is weak |
 | `engine/e1_head.js` ... `e7_app.js` | this story's own lines over the engine's defaults: `e3` the panel's text and the views' framing, `e4` explore mode, `e2` the light, `e7` the frame with the light and the lens, and the shared opening taken |
 | `minis.js` | the card's icon (`node tools/lowpoly/build.mjs --only muscle`) |
-| `test-data.mjs`, `test-opening.mjs` | the numbers and the seams; the opening on a slow device |
-| `shot.mjs`, `film.mjs`, `look.mjs`, `seat.mjs`, `cost.mjs`, `pages.mjs`, `slices.mjs` | pictures, film, one set alone, the seat's distance, the headset's prices, what they share, the build's step that cuts the sets into pieces for the opening |
+| `test-data.mjs` | the numbers and the seams |
+| `tools.json` | what the shared story tools must know of this story (`tools/story/README.md`): pictures, film, cost, the seat, the opening on a slow device |
 
-**Where the kit comes from.** `models/lib.mjs`, `slices.mjs`, `test-opening.mjs` and the picture tools were copied from *The future, remade*
-(`packages/future/src`) as it stood after commit `53410d14134c6d3867aa8a24894d2643445d4b8c` ("The future, remade: the stomach wall after the last critique"), and renamed; its Earth and its team were left out. A mend there is
-taken over by hand. The light and the materials, the opening, the reader and the lens came the same way and are shared parts since 25 December 2026 (release 407), mended once for all.
+**Where the kit comes from.** `models/lib.mjs` was copied from *The future, remade*
+(`packages/future/src`) as it stood after commit `53410d14134c6d3867aa8a24894d2643445d4b8c` ("The future, remade: the stomach wall after the last critique"), and renamed; a mend there is
+taken over by hand. The light and the materials, the opening, the reader and the lens came the same way and are shared parts since 25 December 2026 (release 407), mended once for all; so are the picture tools, the opening's test (`tools/story/`) and the build's cutting of the sets (`tools/engine/slices.mjs`) since the day after.
 
 ## Stand-ins
 

@@ -92,7 +92,7 @@ The black line along the roof of the nose and the black patches behind the throa
 this set: they were the hall's own head. Its skin is drawn on both sides (`side: THREE.DoubleSide` in `hall.js`), so
 inside the opened head its far side stood between the eye and these walls — from behind, and from within where the
 model's own mouth and nasal floor reach across the plane. With this set's walls hidden the same dark surface filled
-the whole hollow; with the hall away (`look.mjs`, the set by itself) there was never any black. The cure is in
+the whole hollow; with the hall away (the set by itself) there was never any black. The cure is in
 `hall.js`, one line in its cut: inside the opening front it lets go what faces away from the eye, and what the far
 side turns towards the eye from within. Nothing of its silhouette, its rim or its hair is touched.
 
@@ -121,5 +121,5 @@ pictures as AVIF, `air` the flow with the streams and the places where droplets 
 itself in the work folder (`draw-nose.png`, `paint-nose.png`, `flow.png`). `head.mjs` bakes the light and writes the
 one data file (1.5 MB zipped, 2.3 MB open, against a budget of 1.6 MB; the three pictures are 640x992, 1280x1034 and
 1400x875, about 17 MB on a device, against 20 MB).
-Pictures: `node packages/infection/src/look.mjs head --p trip_at:139,head_open:1,head_air:1,head_catch:1 --out x.png`,
-and the built story with `src/build.mjs` and `src/shot.mjs "122,131,138,141.5,144.5,313,322"`.
+Pictures: `node tools/engine/shot.mjs infection head --p trip_at:139,head_open:1,head_air:1,head_catch:1 --out x.png`,
+and the built story with `src/build.mjs` and `node tools/story/shot.mjs infection --at 122,131,138,141.5,144.5,313,322`.

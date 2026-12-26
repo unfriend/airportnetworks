@@ -34,7 +34,7 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   if (ri >= 0 || up === root) fail('No tools/engine/story.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
   root = up;
 }
-const { build, setsText, use, useFile } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href), { slices } = await import('./slices.mjs');
+const { build, use, useFile } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
 // the network is the airports story's, taken from its model as it is (its data and its graph maths, not its globe), as packages/airports3d/src/build.mjs takes it
 const MODEL = use('airports/model'), from = MODEL.search(/^const NET_B64=/m), to = MODEL.search(/^\/\/ -+ geometry --$/m), GRAPH = '//@@GRAPH@@\n';
 if (from < 0 || to < from || MODEL.split(GRAPH).length !== 2) fail("airports' sets/model.js has changed: its line const NET_B64=, its line //@@GRAPH@@ or its geometry section is not where this build takes them");
@@ -45,10 +45,5 @@ return { NET, A, bestPath };
 })();
 
 `;
-// (engine/e1_head.js opens a bracket that engine/e7_app.js closes; the tools' set program ends in the engine's own way, without one)
-if (args.includes('--sets') && !args.includes('--list')) process.on('exit', () => {
-  const at = args[args.indexOf('--sets') + 1], f = at && !at.startsWith('--') ? path.resolve(at) : path.join(here, 'shots', 'set-program.js');
-  if (fs.existsSync(f)) fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^(HOST\.register\('[^']+', )\((?=function)/m, '$1'));
-});
-// (each set's function cut into short pieces for the load, src/slices.mjs; as written for the tools, --sets, which build a set in one go)
-build({ src: here, sets: [{ text: NETWORK }, ...(args.includes('--sets') ? SETS : SETS.map(s => ({ text: slices(setsText(here, [s])) })))], args, slim: true });
+// (slices: each set's function cut into short pieces for the load, tools/engine/slices.mjs)
+build({ src: here, sets: [{ text: NETWORK }, ...SETS], args, slim: true, slices: true });

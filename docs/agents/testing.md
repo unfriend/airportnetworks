@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (17.4 KB)
-- 193: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
-- 254: Which suite after which change (28.9 KB)
-- 334: The contract test (three.js stage 1) (4.6 KB)
-- 373: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 424: Cross-checks with pinned libraries (2.4 KB)
-- 444: Listing the tests and the docs' tools (8.5 KB)
-- 532: Every own test in one run (`tools/test-own.mjs`) (6.4 KB)
-- 590: The smoke test (`tools/smoke.mjs`) (107.3 KB)
-  - 670: Smoke blocks (61.9 KB)
-  - 761: `--only <words>` and `--block <id>` (2.8 KB)
-  - 787: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 797: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1101: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
-- 1227: Other tools (66.5 KB)
-- 1304: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1316: Known red results on this machine (32.4 KB)
-- 1380: Traps for a test writer (12.2 KB)
-- 1493: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (17.6 KB)
+- 194: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
+- 255: Which suite after which change (29.3 KB)
+- 337: The contract test (three.js stage 1) (4.6 KB)
+- 376: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 427: Cross-checks with pinned libraries (2.4 KB)
+- 447: Listing the tests and the docs' tools (8.5 KB)
+- 535: Every own test in one run (`tools/test-own.mjs`) (6.4 KB)
+- 593: The smoke test (`tools/smoke.mjs`) (107.3 KB)
+  - 673: Smoke blocks (61.9 KB)
+  - 764: `--only <words>` and `--block <id>` (2.8 KB)
+  - 790: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 800: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1104: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
+- 1230: Other tools (66.8 KB)
+- 1308: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1320: Known red results on this machine (32.4 KB)
+- 1384: Traps for a test writer (12.2 KB)
+- 1497: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -78,7 +78,8 @@ stamp or the last commit shared with the remote's `dev` or `main`, whichever lea
 not, so look at `dev`'s own check before building on it. No such base (a shallow clone,
 history written again, git that cannot say): every story. The tier prints which stories it opens and why, since which
 commit, and names the ones it does not; `--since all` opens every one. A new story needs no line in any list.
-The opening tests are every `packages/<key>/src/test-opening.mjs`, known by that name. They count milliseconds, so they run
+The opening tests are one tool, `node tools/story/opening.mjs <key>`, for every story whose `src/tools.json` says
+`"opening": { "push": true }` (muscle, future, infection, soil3d, exposome3d; `tools/story/README.md`). They count milliseconds, so they run
 one at a time, and one that fails runs once more, which the output says: a machine with other work on it misses a limit now
 and then (`muscle`'s, 99 turns over 15 ms where 90 may be), a load that has grown long fails twice.
 
@@ -293,6 +294,8 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `output.js` | `node tools/output/test-page.mjs` |
 | the headset overview (`headsets.html`, `.js`, `.css`; the relay's overview jobs, `renew` and `benchoff`, the helper's new care readings; networks-v361) | `node tools/bench/test-overview.mjs`, `node relay/test.mjs --bench`, `node tools/bench/test.mjs --only overview`, `node tools/bench/adb/test.mjs --only open,care,fleet` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs`; `dive3`: `test-dive3.mjs` (any set, model or clock), `test-places.mjs` (the shared places, `data/places.bin`), `test-look.mjs` (`sets/look.js`), `test-lens.mjs` (`sets/lens.js`), `node tools/engine/test-slim.mjs` (`tools/engine/slim.mjs`), `node tools/forms/test-forms.mjs` (the model kit), and before a scene is done `src/shot.mjs --pass <chapter>` |
+| what a built story looks like, costs or how near it comes | `node tools/story/all.mjs <key>` (2 to 4 min for a film story, side by side), or the one tool of `tools/story/` the change asks for (`tools/story/README.md`, "Which one after which change") |
+| `tools/story/`, a story's `src/tools.json` | `node tools/story/test-story-tools.mjs` (no browser, under 2 s; `node tools/test-own.mjs` runs it too), then `--browser [key]` by hand (about half a minute) |
 | the picnic test scene (`packages/picnic/`, plan row CF) | `node packages/picnic/src/test-picnic.mjs` (25 checks, about 5 s with its headless page: scene.bin's hash and bakes, the shaders compiled, two updates at one t the same, the caps, the 0.35 m free head; `--no-browser` runs scene.bin's checks alone, which is what the push tier's own-test run does), and `node packages/picnic/src/test-data.mjs` (6 checks) |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
 | `tools/packages/look.mjs`, `where.mjs`, `tools/engine/names.mjs` or `tools/voice/words.mjs` (what the load check sees besides errors, 25 December 2026) | `node tools/packages/test-look.mjs` (Node alone about 10 s with `--no-browser`; with its three loads of a copy of hello about a minute and a half), then `check.mjs --load` on hello, airports and a film story (soil3d), and over every package when a limit moves (about an hour and a half, one browser at a time; `CHECK_NUMBERS=<file>` keeps the numbers): each still `ok`, and a new `warn` line looked at |
@@ -1244,6 +1247,7 @@ One row a tool; each is a Node script run from the repository's root.
 | `node tools/notes/notes.mjs perfrun <a> [<b>] [--md f]` | (reading, not a test) | the performance run's results as a Markdown table, or two compared segment by segment; each a run log's id on the relay (`NOTES_RELAY`, `NOTES_TOKEN`), its pulled `log.json` or a page's *Download JSON* file. Headless numbers are software drawing: they mean nothing for a headset |
 | `node tools/perf.mjs` | (measuring, not a test) | exits 0 always; script ms and counts, never GPU time; imports `FPS_FAKE` and `OCCL_FAKE` from `tools/lib/fakexr.mjs`: do not rename them; run groups of scenes (about 90 in a run exceeds a background limit); `--from` compares two runs |
 | `node tools/engine/shot.mjs <key> <set>[,<set>] [--t s] [--cam view] [--params json] [--size WxH] [--out f.png] [--build finish\|slices\|none] [--sim s]`, `<key> --list` | any built story's set (slice P1-4) | a few seconds a picture: the story's build writes its set program (`--sets`), `tools/engine/harness.html` draws the set by itself in headless Chromium (software graphics, 640 x 400), the numbers printed, exit 1 on a page error; a wrong switch, number, set, view or param name is refused in words with no picture; `--list` reads the build alone (no browser). The time stands still unless `--anim`: one command, one picture. Matched soil's and 13 other stories' own harnesses (zoom's with the HTML labels hidden) and hello's story pixel for pixel; not the live simulations' own harnesses (wall-clock steps), the tutorial's guide (its clock adds up `dt`) or the dive (its chain); cannot draw airports', proteins' and spatial's sets (`AM`, `CM` are their engine's own) (`tools/engine/SPEC.md`, "The set harness") |
+| `node tools/story/shot.mjs <key>`, `film`, `cost`, `seat`, `opening`, `gate`, `all` | (looking, not a test; `opening` is one) | any built story as a whole: a second or two for hello, 12 to 21 s for two moments of a film story; `film` and `cost` say how far they are. `film` names places to look at, not faults; `cost` is an estimate; `seat` exits 1 under 0.35 m. `tools/story/README.md` |
 | `packages/<key>/src/sweep.mjs`, `test-*.mjs` (and `shot.mjs` for dive, flock, pass, tutorial and zoom; the other stories' were deleted on 7 December 2026: `tools/engine/shot.mjs`) | a story's maths, data or sets | a set harness first (cheap), then the story at a few seconds, then the smoke test; plain Node data tests of a second or two. Each story's own list: its `README.md` |
 | `node tools/studio/scan.mjs <folder> [--check]` | the test scene | writes `index.json` and `files.json` as the relay's API answers them |
 | `node tools/studio/convert.mjs <model>` | the converter | converts with the studio's own converter in a headless page, checks the GLB against the original, writes nothing on a mismatch (exit 1); `--ktx2`, `--textures`, `--texture`, `--shots` |
