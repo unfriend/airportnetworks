@@ -9,6 +9,8 @@ says otherwise. `--help` lists every flag. Playwright is found by itself.
 What they say is an estimate. Milliseconds, comfort and how a thing looks up close are a headset's to tell
 (`docs/agents/bench.md`), and the cheapest check of a set alone is still `node tools/engine/shot.mjs <key> <set>`.
 
+How a story is made with them, step by step from the idea to publishing: `tools/packages/AUTHORING.md`, section 21.
+
 ## Which one after which change
 
 | You changed | Run |

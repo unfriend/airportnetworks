@@ -57,7 +57,7 @@ node tools/packages/publish.mjs mystory "A first story" --dry         # 5. publi
    everywhere: nothing to rename or delete. The fields only you know say *FILL IN*, and `check.mjs` warns while one
    does. The story is listed `"hidden"`: only `#mystory` opens it. Other starters: `--globe` (the Earth), `--net` (a
    network), `--cell`, `--protein`, `--body`, `--zoom` (from the Earth to a protein) and `--data` (numbers with their
-   sources), sections 13 to 20. `--set <name>` names its first set (unsaid: the key without its dashes).
+   sources), sections 13 to 20; and `--film`, a story told as one film, with light, models and a script (section 21). `--set <name>` names its first set (unsaid: the key without its dashes).
 2. **Build.** Run the build and then the scan after every change in `src/`. The build refuses, saying what to write, on
    anything it can see is wrong ("What tells you what is wrong", below).
 3. **Check.** `check.mjs` reads the rules off your code; `--load` plays every chapter, opens every explore scene and
@@ -144,6 +144,7 @@ passes both opens in a headset; how it looks and feels there stays untested unti
 | know which rules the checks hold you to | section 8 |
 | test it, take pictures of it | section 10 |
 | start from the Earth, a network, a cell, proteins, a body, a zoom or a table of numbers | sections 13, 14, 16 to 20 |
+| **make a finished film of it**: idea, script, one way of the view, light, models, voice, last pass | section 21, in the order one works; start with `--film` |
 | write it in two languages | section 15 |
 | work from your own fork, or hand a story back | `docs/working-on-a-story.md` |
 | look up a field of `story.json` or the package contract | `tools/packages/SPEC.md` (where it and this guide differ, the contract is right: say so) |
@@ -174,6 +175,7 @@ The guide's older notes (when each part came, what the plan called it, how stori
 18. A body story
 19. A zoom story
 20. A data story
+21. From a working story to a finished one
 
 (Section 12, the plan's steps, moved to `docs/history/authoring-guide-2026-12.md`; the numbers of the others stay, as other
 files point to them.)
@@ -351,12 +353,12 @@ card beside the scene, as tall as what has been said, is a part: `//#use pageCar
 0x030309 });` in your `engine/e2_scene.js` ("The film's page card" there). All of these need shell 407 (`needs`).
 
 **A film story's load, model files, lens and light.** A story with heavy sets and model files (`data/<name>.bin`), lit as a film is,
-takes the film layer: `//#use CARD TURN MODELS LENS FXK fxMakers fxLight` in `engine/e1_head.js` and `//#use loadTurns loadSend loadFilm` in
-`engine/e7_app.js`. It opens in small turns, so a headset's loading card stays still, and has the page's soft focus and glow.
+takes the film layer: one line, `//#extend film`, in `engine/e1_head.js`; every engine file it does not write itself is then the film
+layer's too (`new.mjs <key> --film` writes such a story; section 21 leads from there to a finished one). It opens in small turns, so a headset's loading card stays still, and has the page's soft focus and glow.
 Its light and its materials are one line, `const FX = fxLight();` in `sets/look.js`: a set then makes solid things, glass, a floor,
 beads, threads and glows with `FX.solid(set, { .. })` and its fellows, in one studio, with no three.js light. You state only what is
-yours (`loadAlso`, `TWIN_JOBS`, `DATA_FILES`, the openings of `fxLight`). `tools/engine/SPEC.md`, "The film layer", has the four
-files and a set whole, each maker and each opening; `packages/muscle` is the plainest story on it.
+yours (`loadAlso`, `TWIN_JOBS`, `DATA_FILES`, the openings of `fxLight`). `tools/engine/SPEC.md`, "The film layer", has
+a set whole, each maker and each opening.
 
 **The models themselves.** A shape is made before the story runs, by a script in your `src/models/`: from a formula, from a
 protein's measured atoms, from public data. The kit for it is one for every story, `tools/forms/`; its `README.md` says which way
@@ -2391,3 +2393,257 @@ its sources, checks every number shown has one and looks each quoted number up a
 words quote. Pictures of the story come from `node tools/packages/check.mjs packages/<key> --load --shots <dir>`. The
 Sources tab with a hand, the pick of a number with a ray and the list's colours in a headset stay untested until someone
 wears one (section 7).
+
+## 21. From a working story to a finished one
+
+The way to a story told as one film: one view that travels through one world, true to scale, with light, models and a
+voice. The steps stand in the order one works in. Each says what to do, what good looks like, and what went wrong here
+when others did it. What a tool or a part can do in full is told where it lives.
+
+```
+node tools/packages/new.mjs mystory --film --title "My story"           # a small film story that runs
+node packages/mystory/src/build.mjs && node tools/packages/scan.mjs
+node tools/story/all.mjs mystory                                        # every check of the film, some two minutes
+```
+
+What it writes is a real story of 80 seconds: from a red blood cell down to one haemoglobin and back. It passes every
+check. Change it into yours bit by bit and build after each bit, so that a story runs all the time. Each place you change
+has a line with `CHANGE:` (`grep -rn CHANGE: packages/mystory/src`); `src/README.md` has the files, a line each. What a
+change asks of them:
+
+| You want | Files, and nothing else |
+| --- | --- |
+| another sentence, a pause, a movement, a sound, a chapter | `script.mjs` |
+| a number in a sentence | `{0}` in the script's line; `sets/data.js` (`FACTS`), `engine/e3_story.js` (`values`), `test-data.mjs` |
+| a place the view goes to | `sets/world.js`: its name, also inside `WAY({ .. })`; then `way.names` in the script |
+| a scene | `sets/<name>.js`; its name in the list of `build.mjs`; its labels in `text.json` |
+| a scene taken out | the same three, then what still names its params, marks or stops: the script, the other scenes, `engine/` (the build and the check say what) |
+| a model | `models/<name>.mjs`, run once: it writes `data/<name>.bin`; then the scene that draws it |
+| a param of a scene | the scene, `params` and `update`; the script moves it |
+| a mark on the ruler | `sets/trip.js`, and `mark.<key>` in `text.json` |
+| a control in explore mode | `engine/e4_explore.js`, and its words in `text.json` |
+
+After `script.mjs` run `node tools/story/score.mjs mystory --speak` (without the voice installed leave `--speak` out: it
+guesses the lengths). After anything: the build, then the scan. Timeline, way and chapter words are written for you.
+
+### 21.1 The idea and the brief
+
+Fill in `src/BRIEF.md`, one page, before anything else, and send it to the person whose science it is.
+
+- **The one sentence** is what someone tells a friend the next day. "Haemoglobin" is a topic; "one cell carries a billion
+  oxygens, because it is packed with a protein that has four seats" is a sentence.
+- **The running image** carries the whole story: a ferry with benches, a house with rooms, a diary. One only. Where it stops
+  being true, the voice says so.
+- **The pictures**, three to eight: for each, what one knows after it. A picture after which one knows nothing new goes.
+- **True and illustrative** are two lists. Each shape, number and process has a source, or it stands in the second list and
+  the panel's small print says so.
+
+*What went wrong*: a chapter that was a chart: flat in a headset, and better on the poster it came from. A protein was
+nearly put where it does not occur in life, because its model was at hand: check each thing's place, not only its shape.
+
+### 21.2 The script
+
+Write it all in `src/script.mjs` before a scene is made: the words, and under each line what moves with it
+(`tools/story/README.md`, "The script"). Read it aloud. Measure it with the voice (`--speak`); `--times` says when each line comes.
+
+- One person talks to one listener: "we" and "you", short sentences, one idea in each, a question where one would ask it
+  oneself. Round numbers in the voice, the exact ones on the panel. Each chapter ends on the next one's question.
+- The voice and the panel are two texts: the panel keeps the key point, the voice says it as people talk.
+- 90 seconds to five minutes, some 150 words a minute; a chapter of 15 to 45 seconds, two to four spoken lines.
+- Each movement hangs on the line it belongs to (`[':2', 'move', ..]`: with its second sentence), never on a second.
+
+*Good*: with your eyes shut, somebody can follow it. *What went wrong*: a sentence was corrected on the panel and not in
+the voice, and the two said different things. Story seconds typed into scenes and explore mode stayed where they were when
+a sentence grew: give such a moment a name in the script (a mark); the tool refuses typed ones.
+
+### 21.3 A rough film with plain shapes
+
+Now the whole film, badly: every place at its true size, the whole way, the voice, the panel, and a ball or a box for each
+thing. This scene works as it stands, once `NEST` is a place in `sets/world.js` and `'nest'` in the list of `build.mjs`:
+
+```js
+// sets/nest.js
+SETS.nest = function (K) {
+  const { THREE } = K, set = K.newSet('nest'), L = TRIP.level(set, SETS.nest.world);          // its things hang in L.g, in units of its own
+  FX.of(set).gain(1, 1, 1);                                                                    // its light: key, fill, mirrored
+  const egg = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), FX.solid(set, { col: '#d9c7a0', rough: .6, near: 1 }));
+  L.g.add(egg);
+  return Object.assign(set, {
+    mood: { top: '#141a24', low: '#0a0c11', pool: '#39455c', size: 1 },                        // the dark behind: above, below, the pool of light
+    params: { nest_a: 1, nest_warm: 0 },                                                       // nest_a: how much it is on show, the way's own; the rest the script moves
+    update(S, t) { if (!L.put(S)) return; egg.scale.y = 1 + .2 * S.nest_warm; },               // from params and time alone, so a jump gives what playing gives
+    anchors: {}, labels: [],
+  });
+};
+SETS.nest.world = { unit: 1e-6, at: NEST, lw: [-5, -5.3, -12, -12] };                          // a unit is a micrometre; it comes as a view unit falls from 10^-5 to 10^-5.3 m
+```
+
+Play it to somebody who does not know it. Move, cut and join now: it costs minutes, and days later on.
+
+*Good*: they can tell you the sentence of the brief. *What went wrong*: a finished place had been built for one way past
+it; when the way changed, one saw holes on the side nobody had made. What still looks off after a few tweaks is thrown
+out and built anew, and only a stand-in is thrown out lightly.
+
+### 21.4 The way of the view
+
+The world lies in metres in `sets/world.js`, each thing where it really is. The script says, line by line, what is looked
+at, how many metres a *view unit* is, and the turn (`down(30, -8)`: from 30 degrees above, 8 to the side). The picture is
+about 2.2 view units high. In a headset a view unit is 0.45 m and your seat 2.8 of them before what you look at; the
+page's camera stands 3.6 before it, so the page never shows how near things come.
+
+- At most 1.25 powers of ten a second, 2.4 view units a second across, 14 degrees a second of turn; half of that is
+  pleasant. `node tools/story/score.mjs mystory --way` tells where it is more. A big zoom wants a long line or a silence.
+- Hold still while something is explained: the same place twice, a tenth closer or turned a little, so that it lives.
+
+*Good*: `--way` finds nothing, and the best picture has the longest line. *What went wrong*: a line got shorter, two places
+of the way came to lie side by side, and the picture juddered there. The tool names it now (`it leaps`): make the two one.
+
+### 21.5 The scenes, one by one
+
+First the scene the film stands or falls with. A round, some ten times a scene:
+
+```
+node tools/engine/shot.mjs mystory cell --sweep globin_o2:0:4:5      # one scene alone, a param run through
+node packages/mystory/src/build.mjs && node tools/packages/scan.mjs
+node tools/story/shot.mjs mystory --at 9,20,33                       # in the film, on the page; then the same with --headset
+```
+
+- Depth: something near, the subject, and what is far sinks into haze (`FX.of(set).fog(from, how fast)`, in view units).
+  Nothing floats that should rest. Copies differ in turn, size and tone, and stand unevenly.
+- A headset sees all round, up and down: every ground goes on into the haze.
+- What nobody sees is off (`mesh.visible = false`, by a param or by `L.win(..)`): a scene on show costs all of itself.
+- Nothing nearer to the seat than 0.35 m, .78 view units. `near: 1` cuts a solid there; copies and beads shrink away in
+  their own `move` line, as the starter's crowd does.
+
+*What went wrong*: a crowd was cleared round the thing one looks at and not round the seat: 0.26 m from the face, and the
+page showed nothing of it. A ground that ended just outside the page's picture was an island in the headset. A crowd of
+copies ended in the dark behind an opening: a ground with the same grain under it, and nobody sees where.
+
+### 21.6 Light and materials
+
+The studio is there: a warm key from the upper left behind you, a cool rim from the right, a soft dark behind. Give each
+scene its `mood`, so that chapters differ at a glance, and each thing its material: `rough`, `coat` (wet, lacquered), `thin`
+(light comes through), `wrap` (soft), `grain` (`tools/engine/SPEC.md`, "The light and the makers"; what a headset can
+draw: `tools/packages/DRAWING.md`).
+
+- One or two colours mean something, and nothing else has them.
+- Look for what makes a picture cheap, by name: flat neon on navy; light burnt out to white; everything equally shiny;
+  even spacing; balls and cylinders standing in for things; facets on a round outline; a fade like a slide.
+- Solids are never see-through: they melt, open, are cut, or their light goes. Of glass, one layer before the subject.
+
+*What went wrong*: a solid with a soft edge (`near`, `part`, a melt) is shaded even where it is hidden, and a wall of them
+cost milliseconds: where nothing can come near, leave `near` out. Haze set on a wide page swallowed the picture on a phone
+held sideways, where the camera stands further off: `sets/look.js` moves it back with the page, keep that line.
+
+### 21.7 The models
+
+A shape is made once, by a script in `src/models/`, from a formula, measured atoms or public data. `tools/forms/README.md`
+says which way for which shape, and has a first model to copy (`example/models/first.mjs`):
+
+```
+node packages/mystory/src/models/shell.mjs            # writes data/shell.bin; the first time it may fetch a file
+```
+
+The scene waits for the file, `SETS.nest.prep = ms => MODELS.prep('shell', ms);` after its function, and takes a shape out
+of it: `const geo = MODELS.geo('shell', 'body', 0)`, for the mesh and for the material (`FX.solid(set, { geo, .. })`; 0 is the
+finest level). `finish` bakes the light in: `reach`, how far it looks for shade, `thick`, how solid the thing is, both in the model's units.
+
+- Some 10,000 triangles for what one looks at, 1,000 for a copy near by, 250 further off; a file of 0.3 to 1.5 MB.
+- Its source and licence: `README.md`, the script's `credits`, the first lines of the model file.
+
+*What went wrong*: copies with few triangles looked like splinters until they were made softer first (`blur`). A smooth
+protein came out white in its hollows, where no atom was near enough to colour it: colour it by the nearest atom, as
+`models/blood.mjs` does. A bone cut off short looked like a part of a machine: a thing ends where it ends, or in the haze.
+
+### 21.8 The hand-overs
+
+Each scene says in `world.lw` when it comes and goes, `[a, b, c, d]`: it melts in as a view unit falls from 10^a to 10^b
+metres and out from 10^c to 10^d. A zoom shows at once whether it is true, so:
+
+1. The finer thing is there, whole, before it is seen and before the coarser one goes: its b is larger than the other's c.
+2. The view goes through an opening that exists, or one that opens round you (`near`): a pore, a cut, a window in a skin.
+3. Both sides agree on place, colour, light and turn at that moment. Write it down in the brief, a line for each.
+4. At every width something fills the picture to its edges.
+
+```
+node tools/story/film.mjs mystory --from 20 --to 25            # every frame: report.txt, worst.jpg; then with --headset
+```
+
+*Good*: no frame of which one can say "now it changed". *What went wrong*, each more than once: a patch that appears, a
+colour that jumps, the edge of a disc. One finds them in single frames, not by watching.
+
+### 21.9 Sound, labels, the panel
+
+- A sound every 12 to 25 seconds, for something that happens in the picture, at a gain of about .3 under a voice (its names:
+  section 4, "Sound effects"). No hum, no music, no background: there were some, and they were taken out.
+- A scene names two or three things, each while the voice speaks of it: `const N = TRIP.names(L, [['nest', [0, 1.2, 0], MARK.near,
+  MARK.far]])`, then `anchors: N.anchors, labels: N.labels`, and `lbl.nest` in `text.json`. Beside the thing, never over it.
+- Three or four lines a chapter on the panel, one of them amber (`panelSays` in `engine/e3_story.js`): the one to remember.
+- Every number comes from `sets/data.js`, worked out from what its source gives; `test-data.mjs` works it out again.
+
+*What went wrong*: a flat scene stood through the text panel in a headset. Only `shot.mjs --headset` shows it. A scene all
+round you sets `panel = true` on its light (`FX.of(set)`), and leaves the panel free.
+
+### 21.10 After each step: the tools and their numbers
+
+| After | Run (in `tools/story/`, with `mystory`) | It must say |
+| --- | --- | --- |
+| words, pauses, movements | `score.mjs --speak`, `score.mjs --way` | no fault; nowhere too fast, and no leap |
+| anything | the build, the scan | no refusal; read what it warns of |
+| a new scene or param | `node tools/packages/check.mjs packages/mystory --load` | ok; no view of nothing, no set that is never shown |
+| a picture | `shot.mjs`, also with `--headset` | nothing: you look |
+| a hand-over | `film.mjs --from --to` | the places it names look right, frame by frame |
+| something near, or all round you | `seat.mjs --every 2` | nearest 0.40 m or more; under 0.35 is a fault |
+| something big, many, see-through | `cost.mjs --every 2 --top 8` | the dearest under 9.4 ms, most under 7; under 200,000 triangles, better 140,000 |
+| a model, a loop in a scene | `opening.mjs` | ok: no turn over 160 ms, at most 90 over 15 and 24 over 30 |
+| a number | `node packages/mystory/src/test-data.mjs` | all passed |
+| a day's work | `all.mjs --every 3` | 8 of 8 ok |
+
+What each tells and how to read it: `tools/story/README.md`. They estimate; milliseconds are a headset's to tell.
+*What went wrong*: `all.mjs` looks every six seconds, and a skin came to 0.33 m between two of them: give `seat.mjs` each
+hand-over in half seconds (`--at 22,22.5,23`). And no tool finds a dull picture.
+
+### 21.11 Explore mode
+
+The film ends, and the same world is in the viewer's hands: the way as a slider, the script's stops as chips (their words:
+`ctl.<name>` in `text.json`), and one or two controls that change something the story spoke of. A control is a field of `XDEF`
+with its `param` and a row in `PANES`; the page, the headset's panel and the shared room follow (section 5).
+
+*Good*: a sentence like "do this, and look there" that shows something the film did not. *What went wrong*: a control moved
+something that was not on show where one stood, so nothing happened. Say where to look, and try each control at each stop.
+
+### 21.12 The voice
+
+When the words have stood for some days: `node tools/voice/narrate.mjs mystory --lines` (what will be read, and how), then
+without `--lines`, then `node tools/voice/check.mjs mystory`, and `len` in `story.json` as the tool says. What it says wrongly
+goes into `src/say.json` (`tools/voice/README.md`). A word or a pause changed after that is a new recording; the tools say so.
+
+### 21.13 The headset
+
+Open it in one early, with the rough film, and again after each scene: `node relay/server.mjs --static . --watch --build
+--lan` prints the address (the maintainers' bench: `docs/agents/bench.md`). Only there one finds out whether the way is
+comfortable, how big a thing feels and at what height it sits; whether text and labels can be read, and what stands before
+them; whether it keeps 90 pictures a second and the loading card stays calm; edges that crawl and thin lines that shimmer;
+the controllers in explore mode; two people in a room. Until somebody wore it, `README.md` says "untested in a headset",
+and of its sounds "unheard".
+
+*What went wrong*: a program or a picture first used in the middle of a story halted it for a moment. The load sends
+everything first, if each scene's `prep` asks for its files and a material that is only swapped in later stands in its
+mesh's `userData.alt`.
+
+### 21.14 The last pass
+
+Pictures at full size (`shot.mjs --size 1280x720`), each beside the best real one: a micrograph, a photograph, a film. Ask
+"what looks worst now?", write it at the top of the list in `BRIEF.md`, mend that, and ask again: three rounds at the least.
+Then a phone, upright and sideways (`--size 390x844`, `--size 844x390`). Then the person whose science it is, once more.
+
+*Good*: the first line of the list is one you can live with. *What went wrong*: small pictures hid that the trees one flies
+past were lumps of twenty faces. On a phone held sideways one story showed nothing but its labels for a while, and nobody
+had looked.
+
+### 21.15 Publishing
+
+`README.md` (who made it, sources, licences, what is illustrative, what is untested), `story.json` (title, one sentence, `len`,
+`authors`, `"list"` from `"hidden"` to `"experiments"`), a miniature if you like (section 2). Then sections 10 and 11, and
+`node tools/packages/publish.mjs mystory "<what changed>"`. A story that loads much asks for its opening test at every push:
+`src/tools.json`, `{ "opening": { "push": true } }`.

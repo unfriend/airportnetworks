@@ -11,13 +11,13 @@
 - 257: The rules a package keeps (0.5 KB)
 - 265: The app's own stories as packages (v185) (3.9 KB)
 - 303: Publishing a package's change (v193: `tools/packages/publish.mjs`) (8.2 KB)
-- 390: Writing one (34.2 KB)
-  - 402: The template (`tools/packages/template/`) (7.9 KB)
-  - 460: The example (`packages/hello/`) (3.5 KB)
-  - 498: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 521: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 551: Checking one (`tools/packages/check.mjs`) (12.8 KB)
-  - 675: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
+- 390: Writing one (34.5 KB)
+  - 402: The template (`tools/packages/template/`) (8.2 KB)
+  - 462: The example (`packages/hello/`) (3.5 KB)
+  - 500: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 523: Back into the cell (`packages/ppicell/`) (2.9 KB)
+  - 553: Checking one (`tools/packages/check.mjs`) (12.8 KB)
+  - 677: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -405,6 +405,8 @@ A globe story starts from `tools/packages/template-globe/` instead (its `README.
 A network story starts from `tools/packages/template-net/` (V3, 9 December 2026: `new.mjs <key> --net`; a network made from a seed on the shared network viewer, the Network tab; needs V3's release, 347 until it is known: `tools/engine/SPEC.md`, "Network stories (V3)"; `tools/packages/AUTHORING.md` 14).
 
 A cell story starts from `tools/packages/template-cell/` (S1, the cell as a standard, networks-v351, 9 December 2026: `new.mjs <key> --cell`; the shared cell, ppicell's and spatial's, with the story's proteins placed where each is documented, `README.md`; floor 351, `CELL_PARTS` in `tools/engine/story.mjs`; `tools/engine/SPEC.md`, "The cell (S1)"; `tools/packages/AUTHORING.md` 16). A protein story starts from `tools/packages/template-protein/` (S2, proteins as a standard, networks-v352: `new.mjs <key> --protein`; one protein alone at three distances and a crowd of a few kinds, from structure files copied from ppicell's `models/`, four Protein Data Bank entries, public domain; floor 352, `PROT_PARTS`; `tools/engine/SPEC.md`, "Proteins (S2)"; `tools/packages/AUTHORING.md` 17). A body story starts from `tools/packages/template-body/` (S3, the body as a standard, 9 December 2026: `new.mjs <key> --body`; the LBI tour's figure as a PET scan with micro's organ models placed by anatomy inside it, the story's organs one a line; floor 353, `BODY_PARTS`; `tools/engine/SPEC.md`, "The body (S3)"; `tools/packages/AUTHORING.md` 18). A zoom story starts from `tools/packages/template-zoom/` (S4, the zoom across scales as a standard, 9 December 2026: `new.mjs <key> --zoom`; one seekable zoom from the Earth to a person, a liver cell, a crowd of proteins and one protein at its true size, a scale bar always on screen, its levels the four standards' sets, the crowd's structure files copied from ppicell's `models/`; floor 357, `ZOOM_PARTS`; `tools/engine/SPEC.md`, "The zoom across scales (S4)"; `tools/packages/AUTHORING.md` 19). A data story starts from `tools/packages/template-data/` (S5, data and sources as a standard, 9 December 2026: `new.mjs <key> --data`; its numbers in a pack its generator, `src/data/gen_data.mjs`, writes offline, looked up by `DATAK` with each number's source, a Sources tab; floor 360, `DATA_PARTS`; `tools/engine/SPEC.md`, "Data and sources (S5)"; `tools/packages/AUTHORING.md` 20). `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data]` (F5, v333) copies the matching template for you, with the key and the set's name put in, and `story.json` with `needs` at the build's floor (`tools/packages/AUTHORING.md`, "Start here").
+
+A film story starts from `tools/packages/template-film/` (26 December 2026: `new.mjs <key> --film`; a script, one way of the view through one world, light, lens and materials of the film layer, two models; its first page is `BRIEF.md`; needs shell 407: `tools/engine/SPEC.md`, "The film layer"; `tools/packages/AUTHORING.md` 21).
 
 Copy it to `packages/<key>/src/`, write `packages/<key>/story.json` and `README.md`, then `node
 packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:

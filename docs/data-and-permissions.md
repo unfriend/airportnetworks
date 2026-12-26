@@ -178,6 +178,10 @@ row above:
   actin (1ATN) and tubulin's alpha-beta pair (1JFF), each credited to its paper by its line in the data file (for
   example `PDB 1UBQ (Vijay-Kumar et al., 1987)`); the surfaces, cartoons and residue tables are made from the entries by
   `tools/mol/build.py` and copied from `packages/ppicell/models/`; the crowd's mix (the shares) is made up.
+- the film starter (`tools/packages/template-film/sets/data.js` and `models/blood.mjs`, 26 December 2026), and its example
+  `packages/starter-film` with the same data: a red blood cell's shape from a published formula (Evans and Fung, Microvasc Res
+  4:335, 1972), human haemoglobin from the Protein Data Bank, public domain (CC0; 2DN1, Park et al., J Mol Biol 360:690, 2006);
+  how many a cell holds is worked out from textbook numbers; where the molecules of the crowd stand is made up. No person's data.
 
 The starters' six examples (`packages/starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data`; on the Experiments
 set since 10 December 2026, `docs/agents/stories.md`, "The starters' examples") are each made by `new.mjs` from its starter

@@ -137,7 +137,8 @@ write('first', { meshes: { cell, protein: finish(p, { tris: 9000, reach: 9, thic
    `node tools/forms/python.mjs packages/<key>/src/models/first.py`. Take one of the two.
 3. Copy `example/sets/first.js` into `packages/<key>/src/sets/` and name it in `src/build.mjs`, after `'look'`. It draws both side by side:
    `SETS.first.prep = () => MODELS.prep('first')`, then `MODELS.geo('first', 'cell', 0)` into `FX.solid`. The story stands on the film
-   layer (`tools/engine/SPEC.md`, "What a new film story writes": four short files).
+   layer (`//#extend film`; `node tools/packages/new.mjs <key> --film` writes such a story with two models of its own, and
+   `tools/packages/AUTHORING.md`, section 21, says when a model's turn comes and how good it must be).
 
 Look before you paint, from more than one side. `node tools/forms/test-models.mjs` runs the example with made-up atoms.
 
