@@ -400,7 +400,7 @@ SETS.net_touch.bits=function*(K){
  const hairs=Q=>{const m=many[Q[1]];return m>70?6:m>25?4:m>8?3:m>2?2:1;};let total=n;for(const Q of ways)total+=hairs(Q)*(Q.length-1);yield true;
  FX.of(set).fog(4.2,.05);
  const HEAD='uniform vec4 uSee;',uSee={value:new THREE.Vector4(1,1,0,0)},more={uSee},rad=k=>.30*Math.pow(many[k],.40),WARM=['#ffd596','#ffc27a','#ffe6bf','#f9b56c'],end=new Int32Array(total),when=d=>.62*Math.pow(d/most,.8);
- const th=NETKIT.silk(set,total,U,{sub:2,mid:true,base:.5,sheen:.9,lit:.7,uniforms:more,head:HEAD,move:'{ float ch = uNet.w * iSee, w9 = uSee.x * (1.0 + 1.6 * ch); wa *= w9; wb *= w9; light = min(1.0, light + 0.5 * ch); }',last:'D = P + V * (iMid.x * 14.0 * sc);'});let at=0;
+ const th=NETKIT.silk(set,total,U,{sub:2,mid:true,base:.5,sheen:.9,lit:.7,uniforms:more,head:HEAD,move:'{ float ch = uNet.w * iSee, w9 = uSee.x * (1.0 + 1.6 * ch); wa *= w9; wb *= w9; light = min(1.0, light + 0.5 * ch); }',last:'D = P + V * ((26.0 + iMid.x * 14.0) * sc);'});let at=0;
  let done=0;for(const Q of ways){
  if(++done%60===0)yield true;const N=hairs(Q),pts=Q.map(k=>P[k]);
  for(let n=0;n<3;n++)for(let j=1,l=pts[0];j<pts.length-1;j++){const p=pts[j];pts[j]=[0,1,2].map(c=>.5*p[c]+.25*(l[c]+pts[j+1][c]));l=p;}
@@ -412,7 +412,7 @@ SETS.net_touch.bits=function*(K){
  }
  yield true;
  for(let i=0;i<n;i++){const a=at;at=NETKIT.lay(th,at,{pts:[P[from[i]],V(i)],w:.20,col:'#ffdca6',light:.4,when:Math.min(.6,when(far[i])),seed:.3,mid:[255*2/14,0,0,0]});end[a]=-1-i;}
- const pe=NETKIT.pearls(set,n,U,{uniforms:more,head:HEAD,key:1,shine:.6,lit:.8,move:'r *= uSee.y * (1.0 + 1.2 * iAux.y * uNet.w);',last:'D += F * (2.5 * length(W[0].xyz));'});for(let i=0;i<n;i++)NETKIT.pearl(pe,i,V(i),.72+.25*rnd(),FX.lin(['#a9c8ff','#c3d6ff','#8fb4f2'][Math.floor(3*rnd())]),.35,Math.min(.66,when(far[i])),0,0);
+ const pe=NETKIT.pearls(set,n,U,{uniforms:more,head:HEAD,key:1,shine:.6,lit:.8,move:'r *= uSee.y * (1.0 + 1.2 * iAux.y * uNet.w);',last:'D += F * (41.0 * length(W[0].xyz));'});for(let i=0;i<n;i++)NETKIT.pearl(pe,i,V(i),.72+.25*rnd(),FX.lin(['#a9c8ff','#c3d6ff','#8fb4f2'][Math.floor(3*rnd())]),.35,Math.min(.66,when(far[i])),0,0);
  L.g.add(th,pe);let was='',kept=0;
  function choose(sel){if(sel===was)return;was=sel;const i=/^touch:\d+$/.test(sel)?+sel.slice(6):-1;if(!(i>=0&&i<n)){kept=0;return;}kept=1;const mine=new Set();for(let k=from[i];k;k=next(k))mine.add(k);const w=U.uNet.value.w;NETKIT.choose(U,pe,th,k=>k===i,k=>end[k]===-1-i||mine.has(end[k]));U.uNet.value.w=w;}
  return Object.assign(set,{
@@ -425,14 +425,16 @@ SETS.net_touch.bits=function*(K){
 };
 SETS.net_touch.world={unit:1e-6,at:[0,0,0],q:BR.q,lw:[-2.4,-2.7,-4.8,-5.05]};
 SETS.net_touch.prep=ms=>SETS.br_cell.prep(ms);
-SETS.net_small=inSlices(function*(K){
- const mid=MODELS.arr('br_syn','mid');if(late())yield;const n=mid.length/4;if(late())yield;const S0=mid[0];if(late())yield;const S1=mid[4*(n-1)];if(late())yield;
- const bend=(x,y,z)=>{const q=Math.max(0,Math.min(n-1.001,(x-S0)/(S1-S0)*(n-1))),i=Math.floor(q),f=q-i,g=k=>mid[4*i+k]*(1-f)+mid[4*i+4+k]*f,a=g(3);return[g(1)+y*Math.sin(a),g(2)+y*Math.cos(a),z];};if(late())yield;
- return netSmallSet(K,{TRIP,net:'synapse',front:45,bend,world:SETS.net_small.world});
-});
+SETS.net_small=inSlices(function*(K){return netSmallSet(K,SETS.net_small.with());});
+SETS.net_small.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_small.with());};
+SETS.net_small.with=()=>{
+ const mid=MODELS.arr('br_syn','mid'),n=mid.length/4,S0=mid[0],S1=mid[4*(n-1)];
+ const bend=(x,y,z)=>{const q=Math.max(0,Math.min(n-1.001,(x-S0)/(S1-S0)*(n-1))),i=Math.floor(q),f=q-i,g=k=>mid[4*i+k]*(1-f)+mid[4*i+4+k]*f,a=g(3);return[g(1)+y*Math.sin(a),g(2)+y*Math.cos(a),z];};
+ return{TRIP,net:'synapse',front:45,bend,world:SETS.net_small.world};
+};
 SETS.net_small.world=Object.assign({},SETS.br_syn.world,{lw:[-5.35,-5.6,-7.2,-7.4]});
 SETS.net_small.prep=ms=>MODELS.prep('br_syn',ms);
-yield;const WING_D = { sets: {"br_fold":{"lw":[-0.92,-1.05,-3.2,-3.35]},"br_block":{"lw":[-0.95,-1.08,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]},"br_syn":{"lw":[-6.35,-6.6,-99,-100]},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.2,-6.42,-7.45,-7.6],"net":true}}, tracks: {}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V) { S.brain_who = V.who === 'm' ? 1 : 0; } };
+yield;const WING_D = { sets: {"br_fold":{"lw":[-0.92,-1.05,-3.2,-3.35]},"br_block":{"lw":[-0.95,-1.08,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]},"br_syn":{"lw":[-6.35,-6.6,-99,-100]},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.35,-6.57,-7.45,-7.6],"net":true}}, tracks: {}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V) { S.brain_who = V.who === 'm' ? 1 : 0; } };
 yield;const WING=yield*(function*(){
  const{sets,tracks,site,turn,unit,params}=WING_D,order=Object.keys(sets),S={},on={},own=TRIP.own,un=Math.log10(unit),v=[0,0,0],d=[0,0,0],names=Object.keys(tracks),was={};
  for(const k of order){

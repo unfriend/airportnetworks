@@ -10,7 +10,7 @@ export default {
     br_cell: { lw: [-2.55, -2.95, -5.0, -5.3] },
     br_syn: { lw: [-6.35, -6.6, -99, -100] },
     net_touch: { lw: [-2.5, -2.72, -5.0, -5.2], net: true },
-    net_small: { lw: [-6.2, -6.42, -7.45, -7.6], net: true },
+    net_small: { lw: [-6.35, -6.57, -7.45, -7.6], net: true },
   },
   // (whose head it is in: the brain's pose at the top of the way)
   params(S, V) { S.brain_who = V.who === 'm' ? 1 : 0; },

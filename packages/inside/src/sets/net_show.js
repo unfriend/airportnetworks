@@ -22,7 +22,7 @@ const NETSHOW = (() => {
     const C = NETMAP.come(young); now.net_node = C.node; now.net_link = C.link; now.net_dim = dim * C.dim; now.net_sel = sel || ''; return now;
   };
   // how much of its light a place keeps under each network, and a set of it that stands closer to the network or farther from it (inside figures of glass the organs fall to embers; the wood of the brain goes dark round its one cell)
-  const KEEP = { cells: .30, touch: .16, heart: .34, arm: .34, gene: .30, map: .36, synapse: .36, ending: .36 }, OWN = { 'brain:br_cell': .42, 'brain:br_block': .10 }, keep = k => (KEEP[k] === undefined ? Z.LEFT : KEEP[k]);
+  const KEEP = { cells: .30, touch: .16, heart: .34, arm: .34, gene: .30, map: .36, synapse: .27, ending: .36 }, OWN = { 'brain:br_cell': .42, 'brain:br_block': .10 }, keep = k => (KEEP[k] === undefined ? Z.LEFT : KEEP[k]);
   // (a set may say its exposure anew in any frame: what it said last is kept beside what we made of it)
   Z.glass = 0; let laid = 1;
   Z.lay = sets => {

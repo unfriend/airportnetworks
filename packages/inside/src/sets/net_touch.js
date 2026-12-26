@@ -15,7 +15,7 @@ SETS.net_touch.bits = function* (K) {
   const hairs = Q => { const m = many[Q[1]]; return m > 70 ? 6 : m > 25 ? 4 : m > 8 ? 3 : m > 2 ? 2 : 1; }; let total = n; for (const Q of ways) total += hairs(Q) * (Q.length - 1); yield true;
   FX.of(set).fog(4.2, .05);
   const HEAD = 'uniform vec4 uSee;', uSee = { value: new THREE.Vector4(1, 1, 0, 0) }, more = { uSee }, rad = k => .30 * Math.pow(many[k], .40), WARM = ['#ffd596', '#ffc27a', '#ffe6bf', '#f9b56c'], end = new Int32Array(total), when = d => .62 * Math.pow(d / most, .8);
-  const th = NETKIT.silk(set, total, U, { sub: 2, mid: true, base: .5, sheen: .9, lit: .7, uniforms: more, head: HEAD, move: '{ float ch = uNet.w * iSee, w9 = uSee.x * (1.0 + 1.6 * ch); wa *= w9; wb *= w9; light = min(1.0, light + 0.5 * ch); }', last: 'D = P + V * (iMid.x * 14.0 * sc);' }); let at = 0;
+  const th = NETKIT.silk(set, total, U, { sub: 2, mid: true, base: .5, sheen: .9, lit: .7, uniforms: more, head: HEAD, move: '{ float ch = uNet.w * iSee, w9 = uSee.x * (1.0 + 1.6 * ch); wa *= w9; wb *= w9; light = min(1.0, light + 0.5 * ch); }', last: 'D = P + V * ((26.0 + iMid.x * 14.0) * sc);' }); let at = 0;
   let done = 0; for (const Q of ways) {
     if (++done % 60 === 0) yield true; const N = hairs(Q), pts = Q.map(k => P[k]);
     // (the branch's own small corners are worn off, its ends stay)
@@ -29,7 +29,7 @@ SETS.net_touch.bits = function* (K) {
   yield true;
   // (and the last step from the branch out to the place itself, on its thorn)
   for (let i = 0; i < n; i++) { const a = at; at = NETKIT.lay(th, at, { pts: [P[from[i]], V(i)], w: .20, col: '#ffdca6', light: .4, when: Math.min(.6, when(far[i])), seed: .3, mid: [255 * 2 / 14, 0, 0, 0] }); end[a] = -1 - i; }
-  const pe = NETKIT.pearls(set, n, U, { uniforms: more, head: HEAD, key: 1, shine: .6, lit: .8, move: 'r *= uSee.y * (1.0 + 1.2 * iAux.y * uNet.w);', last: 'D += F * (2.5 * length(W[0].xyz));' }); for (let i = 0; i < n; i++) NETKIT.pearl(pe, i, V(i), .72 + .25 * rnd(), FX.lin(['#a9c8ff', '#c3d6ff', '#8fb4f2'][Math.floor(3 * rnd())]), .35, Math.min(.66, when(far[i])), 0, 0);
+  const pe = NETKIT.pearls(set, n, U, { uniforms: more, head: HEAD, key: 1, shine: .6, lit: .8, move: 'r *= uSee.y * (1.0 + 1.2 * iAux.y * uNet.w);', last: 'D += F * (41.0 * length(W[0].xyz));' }); for (let i = 0; i < n; i++) NETKIT.pearl(pe, i, V(i), .72 + .25 * rnd(), FX.lin(['#a9c8ff', '#c3d6ff', '#8fb4f2'][Math.floor(3 * rnd())]), .35, Math.min(.66, when(far[i])), 0, 0);
   L.g.add(th, pe); let was = '', kept = 0;
   function choose(sel) { if (sel === was) return; was = sel; const i = /^touch:\d+$/.test(sel) ? +sel.slice(6) : -1; if (!(i >= 0 && i < n)) { kept = 0; return; } kept = 1; const mine = new Set(); for (let k = from[i]; k; k = next(k)) mine.add(k); const w = U.uNet.value.w; NETKIT.choose(U, pe, th, k => k === i, k => end[k] === -1 - i || mine.has(end[k])); U.uNet.value.w = w; }
   return Object.assign(set, {
