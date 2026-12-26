@@ -6,7 +6,7 @@
 //   WINGS.busy(end, lw)     what is still missing of what shows at that place: 0 nothing, else how much of it is there, .01 to .99;   WINGS.fail  an organ whose wing could not be had
 // A wing's set is GL.sets['<wing>:<set>'], in SET_ORDER as if it were ours. How a wing is described: src/SPEC.md, section 9.3; WING_LIST: src/build.mjs.
 const WINGS = (() => {
-  const on = new Map(), PLACE = {}, S0 = {}, BIG = { page: 420, xr: 200 }; for (const n in WING_LIST) if (WING_LIST[n].organ) PLACE[WING_LIST[n].organ] = n;
+  const on = new Map(), PLACE = {}, S0 = {}, BIG = { page: 260, xr: 100 }; for (const n in WING_LIST) if (WING_LIST[n].organ) PLACE[WING_LIST[n].organ] = n;
   let give = null, work = null, turn = 0, heard = false;
   // what of the shell a wing may use, name by name (src/wings.mjs, HOSTS), and all that its program is handed (GIVES)
   const shell = { pkgUrl: (k, f) => HOST.pkgUrl(k, f), get session() { return HOST.session; }, get bench() { return HOST.bench; } };
