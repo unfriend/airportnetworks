@@ -57,6 +57,7 @@ levels by `TRIP.level`. Sets of our own, each a file `src/sets/<name>.js` with i
 | `hall` | the clinic: floor, walls, roof light, glass front, seats, board, plinths, contact shadows, the picture outside | `hall_glass` (0 the bright clinic, 1 the dark reading room), `hall_roof` (1 open), `plinth_w`, `plinth_m` (turn, degrees) |
 | `shell` | both figures' porcelain skins, closed, opened and as glass, with the wall of the opening | `w_open`, `m_open`, `w_glass`, `m_glass`, `w_head`, `m_head` (the cut head), `w_skull`, `m_skull`, `w_arm`, `m_arm`; the turn of each plinth |
 | `organs` | everything inside both figures at body size | the same `*_open`, `*_glass`; `org_pick` (index, 0 none), `org_lift` (how far the picked one's neighbours have stepped aside) |
+| `organs_brain` | the whole brain in the opened skull and in glass, one shape for both, from the cap's first movement down to lw -2.5 (its file is fetched after the first picture) | `w_skull`, `m_skull`, `w_glass`, `m_glass` |
 
 Branches (their own programs, *wings*: section 5): `nose`, `liver`, `heart`, `muscle`, `brain`, and outwards `vienna` and `globe`.
 A wing of a giver's sets takes them unchanged where it can; a new level is a set of ours in `src/sets/` that the wing names.
