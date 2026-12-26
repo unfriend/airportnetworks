@@ -1,11 +1,16 @@
 // The script of a story (tools/story/script.mjs, score.mjs, import.mjs, way.mjs, typed.mjs) without a browser or a voice: a small made-up story is read,
-// laid out in time, made longer, imported again, and its faults planted one by one. The scripts of the real stories: node tools/story/score.mjs --check.
-//   node tools/story/test-score.mjs [--keep]     (Node, some seconds; tools/test-own.mjs and the push tier run it)
+// laid out in time, made longer, imported again, and its faults planted one by one; the command runs on copies; and the two whole stories of
+// tools/story/README.md are built word for word from what stands there. The scripts of the real stories: node tools/story/score.mjs --check.
+// Everything is written in a folder of the test's own: nothing in the repository, which the last check holds.
+//   node tools/story/test-score.mjs [--browser] [--keep]     (Node, some seconds; tools/test-own.mjs and the push tier run it. --browser: the README's two stories opened, played and
+//                                                             explored as well, about two minutes, with PLAYWRIGHT_MODULE; --keep: the folder stays, and its name is said)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { root } from './lib.mjs';
+import { args } from '../lib/args.mjs';
 import { read, lay, words, guess, sentences, RATE, PACE, r2 } from './script.mjs';
 import { typedIn } from './typed.mjs';
 import { speeds, leaps } from './way.mjs';
@@ -13,7 +18,16 @@ import { partsOf } from '../engine/late.mjs';
 import { lineFp } from '../voice/words.mjs';
 import { check, canon } from '../engine/timeline.mjs';
 
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'score-test-')), KEEP = process.argv.includes('--keep'); process.on('exit', () => { if (!KEEP) fs.rmSync(TMP, { recursive: true, force: true }); });
+const { values: O } = args({ tool: 'tools/story/test-score.mjs', usage: 'node tools/story/test-score.mjs [--browser] [--keep]', flags: { browser: { type: 'boolean', help: 'the README\'s two stories opened as well' }, keep: { type: 'boolean', help: 'the test\'s own folder stays' } } });
+const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'score-test-'))), KEEP = O.keep; process.on('exit', () => { if (!KEEP) fs.rmSync(TMP, { recursive: true, force: true }); else console.log(`kept: ${TMP}`); });
+// (an app of its own: the folders are the repository's, looked at through a link; its files copies; packages/ the test's. The tools run from inside it, so whatever they write, they write there)
+const APP = path.join(TMP, 'app'); fs.mkdirSync(path.join(APP, 'packages'), { recursive: true });
+for (const e of fs.readdirSync(root, { withFileTypes: true })) if (e.isDirectory() ? !['packages', 'node_modules', 'relay', 'docs'].includes(e.name) && !e.name.startsWith('.') : e.isFile() && (O.browser ? /\.(js|json|html|css|webmanifest|png|svg|ico)$/ : /^(index\.html|version\.json|sw\.js)$/).test(e.name)) (e.isDirectory() ? fs.symlinkSync(path.join(root, e.name), path.join(APP, e.name), 'junction') : fs.copyFileSync(path.join(root, e.name), path.join(APP, e.name)));
+// (links kept as they are would hide Playwright's own packages: its real place)
+const PW = process.env.PLAYWRIGHT_MODULE, env = { ...process.env, ...(PW && /^(?:file:|[/\\]|\w:)/.test(PW) ? { PLAYWRIGHT_MODULE: pathToFileURL(fs.realpathSync(PW.startsWith('file:') ? fileURLToPath(PW) : PW)).href } : {}) };
+const node = (file, ...a) => { const q = spawnSync(process.execPath, ['--preserve-symlinks', '--preserve-symlinks-main', path.join(APP, file), ...a], { cwd: APP, encoding: 'utf8', timeout: 400000, env }); return { code: q.status, text: q.stdout + q.stderr }; };
+const F = (k, f) => path.join(APP, 'packages', k, f), get = f => fs.readFileSync(f, 'utf8'), put = (f, t) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
+const ALL = () => fs.readdirSync(path.join(root, 'packages')).flatMap(k => ['src/script.mjs', 'src/timeline.json', 'src/text.json', 'src/voice.json', 'src/recording.json', 'src/sets/way.js', 'main.js'].map(f => path.join(root, 'packages', k, f))).concat(path.join(root, 'packages/index.json')).filter(f => fs.existsSync(f)).map(f => { const s = fs.statSync(f); return `${f} ${s.size} ${s.mtimeMs}`; }).join('\n'), BEFORE = ALL();
 let n = 0, bad = 0;
 const ok = (yes, what, but) => { n++; if (!yes) bad++; console.log(`${yes ? 'ok  ' : 'FAIL'} ${what}${yes || but === undefined ? '' : '\n     ' + (typeof but === 'string' ? but : JSON.stringify(but)).slice(0, 900)}`); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), one = (L, re) => L.bad.length === 1 && re.test(L.bad[0]);
@@ -73,6 +87,8 @@ const LEN = { 'pond.calm': [5.5, 1.98, 3.3], 'pond.ring': [4.4], 'sea.all': [3.3
   for (const k of real) { const S = (await import(path.join(F, k, 'src', 'script.mjs'))).default, T = JSON.parse(fs.readFileSync(path.join(F, k, 'src', 'voice.json'), 'utf8')).lines; for (const l of lay(S).lines) if (l.say && T[l.name]) off.push(guess(l.say) - T[l.name][1]); }
   const rms = Math.sqrt(off.reduce((s, x) => s + x * x, 0) / off.length), most = Math.max(...off.map(Math.abs)); ok(real.length > 0 && rms < .6 && most < 2.5, `what the guess is worth: ${off.length} measured lines of ${real.length} stories, off by ${rms.toFixed(2)} s as a rule, ${most.toFixed(2)} at most`, off.length);
   ok(sentences('It is 1.5 m. <b>Is it?</b> Yes!').length === 3, 'sentences: a point in a number ends none');
+  // (one count: the voice is measured by the very pieces the script counts, each as the voice's own spelling has it)
+  { const t = 'Some things, e.g. the wind, do it too. Look.'; ok(sentences(t).length === 2 && sentences('He asked: "Is it?" It was. Ärger gab es keinen.').length === 3 && !/\bre\.split\b|import re\b/.test(fs.readFileSync(path.join(root, 'tools/voice/sentences.py'), 'utf8')) && /P = todo\.map\(l => sentences\(l\.say\)\.map\(s => say\(s\)\)\)/.test(fs.readFileSync(path.join(root, 'tools/story/score.mjs'), 'utf8')), 'sentences: "e.g. the wind" ends none, and nobody counts them again', sentences(t)); }
 }
 // ---- the faults a maker makes, one at a time
 {
@@ -92,17 +108,35 @@ const LEN = { 'pond.calm': [5.5, 1.98, 3.3], 'pond.ring': [4.4], 'sea.all': [3.3
     ['a mark given twice', on([3, 'mark', 'fell']), /two of the name fell/],
     ['a way that runs back', on([1, 'way', 'POND', 5, 'flat']), /the way runs back: pond\.ring, \[1, "way", "POND" \.\.\.\] at .* after pond\.ring, \[2, "way"/],
     ['a field nobody knows', S(s => { s.chapters[0].word = ''; }), /pond: no field word/],
+    // (values: each with its chapter, its line and what belongs there)
+    ['a lead written as words', S(s => { s.chapters[1].lead = '2'; }), /^sea: lead: "2": a number of seconds, 0 or more$/],
+    ['a silence below nothing', S(s => { s.chapters[0].tail = -1; }), /^pond: tail: -1: a number of seconds/],
+    ['a start that is no number', S(s => { s.chapters[0].start = { pond_day: 'late' }; }), /^pond: start\.pond_day: "late": a number/],
+    ['a fade that runs back', on([0, 'show', 'pond', -2]), /^pond\.ring, \[0, "show", "pond" \.\.\.\]: a show is .*how long: seconds, 0 or more/],
+    ['a label shorter than nothing', on([0, 'label', 'pond.ring', -2, 'x']), /^pond\.ring, \[0, "label".*a label is .*how long: seconds, 0 or more/],
+    ['a movement until a moment gone by', on([0, 'move', 'pond_day', 'calm', 1]), /^pond\.ring, .*until "calm", [\d.]+ s before it begins$/],
+    ['a movement past the end', S(s => { s.chapters[1].on.end = [[-.1, 'move', 'sea_wind', 30, 1]]; }), /^sea\.end, .*it still moves 29\.9 s after the story's end/],
+    ['a movement to a word', on([0, 'move', 'pond_day', 1, 'abc']), /a move is \[when, 'move'/],
+    ['one thing too many', on([0, 'jump', 'pond_day', 1, 'a note', 99]), /a jump is \[when, 'jump'/],
+    ['a view\'s field misspelt', on([0, 'view', 'pond.wide', { spn: 4 }]), /a view is \[when, 'view', 'set\.view', \(\{ spin, ease, nudge \} or a note\)\]/],
+    ['a label at no place', on([0, 'label', 'pond', 3, 'x']), /a label is \[when, 'label', 'set\.place'/],
+    ['Say with a capital', S(s => { s.chapters[1].words += '\n Say = Hello.'; }), /^sea: "Say = Hello\.": the voice's words are written say = , in small letters$/],
+    ['a way by another param', S(s => { s.way.param = 'view_at'; }), /^way\.param: "view_at": the way runs by trip_at/],
+    ['a sound\'s place that is none', S(s => { s.sound = 'the pond'; }), /^sound: "the pond": 'set\.place'/],
   ];
   const lost = F.filter(([, L, re]) => !one(L, re)); ok(!lost.length, `${F.length} faults, each named once with its place`, lost.map(([w, L]) => [w, L.bad]));
+  // (a place is a word, a point and a word: a note may have a point in it)
+  const C = [[[0, 'sound', 'drop', 'a stone, about 1.5 m off'], 'pond', 'center', 'a stone, about 1.5 m off'], [[0, 'sound', 'drop', 'sea.edge', 'it falls'], 'sea', 'edge', 'it falls'], [[0, 'sound', 'drop', { gain: .5 }, 'at 1.5 m'], 'pond', 'center', 'at 1.5 m'], [[0, 'sound', 'drop', ''], undefined, undefined, undefined]].map(([it, ...w]) => [on(it), w, it]).filter(([L, w]) => { const e = L.ev.filter(e => e.what === 'cue').pop(); return L.bad.length || !L.ev.some(e => e.what === 'cue' && same([e.set, e.at, e.note], w)); });
+  ok(!C.length, 'a sound: its place, or a note with a full stop in it', C.map(([L, , it]) => [it, L.bad]));
   const T = on([1.5, 'move', 'pond_day', 1, 0]); ok(!T.bad.length && T.told.some(x => /pond_day begins to move at .* before its last move has ended/.test(x)), 'a movement that begins before the last one of its param has ended is told', T.told);
   { const no = S(s => { for (const c of s.chapters) for (const k in c.on) c.on[k] = c.on[k].filter(it => it[1] !== 'view'); }), has = S(() => {}); ok(no.told.some(x => /no view when the story begins.*\[0, 'view', 'trip\.default'\]/.test(x)) && !has.told.some(x => /no view/.test(x)), 'a story with no view to begin with is told so', [no.told, has.told]); }
   ok(words('a = " two"\nb = x', 'c').lines[0].panel === ' two' && read({}).bad.length === 1, 'words in quotes keep the space they begin with; no chapters is a fault');
 }
 // ---- a second typed where a mark belongs
 {
-  const F = [['TRIP.pose(175)', 1], ['update(S) { const at = S.trip_at || 0; u.v = at > 290 ? 1 : 0; }', 1], ['update(S) { const q = S.trip_at; u.v = sm(103, 104.6, q); }', 1], ['[130.9, 131.2].map(t => { TRIP.pose(t); })', 1], ['const a = S.trip_at - 280;', 1],
+  const F = [['TRIP.pose(175)', 1], ['update(S) { const at = S.trip_at ?? 0; u.v = at > 290; }', 1], ['update(S) { const { a, trip_at } = S; u.v = trip_at > 290; }', 1], ['update(S) { const at = S.trip_at, k = smooth(at, 103, 105); }', 1], ['update(S) { const at = S.trip_at; u.v = K.win(at, 103, 110); }', 1], ['update(S) { const at = S.trip_at; u.v = at - .5 > 290; }', 1], ['update(S) { const at = S.trip_at; u.v = at - .5 > MARK.x; k = lerp(at, 0, 1); }', 0], ['update(S) { const at = S.trip_at || 0; u.v = at > 290 ? 1 : 0; }', 1], ['update(S) { const q = S.trip_at; u.v = sm(103, 104.6, q); }', 1], ['[130.9, 131.2].map(t => { TRIP.pose(t); })', 1], ['const a = S.trip_at - 280;', 1],
     ['TRIP.pose(MARK.low + 2.5)', 0], ['update(S) { const at = S.trip_at; u.v = at >= MARK.out ? 1 : at < 2 ? 3 : 0; } const at = 9, b = at > 7;', 0], ['TRIP.pose(999)', 0], ['TRIP.pose(175); // no story second: a test of the ruler', 0], ['// TRIP.pose(175)', 0]];
-  const wrong = F.filter(([t, k]) => !!typedIn(t, 385).length !== !!k); ok(!wrong.length && typedIn('const VIEW = { low: { at: 175, w: 2 } };', 385, true).length === 1, 'a typed story second is found in five shapes and in explore mode\'s, and a mark, a length, a comment is none', wrong);
+  const wrong = F.filter(([t, k]) => !!typedIn(t, 385).length !== !!k); ok(!wrong.length && typedIn('const VIEW = { low: { at: 175, w: 2 } };', 385, true).length === 1, 'a typed story second is found in ten shapes and in explore mode\'s, and a mark, a length, a comment is none', wrong);
 }
 // ---- the way: the engine's own part, with places of our own
 {
@@ -124,15 +158,61 @@ const LEN = { 'pond.calm': [5.5, 1.98, 3.3], 'pond.ring': [4.4], 'sea.all': [3.3
   ok(code === 0 && said.some(x => /the same, event for event/.test(x)), 'a timeline without a script: --import writes one that gives it back, event for event', said.join('\n'));
   const S = (await import(path.join(src, 'script.mjs'))).default, B = lay(S, V()); ok(same(canon({ v: 1, ...B }).ev, canon({ v: 1, ...L }).ev) && B.lines.every((l, i) => l.say === L.lines.find(x => x.name === l.name).say), 'and the words with it', B.bad);
 }
-// ---- the command itself, on the repository's own stories
+// ---- the command itself, on a copy of a story that has all: a script, a voice, a way, a recording
 {
-  const run = (...a) => { const r = spawnSync(process.execPath, [path.join(root, 'tools/story/score.mjs'), ...a], { cwd: root, encoding: 'utf8' }); return { code: r.status, text: r.stdout + r.stderr }; };
-  const no = run('hello'); ok(no.code !== 0 && /has no script/.test(no.text) && /--import/.test(no.text), 'a story without a script says how to get one', no.text);
-  const t = run('soil3d', '--times'); ok(t.code === 0 && /mark cast/.test(t.text) && /every file was already/.test(t.text), '--times lists the lines and the marks', t.text.slice(0, 500));
+  const K = 'soil3d', from = path.join(root, 'packages', K), score = (...a) => node('tools/story/score.mjs', K, ...a), f = x => F(K, 'src/' + x), swap = (x, a, b) => { const t = get(f(x)); if (!t.includes(a)) throw new Error(`${x}: no ${a}`); put(f(x), t.replace(a, b)); };
+  for (const d of ['src', 'audio']) fs.cpSync(path.join(from, d), F(K, d), { recursive: true }); fs.copyFileSync(path.join(from, 'story.json'), F(K, 'story.json'));
+  const FILES = ['timeline.json', 'text.json', 'sets/way.js'], was = FILES.map(x => get(f(x))), now = () => FILES.every((x, i) => get(f(x)) === was[i]);
+  put(F('bare', 'story.json'), '{"key":"bare","title":"Bare"}'); const no = node('tools/story/score.mjs', 'bare'); ok(no.code !== 0 && /has no script/.test(no.text) && /--import/.test(no.text), 'a story without a script says how to get one', no.text);
+  const t = score('--check'); ok(t.code === 0 && now(), 'a story in step: --check says so and writes nothing', t.text);
+  // (--times and --way look)
+  swap('text.json', 'It looks full.', 'It looked full.'); const T = score('--times'), W = score('--way'), C = score('--check');
+  ok(T.code === 0 && /mark cast/.test(T.text) && /not what the script says yet \(src\/text\.json\), and nothing is written here/.test(T.text) && W.code === 0 && C.code === 1 && /src\/text\.json \(sack\./.test(C.text) && /It looked full\./.test(get(f('text.json'))), '--times lists the lines and the marks, --way the way; a file somebody edited stays as it is, and they say so', T.text.slice(-600) + C.text);
+  const back = score(); ok(back.code === 0 && now(), 'the plain run writes the file back', back.text);
+  // (a recording made for other times: said each time, and --check fails; the pause put back, all is as it was, the table too)
+  const S = get(f('script.mjs')); swap('script.mjs', '[.7]', '[3]'); const p1 = score(), p2 = score(), p3 = score('--check'), said = /the recording \(audio\/narration\.mp3\) was made for other times: chapter sack runs from 0 to/;
+  ok([p1, p2, p3].every(x => said.test(x.text)) && p1.code === 0 && p3.code === 1 && same(JSON.parse(get(f('timeline.json'))).narration.ends, {}), 'a pause made longer: the recording no longer fits, said at every run, and --check fails', [p1, p2, p3].map(x => x.text.slice(-700)).join('\n--\n'));
+  put(f('script.mjs'), S); const p4 = score(), p5 = score('--check'); ok(p5.code === 0 && now() && !said.test(p4.text), 'the pause put back: the recording\'s table is back too', p5.text);
+  // (within a chapter: its length stays, one line comes at another moment)
+  { const rec = JSON.parse(get(f('recording.json'))); rec.langs.en.at.sack[1] = r2(rec.langs.en.at.sack[1] - .4); put(f('recording.json'), JSON.stringify(rec)); const q = score('--check'); ok(q.code === 1 && /made for other times: 1 line comes at another moment, first sack's/.test(q.text), 'a line that moved within its chapter is found too', q.text); put(f('recording.json'), get(path.join(from, 'src/recording.json'))); }
+  // (a story still being made has no recording: no fault)
+  fs.renameSync(F(K, 'audio/narration.mp3'), F(K, 'audio/away')); swap('script.mjs', '[.7]', '[3]'); const n1 = score(), n2 = score('--check'); ok(n2.code === 0 && !/recording \(audio/.test(n1.text), 'without a recording nothing is asked for', n2.text); fs.renameSync(F(K, 'audio/away'), F(K, 'audio/narration.mp3')); put(f('script.mjs'), S); score();
+  // (sets/way.js: a file by another hand is left alone; a script that needs none any more empties it)
+  put(f('sets/way.js'), 'const MARK = { mine: 1 };\n'); const h = score(); ok(h.code !== 0 && /src\/sets\/way\.js was not written by this tool/.test(h.text) && get(f('sets/way.js')) === 'const MARK = { mine: 1 };\n', 'a sets/way.js written by hand is not written over', h.text); put(f('sets/way.js'), was[2]);
+  // (a slip of the pen, a broken file: a sentence with its line)
+  put(f('script.mjs'), S.replace('export default {', 'export default {\n  start: { a: 1 \n  sound: 3,')); const e1 = score(); ok(e1.code !== 0 && /src\/script\.mjs:\d+: /.test(e1.text) && !/at async|node:internal/.test(e1.text), 'a script that is no JavaScript: its file and line', e1.text);
+  put(f('script.mjs'), S.replace('export default {', 'const X = nowhere.at;\nexport default {')); const e2 = score(), ln = S.slice(0, S.indexOf('export default {')).split('\n').length; ok(e2.code !== 0 && e2.text.includes(`src/script.mjs:${ln}: nowhere is not defined`) && !/node:internal/.test(e2.text), 'a name it has not: likewise', e2.text); put(f('script.mjs'), S);
+  const v = get(f('voice.json')); put(f('voice.json'), v.slice(0, 300)); const e3 = score(); put(f('voice.json'), '{"lines":{"sack.wheat":["x","2"]}}'); const e4 = score(); ok(e3.code !== 0 && /src\/voice\.json(:\d+)? is not JSON: /.test(e3.text) && !/node:internal/.test(e3.text + e4.text) && /src\/voice\.json: the line sack\.wheat is /.test(e4.text), 'a broken voice.json: likewise', e3.text + e4.text); put(f('voice.json'), v);
 }
-// ---- the example of tools/story/README.md runs as it stands there
+// ---- a small story of its own: a line an 'ev' brings in, two languages, a last mark dropped
 {
-  const doc = fs.readFileSync(path.join(root, 'tools/story/README.md'), 'utf8').replace(/\r/g, ''), ex = (doc.slice(doc.indexOf('## The script')).match(/```js\n(export default [\s\S]*?)```/) || [])[1];
-  if (!ex) ok(false, 'tools/story/README.md, "The script", has an example'); else { const f = path.join(TMP, 'example.mjs'); fs.writeFileSync(f, ex); const L = lay((await import(f)).default); ok(!L.bad.length && !L.told.length && L.ev.length > 5, 'the example of the README is a script without a fault', [L.bad, L.told]); }
+  const K = 'tiny', f = x => F(K, 'src/' + x), run = (...a) => node('tools/story/score.mjs', K, ...a), script = (words, on = '') => `export default { chapters: [{ key: 'a', name: 'A', words: \`\n${words}\n\`, on: { begin: [[0, 'view', 'q.wide'], ${on}] } }] };\n`, X = () => JSON.parse(get(f('text.json')));
+  put(F(K, 'story.json'), '{"key":"tiny","title":"Tiny"}');
+  put(f('script.mjs'), script('one = One.\n  say = This is one. And more.', "[1, 'ev', { on: 'panel', what: 'line', line: 'a.extra' }], [2, 'mark', 'there']")); put(f('text.json'), JSON.stringify({ langs: ['en', 'de'], strings: { 'a.extra': { en: 'Extra', de: 'Mehr' } } }));
+  const r1 = run(), r2_ = run(), r3 = run(); ok(X().strings['a.extra'] && X().strings['a.extra'].de === 'Mehr' && r3.code === 0 && /no words yet in another language, which the build will ask for: ch\.a \(de\)/.test(r1.text), 'a line an ev item brings in keeps its words, run after run', r2_.text + JSON.stringify(X().strings));
+  { const x = X(); x.strings['a.one'].de = 'Eins.'; x.strings['a.one.say'].de = 'Das ist eins.'; x.strings['ch.a'].de = 'A'; put(f('text.json'), JSON.stringify(x)); }
+  put(f('script.mjs'), script('one = One stone.\n  say = This is one. And more.', "[2, 'mark', 'there']")); const s1 = run(); ok(/1 line has new words, and still the old ones in the other language .*a\.one \(de: "Eins\."\)/.test(s1.text) && /taken out with their lines, in the other language too .*a\.extra \(de: "Mehr"\)/.test(s1.text) && X().strings['a.one'].de === 'Eins.' && !X().strings['a.extra'], 'new words in the first language, a line gone: the other language\'s are named', s1.text);
+  put(f('script.mjs'), script('uno = One stone.\n  say = This is one. And more.', "[2, 'mark', 'there']")); const s2 = run(); ok(/the same words under another name, and their other language with them: a\.one is a\.uno, a\.one\.say is a\.uno\.say/.test(s2.text) && X().strings['a.uno'].de === 'Eins.' && X().strings['a.uno.say'].de === 'Das ist eins.', 'a line that only got another name takes its translation along', s2.text);
+  put(f('script.mjs'), script('uno = One stone.\n  say = This is one. And more.')); const s3 = run(), s4 = run('--check'); ok(s4.code === 0 && !/MARK/.test(get(f('sets/way.js'))), 'the last mark dropped: sets/way.js is left with its first line alone, and --check is content', s3.text + s4.text);
 }
+// ---- the two whole stories of tools/story/README.md, word for word: the starter it names, its blocks over it (the first line of each names the file), its commands
+{
+  const doc = fs.readFileSync(path.join(root, 'tools/story/README.md'), 'utf8').replace(/\r/g, '');
+  fs.renameSync(path.join(APP, 'packages'), path.join(TMP, 'packages-before')); fs.mkdirSync(path.join(APP, 'packages'));   // (an app of these two alone)
+  for (const [what, head] of [['the whole story', '### A whole story, file by file\n'], ['the way of the view', '### The way of the view\n']]) {
+    const i = doc.indexOf(head), part = doc.slice(i, doc.indexOf('\n### ', i + 5)), make = /`node tools\/packages\/new\.mjs ([a-z]+) ([^`]*)`/.exec(part); if (i < 0 || !make) { ok(false, `tools/story/README.md, "${head.trim()}", names its starter`); continue; }
+    const K = make[1], made = node('tools/packages/new.mjs', K, ...make[2].match(/"[^"]*"|\S+/g).map(x => x.replace(/"/g, '')), '--root', APP); if (made.code) { ok(false, `${what}: the starter`, made.text); continue; }
+    const files = [];
+    for (const [, code] of part.matchAll(/```(?:js|json)\n(\/\/ (?:src\/|story\.json)[\s\S]*?)```/g)) {
+      const line = code.slice(0, code.indexOf('\n')), file = /^\/\/ ([\w./]+)/.exec(line)[1], text = code.slice(line.length + 1); files.push(file);
+      if (/, the line of that name/.test(line)) { const q = /^\s*(?:const )?"?(\w+)"?/.exec(text)[1], t = get(F(K, file)), re = new RegExp(`^\\s*(?:const )?"?${q}"?\\s*[:=].*$`, 'm'); if (!re.test(t)) ok(false, `${what}: ${file} has a line ${q}`); put(F(K, file), t.replace(re, () => text.trimEnd())); } else put(F(K, file), text);
+    }
+    const s = node('tools/story/score.mjs', K), c = node('tools/story/score.mjs', K, '--check'), b = node(`packages/${K}/src/build.mjs`), x = node('tools/packages/scan.mjs', '--root', APP), k = node('tools/packages/check.mjs', `packages/${K}`);
+    ok(files.length > 5 && s.code === 0 && !/^ {2}(?!node )/m.test(s.text.replace(/^ {2}\d+ lines? .*(not measured|guessed).*$/gm, '')) && c.code === 0 && b.code === 0 && !/warning/i.test(b.text) && x.code === 0 && k.code === 0, `${what}: ${files.length} files of the README, laid out, built and checked without a word against it`, [s, c, b, x, k].map(q => q.code + ' ' + q.text).join('\n--\n').slice(0, 3000));
+    if (head.includes('way')) { const w = node('tools/story/score.mjs', K, '--way'); ok(w.code === 0 && /nowhere too fast, and no leap/.test(w.text), `${what}: nowhere too fast`, w.text); }
+    const warned = k.text.split('\n').filter(l => /^warn /.test(l) && !/FILL IN/.test(l)); ok(!warned.length, `${what}: no warning but the starter's own FILL IN`, warned.join('\n'));
+    if (O.browser) { const l = node('tools/packages/check.mjs', `packages/${K}`, '--load'), w = l.text.split('\n').filter(q => /^(warn|FAIL) /.test(q) && !/FILL IN/.test(q)); ok(l.code === 0 && !w.length, `${what}: opened, played and explored`, w.join('\n') || l.text.slice(-1500)); }
+  }
+}
+ok(ALL() === BEFORE, 'nothing in the repository was written');
 console.log(`${n - bad} of ${n} checks ${bad ? 'passed, ' + bad + ' FAILED' : 'passed'}`); process.exitCode = bad ? 1 : 0;

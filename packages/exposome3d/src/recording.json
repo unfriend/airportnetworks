@@ -1,5 +1,5 @@
 {
-  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (396bdce6, 24 December 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (396bdce6, 24 December 2026); its times written on 26 December 2026: the lines, the chapters and the table are those of the commit the recording came with. Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
   "v": 1,
   "langs": {
     "en": { "file": "audio/narration.mp3", "sound": "3f53fc88e7013430", "lines": {
@@ -13,6 +13,13 @@
       "web": ["a2aae4673a", "f1ea28ec4d", "93aa7b95b1", "8116650f42", "fed9b28979", "d907561803"],
       "airway": ["c6d9683830", "cc0c2ee599", "2e8f0fe7a1", "97a8ad133e", "f2a5777e13"],
       "europe": ["426aa83dae", "6c4917142c", "e6851c51f4", "e6feff7f77", "fed671ab32", "6ddb1b6edd"],
-      "dew": ["374bc44f22", "69f37b515f", "4d87c0a312", "e05276eab7", "f5e15d5c8d", "db385269b7"] } }
+      "dew": ["374bc44f22", "69f37b515f", "4d87c0a312", "e05276eab7", "f5e15d5c8d", "db385269b7"] },
+      "at": {"morning": [3.4, 12.77, 19.47, 32.18, 40.74], "hall": [48.5, 58.3, 63.15, 72.15, 75.47], "entry": [83.5, 93.85, 106.36, 116.24], "genome": [125.1, 132.93, 138.29, 146.67, 157.14], "pair": [165.5, 176.82, 186.64, 195.7], "fall": [204, 212.69, 218.35, 227.64], "clot": [240.5, 256.77, 265.75, 275.98, 283.32], "web": [295.9, 302.77, 307.6, 312.34, 317.87, 330.45], "airway": [339.5, 344.03, 353.45, 365.91, 369.34], "europe": [381.6, 387.43, 394.9, 411.87, 421.02, 427.77], "dew": [443.1, 446.62, 452.53, 462.79, 472.42, 481.46]} }
+  },
+  "times": {
+    "about": "when each line came in (at, above), where the chapters were, and the table the recording plays by: story seconds, as it was made",
+    "chapters": {"morning": [0, 47.5], "hall": [47.5, 82.5], "entry": [82.5, 123.5], "genome": [123.5, 164.5], "pair": [164.5, 203], "fall": [203, 239.5], "clot": [239.5, 294.5], "web": [294.5, 338.5], "airway": [338.5, 380], "europe": [380, 441.5], "dew": [441.5, 489]},
+    "sync": [[0, 0], [3.74, 3.4], [14.05, 12.77], [21.43, 19.47], [52.26, 47.5], [53.36, 48.5], [64.14, 58.3], [79.38, 72.15], [83.04, 75.47], [90.77, 82.5], [135.87, 123.5], [146.24, 132.93], [152.14, 138.29], [180.97, 164.5], [205.33, 186.64], [215.3, 195.7], [223.33, 203], [263.48, 239.5], [323.98, 294.5], [325.52, 295.9], [333.08, 302.77], [372.38, 338.5], [418.03, 380], [426.21, 387.43], [434.43, 394.9], [485.69, 441.5], [537.94, 489]],
+    "ends": {"morning": 49.85, "hall": 87.75, "entry": 132.6, "genome": 178.65, "pair": 218.55, "fall": 259.5, "clot": 320.2, "web": 370.35, "airway": 414.3, "europe": 482.1, "dew": 532.55}
   }
 }

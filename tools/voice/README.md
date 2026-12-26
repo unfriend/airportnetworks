@@ -95,7 +95,8 @@ voice on it).
 
 A sentence can change and the old recording stay: the panel then says one thing and the voice another, and nothing showed
 it. So since 25 December 2026 `narrate.mjs` writes `packages/<key>/src/recording.json` with every recording: one
-fingerprint for each line it read, by language and chapter, and the recording's own. The checks read the words again as
+fingerprint for each line it read, by language and chapter, and the recording's own; since 26 December 2026 also when each
+line came in the story, where the chapters were, and the table the recording plays by (`at`, `times`). The checks read the words again as
 `narrate.mjs` does (one reader, `tools/voice/words.mjs`) and compare:
 
 - `node tools/voice/check.mjs <key>` **refuses** the story and names the sentence that changed: it is the recording's test
@@ -104,7 +105,10 @@ fingerprint for each line it read, by language and chapter, and the recording's 
   author without the voice's tools must still be able to show a story; the maintainer can record it afterwards.
 - `node tools/voice/words.mjs <key>` says only this, in about 20 seconds.
 
-Only the words count: another form of a dash, an apostrophe or a quotation mark is the same line, and a change of a
+The times count too: where every word is as it was but a line comes at another moment, or a chapter begins at another one, the
+recording would run beside the picture, and the same checks say it. A record from before, without times, is not asked for them.
+
+Of the words only the words count: another form of a dash, an apostrophe or a quotation mark is the same line, and a change of a
 pronunciation (`say.json`) is not seen. The file is in `src/`, so writing it reaches no device. It is never edited by hand.
 
 For a recording `narrate.mjs` did not make (a person's voice, or one put in by hand), listen to it, and when it says today's
@@ -147,7 +151,8 @@ Proven end to end on 8 December 2026 (F6, `tools/engine/SPEC.md`, "The templates
 A story with a script (`src/script.mjs`; `tools/story/README.md`, "The script") is written there: its words are the script's
 `say` lines, and `node tools/story/score.mjs <key> --speak` lets the same voice say each new line to learn how long it takes
 (`src/voice.json`: a line's length and where its sentences begin), so the pictures are laid out on what will be heard. How a word is
-said is one file for both, `say.mjs`; `sentences.py` finds where a sentence begins in a spoken line, by its pauses. Then
+said is one file for both, `say.mjs`; `sentences.py` finds where a sentence begins in a spoken line, by its pauses (the sentences themselves are handed to it, as the
+script counts them). Then
 build, and render the recording with `narrate.mjs` as above; `score.mjs` says when it no longer fits.
 
 ## A story in two languages

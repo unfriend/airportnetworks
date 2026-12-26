@@ -3,7 +3,7 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 31: When the suites run (17.6 KB)
 - 195: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
-- 256: Which suite after which change (30.3 KB)
+- 256: Which suite after which change (30.5 KB)
 - 341: The contract test (three.js stage 1) (4.6 KB)
 - 380: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
 - 431: Cross-checks with pinned libraries (2.4 KB)
@@ -298,7 +298,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `tools/forms/` (the model kit), a script in `packages/<key>/src/models/` | `node tools/forms/test-models.mjs` (some 7 s) and, for `kit.mjs` and its parts, `test-forms.mjs` (45 s): `test-own.mjs` runs both; for `kit.py`, `models.mjs` or `python.lock` then the Python half by hand ("The model kit by hand"); a script that reads another story's file: `node tools/engine/uses.mjs --check` |
 | what a built story looks like, costs or how near it comes | `node tools/story/all.mjs <key>` (2 to 4 min for a film story, side by side), or the one tool of `tools/story/` the change asks for (`tools/story/README.md`, "Which one after which change") |
 | a story's `src/script.mjs`, `src/script/`, `src/voice.json` | `node tools/story/score.mjs <key>`, then its build and `check.mjs <key> --load`; that its files are what the script says is a cheap check (`node tools/checks.mjs scripts`, under a second for all) |
-| `tools/story/score.mjs`, `script.mjs`, `import.mjs`, `way.mjs`, `typed.mjs` | `node tools/story/test-score.mjs` (Node, a second: made-up stories, 14 faults planted, one sentence made longer, `--import` and back, the README's example; `test-own.mjs` runs it too), then `node tools/story/score.mjs --check` |
+| `tools/story/score.mjs`, `script.mjs`, `import.mjs`, `way.mjs`, `typed.mjs` | `node tools/story/test-score.mjs` (Node, about 10 s: made-up stories, 28 faults planted, one sentence made longer, `--import` and back, the command on a copy of soil3d, and the two whole stories of `tools/story/README.md` built word for word from its blocks; `test-own.mjs` runs it too; `--browser`: those two opened, played and explored as well, half a minute: after a change to that guide, to `wayPath`, `wayRuler` or the part `storyHTML`), then `node tools/story/score.mjs --check` |
 | `tools/story/`, a story's `src/tools.json` | `node tools/story/test-story-tools.mjs` (no browser, under 2 s; `node tools/test-own.mjs` runs it too), then `--browser [key]` by hand (about half a minute) |
 | the picnic test scene (`packages/picnic/`, plan row CF) | `node packages/picnic/src/test-picnic.mjs` (25 checks, about 5 s with its headless page: scene.bin's hash and bakes, the shaders compiled, two updates at one t the same, the caps, the 0.35 m free head; `--no-browser` runs scene.bin's checks alone, which is what the push tier's own-test run does), and `node packages/picnic/src/test-data.mjs` (6 checks) |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |

@@ -1,5 +1,5 @@
 {
-  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (2ae9d7a5, 24 December 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (2ae9d7a5, 24 December 2026); its times written on 26 December 2026: the lines, the chapters and the table are those of the commit the recording came with. Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
   "v": 1,
   "langs": {
     "en": { "file": "audio/narration.mp3", "sound": "b04d5e4078ad9a18", "lines": {
@@ -13,6 +13,13 @@
       "ride": ["b2f56697d1", "85423ccb59", "9983d56035", "4f655aeab6"],
       "copy": ["b1e8298d69", "c9aef47ac2", "eea85f2bb4", "f57df5b47c"],
       "out": ["144c895606", "a474f9205d", "0fae59a1dd"],
-      "cut": ["171550f9d8", "100ed10b2c", "bfb0721000", "65dc921136", "2ab8e9da64", "f3de0b4b18"] } }
+      "cut": ["171550f9d8", "100ed10b2c", "bfb0721000", "65dc921136", "2ab8e9da64", "f3de0b4b18"] },
+      "at": {"title": [2.59, 12.06, 19.81], "wave": [28.48, 34.91, 42.01, 53.05, 63.22, 73.99], "arrive": [79.79, 87.61, 97.28], "breath": [103.38, 107.9, 118.98], "inside": [129.16, 138.12, 145.5], "carpet": [154.39, 164.75, 175.9], "door": [191.24, 200.81, 210.14], "ride": [221.02, 232.02, 239.28, 249.15], "copy": [259.68, 270.35, 279.54, 291.95], "out": [302.15, 311.33, 320.87], "cut": [329.74, 336.27, 344.82, 353.14, 363.92, 373.51]} }
+  },
+  "times": {
+    "about": "when each line came in (at, above), where the chapters were, and the table the recording plays by: story seconds, as it was made",
+    "chapters": {"title": [0, 28.23], "wave": [28.23, 79.54], "arrive": [79.54, 103.13], "breath": [103.13, 128.91], "inside": [128.91, 154.14], "carpet": [154.14, 190.99], "door": [190.99, 220.77], "ride": [220.77, 259.43], "copy": [259.43, 301.9], "out": [301.9, 329.49], "cut": [329.49, 384.81]},
+    "sync": [[0, 0], [31.05, 28.23], [87.49, 79.54], [113.44, 103.13], [141.8, 128.91], [169.55, 154.14], [210.09, 190.99], [242.85, 220.77], [285.37, 259.43], [332.09, 301.9], [362.44, 329.49], [423.29, 384.81]],
+    "ends": {"title": 29.2, "wave": 85.8, "arrive": 110.75, "breath": 139.8, "inside": 167.5, "carpet": 208.05, "door": 240.8, "ride": 283.5, "copy": 330, "out": 359.95, "cut": 419.3}
   }
 }
