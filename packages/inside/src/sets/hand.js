@@ -31,7 +31,7 @@ function handOf(TREE, o = {}) {
   // then from the place on it that is nearest)
   function begin(r, lw, aim) { next = { it: TREE.walk(base, W.rail(s), r, lw), r, lw, aim }; if (!o.clock) work(); }
   function work() {
-    let q; do q = next.it.next(); while (!q.done && (!o.clock || o.clock())); if (!q.done) return; const way = q.value, { aim, lw, r } = next, l = live; next = null; if (way.to === W.to && way.whole && W.whole) return;
+    let q; do q = next.it.next(); while (!q.done && (!o.clock || o.clock())); if (!q.done) return; const way = q.value, { aim, lw, r } = next, l = live; next = null; if (way.to === W.to && way.whole && W.whole) { if (!aim) goal = way.goalOf(lw); return; }   // (the way one stands on already: only its goal is new)
     if (way.whole) way.start = way.where(base[3]); else if (o.clock) { let a = 1e9; for (let x = 0; x <= .8; x += .01) { const d = TREE.apart(way.at(x, _g), base); if (d < a - 1e-9) { a = d; way.start = x; } } }
     take(way, way.goalOf(aim ? max(W.at(goal, _g)[3], r.bottom) : lw)); live = l;
   }
@@ -91,6 +91,8 @@ function handOf(TREE, o = {}) {
       if (abs(to - s) < 1e-4 && abs(v) < 4e-3) { s = to; v = 0; if (to === goal && !next) { H.riding = false; stop = false; if (!pushed) live = false; } }
       if (s <= 0 || s >= W.len) v = 0; pushed = 0;
     }
+    // (come to rest in the hall or wider on the way to an organ, where all ways are one: the hall's own from here on, so that nothing goes on naming the organ one has left)
+    if (!v && s === goal && !next && !live && W.to.id !== 'hall' && base[3] >= TREE.home - 1e-6) { const L = TREE.line(TREE.rail('hall')), x = L.where(base[3]); if (TREE.apart(L.at(x, _g), W.at(s, _a)) < 1e-3) { const w = pow(10, _g[3]); W = L; s = goal = x; for (let i = 0; i < 8; i++) drift[i] += (_a[i] - _g[i]) / (i < 3 ? w : 1); } }
     W.at(s, base); H.v = v; H.moved = ds;
     // (what is left of the last way's speed)
     if (dt > 0) { const e = exp(-BACK * dt); for (let i = 0; i < 8; i++) { const c = dv[i] + BACK * drift[i]; drift[i] = (drift[i] + c * dt) * e; dv[i] = (dv[i] - BACK * c * dt) * e; } }

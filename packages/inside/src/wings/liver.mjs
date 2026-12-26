@@ -16,6 +16,8 @@ const EDITS = [
   ['around', 'for (const m of GL.sets.nucleus.mats)', 'for (const m of DIVE.sets.nucleus.mats)'],
   // (no evening sky stands over an opened belly here: the dark of the body from the start)
   ['look', 'HELD = .2, WINDOW = [-1.43, -1.53, .95, -1.6, -1.8]', 'HELD = 0, WINDOW = [-1.43, -1.53, 0, -1.6, -1.8]'],
+  // (its skin, opening, still lies under the body that goes over it: before it, which is drawn at 0)
+  ['liver', 'mesh.renderOrder = open ? .05 : -1.95;', 'mesh.renderOrder = open ? -.05 : -1.95;'],
   // (the number format by hand, as that story's own build has it)
   ['dive/facts', "const fmt = n => Math.round(n).toLocaleString('en-GB');", "const fmt = n => String(Math.round(n)).replace(/\\B(?=(?:\\d{3})+$)/g, ',');"],
 ];
