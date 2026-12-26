@@ -1723,7 +1723,7 @@ float h = vGleam.x, g = max(c.a * 0.86 + vGleam.y, 0.0), w = g * g; h *= h; h *=
  const Z=S.dz;LOB_FILM.at(Z);mesh.visible=here(Z);if(!mesh.visible)return;
  LOB_GLEAM.at(Z);{const r=LOB_FILM.uHole.value.z,w=.18+.30*Math.max(0,r),v=.45*w;
  const a=r<0?Math.max(0,1+r/w):1+r*r/(S2(r+w)-r*r),b=r<0?(a?a/S2(r+w):0):(a-1)/(r*r||1)||1/(w*w),d=r<0?Math.min(1,-r/v):-r*r/(S2(r+v)-r*r);N.uRim2.value.set(a,b,r<0?(d<1?(1-d)/S2(r+v):0):1/(S2(r+v)-r*r),d);}
- {const open=Z<LOB_FILM.OPENS+.1;D3.melting(mesh.material,open);mesh.renderOrder=open? .05:-1.95;}
+ {const open=Z<LOB_FILM.OPENS+.1;D3.melting(mesh.material,open);mesh.renderOrder=open?-.05:-1.95;}
  N.uNet.value.set(.70*sm(-1.2,-1.5,Z),.62*sm(-.7,-1.1,Z));
  N.uDusk.value.set(sm(-1.35,-1.7,Z),.7,.3+.7*bodyOpen(Z));
  },
@@ -3182,16 +3182,21 @@ yield;const LIVER=yield*(function*(){
  return{uniforms:own,depth:NIGH,head:CELL_NUM(PL.cell,CELL_RIDE).replace('float vMelt;','').replace(/highp vec3 ceEye\(\)[^\n]*\n/,'')+' uniform highp float uNigh;',
  call:(P,mc)=>`{ CeR R = ceRide(${mc} / 12.5); ${P} = ${P} * R.g + vec3(0.0, (R.y + uRide) * 12.5, 0.0); highp float fd = length(vec3(${mc}.x * R.g, ${P}.y, ${mc}.y * R.g)) / 12.5 * uFold.x, fo = max(fd - 0.62, 0.0) * 2.5; ${P}.y -= fo * fo * uFold.y * 12.5; }`};
  }
- const NETS={net_cells:function*(){return netCellsSet(K,Object.assign(hung('net_cells'),{ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));},net_map:()=>netMapSet.bits(K,Object.assign(hung('net_map'),{cell:'liver',ride:bend()})),
- net_small:function*(){return yield*netSmallSet.bits(K,Object.assign(hung('net_small',1e-9),{net:'gene',front:9,ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));}};
+ const NETS={net_cells:function*(){return yield*netCellsSet.bits(K,Object.assign(hung('net_cells'),{ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));},net_map:()=>netMapSet.bits(K,Object.assign(hung('net_map'),{cell:'liver',ride:bend()})),
+ net_small:function*(){return yield*netSmallSet.bits(K,Object.assign(hung('net_small',1e-9),{net:'gene',fat:1.35,front:9,ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));}};
  for(const k in NETS){
  PARTS.push(k);S[k]={};on[k]=0;const g=um[k]=new THREE.Group();g.matrixAutoUpdate=false;root.add(g);
  give[k]={prep:ms=>(k==='net_map'?NETPROT.load(ms)&&!!up.cell:k==='net_small'?!!up.chromatin:netCellsSet.prep(ms)),bits:function*(){const s=yield*NETS[k]();g.add(s.group);up[k]=s;return s;}};
  }
  const M=new THREE.Matrix4(),M2=new THREE.Matrix4(),ex=new THREE.Vector3(),ey=new THREE.Vector3(),ez=new THREE.Vector3(),I=new THREE.Matrix4();let room=null;
+ let field=null,clear=false;
+ function farther(map){
+ if(!map&&!clear)return;if(!field){field=[];root.traverse(m=>{if(m.isMesh&&/^lob\.field/.test(m.name))field.push(m.material);});if(!field.length){field=null;return;}}
+ clear=map;for(const m of field)if(m.transparent||!map)m.depthWrite=!map;
+ }
  function nets(V,Z){
  lwNow=V.lw;const N=V.nets||{};for(const k in NETS){Object.assign(S[k],N);on[k]=up[k]&&N[k==='net_small'?'net_gene':k]>0?1:0;}
- if(!on.net_cells&&!on.net_map&&!on.net_small)return light(N);
+ farther(on.net_map>0);if(!on.net_cells&&!on.net_map&&!on.net_small)return light(N);
  I.copy(root.matrix).invert();for(const k in NETS)if(on[k]){um[k].matrix.copy(I);um[k].matrixWorldNeedsUpdate=true;}
  if(on.net_cells){const s=Math.pow(10,-6-Z),a=V.xr?0:diveAz(-3.6)*D;lies.net_cells.matrix.copy(root.matrix).multiply(M.makeScale(s,s,s).setPosition(-Math.sin(a)*40*s,D3.u.uPlane.value,Math.cos(a)*40*s));}
  if(on.net_map){room=room||roomOf();room.updateWorldMatrix(true,false);lies.net_map.matrix.copy(root.matrix).multiply(M.copy(root.matrixWorld).invert()).multiply(room.matrixWorld).multiply(M2.makeScale(1/12.5,1/12.5,1/12.5));}
@@ -3215,7 +3220,7 @@ yield;const LIVER=yield*(function*(){
  nets(V,Z);
  if(DIVE.bg)DIVE.bg.visible=any&&!DIVE.ar;if(up.around){AROUND.apply(Z);on.around=AROUND.group.visible?1:0;}
  }
- const FROM=-1.3;
+ const FROM=-1.52;
  return{order:PARTS,S,on,SETS:give,models:null,root,drive,K:K1,D3,DIVE,FORMS,dispose(){if(DIVE.bg){DIVE.bg.geometry.dispose();DIVE.bg.material.dispose();}if(FORMS.dispose)FORMS.dispose();}};
 })();
 yield;

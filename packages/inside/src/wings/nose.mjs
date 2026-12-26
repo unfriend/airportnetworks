@@ -4,6 +4,8 @@ export default {
   organ: 'nose', giver: 'infection',
   files: ['way', 'world', 'data', 'head', 'carpet', 'virus', 'cell', 'core', 'own:net_nose'],
   edits: [
+    // (the figure's own cut head carries the same section, brought to its outline; round the palate it is left as it is (models/shell_open.py, STILL), so this one comes in there, inside four centimetres, and takes the rest once that fills the view)
+    ['head', 'NOSE = [-7.5, .6, 0]', 'NOSE = [0, 0, 0]'], ['head', '34 * Math.pow(o, 1.25) * L.k', '(4.1 * Math.pow(o, .8) + 34 * Math.max(0, Math.min(1, (-1.2 - L.lw) / .3)) ** 2) * L.k'],
     ['cell', 'rods = [0, 1, 2].map(l => { const g = rodGeo(l); return add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) })); });', 'rods = []; for (const l of [0, 1, 2]) { const g = rodGeo(l); rods.push(add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) }))); }'],
     ['cell', 'const heroes = [0, 1, 2].map(l => { const o = copies(walkGeo(l), 1, 2, { hero: 1 }); o.n = 1; return o; }), hero = heroes[0],', 'const heroes = []; for (const l of [0, 1, 2]) { const o = copies(walkGeo(l), 1, 2, { hero: 1 }); o.n = 1; heroes.push(o); } const hero = heroes[0],'],
     // (the numbers of the outbreak are not told here: the colours alone, and no map of airports)

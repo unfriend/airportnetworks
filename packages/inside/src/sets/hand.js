@@ -1,6 +1,6 @@
 // The hand: how the view goes along the ways of sets/tree.js, whatever moves it (wheel, pinch, stick, button, a ride): one speed for all of them, limited and eased, so that it feels like one calm movement.
 // Pure, as the tree is (it is given the seconds that passed), so test-tree.mjs moves it as a person would. A file of helpers, not a set.
-//   H = handOf(TREE, { gate, wide })     gate(rail, lw, now): the narrowest the view may go on a rail just now (a wing that is not there yet), it being at now;  wide(now): the widest, on the way out
+//   H = handOf(TREE, { gate, wide })     gate(rail, lw, now): the narrowest the view may go on a rail just now (a wing that is not there yet), it being at now, or Infinity: not a step;  wide(now): the widest, on the way out
 //   H.go(end, lw)      a ride there; H.jump(end, lw) there at once (behind the dark)
 //   H.nudge(d, m)      by hand: so many tenfolds further in (below 0: out); m: [x, y], view units from the middle of the picture to what is pointed at, which then stands still as far as the rail lets it
 //   H.push(v)          a stick held this frame, -1 to 1;   H.aim(end)  by hand from here on along another rail;   H.touch()  stop
@@ -75,7 +75,7 @@ function handOf(TREE, o = {}) {
     if (next) work();
     last.set(base); let to = goal; H.held = null;
     // (never past a level that is not there: a gate in front, on the rail it goes down)
-    if (o.gate && to > s) { const r = W.to, g = W.at(to, _q)[3], gl = o.gate(r, g, base[3]); if (g < gl) { const x = max(s, W.where(gl)); if (x < to) { to = x; H.held = gl; } } }
+    if (o.gate && to > s) { const r = W.to, g = W.at(to, _q)[3], gl = o.gate(r, g, base[3]); if (g < gl) { const x = gl === Infinity ? s : max(s, W.where(gl)); if (x < to) { to = x; H.held = gl === Infinity ? base[3] : gl; } } }
     // (nor wider than what stands outdoors: looked for between here and there, by halves)
     if (o.wide && to !== s) { const c = o.wide(base[3]); if (W.at(to, _q)[3] > c && base[3] <= c) { let a = s, b = to; for (let i = 0; i < 18; i++) { const x = (a + b) / 2; if (W.at(x, _q)[3] > c) b = x; else a = x; } to = a; H.held = c; } }
     const d = to - s, dir = sign(d), left = abs(d); let ds = 0;
@@ -91,6 +91,8 @@ function handOf(TREE, o = {}) {
       if (abs(to - s) < 1e-4 && abs(v) < 4e-3) { s = to; v = 0; if (to === goal && !next) { H.riding = false; stop = false; if (!pushed) live = false; } }
       if (s <= 0 || s >= W.len) v = 0; pushed = 0;
     }
+    // (come to rest in the hall or wider on the way to an organ, where all ways are one: the hall's own from here on, so that nothing goes on naming the organ one has left)
+    if (!v && s === goal && !next && !live && W.to.id !== 'hall' && base[3] >= TREE.home - 1e-6) { const L = TREE.line(TREE.rail('hall')), x = L.where(base[3]); if (TREE.apart(L.at(x, _g), W.at(s, _a)) < 1e-3) { const w = pow(10, _g[3]); W = L; s = goal = x; for (let i = 0; i < 8; i++) drift[i] += (_a[i] - _g[i]) / (i < 3 ? w : 1); } }
     W.at(s, base); H.v = v; H.moved = ds;
     // (what is left of the last way's speed)
     if (dt > 0) { const e = exp(-BACK * dt); for (let i = 0; i < 8; i++) { const c = dv[i] + BACK * drift[i]; drift[i] = (drift[i] + c * dt) * e; dv[i] = (dv[i] - BACK * c * dt) * e; } }

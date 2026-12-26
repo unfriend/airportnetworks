@@ -72,15 +72,20 @@ def hers(p, seed=4):
             m = -np.pi + 2 * np.pi * (i + .5 + rg.uniform(-.38, .38)) / n; a = at(m) + rg.uniform(*first); b = a + rg.uniform(*long) if long else end + rg.uniform(*last); w = W * rg.uniform(.65, 1.45); wav = .085 * np.cos(m) ** 2 + .030
             L.append([m, a, b, w, H * rg.uniform(.7, 1.3), wav * rg.uniform(.7, 1.3), rg.uniform(3.0, 3.6), m * 1.5 + rg.normal(0, .35), rg.choice([-1, 1]) * rg.uniform(.2, .6), rg.integers(*gr), G * rg.uniform(.6, 1.4), rg.uniform(0, 6.283), rg.uniform(.35, 1.1), .5, rg.uniform(-.04, .04), sit + rg.uniform(0, .0014)])
     add(22, .30, .0062, .0013, .0, (-.10, .16), (-.4, .2), None, (3, 6)); add(20, .15, .0056, .0011, .0014, (.0, .8), (-.4, .2), None, (2, 5)); add(26, .060, .0032, .0007, .0030, (-.02, 1.4), (0, 0), (.9, 2.4), (1, 3))
+    # a few that left the comb's lines, at the temples and over the nape: they lie across the others and find their own way to the knot
+    for side in (-1, 1):
+        for lo, hi, n in ((1.05, 1.95, 6), (2.45, 3.05, 4)):
+            for i in range(n):
+                m = side * (lo + (hi - lo) * (i + rg.uniform(.1, .9)) / n); a = at(m) + rg.uniform(-.06, .45); L.append([m, a, a + rg.uniform(1.0, 2.3), rg.uniform(.016, .030), rg.uniform(.0016, .0026), rg.uniform(.02, .05), rg.uniform(2.2, 3.4), rg.uniform(0, 6.283), rg.uniform(-.5, .5), rg.integers(1, 3), rg.uniform(.0003, .0006), rg.uniform(0, 6.283), rg.uniform(.25, .6), .7, side * rg.choice([-1, 1], p=[.7, .3]) * rg.uniform(.07, .19), rg.uniform(.0034, .0048)])
     out = np.full(len(p), .0006); who = np.full(len(p), -1); locks(th, ro, sc, None, np.array(L, float), out, who)
     fine = .00022 * np.sin(th * 150 + 3 * np.sin(ro * 2.3 + th * 5)) + .00014 * np.sin(th * 281 + 2 * np.sin(ro * 3.1 - th * 9)); front = sm(.55, .9, d[:, 2])
     # the line itself: no step and no teeth. Hair lifts off the brow as a soft swell a thumb wide, and the cut deepens from a breath at the line to its full depth behind it; how fast changes from lock to lock
     slow = 1 + .35 * np.sin(th * 5 + .6) + .25 * np.sin(th * 11 + 2); e = sm(.0005, .015, far * slow); cut = sm(.0015, .024, far * slow); dp = deep('w', p); vol = .0078 * (1 - np.exp(-np.minimum(dp, np.maximum(far, 0) * 1.5) / .021)) + .0046 * sm(.018, .080, dp)
     h = np.where(far > .0002, e * vol + cut * np.maximum(out, 0) + e * .0006 * (1 - cut) * (.5 + .5 * np.sin(th * 61 + 2 * np.sin(th * 9))) + fine * sm(.001, .010, far), 0); rag = far
-    # a few fine strands that would not lie, at the nape
+    # a few fine strands that would not lie: before the ears and at the nape
     T = []
-    for i in range(9):
-        s = rg.choice([-1, 1]); w = 2; az, el, way = ((rg.uniform(60, 72), rg.uniform(-2, 8), [0, -1, -.12]), (rg.uniform(72, 77), rg.uniform(-14, -8), [0, -1, -.05]), (rg.uniform(126, 176), rg.uniform(-49, -43), [0, -1, .15]))[w]; az, el = np.radians(az), np.radians(el); c = np.array([s * np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]); go = nz(np.array(way) - c * (c @ np.array(way))); u = np.cross(c, go)
+    for i in range(14):
+        s = rg.choice([-1, 1]) if i < 9 else (-1, 1)[i % 2]; w = 2 if i < 9 else 0; az, el, way = ((rg.uniform(60, 72), rg.uniform(-2, 8), [0, -1, -.12]), (rg.uniform(72, 77), rg.uniform(-14, -8), [0, -1, -.05]), (rg.uniform(126, 176), rg.uniform(-49, -43), [0, -1, .15]))[w]; az, el = np.radians(az), np.radians(el); c = np.array([s * np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]); go = nz(np.array(way) - c * (c @ np.array(way))); u = np.cross(c, go)
         T.append([*c, *go, *u, rg.uniform(.16, .34) * (1, 1.1, .8)[w], rg.uniform(.006, .010), s * rg.uniform(.2, .6), rg.uniform(.0004, .0007), 1, .0002, 0, 0, 0])
     o2 = np.zeros(len(p)); tufts(d, np.array(T, float), o2, np.full(len(p), -1)); return (np.maximum(h, 0) + o2 * (1 - sm(.0, .010, rag))) * (1 - ear('w', p)), far
 def his(p, seed=7):

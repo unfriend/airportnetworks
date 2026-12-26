@@ -47,11 +47,19 @@ export default {
   //   red, green: a cloud's light; blue: the hills, 1 near and dark, .3 far; alpha: how thick a cloud is
   'evening.sky': { closed: false, async build(F) {
     const S = 1280, dir = process.argv[process.argv.indexOf('--src') + 1], D2 = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t, high = sky(path.join(dir, 'rocky_ridge_puresky_4k.hdr')), low = sky(path.join(dir, 'drackenstein_quarry_puresky_4k.hdr')), hills = await ridges(dir), n3 = noise3(909);
+    // (the high ones are drawn out along the wind, which their streaks meet at, ten degrees west of north: a photograph's grain is torn flakes on a dome this coarse, a cloud of ice is fibres and a soft rim)
+    const wind = [Math.sin(-10 * D2), Math.cos(-10 * D2)], place = (x, y) => { const x1 = (x + .5) / S - .5, z1 = (y + .5) / S - .5, X = x1 / .47, Z = z1 / .47; return [(Math.PI / 2 - 2 * Math.atan(Math.hypot(X, Z))) / D2, Math.atan2(X, -Z) / D2]; };
+    const T0 = new Float32Array(S * S), L0 = new Float32Array(S * S), T1 = new Float32Array(S * S), L1 = new Float32Array(S * S), read = (A, u, v) => { u = clamp(u * S - .5, 0, S - 1.001); v = clamp(v * S - .5, 0, S - 1.001); const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, k = j * S + i; return (A[k] * (1 - f) + A[k + 1] * f) * (1 - g) + (A[k + S] * (1 - f) + A[k + S + 1] * f) * g; };
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let t = 0, l = 0; for (const i of [-.25, .25]) for (const j of [-.25, .25]) { const [e, w] = place(x + i, y + j), h = high(w, e); t += h[1] / 4; l += h[0] / 4; } T0[y * S + x] = t; L0[y * S + x] = l; }
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const [e, w] = place(x, y), k = y * S + x; if (e < 1.5) continue; const c = 1 / Math.tan(e * D2), X = Math.sin(w * D2) * c, Y = Math.cos(w * D2) * c; let t = 0, l = 0, n = 0; for (let i = -17; i <= 17; i++) for (const o of [-1, 0, 1]) { const g = Math.exp(-i * i / 90 - o * o * .7), s = .0095 * i, X1 = X + wind[0] * s - wind[1] * o * .007, Y1 = Y + wind[1] * s + wind[0] * o * .007, q = .47 / (1 + Math.sqrt(X1 * X1 + Y1 * Y1 + 1)), u = X1 * q + .5, v = .5 - Y1 * q; t += read(T0, u, v) * g; l += read(L0, u, v) * g; n += g; } T1[k] = t / n; L1[k] = l / n; }
+    const soft = t => 1 - Math.exp(-2.1 * Math.max(0, t - .10) * smooth(.05, .42, t)), thick = (u, v, e) => { const t = read(T1, u, v); return soft(.74 * t + .26 * read(T0, u, v) * smooth(.12, .5, t)) * smooth(1.5, 9, e); };
     const P = F.image(S, S, (u, v) => {
       let a = 0, l = 0, b = 0; for (const i of [-1, 1]) for (const j of [-1, 1]) {
         const x = (u + i / 4 / S - .5) / .47, z = (v + j / 4 / S - .5) / .47, r = Math.hypot(x, z), e = (Math.PI / 2 - 2 * Math.atan(r)) / D2, w = Math.atan2(x, -z) / D2, west = .5 + .5 * Math.cos((w - 270) * D2);
-        const H = high(w, e), L = low(w, e), ha = .78 * smooth(.16, .95, H[1]) * smooth(1.5, 9, e), la = L[1] * (.45 + .55 * west) * smooth(-.3, 1.2, e) * smooth(24 + 16 * west, 9, e) * smooth(-.35, .25, fbm(n3, Math.sin(w * D2) * 2.2, Math.cos(w * D2) * 2.2, 4, 2) + .9 * west - .25), t = la + ha * (1 - la);
-        a += t / 4; l += (t > .002 ? (L[0] * la + H[0] * ha * (1 - la)) / t : .5) / 4; b += hills(w, e) / 4;
+        // (its light: brighter where it is thinner towards the sun, that is on the side one sees lit)
+        const q = [.47 * x + .5, .47 * z + .5], H = thick(...q, e), ha = .92 * H, hl = clamp(.42 + .5 * (read(L1, ...q) - .5) + 1.1 * (H - thick(q[0] - .010, q[1], e)) + .16 * (1 - H));
+        const L = low(w, e), la = Math.min(1, L[1]) * (.45 + .55 * west) * smooth(-.3, 1.2, e) * smooth(24 + 16 * west, 9, e) * smooth(-.35, .25, fbm(n3, Math.sin(w * D2) * 2.2, Math.cos(w * D2) * 2.2, 4, 2) + .9 * west - .25), t = la + ha * (1 - la);
+        a += t / 4; l += (t > .002 ? (L[0] * la + hl * ha * (1 - la)) / t : .5) / 4; b += hills(w, e) / 4;
       }
       return [l, l, b, a];
     }, { raw: true });
@@ -75,7 +83,7 @@ function sky(file) {
   console.log('  ' + path.basename(file), 'its sun', (90 - sun[1] / h0 * 180).toFixed(1), 'degrees up');
   return (bearing, e) => {
     const x = sun[0] + (bearing - 270) / 360 * W, y = (90 - e) / 180 * h0 - .5, s = Math.hypot((bearing - 270 + 540) % 360 - 180, e - 90 + sun[1] / h0 * 180), X = x / q - .5, Y = y / q - .5, lo = get(E, w1, h1, X, Y), hi = get(T, w1, h1, X, Y), r = get(R, W, H, x, y), gap = Math.max(hi - lo, .16);
-    return [clamp(.5 + .75 * (get(Lu, W, H, x, y) - get(M, w1, h1, X, Y))), smooth(.16, 1.05, (r - lo) / gap) * (.25 + .75 * smooth(4, 13, s))];
+    return [clamp(.5 + .75 * (get(Lu, W, H, x, y) - get(M, w1, h1, X, Y))), clamp((r - lo) / gap - .06, 0, 1.2) * (.25 + .75 * smooth(4, 13, s))];
   };
 }
 // the hills round Vienna from sixty metres over the meadow: (bearing, height, degrees) -> 0 no hill, up to 1 a near one, paler the farther. The finest heights lie within forty kilometres

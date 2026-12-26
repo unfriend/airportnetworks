@@ -48,8 +48,8 @@
 - 2169: Why a leaf is green (`packages/greenleaf/`, a story package on the Experiments set) (0.3 KB)
 - 2175: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 2228: A free head (v280 to v282) (6.7 KB)
-- 2293: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
-- 2571: From CLAUDE.md (6.4 KB)
+- 2293: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (31.1 KB)
+- 2574: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -2301,6 +2301,9 @@ stories (airports, proteins, spatial) take them from the engine too since Decemb
 **Which headset counts.** The rules here are the Quest 3's; the app is optimised for it (later perhaps the Quest 3S too).
 The Quest 2 is not officially supported (the owner, 8 December 2026): the bench has two, a slow frame there is noted and
 never a fault to fix, and nothing is cut back for it.
+
+**Never draw into a layer of an array picture without reading it back on a headset** (26 December 2026, `inside`): `blitFramebuffer` into a layer of a `TEXTURE_2D_ARRAY` leaves zeros on the Quest 3's driver, with no error and
+right on every computer. Draw into a plain picture, then `copyTexSubImage3D`, or let `generateMipmap` do it (headset-runs.md, part 160).
 
 **Healthy, and what is noise.** Healthy is a mean of 8.33 ms, a p95 of about 9.1 ms and 0 to 5 frames missed of 1,200 (10
 s). Missed counts move by about 25 % between identical runs, so judge a change by a gap that is clearly larger (22 missed

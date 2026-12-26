@@ -33,17 +33,23 @@ const LIVER = yield* (function* () {
     return { uniforms: own, depth: NIGH, head: CELL_NUM(PL.cell, CELL_RIDE).replace('float vMelt;', '').replace(/highp vec3 ceEye\(\)[^\n]*\n/, '') + ' uniform highp float uNigh;',
       call: (P, mc) => `{ CeR R = ceRide(${mc} / 12.5); ${P} = ${P} * R.g + vec3(0.0, (R.y + uRide) * 12.5, 0.0); highp float fd = length(vec3(${mc}.x * R.g, ${P}.y, ${mc}.y * R.g)) / 12.5 * uFold.x, fo = max(fd - 0.62, 0.0) * 2.5; ${P}.y -= fo * fo * uFold.y * 12.5; }` };
   }
-  const NETS = { net_cells: function* () { return netCellsSet(K, Object.assign(hung('net_cells'), { ride: { head: 'uniform highp float uNigh;', uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); }, net_map: () => netMapSet.bits(K, Object.assign(hung('net_map'), { cell: 'liver', ride: bend() })),
-    net_small: function* () { return yield* netSmallSet.bits(K, Object.assign(hung('net_small', 1e-9), { net: 'gene', front: 9, ride: { head: 'uniform highp float uNigh;', uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); } };
+  const NETS = { net_cells: function* () { return yield* netCellsSet.bits(K, Object.assign(hung('net_cells'), { ride: { head: 'uniform highp float uNigh;', uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); }, net_map: () => netMapSet.bits(K, Object.assign(hung('net_map'), { cell: 'liver', ride: bend() })),
+    net_small: function* () { return yield* netSmallSet.bits(K, Object.assign(hung('net_small', 1e-9), { net: 'gene', fat: 1.35, front: 9, ride: { head: 'uniform highp float uNigh;', uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); } };
   for (const k in NETS) {
     PARTS.push(k); S[k] = {}; on[k] = 0; const g = um[k] = new THREE.Group(); g.matrixAutoUpdate = false; root.add(g);
     give[k] = { prep: ms => (k === 'net_map' ? NETPROT.load(ms) && !!up.cell : k === 'net_small' ? !!up.chromatin : netCellsSet.prep(ms)), bits: function* () { const s = yield* NETS[k](); g.add(s.group); up[k] = s; return s; } };
   }
   // where they hang: the slice by the view's own width (root's unit is ten to the Z metres), the map by the matrix of the giver's own cell
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(), I = new THREE.Matrix4(); let room = null;
+  // (the far tissue goes on writing its depth until the last of it has faded, and goes over the open cell: what is drawn after it would be hidden behind next to nothing)
+  let field = null, clear = false;
+  function farther(map) {
+    if (!map && !clear) return; if (!field) { field = []; root.traverse(m => { if (m.isMesh && /^lob\.field/.test(m.name)) field.push(m.material); }); if (!field.length) { field = null; return; } }
+    clear = map; for (const m of field) if (m.transparent || !map) m.depthWrite = !map;
+  }
   function nets(V, Z) {
     lwNow = V.lw; const N = V.nets || {}; for (const k in NETS) { Object.assign(S[k], N); on[k] = up[k] && N[k === 'net_small' ? 'net_gene' : k] > 0 ? 1 : 0; }
-    if (!on.net_cells && !on.net_map && !on.net_small) return light(N);
+    farther(on.net_map > 0); if (!on.net_cells && !on.net_map && !on.net_small) return light(N);
     I.copy(root.matrix).invert(); for (const k in NETS) if (on[k]) { um[k].matrix.copy(I); um[k].matrixWorldNeedsUpdate = true; }
     // (whatever is on show, its upper face lies at one height over the middle of the picture: uPlane; there the slice comes to rest)
     // (forty micrometres nearer than the middle, so that it lies in the middle of what one sees when it fills the picture)
@@ -72,6 +78,6 @@ const LIVER = yield* (function* () {
     nets(V, Z);
     if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar; if (up.around) { AROUND.apply(Z); on.around = AROUND.group.visible ? 1 : 0; }
   }
-  const FROM = -1.3;
+  const FROM = -1.52;   // (from there on the whole picture is liver: its own edge and the wall behind it stand outside)
   return { order: PARTS, S, on, SETS: give, models: null, root, drive, K: K1, D3, DIVE, FORMS, dispose() { if (DIVE.bg) { DIVE.bg.geometry.dispose(); DIVE.bg.material.dispose(); } if (FORMS.dispose) FORMS.dispose(); } };
 })();
