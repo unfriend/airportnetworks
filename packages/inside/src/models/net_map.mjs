@@ -5,7 +5,7 @@
 // Measured: which protein has which address, which meet. Ours: where in its room a protein stands. Those who meet are set near each other, as far as their rooms allow, so that a link is no longer than it must be.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { story } from '../../../../tools/forms/models.mjs';
+import { story, unpack } from '../../../../tools/forms/models.mjs';
 const require = createRequire(import.meta.url), P = require('../../../ppicell/src/sets/pdata.js'), S = story(import.meta.url), J = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
 const { max, min, hypot, sqrt, abs, cos, sin, PI, floor } = Math, RNG = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -77,12 +77,44 @@ async function liver() {
   rooms[CYT] = spread(count(CYT), .40, () => { const x = X(), z = Zz(); if (C.inside(x, z) < .4) return null; const p = [x, C.top(x, z) + u(.10, .60), z]; return sight(p) && clear(p) && C.nucAway(p) > .2 ? p : null; });
   return { seat: seat('liver cell', rooms, 7), ball: [...NUC, NR] };
 }
+
+// ---- our airway cell (packages/infection): micrometres, the skin y 0, the cut z 0, seen from +z. Where its things lie its own text says (sets/cell.js: the lines are read there and run here), their shapes its data file
+async function airway() {
+  const file = f => fs.readFileSync(new URL('../../../infection/' + f, import.meta.url)), text = file('src/sets/cell.js').toString(), from = (a, b) => { const i = text.indexOf(a), j = text.indexOf(b, i); if (i < 0 || j < 0) throw Error(`packages/infection/src/sets/cell.js has no longer what this reads there: ${a}`); return text.slice(i, j); };
+  const G = new Function(`${from('const CELL = (() => {', 'SETS.cell = function')}; const { c01, sm, mix, rnd, curve, rail, S0, S1, GO } = CELL; ${from('const NUC = {', 'railGeo.actinEnd')} const tube = () => {}; ${from('const RAILS = [rail];', 'railGeo.actin = ')} } const ${from('H = (x, y) =>', 'for (let j = 0; j <= ny')} ${from('const LIE = [', '// the hairs')} return { NUC, edgeL, edgeR, RAILS, H, LIE };`)();
+  const { NUC, edgeL, edgeR, RAILS, H, LIE } = G, cell = unpack(file('data/cell.bin')).meshes, R = RNG(43), u = (a, b) => a + (b - a) * R(), ball = () => { for (;;) { const p = [u(-1, 1), u(-1, 1), u(-1, 1)], l = hypot(...p); if (l < 1 && l > 1e-3) return p; } }, rooms = [], LOW = 27;
+  LIE.splice(LIE.findIndex(l => l[0] === 'er' && l[1] === 2.4), 1);
+  // the faces of a thing one sees from before the cut, each with its share of the whole
+  const face = (L, z0 = .25) => { const T = []; let all = 0; for (const [k, x, y, z, turn, lean, size] of L) { const m = cell[k][cell[k].length > 1 ? 1 : 0], P = m.arrays.position, I = m.arrays.index, [lo, hi] = m.box, ct = cos(turn), st = sin(turn), cl = cos(lean), sl = sin(lean), at = i => { const q = [0, 1, 2].map(c => (lo[c] + P[3 * i + c] / 65535 * (hi[c] - lo[c])) * .001 * size), b = q[1] * cl - q[2] * sl, d = q[1] * sl + q[2] * cl; return [x + q[0] * ct - b * st, y + q[0] * st + b * ct, z + d]; };
+      for (let t = 0; t < I.length; t += 3) { const a = at(I[t]), b = at(I[t + 1]), c = at(I[t + 2]), e = b.map((v, k) => v - a[k]), f = c.map((v, k) => v - a[k]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = hypot(...n); if (!l || n[2] / l < z0) continue; all += l * n[2] / l; T.push([all, a, e, f, n.map(v => v / l), x, y]); } }
+    return () => { const q = R() * all; let i = 0, j = T.length - 1; while (i < j) { const m = (i + j) >> 1; if (T[m][0] < q) i = m + 1; else j = m; } const [, a, e, f, n] = T[i]; let s = R(), t = R(); if (s + t > 1) { s = 1 - s; t = 1 - t; } return [0, 1, 2].map(k => a[k] + s * e[k] + t * f[k] + .03 * n[k]); }; };
+  const inView = p => p[1] > -LOW, some = (L, k) => face(LIE.filter(l => k.test(l[0]) && l[2] > -LOW)), keep = make => () => { const p = make(); return inView(p) ? p : null; };
+  const NO = [[-.7, 1.4, .9, .75], [.9, -.4, 1.2, .62], [-.5, -1.9, .8, .5]], e3 = [NUC.a, NUC.b, NUC.c], inNo = p => NO.some(o => hypot(p[0] - NUC.x - o[0], p[1] - NUC.y - o[1], p[2] - NUC.z - o[2]) < o[3] + .1), C = [NUC.x, NUC.y, NUC.z], away = (p, m) => hypot(...p.map((v, k) => (v - C[k]) / (e3[k] + m))) > 1;
+  rooms[NPL] = spread(count(NPL), .34, () => { const b = ball(), p = b.map((v, k) => C[k] + (e3[k] - .15) * v); return inNo(p) || p[2] < C[2] - .8 ? null : p; });
+  rooms[NOL] = spread(count(NOL), .17, () => { const o = NO[floor(R() * 3)]; return ball().map((v, k) => C[k] + o[k] + o[3] * v); });
+  rooms[NEN] = spread(count(NEN), .5, () => { const b = ball(), l = hypot(...b); return b[2] / l < .05 ? null : b.map((v, k) => C[k] + (e3[k] + .02) * v / l); });
+  rooms[MIT] = spread(count(MIT), .3, keep(some(LIE, /^mito/))); rooms[ER] = spread(count(ER), .4, keep(some(LIE, /^er/))); rooms[GOL] = spread(count(GOL), .2, keep(some(LIE, /^golgi/)));
+  const things = LIE.map(l => [l[1], l[2], l[3], l[0] === 'er' ? .8 : .6]), clear = (p, d = 0) => things.every(e => hypot(e[0] - p[0], e[1] - p[1], 1.6 * (e[2] - p[2])) > e[3] + d);
+  // (little bodies our cell does not draw: where these proteins are at home they stand together on a ball)
+  const balls = (n, r) => { const L = []; for (let g = 0; L.length < n && g < 9000; g++) { const y = u(-24, -1.5), x = u(edgeL(-y) + .7, edgeR(-y) - .7), p = [x, y, u(-.7, -.35)]; if (clear(p, .0) && away(p, .7) && L.every(q => hypot(q[0] - x, q[1] - y) > 2.2)) L.push(p); } return L; }, onBalls = (L, r) => () => { const o = L[floor(R() * L.length)], b = ball(), l = hypot(...b); return b[2] / l < 0 ? null : b.map((v, k) => o[k] + r * v / l); };
+  const LB = balls(9); rooms[LYS] = spread(count(LYS), .2, onBalls(LB.slice(0, 5), .26)); rooms[PER] = spread(count(PER), .2, onBalls(LB.slice(5), .22));
+  const wall = off => () => { const top = R() < .22; if (top) { const x = u(edgeL(0) + .1, edgeR(0) - .1), z = u(-1.0, -.02); return [x, -off - .02, z]; } const y = u(-LOW, -.1), left = R() < .5, z = -2.2 * R() * R() - .02; return [left ? edgeL(-y) + off : edgeR(-y) - off, y, z]; };
+  rooms[PMB] = spread(count(PMB), .3, wall(.05)); rooms[END] = spread(count(END), .4, () => { const y = u(-LOW, -.4), l = edgeL(-y), r = edgeR(-y), d = u(.4, 1.3), x = R() < .5 ? l + d : r - d, p = [x, y, u(-.8, -.1)]; return clear(p) ? p : null; });
+  const GO = LIE.filter(l => l[0] === 'golgi' && l[2] > -LOW), hollow = p => p[2] > H(p[0], p[1]) + .15 && away(p, .12);
+  rooms[VES] = spread(count(VES), .22, () => { const g = GO[floor(R() * GO.length)], b = ball(), p = [g[1] + 1.7 * b[0], g[2] + 1.7 * b[1], -.05 - 1.1 * R()]; return p[0] > edgeL(-p[1]) + .3 && p[0] < edgeR(-p[1]) - .3 && hollow(p) && clear(p, -.2) && inView(p) ? p : null; });
+  const along = RAILS.map(r => r.all), sum = along.reduce((a, b) => a + b, 0), o6 = [0, 0, 0, 0, 0, 0]; rooms[SKE] = spread(count(SKE), .16, () => { let q = R() * sum, i = 0; while (q > along[i]) q -= along[i++]; RAILS[i].at(q, o6); return o6[1] > -LOW && o6[1] < -.1 && away(o6.slice(0, 3), .02) ? [o6[0], o6[1], o6[2] + .04] : null; });
+  rooms[CYT] = spread(count(CYT), .40, () => { const y = u(-LOW, -.3), x = u(edgeL(-y) + .3, edgeR(-y) - .3), p = [x, y, u(H(x, y) + .2, -.06)]; return hollow(p) && clear(p) ? p : null; });
+  const g = spread(64, .9, () => { const a = 2 * PI * R(), h = .10 + .88 * R(), q = sqrt(1 - h * h); return [C[0] + e3[0] * q * cos(a), C[1] + e3[1] * q * sin(a), C[2] + e3[2] * h]; });
+  return { seat: seat('airway cell', rooms, 9), ball: [...C, NUC.a], tall: NUC.b / NUC.a, gates: g };
+}
 const L = await liver();
 { // (the gates: places on the ball, the real pores' own where the file gives them)
-  const [x, y, z, r] = L.ball, R = RNG(5), g = spread(64, 1.0, () => { const a = 2 * PI * R(), h = .12 + .86 * R(), q = sqrt(1 - h * h); return [x + r * q * cos(a), y + r * h, z + r * q * sin(a)]; }); L.gates = g;
+  const [x, y, z, r] = L.ball, R = RNG(5), g = spread(64, 1.0, () => { const a = 2 * PI * R(), h = .12 + .86 * R(), q = sqrt(1 - h * h); return [x + r * q * cos(a), y + r * h, z + r * q * sin(a)]; }); L.gates = g; L.tall = 1;
 }
+const A = await airway();
 const i16 = (a, k) => Int16Array.from(a, v => { const q = Math.round(v * k); if (abs(q) > 32767) throw Error('too far out: ' + v); return q; });
 // ---- the file: names by '|', home place, all places, held; links as the step from one partner to the next (a varint a link), their kinds; the drawn ones first by their number
 const steps = []; let k = 0; for (let a = 0; a < N; a++) { let last = a; while (k < E.length && E[k][0] === a) { let d = E[k][1] - last; last = E[k][1]; k++; while (d > 127) { steps.push(d & 127 | 128); d >>= 7; } steps.push(d); } steps.push(0); }
-const names = Buffer.from(who.map(p => P.sym[p]).join('|'));
-S.write('net_map', { arrays: { names: new Uint8Array(names), home, own, all: Uint16Array.from(who, p => P.pl[p] & 8191), held, links: Uint8Array.from(steps), kinds: Uint8Array.from(E, e => e[2]), drawn: Uint32Array.from(take), liver: i16(L.seat.pos, 1500), liverMid: i16(L.seat.mid, 1500), liverGates: i16(L.gates.flat(), 1500) }, meta: { n: N, links: E.length + self, held: held.reduce((s, v) => s + v, 0), places: P.places, kinds: P.D.kinds, scale: 1 / 1500, liver: { ball: L.ball } } });
+const names = Buffer.from(who.map(p => P.sym[p]).join('|')), K = 1000, seats = (n, c) => ({ [n]: i16(c.seat.pos, K), [n + 'Gates']: i16(c.gates.flat(), K) });
+S.write('net_map', { arrays: { names: new Uint8Array(names), home, own, all: Uint16Array.from(who, p => P.pl[p] & 8191), held, links: Uint8Array.from(steps), kinds: Uint8Array.from(E, e => e[2]), drawn: Uint32Array.from(take), ...seats('liver', L), liverMid: i16(L.seat.mid, K), ...seats('airway', A) },
+  meta: { n: N, links: E.length + self, held: held.reduce((s, v) => s + v, 0), places: P.places, kinds: P.D.kinds, scale: 1 / K, liver: { ball: L.ball, tall: 1, up: [0, 1, 0], lid: 1.9 }, airway: { ball: A.ball, tall: A.tall, up: [0, 0, 1], lid: 1.4 } } });
