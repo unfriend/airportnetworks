@@ -31,7 +31,7 @@ const WINGS = (() => {
   }
   function* hang(w, k, s) {
     const W = w.W, id = w.name + ':' + k; if (!W.root) GL.world.add(s.group); else if (!W.root.parent) GL.world.add(W.root); yield LOAD_REST;
-    API.at = id + ' sent'; sendLarge(s.group); sendFind(s.group); for (const g of SEND.q) if (!g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + id; yield* sendAll(id); yield LOAD_REST;
+    API.at = id + ' sent'; sendLarge(s.group); picsOf(s.group); sendFind(s.group); for (const g of SEND.q) { g.wing = g.wing || w.name; if (!g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + id; } for (const p of SEND.ask) p.wing = p.wing || w.name; yield* sendAll(id); yield LOAD_REST;
     GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.used = performance.now(); yield LOAD_REST; w.mb += weigh(s.group);
   }
   // its large lists of numbers go to the card in pieces of a quarter of a megabyte, since a picture is running beside them (the shared sendFind, which skips what is found here, sends each whole): its room first, by
@@ -47,6 +47,32 @@ const WINGS = (() => {
     };
     root.traverse(o => { const g = o.geometry; if (!g || SEND.seen.has(g)) return; for (const k in g.attributes) one(g.attributes[k], false); if (g.index) one(g.index, true); });
   }
+  // a picture as the shared sendPicture sends it, in strips; but its smaller copies, which that one has made all in one go at the end (26 ms of a large picture on a Quest 3), are drawn here from one size to the next, a
+  // piece of a quarter of a million points a time (blitFramebuffer, which takes the mean of four, as the card's own way does). What a card does not draw into it makes itself, as ever
+  function* sendPic(t) {
+    const im = t.isCubeTexture ? t.image[0] : t.image, w = im.width, h = im.height, deep = t.isCubeTexture ? 6 : im.depth || 1; if (!t.generateMipmaps || t.isData3DTexture || w * h * deep < 2.6e5) return yield* sendPicture(t);
+    const g = sendPicture(t), r = GL.renderer, gl = r.getContext(), S = r.state; try { for (let q, k = 0; !(q = g.next()).done; k++) { t.generateMipmaps = false; yield q.value; } } finally { t.generateMipmaps = true; }
+    const x = CARD.pic(r, t), T = t.isCubeTexture ? gl.TEXTURE_CUBE_MAP : t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, F = [gl.createFramebuffer(), gl.createFramebuffer()]; let fine = !!x, n = 0;
+    const at = (to, f, l, z) => { S.bindFramebuffer(to, f); if (T === gl.TEXTURE_2D_ARRAY) gl.framebufferTextureLayer(to, gl.COLOR_ATTACHMENT0, x, l, z); else gl.framebufferTexture2D(to, gl.COLOR_ATTACHMENT0, t.isCubeTexture ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + z : T, x, l); };
+    const back = () => { S.bindFramebuffer(gl.READ_FRAMEBUFFER, null); r.setRenderTarget(r.getRenderTarget()); };
+    try {
+      for (let z = 0; z < deep && fine; z++) for (let l = 1; (w >> (l - 1)) > 1 || (h >> (l - 1)) > 1; l++) {
+        const W0 = Math.max(1, w >> (l - 1)), H0 = Math.max(1, h >> (l - 1)), W1 = Math.max(1, w >> l), H1 = Math.max(1, h >> l), rows = Math.max(1, Math.floor(2.5e5 / W1));
+        for (let y = 0; y < H1; y += rows) {
+          const y1 = Math.min(H1, y + rows); at(gl.READ_FRAMEBUFFER, F[0], l - 1, z); at(gl.DRAW_FRAMEBUFFER, F[1], l, z);
+          if (l === 1 && !y && !z && (t.type === THREE.FloatType || gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)) { fine = false; back(); break; }
+          S.setScissorTest(false); gl.blitFramebuffer(0, Math.round(y * H0 / H1), W0, Math.round(y1 * H0 / H1), 0, y, W1, y1, gl.COLOR_BUFFER_BIT, gl.LINEAR); back(); n += W1 * (y1 - y); if (n > 1.2e5) { yield 4 * n; n = 0; }
+        }
+        if (!fine) break;
+      }
+      if (!fine && x) { S.bindTexture(T, x); gl.generateMipmap(T); yield 1e6; }
+    } finally { for (const f of F) gl.deleteFramebuffer(f); }
+  }
+  const picNow = (t, wing) => { if (!SEND.seen.has(t)) { SEND.seen.add(t); const g = sendPic(t); g.called = 'a picture a level asked for'; g.wing = wing; SEND.q.push(g); t.userData.sending = g; } if (SEND.q.includes(t.userData.sending)) return false; delete t.userData.sending; return true; };
+  function picsOf(root) {
+    const one = v => { if (!v || !v.isTexture || SEND.seen.has(v)) return; if (v.version > 0 && v.image && !v.isRenderTargetTexture) { SEND.seen.add(v); const im = [].concat(v.image)[0], g = sendPic(v); g.called = `a picture of ${im.width} x ${im.height}`; SEND.q.push(g); } };
+    root.traverse(o => { for (const m of [].concat(o.material || [], o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [])) if (m && m.isMaterial) { one(m.map); for (const k in m.uniforms || {}) one(m.uniforms[k].value); } });
+  }
   // everything of it to the card, and each program's first drawing where nobody sees it, one a frame (the load's own sendFirst draws nothing ahead on a page; here the picture is running)
   function* sendAll(id) {
     while (SEND.ask.length) { yield* sendSome(); yield LOAD_REST; } while (SEND.q.length) yield LOAD_REST; const seen = new Set(), t0 = performance.now();
@@ -61,7 +87,7 @@ const WINGS = (() => {
   function weigh(root) { let b = 0; const seen = new Set(), one = t => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); const im = Array.isArray(t.image) ? t.image[0] : t.image; if (im) b += (im.width || 1) * (im.height || 1) * (im.depth || 1) * (t.format === THREE.RedFormat ? 1 : 4) * 1.33; } }; root.traverse(o => { const g = o.geometry; if (g && !seen.has(g)) { seen.add(g); for (const k in g.attributes) { const a = g.attributes[k].data || g.attributes[k]; if (!seen.has(a)) { seen.add(a); b += a.array.byteLength; } } if (g.index) b += g.index.array.byteLength; } for (const m of [].concat(o.material || [])) { one(m.map); for (const k in m.uniforms || {}) one(m.uniforms[k].value); } }); return b / 1e6; }
   function* bring(w) {
     API.at = w.name + ' fetched'; while (!w.make) { fetchIt(w); if (w.fail) return; yield LOAD_WAIT; }
-    if (!w.W) { yield LOAD_REST; API.at = w.name + ' program'; { const g = w.make(gives()); let r; while (!(r = g.next()).done) { yield true; API.at = w.name + ' program'; } w.W = r.value; } yield true; API.at = w.name + ' files asked'; if (w.W.models) { w.W.models.sender = sendNow; w.W.models.asker = askNow; w.W.models.lazyFX(true); w.W.models.open(w.D.files); } yield LOAD_REST; }
+    if (!w.W) { yield LOAD_REST; API.at = w.name + ' program'; { const g = w.make(gives()); let r; while (!(r = g.next()).done) { yield true; API.at = w.name + ' program'; } w.W = r.value; } yield true; API.at = w.name + ' files asked'; if (w.W.models) { w.W.models.sender = t => picNow(t, w.name); w.W.models.asker = askNow; w.W.models.lazyFX(true); w.W.models.open(w.D.files); } yield LOAD_REST; }
     // (while the card makes the programs of one level, the next is made)
     let up = null, next = null; for (;;) {
       if (up) { const r = up.j.next(); if (r.done) { up = null; continue; } if (r.value !== LOAD_WAIT) { yield r.value; continue; } }
@@ -71,11 +97,16 @@ const WINGS = (() => {
       yield LOAD_WAIT;
     }
   }
+  // how long this frame's turn may be. In a headset: what is left of half a frame when the picture's own script is done (three fifths while the hand waits), 1 to 4 ms; less for a while after every frame that came late
+  let own = 0, other = 3, ease = 1, idle = false; function turn(xr, waits, dark) {
+    const S = STALLS; other += (Math.min(9, Math.max(0, S.js - own)) - other) * .1; own = 0; ease = S.late ? Math.max(.35, ease * .6) : Math.min(1, ease + .015); if (!xr) return dark ? 30 : waits ? 14 : 6; return dark ? 6 : Math.max(1, Math.min(4, (waits ? .6 : .5) * S.ms - other) * ease);
+  }
   // where the view is and where it goes (sets/order.js)
   const view = { lw: 0, goal: 0, organ: '', fork: '', from: '', fromFork: '', skip: false, net: false, hint: '', still: false, big: 0, now: 0 };
   const miss = lw => { let n = 0, up = 0; for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (s.net || lw >= s.lw[0] || lw <= s.lw[3]) continue; n++; if (w.up[k]) up++; } } return up === n ? 0 : Math.max(.01, Math.min(.99, (up + .5 * PACE.part) / n)); };
   function drop(w) {
-    jobs.delete(w.name); if (!w.W) { w.fail = ''; return; }
+    jobs.delete(w.name); for (const L of [SEND.q, SEND.ask, SEND.draw]) for (let i = L.length - 1; i >= 0; i--) if (L[i].wing === w.name) L.splice(i, 1);   // (nothing of it goes to the card any more)
+    if (!w.W) { w.fail = ''; return; }
     const keep = new Set(), all = new Set(), eat = (root, into) => root.traverse(o => { if (o.geometry) into.add(o.geometry); for (const m of [].concat(o.material || [])) { into.add(m); if (m.map) into.add(m.map); for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (v && v.isTexture) into.add(v); } } }), ids = w.parts.map(k => w.name + ':' + k);
     for (const k of w.parts) if (w.up[k]) eat(w.up[k].group, all); for (const s of w.half) { eat(s.group, all); if (s.group.parent) s.group.parent.remove(s.group); } w.half.clear(); for (const id of ids) { const s = GL.sets[id], i = SET_ORDER.indexOf(id); if (i >= 0) SET_ORDER.splice(i, 1); if (s && !w.W.root) GL.world.remove(s.group); delete GL.sets[id]; } if (w.W.root) GL.world.remove(w.W.root); wingLabels(w.name); eat(GL.scene, keep);
     for (const x of all) if (!keep.has(x)) { x.dispose(); SEND.seen.delete(x); } if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); w.W = null; w.up = {}; w.size = Math.max(w.size || 0, w.mb); w.mb = 0; w.fail = ''; jobs.delete(w.name);
@@ -85,23 +116,26 @@ const WINGS = (() => {
     // an organ pointed at, or whose name is: its wing is begun, before anybody asks for it
     fore(organ) { if (PLACE[organ]) view.hint = organ; },
     step(dt, xr, waits, dark) {
-      const t0 = performance.now(), V = view, ms = xr ? (dark ? 6 : 1.5) : dark ? 30 : waits ? 14 : 6, fast = Math.abs(V.lw - lwas) > .05 * dt; lwas = V.lw; for (const n in WING_LIST) wing(n); for (const w of list) if (w.W) w.t += dt;
+      const t0 = performance.now(), V = view, ms = turn(xr, waits, dark), fast = Math.abs(V.lw - lwas) > .05 * dt; lwas = V.lw; for (const n in WING_LIST) wing(n); for (const w of list) if (w.W) w.t += dt;
       rest = Math.abs(V.goal - V.lw) < 1e-3 && !V.skip ? rest + dt : 0; V.now = t0; V.big = BIG[xr ? 'xr' : 'page']; V.still = rest > 1.2 && !BODY.test && !(navigator.connection && navigator.connection.saveData); if (V.organ) V.hint = ''; if (V.lw > -.6) for (const o of OUT) for (const k of wing(o).parts) if (ORDER.rank(wing(o), k, V) < 1.5) { wing(o).used = t0; break; }
       plan = ORDER.next(list, V); const w = plan && plan.w, old = ORDER.drop(list, V, w); if (old) drop(old); if (!w) { stuck = 0; return; }
       // (in a headset nothing is made while the view moves, but what it needs within three tenfolds: ten seconds at the usual speed)
       if (xr && fast && !waits && !dark && plan.rank > 3) return;
+      // (what nobody has asked for yet comes softly in a headset: every second frame, and one thing at a time)
+      const soft = xr && !waits && !dark && plan.rank >= 25; if (soft && (idle = !idle)) return;
       let job = jobs.get(w.name), r = null; if (!job) jobs.set(w.name, job = bring(w));
       // (something to the card first; then a piece of work, as long as the turn lasts)
       const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try {
-        if (SEND.q.length) { const n0 = SEND.q[0].called || (SEND.q[0].bytes ? 'numbers' : 'a picture'); sendTurn(xr && !dark ? 5e5 : waits ? 2e6 : 1e6); STALLS.did(w.name + ' to the card: ' + n0, t0); } do { const t1 = performance.now(); API.it = ''; r = job.next(); STALLS.did(API.it ? API.at + ': ' + API.it : API.at, t1); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) jobs.delete(w.name);
+        if (SEND.q.length) { const n0 = SEND.q[0].called || (SEND.q[0].bytes ? 'numbers' : 'a picture'); sendTurn(soft ? 1 : xr && !dark ? 5e5 : waits ? 2e6 : 1e6); STALLS.did(w.name + ' to the card: ' + n0, t0); if (soft) { TURN.end = 0; if (SEND.q.length) { own = performance.now() - t0; return; } } } do { const t1 = performance.now(); API.it = ''; r = job.next(); STALLS.did(API.it ? API.at + ': ' + API.it : API.at, t1); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) jobs.delete(w.name);
         // (no step forward for long is a fault, and said: a file that does not come in half a minute, anything else in ten seconds; a second try of its own, then a person's: again)
         const at = API.at + '|' + SEND.q.length + '|' + SEND.ask.length + '|' + SEND.draw.length; stuck = r.value === LOAD_WAIT && at === stood ? stuck + Math.min((t0 - ago) / 1000, .1) : 0; stood = at; ago = t0; if (stuck > (/files|fetched/.test(API.at) ? 30 : 10)) { stuck = 0; throw new Error('it waits for ever at ' + API.at); }
       } catch (e) { console.error(e); const m = String(e.message || e), n = (w.tries || 0) + 1; drop(w); w.tries = n; w.fail = m; if (n < 2) setTimeout(() => { if (w.fail === m) API.again(w.name); }, 2500); } finally { TURN.end = Infinity; PACE.ms = was; }
-      const d = performance.now() - t0; if (d > API.worst) API.worst = d; if (API.log) { API.log.push([d, API.at, r && (r.done ? 'done' : String(r.value)), API.it]); API.it = ''; }
+      const d = own = performance.now() - t0; if (d > API.worst) API.worst = d; if (API.log) { API.log.push([d, API.at, r && (r.done ? 'done' : String(r.value)), API.it]); API.it = ''; }
     },
     // (log = [] first: what the turns since were spent on, by level and by stage: how many, their milliseconds, the longest)
     sum() { const by = {}; for (const [d, what] of API.log || []) { const o = by[what] || (by[what] = [0, 0, 0]); o[0]++; o[1] += d; o[2] = Math.max(o[2], d); } return Object.keys(by).map(k => `${k}: ${by[k][0]} turns, ${by[k][1].toFixed(0)} ms, longest ${by[k][2].toFixed(0)}`); },
     get slow() { return STALLS.slow; }, it: '',   // (the ten longest frames of each wing, with what ran in them: sets/stalls.js)
+    picture: sendPic,   // (for test-wings.mjs)
     worst: 0, log: null, at: '',   // (what a test reads: the longest turn, ms; with log a list, each turn: ms, what, how it ended)
     ready(organ, fork) { const n = PLACE[organ]; if (!n) return true; const w = on.get(n); return !!(w && w.W && wants(w, fork).every(k => w.up[k])); },
     gate(r, lw, now) { if (now > .25) for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (!s.net && !w.up[k] && now >= s.lw[0]) lw = Math.max(lw, s.lw[0]); } } const n = PLACE[r.organ]; if (!n) return lw; const w = wing(n); let g = lw; for (const k of wants(w, r.fork)) if (!w.up[k]) g = Math.max(g, w.D.sets[k].lw[0]); return g; },

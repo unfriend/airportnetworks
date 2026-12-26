@@ -43,7 +43,7 @@ function cardRows() {
   if (X.net && !NETSHOW.off) { const N = NETCARD.rows(X.sel, netPress); if (N) return N; }      // (a network on show, or one of its nodes: sets/net_card.js)
   const k = BODY.card || 'hall', o = endOf(X.at)[1], c = k === 'close' ? [bodyOf(X.who, o), T('card.close.text'), 'close'] : [hasT(`card.${k}.title`) ? T(`card.${k}.title`) : WAYS[k] ? bodyOf(X.who, k) : hasT('stop.' + k) ? T('stop.' + k) : '', hasT(`card.${k}.text`) ? T(`card.${k}.text`) : '', k], n = [1, 2, 3].filter(i => hasT(`card.${k}.n${i}`)).map(i => T(`card.${k}.n${i}`).split('|').map(s => s.trim()));
   const R = [{ only: 'page', html: () => `<h3 style="margin-bottom:6px">${esc(c[0])}</h3>${c[1] ? `<p style="margin:0 0 12px;line-height:1.5">${esc(c[1])}</p>` : ''}${n.length ? statsHtml(n) : ''}${hasT(`card.${c[2]}.is`) ? `<p style="margin:0 0 18px;font-size:12.5px;line-height:1.45;color:var(--muted)">${esc(T(`card.${c[2]}.is`))}</p>` : ''}` }, ...card(c, n)];
-  const lost = WINGS.failed(o); if (lost) R.push({ note: T('x.failed', o ? bodyOf(X.who, o) : T('stop.' + (lost === 'globe' ? 'earth' : 'vienna'))), px: 23, lh: 32, lines: 2, gap: 6 }, { chips: [{ id: 'again', label: T('x.retry'), act: () => { WINGS.again(lost); renderAll(); } }], px: 26, h: 56 });
+  const lost = WINGS.failed(o); if (lost) R.push({ note: T('x.failed', o ? bodyOf(X.who, o) : T('stop.' + (lost === 'globe' ? 'earth' : 'vienna'))), px: 23, lh: 32, lines: 2, gap: 6 }, { chips: [{ id: 'again', label: T('x.retry'), act: () => { WINGS.again(lost); paneled(); } }], px: 26, h: 56 });
   const off = X.net && NETSHOW.off; if (off) { R.push({ note: T('x.net.none') + ' ' + (off.why || ''), px: 22, lh: 30, lines: 3, gap: 8 }); if (off.near && off.near.at) R.push({ chips: [{ id: 'near', label: T('x.net.near', off.near.label || ''), act: () => bodyNear(off.near) }], px: 22, h: 46 }); }
   return R;
 }
@@ -74,7 +74,7 @@ const PANES = {
     ...group('x.close', () => goes(CLOSE.filter(o => !WAYS[o].figs || WAYS[o].figs.includes(X.who))), { head: T('x.close') }, { when: () => HAND.lw > -1.45, px: 24, h: 54, gap: 22 }), rule,
     ...group('x.who', () => ['w', 'm'].map(w => ({ id: 'who:' + w, label: T('x.who.' + w), on: X.who === w, act: () => bodyWho(w) })), { seg: T('x.who') }, { gap: 12 }),
     ...group('x.step', zooms, { seg: T('x.step') }, { gap: 12, when: () => XR.on }),
-    ...group('x.pace', () => PACES.map(k => ({ id: 'pace:' + k, label: T('x.pace.' + k), on: HAND.speed === k, act: () => { HAND.speed = k; sfxAct('step', 'trip', null); renderAll(); } })), { seg: T('x.pace') }),
+    ...group('x.pace', () => PACES.map(k => ({ id: 'pace:' + k, label: T('x.pace.' + k), on: HAND.speed === k, act: () => { HAND.speed = k; sfxAct('step', 'trip', null); paneled(); } })), { seg: T('x.pace') }),
   ],
   // the strip that is always in reach: under the picture on a page, the panel's foot in a headset
   bar: () => [
@@ -101,7 +101,8 @@ function bodyHand() {
 }
 // what the room and the panel are told: the outcome of what the hand does (hand: 1 let go, 2 held)
 function told(quiet) { X.at = HAND.end; X.lw = Math.round(1000 * HAND.goal) / 1000; if (X.at !== 'hall') X.who = X.at[0]; if (!quiet) paneled(); }
-function paneled() { const t0 = performance.now(); renderAll(); STALLS.did('the panel told', t0); }
+// (the page's own panel cannot be seen in a headset, which draws its panel from the same PANES: written again as one takes it off)
+function paneled() { if (XR.on) { BODY.unsaid = true; updateExtraLabels(); return; } const t0 = performance.now(); BODY.unsaid = false; renderAll(); STALLS.did('the panel told', t0); }
 function bodyGo(end, lw, sound = 'whoosh') { const t0 = performance.now(); HAND.go(end, lw); STALLS.did('the way to ' + end, t0); told(); if (sound) sfxAct(sound, 'trip', null, { dur: .8 }); }
 // there at once, behind a short dark
 function bodySkip(end, lw) { BODY.next = [end, lw]; }
@@ -115,12 +116,12 @@ function goPress(o, w = X.who) {
   if (here && Math.abs(HAND.lw - lw) < .06) { bodyDown(); return; } bodyGo(end, lw);
 }
 function bodyDown(fork) { const [w, o, f] = endOf(HAND.end); if (!DOWN.includes(o)) return; const F = Object.keys(WAYS[o].forks || {}), end = F.length ? `${w}.${o}.${fork || f || F[0]}` : HAND.end; bodyGo(end, TREE.rail(end).bottom); }
-function bodyNet(v) { if (X.net === v) return; X.net = v; X.sel = ''; sfxAct(v ? 'rise' : 'whoosh', 'trip', null, { dur: 1.2 }); renderAll(); }
-function bodyWho(w) { if (X.who === w) return; X.who = w; const [a, o, f] = endOf(HAND.end); if (o && !FITS[w].site[o]) bodyGo('hall', TREE.home); else if (o) bodyGo([w, o, f].filter(Boolean).join('.'), HAND.goal); else { sfxAct('step', 'trip', null); renderAll(); } }
+function bodyNet(v) { if (X.net === v) return; X.net = v; X.sel = ''; sfxAct(v ? 'rise' : 'whoosh', 'trip', null, { dur: 1.2 }); paneled(); }
+function bodyWho(w) { if (X.who === w) return; X.who = w; const [a, o, f] = endOf(HAND.end); if (o && !FITS[w].site[o]) bodyGo('hall', TREE.home); else if (o) bodyGo([w, o, f].filter(Boolean).join('.'), HAND.goal); else { sfxAct('step', 'trip', null); paneled(); } }
 // (what one sees: on the way into an organ the body opens round it whatever the switch says; Closed there means out again, and shut)
 // (and with the network on a closed body is of glass; Closed there means the network off)
 const lookSeen = () => (X.look !== 'closed' ? X.look : BODY.opened ? 'open' : X.net ? 'glass' : 'closed');
-function bodyLook(k) { if (k === 'closed' && X.look === k && X.net && !BODY.opened) return bodyNet(false); if (k === 'closed' && BODY.opened) { X.look = k; bodyGo('hall', TREE.home); return; } if (X.look === k) return; X.look = k; sfxAct(k === 'glass' ? 'rise' : 'whoosh', 'trip', null, { dur: 1.6 }); renderAll(); }
+function bodyLook(k) { if (k === 'closed' && X.look === k && X.net && !BODY.opened) return bodyNet(false); if (k === 'closed' && BODY.opened) { X.look = k; bodyGo('hall', TREE.home); return; } if (X.look === k) return; X.look = k; sfxAct(k === 'glass' ? 'rise' : 'whoosh', 'trip', null, { dur: 1.6 }); paneled(); }
 function bodyNudge(d, at) { if (BODY.next || BODY.dark > .3) return; if (d > 0) bodyAim(at); HAND.nudge(d, at); told(true); }
 // zooming in from the hall goes to the organ nearest to where one points (at: view units from the middle of the picture; none: the one chosen last), until the picture is a figure's upper half: then it stays
 const _ac = [0, 0, 0], _am = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 };
@@ -135,7 +136,7 @@ function bodyAim(at) {
 function bodyMove(dt) {
   STALLS.frame(BODY.xr, HAND.lw, WINGS.plan && WINGS.plan.w ? WINGS.plan.w.name : '');
   { const r = HAND.rail; BODY.opened = !!r.organ && HAND.lw < -.3; }
-  bodyHand(); const c = orbit.cur; orbit.to = null;
+  bodyHand(); if (BODY.unsaid && !XR.on) paneled(); const c = orbit.cur; orbit.to = null;
   if (Math.abs(c[2] - 3.6) > 1e-5 && dt > 0) { const v = clamp(-Math.log(c[2] / 3.6) / (1.5 * dt), -1, 1); if (v > 0) bodyAim(null); HAND.push(v); BODY.pushed = true; c[2] = 3.6; } else if (BODY.pushed) { BODY.pushed = false; HAND.let(); told(); }
   if (c[0] || c[1]) { HAND.turn(-c[0], c[1]); c[0] = c[1] = 0; } c[3] = c[4] = c[5] = 0; if (HAND.lw < .4) X.tw = X.tm = Math.round(HAND.user.azT);   // (indoors a turn by hand is the bases')
   if (!BODY.veil) { BODY.veil = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0x05070b, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, fog: false })); BODY.veil.renderOrder = 2000; BODY.veil.frustumCulled = false; BODY.veil.visible = false; GL.scene.add(BODY.veil); }
@@ -194,7 +195,7 @@ function collabState() { const o = { v: COLLAB_V, who: X.who, at: X.at, lw: X.lw
 function collabApply(v) {
   if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return; const at = typeof v.at === 'string' && (v.at === 'hall' || TREE.ends().includes(v.at)) ? v.at : X.at, lw = Number.isFinite(v.lw) ? v.lw : X.lw;
   if (v.who === 'w' || v.who === 'm') X.who = v.who; if (LOOKS.includes(v.look)) X.look = v.look; if (typeof v.net === 'boolean') X.net = v.net; if (typeof v.sel === 'string') X.sel = v.sel; X.ts = Number.isFinite(v.ts) && v.ts > 0 ? Math.round(v.ts) : 0; X.h = v.h === 1 ? 1 : 0;
-  if (at !== X.at || Math.abs(lw - X.lw) > 5e-4) { HAND.go(at, lw); X.at = at; X.lw = lw; } const t = at[0] === 'm' ? v.tm : v.tw; if (Number.isFinite(t) && Math.abs(t) <= 360 && Math.abs(t - HAND.user.azT) >= 1) { HAND.user.azT = t; X.tw = X.tm = Math.round(t); } renderAll();
+  if (at !== X.at || Math.abs(lw - X.lw) > 5e-4) { HAND.go(at, lw); X.at = at; X.lw = lw; } const t = at[0] === 'm' ? v.tm : v.tw; if (Number.isFinite(t) && Math.abs(t) <= 360 && Math.abs(t - HAND.user.azT) >= 1) { HAND.user.azT = t; X.tw = X.tm = Math.round(t); } paneled();
 }
 const collabView = () => null; function collabSetView() {}
 
@@ -217,7 +218,7 @@ function pickWith(rc) {
 }
 const pickPos = p => p.at, pickText = p => p.net ? NETCARD.name(p.net) || ['', ''] : (WINGS.fore(p.organ), [T('organ.' + p.organ), ' ' + T('x.of.' + p.who)]);
 // (a node pressed shows its own links; an organ pressed a second time is gone to; a press beside all of them shows the whole network again)
-function netPress(sel) { if (X.sel === sel) return; X.sel = sel; sfxAct('step', 'trip', null); renderAll(); }
+function netPress(sel) { if (X.sel === sel) return; X.sel = sel; sfxAct('step', 'trip', null); paneled(); }
 function choosePick(p) {
   if (!p) { if (X.net && X.sel) netPress(''); return; } $('#tip').style.opacity = 0; if (p.net) { const o = p.net.slice(5); if (p.net === X.sel && p.net.startsWith('body:') && WAYS[o]) goPress(o); else netPress(p.net); return; } if (X.who !== p.who) X.who = p.who; goPress(p.organ, p.who); }
 // where in the picture the pointer is: view units from its middle, at the depth of what is looked at

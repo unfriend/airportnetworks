@@ -18,8 +18,21 @@ await pg.put('__m', big => {
       const F = Object.keys(WAYS[W.organ].forks || {}), ends = F.length ? F.map(f => `w.${W.organ}.${f}`) : [`w.${W.organ}`]; o[n] = ends.map(e => [e, TREE.rail(e).bottom + .1]).concat([[ends[0], WAYS[W.organ].hand - .5]]); } return o; },
     go(e, l) { bodyStand(e, l); }, st: () => ({ left: BODY.wait(), at: WINGS.at, fail: [...WINGS.on.values()].filter(w => w.fail).map(w => w.name + ': ' + w.fail).join('; '), holds: [...WINGS.on.values()].filter(w => w.W).map(w => `${w.name} ${Math.round(w.mb)}`).join(', '), geo: GL.renderer.info.memory.geometries, tex: GL.renderer.info.memory.textures, sets: Object.keys(GL.sets).length }),
     async work(ms) { const t = performance.now(); let n = 0; while (BODY.wait() && performance.now() - t < ms) { WINGS.step(.011, BODY.xr, true, false); if (++n % 8 === 0) await new Promise(r => setTimeout(r, 1)); } window.__k.draw(null, .011); return n; }, sum: () => { const s = WINGS.sum(); WINGS.log.length = 0; return s; }, slow: () => WINGS.slow,
+    copies() {
+      /* global THREE, CARD */
+      const r = GL.renderer, gl = r.getContext(), out = [], n = 1024, bits = (k, deep = 1) => { const a = new Uint8Array(n * n * k * deep); for (let i = 0; i < a.length; i++) a[i] = 127 + 100 * Math.sin((i % (n * k)) * .011 + Math.floor(i / n / k) * .017) + 27 * Math.sin(i * 1.7); return a; };
+      const make = { 'colours, as light is stored': () => { const t = new THREE.DataTexture(bits(4), n, n); t.colorSpace = THREE.SRGBColorSpace; return t; }, 'plain numbers': () => new THREE.DataTexture(bits(4), n, n), 'one number a point': () => new THREE.DataTexture(bits(1), n, n, THREE.RedFormat), 'three sheets': () => new THREE.DataArrayTexture(bits(4, 3), n, n, 3) };
+      while (gl.getError()); for (const k in make) {
+        const read = (t, l, z) => { const f = gl.createFramebuffer(), m = Math.max(1, n >> l), o = new Uint8Array(m * m * 4); r.state.bindFramebuffer(gl.FRAMEBUFFER, f); if (t.isDataArrayTexture) gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, CARD.pic(r, t), l, z); else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, CARD.pic(r, t), l); gl.readPixels(0, 0, m, m, gl.RGBA, gl.UNSIGNED_BYTE, o); r.setRenderTarget(r.getRenderTarget()); r.state.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); return o; };
+        const T = [0, 1].map(() => { const t = make[k](); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }); const g = WINGS.picture(T[0]); while (!g.next().done); r.initTexture(T[1]); let worst = 0;
+        for (const l of [1, 2, 5, 9, 10]) { const z = T[0].isDataArrayTexture ? 2 : 0, a = read(T[0], l, z), b = read(T[1], l, z); let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]); worst = Math.max(worst, d / a.length); } out.push([k, worst, gl.getError()]); for (const t of T) t.dispose();
+      }
+      return out;
+    },
   };
 }, V.big);
+// a picture's smaller copies as the wings make them, piece by piece, against the card's own
+{ const R = await pg.p.evaluate(() => window.__m.copies()); for (const [n, d, e] of R) ok(d <= 2.5 && !e, `${n}: its smaller copies piece by piece are the card's own (${d.toFixed(2)} of 255 apart at most on average${e ? ', the card says ' + e : ''})`); }
 const stand = async (e, l) => { const t = Date.now(); let n = 0, s; await pg.p.evaluate(([e, l]) => { window.__m.go(e, l); window.__k.draw(null, .011); }, [e, l]); for (;;) { n += await pg.p.evaluate(() => window.__m.work(2500)); s = await pg.p.evaluate(() => window.__m.st()); if (!s.left || Date.now() - t > V.limit * 1000) break; } ok(!s.left && !s.fail, `${e} ${l.toFixed(2)}: ${s.left ? 'NEVER there, at ' + s.at : 'there'}, ${n} turns, ${((Date.now() - t) / 1000).toFixed(1)} s; holds ${s.holds || 'nothing'}; ${s.geo} geometries, ${s.tex} pictures${s.fail ? '; FAILED ' + s.fail : ''}`); if (V.long) for (const l of await pg.p.evaluate(() => window.__m.sum())) say('        ' + l); return s; };
 if (V.at) { for (const q of V.at.split(',')) { const [e, l] = q.split('@'); await stand(e, Number(l)); } }
 else {
