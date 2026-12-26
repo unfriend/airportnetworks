@@ -56,7 +56,8 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `infection` | The stowaway | Experiments; how flu travels, one shot |
 | `soil3d` | The one that got away | Experiments; a remake of `soil`; looks numbers up (`SDATA`) |
 | `drawlab` | Draw lab: hidden balls | Earlier |
-| `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Earlier; one from each starter (`tools/packages/template-*/`) |
+| `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data`, `-film` | Starter: ... | Earlier; one from each starter (`tools/packages/template-*/`) |
+| `greenleaf` | Why a leaf is green | Earlier; the guide's trial |
 | `cellstress`, `hello` | Cell stress test, the example package | Earlier |
 | `picnic` | On the blanket | Earlier; a test of the look |
 
@@ -165,7 +166,7 @@ A line a feature, with where it is told; the longer lines until 14 December 2026
 - The framework every built story stands on (drawing parts, blocks, `PANES`, `XDEF`, the timeline as data, `T()`,
   `//#extend`, the checks, each part's floor): `tools/engine/SPEC.md`, `AUTHORING.md`.
 - A new story: `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data]`
-  writes one from a starter (`AUTHORING.md`, "Start here" and 13 to 20, with the parts behind them).
+  writes one from a starter (`AUTHORING.md`, "Start here" and 13 to 21, with the parts behind them).
 - The studio's prefabs (`studio.md`; `tools/studio/engine/prefab.js`) and takes (`HOST.takes`: developer
   mode records into a story's copy; `shell.md`).
 - Releases, pushes and the two sites (`main` on GitHub Pages, `dev` the test place): `releases.md`. Work goes

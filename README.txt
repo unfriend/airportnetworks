@@ -159,11 +159,17 @@ test's and the headset bench's. In it:
      in a headset, with no voice. The look follows techniques from Cloud
      Forest by Robin Witzner (MIT), rewritten in our own code
      (packages/picnic/main.js)
-  - Six story starters, each an example made from one of the templates a new
+  - Seven story starters, each an example made from one of the templates a new
      story starts from (tools/packages/new.mjs), with made-up or the app's own
      example data and no voice: a network, a cell, proteins, the body, a zoom
-     across scales, data and sources  (packages/starter-net, starter-cell,
-     starter-protein, starter-body, starter-zoom, starter-data)
+     across scales, data and sources, and a film: Four seats for oxygen, from a
+     red blood cell down to its haemoglobin and back  (packages/starter-net,
+     starter-cell, starter-protein, starter-body, starter-zoom, starter-data,
+     starter-film)
+  - Why a leaf is green: into one cell of a leaf, down to the protein that
+     catches the light, and out again; made from the author's guide alone, to
+     try the guide, and not yet read by a scientist; synthetic voice
+     (packages/greenleaf/main.js)
   - Two review examples, made on 20 December 2026 from the plain story
      template and the network template: A ring of neighbours (how a few
      long-distance friends bring everyone close) and Hubs (a made-up network
@@ -1323,6 +1329,7 @@ packages/ovary3d/src/ (sources of The living ovary, built the same way),
 packages/exposome3d/src/ (sources of One ordinary morning, built the same way),
 packages/infection/src/ (sources of The stowaway; its words, movements and way in script.mjs, then node tools/story/score.mjs infection and build.mjs),
 packages/soil3d/src/ (sources of The one that got away, built as The stowaway is),
+packages/greenleaf/src/ (sources of Why a leaf is green, built as The stowaway is),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),
