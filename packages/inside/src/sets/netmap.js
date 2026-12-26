@@ -7,7 +7,7 @@
 //   NETMAP.card(net, facts, o)   the words of a network's card: { title, lines, count, source }; every number from facts (what the data counted), none typed here
 //   NETMAP.graph(n, a, b)        who meets whom: { deg, off, to, link }: the partners of i are to[off[i] .. off[i + 1]], over the links link[...]
 //   NETMAP.partners(G, i, o)     { all: how many, some: the first o.most (12) by o.by(j, link), the strongest first }
-//   NETMAP.pick(o, d, P, n, k)   the node nearest to a ray (o from, d the way, P x y z of each): seen under less than k (tan of the angle), or -1
+//   NETMAP.pick(o, d, P, n, k, ok, B)   the node nearest to a ray (o from, d the way, P x y z of each): seen under less than k (tan of the angle), or -1.   B = NETMAP.balls(P, n, step): thousands of nodes put together in balls a step wide, once
 const NETMAP = (() => {
   // [name, from w, down to w]: the sizes, widest first. Two networks change over within SOFT of an edge, by width alone: nothing here has a clock, so a zoom runs back exactly
   const SOFT = .25, SIZES = [['globe', 99, 6], ['country', 6, 5], ['land', 5, .8], ['body', .8, -.7], ['organ', -.7, -2], ['tissue', -2, -4], ['cell', -4, -5.5], ['machine', -5.5, -7], ['molecule', -7, -99]];
@@ -29,8 +29,8 @@ const NETMAP = (() => {
     body: { label: 'the body', best: .45 }, organ: { label: 'this organ\'s links', best: -.98 },
     cells: { label: 'the liver\'s cells', best: -3.82 }, unit: { label: 'one nerve cell and its fibres', best: -2.6 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95 },
     map: { label: 'the proteins of a cell', best: -4.6 },
-    gate: { label: 'the gate of the nucleus', best: -6.55 }, gene: { label: 'the start of the albumin gene', best: -6.95 }, synapse: { label: 'the synapse', best: -6.1 },
-    ending: { label: 'the nerve\'s ending', best: -5.95 }, arm: { label: 'the muscle\'s engine', best: -5.55 }, heart: { label: 'the heart\'s engine', best: -5.55 },
+    gate: { label: 'the gate of the nucleus', best: -6.55 }, gene: { label: 'the start of the albumin gene', best: -6.95 }, synapse: { label: 'the synapse', best: -6.35 },
+    ending: { label: 'the nerve\'s ending', best: -5.95 }, arm: { label: 'the muscle\'s engine', best: -5.8 }, heart: { label: 'the heart\'s engine', best: -5.8 },
   };
   const RULE = {
     liver: { organ: 'organ', tissue: 'cells', cell: 'map', machine: 'gene' },
@@ -89,8 +89,8 @@ const NETMAP = (() => {
     cells: f => ({ title: 'Neighbours in the liver', lines: [`${nf(f.cells)} real cells from a healthy liver, another person's. A line joins near neighbours.`, `They lie on a slice ${nf(f.side)} thousandths of a millimetre wide, laid on our drawn liver like a glass slide.`],
       count: `${nf(f.links)} lines, none longer than ${nf(f.reach)} thousandths of a millimetre.`, source: 'HistoPLUS, CC BY 4.0.' }),
     unit: f => ({ title: 'One nerve cell, many fibres', lines: ['One nerve cell and its muscle fibres. They pull together.', 'The nerve cell sits in the spinal cord; here its one long branch arrives and divides.'], count: `${nf(f.fibres)} fibres are drawn; a real one has some hundreds.`, source: 'Drawn by us after textbook numbers.' }),
-    touch: f => ({ title: 'Where others touch it', lines: [`Other cells touch this one at ${nf(f.all)} places. We show ${nf(f.shown)}. We don't know whose they are.`, 'The threads follow its own branches to its body.', 'A real cell of another person\'s temporal lobe, from tissue removed in an operation. The cells round it are grown by us.'],
-      count: `${nf(f.shown)} of ${nf(f.all)}.`, source: 'H01, Shapson-Coe and others, Science 2024, CC BY 4.0.' }),
+    touch: f => ({ title: 'Where others touch it', lines: [`Counted: ${nf(f.all)} places where another cell touches this one, found by a program in the pictures of one thin slice of brain.`, 'Not known: which cells they come from.', 'The threads follow its own branches to its body. A real cell of another person\'s temporal lobe, from an operation; the cells round it are grown by us.'],
+      count: `${nf(f.shown)} of the ${nf(f.all)} are drawn.`, source: 'H01, Shapson-Coe and others, Science 2024, CC BY 4.0.' }),
     map: (f, o) => ({ title: 'The proteins of a cell',
       lines: [`${nf(f.placed)} proteins, each at its main address. ${nf(f.drawn)} of their links are drawn. The map is the same for every cell.`,
         ...(o.flu ? [`Bright: ${nf(f.held)} proteins that the flu's own proteins are known to hold on to.`] : [])],
@@ -102,25 +102,40 @@ const NETMAP = (() => {
   const card = (net, facts, o = {}) => CARD[net](facts, o);
 
   // ---- who meets whom, and the finger
-  function graph(n, a, b) {
-    const deg = new Uint32Array(n), off = new Uint32Array(n + 1), m = a.length; for (let i = 0; i < m; i++) { deg[a[i]]++; if (a[i] !== b[i]) deg[b[i]]++; }
-    for (let i = 0; i < n; i++) off[i + 1] = off[i] + deg[i]; const at = off.slice(), to = new Uint32Array(off[n]), link = new Uint32Array(off[n]);
-    for (let i = 0; i < m; i++) { const x = a[i], y = b[i]; to[at[x]] = y; link[at[x]++] = i; if (x !== y) { to[at[y]] = x; link[at[y]++] = i; } }
+  function graph(n, a, b) { const it = graph.bits(n, a, b); let r; do r = it.next(); while (!r.done); return r.value; }
+  // (the same in pieces of some 6,000 links, for the making between two frames)
+  graph.bits = function* (n, a, b) {
+    const deg = new Uint32Array(n), off = new Uint32Array(n + 1), m = a.length, PART = 6000; for (let i = 0; i < m; i++) { deg[a[i]]++; if (a[i] !== b[i]) deg[b[i]]++; if (i % PART === PART - 1) yield; }
+    for (let i = 0; i < n; i++) off[i + 1] = off[i] + deg[i]; const at = off.slice(), to = new Uint32Array(off[n]), link = new Uint32Array(off[n]); yield;
+    for (let i = 0; i < m; i++) { const x = a[i], y = b[i]; to[at[x]] = y; link[at[x]++] = i; if (x !== y) { to[at[y]] = x; link[at[y]++] = i; } if (i % PART === PART - 1) yield; }
     return { n, deg, off, to, link };
-  }
+  };
   function partners(G, i, o = {}) {
     const L = []; for (let k = G.off[i]; k < G.off[i + 1]; k++) if (G.to[k] !== i) L.push([G.to[k], G.link[k]]);
     const by = o.by || (j => G.deg[j]); L.sort((x, y) => by(y[0], y[1]) - by(x[0], x[1]) || x[0] - y[0]); return { all: L.length, some: L.slice(0, o.most || 12) };
   }
-  // (every node asked: 9,905 of them take a tenth of a millisecond, so there is no tree to build. Of two under the finger the nearer to the ray wins, by angle, and by a little the one in front)
-  function pick(o, d, P, n, k = .02, ok) {
+  // The node under the finger: of two the nearer to the ray wins, by angle. Two trembling hands ask this in every frame, so thousands of nodes are first put into balls (once, one walk over them), and a ray passes a ball it cannot meet as a whole
+  function balls(P, n, step) {
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < 3 * n; i++) { const c = i % 3, v = P[i]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
+    const N = lo.map((v, c) => Math.max(1, Math.ceil((hi[c] - v) / step + 1e-6))), id = i => Math.min(N[0] - 1, (P[3 * i] - lo[0]) / step | 0) + N[0] * (Math.min(N[1] - 1, (P[3 * i + 1] - lo[1]) / step | 0) + N[1] * Math.min(N[2] - 1, (P[3 * i + 2] - lo[2]) / step | 0));
+    const m = N[0] * N[1] * N[2], many = new Uint32Array(m + 1); for (let i = 0; i < n; i++) many[id(i) + 1]++; for (let k = 0; k < m; k++) many[k + 1] += many[k];
+    const go = many.slice(), list = new Uint32Array(n); for (let i = 0; i < n; i++) list[go[id(i)]++] = i;
+    const at = [], off = []; for (let k = 0; k < m; k++) { const p = many[k], q = many[k + 1]; if (p === q) continue; let x = 0, y = 0, z = 0, r = 0; for (let j = p; j < q; j++) { const i = 3 * list[j]; x += P[i]; y += P[i + 1]; z += P[i + 2]; } x /= q - p; y /= q - p; z /= q - p; for (let j = p; j < q; j++) { const i = 3 * list[j]; r = Math.max(r, Math.hypot(P[i] - x, P[i + 1] - y, P[i + 2] - z)); } at.push(x, y, z, r); off.push(p, q); }
+    return { at: new Float64Array(at), off: new Uint32Array(off), list };
+  }
+  function pick(o, d, P, n, k = .02, ok, B) {
     const l = Math.hypot(d[0], d[1], d[2]) || 1, x = d[0] / l, y = d[1] / l, z = d[2] / l; let best = -1, s = k;
-    for (let i = 0; i < n; i++) {
-      const a = P[i * 3] - o[0], b = P[i * 3 + 1] - o[1], c = P[i * 3 + 2] - o[2], t = a * x + b * y + c * z; if (t <= 0) continue;
+    const one = i => {
+      const a = P[i * 3] - o[0], b = P[i * 3 + 1] - o[1], c = P[i * 3 + 2] - o[2], t = a * x + b * y + c * z; if (t <= 0) return;
       const q = Math.sqrt(Math.max(0, a * a + b * b + c * c - t * t)) / t; if (q < s && (!ok || ok(i))) { s = q; best = i; }
+    };
+    if (!B) { for (let i = 0; i < n; i++) one(i); return best; }
+    for (let g = 0, m = B.at.length / 4; g < m; g++) {
+      const a = B.at[4 * g] - o[0], b = B.at[4 * g + 1] - o[1], c = B.at[4 * g + 2] - o[2], r = B.at[4 * g + 3], t = a * x + b * y + c * z; if (t + r <= 0) continue;
+      const w = r + s * (t + r); if (a * a + b * b + c * c - t * t >= w * w) continue; for (let j = B.off[2 * g]; j < B.off[2 * g + 1]; j++) one(B.list[j]);
     }
     return best;
   }
-  return { SIZES, SOFT, NETS, WHY, IN, OUT, sizes, at, nearest, come, go, card, graph, partners, pick, nf, has };
+  return { SIZES, SOFT, NETS, WHY, IN, OUT, sizes, at, nearest, come, go, card, graph, partners, balls, pick, nf, has };
 })();
 if (typeof module !== 'undefined') module.exports = { NETMAP };

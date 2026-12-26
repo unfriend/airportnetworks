@@ -23,7 +23,7 @@ SETS.net_touch.bits = function* (K) {
     for (let h = 0; h < N; h++) {
       const a0 = 2 * Math.PI * (h / N + .1 * rnd()), off = Q.map((k, j) => { const r = N < 2 ? 0 : rad(k) * .62 * (.75 + .30 * Math.sin(2.4 * h + dn[k] / 21)), a = a0 + dn[k] / 34, T = [0, 1, 2].map(c => pts[Math.min(j + 1, pts.length - 1)][c] - pts[Math.max(0, j - 1)][c]), l = Math.hypot(...T) || 1, t = T.map(v => v / l), u = [t[1], -t[0], 0], ul = Math.hypot(...u) || 1, x = u.map(v => v / ul), y = [t[1] * x[2] - t[2] * x[1], t[2] * x[0] - t[0] * x[2], t[0] * x[1] - t[1] * x[0]]; return x.map((v, c) => r * (Math.cos(a) * v + Math.sin(a) * y[c])); }), a = at;
       at = NETKIT.lay(th, at, { pts, off, w: 1, col: WARM[Math.floor(rnd() * 4)], light: .35 + .35 * rnd(), when: Math.min(.6, when(dn[Q[0]])), seed: rnd(), mid: [0, 0, 0, 0] });
-      for (let j = 0; j < Q.length - 1; j++) { const w = k => rad(k) / Math.sqrt(N) * .62; th.at.iA[4 * (a + j) + 3] = w(Q[Math.max(1, j)]); th.at.iB[4 * (a + j) + 3] = w(Q[j + 1]); th.at.iMid[4 * (a + j)] = Math.min(255, 255 * (1.5 + 2.6 * rad(Q[j + 1])) / 14); end[a + j] = Q[j + 1]; }
+      for (let j = 0; j < Q.length - 1; j++) { const w = k => rad(k) / Math.sqrt(N) * .62; th.at.iA[4 * (a + j) + 3] = w(Q[Math.max(1, j)]) * (j ? 1 : .2); th.at.iB[4 * (a + j) + 3] = w(Q[j + 1]); th.at.iMid[4 * (a + j)] = Math.min(255, 255 * (1.5 + 2.6 * rad(Q[j + 1])) / 14); end[a + j] = Q[j + 1]; }
     }
   }
   yield true;
@@ -37,7 +37,7 @@ SETS.net_touch.bits = function* (K) {
     update(S, t, dt) {
       const a = S.net_touch || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = Math.min(FX.of(set).uMelt.value, a); choose(S.net_sel || '');
       // (seen from farther the threads and the places are drawn stouter, or the river would be finer than a pixel; near by they take their own size, a place that of a real one, some half a micrometre)
-      const u = U.uNet.value, h = Math.min(.1, dt || .016), w = Math.pow(10, L.lw + 6.30); u.x = S.net_node; u.y = S.net_link; u.z = .10; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); uSee.value.x = Math.max(.55, Math.min(2.2, Math.pow(w / 260, .55))); uSee.value.y = Math.max(.45, Math.min(5.0, Math.pow(w / 170, .82)));
+      const u = U.uNet.value, h = Math.min(.1, dt || .016), w = Math.pow(10, L.lw + 6.30); u.x = S.net_node; u.y = S.net_link; u.z = .10; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); uSee.value.x = Math.max(.26, Math.min(2.2, Math.pow(w / 260, w < 260 ? .95 : .55))); uSee.value.y = Math.max(.45, Math.min(5.0, Math.pow(w / 170, .82)));
     },
   });
 };

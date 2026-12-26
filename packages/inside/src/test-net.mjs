@@ -62,6 +62,7 @@ for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', f
 }
 // ---- the finger
 {
+  { const R = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), n = 4000, Q = new Float32Array(3 * n).map((_, i) => (R() - .5) * (i % 3 === 2 ? 6 : 24)), B = N.balls(Q, n, 2.5); let same = 0; for (let k = 0; k < 400; k++) { const o = [(R() - .5) * 30, (R() - .5) * 30, 20 * (R() - .2)], d = [R() - .5, R() - .5, -R()]; same += N.pick(o, d, Q, n, .02) === N.pick(o, d, Q, n, .02, null, B); } ok(same === 400 && B.list.length === n, 'by the balls the finger finds the same node as by asking each'); }
   const P = [0, 0, -2, .1, 0, -1, 0, .5, -3], G = N.graph(3, [0, 0], [1, 2]); ok(N.pick([0, 0, 0], [0, 0, -1], P, 3) === 0 && N.pick([0, 0, 0], [.1, 0, -1], P, 3) === 1 && N.pick([0, 0, 0], [0, 0, 1], P, 3) === -1, 'the finger finds the nearest, and none behind it'); const p = N.partners(G, 0); ok(p.all === 2 && G.deg[1] === 1, 'partners');
 }
 console.log(bad ? `${bad} wrong` : 'the networks: all as they should be'); process.exit(bad ? 1 : 0);

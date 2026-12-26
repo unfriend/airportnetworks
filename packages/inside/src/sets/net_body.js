@@ -21,7 +21,7 @@ SETS.net_body = function (K) {
       return { l, P, T, X, long, r: D.links[k][2], arch: Math.min(.042, .008 + .10 * long), A: from(D.links[k][0], P[0]), B: from(D.links[k][1], P[40]), rnd: RNG(k * 977 + 5) };
     });
     // (a cord takes hold of an organ on the side it comes from, its hairs open like a hand laid on it: never a burst all round)
-    const fold = (p, [c, nrm], q) => { const d = unit(sub(q, c)), v = sub(p, c), x = v[0] * d[0] + v[1] * d[1] + v[2] * d[2], y = add(v, d, -x); return add(add(add(c, d, x < 0 ? -.35 * x : x), y, .62), cross(nrm, y), .34); };
+    const fold = (p, [c, nrm], q) => { const d = unit(sub(q, c)), v = sub(p, c), x = v[0] * d[0] + v[1] * d[1] + v[2] * d[2], y = add(v, d, -x); return add(add(add(c, d, x < 0 ? -.35 * x : x), y, .44), cross(nrm, y), .24); };
     for (const [, k, j] of S) {
       const M = made[k], { l, P, T, X, long, r, arch, rnd } = M, n = l.a.length, hue = r > 0 ? BLUE : ROSE, core = j < 0, a = core ? add(M.A[0], M.A[1], .004) : fold(mm(l.a[j]), M.A, P[13]), b = core ? add(M.B[0], M.B[1], .004) : fold(mm(l.b[j]), M.B, P[27]), turn = 2 * Math.PI * rnd(), R = core ? 0 : .0011 * Math.sqrt(n) * Math.sqrt(rnd()) * (rnd() < .1 ? 2.1 : 1), spin = (.8 + .5 * rnd()) * long / .3, w1 = 2 * Math.PI * rnd(), w2 = 2 * Math.PI * rnd(), pts = [], off = [], lift = [];
       // a hair starts straight out of the organ's face, leans over to the cord and runs along it on a lane of its own
@@ -40,7 +40,10 @@ SETS.net_body = function (K) {
     // the organs themselves light up a little, from inside
     const spots = []; D.organs.forEach((o, k) => F.at[o].forEach((p, j) => spots.push([k, add(mm(p), F.out[o][j], -.02)]))); const gl = FX.glow(set, spots.length, { fall: 2.2, light: 1, order: 57, uniforms: { uLit, uNet: U.uNet }, head: 'uniform float uLit[' + D.organs.length + ']; uniform vec4 uNet;', move: 'light *= uLit[int(iPos.w)] * smoothstep(0.0, 1.0, uNet.x); r = ' + 'fract(iPos.w) * 0.2;' });
     spots.forEach(([k, p], j) => { gl.at.iPos.set([...p, k + WIDE[D.organs[k]] / .2], 4 * j); gl.at.iCol.set([255, 178, 132, 17], 4 * j); }); gl.material.depthTest = false;
-    const say = NETKIT.names(set, D.organs.length, U, { high: .052 }); g.add(gl, th, say); L.g.add(g); set[w] = { th, gl, say };
+    // the nodes: a bead on each organ (one on each lung, each kidney) where its cords meet, as large as the strength they bring together
+    const pull = D.organs.map((_, k) => D.links.reduce((s, l) => s + (l[0] === k || l[1] === k ? Math.abs(l[2]) : 0), 0)), top = Math.max(...pull), pe = NETKIT.pearls(set, spots.length, U, { key: .95, shine: .5, lit: .75, uniforms: { uLit, uLook }, head: 'uniform float uLit[' + D.organs.length + ']; uniform vec2 uLook;', move: 'more = min(1.0, uLit[int(iAux.z * 255.0 + 0.5)]) * (1.0 - 0.25 * uLook.y); r *= uNetB.x;', last: 'D += F * (0.165 * length(W[0].xyz) * uLook.x + 0.6 * r);' });
+    { let j = 0; D.organs.forEach((o, k) => F.at[o].forEach((p, c) => NETKIT.pearl(pe, j++, add(mm(p), F.out[o][c], .004), (.0032 + .0060 * Math.sqrt(pull[k] / top)) / (F.at[o].length > 1 ? 1.2 : 1), FX.lin('#ffd2a0'), .55, .02 + .25 * (1 - pull[k] / top), k, 0))); }
+    const say = NETKIT.names(set, D.organs.length, U, { high: .052 }); g.add(gl, th, pe, say); L.g.add(g); set[w] = { th, gl, pe, say };
   }
   const id = o => D.organs.indexOf(o), touch = (o, l) => D.links[l][0] === o || D.links[l][1] === o, whole = set.w.th.geometry.instanceCount;
   // the names of an organ and of those it is linked to, beside them: read on either figure from the side where there is room

@@ -6,7 +6,7 @@
 //   NETKIT.silk(set, n, U, o)     n pieces of thread, each a bend of o.sub straight parts (1). at: iA, iB (ends, half width), iTa, iTb (the way it runs there; w: how its arch rises), iOa, iOb (the strand's place in its cord; w: its share of the arch),
 //                                 iCol (bytes: square-root colour, own light), iAux (bytes: where on the thread the piece begins and ends, when it comes, a seed), iSee (byte, live: chosen), iMid (bytes, with o.ride or o.mid)
 //   NETKIT.pearls(set, n, U, o)   n pearls, a triangle each. at: iPos (place, radius), iCol (square-root colour, own light), iAux (bytes: when it comes, chosen (live), iMid's two)
-//     o: move (GLSL: may change P, r / A, B, Ta, Tb, wa, wb, col, light, more: how much of it is there, much: how many hairs one stands for where it is finer than a pixel), head (its functions), ride: { head, uniforms, depth (a giver that writes its depth its own way: GLSL that turns c1.z into it) } a place that is drawn bent, dash (threads with a seed over .5 are broken into pieces with soft pointed ends, 8 dash (2 seed - 1) of them; phase, for move, shifts them), uniforms, order, sheen, lit
+//     o: move (GLSL: may change P, r / A, B, Ta, Tb, wa, wb, col, light, more: how much of it is there, much: how many hairs one stands for where it is finer than a pixel), head (its functions), ride: { head, uniforms, depth (a giver that writes its depth its own way: GLSL that turns c1.z into it) } a place that is drawn bent, clump (pearls: knobbly as a folded protein is), dash (threads with a seed over .5 are broken into pieces with soft pointed ends, 8 dash (2 seed - 1) of them; phase, for move, shifts them), uniforms, order, sheen, lit
 //   NETKIT.names(set, n, U, o)    n names beside their nodes, one drawing for all, never hidden by what stands before them. .say([[name, [x, y, z], radius, side (-1 left of it, 1 right), light, iMid's two], ...]) writes them.
 //                                 o: ride, move (as the pearls'), high: how high a line is, view units (.05), order
 //   NETKIT.lay(e, i, c)           writes one thread into pieces i ..: c: { pts, off, lift, w, col, light, when, seed, mid }; gives the next free piece
@@ -89,7 +89,7 @@ vec3 E = fxEye() - P; float d = length(E); vec3 F = E / max(d, 1e-4), X = normal
 vec4 c0 = fxClip(P); float px = fxWide(c0), big = max(r, 0.75 * px), grow = 1.0 + 0.6 * px / big, on = uA${share} * fxFog(d) * fxRoom(P) * mix(min(r / big, 1.0), 1.0, 0.4 * lit) * see * more;
 vQ = position.xy * grow; vec3 Q = P + (X * vQ.x + Y * vQ.y) * big, D = P + F * r;
 vec4 n1 = vec4(F, 1.0); vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0);
-vC = col; vK = vec3(dot(X, uKey), dot(Y, uKey), dot(F, uKey)); vS = vec4(on, lit, big / px, 0.0); vBk = col * all * uGain.y;
+vC = col; vK = vec3(dot(X, uKey), dot(Y, uKey), dot(F, uKey)); vS = vec4(on, lit, big / px, fract(dot(iPos.xyz, vec3(0.0137, 0.0291, 0.0173)))); vBk = col * all * uGain.y;
 FX_LAST
 vec4 c1 = fxClip(Q), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; NET_NIGH
 gl_Position = on > 0.003 && r > 0.0 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
@@ -98,20 +98,24 @@ gl_Position = on > 0.003 && r > 0.0 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
   const FPEARL = `
 varying vec3 vC, vK, vBk; varying vec2 vQ; varying vec4 vS; uniform vec4 uPearl;
 ${HEAD}FX_HEAD
+NET_CLUMP
 void main() {
-float q = dot(vQ, vQ), a = clamp((1.0 - sqrt(q)) * vS.z + 0.5, 0.0, 1.0) * vS.x; if (a < 0.02) discard;
-float z = sqrt(max(1.0 - q, 0.0)), nk = dot(vec3(vQ, z), vK), k = clamp((nk + 0.25) / 1.25, 0.0, 1.0), h = clamp(2.0 * nk * z - vK.z, 0.0, 1.0); h *= h; h *= h; h *= h; h *= h;
-vec3 c = vBk * (0.45 + 0.55 * z) + vC * uKeyC * (k * uPearl.x * uGain.x) + (vC * 0.4 + vec3(0.5)) * (h * uPearl.y) + vC * (vS.y * uPearl.z * (0.35 + 0.65 * z)) + vC * ((1.0 - z) * (1.0 - z) * 0.6);
+float q = dot(vQ, vQ); NET_EDGE float a = clamp((1.0 - sqrt(q)) * vS.z + 0.5, 0.0, 1.0) * vS.x; if (a < 0.02) discard;
+float z = sqrt(max(1.0 - q, 0.0)), nk = dot(vec3(vQ, z), vK), sh = 1.0; NET_FACE float k = clamp((nk + 0.25) / 1.25, 0.0, 1.0), h = clamp(2.0 * nk * z - vK.z, 0.0, 1.0); h *= h; h *= h; h *= h; h *= h;
+vec3 c = vBk * ((0.45 + 0.55 * z) * sh) + vC * uKeyC * (k * uPearl.x * uGain.x) + (vC * 0.4 + vec3(0.5)) * (h * uPearl.y) + vC * (vS.y * uPearl.z * (0.35 + 0.65 * z) * sh) + vC * ((1.0 - z) * (1.0 - z) * 0.6);
 FX_BODY
 c *= uGain.w * uNetB.w; gl_FragColor = vec4(fxFin(c) * a, a);
 }
 `;
+  // (o.clump: seen from near not a ball but a folded chain: knobs in its outline and on its face, another for each; two waves in each other, asked twice, the second time a step towards the lamp)
+  const CLUMP = { NET_CLUMP: 'float cl9(vec3 p, float s) { vec3 v = vec3(1.0, 2.3, 3.7) * (6.283 * s); return dot(sin(p * 5.1 + v + 1.5 * sin(p.yzx * 3.3 + v.zxy)), vec3(0.3333)); }', NET_EDGE: 'float cs = smoothstep(4.0, 11.0, vS.z), c1 = cl9(vec3(vQ, sqrt(max(1.0 - q, 0.0))), vS.w); { float R9 = 1.0 - cs * 0.17 * (0.5 - 0.5 * c1); q /= R9 * R9; }',
+    NET_FACE: '{ float c2 = cl9(vec3(vQ, z) + 0.16 * normalize(vK + 1e-4), vS.w); nk += cs * 1.15 * (c1 - c2); sh = mix(1.0, 0.62 + 0.55 * smoothstep(-0.7, 0.6, c1), cs); }' };
   const C30 = Math.sqrt(3);
   function pearls(set, n, U, o = {}) {
     const g = flat(n); g.setAttribute('position', new THREE.Float32BufferAttribute([-C30, -1, 0, C30, -1, 0, 0, 2, 0], 3)); g.setIndex([0, 1, 2]);   // (one triangle round each: half of two)
     put(g, 'iPos', 4, Float32Array, n); put(g, 'iCol', 4, Uint8Array, n); put(g, 'iAux', 4, Uint8Array, n, true);
     const own = Object.assign({ uPearl: v4(o.key === undefined ? .9 : o.key, o.shine === undefined ? .55 : o.shine, o.lit === undefined ? 1.1 : o.lit, 0) }, U, o.uniforms, o.ride && o.ride.uniforms);
-    const m = over(vertexOnly(extra(FX.shader(set, 'net-pearls', VPEARL, FPEARL, asked(o), own), o), o)); m.depthWrite = true;
+    const m = over(vertexOnly(extra(FX.shader(set, o.clump ? 'net-clumps' : 'net-pearls', VPEARL, FPEARL.replace(/NET_(CLUMP|EDGE|FACE)/g, k => (o.clump ? CLUMP[k] : '')), asked(o), own), o), o)); m.depthWrite = true;
     const e = mesh(g, m, o.order === undefined ? 61 : o.order); e.name = 'net-pearls'; return e;
   }
   // ---- names
