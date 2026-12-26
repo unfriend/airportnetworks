@@ -1477,11 +1477,12 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "62f6af1651784ee1",
-      "bytes": 623880,
+      "fp": "42580d9cc5e83bf0",
+      "bytes": 4908409,
       "files": {
         "data/net_map.bin": "0abf767d01e90818",
-        "main.js": "0f76579f561fd8b5",
+        "data/shell.bin": "f30b453cd7ac8be0",
+        "main.js": "d071c90f710593e7",
         "story.json": "df534b2146023bea",
         "wings/nose.js": "5568ee01cd89b524"
       }
