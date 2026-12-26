@@ -39,9 +39,11 @@ function lawn(e, n) {   // (dive3's ground, healed)
 // what the gardeners leave: islands of long grass between the mown ways, straw and seed heads by August, a hand's breadth of shadow at their east side. How far inside one, metres, about (below 0: outside)
 const inPicture = (e, n) => { const t = clamp(e * .00519 + n * .00754); return 54 - Math.hypot(e - 62 * t, n - 90 * t); };
 function wild(e, n) {
-  const [x, z] = toHall(e, n), d = box(x, z); if (d < 17) return -9; let v = 15 * (f(x, z, 25, 2, 11.3) + .30 * f(x, z, 8, 2, 5.1) - .05);
-  for (const L of WAYS) v = Math.min(v, off(x, z, L)[0] - 2.3); return Math.min(v, d - 19, front(x, z) - 2.6, inPicture(e, n));
+  const [x, z] = toHall(e, n), d = box(x, z); if (d < 17) return -9; let v = 15 * (f(x, z, 23, 2, 11.3) + .34 * f(x, z, 7, 2, 5.1) + .10 * f(x, z, 2.2, 2, 6.3) - .13);
+  for (const L of WAYS) v = Math.min(v, off(x, z, L)[0] - 2.3); return Math.min(v, d - 19, z > -17 ? 99 : front(x, z) - 2.6, .55 * inPicture(e, n) - 5 + 9 * f(x, z, 19, 2, 27));
 }
+// (asked for three times a texel: kept, a third of a metre apart)
+let kept = null; const WILD = 640, wildAt = (e, n) => { if (!kept) { kept = new Float32Array(WILD * WILD); for (let j = 0; j < WILD; j++) for (let i = 0; i < WILD; i++) kept[j * WILD + i] = wild(E0 + WIDTH * i / (WILD - 1), N1 - WIDTH * j / (WILD - 1)); } const x = clamp((e - E0) / WIDTH * (WILD - 1), 0, WILD - 1.001), y = clamp((N1 - n) / WIDTH * (WILD - 1), 0, WILD - 1.001), i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, k = j * WILD + i; return mix(mix(kept[k], kept[k + 1], u), mix(kept[k + WILD], kept[k + WILD + 1], u), v); };
 function paint(e, n) {   // [red, green, blue], and how much of the turf's own light and shade there is
   const [x, z] = toHall(e, n), d = box(x, z), a = f(x, z, 5.5), b = f(x, z, .8, 2, 3), r = f(x, z, .33, 1, 7); let g = lawn(e, n);
   // mown round the house, shorter and evener than the meadow; the edge of the mowing wanders
@@ -50,7 +52,7 @@ function paint(e, n) {   // [red, green, blue], and how much of the turf's own l
   const inside = T(0, 9, inPicture(e, n)), lane = (u, w, s0) => { const t = u / w, i = Math.floor(t), q = Math.abs(t - i - .5); return (i & 1 ? 1 : -1) * T(.5, .40, q) * (.75 + .5 * n3(i * 1.7, s0, .3)); };
   { const near = T(16, 14.5, d + .8 * a), wave = .5 * f(x, z, 18, 2, 4), l = near * .085 * lane(x + wave * .3, 2.1, 2) + (1 - near) * .055 * lane(e * .62 + n * .78 + 2 * wave, 4.2, 8), dry = T(.10, .62, f(x, z, 21, 3, 9) + .25 * f(x, z, 4.5, 2, 2)), lush = T(.05, .55, f(x, z, 30, 2, 17)); if (g[1] > 1.15 * g[0]) { g = mix3(g, [g[1] * 1.02, g[1] * .92, g[1] * .40], .52 * dry * inside); g = mul(g, (1 + l * inside) * (1 - .16 * lush * inside)); } }
   // the long grass: straw over green, lying in the wind's way, a few flowers
-  { const v = wild(e, n), k = T(-.22, .30, v + .30 * b + .12 * r); if (k > 0) { const u = (x * .8 + z * .6) / .32, w = (z * .8 - x * .6) / 1.7, blade = n3(u, w, 3.7), tuft = f(x, z, 1.3, 2, 6), s0 = clamp(.52 + .55 * f(x, z, 7, 2, 8) + .30 * tuft); let c = mul(mix3([.118, .150, .046], [.246, .235, .100], s0), 1 + .26 * blade + .22 * tuft + .12 * r); const h = n3(e / .19, n / .19, 9.4), m = f(x, z, 6, 2, 21); if (h > .60 && m > .02) c = mix3(c, m > .30 ? [.42, .055, .030] : h > .7 ? [.46, .45, .40] : [.40, .31, .05], .75); g = mix3(g, c, k); } }
+  { const v = wildAt(e, n), k = .88 * T(-.55, .75, v + .55 * b + .25 * r); if (k > 0) { const u = (x * .8 + z * .6) / .32, w = (z * .8 - x * .6) / 1.7, blade = n3(u, w, 3.7), tuft = f(x, z, 1.3, 2, 6), s0 = clamp(.52 + .55 * f(x, z, 7, 2, 8) + .30 * tuft); let c = mul(mix3([.112, .148, .044], [.190, .196, .076], s0), 1 + .26 * blade + .22 * tuft + .12 * r); const h = n3(e / .19, n / .19, 9.4), m = f(x, z, 6, 2, 21); if (h > .60 && m > .02) c = mix3(c, m > .30 ? [.42, .055, .030] : h > .7 ? [.46, .45, .40] : [.40, .31, .05], .75); g = mix3(g, c, k); } }
   // the ways: gravel, trodden pale in the middle, grass creeping in at the rim
   const lay = (w, half, col, soft = .22) => { const k = T(half + soft, half - soft, w + .26 * a * soft * 4 + .10 * b); if (w < half + 2.6) g = mix3(g, [.196, .188, .086], .30 * T(half + 2.2, half, w + .6 * a)); if (k > 0) g = mix3(g, mul(col, (1 + .10 * a + .10 * b + .14 * r) * (1 + .07 * T(half, 0, w))), k); };
   WAYS.forEach((L, i) => { const [w, t] = off(x, z, L), far = T(i ? .62 : .60, i ? .94 : .92, t); lay(w + .55 * far * (f(x, z, 1.5) + .3), mix(1.15, .55, far), mix3(GRAVEL, [.226, .192, .130], far), mix(.13, .4, far)); }); lay(front(x, z), 1.15, GRAVEL, .14);
@@ -82,9 +84,9 @@ function sunOver([ce, cn], half, k) {
 // the whole park as it is, from an aeroplane (air-fetch.mjs; basemap.at, CC BY 4.0), over the giver's painted one: woods with no way through, the fair's roofs and streets, each path where it runs. Not
 // on the lawn of ours, which is nowhere (alpha: how much of the picture there is). In the painted park's colours: a mean over eighty metres is the painted one's
 const REAL = { w: 1024, h: 854, e: -632, n: 688, wide: 1640, high: 1366.667 };
-async function fromAir() {
-  const { sources, blur } = await import('../../../dive3/src/models/earth-bake.mjs'), { real } = await import('./air-fetch.mjs'), { w, h } = REAL, p = sources(path.resolve(process.argv[process.argv.indexOf('--src') + 1])).p('air-park'), A = [0, 1, 2].map(() => new Float32Array(w * h)), G = [0, 1, 2].map(() => new Float32Array(w * h)), v = [0, 0, 0], painted = fromAbove(() => [1, 1]), K = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x, e = REAL.e + REAL.wide * (x + .5) / w, n = REAL.n - REAL.high * (y + .5) / h, g = real(e, n); p.at(g[0], g[1], 1.3 / 111195, v); const q = painted.at((x + .5) / w, (y + .5) / h); for (let c = 0; c < 3; c++) { A[c][k] = v[c]; G[c][k] = q[c]; } K[k] = T(1, 13, outside(e, n) + 5 * f(e, n, 14)); } const b = G.map(c => blur(c, 26, w, h)), Y = A[0].map((_, k) => .3 * A[0][k] + .6 * A[1][k] + .1 * A[2][k]), m = blur(Y, 26, w, h); let s = [0, 0, 0, 0, 0, 0]; for (let k = 0; k < w * h; k++) for (let c = 0; c < 3; c++) { s[c] += A[c][k] / (w * h); s[c + 3] += G[c][k] / (w * h); } console.log('  from the air, mean', s.map(v => v.toFixed(4)).join(' '));
+async function fromAir(name, { w, h, e: e0, n: n0, wide, high }, painted, fine) {
+  const { sources, blur } = await import('../../../dive3/src/models/earth-bake.mjs'), { real } = await import('./air-fetch.mjs'), p = sources(path.resolve(process.argv[process.argv.indexOf('--src') + 1])).p(name), A = [0, 1, 2].map(() => new Float32Array(w * h)), G = [0, 1, 2].map(() => new Float32Array(w * h)), v = [0, 0, 0], R = Math.round(43 * w / wide), K = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x, e = e0 + wide * (x + .5) / w, n = n0 - high * (y + .5) / h, g = real(e, n); p.at(g[0], g[1], fine / 111195, v); const q = painted((x + .5) / w, (y + .5) / h, e, n); for (let c = 0; c < 3; c++) { A[c][k] = v[c]; G[c][k] = q[c]; } K[k] = T(1, 13, outside(e, n) + 5 * f(e, n, 14)); } const on = blur(G[0].map((v, k) => +(v + G[1][k] > .004)), R, w, h), b = G.map(c => blur(c, R, w, h).map((v, k) => v / Math.max(on[k], .02))), Y = A[0].map((_, k) => .3 * A[0][k] + .6 * A[1][k] + .1 * A[2][k]), m = blur(Y, R, w, h); let s = [0, 0, 0, 0, 0, 0]; for (let k = 0; k < w * h; k++) for (let c = 0; c < 3; c++) { s[c] += A[c][k] / (w * h); s[c + 3] += G[c][k] / (w * h); } console.log('  from the air, mean', s.map(v => v.toFixed(4)).join(' '));
   const C = [0, 1, 2].map(c => A[c].map((v, k) => { const t = clamp(Y[k] / (m[k] + 1e-4), .25, 3.2), own = A[c][k] / (Y[k] + .002) / (s[c] / (.3 * s[0] + .6 * s[1] + .1 * s[2])), tone = (.3 * b[0][k] + .6 * b[1][k] + .1 * b[2][k]) * Math.pow(t, .86), hue = b[c][k] / (.3 * b[0][k] + .6 * b[1][k] + .1 * b[2][k] + 1e-4); return Math.min(.5, tone * (hue * .45 + .55 * own * s[c + 3] / (.3 * s[3] + .6 * s[4] + .1 * s[5]))); }));
   return { C, K };
 }
@@ -96,19 +98,20 @@ export default {
         const e = E0 + WIDTH * u, n = N1 - WIDTH * v, t = .041, g = [0, 0, 0]; let q = 0, a = 0;
         { const p = paint(e, n); for (let j = 0; j < 3; j++) g[j] = p[j]; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e + i * t, n + j * t); q += w[0] / 4; a += w[1] / 4; }
         // the sky a wall takes from the ground at its foot, half of it at the wall
-        const d = Math.max(0, box(...toHall(e, n))), here = T(-.2, .3, wild(e, n)), o = (1 - .46 * Math.exp(-d / 2.6)) * (1 - .42 * Math.max(0, T(-.2, .3, wild(e - .55, n)) - here)) * (1 + .16 * Math.max(0, here - T(-.2, .3, wild(e - .8, n)))), h = high(e, n) - high(e - .7, n), l = a * o * (1 + .30 * Math.max(0, h) + .45 * Math.min(0, h)), green = d > 1 && g[1] > 1.2 * g[0];
+        const d = Math.max(0, box(...toHall(e, n))), here = T(-.5, .7, wildAt(e, n)), o = (1 - .46 * Math.exp(-d / 2.6)) * (1 - .34 * Math.max(0, T(-.5, .7, wildAt(e - .6, n)) - here)) * (1 + .14 * Math.max(0, here - T(-.5, .7, wildAt(e - .8, n)))), h = high(e, n) - high(e - .7, n), l = a * o * (1 + .30 * Math.max(0, h) + .45 * Math.min(0, h)), green = d > 1 && g[1] > 1.2 * g[0];
         return (green ? coded(g, cloverAt(e, n)) : g).map(v => v * l).concat(q);
       });
       P.repeat = false; return { maps: { 'park.hall': { col: P, q: .78 } } };
     } },
-    'park.real': { closed: false, async build(F) { const { C, K } = await fromAir(), { w, h } = REAL, P = F.image(w, h, (u, v, x, y) => { const k = y * w + x; return [C[0][k], C[1][k], C[2][k], K[k]]; }); P.repeat = false; return { maps: { 'park.real': { col: P, q: .74 } } }; } },
-    // the park west and south of the meadow, 800 m of it: somebody in a headset hangs over it, 300 m up, and dive3's picture of the whole park has two metres a texel there. The ground alone, without
-    // the crowns that picture has painted on it (they stand up in the round by then), and every tree's own shadow
-    'park.west': { closed: false, build(F) {
-      const c = [WEST.e + WEST.w / 2, WEST.n - WEST.w / 2], S = sunOver(c, WEST.w / 2 + 6, 2700), M = 1024, P = F.image(M, M, (u, v) => {
-        const e = WEST.e + WEST.w * u, n = WEST.n - WEST.w * v, t = .2, g = [0, 0, 0]; let q = 0, a = 0;
+    'park.real': { closed: false, async build(F) { const above = fromAbove(() => [1, 1]), { C, K } = await fromAir('air-park', REAL, (u, v) => above.at(u, v), 1.3), { w, h } = REAL, P = F.image(w, h, (u, v, x, y) => { const k = y * w + x; return [C[0][k], C[1][k], C[2][k], K[k]]; }); P.repeat = false; return { maps: { 'park.real': { col: P, q: .74 } } }; } },
+    // the park west and south of the meadow, 800 m of it: somebody in a headset hangs over it, 300 m up, and dive3's picture of the whole park has two metres a texel there. The ground
+    // without the crowns that picture has painted on it (they stand up in the round by then), most of it as it is from the air, and every tree's own shadow
+    'park.west': { closed: false, async build(F) {
+      const air = await fromAir('air-west', { w: 1024, h: 1024, e: WEST.e, n: WEST.n, wide: WEST.w, high: WEST.w }, (u, v, e, n) => ground(e, n, .8), .65);
+      const c = [WEST.e + WEST.w / 2, WEST.n - WEST.w / 2], S = sunOver(c, WEST.w / 2 + 6, 2700), M = 1024, P = F.image(M, M, (u, v, x, y) => {
+        const at = y * M + x, by = .86 * air.K[at], e = WEST.e + WEST.w * u, n = WEST.n - WEST.w * v, t = .2, g = [0, 0, 0]; let q = 0, a = 0;
         for (const [i, j] of [[-1, -1], [1, 1]]) { const p = ground(e + i * t, n + j * t, .7); for (let k = 0; k < 3; k++) g[k] += p[k] / 2; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e - c[0] + i * t, n - c[1] + j * t); q += w[0] / 4; a += w[1] / 4; }
-        return g.map(v => v * a).concat(q);
+        return g.map((v, k) => mix(v, air.C[k][at], by) * mix(a, 1, .5 * by)).concat(q);
       });
       P.repeat = false; return { maps: { 'park.west': { col: P, q: .72 } } };
     } },
