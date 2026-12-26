@@ -2,7 +2,7 @@
 // and the threads of one rod (sets/flesh*.js, ht_*.js; notes/ht_*.md). Its files as they are; ours are read from our own folder (sets/flesh_file.js).
 export default {
   organ: 'heart', giver: 'muscle',
-  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_cell', 'own:flesh_rods', 'heart', 'own:ht_net', 'own:ht_pit', 'own:ht_chest', 'own:ht_wall', 'own:ht_cell', 'own:ht_rods', 'head', 'own:ht_motor', 'own:net_heart'],
+  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_cell', 'own:flesh_rods', 'heart', 'own:ht_net', 'own:ht_pit', 'own:ht_chest', 'own:ht_skin', 'own:ht_wall', 'own:ht_cell', 'own:ht_rods', 'head', 'own:ht_motor', 'own:net_heart'],
   data: ['heart', 'head'], allow: ['k', 'j'],     // (k, j: loops' own numbers in head.js, which the build's reader takes for names from outside)
   edits: [
     // (its cells stand in the round from half a millimetre on, not only from a third: a picture is flat in a headset)
@@ -15,9 +15,9 @@ export default {
   ],
   sets: {
     ht_wall: { lw: [-1.02, -1.2, -5.85, -6.0] },
-    ht_cell: { lw: [-3.2, -3.35, -6.58, -6.78] },
-    ht_rods: { lw: [-5.3, -5.5, -99, -100] },
-    ht_motor: { lw: [-7.0, -7.18, -99, -100] },
+    ht_cell: { lw: [-3.5, -3.65, -6.85, -7.05] },
+    ht_rods: { lw: [-5.5, -5.75, -99, -100] },
+    ht_motor: { lw: [-7.02, -7.07, -99, -100] },
     net_small: { lw: [-5.55, -5.75, -7.45, -7.6], net: true },
   },
   // (their long preparations are gone through in a Worker beside the picture: MODELS.away in heart.js and head.js)

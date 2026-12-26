@@ -1,24 +1,22 @@
-// The way through the heart's front wall (models/ht_pit.py, notes/ht_pit.md): a bowl torn into it, bundle by bundle, whose layers turn smoothly from the skin's way to the cells' at the bottom. It takes the place of the giver's four flat sheets
-// (packages/muscle, heart.js: `pit`), of which only the floor stays, the picture of the net of cells.
+// The way through the heart's front wall (models/ht_pit.py, notes/ht_pit.md): a window cut into it in five clean steps, skin, fat, and four layers of muscle whose bundles run another way in each; the floor lies on the cells' own way. It takes the
+// place of the giver's four flat sheets (packages/muscle, heart.js: `pit`), of which only the floor stays, the picture of the net of cells: as one comes near, the last floor's bundles part, from the middle outwards, into those cells.
 //   HT.pit(set, hrt, o)   adds it to the giver's heart; o: { al, ac, ou, F, FP, go, G, into }: the wall's own frame, how the beat carries a place of it, and the group it hangs in (the branch, mm). Gives { put(lw, at, q) }: every frame, after the giver's update
 HT.pit = (set, hrt, o) => {
-  const file = FLESH.file('ht_pit'), g = HT.pit.shape(), uTile = { value: FLESH.tile() }, old = hrt.children.find(e => e.geometry && e.geometry.attributes.aHa && e.geometry === o.G.pit);
+  const file = FLESH.file('ht_pit'), g = HT.pit.shape(), uTile = { value: FLESH.tile() }, uFur = { value: FLESH.fur() }, uParted = { value: 0 }, old = hrt.children.find(e => e.geometry && e.geometry.attributes.aHa && e.geometry === o.G.pit);
   { const a = old.geometry.attributes.aBk, ix = old.geometry.index.array, k = a.normalized ? 255 : 1, I = []; for (let i = 0; i < ix.length; i += 3) if (a.array[a.itemSize * ix[i] + 3] / k < .6) I.push(ix[i], ix[i + 1], ix[i + 2]); old.geometry.setIndex(I); }
-  const m = FX.solid(set, { geo: g, uv: true, rough: .40, coat: .28, wrap: .14, thin: .4, uniforms: { uTile }, head: '#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying vec4 vKn; varying float vFray;\n', fhead: 'uniform sampler2D uTile;\n', move: 'vKn = aKind; vFray = aKind.z / 255.0;', body: `
-vec3 N = normalize(vN), T = normalize(cross(N, vec3(0.31, 0.24, 0.92)) + 1e-4), Bn = cross(N, T); float w = 0.371 * pow(0.124, vKn.w / 255.0),  chance = vKn.y / 255.0, near9 = 1.0 - smoothstep(0.10, 0.34, fwidth(vUv.y));
-if (vKn.x < 0.5) {
-  vec2 q = vec2(vUv.x * 16.0 / (w * 26.0), vUv.y * 0.34 + chance * 3.0); vec4 a = texture2D(uTile, q), b = texture2D(uTile, q * vec2(0.37, 0.21) + 0.3), c = texture2D(uTile, q * vec2(3.1, 1.0) + 0.6); float st = 0.6 * a.b + 0.4 * b.b, film = smoothstep(0.52, 0.70, c.a) * (1.0 - chance) * 0.6;
-  m.col = mix(vec3(0.150, 0.011, 0.011), vec3(0.390, 0.050, 0.038), 0.42 * chance + 0.58 * smoothstep(0.25, 0.75, st)); m.col = mix(m.col, vec3(0.560, 0.300, 0.250), film * (0.25 + 0.4 * smoothstep(0.4, 0.7, a.b))); m.col = mix(m.col, vec3(0.560, 0.190, 0.140), vFray * (0.10 + 0.22 * st));
-  m.n = normalize(m.n + near9 * (T * (a.b - 0.5) * 0.9 + Bn * (c.a - 0.5) * 0.35)); m.rough = 0.32 + 0.14 * c.a; m.coat *= 0.7 + 0.5 * film;
-} else if (vKn.x < 1.5) m.col = mix(vec3(0.420, 0.070, 0.050), vec3(0.600, 0.210, 0.160), chance);
-else if (vKn.x < 2.5) m.col = mix(vec3(0.120, 0.010, 0.020), vec3(0.230, 0.030, 0.050), chance);
-else { vec4 a = texture2D(uTile, vec2(vUv.x * 32.0 / (w * 26.0), vUv.y * 32.0 / w * 0.34)), b = texture2D(uTile, vec2(vUv.x * 32.0 / (w * 60.0), vUv.y * 32.0 / w * 0.11) + 0.3); float st = 0.55 * a.b + 0.45 * b.b; m.col = mix(vec3(0.045, 0.004, 0.004), vec3(0.230, 0.024, 0.019), smoothstep(0.30, 0.80, st)); m.coat = 0.0; m.rough = 1.0; }
-m.coat *= smoothstep(0.10, 0.60, m.open) * (0.25 + 0.75 * near9); m.rough = mix(0.62, m.rough, near9);     // (finer than a pixel: no sparks)
+  // aKind: its colour (the root of it), and how much of a cut face it is (up to a half; 1: the last floor); uv: along and across the bundles there, mm (from -16 to 16)
+  const m = FX.solid(set, { geo: g, uv: true, rough: .40, coat: .34, wrap: .16, thin: .4, uniforms: { uTile, uFur, uParted }, head: '#ifdef attribute\nattribute vec4 aKind;\n#endif\nvarying vec4 vKn;\n', fhead: 'uniform sampler2D uTile, uFur; uniform float uParted;\n' + FLESH.FUR, move: 'vKn = aKind / 255.0;', body: `
+vec3 N = normalize(vN); vec2 q = (vUv - 0.5) * 32.0; float last = step(0.75, vKn.w), end = clamp(vKn.w * 2.0, 0.0, 1.0) * (1.0 - last);
+if (last > 0.5 && uParted > 0.0 && length(q * vec2(0.80, 1.0)) < uParted * (0.72 + 0.56 * texture2D(uTile, vec2(q.x * 0.06, q.y * 0.55)).b)) discard;     // (the bundles part, and under them lie the cells)
+vec3 pX = dFdx(vP), pY = dFdy(vP); vec2 uX = dFdx(q), uY = dFdy(q); float det = uX.x * uY.y - uY.x * uX.y < 0.0 ? -1.0 : 1.0, px = max(length(vec2(uX.y, uY.y)), 0.07 * length(vec2(uX.x, uY.x))); vec3 Tu = normalize((pX * uY.y - pY * uX.y) * det + vec3(1e-7, 0.0, 0.0)), Tv = normalize((pY * uX.x - pX * uY.x) * det + vec3(0.0, 1e-7, 0.0));
+vec4 f = flFur(uFur, vec2(q.x * 0.065, q.y), px), t = texture2D(uTile, vec2(q.x * 0.10, q.y * 0.80)), h = flFur(uFur, q, px);     // (the finest threads one can see at any width, along a bundle; and their ends, in a cut)
+float st = mix(0.6 * f.b + 0.4 * t.b, h.b, end); m.col = vKn.rgb * vKn.rgb * (0.62 + 0.62 * st) * (0.88 + 0.24 * t.a); m.n = normalize(N + mix(Tv * (f.g - 0.5) * 0.95 + Tu * (f.r - 0.5) * 0.12, (Tu * (h.r - 0.5) + Tv * (h.g - 0.5)) * 0.75, end));
+m.rough = 0.34 + 0.20 * t.a; m.coat *= (0.35 + 0.65 * t.a) * smoothstep(0.15, 0.65, m.open);
 ` });
   const e = new THREE.Mesh(g, m), w = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(), FA = o.FP.clone().addScaledVector(o.al, 2), FC = o.FP.clone().addScaledVector(o.ac, 2), deep = file.meta.deep, B9 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1); e.frustumCulled = false; e.matrixAutoUpdate = false; e.name = 'ht_pit'; o.into.add(e);
   // at, q: where the wall's place at the bottom of the way lies in the branch (mm), and how the heart is turned there. It hangs in the branch, not in the giver's heart, so that it is still there when the giver has changed its wall for its net
   return { mesh: e, put(lw, at, q) {
-    e.visible = lw > -3.68; if (!e.visible) return; o.go(w, o.FP, o.G.at); o.go(x, FA, o.G.atA).sub(w).multiplyScalar(.5); o.go(y, FC, o.G.atC).sub(w).multiplyScalar(.5); o.go(z, o.F, o.G.atF).sub(w).multiplyScalar(1 / deep); w.copy(z).multiplyScalar(deep);
+    e.visible = lw > -3.36; if (!e.visible) return; uParted.value = lw > -2.62 ? 0 : lw > -3 ? .80 * FLESH.smooth((-2.62 - lw) / .38) : .80 + 1.5 * FLESH.smooth((-3 - lw) / .34); o.go(w, o.FP, o.G.at); o.go(x, FA, o.G.atA).sub(w).multiplyScalar(.5); o.go(y, FC, o.G.atC).sub(w).multiplyScalar(.5); o.go(z, o.F, o.G.atF).sub(w).multiplyScalar(1 / deep); w.copy(z).multiplyScalar(deep);
     e.matrix.compose(at, q, one).multiply(B9.makeBasis(x, y, z).setPosition(w)); e.matrixWorldNeedsUpdate = true;
   } };
 };
