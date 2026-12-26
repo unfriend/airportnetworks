@@ -72,10 +72,10 @@ def fbm(x, y, seed, n=5):
         a, b = x * o, y * o; i, j = np.floor(a).astype(int), np.floor(b).astype(int); u, w = a - i, b - j; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w); q = lambda p, v: g[p % 64, v % 64]; s = s + ((q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - w) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * w) / o; k += 1 / o; o *= 2.03
     return s / k
 def sky(d, clouds=True):   # the evening sky away from the sun: peach at the land's edge, soft grey blue above, a few long clouds lit from behind you
-    y = np.clip(d[:, 1], 0, 1)[:, None]; s = np.clip(d @ SUN, -1, 1)[:, None]; low, mid, high = np.array([1.02, .74, .54]), np.array([.46, .53, .66]), np.array([.13, .23, .42]); c = low + (mid - low) * (1 - np.exp(-(y / .115) ** 1.25)); c = c + (high - c) * sm(.16, .85, y)
+    y = np.clip(d[:, 1], 0, 1)[:, None]; s = np.clip(d @ SUN, -1, 1)[:, None]; low, mid, high = np.array([1.22, .82, .54]), np.array([.40, .54, .76]), np.array([.11, .22, .44]); c = low + (mid - low) * (1 - np.exp(-(y / .150) ** 1.5)); c = c + (high - c) * sm(.16, .85, y)
     c = c + np.array([1.5, .95, .45]) * (.35 * np.exp((s - 1) * 6) + 1.2 * np.exp((s - 1) * 60)) + np.array([.05, .01, .04]) * np.exp(-((y - .12) / .07) ** 2) * np.clip(-s, 0, 1)
     if clouds:
-        q = d / np.maximum(d[:, 1:2], .02); u, w = q[:, 0] * .20, q[:, 2] * .20; f = fbm(u * .55 + 9 + .3 * fbm(u * 1.3, w * 1.3, 3), w * 1.25 + 4, 21, 6); m = (sm(.50, .70, f) * sm(.02, .10, d[:, 1]))[:, None] * .80; f2 = fbm(u * .55 + 9 + .03, w * 1.25 + 4 + .10, 21, 6); lit = np.clip(.55 + 3.4 * (f - f2), 0, 1.1)[:, None]; c = c * (1 - m) + m * (np.array([.40, .39, .50]) * (1 - lit) + np.array([1.10, .78, .56]) * lit)
+        q = d / np.maximum(d[:, 1:2], .02); u, w = q[:, 0] * .20, q[:, 2] * .20; f = fbm(u * .55 + 9 + .3 * fbm(u * 1.3, w * 1.3, 3), w * 1.25 + 4, 21, 6); m = (sm(.50, .72, f) * sm(.03, .13, d[:, 1]))[:, None] * .78; f2 = fbm(u * .55 + 9 + .03, w * 1.25 + 4 + .10, 21, 6); lit = np.clip(.70 + 3.6 * (f - f2), 0, 1.15)[:, None]; c = c * (1 - m) + m * (np.array([.46, .44, .58]) * (1 - lit) + np.array([1.34, .90, .62]) * lit)
     return c
 AIR = np.array([.60, .57, .62])
 # (each row of trees a little paler and cooler than the one before it)

@@ -14,7 +14,7 @@ X0, X1, Z0, Z1, TOP, ROOF = -16., 16., -14., 18., 6.9, 7.5
 EL, AZ = np.radians(17.), np.radians(-137.); SUN = np.array([np.sin(AZ) * np.cos(EL), np.sin(EL), -np.cos(AZ) * np.cos(EL)])
 # the big surfaces, cut into small squares: [name, how many across, how many down, corner, across, down, normal, colour, its place in the picture of light]
 ATLAS = 256; F = [('floor', 160, 160, (X0, 0, Z0), (32, 0, 0), (0, 0, 32), (0, 1, 0), .60, (0, 0)), ('ceiling', 96, 96, (X0, TOP, Z0), (32, 0, 0), (0, 0, 32), (0, -1, 0), .84, (160, 0)), ('back', 128, 28, (X0, 0, Z1), (32, 0, 0), (0, TOP, 0), (0, 0, -1), .82, (0, 160)), ('right', 128, 28, (X1, 0, Z0), (0, 0, 32), (0, TOP, 0), (-1, 0, 0), .82, (128, 160)), ('left', 128, 28, (X0, 0, Z0), (0, 0, 32), (0, TOP, 0), (1, 0, 0), .45, (0, 190))]
-BOARD = (3.72, 2.35, -6.5, 2.2, 2.05, .07)   # its middle, how wide, high, thick
+BOARD = (3.51, 2.38, -6.5, 1.98, 2.05, .07)   # its middle, how wide, high, thick
 FIG = ((-.55, 0.), (.55, 0.))
 
 # ============================================================ building ==
@@ -44,19 +44,19 @@ WHITE, SHELL, ALU, DARK, COAL = .82, .78, .62, .05, .030
 def columns(M, sides):
     for x in (-14, -10, -6, -2, 2, 6, 10, 14): M.lathe((x, 0, Z0 + .5), [(.074, .0), (.074, .018)], sides, DARK); M.lathe((x, 0, Z0 + .5), [(.074, .018), (.08, .018)], sides, WHITE); M.lathe((x, 0, Z0 + .5), [(.08, .018, (1, 0))] + [(.08, y, (1, 0)) for y in (.6, 2.2, 4.4, 6.3, TOP - .03)], sides, WHITE); M.lathe((x, 0, Z0 + .5), [(.072, TOP - .03), (.072, TOP)], sides, DARK)
 def seat(M, x, z, q):   # one moulded shell: along its middle line from the front edge over the seat up the back; its rim drawn up and rounded; a second skin 12 mm below
-    n, m = (13, 9) if q else (6, 4); L = np.array([(.235, .405), (.225, .428), (.18, .438), (.09, .428), (.0, .415), (-.09, .413), (-.155, .435), (-.195, .49), (-.222, .57), (-.245, .66), (-.265, .75), (-.278, .82), (-.283, .845)]); t = np.linspace(0, 1, n); c = np.stack([np.interp(t, np.linspace(0, 1, 13), L[:, i]) for i in (0, 1)], 1); u = np.linspace(-1, 1, m)
-    wide = np.interp(t, [0, .06, .2, .5, .75, .92, 1], [.17, .215, .235, .24, .225, .195, .14]); tan = unit(np.gradient(c, axis=0)); nor = np.stack([tan[:, 1], -tan[:, 0]], 1) * -1; nor = np.where((nor @ np.array([.5, 1.]))[:, None] < 0, -nor, nor); rise = .045 * np.abs(u) ** 3.2; P = np.zeros((n, m, 3)); P[..., 0] = x + wide[:, None] * u * (1 - .06 * u * u); P[..., 2] = z + c[:, 0:1] + nor[:, 0:1] * rise; P[..., 1] = c[:, 1:2] + nor[:, 1:2] * rise
+    n, m = (17, 11) if q else (6, 4); L = np.array([(.235, .405), (.225, .428), (.18, .438), (.09, .428), (.0, .415), (-.09, .413), (-.155, .435), (-.195, .49), (-.222, .57), (-.245, .66), (-.265, .75), (-.278, .82), (-.283, .845)]); t = np.linspace(0, 1, n); c = np.stack([np.interp(t, np.linspace(0, 1, 13), L[:, i]) for i in (0, 1)], 1); u = np.linspace(-1, 1, m)
+    wide = np.interp(t, [0, .06, .2, .5, .75, .92, 1], [.15, .213, .235, .243, .228, .190, .085]); tan = unit(np.gradient(c, axis=0)); nor = np.stack([tan[:, 1], -tan[:, 0]], 1) * -1; nor = np.where((nor @ np.array([.5, 1.]))[:, None] < 0, -nor, nor); rise = (.030 + .030 * np.sin(np.pi * np.clip(t, 0, 1)))[:, None] * np.abs(u)[None] ** 2.6; P = np.zeros((n, m, 3)); P[..., 0] = x + wide[:, None] * u * (1 - .06 * u * u); P[..., 2] = z + c[:, 0:1] + nor[:, 0:1] * rise; P[..., 1] = c[:, 1:2] + nor[:, 1:2] * rise
     N3 = np.zeros((n, m, 3)); N3[..., 2] = nor[:, 0:1]; N3[..., 1] = nor[:, 1:2]; Q = P - N3 * .014; M.grid(P, SHELL, flip=True); M.grid(Q, SHELL * .96)
     rim = np.concatenate([np.arange(n) * m, (n - 1) * m + np.arange(1, m), (np.arange(n - 2, -1, -1)) * m + m - 1, np.arange(m - 2, -1, -1)]); a, b = P.reshape(-1, 3)[rim], Q.reshape(-1, 3)[rim]; M.grid(np.stack([b, a]), SHELL * 1.02, flip=True)
 def seats(M, q):
     xs = [-6.1 + .56 * i for i in range(5)]; z = -8.9; [seat(M, x, z, q) for x in xs]; M.box((-6.38, .335, z - .03), (-3.58, .375, z + .03), ALU, 'left right' if not q else '')
     for x in (-5.82, -4.14): M.tube([(x, .34, z), (x, .2, z), (x, .03, z)], .022, 10 if q else 5, ALU); M.box((x - .03, .0, z - .27), (x + .03, .022, z + .27), ALU, 'low')
     if q:
-        for x in xs: M.box((x - .05, .372, z - .05), (x + .05, .402, z + .05), DARK, 'top low')
+        for x in xs: M.box((x - .045, .372, z - .05), (x + .045, .398, z + .035), ALU, 'top low')
 def suitcase(M, x, z, yaw, q):
     w, h, d, r = .43, .60, .235, .045; k = 5 if q else 2; c, s = np.cos(yaw), np.sin(yaw); a = np.concatenate([np.linspace(0, np.pi / 2, k) + i * np.pi / 2 for i in range(4)]); cx, cz = np.where(np.cos(a + 1e-3) > 0, 1, -1), np.where(np.sin(a + 1e-3) > 0, 1, -1); cx = np.repeat([1, -1, -1, 1], k); cz = np.repeat([1, 1, -1, -1], k)
     def ring(y, g, groove=0): px, pz = cx * (w / 2 - r) + (r - g) * np.cos(a), cz * (d / 2 - r) + (r - g) * np.sin(a); px, pz = np.append(px, px[0]), np.append(pz, pz[0]); return np.stack([x + px * c + pz * s, np.full_like(px, y), z + pz * c - px * s], 1)
-    e = np.linspace(0, np.pi / 2, 4 if q else 2); ys = [(.075 + r * (1 - np.sin(t)), r * (1 - np.cos(t))) for t in e[::-1]][::-1]; ys = [(.075 + r - r * np.cos(t), r - r * np.sin(t)) for t in e] + [(.075 + h - r + r * np.sin(t), r - r * np.cos(t)) for t in e]; M.grid(np.stack([ring(y, g) for y, g in ys]), .55, flip=True, kind=4)
+    e = np.linspace(0, np.pi / 2, 4 if q else 2); ys = [(.075 + r * (1 - np.sin(t)), r * (1 - np.cos(t))) for t in e[::-1]][::-1]; ys = [(.075 + r - r * np.cos(t), r - r * np.sin(t)) for t in e] + [(.075 + h - r + r * np.sin(t), r - r * np.cos(t)) for t in e]; R = np.stack([ring(y, g) for y, g in ys]); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ring(.3, 0), axis=0), axis=1))]); M.grid(R, .55, flip=True, kind=4, uv=np.stack(np.broadcast_arrays((l / 1.4)[None], ((R[..., 1] - .075) / h)), -1).reshape(-1, 2))
     for y, g, up in ((.075, r, 0), (.075 + h, r, 1)): R = ring(y, g)[:-1]; m = len(R); M.add(np.concatenate([R, R.mean(0)[None]]), (0, 1 if up else -1, 0), [((i, (i + 1) % m, m) if up == 0 else ((i + 1) % m, i, m)) for i in range(m)], .55)
     at = lambda px, y, pz: (x + px * c + pz * s, y, z + pz * c - px * s)
     if q:
