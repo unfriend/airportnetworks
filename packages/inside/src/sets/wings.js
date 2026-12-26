@@ -7,7 +7,8 @@
 // A wing with a place (place: 'vienna', 'globe') hangs on the world itself: outdoors, wherever the view goes to; the nearest to the hall is fetched as soon as nothing else is asked for.
 // A wing's set is GL.sets['<wing>:<set>'], in SET_ORDER as if it were ours. How a wing is described: src/SPEC.md, section 9.3; WING_LIST: src/build.mjs.
 const WINGS = (() => {
-  const on = new Map(), PLACE = {}, S0 = {}, BIG = { page: 260, xr: 100 }; for (const n in WING_LIST) if (WING_LIST[n].organ) PLACE[WING_LIST[n].organ] = n;
+  const on = new Map(), PLACE = {}, S0 = {}, BIG = { page: 420, xr: 260 };   // (megabytes of all wings together; what was on show in the last six seconds is never let go: a wing larger than this would be made again for ever)
+  for (const n in WING_LIST) if (WING_LIST[n].organ) PLACE[WING_LIST[n].organ] = n;
   const OUT = Object.keys(WING_LIST).filter(n => WING_LIST[n].place).sort((a, b) => low(a) - low(b)); function low(n) { return Math.min(...Object.values(WING_LIST[n].sets).map(s => s.lw[3])); }
   let give = null, work = null, turn = 0, heard = false;
   // what of the shell a wing may use, name by name (src/wings.mjs, HOSTS), and all that its program is handed (GIVES)
@@ -62,15 +63,15 @@ const WINGS = (() => {
   const API = {
     on, PLACE, get work() { return work; },
     // who is wanted: the organ the view goes to, or stands in
-    ask(organ, fork, lw, at = lw) { let n = PLACE[organ] || ''; want.at = at; if (!n || (WINGS.ready(organ, fork) && at > -.1)) n = outer(lw, at) || n; want.name = n; want.fork = fork; want.lw = lw; if (n) wing(n).used = performance.now(); },
+    ask(organ, fork, lw, at = lw) { let n = PLACE[organ] || ''; want.at = at; if (!n || (WINGS.ready(organ, fork) && at > -.1)) n = outer(lw, at) || n; if (at > -.6) for (const o of OUT) if (o === 'vienna' ? at < 6.3 : at > 5.6) wing(o).used = performance.now(); want.name = n; want.fork = fork; want.lw = lw; if (n) wing(n).used = performance.now(); },
     step(dt, xr, waits) {
-      const t0 = performance.now(), ms = xr ? (waits ? 4 : 2) : waits ? 14 : 6; for (const w of on.values()) if (w.W) w.t += dt;
+      const t0 = performance.now(), ms = xr ? (waits ? 3 : 2) : waits ? 14 : 6; for (const w of on.values()) if (w.W) w.t += dt;
       if (work && !work.w.W && work.w.name !== want.name) work = null;
       if (!work && want.name) { const w = wing(want.name); if (!w.fail && (!w.W || next(w))) { work = bring(w); work.w = w; } }
-      if (!work) { let mb = 0, old = null; for (const w of on.values()) if (w.W) { mb += w.mb; if (w.name !== want.name && (!old || w.used < old.used)) old = w; } if (old && mb > BIG[xr ? 'xr' : 'page']) drop(old); return; }
+      if (!work) { let mb = 0, old = null; for (const w of on.values()) if (w.W) { mb += w.mb; if (w.name !== want.name && t0 - w.used > 6000 && (!old || w.used < old.used)) old = w; } if (old && mb > BIG[xr ? 'xr' : 'page']) drop(old); return; }
       // (something to the card first; then a piece of work, as long as the turn lasts)
       const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try {
-        if (SEND.q.length) sendTurn(waits ? 2e6 : 1e6); let r; do { r = work.next(); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) work = null;
+        if (SEND.q.length) sendTurn(xr ? 5e5 : waits ? 2e6 : 1e6); let r; do { r = work.next(); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) work = null;
       } catch (e) { console.error(e); work.w.fail = String(e.message || e); work = null; } finally { TURN.end = Infinity; PACE.ms = was; }
       const d = performance.now() - t0; if (d > API.worst) API.worst = d; if (API.log) API.log.push(d);
     },
