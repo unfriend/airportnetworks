@@ -4621,6 +4621,8 @@ gl_FragColor = uAR > 0.5 ? vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)
 // Between two keys the width runs evenly on a log scale and what is looked at follows it, so a place one falls towards stands still in the picture; all of it is evened out over a second or so.
 const wayPath = Object.assign(function (keys, o = {}) {
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), add = (a, b) => a.map((v, i) => v + b[i]), rampIn = (a, b, x) => (a === b ? 1 : sm((a - x) / (a - b))), rampOut = (c, d, x) => (c === d ? 1 : sm((x - d) / (c - d)));
+  // (a place the script names and this file does not give is undefined here: said at once, not as a missing length somewhere below)
+  keys.forEach((k, i) => { const no = !(k[1] && k[1].length > 2) ? 'what is looked at, a place in metres [x, y, z]' : !(k[2] > 0) ? 'the metres a view unit' : !(k[3] && k[3].length > 3) ? 'the turn, [x, y, z, w]' : ''; if (no) throw Error('the way of the view: its place ' + (i + 1) + ', at ' + k[0] + ' s, lacks ' + no + '. Give WAY({ ... }) every name the script\'s way uses (src/sets/world.js; src/sets/way.js says which)'); });
   const SOFT = o.soft || 1, M = o.steps || 32, JUMP = o.jump ? o.jump.by : [0, 0, 0], FROM = o.jump ? o.jump.at : Infinity, ALL = [9, 9, -12, -12];
   const N = keys.length, KEYS = keys.map(k => ({ t: k[0], f: k[0] >= FROM ? add(k[1], JUMP) : k[1], lw: Math.log10(k[2]), q: k[3] })), END = KEYS[N - 1].t;
   for (let i = 1; i < N; i++) { const a = KEYS[i - 1].q, b = KEYS[i].q; if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0) KEYS[i].q = b.map(v => -v); }
@@ -4726,7 +4728,7 @@ function wayRuler(TRIP, o) {
   let SCALE_MARKS = null, SCALE_NAMES = null, TEMPI = null, RULER = null;   // (made as the load asks for them: the words are not read yet when this file runs)
   const scaleMarks = () => o.marks.map(([k, m]) => ({ key: k, name: T('mark.' + k), L: Math.log10(m), size: scaleRound(m) }));
   function scaleRound(m) {
-    const u = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, '\u00b5m'], [1e-9, 'nm']].find(x => m >= x[0] * .999), v = m / u[0]; return num(+v.toPrecision(v >= 1000 ? 3 : 2) >= 100 ? Math.round(+v.toPrecision(v >= 1000 ? 3 : 2)) : 0) === '0' ? +v.toPrecision(2) + ' ' + u[1] : num(+v.toPrecision(v >= 1000 ? 3 : 2)) + ' ' + u[1];
+    const u = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, '\u00b5m'], [1e-9, 'nm'], [0, 'pm']].find(x => m >= x[0] * .999), v = m / (u[0] || 1e-12); return num(+v.toPrecision(v >= 1000 ? 3 : 2) >= 100 ? Math.round(+v.toPrecision(v >= 1000 ? 3 : 2)) : 0) === '0' ? +v.toPrecision(2) + ' ' + u[1] : num(+v.toPrecision(v >= 1000 ? 3 : 2)) + ' ' + u[1];
   }
   const scaleLadY = L => SCALE.lay.top - (SCALE.nTop - L) * SCALE.lay.per;
   const scaleSs = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
@@ -4985,13 +4987,20 @@ void main() {
 //   from, to      how far the hand may go, story seconds (unstated: the first of STOPS and the last)
 //   label         the slider's words
 //   notch         story seconds a tenfold zoom by hand is (from the one end to the other, by its powers of ten);  fast: one travels at most so many a second (the whole way in six seconds)
-//   more(S, dt)   every frame, once S holds each param as the story has it there: what explore mode shows otherwise. (A param that a field of XDEF names, param: '<set>_<param>', is the field's all along)
+//   more(S, dt)   every frame, once S holds each param as the story has it there: what explore mode shows otherwise. (A param that a field of XDEF names, param: '<set>_<param>', is the field's all along;
+//                 param: v => ({ <set>_<param>: ... }), those it gives for the value of the moment)
 // XDEF has  way: { first: STOPS.<name>, kind: 'num', num: HAND.num, set: HAND.set }  (the place alone is the room's: each device travels there by itself), PANES  { chips: HAND.stops }, a chip a
 // place of STOPS (its words: ctl.<name>), and { field: 'way' }, the slider. HAND.go(s), HAND.zoom(times): to a place; a step along the way (the headset's Zoom). HAND.at, HAND.S: where this device
 // has got to, and the params it shows
 function wayHand(o) {
   const L = Object.values(STOPS), from = o.from === undefined ? L[0] : o.from, to = o.to === undefined ? L[L.length - 1] : o.to, tens = Math.abs(TRIP.pose(to).lw - TRIP.pose(from).lw) || 1;
-  const notch = o.notch || (to - from) / tens, fast = o.fast || (to - from) / 6, own = () => own.of || (own.of = new Set(Object.values(XDEF).map(d => d.param))); let sent = 0;
+  const notch = o.notch || (to - from) / tens, fast = o.fast || (to - from) / 6, P = { of: null, by: [], now: new Set() }; let sent = 0;
+  // the params that are XDEF's: one named by a string all along, and what a function gives of a field's value at this moment
+  const own = () => {
+    if (!P.of) { const L = Object.entries(xCtl('param')); P.of = L.map(e => e[1]).filter(q => typeof q === 'string'); P.by = L.filter(e => typeof e[1] === 'function'); for (const n of P.of) P.now.add(n); }
+    if (P.by.length) { P.now.clear(); for (const n of P.of) P.now.add(n); for (const [n, q] of P.by) for (const p in q(X[n])) P.now.add(p); }
+    return P.now;
+  };
   const H = {
     at: -1, S: {}, go(s) { X.way = clamp(s, from, to); }, zoom(f) { H.go(X.way - notch * Math.log10(f)); renderAll(); },
     num: { label: o.label, min: from, max: Math.ceil(to * 10) / 10, step: .1, text: v => T('x.wide', RULER.round(2 * TRIP.pose(v).w)) }, set(v) { X.way = v; },
@@ -5002,7 +5011,7 @@ function wayHand(o) {
       if (H.at < 0) H.at = X.way;
       if (!orbit.to && Math.abs(orbit.cur[2] - 3.6) > 1e-4) { H.go(X.way + (XR.on ? .4 : 1) * notch * Math.log10(3.6 / orbit.cur[2])); orbit.cur[2] = 3.6; const n = performance.now(); if (n - sent > 120) { sent = n; syncNums(); } }
       const d = X.way - H.at; H.at = Math.abs(d) < .002 ? X.way : H.at + Math.sign(d) * Math.min(Math.abs(d) * 2.6, fast) * dt;
-      const P = storyState(H.at, H.S); for (const n of DEFK) if (!own().has(n)) S[n] = P[n];
+      const V = storyState(H.at, H.S), mine = own(); for (const n of DEFK) if (!mine.has(n)) S[n] = V[n];
       if (o.more) o.more(S, dt);
     },
   };

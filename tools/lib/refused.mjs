@@ -24,6 +24,6 @@ export function whyNot(root, key, said = '', dir = path.join(root, 'packages', k
   }
   if (!said) return '';
   if (said === 'refused') return `the app does not open ${key}: packages/${key}/story.json asks for a newer app than this one by its api (${sj.api}) or its engine (${sj.engine}): both are 1 today. Mend it, then ${scan}`;
-  if (/needs a newer version/.test(said)) return `the app does not open ${key}: its main.js asks for parts engine.js has not. node tools/engine/pack.mjs (then node tools/release.mjs, once, before a commit)`;
+  if (/needs a newer version/.test(said)) return `the app does not open ${key}: the engine's files (engine.js, film-layer.js, globe-land.js) are not those the page is stamped with, or lack a part its main.js asks for: node tools/engine/pack.mjs, then node tools/release.mjs`;
   return `the app does not open ${key}: ${said}. Is packages/${key}/main.js what its sources build? node packages/${key}/src/build.mjs, then ${scan}`;
 }

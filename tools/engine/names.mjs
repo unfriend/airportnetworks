@@ -305,8 +305,9 @@ export function scriptFaults(src, sets = '', tld = null, files = ownFiles(src), 
   const firsts = L => (L || []).flatMap(([f, x, y]) => { const E = listAt(f, x, y), w = E && E.length ? word(E[0][0].code.slice(E[0][1], E[0][2])) : null; return w ? [[w, f, E[0][1]]] : []; });
   const needWords = (pre, w, at, how) => { if (words && !words[pre + w]) out.push(`${at}: ${how}, and src/text.json has no "${pre}${w}"${like(w, Object.keys(words).filter(k => k.startsWith(pre) && !k.endsWith('.is')).map(k => k.slice(pre.length)))}: it would show as its key. Write the words there, or the right name here`); };
   // marks and stops
+  const hand = mine.some(f => /(?<![\w$.])wayHand\(/.test(f.bare));   // (without any stop: said once, below)
   if (made) for (const f of mine) {
-    const ask = (from, n, i) => { if (n in G[from] || n in {}) return; const all = Object.keys(G[from]); out.push(`${where(f, i)} goes by ${from}.${n}, but src/script.mjs gives no ${from === 'MARK' ? 'mark' : 'stop'} of that name${like(n, all)} (it has: ${all.join(', ') || 'none'})`); };
+    const ask = (from, n, i) => { if (n in G[from] || n in {}) return; const all = Object.keys(G[from]); if (from === 'STOPS' && !all.length && hand) return; out.push(`${where(f, i)} goes by ${from}.${n}, but src/script.mjs gives no ${from === 'MARK' ? 'mark' : 'stop'} of that name${like(n, all)} (it has: ${all.join(', ') || 'none'})`); };
     for (const m of f.code.matchAll(/(?<![\w.$])(MARK|STOPS)\s*(?:\??\.\s*([\w$]+)|\[\s*(['"])([^'"\n]+)\3\s*\])/g)) if (f.bare.startsWith(m[1], m.index)) ask(m[1], m[2] || m[4], m.index);
     for (const m of f.bare.matchAll(/\{([^{}]*)\}\s*=\s*(MARK|STOPS)(?![\w$.[])/g)) for (const x of m[1].matchAll(/(?:^|,)\s*([\w$]+)/g)) ask(m[2], x[1], m.index + 1 + x.index + x[0].length - x[1].length);
   }
@@ -320,16 +321,32 @@ export function scriptFaults(src, sets = '', tld = null, files = ownFiles(src), 
       for (const m of f.bare.slice(a, b).matchAll(/(?<![\w$.])[A-Za-z_]\w*/g)) if (!seen.has(m[0])) { seen.add(m[0]); const e = declOf(m[0]); if (e && e[0].file !== 'src/sets/data.js') todo.push(e); }
     }
   }
+  // a number written out, or worked out from marks and stops: MARK.dive + 1.2; undefined where the text alone does not say it
+  const valueOf = t => { const x = t.replace(/(?<![\w.$])(MARK|STOPS)\.([\w$]+)/g, (m, o, n) => (n in G[o] ? `(${G[o][n]})` : 'x')).trim(); if (!x || !/^(?:[\d.]+(?:e[-+]?\d+)?|[-+*/()\s])+$/i.test(x)) return undefined; try { const v = Function(`return (${x});`)(); return Number.isFinite(v) ? v : undefined; } catch (e) { return undefined; } };
+  const nums = (f, L) => L.map(([x, y]) => valueOf(f.code.slice(x, y))), ends = tld && tld.chapters && tld.chapters.length ? tld.chapters[tld.chapters.length - 1].b : Infinity, s1 = x => +x.toFixed(2);
+  const window = (a, b, at, what) => { if (a === undefined || b === undefined) return; if (b <= a) out.push(`${at}: ${what} from ${s1(a)} to ${s1(b)} s: never, since the second moment must be the later one`); else if (a >= ends) out.push(`${at}: ${what} from ${s1(a)} s on: never, since the story ends at ${s1(ends)} s`); };
+  // what the script's way names and the file that makes the way does not give; a way for explore mode without a stop
+  { const N = /^const WAY = \(\{ ([^}]*) \}\) =>/m.exec(way), uses = N && made ? N[1].split(',').map(x => x.trim()).filter(Boolean) : [];
+    if (uses.length) for (const f of mine) for (const m of f.bare.matchAll(/(?<![\w$.])WAY\(\s*\{/g)) { const F = fields(f, m.index + m[0].length); if (!F || /\.\.\./.test(f.bare.slice(m.index, endOf(f.bare, m.index + m[0].length)))) continue; for (const n of uses) if (!F.has(n)) out.push(`${where(f, m.index)} makes the way of the view without ${n}, which src/script.mjs names (way: { names })${like(n, [...F.keys()])}: give it its place in metres there, WAY({ ..., ${n}: [x, y, z] })`); }
+    if (made && !Object.keys(G.STOPS).length) for (const f of mine) for (const m of f.bare.matchAll(/(?<![\w$.])wayHand\(/g)) out.push(`${where(f, m.index)}: explore mode's way goes from stop to stop, and src/script.mjs gives none: [2, 'stop', '<name>'] on the line where each place is reached, and its words, ctl.<name>, in src/text.json`); }
+  // a level shown at no time
+  for (const f of mine) for (const m of f.bare.matchAll(/(?<![\w$.])when\s*:\s*(?=\[)/g)) for (const [g, x, y] of listAt(f, m.index + m[0].length, endOf(f.bare, m.index + m[0].length)) || []) { const E = listAt(g, x, y); if (E && E.length > 1) window(...nums(g, E.slice(0, 2).map(e => e.slice(1))), where(g, x + /^\s*/.exec(g.bare.slice(x, y))[0].length), 'this level shows'); }
   // the words of the ruler (its marks, how fast time runs), of a scene's labels and of explore mode's chips
   for (const f of mine) {
     for (const m of f.bare.matchAll(/(?<![\w$.])wayRuler\(/g)) {
       const A = pieces(f.bare, m.index + m[0].length), o = A && A.list[1], F = o && /^\s*\{/.test(f.bare.slice(...o)) ? fields(f, f.bare.indexOf('{', o[0]) + 1) : null; if (!F) continue;
       if (F.has('marks')) for (const [w, g, i] of firsts(listAt(f, ...F.get('marks')))) needWords('mark.', w, where(g, i), `the ruler has a mark '${w}'`);
+      // (a thing on the ladder needs a size, and one between its two ends, or a little over them)
+      if (F.has('marks')) for (const [g, x, y] of listAt(f, ...F.get('marks')) || []) {
+        const E = listAt(g, x, y); if (!E || E.length < 2) continue; const m1 = valueOf(g.code.slice(E[1][1], E[1][2])), end1 = (n, d) => (F.has(n) ? valueOf(f.code.slice(...F.get(n))) : d), top = end1('top', 7), bot = end1('bot', -9), w = word(g.code.slice(E[0][1], E[0][2])), l = Math.log10(m1); if (m1 === undefined || top === undefined || bot === undefined) continue;
+        if (!(m1 > 0)) out.push(`${where(g, E[1][1])}: the ruler's mark '${w}' is ${m1} m long: its size in metres belongs there`); else if (l > top + .5 || l < bot - .5) out.push(`${where(g, E[1][1])}: the ruler's mark '${w}', ${m1} m, is off the ladder, which goes from 10^${top} to 10^${bot} m: another thing, or another end (${l > top ? 'top' : 'bot'}: ${l > top ? Math.ceil(l) : Math.floor(l)})`);
+      }
       if (made && F.has('tempo') && /^\s*TEMPO\s*$/.test(f.bare.slice(...F.get('tempo')))) for (const x of new Map([...((/^const TEMPO = (.*);$/m.exec(way) || [])[1] || '').matchAll(/\[([\d.-]+), '([^']+)'\]/g)].reverse().map(x => [x[2], x[1]]))) needWords('pace.', x[0], 'src/script.mjs', `from ${x[1]} s on it says how fast time runs, '${x[0]}'`);
     }
     for (const m of f.bare.matchAll(/(?<![\w$.])([A-Za-z_]\w*)\.names\(/g)) {
       const d = declOf(m[1]), A = d && /^wayPath\(/.test(d[0].bare.slice(d[3], d[2])) ? pieces(f.bare, m.index + m[0].length) : null; if (!A || !A.list[1]) continue;
       for (const [w, g, i] of firsts(listAt(f, ...A.list[1]))) needWords('lbl.', w, where(g, i), `the scene has a label '${w}'`);
+      for (const [g, x, y] of listAt(f, ...A.list[1]) || []) { const E = listAt(g, x, y); if (E && E.length > 3) window(...nums(g, E.slice(2, 4).map(e => e.slice(1))), where(g, E[2][1] + /^\s*/.exec(g.bare.slice(E[2][1], E[2][2]))[0].length), `the label ${word(g.code.slice(E[0][1], E[0][2])) || (g.code.slice(E[0][1], E[0][2])).trim().slice(0, 30)} shows`); }
     }
     for (const m of f.bare.matchAll(/(?<![\w$.])([A-Za-z_]\w*)\s*=\s*wayHand\(/g)) if (made && mine.some(g => new RegExp(`(?<![\\w$.])${m[1]}\\.stops(?![\\w$])`).test(g.bare))) for (const k of Object.keys(G.STOPS)) needWords('ctl.', k, 'src/script.mjs', `it has a stop '${k}', a chip in explore mode (${m[1]}.stops)`);
   }
