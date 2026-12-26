@@ -1,38 +1,24 @@
 # Inside us: its sources
 
-This folder is the `src/` of the story package `packages/inside/`, a story told as one film: one unbroken way of the view
-through one world, true to scale, under the film layer's light. `node tools/packages/new.mjs <key> --film` writes it, a
-small real story that runs. From here to a finished one: `tools/packages/AUTHORING.md`, "From a working story to a
-finished one". Rewrite this file as the story grows: what it shows, its sets, where its data comes from.
+One unbroken picture from the living globe to a molecule, through a woman or a man. It opens in explore mode; its story is one short
+chapter in the hall. The contract between the parts, and how a part hangs in, is `SPEC.md` (section 9 for the builders); the plan for people `PLAN.md`.
 
-A line with `CHANGE:` says what you change there. `grep -rn CHANGE: packages/inside/src` lists them all.
-
-| File | What you write there |
+| File | What it holds |
 | --- | --- |
-| `BRIEF.md` | one page, first: the sentence, the running image, the pictures, the way, what is true, what is worst now |
-| `script.mjs` | the story: each line of the panel, what the voice says with it, and everything that moves while it does |
-| `sets/world.js` | the places of your world, in metres; the script's way names them |
-| `sets/data.js` | every number the story quotes, worked out from its source: `FACTS` |
-| `sets/cell.js`, `sets/globin.js` | the scenes, one a file: what stands there, in units of its own, and what its params do |
-| `models/blood.mjs` | makes `../data/blood.bin`, the models the scenes draw (`tools/forms/README.md`) |
-| `sets/trip.js` | the ruler: the things named on its ladder of sizes |
-| `sets/look.js` | the light: the film layer's; a line of yours only where yours differs |
-| `engine/e3_story.js` | `panelSays`: which line of each chapter stands out, and the numbers in the lines |
-| `engine/e4_explore.js` | explore mode: its controls, rows and tabs |
-| `text.json` | the labels' and explore mode's words (the chapters' are written there from the script) |
-| `build.mjs` | the list of the files in `sets/`: a scene more is a name more |
-| `test-data.mjs` | your own test: each number the story shows or says, worked out again |
-
-Written by tools, never by hand: `timeline.json`, `sets/way.js` and the chapters' words in `text.json` (from the script, by
-`score.mjs`), `voice.json` (how long each spoken line is), `program.json`, `shape.json` and `state-shape.json` (by the
-build). Every engine file that is not here is the film layer's (`tools/engine/defaults/film/`), because `engine/e1_head.js`
-begins with `//#extend film`; one of your own that begins with that line adds to it.
+| `script.mjs` | the one short chapter's lines (`node tools/story/score.mjs inside` writes `timeline.json`, `sets/way.js` and its words) |
+| `ways/<organ>.js` | the way into one organ: its places from the skin to its ends, its stops, its cards' marks |
+| `sets/tree.js` | the tree of places and every way between two of them; pure, walked by `test-tree.mjs` |
+| `sets/hand.js` | how the view goes along the ways: one eased, limited speed for wheel, pinch, stick, buttons and rides; pure, moved by `test-hand.mjs` |
+| `sets/world.js` | the one world in metres, where each figure stands now (`ROOT`), where a branch hangs (`mountOf`) |
+| `sets/hall.js`, `shell.js`, `organs.js` | the hall, the two skins, what is inside |
+| `wings/<name>.mjs` | a wing: another story's sets, fetched when one goes there |
+| `engine/e4_explore.js` | what one can do: the state, the panel's rows, the pointer, the address |
+| `models/fit.json` | how the atlas's organs lie in the two figures, and the places of the branches |
+| `look.mjs` | pictures of any place, a whole way in steps, a ride frame by frame, with what leaps |
 
 ```
-node tools/story/score.mjs inside --speak                               # after a change to the script: the files it writes, each new line measured with the voice
-node packages/inside/src/build.mjs && node tools/packages/scan.mjs      # after every change in src/
-node tools/story/shot.mjs inside --at 20,45                             # pictures of those story seconds (--headset: from the seat)
-node tools/story/all.mjs inside                                         # every check of the film at once
-node packages/inside/src/test-data.mjs                                  # the story's own test
-node tools/packages/check.mjs packages/inside --load                    # the package's rules, and the story in a page and in the headset's panel
+node packages/inside/src/build.mjs && node tools/packages/scan.mjs                         # after every change in src/
+node packages/inside/src/test-tree.mjs                                                     # the ways and the hand
+node packages/inside/src/look.mjs --way w.liver --back --twist 120 --out <folder>          # every hand-over of a way, frame by frame
+node tools/packages/check.mjs packages/inside --load                                       # the package's rules
 ```
