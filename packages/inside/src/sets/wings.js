@@ -13,14 +13,14 @@ const WINGS = (() => {
   const jobs = new Map(); let give = null, rest = 0, heard = false, plan = null, stuck = 0, stood = '', ago = 0, lwas = 0;   // (jobs: the work on each wing, which waits where it is while another is wanted more; rest: seconds the view has stood still; stuck: seconds without a step forward)
   // what of the shell a wing may use, name by name (src/wings.mjs, HOSTS), and all that its program is handed (GIVES)
   const shell = { pkgUrl: (k, f) => HOST.pkgUrl(k, f), get session() { return HOST.session; }, get bench() { return HOST.bench; } };
-  const gives = () => give || (give = { K, FX, FXK, THREE, HOST: shell, GL, XR, APP, KEY, T, TEXT, FITS, ROOT, VIEW: TRIP.view, TURN, late, late8, inSlices, bitsOf, inTurn, LENS, LOOK, D2R, clamp, smooth, makeKit, tagsOf, NETMAP, NETKIT, NETPROT, NETSHOW, NETDATA, netMapSet });
+  const gives = () => give || (give = { K, FX, FXK, THREE, HOST: shell, GL, XR, APP, KEY, T, TEXT, FITS, ROOT, VIEW: TRIP.view, TURN, late, late8, inSlices, bitsOf, inTurn, LENS, LOOK, D2R, clamp, smooth, makeKit, tagsOf, NETMAP, NETKIT, NETPROT, NETSHOW, NETDATA, netMapSet, netCellsSet, netSmallSet });
   // a wing: what is known of it, what has come of it (make: its program; W: that program's own things; at: how far each set has got), and when it was last wanted
   const wing = n => { let w = on.get(n); if (!w) { on.set(n, w = { name: n, D: WING_LIST[n], make: null, W: null, up: {}, half: new Set(), used: 0, mb: 0, t: 0, asked: 0, fail: '', parts: Object.keys(WING_LIST[n].sets) }); list.push(w); } return w; };
   function fetchIt(w) {
     if (w.asked) return; w.asked = 1; if (!heard) { heard = true; document.addEventListener('inside-wing', e => { const w = on.get(e.detail.name); if (w) w.make = e.detail.make; }); }
     const s = document.createElement('script'); s.src = HOST.pkgUrl(KEY, `wings/${w.name}.js`); s.onload = () => { s.remove(); if (!w.make) w.fail = 'it said nothing'; }; s.onerror = () => { s.remove(); w.asked = 0; w.fail = 'it could not be fetched'; }; document.head.appendChild(s);
   }
-  const wants = (w, fork) => w.parts.filter(k => !w.D.sets[k].fork || w.D.sets[k].fork === fork);
+  const wants = (w, fork) => w.parts.filter(k => !w.D.sets[k].net && (!w.D.sets[k].fork || w.D.sets[k].fork === fork));      // (what one waits for: never a network)
   // a set's files and its making, a turn at a time; then (hang) sent to the card and drawn once unseen, and only then on show
   function* make(w, k) {
     const W = w.W, id = w.name + ':' + k, d = W.SETS[k], ms = () => Math.max(1, TURN.end - performance.now()); API.at = id + ' files';
@@ -123,7 +123,7 @@ const WINGS = (() => {
   // (a place stands in the world as it is: the view is told in the world's own metres)
   function outdoors(w, S, V, dt) {
     const O = TRIP.own, q = w.V || (w.V = { f: O.f, q: O.q, lw: 0, t: 0, dt: 0, netOn: 0 }); let any = false; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = w.D.sets[k].lw; if (O.lw < l[0] && O.lw > l[3]) any = true; }
-    if (w.W.root) w.W.root.visible = any; if (!any) return; w.used = performance.now(); q.f = O.f; q.q = O.q; q.lw = O.lw; q.look = V.look; q.net = V.net; q.netOn = V.netOn; q.xr = V.xr; q.ar = !!LOOK.o.ar; q.end = V.end; q.t = w.t; q.dt = dt; w.W.drive(q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
+    if (w.W.root) w.W.root.visible = any; if (!any) return; w.used = performance.now(); q.f = O.f; q.q = O.q; q.lw = O.lw; q.look = V.look; q.net = V.net; q.nets = V.nets; q.netOn = V.netOn; q.xr = V.xr; q.ar = !!LOOK.o.ar; q.end = V.end; q.t = w.t; q.dt = dt; w.W.drive(q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
   }
   return API;
 })();

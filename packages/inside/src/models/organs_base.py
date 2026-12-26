@@ -7,7 +7,7 @@ Sources: Human Reference Atlas, united female and male v1.10 (CC BY 4.0, HuBMAP;
 the heart: packages/muscle/data/heart.bin (after Rodero et al. 2021, CC BY 4.0); the brain's folds: packages/cdk5live/data/brain.bin.
 What was made here and measured nowhere is said in src/notes/organs.md."""
 import os, sys, json, struct
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(HERE, '../../../../tools/forms')); sys.path.append(HERE)
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms')); HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(HERE)
 from kit import *
 from scipy import ndimage as ndi
 TMP = '/tmp/claude-0/s/160159453242/scratchpad'
@@ -155,7 +155,7 @@ def look(ms, name, cam=(0, 0, 1), at=None, size=(900, 900), high=None, up=(0, 1,
 # ------------------------------------------------------------ BodyParts3D --
 def wall_of(k):
     """The wall round the opened trunk as the figures' skin has it (data/shell.bin, its last ring): the skin's edge C and the wall's inner edge I, 192 places each, mm."""
-    d = gzip.decompress(open(os.path.join(HERE, '../../data/shell.bin'), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); o, c, _ = h['arrays'][k + '_ring']; a = np.frombuffer(d, np.int16, c, (8 + n + 3) // 4 * 4 + o).reshape(4, 17, 192, 12)[0, 16] / 32767 * 1000; C = a[:, :3] * .5 + np.array(h['meta'][k]['mid']) * 1000; I = C + a[:, 3:6] * .1; return back(k, C), back(k, I)
+    d = gzip.decompress(open(os.path.join(HERE, '../../data/shell.bin'), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); o, c, _ = h['arrays'][k + '_ring']; a = np.frombuffer(d, np.int16, c, (8 + n + 3) // 4 * 4 + o).reshape(4, 17, 192, 12)[0, 16] / 32767 * 1000; C = a[:, :3] * .5 + np.array(h['meta'][k]['mid']).reshape(-1, 3)[0] * 1000; I = C + a[:, 3:6] * .1; return back(k, C), back(k, I)
 
 def shell_of(k):
     """The figure's own closed skin (data/shell.bin, its finest mesh), points in our frame and triangles."""
