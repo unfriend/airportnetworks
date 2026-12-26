@@ -62,8 +62,12 @@ function treeOf({ fit, ways, xr = false, eye = 1.4 }) {
         // (evened out over a quarter of a tenfold, as the film layer's way is; near an end the window closes, so that the end is the key itself)
         const near = cl(min(lw - bottom, TOP - lw) / (2.4 * SOFT), 0, 1);
         for (const [dx, k] of ks) { const q = rawAt(lw + dx * near), v = k * pow(10, -(dx * near)); s += k; sw += v; for (let c = 0; c < 3; c++) wt[c] += v * q[c]; p += k * q[4]; y += k * q[5]; a += k * q[8]; }
-        for (let c = 0; c < 3; c++) o[c] = wt[c] / sw; o[3] = lw; o[4] = p / s; o[5] = y / s; const th = theta(lw); o[6] = who === 'w' ? th : 0; o[7] = who === 'm' ? th : 0; o[8] = who === 'w' ? a / s : 0; o[9] = who === 'm' ? a / s : 0; o[10] = rise(lw); return o;
+        for (let c = 0; c < 3; c++) o[c] = wt[c] / sw; o[3] = lw; o[4] = p / s; o[5] = y / s; const th = theta(lw); o[6] = who === 'w' ? th : 0; o[7] = who === 'm' ? th : 0; o[8] = who === 'w' ? a / s : 0; o[9] = who === 'm' ? a / s : 0; o[10] = rise(lw);
+        // (a headset: what is held still sinks from straight ahead to under the eyes, where a way says so)
+        if (xr && W && W.sink) { const k = sm((W.sink[0] - lw) / (W.sink[0] - W.sink[1])) * pow(10, lw), e = (o[5]) * D; o[1] += k * W.sink[2]; o[0] += k * W.sink[3] * sin(e); o[2] -= k * W.sink[3] * cos(e); } return o;
       } };
+    // (how far the branch's own levels have tipped at lw, degrees: W.tip { page, xr: [from, to, degrees] })
+    { const T = W && W.tip && W.tip[xr ? 'xr' : 'page']; r.tip = T ? lw => T[2] * sm((T[0] - lw) / (T[0] - T[1])) : () => 0; }
     rails.set(id, r); return r;
   }
 

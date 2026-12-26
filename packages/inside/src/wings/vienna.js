@@ -12,7 +12,7 @@
 function viennaMood(rows) {
   const T = [[7.3, '#ffe9d0', '#3a5a9c', '#1a2440'], [6.4, '#ffe2bf', '#5c7fb8', '#3c4450'], [6.0, '#ffdcb2', '#6688bc', '#4a5250'], [5.0, '#ffd6a8', '#6d8fc4', '#54584c'], [4.0, '#ffd09c', '#7492c8', '#5e5c46']];
   // (what lies behind: seen from 1,000 km up it is black, from 100 km nearly; blue only once one is in the air. [Z, low, overhead])
-  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070d1c', '#03060d'], [5.2, '#1b2d4e', '#070d1f'], [4.8, '#5f7690', '#102448'], [4.6, '#8799ae', '#1d3b70'], [4.0, '#aab4c0', '#345890'], [3.6, '#cbbfae', '#466ea6'], [2.6, '#dfc2a0', '#507db2'], [.4, '#e4c7a4', '#5883b6']];
+  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070d1c', '#03060d'], [5.2, '#1b2d4e', '#070d1f'], [4.8, '#5f7690', '#102448'], [4.6, '#8799ae', '#1d3b70'], [4.0, '#aab4c0', '#345890'], [3.6, '#c6bfae', '#466ea6'], [2.6, '#d8c4a5', '#5088b6'], [.4, '#ddc8a7', '#588eb8']];
   // (rows of its own where the sky changes faster than the giver's have it)
   { const mid = (a, b, Z) => { const k = (a.Z - Z) / (a.Z - b.Z), n = (p, q) => p + (q - p) * k, c = (p, q) => '#' + new THREE.Color(p).lerp(new THREE.Color(q), k).getHexString(), two = (p, q) => p.map((v, i) => (typeof v === 'number' ? n(v, q[i]) : c(v, q[i]))), o = { Z }; for (const j in a) if (j !== 'Z') o[j] = typeof a[j] === 'number' ? n(a[j], b[j]) : typeof a[j] === 'string' ? c(a[j], b[j]) : two(a[j], b[j]); return o; };
     rows = rows.slice(); for (const Z of [5.1, 4.85, 4.2]) { const i = rows.findIndex(m => m.Z < Z); rows.splice(i, 0, mid(rows[i - 1], rows[i], Z)); } }

@@ -19,10 +19,16 @@ def render(soup, pl, ss=2, ao=20, reach=None, keys=8, haze=None, back=None, far=
     e = rtcs.EmbreeScene(); TriangleMesh(e, soup.V, soup.I); t0 = time.time(); e.run(np.zeros((1, 3), F), np.array([[0, 0, 1]], F)); say(f'   ray tree of {len(soup.I) / 1e6:.1f} M triangles in {time.time() - t0:.0f} s'); W, H = pl.px * ss, pl.py * ss; back = back or pl.w * 2; reach = reach or pl.w * .03; row = 48; HM = hemi(ao * 8, 3); KH = hemi(keys * 8, 1); kt, kb = onb(KEY[None].astype(F)); eps = pl.w / pl.px * .15
     thick = thin or pl.w * .01; far = far if far is not None else pl.w * .4; q = Plate(pl.x, pl.y, pl.w, pl.h, W, pl.z); q.py = H; L = {k: np.array(v) for k, v in lit.items() if k != 'soft'}
     def part(j0):
-        j1 = min(H, j0 + row); r = rng(seed * 7919 + j0); jj, ii = np.mgrid[j0:j1, 0:W]; X, Y = q.xy(ii.ravel(), jj.ravel()); O = q.ray(X, Y, back).astype(F); n = len(O); D = np.broadcast_to(VIEW.astype(F), O.shape).copy(); g = e.run(O, D, output=1); t = g['primID']; ok = t >= 0
+        j1 = min(H, j0 + row); r = rng(seed * 7919 + j0); jj, ii = np.mgrid[j0:j1, 0:W]; X, Y = q.xy(ii.ravel(), jj.ravel()); O = q.ray(X, Y, back).astype(F); n = len(O); D = np.broadcast_to(VIEW.astype(F), O.shape).copy(); g = e.run(O, D, output=1); t = g['primID']; more = np.zeros(n, F)
+        for _ in range(8 if soup.veil else 0):
+            w = t >= soup.veil
+            if not w.any(): break
+            more[w] += g['tfar'][w] + eps * 3; g2 = e.run((O[w] + D[w] * more[w][:, None]).astype(F), D[w], output=1); t[w] = g2['primID']
+            for q_ in ('u', 'v', 'tfar'): g[q_][w] = g2[q_]
+        ok = t >= 0
         col = np.zeros((n, 3), F); nv = np.zeros((n, 3), F); nv[:, 2] = 1; hgt = np.full(n, -far, F); kind = np.full(n, 255, np.uint8); 
         if ok.any():
-            tri = t[ok]; ix = soup.I[tri]; U, V = g['u'][ok], g['v'][ok]; w = np.stack([1 - U - V, U, V], 1)[..., None]; N = norm((soup.N[ix] * w).sum(1)); C = (soup.C[ix] * w).sum(1); K = soup.K[tri]; d = g['tfar'][ok]; P = O[ok] + D[ok] * d[:, None]; s = np.sign((N @ -VIEW)); N = N * np.where(s == 0, 1, s)[:, None].astype(F)
+            tri = t[ok]; ix = soup.I[tri]; U, V = g['u'][ok], g['v'][ok]; w = np.stack([1 - U - V, U, V], 1)[..., None]; N = norm((soup.N[ix] * w).sum(1)); C = (soup.C[ix] * w).sum(1); K = soup.K[tri]; d = g['tfar'][ok] + more[ok]; P = O[ok] + D[ok] * d[:, None]; s = np.sign((N @ -VIEW)); N = N * np.where(s == 0, 1, s)[:, None].astype(F)
             if soup.tint: C = soup.tint(P, N, C, K)
             m = len(P); A = P + N * eps; T, B = onb(N); a = np.zeros(m, F); sk = np.zeros((m, 3), F); pick = r.integers(0, 8, m); rot = r.random(m) * 6.2832; c_, s_ = np.cos(rot).astype(F)[:, None], np.sin(rot).astype(F)[:, None]; T, B = T * c_ + B * s_, B * c_ - T * s_
             for k in range(ao):

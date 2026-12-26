@@ -6,16 +6,17 @@ SETS.globin = function (K) {
   const add = (m, name) => { m.name = name; m.frustumCulled = false; L.g.add(m); return m; }, free = { value: -2.3 }, crowd = { uniforms: { uClear: free }, head: 'uniform float uClear;' };
   // (none of the crowd nearer to your seat than .9 view units, nor nearer than the one we look at by more than `free`)
   const to = p => `length(fxSeat() - (uSI * modelMatrix * vec4(${p}, 1.0)).xyz)`, clear = p => `smoothstep(0.9, 1.4, ${to(p)}) * smoothstep(uClear, uClear + 0.9, ${to(p)} - ${to('vec3(0.0)')})`;
-  // the crowd: the nearest as copies of the model, the rest as balls
+  // the crowd: the nearest as copies of the model, the rest as balls; the nearest first, so that none is drawn that the haze has taken (FX.seen; 3.5: a ball's size and its drift)
   const P = MODELS.arr('blood', 'crowd'), N = P.length / 3, NEAR = [0, 40, 340], drift = '0.45 * sin(uT * vec3(0.7, 0.9, 0.8) + float(gl_InstanceID) * vec3(1.0, 2.0, 3.0))', put = (a, i, r) => a.set([P[3 * i] / 100, P[3 * i + 1] / 100, P[3 * i + 2] / 100, r]);
+  const off = Float32Array.from({ length: N }, (_, i) => Math.hypot(P[3 * i], P[3 * i + 1], P[3 * i + 2]) / 100), seen = (m, from, n, name) => add(FX.seen(set, m, off.subarray(from, from + n), 3.5), name);
   for (const l of [0, 1]) {
     const from = NEAR[l], n = NEAR[l + 1] - from, g = FX.inst(MODELS.geo('blood', 'copy', l), n), q = new THREE.Quaternion();
     for (let i = 0; i < n; i++) { put(g.attributes.iPos.array.subarray(4 * i, 4 * i + 4), from + i, A); q.setFromEuler(new THREE.Euler(6 * hash(i), 6 * hash(i + .3), 6 * hash(i + .6))); g.attributes.iQuat.array.set([q.x, q.y, q.z, q.w], 4 * i); }
-    add(new THREE.Mesh(g, FX.solid(set, { ...crowd, geo: g, wrap: .3, coat: .15, move: `at.xyz += ${drift}; at.w *= ${clear('at.xyz')}; if (at.w < 0.001) on = 0.0;` })), 'crowd');
+    seen(new THREE.Mesh(g, FX.solid(set, { ...crowd, geo: g, wrap: .3, coat: .15, move: `at.xyz += ${drift}; at.w *= ${clear('at.xyz')}; if (at.w < 0.001) on = 0.0;` })), from, n, 'crowd');
   }
   const balls = FX.beads(set, N - NEAR[2], { ...crowd, rough: .55, wrap: .3, move: `P += ${drift}; r *= ${clear('P')};` });
   for (let i = 0; i < N - NEAR[2]; i++) { put(balls.at.iPos.subarray(4 * i, 4 * i + 4), i + NEAR[2], 2.7); balls.at.iCol.set([i % 2 ? 180 : 196, i % 2 ? 52 : 86, i % 2 ? 62 : 84, 0], 4 * i); }
-  add(balls.sent(), 'balls');
+  seen(balls.sent(), NEAR[2], N - NEAR[2], 'balls');
   // beyond the crowd: a ground with the same lumps in its grain, so that nobody sees where the copies end
   add(new THREE.Mesh(new THREE.SphereGeometry(1000, 64, 32), FX.solid(set, { col: '#a03038', rough: .5, wrap: .3, grain: { tile: 5, scale: .011, bump: 1, col: .5 } })), 'ground').position.y = -1030;
   // the one we came for: solid, then a shell of glass (part: how much of it is there), its four seats inside, and the oxygen
