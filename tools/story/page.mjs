@@ -15,6 +15,7 @@
 // own see-through parts over a plain drawn room, as the headset lays them over yours.
 import { root } from './lib.mjs';
 import { sheet } from '../lib/sheet.mjs';
+import { SAID, whyNot } from '../lib/refused.mjs';
 const { serve } = await import('../lib/serve.mjs'), { launch, setTestPage } = await import('../lib/browser.mjs');
 
 // a room to stand in for yours behind an AR picture: a pale wall with a window, a shelf, a wooden floor and a sofa (drawn here, nobody's)
@@ -142,17 +143,19 @@ export async function start() {
   async function page(key, { w = 1280, h = 720, bare = false, lens = 3, scale = 1, headset = '', fov = 84, look = 0, tilt = 0, route = null } = {}) {
     const words = !!headset && !bare; if (headset) { bare = true; lens = 0; }   // (words: a headset's labels, unless bare)
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale }), p = await ctx.newPage(), errors = [], dead = () => ({ p, errors, dead: true, close: () => ctx.close() });
+    const not = whyNot(root, key); if (not) { errors.push(not); return dead(); }
     await setTestPage(ctx); if (route) await route(ctx);   // (route: a trial's own files in place of some, for a tool of a story's)
     const say = e => { if (!/favicon|Failed to load resource|GL Driver Message|narration|net::ERR_ABORTED/.test(e) && !errors.includes(e)) errors.push(e.slice(0, 1500)); };
     p.on('pageerror', e => say(e.stack || e.message)); p.on('console', m => { if (m.type() === 'error') say(m.text()); else if (m.type() === 'warning' && /lens|Shader|WebGL/.test(m.text())) say(m.text()); });
     p.on('response', r => { if (r.status() >= 400 && !/favicon|api\/ping/.test(r.url())) say(`${r.status()} ${r.url().replace(srv.url, '')}`); });
     p.setDefaultTimeout(240000);
     await p.goto(`${srv.url}index.html#${key}&t=0`);
-    // (a story that throws as it starts is not waited for)
+    // (a story that throws as it starts, or that the app will not open, is not waited for)
     const threw = () => errors.some(e => /factory threw|failed while it was built|could not be built/.test(e)); let over = false;
-    const early = (async () => { while (!over && !threw()) await new Promise(r => setTimeout(r, 200)); })();
+    const refused = async () => { let r = ''; try { r = await p.evaluate(SAID, key); } catch (e) { /* the page is still on its way */ } if (r) say(whyNot(root, key, r)); return !!r; };
+    const early = (async () => { while (!over && !threw() && !await refused()) await new Promise(r => setTimeout(r, 200)); })();
     await Promise.race([early, p.waitForFunction(() => { try { return document.querySelector('#nogl').style.display === 'grid' || (HOST.cur && HOST.cur.peek('LOAD.done && APP.t >= 0 && !!GL.camera')); } catch (e) { return false; } }, null, { timeout: 240000 }).catch(() => say('the story did not load within 240 s'))]); over = true;
-    if (threw() || errors.some(e => /did not load/.test(e))) return dead();
+    if (threw() || errors.some(e => /did not load|^the app does not open|^packages\/index\.json does not/.test(e))) return dead();
     if (await p.evaluate(() => document.querySelector('#nogl').style.display === 'grid')) { say('the story did not load'); return dead(); }
     await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' + (bare ? BARE : '') });
     if (headset === 'ar') await p.evaluate(r => { const d = document.createElement('div'); d.innerHTML = r; d.setAttribute('style', 'position:fixed;inset:0;z-index:-1;visibility:visible !important'); d.firstChild.setAttribute('style', 'width:100%;height:100%;display:block'); document.body.prepend(d); for (const e of [document.body, document.querySelector('#gl')]) e.style.setProperty('background', 'transparent', 'important'); }, ROOM);

@@ -44,6 +44,7 @@ import { strip, lint } from './lint.mjs';
 import { shellRelease } from '../lib/shell.mjs';
 import { fingerprint } from '../lib/fingerprint.mjs';
 import { args as parseFlags } from '../lib/args.mjs';
+import { whyNot } from '../lib/refused.mjs';
 import { sources } from './where.mjs';
 import { looker } from './look.mjs';
 import { named as namedIn, wrong, nearest, unshown, namesOf, NAME_TODO } from '../engine/names.mjs';
@@ -748,13 +749,13 @@ async function load() {
       const wait = p.waitForFunction(k => {
         if (typeof HOST !== 'object') return false;
         if (HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done')) return 'loaded';
-        const m = HOST.packages && HOST.packages.get(k);
-        return m && m.refused ? 'refused' : false;
+        const m = HOST.packages && HOST.packages.get(k), t = (document.getElementById('ldLine') || {}).textContent || '';
+        return m && m.refused ? 'refused' : !HOST.busy && !HOST.cur && /needs a newer version of the app|^Could not load|'s file did not/.test(t) ? t : false;
       }, name, { timeout: 180000 }).then(h => h.jsonValue());
       wait.catch(() => {});
       const got = await Promise.race([wait, brokeP.then(() => 'error')]);
       if (got === 'error') { await settle(500); stopped = true; throw new Error(''); }
-      if (got === 'refused') throw new Error(`the shell refuses the story (its card says it needs a newer version of the app: story.json's api, needs or engine is beyond this app's)`);
+      if (got !== 'loaded') throw new Error(whyNot(root, name, got, base));
       // (loaded: an error from here on is named after the load, up to the first chapter, and no longer stops the check)
       phase = 'after it loads';
       const T = await p.evaluate(() => HOST.cur.peek('T_END'));

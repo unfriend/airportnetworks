@@ -14,6 +14,7 @@ import { OPENING } from '../lib/manifest.mjs';
 import { root, FIELDS, readDecl, storyOf, momentsOf, middles, seconds, fill } from './lib.mjs';
 import { part } from './part.mjs';
 import { isFilm } from '../engine/groups.mjs';
+import { whyNot } from '../lib/refused.mjs';
 
 const { values: V, positionals } = args({ tool: 'tools/story/test-story-tools.mjs', usage: 'node tools/story/test-story-tools.mjs [--browser [key]]', about: 'The story tools\' own test.', positionals: '[key]', flags: { browser: { type: 'boolean', help: 'the tools that draw, run on one story (hello)' } } });
 const here = path.dirname(fileURLToPath(import.meta.url)); let n = 0, bad = 0;
@@ -45,6 +46,14 @@ async function followed(k, at) {
     seen.push(w); if (near.join() !== n || (c && dear.join() !== c)) wrong.push([w, r]);
   }
   ok(seen.length === 8 && !wrong.length && !pg.errors.length, `${k}: a surface is there when it is there, however it was first seen: ${seen.join(', ')}`, [wrong, pg.errors]); await app.end();
+}
+
+// a story the app refuses, or whose file does not come, is said at once: not waited for
+async function unopened(k) {
+  const { start } = await import('./page.mjs'), app = await start(), r = [];
+  const refuse = ctx => ctx.route('**/packages/index.json*', async h => { const f = await h.fetch(), J = await f.json(); J.packages.find(p => p.key === k).needs = 9999; await h.fulfill({ json: J }); }), lose = ctx => ctx.route(`**/packages/${k}/main.js*`, h => h.fulfill({ status: 404, body: '' }));
+  for (const route of [refuse, lose]) { const t = Date.now(), pg = await app.page(k, { w: 480, h: 270, route }); r.push([pg.dead, Date.now() - t, pg.errors.join(' | ')]); await pg.close(); }
+  ok(r.every(x => x[0] && x[1] < 60000) && /asks for a newer app/.test(r[0][2]) && /Could not load/.test(r[1][2]), `${k}: a page that will not open says so at once (${r.map(x => Math.round(x[1] / 1000) + ' s').join(', ')})`, r); await app.end();
 }
 
 // ---- what the stories declare
@@ -89,7 +98,8 @@ async function followed(k, at) {
   // (gate.mjs draws its scenes over the example package: the one name there is)
   const found = files.flatMap(f => { const t = code(f); return keys.filter(k => new RegExp(`(['"\`/])${k}(?=['"\`/])`).test(t) && !(k === 'hello' && /gate\.mjs$/.test(f))).map(k => `${path.relative(root, f)}: ${k}`); });
   ok(!found.length, `no story's key in the ${files.length} files they share`, found.join(', '));
-  const ends = new Map(keys.map(k => [k, storyOf(k).end]).filter(([, e]) => e)), num = files.flatMap(f => { const t = code(f); return [...ends].filter(([, e]) => new RegExp(`(?<![\\w.#%-])${String(e).replace('.', '\\.')}(?![\\w.%])`).test(t) && e > 60 && ![90, 100, 120, 128, 160, 180, 200, 240, 300, 320, 360, 420, 480, 500].includes(e)).map(([k, e]) => `${path.basename(f)}: ${e}, ${k}'s end`); });
+  // (a whole number of two figures is anybody's: greenleaf ends at 78 s, and one of the gate's balls has 78 sides)
+  const ends = new Map(keys.map(k => [k, storyOf(k).end]).filter(([, e]) => e)), num = files.flatMap(f => { const t = code(f); return [...ends].filter(([, e]) => new RegExp(`(?<![\\w.#%-])${String(e).replace('.', '\\.')}(?![\\w.%])`).test(t) && (e > 99 || e % 1) && ![100, 120, 128, 160, 180, 200, 240, 300, 320, 360, 420, 480, 500].includes(e)).map(([k, e]) => `${path.basename(f)}: ${e}, ${k}'s end`); });
   ok(!num.length, 'no story\'s end either', num.join(', '));
 }
 
@@ -124,6 +134,15 @@ async function followed(k, at) {
   ok(r.status === 1 && /slices cuts the sets of a list.*sets is not a list here/.test(t), 'a build that asks for slices and gives its sets as one text is told so', t);
 }
 
+// ---- a story the app will not open: why, and what to run
+{
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'story-tools-')), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), typeof t === 'string' ? t : JSON.stringify(t)); };
+  const say = (needs, listed, said) => { put('sw.js', "const VERSION = 'networks-v407';\n"); put('packages/x/story.json', { key: 'x', api: 1, engine: 1, needs }); put('packages/index.json', { packages: listed === null ? [] : [{ key: 'x', needs: listed }] }); return whyNot(d, 'x', said); };
+  const L = [[say(407, 407), /^$/], [say(408, 408), /"needs": 408, a newer app than this one, 407 .*Write "needs": 407 there, then node tools\/packages\/scan\.mjs/], [say(407, 408), /index\.json is older than its story\.json/], [say(407, null), /does not list x, .*scan\.mjs/], [say(407, 407, 'refused'), /by its api \(1\) or its engine \(1\)/],
+    [say(407, 407, 'The X story needs a newer version of the app'), /asks for parts engine\.js has not\. node tools\/engine\/pack\.mjs/], [say(407, 407, 'Could not load the x story'), /Could not load the x story\. Is packages\/x\/main\.js what its sources build/]].filter(([t, re]) => !re.test(t));
+  ok(!L.length, 'a story the app will not open: the reason and what to run', L.map(String)); fs.rmSync(d, { recursive: true, force: true });
+}
+
 // ---- by hand: the four that draw
 if (V.browser) {
   const k = positionals[0] || 'hello', S = storyOf(k), d = fs.mkdtempSync(path.join(os.tmpdir(), 'story-tools-')), at = S.end ? String(Math.round(S.end / 2)) : '10', same = (a, b) => fs.readFileSync(a).equals(fs.readFileSync(b)), pngs = o => fs.readdirSync(o).filter(f => /\.png$/.test(f)).map(f => path.join(o, f));
@@ -132,6 +151,7 @@ if (V.browser) {
   const f = run('film', k, '--from', at, '--to', String(+at + .5), '--fps', '10', '--out', d + '/f'), R = fs.existsSync(d + '/f/report.json') ? JSON.parse(fs.readFileSync(d + '/f/report.json', 'utf8')) : []; ok(f.code === 0 && R.length === 6 && R.every(Boolean), `${k}: half a second frame by frame`, f.text);
   const c = run('cost', k, '--at', at, '--json', d + '/c.json'), C = fs.existsSync(d + '/c.json') ? JSON.parse(fs.readFileSync(d + '/c.json', 'utf8')) : []; ok(C.length === 1 && C[0].ms > 3.5 && C[0].tris > 0 && Object.keys(C[0].layers).length > 0, `${k}: what the moment costs`, c.text);
   const s = run('seat', k, '--at', at); ok([0, 1].includes(s.code) && /nearest \d+\.\d\d m/.test(s.text), `${k}: how near it comes`, s.text); fs.rmSync(d, { recursive: true, force: true });
+  await unopened(k);
   await followed(k, +at);
 }
 console.log(`${n - bad} of ${n} checks passed`); process.exitCode = bad ? 1 : 0;
