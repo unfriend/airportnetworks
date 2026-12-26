@@ -3636,9 +3636,15 @@ const LIVING=(()=>{
  set.group.traverse(o=>{if(o.isGroup)o.renderOrder=10;if(/^(clouds|air)$/.test(o.name))o.material.uniforms.uA=over;if(o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=0;o.material.polygonOffsetUnits=-9000;plain(o.material);}});return set;
  }
  const uPlain={value:0},BACK=`
-uniform float uPlain; vec3 unCurve(vec3 y) { y = clamp(y, 0.0, 0.985); vec3 b = 0.5 - 1.7 * y, a = 12.4 * (1.0 - y); return (sqrt(max(b * b + 0.744 * y * (1.0 - y), 0.0)) * 1.0 - b) / a; }
-void main() { mainAsItWas(); if (uPlain > 0.5) { float k = max(gl_FragColor.a, 0.02); gl_FragColor.rgb = gl_FragColor.a > 0.02 ? unCurve(gl_FragColor.rgb / k) * k : unCurve(gl_FragColor.rgb); } }`;
- function plain(m){if(!m.fragmentShader||m.userData.plain)return;m.userData.plain=true;if(m.fragmentShader.split('void main()').length!==2)throw new Error('globe: a shader with no main of its own: '+m.name);m.fragmentShader=m.fragmentShader.replace('void main()','void mainAsItWas()')+BACK;m.uniforms.uPlain=uPlain;m.needsUpdate=true;}
+uniform float uPlain; vec3 unCurve(vec3 y) { y = max(y, 0.0); y = min(y, 0.78) + 0.13 * (1.0 - exp(-max(y - 0.78, 0.0) / 0.13)); vec3 b = 0.5 - 1.7 * y, a = 12.4 * (1.0 - y); return (sqrt(max(b * b + 0.744 * y * (1.0 - y), 0.0)) * 1.0 - b) / a; }
+void main() { mainAsItWas(); if (uPlain > 0.5) {
+#ifdef THIN
+gl_FragColor = vec4(unCurve(gl_FragColor.rgb), 1.0 - (1.0 - gl_FragColor.a) * (1.0 - gl_FragColor.a));
+#else
+float k = max(gl_FragColor.a, 0.02); gl_FragColor.rgb = gl_FragColor.a > 0.02 ? unCurve(gl_FragColor.rgb / k) * k : unCurve(gl_FragColor.rgb);
+#endif
+} }`;
+ function plain(m){if(!m.fragmentShader||m.userData.plain)return;m.userData.plain=true;if(m.fragmentShader.split('void main()').length!==2)throw new Error('globe: a shader with no main of its own: '+m.name);m.fragmentShader=m.fragmentShader.replace('void main()','void mainAsItWas()')+BACK;m.uniforms.uPlain=uPlain;if(m.name==='air')m.defines=Object.assign({THIN:1},m.defines);m.needsUpdate=true;}
  const NETS=(()=>{
  const{NET,bestPath}=AIRNET,N={sel:-1,way:null,towers:false,t0:0,tower:0},CYAN=[.30,.88,1],VIOLET=[.72,.52,1],ok=i=>Number.isInteger(i)&&i>=0&&i<NET.N,SHOW=[6.98,6.62];let shown=null,hl=null;
  const light=i=>{if(shown===i)return;shown=i;const nb=ok(i)?Array.from(NET.adj.subarray(NET.adjS[i],NET.adjS[i+1])):null;hl=set.highlight('sel',nb&&nb.map(j=>[i,j]),CYAN,{radius:.0015,spread:.5,seed:i+1});};
@@ -3664,15 +3670,24 @@ void main() { mainAsItWas(); if (uPlain > 0.5) { float k = max(gl_FragColor.a, 0
  set.setAlpha(1-P.swap);over.value=1-P.swapc;set.update(S.world,t);NETS.after(P,o.net||0);U.uSun.value.set(sun[0],sun[1],sun[2]);
  {let a=(t*.0012)%(2*Math.PI);a+=(CLOUDS-a)*k;U.uCl.value.set(Math.cos(a),Math.sin(a));}U.uClear.value.w=P.like;
  }
- const all=new THREE.Group();all.name='living';all.add(root,VIA.root);
- const thing=(k,group)=>{const uA={value:0};up[k]=true;return{group,uA,labels:[],anchors:{},setAlpha(a){uA.value=a;if(!a)group.visible=false;},update(){}};};
+ const STARS=26,sky=(()=>{
+ let n=1;const N=1100,rnd=()=>{n=(n*16807)%2147483647;return n/2147483647;},p=new Float32Array(N*3),c=new Float32Array(N*3),g=new THREE.BufferGeometry();
+ for(let i=0;i<N;i++){const y=rnd()*2-1,a=rnd()*2*Math.PI,r=Math.sqrt(1-y*y),b=.10+.90*Math.pow(rnd(),7),h=rnd();p.set([r*Math.cos(a),y,r*Math.sin(a)],3*i);c.set([b*(h<.3?1:.84),b*.92,b*(h<.3? .78:1)],3*i);}
+ g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1.01);
+ const m=new THREE.ShaderMaterial({name:'stars',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uA:{value:1},uSize:{value:2}},vertexShader:'attribute vec3 color; varying vec3 vC; uniform float uSize, uA; void main() { float b = color.g; vC = color * uA * (0.35 + 0.65 * b); gl_PointSize = uSize * (0.75 + 0.9 * b); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+ fragmentShader:'precision mediump float; varying vec3 vC; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; gl_FragColor = vec4(vC * max(1.0 - dot(q, q), 0.0), 1.0); }'});
+ const o=new THREE.Points(g,m);o.name='stars';o.scale.setScalar(STARS);o.renderOrder=-5;return o;
+ })();
+ const all=new THREE.Group();all.name='living';
+ const thing=(k,what)=>{const uA={value:0},group=new THREE.Group();group.add(what);all.add(group);up[k]=true;return{group,uA,labels:[],anchors:{},mood:{top:'#04060b',low:'#04060b',pool:'#070a12',size:1.2},scene:'world',stop:.001,setAlpha(a){uA.value=a;group.visible=a>0;},update(){}};};
  const give={
  flights:{prep:()=>true,bits:function*(){VIA.make();VIA.root.traverse(o=>{if(o.material)plain(o.material);});yield;return thing('flights',VIA.root);}},
- world:{prep:ms=>SETS.world.prep(ms),bits:function*(){make();yield;return thing('world',root);}},
+ world:{prep:ms=>SETS.world.prep(ms),bits:function*(){make();yield;const w=thing('world',root);w.group.add(sky);return w;}},
  };
  const seat=new THREE.Vector3(),_z=new THREE.Vector2(),o={net:0};
  function drive(V){
  const P=OUTSIDE.seen(V),px=V.xr?0:2/(Math.max(1,GL.renderer.domElement.clientHeight||800)*GL.camera.projectionMatrix.elements[5]);uPlain.value=FX.u.uFin.value<.5?1:0;o.net=V.netOn||0;K.U.uTime.value=V.t;K.U.uPx.value=V.xr?XR.viewH*.5*XR.R:GL.renderer.getDrawingBufferSize(_z).y*.5;
+ {const a=V.ar?0:1-OUTSIDE.on([6.75,6.35],P.Z,OUTSIDE.step);sky.visible=a>0;sky.quaternion.set(P.q[0],P.q[1],P.q[2],P.q[3]);sky.material.uniforms.uA.value=a;sky.material.uniforms.uSize.value=V.xr?4:2.4*GL.renderer.getPixelRatio();}
  root.visible=!!up.world&&P.swapc<1;on.world=root.visible?1:0;if(root.visible)put(P,V.t,o);
  on.flights=up.flights&&VIA.put(P,V.t,o.net,px,seat.set(0,0,V.xr?0:99))?1:0;
  }
