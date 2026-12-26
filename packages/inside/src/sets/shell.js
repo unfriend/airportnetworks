@@ -33,6 +33,7 @@ ${CUT}
   // glass: the far half of the same skin, solid and night blue, so that a figure brings its own dark into a bright hall; before it, with the organs between, one clear layer, a mirror at its edges
   const GLASSHEAD = 'uniform float uLine; varying float vLine;\n', DARK = `vLine = p.y + 0.010 * sin(p.x * 23.0 + p.z * 11.0); vCol = vec4(uCol, uRM.x); vBake = vec4(0.7, 0.0, 0.0, 0.0); n = -n;`, CLEAR = `vLine = p.y + 0.010 * sin(p.x * 23.0 + p.z * 11.0); vCol = vec4(uCol, uRM.x); vBake = vec4(1.0, 1.0 - aHid, 0.0, 0.0);`;
   const DARKBODY = `fxCov *= fxEdge(vLine - uLine); { float e = 1.0 - clamp(dot(m.n, V), 0.0, 1.0); m.emi += vec3(0.020, 0.048, 0.090) * e * e * e; m.emi += vec3(0.75, 0.80, 0.82) * exp(-max(vLine - uLine, 0.0) * 260.0); }`, CLEARHEAD = GLASSHEAD + '#ifdef attribute\nattribute float aHid;\n#endif\n', CLEARBODY = `fxCov *= fxEdge(vLine - uLine) * m.sun; m.sun = 1.0; { float e = 1.0 - abs(dot(m.n, V)); m.emi *= e * e; } m.emi += vec3(0.55, 0.62, 0.66) * exp(-max(vLine - uLine, 0.0) * 180.0) * step(uLine, 2.4);`;
+  const X = MODELS.meta('shell');
   // the wall round an opening: a band along its line (ring: C, where the skin ends, and E, to the wall's inner edge; a row for each stage). aW: metres along E, then shares of the fat and of the muscle, then how far it stands out; aS: how it tilts there
   const WALL = `
 attribute vec4 aW; attribute vec3 aS; uniform highp sampler2D uRing; uniform vec4 uAt, uTurn; uniform vec3 uMid; varying vec4 vS; varying vec3 vF, vT; varying float vL0;
@@ -103,6 +104,12 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
 { vec4 a = texture2D(uMeat, vec2(vUv.x * 5.0, vUv.y * 0.9)), b = texture2D(uMeat, vec2(vUv.x * 13.0 + 0.3, vUv.y * 2.1)); float red = smoothstep(0.42, 0.75, 1.0 - m.col.g / max(m.col.r, 1e-3)), f = 0.6 * a.b + 0.4 * b.b;
   m.col *= mix(1.0, 0.72 + 0.5 * f, red); m.col = mix(m.col, vec3(0.58, 0.36, 0.30), 0.28 * red * (1.0 - smoothstep(0.02, 0.22, a.b))); m.rough += 0.12 * (0.5 - f); }
 `;
+  // the head's section: the flu story's picture over it (its own head's: sets/head.js there), pale and dark in each tissue and its fine relief; lit as if the light came with the eye, for the half behind lies in its own shadow
+  const SECTION = `
+{ fxCov *= smoothstep(0.004, 0.014, abs(dot(m.n, V))); vec3 s = mix(vec3(0.5), texture2D(uCut, vUv).rgb, smoothstep(0.02, 0.26, vFlat)) * 2.0 - 1.0; int k = int(vK + 0.5); if (k == ${X.cut.hair}) s = vec3(0.0); m.col *= s.r > 0.0 ? mix(vec3(1.0), uPale[k], s.r) : mix(vec3(1.0), uDark[k], -s.r);
+  vec3 q1 = dFdx(vP), q2 = dFdy(vP), a = cross(q2, m.n), b = cross(m.n, q1); vec2 u1 = dFdx(vUv), u2 = dFdy(vUv); vec3 tu = a * u1.x + b * u2.x, tv = a * u1.y + b * u2.y; float iv = inversesqrt(max(max(dot(tu, tu), dot(tv, tv)), 1e-20)); m.n = normalize(m.n - (tu * s.g + tv * s.b) * iv * 0.42); m.rough = clamp(m.rough * (1.0 - 0.18 * s.r), 0.08, 1.0);
+  float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = max(m.open, 0.46 + 0.42 * fc); m.sun = max(m.sun, 0.34 * fc * fc); m.emi += m.col * 0.09; m.coat *= smoothstep(0.32, 0.85, fc); m.rough = mix(max(m.rough, 0.95), m.rough, look); }
+`;
   // a wall's profile: [metres, share of the fat, share of the muscle, stands out, kind (-2 on the skin, -1 its rounded edge), open to the sky]
   const PROF = [[-.0038, 0, 0, -.0016, -2, 1], [-.0012, 0, 0, .0002, -2, 1], [-.0004, 0, 0, .0005, -2, 1], [.0002, 0, 0, .0002, -1, 1], [.0007, 0, 0, 0, 0, 1], [.0026, 0, 0, 0, 0, .95], [.0027, 0, 0, -.0005, 0, .8], [.0046, 0, 0, -.0004, 0, .85], [.0046, .04, 0, .0004, 0, .9], [.0046, .25, 0, .0018, 0, 1], [.0046, .55, 0, .0021, 0, 1], [.0046, .85, 0, .0014, 0, .9], [.0046, 1, 0, 0, 0, .7], [.0046, 1, .1, -.0004, 0, .7], [.0046, 1, .35, .0004, 0, .8], [.0046, 1, .7, .0005, 0, .75], [.0046, 1, .95, 0, 0, .6], [.0046, 1, 1, -.0012, 0, .5], [.0046, 1, .99, -.005, 0, .3], [.0046, 1, .96, -.011, 0, .1]];
   const band = (() => {
@@ -112,7 +119,7 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
   })();
   // what a line at height y has not passed yet, and what it has
   const below = (g, y) => { const R = g.userData.rows; let i = 0; while (i < R.length - 1 && R[i][1] > y + .03) i++; g.setDrawRange(3 * R[i][2], Infinity); }, above = (g, y) => { const R = g.userData.rows; let i = R.length; while (i > 1 && R[i - 1][0] < y - .03) i--; g.setDrawRange(0, i < R.length ? 3 * R[i][2] : Infinity); };
-  const X = MODELS.meta('shell'), CLOTH = { value: new THREE.Color('#c9cbcd').convertSRGBToLinear() };
+  const CLOTH = { value: new THREE.Color('#c9cbcd').convertSRGBToLinear() };
   for (const w of ['w', 'm']) {
     const g = fig[w] = new THREE.Group(), share = { value: 1 }, turn = v4(), turnM = { value: new THREE.Matrix3() }, open = v4(), line = { value: 9 }, x = X[w], col = w === 'w' ? '#ece6dc' : '#e6e4df'; turn.value.y = 1;
     for (const i of [0, 1]) MODELS.geo('shell', w + ['', '_lining'][i]).setAttribute('aStage', new THREE.BufferAttribute(MODELS.arr('shell', w + '_stage' + i), 4, true));
@@ -138,7 +145,7 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
       const a = new THREE.Mesh(band, mat); a.frustumCulled = false; a.visible = false; a.userData.at = at; g.add(a); return a;
     });
     // what lies in the opened head's middle, and under the arm's skin
-    const plate = new THREE.Mesh(MODELS.geo('shell', w + '_head'), FX.solid(set, { geo: MODELS.geo('shell', w + '_head'), rough: .45, coat: .25, wrap: .35, near: 1, part: share, side: THREE.DoubleSide, uniforms: { ...M }, head: VS, move: 'sway(p, n, 0.0);', body: 'fxCov *= smoothstep(0.004, 0.014, abs(dot(m.n, V)));' }));   // (edge on it would draw a hair line through the brow)
+    const cutGeo = MODELS.geo('shell', w + '_head'), plate = new THREE.Mesh(cutGeo, FX.solid(set, { geo: cutGeo, rough: .42, coat: .34, wrap: .26, uv: true, near: 1, part: share, side: THREE.DoubleSide, uniforms: { ...M, uAcross: V(x.axes.slice(0, 3)), uCut: { value: MODELS.tex('shell', 'cut') }, uPale: { value: X.cut.pale.map(a => new THREE.Vector3(...a)) }, uDark: { value: X.cut.dark.map(a => new THREE.Vector3(...a)) } }, head: VS + '\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vK; varying float vFlat;\n#ifdef attribute\nuniform vec3 uAcross;\n#endif\n', fhead: `uniform sampler2D uCut; uniform vec3 uPale[${X.cut.pale.length}], uDark[${X.cut.pale.length}]; `, move: 'vK = aKind.x; vFlat = abs(dot(n, uAcross)); sway(p, n, 0.0);', body: SECTION }));
     const flesh = new THREE.Mesh(MODELS.geo('shell', w + '_arm'), FX.solid(set, { geo: MODELS.geo('shell', w + '_arm'), rough: .4, coat: .2, wrap: .35, uv: true, near: 1, part: share, uniforms: { ...M, uMeat: { value: MODELS.tex('shell', 'meat', { repeat: true }) } }, head: VS, fhead: 'uniform sampler2D uMeat; ', move: 'sway(p, n, 1.0);', body: FIBRES }));
     const vault = !x.sign ? new THREE.Group() : new THREE.Mesh(MODELS.geo('shell', w + '_vault'), FX.solid(set, { geo: MODELS.geo('shell', w + '_vault'), coat: .2, wrap: .3, near: 1, soft: true, part: share, uniforms: { ...M, uOpen: open }, head: VS + 'varying float vGo;\n', fhead: 'uniform vec4 uOpen; ', move: 'vGo = aBake.y * 2.0; vBake.y = 0.15; sway(p, n, 0.0);', body: 'fxCov *= fxEdge(vGo - uOpen.y);' }));
     for (const a of [plate, flesh, vault]) { a.visible = a.frustumCulled = false; g.add(a); }

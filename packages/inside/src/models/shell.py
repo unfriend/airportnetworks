@@ -359,7 +359,7 @@ def pack():   # both figures' forms, sheets and openings into data/shell.bin
         I[k + '_cloth'] = web(pic[:, :, 4].reshape(SHEET // 2, 2, SHEET // 2, 2).mean((1, 3)).astype(np.uint8), quality=92)
         I[k] = open(kept, 'rb').read(); ring, st, hid, rb, more, X[k], fit[k] = O.opened(k, L, kit); A.update({f'{k}_hid{i}': a for i, a in enumerate(hid)}); M.update({k + '_' + n: g for n, g in more.items()}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
         for i, t in enumerate(st): A[f'{k}_stage{i}'] = t
-    I['meat'] = web(O.meat(), quality=88, exact=True, alpha_quality=88); kit.film(kit.data_file(__file__, 'shell'), M, A, I, X, order=lambda m: m); O.A.also(fit)
+    I['cut'], X['cut'] = O.picture(); I['meat'] = web(O.meat(), quality=88, exact=True, alpha_quality=88); kit.film(kit.data_file(__file__, 'shell'), M, A, I, X, order=lambda m: m); O.A.also(fit)
 if __name__ == '__main__':   # shell.py w | m: a figure worked out (some minutes; kept in SHELL_TMP); shell.py pack: data/shell.bin
     sys.path.insert(0, os.path.join(B.HERE, '../../../../tools/forms')); import kit, pickle
     for k in sys.argv[1:] or ['w', 'm', 'pack']:
