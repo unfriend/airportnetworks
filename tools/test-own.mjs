@@ -53,8 +53,8 @@
 // which runs this run).
 // --opening: the opening tests alone, of these stories (all: every one; -: none), the others named as left out: the push
 // tier's part opening gives it the stories a push reaches (tools/lib/touched.mjs). They are timings: run one at a time
-// whatever -j says, and one that failed runs a second time, said in the output; failed twice is failed. --shard i/n: that share of the tests, by
-// their place in the list, for a tier split over machines; the shards together run each test once.
+// whatever -j says; one over its limits opens its story a second time itself, and says so (tools/story/opening.mjs).
+// --shard i/n: that share of the tests, by their place in the list, for a tier split over machines; the shards together run each test once.
 // --only: tests whose path holds one of these words (comma-separated). -j k: k at a time (default 1: the browser parts and
 // the builds the engine tests run share the machine's cores). --timeout: seconds a test may take, in place of its own
 // (300 by default, more for a few: KNOWN). --logs: each test's whole output written there (default: none; a failed test's
@@ -78,7 +78,7 @@ const { values: OPT } = parseFlags({
     'failed or timed out. What runs and why some are left out: the comment at the top of tools/test-own.mjs, and --list.'],
   flags: {
     'no-browser': { type: 'boolean', help: 'skip the browser parts (the tests\' own switch) and the browser runs' },
-    opening: { type: 'string', value: '<a,b>', help: 'the opening tests alone (tools/story/opening.mjs <key>, in a browser, one at a time, a failed one tried once more), of these stories (all: every one; -: none)' },
+    opening: { type: 'string', value: '<a,b>', help: 'the opening tests alone (tools/story/opening.mjs <key>, in a browser, one at a time; over its limits it opens its story once more), of these stories (all: every one; -: none)' },
     shard: { type: 'string', value: '<i/n>', help: 'that share of the tests (2/3)' },
     only: { type: 'string', value: '<a,b>', help: 'tests whose path holds one of these words' },
     j: { type: 'number', short: 'j', value: '<k>', help: 'k at a time (default 1)' },
@@ -220,10 +220,7 @@ const line = r => `${r.status.padEnd(5)} ${r.s.toFixed(1).padStart(6)} s  ${r.fi
 await Promise.all(Array.from({ length: Math.min(J, tests.length) }, async () => {
   while (next < tests.length) {
     const i = next++;
-    let r = await run(tests[i]);
-    // (an opening test that failed, once more: its limits are milliseconds, and a machine with other work on it misses them
-    // now and then, muscle's by a few per cent on 25 December 2026. A load that has grown long fails twice. Said either way)
-    if (OPENS && r.status === 'FAIL') { const a = r; r = await run(tests[i]); r.s += a.s; r.notes = [`the second try: the first ${r.status === 'ok' ? 'failed' : 'failed too'} (${a.first.map(l => l.trim()).join('; ')})`, ...(r.notes || [])]; }
+    const r = await run(tests[i]);
     results[i] = r;
     console.log(line(r));
     for (const l of [...r.first, ...(r.notes || [])]) console.log(`        ${l}`);

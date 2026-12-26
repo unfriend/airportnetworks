@@ -5,7 +5,8 @@
 //   storyOf(key)        { key, dir, src, sj, tl, end, chapters, decl }; what it cannot find is said in one sentence, exit 2
 //   readDecl(text, at)  tools.json read and checked: { decl, bad: [sentences] }; a field nobody reads is a fault
 //   momentsOf(S, at, n) the story seconds to look at: --at's, else the story's own (tools.json, at), else its chapters' middles
-//   say, told           a line of progress on the error output, so a result can still be piped
+//   timesOf(S, V)       the moments of a tool that takes --at or --every: never none
+//   told                a line of progress on the error output, so a result can still be piped
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -21,13 +22,15 @@ if (!process.env.PLAYWRIGHT_MODULE) {
 export const fail = m => { console.log(m); process.exit(2); };
 
 // ---- what a story may declare (README.md, "tools.json", tells each field): its shape, read by readDecl alone
+// (seat.not by a type, ShaderMaterial, would leave out every drawing whose material nobody named)
+const TYPE = /^(Mesh|Shader|RawShader|Line|Points|Sprite|Shadow)[A-Za-z]*Material$/;
 const num = x => typeof x === 'number' && Number.isFinite(x), str = x => typeof x === 'string' && x.trim() !== '', list = (x, f) => Array.isArray(x) && x.length > 0 && x.every(f);
 export const FIELDS = {
   about: [str, 'a sentence'],
   at: [x => list(x, s => num(s) && s >= 0), 'a list of story seconds'],
-  cost: { prices: [x => !!x && typeof x === 'object' && !Array.isArray(x) && Object.values(x).every(v => num(v) && v >= 0), 'an object: a material\'s name, its ms a layer'],
+  cost: { prices: [x => !!x && typeof x === 'object' && !Array.isArray(x) && !('other' in x) && Object.values(x).every(v => num(v) && v >= 0), 'an object: a material\'s name, its ms a layer (other is no material: what nobody measured is counted at one price in every story)'],
     most: [x => num(x) && x > 0, 'ms'], why: [str, 'a sentence'] },
-  seat: { not: [x => list(x, o => !!o && str(o.name) && str(o.why) && Object.keys(o).length === 2), 'a list of { name, why }: a material or a drawing, a sentence'],
+  seat: { not: [x => list(x, o => !!o && str(o.name) && !TYPE.test(o.name) && str(o.why) && Object.keys(o).length === 2), 'a list of { name, why }: a material\'s or a drawing\'s own name, never a type as ShaderMaterial, and a sentence'],
     agreed: [x => list(x, o => !!o && num(o.from) && num(o.to) && o.to >= o.from && num(o.least) && o.least >= 0 && str(o.why) && Object.keys(o).length === 4), 'a list of { from, to, least, why }: story seconds, metres, a sentence'] },
   opening: { push: [x => x === true, 'true, or left out'], most: [x => num(x) && x > 0, 'ms'], over15: [x => num(x) && x >= 0, 'how many turns'], over30: [x => num(x) && x >= 0, 'how many turns'], parts: [x => list(x, str), 'a list of the names of functions'] },
   gate: { sets: [x => list(x, str), 'a list of the story\'s own set files'] },
@@ -77,6 +80,11 @@ export function momentsOf(S, at) {
   if (!L.length) fail(`${S.key} says neither chapters nor moments: give --at <story seconds>`);
   if (late.length) console.log(`(${late.join(', ')} s: after the story's end, ${S.end} s)`);
   return L;
+}
+export function timesOf(S, V) {
+  if (V.every === undefined) return momentsOf(S, V.at);
+  if (V.at !== undefined) fail('--at or --every, not both');
+  const L = Array.from({ length: Math.floor(S.end / V.every) + 1 || 0 }, (_, i) => i * V.every); if (!L.length) fail(`${S.key} does not say how long it is: give --at <story seconds>`); return L;
 }
 
 // ---- a tool's command line: node tools/story/<name>.mjs <key> [flags]

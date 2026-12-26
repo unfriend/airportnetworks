@@ -21,13 +21,13 @@ export const REST = { tri: .5, spread: .9, empty: 3.5, frame: 1000 / 90 };   // 
 export function COUNTER(k, { prices }) {   // (in the page, inside the story)
   const W = 1680, H = 1760, T = 1.15, r = GL.renderer, rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const cam = new THREE.PerspectiveCamera(); cam.projectionMatrix.makePerspective(-T * .05, T * .05, T * H / W * .05, -T * H / W * .05, .05, 200); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.matrixAutoUpdate = false;
-  const made = new Map(), ch = new THREE.Vector4(), other = {};
-  const twin = m => {
-    let o = made.get(m); if (o) { o.transparent = m.transparent; o.depthWrite = m.depthWrite; o.colorWrite = m.colorWrite; return o; }   // (as it is now: a wall that came in see-through and stands solid hides what is behind it; a pass for the depth alone fills no colour)
-    const n = k.nameOf(m), kind = prices.includes(n) ? n : 'other', U = { uToolCount: { value: new THREE.Vector4() } };
-    o = k.twin(m, 'uToolCount', { side: m.side, depthTest: m.depthTest && kind !== 'fx-threads', depthWrite: m.depthWrite, colorWrite: m.colorWrite, transparent: m.transparent, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, U);
-    o.kind = kind; o.count = U.uToolCount.value; o.first = m.id; if (kind === 'other') other[n] = 1; made.set(m, o); return o;
-  };
+  const ch = new THREE.Vector4(), other = {};
+  // (each as it is now: a wall that came in see-through and stands solid hides what is behind it; a pass for the depth alone fills no colour)
+  const twin = k.twins(m => {
+    const n = k.nameOf(m), kind = prices.includes(n) ? n : 'other'; if (kind === 'other') other[n] = 1;
+    return { says: 'uToolCount', uniforms: () => ({ uToolCount: { value: new THREE.Vector4() } }),
+      props: { kind, first: m.id, depthTest: m.depthTest && kind !== 'fx-threads', blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendEquationAlpha: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } };
+  });
   // (solid things are drawn in the order of their materials, and what comes first hides what comes after: the twins keep the story's own order)
   const order = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.material.first || a.material.id) - (b.material.first || b.material.id) || a.z - b.z || a.id - b.id;
   return function count() {
@@ -43,7 +43,7 @@ export function COUNTER(k, { prices }) {   // (in the page, inside the story)
     try {
       for (let j = 0; j < prices.length; j += 3) {
         const g = prices.slice(j, j + 3); if (!g.some(n => on.has(n))) continue;
-        for (const o of made.values()) { const i = g.indexOf(o.kind); o.count.copy(ch.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0, 0)); }
+        for (const o of twin.all) { const i = g.indexOf(o.kind); o.own.uToolCount.value.copy(ch.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0, 0)); }
         r.setRenderTarget(rt); GL.lensOff = true; k.raw.call(r, GL.scene, cam); out.draws = r.info.render.calls; out.tris = r.info.render.triangles;
         const gl = r.getContext(), tx = r.properties.get(rt.texture).__webglTexture; r.setRenderTarget(null);
         const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f); const lv = Math.floor(Math.log2(Math.max(W, H))); gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, lv); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px1);

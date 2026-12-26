@@ -1583,7 +1583,7 @@
       "needs": 407,
       "engine": 1,
       "aside": true,
-      "fp": "20a6fa486bf4b17b",
+      "fp": "8d8f74227586af34",
       "bytes": 13905191,
       "files": {
         "audio/narration.mp3": "005b6c4dde16343a",
@@ -1598,7 +1598,7 @@
         "data/people.bin": "12ccc1bed1cefcab",
         "data/place.bin": "560c2aedbfbd6904",
         "data/room.bin": "4526a29a3c835ad3",
-        "data/shaders.bin": "e0948357ccabd007",
+        "data/shaders.bin": "ca520d99f7c1c898",
         "icon.png": "8e628708783cfebf",
         "main.js": "f26103dbf97feb2e",
         "minis.js": "35e5689fd3438597",

@@ -38,6 +38,11 @@ ok(refused(['--root', '--check']) === '--root needs a value: --root <dir>', 'a f
 ok(refused(['--root=']) === '--root needs a value: --root <dir>', 'an empty value', refused(['--root=']));
 ok(refused(['-j']) === '-j needs a value: -j <k>', 'a short flag without its value', refused(['-j']));
 ok(refused(['-j', 'many']) === '-j needs a number, not many', 'a number that is none', refused(['-j', 'many']));
+{
+  const few = { tool: 't', flags: { every: { type: 'number', over: 0 }, runs: { type: 'number', least: 1, default: 1 } } }, no = a => { try { return args({ ...few, throw: true }, a).values; } catch (e) { return e.line; } };
+  ok(no(['--every', '0']) === '--every needs a number over 0, not 0' && no(['--every', '-6']) === '--every needs a number over 0, not -6' && no(['--runs', '0']) === '--runs needs 1 or more, not 0', 'a number too small (over, least) is refused', [no(['--every', '0']), no(['--runs', '0'])]);
+  ok(no(['--every', '.5', '--runs', '1']).every === .5 && no([]).runs === 1 && no([]).every === undefined, 'and one that is not is taken', no(['--every', '.5']));
+}
 ok(refused(['--check=1']) === '--check takes no value', 'a value for a flag that takes none', refused(['--check=1']));
 let e2 = ''; try { args({ ...SPEC, positionals: false }, ['f1']); } catch (e) { e2 = e.line; }
 ok(e2 === 'f1: this tool takes no such argument', 'a positional where the tool takes none', e2);

@@ -4,7 +4,7 @@
 // How it counts and what the prices are: count.mjs. The view is the headset's own (page.mjs). Exits 1 on a page error, and
 // where a moment is over the story's limit (tools.json, cost.most; none declared: 85 % of a frame at 90 Hz, said and not a failure).
 import fs from 'node:fs';
-import { tool, fill, momentsOf, told, secs } from './lib.mjs';
+import { tool, fill, timesOf, told, secs } from './lib.mjs';
 import { start } from './page.mjs';
 import { COUNTER, REST, pricesOf, msOf, line } from './count.mjs';
 
@@ -12,14 +12,14 @@ const { S, V } = tool({ name: 'cost', usage: 'node tools/story/cost.mjs <key> [-
   about: 'Estimated graphics time of a story\'s moments on a Quest 3 (counted here, measured nowhere).',
   flags: {
     at: { type: 'string', value: '<s,s>', help: 'story seconds, or a:b:n (none: the story\'s own, else each chapter\'s middle)' },
-    every: { type: 'number', value: '<s>', help: 'the whole story, a moment every so many seconds (4 finds what the headset finds)' }, top: { type: 'number', value: '<n>', help: 'only the dearest n' },
+    every: { type: 'number', over: 0, value: '<s>', help: 'the whole story, a moment every so many seconds (4 finds what the headset finds)' }, top: { type: 'number', least: 1, value: '<n>', help: 'only the dearest n' },
     whose: { type: 'boolean', help: 'whose the triangles are: each drawing of over 500, by set and name' }, json: { type: 'string', value: '<file>', help: 'every moment\'s numbers' },
   } });
 const t0 = Date.now(), app = await start(), pg = await app.page(S.key, { w: 960, h: 540, bare: true, lens: 0 });
 const quit = async code => { await app.end(); if (pg.errors.length) console.log('THE PAGE SAID\n' + pg.errors.join('\n').slice(0, 3000)); process.exit(pg.errors.length ? 1 : code); };
 if (pg.dead) await quit(1);
 if (!S.chapters.length) fill(S, await pg.facts());
-const P = pricesOf(S.decl), said = S.decl.cost || {}, most = said.most || .85 * REST.frame, T = V.every ? Array.from({ length: Math.floor(S.end / V.every) + 1 }, (_, i) => i * V.every) : momentsOf(S, V.at), res = [], done = told('moment', T.length), other = new Set();
+const P = pricesOf(S.decl), said = S.decl.cost || {}, most = said.most || .85 * REST.frame, T = timesOf(S, V), res = [], done = told('moment', T.length), other = new Set();
 /* global GL */
 const WHOSE = () => () => { const o = []; for (const k in GL.sets) { const g = GL.sets[k].group; if (g.visible) g.traverseVisible(e => { if (!e.isMesh || !e.geometry) return; const G = e.geometry; o.push([k + '.' + (e.name || '?'), Math.round(Math.min(G.drawRange.count, G.index ? G.index.count : G.attributes.position.count) / 3 * (G.isInstancedBufferGeometry ? G.instanceCount : e.isInstancedMesh ? e.count : 1))]); }); } return o; };
 await pg.put('__count', COUNTER, { prices: Object.keys(P) }); if (V.whose) await pg.put('__whose', WHOSE);

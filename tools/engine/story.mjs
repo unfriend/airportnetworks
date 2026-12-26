@@ -1555,7 +1555,8 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   // (a warning never goes into the program itself: with --full - the standard output is the program, 25 December 2026)
   const warn = args[args.indexOf('--full') + 1] === '-' && args.includes('--full') ? console.error : console.log;
   const { pkg, key, sj, late } = storyOf(src);
-  if (Array.isArray(sets) && slices && !args.includes('--sets')) sets = sets.map(s => {
+  if (slices && !Array.isArray(sets)) fail(`packages/${key}: slices cuts the sets of a list, one by one, and sets is not a list here: say sets: ['ring', 'path'] in build.mjs, or leave slices out`);
+  if (slices && !args.includes('--sets')) sets = sets.map(s => {
     if (s && typeof s === 'object' && typeof s.text === 'string') return s;
     try { return { text: cutSets(setsText(src, [s]), slices === true ? {} : slices) }; } catch (e) { return fail(`packages/${key}: ${typeof s === 'string' ? s : s.use}: ${e.message}`); }
   });
