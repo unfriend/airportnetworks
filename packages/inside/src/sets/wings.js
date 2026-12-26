@@ -7,7 +7,8 @@
 // A wing with a place (place: 'vienna', 'globe') hangs on the world itself: outdoors, wherever the view goes to; the nearest to the hall is fetched as soon as nothing else is asked for.
 // A wing's set is GL.sets['<wing>:<set>'], in SET_ORDER as if it were ours. How a wing is described: src/SPEC.md, section 9.3; WING_LIST: src/build.mjs.
 const WINGS = (() => {
-  const on = new Map(), PLACE = {}, S0 = {}, BIG = { page: 360, xr: 200 }; for (const n in WING_LIST) if (WING_LIST[n].organ) PLACE[WING_LIST[n].organ] = n;
+  const on = new Map(), PLACE = {}, S0 = {}, BIG = { page: 420, xr: 260 };   // (megabytes of all wings together; what was on show in the last six seconds is never let go: a wing larger than this would be made again for ever)
+  for (const n in WING_LIST) if (WING_LIST[n].organ) PLACE[WING_LIST[n].organ] = n;
   const OUT = Object.keys(WING_LIST).filter(n => WING_LIST[n].place).sort((a, b) => low(a) - low(b)); function low(n) { return Math.min(...Object.values(WING_LIST[n].sets).map(s => s.lw[3])); }
   const jobs = new Map(); let give = null, rest = 0, heard = false;   // (jobs: the work on each wing, which waits where it is while another is wanted more; rest: seconds the view has stood still)
   // what of the shell a wing may use, name by name (src/wings.mjs, HOSTS), and all that its program is handed (GIVES)
@@ -60,13 +61,13 @@ const WINGS = (() => {
     for (const x of all) if (!keep.has(x)) { x.dispose(); SEND.seen.delete(x); } if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); w.W = null; w.up = {}; w.mb = 0; w.fail = ''; jobs.delete(w.name);
   }
   // what the wings hold, and the one that was wanted longest ago
-  function held() { let mb = 0, old = null; for (const w of on.values()) if (w.W) { mb += w.mb; if (w.name !== want.name && (!old || w.used < old.used)) old = w; } return [mb, old]; }
+  function held() { let mb = 0, old = null; for (const w of on.values()) if (w.W) { mb += w.mb; if (w.name !== want.name && performance.now() - w.used > 6000 && (!old || w.used < old.used)) old = w; } return [mb, old]; }
   // while one stands and looks: the organs' wings one after another, as many as there is room for, so that a way in need not wait
   function soon(xr) { if (BODY.test || (navigator.connection && navigator.connection.saveData) || held()[0] + 80 > BIG[xr ? 'xr' : 'page']) return null; for (const o of ORGANS) if (PLACE[o]) { const w = wing(PLACE[o]); if (!w.fail && (!w.W || next(w))) return w; } return null; }
   const API = {
     on, PLACE, get work() { const w = want.name && on.get(want.name); return !!w && !w.fail && (!w.W || !!next(w)); },   // (work: something of the wing that is wanted is still missing)
     // who is wanted: the organ the view goes to, or stands in
-    ask(organ, fork, lw, at = lw) { let n = PLACE[organ] || ''; want.at = at; if (!n || (WINGS.ready(organ, fork) && at > -.1)) n = outer(lw, at) || n; want.name = n; want.fork = fork; want.lw = lw; if (n) wing(n).used = performance.now(); },
+    ask(organ, fork, lw, at = lw) { let n = PLACE[organ] || ''; want.at = at; if (!n || (WINGS.ready(organ, fork) && at > -.1)) n = outer(lw, at) || n; if (at > -.6) for (const o of OUT) if (o === 'vienna' ? at < 6.3 : at > 5.6) wing(o).used = performance.now(); want.name = n; want.fork = fork; want.lw = lw; if (n) wing(n).used = performance.now(); },
     step(dt, xr, waits, still, dark) {
       const t0 = performance.now(), ms = xr ? (dark ? 8 : waits ? 4 : 2) : dark ? 30 : waits ? 14 : 6; for (const w of on.values()) if (w.W) w.t += dt; rest = still ? rest + dt : 0;
       let w = want.name ? wing(want.name) : null; if (w && (w.fail || (w.W && !next(w)))) w = null; if (!w && hint) { w = wing(hint); if (w.fail || (w.W && !next(w))) { w = null; hint = ''; } } if (!w && rest > 1.2) w = soon(xr);
@@ -74,7 +75,7 @@ const WINGS = (() => {
       let job = jobs.get(w.name), r = null; if (!job) jobs.set(w.name, job = bring(w));
       // (something to the card first; then a piece of work, as long as the turn lasts)
       const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try {
-        if (SEND.q.length) sendTurn(waits ? 2e6 : 1e6); do { r = job.next(); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) jobs.delete(w.name);
+        if (SEND.q.length) sendTurn(xr ? 5e5 : waits ? 2e6 : 1e6); do { r = job.next(); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) jobs.delete(w.name);
       } catch (e) { console.error(e); w.fail = String(e.message || e); jobs.delete(w.name); } finally { TURN.end = Infinity; PACE.ms = was; }
       const d = performance.now() - t0; if (d > API.worst) API.worst = d; if (API.log) API.log.push([d, API.at, r && (r.done ? 'done' : String(r.value))]);
     },

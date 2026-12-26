@@ -26,13 +26,13 @@ function viennaMood(rows) {
 function viennaCopper(c) { const t = c.tint; if (!t || c.plum) return c; c.plum = true; for (let i = 0; i < c.n; i++) { const r = t[4 * i], g = t[4 * i + 1]; if (r > 1.3 * g) { t[4 * i] = r * .56; t[4 * i + 1] = g * .84; t[4 * i + 2] *= .72; } } return c; }
 // a mesh of the park's people without the groups that lay where the house is and round it: each group whole (its corners are its own, so a group is what hangs together). from: where its
 // index begins another part, kept right in userData.whole
-function viennaClear(geo, from = 0) {
+function* viennaClear(geo, from = 0) {   // (a piece at a time)
   const I = geo.index.array, A = geo.attributes.position, b = geo.userData.box, n = A.count, at = (i, k) => (b ? b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k] : A.array[A.itemSize * i + k]);
   // (corners in one place are one: a body is made of patches; the squares of a metre and a half they stand in, joined where they touch, are a group)
   const Q = 1.5, G = new Map(), key = i => Math.floor(at(i, 0) / Q) * 4096 + Math.floor(at(i, 2) / Q), near = i => { const d = OUTSIDE.clear(at(i, 0), at(i, 2)); return d < OUTSIDE.CLEAR + 9 && d > OUTSIDE.CLEAR - 9; };
-  for (let i = 0; i < n; i++) if (near(i)) { const k = key(i), d = OUTSIDE.clear(at(i, 0), at(i, 2)), g = G.get(k); if (g === undefined || d < g) G.set(k, d); }
-  for (let r = 0; r < 4; r++) for (const [k, d] of [...G]) for (const o of [-4097, -4096, -4095, -1, 1, 4095, 4096, 4097]) { const g = G.get(k + o); if (g !== undefined && g > d) G.set(k + o, d); }
-  const J = []; let whole = 0; for (let i = 0; i < I.length; i += 3) { if (i === from) whole = J.length; const g = near(I[i]) ? G.get(key(I[i])) : OUTSIDE.clear(at(I[i], 0), at(I[i], 2)); if (g >= OUTSIDE.CLEAR) J.push(I[i], I[i + 1], I[i + 2]); }
+  for (let i = 0; i < n; i++) { if (i % 4096 === 4095) yield; if (near(i)) { const k = key(i), d = OUTSIDE.clear(at(i, 0), at(i, 2)), g = G.get(k); if (g === undefined || d < g) G.set(k, d); } }
+  for (let r = 0; r < 4; r++, yield) for (const [k, d] of [...G]) for (const o of [-4097, -4096, -4095, -1, 1, 4095, 4096, 4097]) { const g = G.get(k + o); if (g !== undefined && g > d) G.set(k + o, d); }
+  const J = []; let whole = 0; for (let i = 0; i < I.length; i += 3) { if (i % 3072 === 3069) yield; if (i === from) whole = J.length; const g = near(I[i]) ? G.get(key(I[i])) : OUTSIDE.clear(at(I[i], 0), at(I[i], 2)); if (g >= OUTSIDE.CLEAR) J.push(I[i], I[i + 1], I[i + 2]); }
   const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(J), 1)); g.userData = Object.assign({}, geo.userData, { tris: J.length / 3, whole }); g.boundingSphere = geo.boundingSphere; g.name = geo.name; return g;
 }
 const STORY_PX = K.U.uPx;
@@ -42,16 +42,18 @@ const VIENNA = (() => {
   // (every level of the chain has its place, for where the spot lies in each is worked out through them all; only ours are made)
   for (const k of DIVE_CHAIN) { const s = sets[k] = LEVELS.includes(k) ? SETS[k](K) : { L: ZL(DIVE_LKEY[k]), child: diveChild(k), group: new THREE.Group(), uA: { value: 1 } }; s.uA.value = 1; s.group.visible = false; if (LEVELS.includes(k)) root.add(s.group); }
   diveSetup(K, sets, root);
-  const files = [...new Set(['places', 'meadow', 'weather', 'clear'].concat(LEVELS.flatMap(k => sets[k].files || [])))];
+  const files = [...new Set(['places', 'outside_sh', 'meadow', 'weather', 'clear'].concat(LEVELS.flatMap(k => sets[k].files || [])))];
   // ---- as the story has a wing (SPEC 9.3): each level's files, then the level a piece at a time
-  const on = {}, up = {}, got = {}, give = {}, things = {}, FILES = Object.fromEntries(LEVELS.map(k => [k, [...new Set(['places', ...(k === 'park' ? ['meadow'] : k === 'city' ? ['earth'] : ['weather', 'clear']), ...(sets[k].files || [])])]]));
+  const on = {}, up = {}, got = {}, give = {}, things = {}, FILES = Object.fromEntries(LEVELS.map(k => [k, [...new Set(['places', 'outside_sh', ...(k === 'park' ? ['meadow'] : k === 'city' ? ['earth', 'weather', 'clear'] : ['weather', 'clear']), ...(sets[k].files || [])])]]));
   for (const k of LEVELS) {
     S[k] = {}; on[k] = 0;
     give[k] = {
-      prep: ms => (got[k] = got[k] || FORMS.load(FILES[k]))(ms) && D3.prep(ms),
+      // (the pictures and the grain are made in Workers; the next level's files are asked for as soon as this one's are in)
+      prep: ms => { const grain = D3.prep(Math.min(ms, 3), true); if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = LEVELS.find(k => !got[k]); if (n) got[n] = FORMS.load(FILES[n]); return grain; },
       bits: function* () {
-        if (!DIVE.bg) { diveGround(); yield; }
-        const s = sets[k], b = s.build && s.build(K, DIVE.F[k]); if (b && b.next) yield* b; else if (b === true) while (s.build(K, DIVE.F[k]) === true) yield;
+        if (!DIVE.bg) { D3.given(FORMS.table('sh.list'), FORMS.table('sh.of')); yield; diveGround(); yield; }   // (the programs' texts as shaders.mjs wrote them: worked out here they take a headset some fifty milliseconds each)
+        // (its own clock is the story's: a level's build stops where the turn ends)
+        const s = sets[k], go = f => { DIVE_TURN.end = TURN.end; return f(); }, b = s.build && go(() => s.build(K, DIVE.F[k])); if (b && b.next) while (!go(() => b.next()).done) yield; else if (b === true) do yield; while (go(() => s.build(K, DIVE.F[k])) === true);
         s.stood = true; yield* diveLean(s.group, s.mats); up[k] = true; const uA = { value: 0 }; return things[k] = { group: s.group, uA, labels: [], anchors: {}, mood: { top: '#8f9499', low: '#a9a8a4', pool: '#c9c6bf', size: 1.2 }, scene: 'world', stop: 1, setAlpha(a) { uA.value = a; if (!a) s.group.visible = false; }, update() {} };   // (the mood: the hall's own, whose light it stays)
       },
     };
@@ -68,8 +70,10 @@ const VIENNA = (() => {
     v0.set(o.cam[0], o.cam[1], o.cam[2]); if (root.parent) root.parent.localToWorld(v0); v0.applyMatrix4(U.uCI.value); e[0] = e.x = v0.x; e[1] = e.y = v0.y; e[2] = e.z = v0.z;
     DIVE.az = G.az = xr ? 0 : P.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear; G.near = (o.near || .05) / s; G.far = (o.far || 50) / s;
     D3.apply(Z, t, G);
+    // (what belongs together shows together: the Earth with the region, the city with its park, which leave room for each other; till those two stand the region is whole)
+    const land = up.globe && up.region, town = land && up.city && up.park; REGION_CITY.alone(!town);
     let any = false;
-    for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = up[k] && P.w < 4e6 && P.lw > AWAY && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
+    for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = (k === 'globe' || k === 'region' ? land : town) && P.w < 4e6 && P.lw > AWAY && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
     if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar;
     // (a page's lens: all sharp from space, a little depth over the city, the hall's own at its door)
     { let w = .5 * D3.mood(Z).aperture / .25; w += (1 - w) * OUTSIDE.on([2.1, 1.3], P.Z, OUTSIDE.step); for (const k of LEVELS) if (things[k]) { things[k].stop = on[k] ? w : 1; if (on[k]) w = 1; } }

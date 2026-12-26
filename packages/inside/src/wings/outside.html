@@ -14,7 +14,7 @@ window.__errors = []; window.__at = 'script'; window.addEventListener('error', e
 const Q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, ONLY = Q.get('only') || '';
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setClearColor(0x03060d, 1); renderer.info.autoReset = false; document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), world = new THREE.Group(), camera = new THREE.PerspectiveCamera(2 * Math.atan(1.1 / 3.6) * 180 / Math.PI, W / H, .05, 60); scene.add(world); scene.add(camera);
-const url = k => f => `packages/${k}/${f.replace(/^\//, '')}`, GL = { sets: {}, renderer, camera, scene, world }, XR = { on: false, viewH: 1600, R: .45, head: new THREE.Vector3() };
+const url = k => f => new URL(`packages/${k}/${f.replace(/^\//, '')}`, document.baseURI).href, GL = { sets: {}, renderer, camera, scene, world }, XR = { on: false, viewH: 1600, R: .45, head: new THREE.Vector3() };
 // (what the story hands a wing, as much of it as these two take)
 const FX = { u: { uFin: { value: 1 } } }, HK = makeKit(THREE), GIVEN = { THREE, GL, XR, FX, K: HK, makeKit, HOST: { pkgUrl: (k, f) => url(k)(f), session: null, bench: null }, late: () => false, late8: () => false, TURN: { end: Infinity } }, W_ = {};
 for (const w of WING_PROGRAMS) if (!ONLY || w.name === ONLY) W_[w.name] = w.make(GIVEN);
@@ -41,8 +41,8 @@ window.__shot = (Z, o = {}) => { put(Z, o); const s = draw(); document.getElemen
 window.__pic = (type, q) => renderer.domElement.toDataURL(type || 'image/png', q);
 (async () => {
   try {
-    for (const w of [V, G]) if (w) for (const k of w.order.filter(k => w.SETS[k])) { const d = w.SETS[k]; __at = 'files ' + k; while (!d.prep(20)) await wait(1); __at = 'build ' + k; const run = d.bits(HK); let r, t0 = performance.now(), top = 0; do { const t1 = performance.now(); r = run.next(); top = Math.max(top, performance.now() - t1); if (performance.now() - t0 > 40) { await wait(0); t0 = performance.now(); } } while (!r.done); r.value.setAlpha(1); (window.__built = window.__built || []).push(`${k}: longest piece ${top.toFixed(0)} ms`); }
-    window.__ready = true; if (Q.has('z')) __shot(+Q.get('z'), { t: +(Q.get('t') || 0) });
+    for (const w of [V, G]) if (w) for (const k of w.order.filter(k => w.SETS[k])) { const d = w.SETS[k]; __at = 'files ' + k; const p0 = performance.now(); let own = 0, sum = 0; for (;;) { const t = performance.now(), done = d.prep(20); own += performance.now() - t; if (done) break; await wait(1); } const prep = performance.now() - p0; __at = 'build ' + k; const run = d.bits(HK); let r, n = 0, t0 = performance.now(), top = 0; do { const t1 = performance.now(); r = run.next(); const t = performance.now() - t1; sum += t; top = Math.max(top, t); n++; (window.__pieces = window.__pieces || []).push([k, n, t, t1]); if (performance.now() - t0 > 40) { await wait(0); t0 = performance.now(); } } while (!r.done); r.value.setAlpha(1); (window.__built = window.__built || []).push(`${k}: files ${prep.toFixed(0)} ms (${own.toFixed(0)} of them work), built in ${sum.toFixed(0)} ms, longest piece ${top.toFixed(0)}`); }
+    { const a = performance.now(); (function pieceMark() { while (performance.now() - a < 60); })(); window.__markAt = a; } window.__ready = true; if (Q.has('z')) __shot(+Q.get('z'), { t: +(Q.get('t') || 0) });
   } catch (e) { __errors.push(String(e.stack || e)); window.__ready = true; }
 })();
 let z = +(Q.get('z') || 7); addEventListener('wheel', e => { z = Math.max(.2, Math.min(7.2, z + e.deltaY * .0006)); __shot(z, {}); });

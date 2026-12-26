@@ -11,6 +11,8 @@ export const EDITS = {
   vienna: [
     // (dive3's page has a dusk of its own over the plain, for a sun on the horizon; ours is one evening on every device: the headset's)
     ['const onPage=()=>D3.u.uSeat.value.length()<3.7;', 'const onPage=()=>false;'],
+    // (while the city with its park is not there yet the region stands whole, with no hole where they belong: vienna.js, put)
+    ['const GONE=REGION_CITY.hand-REGION_CITY.slow;', 'let GONE=REGION_CITY.hand-REGION_CITY.slow;REGION_CITY.alone=x=>{GONE=x?-99:REGION_CITY.hand-REGION_CITY.slow;};'],
     // (one evening: its sun stands still)
     ['const rows=D3_MOOD.map(m=>{', 'const rows=viennaMood(D3_MOOD).map(m=>{'],
     // (no ember in the light round the town: that sun stands too high for it)
@@ -75,9 +77,9 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     // (and what stood where the house is, and twenty metres round it: trees, people, their blankets)
     ['const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(', 'const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(OUTSIDE.clear(all.pos[4*i],all.pos[4*i+2])>=OUTSIDE.CLEAR&&('],
     ['r<some[1]))I.push(i);}', 'r<some[1])))I.push(i);}'],
-    ["const all=FORMS.geo('park.people'),", "const all=viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),"],
+    ["const all=FORMS.geo('park.people'),", "const all=yield*viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),"],
     ["whole=3*FORMS.anchor('park.whole'),", 'whole=all.userData.whole,'],
-    ["const g=FORMS.geo('park.specks');", "const g=viennaClear(FORMS.geo('park.specks'));"],
+    ["const g=FORMS.geo('park.specks');", "const g=yield*viennaClear(FORMS.geo('park.specks'));"],
   ],
   globe: [
     ['W.xr = !!(r.xr && r.xr.isPresenting);', 'W.xr = WING.xr;'],
@@ -112,7 +114,7 @@ export function viennaProgram(slim, pick) {
   let t = edit(own('dive3', '--harness', '--out'), EDITS.vienna); t = without(t, /^ ?function makeKit\(/m, '}');
   for (const m of [...t.matchAll(/^SETS\.(\w+)\s*=/gm)]) if (!LEVELS.includes(m[1])) t = without(t, new RegExp('^SETS\\.' + m[1] + '\\s*=', 'm'));
   const glue = slim(read('vienna.js')); t = t.replace(/\bHOST\.pkgUrl\b/g, 'HOST.pkgUrl').replace(/(?<![.\w])pkgUrl\b/g, 'fileUrl');
-  return `// The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3\n${slim(read('outside.js'))}${MINE('meadow|weather|clear')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
+  return `// The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3\n${slim(read('outside.js'))}${MINE('meadow|weather|clear|outside_sh')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
 }
 // ---- the wing `globe`: the airports' living Earth and its network
 const WING = `const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };\n`;
