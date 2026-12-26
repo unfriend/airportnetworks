@@ -26,6 +26,7 @@
     "seats.first.say": {"en":"The first passenger finds it hard to get in. But once it sits, the whole bench shifts a little. And now the others get in more easily. Two. Three. Four."},
     "seats.full": {"en":"{0} million benches, {1} seats each: about <b>a billion</b> oxygens in one cell. Full, it turns bright red."},
     "seats.full.say": {"en":"Two hundred and seventy million benches, with four seats each. That's about a billion passengers, on one small ferry. And with every seat taken, the whole cell turns a brighter red."},
+    "seats.go": {"en":"Try it yourself"},
     "seats.credits": {"en":"The molecule is drawn full all along; in life its shape shifts as the seats fill, and all of this is over in a blink."},
     "ch.explore": {"en":"Explore"},
     "scene.trip": {"en":"The way"},

@@ -1,5 +1,5 @@
 {
-  "about": "Starter: film: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say what the voice says with it: those are the script's (src/script.mjs), written here by node tools/story/score.mjs starter-film. The rest, explore mode's words and the labels', is written here.",
+  "about": "Starter: a film: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say what the voice says with it: those are the script's (src/script.mjs), written here by node tools/story/score.mjs starter-film. The rest, explore mode's words and the labels', is written here.",
   "langs": ["en"],
   "strings": {
     "ch.cell": {"en":"The ferry"},

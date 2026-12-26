@@ -2,7 +2,7 @@
 // usage: node packages/YOURKEY/src/test-data.mjs        exits 1 on a failure; the last line sums it up
 // CHANGE: a line for each number your story shows or says.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
-const here = path.dirname(fileURLToPath(import.meta.url)), read = f => fs.readFileSync(path.join(here, f), 'utf8'), F = new Function(read('sets/data.js') + '; return YOURKEY_DATA;')().facts, say = JSON.parse(read('text.json')).strings; let bad = 0, n = 0;
+const here = path.dirname(fileURLToPath(import.meta.url)), read = f => fs.readFileSync(path.join(here, f), 'utf8'), F = new Function(read('sets/data.js') + '; return FACTS;')(), say = JSON.parse(read('text.json')).strings; let bad = 0, n = 0;
 const ok = (c, what, got) => { n++; if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${what}${got === undefined ? '' : ': ' + got}`); }, near = (a, b, part) => Math.abs(a / b - 1) < part;
 const many = 29e-12 / 64500 * 6.022e23;                                  // 29 pg of haemoglobin, 64.5 kDa each
 ok(near(F.millions * 1e6, many, .02), 'millions: how many haemoglobins a red cell holds', F.millions);

@@ -1,5 +1,5 @@
 // This story's own test: the numbers it quotes (sets/data.js, facts) worked out again from their sources, and the words that say them round.
-// usage: node packages/YOURKEY/src/test-data.mjs        exits 1 on a failure; the last line sums it up
+// usage: node packages/starter-film/src/test-data.mjs        exits 1 on a failure; the last line sums it up
 // CHANGE: a line for each number your story shows or says.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), read = f => fs.readFileSync(path.join(here, f), 'utf8'), F = new Function(read('sets/data.js') + '; return FACTS;')(), say = JSON.parse(read('text.json')).strings; let bad = 0, n = 0;

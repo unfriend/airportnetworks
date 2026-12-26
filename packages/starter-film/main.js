@@ -32,6 +32,7 @@ const FACTS=(()=>{
 const CELL=[0,0,0],SITE=[0,1.23e-6,2.7e-6];
 const TRIP=wayPath(WAY({CELL,SITE,down:wayPath.ground}),{far:40});
 const FX=fxLight({cuts:FXMELT});
+function lookMore(o,xr){if(!xr)o.back*=GL.fit;}
 const RULER=wayRuler(TRIP,{marks:[['paper',1e-4],['cell',7.82e-6],['bug',1e-6],['virus',1.2e-7],['globin',6.4e-9],['haem',1.4e-9]],tempo:TEMPO,top:-3,bot:-9});
 SETS.trip=RULER.set;
 SETS.cell=inSlices(function*(K){
@@ -51,12 +52,13 @@ SETS.cell=inSlices(function*(K){
  anchors:N.anchors,labels:N.labels,
  });
 });
-SETS.cell.world={unit:1e-6,at:CELL,lw:[9,9,-7.7,-7.9]};
+SETS.cell.world={unit:1e-6,at:CELL,lw:[9,9,-7.5,-7.75]};
 SETS.cell.prep=ms=>MODELS.prep('blood',ms);
 SETS.globin=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('globin');if(late())yield;const L=TRIP.level(set,SETS.globin.world);if(late())yield;const M=MODELS.meta('blood');if(late())yield;const A=.1;if(late())yield;const hash=i=>{const x=Math.sin(i*91.7+47.3)*43758.5453;return x-Math.floor(x);};if(late())yield;
  const f=FX.of(set).gain(1,1,1).fog(3.4,.3);if(late())yield;f.panel=true;if(late())yield;
- const add=(m,name)=>{m.name=name;m.frustumCulled=false;L.g.add(m);return m;};if(late())yield;const free={value:1.3};if(late())yield;const crowd={uniforms:{uClear:free},head:'uniform float uClear;'};if(late())yield;const clear='smoothstep(uClear, uClear + 0.9, length(fxSeat() - (uSI * modelMatrix * vec4(CENTRE, 1.0)).xyz))';if(late())yield;
+ const add=(m,name)=>{m.name=name;m.frustumCulled=false;L.g.add(m);return m;};if(late())yield;const free={value:-2.3};if(late())yield;const crowd={uniforms:{uClear:free},head:'uniform float uClear;'};if(late())yield;const gone='length(fxSeat() - (uSI * modelMatrix * vec4(CENTRE, 1.0)).xyz)';if(late())yield;
+ const clear=`smoothstep(uClear, uClear + 0.9, ${gone} - ${gone.replace('CENTRE','vec3(0.0)')})`;if(late())yield;
  const P=MODELS.arr('blood','crowd');if(late())yield;const N=P.length/3;if(late())yield;const NEAR=[0,70,420];if(late())yield;const drift='0.45 * sin(uT * vec3(0.7, 0.9, 0.8) + float(gl_InstanceID) * vec3(1.0, 2.0, 3.0))';if(late())yield;const put=(a,i,r)=>a.set([P[3*i]/100,P[3*i+1]/100,P[3*i+2]/100,r]);if(late())yield;
  for(const l of[0,1]){if(late())yield;
  const from=NEAR[l],n=NEAR[l+1]-from,g=FX.inst(MODELS.geo('blood','copy',l),n),q=new THREE.Quaternion();
@@ -77,7 +79,7 @@ SETS.globin=inSlices(function*(K){
  mood:{top:'#22090e',low:'#120507',pool:'#5c1a20',size:1.2},
  params:{globin_a:1,globin_open:0,globin_o2:0},
  update(S,t){
- if(!L.put(S))return;const open=S.globin_open;one.visible=L.lw<-7.6;free.value=1.3+3.1*L.win(-7.8,-8.3);f.fog(3.4+.5*open,.3+.7*open);
+ if(!L.put(S))return;const open=S.globin_open;one.visible=L.lw<-7.6;free.value=3.1*L.win(-7.8,-8.3)-2.3;f.fog(3.4+.5*open,.3+.7*open);
  solid.value=1-open;shell.value=open;body.visible=open<1;glass.visible=inner.visible=open>0;dots.visible=open>.5;
  one.rotation.set(.12*Math.sin(.31*t),.3*Math.sin(.17*t),0);
  for(let i=0;i<NO;i++){

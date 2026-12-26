@@ -17,9 +17,9 @@ SETS.cell = function (K) {
     mood: { top: '#1a1420', low: '#0c080b', pool: '#5a3a34', size: 1.1 },
     params: { cell_a: 1 },
     update(S) { if (!L.put(S)) return; full.value = S.globin_o2 / 4; others.value = L.win(9, 9, -6.2, -6.6); rest.visible = others.value > 0; },
-    anchors: N.anchors, labels: N.labels, cam: { default: [0, 0, 3.6, 0, 0, 0] }, controls: [], explore() { return {}; },
+    anchors: N.anchors, labels: N.labels,
   });
 };
-// (where it lies in the world: a unit is a micrometre; it goes as a view unit falls from 10^-7.7 to 10^-7.9 metres, once its skin has passed)
-SETS.cell.world = { unit: 1e-6, at: CELL, lw: [9, 9, -7.7, -7.9] };
+// (where it lies in the world: a unit is a micrometre; it goes as a view unit falls from 10^-7.5 to 10^-7.75 metres, once its skin has passed)
+SETS.cell.world = { unit: 1e-6, at: CELL, lw: [9, 9, -7.5, -7.75] };
 SETS.cell.prep = ms => MODELS.prep('blood', ms);

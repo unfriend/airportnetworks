@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "about": "Starter: film: its chapters and timed changes as data (tools/packages/AUTHORING.md, section 4), laid out by node tools/story/score.mjs starter-film from src/script.mjs and the voice's lengths (src/voice.json): change those. Times are story seconds.",
+  "about": "Starter: a film: its chapters and timed changes as data (tools/packages/AUTHORING.md, section 4), laid out by node tools/story/score.mjs starter-film from src/script.mjs and the voice's lengths (src/voice.json): change those. Times are story seconds.",
   "chapters": [
     { "key": "cell", "name": "The ferry", "a": 0, "b": 21 },
     { "key": "crowd", "name": "Packed full", "a": 21, "b": 38.5 },

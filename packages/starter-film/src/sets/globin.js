@@ -3,7 +3,8 @@
 SETS.globin = function (K) {
   const { THREE } = K, set = K.newSet('globin'), L = TRIP.level(set, SETS.globin.world), M = MODELS.meta('blood'), A = .1, hash = i => { const x = Math.sin(i * 91.7 + 47.3) * 43758.5453; return x - Math.floor(x); };
   const f = FX.of(set).gain(1, 1, 1).fog(3.4, .3); f.panel = true;   // (panel: a scene all round you leaves the headset's text panel free)
-  const add = (m, name) => { m.name = name; m.frustumCulled = false; L.g.add(m); return m; }, free = { value: 1.3 }, crowd = { uniforms: { uClear: free }, head: 'uniform float uClear;' }, clear = 'smoothstep(uClear, uClear + 0.9, length(fxSeat() - (uSI * modelMatrix * vec4(CENTRE, 1.0)).xyz))';   // (none of the crowd closer to your seat than `free`, view units)
+  const add = (m, name) => { m.name = name; m.frustumCulled = false; L.g.add(m); return m; }, free = { value: -2.3 }, crowd = { uniforms: { uClear: free }, head: 'uniform float uClear;' }, gone = 'length(fxSeat() - (uSI * modelMatrix * vec4(CENTRE, 1.0)).xyz)';
+  const clear = `smoothstep(uClear, uClear + 0.9, ${gone} - ${gone.replace('CENTRE', 'vec3(0.0)')})`;   // (none of the crowd nearer to you than the one we look at, by so many view units: `free`)
   // the crowd: the nearest as copies of the model, the rest as balls
   const P = MODELS.arr('blood', 'crowd'), N = P.length / 3, NEAR = [0, 70, 420], drift = '0.45 * sin(uT * vec3(0.7, 0.9, 0.8) + float(gl_InstanceID) * vec3(1.0, 2.0, 3.0))', put = (a, i, r) => a.set([P[3 * i] / 100, P[3 * i + 1] / 100, P[3 * i + 2] / 100, r]);
   for (const l of [0, 1]) {
@@ -26,7 +27,7 @@ SETS.globin = function (K) {
     mood: { top: '#22090e', low: '#120507', pool: '#5c1a20', size: 1.2 },
     params: { globin_a: 1, globin_open: 0, globin_o2: 0 },
     update(S, t) {
-      if (!L.put(S)) return; const open = S.globin_open; one.visible = L.lw < -7.6; free.value = 1.3 + 3.1 * L.win(-7.8, -8.3); f.fog(3.4 + .5 * open, .3 + .7 * open);   // (the crowd steps back, and sinks into the haze once we look inside the one)
+      if (!L.put(S)) return; const open = S.globin_open; one.visible = L.lw < -7.6; free.value = 3.1 * L.win(-7.8, -8.3) - 2.3; f.fog(3.4 + .5 * open, .3 + .7 * open);   // (the crowd steps back, and sinks into the haze once we look inside the one)
       solid.value = 1 - open; shell.value = open; body.visible = open < 1; glass.visible = inner.visible = open > 0; dots.visible = open > .5;
       one.rotation.set(.12 * Math.sin(.31 * t), .3 * Math.sin(.17 * t), 0);
       for (let i = 0; i < NO; i++) {

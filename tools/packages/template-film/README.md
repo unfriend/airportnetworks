@@ -12,12 +12,12 @@ A line with `CHANGE:` says what you change there. `grep -rn CHANGE: packages/YOU
 | `BRIEF.md` | one page, first: the sentence, the running image, the pictures, the way, what is true, what is worst now |
 | `script.mjs` | the story: each line of the panel, what the voice says with it, and everything that moves while it does |
 | `sets/world.js` | the places of your world, in metres; the script's way names them |
-| `sets/data.js` | every number the story quotes, worked out from its source: `YOURKEY_DATA.facts` |
+| `sets/data.js` | every number the story quotes, worked out from its source: `FACTS` |
 | `sets/cell.js`, `sets/globin.js` | the scenes, one a file: what stands there, in units of its own, and what its params do |
 | `models/blood.mjs` | makes `../data/blood.bin`, the models the scenes draw (`tools/forms/README.md`) |
 | `sets/trip.js` | the ruler: the things named on its ladder of sizes |
 | `sets/look.js` | the light: the film layer's; a line of yours only where yours differs |
-| `engine/e3_story.js` | which line of each chapter stands out, and the numbers in the lines |
+| `engine/e3_story.js` | `panelSays`: which line of each chapter stands out, and the numbers in the lines |
 | `engine/e4_explore.js` | explore mode: its controls, rows and tabs |
 | `text.json` | the labels' and explore mode's words (the chapters' are written there from the script) |
 | `build.mjs` | the list of the files in `sets/`: a scene more is a name more |

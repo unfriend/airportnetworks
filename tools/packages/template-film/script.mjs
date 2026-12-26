@@ -34,7 +34,7 @@ export default {
           say = There are about two hundred and seventy million of them in here, shoulder to shoulder. And each of them is a bench, with four seats.
       `,
       on: {
-        begin: [[1.2, 'way', 'SITE', 6e-8, 'down(34, 0)', 'through its skin'], [1.6, 'tempo', 'slow']],
+        begin: [[1.2, 'way', 'SITE', 6e-8, 'down(34, 0)'], [1.6, 'tempo', 'slow']],
         full: [[2, 'way', 'SITE', 1.7e-8, 'down(12, 4)']],
         many: [[2, 'stop', 'crowd'], ['>', 'way', 'SITE', 1.5e-8, 'down(9, 16)']],
       },
@@ -49,6 +49,7 @@ export default {
           say = The first passenger finds it hard to get in. But once it sits, the whole bench shifts a little. And now the others get in more easily. Two. Three. Four.  [.5]
         full = {0} million benches, {1} seats each: about <b>a billion</b> oxygens in one cell. Full, it turns bright red.
           say = Two hundred and seventy million benches, with four seats each. That's about a billion passengers, on one small ferry. And with every seat taken, the whole cell turns a brighter red.  [1]
+        go = Try it yourself
         credits = The molecule is drawn full all along; in life its shape shifts as the seats fill, and all of this is over in a blink.
       `,
       on: {

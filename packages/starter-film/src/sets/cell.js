@@ -20,6 +20,6 @@ SETS.cell = function (K) {
     anchors: N.anchors, labels: N.labels,
   });
 };
-// (where it lies in the world: a unit is a micrometre; it goes as a view unit falls from 10^-7.7 to 10^-7.9 metres, once its skin has passed)
-SETS.cell.world = { unit: 1e-6, at: CELL, lw: [9, 9, -7.7, -7.9] };
+// (where it lies in the world: a unit is a micrometre; it goes as a view unit falls from 10^-7.5 to 10^-7.75 metres, once its skin has passed)
+SETS.cell.world = { unit: 1e-6, at: CELL, lw: [9, 9, -7.5, -7.75] };
 SETS.cell.prep = ms => MODELS.prep('blood', ms);
