@@ -659,7 +659,7 @@ rest (the sums within that) is read item by item: more than one in a thousand it
 fewer are a note. A page not settled yet is watched for at least 120 frames and 8 s (at most 30 s) before a set counts
 as still moving; that failure says for how many frames and seconds it was watched and how long its last frame took. 0.3 to 7 s a story (`starter-protein`
 the longest), no picture taken. Left out: the live simulations (`LIVE` in `tools/packages/lint.mjs`: the flock, the
-robots, the pass story's fish), the batched labels' pages (a mesh `<name>:page<n>`, `tools/engine/e2_scene.js`: their words
+robots, the fish of the pass story and its remake), the batched labels' pages (a mesh `<name>:page<n>`, `tools/engine/e2_scene.js`: their words
 painted over frames) and a set `SEEK_MOVING` names with its reason (beside `LIVE` in `lint.mjs`, one place for the
 exceptions to AGENTS.md's rule: the tutorial's `guide`, which turns on the page's own clock, paused too); a set still moving with the time standing still fails. A new story needs no entry: only a set that
 moves on its own clock or a live simulation does.

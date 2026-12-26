@@ -239,7 +239,7 @@ group ("What a story may use of HOST" below); a file over 16 MB, or the folder o
 `tools/packages/lint.mjs`, tested by `node tools/packages/test-check.mjs`) on what the story's own code shows of the rules
 nothing else checks, each a `warn` line with its line in `main.js` and in the source file it came from, never a failure:
 `random` (`Math.random` in a set's update or a frame function, or a clock that times a motion there; the flock, the robots
-and the pass story's fish excepted), `alloc` (a `new`, an array or an object literal that every call of per-frame code
+and the fish of the pass story and its remake excepted), `alloc` (a `new`, an array or an object literal that every call of per-frame code
 makes: a set's update, a draw hook, the story's own `frame`, `updateSets`, `exploreStep` ...), `traverse` (a walk there),
 `timer` (a `setTimeout` or `setInterval` whose handle `dispose()` does not clear and that does not stop on `LOAD.gone`;
 a short one-off, at most 1000 ms, that only sets a class, an attribute or a style of its own function's elements, a search
