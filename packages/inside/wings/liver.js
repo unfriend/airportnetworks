@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/liver.mjs and packages/dive3/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'liver', make: function (O) {
 'use strict';
-const { FX, GL, HOST, K, THREE, makeKit } = O;
+const { FX, GL, HOST, K, THREE, TURN, makeKit } = O;
 const pkgUrl = f => HOST.pkgUrl('dive3', f);
 // The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3
 const SETS = {};
@@ -261,7 +261,7 @@ function diveSetup(K,sets,root){
  for(const k of DIVE_CHAIN){const s=sets[k];s.F=fr.F[k];s.group.position.set(0,0,0);s.group.quaternion.set(...fr.Q[k]);}
  return fr;
 }
-const DIVE_TURN={end:Infinity},diveLate=()=>performance.now()>=DIVE_TURN.end;
+const DIVE_TURN=TURN,diveLate=()=>performance.now()>=DIVE_TURN.end;
 function diveGo(run){let r;do{r=run.next();if(r.done)return r;}while(!diveLate());return null;}
 function*diveOf(v){return v&&typeof v.next==='function'?yield*v:v;}
 function*diveMats(name,make){const M=[];for(let l=0;l<FORMS.levels(name);l++){M.push(make(l));yield;}return l=>M[l];}
@@ -3158,14 +3158,16 @@ gl_FragColor = vec4(col * cov, cov);
 const LIVER=(()=>{
  const PARTS=[...DIVE_CHAIN,'around'],K1=diveKit(makeKit(THREE)),root=new THREE.Group(),sets={},S={},on={},P={dz:-1},D=Math.PI/180,LOG=Math.log10;
  root.name='liver';for(const k of DIVE_CHAIN){const s=sets[k]=SETS[k](K1);s.uA.value=1;s.group.visible=false;root.add(s.group);}
- diveSetup(K1,sets,root);const FILES=Object.fromEntries(DIVE_CHAIN.map(k=>[k,['places',...(sets[k].files||[])]]));FILES.cell.push('cells');
+ diveSetup(K1,sets,root);const FILES=Object.fromEntries(DIVE_CHAIN.map(k=>[k,['places','shaders',...(sets[k].files||[])]]));FILES.cell.push('cells');
  FILES.around=[...new Set(['nucleus','chromatin','helix'].flatMap(k=>FILES[k]).concat(AROUND.files))];
  const UNIT=xr=>(xr? .36/.45:3.6/DIVE.seat.page),F=[0,0,-.006],give={},got={},up={};
+ let told=false;
  for(const k of PARTS){
  S[k]={};on[k]=0;
  give[k]={
- prep:ms=>(got[k]=got[k]||FORMS.load(FILES[k]))(ms)&&D3.prep(ms),
+ prep:ms=>{if(!(got[k]=got[k]||FORMS.load(FILES[k]))(ms))return false;const n=PARTS.find(j=>!got[j]);if(n)got[n]=FORMS.load(FILES[n]);return D3.prep(ms,true);},
  bits:function*(){
+ if(!told){told=true;D3.given(FORMS.table('shaders.list'),FORMS.table('shaders.of'));yield;}
  if(!DIVE.bg){const g=new THREE.SphereGeometry(DIVE.far,24,16);g.userData={box:[[0,0,0],[1,1,1]],thickMax:1};const m=new THREE.Mesh(g,D3.mat('haze',{geo:g}));yield;while(D3.lean&&D3.lean(m.material))yield;m.name='d3:back';m.frustumCulled=false;m.renderOrder=1000;m.visible=false;if(D3.hook)D3.hook(m);root.add(DIVE.bg=m);yield;}
  let group;if(k==='around'){while(AROUND.build())yield;group=AROUND.group;yield*diveLean(group);}else{const s=sets[k],b=s.build&&s.build(K1,DIVE.F[k]);if(b&&b.next)yield*b;else if(b===true)while(s.build(K1,DIVE.F[k])===true)yield;s.stood=true;group=s.group;yield*diveLean(group,s.mats);}
  up[k]=true;const uA={value:0};return{group,uA,labels:[],anchors:{},setAlpha(a){uA.value=a;group.visible=a>0;},update(){}};

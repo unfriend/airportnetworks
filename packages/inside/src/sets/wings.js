@@ -10,33 +10,49 @@ const WINGS = (() => {
   const on = new Map(), PLACE = {}, S0 = {}, BIG = { page: 420, xr: 260 }, list = [];   // (megabytes of all wings together; what the view showed or wanted in the last six seconds is never let go: sets/order.js)
   for (const n in WING_LIST) if (WING_LIST[n].organ) PLACE[WING_LIST[n].organ] = n;
   const OUT = Object.keys(WING_LIST).filter(n => WING_LIST[n].place);
-  const jobs = new Map(); let give = null, rest = 0, heard = false, plan = null, stuck = 0, stood = '', ago = 0;   // (jobs: the work on each wing, which waits where it is while another is wanted more; rest: seconds the view has stood still; stuck: seconds without a step forward)
+  const jobs = new Map(); let give = null, rest = 0, heard = false, plan = null, stuck = 0, stood = '', ago = 0, last = 0, lwas = 0;   // (jobs: the work on each wing, which waits where it is while another is wanted more; rest: seconds the view has stood still; stuck: seconds without a step forward)
   // what of the shell a wing may use, name by name (src/wings.mjs, HOSTS), and all that its program is handed (GIVES)
   const shell = { pkgUrl: (k, f) => HOST.pkgUrl(k, f), get session() { return HOST.session; }, get bench() { return HOST.bench; } };
   const gives = () => give || (give = { K, FX, FXK, THREE, HOST: shell, GL, XR, APP, KEY, T, TEXT, FITS, ROOT, VIEW: TRIP.view, TURN, late, late8, inSlices, bitsOf, inTurn, LENS, LOOK, D2R, clamp, smooth, makeKit, tagsOf, NETMAP, NETKIT, NETPROT, NETSHOW, NETDATA, netMapSet });
   // a wing: what is known of it, what has come of it (make: its program; W: that program's own things; at: how far each set has got), and when it was last wanted
-  const wing = n => { let w = on.get(n); if (!w) { on.set(n, w = { name: n, D: WING_LIST[n], make: null, W: null, up: {}, used: 0, mb: 0, t: 0, asked: 0, fail: '', parts: Object.keys(WING_LIST[n].sets) }); list.push(w); } return w; };
+  const wing = n => { let w = on.get(n); if (!w) { on.set(n, w = { name: n, D: WING_LIST[n], make: null, W: null, up: {}, half: new Set(), used: 0, mb: 0, t: 0, asked: 0, fail: '', parts: Object.keys(WING_LIST[n].sets) }); list.push(w); } return w; };
   function fetchIt(w) {
     if (w.asked) return; w.asked = 1; if (!heard) { heard = true; document.addEventListener('inside-wing', e => { const w = on.get(e.detail.name); if (w) w.make = e.detail.make; }); }
     const s = document.createElement('script'); s.src = HOST.pkgUrl(KEY, `wings/${w.name}.js`); s.onload = () => { s.remove(); if (!w.make) w.fail = 'it said nothing'; }; s.onerror = () => { s.remove(); w.asked = 0; w.fail = 'it could not be fetched'; }; document.head.appendChild(s);
   }
   const wants = (w, fork) => w.parts.filter(k => !w.D.sets[k].fork || w.D.sets[k].fork === fork);
-  // a set made, hung, sent and drawn once unseen, a turn at a time
-  function* setUp(w, k) {
+  // a set's files and its making, a turn at a time; then (hang) sent to the card and drawn once unseen, and only then on show
+  function* make(w, k) {
     const W = w.W, id = w.name + ':' + k, d = W.SETS[k], ms = () => Math.max(1, TURN.end - performance.now()); API.at = id + ' files';
-    while (d.prep && !d.prep(ms())) yield LOAD_WAIT;
-    API.at = id + ' made'; const g = d.bits ? d.bits(K) : null; let s; if (g) { let r; while (!(r = g.next()).done) yield true; s = r.value; } else s = d(K);
-    s.group.visible = false; if (s.params) for (const p in s.params) if (W.S[k][p] === undefined) W.S[k][p] = s.params[p]; if (W.made) W.made(k, s);
-    const up = s.update, X = W.S[k]; s.update = (S, t, dt) => up.call(s, X, t, dt); s.setAlpha(0); s.wing = w.name; if (!W.root) GL.world.add(s.group); else if (!W.root.parent) GL.world.add(W.root); yield LOAD_REST;
-    API.at = id + ' sent'; sendFind(s.group); yield* sendAll(); yield LOAD_REST;
-    GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, X); w.up[k] = s; w.mb += weigh(s.group);
+    while (d.prep && !d.prep(ms())) { yield LOAD_WAIT; API.at = id + ' files'; }
+    API.at = id + ' made'; const g = d.bits ? d.bits(K) : null; let s; if (g) { let r; while (!(r = g.next()).done) { yield true; API.at = id + ' made'; } s = r.value; } else s = d(K);
+    s.group.visible = false; w.half.add(s); if (s.params) for (const p in s.params) if (W.S[k][p] === undefined) W.S[k][p] = s.params[p]; if (W.made) W.made(k, s);
+    const up = s.update, X = W.S[k]; s.update = (S, t, dt) => up.call(s, X, t, dt); s.setAlpha(0); s.wing = w.name; return s;
+  }
+  function* hang(w, k, s) {
+    const W = w.W, id = w.name + ':' + k; if (!W.root) GL.world.add(s.group); else if (!W.root.parent) GL.world.add(W.root); yield LOAD_REST;
+    API.at = id + ' sent'; sendLarge(s.group); sendFind(s.group); yield* sendAll(id); yield LOAD_REST;
+    GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.mb += weigh(s.group); w.used = performance.now();
+  }
+  // its large lists of numbers go to the card in pieces of a quarter of a megabyte, since a picture is running beside them (the shared sendFind, which skips what is found here, sends each whole): its room first, by
+  // three.js's own first sending with the numbers held back, then a part a time by its own updates of a range
+  function sendLarge(root) {
+    const has = Object.prototype.hasOwnProperty, PART = 2.5e5, one = (at, index) => {
+      const b = at.data || at, L = b.array, put = () => (index ? sendIndex(at) : sendAttr(at)); if (SEND.seen.has(b) || !L || L.byteLength < 1.4 * PART || has.call(b, 'onUploadCallback') || b.updateRanges.length) return; SEND.seen.add(b);
+      SEND.q.push(Object.assign((function* () {
+        const gl = GL.renderer.getContext(), own = has.call(gl, 'bufferData'), was = gl.bufferData, k = L.BYTES_PER_ELEMENT, n = Math.floor(PART / k);
+        gl.bufferData = (t, v, u) => was.call(gl, t, v && v.byteLength !== undefined ? v.byteLength : v, u); try { put(); } finally { if (own) gl.bufferData = was; else delete gl.bufferData; } yield 1e4;
+        for (let i = 0; i < L.length; i += n) { const m = Math.min(n, L.length - i); b.addUpdateRange(i, m); b.needsUpdate = true; put(); yield k * m; }
+      })(), { bytes: PART }));
+    };
+    root.traverse(o => { const g = o.geometry; if (!g || SEND.seen.has(g)) return; for (const k in g.attributes) one(g.attributes[k], false); if (g.index) one(g.index, true); });
   }
   // everything of it to the card, and each program's first drawing where nobody sees it, one a frame (the load's own sendFirst draws nothing ahead on a page; here the picture is running)
-  function* sendAll() {
-    while (SEND.ask.length) { yield* sendSome(); yield LOAD_REST; } while (SEND.q.length) yield LOAD_REST; const seen = new Set(), t0 = performance.now(); API.at = API.at.replace('sent', 'drawn');
+  function* sendAll(id) {
+    while (SEND.ask.length) { yield* sendSome(); yield LOAD_REST; } while (SEND.q.length) yield LOAD_REST; const seen = new Set(), t0 = performance.now();
     while (SEND.draw.length) {
-      let i = SEND.draw.findIndex(p => sendReady(p.m)); if (i < 0) { if (performance.now() - t0 < 12000) { yield LOAD_WAIT; continue; } i = 0; }
-      const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = CARD.prog(GL.renderer, m); if (q && seen.has(q)) continue; if (q) seen.add(q); if (q && q.getUniforms) { sendPlaces(q); yield LOAD_REST; } if (BODY.test) continue;
+      API.at = id + ' drawn'; let i = SEND.draw.findIndex(p => sendReady(p.m)); if (i < 0) { if (performance.now() - t0 < 12000) { yield LOAD_WAIT; continue; } i = 0; }
+      const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = CARD.prog(GL.renderer, m); if (q && seen.has(q)) continue; if (q) seen.add(q); API.it = m.name; if (q && q.getUniforms) { API.it = 'places of ' + m.name; sendPlaces(q); yield LOAD_REST; API.it = 'first drawing of ' + m.name; } if (BODY.test) continue;
       const st = o.isPoints ? new THREE.Points(g, m) : o.isLineSegments ? new THREE.LineSegments(g, m) : o.isLine ? new THREE.Line(g, m) : new THREE.Mesh(g, m), a = g.drawRange.start, b = g.drawRange.count, c = g.instanceCount; st.frustumCulled = false; if (o.onBeforeRender) st.onBeforeRender = o.onBeforeRender; if (g.isInstancedBufferGeometry) g.instanceCount = 1; g.setDrawRange(0, 96);
       try { sendDraw(st); } catch (e) { console.warn(KEY + ': not drawn ahead', e); } finally { g.setDrawRange(a, b); if (g.isInstancedBufferGeometry) g.instanceCount = c; } yield LOAD_REST;
     }
@@ -46,15 +62,22 @@ const WINGS = (() => {
   function* bring(w) {
     API.at = w.name + ' fetched'; while (!w.make) { fetchIt(w); if (w.fail) return; yield LOAD_WAIT; }
     if (!w.W) { yield LOAD_REST; API.at = w.name + ' program'; w.W = w.make(gives()); if (w.W.models) { w.W.models.sender = sendNow; w.W.models.asker = askNow; w.W.models.lazyFX(true); w.W.models.open(w.D.files); } yield LOAD_REST; }
-    for (;;) { const n = ORDER.next([w], view); if (!n) return; w.now = n.set; yield* setUp(w, n.set); w.now = ''; }
+    // (while the card makes the programs of one level, the next is made)
+    let up = null, next = null; for (;;) {
+      if (up) { const r = up.j.next(); if (r.done) { up = null; continue; } if (r.value !== LOAD_WAIT) { yield r.value; continue; } }
+      if (!next) { const n = ORDER.next([w], view, up ? up.k : ''); if (n) next = { k: n.set, s: null, j: make(w, n.set) }; else if (!up) return; }
+      if (next && !next.s) { const r = next.j.next(); if (!r.done) { yield r.value; continue; } next.s = r.value; }
+      if (next && !up) { up = { k: next.k, j: hang(w, next.k, next.s) }; next = null; continue; }
+      yield LOAD_WAIT;
+    }
   }
   // where the view is and where it goes (sets/order.js)
   const view = { lw: 0, goal: 0, organ: '', fork: '', from: '', fromFork: '', skip: false, net: false, hint: '', still: false, big: 0, now: 0 };
   const miss = lw => { let n = 0, up = 0; for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (s.net || lw >= s.lw[0] || lw <= s.lw[3]) continue; n++; if (w.up[k]) up++; } } return up === n ? 0 : Math.max(.01, Math.min(.99, (up + .5 * PACE.part) / n)); };
   function drop(w) {
-    jobs.delete(w.name); w.now = ''; if (!w.W) { w.fail = ''; return; }
+    jobs.delete(w.name); if (!w.W) { w.fail = ''; return; }
     const keep = new Set(), all = new Set(), eat = (root, into) => root.traverse(o => { if (o.geometry) into.add(o.geometry); for (const m of [].concat(o.material || [])) { into.add(m); if (m.map) into.add(m.map); for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (v && v.isTexture) into.add(v); } } }), ids = w.parts.map(k => w.name + ':' + k);
-    for (const k of w.parts) if (w.up[k]) eat(w.up[k].group, all); for (const id of ids) { const s = GL.sets[id], i = SET_ORDER.indexOf(id); if (i >= 0) SET_ORDER.splice(i, 1); if (s && !w.W.root) GL.world.remove(s.group); delete GL.sets[id]; } if (w.W.root) GL.world.remove(w.W.root); wingLabels(w.name); eat(GL.scene, keep);
+    for (const k of w.parts) if (w.up[k]) eat(w.up[k].group, all); for (const s of w.half) { eat(s.group, all); if (s.group.parent) s.group.parent.remove(s.group); } w.half.clear(); for (const id of ids) { const s = GL.sets[id], i = SET_ORDER.indexOf(id); if (i >= 0) SET_ORDER.splice(i, 1); if (s && !w.W.root) GL.world.remove(s.group); delete GL.sets[id]; } if (w.W.root) GL.world.remove(w.W.root); wingLabels(w.name); eat(GL.scene, keep);
     for (const x of all) if (!keep.has(x)) { x.dispose(); SEND.seen.delete(x); } if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); w.W = null; w.up = {}; w.size = Math.max(w.size || 0, w.mb); w.mb = 0; w.fail = ''; jobs.delete(w.name);
   }
   const API = {
@@ -62,9 +85,11 @@ const WINGS = (() => {
     // an organ pointed at, or whose name is: its wing is begun, before anybody asks for it
     fore(organ) { if (PLACE[organ]) view.hint = organ; },
     step(dt, xr, waits, dark) {
-      const t0 = performance.now(), V = view, ms = xr ? (dark ? 8 : waits ? 4.5 : 2) : dark ? 30 : waits ? 14 : 6; for (const n in WING_LIST) wing(n); for (const w of list) if (w.W) w.t += dt;
+      const t0 = performance.now(), V = view, ms = xr ? (dark ? 6 : 1.5) : dark ? 30 : waits ? 14 : 6, gap = t0 - last, fast = Math.abs(V.lw - lwas) > .05 * dt; last = t0; lwas = V.lw; if (API.log && gap > (xr ? 15 : 40) && gap < 3000) API.note(gap); for (const n in WING_LIST) wing(n); for (const w of list) if (w.W) w.t += dt;
       rest = Math.abs(V.goal - V.lw) < 1e-3 && !V.skip ? rest + dt : 0; V.now = t0; V.big = BIG[xr ? 'xr' : 'page']; V.still = rest > 1.2 && !BODY.test && !(navigator.connection && navigator.connection.saveData); if (V.organ) V.hint = ''; if (V.lw > -.6) for (const o of OUT) for (const k of wing(o).parts) if (ORDER.rank(wing(o), k, V) < 1.5) { wing(o).used = t0; break; }
       plan = ORDER.next(list, V); const w = plan && plan.w, old = ORDER.drop(list, V, w); if (old) drop(old); if (!w) { stuck = 0; return; }
+      // (in a headset nothing is made while the view moves, but what it needs within three tenfolds: ten seconds at the usual speed)
+      if (xr && fast && !waits && !dark && plan.rank > 3) return;
       let job = jobs.get(w.name), r = null; if (!job) jobs.set(w.name, job = bring(w));
       // (something to the card first; then a piece of work, as long as the turn lasts)
       const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try {
@@ -72,8 +97,12 @@ const WINGS = (() => {
         // (no step forward for long is a fault, and said: a file that does not come in half a minute, anything else in ten seconds; a second try of its own, then a person's: again)
         const at = API.at + '|' + SEND.q.length + '|' + SEND.ask.length + '|' + SEND.draw.length; stuck = r.value === LOAD_WAIT && at === stood ? stuck + Math.min((t0 - ago) / 1000, .1) : 0; stood = at; ago = t0; if (stuck > (/files|fetched/.test(API.at) ? 30 : 10)) { stuck = 0; throw new Error('it waits for ever at ' + API.at); }
       } catch (e) { console.error(e); const m = String(e.message || e), n = (w.tries || 0) + 1; drop(w); w.tries = n; w.fail = m; if (n < 2) setTimeout(() => { if (w.fail === m) API.again(w.name); }, 2500); } finally { TURN.end = Infinity; PACE.ms = was; }
-      const d = performance.now() - t0; if (d > API.worst) API.worst = d; if (API.log) API.log.push([d, API.at, r && (r.done ? 'done' : String(r.value))]);
+      const d = performance.now() - t0; if (d > API.worst) API.worst = d; if (API.log) { API.log.push([d, API.at, r && (r.done ? 'done' : String(r.value)), API.it]); API.it = ''; }
     },
+    // (log = [] first: what the turns since were spent on, by level and by stage: how many, their milliseconds, the longest)
+    sum() { const by = {}; for (const [d, what] of API.log || []) { const o = by[what] || (by[what] = [0, 0, 0]); o[0]++; o[1] += d; o[2] = Math.max(o[2], d); } return Object.keys(by).map(k => `${k}: ${by[k][0]} turns, ${by[k][1].toFixed(0)} ms, longest ${by[k][2].toFixed(0)}`); },
+    // (the ten longest frames of each wing, with what our work was in the three before them: the card's own process may take its time later)
+    note(gap) { const L = API.log.slice(-3).map(l => `${l[1]}${l[3] ? ' (' + l[3] + ')' : ''} ${l[0].toFixed(1)} ms`); if (!L.length) return; const n = API.at.split(/[: ]/)[0], Q = API.slow[n] || (API.slow[n] = []); Q.push([Math.round(gap), L.join(', ')]); Q.sort((a, b) => b[0] - a[0]); Q.length = Math.min(Q.length, 10); }, slow: {}, it: '',
     worst: 0, log: null, at: '',   // (what a test reads: the longest turn, ms; with log a list, each turn: ms, what, how it ended)
     ready(organ, fork) { const n = PLACE[organ]; if (!n) return true; const w = on.get(n); return !!(w && w.W && wants(w, fork).every(k => w.up[k])); },
     gate(r, lw, now) { if (now > .25) for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (!s.net && !w.up[k] && now >= s.lw[0]) lw = Math.max(lw, s.lw[0]); } } const n = PLACE[r.organ]; if (!n) return lw; const w = wing(n); let g = lw; for (const k of wants(w, r.fork)) if (!w.up[k]) g = Math.max(g, w.D.sets[k].lw[0]); return g; },

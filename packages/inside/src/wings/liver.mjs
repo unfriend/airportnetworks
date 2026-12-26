@@ -9,6 +9,8 @@ const LEVELS = ['liver', 'cells', 'lobule', 'cell', 'nucleus', 'chromatin', 'hel
 const EDITS = [
   // (the chain begins at the liver)
   ['dive', "const DIVE_CHAIN = ['globe', 'region', 'city', 'park', 'picnic', 'body', 'liver',", "const DIVE_CHAIN = ['liver',"], ['dive', "const DIVE_REF = 'region';", "const DIVE_REF = 'liver';"], ['dive', '(i < 4 ? 0.5 : 0.3)', '0.3'],
+  // (its turns are the story's: a level's build stops where ours ends)
+  ['dive', 'const DIVE_TURN = { end: Infinity },', 'const DIVE_TURN = TURN,'],
   // (the hole in the skin opens where the way from your eyes really goes through it)
   ['cells', 'e = DIVE.xr ? this.EYE.xr : this.EYE.page, R', 'e = D3.u.uSeat.value.toArray(), R'],
   ['around', 'for (const m of GL.sets.nucleus.mats)', 'for (const m of DIVE.sets.nucleus.mats)'],
@@ -21,7 +23,7 @@ export default {
   organ: 'liver', giver: 'dive3', light: 'own', gives: 'LIVER',
   // (names the build takes for free ones: each is a loop's own, with an if and an else after it; require stands behind a test for node)
   allow: ['x', 'g', 'r', 'p', 'require'],
-  data: ['places', 'organs', 'tissue', 'cells', 'cell', 'nucleus', 'dna', 'around'],
+  data: ['places', 'shaders', 'organs', 'tissue', 'cells', 'cell', 'nucleus', 'dna', 'around'],
   // where each level is wanted: lw
   widths: { liver: { lw: [-1.25, -1.35, -2.6, -2.8] }, lobule: { lw: [-1.7, -1.8, -5.3, -5.6] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] }, nucleus: { lw: [-4.3, -4.5, -7.6, -7.9] }, chromatin: { lw: [-6.2, -6.5, -12, -12] }, helix: { lw: [-7.1, -7.4, -12, -12] }, around: { lw: [-5.6, -5.8, -12, -12] } },
   program({ root, read }) {

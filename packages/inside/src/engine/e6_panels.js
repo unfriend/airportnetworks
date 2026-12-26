@@ -1,4 +1,4 @@
-//#extend film -drawFootX -drawExplorePane
+//#extend film -drawFootX -drawExplorePane -panelDepth
 // The explorer's strip (PANES.bar, e4_explore.js) is the panel's foot in a headset: drawn from its rows, as the page's is.
 //#use drawFootX~2 sigFootX
 // what the panel shows beside the story's state: where one is, and why no network shows (engine/e4_explore.js, bodyMove)
@@ -7,3 +7,5 @@ const sigMainXS = () => [BODY.told, HAND.speed];
 const xrModeBtn = story => (story ? null : [T('x.again'), 170]);
 // one pane, so no strip of tabs over it
 function drawExplorePane(ctx, P, x, y, W) { drawTabPane(ctx, P, x + 6, y + 6, W - 12, P.h - 24); }
+// the scene is all round one here, and grows as one goes in: nothing of it ever stands before the panels, whatever the cards setting says
+function panelDepth() {}
