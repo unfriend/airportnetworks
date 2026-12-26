@@ -8,8 +8,8 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
-import * as LIB from './lib.mjs';
-const { F, KEY, write, src, readCIF, pick, molecule } = LIB;
+import { F, KEY, story, readCIF, pick, molecule, gridSurface } from '../../../../tools/forms/models.mjs';
+const { write, src } = story(import.meta.url);
 const { lin, clamp, mix, smooth, smin, smax, norm, sub, add, mul, mad, dot, cross, len, rng, noise3, fbm } = F;
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; }, ONLY = opt('--only', ''), PICS = opt('--pics', '');
 const t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6) + ' s', ...a), hyp = Math.hypot;
@@ -351,7 +351,7 @@ function nerve() {
   const mm = F.mesh(my.pos, my.idx, { nrm: my.nrm }); for (let i = 0; i < mm.pos.length / 3; i++) { F.put(mm.col, i, tone(FAR.wrap, 1 + .14 * n1(...F.at(mm.pos, i).map(v => v * .7)) + .08 * n2(...F.at(mm.pos, i).map(v => v * 2.2)))); mm.rough[i] = 0; }
   say('nerve', F.tris(nv), 'wrapping', F.tris(mm)); return F.merge([nv, mm]);
 }
-function gridSurf(g, n, o, cell) { return LIB.gridSurface(g, n, o, cell, 0); }
+function gridSurf(g, n, o, cell) { return gridSurface(g, n, o, cell, 0); }
 
 // ============================================================ the cut face ==
 // the face of the cut through the muscle, painted: the stuff of the folds, power plants and a nucleus under them, then the fibre's own machinery in its stripes.

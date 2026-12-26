@@ -4,7 +4,8 @@
 // In units of the set, standing where the arm set stands, about the shoulder's joint. kind: [0 bronze 1 bone 2 brain 3 artery, a number of its own, -, -]
 import fs from 'node:fs';
 import path from 'node:path';
-import { F, write, finish } from './lib.mjs';
+import { F, finish, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url);
 const RAW = process.env.BUST_RAW; if (!RAW) throw new Error('set BUST_RAW to the folder raw that models/arm.py wrote');
 const { clamp, smooth, mix, noise3 } = F, f32 = k => { const b = fs.readFileSync(path.join(RAW, `bust-${k}.f32`)); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, u32 = k => { const b = fs.readFileSync(path.join(RAW, `bust-${k}.u32`)); return new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const SC = 2.9 / 1000, GH = [-160.7, -74.8, 1315.5], q3 = Math.sqrt(3) / 2;   // (the shoulder's joint in BodyParts3D; the body's front looks along (.866, 0, .5): MUSCLE_DATA.join.front)

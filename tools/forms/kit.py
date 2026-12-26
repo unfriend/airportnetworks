@@ -1,13 +1,17 @@
-"""The sculpting kit: fields to meshes, baked light, and the packed files the story reads (The living cell's,
-packages/ppicell3d/src/models/kit.py on its branch, taken over with small changes: `ordered`, `seen` and the rest as they are).
+"""The sculpting kit in Python: fields to meshes, baked light, and the packed files a story reads (tools/forms/README.md says
+when to take it and how to set it up; kit.mjs beside it is the kit in JavaScript).
 
 Every model is made offline from formulas and from Protein Data Bank entries, never in the browser. A solid is a signed
 distance field (negative inside) sampled only near its surface; its mesh is simplified and its normals are read back off
 the field, so a rounded cut edge stays round however few triangles are left. Light is baked with rays against everything
 that stands near: how much sky a point sees, how much of the key light, how thin the thing is behind it.
-Setup: src/README.md ("The models").
+
+A model script names the kit's folder, then takes it (its own folder's modules go first):
+  import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
+  from kit import *
+What one story sets otherwise it says once, before it makes anything: settings(simplify='edges', corners='numbers').
 """
-import ctypes, json, multiprocessing as mp, os, struct, time
+import ctypes, gzip, hashlib, json, multiprocessing as mp, os, re, struct, tempfile, time, urllib.request
 import numba
 import numpy as np
 from scipy.spatial import cKDTree
@@ -18,7 +22,17 @@ from embreex.mesh_construction import TriangleMesh
 
 F = np.float32
 T0 = time.time()
+CORES = len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count() or 1   # (those this process may use: taskset -c 0,1 holds a script to two)
 def say(*a): print(f"[{time.time() - T0:6.1f}s]", *a, flush=True)
+
+# --------------------------------------------------------------- settings --
+# simplify  'shade': fewer triangles where the light would show it least (meshoptimizer); 'edges': by the shape alone (fast_simplification)
+# corners   'steps': a triangle's corners in a CEL1 file as steps_ writes them (ib in its head); 'numbers': plain 16 or 32 bits, for a story whose reader knows no steps
+SET = {'simplify': 'shade', 'corners': 'steps'}
+def settings(**k):
+    for n, v in k.items():
+        if v not in {'simplify': ('shade', 'edges'), 'corners': ('steps', 'numbers')}.get(n, ()): raise ValueError(f'settings: {n}={v!r}')
+        SET[n] = v
 
 # ---------------------------------------------------------------- numbers --
 def rng(seed): return np.random.default_rng(seed)
@@ -90,11 +104,11 @@ def join(ms):
 _job = None
 def _do(a): return a, _job(a)
 def shared(f, todo, least=24, each=4):
-    """f over many pieces, on every core (forked, so f may be any closure); inside a worker, one after another."""
+    """f over many pieces, on every core (forked, so f may be any closure); inside a worker, or where nothing can be forked (Windows), one after another."""
     global _job; todo = list(todo)
-    if len(todo) < least or mp.current_process().daemon: yield from ((a, f(a)) for a in todo); return
+    if len(todo) < least or mp.current_process().daemon or 'fork' not in mp.get_all_start_methods(): yield from ((a, f(a)) for a in todo); return
     _job = f
-    with mp.get_context('fork').Pool(os.cpu_count()) as pool: yield from pool.imap_unordered(_do, todo, each)
+    with mp.get_context('fork').Pool(CORES) as pool: yield from pool.imap_unordered(_do, todo, each)
 
 def field_mesh(f, lo, hi, h, pad=2, block=16, keep_all=False):
     """The surface f = 0 in the box lo..hi at a step h: only blocks near the surface are sampled finely."""
@@ -124,9 +138,10 @@ def simplify_attr(dst, idx, p, at, w, count, err):
     idx = np.ascontiguousarray(idx, np.uint32); p = np.ascontiguousarray(p, F); at = np.ascontiguousarray(at, F); w = np.array(w, F); c = lambda a, t: a.ctypes.data_as(t)
     return f(c(dst, U_), c(idx, U_), idx.size, c(p, P_), len(p), 12, c(at, P_), 4 * at.shape[1], c(w, P_), len(w), None, count, err, 0, None)
 
-def simplify(m, tris, agg=5.0, plain=False):
+def simplify(m, tris, agg=5.0, plain=None):
+    """At most about `tris` triangles. plain: by the shape alone (else as the settings say)."""
     if m.tris <= tris: return m
-    if not plain:   # (minding the shading: no slivers, no scratches in the light)
+    if not (SET['simplify'] == 'edges' if plain is None else plain):   # (minding the shading: no slivers, no scratches in the light)
         i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); e = float(np.ptp(m.pos, 0).max()); n = simplify_attr(o, i, m.pos, m.nrm, [.35, .35, .35], int(tris) * 3, .05); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm))
     p, i = fast_simplification.simplify(m.pos, m.idx.astype(np.int32), 1 - tris / m.tris, agg=agg); return Mesh(p, i)
 
@@ -142,7 +157,9 @@ def tidy(m):
 def solid(f, lo, hi, h, tris, e=None, least=60, project=2):
     """A field's mesh at about `tris` triangles, its corners pulled back onto the field and lit by the field's own normals."""
     m = pieces(field_mesh(f, lo, hi, h), least); n0 = m.tris
-    if n0 > tris: m.nrm = grad(f, m.pos, e or h * .6); m = simplify(m, tris)
+    if n0 > tris:
+        if SET['simplify'] == 'shade': m.nrm = grad(f, m.pos, e or h * .6)
+        m = simplify(m, tris)
     for _ in range(project):
         g = grad(f, m.pos, h * .5); d = np.clip(f(m.pos), -h, h); m.pos = m.pos - g * d[:, None].astype(F) * F(.8)
     m.nrm = grad(f, m.pos, e or h * .6)
@@ -239,7 +256,7 @@ def cache_order(m):
 
 def steps_(idx):
     """The triangles' corners, small: each is written as how far it lies behind (even) or before (odd) the next number not used so far, 7 bits a
-    byte, the eighth says that more follow. About a third of 32-bit numbers, for corners numbered as they come; LK.geo reads it (sets/look.js)."""
+    byte, the eighth says that more follow. About a third of 32-bit numbers, for corners numbered as they come; a story's LK.geo reads it (sets/look.js)."""
     i = np.asarray(idx).ravel().astype(np.int64); c = np.maximum.accumulate(np.r_[-1, i[:-1]]) + 1 - i; c = np.where(c >= 0, 2 * c, -2 * c - 1)
     k = 1 + (c > 127).astype(int) + (c > 16383) + (c > 2097151); at = np.r_[0, np.cumsum(k)]; out = np.zeros(at[-1], np.uint8)
     for b in range(4): q = k > b; out[at[:-1][q] + b] = ((c[q] >> (7 * b)) & 127) | ((k[q] > b + 1) * 128)
@@ -264,21 +281,107 @@ def slim(path):
 def pack(path, meshes, extra=None, more=None, frame=None, ordered=False):
     """A .bin: 'CEL1', the length of its JSON head, the head, then the arrays (4-byte aligned). A mesh: position 3 int16 and
     its room (0 to 255), normal 3 int8 and its place across the membrane (-1 to 1), colour 3 bytes and its thinness, then
-    ao, sky, key and gloss a byte each; its corners' numbers as steps_ writes them (ib bytes). frame: one scale for all, about 0,0,0."""
+    ao, sky, key and gloss a byte each; its corners' numbers as steps_ writes them (ib bytes), or plain (settings). What a mesh has more of, in .at:
+    uv (n x 2, 0 to 1) and ax (n x 4: a growing part's axis there, and when it comes, 0 to 1). frame: one scale for all, about 0,0,0."""
     if frame: extra = {**(extra or {}), 'frame': frame}
     head = {'v': 1, 'meshes': {}, **(extra or {})}; buf = bytearray()
     def put(a):
         while len(buf) % 4: buf.append(0)
         o = len(buf); buf.extend(a.tobytes()); return o
+    def corners(idx, big):
+        if SET['corners'] == 'numbers': return {'ix': put(idx.ravel().astype(np.uint32 if big else np.uint16))}
+        q = steps_(idx); return {'ix': put(q), 'ib': len(q)}
     b8 = lambda v: np.clip(np.round(np.asarray(v) * 255), 0, 255).astype(np.uint8)
     for k, m in meshes.items():
         m = m if ordered else cache_order(m); n = len(m.pos); lo, hi = m.pos.min(0), m.pos.max(0); c = (lo + hi) / 2 if frame is None else lo * 0; s = frame or float((hi - lo).max() / 2) or 1.0; A = m.at; g = lambda q, d: A.get(q, np.full(n, d, F))
         P = np.zeros((n, 4), np.int16); P[:, :3] = np.round((m.pos - c) / s * 32767); P[:, 3] = g('room', 15)
         N = np.zeros((n, 4), np.int8); N[:, :3] = np.round(np.clip(m.nrm, -1, 1) * 127); N[:, 3] = np.round(np.clip(g('mem', 1), -1, 1) * 127)
         col = A.get('col', np.full((n, 3), .5, F)); C = np.zeros((n, 4), np.uint8); C[:, :3] = b8(np.sqrt(np.clip(col, 0, 1))); C[:, 3] = b8(g('thin', 0))
-        L = np.stack([b8(g(q, d)) for q, d in (('ao', 1), ('sky', 1), ('key', 1), ('gloss', .5))], 1); big = n > 65535; uv = {'uv': put(np.clip(np.round(A['uv'] * 65535), 0, 65535).astype(np.uint16))} if 'uv' in A else {}
-        head['meshes'][k] = {'n': n, 'i': m.idx.size, 'c': [round(float(x), 6) for x in c], 's': round(s, 7), 'big': int(big), 'p': put(P), 'nr': put(N), 'co': put(C), 'l': put(L), **uv, **(lambda q: {'ix': put(q), 'ib': len(q)})(steps_(m.idx))}
+        L = np.stack([b8(g(q, d)) for q, d in (('ao', 1), ('sky', 1), ('key', 1), ('gloss', .5))], 1); big = n > 65535
+        ax = {'x': put(np.round(np.clip(A['ax'] / np.array([s, s, s, 1], F), -1, 1) * 32767).astype(np.int16))} if 'ax' in A else {}
+        uv = {'uv': put(np.clip(np.round(A['uv'] * 65535), 0, 65535).astype(np.uint16))} if 'uv' in A else {}
+        head['meshes'][k] = {**ax, 'n': n, 'i': m.idx.size, 'c': [round(float(x), 6) for x in c], 's': round(s, 7), 'big': int(big), 'p': put(P), 'nr': put(N), 'co': put(C), 'l': put(L), **uv, **corners(m.idx, big)}
     for k, a in (more or {}).items(): a = np.asarray(a); head.setdefault('arrays', {})[k] = {'o': put(a), 'n': int(a.size), 't': a.dtype.name}
     j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
     with open(path, 'wb') as f: f.write(b'CEL1' + struct.pack('<I', len(j)) + j + bytes(buf))
     say(f'{path}: {(len(j) + len(buf)) / 1e6:.2f} MB, ' + ', '.join(f'{k} {m.tris}' for k, m in meshes.items()))
+
+# ------------------------------------------------- the film layer's file --
+_TYPES = {'uint8': 'u8', 'int8': 's8', 'uint16': 'u16', 'int16': 's16', 'uint32': 'u32', 'float32': 'f32'}
+SOFTBOX = np.array([-.62, .66, .58]) / np.linalg.norm([-.62, .66, .58])   # the film layer's key light, upper left behind you: bake's `key` for its models
+def octa(n):
+    """Directions as two int16 on an unfolded octahedron."""
+    n = np.asarray(n, float); l = np.abs(n).sum(1, keepdims=True); l[l == 0] = 1; u = n[:, 0] / l[:, 0]; v = n[:, 1] / l[:, 0]; lo = n[:, 2] < 0
+    a = (1 - np.abs(v)) * np.where(u >= 0, 1, -1); b = (1 - np.abs(u)) * np.where(v >= 0, 1, -1); u = np.where(lo, a, u); v = np.where(lo, b, v)
+    return np.round(np.clip(np.stack([u, v], 1), -1, 1) * 32767).astype(np.int16)
+
+def _film(m, order):
+    m = order(m); n = len(m.pos); A = m.at; lo = m.pos.min(0).astype(float); size = m.pos.max(0) - lo; b8 = lambda v: np.clip(np.round(np.asarray(v, float) * 255), 0, 255).astype(np.uint8); g = lambda k, d: A.get(k, np.full(n, d, np.float32))
+    P = np.round((m.pos - lo) / np.where(size > 0, size, 1) * 65535).astype(np.uint16); C = np.zeros((n, 4), np.uint8); C[:, :3] = b8(np.sqrt(np.clip(A.get('col', np.full((n, 3), .5)), 0, 1))); C[:, 3] = b8(g('rough', .5))
+    B = np.stack([b8(g('ao', 1)), b8(g('key', 1)), b8(1 - g('thin', 0)), np.zeros(n, np.uint8)], 1); o = {'position': P, 'aN': octa(m.nrm), 'aCol': C, 'aBake': B}
+    if 'kind' in A: k = np.asarray(A['kind'], float).reshape(n, -1); K = np.zeros((n, 4), np.uint8); K[:, :k.shape[1]] = np.clip(np.round(k), 0, 255); o['aKind'] = K
+    if 'uv' in A: o['aUv'] = np.round(np.clip(A['uv'], 0, 1) * 65535).astype(np.uint16)
+    o['index'] = m.idx.ravel().astype(np.uint16 if n <= 65536 else np.uint32)
+    return {'box': [lo.tolist(), size.tolist()], 'thickMax': 1, 'tris': len(m.idx)}, o
+
+def film(path, meshes=None, arrays=None, images=None, meta=None, quiet=False, order=cache_order):
+    """data/<name>.bin as the film layer's MODELS reads it ('FUT1'; models.mjs is the same in Node), straight from meshes:
+      film('data/first.bin', meshes={'cup': mesh or [finest, .. coarsest]}, arrays={'pos': np.int16 array}, images={'cloth': 'file.webp' or its bytes}, meta={...})
+    A mesh's .at: col (n x 3, linear light), rough, ao (open sky, 0 to 1), key (how much of the key light arrives), thin (1: light comes through from behind),
+    kind (up to 4 bytes a corner, free for a set's shader: aKind), uv (n x 2, 0 to 1). What is missing: grey, .5, 1, 1, 0. FX.solid draws it by MODELS.geo('<name>', '<mesh>', level)."""
+    buf = bytearray(); head = {'meshes': {}, 'arrays': {}, 'images': {}, 'meta': meta or {}}; said = []
+    def put(b):
+        while len(buf) % 4: buf.append(0)
+        at = len(buf); buf.extend(b); return at
+    for k, L in (meshes or {}).items():
+        head['meshes'][k] = []
+        for i, m in enumerate(L if isinstance(L, (list, tuple)) else [L]):
+            h, o = _film(m, order); h['arrays'] = {q: [put(a.tobytes()), int(a.size), _TYPES[a.dtype.name]] for q, a in o.items()}; head['meshes'][k].append(h); said.append(f"{k}{'/' + str(i) if i else ''}: {h['tris']} triangles, {len(gzip.compress(b''.join(a.tobytes() for a in o.values()), 6)) // 1024} kB")
+    for k, a in (arrays or {}).items(): a = np.ascontiguousarray(a); head['arrays'][k] = [put(a.tobytes()), int(a.size), _TYPES[a.dtype.name]]; said.append(f'{k}: {a.size} {_TYPES[a.dtype.name]}, {len(gzip.compress(a.tobytes(), 6)) // 1024} kB')
+    for k, f in (images or {}).items(): b = open(f, 'rb').read() if isinstance(f, str) else f; head['images'][k] = [put(b), len(b), 'image/png' if b[0] == 0x89 else 'image/jpeg' if b[0] == 0xff else 'image/avif' if b[4:8] == b'ftyp' else 'image/webp']; said.append(f'{k}: picture, {len(b) // 1024} kB')
+    j = json.dumps(head, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-(8 + len(j)) % 4)
+    z = gzip.compress(b'FUT1' + struct.pack('<I', len(j)) + j + bytes(buf), 9, mtime=0); os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    with open(path, 'wb') as f: f.write(z)
+    if not quiet: print('  ' + '\n  '.join(said)); print(f'data/{os.path.basename(path)}: {len(z) // 1024} kB ({(len(j) + len(buf)) // 1024} open)', flush=True)
+
+def film_read(path):
+    """Such a file's plain numbers (meta) and its named arrays."""
+    d = gzip.decompress(open(path, 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); base = (8 + n + 3) // 4 * 4; R = {v: k for k, v in _TYPES.items()}
+    return h['meta'], {k: np.frombuffer(d, R[t], c, base + o) for k, (o, c, t) in h['arrays'].items()}
+
+# ------------------------------------------------------ in and out of a story --
+def data_file(script, name):
+    """packages/<key>/data/<name>.bin for a story's script (__file__), or in the folder $<KEY>_DATA names, a trial's own: as models.mjs's story() has it."""
+    s = os.path.abspath(script).replace(os.sep, '/'); m = re.match(r'(.*/packages/([\w-]+))/', s) or re.match(r'(.*/([\w-]+))/models/', s)
+    if not m: raise ValueError(f"{s} is in no story's folder (packages/<key>/src/models/)")
+    return os.path.join(os.environ.get(m[2].upper().replace('-', '_') + '_DATA') or os.path.join(m[1], 'data'), name + '.bin')
+_raw = lambda url: url.lower().removesuffix('.gz')   # (an address as raw.json has it: the entry is the same, zipped or not)
+RAW = os.environ.get('MODELS_RAW') or os.path.join(tempfile.gettempdir(), 'networks-raw')   # (raw files go outside the repository: here, unless a script says where)
+_LIST, _SEEN = {}, set()
+def _held(url, path):
+    """The sha256 raw.json has for this address (None: it is new there), and this file's own."""
+    if not _LIST: _LIST.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raw.json')))['files'])
+    b = open(path, 'rb').read()
+    if b[:2] == b'\x1f\x8b':
+        try: b = gzip.decompress(b)
+        except (OSError, EOFError): pass   # (half a download: its bytes as they are, which are no file's)
+    return _LIST.get(_raw(url)), hashlib.sha256(b).hexdigest()
+def fetch(url, to=None):
+    """A raw file from its public source, once, held to its sha256 in raw.json (models.mjs's fetched does the same; README.md, "Raw files"): the file's path.
+    One that lies there already is held to it too; what lies there is never written over."""
+    to = to or os.path.join(RAW, os.path.basename(url)); there = os.path.exists(to)
+    if to in _SEEN: return to
+    at = to if there else f'{to}.{os.getpid()}.part'   # (two runs at once: each its own)
+    if not there:
+        os.makedirs(os.path.dirname(to) or '.', exist_ok=True)
+        try: urllib.request.urlretrieve(url, at)
+        except OSError as e:
+            if os.path.exists(at): os.remove(at)   # (this run's own half)
+            raise SystemExit(f'{url} could not be fetched (offline?): {e}')
+    want, got = _held(url, at)
+    if want and want != got: raise SystemExit(f'{to} lies there already, but it is not the file raw.json knows for {url} (sha256 {got}, raw.json {want}): half a download, or another version of it. Move it away and run this again: it is then fetched anew' if there
+        else f'{url} is not the file it was (sha256 {got}, raw.json {want}): look at {at} and at what the source says has changed; if it is right, put the new number there')
+    if not there:
+        if not want: print(f'new here: put "{_raw(url)}": "{got}" into tools/forms/raw.json', flush=True)
+        os.replace(at, to)
+    _SEEN.add(to); return to

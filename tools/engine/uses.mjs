@@ -13,10 +13,13 @@
 //                                   node tools/engine/uses.mjs --of <file> ... -> the stories whose build a change to each
 //                                                                            file reaches (its own package's, and its takers);
 //                                                                            exits 1 for a file that is not there
-//                                   (the table ends with the copies by hand: tools/engine/copies.mjs)
+//                                   (the table ends with the copies by hand, tools/engine/copies.mjs, and with what the
+//                                   offline scripts read of another story, tools/engine/ties.mjs)
 //                                   node tools/engine/uses.mjs --check    -> exits 1 when a build's --uses fails, or a build
 //                                                                            (or a module of its own it imports) names
-//                                                                            another story's file by hand, not by use()
+//                                                                            another story's file by hand, not by use(), or
+//                                                                            an offline script (src/models/, src/data/)
+//                                                                            reads one its src/ties.json does not name
 // exports: storyBuilds, usesTable, reaches, handReads
 import fs from 'fs';
 import path from 'path';
@@ -24,6 +27,7 @@ import { execFile } from 'child_process';
 import { fileURLToPath } from 'url';
 import { norm } from './hooks.mjs';
 import { copiesList } from './copies.mjs';
+import { tiesList, tieFaults, tiesOf, buildFiles } from './ties.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 // a build that ends with story.mjs's build() (or pastes the parts itself), as all.mjs reads it
 const endsWithStory = t => ['parts.mjs', 'story.mjs'].some(m => t.includes(`'../engine/${m}'`) || t.includes(`/tools/engine/${m}'`) || t.includes(`'tools', 'engine', '${m}'`));
@@ -65,9 +69,7 @@ export function reaches(table, file) {
 export function handReads(root = ROOT) {
   const bad = [];
   for (const b of storyBuilds(root)) {
-    const src = path.dirname(b.build), files = [b.build];
-    for (const m of fs.readFileSync(b.build, 'utf8').matchAll(/['"](?:\.\/)?([\w.-]+\.mjs)['"]/g)) { const f = path.join(src, m[1]); if (f !== b.build && fs.existsSync(f) && !files.includes(f)) files.push(f); }
-    for (const f of files) {
+    for (const f of buildFiles(b.build)) {
       fs.readFileSync(f, 'utf8').split('\n').forEach((raw, i) => {
         const line = norm(raw);
         for (const m of line.matchAll(/packages\/([a-z][a-z0-9-]{1,30})\/|['"]packages['"]\s*,\s*['"]([a-z][a-z0-9-]{1,30})['"]/g)) {
@@ -92,7 +94,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (oi >= 0) {
     const files = ARGS.slice(oi + 1).filter(a => !a.startsWith('--'));
     if (!files.length) { console.log('usage: node tools/engine/uses.mjs --of <file> ...'); process.exit(2); }
-    for (const f of files) { const r = reaches(table, path.relative(ROOT, path.resolve(f))); console.log(`${f}: ${r.length ? r.join(' ') : 'no story\'s build reads it'}`); }
+    for (const f of files) {
+      const rel = path.relative(ROOT, path.resolve(f)), r = reaches(table, rel); console.log(`${f}: ${r.length ? r.join(' ') : 'no story\'s build reads it'}`);
+      for (const t of tiesOf(rel, ROOT)) console.log(`  read by the offline script packages/${t.key}/src/${t.file}: ${t.what}`);
+    }
     process.exit(errors.length ? 1 : 0);
   }
   // the table: each story and what it takes, by story ({ lbi: ['body', 'web'], micro: ['organs'] }; * a file cut), then
@@ -112,12 +117,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   // (and the copies by hand, which no build reads: tools/engine/copies.mjs, the copying story's src/copies.json)
   const C = copiesList(ROOT);
   if (C.length) console.log(`copies by hand (tools/engine/copies.mjs: no build reads them; a change to the original warns):\n${C.map(c => `  ${c.file} <- ${c.from}${c.moved ? ' (the original changed since seen)' : ''}`).join('\n')}`);
+  // (and what the scripts that make the data files read of another story: tools/engine/ties.mjs, the reading story's src/ties.json)
+  const L = tiesList(ROOT).filter(t => !t.bad);
+  if (L.length) console.log(`the offline scripts that read another story's files (tools/engine/ties.mjs: nothing runs them again by itself):\n${L.map(t => `  packages/${t.key}/src/${t.file} <- ${t.from.join(', ')}: ${t.what}`).join('\n')}`);
   console.log(`${takers.length} of ${Object.keys(table).length} built stories take ${by.size} files of ${new Set([...by.keys()].map(f => f.split('/')[1])).size} others`);
   if (ARGS.includes('--check')) {
-    const hand = handReads(ROOT);
+    const hand = handReads(ROOT), ties = tieFaults(ROOT), wrong = hand.length + errors.length + ties.length;
+    for (const t of ties) console.log(t);
     for (const h of hand) console.log(`${h.file}:${h.line}: names another story's file by hand (take it with '<key>/<set>' in the sets list, or use()): ${h.text}`);
-    console.log(hand.length || errors.length ? `uses --check: ${errors.length} builds whose --uses failed, ${hand.length} hand reads` : 'uses --check: every build\'s --uses ran, and no build names another story\'s file by hand');
-    process.exit(hand.length || errors.length ? 1 : 0);
+    console.log(wrong ? `uses --check: ${errors.length} builds whose --uses failed, ${hand.length} hand reads, ${ties.length} ties of offline scripts not in order` : `uses --check: every build's --uses ran, no build names another story's file by hand, and the ${L.length} ties of offline scripts are named`);
+    process.exit(wrong ? 1 : 0);
   }
   process.exit(errors.length ? 1 : 0);
 }

@@ -6,6 +6,7 @@ import os, sys, io
 import numpy as np
 from PIL import Image
 from scipy.spatial import Voronoi
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 import gut as G
 import paint

@@ -5,7 +5,7 @@
 //   cut, some just under it (tones under .30 are theirs alone: the set lets them go with age and lights them with the vessels' kind)
 //   under it: the lining of a follicle seen from inside; six scars (organ-scar.mjs), under them the other five and the one that stays at the end, three times as fine; a follicle's wall, a strip from outside to inside; the yellow body; three small follicles, cut through
 import { execFileSync } from 'node:child_process';
-import { F } from './lib.mjs';
+import { F } from '../../../../tools/forms/models.mjs';
 import { rimAt, inside, FEATS, edge } from './organ-plan.mjs';
 import { scar, buckle, read, KIN } from './organ-scar.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F, hyp = Math.hypot;

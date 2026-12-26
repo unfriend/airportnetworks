@@ -1,6 +1,159 @@
-# How to write a model file
+# The model kit
 
-The kit makes the models of a story before it runs: a model file says how each thing is built, `run.mjs` builds, checks and
+Every shape a story shows is made before it runs, by a script in `packages/<key>/src/models/`: from a formula, from the
+measured atoms of a molecule, or from public data. The script writes numbers into `packages/<key>/data/<name>.bin`; a set reads
+them. Nobody models by hand in a program, nothing is made in the browser, and nothing in this folder reaches the app.
+The kit is here once: `kit.mjs` and `models.mjs` for Node, `kit.py` for Python. A story takes it, and never copies it.
+
+## Which way for which shape
+
+| What it is | Way | Look at |
+| --- | --- | --- |
+| A thing with a direction: a pipe, a bottle, a limb, a stem, a cell round an axis | Node: a maker of `kit.mjs` (`lathe`, `loft`, `sweep`, `limb`), then `finish` and `write` of `models.mjs` | `example/models/first.mjs` |
+| Cloth, a leaf, a wall, a membrane as a sheet | Node: `sheet`; a cage with `subdivide` for smooth shells | `proofs/blanket.mjs` |
+| Soft masses that flow into each other; anything cut open so that one looks in; pebbles, tubes and folds by the hundred | Python: a field (a function under nought inside), `solid`, `bake` | `example/models/first.py`; `packages/ppicell3d/src/models/cell.py` |
+| A protein as a smooth body, from its atoms | Node: `readCIF` or `readPDB`, `molecule`, `finish`; in Python a field round the atoms | the example, both files |
+| A protein as a ribbon, or a small model that is one of many | `tools/mol/build.py` with the story's `src/models.json` | `tools/mol/README.md` |
+| A person | the figures of *The future, remade*, stood and dressed by numbers (`person`, `rig`); a body with its organs from an atlas | `packages/future/src/models/crowd.mjs`; `packages/pet3d/src/models/body.py` |
+| A surface from public data: an organ, a brain, a nerve cell, the ground | read it (`readGLB`; Python with trimesh or nibabel), make it whole, fewer triangles, `bake` | `packages/muscle/src/models/heart.py`, `packages/cdk5live/src/models/brain.py` |
+| A plate with holes, printed lines, a cut outline | Python with shapely, and triangle for the faces | `packages/qubits3d/src/models/metal.py` |
+| How things fall, cloth that hangs, light that goes round a room | Blender's Python (`bpy`), run without its window, for that one step | `packages/exposome3d/src/models/pair_pills.py` |
+| A long journey through sizes: many models, each with levels of detail and its own checks | a model file for `run.mjs`, "How to write a model file" below | `packages/dive3/src/models/` |
+
+**What it is written as.** A new story takes the film layer's file, *FUT1*: `write` of `models.mjs` from Node, `film` of `kit.py`
+from Python, one and the same; the shared reader `MODELS` opens it and `FX.solid` draws it (`tools/engine/SPEC.md`, "The film
+layer"). Two older kinds stay with the stories that have them, each with its reader in the story's `sets/`: *CEL1* (`pack` of
+`kit.py`: `cdk5live`, `endo3d`, `micro3d`, `mutation3d`, `pass3d`, `pet3d`, `ppicell3d`, `qubits3d`, `topo3d`) and *D3F1* (`run.mjs`: `dive3`).
+`ovary3d` writes a FUT1 file under its own four letters, *OVA1* (`story(import.meta.url, { magic: 'OVA1' })`).
+
+## Setup
+
+Node's side needs nothing: Node 22 and this folder. Python's side is one command, once a machine:
+
+```
+node tools/forms/python.mjs --setup            # some 20 s on a good line, 0.5 GB
+node tools/forms/python.mjs --check            # what is there, in a second: exit 0, or 3 (not set up), or 1 (not as the lock says)
+node tools/forms/python.mjs packages/<key>/src/models/<script>.py [its arguments]
+```
+
+- It installs exactly `python.lock` (every library below at one version, held to its sha256; the tools that build the two which come as source,
+  setuptools and meson among them, are held to a version only, in `python.toml`) with [uv](https://docs.astral.sh/uv/), which must be there
+  (`python3 -m pip install uv`), into a folder outside the repository: `networks-models-<hash of the lock>` in the system's temporary
+  folder, or the one `$MODELS_PYTHON` or `--dir` names. A changed lock is a new folder. Numba's compiled code stays there too.
+  Python 3.13 is the machine's, or uv fetches it.
+- Offline, without uv, or where a library cannot be built, it says so and exits with 3. It never passes for a setup.
+- One library of the base (and scikit-fmm) comes only as source, so a C++ compiler must be there (`gcc` or `clang`; on Windows the
+  Visual Studio build tools).
+- A script that wants a rare or heavy library names it: `--setup --with rdkit,igraph`. What was asked for once stays.
+- To change what is in it: edit `python.toml`, then `node tools/forms/python.mjs --lock` (`--upgrade`: newer versions of all), and
+  make one model of a story again to see that its bytes are the same. The tables here follow (`test-models.mjs` compares them).
+
+| In the base | Licence | For |
+| --- | --- | --- |
+| numpy 2.5.5 | BSD-3-Clause | everything |
+| scipy 1.18.1 | BSD-3-Clause | nearest points, filters, splines |
+| numba 0.68.1 | BSD-2-Clause | loops as fast as C |
+| scikit-image 0.26.0 | BSD-3-Clause | a surface out of a grid |
+| trimesh 5.2.6 | MIT | reading and mending meshes |
+| rtree 1.4.1, networkx 3.7 | MIT; BSD-3-Clause | what trimesh leans on |
+| fast-simplification 0.2.0 | MIT | fewer triangles, by the shape |
+| meshoptimizer 0.2.30a0 | MIT | fewer triangles, by the shade; source only |
+| embreex 4.4.0.post1 | BSD-2-Clause (Embree in it: Apache-2.0) | rays, for the baked light |
+| gemmi 0.7.5 | MPL-2.0 | structure files |
+| pillow 13.0.0 | MIT-CMU | pictures |
+| shapely 2.2.0 | BSD-3-Clause (GEOS in it: LGPL-2.1) | outlines |
+
+| Asked for by name | Licence | Who needs it |
+| --- | --- | --- |
+| bpy 5.3.1 (0.4 GB) | GPL-3.0 * | `exposome3d`: `pair_pills.py`, `table_light.py`, `table_tree.py` |
+| rdkit 2026.9.3 | BSD-3-Clause | `exposome3d`: `heroes.py`, `entry.py`, `pair_er.py`, `src/data/mols.py` |
+| igraph 1.0.0 | GPL-2.0 or later | `ppicell3d`: `place.py` |
+| nibabel 5.5.0 | MIT | `cdk5live`: `brain.py` |
+| triangle 20250106 | LGPL-3.0; Shewchuk's Triangle in it: free for private, research and institutional use, not to be sold | `qubits3d`: `metal.py` |
+| scikit-fmm 2025.6.23, xatlas 0.0.11 | BSD-3-Clause; MIT | `muscle`: `heart.py` |
+
+They bring with them: llvmlite (BSD-2-Clause, Apache-2.0 with LLVM's exception), imageio (BSD-2-Clause), tifffile, lazy-loader (BSD-3-Clause), packaging
+(Apache-2.0 or BSD-2-Clause); with igraph texttable (MIT); with bpy * attrs, cattrs, charset-normalizer, urllib3 (MIT), cython,
+requests (Apache-2.0), idna, zstandard (BSD-3-Clause), typing-extensions (PSF-2.0) and certifi (MPL-2.0). The licences are read from the
+installed packages' own files (26 December 2026); those with a * only from PyPI's record, since bpy has not been set up with this lock yet:
+look at its files when you first do. All of it only makes files here; none of it is given on with the app.
+
+## Raw files
+
+Downloads never go into the repository, only the numbers made from them; an author's own data not even as numbers without their word.
+
+- **A script that fetches by itself** does it with `fetch(url, to)` of `kit.py` or `fetched(url, to)` of `models.mjs`: once, held to the
+  file's sha256 in `raw.json`. A file that is no longer the same is refused, with what to look at; so is one that lies there already and
+  is another (half a download, an older version): nothing is written over or taken away for you, move it away and run again. An address
+  that is new there is fetched, and the line to add is printed. `muscle`'s `sarco.mjs --fetch` cuts three slices out of a volume of 30 GB
+  and holds each to its hash with `held`. Without `to` it goes to `$MODELS_RAW`, else `networks-raw` in the system's temporary folder.
+  The Protein Data Bank mends its entries now and then: look at the entry's revision history, make the model again, look at it, then
+  take the new number.
+- **Not held to a hash**, each with a download of its own: `dive3`'s `city-fetch.mjs`, `earth-fetch.mjs` and `park-fetch.mjs`, and
+  generators of older stories in `src/data/` (`cdk5`'s `gen_balls.py`, `ppicell`'s `gen_structs.py` and `gen_sides.py`, `gen_geo.mjs` of
+  `dive` and `dive2`). They take what the source gives that day: look at what comes out. A new script does not follow them.
+- **What is fetched by hand** is told by the story, in the first lines of the script and in its notes, with the source and its licence:
+
+| Story | Where its scripts look | From | Told in |
+| --- | --- | --- | --- |
+| `cdk5live` | `~/cdk5raw` | the brain: FreeSurfer's fsaverage (TemplateFlow) and the MNI average; the neurons: H01; molecules: fetched | `src/README.md` |
+| `dive3` | the folder each command names | `*-fetch.mjs` in `src/models/` fetch: Vienna's open data, the Earth | those files |
+| `endo3d` | `~/cellenv/pdb` | molecules: fetched | `src/README.md` |
+| `exposome3d` | `$EXPO_PDB`, `$EXPO_SRC`, `$TABLE_PH`, `$LEAF` | Protein Data Bank; the authors' deposit (Zenodo); Poly Haven, ambientCG | `src/notes/` |
+| `future` | `$FUTURE_SRC` | Protein Data Bank, AlphaFold DB, BodyParts3D, Human Reference Atlas, OpenOrganelle, MakeHuman, NOAA, Natural Earth | `src/notes/` |
+| `infection` | the folder each command names, `$HALL_SRC` | Protein Data Bank, BodyParts3D, MakeHuman, NASA's night lights | `src/notes/` |
+| `micro3d`, `ovary3d`, `qubits3d`, `topo3d` | nothing to fetch | formulas, and the numbers of the story they retell | `src/README.md` |
+| `muscle` | `$MUSCLE_SRC` and the ones its scripts name | Protein Data Bank, BodyParts3D, Human Reference Atlas, Janelia's COSEM volumes | `src/notes/` |
+| `mutation3d` | `~/muraw/pdb` | Protein Data Bank: 1BNA, 1QC0, 2KOC, 6TNY (`.cif`) | `src/README.md` |
+| `pass3d` | the folder `relay.py` is given | Protein Data Bank (`.cif`) | `src/README.md` |
+| `pet3d` | `~/petraw` | the Human Reference Atlas' united male; molecules: fetched | `src/README.md` |
+| `ppicell3d` | `~/cellenv/pdb` | molecules: fetched | `src/README.md` |
+
+Molecules: the Protein Data Bank (files.rcsb.org, CC0), as they lie in a membrane from OPM (Lomize et al. 2012), and the shape of a small one
+from the bank's own ligand files. Name the entry and its paper in the script's first lines and in the story's sources.
+
+What a script reads of another story (its numbers, a file, a script) is named in the story's `src/ties.json`:
+`node tools/engine/uses.mjs` prints them all, its `--check` refuses one that is not named.
+
+## A first model
+
+`example/` holds one of each kind, small, to copy as they are: a red blood cell from its formula and a protein from its measured atoms.
+
+1. Copy `example/models/first.mjs` into `packages/<key>/src/models/` and run it:
+   `node packages/<key>/src/models/first.mjs`. After some seconds `packages/<key>/data/first.bin` is there (0.3 MB). The heart of it:
+
+```js
+import { F, story, fetched, readCIF, molecule, finish } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url);                                        // (this story's data/)
+const m = F.lathe(outline, 96);                                                  // the formula: an outline turned round an axis
+F.paint(m, p => ({ col: F.lin('#a8242c'), rough: .38 }));
+const cell = [14000, 3000, 700].map(tris => finish(m, { tris, reach: 3, thick: 1.2 }));      // three levels, the light baked in
+const p = molecule(readCIF(fetched('https://files.rcsb.org/download/1CRN.cif')), { cell: .7, blur: 1 });
+write('first', { meshes: { cell, protein: finish(p, { tris: 9000, reach: 9, thick: 4 }) }, meta: { across: 7.82 } });
+```
+
+2. `example/models/first.py` makes the same two shapes with the Python kit, by other ways, into a file of the same name and kind that the
+   same set draws (not the same bytes: 0.27 MB for 0.33); copied too, it runs as
+   `node tools/forms/python.mjs packages/<key>/src/models/first.py`. Take one of the two.
+3. Copy `example/sets/first.js` into `packages/<key>/src/sets/` and name it in `src/build.mjs`, after `'look'`. It draws both side by side:
+   `SETS.first.prep = () => MODELS.prep('first')`, then `MODELS.geo('first', 'cell', 0)` into `FX.solid`. The story stands on the film
+   layer (`tools/engine/SPEC.md`, "What a new film story writes": four short files).
+
+Look before you paint, from more than one side. `node tools/forms/test-models.mjs` runs the example with made-up atoms.
+
+**A Python script of a story** begins with where the kit is, then takes it:
+
+```python
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
+from kit import *
+```
+
+`settings(simplify='edges', corners='numbers')` after it is for `endo3d`, `ppicell3d`, `qubits3d` and `topo3d`: their files were made so, and their
+readers know no other. A new story says nothing. `taskset -c 0,1` before a command holds it to two processors.
+
+## How to write a model file
+
+For a story with many models and levels (`dive3`). A model file says how each thing is built, `run.mjs` builds, checks and
 packs them into `packages/<key>/data/<file>.bin`, and the story reads that with `FORMS` (`packages/dive3/src/sets/forms.js`).
 No model is made in the browser. Three finished examples: `proofs/hand.mjs`, `proofs/mitochondrion.mjs`, `proofs/blanket.mjs`.
 

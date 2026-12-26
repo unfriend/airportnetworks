@@ -4,6 +4,7 @@ usage: python slice.py <data.json> <out.bin>
 import json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 import kit as Q, land as L, paint
 
 if __name__ == '__main__':

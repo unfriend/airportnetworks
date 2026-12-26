@@ -2,7 +2,8 @@
 // between them with its tree of vessels, the vessels of the stalk. It fades out where it is cut off. usage: node organ-place.mjs   -> data/organplace.bin
 //   aSo   u8 x 4   sways (0 still .. 255), its phase, how much is there (255 all, 0 faded out), how firmly bound to the ovary (it shrinks with it)
 //   aVe   for the vessels: s8 x 4: from the surface to the middle of the vessel (of 0.08), and which goes when: 0 first .. 127 never
-import { F, KEY, write } from './lib.mjs';
+import { F, KEY, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 import { rimAt, radius, hyp } from './organ-plan.mjs';
 import { jpg } from './organ-paint.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, mix3, TAU, lin, norm, cross, dot, add, mul, sub, mad } = F;

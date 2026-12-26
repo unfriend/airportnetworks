@@ -6,6 +6,7 @@ from scipy import ndimage as ni
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.interpolate import make_interp_spline
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 import kit; from kit import *; import vol
 H3 = vol.H * 3
 

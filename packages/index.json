@@ -950,8 +950,8 @@
       "icon": "cdk5live.neuron",
       "needs": 407,
       "engine": 1,
-      "fp": "36b1426941bfb51d",
-      "bytes": 56922903,
+      "fp": "c690d9c095f49e47",
+      "bytes": 56922905,
       "files": {
         "audio/narration.mp3": "9b6bb324db280a7d",
         "data/brain.bin": "e015c047d8949cb1",
@@ -970,7 +970,7 @@
         "data/wood.bin": "5983eb3a2bd83ff3",
         "data/wood_hi.bin": "48ce88b3cfb7761b",
         "icon.png": "c7c87dc3346b0c6f",
-        "main.js": "c461c83fd55ff5c6",
+        "main.js": "d50bba26240f0f14",
         "minis.js": "848645a8c307ecc1",
         "story.json": "95e249511d277bdf"
       }
@@ -1167,15 +1167,15 @@
       "icon": "endo3d.tree",
       "needs": 407,
       "engine": 1,
-      "fp": "e1d77f21643a3fe2",
-      "bytes": 17026967,
+      "fp": "047b884f586ec93d",
+      "bytes": 17026968,
       "files": {
         "audio/narration.mp3": "ce627a249d089d96",
         "data/gap.bin": "2ecb0fce541c54fc",
         "data/garden.bin": "48e091dcc202233a",
         "data/junction.bin": "64a997a45673fb8c",
         "icon.png": "5e2e7f541760c13c",
-        "main.js": "01160a7c207a46b1",
+        "main.js": "eec3aef7f2facf2a",
         "minis.js": "67e170667790bef8",
         "story.json": "e8c2acff016c16c3"
       }
@@ -1464,8 +1464,8 @@
       "icon": "micro3d.city",
       "needs": 407,
       "engine": 1,
-      "fp": "b00b72607d60c6bc",
-      "bytes": 41403859,
+      "fp": "3be301f85d9f9fdd",
+      "bytes": 41403861,
       "files": {
         "audio/narration.mp3": "6c1cac2d77fc492f",
         "data/aged.bin": "77439bdaa07fbf96",
@@ -1478,7 +1478,7 @@
         "data/wallpic.bin": "80364447992a0a49",
         "data/wallpic_hi.bin": "8d59d59c071752a4",
         "icon.png": "386870a3f19a10b0",
-        "main.js": "5bda659e1d9f9236",
+        "main.js": "91345775d1379a6e",
         "minis.js": "cecb09a1691536df",
         "story.json": "a55eb8c6f5702e4d"
       }
@@ -1549,13 +1549,13 @@
       "icon": "mutation3d.helix",
       "needs": 407,
       "engine": 1,
-      "fp": "c992b1a7a692e8d9",
-      "bytes": 3566670,
+      "fp": "aedbdbb52aaf2a88",
+      "bytes": 3566672,
       "files": {
         "audio/narration.mp3": "e400abcdaf43721e",
         "data/atoms.bin": "685992b4fada2f33",
         "icon.png": "e4064b5ada2568d3",
-        "main.js": "d3398bb3376d5998",
+        "main.js": "8ae7269c17a12f25",
         "minis.js": "faea6f4b6a2e3896",
         "story.json": "f74dad9a3f31fa8d"
       }
@@ -1583,8 +1583,8 @@
       "needs": 407,
       "engine": 1,
       "aside": true,
-      "fp": "29f4397b925d544c",
-      "bytes": 13905192,
+      "fp": "e030f5cae2c9ea8c",
+      "bytes": 13905191,
       "files": {
         "audio/narration.mp3": "005b6c4dde16343a",
         "data/bench.bin": "3930b317b51a72a1",
@@ -1598,7 +1598,7 @@
         "data/people.bin": "12ccc1bed1cefcab",
         "data/place.bin": "560c2aedbfbd6904",
         "data/room.bin": "4526a29a3c835ad3",
-        "data/shaders.bin": "71a124539a4f7f48",
+        "data/shaders.bin": "0c6dc33eaa526f3b",
         "icon.png": "8e628708783cfebf",
         "main.js": "f26103dbf97feb2e",
         "minis.js": "35e5689fd3438597",
@@ -1627,8 +1627,8 @@
       "icon": "pass3d.school",
       "needs": 407,
       "engine": 1,
-      "fp": "8dd9e7f5e2079a79",
-      "bytes": 12755438,
+      "fp": "ec1acf28d3b71fc7",
+      "bytes": 12755440,
       "files": {
         "audio/narration-de.mp3": "6f296a7671ef898a",
         "audio/narration.mp3": "33851cce15909184",
@@ -1655,7 +1655,7 @@
         "data/sky1024-4.avif": "69af45d3e3a3fe0e",
         "data/sky1024-5.avif": "c59fa3073660a068",
         "icon.png": "3cab70e458bfd826",
-        "main.js": "f6a2813085e8fe92",
+        "main.js": "0ce33d975cf54d75",
         "minis.js": "68905de8f4ab2f30",
         "story.json": "bdf0496e70783b3d"
       }
@@ -1682,8 +1682,8 @@
       "icon": "pet3d.body",
       "needs": 407,
       "engine": 1,
-      "fp": "38e8dfa1e1a01ef2",
-      "bytes": 31968330,
+      "fp": "42cafa2b2425c1b9",
+      "bytes": 31968332,
       "files": {
         "audio/narration.mp3": "babf9285ab438d17",
         "data/body.bin": "c9eb5d435f774fd7",
@@ -1697,7 +1697,7 @@
         "data/scan.bin": "dd6a4cc73485f51b",
         "data/scan_hi.bin": "c3eca15175c04e39",
         "icon.png": "224d79a5dbf4045e",
-        "main.js": "4c4aaac23a94ac62",
+        "main.js": "82b84d5fba90178a",
         "minis.js": "8d0393ca874a0ded",
         "story.json": "9fc1dbf147933295"
       }
@@ -1754,8 +1754,8 @@
       "icon": "ppicell3d.cell",
       "needs": 407,
       "engine": 1,
-      "fp": "289f3c3a869ebf21",
-      "bytes": 14382776,
+      "fp": "473351ff75fe78b4",
+      "bytes": 14382777,
       "files": {
         "audio/narration.mp3": "1861e1028cade76a",
         "data/around.bin": "4697690ed0519532",
@@ -1767,7 +1767,7 @@
         "data/ring.bin": "a4930227ebe6b6f9",
         "data/wall.bin": "8b817acca647bf9a",
         "icon.png": "30ee17cc5c5fad3d",
-        "main.js": "238520e281c61356",
+        "main.js": "7367fe0a3765429f",
         "minis.js": "2d35e75013346396",
         "story.json": "9a8808d8c6016435"
       }
@@ -1794,14 +1794,14 @@
       "icon": "qubits3d.cube",
       "needs": 407,
       "engine": 1,
-      "fp": "5ac5dcda94f4b8b5",
-      "bytes": 18135433,
+      "fp": "21f43f8a93a98d80",
+      "bytes": 18135434,
       "files": {
         "audio/narration.mp3": "5cf9472cef70590a",
         "data/chip.bin": "bbd6f6a1907ed3ca",
         "data/fridge.bin": "ccb641289404b9cc",
         "icon.png": "1f22d5513a5a66f3",
-        "main.js": "2142372296e4a372",
+        "main.js": "7e38ec27db0f2c06",
         "minis.js": "c1a7d04c9082d45a",
         "story.json": "ed9c733b761c7fdf"
       }
@@ -2015,8 +2015,8 @@
       "icon": "topo3d.land",
       "needs": 407,
       "engine": 1,
-      "fp": "863c992080077ecc",
-      "bytes": 11238363,
+      "fp": "71a38c0561a7d924",
+      "bytes": 11238364,
       "files": {
         "audio/narration.mp3": "f265e2241f7e0196",
         "data/block.bin": "a40d8a35c8b28498",
@@ -2024,7 +2024,7 @@
         "data/scar.bin": "08632b6d79b1869a",
         "data/slice.bin": "2718827991269bda",
         "icon.png": "3341144479e57ca9",
-        "main.js": "47e2a8314a837a98",
+        "main.js": "d600c145968c1a61",
         "minis.js": "2b45cb472e24cce8",
         "story.json": "ff7eb87c142bc380"
       }

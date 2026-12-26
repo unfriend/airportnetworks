@@ -7,6 +7,7 @@ import numpy as np
 from shapely.geometry import Point, box
 from shapely.ops import unary_union
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 import kit as Q
 from metal import *
 QUICK = '--quick' in sys.argv; S = 2.0; UP = .70   # (units a metre; the middle)

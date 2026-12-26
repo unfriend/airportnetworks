@@ -1,0 +1,28 @@
+# The Python the model scripts run with: what tools/forms/python.mjs sets up. uv's pyproject.toml under another name; python.lock beside it
+# holds every library's exact version and hash. After a change here: node tools/forms/python.mjs --lock. Licences and who needs what: README.md, "Setup".
+[project]
+name = "networks-models"
+version = "0"
+requires-python = "==3.13.*"
+dependencies = [
+  "numpy", "scipy", "numba", "scikit-image", "trimesh", "rtree", "networkx",
+  "fast-simplification", "meshoptimizer", "embreex", "gemmi", "pillow", "shapely",
+]
+
+# heavy or rare ones, each set up only when it is asked for by its name (--with)
+[project.optional-dependencies]
+bpy = ["bpy"]
+rdkit = ["rdkit"]
+igraph = ["igraph"]
+nibabel = ["nibabel"]
+triangle = ["triangle"]
+scikit-fmm = ["scikit-fmm"]
+xatlas = ["xatlas"]
+
+[tool.uv]
+package = false
+# (meshoptimizer and scikit-fmm come as source alone: what builds them is held to a version too, not to a hash)
+build-constraint-dependencies = [
+  "setuptools==84.2.1", "setuptools-scm==10.3.4", "vcs-versioning==2.6.0", "wheel==0.48.0", "meson-python==0.22.1", "meson==1.13.1", "ninja==1.13.2",
+  "pyproject-metadata==0.12.1", "packaging==26.4", "numpy==2.5.5",
+]

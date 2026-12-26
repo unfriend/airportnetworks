@@ -1,4 +1,4 @@
-// Reads the data files the model files make (src/models/lib.mjs, 'OVA1'): data/<name>.bin. A helpers file, not a set.
+// Reads the data files the model files make (tools/forms/models.mjs, 'OVA1'): data/<name>.bin. A helpers file, not a set.
 //   SETS.<name>.prep = ms => MODELS.prep('<name>', ms);     the load waits for the file, a slice a step; several names in one word: 'atp mac'
 //   MODELS.geo('atp', 'alpha', level = 0)    a mesh, for FX.solid({ geo }) (packed: aN, aCol, aBake; its box in userData.box)
 //   MODELS.levels('atp', 'alpha')            how many levels it has, finest first

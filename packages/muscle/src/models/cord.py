@@ -1,7 +1,7 @@
 # The spinal cord, one of its motor neurons, the nerve and (cord_belly.py) the biceps cut across of "The living muscle" (set `cord`): every mesh and picture, offline.
 # Then models/cord.mjs packs them into data/cord.bin. What is measured and what is drawn: notes/cord.md.
-#   python -m venv v && v/bin/pip install numpy scipy scikit-image trimesh embreex numba fast_simplification pillow
-#   CORD_SRC=<folder with 3d-vh-m-spinal-cord.glb> CORD_ARM=<isa_BP3D_4.0_obj_99.zip, see cord_belly.py> CORD_HAND=<parts.pkl, a step of arm.py's> CORD_OUT=<a scratch folder> v/bin/python packages/muscle/src/models/cord.py [stage ..]      (no stage: all, about 20 minutes)
+#   node tools/forms/python.mjs --setup      (tools/forms/README.md, "Setup")
+#   CORD_SRC=<folder with 3d-vh-m-spinal-cord.glb> CORD_ARM=<isa_BP3D_4.0_obj_99.zip, see cord_belly.py> CORD_HAND=<parts.pkl, a step of arm.py's> CORD_OUT=<a scratch folder> node tools/forms/python.mjs packages/muscle/src/models/cord.py [stage ..]      (no stage: all, about 20 minutes)
 # 3d-vh-m-spinal-cord.glb: Human Reference Atlas, spinal cord, male, v1.1 (Browne, Schlehlein; HuBMAP), CC BY 4.0, https://purl.humanatlas.io/ref-organ/spinal-cord-male
 #
 # Two sets of lengths. S, the slice: as it stands at the neck (13.4 mm = 0.52), x to the body's front, y up out of the cut, z to its right side, (0, 0, 0) the middle of the

@@ -41,11 +41,11 @@ Surfaces from the Protein Data Bank: the human muscle receptor at rest and open 
 
 ## The models
 
-Only needed to change a shape: the built files are in `../data/`. Python outside the repository (numpy, scipy, numba, scikit-image, embreex,
-trimesh, fast_simplification):
+Only needed to change a shape: the built files are in `../data/`. They are made with the shared kit; its
+Python is one command (`tools/forms/README.md`, "Setup"). `py` is `node <the repository>/tools/forms/python.mjs`:
 
 ```
-python models/garden.py <data.json> ../data/garden.bin      # half a minute; data.json is ENDO_DATA unpacked
-python models/junction.py <data.json> ../data/junction.bin  # two minutes
-python models/gap.py ../data/gap.bin                        # the first run fetches the entries from the PDB
+py models/garden.py <data.json> ../data/garden.bin      # half a minute; data.json is ENDO_DATA unpacked
+py models/junction.py <data.json> ../data/junction.bin  # two minutes
+py models/gap.py ../data/gap.bin                        # the first run fetches the entries from the PDB
 ```

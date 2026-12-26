@@ -7,6 +7,7 @@ usage: python neuron.py [--only hero|wood]   -> data/neuron.bin, data/wood.bin  
 import csv, os, sys
 from scipy import ndimage
 from scipy.sparse import coo_matrix, diags
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 RAW = os.path.expanduser('~/cdk5raw/'); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/'); HERO = 4873639924
 SOMA = np.array([2875.6, 1641.1, 29.9]); TURN = np.radians(90 - 150.54); UNIT = 1 / 400; AT = np.array([0, -.46, 0]); KEY = norm(np.array([-.52, .74, .43]))   # (400 micrometres to the story's unit; the body a little below the middle)

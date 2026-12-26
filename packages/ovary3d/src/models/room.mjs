@@ -11,7 +11,8 @@ import path from 'node:path';
 import os from 'node:os';
 import v8 from 'node:v8';
 import { execFileSync } from 'node:child_process';
-import { F, write } from './lib.mjs';
+import { F, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 const { sub, add, mul, mad, dot, cross, norm, len, clamp, smooth, mix } = F, N = F.noise3(5), N2 = F.noise3(23), N3 = F.noise3(71), R = F.rng(17), D2R = Math.PI / 180;
 const WORK = process.env.OVARY3D_WORK || fs.mkdtempSync(path.join(os.tmpdir(), 'room-')), KEEP = (process.argv[process.argv.indexOf('--keep') + 1] || '').split(','), kept = (name, make) => { const p = path.join(WORK, name + '.v8'); if (KEEP.includes(name) && fs.existsSync(p)) return v8.deserialize(fs.readFileSync(p)); console.time(name); const r = make(); console.timeEnd(name); fs.writeFileSync(p, v8.serialize(r)); return r; };
 const dirOf = (az, el) => { const a = az * D2R, e = el * D2R; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; };   // (az to the right, el up, from straight ahead)

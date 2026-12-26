@@ -1,25 +1,26 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (17.6 KB)
-- 194: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
-- 255: Which suite after which change (29.3 KB)
-- 337: The contract test (three.js stage 1) (4.6 KB)
-- 376: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 427: Cross-checks with pinned libraries (2.4 KB)
-- 447: Listing the tests and the docs' tools (8.5 KB)
-- 535: Every own test in one run (`tools/test-own.mjs`) (6.4 KB)
-- 593: The smoke test (`tools/smoke.mjs`) (107.3 KB)
-  - 673: Smoke blocks (61.9 KB)
-  - 764: `--only <words>` and `--block <id>` (2.8 KB)
-  - 790: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 800: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1104: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
-- 1230: Other tools (66.8 KB)
-- 1308: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1320: Known red results on this machine (32.4 KB)
-- 1384: Traps for a test writer (12.2 KB)
-- 1497: Useful URL hashes and the console (4.8 KB)
+- 31: When the suites run (17.6 KB)
+- 195: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
+- 256: Which suite after which change (29.7 KB)
+- 339: The contract test (three.js stage 1) (4.6 KB)
+- 378: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 429: Cross-checks with pinned libraries (2.4 KB)
+- 449: Listing the tests and the docs' tools (8.5 KB)
+- 537: Every own test in one run (`tools/test-own.mjs`) (6.4 KB)
+- 595: The smoke test (`tools/smoke.mjs`) (107.3 KB)
+  - 675: Smoke blocks (61.9 KB)
+  - 766: `--only <words>` and `--block <id>` (2.8 KB)
+  - 792: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 802: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1106: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
+- 1232: Other tools (68.6 KB)
+  - 1310: The model kit by hand (1.7 KB)
+- 1330: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1342: Known red results on this machine (32.4 KB)
+- 1406: Traps for a test writer (12.2 KB)
+- 1519: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -294,6 +295,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `output.js` | `node tools/output/test-page.mjs` |
 | the headset overview (`headsets.html`, `.js`, `.css`; the relay's overview jobs, `renew` and `benchoff`, the helper's new care readings; networks-v361) | `node tools/bench/test-overview.mjs`, `node relay/test.mjs --bench`, `node tools/bench/test.mjs --only overview`, `node tools/bench/adb/test.mjs --only open,care,fleet` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs`; `dive3`: `test-dive3.mjs` (any set, model or clock), `test-places.mjs` (the shared places, `data/places.bin`), `test-look.mjs` (`sets/look.js`), `test-lens.mjs` (`sets/lens.js`), `node tools/engine/test-slim.mjs` (`tools/engine/slim.mjs`), `node tools/forms/test-forms.mjs` (the model kit), and before a scene is done `src/shot.mjs --pass <chapter>` |
+| `tools/forms/` (the model kit), a script in `packages/<key>/src/models/` | `node tools/forms/test-models.mjs` (some 7 s) and, for `kit.mjs` and its parts, `test-forms.mjs` (45 s): `test-own.mjs` runs both; for `kit.py`, `models.mjs` or `python.lock` then the Python half by hand ("The model kit by hand"); a script that reads another story's file: `node tools/engine/uses.mjs --check` |
 | what a built story looks like, costs or how near it comes | `node tools/story/all.mjs <key>` (2 to 4 min for a film story, side by side), or the one tool of `tools/story/` the change asks for (`tools/story/README.md`, "Which one after which change") |
 | `tools/story/`, a story's `src/tools.json` | `node tools/story/test-story-tools.mjs` (no browser, under 2 s; `node tools/test-own.mjs` runs it too), then `--browser [key]` by hand (about half a minute) |
 | the picnic test scene (`packages/picnic/`, plan row CF) | `node packages/picnic/src/test-picnic.mjs` (25 checks, about 5 s with its headless page: scene.bin's hash and bakes, the shaders compiled, two updates at one t the same, the caps, the 0.35 m free head; `--no-browser` runs scene.bin's checks alone, which is what the push tier's own-test run does), and `node packages/picnic/src/test-data.mjs` (6 checks) |
@@ -1304,6 +1306,26 @@ refused at 337, for `buildExplore`, and taken at 338; 80 at F4, refused at 338 f
 | `node tools/packages/test-look.mjs [--no-browser] [--each]` | `tools/packages/look.mjs`, `where.mjs`, `tools/engine/names.mjs`, `tools/voice/words.mjs`, `check.mjs` | faults an author makes easily, planted in copies of hello in a temporary folder (25 December 2026). In Node: the verdicts on made-up numbers, a program's lines found again in the sources, a recording's words, the build's refusal of a misspelt view, control, value and param, `check.mjs`'s from the built `main.js` alone, the forms a story may write its sets and lookups in (what is refused of each: nothing that cannot be read for sure), a set nothing shows, and every package's own names. In a browser, about 1.5 min: the good copy without a word but its recording's; four faults refused in one load (a misspelt view of a set that works its views out, a misspelt param, a black picture, a panel that throws in the second scene) and six warned of in another (a view that holds nothing, a leap, a set that remembers, an unknown param read, a set a film never shows, a changed sentence); and `tools/voice/check.mjs --words` on the tutorial, passed with its record and refused with one line's changed. `--each`: one at a time, each message printed |
 | `node tools/packages/test-check.mjs` | `tools/packages/check.mjs`, `tools/packages/lint.mjs` | no browser, under a second, 64 checks (7 December 2026; 89 with F1's slider package and its `check.mjs --load` in a browser; since F3 its slider goes into the new template, its lines before `//#use @explore-std` and its row before `...sceneRows()`, and its floor is 338, so the browser part needs a shell of 338 or later; since F4 93 without the browser, 96 with it: the slider is the template's own, `XDEF`'s `size` with its `num` placed by a field row, the build's refusals of a slider without the part `NUM`, a toggle on a number, a field row whose field gives no control and a toggle row whose field gives no toggle, its warning on a switch named *Subtitles*, a nested `field` key asking for nothing; the builds state the controls' floor, 341, and the browser part needs a shell of 341 or later; since 9 December 2026 96 without the browser, 99 with it: the shell is `index.html`'s stamp, `HOST.shell.n`, read by `tools/lib/shell.mjs` alone and checked against `version.json`'s shell, never `sw.js`'s `VERSION`, which ran ahead of it on networks-v344, and `check.mjs` on a `needs` above the shell warns, and with `--load` fails at once naming it, before Chromium starts; in a copy never stamped those two are said left out): for each warning kind a made-up story that warns and one that does not (a guard, a branch, a function only defined, a timer that stops on `LOAD.gone`, a search box's short blur timer, a `dispose` written with its `return {` indented, `// check: allow`, a live simulation's key), several on one line said once, one run of `check.mjs` on a made-up package in the system's temporary folder (exit 0, the `warn` lines with their line numbers, `ok, 3 warnings`; a `main.js` built whole gets a note), and one of `check.mjs --engine` (exit 0, each warning naming its file, its line and the part that holds it); since 20 December 2026 (the second modularity review, row 1; 156 checks with the browser, about a minute; with its review's fixes 163 without the browser, 172 with it, about 85 s) in copies of exring and exhubs in the temporary folder: `check.mjs --lood`, `build.mjs --chek` (writing nothing), `build.mjs --root=<dir>` (the build reads `--root` only as the argument after it) and `publish.mjs --dyr` (a copy of the tool alone, with no git and no packages) exit 2, and `publish.mjs` takes a sentence that starts with a dash (`"-5% faster"`, `--test`'s too, one word after `--`), going on to git; a `main.js` left by a failed build fails `--build` and `--load` before a page opens; the build refuses `n: -5` with `colour`, a layout netGen does not make, `net_lb: 7` of three layouts, `net_lb: "spirals"`, a recipe that starts with a global (`Object.assign({}, EXHUBS_DATA.gen, { n: -5 })`) and one written in `netSet`'s call (`n: 5.5`), and says (a warning, built) a `netSet` call of four arguments and `netGen` with no `netSet` call; and in a browser a set that throws in the last chapter fails `--load` once, naming the chapter, its count and the explore scene, a story that throws as it starts fails at once, and one that opens explore mode by itself in its last chapter is said (a warning), the walk going on |
 | `node tools/packages/test-new.mjs [--no-browser]` | `tools/packages/new.mjs`, both templates | F5's scaffolder on a made-up app in the system's temporary folder (`--root`): its refusals, writing nothing (a key that is none or the app's, a page's, a folder there already, a name JavaScript or the timeline keeps); a story made from each template, the key, title and set put in everywhere, built (`needs` the build's floor), `--check` passing, listed, its own `test-data.mjs` passing, `check.mjs` ok; unless `--no-browser`, `check.mjs --load` on both in a page; 75 checks, 73 without the browser; since F6 the timeline's `narration` (the story's own clock, its `about` naming the key), `tlNarration` taken and in `TIMELINE`, and the build's two refusals (the chapters lengthened without the last pair; a file with no narration), each printing the pair to write; V3 (9 December 2026): a story from the network template (`--net --set web`): the network's parts in `main.js`, the params renamed, `needs` the network parts' floor (above the shell until V3's release, when its `check.mjs --load` is said and left out); 107 checks without the browser. Counted at networks-v352 (the starter, globe, network, cell and protein templates): 209 checks without the browser part (`--no-browser`); the 107 above was the figure at V3. |
+
+### The model kit by hand
+
+`node tools/forms/test-models.mjs` (Node alone: no network, no Python) holds what can be seen without making a story's models: no
+story keeps a copy of the kit, every script that takes it finds it and writes what its story's reader knows; `python.toml`,
+`python.lock` and the tables of `tools/forms/README.md` name the same libraries at the same versions, each file hashed; the raw
+files' list, and that a wrong or half file is refused and left where it is; the example's cell and a made-up helix packed, read back
+and read by the engine's own `MODELS`; the ties between the stories' scripts, each way a script can say one (66 checks). It cannot show that the Python half still makes the same files. After a change to `kit.py`, `models.mjs`,
+`python.toml` or `python.lock`, by hand:
+
+```
+node tools/forms/python.mjs --setup && node tools/forms/python.mjs --check
+EXAMPLE_DATA=<folder> node tools/forms/python.mjs tools/forms/example/models/first.py                    # some 10 s
+node tools/forms/python.mjs packages/pass3d/src/models/shark.py <folder>/sea.bin                          # half a minute; needs no raw file
+cmp <folder>/sea.bin packages/pass3d/data/sea.bin                                                         # the same bytes
+MUSCLE_DATA=<folder> node packages/muscle/src/models/stack.mjs && cmp <folder>/stack.bin packages/muscle/data/stack.bin      # Node's writer
+```
+
+Other small ones that need no raw file and come out as they are committed: `topo3d`'s `slice.py` (its numbers first: `dump.mjs`),
+`micro3d`'s `aged.py` (into a folder with a copy of the story's `data/`) and `ovary3d`'s `egg.mjs` (`OVARY3D_DATA`). A file that comes out otherwise is a finding, not a file to commit: a story's shape is looked at first.
 
 ## `tools/sfx-cues.mjs` and `tools/sfx-render.mjs`
 

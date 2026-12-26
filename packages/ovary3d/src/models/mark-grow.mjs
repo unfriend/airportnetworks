@@ -5,7 +5,7 @@
 //   grow() -> { N, rows, kind, frames: { name: Float64Array (x, y of every net point) }, rest }     run by itself it writes the net for a look: node mark-grow.mjs <file.json>
 // Units are the set's: 1 = 11.8 mm (1.7 a unit of the organ's); the origin is the organ's middle.
 import fs from 'node:fs';
-import { F } from './lib.mjs';
+import { F } from '../../../../tools/forms/models.mjs';
 import { rimAt } from './organ-plan.mjs';
 const { noise3, fbm, clamp, smooth, mix, TAU, rng } = F;
 export const UNIT = 1.7, AT = [.610 * UNIT, -.150 * UNIT];   // (where the ripe follicle stands in the organ, a millimeter further in)

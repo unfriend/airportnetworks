@@ -31,7 +31,7 @@ In a headset the sea and the crowd are as big as in life and you stand in them; 
 
 - `net.mjs`: airports, routes and the story's outbreak from `packages/airports/src/sets/model.js` into `data/net.bin`.
 - `relay.py <folder with the .cif files> <out>`: the proteins into `data/relay.bin`. The entries themselves are not in the repository.
-- `shark.py`: the shark into `data/sea.bin`. `people.py <out>`: the people into `data/people.bin`. `balls.py` and `kit.py`: shared.
+- `shark.py`: the shark into `data/sea.bin`. `people.py <out>`: the people into `data/people.bin`. `balls.py`: shared.
 - `data/col*, dat*, sky*`: the Earth as six cube faces (colour; height, ice and city lights; clouds).
 
-Python with numpy, scipy, numba, embreex, scikit-image, meshoptimizer, fast-simplification and gemmi.
+All of them stand on the shared kit; its Python is one command: `tools/forms/README.md`, "Setup".

@@ -7,6 +7,7 @@ cent of the height: the study's number for the gut at 20 years; at 70 it is 34.5
 """
 import numpy as np
 from scipy.spatial import cKDTree
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import Noise, rng, smoothstep, lerp, norm
 
 XW, ZW = 1.95, 1.10                      # half the block's length and depth

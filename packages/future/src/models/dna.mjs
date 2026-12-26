@@ -6,7 +6,8 @@ import path from 'node:path';
 import v8 from 'node:v8';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
-import { F, RADIUS, read, write, src, readCIF, pick } from './lib.mjs';
+import { F, RADIUS, readCIF, pick, story } from '../../../../tools/forms/models.mjs';
+const { read, write, src } = story(import.meta.url);
 const { dot, cross, sub, add, mul, mad, norm, len, dist, clamp, rng } = F, TAU = 2 * Math.PI, D2R = Math.PI / 180, arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
 const CACHE = arg('--cache'), ONLY = arg('--only') && new Set(arg('--only').split(','));
 // a part is kept in the cache folder until it is named after --only

@@ -1,7 +1,7 @@
 # The figure of the scene "arm": a dissected right arm of real bones and muscles, its hand laid open too, the lower neck its nerve comes from, an apple and a quiet stand, in ten poses, with the light on it; and the head and brain of the opening (notes/arm.md).
 # usage: BODYPARTS=<the folder of isa_BP3D_4.0's OBJ files> MAKEHUMAN=<makehuman/data> python arm.py <work folder> [step ...]
 #   steps, in this order (all, without one): lofts (40 s) grasp (1 min) sim1 sim2 (6 min each) tidy fore (1 min each) flay (40 s) parts contact parts2 bake pack (3 min together) bust (1 min)
-#   then src/models/arm.mjs writes data/arm.bin, and src/models/bust.mjs data/bust.bin, from <work folder>/raw. Python 3.12 with numpy scipy trimesh embreex numba pillow rtree networkx scikit-image fast-simplification
+#   then src/models/arm.mjs writes data/arm.bin, and src/models/bust.mjs data/bust.bin, from <work folder>/raw. Python: node tools/forms/python.mjs in place of python (tools/forms/README.md, "Setup")
 # What is measured: BodyParts3D 4.0's bones, muscles, discs, head and brain (CC BY 4.0). MakeHuman's hand (CC0) gives the hand's shape and its joints. All else is made here:
 #   lofts   every muscle as rings along its fibres;            grasp   the hand closed round a drawn apple until its five pads touch it
 #   sim     the upper arm's rings carried through the poses: tendons keep their length, bellies their volume, nothing goes into bone or into a neighbour

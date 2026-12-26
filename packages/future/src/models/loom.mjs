@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { F, KEY, write, read, src } from './lib.mjs';
+import { F, KEY, story } from '../../../../tools/forms/models.mjs';
+const { write, read, src } = story(import.meta.url);
 const { TAU, clamp, mix, smooth, norm, cross, dot, add, sub, mul, mad, len, lin } = F, draft = process.argv.includes('--draft'), RAYS = draft ? 24 : 96, t0 = Date.now(), say = s => console.log(`${((Date.now() - t0) / 1000).toFixed(1)} s  ${s}`);
 const R = F.rng(1901), rr = (a, b) => a + (b - a) * R(), noise = F.noise3(7);
 

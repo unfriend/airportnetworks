@@ -4,6 +4,7 @@ posed.npz) and the finely folded brain of packages/cdk5live (fsaverage's surface
 import os, sys, json, struct, numpy as np
 from scipy import ndimage as ni
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 import kit; from kit import *; from hra import Body; import vol
 from skimage.measure import marching_cubes
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'data', ''); RAW = os.path.expanduser('~/petraw/'); HI = '--hi' in sys.argv
@@ -81,7 +82,7 @@ def build():
         if two is not None: c = lerp(c, lin(two), smoothstep(-.15, .45, n))
         m.set(col=np.clip(c * (1 + vary * n), 0, 1), gloss=F(gloss), room=F(R[name])); M.append(m); C.setdefault(name, []).append(m); say(name, m.tris); return m
     # the brain: the folded one, set where the reference's lies
-    a = B.get('Allen_brain')[0]; lo, hi = a.min(0), a.max(0); P, I, col = binmesh(os.path.join(HERE, '..', '..', '..', '..', '..', '..', '..', 'packages', 'cdk5live', 'data', 'brain_hi.bin' if HI else 'brain.bin'), 'brain'); s = (hi[2] - lo[2]) / np.ptp(P[:, 2]) * 1.02; P = (P - (P.min(0) + P.max(0)) / 2) * s + (lo + hi) / 2 + [0, .003, 0]
+    a = B.get('Allen_brain')[0]; lo, hi = a.min(0), a.max(0); P, I, col = binmesh(os.path.join(HERE, '../../..', 'cdk5live/data/brain_hi.bin' if HI else 'cdk5live/data/brain.bin'), 'brain'); s = (hi[2] - lo[2]) / np.ptp(P[:, 2]) * 1.02; P = (P - (P.min(0) + P.max(0)) / 2) * s + (lo + hi) / 2 + [0, .003, 0]
     m = Mesh(P, I); m.set(col=col.astype(F), gloss=F(.8), room=F(0)); m = simplify_keep(m, Q(17000, 70000)); M.append(m); C['brain'] = [m]; say('brain', m.tris)
     # thyroid: two lobes and a bridge on the windpipe
     tr = B.get('trachea', 'larynx')[0]; k = (tr[:, 1] > .60) & (tr[:, 1] < .635); cx, cz = tr[k, 0].mean(), tr[k, 2].mean(); fr = tr[k, 2].max(); say('windpipe', cx.round(3), cz.round(3), fr.round(3), tr[k, 0].min().round(3), tr[k, 0].max().round(3))

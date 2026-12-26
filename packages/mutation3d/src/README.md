@@ -30,8 +30,8 @@ three beds, the tree and the machine against the first story's maths and the aut
 - Names on things: `LK.inks` prints a letter on a ball, a little towards the eye; `LK.words` writes a short text in light with a
   dark edge.
 
-## The models (`models/`, python with numpy, scipy, numba, gemmi)
+## The models (`models/`, on the shared kit: `tools/forms/README.md`, "Setup" and "Raw files")
 
-`python models.py` writes `data/atoms.bin`: `enzyme.py` takes the enzyme from the Protein Data Bank entry 6TNY and turns it
-so that its own DNA lies along the scene's thread; `nuc.py` builds the letters, their pairs and the loop of 2KOC; `kit.py` writes
-the file ("CEL1"). The entries themselves are not in the repository.
+`node tools/forms/python.mjs packages/mutation3d/src/models/models.py` writes `data/atoms.bin`: `enzyme.py` takes the enzyme from the Protein Data Bank entry 6TNY and turns it
+so that its own DNA lies along the scene's thread; `nuc.py` builds the letters, their pairs and the loop of 2KOC; the kit
+writes the file ("CEL1"). The entries themselves (6TNY, 2KOC, 1BNA, 1QC0) are fetched by hand into `~/muraw/pdb`.

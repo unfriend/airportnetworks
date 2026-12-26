@@ -18,7 +18,8 @@ Built from this folder by `node packages/cdk5live/src/build.mjs`, then `node too
 
 ## The models
 
-`kit.py` holds the tools (fields, surfaces, simplifying, baked light, the file format). Each maker writes a light file for
+The tools (fields, surfaces, simplifying, baked light, the file format) are the shared kit, `tools/forms/kit.py`; its README tells
+the one command that sets its Python up, with nibabel for `brain.py`. Each maker writes a light file for
 headsets and phones and, with `--hi`, a finer one that only computers load (`LK.hi()`).
 
 | Maker | Makes | From |
@@ -30,10 +31,9 @@ headsets and phones and, with `--hi`, a finer one that only computers load (`LK.
 | `soft.py` | `synapse*.bin`, `cone*.bin` | nothing: sculpted |
 
 A `.bin` holds each mesh's corners as short numbers and its triangles' corners as steps from the newest one, 7 bits a byte
-(`kit.py` `steps_`, read by `LK.geo`): about a third of plain 32-bit numbers. `kit.slim(path)` writes an older file that way.
+(the kit's `steps_`, read by `LK.geo`): about a third of plain 32-bit numbers. Its `slim(path)` writes an older file that way.
 
-They need Python with numpy, scipy, scikit-image, nibabel, gemmi, embreex, meshoptimizer and fast-simplification. The raw files stay
-outside the repository.
+The raw files stay outside the repository.
 
 ## What is ours, and why it is still right
 

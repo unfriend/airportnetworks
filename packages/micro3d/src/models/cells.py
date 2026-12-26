@@ -2,6 +2,7 @@
 low; one in eight a goblet cell, its mouth open. Two pictures: how high (cell_h), and each cell's own tone (cell_t; above .9 the goblet cells' mucus)."""
 import numpy as np
 from scipy.spatial import cKDTree
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import rng, smoothstep, Noise
 TILE = .50   # (its size in the block's millimetres: about 44 cells across)
 def paint(N):

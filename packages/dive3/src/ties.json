@@ -1,0 +1,21 @@
+{
+  "about": "What this story's offline scripts read of another story (tools/engine/ties.mjs; node tools/engine/uses.mjs prints them all, its --check refuses a tie that is not named here). Whoever changes such a file asks whether the script should run again; nothing does it by itself. from: a file, or the folder where the script puts the name together; given: the path is handed to it on its command line.",
+  "ties": [
+    {
+      "file": "models/dive.mjs",
+      "from": [
+        "packages/dive/src/sets",
+        "packages/zoom/src/sets/nucleus.js"
+      ],
+      "what": "All the way in's sets, run in Node, so that its measures and places are taken from them and not guessed again; the nucleus as One thread draws it"
+    },
+    {
+      "file": "models/earth-globe.py",
+      "from": [
+        "packages/airports3d/data"
+      ],
+      "given": true,
+      "what": "The living network's maps of the Earth: land, sea, ice, clouds and the near piece, turned into plain pictures (the story's folder is given on the command line)"
+    }
+  ]
+}

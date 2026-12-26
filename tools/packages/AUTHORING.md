@@ -136,6 +136,7 @@ passes both opens in a headset; how it looks and feels there stays untested unti
 | To ... | Read |
 | --- | --- |
 | draw something of your own | section 3, Sets, with hello's `src/sets/ring.js` open |
+| make a model: a cell, a protein, a figure, an organ | `tools/forms/README.md` (its example: one from a formula, one from atoms) |
 | tell it: chapters, words, timing, sound, a voice | section 4, Chapters |
 | let people try it | section 5, Explore mode |
 | have it work in a shared room | section 6 (most of it is done for you by `XDEF`) |
@@ -356,6 +357,13 @@ Its light and its materials are one line, `const FX = fxLight();` in `sets/look.
 beads, threads and glows with `FX.solid(set, { .. })` and its fellows, in one studio, with no three.js light. You state only what is
 yours (`loadAlso`, `TWIN_JOBS`, `DATA_FILES`, the openings of `fxLight`). `tools/engine/SPEC.md`, "The film layer", has the four
 files and a set whole, each maker and each opening; `packages/muscle` is the plainest story on it.
+
+**The models themselves.** A shape is made before the story runs, by a script in your `src/models/`: from a formula, from a
+protein's measured atoms, from public data. The kit for it is one for every story, `tools/forms/`; its `README.md` says which way
+to take for which shape, sets the Python side up with one command (`node tools/forms/python.mjs --setup`; a script in Node needs
+nothing) and says where raw files come from. Start with its example, a cell from a formula and a protein from its atoms: copy
+`tools/forms/example/models/first.mjs` and `example/sets/first.js` into your story, run the first, and the set draws what it wrote.
+Never copy the kit into a story. What a script reads of another story is named in your `src/ties.json`.
 
 You need no file at all for the parts your pane rows draw with in the headset: the build adds them (a `num` row's
 `numRow`, a `list` row's `drawList`, a `search` row's `searchField KROWS drawKeyboard` and `xrPickSuggestion` ...) to the

@@ -8,17 +8,18 @@
 A surface is where a sum of soft balls, one an atom, falls to 1: every atom still shows, nothing is spiky. Light is baked twice into a protein that lets go of others: with them
 beside it and alone (aKind). Run: python entry.py [part ...] (see kit.py; entry_skin.py, entry_gate.py: the cell's skin and the nucleus's gate; EXPO_PDB: the folder with the .cif files; parts are kept in EXPO_CACHE and only made anew when named).
 """
-import sys, os, pickle, urllib.request
+import sys, os, pickle
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gemmi
 from scipy import ndimage
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 from fut import write, KEY
 
 PDB = os.environ.get('EXPO_PDB', 'pdb'); CACHE = os.environ.get('EXPO_CACHE', 'cache'); os.makedirs(CACHE, exist_ok=True)
 def cif(n):
     p = os.path.join(PDB, n + '.cif')
-    if not os.path.exists(p): urllib.request.urlretrieve('https://files.rcsb.org/download/' + n + '.cif', p)
+    fetch('https://files.rcsb.org/download/' + n + '.cif', p)
     s = gemmi.read_structure(p); s.setup_entities(); return s
 class Atoms:
     """x (nm), chain, residue number, atom name, residue name, element"""

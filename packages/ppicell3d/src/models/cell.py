@@ -11,7 +11,9 @@ ramps between the sheets (Terasaki et al., Cell 154, 285, 2013), tubules meeting
 import os, pickle, sys
 import numba
 from scipy import ndimage
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
+settings(simplify='edges', corners='numbers')   # (as data/*.bin were made: the story's reader knows no steps)
 
 arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
 CACHE = arg('--cache', os.path.expanduser('~/cellenv/cache')); AGAIN = (arg('--only') or '').split(',')

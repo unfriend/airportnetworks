@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.3 KB)
-- 71: Built files (8.0 KB)
-- 120: Rebuilding dependants (3.8 KB)
-- 157: The logbook and the md files (2.4 KB)
-- 181: Vendoring: the three tiers (2.9 KB)
-- 212: Files a build rewrites (1.6 KB)
-- 230: Git steps (3.6 KB)
+- 71: Built files (8.5 KB)
+- 126: Rebuilding dependants (3.9 KB)
+- 164: The logbook and the md files (2.4 KB)
+- 188: Vendoring: the three tiers (2.9 KB)
+- 219: Files a build rewrites (1.6 KB)
+- 237: Git steps (3.6 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -117,6 +117,12 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 `data/*.bin` are made from `src/models/*.mjs` by `node tools/forms/run.mjs <model file>` (`--check`; several need `--src` with
 files kept outside the repository, `src/notes/`).
 
+The other built stories' model files (`packages/<key>/data/*.bin`) are made offline too, by hand, by the scripts in
+`packages/<key>/src/models/` on the shared kit: `tools/forms/README.md` has the setup (`node tools/forms/python.mjs --setup`), where
+the raw files come from and who writes which kind. No `--check` covers them, since most need raw files; after a change to
+`tools/forms/kit.py`, `models.mjs` or `python.lock`, make one small model again and compare its bytes with the committed file
+(`docs/agents/testing.md`, "The model kit by hand").
+
 ## Rebuilding dependants
 
 - No story is hand-written any more (December 2026). Stories take other stories' set files (`uses`; `node
@@ -129,7 +135,8 @@ files kept outside the repository, `src/notes/`).
   SPEC.md`, "A giver's readers tested"); with many readers (lbi's body, ppicell's sets) that passes 590 s, so run
   `all.mjs <file> --no-readers`, then `node tools/engine/readers.mjs <keys>` in two or three calls. Two stories hold a copy by hand that no build reads, cellstress's cell (from
   spatial's model) and cdk5's net (from soil's): a change to the original only warns (`tools/engine/copies.mjs`; record
-  the look with `--seen <key>`). spatial's cell is `packages/spatial/src/sets/model.js`, its
+  the look with `--seen <key>`). Offline model scripts that read another story's files are in the same print (`src/ties.json`; nothing
+  rebuilds them). spatial's cell is `packages/spatial/src/sets/model.js`, its
   layout stored there (`LAYOUT_DATA`): after editing its lists, its cell or `solveLayout()`, run
   `node packages/spatial/src/layout.mjs` (`--check`), then spatial's build and the pass build.
 - The engine contract (plan row EC, 17 December 2026): `node tools/engine/pack.mjs` refuses an engine that drops or

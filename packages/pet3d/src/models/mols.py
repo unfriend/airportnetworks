@@ -3,14 +3,15 @@ the volume the molecule really has (0.133 cubic nanometres a residue). The way o
 Every molecule is turned here into the frame its scene wants, and says where its working places are (head.info).
 usage: python mols.py [--only key,key] [--fine]   -> data/mols.bin, data/mols_hi.bin   (entries: ~/cdk5raw/pdb, src/README.md)
 """
-import os, pickle, sys, urllib.request
+import os, pickle, sys
 import gemmi
 from scipy import ndimage
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 RAW = os.path.expanduser('~/petraw/pdb/'); CACHE = os.path.expanduser('~/petraw/cache-'); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/'); arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
 def entry(name, opm=False):
-    ps = [RAW + 'opm/' + name.lower() + '.pdb'] if opm else [RAW + name + '.cif', RAW + name + '.cif.gz']; p = next((q for q in ps if os.path.exists(q)), None)
-    if not p: p = ps[-1]; urllib.request.urlretrieve(f'https://opm-assets.storage.googleapis.com/pdb/{name.lower()}.pdb' if opm else f'https://files.rcsb.org/download/{name}.cif.gz', p)
+    ps = [RAW + 'opm/' + name.lower() + '.pdb'] if opm else [RAW + name + '.cif', RAW + name + '.cif.gz']; p = next((q for q in ps if os.path.exists(q)), ps[-1])
+    fetch(f'https://opm-assets.storage.googleapis.com/pdb/{name.lower()}.pdb' if opm else f'https://files.rcsb.org/download/{name}.cif.gz', p)
     s = gemmi.read_structure(p); s.setup_entities(); return s
 def atoms(st, chains=None):
     X, C, R, A = [], [], [], []
@@ -57,7 +58,7 @@ def pairs(a, b):
     return [(a[0][m.a + i], b[0][m.b + i]) for m in SequenceMatcher(None, a[1], b[1], False).get_matching_blocks() if m.size > 2 for i in range(m.size)]
 def ligand(name):
     p = RAW + name + '.sdf'
-    if not os.path.exists(p): urllib.request.urlretrieve(f'https://files.rcsb.org/ligands/download/{name}_ideal.sdf', p)
+    fetch(f'https://files.rcsb.org/ligands/download/{name}_ideal.sdf', p)
     L = open(p).read().split('\n'); n, b = int(L[3][:3]), int(L[3][3:6]); return [(l[31:34].strip(), [float(l[0:10]) / 10, float(l[10:20]) / 10, float(l[20:30]) / 10]) for l in L[4:4 + n]], [(int(l[:3]) - 1, int(l[3:6]) - 1) for l in L[4 + n:4 + n + b]]
 def het(st, names, chains=None): return {f'{c.name}{r.seqid.num}{r.name}': np.array([[a.pos.x / 10, a.pos.y / 10, a.pos.z / 10] for a in r]) for c in st[0] if not chains or c.name in chains for r in c if r.name in names}
 CPK = {'C': '#8a93a3', 'O': '#e0503e', 'F': '#ffd23a', 'H': '#dfe6ee'}

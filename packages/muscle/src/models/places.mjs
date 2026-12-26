@@ -7,7 +7,8 @@
 // One mesh, one picture after the other (meta.at: where each one's triangles start). In a window x is right, y up, z out to the eye; the ring lies at z 0, the drum behind it is DEEP deep.
 // kind, four bytes a point: [what it is, a number of its own, how far it goes with the movement, which window]
 import { execFileSync } from 'node:child_process';
-import { F, KEY, write, read, finish } from './lib.mjs';
+import { F, KEY, finish, story } from '../../../../tools/forms/models.mjs';
+const { write, read } = story(import.meta.url);
 const { clamp, smooth, mix, norm, sub, add, mul, mad, cross, dot, len, rng, noise3, TAU, lin } = F, DEEP = .56;
 const PART = { bowl: 0, body: 1, light: 2, coat: 3, face: 4, thick: 5, thin: 6, spring: 7, disc: 8, cell: 9, vessel: 10, cut: 11, dim: 12 };
 const tone = (c, k) => c.map(v => v * k), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), only = process.argv[2] === undefined ? -1 : +process.argv[2];

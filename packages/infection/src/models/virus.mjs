@@ -3,7 +3,8 @@
 // Unit: 1 nanometre. Spikes, antibody and the skin's proteins stand on the skin with their foot at y 0, y out of it; envelope, matrix, rods and layout share the virus's own middle.
 import fs from 'node:fs';
 import path from 'node:path';
-import { F, write, molecule } from './lib.mjs';
+import { F, molecule, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { was: 'MUSCLE' });
 const { lin, clamp, mix, smooth, norm, sub, add, mul, mad, dot, cross, len, rng, noise3, quatFrom, quatMul, quatAxis, quatRot, quatNorm, GOLDEN, TAU } = F;
 const SRC = process.argv[2], oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null, want = n => !ONLY || ONLY.includes(n);
 const META = JSON.parse(fs.readFileSync(path.join(SRC, 'meta.json'), 'utf8')), t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6) + ' s', ...a);

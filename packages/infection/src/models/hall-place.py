@@ -1,7 +1,7 @@
 # The arrivals hall itself: its steel, glass frames, columns, board, signs, belt, trolleys, benches, trees, all with the light that lies on them worked out by rays,
 # once for a winter evening under its lamps (.. aCol) and once for a pale morning with a low sun through the roof (.. aDay); the floor's light as two pictures; what one
 # sees through the big window, two pictures. Everything is made here from numbers, nothing is taken from anywhere. Metres, SPEC.md's TERMINAL. Writes data/hallplace.bin.
-#   python hall-place.py        (numpy, scipy, embreex, pillow, meshoptimizer; about two minutes)
+#   node tools/forms/python.mjs packages/infection/src/models/hall-place.py        (about two minutes)
 import sys, os, json, gzip, struct, time, io
 HERE = os.path.dirname(os.path.abspath(__file__))
 import numpy as np

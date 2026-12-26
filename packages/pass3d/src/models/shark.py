@@ -3,6 +3,7 @@ outlines, its fins as thin blades with their own outlines (proportions of the to
 end of the pectorals' base, no ridge between the dorsals, long pectorals, an upper tail lobe a quarter of the length). Length 1, snout towards +x, up +y."""
 import numpy as np
 from scipy.interpolate import PchipInterpolator, CubicSpline
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import F, smin, smax, smoothstep, solid, bake, Scene, Noise, lin, lerp, say
 #         s     back   belly  half width
 PROF = np.array([[0, .0000, .0000, .0000], [.004, .0060, .0050, .0100], [.012, .0108, .0072, .0170], [.03, .0178, .0108, .0270], [.06, .0280, .0168, .0388], [.10, .0405, .0312, .0495], [.15, .0535, .0435, .0560], [.21, .0640, .0530, .0600], [.28, .0710, .0590, .0605], [.36, .0725, .0600, .0580], [.44, .0670, .0560, .0520], [.52, .0570, .0475, .0430], [.60, .0440, .0370, .0325], [.68, .0305, .0260, .0215], [.74, .0215, .0190, .0145], [.785, .0190, .0170, .0118], [.81, .0165, .0150, .0088], [.84, .0110, .0100, .0052], [.87, .0040, .0040, .0024], [.89, .0010, .0010, .0010]])

@@ -2,6 +2,7 @@
 usage: TABLE_WORK=<folder> python table_pack.py"""
 import io, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 import numpy as np, numba, fut, kit
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates

@@ -41,7 +41,7 @@ const got = M.score(R, M.weights(5)); is('the visits: 1 at the known genes, less
 for (const [k, g, m] of [['muscle', 5, F.strands], ['heart', 11, G[11].endo.length]]) { const r = M.ropes[k], p = [0, 0]; is(`${k}'s rope: a thread a gene`, r.genes.length, M.members[g].length); is(`${k}'s rope: strands`, r.n, m); let far = 0; for (let i = 0; i < r.genes.length; i++) for (const u of [-1, -0.3, 0, 0.8]) { M.ropeAt(r, i, u, p); far = Math.max(far, Math.hypot(p[0], p[1])); } is(`${k}'s rope: within its radius`, far <= 1.001, true); }
 
 // ---- the layers' lines and the walk on two of them, as data/stack.bin has them
-{ const { read: bin } = await import('./models/lib.mjs'), K = bin('stack'), a = K.arrays, of = [0, 0, 0], key = (x, y) => x * 4096 + y, has = (l, x, y) => l.has(key(x, y)) || l.has(key(y, x)); a.of.forEach(k => { of[k]++; });
+{ const { story } = await import('../../../tools/forms/models.mjs'), K = story(import.meta.url).read('stack'), a = K.arrays, of = [0, 0, 0], key = (x, y) => x * 4096 + y, has = (l, x, y) => l.has(key(x, y)) || l.has(key(y, x)); a.of.forEach(k => { of[k]++; });
   is('lines that go, from the muscle to the heart', A.size - both, 639); is('... as the labels have them', [M.two.both, M.two.muscle, M.two.heart].join(), of.join()); is('... and as they are drawn', of.join(), `${both},${A.size - both},${B.size - both}`);
   is('each line drawn is a link of its layer', a.of.every((k, p) => { const x = a.ends[2 * p], y = a.ends[2 * p + 1]; return has(A, x, y) === (k < 2) && has(B, x, y) === (k !== 1); }), true);
   is('the walk one follows: a line, across, two lines, home, and out and home by turns', [...a.wkind.slice(0, 11)].join(''), '01002020202'); const H = new Set(R); let good = H.has(a.wgene[0]);

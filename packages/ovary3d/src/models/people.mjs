@@ -2,7 +2,8 @@
 // edges, and the picture of the stained slices (people-tissue.webp, painted by rules: people-paint.mjs). Units: metres; a slide stands .51 tall.
 //   node packages/ovary3d/src/models/people.mjs      (a moment)
 import fs from 'node:fs';
-import { F, write, finish } from './lib.mjs';
+import { F, finish, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { magic: 'OVA1' });
 const W = .17, H = .51, D = .012, B = .0030;
 // front and back a little smaller than the middle: the ground edge between them
 const P = [], N = [], Ix = [], ring = (w, h, z) => [[-w, -h, z], [w, -h, z], [w, h, z], [-w, h, z]], w = W / 2, h = H / 2, d = D / 2;

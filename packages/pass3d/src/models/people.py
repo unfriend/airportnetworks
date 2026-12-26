@@ -3,6 +3,7 @@ facing +z; the flame stands at FL. Each corner knows how much of its own candle'
 8 the wheelchair), how open it lies.   usage: python people.py <out.bin>"""
 import sys
 import numpy as np
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import F, smin, smax, smoothstep, solid, bake, join, Scene, Noise, simplify, pack, say, Mesh
 FL = np.array([0, 1.262, .305]); NZ = Noise(4)
 def cap(X, a, b, r0, r1=None, sq=None):

@@ -3,7 +3,8 @@
 // usage: python -I carpet.py <work>; node packages/infection/src/models/carpet.mjs --work <work>
 import fs from 'node:fs';
 import path from 'node:path';
-import { F, write, gridSurface, finish } from './lib.mjs';
+import { F, gridSurface, finish, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url, { was: 'MUSCLE' });
 const W = process.argv[process.argv.indexOf('--work') + 1], { lin, rng, noise3 } = F, hyp = Math.hypot, meta = JSON.parse(fs.readFileSync(path.join(W, 'meta.json'), 'utf8'));
 const bytes = f => fs.readFileSync(path.join(W, f)), f32 = n => { const b = bytes(n + '.f32'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, u8 = n => new Uint8Array(bytes(n + '.u8'));
 const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };

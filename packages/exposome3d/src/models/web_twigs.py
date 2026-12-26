@@ -7,6 +7,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates, binary_fill_holes
 from scipy.spatial import Delaunay
 from skimage import measure
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import Mesh, Scene, bake, even, join, norm, spline, frames, rng, smoothstep, say
 from fut import write, load, DATA
 

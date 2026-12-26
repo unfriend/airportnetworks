@@ -8,7 +8,7 @@
 //                     11 the one that stays at the end, by its outline this month's own, 3)
 //   outline(k, a)     how far out its edge is at angle a (the largest 1)
 //   scar(k, x, y)     at a place of its round frame (edge about 1): writes and gives [height -1 .. 0 (0: level with the cut), cleft 0..1, star 0..1, how thick 0..1, tone about 0]
-import { F } from './lib.mjs';
+import { F } from '../../../../tools/forms/models.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F, hyp = Math.hypot, turnTo = (a, b) => ((a - b + 3 * Math.PI) % TAU + TAU) % TAU - Math.PI;
 // (how many lobes, how flat, how far the star lies off the middle, its size)
 export const KIN = [[6, .80, .10, .15], [5, .66, .16, .13], [7, .74, .08, .17], [5, .88, .12, .12], [4, .60, .18, .13], [6, .70, .14, .16]].map(([n, flat, off, star], k) => {

@@ -13,6 +13,7 @@ import sys
 import gemmi, numpy as np
 from scipy.spatial import cKDTree
 from balls import bake_balls, VDW, fit
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import pack
 RAW, OUT = sys.argv[1].rstrip('/') + '/', sys.argv[2]; KEY = np.array([-.52, .74, .43]); KEY /= np.linalg.norm(KEY); R0 = {'C': .17, 'N': .155, 'O': .152, 'S': .18, 'P': .18, 'F': .147, 'Mg': .15, 'Cl': .175, 'Zn': .139}
 S = {}

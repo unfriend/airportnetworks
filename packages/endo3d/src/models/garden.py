@@ -3,7 +3,9 @@
 stand are the data's. Where a grain lies, how a root winds and which way a bough leans are drawn.
 usage: python garden.py <data.json from dump.mjs> <out.bin> [--quick]"""
 import json, sys
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
+settings(simplify='edges', corners='numbers')   # (as data/*.bin were made: the story's reader knows no steps)
 D = json.load(open(sys.argv[1])); QUICK = '--quick' in sys.argv; m = D['mod']; NN = D['nodes']; HS = D['facts']['hood']
 ab = np.array(D['ab']).reshape(-1, 2); H = np.array(D['h']).astype(float); cut = np.array(D['cut']); gene = np.array(D['gene']); seedOf = np.array(D['seedOf']); hood = np.array(D['hood']).reshape(m, HS)
 SEEDS = np.array([np.where(seedOf == i + 1)[0][0] for i in range(35)]); KEY = np.array([-.52, .74, .43], F)

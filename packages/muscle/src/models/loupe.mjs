@@ -3,7 +3,8 @@
 //   node packages/muscle/src/models/loupe.mjs
 // In a window x is right, y up, z out to the eye; its radius is 1, the ring lies at z 0. kind: [part, side (0 left, 255 right, 128 neither), how far it goes as the engine pulls, how far along the gold thread]
 // broken: for every point the way it goes when the golden thread is broken: its two ends spring back, and the thick threads slide out of the middle, for nothing holds them there any more
-import { F, write, finish } from './lib.mjs';
+import { F, finish, story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url);
 const { clamp, smooth, mix, norm, cross, rng, noise3, TAU, lin } = F, DEEP = .60, PART = { bowl: 0, ring: 1, line: 2, disc: 3, thin: 4, thick: 5, head: 6, gold: 7, pillA: 8, pillB: 9 };
 const tone = (c, k) => c.map(v => v * k), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), n1 = noise3(21), n2 = noise3(22), g = rng(8);
 const kinds = (m, part, f = () => [128, 0, 0]) => { for (let i = 0; i < m.pos.length / 3; i++) { const k = f(F.at(m.pos, i), i); m.kind[4 * i] = part; for (let q = 0; q < 3; q++) m.kind[4 * i + 1 + q] = Math.round(clamp(k[q], 0, 255)); } return m; };

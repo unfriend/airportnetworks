@@ -1,0 +1,21 @@
+{
+  "about": "What this story's offline scripts read of another story (tools/engine/ties.mjs; node tools/engine/uses.mjs prints them all, its --check refuses a tie that is not named here). Whoever changes such a file asks whether the script should run again; nothing does it by itself. from: a file, or the folder where the script puts the name together; given: the path is handed to it on its command line.",
+  "ties": [
+    {
+      "file": "data/gen.mjs",
+      "from": [
+        "packages/exposome/src/sets/xdata.js",
+        "packages/exposome/data"
+      ],
+      "what": "the authors' deposit as Invisible threads holds it: its reader (EXPO_DATA) and its data files, and the diseases' file"
+    },
+    {
+      "file": "data/mols.py",
+      "from": [
+        "packages/exposome/data"
+      ],
+      "what": "the substances' names (names.json, given on the command line)",
+      "given": true
+    }
+  ]
+}

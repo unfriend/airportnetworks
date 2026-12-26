@@ -4,7 +4,7 @@
 //   node packages/<key>/src/models/grove-paint.mjs [moss] [square]
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { F } from './lib.mjs';
+import { F } from '../../../../tools/forms/models.mjs';
 const { rng } = F, here = f => new URL('./' + f, import.meta.url).pathname, want = process.argv.slice(2), all = !want.length;
 const sat = x => (x < 0 ? 0 : x > 1 ? 1 : x), soft = x => { x = sat(x); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
 export function save(name, w, h, px, q = 84, ch = 3, to = 0) { const raw = Buffer.from(px), f = here(name); execFileSync('convert', ['-size', `${w}x${h}`, '-depth', '8', (ch === 4 ? 'rgba' : 'rgb') + ':-', ...(to ? ['-virtual-pixel', 'tile', '-resize', to + 'x'] : []), '-define', 'webp:method=6', '-quality', String(q), f], { input: raw, maxBuffer: 1 << 28 }); console.log(name, w + 'x' + h, (fs.statSync(f).size / 1024).toFixed(0) + ' kB'); }

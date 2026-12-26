@@ -5,6 +5,7 @@ same after it has asked its neighbours once, and after many times. (The study do
 import sys, io, json, struct
 import numpy as np
 from PIL import Image
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 from kit import *
 OUT = sys.argv[1] if len(sys.argv) > 1 else '../../data'
 b = open(f'{OUT}/wallpic_hi.bin', 'rb').read(); n = struct.unpack('<I', b[4:8])[0]; H = json.loads(b[8:8 + n]); at = 8 + n

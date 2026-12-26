@@ -3,7 +3,7 @@
 //           frame (BOX.clot), the scar as it lies when white (BOX.scar)
 //   'veins' in the golden frame: red the fine vessels along the folds' septa, green the septa themselves, blue the old blood at the inner edge
 //   'old'   over the whole cut: the older scars; blue: up to .30 how thick the scar lies there, over that its tone (organ-paint.mjs, scarTone; the scar in 'body' the same)
-import { F } from './lib.mjs';
+import { F } from '../../../../tools/forms/models.mjs';
 import { jpg, scarTone } from './organ-paint.mjs';
 import { scar, outline } from './organ-scar.mjs';
 import { LOBE } from './mark-grow.mjs';

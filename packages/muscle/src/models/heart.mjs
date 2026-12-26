@@ -3,7 +3,8 @@
 //   HEART_OUT=<heart.py's folder>/out node packages/muscle/src/models/heart.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { write } from './lib.mjs';
+import { story } from '../../../../tools/forms/models.mjs';
+const { write } = story(import.meta.url);
 const OUT = process.env.HEART_OUT; if (!OUT) throw new Error('set HEART_OUT to the folder out/ that heart.py wrote');
 const meta = JSON.parse(fs.readFileSync(path.join(OUT, 'meta.json'), 'utf8')), T = { u8: Uint8Array, s8: Int8Array, u16: Uint16Array, s16: Int16Array, u32: Uint32Array, f32: Float32Array };
 const raw = (k, C = T[meta.types[k]]) => { const b = fs.readFileSync(path.join(OUT, k + '.raw')); return new C(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, pic = k => fs.readFileSync(path.join(OUT, k + '.webp'));

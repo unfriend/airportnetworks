@@ -6,7 +6,9 @@ Lengths are metres, y is up.
 """
 import numpy as np, shapely, triangle
 from shapely.geometry import Point, Polygon, box
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))   # (the shared kit: tools/forms/README.md)
 import kit as Q
+Q.settings(simplify='edges', corners='numbers')   # (as data/*.bin were made: the story's reader knows no steps)
 F = np.float32
 
 # what each metal mirrors (linear), whether it is bare metal, how polished

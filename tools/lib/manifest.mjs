@@ -211,7 +211,7 @@ export const OPENING = {
   list: root => fs.readdirSync(path.join(root, 'packages')).sort().filter(k => { try { return !!JSON.parse(fs.readFileSync(path.join(root, 'packages', k, 'src', 'tools.json'), 'utf8')).opening.push; } catch (e) { return false; } }).map(k => 'tools/story/opening.mjs ' + k),
 };
 // the tests outside the folders test-own reads (packages/<key>/src, tools/engine, tools/studio, tools/packages, tools/spec)
-export const EXTRA_TESTS = ['tools/forms/test-forms.mjs', 'relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/docs/test-maps.mjs', 'tools/three/test-compat.mjs',
+export const EXTRA_TESTS = ['tools/forms/test-forms.mjs', 'tools/forms/test-models.mjs', 'relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/docs/test-maps.mjs', 'tools/three/test-compat.mjs',
   'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/test-touched.mjs', 'tools/test-prepush.mjs', 'tools/shell/test-units.mjs', 'tools/story/test-story-tools.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
 export const LEFT_TESTS = [
   ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],
