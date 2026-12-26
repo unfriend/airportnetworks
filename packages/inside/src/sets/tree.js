@@ -18,7 +18,7 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
   // ------------------------------------------------------------------- the trunk --
   // [lw, what is looked at, pitch, yaw]: the living globe about its middle; it turns until Vienna is on top and only then the picture narrows; the meadow, the hall. (the hall looks to bearing 47: with yaw 47 north is up; it comes round at 8 degrees a tenfold, as in
   // All the way in 3; round a headset's wearer the ground never turns)
-  const yaw = lw => (xr ? 0 : cl(8 * (lw - 1.1), 0, 47)), HALL = xr ? [[0, eye / .45, 0], 0, 0] : [[0, .93, 0], .02, 3.5], HOME = xr ? [[0, eye, .74], -.35, 0] : null;
+  const yaw = lw => (xr ? 0 : cl(8 * (lw - 1.1), 0, 47)), HALL = xr ? [[0, eye / .45, 0], 0, 0] : [[0, .97, 0], .04, 3.5], HOME = xr ? [[0, eye, .74], -.35, 0] : null;
   // (in a headset the hall's floor is the real floor at both its stops. As figurines, a view unit a metre: the two stand 75 and 82 cm tall, their bases risen until her head is at your eyes)
   const RISE = xr ? eye / .45 - 1.6 : 0, rise = lw => RISE * sm((lw + .33) / .33) * sm((.55 - lw) / .5);
   const TRUNK = trunk ? trunk({ xr, eye }) : [[6.95, [0, -R, 0], 42], [6.7, [0, -R, 0], 90], [6.0, [0, 0, 0], 90], [5.7, [0, 0, 0], 90], [3.7, [0, 0, 0], 55], [2.6, [0, 0, 0], 52], [1.5, [0, .4, 0], 42], [.75, [0, xr ? 2 : 1, 0], 29], [.3, [0, xr ? 2.6 : .97, 0], xr ? 8 : 12], [HALL[1], HALL[0], HALL[2]]];
@@ -56,16 +56,24 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
       for (let c = 0; c < 3; c++) raw[c] = B[c] + (A[c] - B[c]) * g;
       raw[4] = a.p + (b.p - a.p) * u; raw[5] = a.y + (b.y - a.y) * u; raw[8] = a.a + (b.a - a.a) * (1 - g); return raw;
     }
-    const M = 9, SOFT = .1, ks = Array.from({ length: 2 * M + 1 }, (_, i) => { const x = (i - M) / M * 2.4; return [x * SOFT, exp(-x * x / 2)]; });
-    r = { id, who: one ? who : '', organ: W ? organ : '', fork: fork || '', end: id, bottom, home, turn, W, theta,
+    // (evened out over a quarter of a tenfold, as the film layer's way is; near an end the window closes, so that the end is the key itself. Worked out once, at places evenly spread from the top to the bottom, a few at a
+    // time where there is time (tree.warm), and read between them by a cubic: worked out at each asking, a press on an organ held the picture up for a third of a second on a headset)
+    const M = 9, n2 = 2 * Math.ceil((TOP - bottom) / .0266), g = (TOP - bottom) / n2, G = new Float64Array(n2 * N + N), Q = new Float64Array((n2 + 1) * 7), ks = Array.from({ length: 2 * M + 1 }, (_, i) => { const x = (i - M) / M * 2.4; return exp(-x * x / 2); }), vs = ks.map((k, i) => k * pow(10, 2 * g * (i - M))); let made = 0, seen = 0;
+    const node = i => { const q = rawAt(TOP - g * i), k = 7 * i; Q[k] = q[0]; Q[k + 1] = q[1]; Q[k + 2] = q[2]; Q[k + 3] = q[4]; Q[k + 4] = q[5]; Q[k + 5] = q[8]; };
+    function even(i) {
+      const near = min(1, min(i, n2 - i) / (2 * M)), o = i * N; let s = 0, sw = 0, p = 0, y = 0, a = 0; wt[0] = wt[1] = wt[2] = 0;
+      for (let j = -M; j <= M; j++) { const z = i + 2 * j * near, z0 = min(n2 - 1, Math.floor(z)), u = z - z0, k = ks[j + M], v = near === 1 ? vs[j + M] : k * pow(10, 2 * g * j * near), A = 7 * z0, B = A + 7; s += k; sw += v; for (let c = 0; c < 3; c++) wt[c] += v * (Q[A + c] + (Q[B + c] - Q[A + c]) * u); p += k * (Q[A + 3] + (Q[B + 3] - Q[A + 3]) * u); y += k * (Q[A + 4] + (Q[B + 4] - Q[A + 4]) * u); a += k * (Q[A + 5] + (Q[B + 5] - Q[A + 5]) * u); }
+      const lw = TOP - g * i, th = theta(lw); for (let c = 0; c < 3; c++) G[o + c] = wt[c] / sw; G[o + 3] = lw; G[o + 4] = p / s; G[o + 5] = y / s; G[o + 6] = who === 'w' ? th : 0; G[o + 7] = who === 'm' ? th : 0; G[o + 8] = who === 'w' ? a / s : 0; G[o + 9] = who === 'm' ? a / s : 0; G[o + 10] = rise(lw);
+      // (a headset: what is held still sinks from straight ahead to under the eyes, where a way says so)
+      if (xr && W && W.sink) { const k = sm((W.sink[0] - lw) / (W.sink[0] - W.sink[1])) * pow(10, lw), e = G[o + 5] * D; G[o + 1] += k * W.sink[2]; G[o] += k * W.sink[3] * sin(e); G[o + 2] -= k * W.sink[3] * cos(e); }
+    }
+    r = { id, who: one ? who : '', organ: W ? organ : '', fork: fork || '', end: id, bottom, home, turn, W, theta, G, n: n2,
+      // (so many of its places more; true while there are more)
+      make(most) { let k = most; while (seen <= n2 && k-- > 0) node(seen++); if (seen > n2) while (made <= n2 && k-- > 0) even(made++); return made <= n2; },
       at(lw, o) {
-        lw = cl(lw, bottom, TOP); let s = 0, sw = 0, p = 0, y = 0, a = 0; wt[0] = wt[1] = wt[2] = 0;
-        // (evened out over a quarter of a tenfold, as the film layer's way is; near an end the window closes, so that the end is the key itself)
-        const near = cl(min(lw - bottom, TOP - lw) / (2.4 * SOFT), 0, 1);
-        for (const [dx, k] of ks) { const q = rawAt(lw + dx * near), v = k * pow(10, -(dx * near)); s += k; sw += v; for (let c = 0; c < 3; c++) wt[c] += v * q[c]; p += k * q[4]; y += k * q[5]; a += k * q[8]; }
-        for (let c = 0; c < 3; c++) o[c] = wt[c] / sw; o[3] = lw; o[4] = p / s; o[5] = y / s; const th = theta(lw); o[6] = who === 'w' ? th : 0; o[7] = who === 'm' ? th : 0; o[8] = who === 'w' ? a / s : 0; o[9] = who === 'm' ? a / s : 0; o[10] = rise(lw);
-        // (a headset: what is held still sinks from straight ahead to under the eyes, where a way says so)
-        if (xr && W && W.sink) { const k = sm((W.sink[0] - lw) / (W.sink[0] - W.sink[1])) * pow(10, lw), e = (o[5]) * D; o[1] += k * W.sink[2]; o[0] += k * W.sink[3] * sin(e); o[2] -= k * W.sink[3] * cos(e); } return o;
+        if (made <= n2) this.make(Infinity); lw = cl(lw, bottom, TOP); const x = (TOP - lw) / g, i = min(n2 - 1, Math.floor(x)), u = x - i, v = 1 - u, A = i * N, B = A + N, Z = i ? A - N : A, C = i < n2 - 1 ? B + N : B, hz = i ? .5 : 1, hc = i < n2 - 1 ? .5 : 1;
+        for (let c = 0; c < N; c++) { const a = G[A + c], b = G[B + c], d = b - a, ta = (b - G[Z + c]) * hz, tb = (G[C + c] - a) * hc; o[c] = a + d * u * u * (3 - 2 * u) + u * v * (ta * v - tb * u); }
+        o[3] = lw; return o;
       } };
     // (how far the branch's own levels have tipped at lw, degrees: W.tip { page, xr: [from, to, degrees] })
     { const T = W && W.tip && W.tip[xr ? 'xr' : 'page']; r.tip = T ? lw => T[2] * sm((T[0] - lw) / (T[0] - T[1])) : () => 0; }
@@ -90,12 +98,14 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
     return (t, o) => { const s = t * S; o[0] = cl(w0 / r2 * (Math.cosh(r0) * Math.tanh(rho * s + r0) - Math.sinh(r0)) / d, 0, 1); o[1] = w0 * Math.cosh(r0) / Math.cosh(rho * s + r0); return o; };
   }
   const STEP = .02, H = 2.2;
-  function finish(L, goalAt, halfAt, ra, rb) {
+  // (what is long is a generator, resting after so many poses: a way is worked out beside a running picture, tree.walk)
+  const all = it => { let r; while (!(r = it.next()).done); return r.value; };
+  function* finish(L, goalAt, halfAt, ra, rb) {
     // (the poses as one list, and the length up to each)
     const n = L.length, P = new Float64Array(n * N), s = new Float64Array(n); L.forEach((p, i) => { P.set(p, i * N); s[i] = i ? s[i - 1] + max(1e-7, apart(L[i - 1], p)) : 0; });
     // (and how sharply it bends there: the change of its direction, all of it by the same measure, a unit of length)
     const K = new Float64Array(n), U = [2.3, 2.3, 2.3, 1, 60, 60, 90, 90], dirAt = (i, k, o) => { const w = pow(10, (P[i * N + 3] + P[k * N + 3]) / 2), d = s[k] - s[i] || 1; for (let c = 0; c < 8; c++) o[c] = (P[k * N + c] - P[i * N + c]) / (c < 3 ? w : 1) / U[c] / d; return o; }, d0 = new Float64Array(8), d1 = new Float64Array(8);
-    for (let i = 1; i < n - 1; i++) { let a = i - 1, b = i + 1; while (a > 0 && s[i] - s[a] < .03) a--; while (b < n - 1 && s[b] - s[i] < .03) b++; dirAt(a, i, d0); dirAt(i, b, d1); let q = 0; for (let c = 0; c < 8; c++) q += (d1[c] - d0[c]) ** 2; K[i] = Math.sqrt(q) / ((s[b] - s[a]) / 2); }
+    yield; for (let i = 1; i < n - 1; i++) { if (!(i % 40)) yield; let a = i - 1, b = i + 1; while (a > 0 && s[i] - s[a] < .03) a--; while (b < n - 1 && s[b] - s[i] < .03) b++; dirAt(a, i, d0); dirAt(i, b, d1); let q = 0; for (let c = 0; c < 8; c++) q += (d1[c] - d0[c]) ** 2; K[i] = Math.sqrt(q) / ((s[b] - s[a]) / 2); }
     let j = 0; const a = pose(), b = pose();
     const find = x => { if (!(s[j] <= x && (j >= n - 2 || x < s[j + 1]))) { let i = 0, k = n - 1; while (k - i > 1) { const m = (i + k) >> 1; if (s[m] <= x) i = m; else k = m; } j = i; } return min(j, n - 2); };
     return { n, s, P, len: s[n - 1], goal: s[goalAt], half: s[halfAt], from: ra, to: rb, rail: x => (x < s[halfAt] ? ra : rb),
@@ -112,43 +122,50 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
       where(lw) { let i = halfAt, k = n - 1; if (P[k * N + 3] >= lw) return s[k]; while (k - i > 1) { const m = (i + k) >> 1; if (P[m * N + 3] > lw) i = m; else k = m; } const x = P[i * N + 3], y = P[k * N + 3]; return s[i] + (s[k] - s[i]) * cl((x - lw) / (x - y || 1), 0, 1); } };
   }
   const whole = new Map();
+  // the ways worked out before anybody goes there, so many rests a call; true while there is more
+  function* warming() { for (const e of ends()) { const r = rail(e); yield; while (r.make(16)) yield; yield* lining(r); } }
+  let warmed = null; function warm(most) { warmed = warmed || warming(); for (let i = 0; i < most; i++) if (warmed.next().done) return false; return true; }
   // a rail as a way of its own, from the top to its bottom
-  function line(r) { let L = whole.get(r.id); if (L) return L; const P = [], n = Math.ceil((TOP - r.bottom) / STEP); for (let i = 0; i <= n; i++) P.push(r.at(TOP + (r.bottom - TOP) * i / n, pose())); L = finish(P, 0, 0, r, r); L.whole = true; whole.set(r.id, L); return L; }
+  function* lining(r) { let L = whole.get(r.id); if (L) return L; const P = []; while (r.make(16)) yield; for (let i = 0; i <= r.n; i += 2) P.push(r.G.subarray(i * N, i * N + N)); L = yield* finish(P, 0, 0, r, r); L.whole = true; whole.set(r.id, L); return L; }
+  const line = r => whole.get(r.id) || all(lining(r));
   const on = (p, r, most = 1e-3) => { if (p[3] < r.bottom - 1e-6 || p[3] > TOP + 1e-6) return false; const q = r.at(p[3], pose()); return apart(p, q) < most; };
   // where the ways of two ends of one organ are still in one picture; else where the seat is clear of the skin
   function clear(ra, rb) {
     if (ra.organ && ra.who === rb.who && ra.organ === rb.organ) { const a = pose(), b = pose(); for (let lw = max(ra.bottom, rb.bottom); lw < CLEAR; lw += .05) { ra.at(lw, a); rb.at(lw, b); if (apart(a, b) < .35) return lw; } }
     return CLEAR;
   }
-  function path(P0, r0, r1, lw) {
+  // (the way, worked out at once; walk: the same, a little at each next())
+  const path = (P0, r0, r1, lw) => all(walk(P0, r0, r1, lw)), walk = (P0, r0, r1, lw) => walking(Float64Array.from(P0), r0, r1, lw);
+  function* walking(P0, r0, r1, lw) {
+    while (r0.make(16) || r1.make(16)) yield;
     lw = cl(lw, r1.bottom, TOP); if (r0 !== r1 && on(P0, r0) && !on(P0, r1) && lw >= r0.bottom && on(r1.at(lw, pose()), r0)) r1 = r0;   // (to a place on the way one came by: back up that way)
     // (as good as on it: the hand lets what is between them die away)
-    if (on(P0, r1, .1)) { const L = line(r1); return Object.assign(Object.create(L), { goal: L.where(lw), start: L.where(P0[3]) }); }
+    if (on(P0, r1, .1)) { const L = yield* lining(r1); return Object.assign(Object.create(L), { goal: L.where(lw), start: L.where(P0[3]), goalOf: L.where }); }
     const L = [Float64Array.from(P0)], c = clear(r0, r1), up = on(P0, r0) && P0[3] < c ? c : P0[3];
-    if (up > P0[3]) for (let i = 1, n = Math.ceil((up - P0[3]) / STEP); i <= n; i++) L.push(r0.at(P0[3] + (up - P0[3]) * i / n, pose()));
+    if (up > P0[3]) for (let i = 1, n = Math.ceil((up - P0[3]) / STEP); i <= n; i++) { if (!(i % 40)) yield; L.push(r0.at(P0[3] + (up - P0[3]) * i / n, pose())); }
     const j0 = L.length - 1, A = L[j0], lb = max(lw, min(c, A[3] + 9)), B = r1.at(lb, pose()), t0 = [A[6], A[7]], t1 = [B[6], B[7]], a = pose(), b = pose(), w = [0, 0];
     // (across: what is looked at goes from A's place to B's, each on its own base while that turns)
     const go = over(H * pow(10, A[3]), H * pow(10, B[3]), hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2])), m = 160, C = [];
-    for (let i = 0; i <= m; i++) { const t = i / m, e = sm(t), tw = t0[0] + (t1[0] - t0[0]) * e, tm = t0[1] + (t1[1] - t0[1]) * e, q = pose(); go(t, w); turned(A, tw, tm, a); turned(B, tw, tm, b); for (let k = 0; k < N; k++) q[k] = a[k] + (b[k] - a[k]) * (k < 3 ? w[0] : k > 7 ? w[0] : e); q[3] = log10(w[1] / H); q[6] = tw; q[7] = tm; C.push(q); }
+    for (let i = 0; i <= m; i++) { if (!(i % 20)) yield; const t = i / m, e = sm(t), tw = t0[0] + (t1[0] - t0[0]) * e, tm = t0[1] + (t1[1] - t0[1]) * e, q = pose(); go(t, w); turned(A, tw, tm, a); turned(B, tw, tm, b); for (let k = 0; k < N; k++) q[k] = a[k] + (b[k] - a[k]) * (k < 3 ? w[0] : k > 7 ? w[0] : e); q[3] = log10(w[1] / H); q[6] = tw; q[7] = tm; C.push(q); }
     for (let i = 1; i <= m; i++) L.push(C[i]);
-    const j1 = L.length - 1, more = Math.ceil((lb - r1.bottom) / STEP); for (let i = 1; i <= more; i++) L.push(r1.at(lb + (r1.bottom - lb) * i / more, pose()));
-    const raw = finish(L, j1, (j0 + j1) >> 1, r0, r1), out = round(raw, [raw.s[j0], raw.s[j1]]); out.goal = lw < lb ? out.where(lw) : out.goal; out.start = 0; return out;
+    const j1 = L.length - 1, more = Math.ceil((lb - r1.bottom) / STEP); for (let i = 1; i <= more; i++) { if (!(i % 40)) yield; L.push(r1.at(lb + (r1.bottom - lb) * i / more, pose())); }
+    const raw = yield* finish(L, j1, (j0 + j1) >> 1, r0, r1), out = yield* round(raw, [raw.s[j0], raw.s[j1]]), there = out.goal; out.goalOf = x => (x < lb ? out.where(x) : there); out.goal = out.goalOf(lw); out.start = 0; return out;
   }
   // the corners where one part of a way joins the next, rounded: each pose there becomes the middle of its neighbours', over up to half a length either side and less and less further off
-  function round(W, at) {
+  function* round(W, at) {
     let src = W; const G = 10, D = .02; for (const j of at) {
       const w = min(.45, j / 2, (W.len - j) / 2); if (w < .02) continue; const L = [], q = pose(); let half = 0, goal = 0; const n = Math.ceil(src.len / D);
-      for (let i = 0; i <= n; i++) {
-        const x = src.len * i / n, u = (x - j) / (2 * w), h = abs(u) < 1 ? w * (1 - u * u) * (1 - u * u) : 0, p = src.at(x, pose()); if (x <= src.half) half = i; if (x <= src.goal) goal = i;
+      for (let i = 0, c = 0; i <= n; i++) {
+        const x = src.len * i / n, u = (x - j) / (2 * w), h = abs(u) < 1 ? w * (1 - u * u) * (1 - u * u) : 0, p = src.at(x, pose()); if (x <= src.half) half = i; if (x <= src.goal) goal = i; c += h > 0 ? 12 : 1; if (c > 40) { c = 0; yield; }
         if (h > 0) { const lw = p[3]; let g = 0, sw = 0; p.fill(0); for (let k = -G; k <= G; k++) { const y = k / (G + 1), e = (1 - y * y) * (1 - y * y), z = src.at(x + h * y, q), v = e * pow(10, lw - z[3]); g += e; sw += v; for (let c = 0; c < N; c++) p[c] += (c < 3 ? v : e) * z[c]; } for (let c = 0; c < N; c++) p[c] /= c < 3 ? sw : g; }
         L.push(p);
       }
-      src = finish(L, goal, half, W.from, W.to);
+      src = yield* finish(L, goal, half, W.from, W.to);
     }
     return src;
   }
   // every end there is, and what a place is called for the address: [id, who, organ, fork]
   const ends = () => { const o = []; for (const w of ['w', 'm']) for (const k in ways) { if (ways[k].figs && !ways[k].figs.includes(w)) continue; o.push(`${w}.${k}`); for (const f in ways[k].forks || {}) o.push(`${w}.${k}.${f}`); } return o; };
-  return { N, TOP, CLEAR, SLOW, HALL, HOME, home: xr ? HOME[1] : HALL[1], figurines: xr ? HALL[1] : null, rise, rail, line, path, turned, apart, over, ends, pose, intoFig, intoWorld, xr, eye };
+  return { N, TOP, CLEAR, SLOW, HALL, HOME, home: xr ? HOME[1] : HALL[1], figurines: xr ? HALL[1] : null, rise, rail, line, path, walk, warm, turned, apart, over, ends, pose, intoFig, intoWorld, xr, eye };
 }
 if (typeof module !== 'undefined') module.exports = { treeOf, WAYS, TREE_POSE };

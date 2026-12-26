@@ -101,22 +101,22 @@ def body(k):
     s = S.shape(k); no = Noise(61); ms = []; GUT = s.cl['gut']; span = 72.0; many = np.ceil(len(GUT) / span) + 1
     names = [n for n in s.O if n not in ('heart',) and s.O[n][1].min() < 0]
     for n in names:
-        b, d = s.O[n]; m = skinned(s, n, d, b, 160000 if n == 'cage' else share_of(n)[0] // (2 if FAST else 1))
+        b, d = s.O[n]; m = skinned(s, n, d, b, 160000 if n == 'cage' else share_of(n)[0] // 2)
         if m is None: continue
         if n == 'gut': m = round_the_bowel(m, GUT, span, many, (-10, 985, 0) if s.w else (4, 1120, 10))
         if n == 'colon': C = s.cl['colon']; e1, e2 = S.turned(C); _, i = cKDTree(C[:, :3]).query(m.pos); v = m.pos - C[i, :3]; th = np.arctan2((v * e2[i]).sum(1), (v * e1[i]).sum(1)) - S.front_angle(C, e1, e2)[i]; m.set(band=np.exp(-(np.sin(1.5 * th) / .16) ** 2))
-        if n == 'cage': tint(m, n, no, s); m = by_colour(m, share_of(n)[0] // (2 if FAST else 1))
+        if n == 'cage': tint(m, n, no, s); m = by_colour(m, share_of(n)[0] // 2)
         ms.append((n, m))
-    for n, Z, keep in [('bed', s.bed, (s.inside < 7) & (s.chesty < .7))] + [(n, Z, r < 5) for n, (Z, r) in s.sheets.items()]: m = pieces(drape(s, Z, keep), 300); ms.append((n, simplify(m, share_of(n)[0] // (2 if FAST else 1))))
+    for n, Z, keep in [('bed', s.bed, (s.inside < 7) & (s.chesty < .7))] + [(n, Z, r < 5) for n, (Z, r) in s.sheets.items()]: m = pieces(drape(s, Z, keep), 300); ms.append((n, simplify(m, share_of(n)[0] // 2)))
     # the lining that runs from the wall's inner edge back into the depth
     I = s.I; n_ = len(I); d_ = norm((I - s.C) * [1, 1, 0]); R = [I - d_ * o_ - [0, 0, z_] for z_, o_ in ((.4, .2), (4, -.6), (10, -2.6), (20, -6), (34, -8), (55, -6), (90, 0))]; i_ = np.arange(n_); T = np.concatenate([np.column_stack([a, b, c]) for r_ in range(len(R) - 1) for a, b, c in ((r_ * n_ + i_, r_ * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + i_), (r_ * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + i_))]); m = Mesh(np.concatenate(R).astype(F), T); inw = (m.nrm[:n_] * (I.mean(0) - I)).sum(1).mean() > 0; m = m if inw else Mesh(m.pos, m.idx[:, ::-1]); ms.append(('lining', simplify(m, 1400)))
-    X_, Y_, Z_, on = S.CH.ends(s); m = pieces(S.drape_on(X_, Y_, Z_, on), 60); tint(m, 'ends', no, s); m = by_colour(m, share_of('ends')[0] // (2 if FAST else 1)); ms.append(('ends', m)); s.lines = S.strands(s)
+    X_, Y_, Z_, on = S.CH.ends(s); m = pieces(S.drape_on(X_, Y_, Z_, on), 60); tint(m, 'ends', no, s); m = by_colour(m, share_of('ends')[0] // 2); ms.append(('ends', m)); s.lines = S.strands(s)
     fa, cord = S.falx(s); ms += [('falx', fa), ('cord', cord)]
     for kind in ('art', 'vein'):
         for who in ('stomach', 'fat'):
             q = [tube(along(np.column_stack([p, r]), 3.2)[:, :3], along(np.column_stack([p, r]), 3.2)[:, 3], sides=5, caps=False) for p, r, a, b in s.lines if a == kind and b == who and len(p) > 3]
             if q: m = join(q); m.host = who; ms.append((kind, m))
-    he, pics = heart_of(k); he = simplify_kept(he, 26000 if not FAST else 12000)
+    he, pics = heart_of(k); he = simplify_kept(he, 14000)
     skin = Mesh(*(lambda v, f: ((v * 3.0 + s.own.lo), f))(*measure.marching_cubes(s.own.g, 0)[:2])); q = skin.pos[skin.idx].mean(1); hole = (S.poly(q[:, 0], q[:, 1], s.cut[:, :2]) < 0) & (q[:, 2] > -30); skin.idx = skin.idx[~hole]; skin = tidy(skin)
     every = [m for _, m in ms] + [he]; sc = Scene(every + [skin]); alone = {}
     for n, m in ms + [('heart', he)]:
@@ -141,11 +141,17 @@ def body(k):
     say(k, 'triangles', len(M.idx), 'front', nf, 'coarse', len(coarse), 'front', nc, 'heart', len(he.idx), h0, len(hc), h1, 'corners', len(M.pos), len(he.pos))
     return dict(M=M, coarse=coarse, nf=nf, nc=nc, he=he, hc=hc, h0=h0, h1=h1, info=info, many=many, pics=pics, skin=skin, cut=s.cut)
 
+NOPICK = ('fat', 'muscle', 'diaphragm', 'bones', 'vessels', 'veins', 'airway')
+def balls(P, n=10):
+    """A dozen balls that fill an organ, to point at it by: middles and radii (mm), from its skin's corners parted into n heaps."""
+    from scipy.cluster.vq import kmeans2; q = P[rng(3).permutation(len(P))[:4000]]; c, l = kmeans2(q, n, minit='++', seed=3); return [[*c[i].round(1).tolist(), round(float(np.quantile(np.linalg.norm(q[l == i] - c[i], axis=1), .8)), 1)] for i in range(n) if (l == i).sum() > 3]
 def settled(k, o):
     """From the frame all is made in to where fit.json has the figure's organs; each organ's middle and size there."""
     o = dict(o)
     for a in ('M', 'he'): m = o[a]; n = m.nrm if len(m.nrm) == len(m.pos) else m.pos * 0; q = Mesh(home(k, m.pos).astype(F), m.idx, norm(home(k, m.pos + n * .5) - home(k, m.pos - n * .5)).astype(F)); q.at = m.at; o[a] = q
-    if 'info' in o: q = {a: np.concatenate([home(k, p) for p in v]) for a, v in o['info'].items()}; o['where'] = {a: dict(mid=((p.min(0) + p.max(0)) / 2).round(1).tolist(), size=np.ptp(p, axis=0).round(1).tolist()) for a, p in q.items()}
+    if 'info' in o:
+        o['balls'] = {a: balls(np.concatenate([home(k, p) for p in v])) for a, v in o['info'].items() if a not in NOPICK}
+        q = {a: np.concatenate([home(k, p) for p in v]) for a, v in o['info'].items()}; o['where'] = {a: dict(mid=((p.min(0) + p.max(0)) / 2).round(1).tolist(), size=np.ptp(p, axis=0).round(1).tolist()) for a, p in q.items()}
     return o
 
 def simplify_kept(m, tris):
@@ -169,5 +175,5 @@ if __name__ == '__main__':
     pics = {}
     for k, o in B.items():
         if '--wall' in sys.argv: meshes['wall_' + k] = stand_in(o)
-        meshes[k] = o['M']; meshes['heart_' + k] = o['he']; arrays[f'{k}_1'] = o['coarse'].ravel().astype(np.uint32); arrays[f'heart_{k}_1'] = o['hc'].ravel().astype(np.uint16 if len(o['he'].pos) < 65536 else np.uint32); arrays[f'heart_{k}_sq'] = np.round(o['he'].at['sq'] * 1000).astype(np.int16); arrays[f'heart_{k}_at'] = np.round(o['he'].at['atr'] * 1000).astype(np.int16); meta[k] = dict(wall='--wall' in sys.argv, front=[o['nf'] * 3, o['nc'] * 3], heart=[o['h0'] * 3, o['h1'] * 3], where=o['where'], many=o['many']); pics = o['pics']
+        meshes[k] = o['M']; meshes['heart_' + k] = o['he']; arrays[f'{k}_1'] = o['coarse'].ravel().astype(np.uint32); arrays[f'heart_{k}_1'] = o['hc'].ravel().astype(np.uint16 if len(o['he'].pos) < 65536 else np.uint32); arrays[f'heart_{k}_sq'] = np.round(o['he'].at['sq'] * 1000).astype(np.int16); arrays[f'heart_{k}_at'] = np.round(o['he'].at['atr'] * 1000).astype(np.int16); meta[k] = dict(wall='--wall' in sys.argv, front=[o['nf'] * 3, o['nc'] * 3], heart=[o['h0'] * 3, o['h1'] * 3], where=o['where'], balls=o.get('balls', {}), many=o['many']); pics = o['pics']
     film(data_file(__file__, 'organs'), meshes=meshes, arrays=arrays, images={'tiles': b.getvalue(), 'heartCol': pics['extCol'], 'heartHgt': pics['extHgt']}, meta=meta, order=lambda m: m)

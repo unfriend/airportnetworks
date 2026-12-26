@@ -2,23 +2,59 @@
 // wing of the film layer's sets (order, S, on, SETS, drive, dispose), and one group, root, in which all of it hangs, for its light is worked out in that group's frame.
 //   The levels hold one point still, a base pair 6 mm under the skin (F). They lie flat on the figure's liver at first, their up out of the body; then they tip (V.tip, degrees: sets/tree.js), till a page looks down
 //   on them at 55 degrees and a headset's wearer stands over them, level, as that story has it on each.
-const LIVER = (() => {
+const LIVER = yield* (function* () {
   const PARTS = [...DIVE_CHAIN, 'around'], K1 = diveKit(makeKit(THREE)), root = new THREE.Group(), sets = {}, S = {}, on = {}, P = { dz: -1 }, D = Math.PI / 180, LOG = Math.log10;
-  root.name = 'liver'; for (const k of DIVE_CHAIN) { const s = sets[k] = SETS[k](K1); s.uA.value = 1; s.group.visible = false; root.add(s.group); }
-  diveSetup(K1, sets, root); const FILES = Object.fromEntries(DIVE_CHAIN.map(k => [k, ['places', ...(sets[k].files || [])]])); FILES.cell.push('cells');   // (one's lids are the tissue's: whoever comes straight to one cell has not seen the tissue)
+  root.name = 'liver'; for (const k of DIVE_CHAIN) { yield; const s = sets[k] = SETS[k](K1); s.uA.value = 1; s.group.visible = false; root.add(s.group); }
+  yield; diveSetup(K1, sets, root); yield; const FILES = Object.fromEntries(DIVE_CHAIN.map(k => [k, ['places', 'shaders', ...(sets[k].files || [])]])); FILES.cell.push('cells');   // (one's lids are the tissue's: whoever comes straight to one cell has not seen the tissue)
   FILES.around = [...new Set(['nucleus', 'chromatin', 'helix'].flatMap(k => FILES[k]).concat(AROUND.files))];
   // (a unit of theirs: as large in a headset's room as it is there, .36 m; on a page so that their eye stands where ours does)
   const UNIT = xr => (xr ? .36 / .45 : 3.6 / DIVE.seat.page), F = [0, 0, -.006], give = {}, got = {}, up = {};
+  let told = false;
   for (const k of PARTS) {
     S[k] = {}; on[k] = 0;
     give[k] = {
-      prep: ms => (got[k] = got[k] || FORMS.load(FILES[k]))(ms) && D3.prep(ms),
+      // (the next level's files are asked for as soon as this one's are in, the networks' not: they bring their own; the light's grain is made in a Worker)
+      prep: ms => { if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = PARTS.find(j => FILES[j] && !got[j]); if (n) got[n] = FORMS.load(FILES[n]); return D3.prep(ms, true); },
       bits: function* () {
+        // (the programs' texts as that story has them ready, data/shaders.bin: worked out here they take a headset some fifty milliseconds each)
+        if (!told) { told = true; D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of')); yield; }
         if (!DIVE.bg) { const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 }; const m = new THREE.Mesh(g, D3.mat('haze', { geo: g })); yield; while (D3.lean && D3.lean(m.material)) yield; m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; m.visible = false; if (D3.hook) D3.hook(m); root.add(DIVE.bg = m); yield; }
         let group; if (k === 'around') { while (AROUND.build()) yield; group = AROUND.group; yield* diveLean(group); } else { const s = sets[k], b = s.build && s.build(K1, DIVE.F[k]); if (b && b.next) yield* b; else if (b === true) while (s.build(K1, DIVE.F[k]) === true) yield; s.stood = true; group = s.group; yield* diveLean(group, s.mats); }
         up[k] = true; const uA = { value: 0 }; return { group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; }, update() {} };
       },
     };
+  }
+  // the switch's networks on this way (sets/net_cells.js, net_map.js, net_small.js), in micrometres and nanometres: the slice lies in the plane of our lobule's top; the map stands in the cell as that level has it, bent as it is bent
+  const NIGH = 'c1.z = uNigh * (c1.z + c1.w) - c1.w;', um = {}, lies = {}; let lwNow = 0;     // (um: takes the root's own turn and size away again, for the light and the haze are reckoned in view units; lies: how each lies in them)
+  const hung = (k, unit = 1e-6) => ({ name: k, world: { unit }, TRIP: { view: VIEW, level: set => { const g = lies[k] = new THREE.Group(); g.matrixAutoUpdate = false; set.group.add(g); return { g, lw: 0, put() { this.lw = lwNow; g.visible = true; return true; } }; } } }), roomOf = () => { let m = null; sets.cell.group.traverse(o => { if (!m && o.isMesh && o.material && o.material.uniforms && o.material.uniforms.uSpread) m = o; }); return m; };
+  function bend() {
+    const u = roomOf().material.uniforms, own = { uNigh: D3.u.uNigh }; for (const n of ['uWin', 'uBowl', 'uOver', 'uMid', 'uWide', 'uRide', 'uUpto', 'uSpread', 'uFold', 'uRibo']) own[n] = u[n];
+    return { uniforms: own, depth: NIGH, head: CELL_NUM(PL.cell, CELL_RIDE).replace('float vMelt;', '').replace(/highp vec3 ceEye\(\)[^\n]*\n/, '') + ' uniform highp float uNigh;',
+      call: (P, mc) => `{ CeR R = ceRide(${mc} / 12.5); ${P} = ${P} * R.g + vec3(0.0, (R.y + uRide) * 12.5, 0.0); highp float fd = length(vec3(${mc}.x * R.g, ${P}.y, ${mc}.y * R.g)) / 12.5 * uFold.x, fo = max(fd - 0.62, 0.0) * 2.5; ${P}.y -= fo * fo * uFold.y * 12.5; }` };
+  }
+  const NETS = { net_cells: function* () { return netCellsSet(K, Object.assign(hung('net_cells'), { ride: { head: 'uniform highp float uNigh;', uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); }, net_map: () => netMapSet.bits(K, Object.assign(hung('net_map'), { cell: 'liver', ride: bend() })),
+    net_small: function* () { return netSmallSet(K, Object.assign(hung('net_small', 1e-9), { net: 'gene', front: 9, ride: { head: 'uniform highp float uNigh;', uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); } };
+  for (const k in NETS) {
+    PARTS.push(k); S[k] = {}; on[k] = 0; const g = um[k] = new THREE.Group(); g.matrixAutoUpdate = false; root.add(g);
+    give[k] = { prep: ms => (k === 'net_map' ? NETPROT.load(ms) && !!up.cell : k === 'net_small' ? !!up.chromatin : netCellsSet.prep(ms)), bits: function* () { const s = yield* NETS[k](); g.add(s.group); up[k] = s; return s; } };
+  }
+  // where they hang: the slice by the view's own width (root's unit is ten to the Z metres), the map by the matrix of the giver's own cell
+  const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(), I = new THREE.Matrix4(); let room = null;
+  function nets(V, Z) {
+    lwNow = V.lw; const N = V.nets || {}; for (const k in NETS) { Object.assign(S[k], N); on[k] = up[k] && N[k] > 0 ? 1 : 0; }
+    if (!on.net_cells && !on.net_map && !on.net_small) return light(N);
+    I.copy(root.matrix).invert(); for (const k in NETS) if (on[k]) { um[k].matrix.copy(I); um[k].matrixWorldNeedsUpdate = true; }
+    // (whatever is on show, its upper face lies at one height over the middle of the picture: uPlane; there the slice comes to rest)
+    // (forty micrometres nearer than the middle, so that it lies in the middle of what one sees when it fills the picture)
+    if (on.net_cells) { const s = Math.pow(10, -6 - Z), a = V.xr ? 0 : diveAz(-3.6) * D; lies.net_cells.matrix.copy(root.matrix).multiply(M.makeScale(s, s, s).setPosition(-Math.sin(a) * 40 * s, D3.u.uPlane.value, Math.cos(a) * 40 * s)); }
+    if (on.net_map) { room = room || roomOf(); room.updateWorldMatrix(true, false); lies.net_map.matrix.copy(root.matrix).multiply(M.copy(root.matrixWorld).invert()).multiply(room.matrixWorld).multiply(M2.makeScale(1 / 12.5, 1 / 12.5, 1 / 12.5)); }
+    // (the start of the gene: along the bare stretch of the DNA, which a page has turned back to lie across the picture; its face towards the eye, from however high that looks down)
+    if (on.net_small) { const s = Math.pow(10, -9 - Z), e = DIVE.light.eye; ex.set(1, 0, 0).applyQuaternion(sets.chromatin.group.quaternion); ez.set(e.x, e.y, e.z).addScaledVector(ex, -(e.x * ex.x + e.y * ex.y + e.z * ex.z)).normalize(); ey.crossVectors(ez, ex); lies.net_small.matrix.copy(root.matrix).multiply(M2.makeBasis(ex, ey, ez).multiply(M.makeScale(s, s, s))); }
+    for (const k in lies) lies[k].matrixWorldNeedsUpdate = true; light(N);
+  }
+  function light(N) {
+    // (this story's light is its own: the place falls to 45 % by it)
+    const k = NETSHOW.light(N.net_dim || 0, 1), U = D3.u; if (k < 1) { for (const c of ['uKeyC', 'uSky', 'uRim', 'uThruC', 'uFillA', 'uFillB', 'uTop']) U[c].value.multiplyScalar(k); U.uExp.value *= k; const m = U.uMed.value; m.set(m.x * k, m.y * k, m.z * k, m.w); }
   }
   const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z1 = new THREE.Vector3(0, 0, 1), v = new THREE.Vector3(), o = {};
   function drive(V) {
@@ -32,6 +68,7 @@ const LIVER = (() => {
     U.uPx.value = K.U.uPx.value * u; G.az = az; G.xr = xr; G.ar = DIVE.ar; G.linear = FX.u.uFin.value < .5;   // (a page's lens finishes the whole picture)
     G.near = GL.camera.near / u; G.far = GL.camera.far / u; D3.apply(Z, V.t, G);
     let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); } });
+    nets(V, Z);
     if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar; if (up.around) { AROUND.apply(Z); on.around = AROUND.group.visible ? 1 : 0; }
   }
   const FROM = -1.3;

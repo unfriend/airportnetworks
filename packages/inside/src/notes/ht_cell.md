@@ -1,0 +1,32 @@
+# Inside a heart cell (`sets/ht_cell.js`, `flesh_cell.js`, `models/ht_cell.py`, `data/ht_cell.bin`)
+
+Widths lw -3.35 to -6.6. Its frame is packages/muscle's cell (`heart_cells` 1): thousandths of a millimetre, x along the cell, z out of the wall. The threads in the break: `ht_rods.md`.
+
+## Real
+
+| What | Number here | Where from |
+| --- | --- | --- |
+| Share of the room taken by power plants (mitochondria) | about a third of what the break shows | 27.9 % in a human left ventricular cell cut in series (PMC4295200); "up to one third" in reviews; .34 in the rat |
+| One stripe (sarcomere) | 2.2 um at rest, 1.8 drawn together | textbook range of the working heart, 1.8 to 2.2 um |
+| The skin's own tubes (T tubules) | one at every Z line, .17 um thick | textbook: in the heart at the Z line, wider than in other muscle |
+| Rods (myofibrils) | 1.1 to 1.9 um thick, branching into rows | electron micrographs looked at for proportion (list below); in a heart cell they are not cleanly apart |
+| The stepped joint to the next cell | steps of one stripe | electron micrographs |
+
+Looked at for order and crowding, nothing traced or shipped: the electron micrographs and scanning micrographs found on Wikimedia Commons and in open-access papers on 26 December 2026 (heart muscle, long and cross
+sections). The rest is from general textbook knowledge and was not looked up number by number.
+
+## Drawn
+
+- Everything's place. Rods and power plants are the cells of a crowd of points: each has a middle line and a size, and between two neighbours stands a wall where both are equally far off, less a gap of .13 um. So all fits.
+- The window in the skin, its curled lip (.25 um, ten times too thick, so that it can be seen), the break through what lies under it; no picture of a torn cell looks quite so.
+- The lace of the calcium store, the bands, the folds in a broken power plant: patterns in the pixel (`FLESH.tile`), spaced as in micrographs (folds .08 um), no two alike.
+- Colours. Muscle brick, power plants dusky rose, the calcium store's lace slate, the nucleus and the joint violet grey.
+
+## The beat
+
+62 a minute, packages/muscle's own curve (`SETS.heart.curves`). A cell gets shorter and thicker about the fall's end and keeps its bulk, so what we look at stays where it is.
+
+## Tuning
+
+`TOL` (.027 um at the fall's end) and the drawn-together space of `warp` say how many triangles there are; `WIN`, `HT.open` and `HT.TEAR` have to say the same window. `--quick` for a trial (7 min; the pieces are kept in
+`$WORK`), without it for the real one.

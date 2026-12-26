@@ -8696,6 +8696,13 @@ about 350 to be seen: with none of them the picture is the same.
 
 The pictures with and without it differ by 0.5 % at every moment, at 36 s too, where nothing is left out: that is the drift of the crowd.
 
+**As released, networks-v408** (whole, `bench.mjs whole`, the same eye size as before): *Four seats for oxygen* 8.40 ms, 119 pictures a second (v407: 9.33, 107), its third chapter 8.40 (10.47), 1.0 missed a second (8.0) (job
+`20261226-164352-z3v1`). *Why a leaf is green* 8.67 (8.78), its second chapter unchanged at 9.46 (job `20261226-164353-qjdx`).
+
+**The text panel, seen only on the headset.** A ball before the panel is drawn smaller since v408 (`fxAside`), and in the pretend headset the panel was free; on q3x five or six half balls still stood out of it (job
+`20261226-164355-vpdh`). A ball is a disc across the line of sight at the ball's front, and the panel is seen at a slant, so half of the disc came through. Tried on the headset by a script that changed the shader's line: 0.65
+of the room beside and behind left slivers (job `20261226-165103-zvfv`), 0.65 beside and 0.5 behind left nothing at 33, 36, 39 and 42 s (job `20261226-165252-x06y`): networks-v409.
+
 ***Why a leaf is green* at 31 s** (job `20261226-155353-n2b7`, 10.95 ms): no one drawing is to blame. Each of the groups of piles gives back 0.2 to 0.5 ms; the skins between them and the dust were not tried.
 Left as it is.
 
@@ -8780,6 +8787,19 @@ the level with black below.
 
 Two causes. At -6.3 one mesh of long thin rods lying over one another costs 7.3 of the 16 ms: pixels, not triangles. At -5.2 and -6.9 the picture itself is cheap, but the levels below are fetched and made in those seconds, in steps of up to
 200 ms. Both are under the floor of 72 frames a second and are being mended before anything else there. Seen: the river has water, the grey band above the roof is gone; the hall turns brown when one stands close.
+
+**Whole rides, down and back up** (`f3964eae`, 26 December, about 19:06 UTC; jobs `20261226-190505-wjqs`, `20261226-190507-iukk`; the normal pace, a first visit, measured in slices of 1.5 s, about 137 frames each):
+
+| ride | seconds | in the first seconds | on the way |
+| --- | ---: | --- | --- |
+| the hall to DNA in the liver | 54 | 14 and 17 missed; at -1.1 **51**, longest 130 ms | 0 to 6 missed a slice, 9 on arriving |
+| back to the hall | 35 | | 0 to 6 |
+| the hall to a motor in the heart | 35 | 12, longest 38 ms | 0 to 4; at -5.5 **48** (16.65 ms: the rods); 13 on arriving |
+| the hall to the virus in the nose | 32 | **59 and 107** missed, longest 321 ms | 0 to 5, once 9 |
+| back to the hall | 21 | | 1 to 5 |
+| the hall to a synapse in the brain | 30 | 1 | 0 to 2 |
+
+So the ride itself holds 90 frames a second. What does not is setting off for the first time while the parts of the way are still being fetched and made: towards the nose the picture stands still several times, for up to a third of a second.
 
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
