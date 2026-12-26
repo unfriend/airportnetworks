@@ -144,6 +144,12 @@ letters and exons are from Ensembl (release 116, public); the rest is drawn by u
 `dive3` (All the way in 3) likewise has its row above and needs none in the record: all its outside data is open, under the terms
 named there, and only derived files are in the repository (`data/*.bin`, `audio/narration.mp3`). Each source, its terms and
 its credit words: `packages/dive3/README.md`, "Sources and credits", and `src/notes/S<n>.md`.
+`dive2` (All the way in: new look) is a working copy of `dive`: the same data, recording and terms.
+`greenleaf` (Why a leaf is green): Protein Data Bank 1RWT (spinach light-harvesting complex II, Liu et al., Nature
+428:287, 2004; CC0) and textbook sizes; its sources are in `src/sets/data.js`. No permission needed. Not yet read by a
+scientist.
+`picnic` (On the blanket): no outside data, all shapes our own; the look follows techniques from Cloud Forest by Robin
+Witzner (MIT), no code copied.
 `future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d`, `mutation3d`, `pass3d`, `ovary3d`, `exposome3d` and `soil3d` (the
 remakes on the Experiments set) have their rows above. Each reuses the first story's data, so that story's row below applies; their packages record no further permission. `soil3d` waits for `soil`'s open line (may the unpublished field
 trial be public?) as the first story does. `infection` is no remake: all its outside data is open, under the terms its row and README name.

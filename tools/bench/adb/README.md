@@ -93,7 +93,7 @@ one address in the same file (`adb.json`, under `fleet`; never the relay's passw
 against a stand-in adb only; since the evening of 8 December 2026 the owner's four headsets run by name on it (`q3x` Quest 3, `q2s` and `q2c` Quest 2, `q3u` Quest 3, the owner's) and `status`, `--hs <name>` and `send open --to adb --hs <name>` work on them; which of `fleet`'s one-off commands were tried by hand on them is not written down.
 
 ```
-node tools/bench/adb/adb.mjs fleet <add|pair|forget|list|preflight|shot|lu|realign|reopen|watch|open|prox|setup|ready|console|mirror> [options]
+node tools/bench/adb/adb.mjs fleet <add|pair|mark|forget|list|preflight|shot|lu|realign|reopen|watch|open|prox|setup|password|ready|console|mirror> [options]
 ```
 
 **Once per headset** (each on the same Wi-Fi as this computer; developer mode on for it):

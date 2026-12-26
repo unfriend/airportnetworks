@@ -1,6 +1,6 @@
 # Start here: handing over Networks
 
-An installable web app that teaches network science in twenty narrated 3D stories (the tutorial among them), each followed by an explore mode,
+An installable web app that teaches network science in narrated 3D stories (a tutorial among them), each followed by an explore mode,
 on desktops, phones and VR/AR headsets (built for Meta Quest Browser). Several headsets can share one room. There is
 no build step and no framework: plain HTML and JavaScript with a vendored three.js, deployed by copying the folder to
 any HTTPS host. This page is for the colleagues taking it over: what there is, what state it is in, what is still open,
@@ -26,10 +26,15 @@ delete or edit `.claude/settings.json` (or override it in your own `.claude/sett
 | pick up where the work stands | [docs/now.md](docs/now.md) (where things stand, what is in flight, one line a step), [docs/plan.md](docs/plan.md) (the open rows), [docs/headset-runs.md](docs/headset-runs.md) (the measurements) |
 | release (and write the *What is new* box) | [docs/setup-and-release.md](docs/setup-and-release.md); `whatsnew.json` is rewritten by hand at every release |
 
-## The twenty stories
+## The stories
 
-The order on the Stories screen is each `story.json`'s `order` (`packages/order.json` until 4 December 2026); five stories sit on the Experiments set (`proteins`, `flock`,
-`robots`, `cdk5`, `exposome`; the cell stress test and the example `hello` too), the rest on the main cards.
+The stories stand on three sets of cards since networks-v404 (24 December 2026): the main Stories screen, *Experiments*
+(most of the main stories told again in 3D, *The living network*, *All the way in 3*, *The stowaway*) and, behind a card
+there, *Earlier experiments* (`proteins`, `flock`, `robots`, `cdk5`, `exposome`, the starters and the tests). Each
+`story.json` says which (`list`, `earlier`), and `order` its place. The table holds the first twenty; the newer ones are in
+[docs/agents/stories.md](docs/agents/stories.md), their data and permissions in
+[docs/data-and-permissions.md](docs/data-and-permissions.md). Before a remake goes to `main` its authors are asked
+([docs/now.md](docs/now.md)).
 
 | Story | Key | Source | Narration | Data |
 | --- | --- | --- | --- | --- |
@@ -46,12 +51,12 @@ The order on the Stories screen is each `story.json`'s `order` (`packages/order.
 | Quantum phylogenetics: The mutation machine | `mutation` | `packages/mutation/src/` (built) | synthetic (Kokoro, `af_heart`) | example numbers computed live, as in the authors' own test; the poster's numbers typed in, shown only as "in the authors' test"; the coupling computed live is our stand-in for their circuit |
 | Tissue topology: The shape of tissue | `topo` | `packages/topo/src/` (built) | synthetic (Kokoro, `af_heart`) | every number computed by the authors' package topocyte on their GTEx liver cohort (the files kept out of the repository; only the numbers in it); the poster's numbers all reproduced; the genes and proteins of the last chapter are sketches |
 | Soil microbes: Holding on to nitrogen | `soil` | `packages/soil/src/` (built) | synthetic (Kokoro, `af_heart`) | the field trial's data (16S read counts, their taxonomy, the field metadata; the files kept out of the repository, only the numbers in it); the slides' charts read off (approximate); the soil block, its flows and the field's layout illustrative; the co-occurrence network built for this story |
-| Brain kinase: The switch that sticks (on the Experiments set since v189; written by Christiane Hütter on a fork) | `cdk5` | `packages/cdk5/src/` (built) | synthetic (Kokoro, `af_heart`) | real (the Menche lab's public CDK5_data: the interactome, every layout, colour and link decoded from its VR project's textures, through `CDATA`; never laid out again in the app); the close-ups, tags and the process knots' names ours, said so |
+| Brain kinase: The switch that sticks (an earlier experiment; written by Christiane Hütter on a fork) | `cdk5` | `packages/cdk5/src/` (built) | synthetic (Kokoro, `af_heart`) | real (the Menche lab's public CDK5_data: the interactome, every layout, colour and link decoded from its VR project's textures, through `CDATA`; never laid out again in the app); the close-ups, tags and the process knots' names ours, said so |
 | Networks for everyone: Pass it on | `pass` | `packages/pass/src/` (built; its globe taken from `packages/airports/src/sets/model.js`, its cell taken from `packages/spatial/src/sets/model.js` at build time) | synthetic (Kokoro `af_heart`; German: Piper, Thorsten) | the airports' routes and the cell map's proteins as in those stories; the fish and the outbreak are simulations; English and German |
 | Collective motion: Flock | `flock` | `packages/flock/src/` (built) | synthetic (Kokoro, `af_heart`) | a live simulation |
 | Swarm robotics: Robot gang | `robots` | `packages/robots/` (a story package, built from its `src/`) | synthetic (Kokoro, `af_heart`) | a live simulation |
 | Spatial interactome: Back into the cell (on the main cards since v188) | `ppicell` | `packages/ppicell/src/` (built) | synthetic (Kokoro, `af_heart`; 15:08, the longest) | the interactome of Menche et al. 2015 (13,460 proteins, 141,296 links), the Human Protein Atlas's places, since v205 UniProt's membrane sides and the Complex Portal's complexes (its terms to confirm before `main`); the judgement is the story's own method; the model cell is illustrative; since v207 your own network in explore |
-| Chemical exposome: Invisible threads (on the Experiments set since v212) | `exposome` | `packages/exposome/src/` (built; its cell is cut out of `packages/ppicell/src/sets/cell.js` and its globe out of `packages/airports/src/sets/model.js` at build time) | synthetic (Kokoro, `af_heart`; 9:48) | the authors' public Zenodo deposit (CC BY 4.0), derived numbers only: 9,887 substances, the network of 9,764, 6,177 diseases, 32 countries; built on CTD, DisGeNET (non-commercial terms) and the Global Burden of Disease (IHME): whether those terms allow showing derived numbers publicly is open (`docs/data-and-permissions.md`) |
+| Chemical exposome: Invisible threads (an earlier experiment) | `exposome` | `packages/exposome/src/` (built; its cell is cut out of `packages/ppicell/src/sets/cell.js` and its globe out of `packages/airports/src/sets/model.js` at build time) | synthetic (Kokoro, `af_heart`; 9:48) | the authors' public Zenodo deposit (CC BY 4.0), derived numbers only: 9,887 substances, the network of 9,764, 6,177 diseases, 32 countries; built on CTD, DisGeNET (non-commercial terms) and the Global Burden of Disease (IHME): whether those terms allow showing derived numbers publicly is open (`docs/data-and-permissions.md`) |
 | Introduction: Your guide | `tutorial` | `packages/tutorial/src/` (built; `intro: true`, the last card since v180) | synthetic (Kokoro, `af_heart`; 3:35, then seven practice tasks) | none: a robot guide (the people's armour figure, posed by code) shows how the app works |
 
 "Built" stories are generated: edit `packages/<key>/src/` and run `node packages/<key>/src/build.mjs`, then `node
@@ -69,12 +74,12 @@ The current release is `networks-v407` (shell 407), the room format `networks-80
 sw.js` is the same number) and what it brought is `whatsnew.json` (the same box developer mode shows: what is new, what to
 test, what is untested); every earlier release has its own `whatsnew/networks-v<n>.json`. The room format is
 `grep -n "FORMAT = " shared.js | head -2`. Which commit each branch is at: `git fetch origin && git log --oneline -1
-origin/main origin/dev`. All twenty stories are packages (each with an `order` in its `story.json`). `dev` is the test place and goes ahead of
-`main`; `main` (what visitors get) moves only after the owner has tried `dev` and the full suites have run (`main` stayed
-at v135 until 8 December 2026, when the owner moved it to v327 by a fast-forward: "push current dev to main, no more tests
-needed, i will go and test it on multiple headsets next and then i will run all the tests later"; the full suites on that
-release are still the owner's to run; the same day it moved on to v328 the same way, the room-wide reset of headsets' settings: "once you are done also push this to main so i can test right away"; and on to v329, the fixes from the morning's notes: "once v329 is done push it to main too"; and on to v330, the hand logs, Record every device and rooms kept across a deploy: "push it to main directly so that i can test"; and on to v331, set-down hands fading for everyone: "push it to dev and main as fast as possible, i test it directly"). The developer notebook's open notes:
-`node tools/notes/notes.mjs list` ("No new notes." on 26 November 2026).
+origin/main origin/dev`. Every story is a package. `dev` is the test place and goes ahead of
+`main`; `main` (what visitors get) moves only after the owner has tried `dev` and the full suites have run (`main` is at
+networks-v362 since 11 December 2026, the release the event of 14 December ran on; the owner, 14 December: "Leave main at
+v362 for now"; how it moved from v135 to v331 on 8 December: [docs/history/decided.md](docs/history/decided.md), at its
+end). Everything newer, three.js r187 and the 3D remakes among it, is on `dev` only. The developer notebook's open notes:
+`node tools/notes/notes.mjs list`.
 
 The log of every release from v96 to v213 (what it built, who asked, what was tested and what not) and the state as it was
 told then are in [docs/history/releases.md](docs/history/releases.md) (`^## v<N>` finds one); newer ones are in
@@ -83,35 +88,10 @@ told then are in [docs/history/releases.md](docs/history/releases.md) (`^## v<N>
 
 ### Open points
 
-**Newer than this list (1 December 2026, v250 to v258):** the headset bench's shorter loop, where a headset frame's time
-goes, the three.js decision and the studio's editing, with what is open from those two days, are in
-[docs/handover-bench-and-frame-time.md](docs/handover-bench-and-frame-time.md). Its "Open" section adds to the list below;
-item 1 below (the whole release run before `main`) still stands and now covers everything up to v258.
-
-**Newer still (5 December 2026, v282 to v289): one copy of the headset and panel code.** No story carries its own
-headset or panel code any more (v282 to v287), and the studio, which stays part of the app, takes 163 of the shared parts
-when it is built (v288 to v290). What follows is the owner's direction of 5 December 2026: "things that are better in studio
-now should go into shared shell code so all the stories are better, exactly why we are doing this". The steps, each with
-its proof of the same look and one measurement on the Quest:
-
-- **T1, the panel text (v289, built).** Fonts set only when they change, the widths of words and the line breaks
-  remembered: the studio's code, now the shared one. On the Quest a busy panel's repaint is 0.3 to 1.6 ms shorter and
-  none is slower (one A/B on the switch `engine.text`, the headset on a desk).
-- **T2, the stories' own measuring lines (6 December 2026, built).** The 22 direct `measureText` calls in ten stories'
-  panel code go through the same memo (the owner: "lets do step 2 anyway"); packages only, their `needs` is 289.
-- **T3, one panel-update code** for the stories, the Stories screen and the studio (v291, built). The owner, 6 December 2026: "same for
-  step 3, unification is worth it here". The patches are shared and stay off in the stories: the Quest's A/B on the switch
-  `engine.hover` (6 December 2026, airports and lbi, the ray across the buttons) found them worse there, missed frames up
-  by 28 and 56 per cent and the slowest twentieth of the frames 2.3 to 2.7 ms slower, GPU busy the same. The studio keeps
-  its own patches as before. Nothing open in this step.
-- **T4, the studio takes what the stories do better (v290, built).** Labels, colours, the story pane's text, page labels,
-  resize and `compileLate` are now the shared parts; the real floor moved into the shared engine and no story takes it;
-  stick scrolling stayed the studio's. On the Quest (6 December 2026): the every-story run against v289 has no step past
-  a threshold, and the studio's own plan, twice on each release, stays within 0.2 ms.
-- **T5, walking the scene only when something moved:** only if a count on the Quest finds a story with more than about a
-  thousand objects in its scene. Counted (6 December 2026) on the Quest: 25 stories, 75 moments, at most 48 objects reached by the visible walk (288 in all), the two walks together at most 0.081 ms a frame; on a computer at most 264 objects in a scene and 38 reached by the walk. Not worth building by this count; not built.
-- **Afterwards:** the Stories screen clean-up: S1 to S3 built in v292 (6 December 2026: `packages/landing/`, its dead lines, the `HOST.home.keep` switch and two engine parts gone; the plan is in `docs/packages-migration.md` (c)); open: S4, the test of a room joined from the shell's Stories screen, and S5, whether a shared room should use the shell's Stories screen (the owner's decision; a room still starts the first story).
-- **Rooms on the bench (v293, 6 December 2026, the owner: "add testing for shared rooms on the bench headset"): R1 done.** The bench headset can take a bench room of its own (`room` and `peer` steps, `bench/plans/rooms.json`, `tools/bench/SPEC.md` 32, `docs/agents/shell.md` "Rooms on the bench"); AR only, run only when asked (`node tools/bench/bench.mjs run rooms`), not in the automatic plan. Proved headless (`tools/bench/test.mjs --only rooms`, `relay/test.mjs`) and run once on the real Quest (6 December 2026, `docs/headset-runs-2026-12-06.md`): the join from the Stories screen, leaving, the reload with the boot's rejoin and the press of Enter AR in the room all worked, but a lone Quest does not line up in a fresh room (it stays in *calibrate*), so no circle step ran. R2 is built in networks-v294: a shared room uses the shell's Stories screen instead of loading the first story as an invisible carrier (proved headless; on the Quest `bench.mjs run rooms` compares it with the record R1 took: the first story loaded, home *hosted*). Next (`docs/handover-2026-12-06.md`, "What to do next"): a step with which a bench job calibrates the room by itself, so the circles can be seen on the bench at all. Later: VR room runs and the place paths (a kept place is still never seen on the bench).
+**What is open today is in [docs/now.md](docs/now.md) ("Waiting for the owner") and [docs/plan.md](docs/plan.md) ("The
+open rows").** The list below was last checked on 9 December 2026 (networks-v352): read it for the older points, and check
+each against the code first. The two notes that stood above it (1 and 5 December 2026, what was built from v250 to v294)
+are at the end of [docs/history/decided.md](docs/history/decided.md).
 
 One list, last checked against the code and the newer docs on 26 November 2026 (v213); nothing in it was run on that day.
 Checked again on 9 December 2026 (networks-v352, the md check) against `git log`, `docs/agents/testing.md` and the handover pages: an entry the
@@ -139,8 +119,8 @@ Where a line says "last recorded", the state may have changed since. Each entry'
 5. Recordings unheard: Back into the cell's new voice (15:08, the longest story: trim if too long; JAK2 is spelt out and BiP
    read "bye pee"; the old v204 recording, `packages/ppicell/src/narration-v204-old.mp3`, was deleted on 7 December
    2026, the owner's word: git history keeps it), the exposome story's
-   voice (9:48) and its sound cues; the CDK5 story's voice. Nothing of the exposome story has been in a headset or a shared
-   room (v212's `whatsnew.json`).
+   voice (9:48) and its sound cues; the CDK5 story's voice. Nobody has worn the exposome story in a headset or a shared
+   room, though the bench has played it.
 6. Every device in a room must be on one release (FORMAT went 55 to 59 from v196 to v208); the main relay gets the shared
    networks' store only when `main` moves.
 7. The CDK5 story: its row in `docs/data-and-permissions.md` is marked **TO FILL**; a structure for every node of its small
@@ -259,7 +239,8 @@ Before handing over (or making anything more public), someone has to decide thes
    (nothing on it that `dev` lacks); a cloud session may push only `dev`, so they are deleted on GitHub by hand. *Done, as far as the repository shows* (26
    November 2026: `git ls-remote --heads origin` lists only `claude/trusting-hypatia-ca5qv0`,
    `copilot/assess-code-quality-security`, `dev`, `main` and `unity-importer`: the `logs-2026-10-*` branches and
-   `claude/affectionate-pasteur-stzjl3` are gone). The history behind the other points of this item is unchanged. The checklist is in
+   `claude/affectionate-pasteur-stzjl3` are gone; on 26 December 2026 GitHub holds 28 branches again, most of them stories'
+   branches already whole in `dev`: the list is in `docs/now.md`, "Left to clean up"). The history behind the other points of this item is unchanged. The checklist is in
    [docs/data-and-permissions.md](docs/data-and-permissions.md).
 5. **The live site**. *As it is now (9 November 2026):* the main site is GitHub Pages from `main` at
    https://stories.lbi-netmed.com/ (`lbi-netmed.com` is at Namecheap; the `CNAME` file stays). The owner's Coolify (on
@@ -297,8 +278,8 @@ Before handing over (or making anything more public), someone has to decide thes
        encoding it again); the relay does not gzip the `.mol` protein models (8.4 MB, about 28 % smaller gzipped);
        every page start loads about 2.3 MB of script before any story, of which `shared.js` (1 MB) could load later
        for people in no room (a risky change to the shell).
-     - Not worth doing: merging more draws, compressing the stories' textures, or moving on from three.js r128 for
-       multiview.
+     - Not worth doing: merging more draws or compressing the stories' textures. (The app moved from three.js r128 to
+       r187 on 16 December 2026, plan row TJ.)
    - **glTF round trips: Blender and Unity (nice to have; the owner, 16 November 2026: "note all of this down as nice to
      have for later").** Export a studio scene as one GLB (each item a node with its studio record in `extras`), edit it in
      Blender, import it back by id; Unity scenes through UnityGLTF and the same import. `layout.json` keeps its own names
@@ -347,8 +328,9 @@ Before handing over (or making anything more public), someone has to decide thes
    - **German for every story** (on hold, the owner, 29 October 2026: keep it low for now). The stories' text in German
      with a German voice and subtitles: about 1.5 to 2 days of agent work; explore mode in German too: about 1 to 1.5
      days more. In a shared room everyone keeps one timeline, so each stretch lasts the longer of its two languages (as
-     the pass story, already in English and German, does). Still on hold on 26 November 2026: the pass story is the only
-     one in German (`packages/pass/audio/narration-de.mp3`);
+     the pass story, already in English and German, does). Still on hold on 26 December 2026: only `pass` and
+     `pass3d` are in German. Since v350 a newer story's words are data (`src/text.json`, `tools/packages/AUTHORING.md` 15), so
+     a translation there needs no code; the estimate above is older;
    - **circles that load code from a link** (on hold, the owner, 29 October 2026; the design agreed, not to build
      yet). The owner's aim: the whole office as one shared room, where colleagues add circles of their own, with their
      own logic, from a web page or a GitHub repository. How: a station whose story is a script from a web address
@@ -374,7 +356,7 @@ Before handing over (or making anything more public), someone has to decide thes
      step, the test page `room-test/`, built in v112). What a Quest gives a web page: the room from Space Setup (walls,
      floor, ceiling, furniture boxes, a rough mesh; the app already asks for it in AR and the robots use it; it does not
      move and needs Space Setup run), live depth from the front cameras on Quest 3 and 3S only (about 320 x 320 a eye,
-     0.2 to 5 m, AR only; three.js r128 predates it, so whether it comes to our kind of session is what the test page
+     0.2 to 5 m, AR only; three.js r128, the app's copy until 16 December 2026, predates it, so whether it comes to our kind of session is what the test page
      finds out) and no camera image through WebXR (so no recognising people; since 9 December 2026 known that the webcam route gives one after the wearer allows it, without a pose: `docs/headset-runs-2026-12-08.md` part 58). Next, once the test page's report is back:
      (2) occlusion by the room's geometry, **for the whole app** (the owner: "we should do this once for the whole app so
      that also circles etc get ocluded the way they should be"): stories, circles, cards and icons hidden behind real
@@ -480,16 +462,20 @@ Where to read on is in each line; the pictures are in `docs/maps/`.
 
 ## How work is done
 
-- One working branch, pushed to `dev` first (a fast-forward) after the cheap checks only: `node tools/checks.mjs` (the one
-  command that runs them all; the same as `node --check` on the changed files, the builds' `--check` and `node tools/release.mjs --check`). A push to `dev` redeploys the test place,
+- One working branch, pushed to `dev` first (a fast-forward) after the push tier: `node tools/prepush.mjs` (the cheap
+  checks, `node tools/checks.mjs`; every package's story rules, the contract, the own tests, the changed stories opened; 6
+  to 16 minutes). Run `git config core.hooksPath tools/githooks` once in your clone: the hook then refuses a push the tier
+  has not passed. GitHub runs the same tier on every push to `dev` and `main` (the check `push tier`). A push to `dev`
+  redeploys the test place,
   https://stories.lab.lbi-netmed.com/. The owner tries it there; then the full suites run, and only when they pass does
   `main` move (`git push origin HEAD:main`, a fast-forward; the owner, 7 November 2026: "only running when pushing
   to main makes sense for now"). `main` is what visitors get (GitHub Pages) and also redeploys the main site's relay.
   No force pushes, no pull requests so far. Each release: bump `VERSION` in `sw.js`, rewrite `whatsnew.json` by hand,
   run `node tools/release.mjs`, commit both. The full checklist, rollback included, is in
   [docs/setup-and-release.md](docs/setup-and-release.md).
-- After any change to app files, bump `VERSION` in `sw.js`, or installed copies and headsets keep the old files.
-  Bump `FORMAT` in `shared.js` when a story's shared state changes shape.
+- After any change to app files outside a package or an extra, bump `VERSION` in `sw.js`, or installed copies and headsets
+  keep the old files. Bump `FORMAT` in `shared.js` only when the room's keys or the studio's records change shape; a
+  story's own shared state changes with a new `COLLAB_V` in that story (`docs/agents/shared-rooms.md`).
 - The story files are large (`packages/airports/main.js`, built, is about 780 KB with its data): search them, never read them whole.
 - Headset behaviour can only be confirmed on a device: say so when reporting a change.
 
@@ -500,16 +486,19 @@ Since v187 a new story is a story package: a folder `packages/<key>/` with `stor
 [docs/agents/packages.md](docs/agents/packages.md) (the folder, `story.json`, the scan, how the shell loads it, the rules),
 [tools/packages/SPEC.md](tools/packages/SPEC.md) (the contract; `tools/packages/template/` is a package's `src/`) and
 [docs/working-on-a-story.md](docs/working-on-a-story.md) (an author's way: edit, check, publish to `dev` with
-`node tools/packages/publish.mjs`). Start from the closest existing story: `packages/topo/src/` for a story whose numbers come
-from the authors' own code run on their data, `packages/mutation/src/` or `packages/qubits/src/` for numbers computed live,
-`packages/micro/src/` or `packages/ovary/src/` for a data story, `packages/flock/src/` for a live simulation, `packages/pass/src/`
-for a story that reuses another's models and has two languages; the newest are `exposome` (`packages/exposome/src/SPEC.md`)
-and `cdk5`. `git show --stat` on the commit that added one shows every file it touched.
+`node tools/packages/publish.mjs`).
+
+Start with `node tools/packages/new.mjs <key>` and one of `--globe`, `--net`, `--cell`, `--protein`, `--body`, `--zoom`,
+`--data` or `--film` (the plain template without one): it writes the package from a starter. The guide is
+[tools/packages/AUTHORING.md](tools/packages/AUTHORING.md): "Start here", then section 21 for a finished film story. Worked
+examples: `exring`, `exhubs`, `greenleaf` and the seven `starter-*`. Do not copy an older story's code (`pass`, `flock`,
+`exposome`): it stands from before the template.
 
 What a new story touches besides its package (a list to check, not the steps):
 
-- Tests: an entry in `STORIES` in `tools/collab/stories.mjs` (its `HEADSET_STORY` stays last; `tools/collab.mjs` is only the runner of the rounds in `tools/collab/`); the smoke test reads the story keys from
-  the shell and needs no entry, but an explore step is worth adding; `node tools/packages/check.mjs packages/<key> --load`.
+- Tests: nothing to add. The smoke test, the room test (`autoEntry` in `tools/collab/stories.mjs`) and the bench read the
+  story from its package; an entry in `STORIES` there is worth writing where it says more, and so is an explore step in the
+  smoke test. Run `node tools/packages/check.mjs packages/<key> --load`.
 - Docs: `AGENTS.md` (the story's line), `docs/agents/stories.md` (a section of its own), `docs/agents/shared-rooms.md` (the
   shared-state table), `docs/agents/testing.md` (URL hashes), `docs/agents/layout.md`, `README.md` and `README.txt`,
   `docs/data-and-permissions.md`, `docs/questions-for-authors.md`, `relay/README.md` if Arrange all needs more floor;
@@ -517,7 +506,7 @@ What a new story touches besides its package (a list to check, not the steps):
 - `index.html`'s head (title, meta description, link previews) and `manifest.webmanifest` say what the app is in words for
   search engines and installs: update them if the new story changes that.
 - Release: bump `VERSION` in `sw.js` (a change to one package's files alone needs none: its fingerprint in
-  `packages/index.json` reaches pages and headsets), `node tools/release.mjs`, `FORMAT` in `shared.js` only if the shared keys
+  `packages/index.json` reaches pages and headsets), `node tools/release.mjs`, `FORMAT` in `shared.js` only if the room's keys
   change (a device that does not know the new story yet shows its station as needing an update); run every test the change
   touches (`AGENTS.md`, "Testing"), then merge as above.
 
@@ -552,15 +541,20 @@ and how a story is put together. Look at them first, in [docs/maps/README.md](do
 
 [docs/agents/layout.md](docs/agents/layout.md) (summed up under "Layout" in [AGENTS.md](AGENTS.md)) lists every file and folder. In short:
 
-- The shell: `index.html`, `shared.js` (shared rooms, the menu, the trackers), `sfx.js`, `sw.js`, and the modules loaded on demand (`occlusion.js`, `flight.js`, `ik.js`, `bodies.js`, `output.js`; the developer tools and the games are extras, each a folder run through `HOST.extras`: `extras/notebook/`, `extras/takes/`, `extras/perfrun/`, `extras/bench/`, `extras/ships/`, `docs/agents/shell.md`, "Extras"; the spaceships were `ships.js` until v373 and are the extra `extras/ships/` now) (`docs/agents/shell.md`, "The shell's modules on demand", "Extras").
+- The shell: `index.html` and `shared.js` (shared rooms, the menu, the trackers; both built from parts in `tools/shell/`:
+  edit the parts, then `node tools/paste.mjs`), `home.js`, `engine.js` with `film-layer.js` and `globe-land.js`, `sfx.js`,
+  `sw.js`, and the modules loaded on demand (`occlusion.js`, `chooser.js`, `flight.js`, `ik.js`, `bodies.js`, `output.js`).
+  Games, pets and developer tools are extras, a folder each run through `HOST.extras`: `extras/ships/`, `extras/cat/`,
+  `extras/notebook/`, `extras/takes/`, `extras/perfrun/`, `extras/bench/` (`docs/agents/shell.md`, "The shell's modules on
+  demand", "Extras").
 - `packages/`: one folder a story (v187: all of them), `packages/<key>/main.js` built from `packages/<key>/src/` (every
   story since December 2026), its narration `packages/<key>/audio/narration.mp3`; each `story.json`'s `order` their order (the index's, written by the scan).
 - `stories/`: the studio (`studio.js` and its two parts `studio-convert.js` and `studio-edit.js`, built from `tools/studio/`) and `list.js` (by hand; `STORY_EXTRA` holds the studio's `room` only; the studio returns its own `info` and `openStories` from its code, `tools/studio/engine/e10_app.js`). The design room was parked at v217 (out of the app) and deleted on 7 December 2026, the owner's word: its built file `stories/design.js` went on 3 December 2026, its sources `tools/design/` then (git history keeps them; its catalogue `props.json` moved to `tools/lowpoly/`).
 - `tools/`: the shared engine (`tools/engine/`), `tools/packages/` (the packages' contract, scan and checks); `tools/studio/` (the studio, its test scenes), `tools/trackers/`
-  (the bridge and the fake), `tools/voice/` (the narrations), `tools/lowpoly/` (the miniatures' kits and build; each story's miniatures are in its package since v190); the test scripts; `tools/shell/` (the shell's parts and units), `tools/smoke/` and `tools/collab/` (the tests' blocks and rounds), `tools/bench/` (the headset bench), `tools/docs/` (the md files' tools), `tools/spec/` (the three.js move's contract); `extras/` (games and developer tools, one folder each).
+  (the bridge and the fake), `tools/voice/` (the narrations), `tools/lowpoly/` (the miniatures' kits and build; each story's miniatures are in its package since v190); the test scripts; `tools/shell/` (the shell's parts and units), `tools/smoke/` and `tools/collab/` (the tests' blocks and rounds), `tools/bench/` (the headset bench), `tools/docs/` (the md files' tools), `tools/spec/` (the three.js move's contract), `tools/story/` (a story's pictures, cost, nearness and script), `tools/forms/` (the kit its 3D models are made with).
 - `relay/`: the server: `server.mjs` (options, rooms, wiring), one file a family of endpoints in `relay/api/`, one router with route tables in `relay/http.mjs`, `ws.mjs`, `keep.mjs`, `peer.mjs`; its tests (`relay/test.mjs --routes`) and Dockerfile.
 - `docs/` (`docs/history/` the records), `room-test/` and `p2p/` (test pages).
-- Generated, never edited by hand: the built `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` and `packages/<key>/main.js`, `lowpoly.js` and `packages/<key>/minis.js`, `version.json`, `docs/narration.md`.
+- Generated, never edited by hand: `index.html` and `shared.js` (from their parts), `home.js`, `engine.js`, `film-layer.js`, `globe-land.js`, the built `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` and `packages/<key>/main.js`, `lowpoly.js` and `packages/<key>/minis.js`, `version.json`, `docs/narration.md`.
   Written by hand at every release: `whatsnew.json`.
 - Outside the repository on purpose: the authors' data files, the voice models, the owner's own studio scenes (in R2,
   or `tools/studio/test/local/`, which git ignores) and the relay's logs.

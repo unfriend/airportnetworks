@@ -28,12 +28,12 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   renderer and any running XR session, and loads stories on demand (and swaps
   one in place: "Hot reload and live updates"). Built (16 December 2026): its parts in `tools/shell/index/` pasted
   byte for byte by `tools/paste.mjs` (below); edit the parts.
-- `stories/list.js` - the list of stories (`HOST.list`: key, kick, title,
+- `stories/list.js` - `STORY_EXTRA`, the pages that are not stories (the studio), and an empty `STORY_LIST` kept for
+  older shells: since v187 every story is a package and `story.json` holds its card and order. Fields: key, kick, title,
   colour, its miniature for the stations' icons (`icon`, a key of `LOWPOLY_MODELS`),
-  card text, titles, loading line, length, `life`; optional `needs`),
-  in the order of the Stories screen and Arrange all. Read before the shell's
-  script and again while the app runs. `STORY_EXTRA` at its end holds pages that
-  are not stories (the studio; the design room until v217, its sources `tools/design/` deleted on 7 December 2026), with the same fields: `HOST.meta(key)`
+  card text, titles, loading line, length, `life`; optional `needs`. Read before the shell's
+  script and again while the app runs. `STORY_EXTRA` (the studio; the design room until v217, its sources
+  `tools/design/` deleted on 7 December 2026) has the same fields: `HOST.meta(key)`
   finds a key in either list (start, load, swap, title), while everything that
   lists the stories sees only `STORY_LIST` (and, since v185, the app's own story packages: `HOST.list` merges them in
   the index's order, each `story.json`'s `order`, `docs/agents/packages.md`).
@@ -147,6 +147,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `B612-Italic.woff2` (the Latin subset Google served, copied unchanged), `OFL.txt` (SIL Open Font License 1.1) and a
   `README.md`. `index.html` and `notes/index.html` name them in `@font-face` rules with Google's `unicode-range` and
   `font-display: swap`; the three files are in `sw.js` `SHELL` and the relay's `APP_DIRS`.
+- `README.txt` - the user notes. `CNAME` - the main site's host name for GitHub Pages. `three.LICENSE.txt` - three.js's
+  licence.
 - `LICENSE`, `NOTICE.md` - the licences (20 November 2026): MIT for the code (`LICENSE`, the holder named for now, still to
   clarify with the employer); `NOTICE.md` puts the stories' words, the narrations (the airports' recording too, its
   speaker the owner), the documentation and the icons under CC BY 4.0, and lists the data's and the third-party parts'
@@ -687,6 +689,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   v186, and `micro/`, `topo/`, `nmd/`, `lbi/`, `pass/` in v187 (each `story.json`, `main.js`, `audio/narration.mp3` (pass:
   `narration-de.mp3` too), `README.md`, `src/`); the entries above and below give their sources' contents. A build reads
   another story's shared set from that story's `src/` (`'../../packages/lbi/src/sets/body'`).
+- `packages/airports3d/` - *The living network* (Experiments): `airports` on a living globe; `src/README.md`,
+  `src/SPEC.md`, `src/data/README.md` (the maps and the bake), `data/`.
+- `packages/dive2/` - *All the way in: new look* (earlier experiments): a working copy of `dive` (its `README.md`).
+- `packages/greenleaf/` - *Why a leaf is green* (earlier experiments): a film story; `src/script.mjs`, `src/BRIEF.md`,
+  `src/models/leaf.mjs`, `data/leaf.bin`, `audio/`.
 - `packages/zoom/` - *One thread* (Experiments): one continuous zoom from the Earth's friendships to a city, a person, the liver, one cell, a mitochondrion, its machine and the gene that makes it. `story.json`, `main.js` (built), `README.md`, `src/` (`build.mjs`, `sets/` with `zoom.js` the zoom's ladder and route, `thread.js` the lit thread, `facts.js` every number and one set a stop, engine files `e2` to `e7`, `harness.html`, `shot.mjs`, `SPEC.md` the set contract); it pastes other stories' sets unchanged (`REUSE`: lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js`, ppicell's cell and data).
 - `packages/dive/` - *All the way in* (Experiments): one unbroken zoom from the Earth to the double helix with a scale always on screen. `story.json`, `main.js` (built), `README.md` (its own notes), `src/` (`build.mjs`, `sets/` with `dive.js` the zoom and the shared look chunks, `scale.js` the scale, `facts.js`, `geodata.js`, one set a stop, engine files `e2` to `e7`, `harness.html`, `shot.mjs`, `test-dive.mjs`, `SPEC.md` the set interface and the look chunks); it pastes lbi's `web.js`, micro's `organs.js` and zoom's `nucleus.js`.
 - `packages/dive3/` - *All the way in 3* (Experiments): *All the way in* remade. `story.json`, `main.js` (built), `README.md` (sources and credits), `LICENSE-cloud-forest.txt`, `audio/`, `data/` (the models' `*.bin`; `places.bin`, the shared places' big tables), `src/` (`SPEC.md`, `build.mjs`, `tables.mjs` (moves those tables out of the program), `sets/`, `engine/`, `models/`, `notes/`, `stubs/`, `harness.html`, `shot.mjs`, `film.mjs`, its four tests); `docs/agents/stories.md`, "All the way in 3".

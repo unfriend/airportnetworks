@@ -17,4 +17,4 @@ Made by the app's authors. British English only; no patient data, no variants.
 Build: `node packages/muscle/src/build.mjs && node tools/packages/scan.mjs`, then `node packages/muscle/src/test-data.mjs` and
 `node tools/packages/check.mjs packages/muscle --load`.
 
-Not there yet: the recording (`audio/narration.mp3`; `node tools/voice/narrate.mjs muscle`), and the scenes: those in `src/sets/` are stand-ins.
+Untested or unheard: the scenes worn in a headset, and the recording (`audio/narration.mp3`; `node tools/voice/narrate.mjs muscle`).

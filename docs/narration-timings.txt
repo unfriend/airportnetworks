@@ -9,11 +9,11 @@ The story is already timed to your recording (chapters at 0:00, 0:16, 0:38,
 1:01, 1:17, 1:44, 2:17, 2:46, 2:59 and 3:38, ending at 3:51). If the file runs
 longer, the story waits for it to finish.
 
-If you re-record with different timings, change NARRATION_SYNC near the top of
-packages/airports/main.js (pairs of [time in recording, original story cue]).
-Without the file the story plays silently on the same timing.
+If you re-record with different timings, change "narration" (sync, ends) in
+packages/airports/src/timeline.json, then run node packages/airports/src/build.mjs
+and node tools/packages/scan.mjs. Never edit main.js. Without the file the story plays silently on the same timing.
 
-Every other story has a synthetic narration since v109 (3 November 2026), made
+Every other story with a voice has a synthetic narration since v109 (3 November 2026), made
 with node tools/voice/narrate.mjs <key> (Kokoro-82M, the American voice
 af_heart, chosen by the owner on 29 October 2026; the pass story's German with
 Piper's Thorsten voice): the script speaks the panel's words, lays the story
@@ -21,6 +21,7 @@ out on the recording and writes NARRATION_SYNC and NARRATION_ENDS from it.
 After a story's text changes, run it again (see tools/voice/README.md) rather
 than tools/pace.mjs. A human recording can replace a file: then change both
 tables to it (see Recording a narration, step 3).
+picnic, hello, cellstress, crowds, drawlab and the starters have no voice.
 
 The tour of the Ludwig Boltzmann Institute (#lbi) has packages/lbi/audio/narration.mp3 (the
 first synthetic one, October 2026). Its chapters start at 0:00, 0:45, 1:22,
@@ -80,11 +81,11 @@ packages/ppicell/src/narration-v204-old.mp3, was deleted on 7 December 2026 (git
 
 The network-medicine story (#proteins) has packages/proteins/audio/narration.mp3. Its
 chapters start at 0:00, 0:21, 0:50, 1:21, 1:49, 2:25, 3:20, 3:54, 4:34 and
-5:25, ending at 5:48; its tables are in packages/proteins/main.js.
+5:25, ending at 5:48; its tables are in packages/proteins/src/engine/e3_story.js (then rebuild).
 
 The cell map story (#spatial) has packages/spatial/audio/narration.mp3. Its chapters start at
 0:00, 0:21, 0:59, 1:31, 2:10, 2:45, 3:25, 4:04, 4:40 and 5:19, ending at 5:41;
-its tables are in packages/spatial/src/sets/model.js (built into packages/spatial/main.js).
+its tables are in packages/spatial/src/engine/e3_story.js (then rebuild).
 
 The flock (#flock, a story package since v186) has packages/flock/audio/narration.mp3. Its chapters start at 0:00, 0:23,
 0:53 and 1:20, ending at 1:36 (after that the flock flies on in explore mode);
@@ -213,12 +214,30 @@ packages/ovary3d/src/timeline.json (then node packages/ovary3d/src/build.mjs).
 
 One ordinary morning (#exposome3d, a story package) has packages/exposome3d/audio/narration.mp3, a synthetic voice (Kokoro).
 In the recording its chapters start at 0:00, 0:52, 1:31, 2:16, 3:01, 3:43, 4:23, 5:24, 6:12, 6:58 and 8:06, ending at
-8:58; its tables are in packages/exposome3d/src/story/ (then node packages/exposome3d/src/weave.mjs and build.mjs).
+8:58; its words are in packages/exposome3d/src/script.mjs and src/script/ (then node tools/story/score.mjs exposome3d
+--speak and node packages/exposome3d/src/build.mjs).
 
 The stowaway (#infection, a story package) has packages/infection/audio/narration.mp3, a synthetic voice (Kokoro).
 In the recording its chapters start at 0:00, 0:31, 1:27, 1:53, 2:21, 2:49, 3:30, 4:02, 4:45, 5:32 and 6:02, ending at
-7:03; its words and lengths are in packages/infection/src/score.mjs (then node packages/infection/src/build.mjs).
+7:03; its words and lengths are in packages/infection/src/script.mjs (then node tools/story/score.mjs infection --speak
+and node packages/infection/src/build.mjs).
 
 The one that got away (#soil3d, a story package) has packages/soil3d/audio/narration.mp3, a synthetic voice (Kokoro).
 In the recording its chapters start at 0:00, 0:24, 1:07, 1:49, 2:19, 2:57, 3:49 and 4:40, ending at 5:14; its words and
-lengths are in packages/soil3d/src/score.mjs (then node packages/soil3d/src/build.mjs).
+lengths are in packages/soil3d/src/script.mjs (then node tools/story/score.mjs soil3d --speak and node
+packages/soil3d/src/build.mjs).
+
+The living network (#airports3d, a story package) has packages/airports3d/audio/narration.mp3, a byte for byte copy of
+the airports recording, with the same chapter starts.
+
+All the way in: new look (#dive2, a story package) has packages/dive2/audio/narration.mp3, a copy of All the way in's
+recording, with the same chapter starts.
+
+Why a leaf is green (#greenleaf, a story package) has packages/greenleaf/audio/narration.mp3, a synthetic voice (Kokoro).
+Its chapters start at 0:00, 0:22 and 0:40, ending at 1:25; its words are in packages/greenleaf/src/script.mjs.
+
+A ring of neighbours (#exring, English and German) has packages/exring/audio/narration.mp3 and narration-de.mp3, synthetic
+voices. Its chapters start at 0:00, 0:24 and 0:44, ending at 1:14.
+
+Hubs (#exhubs, English and German) has packages/exhubs/audio/narration.mp3 and narration-de.mp3, synthetic voices. Its
+chapters start at 0:00, 0:21, 0:39 and 0:54, ending at 1:18.

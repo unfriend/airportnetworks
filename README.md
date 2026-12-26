@@ -18,7 +18,7 @@ place at <https://stories.lab.lbi-netmed.com/architecture.html>, beside the app)
 | Story | What you see | Ideas |
 | --- | --- | --- |
 | **Airports** (network theory) | 3,214 airports and 18,858 routes on a globe | nodes and edges, degree and hubs, shortest paths, betweenness, communities, robustness when airports close |
-| **Proteins** (network medicine; on the Experiments set) | 254 proteins and 375 interactions inside a cell | essential hubs, modules, disease modules, drug targets, knockouts |
+| **Proteins** (network medicine; an earlier experiment) | 254 proteins and 375 interactions inside a cell | essential hubs, modules, disease modules, drug targets, knockouts |
 | **Cell map** (spatial interactome) | 249 proteins in 13 compartments of a model human cell | where proteins meet, proteins in several places, signals crossing the cell, proteins that move, proximity labelling, proteins in the wrong place |
 | **Back into the cell** (spatial interactome) | an interactome of 13,460 proteins put back into a model human cell: which of its links can happen where, with the proteins' membrane sides and complexes (UniProt, the Complex Portal) and real protein structures at the close-ups; in explore, the method's limits live, and a network of your own | why an interaction map is not yet a cell, where proteins are and which side of a membrane, complexes, which links can happen where, how to judge a network |
 | **Muscle and heart** (rare muscle diseases) | 1,182 genes of 13 groups of neuromuscular disorders in a tower of 71 layers, after the ISMB 2026 talk by Iker Núñez-Carpintero and Philipp Friedrich (LBI Network Medicine), on their data | the motor unit from nerve to sarcomere, a multiplex network, a random walk with restart, disease modules, endotypes, the overlap of congenital myopathies and cardiomyopathies, a stress test on a supercomputer; explore: pick a group, search a gene, run your own walk, knock out layers, pick endotypes, stand inside the tower |
@@ -30,18 +30,21 @@ place at <https://stories.lab.lbi-netmed.com/architecture.html>, beside the app)
 | **The mutation machine** (Quantum phylogenetics) | a text in four letters copied with swaps, a family tree in 3D that you walk round and look up into, a letter's two qubits, a rule of change as a path through a pyramid of mixes, the machine of gears for one branch and its circuit, an RNA stem, and the ancestor of three species rebuilt three ways, after the poster by Enes Berk Sakalli (LBI Network Medicine) and Arndt von Haeseler (CIBIV, Max Perutz Labs) | mutations and family trees, branch length, a letter in two qubits, superposition and read-out, a substitution model (GTR) as a dynamical system, a compiler from a rule to a circuit (copy, then turn), one machine per branch, letters that change together coupled, rebuilding an ancestor and what its shares mean; explore: any letter or mix and its read-outs, three rules, the branch length, five trees and any branch, the pair favour, rebuild again. Example numbers, computed live |
 | **The shape of tissue** (tissue topology) | the tour's body with its liver lifted out, a slice of healthy liver drawn from its real cells, balls growing round 110 of them until pieces join and loops open and close, the tower of scales, 123 liver slides as a rack of glass slides with their curves, a classifier's wall and the scales it weighs, and a new slide scored cell by cell, after the poster by Simon Schindler, André Rendeiro and Jörg Menche (LBI Network Medicine, CeMM, Medical University of Vienna, Max Perutz Labs), on their data | where cells sit as data in any modality, one scale or every scale, a network with triangles (the alpha complex), persistent homology: pieces and loops, the barcode and the Betti curves, comparing the slides' curves (functional PCA), a classifier read back as a weight for every radius, a fair test on slides it never saw, every cell a centre (local persistent homology), cirrhosis-like and healthy-like cells; explore: any radius, any slide, a window of radii of your own, any cell and its neighbourhood. Every number computed by the authors' package topocyte |
 | **Holding on to nitrogen** (soil microbes) | a cut-away block of soil where less than half the fertiliser reaches the wheat and the microbes' relay turns the rest into nitrate and nitrous oxide, a wheat given a piece of a wild grass's chromosome to slow the relay, the hop to a field trial in Japan (24 plots under netting, five dates, 119 samples), the BNI wheat greener and leaking less nitrate, the jars' nitrous oxide, and a crowd of about 100,000 kinds of microbe with the network of those that rise and fall together, after the slides and field trial of Marina Montserrat Díez, Christa Schleper and colleagues (University of Vienna, JIRCAS, University of Thessaly, Université Lyon 1) | nitrification as a relay of microbes, biological nitrification inhibition (BNI), a field trial's design (two wheat lines, three regimes, five dates, four replicates), measured against read off the slides, a co-occurrence network from 16S data (correlation, not interaction), a shuffle that leaves no link, modules that follow the fertiliser and the plots, the samples split by wheat line against random halves; strong indications, not yet proof; explore: any date and measure, the sketch's switches, any kind, any module, a threshold, the shuffle and the split |
-| **The switch that sticks** (CDK5 and brain diseases; on the Experiments set) | the kinase CDK5 among 16,376 human proteins in the nine arrangements of the Menche lab's CDK5 VR project (CDK5_data, Christiane Hütter): a map of processes, its two activators, healthy signalling, the cut that leaves it stuck on, the Alzheimer's pathway and a landscape of diseases | interactomes, pathways, disease modules, over-representation "in this map" |
-| **Invisible threads** (the chemical exposome; on the Experiments set) | 9,887 substances from air, water, food and medicines and the genes they disturb, the network of 9,764 substances tied by shared genes and its communities, the model cell with the interactome where substances hit, the 6,177 diseases close to them, and 32 European countries' industrial releases on the airports globe, after Lombardo, Hütter, Unterlass and Menche (Nat Commun 2026) | exposure as a network, shared genes, communities, hazard, which diseases sit close by, releases by country |
+| **The switch that sticks** (CDK5 and brain diseases; an earlier experiment) | the kinase CDK5 among 16,376 human proteins in the nine arrangements of the Menche lab's CDK5 VR project (CDK5_data, Christiane Hütter): a map of processes, its two activators, healthy signalling, the cut that leaves it stuck on, the Alzheimer's pathway and a landscape of diseases | interactomes, pathways, disease modules, over-representation "in this map" |
+| **Invisible threads** (the chemical exposome; an earlier experiment) | 9,887 substances from air, water, food and medicines and the genes they disturb, the network of 9,764 substances tied by shared genes and its communities, the model cell with the interactome where substances hit, the 6,177 diseases close to them, and 32 European countries' industrial releases on the airports globe, after Lombardo, Hütter, Unterlass and Menche (Nat Commun 2026) | exposure as a network, shared genes, communities, hazard, which diseases sit close by, releases by country |
 | **Pass it on** (networks for everyone; in English and German) | a school of fish all around you (in a headset, life size; in passthrough, in your room), the airports story's globe with an outbreak on its routes, and the cell map story's cell, for the Ludwig Boltzmann Institute for Network Medicine's outreach (about 12 and up) | no fish is in charge: each watches a few neighbours, and a warning races through the school faster than the shark; one neighbour each and the school falls apart; an infection travels along the flight routes, slowly, then through the hubs everywhere at once (a simple model, not a forecast); a signal passes hand to hand in a cell, and a protein in the wrong place stops it; explore: be the shark, change who watches whom, start an outbreak in any city and change how it spreads, the cell's proteins and moves |
-| **Flock** (collective motion; on the Experiments set) | 200 starlings at dusk flying all around you (in a headset, life size), over a field by a lake | no leader: each bird follows its seven nearest neighbours, so the flock is a network that changes from moment to moment; a falcon sets off a wave that runs through the whole flock; explore: as many birds as you like (100 to 400), who follows whom, send a falcon; then it flies on for as long as you stay |
-| **Robot gang** (swarm robotics; on the Experiments set) | a gang of 6 to 24 robot vacuums in a model living room; in a headset, in your own room (its floor, walls and furniture from the headset's room setup) | bump and turn: no map, yet the floor gets clean; then one rule, follow, on two networks of who follows whom: a star (all follow you) and a chain (a conga line). Click the floor to walk; in a headset the trigger on the floor spills crumbs |
-| **Cell stress test** (measuring; on the Experiments set) | the cell map's model cell filled with up to 20,000 made-up proteins and 80,000 links | reading a headset's frame rate at each size |
-| **Six handshakes** (small worlds; on the Experiments set) | sixty people in a ring, and how a few shortcuts bring everyone close; the example story package | small worlds, shortcuts, degrees of separation |
+| **Flock** (collective motion; an earlier experiment) | 200 starlings at dusk flying all around you (in a headset, life size), over a field by a lake | no leader: each bird follows its seven nearest neighbours, so the flock is a network that changes from moment to moment; a falcon sets off a wave that runs through the whole flock; explore: as many birds as you like (100 to 400), who follows whom, send a falcon; then it flies on for as long as you stay |
+| **Robot gang** (swarm robotics; an earlier experiment) | a gang of 6 to 24 robot vacuums in a model living room; in a headset, in your own room (its floor, walls and furniture from the headset's room setup) | bump and turn: no map, yet the floor gets clean; then one rule, follow, on two networks of who follows whom: a star (all follow you) and a chain (a conga line). Click the floor to walk; in a headset the trigger on the floor spills crumbs |
+| **Cell stress test** (measuring; an earlier experiment) | the cell map's model cell filled with up to 20,000 made-up proteins and 80,000 links | reading a headset's frame rate at each size |
+| **Six handshakes** (small worlds; an earlier experiment) | sixty people in a ring, and how a few shortcuts bring everyone close; the example story package | small worlds, shortcuts, degrees of separation |
 | **The future** (LBI Network Medicine) | a 3D tour in ten scenes, after the Ludwig Boltzmann Institute for Network Medicine's welcome talk | the whole is more than its parts, networks everywhere, genes and protein shapes, a protein machine (ATP synthase) assembling and running, the interactome as a city map, rare diseases and inborn errors of immunity, network propagation for diagnosis, networks across scales, the institute's research groups, whole-body PET and organ networks, tissue as a network of cells |
 | **Your guide** (an introduction; the last card) | a robot guide that shows how the app works in a headset, then seven practice tasks | pointing, playing a story, exploring, the menu, shared rooms |
 
-The last card on the Stories screen, *Experiments*, opens a second set of cards (in a headset a second arch of cards), with
-a card back to the main set; `#experiments` opens it too. Besides the stories above, the app has one page that is not a
+The last card on the Stories screen, *Experiments*, opens a second set of cards (in a headset a second arch of cards): most
+of the main stories told again in 3D with every picture new, *The living network*, *All the way in 3* (one fall from the
+Earth to the double helix) and *The stowaway* (how flu travels). A card there, *Earlier experiments*, opens a third set: the
+older experiments, the starters and the tests. The last card of each set goes back; `#experiments` and `#earlier` open them
+too. Besides the stories above, the app has one page that is not a
 story and is on no Stories screen: the **studio** (`#studio`), for your own scenes: your models, trigger cubes and sounds,
 placed life size in the room and saved by the relay (see `README.txt` and `relay/README.md`).
 
@@ -147,9 +150,9 @@ placed life size in the room and saved by the relay (see `README.txt` and `relay
   character can be worn by a performer, its moves recorded as takes. Setting it
   up: `tools/trackers/README.md`.
 - The address shows where you are, so you can share it: `#stories` on the
-  Stories screen (on the page or in the headset), `#airports`, `#proteins`,
-  `#spatial`, `#lbi`, `#nmd`, `#endo`, `#pet`, `#micro`, `#ovary`, `#qubits`, `#mutation`, `#topo`, `#soil`, `#cdk5`, `#pass`, `#flock`, `#robots`, `#ppicell`, `#exposome`, `#tutorial`, `#cellstress` or `#hello`
-  in a story, `#experiments` on the second set of cards and `#studio` in the studio. A story link opens that story directly; a link without
+  Stories screen (on the page or in the headset), `#<key>` in a story
+  (`#airports`, `#lbi`, `#dive3` ...: the key is the story's folder in `packages/`), `#experiments` on the second set of
+  cards, `#earlier` on the third and `#studio` in the studio. A story link opens that story directly; a link without
   a hash lands on the Stories screen. Old links to `proteins.html` and
   `spatial.html` still work.
 - **Developer mode** (for testers; off by default, this device's own): the small
@@ -194,10 +197,12 @@ and the alternatives (`adb reverse`, a public server on Coolify with `--public`)
 stays on GitHub Pages; a copy there can join a relay elsewhere with
 `&relay=wss://host:port` in the room link.
 
-After changing any file (including adding or replacing a narration file), bump
-`VERSION` in `sw.js` so installed copies and headsets pick up the change, then
-run `node tools/release.mjs` and rewrite `whatsnew.json` (see
-`docs/setup-and-release.md`). The
+After changing an app file outside a package or an extra, bump `VERSION` in
+`sw.js` so installed copies and headsets pick up the change, then run
+`node tools/release.mjs` and rewrite `whatsnew.json` (see
+`docs/setup-and-release.md`). A change to one story's files, its narration among
+them, or inside `extras/<key>/` needs none: `node tools/packages/scan.mjs` writes
+its new fingerprint into the index. The
 app always fetches its files fresh when online (the cache is only for offline
 use), and a copy left open takes a release within about a minute: new and
 changed stories by themselves (the story on show at a quiet moment), a new
@@ -210,15 +215,17 @@ Every story has a narration in its own package, `packages/<key>/audio/narration.
 human recording for the airports, a synthetic one for the others (made with
 `tools/voice/`: Kokoro's American voice `af_heart`; Pass it on also has
 `narration-de.mp3` beside it, in German with Piper's Thorsten voice; see
-`tools/voice/README.md`). A narration plays in sync with its story and follows
+`tools/voice/README.md`). Once turned on, a narration plays in sync with its story and follows
 pausing, seeking and chapter jumps. Without the file the story runs silently on
 the same timing.
 
-**Sound by mode** (v124): on a page nothing plays, narration or effects, until
-*Sound* is pressed (the device keeps the choice); in a headset session (VR or AR)
-the sound effects play from the start and the narration is off until that
-headset turns it on (the story panel's *Narration* button or the menu's
-*Narration* row), which it then remembers. In a shared room *Narration for
+**Sound by mode** (v124, v404): the spoken voice is off on every device until you
+turn it on with *Narration*; once on, it stays on for that device. On a page
+nothing plays until *Sound* is pressed (the effects; the device keeps the choice),
+and *Narration*, the button beside it (on a phone the speech bubble at the foot),
+adds the voice (and the sound with it, where that is off). In a headset session (VR or AR) the sound effects play from the
+start, and the voice is the story panel's *Narration* button or the menu's
+*Narration* row. In a shared room *Narration for
 everyone here* (the menu's Circles tab) or *Narration* in the Shared dialog sets
 every headset at once. Browsers start sound only after a tap or click (*Enter
 VR* counts).
@@ -424,9 +431,10 @@ each release; `--check` says when it is stale.
 
 ![The shell, loaded first, with one slot for a story or the studio, and the relay beside it](docs/architecture/device.svg)
 
-Before a release to `main`, serve the folder and run the
-smoke test (pushes to `dev` get only the cheap checks; needs Playwright and its Chromium; setting up a machine, every test
-and the release routine are in `docs/setup-and-release.md`):
+Before a release to `main`, serve the folder and run the smoke test (before a push
+to `dev` run the push tier, `node tools/prepush.mjs`, which the git hook asks for;
+both need Playwright and its Chromium; setting up a machine, every test and the
+release routine are in `docs/setup-and-release.md`):
 
 ```sh
 npx http-server -p 8123 -c-1 .

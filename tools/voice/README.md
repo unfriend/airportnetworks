@@ -280,5 +280,5 @@ silent (headings, the title, captions; `.credits` is never read).
 - Point at the picture ("watch every dot fly home", "this one, GRB2"); each chapter ends on the next one's question.
 - The panel keeps key points and exact numbers. Each line's `data-at` is the scene moment it speaks to; `narrate.mjs`
   stretches the story between them.
-- Narration scripts are written on Fable (`CLAUDE.md`, "Keeping token use down"). `packages/ppicell` is the example.
+- Narration scripts are written on Fable (`CLAUDE.md`, "Models and token use"). `packages/ppicell` is the example.
 

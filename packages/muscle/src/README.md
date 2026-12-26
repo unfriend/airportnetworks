@@ -22,9 +22,9 @@
 which shape, the one setup, the raw files), the light, the opening, the reader and the lens in the film layer (release 407), the picture tools and the opening's test in `tools/story/`, the build's cutting
 of the sets in `tools/engine/slices.mjs`.
 
-## Stand-ins
+## Changing a scene
 
-The eight scenes are rough: right in their params, views, anchors, labels, controls and hand-overs, poor in looks. To make one anew, replace `sets/<set>.js` (and add `models/<set>.mjs`, `data/<set>.bin`, `notes/<set>.md`); nothing else has to change:
+To make one anew, replace `sets/<set>.js` (and add `models/<set>.mjs`, `data/<set>.bin`, `notes/<set>.md`); nothing else has to change:
 
 - `return Object.assign(set, { params, mood, update, cam, anchors, labels, controls, explore, api })` keeps every name that is there now. `node packages/muscle/src/test-data.mjs` says which name of the timeline is missing. The words are `T('lbl. ...')`, `T('ctl.<set>. ...')` in `text.json`.
 - A view that two scenes share is `MUSCLE_DATA.join.<place>.view`, never written out again; what is drawn there stands at the place and in the size `join` gives.

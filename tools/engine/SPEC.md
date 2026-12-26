@@ -43,7 +43,7 @@ then edit in case this is wanted"; what is edited is "rearranging and timing etc
 numbers computed from the data staying live (`{tokens}`).
 
 An *arrangement* is plain data laid over a story's own timeline: never code. The story still runs from its own file
-(`stories/<key>.js`, or a package's `main.js`); with an arrangement it plays the same sets, chapters and explore mode,
+(its package's `main.js`); with an arrangement it plays the same sets, chapters and explore mode,
 retimed and rearranged. Every story built with the shared engine parts (the built stories, and every package
 made from the template, and since December 2026 airports, proteins and spatial) can be arranged; the studio cannot (no
 *Copy to relay* there).
@@ -4395,7 +4395,8 @@ SETS.thing = function (K) {
 
 ### Who has it, and what is left
 
-- `exposome3d`, `future`, `infection`, `muscle`: all of it, through `//#extend film` (`FXMELT`, `wayPath`, `wayRuler` and `wayHand` only `infection`).
+- `exposome3d`, `future`, `infection`, `muscle`, `greenleaf` (26 December 2026, a trial of the author's guide): all of
+  it, through `//#extend film` (`FXMELT`, `wayPath`, `wayRuler` and `wayHand` only `infection` and `greenleaf`).
 - `starter-film` and every story `new.mjs --film` writes: all of it.
 - `ovary3d`: the lens, `FXK`, `fxMakers`, `fxLight`, and `CARD` in its own load (`sets/calm.js`: one program asked for at a time; its
   reader answers questions, `AWAY.clerk`). `OWN` in `tools/engine/hooks.mjs`. Its shaders are shortened on the way to the headset by its

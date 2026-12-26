@@ -185,7 +185,7 @@ layer). The scan's `--check` does not: it fingerprints whatever `main.js` is on 
 A new story, from the start:
 
 1. `node tools/packages/new.mjs <key> --title "<its title>"` (`--globe`, `--net`, `--cell`, `--protein`, `--body`,
-   `--zoom` or `--data` for another starter): it writes `packages/<key>/` with the key put in everywhere and its
+   `--zoom`, `--data` or `--film` for another starter): it writes `packages/<key>/` with the key put in everywhere and its
    `needs` the starter's floor (by hand: `tools/packages/AUTHORING.md`, section 2).
 2. In `story.json` write the card's words where it says *FILL IN*, and `order` (or `"list": "experiments"`) in place of
    `"list": "hidden"`.

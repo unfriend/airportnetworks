@@ -7,8 +7,8 @@ the three.js move (stage 1's end, each feature of stage 2) on the release under 
 
 **Time:** about 35 to 50 minutes. **Who:** the owner, on q3u (or any Quest 3 that is not in bench mode). **Before:**
 the release under test loaded (the headset menu's Debug tab names it), developer mode on, the headset settings *My body:
-on* and *Bodies: on* (W4 looks at the mirror's and people's hands), a second device (a laptop page or a second headset)
-for the room steps, the room's relay password at hand. Note the time each step starts: the headset's own run log is read
+on* and *Bodies: on* (W4 looks at the mirror's and people's hands) and *Narration: on* (off by default since 24 December
+2026; W9 listens to it), a second device (a laptop page or a second headset) for the room steps, the room's relay password at hand. Note the time each step starts: the headset's own run log is read
 afterwards (`node tools/notes/notes.mjs list`, then `pull <id> --out <dir>`), and its events say what happened where
 the eye could not: `xr` (a session's start and end), `hidden` and `shown` (standby), `blurred` and `unblurred` (the
 Meta menu over the page), `inputs` (controllers and hands coming and going), `room` and `putback` (joins and places),

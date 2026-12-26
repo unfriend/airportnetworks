@@ -25,7 +25,7 @@ The data in the stories is not relicensed by this project. Each keeps its source
 
 | Data | Where | Terms |
 | --- | --- | --- |
-| OpenFlights airports and routes (2014) | `packages/airports/src/sets/model.js` (built into `packages/airports/main.js`); reused in `packages/lbi/main.js` and `packages/pass/main.js` and `packages/infection/` (`data/globe.bin`, `src/sets/`) | Open Database License (ODbL): credit OpenFlights; the routes as used here are offered under the ODbL too |
+| OpenFlights airports and routes (2014) | `packages/airports/src/sets/model.js` (built into `packages/airports/main.js`); reused in `packages/lbi/main.js`, `packages/pass/main.js`, `packages/airports3d/` and `packages/infection/` (`data/globe.bin`, `src/sets/`) | Open Database License (ODbL): credit OpenFlights; the routes as used here are offered under the ODbL too |
 | Natural Earth coastlines | `packages/airports/src/sets/model.js`, `packages/pass/main.js` | public domain |
 | Geist et al., Med 2025 (the PET story) | `packages/pet/src/`, `packages/pet/main.js` | CC BY 4.0: credit the authors |
 | Buljan, Bago-Horvath, Rendeiro, bioRxiv 2025 (the microanatomy story) | `packages/micro/src/`, `packages/micro/main.js` | CC BY-NC: credit the authors; no commercial use |
@@ -43,14 +43,19 @@ The data in the stories is not relicensed by this project. Each keeps its source
 | AlphaFold Protein Structure Database (v6; Jumper et al., Nature 2021): predicted protein shapes | `packages/future/` | CC BY 4.0 |
 | UniProt: protein lengths; peroxisomal disorder genes | `packages/future/` | CC BY 4.0 |
 | Guthrie et al., AutoCore, Science Advances 9, eadg6375 (2023), table S4: 173 genes of inborn errors of immunity, their clinical category and molecular cluster, and counts | `packages/future/` (`src/sets/data.js`, `data/net.bin`, `data/loom.bin`) | **CC BY-NC 4.0: no commercial use** |
-| Protein Data Bank: molecular structures (entries listed in each story's notes or README) | `packages/{future,muscle,ppicell3d,endo3d,cdk5live,pet3d,mutation3d,pass3d,exposome3d,infection,soil3d}/` | CC0 |
+| Protein Data Bank: molecular structures (entries listed in each story's notes or README) | `packages/{future,muscle,ppicell3d,endo3d,cdk5live,pet3d,mutation3d,pass3d,exposome3d,infection,soil3d,greenleaf,starter-film,dive3}/` | CC0 |
 | Suman Samantray, a computed sheet of real fats (a cell membrane): Zenodo 8331752 | `packages/exposome3d/` (`data/entry_skin.bin`) | **CC BY 4.0: credit the author** (named in the story's text and card) |
 | IntAct (Del Toro et al., Nucleic Acids Res 50, 2022): which human proteins the flu's proteins touch; the interactome of Menche et al., Science 2015 | `packages/infection/` (`src/models/flu-partners.json`, `data/`) | CC BY 4.0: credit the authors |
 | MakeHuman community assets: figures, clothes, a hand | `packages/future/`, `packages/muscle/`, `packages/infection/` (the people in the arrivals hall) | CC0 |
 | OPM (Lomize et al., Nucleic Acids Res 40, 2012): where proteins sit in a membrane | `packages/{ppicell3d,future,endo3d,cdk5live,pet3d}/`; `packages/exposome3d/` (only how far three proteins are turned) | **TO FILL** |
 | UCSC Genome Browser, hg38 `cytoBand`: chromosome bands; Ensembl: gene places | `packages/future/` | UCSC: stated as public; Ensembl: **TO FILL** |
-| NASA Blue Marble Next Generation, Black Marble 2016, VIIRS clouds, AMSR2 sea ice (JAXA, NASA LANCE), all through NASA GIBS; NOAA CoastWatch currents: maps | `packages/future/` (`data/planet/`), `packages/pass3d/` (`data/col*`, `dat*`, `sky*`), `packages/exposome3d/` (`data/europe.bin`), `packages/infection/` (`data/planet/`) | free to use; credit NASA, JAXA, NOAA |
-| NOAA NCEI ETOPO 2022 and Natural Earth: relief, coasts, lakes, towns | `packages/future/`, `packages/pass3d/` (ETOPO), `packages/exposome3d/`, `packages/infection/` | public domain |
+| NASA Blue Marble Next Generation, Black Marble 2016, VIIRS clouds, AMSR2 sea ice (JAXA, NASA LANCE), all through NASA GIBS; NOAA CoastWatch currents: maps | `packages/future/` (`data/planet/`), `packages/pass3d/` (`data/col*`, `dat*`, `sky*`), `packages/exposome3d/` (`data/europe.bin`), `packages/infection/` (`data/planet/`), `packages/airports3d/` (`data/`), `packages/dive3/` (`data/`) | free to use; credit NASA, JAXA, NOAA |
+| NOAA NCEI ETOPO 2022 and Natural Earth: relief, coasts, lakes, towns | `packages/future/`, `packages/pass3d/` (ETOPO), `packages/exposome3d/`, `packages/infection/`, `packages/airports3d/`, `packages/dive3/` | public domain |
+| Sentinel-2 cloudless 2016, https://s2maps.eu, by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016); basemap.at; Stadt Wien, data.wien.gv.at; all changed by us | `packages/dive3/` | CC BY 4.0: credit them in these words |
+| Terrain Tiles (SRTM, GMTED, ETOPO1, EU-DEM and others); Ensembl 116 (the start of the gene ALB) | `packages/dive3/` | each its own terms (`packages/dive3/src/notes/S1.md`); Ensembl: public |
+| Natural Earth; the albumin gene's first letters and exons from Ensembl 116 | `packages/dive/`, `packages/dive2/` | public domain; Ensembl: public |
+| PubChem: structures of substances | `packages/exposome3d/` | **TO FILL** |
+| Poly Haven and ambientCG: pictures and shapes | `packages/exposome3d/` | CC0 |
 | OpenFlights (through the airports story): cities, airports, routes | `packages/future/` (cities), `packages/pass3d/` (`data/net.bin`: airports and 18,858 routes) | ODbL, as above |
 | Wikipedia: 36 cable systems and 174 landing towns, typed in; facts about the stomach wall's layers | `packages/future/` | facts only, no text copied (Wikipedia's text is CC BY-SA) |
 | Apple Macintosh 128K schematics (bitsavers.org): 83 parts and 146 links | `packages/future/` | facts only; the drawings state no licence and are not here |

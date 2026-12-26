@@ -282,3 +282,43 @@ Third-party material:
 | Kokoro-82M v1.0 (hexgrad), its American voice `af_heart` | every story's narration but the airports' (since v109; the tour's since October 2026), `packages/<key>/audio/narration.mp3`, made by `tools/voice/` (the model is not shipped) | Apache-2.0: the recordings it makes are ours to use; no speaker to ask. Each story's credits say the narration is a synthetic voice (Kokoro; the pass story's German: Piper's Thorsten). kokoro-onnx (MIT), espeak-ng and phonemizer (GPL-3) only run offline to make it: nothing of them ships |
 | Piper's German voice Thorsten, high quality (`de_DE-thorsten-high`, from `rhasspy/piper-voices` on Hugging Face) | the pass story's German narration, `packages/pass/audio/narration-de.mp3`, made by `tools/voice/` (the model is not shipped; its English one is Kokoro's, above) | Its model card (`de/de_DE/thorsten/high/MODEL_CARD`): dataset Thorsten-Voice (github.com/thorstenMueller/Thorsten-Voice), licence CC0; training: finetuned from the U.S. English lessac voice (high quality). The voices repository is marked MIT. The lessac voice's model card gives its dataset's licence as the Blizzard 2013 Lessac data's (cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html), a research licence: research purposes only, no commercial use (checklist below). The speaker gave his voice under CC0: no speaker to ask. The story's credits should say the German narration is a synthetic voice (Piper, Thorsten). piper-tts (GPL-3.0-or-later) and its espeak-ng only run offline to make it: nothing of them ships |
 
+## HANDOVER.md, "Where things stand" and "Open points": what stood there until 26 December 2026
+
+Links read from the repository's root. How `main` moved, word for word:
+
+(`main` stayed
+at v135 until 8 December 2026, when the owner moved it to v327 by a fast-forward: "push current dev to main, no more tests
+needed, i will go and test it on multiple headsets next and then i will run all the tests later"; the full suites on that
+release are still the owner's to run; the same day it moved on to v328 the same way, the room-wide reset of headsets' settings: "once you are done also push this to main so i can test right away"; and on to v329, the fixes from the morning's notes: "once v329 is done push it to main too"; and on to v330, the hand logs, Record every device and rooms kept across a deploy: "push it to main directly so that i can test"; and on to v331, set-down hands fading for everyone: "push it to dev and main as fast as possible, i test it directly").
+
+The two notes above the list of open points, word for word:
+
+**Newer than this list (1 December 2026, v250 to v258):** the headset bench's shorter loop, where a headset frame's time
+goes, the three.js decision and the studio's editing, with what is open from those two days, are in
+[docs/handover-bench-and-frame-time.md](docs/handover-bench-and-frame-time.md). Its "Open" section adds to the list below;
+item 1 below (the whole release run before `main`) still stands and now covers everything up to v258.
+
+**Newer still (5 December 2026, v282 to v289): one copy of the headset and panel code.** No story carries its own
+headset or panel code any more (v282 to v287), and the studio, which stays part of the app, takes 163 of the shared parts
+when it is built (v288 to v290). What follows is the owner's direction of 5 December 2026: "things that are better in studio
+now should go into shared shell code so all the stories are better, exactly why we are doing this". The steps, each with
+its proof of the same look and one measurement on the Quest:
+
+- **T1, the panel text (v289, built).** Fonts set only when they change, the widths of words and the line breaks
+  remembered: the studio's code, now the shared one. On the Quest a busy panel's repaint is 0.3 to 1.6 ms shorter and
+  none is slower (one A/B on the switch `engine.text`, the headset on a desk).
+- **T2, the stories' own measuring lines (6 December 2026, built).** The 22 direct `measureText` calls in ten stories'
+  panel code go through the same memo (the owner: "lets do step 2 anyway"); packages only, their `needs` is 289.
+- **T3, one panel-update code** for the stories, the Stories screen and the studio (v291, built). The owner, 6 December 2026: "same for
+  step 3, unification is worth it here". The patches are shared and stay off in the stories: the Quest's A/B on the switch
+  `engine.hover` (6 December 2026, airports and lbi, the ray across the buttons) found them worse there, missed frames up
+  by 28 and 56 per cent and the slowest twentieth of the frames 2.3 to 2.7 ms slower, GPU busy the same. The studio keeps
+  its own patches as before. Nothing open in this step.
+- **T4, the studio takes what the stories do better (v290, built).** Labels, colours, the story pane's text, page labels,
+  resize and `compileLate` are now the shared parts; the real floor moved into the shared engine and no story takes it;
+  stick scrolling stayed the studio's. On the Quest (6 December 2026): the every-story run against v289 has no step past
+  a threshold, and the studio's own plan, twice on each release, stays within 0.2 ms.
+- **T5, walking the scene only when something moved:** only if a count on the Quest finds a story with more than about a
+  thousand objects in its scene. Counted (6 December 2026) on the Quest: 25 stories, 75 moments, at most 48 objects reached by the visible walk (288 in all), the two walks together at most 0.081 ms a frame; on a computer at most 264 objects in a scene and 38 reached by the walk. Not worth building by this count; not built.
+- **Afterwards:** the Stories screen clean-up: S1 to S3 built in v292 (6 December 2026: `packages/landing/`, its dead lines, the `HOST.home.keep` switch and two engine parts gone; the plan is in `docs/packages-migration.md` (c)); open: S4, the test of a room joined from the shell's Stories screen, and S5, whether a shared room should use the shell's Stories screen (the owner's decision; a room still starts the first story).
+- **Rooms on the bench (v293, 6 December 2026, the owner: "add testing for shared rooms on the bench headset"): R1 done.** The bench headset can take a bench room of its own (`room` and `peer` steps, `bench/plans/rooms.json`, `tools/bench/SPEC.md` 32, `docs/agents/shell.md` "Rooms on the bench"); AR only, run only when asked (`node tools/bench/bench.mjs run rooms`), not in the automatic plan. Proved headless (`tools/bench/test.mjs --only rooms`, `relay/test.mjs`) and run once on the real Quest (6 December 2026, `docs/headset-runs-2026-12-06.md`): the join from the Stories screen, leaving, the reload with the boot's rejoin and the press of Enter AR in the room all worked, but a lone Quest does not line up in a fresh room (it stays in *calibrate*), so no circle step ran. R2 is built in networks-v294: a shared room uses the shell's Stories screen instead of loading the first story as an invisible carrier (proved headless; on the Quest `bench.mjs run rooms` compares it with the record R1 took: the first story loaded, home *hosted*). Next (`docs/handover-2026-12-06.md`, "What to do next"): a step with which a bench job calibrates the room by itself, so the circles can be seen on the bench at all. Later: VR room runs and the place paths (a kept place is still never seen on the bench).

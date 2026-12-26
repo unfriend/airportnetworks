@@ -189,6 +189,9 @@ test's and the headset bench's. In it:
      the double helix, with a ruler and a ladder of powers of ten always on
      screen; narrated by a synthetic voice  (packages/dive/main.js; tried on a
      headset only in its first minute)
+  - All the way in: new look: a working copy of All the way in, to be redone
+     scale by scale; the same words and voice  (packages/dive2/main.js; not
+     yet tried on a headset as a redo)
   - Six handshakes: the example story package  (packages/hello/main.js)
   Each opens by its address too (#proteins, #flock ...). In a shared room an
   experiment can be a circle (Add places it); Arrange all leaves them out.
@@ -202,8 +205,8 @@ mode and by their address, #<key>). node tools/packages/scan.mjs lists them in
 packages/index.json; tools/packages/SPEC.md says how to write one. One hidden
 package was the app's own: packages/landing/ (v267 to v269), the headset's Stories
 screen with no story. Since v268 the shell draws that screen itself (home.js, built
-from tools/home/); the landing package was removed in v292, and every package says
-"needs": 270.
+from tools/home/); the landing package was removed in v292. Each package says in
+"needs" the oldest shell release it runs on.
 
 The design room (a table with a small model of every prop of the stories) was
 put away in v217 and deleted on 7 December 2026 (git history keeps it). In a
@@ -1270,9 +1273,9 @@ were written by Claude. It stands about two metres in front of you on your floor
 and shows how to point, play a story, explore, open the menu, Recenter and share
 a room; then explore mode is practice, seven small tasks it nods at (the ticks
 are your own). On a screen it runs as a window onto the room; it is made for a
-headset. Its narration is not recorded yet (the voice will be the stories'
-synthetic one); in a headset with narration off it waits once for you to turn
-the voice on, or to press Play.
+headset. It is narrated by the stories' synthetic voice (3:35); in a headset
+with narration off it waits once for you to turn the voice on, or to press
+Play.
 
 Robot gang (packages/robots/): a live simulation, not data, and no particular
 brand of robot. On a screen the robots live in a model living room and you click

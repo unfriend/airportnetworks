@@ -101,8 +101,7 @@ the reply to the owner. A step line in `docs/now.md` older than 24 hours is move
 - The synthetic voice is rendered in the cloud session too: a fresh cloud machine has no Kokoro, but
   `tools/voice/README.md`'s "Setup (once)" takes a few minutes there (`~/kokoro`, outside the repository). Never hand a
   render to the owner because the tool "is not here"; set it up, render, and report the recording as unheard.
-- Push to no branch but `dev` without the owner's say, and open no pull request unless asked. Delete nothing on your own
-  word.
+- Open no pull request unless asked. Delete nothing on your own word.
 - Never pipe a step of an `&&` chain that must stop it (`git merge --ff-only x | tail -1 && ...`): the pipe's status
   is `tail`'s. Run such a step bare, or with `set -o pipefail`.
 - The shell's working directory drifts into a worktree (`.claude/worktrees/<name>`) after a command that ended there,
@@ -114,9 +113,9 @@ the reply to the owner. A step line in `docs/now.md` older than 24 hours is move
 **The headsets** (how: `docs/agents/bench.md`)
 
 - The headset first: when `node tools/bench/bench.mjs status` shows a headset idle in bench mode, a change about frame
-  time, fill, draws or how something looks in a headset is pushed to `dev` as soon as it builds and passes `node
-  --check` and measured there at once; headless counts in software graphics only when no headset listens. A builder's
-  brief says so. After a change to a story's sets or timeline, run the whole story on the headset (`bench.mjs whole
+  time, fill, draws or how something looks in a headset is pushed to `dev` as soon as the push tier
+  passed (`node tools/prepush.mjs`, in the background) and measured there at once (before a push: `bench.mjs overlay`);
+  headless counts in software graphics only when no headset listens. A builder's brief says so. After a change to a story's sets or timeline, run the whole story on the headset (`bench.mjs whole
   <key>`). One A/B round where an effect over 1 ms is expected.
 - Every job names its headset (`--hs <name>`); which headsets the bench may use now is in `docs/now.md`. Numbers are
   compared only with the same device's baseline; budgets, verdicts and A/B rounds are read on q3x. The Quest 2 is not
@@ -144,8 +143,6 @@ the reply to the owner. A step line in `docs/now.md` older than 24 hours is move
   them whole. `docs/narration.md` and `docs/props.md` are print-outs: Grep them, do not open them. `shared.js` and
   `index.html` are built from parts (`tools/shell/shared/`, `tools/shell/index/`): edit the parts, never the built
   file, then `node tools/paste.mjs`; `--where <file>:<line>` finds a line's part.
-- The `docs/agents/` files open with a generated table of contents: read it, then one line range; run
-  `node tools/docs/toc.mjs` after editing one. `docs/history/` is the old, longer text: Grep it, never read it whole.
 - A recursive search over the whole repository (`grep -rn ... .`) does not end in two minutes here (the git-ignored
   worktrees under `.claude/worktrees/` and files with lines of hundreds of kilobytes): name the folders or files, and
   say so in every agent brief (6 December 2026).

@@ -14,7 +14,7 @@ The current release is `networks-v407` (shell 407), the room format `networks-80
 | Tool | Version used | Needed for |
 | --- | --- | --- |
 | Node | 22 (the relay alone runs on 18 or newer) | the build scripts, the data generators (all but one), the relay and every test. `relay/test.mjs` uses Node's own WebSocket client, which is on by default from Node 22 |
-| Playwright, with its Chromium | 1.56 | every browser test: smoke, sound, update, shared rooms, the set harnesses, and `tools/narration.mjs` |
+| Playwright, with its Chromium | 1.63.0 (`tools/vendor/playwright-lock.json`) | every browser test: smoke, sound, update, shared rooms, the set harnesses, and `tools/narration.mjs` |
 | Python 3 | 3.13 | optional: serving the folder (`python3 -m http.server`). Needed for the data generators of the endotype story (3.11 or newer) the tissue topology and soil stories (3.10 or newer), see below |
 | `http-server` | any | optional: another way to serve the folder (`npx` fetches it) |
 | `openssl` | any | only for the relay's `--lan` mode (see [relay/README.md](../relay/README.md)) |
@@ -25,8 +25,9 @@ The current release is `networks-v407` (shell 407), the room format `networks-80
 ```sh
 git clone https://github.com/unfriend/airportnetworks.git   # changes if the repository moves (section 7)
 cd airportnetworks
+git config core.hooksPath tools/githooks   # the push hook (section 3); a cloud session sets it by itself
 mkdir -p node_modules               # so npm installs here, not in a folder further up that already has one
-npm i --no-save playwright@1.56     # into node_modules/ only: writes no package.json
+npm i --no-save playwright@1.63.0   # into node_modules/ only: writes no package.json
 npx playwright install chromium     # the Chromium build this Playwright expects
 ```
 
@@ -37,7 +38,7 @@ Chromium needs (it asks for sudo).
 `import(process.env.PLAYWRIGHT_MODULE || 'playwright')`, and it starts the Chromium in `CHROMIUM_PATH` when that is set:
 
 ```sh
-npm i -g playwright@1.56 && playwright install chromium
+npm i -g playwright@1.63.0 && playwright install chromium
 export PLAYWRIGHT_MODULE="$(npm root -g)/playwright/index.mjs"   # must name a file: a folder does not import
 export CHROMIUM_PATH=/path/to/chrome                             # only to use another Chromium build
 ```
@@ -149,11 +150,13 @@ app's renderer can use it to hide virtual things behind a real hand, person, wal
 
 ## 3. Tests
 
-There is no unit-test suite and no CI (no automatic test runs on GitHub): you run these tests yourself, before `main`
-moves (a push to `dev` gets the push tier, `node tools/prepush.mjs`: the cheap checks, the story rules over every
-package, the contract test and the own tests without a browser, a few minutes, which the git hook
-`tools/githooks/pre-push` asks for once `git config core.hooksPath tools/githooks` has run in the clone; a push of docs
-alone needs only the docs checks; `docs/agents/testing.md`, "When the suites run"). The browser
+There is no unit-test suite. GitHub runs the push tier on every push to `dev` and `main` and every pull request to them
+(`.github/workflows/push-tier.yml`, since 20 December 2026); it runs none of the other suites below, so you run those
+yourself before `main` moves. Before a push to `dev`, run the push tier: `node tools/prepush.mjs` (the cheap checks, the
+story rules over every package, the contract test, the own tests without a browser and the opening tests of the stories
+the change reaches; 6 to 16 minutes). The git hook `tools/githooks/pre-push` refuses a push it has not passed, once
+`git config core.hooksPath tools/githooks` has run in the clone; a push of docs alone needs only the docs checks
+(`docs/agents/testing.md`, "When the suites run"). The browser
 tests use headless Chromium, which draws in software here and is slow, so run them one at a time. In the table,
 "server" means the folder served on any port (`python3 -m http.server 8123` is one way, as in section 2; audio, live, update, room-test and smoke-all start their own server on a free port when given no url, `tools/lib/serve.mjs`; `--port` fixes one). The times are for a machine with 4 CPUs. When each test runs (what a change adds to the release run) is "Testing" in `AGENTS.md`.
 
@@ -264,21 +267,23 @@ is GitHub Pages' custom domain for `main`.
    either). So are the miniatures (the design room, `stories/design.js` from `tools/design/`, was parked at v217, the file dropped on 3 December 2026 and its sources deleted on 7 December 2026) (since v190 each
    story's `packages/<key>/minis.js` from its `src/minis.js` and `src/props.json`, and the shell's own `lowpoly.js` from
    `tools/lowpoly/shell.js`, all by `node tools/lowpoly/build.mjs`), and the studio (`stories/studio.js`, `stories/studio-convert.js` and `stories/studio-edit.js` from `tools/studio/`; commit all three, with three.js
-   r128's own add-ons from `tools/studio/vendor/`, never edited). (`packages/airports/main.js`, `packages/proteins/main.js` and `packages/spatial/main.js`, hand-written until December 2026, are built too.)
-   Search them rather than reading them whole, because they are large.
+   r128's own add-ons from `tools/studio/vendor/` and r187's from `tools/studio/vendor-r187/`, never edited by
+   hand). (`packages/airports/main.js`, `packages/proteins/main.js` and `packages/spatial/main.js`, hand-written
+   until December 2026, are built too.) Search them rather than reading them whole, because they are large.
 3. **Rebuild.** If the data changed, run the data generator first (see the story's README), then rebuild the
    stories. Which source feeds which stories is the table under "Built files and data" in `AGENTS.md` (a shared part
    feeds several: rebuild the dependants);
    `node tools/engine/all.mjs` builds them all (a few seconds; `node tools/studio/build.mjs` the studio):
    `node tools/engine/all.mjs && node tools/studio/build.mjs`
-4. **Bump `VERSION` in `sw.js`** (`sed -n 3p sw.js` prints the current one; a change to
-   one package's files alone needs no new `VERSION` since v193: `node tools/release.mjs` with the same one updates
-   `version.json`, `docs/agents/packages.md`) after any change to a file the app
-   serves (the list of those files is `tools/app-files.mjs`). For a new file the app needs, add its entry to `FILES` in
-   `tools/app-files.mjs` (a module loaded on demand also its line in `MODULES`), then run `node tools/release.mjs`, which
-   stamps `sw.js` `SHELL`, the page's `HOST.mods` table and the relay's lists from it; never edit those lists by hand
+4. **Bump `VERSION` in `sw.js`** (`grep -m1 'const VERSION' sw.js` prints the current one; a change to one package's
+   files alone needs no new `VERSION` since v193: `node tools/release.mjs` with the same one updates `version.json`,
+   `docs/agents/packages.md`) after any change to a file the app serves (the list of those files is
+   `tools/app-files.mjs`). For a new file the app needs, add its entry to `FILES` in `tools/app-files.mjs` (a module
+   loaded on demand also its line in `MODULES`), then run `node tools/release.mjs`, which stamps `sw.js` `SHELL`,
+   the page's `HOST.mods` table and the relay's lists from it; never edit those lists by hand
    (`docs/agents/releases.md`, "The app's files"). A package's files are its own (`packages/`, its own cache) and a
-   story's narration is in its package (`packages/<key>/audio/`) since v187. A new story is a package since v187 (`tools/packages/SPEC.md`), its place an `order` in its own `story.json`.
+   story's narration is in its package (`packages/<key>/audio/`) since v187. A new story is a package since v187
+   (`tools/packages/SPEC.md`), its place an `order` in its own `story.json`.
 5. **Bump `FORMAT` in `shared.js`** (`grep -n "FORMAT = " shared.js | head -2` prints it) when the shared keys, or the shape of a story's
    `collab.state()`, change. A room refuses pages that have another format, so every device in a room has to update
    together. A new story alone no longer needs it: a device that does not know it yet shows its station as needing an
@@ -317,9 +322,9 @@ is GitHub Pages' custom domain for `main`.
    - [narration.md](narration.md) (with `tools/narration.mjs`) if a story's text changed.
    - The architecture page: `node tools/docs/arch.mjs`, then commit `architecture.html` and `docs/architecture/` (its
      `--check` says when the page is stale; every number on it is read from the release).
-7. **Run the tests** before `main` moves (for `dev`, only `node --check` on the changed files, the build check and
-   `node tools/release.mjs --check`): the build check, `node tools/release.mjs --check`, smoke, update, live updates,
-   relay and shared rooms, plus sound if you touched sound and the room test if you touched it. All of them must pass.
+7. **Run the tests** before `main` moves (for `dev`, the push tier: `node tools/prepush.mjs`): the build check,
+   `node tools/release.mjs --check`, smoke, update, live updates, relay and shared rooms, plus sound if you touched
+   sound and the room test if you touched it. All of them must pass.
 
    **A whole release run** is all of these (section 3 has what each needs). The first after v121 ran on 9 and 10
    November 2026 for v128 (`main` went from v121 to v129): run it whole again when several releases have gone to `dev`
@@ -342,7 +347,9 @@ is GitHub Pages' custom domain for `main`.
    node tools/studio/test-images.mjs
    ```
 8. **Commit on the working branch**, sources and built files together.
-9. **Fast-forward main, then push the branch:**
+9. **Fast-forward main, then push the branch.** `main` moves only to a pushed `dev` commit whose GitHub check *push
+   tier* passed, once the owner's branch rule on `main` is on (the owner, 20 December 2026: *Add it, required*;
+   `docs/agents/releases.md`, "Git steps"):
 
    ```sh
    git push origin HEAD:main     # refused if main has moved on: go back to step 1
@@ -351,8 +358,9 @@ is GitHub Pages' custom domain for `main`.
 
    Never push to main with `--force`.
 10. **Check the live copy.** After about a minute, the repository's Actions tab shows a finished "pages build and
-    deployment" run, and `curl -s https://stories.lbi-netmed.com/sw.js | sed -n 3p` shows the new `VERSION`. The test
-    place shows `dev`'s at `https://stories.lab.lbi-netmed.com/sw.js` a minute or two after `dev` is pushed.
+    deployment" run, and `curl -s https://stories.lbi-netmed.com/sw.js | grep -m1 'const VERSION'` shows the new
+    `VERSION`. The test place shows `dev`'s at `https://stories.lab.lbi-netmed.com/sw.js` a minute or two after
+    `dev` is pushed.
 
 **What visitors and headsets then get** (see `sw.js`, and `HOST.live` and `HOST.reloadIfUpdated` in `index.html`;
 docs/agents/shell.md "Hot reload and live updates"):

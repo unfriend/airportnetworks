@@ -1,16 +1,16 @@
 # The headset bench: measuring on the headsets from the cloud
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 24: The headset first (2.3 KB)
-- 50: Which headsets (1.3 KB)
-- 65: What the bench cannot show (1.6 KB)
-- 84: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
-- 117: The shorter loop (0.5 KB)
-- 125: After a push (6.3 KB)
-- 180: Reading a measurement (19 December 2026) (3.4 KB)
-- 217: Pushes and measurements (1.3 KB)
-- 231: A headset picture hunt (0.5 KB)
-- 238: Charts for the logbook (0.3 KB)
+- 24: The headset first (2.6 KB)
+- 54: Which headsets (1.3 KB)
+- 69: What the bench cannot show (1.6 KB)
+- 88: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
+- 121: The shorter loop (0.5 KB)
+- 129: After a push (6.3 KB)
+- 184: Reading a measurement (19 December 2026) (3.4 KB)
+- 221: Pushes and measurements (1.3 KB)
+- 235: A headset picture hunt (0.5 KB)
+- 242: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -24,9 +24,10 @@ and the bench's own tests are in `docs/agents/testing.md`, "The headset bench: t
 ## The headset first
 
 When `node tools/bench/bench.mjs status` shows a headset idle in bench mode, a change that is about frame
-time, fill, draws or how something looks in a headset is pushed to `dev` as soon as it builds and passes `node --check`
-(a checkpoint commit of a running builder's package files is fine for this) and measured there at once; the review runs
-alongside and takes the headset's numbers. Headless counts in software graphics are slow (ten minutes for one count of
+time, fill, draws or how something looks in a headset is pushed to `dev` as soon as the push tier passed (`node
+tools/prepush.mjs`, in the background; the hook refuses the push otherwise, since 20 December 2026) and measured there at
+once (a checkpoint commit of a running builder's package files is fine for this); before a push, try a package with
+`bench.mjs overlay` ("The shorter loop"). The review runs alongside and takes the headset's numbers. Headless counts in software graphics are slow (ten minutes for one count of
 a million points) and proved wrong once (crowds, v237: 88 draws an eye counted here, 736 on the Quest): use them only
 when no headset is listening. A builder's brief says so, and asks for bench plan steps, not for headless tables.
 The automatic every-story runs (the performance run, the bench's `dev` plan) measure one stretch a chapter, and missed
@@ -34,6 +35,9 @@ three slow stories that playing each story whole found on 30 November 2026 (the 
 muscle story's chapters 6 and 7, topology's chapter 4). So after a change to a story's sets or timeline, run the whole
 story on the headset (`node tools/bench/bench.mjs whole <key>`), and read the job's GPU-busy rows (adb `vrapi`) before
 blaming script.
+
+How warm an idle headset runs: the owner, asked whether idle headsets should run cooler than the empty session makes
+them: *Leave it as it is* (18 December 2026).
 
 One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open.
 
@@ -70,8 +74,8 @@ through), and nobody wears the headset there. So a fault
 of a worn headset outside bench mode is never seen on the bench: v277's "every story falls back to the Stories cards"
 was a room joined by its kept place every 10 s, hidden for weeks. For such a report, pull the owner's automatic log
 first (`node tools/notes/notes.mjs list`, `pull <id> --out <dir>`): its `putback` and `room` events name the path.
-The bench's reload keeps the place: `HOST.live.reload('bench')` brings the page back on the story it showed (`index.html`,
-`HOST.live.restoring()`, about line 7009; headset runs part 74, 14 December 2026, corrected the older line that the page
+The bench's reload keeps the place: `HOST.live.reload('bench')` brings the page back on the story it showed (`HOST.live.restoring()` in
+`tools/shell/index/22-live-updates.js`; headset runs part 74, 14 December 2026, corrected the older line that the page
 came back on the tutorial), inside a headset session with `engine.js` loaded, so it cannot show the idle load of a start
 page, and a true first opening of a story needs `open tutorial` before `reload`; a "first opening" is the first opening
 of a story after the tutorial (5 December 2026, v283: 19 of 20 opening jobs).

@@ -3,11 +3,11 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.3 KB)
 - 71: Built files (8.9 KB)
-- 127: Rebuilding dependants (3.9 KB)
-- 165: The logbook and the md files (2.4 KB)
-- 189: Vendoring: the three tiers (2.9 KB)
-- 220: Files a build rewrites (1.6 KB)
-- 238: Git steps (3.6 KB)
+- 127: Rebuilding dependants (4.0 KB)
+- 167: The logbook and the md files (2.4 KB)
+- 191: Vendoring: the three tiers (2.9 KB)
+- 222: Files a build rewrites (1.6 KB)
+- 240: Git steps (3.6 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -127,19 +127,21 @@ the raw files come from and who writes which kind. No `--check` covers them, sin
 ## Rebuilding dependants
 
 - No story is hand-written any more (December 2026). Stories take other stories' set files (`uses`; `node
-  tools/engine/uses.mjs` prints who takes what, from the builds): the givers are lbi (body, tissue, web, atp), micro
-  (organs), ppicell (its cell, proteins and crowd sets, to cdk5, crowds, drawlab, the exposome and zoom), airports (model
-  to pass, graph to pass and proteins), spatial (model, to pass), topo (look, to cdk5 and soil), nmd (data and motor, to
-  endo), crowds (cull and crowds, to drawlab) and zoom (nucleus, to dive). The exposome takes the shared globe parts, not
-  airports' model. After editing a giver's file, `node tools/engine/all.mjs <file>` rebuilds the readers and proves them
-  (their own tests, each opened headless; the readers with no test, endo, micro, ovary, pet and zoom, named; `tools/engine/
-  SPEC.md`, "A giver's readers tested"); with many readers (lbi's body, ppicell's sets) that passes 590 s, so run
-  `all.mjs <file> --no-readers`, then `node tools/engine/readers.mjs <keys>` in two or three calls. Two stories hold a copy by hand that no build reads, cellstress's cell (from
-  spatial's model) and cdk5's net (from soil's): a change to the original only warns (`tools/engine/copies.mjs`; record
-  the look with `--seen <key>`). Offline model scripts that read another story's files are in the same print (`src/ties.json`; nothing
-  rebuilds them). spatial's cell is `packages/spatial/src/sets/model.js`, its
-  layout stored there (`LAYOUT_DATA`): after editing its lists, its cell or `solveLayout()`, run
-  `node packages/spatial/src/layout.mjs` (`--check`), then spatial's build and the pass build.
+  tools/engine/uses.mjs` prints who takes what, from the builds: read it rather than a list here). Among the givers are
+  lbi (body, tissue, web, atp), micro (organs), ppicell (its cell, proteins, crowd and data sets), airports (model and
+  graph), spatial (model), topo (look), nmd (data and motor), crowds (cull and crowds) and zoom (nucleus), and since
+  December 2026 the flat stories whose 3D twins read their data (`airports3d`, `soil3d`, `topo3d` and the others). The
+  exposome takes the shared globe parts, not airports' model. After editing a giver's file, `node
+  tools/engine/all.mjs <file>` rebuilds the readers and proves them (their own tests, each opened headless; the
+  readers with no test, endo, micro, ovary, pet and zoom, named; `tools/engine/SPEC.md`, "A giver's readers
+  tested"); with many readers (lbi's body, ppicell's sets) that passes 590 s, so run `all.mjs <file> --no-readers`,
+  then `node tools/engine/readers.mjs <keys>` in two or three calls. Two stories hold a copy by hand that no build
+  reads, cellstress's cell (from spatial's model) and cdk5's net (from soil's): a change to the original only warns
+  (`tools/engine/copies.mjs`; record the look with `--seen <key>`). Offline model scripts that read another story's
+  files are in the same print (`src/ties.json`; nothing rebuilds them). spatial's cell is
+  `packages/spatial/src/sets/model.js`, its layout stored there (`LAYOUT_DATA`): after editing its lists, its cell
+  or `solveLayout()`, run `node packages/spatial/src/layout.mjs` (`--check`), then spatial's build and the pass
+  build.
 - The engine contract (plan row EC, 17 December 2026): `node tools/engine/pack.mjs` refuses an engine that drops or
   renames a part any story's `main.js` names, or a released story named (`tools/engine/kept-names.json`, added to at each
   `node tools/release.mjs`), unless `ALIAS` in `pack.mjs` maps the old name to a part (`tools/engine/SPEC.md`, "The engine
@@ -159,7 +161,7 @@ the raw files come from and who writes which kind. No `--check` covers them, sin
   tools/engine/uses.mjs` prints who takes what, from the builds themselves, and `node tools/engine/all.mjs <file>`
   rebuilds just the builds a change to that file reaches (after a change to drawlab's ladders or ways in `sets/lab.js`,
   `node packages/drawlab/src/plan.mjs`). `all.mjs` builds every package with a `src/build.mjs` (those with an `order`
-  first, then the rest: crowds, cellstress, hello, zoom, dive), then home.js, the studio, the miniatures and, last, the
+  first, then the rest by name), then home.js, the studio, the miniatures and, last, the
   scan. After it, `node tools/checks.mjs` checks the lot (the order of every generator: `tools/lib/manifest.mjs`).
 
 ## The logbook and the md files

@@ -2,8 +2,8 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 102: The studio is built the same way (13.9 KB)
-- 197: Scenes, models and converting (45.8 KB)
-  - 199: What it is (1.0 KB)
+- 197: Scenes, models and converting (45.9 KB)
+  - 199: What it is (1.1 KB)
   - 210: Scenes (1.8 KB)
   - 229: Models (3.3 KB)
   - 255: GLB first (2.1 KB)
@@ -200,9 +200,9 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 
 - **What it is**: a room where the owner's own models (FBX and other formats, textured, some animated) are placed and
   their places saved, with trigger cubes that show and hide them by where people go and spatial sound emitters. Not one of the stories: its entry is in `STORY_EXTRA` (alone since the
-  design room was parked, v217; kick *Studio*, title *Your own scenes*, colour `#e6d3b8`, icon `studio.stage`, `life: true`), so it is on
-  no Stories screen and not counted; `#studio`, the menu's *Studio* (Settings tab), a station or the relay's `/upload`
-  open it. No narration: one short intro (5 s: the scene from a little way off, then the walk up to it) for a new
+  design room was parked, v217; kick *Studio*, title *Your own scenes*, colour `#e6d3b8`, icon `studio.stage`, `life: true`). It is
+  no story and not counted (its only card is the link card *Studio* under Experiments, Earlier experiments: v200,
+  moved v404); that card, `#studio`, the menu's *Studio* (Settings tab), a station or the relay's `/upload` open it. No narration: one short intro (5 s: the scene from a little way off, then the walk up to it) for a new
   wearer or Replay, then explore mode, the scene; its end never starts Repeat. The two files the owner sent as examples
   (an atelier scan, binary FBX, 397,066 triangles, an 8,192 px JPEG inside, in centimetres; a rigged figure, binary
   FBX, one 51 s take, its PNG beside it, Z up) are kept outside the repository, as every scene of the owner's is.
@@ -3743,7 +3743,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   the robot wears no headset) and a countdown; then a line from each puck to the part it is tied to, each lit in `match`'s
   order, gone as the character starts to follow (`ln_<id>` bones in the pucks model). The robot to try carries `puppet`
   `{ rig: 'any' }` (worn by nobody; one is enough since v201, any mix being one way to wear it): *Line up with the
-  performer* on its card, with editing on (not with `&visit`, which the Experiments card's link uses). Beside it (v204) the
+  performer* on its card, with editing on (not with `&visit`, which the *Tracker guide* card's link uses). Beside it (v204) the
   mirror (`mir008`, `puppet.mirror` 1.6: you stand on the pad 1.6 m in front of it) needs nothing but a headset, visiting
   too; its sign 8 and spoken line 8. The spoken lines
   (`script.json`) are sounds only once `voice.mjs` has rendered them (Kokoro, `af_heart`): a pad and a personal cube per

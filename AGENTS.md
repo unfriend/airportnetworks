@@ -17,49 +17,11 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`; wh
 copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebuilding dependants"). Every story's
 `main.js` is built from its `src/`.
 
-| Key | Title | Notes |
-| --- | --- | --- |
-| `airports`, `airports3d` | Network theory, The living network | the globe stories' template; Experiments |
-| `lbi` | LBI Network Medicine tour | |
-| `nmd` | Rare muscle diseases | the authors' data stays out of the repository |
-| `endo` | Disease endotypes | |
-| `pet` | Whole-body PET | |
-| `micro` | Tissue microanatomy | |
-| `ovary` | Ovarian aging | American spelling |
-| `qubits` | Quantum network compression | American spelling; example networks only (`QMATH`) |
-| `mutation` | Quantum phylogenetics | |
-| `topo` | Tissue topology | looks numbers up (`TDATA`) |
-| `pass` | Networks for everyone | English and German |
-| `soil` | Soil microbes | looks numbers up (`SDATA`) |
-| `cdk5` | Brain kinase | Earlier; `CDATA`, the authors' layouts |
-| `exposome` | Invisible threads | Earlier |
-| `proteins` | Network medicine | Earlier |
-| `spatial` | Spatial interactome | |
-| `ppicell` | Back into the cell | |
-| `flock`, `robots` | Flock, Robot gang | Earlier; live simulations |
-| `tutorial` | Tutorial | an introduction (`intro: true`), last in the list |
-| `crowds` | Protein crowds | Earlier |
-| `zoom`, `dive`, `dive3` | One thread, All the way in, All the way in 3 | Earlier (`dive3`: Experiments); from the Earth inwards |
-| `future` | The future, remade | Experiments; a remake of `lbi` |
-| `muscle` | The living muscle | Experiments; a remake of `nmd` |
-| `ppicell3d` | The living cell | Experiments; a remake of `ppicell` |
-| `topo3d` | The living tissue | Experiments; a remake of `topo` |
-| `qubits3d` | The coldest map | Experiments; a remake of `qubits`; American spelling |
-| `endo3d` | Down to the roots | Experiments; a remake of `endo` |
-| `cdk5live` | The living neuron | Experiments; a remake of `cdk5` |
-| `pet3d` | The living body | Experiments; a remake of `pet` |
-| `micro3d` | The living city | Experiments; a remake of `micro` |
-| `mutation3d` | One wrong letter | Experiments; a remake of `mutation` |
-| `pass3d` | Faster than the shark | Experiments; a remake of `pass`; English and German |
-| `ovary3d` | The living ovary | Experiments; a remake of `ovary`; American spelling |
-| `exposome3d` | One ordinary morning | Experiments; a remake of `exposome` |
-| `infection` | The stowaway | Experiments; how flu travels, one shot |
-| `soil3d` | The one that got away | Experiments; a remake of `soil`; looks numbers up (`SDATA`) |
-| `drawlab` | Draw lab: hidden balls | Earlier |
-| `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data`, `-film` | Starter: ... | Earlier; one from each starter (`tools/packages/template-*/`) |
-| `greenleaf` | Why a leaf is green | Earlier; the guide's trial |
-| `cellstress`, `hello` | Cell stress test, the example package | Earlier |
-| `picnic` | On the blanket | Earlier; a test of the look |
+| Cards | Stories by key (titles: `packages/index.json`; each one's section: `docs/agents/stories.md`) |
+| --- | --- |
+| main | `airports` (the globe stories' template), `lbi`, `nmd` (the authors' data stays out of the repository), `endo`, `pet`, `micro`, `ovary`, `qubits` (example networks only, `QMATH`), `mutation`, `topo` (`TDATA`), `pass`, `soil` (`SDATA`), `spatial`, `ppicell`, `tutorial` (`intro: true`, last in the list) |
+| Experiments | `airports3d`, `dive3`, `infection`, and the remakes in 3D: `future` (of `lbi`), `muscle` (`nmd`), `endo3d`, `pet3d`, `micro3d`, `ovary3d`, `qubits3d`, `mutation3d`, `topo3d`, `pass3d` (English and German), `soil3d` (`SDATA`), `ppicell3d`, `cdk5live` (`cdk5`), `exposome3d` |
+| Earlier | `cdk5` (`CDATA`, the authors' layouts), `exposome`, `proteins`, `flock` and `robots` (live simulations), `crowds`, `zoom`, `dive`, `dive2` and `picnic` (tests of the look), `drawlab`, `greenleaf` (the guide's trial), `hello` (the example package), `exring`, `exhubs` (a review's examples), `cellstress`, `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data`, `-film` (one from each starter, `tools/packages/template-*/`) |
 
 Besides the stories there is one page that is not a story (`STORY_EXTRA` in `stories/list.js`, on no Stories
 screen): the studio (`stories/studio.js`, `#studio`: the owner's own models, trigger cubes and sounds placed
@@ -97,6 +59,9 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
 - `tools/studio/` - the studio's sources (`vendor/` never edited); `examples/` - generated example scenes.
 - `tools/packages/` - the package contract (`SPEC.md`), the author's guide (`AUTHORING.md`), the drawing rules
   (`DRAWING.md`), `scan.mjs`, `check.mjs`, `publish.mjs`, `new.mjs`, the starters.
+- `tools/story/` - the story tools: `score.mjs` (a story's `src/script.mjs` into its timeline and lines, never edited by
+  hand), `shot.mjs`, `film.mjs`, `cost.mjs`, `seat.mjs`, `opening.mjs`; `tools/forms/` - the kit every 3D model is made
+  with. Taken, never copied (each one's `README.md`).
 - `tools/bench/` - the headset bench (`bench.mjs`, `SPEC.md`, the adb helper and the fleet tools in `adb/`).
 - `tools/docs/` - `toc.mjs`, `kept.mjs`, `now.mjs`, `arch.mjs`, `rules.mjs`, `maps.mjs`.
 - `tools/spec/`, `docs/spec/` - the three.js move's spec (contract test, keep list, worn-headset list) and `HOST`'s groups.
@@ -148,7 +113,7 @@ A line a feature, with where it is told; the longer lines until 14 December 2026
   and, behind a card there, the earlier ones (`"earlier": true` too). No count of stories anywhere a user reads it.
 - In a headset each story hangs its Stories screen, panel and scene on one frame, `GL.rig`, set from your head or
   from an anchor (`HOST.anchor`); the shell owns the menu, the subtitles, the settings, sound, occlusion and the
-  extras' slot (`HOST.extras`, `extras/`: the spaceships are one).
+  extras' slot (`HOST.extras`, `extras/`: the spaceships and the cat; the right stick's double click asks which).
 - Shared rooms (`#s=XYZ`): the relay, a peer-to-peer host or this device holds the room's keys; the shell publishes
   play, pause, jumps, mode changes and `collab.state()`, stories send only effects. Developer mode's room tools
   (presenter mode among them): `shared-rooms.md`; each `FORMAT` bump: `docs/history.md`.
@@ -165,8 +130,8 @@ A line a feature, with where it is told; the longer lines until 14 December 2026
   `tools/nets/SPEC.md`, `tools/engine/SPEC.md`, `studio.md`.
 - The framework every built story stands on (drawing parts, blocks, `PANES`, `XDEF`, the timeline as data, `T()`,
   `//#extend`, the checks, each part's floor): `tools/engine/SPEC.md`, `AUTHORING.md`.
-- A new story: `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data]`
-  writes one from a starter (`AUTHORING.md`, "Start here" and 13 to 21, with the parts behind them).
+- A new story: `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data |
+  --film]` writes one from a starter (`AUTHORING.md`, "Start here", 13 to 20 the parts, 21 a finished film).
 - The studio's prefabs (`studio.md`; `tools/studio/engine/prefab.js`) and takes (`HOST.takes`: developer
   mode records into a story's copy; `shell.md`).
 - Releases, pushes and the two sites (`main` on GitHub Pages, `dev` the test place): `releases.md`. Work goes
@@ -230,6 +195,8 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
 
 - Sound belongs to the shell (`HOST.audio`): stories never create or close an `AudioContext`. The one exception
   is the studio's `OfflineAudioContext` in `monoWav` (no output, it plays nothing); keep it the only one.
+- The narration is off by default everywhere (the owner, 24 December 2026) until a device turns *Narration* on; a test
+  that needs the voice switches it on.
 - Keep both audio engines, the hum and the watchdog. Sound effects play only through `HOST.audio.fx()`.
 - Only the flock and the pass story have a background, and `vacuum` is the only continuous sound: never bring
   back hums or other backgrounds unasked (the owner's rule).
@@ -363,22 +330,17 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 There is no unit-test suite. Every suite a change touches runs before `main` moves, the smoke test always; a push to
 `dev` passes the push tier first: `node tools/prepush.mjs` (the cheap checks, every package's story rules, the contract,
-the own tests, the changed stories opened; 6 to 16 min, in the background); its hook refuses an unpassed push (docs alone: the docs checks); GitHub runs it on every push (the check `push tier`). A builder may run its own block or round once (`--only`). Which suite after which change, how to
-run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
+the own tests, the changed stories opened; 6 to 16 min, in the background); its hook refuses an unpassed push (docs alone: the docs
+checks) where `git config core.hooksPath` says `tools/githooks` (set it if not); GitHub runs it on pushes and pull
+requests to `dev` and `main` only (the check `push tier`). A builder may run its own block or round once (`--only`).
+Which suite after which change, how to run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
 file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a
 three.js step or a shell release, `node tools/spec/contract.mjs` (about 1.5 min); read `docs/spec/keep.md` before touching
 code one of its rows names.
 
-- Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and `runAuto` to `off`,
-  `collabAskDefault` to `walk` and `collabMenus` to `full` unless its round asks otherwise: the test kit holds them
-  (`TEST_PAGE` in `tools/lib/browser.mjs`); a new tool or round takes them from there (`testing.md`, "The test kit").
-  Some older tools still leave some unset, each written as `null` at its call and listed in `testing.md`.
-- Every pretend headset (smoke `XR_SEATS`, collab `SPOTS`: the rule and both tables in `tools/lib/seats.mjs`) stands
-  about 1.8 m off its session's origin in x and z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its
-  controllers moving with it. Checks compute what they expect from that pose (`window.__xrSeat`, `ownPose`), never
-  from the origin; `{ origin: true }` only where a check truly needs it, saying why.
-- Tests and tools take free ports (`tools/lib/serve.mjs`) and launch the browser through `tools/lib/browser.mjs`. Do
-  not rename `FPS_FAKE` and `OCCL_FAKE` in `tools/lib/fakexr.mjs`: `tools/perf.mjs` imports them.
+- Writing or changing a test: `testing.md`, "The test kit" first. Every test page takes its settings from `TEST_PAGE`
+  (`tools/lib/browser.mjs`), every pretend headset its seat from `tools/lib/seats.mjs` (off the origin, turned), every
+  tool a free port (`tools/lib/serve.mjs`). Never rename `FPS_FAKE` or `OCCL_FAKE` (`tools/lib/fakexr.mjs`).
 
 ## Working economically (token budget)
 
@@ -402,7 +364,3 @@ code one of its rows names.
   that runs them posts each new picture to the chat.
 - **Keep sources small and in the repository.** Edit `src/` sources, not built files; keep generators and
   manifests so nothing has to be rediscovered.
-
-Why (numbers in `docs/history.md`): building the tour spent three quarters of its tokens on critiques, fix
-rounds and verification; from v91 to v122 the full suites caught about 5 real bugs against about 70 failures
-that were the tests' own or the machine's.

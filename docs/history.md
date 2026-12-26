@@ -1797,3 +1797,6 @@ The table of suites as `AGENTS.md` kept it (`docs/agents/testing.md`, "Which sui
   rooms design 1.17M against about 0.5M, the audit of the md files 1.70M against 0.6M. An agent that reads, searches and
   reports costs about 0.2M tokens whatever its model (five agents 1.17M, nine agents 1.70M), a builder more: count the
   agents and multiply. Say the real cost after the run, and an overrun plainly.
+- The section's last paragraph, moved here on 26 December 2026: Why (numbers in `docs/history.md`): building the tour spent three quarters of its tokens on critiques, fix
+rounds and verification; from v91 to v122 the full suites caught about 5 real bugs against about 70 failures
+that were the tests' own or the machine's.

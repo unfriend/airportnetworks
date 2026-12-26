@@ -1585,7 +1585,10 @@ In order, it stops with a plain sentence at the first problem: it refuses when y
 `packages/<key>/` are changed; fetches `dev`; builds your package (and its miniatures, and any build that reads your
 sources); runs your `src/test-*.mjs`, `node --check`, the scan and the checks; writes `src/state-shape.json` where it is
 missing; says when the spoken words changed since
-the recording; commits, merges GitHub's `dev` if it moved on, and pushes. It prints the test site's address,
+the recording; commits, merges GitHub's `dev` if it moved on, and pushes. Where the push tier's git hook is on (every
+cloud session; a laptop once `git config core.hooksPath tools/githooks` has run), the push is refused until the tier has
+passed: publish says so and keeps your commit; run `node tools/prepush.mjs`, then `git push origin dev`. It prints the
+test site's address,
 `https://stories.lab.lbi-netmed.com/#<key>`. `--dry` does everything but the commit and the push, and puts back what it
 wrote. It never deletes, never forces and never rewrites history.
 
