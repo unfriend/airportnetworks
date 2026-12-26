@@ -19,7 +19,8 @@ Glass Man and the Glass Woman of 1930, with the hall gone dark around them. Refe
 heads, Sevres biscuit porcelain, the wax anatomical figures of Florence; for the glass: the Deutsches Hygiene-Museum's
 glass people. For the inside: photographs from surgery, not illustrations. For the small: electron micrographs.
 
-**Three states of a figure**: closed, opened, glass. A closed one opens by itself round the organ you go to.
+**Three states of a figure**: closed, opened, glass. Both stay closed until somebody chooses. A closed one opens by itself round the organ you go
+to. The whole plan, for people: `PLAN.md` beside this file; where the two differ, this page wins.
 
 ## 2. The world
 
@@ -30,10 +31,12 @@ glass people. For the inside: photographs from surgery, not illustrations. For t
   (the Ferris wheel, 149 m off, stands behind the glass, 12 degrees left of the middle). The Earth's middle is (0, -6371000, 0).
 - **lw** is the film layer's measure: log10 of the metres a view unit is. The picture is 2.2 view units high. In a headset a
   view unit is 0.45 m and your seat is 2.8 of them before what you look at; a page's camera stands 3.6 before it.
-  (*w* or *Z*, log10 of the picture's width, is lw + .30 on a page.)
+  (*w* or *Z*, log10 of the picture's width, is lw + .30, on every device.)
 - **An organ's own frame** (a *branch*): the origin is its SITE, a point on the organ; **+z out of the body**, towards you as
   you come; **+y** the person's up as far as it can be; metres. Everything below the organ's surface hangs in it at its true size
-  and place. The branch builder writes against this frame alone; the figure gives the mount (place, turn, and a size within 8 %).
+  and place. The branch builder writes against this frame alone; the figure gives the mount: the place on its *present* root (its
+  base may be turned and raised) and, for the arm, on the pose of the limb; the turn; a size within 8 %. A fit that differs by axis is baked into our
+  own model files. The figure stays upright: a level turns to face you, never the person.
 
 | Branch | SITE (atlas metres, soles at 0; the build writes the final one) | Hands over from the figure at lw | Ends |
 | --- | --- | --- | --- |
@@ -59,8 +62,10 @@ Branches (their own programs, *wings*: section 5): `nose`, `liver`, `heart`, `mu
 A wing of a giver's sets takes them unchanged where it can; a new level is a set of ours in `src/sets/` that the wing names.
 
 `src/models/fit.json` holds what the figures share: for each of `w` and `m` the scale and shift that takes a point of the atlas (Human
-Reference Atlas, metres, `+x` left, `y` up, `z` front) into the figure's frame (feet at 0), and the SITEs. First values: woman's soles at
-atlas y -.79, depth x .88, width x .94 in the trunk; man's soles at -.91, depth x .95. The shell's builder owns it.
+Reference Atlas, metres, `+x` left, `y` up, `z` front) into the figure's frame (feet at 0), and the SITEs. **The scale is 1**: the body's surface is
+fitted to the atlas's own skin (VH_F_skin, VH_M_skin), which was shaped round these very organs, not the organs to a slimmer body; where beauty asks
+for it the whole trunk with all its organs may be set up to 5 % closer, and the card says so. Woman's soles at atlas y -.79, man's at -.91. The shell's
+builder owns it.
 
 ## 4. The look: the flu story is the bar
 
@@ -69,6 +74,10 @@ atlas y -.79, depth x .88, width x .94 in the trunk; man's soles at -.91, depth 
 - The hall behind the figures is a step darker than they are, so that they stand out: an evening park behind glass, low warm sun.
 - Porcelain: matt, very fine grain, light goes into it (ears, fingers glow a little warm at their edges), a clean soft shade in every fold.
   Hair, brows and the clothes' edges are sculpted, as a sculptor would: masses and grooves, no cards.
+- **The opened trunk is one filled section, like the flu story's cut head, not organs in a dark box**: the whole front is open from the collarbones to the
+  pubic bone; the back wall and its lining, the diaphragm, fat and mesentery fill every gap, the apron of fat is folded aside. Ribs with their cartilage,
+  breastbone, spine, skull, limb bones and the diaphragm come from `packages/future` (BodyParts3D, CC BY 4.0; `src/models/body.mjs`), fitted to both; the
+  pelvis is each body's own. The skeleton is there in glass too, as a quiet outline.
 - Inside: wet, uneven, many colours in each organ (never one flat red); fat is yellow and lobed; vessels lie on things and sink into
   them; no organ floats: each touches its neighbours.
 - What makes it look cheap, by name: evenly shiny plastic; one hue an organ; balls and cylinders for things; even spacing; a
@@ -84,6 +93,12 @@ atlas y -.79, depth x .88, width x .94 in the trunk; man's soles at -.91, depth 
 - `TRIP.own` holds the pose (`{ u: 1, n, f, lw, q }`); a wing's own `TRIP.own` gets the same pose said in the giver's frame.
 - Speeds: Calm .15, Normal .3 (the first), Quick .6 powers of ten a second; gaining at 2 x the speed a second, easing out by
   `S x min(1, .2 + 2 x what is left)`; the same limit for wheel, pinch, stick, button and ride. A touch stops the view within .25 s.
+- On a zoom, how far a figure is open is a pure function of lw (from 1.4 m to .56 m of picture width), so it runs back exactly; only the switch *Closed / Opened /
+  Glass* moves it by time (2.4 s open, 1.8 s closed).
+- The world stands at one summer evening in Vienna, from the globe to the meadow: the sun never races across the planet while one zooms. The ball turns
+  first (at most 30 degrees a second), then the picture narrows.
+- The flu's nose is entered with a line that says what it is; the healthy lining is a stop of its own before the virus comes. Movement that is life (hairs,
+  blood, the heart) goes on at every stop.
 - **A wing** is a file `wings/<name>.js` our build writes: the giver's sets in a scope of their own, fetched when its organ is chosen or has
   been the aim for .4 s; its data comes from the giver's own folder (`HOST.pkgUrl(giver, file)`), never copied; built in slices beside the
   running picture (2 ms a frame in a headset, 4 while one waits); the view never passes a level that is not there: it eases to a
@@ -94,27 +109,107 @@ atlas y -.79, depth x .88, width x .94 in the trunk; man's soles at -.91, depth 
 ## 6. The headset
 
 - One to one first: the start in a headset is the hall at life size (lw -.35), the focus .74 m before the figures and at the height
-  that puts the hall's floor on the real floor; on a page the start is both figures whole (lw .02).
+  that puts the hall's floor on the real floor; a second stop, *As figurines*, has the two some 80 cm tall with their bases risen until their heads are at eye height; on a page the start is both figures whole (lw .02).
 - Seat rule: nothing nearer than 0.35 m to the seat (`near: 1` cuts). Never by the live head.
 - **Budget**: 90 pictures a second in every place, never under 72: at most 140,000 triangles and 22 draws on show, 180,000 while two levels
-  hand over; one see-through layer before the subject. A figure closed 14,000 triangles, opened with its organs 50,000, glass 55,000;
-  the hall 17,000; one organ looked at closely 45,000.
+  hand over; one see-through layer before the subject. A figure closed 14,000 triangles; one figure opened with its organs up to 80,000 while the other is closed,
+  50,000 each when both are; glass 55,000; the hall 17,000 (a coarse form of 4,500 below lw -.5, gone by -1.35); one organ looked at closely 45,000. The second
+  figure leaves between lw -.5 and -.65.
 - Over a real room (AR) there is no hall: the figures stand on their plinths on your own floor.
 
 ## 7. Networks
 
 One switch, *Network*, which stays as you set it. At each size it lights the network that truly belongs there, on the real place, or says in
-one line why there is none: globe (airline routes), Vienna (its 139 direct routes, then off), hall (off), body (the published organ network,
-11 organs, 25 links), organ (its own links), liver tissue (110 real cells, 210 neighbour links), muscle (one nerve cell and its fibres), a cell
+one line why there is none: globe (airline routes), Vienna (its 139 direct routes, then off), hall (off), body (the published organ network of 658 scans,
+11 organs, 25 links, 8 of them opposite), organ (its own links: liver 4, heart 9; off for the nose, the brain and the arm), liver tissue (110 real cells, 210 neighbour links), muscle (one nerve cell and its fibres), a cell
 (9,905 proteins, 900 links drawn), a machine in it (a small named network), a molecule (off). Never an organ-specific protein network: there is
 none. The body figure turns to glass while the switch is on.
 
 ## 8. Rules of the work
 
-- True sizes, true places; what is drawn after nothing measured is said on the panel. No patient or variant data; the measured H01 cell is
-  not shown here (its permission names another story): the neuron is grown by us. No placenta, no GTEx.
+- True sizes, true places; what is drawn after nothing measured is said on the panel. No patient or variant data, with one
+  exception the owner allowed here too (26 December 2026: "we can use it here too"): the published H01 nerve cell (Shapson-Coe et al., Science
+  2024, CC BY 4.0), credited, said to be of another person's temporal cortex, its tissue removed in an operation; the cells round it are
+  grown by us and said to be. No placenta, no GTEx.
 - British English on the panel; one card a size: a title of at most four words, two sentences, up to three numbers, one line on what is
   measured and what is drawn.
 - Look, name the worst thing, mend it, look again: at least three rounds a part, at full size and zoomed in; then frames one after the other
   over every hand-over; then a headset's view (`--headset`).
 - Pictures and downloads stay outside the repository.
+
+## 9. How a part hangs in
+
+*(The zoom's builder keeps this section. What stands here runs; `sets/world.js`, `sets/tree.js`, `ways/*.js` and `wings/*.mjs` say the rest in their first lines.)*
+
+**Build and look.** `node packages/inside/src/build.mjs && node tools/packages/scan.mjs`, then pictures, outside the repository:
+
+```
+node packages/inside/src/look.mjs --at w.liver --lw=-.9,-1.6 --out <folder>            pictures of a place (--look open|glass, --net, --headset, --ar, --panel, --turn 40 --tilt 10, --size 1280x800)
+node packages/inside/src/look.mjs --way w.liver --back --out <folder>                  a whole way in steps of lw .02, down and up: every frame, sheet.jpg, report.txt (what leaps), worst.jpg
+node packages/inside/src/look.mjs --way m.heart --from=-.4 --to=-2 --twist 120 --out <folder>   the same with the base turned by 120 degrees and the view with it: the organ must look the same
+node packages/inside/src/look.mjs --ride hall,w.nose.virus --mp4 --out <folder>        a ride as the hand rides it
+```
+
+In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is `hall`, or `w` or `m`, a dot and an organ, and a dot and a fork: `m.nose.virus`. Without `lw`: the organ's own size.
+
+**9.1 A set at body size** (`hall`, `shell`, `organs`; ours: `src/sets/<name>.js`, named in `build.mjs`)
+
+- `SETS.<name> = function (K) { const set = K.newSet('<name>'), L = TRIP.level(set, SETS.<name>.world); ... return Object.assign(set, { mood, params, update(S) { if (!L.put(S)) return; ... } }); }` and
+  `SETS.<name>.world = { unit: 1, at: [0, 0, 0], lw: [a, b, c, d] }`: it comes in as lw falls from a to b and goes from c to d. Hang things in `L.g`, in metres of the hall. `L.win(a, b, c, d)`: a part's own share, for `FX.solid({ part: { value } })`.
+  Its model files: `SETS.<name>.prep = ms => MODELS.prep('<file>', ms)`, `MODELS.geo('<file>', '<mesh>')` (`data/<file>.bin`). `near: 1` in every maker's options.
+- The params of section 3 are written **every frame** into `S`; do not ease them again. `w_open`, `m_open` and the rest are 0 to 1, already eased.
+- **Where a figure stands now: `ROOT.w`, `ROOT.m`**: `{ x, y, z, turn, q, on }`: the middle under its feet, its base's turn (degrees, and as a quaternion), and `on`, 1 to 0: how much of it is there (one figure leaves as you go
+  into the other: draw it with `part`, and `visible = on > 0`). `figureAt('w', group)` puts a group whose children stand in the figure's own frame (feet at 0, metres, +x its left, +z its front) there. The base's top is at `ROOT.w.y`: it rises in a headset's *As figurines*.
+- **`TRIP.view`**: `{ P, end, who, organ, fork, lw, xr, look, net, root }`: what the view goes to now (`who` and `organ` empty in the hall). `TRIP.eyeIn`: the seat, metres of the hall.
+- `FITS.w`, `FITS.m`: `{ x, tall, site: { liver: [x, y, z], ... } }`, from `models/fit.json`.
+- Names in the picture: `const N = tagsOf(TRIP)(L, [[key, [x, y, z], from, to], ...])`, shown between two lw (from the wider), words `lbl.<key>` and `lbl.<key>.is` in `text.json`; give the set `anchors: N.anchors, labels: N.labels`.
+
+**9.2 A way** (`src/ways/<organ>.js`: `WAYS.<organ> = { ... }`; the builder of the branch owns it)
+
+| Field | What |
+| --- | --- |
+| `hand` | the lw at which the branch's own first level takes over from the figure |
+| `keys` | `[[lw, [x, y, z], pitch, yaw], ...]`, narrowing: what is looked at in the branch's frame (metres from SITE, +z out of the body, +y up), how steeply down (degrees), how far to the right. The view goes evenly between them on a log scale and is evened out over a quarter of a tenfold; the last key is where the way ends |
+| `turn` | how far the figure's base has turned when the organ takes over (degrees); it turns between the hall and `hand` + .04 and then stands still |
+| `face` | which way the branch's +z points in the figure: degrees from its front towards its left (the nose: 90) |
+| `opens` | which param opens the figure on the way there: `open` (as it is), `head`, `skull`, `arm` |
+| `rest` | the lw at which a first press on the organ rests (else `hand` + .22) |
+| `forks` | `{ <name>: { from: lw, keys } }`: another end, leaving the way at `from` |
+| `stops` | `{ <name>: lw }`, `'<fork>/<name>'` for one on a fork: places to rest at, a chip each (`stop.<organ>.<name>` in `text.json`) |
+| `marks` | `[[key, metres], ...]`: names on the ladder (`mark.<key>`) |
+| `cards` | `[[from lw, key, fork], ...]`: which card the panel shows from there down: `card.<key>.title`, `card.<key>.text`, `card.<key>.is` (what is measured, what is drawn) |
+| `look` | `[round, down, up]`: how far one may turn by hand deep inside (degrees; else 32, 20, 20) |
+| `size` | `{ w, m }`: the branch's size in each figure, within 8 % |
+| `on` | `'arm'`: it hangs on the limb's pose, not on the trunk (then SITE and `face` are the resting arm's; the pose comes from `ROOT.<w>.arm`) |
+
+`node packages/inside/src/test-tree.mjs -v` walks every rail and 240 ways between places, and rides them: it fails on a corner, a leap, a rail that widens, and a speed above AUTHORING 21.4's.
+
+**9.3 A wing** (`src/wings/<name>.mjs`; the build writes `wings/<name>.js`). A wing is a small program of its own: the sets of one branch, another story's or ours, in a scope of their own.
+
+```js
+export default {
+  organ: 'heart',                       // the way it belongs to; or place: 'vienna', 'globe' (hung on the world itself)
+  giver: 'muscle',                      // whose src/sets/ the names in files are, and whose data/ MODELS reads ('' or left out: ours)
+  files: ['world', 'own:heartcell', 'soil3d/forms'],   // pasted in this order: the giver's, 'own:<name>' ours (src/sets/), '<key>/<name>' another story's
+  edits: [['world', 'text that stands there once', 'text in its place']],      // the giver's file itself stays as it is; a text that is not there, or is there twice, stops the build
+  sets: {                               // which of the sets, in the order they are drawn
+    heartcell: { lw: [-3.2, -3.5, -5, -5.3] },                    // its widths, in place of its own world.lw (near, far too, where given)
+    synapse: { lw: [-5, -5.2, -12, -12], fork: 'synapse' },       // fork: on the way to that end alone (neither built nor shown on the others)
+    head: { lw: [...], at: [[-.6, 141], [-1.3, 150]] },            // at: which second of the giver's story it shows at which lw (a number: always that one)
+  },
+  site: [0, 0, 0],                      // where the giver's world has our SITE (its metres), a list or an expression in its own words: 'WORLD.SITE'
+  turn: [0, 0, 0, 1], unit: 1,          // from the giver's frame into the branch's, and metres of the body a metre of the giver's is
+  params(S, V, k) { if (k === 'heartcell') S.heartcell_pull = V.t % 1; },   // every frame, for each set on show: S is that set's own, with the giver's params as they are at its second (at); runs in the wing's scope
+};
+```
+
+- In a wing `TRIP` is its own: **metres of the branch's frame** (or the giver's own, by `site`, `turn`, `unit`). A level is `TRIP.level(set, { unit, at, lw })` as in every film story; the machinery says where the view stands.
+- A wing's program is given `K`, `FX`, `THREE`, `HOST` (`pkgUrl`, `session`, `bench` alone), `GL`, `XR`, `APP`, `late`, `T` and `TEXT` (**our** words, `text.json`), `FITS`, `ROOT`, `VIEW` (= `TRIP.view`), `tagsOf`, and copies of its own of any part of the engine's head it names (`MODELS`: the giver's data files; `wayPath`; `NETK` ...). Nothing else of the story: the build says which name nothing gives (`src/wings.mjs`, `GIVES`). In the running program a wing's set is `GL.sets['<wing>:<set>']`.
+- A set's labels show where `text.json` has their words (a giver's `lbl.virus.hook`: put it there), and are left out where not. By lw instead of story seconds: `const N = tagsOf(TRIP)(L, [[key, [x, y, z], from, to], ...])`, then `anchors: N.anchors, labels: N.labels`.
+- A giver that is no film story, or has a light of its own, comes as a whole: `program({ root, read, slim })` gives its text, `gives` the name of the object in it that the story drives (`src/wings/liver.mjs` is the example).
+- `V` in `params`: `{ lw, who, organ, fork, look, net, netOn, xr, t, dt }`; `netOn`: the network switch, eased, 0 to 1; `t`: seconds since the wing was hung, which goes on at every stop: life (hairs, blood, beat) runs by `t` or by the light's clock `uT`, **never** by the giver's story second, which stands still where the view does.
+- **The view waits**: it never goes narrower than a set's `lw[0]` before that set is built and sent to the card. So give each set its own true `lw`, and keep neighbours' `lw` overlapping by .2 to .3.
+- **Building**: a set function is cut into slices at its loops by the build. Work that cannot be cut and takes over 20 ms on a page (a big sort, one long array function) is written as a `prep(ms)` or taken into the model file.
+- Data stays in the giver's folder. Ours: `packages/inside/data/<name>*.bin`.
+
+**9.4 What is shared** (`state()`): `{ v: 1, who, at, lw, look, net, sel, tw, tm, ts, h }`. A part keeps nothing of its own in it; speed and looking round are each device's own.
