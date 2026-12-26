@@ -85,7 +85,7 @@ def across(k, q, on):   # cloth goes straight over from breast to breast and fro
 def level(k, q, on):   # over the seat, and in front from thigh to thigh, cloth goes straight across from what stands out furthest: the shirt all of the way, the shorts most of it
     from scipy.ndimage import gaussian_filter as g, map_coordinates as mc; from scipy.interpolate import griddata
     j, _ = marks(k); hip = (j['upperleg01.L'] + j['upperleg01.R']) / 2; m = (abs(q.v[:, 0] - hip[0]) < .008) & (abs(q.v[:, 1] - hip[1]) < .2) & (on > .3); low = q.v[m][:, 1].min(); wh = CLOTH[k]['waist'] * B.WHO[k]['tall']; st = .004; xs = np.arange(-.18, .1801, st)
-    for way, y1, much in ((-1, wh + .13, lambda y: .72 + .26 * sm(-.012, .02, y - wh)), (1, hip[1] + .075, lambda y: .60 + 0 * y)):
+    for way, y1, much in ((-1, wh + .13, lambda y: .94 + .04 * sm(-.012, .02, y - wh)), (1, hip[1] + .075, lambda y: .88 + 0 * y)):
         n = B.normals(q.v, q.tris()); z = way * (q.v[:, 2] - hip[2]); ys = np.arange(low, y1, st); m = (way * n[:, 2] > -.1) & (z > .01) & (on > .3) & (q.v[:, 1] > low - .03) & (q.v[:, 1] < y1 + .03); X, Y = np.meshgrid(xs, ys); Z = griddata(np.c_[q.v[m][:, 0] - hip[0], q.v[m][:, 1]], z[m], (X, Y), 'linear'); R = Z.copy()
         for a, b in zip(Z, R):
             i = np.where(np.isfinite(a))[0]; H_ = []
@@ -94,7 +94,7 @@ def level(k, q, on):   # over the seat, and in front from thigh to thigh, cloth 
                 H_.append(t)
             if len(H_) > 1: b[i] = np.interp(xs[i], xs[H_], a[H_])
         A_ = g(np.where(np.isfinite(R - Z), R - Z, 0), 1.6); R = np.where(np.isfinite(Z), Z, -1) + A_; c = [(q.v[:, 1] - low) / st, (q.v[:, 0] - hip[0] + .18) / st]; rise = np.clip(mc(R, c, order=1, mode='nearest') - z, 0, .06) * (mc(A_, c, order=1, mode='constant') > .0002); y = q.v[:, 1]
-        d = rise * much(y) * sm(low + .002, low + .045, y) * (1 - sm(y1 - .05, y1 - .005, y)) * (abs(q.v[:, 0] - hip[0]) < .176) * m * on; q.v = q.v + d[:, None] * np.array([0, 0, 1. * way]); print(k, 'across the', 'seat' if way < 0 else 'lap', 'mm', round(1e3 * float(d.max()), 1))
+        d = rise * much(y) * sm(low + .002, low + .045, y) * (1 - sm(y1 - .05, y1 - .005, y)) * (abs(q.v[:, 0] - hip[0]) < .176) * ((way * n[:, 2] > -.55) & (z > .01) & (q.v[:, 1] < y1 + .03)) * on; q.v = q.v + d[:, None] * np.array([0, 0, 1. * way]); print(k, 'across the', 'seat' if way < 0 else 'lap', 'mm', round(1e3 * float(d.max()), 1))
     return q
 def drape(q, on, n=260, lam=.5):   # the clothes: a skin that pulls itself tight over the body, so it goes straight over every hollow and lies on whatever stands out
     L = B.laplace(q.f, len(q.v)); T = q.tris(); N = B.normals(q.v, T)
@@ -210,13 +210,14 @@ def bands(k, q, step=.0066):   # every edge of the clothes as a rolled band of i
     from scipy.ndimage import gaussian_filter1d as g1; from scipy.spatial import cKDTree
     w = F.Quads(q.v, q.f, q.t, q.ft, q.W)
     for _ in range(3): w = w.finer()
-    T = w.tris(); N = B.normals(w.v, T); arm = w.W[:, 0]; top, leg, wa = cloth(k, w.v, N, arm); tree = cKDTree(w.v); out = []
+    T = w.tris(); N = B.normals(w.v, T); arm = w.W[:, 0]; top, leg, wa = cloth(k, w.v, N, arm); tree = cKDTree(w.v); out = []; w_, inn, _ = dressed(k, w.v, N, arm); high = w_ + relief(k, w.v, N) * (1 - .8 * inn)
     tight = np.array([(.8, -2.6), (-.9, -1.0), (-1.7, .5), (-1.5, 2.1), (-.3, 3.3), (1.8, 3.75), (6.6, 3.65), (8.3, 3.2), (8.9, 1.6)]) * .001; hang = np.array([(5., 3.4), (.4, 3.2), (-1.3, 3.9), (-1.8, 5.4), (-1.0, 7.0), (1.2, 7.9), (9.6, 7.5), (11.4, 6.8), (12.2, 4.0)]) * .001; long = tight * [1.35, 1.12]
     for g, keep, prof in ((top, (wa > .02), tight), (wa, (top > .02) & (arm < .3), hang), (leg, (wa < -.02) & (arm < .3), long)):
         for L in rings(T, w.v, g, keep):
             for sig in (6e-3, 3e-3):
                 s0 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[L, L[:1]], axis=0), axis=1))]; m = max(int(s0[-1] / .0015), 40); L = np.stack([np.interp(np.arange(m) / m * s0[-1], s0, np.r_[L[:, i], L[:1, i]]) for i in range(3)], 1); L = g1(L, sig / .0015, axis=0, mode='wrap'); D, i = tree.query(L, k=8); wt = 1 / (D + 1e-4); wt /= wt.sum(1, keepdims=True); nn = nz((N[i] * wt[..., None]).sum(1)); base = (w.v[i] * wt[..., None]).sum(1); L = L + nn * ((base - L) * nn).sum(1, keepdims=True)
-            m = int(round(m * .0015 / step)); s0 = np.linspace(0, len(L), m, endpoint=False).astype(int); nn = nz(g1(nn, 4, axis=0, mode='wrap')); tg = nz(np.roll(L, -3, 0) - np.roll(L, 3, 0)); bb = np.cross(nn, tg); gi = np.interp; up_ = tree.query(L + bb * .006)[1]; dn_ = tree.query(L - bb * .006)[1]; bb = bb * (1 if (g[up_] > g[dn_]).mean() > .5 else -1); L, nn, bb = L[s0], nn[s0], bb[s0]; r_ = len(prof); V = L[:, None] + bb[:, None] * prof[None, :, :1] + nn[:, None] * prof[None, :, 1:]
+            m = int(round(m * .0015 / step)); s0 = np.linspace(0, len(L), m, endpoint=False).astype(int); nn = nz(g1(nn, 4, axis=0, mode='wrap')); tg = nz(np.roll(L, -3, 0) - np.roll(L, 3, 0)); bb = np.cross(nn, tg); gi = np.interp; up_ = tree.query(L + bb * .006)[1]; dn_ = tree.query(L - bb * .006)[1]; bb = bb * (1 if (g[up_] > g[dn_]).mean() > .5 else -1); L, nn, bb = L[s0], nn[s0], bb[s0]; r_ = len(prof); foot = L[:, None] + bb[:, None] * prof[None, :, :1]; i_ = tree.query(foot.reshape(-1, 3))[1]; lie = g1((high[i_] + ((w.v[i_] - foot.reshape(-1, 3)) * np.repeat(nn, r_, 0)).sum(1)).reshape(m, r_), 1.5, axis=0, mode='wrap'); up_ = np.tile(prof[:, 1], (m, 1)); up_[:, 5:-1] = np.maximum(up_[:, 5:-1], lie[:, 5:-1] + [.0012, .0010, .0006]); up_[:, -1] = np.minimum(up_[:, -1], lie[:, -1] - .0008); V = foot + nn[:, None] * up_[..., None]   # (its upper edge goes under the cloth as the cloth lies there, folds and all)
+           
             i, j_ = np.meshgrid(np.arange(m), np.arange(r_ - 1), indexing='ij'); a, b = i * r_ + j_, (i + 1) % m * r_ + j_; f = np.stack([a, b, b + 1, a + 1], 2).reshape(-1, 4); V = V.reshape(-1, 3); n = B.normals(V, np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]])); mid = np.repeat(L + nn * .001 + bb * .003, r_, 0)
             if ((V - mid) * n).sum(1).mean() < 0: f = f[:, ::-1]; n = -n
             out.append((V, n, f)); print('   hem', round(float(s0[-1] * .0015), 2), 'm', len(f) * 2, 'triangles', flush=True)
@@ -356,7 +357,7 @@ def pack():   # both figures' forms, sheets and openings into data/shell.bin
         M[k] = L; src, kept = os.path.join(TMP, f'made-{k}.pkl'), os.path.join(TMP, f'sheet-{k}.webp')
         if not os.path.exists(kept) or os.path.getmtime(kept) < os.path.getmtime(src): open(kept, 'wb').write(web(pic[:, :, :4], quality=88, exact=True, alpha_quality=84))
         I[k + '_cloth'] = web(pic[:, :, 4].reshape(SHEET // 2, 2, SHEET // 2, 2).mean((1, 3)).astype(np.uint8), quality=92)
-        I[k] = open(kept, 'rb').read(); ring, st, hid, rb, more, X[k], fit[k] = O.opened(k, L, kit); A[k + '_hid0'], A[k + '_hid1'] = hid; M.update({k + '_' + n: g for n, g in more.items()}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
+        I[k] = open(kept, 'rb').read(); ring, st, hid, rb, more, X[k], fit[k] = O.opened(k, L, kit); A.update({f'{k}_hid{i}': a for i, a in enumerate(hid)}); M.update({k + '_' + n: g for n, g in more.items()}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
         for i, t in enumerate(st): A[f'{k}_stage{i}'] = t
     I['meat'] = web(O.meat(), quality=88, exact=True, alpha_quality=88); kit.film(kit.data_file(__file__, 'shell'), M, A, I, X, order=lambda m: m); O.A.also(fit)
 if __name__ == '__main__':   # shell.py w | m: a figure worked out (some minutes; kept in SHELL_TMP); shell.py pack: data/shell.bin
