@@ -22,7 +22,8 @@ const NETSHOW = (() => {
     const C = NETMAP.come(young); now.net_node = C.node; now.net_link = C.link; now.net_dim = dim * C.dim; now.net_sel = sel || ''; return now;
   };
   // (a set may say its exposure anew in any frame: what it said last is kept beside what we made of it)
-  let laid = 1; Z.lay = sets => { const k = 1 - (1 - Z.LEFT) * now.net_dim; if (k === 1 && laid === 1) return; laid = k; for (const id in sets) { const f = sets[id].fx; if (!f) continue; if (f.netOwn === undefined) f.netOwn = /(^|:)net_/.test(id); if (f.netOwn) continue; const g = f.uGain.value; if (g.w !== f.netW) f.net0 = g.w; g.w = f.netW = f.net0 * k; } };
+  // (inside figures of glass the organs fall to embers, or the cords before them would be lost among them)
+  Z.glass = 0; let laid = 1; Z.lay = sets => { const all = 1 - (1 - Z.LEFT) * now.net_dim, deep = 1 - (1 - .10) * now.net_dim * Math.min(1, now.net_body * Z.glass); if (all === 1 && laid === 1) return; laid = all; for (const id in sets) { const k = id === 'organs' ? Math.min(all, deep) : all; const f = sets[id].fx; if (!f) continue; if (f.netOwn === undefined) f.netOwn = /(^|:)net_/.test(id); if (f.netOwn) continue; const g = f.uGain.value; if (g.w !== f.netW) f.net0 = g.w; g.w = f.netW = f.net0 * k; } };
   Z.light = (dim, gain) => gain * (1 - (1 - Z.LEFT) * dim);
   return Z;
 })();

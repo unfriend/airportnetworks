@@ -155,7 +155,7 @@ function bodyStep(S, dt) {
     for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind ? 1 : 0, dt / 1.2); const by = sm01(BODY.kind[n]) * deep * sm01(on * 1.25); S[w + '_' + k] = k === 'open' ? Math.max(open, by) : by; }
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });
-  V.nets = NETSHOW.step(V, X.net, X.net ? X.sel : '', dt); Object.assign(S, V.nets);
+  NETSHOW.glass = glass; V.nets = NETSHOW.step(V, X.net, X.net ? X.sel : '', dt); Object.assign(S, V.nets);
   WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25) * (1 - sm01((lw - .8) / .4)); bodyPick(S, r, lw, dt);
 }
 

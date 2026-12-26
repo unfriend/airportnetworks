@@ -155,7 +155,7 @@ gl_FragColor = vec4(fxFin(c) * t.r * vA1, a); }
       const u = T(k + 1), s0 = L[k] / all, s1 = L[k + 1] / all, a = P[k], b = P[k + 1], x = O(k), y = O(k + 1), j = 4 * i;
       at.iA[j] = a[0]; at.iA[j + 1] = a[1]; at.iA[j + 2] = a[2]; at.iA[j + 3] = W(s0); at.iB[j] = b[0]; at.iB[j + 1] = b[1]; at.iB[j + 2] = b[2]; at.iB[j + 3] = W(s1); at.iTa.set(t, j); at.iTb.set(u, j);
       at.iOa[j] = x[0]; at.iOa[j + 1] = x[1]; at.iOa[j + 2] = x[2]; at.iOa[j + 3] = Y(k); at.iOb[j] = y[0]; at.iOb[j + 1] = y[1]; at.iOb[j + 2] = y[2]; at.iOb[j + 3] = Y(k + 1);
-      at.iCol[j] = b8(col[0]); at.iCol[j + 1] = b8(col[1]); at.iCol[j + 2] = b8(col[2]); at.iCol[j + 3] = b8(c.light === undefined ? .5 : c.light); at.iAux[j] = b8(s0); at.iAux[j + 1] = b8(s1); at.iAux[j + 2] = b8(c.when || 0); at.iAux[j + 3] = b8(c.seed || 0); at.iSee[i] = 255; if (at.iMid) at.iMid.set(c.mid, j); t = u;
+      at.iCol[j] = b8(col[0]); at.iCol[j + 1] = b8(col[1]); at.iCol[j + 2] = b8(col[2]); at.iCol[j + 3] = b8(c.light === undefined ? .5 : c.light); at.iAux[j] = b8(s0); at.iAux[j + 1] = b8(s1); at.iAux[j + 2] = b8(c.when || 0); at.iAux[j + 3] = b8(c.seed || 0); at.iSee[i] = 255; if (at.iMid && c.mid) at.iMid.set(c.mid, j); t = u;
     }
     return i;
   }
