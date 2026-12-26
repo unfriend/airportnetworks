@@ -8875,6 +8875,16 @@ the laboratory; `-221150-ymnl` the liver mended; `-221928-fa87` outdoors; `-2224
 - First rides after a fresh copy, nine seconds each: nose 22 of 794 missed (47 ms), liver 148 of 649 (206 ms), heart 50 of 744 (126 ms), brain 75 of 741 (122 ms). Before: 280 of 532, 211 of 594, 186 of 613; the brain not measured.
   Whether the headset had kept the nose's programs from earlier runs is not known.
 
+**First rides with the programs made ahead** (`ad00348a`, 26 December, 22:37 UTC, 90 Hz, straight after a fresh copy; job `20261226-223650-5f46`, eleven seconds each): the graphics programs of the wings are made one by one while one stands in the
+hall, and a ride waits where it is until those of its way are there.
+
+| first ride to | missed before | longest | missed now | longest on the way |
+| --- | ---: | ---: | ---: | ---: |
+| the liver | 148 of 649 | 206 ms | 23 of 957 | 29 ms |
+| the heart | 50 of 744 | 126 ms | 31 of 925 | 39 ms (115 while it still stood in the hall) |
+| the nose | 22 of 794 | 47 ms | 31 of 957 | 31 ms |
+| the brain | 75 of 741 | 122 ms | 16 of 979 | 89 ms (one frame, something drawn without having been sent) |
+
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
 

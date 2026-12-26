@@ -39,14 +39,14 @@ Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here
   December 2026: "lets do this on our own branch based off current dev call it fullbodyexplorer"): a woman and a man in a
   white hall, and one zoom from the globe through them down to the molecules, five organs deep. Being built as the package
   `inside` (*Inside us*, hidden), the owner away and the creative calls ours; the contract is `packages/inside/src/SPEC.md`.
-  Eight builders work in worktrees `.claude/worktrees/inside-*` on branches `inside-zoom`, `-shell`, `-organs`, `-hall`,
-  `-brain`, `-flesh`, `-outside` and `-nets`, which live only on this machine until they are joined into
+  Nine builders work in worktrees `.claude/worktrees/inside-*` on branches `inside-zoom`, `-shell`, `-organs`, `-hall`,
+  `-brain`, `-flesh`, `-outside`, `-nets` and `-tissue`, which live only on this machine until they are joined into
   `fullbodyexplorer`. Joined, on the branch and measured (headset runs part 160): both figures closed, opened and in
   glass, all five ways but the arm's muscle, the way in from the globe, the networks of the body, the liver, the nose and
-  the brain. Standing and riding hold 90 frames a second on q3x; a first ride into the liver, the heart or the brain still
-  halts for up to 0.2 s (its graphics programs are to be linked ahead, while the view rests in the hall). The hall's builder
-  is finished. Being mended now: those first rides, the brain's finer levels, the man's face, Vienna from 10 km. Still to
-  come: the arm's muscle and nerve, a fresh critic's round, the final pictures. Not checked by anybody yet: worn comfort, the sounds, a shared room.
+  the brain. Standing and riding hold 90 frames a second on q3x, first rides nearly so (at most 31 frames missed in eleven
+  seconds; one halt of 89 ms towards the brain is left). Now the second pass, after six critics (plan row FB): the panel and
+  its next step, one building for the hall, the man, one organ a step, the liver's and the nose's tissue, the heart's cells
+  and its last motor. Still to come: the arm's muscle and nerve, the critics' second round, the final pictures. Not checked by anybody yet: worn comfort, the sounds, a shared room.
 - **The 3D stories measured on v407 on q3x** (plan row MR3's next step, against headset runs part 157), by another session:
   no bench job of ours meanwhile. Its branch `claude/pensive-albattani-fhxyj7` holds two commits `dev` lacks (`72b0c388`,
   `515f60ab`: the soil's load limit in the smoke test, the bench's line on two eye sizes).
@@ -119,6 +119,8 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-26 22:45 UTC** **Six fresh critics judge the full body explorer's first draft: 5 of 10 each; the second pass has begun** (plan row FB: what they praise and fault). Their worst fault outdoors, Vienna as a brown stain from 20 km, is
+  mended and seen in the Quest 3. First rides no longer halt for 0.2 s: the graphics programs are made one by one while one stands in the hall (liver 148 of 649 missed before, 23 of 957 now, the longest 206 and 29 ms).
 - **2026-12-26 22:35 UTC** **Every way of the full body explorer photographed step by step in a Quest 3; a fault only the headset has is mended** (plan row FB; headset runs part 160). The smaller copies of array pictures were empty on
   the headset: the nucleus was a black hole, far walls were flat. Mended, and the rule is in `docs/agents/stories.md`. Joined: the finished arrivals hall, both opened bodies made anew, the opened head, the evening sky over Vienna, the networks'
   names, the brain's own cards. 71 of 75 places hold 90; first rides into liver, heart and brain still halt (up to 206 ms).

@@ -162,7 +162,7 @@ const sm01 = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), toward = (a, 
 function bodyHand() {
   const xr = !!(XR.on || GL.seat), up = XR.on ? GL.rig.position.y : BODY.xr && BODY.eye || 1.6, eye = !xr ? 0 : up > .9 && up < 2.1 ? Math.round(up * 20) / 20 : 1.6;   // (your eyes over the real floor as the scene was placed; where nothing is known of the floor, a standing person's; the pretend headset of the tools is on only while it draws)
   if (xr === BODY.xr && eye === BODY.eye) return;
-  const end = HAND.end, home = end === 'hall' && Math.abs(HAND.goal - TREE.home) < .02, lw = HAND.goal, pace = HAND.speed; BODY.xr = xr; BODY.eye = eye; TREE = TREES.of(xr, eye); HAND = handOn(TREE); HAND.speed = pace; HAND.jump(end, home ? TREE.home : lw); told(true);
+  const end = HAND.end, home = end === 'hall' && Math.abs(HAND.goal - TREE.home) < .02, lw = HAND.goal, pace = HAND.speed, ride = HAND.riding && !home, now = HAND.lw; BODY.xr = xr; BODY.eye = eye; TREE = TREES.of(xr, eye); HAND = handOn(TREE); HAND.speed = pace; HAND.jump(end, home ? TREE.home : ride ? now : lw); if (ride) HAND.go(end, lw); told(true);
 }
 // all that the panel shows, as one line: it is drawn anew when this changes
 const saidNow = go => [go ? go.join() : HAND.end + ' ' + HAND.rail.id + nextNow().main?.id, BODY.stop, BODY.card, X.who, X.look, X.net ? X.sel + (go ? '' : NETSHOW.off ? NETSHOW.off.why : NETCARD.net()) : '', atBodies(), netHere(), go ? '' : lookSeen(), WINGS.failed(endOf(HAND.end)[1])].join('|');
@@ -205,10 +205,10 @@ function bodyMove(dt) {
   { const r = HAND.rail; BODY.opened = !!r.organ && HAND.lw < -.3; }
   bodyHand(); if (BODY.unsaid && !XR.on) paneled(); const c = orbit.cur; orbit.to = null;
   if (Math.abs(c[2] - 3.6) > 1e-5 && dt > 0) { const v = clamp(-Math.log(c[2] / 3.6) / (1.5 * dt), -1, 1); if (v > 0) bodyAim(null); HAND.push(v); BODY.pushed = true; c[2] = 3.6; } else if (BODY.pushed) { BODY.pushed = false; HAND.let(); told(); }
-  if (c[0] || c[1]) { HAND.turn(-c[0], c[1]); c[0] = c[1] = 0; } c[3] = c[4] = c[5] = 0; if (HAND.lw < .4) X.tw = X.tm = Math.round(HAND.user.azT);   // (indoors a turn by hand is the bases')
+  if (c[0] || c[1]) { WINGS.view.turned = performance.now(); HAND.turn(-c[0], c[1]); c[0] = c[1] = 0; } c[3] = c[4] = c[5] = 0; if (HAND.lw < .4) X.tw = X.tm = Math.round(HAND.user.azT);   // (indoors a turn by hand is the bases')
   if (!BODY.veil) { BODY.veil = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0x05070b, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, fog: false })); BODY.veil.renderOrder = 2000; BODY.veil.frustumCulled = false; BODY.veil.visible = false; GL.scene.add(BODY.veil); }
-  const ar = LOOK.o.ar, to = BODY.next || [HAND.end, HAND.riding ? HAND.goal : HAND.lw], [, o1, f1] = endOf(to[0]), Q = WINGS.view; BODY.waits = BODY.next ? WINGS.busy(to[0], to[1]) : HAND.held !== null ? Math.max(.01, WINGS.busy(HAND.end, HAND.held - .02), WINGS.busy('hall', HAND.held + .02)) : 0;
-  Q.organ = o1 || ''; Q.fork = f1 || ''; Q.from = HAND.rail.organ || ''; Q.fromFork = HAND.rail.fork || ''; Q.lw = HAND.lw; Q.skip = !!BODY.next; Q.net = X.net; Q.goal = BODY.next ? to[1] : HAND.held !== null ? HAND.held + (HAND.held < HAND.lw + .01 ? -.4 : .4) : HAND.riding ? HAND.goal : Math.abs(HAND.lw - BODY.lwas) > 1e-4 ? HAND.lw + 1.5 * Math.sign(HAND.lw - BODY.lwas) : HAND.lw; BODY.lwas = HAND.lw;
+  const ar = LOOK.o.ar, to = BODY.next || [HAND.end, HAND.riding ? HAND.goal : HAND.lw], [, o1, f1] = endOf(to[0]), Q = WINGS.view; BODY.waits = BODY.next ? WINGS.busy(to[0], to[1]) : HAND.held !== null ? Math.max(.01, WINGS.making(HAND.end, HAND.goal), WINGS.busy(HAND.end, HAND.held - .02), WINGS.busy('hall', HAND.held + .02)) : 0;
+  Q.organ = o1 || ''; Q.fork = f1 || ''; Q.from = HAND.rail.organ || ''; Q.fromFork = HAND.rail.fork || ''; Q.lw = HAND.lw; Q.skip = !!BODY.next; Q.net = X.net; Q.goes = BODY.next ? to[1] : HAND.goal; Q.goal = BODY.next ? to[1] : HAND.held !== null ? HAND.held + ((Math.abs(HAND.held - HAND.lw) < .01 ? HAND.goal < HAND.lw : HAND.held < HAND.lw) ? -.4 : .4) : HAND.riding ? HAND.goal : Math.abs(HAND.lw - BODY.lwas) > 1e-4 ? HAND.lw + 1.5 * Math.sign(HAND.lw - BODY.lwas) : HAND.lw; BODY.lwas = HAND.lw;
   STALLS.part('the shell and the story, before the view'); if (!HAND.riding) { const t0 = performance.now(), t1 = t0 + (BODY.xr ? .7 : 3); while (TREE.warm(1) && performance.now() < t1); STALLS.did('ways worked out ahead', t0); }   // (the ways to the other places, before anybody asks for them)
   WINGS.step(dt, BODY.xr, BODY.waits > 0, BODY.dark >= 1);
   if (BODY.next && (BODY.dark >= 1 || ar) && !BODY.waits) { const [e, lw] = BODY.next; BODY.next = null; bodyJump(e, lw); }
@@ -239,7 +239,9 @@ function bodyStep(S, dt) {
   const kind = r.organ ? r.who + (r.W.opens || 'open') : '', deep = sm01((-.15 - lw) / .4), leave = sm01((-.5 - lw) / .15), glass = sm01(BODY.glass), open = sm01(BODY.open);
   ['w', 'm'].forEach((w, i) => {
     const R = ROOT[w], on = P[8 + i], other = P[9 - i]; R.turn = P[6 + i]; R.y = FITS.plinth + P[10]; R.q[1] = Math.sin(R.turn * D2R / 2); R.q[3] = Math.cos(R.turn * D2R / 2); R.on = lw > 1.21 ? 0 : 1 - leave * sm01(other * 1.2);   // (over the shut roof nobody sees them, and they are a third of what a headset draws there)
-    for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind ? 1 : 0, dt / 1.2); const by = sm01(BODY.kind[n]) * deep * sm01(on * 1.25); S[w + '_' + k] = k === 'open' ? Math.max(open, by) : by; }
+    // (opened is the part one goes to: on the way into the head or the arm the trunk shuts as that opens, whatever the switch says)
+    let shut = 0; for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind ? 1 : 0, dt / 1.2); const by = S[w + '_' + k] = sm01(BODY.kind[n]) * deep * sm01(on * 1.25); if (k !== 'open') shut = Math.max(shut, by); }
+    S[w + '_open'] = Math.max(open * (1 - shut), S[w + '_open']);
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });
   NETSHOW.glass = glass; V.nets = NETSHOW.step(V, X.net, X.net ? X.sel || (BODY.over && (!BODY.xr || performance.now() - BODY.overAt < 250) ? BODY.over : '') : '', dt); Object.assign(S, V.nets);
