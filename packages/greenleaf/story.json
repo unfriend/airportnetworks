@@ -1,0 +1,14 @@
+{
+  "key": "greenleaf",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "Why a leaf is green",
+  "kick": "Light for lunch",
+  "col": "#7ed957",
+  "desc": "Into one cell of a leaf, down to the protein that catches the light: what it takes, and what it leaves on its plate.",
+  "authors": "Claude (Anthropic), a trial of the author's guide",
+  "list": "experiments",
+  "len": "1:19",
+  "needs": 407,
+  "engine": 1
+}

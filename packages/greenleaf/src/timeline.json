@@ -1,0 +1,57 @@
+{
+  "v": 1,
+  "about": "Why a leaf is green: its chapters and timed changes as data (tools/packages/AUTHORING.md, section 4), laid out by node tools/story/score.mjs greenleaf from src/script.mjs and the voice's lengths (src/voice.json): change those. Times are story seconds.",
+  "chapters": [
+    { "key": "eater", "name": "A picky eater", "a": 0, "b": 20 },
+    { "key": "plates", "name": "Piles of plates", "a": 20, "b": 36 },
+    { "key": "bite", "name": "Red, blue, green", "a": 36, "b": 72.5 }
+  ],
+  "start": { "trip_at": 0, "leaf_split": 0, "leaf_out": 0, "plate_open": 0, "plate_rain": 0, "plate_blue": 1, "plate_green": 1, "plate_red": 1, "plate_hand": 0 },
+  "narration": {
+    "about": "the recording (audio/narration.mp3, by tools/voice/narrate.mjs): [its second, the story's second], and where each chapter's words end in it",
+    "sync": [
+      [0, 0],
+      [22, 20],
+      [39.6, 36], [79.75, 72.5]
+    ],
+    "ends": { "eater": 19.95, "plates": 37.4, "bite": 75.6 }
+  },
+  "ev": [
+    { "t": 0, "on": "camera", "what": "cam", "set": "trip", "view": "default" },
+    { "t": 0, "on": "trip_at", "what": "ramp", "dur": 72.5, "from": 0, "to": 72.5, "note": "the way itself: story seconds, at an even pace" },
+    { "t": 0.3, "on": "panel", "what": "line", "line": "eater.title" },
+    { "t": 0.3, "on": "panel", "what": "line", "line": "eater.lede" },
+    { "t": 1.2, "on": "panel", "what": "line", "line": "eater.credits" },
+    { "t": 1.4, "on": "panel", "what": "line", "line": "eater.inside" },
+    { "t": 8.35, "on": "panel", "what": "line", "line": "eater.food" },
+    { "t": 10.14, "on": "leaf_split", "what": "ramp", "dur": 2.6, "from": 0, "to": 1, "note": "the white rays part into their colours" },
+    { "t": 10.14, "on": "sound", "what": "cue", "name": "rise", "set": "trip", "at": "origin", "opt": { "gain": 0.2 }, "note": "white light parts" },
+    { "t": 14.6, "on": "panel", "what": "line", "line": "eater.in" },
+    { "t": 16.57, "on": "sound", "what": "cue", "name": "whoosh", "set": "trip", "at": "origin", "opt": { "gain": 0.3, "dur": 5, "pitch": 0.9 }, "note": "down into the cell" },
+    { "t": 20.3, "on": "panel", "what": "line", "line": "plates.title" },
+    { "t": 21.4, "on": "panel", "what": "line", "line": "plates.grain" },
+    { "t": 27.67, "on": "panel", "what": "line", "line": "plates.skin" },
+    { "t": 36.3, "on": "panel", "what": "line", "line": "bite.title" },
+    { "t": 37.4, "on": "panel", "what": "line", "line": "bite.green" },
+    { "t": 38.54, "on": "plate_open", "what": "ramp", "dur": 2.2, "from": 0, "to": 1 },
+    { "t": 38.54, "on": "sound", "what": "cue", "name": "rise", "set": "trip", "at": "origin", "opt": { "gain": 0.16 }, "note": "the body clears" },
+    { "t": 43.7, "on": "plate_blue", "what": "jump", "from": 1, "to": 0 },
+    { "t": 43.7, "on": "plate_red", "what": "jump", "from": 1, "to": 0 },
+    { "t": 43.7, "on": "plate_green", "what": "jump", "from": 1, "to": 0 },
+    { "t": 43.8, "on": "plate_rain", "what": "jump", "from": 0, "to": 1 },
+    { "t": 44.1, "on": "panel", "what": "line", "line": "bite.take" },
+    { "t": 45.15, "on": "plate_blue", "what": "ramp", "dur": 0.6, "from": 0, "to": 1, "note": "blue comes in" },
+    { "t": 46.08, "on": "plate_red", "what": "ramp", "dur": 0.6, "from": 0, "to": 1, "note": "red comes in" },
+    { "t": 46.25, "on": "sound", "what": "cue", "name": "snap", "set": "trip", "at": "origin", "opt": { "gain": 0.3 }, "note": "a blue one is taken" },
+    { "t": 46.71, "on": "plate_green", "what": "ramp", "dur": 0.8, "from": 0, "to": 1, "note": "green comes in, and goes on" },
+    { "t": 47.18, "on": "sound", "what": "cue", "name": "snap", "set": "trip", "at": "origin", "opt": { "gain": 0.3, "pitch": 0.8 }, "note": "a red one is taken" },
+    { "t": 52.03, "on": "panel", "what": "line", "line": "bite.pass" },
+    { "t": 54.38, "on": "plate_hand", "what": "ramp", "dur": 1.5, "from": 0, "to": 1, "note": "the glow runs on, from one to the next" },
+    { "t": 54.78, "on": "sound", "what": "cue", "name": "spark", "set": "trip", "at": "origin", "opt": { "gain": 0.3 }, "note": "handed on" },
+    { "t": 61.13, "on": "sound", "what": "cue", "name": "whoosh", "set": "trip", "at": "origin", "opt": { "gain": 0.3, "dur": 5, "pitch": 1.1 }, "note": "back out" },
+    { "t": 64.56, "on": "panel", "what": "line", "line": "bite.left" },
+    { "t": 66.6, "on": "leaf_out", "what": "ramp", "dur": 3, "from": 0, "to": 1, "note": "green light leaves the cell" },
+    { "t": 69.72, "on": "panel", "what": "line", "line": "bite.go" },
+    { "t": 69.72, "on": "panel", "what": "line", "line": "bite.credits" }
+  ]
+}

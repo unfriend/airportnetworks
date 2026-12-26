@@ -1,0 +1,17 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): written by tools/voice/narrate.mjs with the recording. Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "b6132188abe25671", "lines": {
+      "eater": ["d8f28994e6", "30b0c6e711", "24b8bf69f2"],
+      "plates": ["6ecc2ae283", "caf9213634"],
+      "bite": ["52bd090089", "cf446c9df5", "b761c1a18e", "160e7a36a5"] },
+      "at": {"eater": [1.4, 8.35, 14.6], "plates": [21.4, 27.67], "bite": [37.4, 44.1, 52.03, 64.56]} }
+  },
+  "times": {
+    "about": "when each line came in (at, above), where the chapters were, and the table the recording plays by: story seconds, as it was made",
+    "chapters": {"eater": [0, 20], "plates": [20, 36], "bite": [36, 72.5]},
+    "sync": [[0, 0], [22, 20], [39.6, 36], [79.75, 72.5]],
+    "ends": {"eater": 19.95, "plates": 37.4, "bite": 75.6}
+  }
+}
