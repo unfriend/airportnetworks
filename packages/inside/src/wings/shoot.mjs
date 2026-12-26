@@ -17,7 +17,7 @@ pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (['err
 const T0 = Date.now(); await pg.goto(`${srv.url}packages/inside/src/wings/outside.html?${opt('only') ? 'only=' + opt('only') + '&' : ''}${opt('lg') ? 'lgq=' + opt('lg') + '&' : ''}${opt('q', '')}`);
 try { await pg.waitForFunction('window.__ready === true', null, { timeout: +opt('wait', 150) * 1000 }); } catch (e) { console.log('the page did not stand', errs.join('\n'), await pg.evaluate(() => JSON.stringify([window.__errors, window.__at]))); await b.close(); await srv.close(); process.exit(1); } if (opt('js')) console.log(await pg.evaluate(() => (window.__dbg ? window.__dbg() : '')));
 errs.push(...await pg.evaluate(() => window.__errors)); if (errs.length) console.log(errs.splice(0).join('\n')); console.log(`stood after ${((Date.now() - T0) / 1000).toFixed(1)} s`);
-if (opt('js')) await pg.evaluate(fs.readFileSync(opt('js'), 'utf8'));
+if (opt('js')) { await pg.evaluate(fs.readFileSync(opt('js'), 'utf8')); await pg.waitForFunction('!window.HALL || window.HALL.ready !== false', null, { timeout: 120000 }); }
 const list = opt('list') ? JSON.parse(fs.readFileSync(opt('list'), 'utf8')) : zs.map(z => ['', z, {}]);
 const pics = []; for (const [as, z, own] of list) {
   const s = await pg.evaluate(([z, o]) => window.__shot(z, o), [z, Object.assign({}, O, own)]), url = await pg.evaluate(([t]) => window.__pic(t, .9), [jpg || cols ? 'image/jpeg' : 'image/png']); console.log(`Z ${z}: ${s.calls} draws, ${s.tris} triangles ${s.points ? s.points + ' points ' : ''}${s.vienna ? JSON.stringify(s.vienna) : ''}`);
