@@ -20,6 +20,15 @@ for (const [at, fork = '', organ = ''] of PLACES) {
 ok(Object.keys(N.NETS).every(k => met.has(k)), 'every network has a place: ' + Object.keys(N.NETS).filter(k => !met.has(k)).join(' '));
 { const c = [0, .3, .7, 1.4].map(N.come); ok(c[0].dim === 0 && c[3].dim === 1 && c[3].node === 1 && c[3].link === 1 && c[1].node > c[1].link && c[2].node > c[2].link, 'the light falls, then the nodes, then the links, in 1.4 s'); ok(N.go(0) === 1 && N.go(N.OUT) === 0, 'gone in .5 s'); }
 
+// ---- the wings hang each network for as long as the switch speaks of it: whole where its share begins, whole where it ends
+{ const SET = { cells: 'net_cells', touch: 'net_touch', map: 'net_map', gate: 'net_small', gene: 'net_small', synapse: 'net_small', heart: 'net_small' }, bad = [];
+  for (const [at, fork = ''] of [['liver'], ['heart'], ['brain'], ['nose', 'nucleus']]) {
+    const W = {}, L = {}; for (const m of fs.readFileSync(path.join(here, 'wings', at + '.mjs'), 'utf8').matchAll(/(net_\w+): \{ lw: \[([^\]]+)\]/g)) W[m[1]] = m[2].split(',').map(Number);
+    for (let w = -1; w > -7.9; w -= .01) for (const [k] of N.at({ at, fork }, w).on) if (SET[k]) { L[k] = L[k] || [w - .3, 0]; L[k][1] = w - .3; }
+    for (const k in L) { const d = W[SET[k]]; if (!d || L[k][0] > d[1] + .011 || L[k][1] < d[2] - .011) bad.push(at + ' ' + k); }
+  }
+  ok(!bad.length, 'a network is hung as long as the switch says it is on: ' + bad.join(', ')); }
+
 // ---- the words: every number in them is one that was handed in
 const F = { airports: 3411, routes: 18913, shown: 907, direct: 163, scans: 641, cancer: 517, male: 59, organs: 13, links: 98123, less: 17, cells: 127, side: 613, reach: 23, fibres: 19, all: 10777, placed: 9811, drawn: 877, held: 1033, name: o => 'Liver', of: () => [['heart', 1]], say: () => ['Together with it (blue): heart.'] };
 for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart']) F[k] = { nodes: 29, links: 53 };
@@ -32,7 +41,7 @@ for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', f
 // ---- the body and the liver's cells, against their givers
 {
   const P = read('pet/src/sets/data.js', 'PET_DATA'), full = P.nets.find(n => n.id === 'full'), B = D.body; ok(B.links.length === full.edges.length && full.edges.every(([a, b, r], i) => B.organs[B.links[i][0]] === a && B.organs[B.links[i][1]] === b && B.links[i][2] === r), `the body's ${B.links.length} links are the published ones`);
-  ok(B.organs.every(o => ['w', 'm'].every(w => B[w].at[o] && B[w].at[o].length)), 'every organ has its place in both figures'); ok(['w', 'm'].every(w => B[w].links.length === B.links.length && B[w].links.every(l => l.a.length === l.b.length && l.a.length > 0)), 'every link has its cord in both');
+  ok(B.organs.every(o => ['w', 'm'].every(w => B[w].at[o] && B[w].at[o].length)), 'every organ has its place in both figures'); ok(['w', 'm'].every(w => B[w].links.length === B.links.length && B[w].links.every((l, k) => l.p.length === 9 && [0, 1].every(e => { const q = B[w].at[B.organs[B.links[k][e]]][l.c[e]], p = l.p[8 * e]; return q && Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5; }))), 'every link runs from node to node in both');
   const T = read('topo/src/sets/data.js', 'TOPO_DATA'), C = D.cells, key = new Set(); for (let i = 0; i < T.patch.edges.length; i += 3) key.add(T.patch.edges[i] + '-' + T.patch.edges[i + 1]); let real = true; for (let i = 0; i < C.links.length; i += 3) if (!key.has(C.links[i] + '-' + C.links[i + 1])) real = false;
   ok(real && C.pts.length === T.patch.pts.length, `the liver's ${C.pts.length / 2} cells and ${C.links.length / 3} lines are those of the tissue story`);
 }
@@ -62,6 +71,7 @@ for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', f
 }
 // ---- the finger
 {
+  { const R = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), n = 4000, Q = new Float32Array(3 * n).map((_, i) => (R() - .5) * (i % 3 === 2 ? 6 : 24)), B = N.balls(Q, n, 2.5); let same = 0; for (let k = 0; k < 400; k++) { const o = [(R() - .5) * 30, (R() - .5) * 30, 20 * (R() - .2)], d = [R() - .5, R() - .5, -R()]; same += N.pick(o, d, Q, n, .02) === N.pick(o, d, Q, n, .02, null, B); } ok(same === 400 && B.list.length === n, 'by the balls the finger finds the same node as by asking each'); }
   const P = [0, 0, -2, .1, 0, -1, 0, .5, -3], G = N.graph(3, [0, 0], [1, 2]); ok(N.pick([0, 0, 0], [0, 0, -1], P, 3) === 0 && N.pick([0, 0, 0], [.1, 0, -1], P, 3) === 1 && N.pick([0, 0, 0], [0, 0, 1], P, 3) === -1, 'the finger finds the nearest, and none behind it'); const p = N.partners(G, 0); ok(p.all === 2 && G.deg[1] === 1, 'partners');
 }
 console.log(bad ? `${bad} wrong` : 'the networks: all as they should be'); process.exit(bad ? 1 : 0);

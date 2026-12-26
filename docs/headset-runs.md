@@ -8801,6 +8801,51 @@ Two causes. At -6.3 one mesh of long thin rods lying over one another costs 7.3 
 
 So the ride itself holds 90 frames a second. What does not is setting off for the first time while the parts of the way are still being fetched and made: towards the nose the picture stands still several times, for up to a third of a second.
 
+**Everything joined: whole brain, his new organs, glass, networks, the golden evening** (`6e6e95c6`, 26 December, 20:00 to 20:13 UTC; jobs `20261226-200031-ldu9`, `20261226-200032-ern4` the rides, `20261226-200033-u6y5`, `20261226-200035-a8du`,
+`20261226-200036-astt` standing; 90 Hz, a first visit with nothing in the browser's memory; triangles for one eye):
+
+| ride | seconds | in the first three seconds | on the way |
+| --- | ---: | --- | --- |
+| the hall to DNA in the liver | 54 | 59 and 41 missed, longest 205 ms | 0 to 5 missed of 135; 22 once, at -1.7 |
+| back to the hall | 35 | | 0 to 6 |
+| the hall to a motor in the heart | 35 | 61 and 63, longest 157 ms | 0 to 7; the rods at -6 now 3 |
+| the hall to the virus in the nose | 33 | 72, 94 and 96, longest 311 ms | 0 to 7 |
+| back to the hall | 21 | | 1 to 5 |
+| the hall to a synapse in the brain | 32 | 3 and 2 | 0 to 3; 14 at -5.7, longest 78 ms |
+
+| place | log10 m a unit | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| the hall, closed; both opened | home | 11.11, 11.19 | 0, 2 of 270 | 130k, 266k |
+| her brain in the opened head | -.9 | 11.11 | 0 | 236k |
+| her liver, his liver | -.55 | 11.87, 11.24 | 5, 5 of 260 | 237k, 236k |
+| the opened nose, just arrived | -.9 | 12.36 | 23 of 248, longest 98 ms | 221k |
+| the heart: a rod, a cell, the wall | -6.3, -5.2, -2.2 | 11.11 each (the rod before: 16.04) | 0 of 270 each | 247k, 101k, 66k |
+| the brain: folds, the lit cell with its network, the synapse | -2.4, -3.6, -6.4 | 12.22, 11.11, 11.11 | 25 of 249, 0, 0 | 228k, 209k, 320k |
+| the liver with its networks: cells, proteins, the gene's machine | -3.2, -5, -6.8 | 13.12, 11.12, 11.10 | 42 of 239 (longest 119 ms), 1, 1 | 133k, 163k, 119k |
+| a gate in the nucleus of the nose's cell, just arrived | -6.85 | 11.95 | 16 of 255 | 225k |
+| the roof, the park, Vienna, Austria, the Earth | .8 to 6.37 | 11.11 | 0 or 1 of 270 | 67k to 215k |
+
+The rods of the heart, 16 ms on the last run, hold 90 now: opaque shapes in place of see-through ones. What is still missed is missed while something is fetched or made. On a second visit (job `20261226-201158-r79x`, the story's own list of
+its longest frames) a ride's first nine seconds miss 23 (nose), 21 (liver) and 32 (heart) of about 790, the longest 64, 37 and 82 ms: the heart's files are unpacked in single steps of up to 74 ms, the liver spends 10 to 18 ms a frame
+outside the steps the list knows, the nose waits on the graphics side.
+
+Two faults only the headset showed. **Glass was an empty picture**: a data file its organs ask for had never been built, and the error stopped every frame; a late file that cannot be fetched is left out now (`1f3c7d1f`). And **above the
+roof the park was not there** at .8 and 1.6: the hall stood in grey, though its wing said it was ready. Also seen: the cut head's neck is torn, the heart stands in black, black stepped seams in the synapse, the network of the liver's cells
+is as small as a stamp from the seat.
+
+**Glass, once it draws** (`1f3c7d1f`, 26 December, 20:22 UTC, job `20261226-202140-i7gp`, 90 Hz; the trunk's vessels and bones not in yet; triangles for one eye):
+
+| place | mean ms | missed | longest ms | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| both in glass, just switched | 17.96 | 105 of 170 | 156 | 688k |
+| the same with the network, just switched on | 16.60 | 87 of 183 | 159 | 700k |
+| the same, standing | 12.49 | 29 of 244 | 79 | 700k |
+| his liver in glass, just arrived | 12.17 | 12 of 249 | 125 | 578k |
+| her brain in glass | 11.19 | 2 of 269 | 22 | 371k |
+| her chest in glass with the network | 11.11 | 0 of 279 | 13 | 390k |
+
+Up to about 390k an eye glass holds 90; both figures at 700k do not. The skin is drawn twice (248k), the organs (272k) and the brains (150k) in their full forms: each needs its lighter form in glass.
+
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
 

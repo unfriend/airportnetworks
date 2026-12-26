@@ -5,9 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { small } from './net_small.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), pk = path.join(here, '..', '..', '..'), read = (f, name) => new Function(fs.readFileSync(path.join(pk, f), 'utf8') + ';return ' + name)(), json = f => JSON.parse(fs.readFileSync(path.join(here, f), 'utf8'));
-// ---- the body: Geist and others, Med 6, 100881 (2025), CC BY 4.0, Fig 2A; how the cords lie: net_body.py
-const PET = read('pet/src/sets/data.js', 'PET_DATA'), full = PET.nets.find(n => n.id === 'full'), way = json('net_body.json'), name = Object.fromEntries(PET.organs.map(o => [o.id, o.name]));
-const body = { scans: PET.cohort.scans, cancer: PET.cohort.cancer, male: +PET.cohort.table1.rows.find(r => r[0] === 'Male (%)')[1], organs: way.organs, names: way.organs.map(o => name[o]), links: full.edges.map(e => [way.organs.indexOf(e[0]), way.organs.indexOf(e[1]), e[2]]), w: way.w, m: way.m };
+// ---- the body: Geist and others, Med 6, 100881 (2025), CC BY 4.0, Fig 2A; where a node sits: net_body.py, how the links run: net_ways.mjs
+const PET = read('pet/src/sets/data.js', 'PET_DATA'), full = PET.nets.find(n => n.id === 'full'), way = json('net_body.json'), bows = json('net_ways.json'), name = Object.fromEntries(PET.organs.map(o => [o.id, o.name]));
+const body = { scans: PET.cohort.scans, cancer: PET.cohort.cancer, male: +PET.cohort.table1.rows.find(r => r[0] === 'Male (%)')[1], organs: way.organs, names: way.organs.map(o => name[o]), links: full.edges.map(e => [way.organs.indexOf(e[0]), way.organs.indexOf(e[1]), e[2]]), ...Object.fromEntries(['w', 'm'].map(w => [w, { at: way[w].at, out: way[w].out, links: bows[w].links }])) };
 // ---- the liver's cells: the patch of topo's
 // (the lines that are there once a circle round every cell has grown to 13 thousandths of a millimetre: neighbours whose circles meet, up to twice that apart)
 const near = (E, most) => { const o = []; for (let i = 0; i < E.length; i += 3) if (E[i + 2] <= most) o.push(E[i], E[i + 1], E[i + 2]); return o; };
