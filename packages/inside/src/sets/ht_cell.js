@@ -30,8 +30,8 @@ if (vKn.x < 0.5) {
 } else if (vKn.x < 1.5) {
   vec2 q = vec2(vUv.x * 128.0, vRest.y); float w = chance * 6.283; vec2 d = vec2(cos(w * 0.35 + 0.9), sin(w * 0.35 + 0.9)); vec4 t = texture2D(uTile, vec2(dot(q, d), dot(q, vec2(-d.y, d.x))) * 0.25), g1 = texture2D(uTile, q * 0.31 + chance);
   vec3 skin = mix(vec3(0.255, 0.090, 0.046), vec3(0.400, 0.190, 0.095), chance) * (0.80 + 0.40 * g1.a);
-  float line = smoothstep(0.30, 0.70, t.g); vec3 fold = mix(vec3(0.090, 0.022, 0.012), vec3(0.62, 0.300, 0.115), mix(line, 0.5, smoothstep(0.02, 0.06, px)));
-  m.col = mix(skin, fold, cut); m.n = normalize(N + T * ((g1.a - 0.5) * 0.35)); m.n = normalize(m.n + cut * vec3(-d.y, d.x, 0.0) * (t.g - 0.5) * 0.9 * smoothstep(0.05, 0.01, px)); m.rough = 0.40; m.open *= 1.0 - 0.45 * cut * (1.0 - line);
+  float line = smoothstep(0.30, 0.70, t.g); vec3 fold = mix(vec3(0.150, 0.050, 0.028), vec3(0.42, 0.215, 0.110), mix(line, 0.5, smoothstep(0.02, 0.06, px))); vec4 g2 = texture2D(uTile, q * 1.7 + chance), g3 = texture2D(uTile, q.yx * 5.3); float fine = 1.0 - smoothstep(0.003, 0.012, px);
+  m.col = mix(skin, fold, cut); m.n = normalize(N + T * ((g1.a - 0.5) * 0.35) + (T * (g3.a - 0.5) + vAx * (g2.a - 0.5)) * 1.1 * fine * (1.0 - cut)); m.col *= 1.0 + 0.5 * fine * (g3.a + g2.a - 1.0) * (1.0 - cut); m.coat *= 0.55; m.n = normalize(m.n + cut * vec3(-d.y, d.x, 0.0) * (t.g - 0.5) * 0.9 * smoothstep(0.05, 0.01, px)); m.rough = 0.40; m.open *= 1.0 - 0.45 * cut * (1.0 - line);
 } else if (vKn.x < 2.5) {
   vec2 q = vRest.xy; vec4 t = texture2D(uTile, q * 0.17), g = texture2D(uTile, q * 0.06 + 0.4); float dx = texture2D(uTile, q * 0.17 + vec2(0.004, 0.0)).a - t.a, dy = texture2D(uTile, q * 0.17 + vec2(0.0, 0.004)).a - t.a;
   m.col = mix(vec3(0.085, 0.080, 0.190), vec3(0.190, 0.165, 0.330), g.a) * (0.8 + 0.4 * t.a); m.n = normalize(N - vec3(dx, dy, 0.0) * 1.6); m.rough = 0.40;
