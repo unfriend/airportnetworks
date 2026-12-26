@@ -58,7 +58,7 @@ const HT = (() => {
   const turns = t => { const x = (t - start()) / T0 + 400, n = Math.floor(x), f = x - n; return n + .27 + .55 * f + .45 * FLESH.smooth(f / .34) - (f > .6 ? 0 : 0); }, glide = t => 12.0 * turns(t), act = t => FLESH.heart(t).c;
   // (among the threads the dusk is darker: there the one motor glows)
   const night = { top: '#1d0e0c', low: '#0c0605', pool: '#45211a', size: 1.35, up: .04 };
-  const cave = { top: '#130908', low: '#0a0504', pool: '#2e1511', size: 1.4, up: .04 };     // (between the cells and in one: what is behind them is darker than they are)
+  const cave = { top: '#0c0605', low: '#070403', pool: '#170b09', size: 1.4, up: .04 };     // (between the cells and in one: what is behind them is darker than they are)
   return { cave, roll, deep, open, fall, mline, place, TEAR, beat, mood, night, turns, glide, act };
 })();
 // the arm's way: its own dusk, red and wet; where the fall ends in the cut (mm: models/mu_cut.py says it, prep checks it), which way the fibre lies there and which way is out of it; a sarcomere at rest (mm); the

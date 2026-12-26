@@ -13,7 +13,7 @@ const LIVER = yield* (function* () {
   for (const k of PARTS) {
     S[k] = {}; on[k] = 0;
     give[k] = {
-      // (the next level's files are asked for as soon as this one's are in; the light's grain is made in a Worker)
+      // (the next level's files are asked for as soon as this one's are in, the networks' not: they bring their own; the light's grain is made in a Worker)
       prep: ms => { if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = PARTS.find(j => FILES[j] && !got[j]); if (n) got[n] = FORMS.load(FILES[n]); return D3.prep(ms, true); },
       bits: function* () {
         // (the programs' texts as that story has them ready, data/shaders.bin: worked out here they take a headset some fifty milliseconds each)

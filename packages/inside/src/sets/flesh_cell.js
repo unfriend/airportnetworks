@@ -12,7 +12,7 @@ attribute vec4 aKind;
 ${FLESH.LOW}uniform vec4 uBeat; uniform vec3 uFall; uniform float uSink; flat varying vec3 vAx; varying float vSunk; varying vec4 vKn; varying vec3 vRest;
 `, fhead: `uniform sampler2D uTile, uFur;
 ${FLESH.FUR}float bandAt(float x, float w, float a) { return clamp((w - abs(x)) / a + 0.5, 0.0, 1.0); }
-`, move: 'vKn = aKind; vRest = p; vSunk = aKind.w / 255.0 * smoothstep(0.0, 0.5, uSink / max(length((p - vec3(uFall.x - 0.45, uFall.yz)) * vec3(1.0, 1.4, 0.6)), 0.05) - 0.7); p -= n * (0.26 * vSunk); p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); n = normalize(n / vec3(uBeat.x, uBeat.y, uBeat.y));', last: 'vAx = normalize(A[0]); ' + FLESH.LOWED,
+`, move: 'vKn = aKind; vRest = p; vSunk = aKind.w / 255.0 * smoothstep(0.0, 0.5, uSink / max(length((p - vec3(uFall.x - 0.45, uFall.yz)) * vec3(1.0, 1.4, 0.6)), 0.05) - 0.7); { vec2 c9 = uFall.yz - vec2(0.0, 0.52); p.yz = c9 + (p.yz - c9) * (1.0 - 0.48 * vSunk) - vec2(0.0, 0.10 * vSunk); } p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); n = normalize(n / vec3(uBeat.x, uBeat.y, uBeat.y));', last: 'vAx = normalize(A[0]); ' + FLESH.LOWED,
     body: `
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(N, vAx)); float px = length(fwidth(vRest)) * 0.7, chance = vKn.z / 255.0, cut = smoothstep(90.0, 200.0, vKn.y), close = 1.0 - smoothstep(0.004, 0.012, px); vec3 an = abs(N); vec2 on = an.z > max(an.x, an.y) ? vRest.xy : an.y > an.x ? vRest.xz : vRest.yz; float across = an.z > an.y ? vRest.y : vRest.z; if (vKn.x > 0.5) cut *= smoothstep(0.15, 0.45, N.z);     // (on: the plane it lies nearest to; across: across the cell)
       // (close: a pixel is a few millionths of a millimetre: then every skin has its own fine fur)
@@ -28,7 +28,7 @@ if (vKn.x < 0.5) {
   m.open *= 1.0 - 0.35 * (1.0 - gone) * (1.0 - smoothstep(0.2, 0.6, lace)) * (1.0 - cut);
   vec3 e = mix(vec3(0.34, 0.075, 0.060), vec3(0.52, 0.170, 0.125), 0.5 + 0.5 * cos(vRest.y * 161.0) * cos(vRest.z * 140.0) * (1.0 - smoothstep(0.004, 0.012, px)));     // (its broken end: the ends of its threads)
   c = mix(c, e, cut * 0.75);
-  m.col = c * (1.0 - 0.72 * vSunk); m.coat *= 1.0 - vSunk; m.rough = 0.42 + 0.12 * A;     // (under the threads that have come out of it, it is dark)
+  { float under = smoothstep(0.0, 0.45, vSunk); m.col = c * (1.0 - 0.80 * under); m.coat *= 1.0 - under; m.open *= 1.0 - 0.75 * under; m.rough = mix(0.42 + 0.12 * A, 0.95, under); m.n = normalize(mix(m.n, N, under)); }     // (under the threads that have come out of it, it is dark)
 } else if (vKn.x < 1.5) {
   // (no two broken alike: the folds lie another way, wider or closer, and in some they are tubes)
   vec2 q = vec2(vRest.x, across); float w = chance * 25.1, wide = 0.17 + 0.17 * fract(chance * 7.3), tubes = smoothstep(0.55, 0.75, fract(chance * 13.7)); vec2 d = vec2(cos(w), sin(w)); vec4 t = texture2D(uTile, vec2(dot(q, d), dot(q, vec2(-d.y, d.x))) * wide), g1 = texture2D(uTile, q * 0.31 + chance), t5 = texture2D(uTile, q * 0.83 + chance * 3.0);

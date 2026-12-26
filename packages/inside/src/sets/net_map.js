@@ -64,7 +64,7 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
   // (the best attested come first, and are the strongest)
   const th = silk(MANY, U, {}); { let k = 0; const N = D.drawn.length; for (let i = 0; i < N; i++) { const l = D.drawn[i], f = i / N; let m = [VI[3 * i] * scale, VI[3 * i + 1] * scale, VI[3 * i + 2] * scale], t = [RU[3 * i] / 127, RU[3 * i + 1] / 127, RU[3 * i + 2] / 127]; if (within(D.a[l]) && within(D.b[l])) [m, t] = round(V(D.a[l]), V(D.b[l]), m, t); k = lay(th, k, D.a[l], D.b[l], .006 + .012 * Math.pow(1 - f, 2.5), .06 + .5 * Math.pow(1 - f, 2), .02 + .5 * f, m, t); if (i % 150 === 149) yield true; } }
   // one protein's own links: laid when it is chosen
-  const pi = silk(PICK * 2, U2, { lit: 1, order: 60.5 }); pi.name = 'net-chosen'; pi.visible = false; pi.geometry.instanceCount = 0;
+  const pi = silk(PICK * 2, U2, { lit: 1, order: 46.5 }); pi.name = 'net-chosen'; pi.visible = false; pi.geometry.instanceCount = 0;
   // the chosen one's name and its best known partners', beside them
   const say = NETKIT.names(set, 16, U2, { ride: RIDE, high: .054, move: `r *= uBig; { vec2 mc = nmMid(iAux.zw); ${ride('P', 'mc')} }` });
   L.g.add(th, pi, pe, say); let was = '', grow = 0, tint = 0, kept = 0;

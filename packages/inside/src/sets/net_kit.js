@@ -72,7 +72,7 @@ c *= uGain.w * uNetB.w; vec3 o = fxFin(c); gl_FragColor = vec4(o * a, a);
     const g = flat(n); g.setAttribute('position', new THREE.Float32BufferAttribute(strip.a, 3)); g.setIndex(strip.ix);
     for (const k of ['iA', 'iB', 'iTa', 'iTb', 'iOa', 'iOb']) put(g, k, 4, Float32Array, n); for (const k of ['iCol', 'iAux']) put(g, k, 4, Uint8Array, n); put(g, 'iSee', 1, Uint8Array, n, true); if (o.ride || o.mid) put(g, 'iMid', 4, Uint8Array, n);
     const own = Object.assign({ uSilk: v4(o.base === undefined ? .34 : o.base, o.sheen === undefined ? .9 : o.sheen, o.lit === undefined ? .55 : o.lit, o.dash || 0) }, U, o.uniforms, o.ride && o.ride.uniforms);
-    const m = over(vertexOnly(extra(FX.shader(set, 'net-silk', VSILK, FSILK, asked(o), own), o), o)), e = mesh(g, m, o.order === undefined ? 60 : o.order); e.name = 'net-silk';
+    const m = over(vertexOnly(extra(FX.shader(set, 'net-silk', VSILK, FSILK, asked(o), own), o), o)), e = mesh(g, m, o.order === undefined ? 46 : o.order); e.name = 'net-silk';
     // (what covers by a share leaves no depth, so a page's lens would blur it as the wall behind it: its middle is drawn once more, depth alone, and never in a headset)
     const q = new THREE.ShaderMaterial({ name: 'net-silk-depth', defines: Object.assign({ NET_CORE: 1 }, m.defines), uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, transparent: true, depthWrite: true, colorWrite: false, toneMapped: false }); set.mats.push(q);
     const w = new THREE.Mesh(g, q); w.frustumCulled = false; w.renderOrder = 900; Object.defineProperty(w, 'visible', { configurable: true, get: () => FX.u.uFin.value < .5, set() {} }); e.add(w); return e;
@@ -116,7 +116,7 @@ c *= uGain.w * uNetB.w; gl_FragColor = vec4(fxFin(c) * a, a);
     put(g, 'iPos', 4, Float32Array, n); put(g, 'iCol', 4, Uint8Array, n); put(g, 'iAux', 4, Uint8Array, n, true);
     const own = Object.assign({ uPearl: v4(o.key === undefined ? .9 : o.key, o.shine === undefined ? .55 : o.shine, o.lit === undefined ? 1.1 : o.lit, 0) }, U, o.uniforms, o.ride && o.ride.uniforms);
     const m = over(vertexOnly(extra(FX.shader(set, o.clump ? 'net-clumps' : 'net-pearls', VPEARL, FPEARL.replace(/NET_(CLUMP|EDGE|FACE)/g, k => (o.clump ? CLUMP[k] : '')), asked(o), own), o), o)); m.depthWrite = true;
-    const e = mesh(g, m, o.order === undefined ? 61 : o.order); e.name = 'net-pearls'; return e;
+    const e = mesh(g, m, o.order === undefined ? 47 : o.order); e.name = 'net-pearls'; return e;
   }
   // ---- names
   const VNAME = `
@@ -142,7 +142,7 @@ gl_FragColor = vec4(fxFin(c) * t.r * vA1, a); }
     const rowsN = Math.ceil(n / 4), cv = document.createElement('canvas'), g = flat(0), c = cv.getContext('2d'); cv.width = 1024; cv.height = 64 * rowsN; const tx = new THREE.CanvasTexture(cv); tx.premultiplyAlpha = true; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4;
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); put(g, 'iPos', 4, Float32Array, n, true); put(g, 'iAux', 4, Uint8Array, n, true); put(g, 'iNo', 1, Float32Array, n);
     const uName = v4(o.high || .05, rowsN, 1, 0), m = over(vertexOnly(extra(FX.shader(set, 'net-names', VNAME, FNAME, asked(o), Object.assign({ uName, uSay: { value: tx } }, U, o.uniforms, o.ride && o.ride.uniforms)), o), o)); m.depthTest = false; m.depthWrite = false; m.side = THREE.DoubleSide;
-    const e = mesh(g, m, o.order === undefined ? 70 : o.order); e.name = 'net-names'; for (let i = 0; i < n; i++) e.at.iNo[i] = i; e.uName = uName.value;
+    const e = mesh(g, m, o.order === undefined ? 49 : o.order); e.name = 'net-names'; for (let i = 0; i < n; i++) e.at.iNo[i] = i; e.uName = uName.value;
     e.say = L => {
       c.clearRect(0, 0, cv.width, cv.height); c.font = '600 38px B612, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const m = Math.min(n, L.length);
       for (let i = 0; i < m; i++) { const [s, p, r, side, light = 1, a = 0, b = 0] = L[i], x = 256 * (i % 4) + (side > 0 ? 8 : 248), y = 64 * Math.floor(i / 4) + 33; c.textAlign = side > 0 ? 'left' : 'right'; c.strokeStyle = 'rgba(0,0,0,.62)'; c.lineWidth = 9; c.strokeText(s, x, y, 236); c.fillStyle = '#fff'; c.fillText(s, x, y, 236); e.at.iPos.set([p[0], p[1], p[2], r], 4 * i); e.at.iAux.set([side > 0 ? 255 : 0, b8(light), a, b], 4 * i); }

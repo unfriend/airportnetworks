@@ -13,6 +13,6 @@ export default {
     ht_cell: { lw: [-3.2, -3.35, -6.58, -6.78] },
     ht_rods: { lw: [-5.3, -5.5, -99, -100] },
     ht_motor: { lw: [-7.0, -7.18, -99, -100] },
-    net_small: { lw: [-5.0, -5.2, -6.7, -6.95], net: true },
+    net_small: { lw: [-5.4, -5.6, -7.45, -7.6], net: true },
   },
 };

@@ -20,6 +20,15 @@ for (const [at, fork = '', organ = ''] of PLACES) {
 ok(Object.keys(N.NETS).every(k => met.has(k)), 'every network has a place: ' + Object.keys(N.NETS).filter(k => !met.has(k)).join(' '));
 { const c = [0, .3, .7, 1.4].map(N.come); ok(c[0].dim === 0 && c[3].dim === 1 && c[3].node === 1 && c[3].link === 1 && c[1].node > c[1].link && c[2].node > c[2].link, 'the light falls, then the nodes, then the links, in 1.4 s'); ok(N.go(0) === 1 && N.go(N.OUT) === 0, 'gone in .5 s'); }
 
+// ---- the wings hang each network for as long as the switch speaks of it: whole where its share begins, whole where it ends
+{ const SET = { cells: 'net_cells', touch: 'net_touch', map: 'net_map', gate: 'net_small', gene: 'net_small', synapse: 'net_small', heart: 'net_small' }, bad = [];
+  for (const [at, fork = ''] of [['liver'], ['heart'], ['brain'], ['nose', 'nucleus']]) {
+    const W = {}, L = {}; for (const m of fs.readFileSync(path.join(here, 'wings', at + '.mjs'), 'utf8').matchAll(/(net_\w+): \{ lw: \[([^\]]+)\]/g)) W[m[1]] = m[2].split(',').map(Number);
+    for (let w = -1; w > -7.9; w -= .01) for (const [k] of N.at({ at, fork }, w).on) if (SET[k]) { L[k] = L[k] || [w - .3, 0]; L[k][1] = w - .3; }
+    for (const k in L) { const d = W[SET[k]]; if (!d || L[k][0] > d[1] + .011 || L[k][1] < d[2] - .011) bad.push(at + ' ' + k); }
+  }
+  ok(!bad.length, 'a network is hung as long as the switch says it is on: ' + bad.join(', ')); }
+
 // ---- the words: every number in them is one that was handed in
 const F = { airports: 3411, routes: 18913, shown: 907, direct: 163, scans: 641, cancer: 517, male: 59, organs: 13, links: 98123, less: 17, cells: 127, side: 613, reach: 23, fibres: 19, all: 10777, placed: 9811, drawn: 877, held: 1033, name: o => 'Liver', of: () => [['heart', 1]], say: () => ['Together with it (blue): heart.'] };
 for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart']) F[k] = { nodes: 29, links: 53 };

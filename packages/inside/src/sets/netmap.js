@@ -20,17 +20,19 @@ const NETMAP = (() => {
     'tissue.heart': 'Heart cells are joined and beat as one. We have no map of the joints.',
     rooms: 'The map of proteins needs every room of a cell. Only our liver cell and our airway cell have them all.',
     virus: 'Here one virus meets one cell. The nearest machine we know the parts of is the gate of the nucleus.',
+    small: 'The next one is still too small to see from here.',
     molecule: 'Here you see the meeting itself: shapes that touch.',
     other: 'No network of our own here yet.',
   };
-  // what each place has at each size: a network, or why not. best: the width it is best seen at (where the button travels to)
+  // what each place has at each size: a network, or why not. best: the width it is best seen at (where the button travels to). from: the width at which it is wide enough to be looked at, some 17 degrees from the seat
+  // (.83 view units; src/notes/net.md has how wide each one is): from farther off it would be a stamp on the place, and the switch says so and offers to go there
   const NETS = {
     routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 },
     body: { label: 'the body', best: .45 }, organ: { label: 'this organ\'s links', best: -.98 },
-    cells: { label: 'the liver\'s cells', best: -3.82 }, unit: { label: 'one nerve cell and its fibres', best: -2.6 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95 },
+    cells: { label: 'the liver\'s cells', best: -3.82, from: -3.0 }, unit: { label: 'one nerve cell and its fibres', best: -2.6, from: -2.2 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
     map: { label: 'the proteins of a cell', best: -4.6 },
-    gate: { label: 'the gate of the nucleus', best: -6.55 }, gene: { label: 'the start of the albumin gene', best: -6.95 }, synapse: { label: 'the synapse', best: -6.35 },
-    ending: { label: 'the nerve\'s ending', best: -5.95 }, arm: { label: 'the muscle\'s engine', best: -5.8 }, heart: { label: 'the heart\'s engine', best: -5.8 },
+    gate: { label: 'the gate of the nucleus', best: -6.55, from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.0, from: -6.75 }, synapse: { label: 'the synapse', best: -6.5, from: -6.25 },
+    ending: { label: 'the nerve\'s ending', best: -6.3, from: -6.0 }, arm: { label: 'the muscle\'s engine', best: -5.8, from: -5.45 }, heart: { label: 'the heart\'s engine', best: -5.8, from: -5.45 },
   };
   const RULE = {
     liver: { organ: 'organ', tissue: 'cells', cell: 'map', machine: 'gene' },
@@ -41,7 +43,7 @@ const NETMAP = (() => {
     other: { organ: 'organ', tissue: '!other', cell: '!other', machine: '!other' },
   };
   // an edge that lies elsewhere in one place: the nerve cell is a millimetre tall and its touch points are followed down to one stretch of a branch; an engine is 2.6 thousandths of a millimetre long and is a network as soon as one is seen whole
-  const EDGE = { brain: { cell: -4.55 }, muscle: { machine: -5.2 }, heart: { machine: -5.2 }, nose: { machine: -5.85 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.3 } };
+  const EDGE = { brain: { cell: -4.55 }, muscle: { machine: -5.2 }, heart: { machine: -5.2 }, nose: { cell: -4.4, machine: -5.85 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.3 } };
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const has = (at, organ) => at !== 'other' || !!organ;
   // the sizes of one place, each with what it has: [[what, from, to], ...], joined where two sizes have the same
@@ -53,6 +55,7 @@ const NETMAP = (() => {
     for (const s of L) s.what = s.n === 'globe' ? 'routes' : s.n === 'country' ? 'vienna' : s.n === 'land' ? '!land' : s.n === 'body' ? 'body' : s.n === 'molecule' ? '!molecule' : (place.fork && R[s.n + '.' + place.fork]) || R[s.n] || 'body';
     // (in the hall, no organ chosen: the body's network however near one comes)
     if (!at) for (const s of L) if (s.b < -.7) s.what = 'body';
+    L = L.flatMap(s => { const n = NETS[s.what], a = n && n.from; return a !== undefined && a < s.a - 1e-9 ? [{ what: '!small', a: s.a, b: a }, { what: s.what, a, b: s.b }] : [s]; });
     L = L.reduce((o, s) => { const p = o[o.length - 1]; if (p && p.what === s.what) p.b = s.b; else o.push({ what: s.what, a: s.a, b: s.b }); return o; }, []);
     kept.set(key, L); return L;
   }
