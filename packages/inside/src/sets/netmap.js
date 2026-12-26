@@ -27,7 +27,7 @@ const NETMAP = (() => {
   const NETS = {
     routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 },
     body: { label: 'the body', best: .45 }, organ: { label: 'this organ\'s links', best: -.98 },
-    cells: { label: 'the liver\'s cells', best: -3.55 }, unit: { label: 'one nerve cell and its fibres', best: -2.6 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95 },
+    cells: { label: 'the liver\'s cells', best: -3.82 }, unit: { label: 'one nerve cell and its fibres', best: -2.6 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95 },
     map: { label: 'the proteins of a cell', best: -4.6 },
     gate: { label: 'the gate of the nucleus', best: -6.55 }, gene: { label: 'the start of the albumin gene', best: -6.95 }, synapse: { label: 'the synapse', best: -6.1 },
     ending: { label: 'the nerve\'s ending', best: -5.95 }, arm: { label: 'the muscle\'s engine', best: -5.55 }, heart: { label: 'the heart\'s engine', best: -5.55 },
@@ -41,7 +41,7 @@ const NETMAP = (() => {
     other: { organ: 'organ', tissue: '!other', cell: '!other', machine: '!other' },
   };
   // an edge that lies elsewhere in one place: the nerve cell is a millimetre tall and its touch points are followed down to one stretch of a branch; an engine is 2.6 thousandths of a millimetre long and is a network as soon as one is seen whole
-  const EDGE = { brain: { cell: -4.55 }, muscle: { machine: -5.2 }, heart: { machine: -5.2 }, nose: { machine: -5.85 }, liver: { machine: -5.9, molecule: -7.3 } };
+  const EDGE = { brain: { cell: -4.55 }, muscle: { machine: -5.2 }, heart: { machine: -5.2 }, nose: { machine: -5.85 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.3 } };
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const has = (at, organ) => at !== 'other' || !!organ;
   // the sizes of one place, each with what it has: [[what, from, to], ...], joined where two sizes have the same

@@ -10,7 +10,7 @@ const WING = yield* (function* () {
   const ease = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), track = (T, t) => { let r = T[0]; for (let i = 1; i < T.length; i++) { const e = T[i]; if (t < e[0]) break; r = e[2] + (e[3] - e[2]) * ease((t - e[0]) / (e[1] || 1e-9)); } return r; };
   // the second of the giver's story a set shows at this width: one, or a list over lw
   const second = (a, lw) => { if (!Array.isArray(a)) return a || 0; if (lw >= a[0][0]) return a[0][1]; for (let i = 1; i < a.length; i++) if (lw >= a[i][0]) { const p = a[i - 1], q = a[i]; return p[1] + (q[1] - p[1]) * (p[0] - lw) / (p[0] - q[0]); } return a[a.length - 1][1]; };
-  const lay = (k, V) => { const s = S[k], t = second(sets[k].at, V.lw); if (was[k] !== t) { was[k] = s.trip_at = t; } for (let i = 0; i < names.length; i++) s[names[i]] = track(tracks[names[i]], t); if (params) params(s, V, k); return s; };
+  const lay = (k, V) => { const s = S[k], t = second(sets[k].at, V.lw); if (was[k] !== t) { was[k] = s.trip_at = t; } for (let i = 0; i < names.length; i++) s[names[i]] = track(tracks[names[i]], t); if (sets[k].net) { if (V.nets) Object.assign(s, V.nets); } else if (params) params(s, V, k); return s; };   // (a network's: the switch's own numbers)
   yield; for (const k of order) lay(k, { lw: 0, who: 'w', organ: '', fork: '', look: 'closed', net: false, netOn: 0, xr: false, t: 0, dt: 0 });
   return {
     order, S, on, SETS, models: typeof MODELS === 'object' ? MODELS : null,
