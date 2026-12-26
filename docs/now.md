@@ -37,10 +37,11 @@ Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here
 **In flight**
 
 - **The full body explorer** (plan row FB; branch `fullbodyexplorer`, cut from `dev` at networks-v407; the owner, 26
-  December 2026: "lets do this on our own branch based off current dev call it fullbodyexplorer"): one or two standard
-  humans, a man and a woman, with a smooth zoom into every part we already have, and a page where one picks an organ. The
-  md files are brought up to date (done); the owner answered the four questions on its look, size, way and networks (row FB); it is
-  being designed; nothing is built yet.
+  December 2026: "lets do this on our own branch based off current dev call it fullbodyexplorer"): a woman and a man in a
+  white hall, and one zoom from the globe through them down to the molecules, five organs deep. Being built as the package
+  `inside` (*Inside us*, hidden), the owner away and the creative calls ours; the contract is `packages/inside/src/SPEC.md`.
+  Six builders work in worktrees `.claude/worktrees/inside-*` on branches `inside-zoom`, `-shell`, `-organs`, `-hall`,
+  `-brain` and `-flesh`, which live only on this machine until they are merged.
 - **The 3D stories measured on v407 on q3x** (plan row MR3's next step, against headset runs part 157), by another session:
   no bench job of ours meanwhile. Its branch `claude/pensive-albattani-fhxyj7` holds two commits `dev` lacks (`72b0c388`,
   `515f60ab`: the soil's load limit in the smoke test, the bench's line on two eye sizes).
