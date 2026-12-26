@@ -23,7 +23,7 @@ const fail = m => { console.log(m); process.exit(1); };
 // story it is a plain constant inside the closure), '<key>/<set>' another story's set taken as it is, 'lbi/body' for lbi's
 // src/sets/body.js (uses: tools/packages/AUTHORING.md; tools/engine/SPEC.md); 'data' is the story's data and the numbers it
 // quotes (sets/data.js, a file that is not a set: first)
-// Here: the outbreak on the airline network (epi; the network itself, AIRNET, is cut from the airports story's model below), the way of the view (way, written by src/score.mjs)
+// Here: the outbreak on the airline network (epi; the network itself, AIRNET, is cut from the airports story's model below), the way of the view (way, written from src/script.mjs by tools/story/score.mjs)
 // and the one world it goes through (world), the numbers the story quotes (data), the light and materials (look),
 // the Earth (planet); then the way's own instrument (trip), the point of light the story opens on (seed) and the scales, from the largest to the smallest.
 const SETS = ['epi', 'way', 'world', 'data', 'look', 'planet', 'trip', 'seed', 'globe', 'fog', 'hall', 'head', 'carpet', 'virus', 'gel', 'cell', 'core'];

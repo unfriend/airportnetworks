@@ -36,13 +36,13 @@ Metres, from `sets/world.js`; a set's own unit in its `world` line.
 
 ## 3. Time
 
-`score.mjs` holds every word, the pauses, the way's keys, every param's moves, the sounds, the marks. It writes `timeline.json`, `text.json` (the story's part) and `sets/way.js`: **never edit those three by hand**. A line is timed by its real length
-(`lengths.json`, from `lengths.mjs`); everything else is said as "this line, so many seconds in".
+`script.mjs` holds every word, the pauses, the way's keys, every param's moves, the sounds, the marks. `node tools/story/score.mjs soil3d` writes `timeline.json`, `text.json` (the story's part) and `sets/way.js` from it: **never edit those three by hand**. A line is timed by its real length
+(`voice.json`, by the tool's `--speak`); everything else is said as "this line, so many seconds in", in the recording's seconds (`clock`). How a script is written: `tools/story/README.md`, "The script".
 
-**No set ever types a story second.** It goes by its params, or by a name of `MARK`: cast, land, rain, melt, gone, about, clings, taken, dock, spent, drop, shed, passed, nitrate, wash, lost, gas, slip, out, fly, over, graft, seep, trial, days, day70, dig, jars,
-night, crowd, feed, wheat, two, hang, mix, light, hair, root, stem, ear, sun (what each is: the comment over `MARK` in `score.mjs`). A new moment gets a new name there. `STOPS` are explore mode's places.
+**No set ever types a story second.** It goes by its params, or by a name of `MARK`: cast, land, rain, melt, gone, about, clings, taken, dock, spent, drop, shed, passed, nitrate, wash, lost, gas, slip, out, fly, over, low, graft, seep, trial, days, day70, dig, jars,
+night, crowd, feed, wheat, two, hang, mix, light, hair, root, stem, ear, sun seeField, seeRelay, seeCrowd (what each is: beside it in `script.mjs`). A new moment gets a new name there; the tool refuses a typed second it finds. `STOPS` are explore mode's places.
 
-The way's own limits, which `node score.mjs --way` checks: at most 1.25 tens a second in width, 2.4 view units a second across, 14 degrees a second of turn; a level horizon outdoors. Known excesses, all small and evenly taken: width 1.29 at 111.4 to 112.2 s, travel 2.81 at 103.3 to 104.2 s, 2.47 at 109 s and 2.40 at 142.5 s. It also checks that the speed hardly changes from one headset frame to the next (`the way leaps`): when a voice line moves, two keys can end up side by side, and then the picture judders (107.9 s did, until 25 December 2026); such keys are made one. The evening-out takes 32 samples a side (`M` in `sets/world.js`), once a frame: with 12 it rippled.
+The way's own limits, which `node tools/story/score.mjs soil3d --way` checks: at most 1.25 tens a second in width, 2.4 view units a second across, 14 degrees a second of turn; a level horizon outdoors. Known excesses, all small and evenly taken: width 1.29 at 111.4 to 112.2 s, travel 2.81 at 103.3 to 104.2 s, 2.47 at 109 s and 2.40 at 142.5 s. It also checks that the speed hardly changes from one headset frame to the next (`it leaps`): when a voice line moves, two keys can end up side by side, and then the picture judders (107.9 s did, until 25 December 2026); such keys are made one. The evening-out takes 32 samples a side (`wayPath`'s `steps`), once a frame: with 12 it rippled.
 
 ## 4. A set
 
@@ -74,7 +74,7 @@ SETS.x.world = { unit: 1e-3, at: WORLD.SITE, lw: [-.1, -.35, -6.2, -6.6] };
 | B: ground, crumbs, root, water, animals | `sets/ground.js`, `sets/crumbs.js`, `sets/root.js` |
 | C: microbes, enzyme, cell, dunes | `sets/microbes.js`, `sets/enzyme.js`, `models/enzyme.mjs`, `sets/cell.js`, `sets/dunes.js` |
 | D: the trial, the lights, explore mode | `sets/trial.js`, `sets/lights.js`, `sets/samples.js`, `sets/sketch.js` (these two only explore mode shows), `engine/e4_explore.js`, `sets/data.js` |
-| shared: one person at a time, and say so | `score.mjs`, `sets/world.js`, `sets/look.js` (the daylight, what differs in the materials, and `crumbs`, the grain's first tile; the other tiles, `TILES` in `FXK.grain`, and the makers themselves are shared by six stories: `fxMakers`, `FXMELT` in `tools/engine/e1_head.js`), `sets/forms.js` (shapes, noise), `sets/trip.js` (ruler, ladder, names), `sets/atom.js`, `engine/` |
+| shared: one person at a time, and say so | `script.mjs`, `sets/world.js`, `sets/look.js` (the daylight, what differs in the materials, and `crumbs`, the grain's first tile; the other tiles, `TILES` in `FXK.grain`, and the makers themselves are shared by six stories: `fxMakers`, `FXMELT` in `tools/engine/e1_head.js`), `sets/forms.js` (shapes, noise), `sets/trip.js` (what the ruler shows; the way and the ruler themselves are the engine's `wayPath`, `wayRuler`: `tools/engine/SPEC.md`, "The film layer"), `sets/atom.js`, `engine/` |
 
 Built, never edited: `main.js`, `sets/way.js`, `timeline.json`, `text.json`'s story part, `sets/enzyme-data.js`, `program.json`, `shape.json`. The data come from `packages/soil/src/sets/` through the build (`soil/data`, `soil/sdata`).
 
@@ -88,7 +88,7 @@ Built, never edited: `main.js`, `sets/way.js`, `timeline.json`, `text.json`'s st
 One browser at a time; small pictures first. `S` is `packages/soil3d/src`, `T` is `tools/story` (every story's tools: its `README.md`).
 
 ```
-node S/score.mjs [--times | --way]            after a change of words, way, marks, moves
+node T/score.mjs soil3d [--times | --way]            after a change of words, way, marks, moves
 node S/build.mjs && node tools/packages/scan.mjs      after any change; --check says whether it is in step
 node T/shot.mjs soil3d --at 10,43,86 --bare              moments, and a contact sheet; --headset from the seat
 node tools/engine/shot.mjs soil3d <set> --sweep param:0:1:8       one set alone
@@ -103,7 +103,7 @@ The story's old `seat.mjs` sometimes said 0.00 to 0.03 m for `land/plain` or `gr
 
 ## 8. The voice
 
-After a change of words: `lengths.mjs`, `score.mjs`, `build.mjs`, `tools/packages/scan.mjs`, then `tools/voice/narrate.mjs soil3d` and `tools/voice/check.mjs soil3d` (both as in `tools/voice/README.md`), then `len` in `story.json`. Moves, marks and pictures may change without it; a line's length may not.
+After a change of words: `node tools/story/score.mjs soil3d --speak`, `build.mjs`, `tools/packages/scan.mjs`, then `tools/voice/narrate.mjs soil3d` and `tools/voice/check.mjs soil3d` (both as in `tools/voice/README.md`), then `len` in `story.json`. Moves, marks and pictures may change without it; a line's length may not.
 
 ## 9. What is worst now
 

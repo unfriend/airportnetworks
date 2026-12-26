@@ -155,7 +155,7 @@ SETS.core = function (K) {
       const gone = sm((net - .05) / .35); ride(sec, U.go.value * 1, gone); const thr = S.core_gate > 0 && gone < 1; { const near_ = close && deep < .16, h = FX.u.uHs.value > .5; threads[0].visible = thr && near_ && !h; threads[1].visible = thr && near_ && h; threads[2].visible = thr && !near_; }
       copies.visible = copy > .15 && net < .97; shine.visible = thr || copies.visible; shine.geometry.instanceCount = copies.visible ? cn : 8; copies.geometry.instanceCount = Math.max(1, Math.min(cn - 8, Math.ceil(8 * Math.pow(2, 6.02 * copy)) - 8)); beads.visible = room && (inside || deep > -.10);   // (specks far in: nobody sees them through the mesh of the gate)
       links.visible = net > .5; links.geometry.instanceCount = grab > 0 ? np : np0; stars.visible = net > .3;
-      const yaw = 3.12 + .016 * ((S.trip_at || 0) - 280); U.yaw.value.set(Math.cos(yaw), Math.sin(yaw));
+      const yaw = 3.12 + .016 * ((S.trip_at || 0) - MARK.net + .22); U.yaw.value.set(Math.cos(yaw), Math.sin(yaw));
       set.stop = 1 - .85 * sm((deep + .33) / .16) * (1 - sm((w - .3) / .4));   // (the page's lens stopped down while we go through the gate)
       // the light and the haze: clear by the gate, deeper in the room, night round the map
       const r = sm((w - .35) / .8) * (inside ? 1 : 0); f.gain(1.12 + .5 * r - 1.2 * net * r, 1.0 - .32 * r - .46 * net * r + .7 * sm((deep + .22) / .14) * (1 - sm((deep - .02) / .12)), 1 - .4 * net * r, 1.05); f.fog(inside ? 2.6 + .2 * r : close ? 3.6 : 4.6, inside ? .10 * Math.min(1, .12 + w / .13) + .20 * r : .30);   // (so much a metre, not a view unit: in the gate, at a fifth of the width, the room behind it is seen)

@@ -136,7 +136,7 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   pageCard: ['PAGECARD', 'LANG', 'pageIdle'],
   // (25 December 2026: the film layer, tools/engine/SPEC.md; LENS reads KEY as the program starts, so its line stands after the story's const KEY; the
   // rest when called. FX and lookStage: the story's light and how it is set up)
-  LENS: ['KEY', 'CARD', 'FX'], fxMakers: 'FXK', FXMELT: 'FXK', fxLight: ['FXK', 'fxMakers'], MODELS: ['KEY', 'pkgUrl'], loadTurns: ['TURN', 'loadSend'], loadSend: ['CARD', 'TURN', 'loadTurns'],
+  LENS: ['KEY', 'CARD', 'FX'], fxMakers: 'FXK', FXMELT: 'FXK', fxLight: ['FXK', 'fxMakers'], wayPath: ['SETS', 'T'], wayRuler: ['T', 'num'], MODELS: ['KEY', 'pkgUrl'], loadTurns: ['TURN', 'loadSend'], loadSend: ['CARD', 'TURN', 'loadTurns'],
   loadFilm: ['TURN', 'MODELS', 'LENS', 'loadTurns', 'loadSend', 'FX', 'lookStage', 'SETS_END'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
@@ -377,7 +377,7 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (25 December 2026: the film's page card; the frame and the init that read what it makes are 407's too: STATED_FLOOR)
   { pageCard: 407 },
   // (25 December 2026: the film layer, film-layer.js: an older shell has neither the file nor its names)
-  Object.fromEntries(['CARD', 'TURN', 'MODELS', 'LENS', 'FXK', 'fxMakers', 'FXMELT', 'fxLight', 'loadTurns', 'loadSend', 'loadFilm'].map(n => [n, 407])));
+  Object.fromEntries(['CARD', 'TURN', 'MODELS', 'LENS', 'FXK', 'fxMakers', 'FXMELT', 'fxLight', 'wayPath', 'wayRuler', 'loadTurns', 'loadSend', 'loadFilm'].map(n => [n, 407])));
 const fail = m => { console.log(m); process.exit(1); };
 // all of a text to the standard output, before an exit: once process.stdout is in use a pipe there is non-blocking, and
 // one fs.writeSync to a reader slow under load writes only what the pipe holds (146451 bytes of hello's whole program),

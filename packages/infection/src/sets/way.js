@@ -1,4 +1,5 @@
-// The way of the view, written by src/score.mjs (change it there): [story second, what is looked at (metres), metres a view unit, the turn]. Places and turns: sets/world.js
+// Written by node tools/story/score.mjs infection from src/script.mjs (change it there): the times are story seconds, each said there by the line it belongs to.
+// the way of the view: [when, what is looked at (metres), metres a view unit, the turn]; places and turns: sets/world.js
 const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [0, CHI, 9.6e-8, face(41.9, -87.9)],   // title +0
   [7.09, CHI, 1.1e-7, face(41.9, -87.9)],   // title.still +4.6
@@ -108,9 +109,9 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [381.92, CHI.map((v, i) => .5 * C[i] + .25 * v), 5500000, face(26, -32)],   // cut.last +8.9
   [384.74, C, 8300000, face(24, -5)],   // cut.last +12
 ];
-// how fast time runs, from when
+// how fast time runs, from when (text.json, pace.<word>)
 const TEMPO = [[0, ''], [37.23, 'days'], [53.37, ''], [65.54, 'week'], [77.04, ''], [103.67, 'life'], [149.45, ''], [155.59, 'slow'], [177.13, 'half'], [202.04, 'half'], [221.32, 'minute'], [261.79, 'ten'], [279.85, ''], [302.45, 'minute'], [312.1, 'hours'], [322.1, 'life'], [330.95, ''], [345.14, 'hours'], [352.41, ''], [354.55, 'life'], [361.64, ''], [369.15, 'week'], [376.55, '']];
-// explore mode's stops on it
+// where explore mode stops on the way
 const STOPS = { "globe": 46.87, "map": 70.81, "vienna": 89.93, "hall": 114.58, "nose": 141.16, "lawn": 167.8, "door": 202.95, "ride": 227.68, "nucleus": 299.54, "ring": 317.1 };
-// moments the sets go by themselves, story seconds (named in src/score.mjs)
-const MARK = { "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "snip": 309.95, "back": 53.37, "front": 64.63, "fold": 73.4, "fly": 80.08, "snap": 381.83, "wave": 35.23, "seed": 16.02, "bare": 56.1, "net": 280.22 };
+// moments the sets and explore mode go by
+const MARK = { "seed": 16.02, "wave": 35.23, "back": 53.37, "bare": 56.1, "front": 64.63, "fold": 73.4, "fly": 80.08, "breath": 103, "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "net": 280.22, "out": 299.88, "snip": 309.95, "again": 327.68, "snap": 381.83 };

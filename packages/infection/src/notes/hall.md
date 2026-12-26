@@ -26,7 +26,7 @@ Weak: the friend's coat is plain and stiff at the back and his hanging sleeve bu
 - **Hairline**: the hair thins out strand by strand by its distance from where the *visible* hair ends (read from the picture's alpha, not from
   the mesh's edge), over darker roots painted on the skin, with some short loose hairs at forehead, ear and neck.
 - **Faces and hand**: the smile raises brows and cheeks and narrows the eyes; at rest, and with the head open, every movement is nought, so the outline
-  is still `you-profile.json`. His fingers have bends of their own and two slow movements. `hall_joy` (score.mjs) says how merry they are.
+  is still `you-profile.json`. His fingers have bends of their own and two slow movements. `hall_joy` (`script.mjs`) says how merry they are.
 - **The breath by day** only takes light away (a multiplying layer): it shows against the bright floor and window and cannot colour a dark coat.
   Nothing of it is drawn within 1.05 view units of the seat.
 - **Coarse levels**: after the fine index each mesh has a coarse one over the same points (`fine`, `few` in the data), chosen by `few()` in `update`.

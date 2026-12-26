@@ -101,7 +101,7 @@ def skin():
 OPEN = (np.array([.25, .06, .75]), np.array([1.30, .92, 1.25])); NUCLEOLUS = np.array([1.15, .30, -1.70]); NG = np.array([.0815716, .81688651, .57100132]); EYE = np.array([0, .87, 4.96])
 def clouds():
     r = np.random.default_rng(33); H = []; E = AX * .985
-    # (free: a way down from the gate, and all along the eye's way out into the open, as wide as it sees near by: the way's keys, src/score.mjs)
+    # (free: a way down from the gate, and all along the eye's way out into the open, as wide as it sees near by: the way's keys, src/script.mjs)
     TRAIL = np.array([(0.19, 3.76, 1.42, 0.119), (0.19, 3.67, 1.34, 0.132), (0.19, 3.57, 1.32, 0.157), (0.19, 3.46, 1.36, 0.196), (0.18, 3.32, 1.49, 0.255), (0.18, 3.12, 1.70, 0.337), (0.17, 2.83, 2.01, 0.445), (0.16, 2.44, 2.39, 0.576), (0.15, 1.95, 2.80, 0.721), (0.13, 1.45, 3.19, 0.856), (0.12, 1.03, 3.50, 0.967), (0.11, 0.79, 3.71, 1.042)]); T2 = np.concatenate([TRAIL[:-1] + (TRAIL[1:] - TRAIL[:-1]) * k for k in (0, .5)])
     # (and free before the eye: where the threads fly on ahead of it, and the sight of them. LEAD: every half second from 6.5 s after they are handed over, [s, x, y, z, the view's width], what the set flies them by)
     PITCH = np.radians([31.6, 32.1, 31.1, 29.0, 26.2, 23.2, 20.1, 17.3, 14.9, 13.1]); AHEAD = [(5.5, .3, -.2), (6, .5, 0), (6.2, .7, .1), (6, .8, .1), (5.6, .85, .1), (5, .8, .05), (4.6, .75, 0), (4.2, .6, -.1), (3.9, .45, -.25), (3.7, .3, -.4)]
