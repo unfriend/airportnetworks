@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/vienna.mjs and packages/dive3/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'vienna', make: function (O) {
 'use strict';
-const { FX, GL, HOST, K, THREE, makeKit } = O;
+const { FX, GL, HOST, K, THREE, TURN, makeKit } = O;
 const pkgUrl = f => HOST.pkgUrl('dive3', f);
 // The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3
 const OUTSIDE=(()=>{
@@ -68,7 +68,7 @@ const OUTSIDE=(()=>{
  const HOUSE=[-16.4,16.4,-16.4,18.4],CLEAR=20,clear=(e,s)=>{const x=e*ch+s*sh,z=-e*sh+s*ch,u=Math.max(HOUSE[0]-x,x-HOUSE[1]),v=Math.max(HOUSE[2]-z,z-HOUSE[3]);return u>0&&v>0?Math.hypot(u,v):Math.max(u,v);};
  return{HOUSE,CLEAR,clear,BACK,eyeOf,seen,keys,R,LAT,LON,HEAD,AT,D,dir,frame,face,toHall,toEarth,X,Y,W,lw,z,pose,SUN,sun,bearing,apart,tilt,az,on,step,ease,mul,about,rot,slerp};
 })();
-const fileUrl = f => HOST.pkgUrl(/(^|\/)data\/(meadow|weather|clear)\.bin$/.test(f) ? 'inside' : 'dive3', f);
+const fileUrl = f => HOST.pkgUrl(/(^|\/)data\/(meadow|weather|clear|outside_sh)\.bin$/.test(f) ? 'inside' : 'dive3', f);
 // src/build.mjs --harness: the kit and the sets, for src/harness.html (never committed)
 // Shared helpers for the 3D sets (the tour's kit): makeKit(THREE) returns K.
 
@@ -1912,7 +1912,7 @@ const REGION_CITY={from:5.7,hand:4.9,slow:.1,edge:8000,under:3300,fade:[3700,550
 SETS.region=function(K){
  const set=K.newSet('region'),L=ZL('size_region'),UNIT=ZF('size_region')/2,STEP=[6.55,6.0,5.5,5.0,4.4,3.0];
  const RIVER=[[6.35,0],[5.8,1]],CLOUD=[[5.1,0],[4.75,1],[4.35,1],[3.98,0]],THIN=[[5.5,1.1e6],[4.4,1.7e5]],LAMP=[[6.75,0],[6.35,1],[5.6,.7],[5.0,.4]];
- const GONE=REGION_CITY.hand-REGION_CITY.slow;let land=null,river=null,R=null,puffs=null,shade=null,lamps=null,ring=null,runs=null;const LV=[];
+ let GONE=REGION_CITY.hand-REGION_CITY.slow;REGION_CITY.alone=x=>{GONE=x?-99:REGION_CITY.hand-REGION_CITY.slow;};let land=null,river=null,R=null,puffs=null,shade=null,lamps=null,ring=null,runs=null;const LV=[];
  const here={river:Z=>Z<6.35&&Z>2.2,puffs:Z=>Z<6.1&&Z>3.98,lamps:Z=>Z<6.75&&Z>4.66,ring:Z=>Z<=GONE&&Z>1.65};
  const level=Z=>{const i=STEP.findIndex(z=>Z>z);return i<0?STEP.length:i;};
  const part=Z=>{const r=R[level(Z)];return[r.start,Z<=GONE?r.hole:r.count];};
@@ -2257,10 +2257,10 @@ SETS.park=function(K){
  add({name:'rides',geo:g,mat:street(parkLawn(g,'P1',512,0)),from:RIDE,to:LAST,on:Z=>!one(Z),melt:Z=>[RIDE-Z,LAST+soon(1)-Z],share:.01,rise:up(RIDE)});
  },
  function*(){
- const all=viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),I=all.index.array,A=all.attributes.position,b=all.userData.box,v=(i,k)=>b[0][k]+A.array[A.itemSize*i+k]/(A.normalized?65535:1)*b[1][k],L=[[],[],[],[]],BODY=2.3,FINE=1.55,whole=all.userData.whole,green={value:new THREE.Vector4(.108,.176,.042,1)};
+ const all=yield*viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),I=all.index.array,A=all.attributes.position,b=all.userData.box,v=(i,k)=>b[0][k]+A.array[A.itemSize*i+k]/(A.normalized?65535:1)*b[1][k],L=[[],[],[],[]],BODY=2.3,FINE=1.55,whole=all.userData.whole,green={value:new THREE.Vector4(.108,.176,.042,1)};
  for(let i=0;i<I.length;i+=3){if(i%1536===1533)yield;L[i>=whole?3:(d=>(d<39?0:d<65?1:2))(Math.hypot(v(I[i],0),v(I[i],2)))].push(I[i],I[i+1],I[i+2]);}
  const folk=(geo,o)=>{const mat=parkLawn(geo,'P1',512,1);mat.uniforms.uTrim={value:new THREE.Vector3(9,0,6.6)};mat.uniforms.uGround=green;mat.uniforms.uSlim.value.w=o.thin||0;add({name:'folk',geo,mat,share:.01,...o});};
- {const g=viennaClear(FORMS.geo('park.specks'));folk(g,{from:2.75,to:BODY-soon(BODY),born:Z=>sm(2.75,2.45,Z),melt:Z=>[Infinity,BODY-Z]});}
+ {const g=yield*viennaClear(FORMS.geo('park.specks'));folk(g,{from:2.75,to:BODY-soon(BODY),born:Z=>sm(2.75,2.45,Z),melt:Z=>[Infinity,BODY-Z]});}
  for(const[l,o]of[[L[3].concat(L[1],L[2]),{from:BODY,to:FINE-soon(FINE),melt:Z=>[BODY-Z,FINE-Z]}],[L[0].concat(L[1],L[2]),{from:FINE,to:OUT,count:Z=>L[0].length+(Z>-.3?L[1].length:0)+(Z>.3?L[2].length:0),melt:Z=>[FINE-Z,-Infinity]}],[L[2],{from:.3,to:.02,born:Z=>1-sm(.3,.03,Z)}],[L[1],{from:-.3,to:-.46,born:Z=>1-sm(-.3,-.45,Z)}]]){yield;const geo=new THREE.BufferGeometry();for(const k in all.attributes)geo.setAttribute(k,all.attributes[k]);geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(l),1));geo.userData=Object.assign({},all.userData,{tris:l.length/3});geo.boundingSphere=all.boundingSphere;geo.name=all.name;
  folk(geo,{born:()=>1,thin:1,...o});}
  },
@@ -2430,12 +2430,12 @@ function viennaMood(rows){
  });
 }
 function viennaCopper(c){const t=c.tint;if(!t||c.plum)return c;c.plum=true;for(let i=0;i<c.n;i++){const r=t[4*i],g=t[4*i+1];if(r>1.3*g){t[4*i]=r*.56;t[4*i+1]=g*.84;t[4*i+2]*=.72;}}return c;}
-function viennaClear(geo,from=0){
+function*viennaClear(geo,from=0){
  const I=geo.index.array,A=geo.attributes.position,b=geo.userData.box,n=A.count,at=(i,k)=>(b?b[0][k]+A.array[A.itemSize*i+k]/(A.normalized?65535:1)*b[1][k]:A.array[A.itemSize*i+k]);
  const Q=1.5,G=new Map(),key=i=>Math.floor(at(i,0)/Q)*4096+Math.floor(at(i,2)/Q),near=i=>{const d=OUTSIDE.clear(at(i,0),at(i,2));return d<OUTSIDE.CLEAR+9&&d>OUTSIDE.CLEAR-9;};
- for(let i=0;i<n;i++)if(near(i)){const k=key(i),d=OUTSIDE.clear(at(i,0),at(i,2)),g=G.get(k);if(g===undefined||d<g)G.set(k,d);}
- for(let r=0;r<4;r++)for(const[k,d]of[...G])for(const o of[-4097,-4096,-4095,-1,1,4095,4096,4097]){const g=G.get(k+o);if(g!==undefined&&g>d)G.set(k+o,d);}
- const J=[];let whole=0;for(let i=0;i<I.length;i+=3){if(i===from)whole=J.length;const g=near(I[i])?G.get(key(I[i])):OUTSIDE.clear(at(I[i],0),at(I[i],2));if(g>=OUTSIDE.CLEAR)J.push(I[i],I[i+1],I[i+2]);}
+ for(let i=0;i<n;i++){if(i%4096===4095)yield;if(near(i)){const k=key(i),d=OUTSIDE.clear(at(i,0),at(i,2)),g=G.get(k);if(g===undefined||d<g)G.set(k,d);}}
+ for(let r=0;r<4;r++,yield)for(const[k,d]of[...G])for(const o of[-4097,-4096,-4095,-1,1,4095,4096,4097]){const g=G.get(k+o);if(g!==undefined&&g>d)G.set(k+o,d);}
+ const J=[];let whole=0;for(let i=0;i<I.length;i+=3){if(i%3072===3069)yield;if(i===from)whole=J.length;const g=near(I[i])?G.get(key(I[i])):OUTSIDE.clear(at(I[i],0),at(I[i],2));if(g>=OUTSIDE.CLEAR)J.push(I[i],I[i+1],I[i+2]);}
  const g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex(new THREE.BufferAttribute(Uint32Array.from(J),1));g.userData=Object.assign({},geo.userData,{tris:J.length/3,whole});g.boundingSphere=geo.boundingSphere;g.name=geo.name;return g;
 }
 const STORY_PX=K.U.uPx;
@@ -2444,16 +2444,16 @@ const VIENNA=(()=>{
  root.name='vienna';
  for(const k of DIVE_CHAIN){const s=sets[k]=LEVELS.includes(k)?SETS[k](K):{L:ZL(DIVE_LKEY[k]),child:diveChild(k),group:new THREE.Group(),uA:{value:1}};s.uA.value=1;s.group.visible=false;if(LEVELS.includes(k))root.add(s.group);}
  diveSetup(K,sets,root);
- const files=[...new Set(['places','meadow','weather','clear'].concat(LEVELS.flatMap(k=>sets[k].files||[])))];
- const on={},up={},got={},give={},FILES=Object.fromEntries(LEVELS.map(k=>[k,[...new Set(['places',...(k==='park'?['meadow']:k==='city'?['earth']:['weather','clear']),...(sets[k].files||[])])]]));
+ const files=[...new Set(['places','outside_sh','meadow','weather','clear'].concat(LEVELS.flatMap(k=>sets[k].files||[])))];
+ const on={},up={},got={},give={},things={},FILES=Object.fromEntries(LEVELS.map(k=>[k,[...new Set(['places','outside_sh',...(k==='park'?['meadow']:k==='city'?['earth','weather','clear']:['weather','clear']),...(sets[k].files||[])])]]));
  for(const k of LEVELS){
  S[k]={};on[k]=0;
  give[k]={
- prep:ms=>(got[k]=got[k]||FORMS.load(FILES[k]))(ms)&&D3.prep(ms),
+ prep:ms=>{const grain=D3.prep(Math.min(ms,3),true);if(!(got[k]=got[k]||FORMS.load(FILES[k]))(ms))return false;const n=LEVELS.find(k=>!got[k]);if(n)got[n]=FORMS.load(FILES[n]);return grain;},
  bits:function*(){
- if(!DIVE.bg){diveGround();yield;}
- const s=sets[k],b=s.build&&s.build(K,DIVE.F[k]);if(b&&b.next)yield*b;else if(b===true)while(s.build(K,DIVE.F[k])===true)yield;
- s.stood=true;yield*diveLean(s.group,s.mats);up[k]=true;const uA={value:0};return{group:s.group,uA,labels:[],anchors:{},setAlpha(a){uA.value=a;if(!a)s.group.visible=false;},update(){}};
+ if(!DIVE.bg){D3.given(FORMS.table('sh.list'),FORMS.table('sh.of'));yield;diveGround();yield;}
+ const s=sets[k],go=f=>{DIVE_TURN.end=TURN.end;return f();},b=s.build&&go(()=>s.build(K,DIVE.F[k]));if(b&&b.next)while(!go(()=>b.next()).done)yield;else if(b===true)do yield;while(go(()=>s.build(K,DIVE.F[k]))===true);
+ s.stood=true;yield*diveLean(s.group,s.mats);up[k]=true;const uA={value:0};return things[k]={group:s.group,uA,labels:[],anchors:{},mood:{top:'#8f9499',low:'#a9a8a4',pool:'#c9c6bf',size:1.2},scene:'world',stop:1,setAlpha(a){uA.value=a;if(!a)s.group.visible=false;},update(){}};
  },
  };
  }
@@ -2467,9 +2467,11 @@ const VIENNA=(()=>{
  v0.set(o.cam[0],o.cam[1],o.cam[2]);if(root.parent)root.parent.localToWorld(v0);v0.applyMatrix4(U.uCI.value);e[0]=e.x=v0.x;e[1]=e.y=v0.y;e[2]=e.z=v0.z;
  DIVE.az=G.az=xr?0:P.az;G.xr=xr;G.ar=DIVE.ar;G.linear=!!o.linear;G.near=(o.near||.05)/s;G.far=(o.far||50)/s;
  D3.apply(Z,t,G);
+ const land=up.globe&&up.region,town=land&&up.city&&up.park;REGION_CITY.alone(!town);
  let any=false;
- for(const k of LEVELS){const l=sets[k],sc=Math.pow(10,l.L-Z),x=up[k]&&P.w<4e6&&P.lw>AWAY&&diveOn(DIVE_CHAIN.indexOf(k),Z);on[k]=x?1:0;l.group.visible=!!x;l.group.scale.setScalar(sc);l.f=sc;if(l.mats)divePx(l,sc*s);if(x){any=true;l.update(S.at,t);}}
+ for(const k of LEVELS){const l=sets[k],sc=Math.pow(10,l.L-Z),x=(k==='globe'||k==='region'?land:town)&&P.w<4e6&&P.lw>AWAY&&diveOn(DIVE_CHAIN.indexOf(k),Z);on[k]=x?1:0;l.group.visible=!!x;l.group.scale.setScalar(sc);l.f=sc;if(l.mats)divePx(l,sc*s);if(x){any=true;l.update(S.at,t);}}
  if(DIVE.bg)DIVE.bg.visible=any&&!DIVE.ar;
+ {let w=.5*D3.mood(Z).aperture/.25;w+=(1-w)*OUTSIDE.on([2.1,1.3],P.Z,OUTSIDE.step);for(const k of LEVELS)if(things[k]){things[k].stop=on[k]?w:1;if(on[k])w=1;}}
  }
  const AWAY=.30,CAM=[0,0,0],opt={cam:CAM};
  function drive(V){CAM[2]=V.xr?2.8:3.6;const P=OUTSIDE.seen(V);D3.u.uPx.value=STORY_PX.value;opt.ar=V.ar;opt.linear=FX.u.uFin.value<.5;opt.near=GL.camera.near;opt.far=GL.camera.far;if(P.swap<=0){for(const k of LEVELS){on[k]=0;sets[k].group.visible=false;}if(DIVE.bg)DIVE.bg.visible=false;return;}put(P,V.t,opt);}

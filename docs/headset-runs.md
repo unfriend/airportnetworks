@@ -8730,7 +8730,16 @@ About .75 ms for each 100,000. The owner was right: the budget went up to 300,00
 | the liver's lobules, its cell | -3, -5 | 11.11 | 0 | 98k, 136k |
 | the liver's nucleus | -7 | 11.26 | 4 of 223, longest 41 ms | 100k |
 
-At 5.75, 4.6 and 3.6 Vienna had not been built yet: the numbers there are of an empty view and count for nothing.
+At 5.75, 4.6 and 3.6 Vienna had not been built yet in that job. Measured again with a script that waits for it (job `20261226-174144-8qq9`):
+
+| place | log10 m a unit | there after | mean ms | missed | longest ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Austria from space | 5.75, 5, 4.6 | 4.3 s, 1.4 s, 1.2 s | 11.19, 11.17, 11.23 | 2, 2, 3 of about 230 | 21, 33, 25 |
+| the city | 3.6 | 2.1 s | 11.32 | 5 of 221 | 33 |
+| above the park | 3 | 50.9 s, and still an empty grey view | 11.87 | 17 of 214 | 46 |
+| the park | 2.4 | not in 60 s: a bare hole round the hall | 11.22 | 4 of 224 | 30 |
+
+So the way down from above has a fault: the park never comes, though it stood at once when the job went straight from the globe to 2.8.
 
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
