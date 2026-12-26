@@ -19,6 +19,7 @@ const t0 = Date.now(), app = await start(), pg = await app.page(S.key, { w: 960,
 const quit = async code => { await app.end(); if (pg.errors.length) console.log('THE PAGE SAID\n' + pg.errors.join('\n').slice(0, 3000)); process.exit(pg.errors.length ? 1 : code); };
 if (pg.dead) await quit(1);
 if (!S.chapters.length) fill(S, await pg.facts());
+const MANY = 200000;   // (triangles an eye: over it a place to look at, no failure)
 const P = pricesOf(S.decl), said = S.decl.cost || {}, most = said.most || .85 * REST.frame, T = timesOf(S, V), res = [], done = told('moment', T.length), other = new Set();
 /* global GL */
 const WHOSE = () => () => { const o = []; for (const k in GL.sets) { const g = GL.sets[k].group; if (g.visible) g.traverseVisible(e => { if (!e.isMesh || !e.geometry) return; const G = e.geometry; o.push([k + '.' + (e.name || '?'), Math.round(Math.min(G.drawRange.count, G.index ? G.index.count : G.attributes.position.count) / 3 * (G.isInstancedBufferGeometry ? G.instanceCount : e.isInstancedMesh ? e.count : 1))]); }); } return o; };
@@ -33,6 +34,6 @@ for (const s of T) {
 if (V.top) for (const c of [...res].sort((a, b) => b.ms - a.ms).slice(0, V.top)) console.log(line(`${+c.s.toFixed(2)} s`, c, P, most));
 if (V.json) fs.writeFileSync(V.json, JSON.stringify(res));
 if (other.size) console.log(`(nobody has measured ${[...other].slice(0, 8).join(', ')}${other.size > 8 ? ` and ${other.size - 8} more` : ''} on a headset: counted at ${P.other} ms a layer, so read the order of the moments, not the milliseconds; tools.json, cost.prices)`);
-const over = res.filter(c => c.ms > most);
-console.log(`${res.length} moments in ${secs(t0)}, ${over.length} over ${most.toFixed(1)} ms${said.most ? ' (the story\'s own limit: ' + said.why + ')' : ', 85 % of a frame at 90 Hz'}${over.length ? ': ' + over.map(c => +c.s.toFixed(2)).join(', ') : ''}; the dearest ${Math.max(...res.map(c => c.ms)).toFixed(1)} ms. An estimate, not a measurement`);
+const over = res.filter(c => c.ms > most), many = res.filter(c => c.tris > MANY);
+console.log(`${res.length} moments in ${secs(t0)}, ${over.length} over ${most.toFixed(1)} ms${said.most ? ' (the story\'s own limit: ' + said.why + ')' : ', 85 % of a frame at 90 Hz'}${over.length ? ': ' + over.map(c => +c.s.toFixed(2)).join(', ') : ''}; the dearest ${Math.max(...res.map(c => c.ms)).toFixed(1)} ms${many.length ? `; over ${MANY / 1000},000 triangles at ${many.map(c => +c.s.toFixed(2)).join(', ')} s (${Math.round(Math.max(...many.map(c => c.tris)) / 1000)},000 at most; --whose: whose they are)` : ''}. An estimate, not a measurement`);
 await quit(over.length && said.most ? 1 : 0);

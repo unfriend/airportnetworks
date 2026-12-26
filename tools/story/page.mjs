@@ -126,7 +126,28 @@ function KEEPER(o) {
     R.setClearColor(0x000000, o.headset === 'ar' ? 0 : 1); R.setRenderTarget(null); R.render(GL.scene, eye);
     if (o.words) names(S, t, story, false); cards(false); R.setClearColor(cc, ca);
   });
-  return {
+  // the moment drawn once more, for whoever asks whether a page's picture is of nearly one colour (shot.mjs), of the cells of 40 x 40 that no panel and no ruler covers: one, the share
+  // within 12 of 255 of the middle colour; col, that colour; cover, the share the story's things make other than the bare backdrop is; plain, the verdict: nearly all is one colour,
+  // and either a thing stands before most of the view or nothing at all is to be seen (a thin thread or a few dots before a plain backdrop are a picture). null: hardly anything is free
+  const small = document.createElement('canvas'), sx = small.getContext('2d', { willReadFrequently: true }); small.width = small.height = 40;
+  const flat = s => {
+    const cells = () => { sx.drawImage(R.domElement, 0, 0, 40, 40); return sx.getImageData(0, 0, 40, 40).data; }, off = (a, b, i) => Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+    keeper.draw(s, .0001); const q = cells(), fin = has(() => FX.u.uFin) && FX.u.uFin, was = fin && fin.value, groups = Object.values(GL.sets).map(x => x.group).filter(g => g && g.visible), rulers = [];
+    for (const g of groups) g.traverseVisible(o => { if (o.name === 'ruler') rulers.push(o); });
+    const bare = L => { for (const o of L) o.visible = false; try { raw.call(R, GL.scene, GL.camera); return cells(); } finally { for (const o of L) o.visible = true; } };
+    if (fin) fin.value = 1; const all = bare([]), none = rulers.length ? bare(rulers) : all, back = bare(groups); if (fin) fin.value = was;
+    const labels = document.querySelector('#labels'), L = []; let cover = 0;
+    for (let i = 0; i < 1600; i++) {
+      const e = document.elementFromPoint((i % 40 + .5) / 40 * innerWidth, (Math.floor(i / 40) + .5) / 40 * innerHeight), k = 4 * i;
+      if ((e && e !== R.domElement && e !== document.body && !(labels && labels.contains(e))) || off(all, none, k) > 4) continue;
+      L.push([q[k], q[k + 1], q[k + 2]]); if (off(none, back, k) > 8) cover++;
+    }
+    if (L.length < 80) return null;
+    const mid = [0, 1, 2].map(k => L.map(p => p[k]).sort((a, b) => a - b)[L.length >> 1]), one = L.filter(p => p.every((v, k) => Math.abs(v - mid[k]) <= 12)).length / L.length; cover /= L.length;
+    return { one, cover, plain: one >= .97 && (cover > .5 || cover < .003), col: '#' + mid.map(v => v.toString(16).padStart(2, '0')).join('') };
+  };
+  const keeper = {
+    flat,
     draw(s, dt) { if (s !== null) { if (APP.mode !== 'story') APP.enterStory(0); APP.playing = false; APP.t = narrT(s); } if (has(() => PAGE)) PAGE.wake = 1; now += 1000 * (dt || 0.033); frame(now); if (o.headset) picture(); return st(); },
     busy: () => (has(() => pageBusy) ? !!pageBusy() : false),
     turn, seated, lit, raw, was, nameOf, twins,
@@ -153,6 +174,7 @@ function KEEPER(o) {
     // the story as it runs: its chapters and its end in story seconds (a story with no timeline.json)
     facts: () => { const L = has(() => CH) ? CH.map(c => ({ key: c.key || c.id || '', name: c.name || c.label || '', a: storyT(c.t0 !== undefined ? c.t0 : c.a), b: storyT(c.t1 !== undefined ? c.t1 : c.b) })) : []; return { end: storyT(T_END), chapters: L.every(c => Number.isFinite(c.a) && Number.isFinite(c.b)) ? L : [] }; },
   };
+  return keeper;
 }
 const BARE = 'body > *:not(#gl):not(#stage), #labels, #top, #panel, #bar, #tip, #caps, #subs { visibility: hidden !important; } :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card), :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card) * { visibility: hidden !important; backdrop-filter: none !important; } #gl { visibility: visible !important; }';
 

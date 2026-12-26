@@ -1,7 +1,8 @@
 // A stretch of a built story frame by frame: every frame drawn at its own time, never played, so two runs give the same film.
 // It finds pops (a frame that changes far more than those round it) and flicker (a place that changes and changes back).
 //   node tools/story/film.mjs <key> [--from 60 --to 75] [--headset | --ar] [--mp4 <file>]
-// With no stretch it looks at every hand-over: a second and a half round each chapter's beginning, where most jumps are.
+// With no stretch it looks at every hand-over, a second and a half round each chapter's beginning, where most jumps are, and in a
+// story with a way of the view (sets/way.js) also where that way is fastest: a second and a half of each, SWIFT of them at most.
 // How it measures: each frame shrunk to 320 x 180, compared with the one before (mean and 99th percentile of the change, 0 to 1)
 // and, tile by tile (32 x 18), with the two before: a tile that changes by over 0.04 a frame, twice, and is then where it was
 // has flickered; one that changes six times as much as it does in the three frames either side, and by over 0.08, has popped; the
@@ -13,26 +14,35 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { tool, fill, outOf, shown, sizeOf, told, secs, fail } from './lib.mjs';
 import { start } from './page.mjs';
+import { MOST, tripOf, speeds } from './way.mjs';
 
 const { S, V } = tool({ name: 'film', usage: 'node tools/story/film.mjs <key> [--from 60 --to 75] [--headset | --ar] [--mp4 <file>]',
   about: 'The built story frame by frame: pops and flicker, in report.txt, report.json (every frame) and worst.jpg.',
   flags: {
-    from: { type: 'number', value: '<s>', help: 'story seconds (none: a second and a half round each chapter\'s beginning)' }, to: { type: 'number', value: '<s>', help: 'the last' },
+    from: { type: 'number', value: '<s>', help: 'story seconds (none: a second and a half round each chapter\'s beginning, and where the way of the view is fastest)' }, to: { type: 'number', value: '<s>', help: 'the last' },
     fps: { type: 'number', over: 0, value: '<n>', help: 'frames a second (30; round the chapters\' beginnings 15)' },
     headset: { type: 'boolean', help: 'as an eye at the headset\'s seat sees it' }, ar: { type: 'boolean', help: 'the same over a drawn room' },
-    bare: { type: 'boolean', help: 'no panel, bars or labels in the pictures, the view centred' }, lens: { type: 'number', value: '<0..3>', default: 3, help: 'the page\'s lens (3)' },
+    panel: { type: 'boolean', help: 'the page with its panel, bars and labels (else the picture alone, the view centred)' }, bare: { type: 'boolean', help: 'without them: as it is anyway' }, lens: { type: 'number', value: '<0..3>', default: 3, help: 'the page\'s lens (3)' },
     size: { type: 'string', value: '<WxH>', help: 'the picture (640x360)' }, jobs: { type: 'number', least: 1, value: '<n>', help: 'pages side by side (2 from 300 frames on)' },
     mp4: { type: 'string', value: '<file>', help: 'the frames joined with ffmpeg' }, out: { type: 'string', value: '<dir>', help: 'where (packages/<key>/src/shots/film, which git ignores)' },
   } });
-const [w, h] = sizeOf(V.size, '640x360'), headset = V.ar ? 'ar' : V.headset ? 'vr' : '', inside = V.bare || !!headset, t0 = Date.now(), TX = 32, TY = 18;
+const [w, h] = sizeOf(V.size, '640x360'), headset = V.ar ? 'ar' : V.headset ? 'vr' : '', bare = !V.panel, inside = bare || !!headset, t0 = Date.now(), TX = 32, TY = 18;
 if ((V.from === undefined) !== (V.to === undefined) || V.to <= V.from) fail('--from and --to go together, the first before the second');
-const out = outOf(S, V, 'film'), app = await start(), errors = new Set(), opts = { w, h, bare: V.bare, lens: V.lens, headset }, first = await app.page(S.key, opts);
+const out = outOf(S, V, 'film'), app = await start(), errors = new Set(), opts = { w, h, bare, lens: V.lens, headset }, first = await app.page(S.key, opts);
 const quit = async code => { await app.end(); if (errors.size) console.log('THE PAGE SAID\n' + [...errors].join('\n').slice(0, 5000)); process.exit(errors.size ? 1 : code); };
 if (first.dead) { for (const e of first.errors) errors.add(e); await quit(1); }
 if (!S.chapters.length) fill(S, await first.facts());
 // the stretches, and each frame of them: R[i] = { s, piece }; a frame is compared only with those of its own stretch
-const fps = V.fps || (V.from === undefined ? 15 : 30), pieces = V.from !== undefined ? [[V.from, V.to]] : S.chapters.slice(1).map(c => [Math.max(0, c.a - .75), Math.min(S.end, c.a + .75)]);
-if (!pieces.length) { console.log(`${S.key} says no chapters: give --from and --to`); await quit(2); }
+// (swift: the middles of up to SWIFT stretches in which the way goes over half as fast as it ever may, the fastest first, none that a chapter's beginning has already)
+const SWIFT = 6, HALF = .75, swift = (S, took) => {
+  if (!fs.existsSync(path.join(S.src, 'sets', 'way.js'))) return [];
+  const L = speeds(tripOf(S.src), S.end).map(v => [v.t, Math.max(v.width / MOST.width, v.go / MOST.go, v.turn / MOST.turn)]).filter(v => v[1] > .5).sort((a, b) => b[1] - a[1]), out = [];
+  for (const [t] of L) if (out.length < SWIFT && ![...took, ...out].some(x => Math.abs(x - t) < 2 * HALF)) out.push(Math.max(HALF, Math.min(S.end - HALF, t)));
+  return out;
+};
+const starts = S.chapters.slice(1).map(c => c.a), fast = V.from === undefined ? swift(S, starts) : [];
+const fps = V.fps || (V.from === undefined ? 15 : 30), pieces = V.from !== undefined ? [[V.from, V.to]] : [...starts, ...fast].sort((a, b) => a - b).map(t => [Math.max(0, t - HALF), Math.min(S.end, t + HALF)]);
+if (!pieces.length) { console.log(`${S.key} says no chapters after its first: give --from and --to`); await quit(2); }
 const F = pieces.flatMap(([a, b], q) => Array.from({ length: Math.round((b - a) * fps) + 1 }, (_, i) => ({ s: a + i / fps, q }))), N = F.length, R = Array(N), file = i => path.join(out, `f${String(i).padStart(5, '0')}.jpg`), done = told('frame', N);
 
 // (in the page: a frame drawn, its change against the two before it, and, inside the canvas alone, its picture)
@@ -77,7 +87,7 @@ for (let i = 1; i < N; i++) {
 }
 const D = R.filter(o => o && o.d1), max = D.reduce((x, o) => (o.d1.mean > x.d1.mean ? o : x), D[0]), all = R.filter(Boolean);
 if (!D.length) await quit(1);
-line.push(`${N} frames, ${V.from === undefined ? `round ${pieces.length} chapters' beginnings` : `${sec(0)} to ${sec(N - 1)} s`} at ${fps} a second, ${w} x ${h}`, `change a frame: middle ${mid(D.map(o => o.d1.mean)).toFixed(5)} (99th percentile ${mid(D.map(o => o.d1.p99)).toFixed(3)}), most ${max.d1.mean.toFixed(5)} (${max.d1.p99.toFixed(3)}) at ${sec(R.indexOf(max))} s`,
+line.push(`${N} frames, ${V.from === undefined ? `round ${starts.length} chapters' beginnings${fast.length ? ` and ${fast.length} place${fast.length > 1 ? 's' : ''} where the way is fastest` : ''}` : `${sec(0)} to ${sec(N - 1)} s`} at ${fps} a second, ${w} x ${h}`, `change a frame: middle ${mid(D.map(o => o.d1.mean)).toFixed(5)} (99th percentile ${mid(D.map(o => o.d1.p99)).toFixed(3)}), most ${max.d1.mean.toFixed(5)} (${max.d1.p99.toFixed(3)}) at ${sec(R.indexOf(max))} s`,
   `draws ${Math.min(...all.map(o => o.calls))} to ${Math.max(...all.map(o => o.calls))}, triangles to ${Math.round(Math.max(...all.map(o => o.tris)) / 1000)}k`, bad.length ? `${bad.length} place${bad.length > 1 ? 's' : ''} to look at:` : 'no pop and no flicker found');
 for (const x of bad) line.push(`  ${sec(x.i)} s (f${String(x.i).padStart(5, '0')})  ${x.kind}: ${x.note}`);
 fs.writeFileSync(path.join(out, 'report.txt'), line.join('\n') + '\n'); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(R.map((o, i) => (o ? { s: sec(i), mean: o.d1 ? o.d1.mean : 0, p99: o.d1 ? o.d1.p99 : 0, calls: o.calls, tris: o.tris } : null))));

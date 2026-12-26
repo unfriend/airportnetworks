@@ -438,7 +438,7 @@ laid out), `import.mjs`, `way.mjs`, `typed.mjs`.
 
 ## The tools
 
-**shot.mjs** `<key> [--at 30,95] [--headset | --ar] [--six] [--explore <set> --ctl k=v]`
+**shot.mjs** `<key> [--at 30,95] [--headset | --ar] [--six] [--phone] [--explore <set> --ctl k=v]`
 
 - Tells: what the story looks like at its story seconds, on the page or from the headset's seat, one picture each and a
   contact sheet, with draws and triangles. With no `--at`: the story's own moments, else each chapter's middle.
@@ -447,25 +447,31 @@ laid out), `import.mjs`, `way.mjs`, `typed.mjs`.
   same over a drawn room, `--six` looks all ways round. Your head is 1.35 m over the floor. No lens, no edges of a glass.
 - `--ctl` takes the controls of explore mode: a scene's own, the fields of the story's `XDEF`, and in a film story `way=` a
   stop's name or a second (`--explore trip --ctl way=cell,o2=1`). A name it does not know is answered with those there are.
+- `--phone` looks at the story on an upright phone (390x844): a moment every 3 s and round each chapter's beginning, a
+  picture of each chapter's middle. A page's picture of nearly one colour is named: 97 % of what is free of the panel is
+  the same, and a thing stands before most of the view or none is to be seen (a thread before a plain backdrop is a
+  picture). That is a fade, or something the view stands in.
 
 **film.mjs** `<key> [--from 60 --to 75] [--headset | --ar] [--mp4 <file>]`
 
 - Tells: every frame of a stretch, none played, so two runs give the same film: where the picture pops or flickers
-  (`report.txt`, `worst.jpg`). With no stretch: a second and a half round the beginning of every chapter.
+  (`report.txt`, `worst.jpg`). With no stretch: a second and a half round the beginning of every chapter, and of up to six
+  places where the way of the view is fastest. `--panel` has the page's panel, bars and labels in the pictures too.
 - Run it: after a change to a hand-over, a fade, a sort order or anything that shimmers. About a minute with no stretch.
 - Read it: a place it names is a place to look at, not a fault. A camera that moves fast is named too.
 
 **cost.mjs** `<key> [--at 30,95 | --every 4] [--top 12] [--whose]`
 
 - Tells: about how many milliseconds an eye of a Quest 3 takes over each moment, and what takes them: solid, glass,
-  threads, beads, glow, in layers over the whole eye. `--whose` names the triangles.
+  threads, beads, glow, in layers over the whole eye. `--whose` names the triangles; moments of over 200,000 are listed.
 - Run it: `--every 4` before a story first goes to a headset, `--at` after a change to one scene.
 - Read it: the order of the moments is worth more than the numbers. 11.1 ms is a frame at 90 Hz, 9.4 ms is 85 % of it.
   A material nobody has measured counts as `other`, and the last lines name it: then the numbers are a guess.
 
 **seat.mjs** `<key> [--at 30,95 | --every 4] [--near .6]`
 
-- Tells: the nearest surface to your face at each moment, which way it is and whose, all six ways round.
+- Tells: the nearest surface to your face at each moment, which way it is and whose, all six ways round. With `--every`
+  it looks finer by itself where something is near, down to a third of a second.
 - Run it: after a change to the camera, to a set's size or place, or to anything you sit among.
 - Read it: under 0.35 m is a fault (`docs/agents/stories.md`, "A free head") and it exits 1, unless the story agreed to
   it. Dots, lines and labels are not counted. A lone pixel is told and is no fault.
@@ -487,12 +493,13 @@ laid out), `import.mjs`, `way.mjs`, `typed.mjs`.
 - Read it: `count` and the headset's column should stay within some 0.4 ms of each other (`netnear` is 1.5 too dear).
   Where they part, the prices in `count.mjs` are behind.
 
-**all.mjs** `<key> [--every 6] [--only shot,seat] [-j 2]`
+**all.mjs** `<key> [--every 3] [--only shot,seat] [-j 2]`
 
 - Tells: everything above that needs no headset, and whether the built `main.js` is what its sources build; one line
   each, one exit code, each tool's whole word in a file.
-- Run it: before a push of a story you worked on. Two to four minutes for a film story.
-- Read it: the lines that say FAIL, then the sheets. The opening runs last and alone, since it is a timing. A tool that says
+- Run it: before a push of a story you worked on. Some four minutes for a film story of 80 s, ten for one of seven minutes.
+- Read it: the lines that say FAIL, then those that say `look`, then the sheets. `look` is no failure: the tool names places
+  to look at, a pop, a moment of many triangles, a picture of nearly one colour. The opening runs last and alone, since it is a timing. A tool that says
   nothing, stops short of its last line, or falls silent for five minutes (the opening ten; `--patience`) has failed too.
 
 `lib.mjs` (what they know of a story), `page.mjs` (the story's page and the headset's seat), `count.mjs` (the prices),

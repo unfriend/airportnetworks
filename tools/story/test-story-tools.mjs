@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args } from '../lib/args.mjs';
 import { OPENING } from '../lib/manifest.mjs';
-import { root, FIELDS, readDecl, storyOf, momentsOf, middles, seconds, fill } from './lib.mjs';
+import { root, FIELDS, readDecl, storyOf, finer, momentsOf, middles, seconds, fill } from './lib.mjs';
 import { part } from './part.mjs';
 import { isFilm } from '../engine/groups.mjs';
 import { whyNot } from '../lib/refused.mjs';
@@ -70,6 +70,13 @@ async function steered(k) {
   if (r) ok(!r.own.some(c => c[1] === false) && of(r.idle, 'test_idle') === false && of(r.both, 'test_idle') === true && of(r.both, 'test_lets') === true && !pg.errors.length, `${k}: a control of explore mode that moves nothing is found, and one that waits for another is not taken for it (${r.own.length} of its own)`, [r, pg.errors]); await app.end();
 }
 
+// ---- in the page: a picture of one colour on an upright phone is told from any other (shot.mjs, --phone)
+async function plain(k, at) {
+  const { start } = await import('./page.mjs'), app = await start(), pg = await app.page(k, { w: 390, h: 844, lens: 0 }); await pg.at(at);
+  const r = await pg.p.evaluate(s => { const a = __k.flat(s), peek = t => HOST.cur.peek(t); peek("(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ color: 0x208040, transparent: true, depthTest: false, toneMapped: false })); m.renderOrder = 1e6; m.frustumCulled = false; const g = Object.values(GL.sets).find(x => x.group.visible).group; g.add(m); m.onBeforeRender = (r, s, c) => { m.matrixWorld.makeTranslation(0, 0, -1).premultiply(c.matrixWorld); m.modelViewMatrix.multiplyMatrices(c.matrixWorldInverse, m.matrixWorld); }; })()"); return [a, __k.flat(s)]; }, at); await app.end();
+  ok(r[0] && r[1] && !r[0].plain && r[1].plain && r[1].one > .98 && r[1].cover > .9 && !pg.errors.length, `${k}: a picture of one colour on a phone is told from the story's own (${Math.round(100 * r[1].one)} against ${Math.round(100 * r[0].one)} %)`, [r, pg.errors]);
+}
+
 // ---- what the stories declare
 {
   const files = keys.map(k => [k, path.join(PK, k, 'src', 'tools.json')]).filter(([, f]) => fs.existsSync(f)), wrong = files.flatMap(([k, f]) => readDecl(fs.readFileSync(f, 'utf8'), k).bad);
@@ -104,6 +111,13 @@ async function steered(k) {
   ok(built.length > 20 && !off.length, `${built.length} built stories: the title from story.json, the chapters and the end from the timeline (${none.length} without one: from the running story)`, off.join(' '));
   const S = fill({ key: 'x', chapters: [], end: null, decl: {} }, { chapters: [{ a: 0, b: 10 }, { a: 10, b: 25 }], end: 25 });
   ok(S.end === 25 && momentsOf(S).join() === '5,17.5' && momentsOf({ ...S, decl: { at: [3, 4] } }).join() === '3,4' && momentsOf({ ...S, decl: { at: [3, 4] } }, '1,2:4:3').join() === '1,2,3,4' && seconds('7.25').join() === '7.25', 'the moments: --at, else the story\'s own, else each chapter\'s middle; a:b:n shares a stretch out');
+}
+
+// (a skin that comes to .33 m for a second between two moments six, or three, seconds apart, and one that stays well away)
+{
+  const way = (from, far) => s => (s > from && s < from + 1 ? .33 : far), walk = async (f, h) => { const L = []; for (let s = 0; s <= 24; s += h) L.push([s, f(s)]); const least = [Math.min(...L.map(x => x[1]))], n = await finer(L, async s => { least.push(f(s)); return f(s); }); return [n, Math.min(...least)]; };
+  const near = await Promise.all([3.6, 7.2, 13.4, 19.7].map(a => walk(way(a, .46), 3))), away = await walk(() => 1.04, 3);
+  ok(near.every(r => r[1] === .33) && away[0] === 0, `what comes near for a second between two moments is found (${near.map(r => r[0]).join(', ')} moments more), and nothing more is looked at where nothing is near`, [near, away]);
 }
 
 // ---- nothing of one story in what they share
@@ -172,5 +186,6 @@ if (V.browser) {
   await unopened(k);
   await followed(k, +at);
   await steered(k);
+  await plain(k, +at);
 }
 console.log(`${n - bad} of ${n} checks passed`); process.exitCode = bad ? 1 : 0;
