@@ -8,7 +8,7 @@ const NETPROT = (() => {
   Z.ready = () => step > 3;
   Z.load = ms => {
     if (step > 3) return true; if (!step) { if (!MODELS.prep('net_map', ms)) return false; step = 1; return false; }
-    const A = k => MODELS.array('net_map', k), M = MODELS.meta('net_map');
+    const A = k => MODELS.arr('net_map', k), M = MODELS.meta('net_map');
     if (step === 1) { names = new TextDecoder().decode(A('names')).split('|'); index = new Map(names.map((s, i) => [s, i])); Z.n = M.n; Z.links = M.links; Z.held = A('held'); Z.home = A('home'); Z.own = A('own'); Z.all = A('all'); Z.places = M.places; Z.meta = M; step = 2; return false; }
     if (step === 2) { const L = A('links'), m = A('kinds').length; a = new Uint16Array(m); b = new Uint16Array(m); let k = 0, p = 0; for (let i = 0; i < Z.n; i++) { let last = i; for (;;) { let d = 0, s = 0, c; do { c = L[p++]; d |= (c & 127) << s; s += 7; } while (c > 127); if (!d) break; last += d; a[k] = i; b[k++] = last; } } Z.a = a; Z.b = b; step = 3; return false; }
     Z.G = NETMAP.graph(Z.n, a, b); Z.drawn = A('drawn'); const kinds = A('kinds'); Z.sure = i => { let c = 0; for (let k = kinds[i]; k; k &= k - 1) c++; return c; }; Z.kinds = kinds; step = 4; return true;
@@ -25,7 +25,7 @@ const NET_ROOM = ['#c9d2da', '#b7abf6', '#f0a2d8', '#79d2bd', '#ecd193', '#ff9a6
 function netMapSet(K, o) {
   const { THREE } = K, set = K.newSet(o.name || 'net_map'), L = (o.TRIP || TRIP).level(set, o.world), U = NETKIT.uni(), U2 = NETKIT.uni(), D = NETPROT, SUB = 5, MANY = Math.ceil(D.drawn.length * 1.45), PICK = 300, half = 16.2, q = v => Math.max(0, Math.min(255, Math.round(255 * (v / (2 * half) + .5))));
   FX.of(set).fog(3.2, .10); U2.uNetB = U.uNetB;
-  const info = D.meta[o.cell], scale = D.meta.scale, P = MODELS.array('net_map', o.cell), M = info.mid === false || !o.ride ? null : MODELS.array('net_map', o.cell + 'Mid'), GA = MODELS.array('net_map', o.cell + 'Gates'), n = D.n, mid = i => (M ? [q(M[2 * i] * scale), q(M[2 * i + 1] * scale)] : [0, 0]), ball = info.ball, tall = info.tall, UP = info.up;
+  const info = D.meta[o.cell], scale = D.meta.scale, P = MODELS.arr('net_map', o.cell), M = info.mid === false || !o.ride ? null : MODELS.arr('net_map', o.cell + 'Mid'), GA = MODELS.arr('net_map', o.cell + 'Gates'), n = D.n, mid = i => (M ? [q(M[2 * i] * scale), q(M[2 * i + 1] * scale)] : [0, 0]), ball = info.ball, tall = info.tall, UP = info.up;
   const pos = new Float32Array(3 * n); for (let i = 0; i < 3 * n; i++) pos[i] = P[i] * scale; const V = i => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]];
   // (what lies in the nucleus is seen through its wall: it takes its depth from where the way of looking goes in, and is the dimmer the deeper it lies)
   const uBall = { value: new THREE.Vector4(...ball) }, uTint = { value: new THREE.Vector4(1, .32, .26, 0) }, uMain = { value: new THREE.Vector4(0, 0, 0, 0) }, uBig = { value: 1 }, HEAD = (o.ride ? o.ride.head : '') + `

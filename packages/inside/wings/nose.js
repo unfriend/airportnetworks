@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/nose.mjs and packages/infection/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'nose', make: function (O) {
 'use strict';
-const { FX, HOST, KEY, T, TEXT, THREE, inSlices, inTurn, late, late8 } = O;
+const { FX, HOST, KEY, NETPROT, T, TEXT, THREE, inSlices, inTurn, late, late8, netMapSet } = O;
 const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('infection', f);
 const wayPath=Object.assign(function(keys,o={}){
@@ -1527,7 +1527,11 @@ light *= on * mix(1.0, 0.15, smoothstep(0.0, 0.16, uGrab)) * uBoost; if (iAux.z 
 });
 SETS.core.prep=ms=>MODELS.prep('core',ms);
 SETS.core.world={unit:1e-6,at:TRIP.at(1.3e-6,-17e-6,-4e-6),lw:[-5.4,-5.6,-12,-12],near:4.6e-6,far:18,when:[[MARK.gate-13.4,MARK.out+2]]};
-const WING_D = { sets: {"head":{"lw":[-0.45,-0.7,-3.2,-3.7],"at":150},"carpet":{"lw":[-2.2,-2.6,-12,-12],"at":160},"cell":{"lw":[-4.6,-4.7,-12,-12],"at":203},"virus":{"lw":[-5.72,-5.95,-12,-12],"at":202.95,"fork":"virus"},"core":{"lw":[-5.4,-5.6,-12,-12],"at":299.54,"fork":"nucleus"}}, tracks: {"head_open":[0,[124.03,2.73,0,1],[321.65,2.27,1,0],[330.67,1.09,0,1],[353.59,1.55,1,0]],"head_air":[0,[124.75,8.18,0,1]],"head_catch":[0,[138.44,4.55,0,1],[311.65,0.09,1,0],[330.04,1.09,0,1],[344.23,0.09,1,0]],"carpet_whole":[0,[311.65,0.09,0,1],[322.55,0.09,1,0],[344.68,0.09,0,1],[354.36,0.09,1,0]],"carpet_ring":[0,[312.01,2.36,0,0.07],[314.37,5.82,0.07,0.8],[344.95,0.91,0,0.024],[347.77,4.18,0.024,0.34]],"carpet_alarm":[0,[346.59,3.45,0,1]],"virus_anti":[0,[336.77,4.91,0,0.74],[341.68,3.09,0.74,1]],"virus_out":[0,[302.45,7.73,0,1]],"virus_in":[0,[185.76,13.18,0,0.17],[201.49,5.09,0.17,0.4],[211.55,6.36,0.4,1]],"cell_ride":[0,[219.91,15.5,0,1]],"cell_acid":[0,[234.34,4.73,0,1]],"cell_melt":[0,[239.96,8.64,0,0.7],[249.46,3.64,0.7,1]],"cell_go":[0,[253.65,8.73,0,0.5],[263.61,5.45,0.5,1]],"cell_full":[0,[297.72,5.45,0,1]],"core_copy":[0,[271.76,6.36,0,1]],"core_net":[0,[277.95,6.36,0,1]],"core_grab":[0,[292.26,5.45,0,1]],"core_gate":[0,[262.42,11.95,0,1]]}, site: WORLD.SITE, turn: [0,0,0,1], unit: 1, params: function (S, V, k) {
+SETS.net_map=inSlices(function*(K){const set=netMapSet(K,{TRIP,cell:'airway',world:SETS.net_map.world});if(late())yield;return set;});
+SETS.net_map.world={unit:1e-6,at:WORLD.SITE,lw:[-4.3,-4.55,-5.75,-5.95]};
+SETS.net_map.prep=ms=>NETPROT.load(ms);
+const WING_D = { sets: {"head":{"lw":[-0.45,-0.7,-3.2,-3.7],"at":150},"carpet":{"lw":[-2.2,-2.6,-12,-12],"at":160},"cell":{"lw":[-4.6,-4.7,-12,-12],"at":203},"virus":{"lw":[-5.72,-5.95,-12,-12],"at":202.95,"fork":"virus"},"core":{"lw":[-5.4,-5.6,-12,-12],"at":299.54,"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-5.75,-5.95],"at":203}}, tracks: {"head_open":[0,[124.03,2.73,0,1],[321.65,2.27,1,0],[330.67,1.09,0,1],[353.59,1.55,1,0]],"head_air":[0,[124.75,8.18,0,1]],"head_catch":[0,[138.44,4.55,0,1],[311.65,0.09,1,0],[330.04,1.09,0,1],[344.23,0.09,1,0]],"carpet_whole":[0,[311.65,0.09,0,1],[322.55,0.09,1,0],[344.68,0.09,0,1],[354.36,0.09,1,0]],"carpet_ring":[0,[312.01,2.36,0,0.07],[314.37,5.82,0.07,0.8],[344.95,0.91,0,0.024],[347.77,4.18,0.024,0.34]],"carpet_alarm":[0,[346.59,3.45,0,1]],"virus_anti":[0,[336.77,4.91,0,0.74],[341.68,3.09,0.74,1]],"virus_out":[0,[302.45,7.73,0,1]],"virus_in":[0,[185.76,13.18,0,0.17],[201.49,5.09,0.17,0.4],[211.55,6.36,0.4,1]],"cell_ride":[0,[219.91,15.5,0,1]],"cell_acid":[0,[234.34,4.73,0,1]],"cell_melt":[0,[239.96,8.64,0,0.7],[249.46,3.64,0.7,1]],"cell_go":[0,[253.65,8.73,0,0.5],[263.61,5.45,0.5,1]],"cell_full":[0,[297.72,5.45,0,1]],"core_copy":[0,[271.76,6.36,0,1]],"core_net":[0,[277.95,6.36,0,1]],"core_grab":[0,[292.26,5.45,0,1]],"core_gate":[0,[262.42,11.95,0,1]]}, site: WORLD.SITE, turn: [0,0,0,1], unit: 1, params: function (S, V, k) {
+    if (k === 'net_map') { Object.assign(S, V.nets); return; }
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'head') { S.head_open = sm((-.62 - V.lw) / .34); S.head_air = 1; S.head_catch = 0; }
