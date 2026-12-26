@@ -8,15 +8,15 @@ from scipy.spatial.transform import Rotation as Ro
 nz = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 
-YOU = {'nose/nose-hump-incr': .25, 'nose/nose-scale-vert-incr': .12, 'chin/chin-prominent-decr': .15, 'mouth/mouth-lowerlip-volume-incr': .15, 'cheek/*-cheek-volume-incr': .35, 'head/head-oval': .3, 'forehead/forehead-nubian-incr': .15, 'eyes/*-eye-bag-incr': .15, 'mouth/mouth-trans-down': .45, 'chin/chin-height-incr': .25}
+YOU = {'nose/nose-hump-incr': .25, 'nose/nose-scale-vert-incr': .12, 'chin/chin-prominent-decr': .15, 'mouth/mouth-lowerlip-volume-incr': .15, 'cheek/*-cheek-volume-incr': .75, 'head/head-fat-incr': .25, 'chin/chin-bones-decr': .35, 'head/head-oval': .3, 'forehead/forehead-nubian-incr': .15, 'eyes/*-eye-bag-incr': .15, 'mouth/mouth-trans-down': .45, 'chin/chin-height-incr': .25, 'mouth/mouth-angles-up': .3}
 # who they are. skin: which of the atlas's two bodies; body: the MakeHuman mixture that comes nearest to it; up, fore, hand, ankle, hipz, midx: how the atlas's body stands (metres, read off its
 # slices); set: the trunk's own scale (never over 5 % closer) and place in the figure; head: the face's mixture (hers is "you" of the flu story, so its section fits), nudge: MakeHuman's own shapes
 # laid on after the wrap, where there is room over the organs
 WHO = dict(
-    w=dict(skin='f', tall=1.658, body=dict(sex=0, age=42, muscle=.45, weight=.85, height=.5, prop=.5, kin=[.05, .1, .85]), up=[.125, -.30, .04], fore=[.10, -.19, .045], hand=[.03, -.075, .02], ankle=(.128, -.085, 8), hipz=-.075, midx=-.006,
-           scale=[.97, 1, .95], shift=[0, 0, .067], head=dict(who=dict(sex=.12, age=31, muscle=.5, weight=.47, kin=[.08, .3, .62], more=YOU), tall=1.670), nudge={}),
-    m=dict(skin='m', tall=1.824, body=dict(sex=1, age=36, muscle=.6, weight=.62, height=.5, prop=.5, kin=[.05, .1, .85]), up=[.115, -.29, .02], fore=[.105, -.20, .04], hand=[.05, -.07, .03], ankle=(.195, -.09, 14), hipz=0., midx=.002,
-           scale=[1, 1, 1], shift=[0, 0, -.006], head=dict(who=dict(sex=1, age=33, muscle=.62, weight=.5, kin=[.25, .1, .65], more={}), tall=1.80), nudge={}))
+    w=dict(skin='f', tall=1.658, body=dict(sex=0, age=38, muscle=.55, weight=.80, height=.5, prop=.5, kin=[.05, .1, .85]), limb=dict(sex=0, age=36, muscle=.52, weight=.66, height=.5, prop=.6, kin=[.05, .1, .85]), slim=[(.52, .66, .05, 1, .030), (.60, .66, .05, 0, .014), (.76, .84, .05, -1, .022)], head_at=[0, .012, -.022], up=[.125, -.30, .04], fore=[.10, -.19, .045], hand=[.03, -.075, .02], ankle=(.128, -.085, 8), hipz=-.075, midx=-.006,
+           scale=[.97, 1, .95], shift=[0, 0, .067], head=dict(who=dict(sex=.12, age=31, muscle=.5, weight=.47, kin=[.08, .3, .62], more=YOU), tall=1.670, mood={}), nudge={}),
+    m=dict(skin='m', tall=1.824, body=dict(sex=1, age=34, muscle=.72, weight=.60, height=.5, prop=.5, kin=[.05, .1, .85]), limb=dict(sex=1, age=34, muscle=.66, weight=.60, height=.5, prop=.6, kin=[.05, .1, .85]), slim=[(.52, .68, .05, 0, .012), (.76, .85, .05, -1, .022)], head_at=[0, .010, -.024], up=[.115, -.29, .02], fore=[.105, -.20, .04], hand=[.05, -.07, .03], ankle=(.195, -.09, 14), hipz=0., midx=.002,
+           scale=[1, 1, 1], shift=[0, 0, -.006], head=dict(who=dict(sex=1, age=32, muscle=.6, weight=.5, kin=[.12, .16, .72], more={'nose/nose-scale-horiz-decr': .35, 'nose/nose-point-width-decr': .3, 'nose/nose-hump-incr': .1, 'nose/nose-volume-decr': .15, 'nose/nose-point-up': .2, 'mouth/mouth-angles-up': .35, 'chin/chin-prominent-incr': .3, 'chin/chin-height-incr': .2, 'head/head-oval': .55, 'head/head-back-scale-depth-incr': .2, 'mouth/mouth-scale-horiz-decr': .25, 'mouth/mouth-upperlip-height-incr': .25, 'eyes/*-eye-bag-decr': .6, 'eyes/*-eye-push1-in': .3, 'cheek/*-cheek-inner-incr': .25}), tall=1.80, mood={}), nudge={}))
 
 
 @functools.lru_cache(None)
@@ -79,8 +79,8 @@ def stand(v, P, p=None, w=None):
         for i in range(1, 6):
             for j in range(1, 4):
                 c = A['curl'][i - 1] * (1, 1.25, .8)[j - 1]; 
-                if i > 1: T[f'finger{i}-{j}.{s}'] = -across * c * k + (palm * A.get('spread', 0) * (i - 3) * k if j == 1 else 0)
-                else: T[f'finger1-{j}.{s}'] = nz(np.cross(b(f'finger1-1.{s}') - b(f'finger1-3.{s}'), palm)) * 0 + np.array(A.get('thumb', [0, 0, 0])) * [1, k, k] * (1, .6, .4)[j - 1]
+                if i > 1: T[f'finger{i}-{j}.{s}'] = across * c + (palm * A.get('spread', 0) * (i - 3) * k if j == 1 else 0)
+                elif j == 1: t = nz(b(f'finger1-3.{s}') - b(f'finger1-1.{s}')); T[f'finger1-1.{s}'] = nz(np.cross(t, nz(f2 - wr))) * A.get('thumb', 0) + nz(np.cross(t, palm)) * A.get('in', 0)
     G['root'] = rootQ
     o, J = turned(v, T, G, p, w); H = np.asarray(P['hip'], float); return o + H, {n: (q, t + H, p + H) for n, (q, t, p) in J.items()}
 
@@ -110,17 +110,34 @@ def wrap(v, f, tv, tf, w, stiff=(400, 120, 40, 15), hold=1e-3, tris=None):
 def share(*q): R = M.rig(); return R['w'][:, [i for n, i in R['ix'].items() if any(x in n for x in q)]].sum(1)
 HANDS, FEET, HEAD = ('wrist', 'finger', 'metacarpal'), ('foot', 'toe'), ('head', 'jaw', 'neck03', 'special', 'oris', 'levator', 'oculi', 'orbic', 'tempor', 'risor', 'tongue', 'eye')
 def grown(w, tall): f, _ = cage(); v = M.morph(w); u = v[np.unique(f)]; s = tall / np.ptp(u[:, 1]); v = v * s; v[:, 1] -= u[:, 1].min() * s; return v
-def like_atlas(k):   # MakeHuman's mesh with the atlas's skin for its form (all but head, hands and feet), as the atlas's body stands: x from its middle, y from its soles, z the atlas's
-    a = WHO[k]; z = np.load(os.path.join(os.environ['SHELL_TMP'], f"skin-{a['skin']}.npz")); tv = z['v']; tv = tv - [a['midx'], tv[:, 1].min(), 0]; f, _ = cage(); T = M.tris(f)
-    v = grown(a['body'], np.ptp(tv[:, 1])); v[:, 2] += a['hipz'] - bone(v, 'upperleg01.L')[2]; arm = dict(up=a['up'], fore=a['fore'], hand=a['hand'], palm=[.25, 0, 1], curl=[0, 3, 3, 3, 3], clav=[0, 0, 0]); x, y, o = a['ankle']
-    v, _ = stand(v, dict(hip=[0, -.004, 0], roll=0, spine={}, foot={'L': (x, y, o), 'R': (-x, y, o)}, arm={'L': arm, 'R': arm}))
-    w = np.clip(1 - 3 * share(*HANDS), 0, 1) * np.clip(1 - 3 * share(*FEET), 0, 1) * np.clip(1 - 2.5 * share(*HEAD), 0, 1); w[np.linalg.norm((v - [0, .485 * a['tall'], v[:, 2].mean()]) * [1, 1, .3], axis=1) < .075] = 0
-    on = np.zeros(len(v), bool); on[np.unique(f)] = 1; w[~on] = 0; return wrap(v, f, tv, z['f'], w, (3000, 600, 150, 40, 15, 8))[0]
+def atlas(s):   # the organs' meshes, {name: (points, triangles)}, metres
+    import json; D = os.environ.get('HRA', '') + '/'; H = json.load(open(D + s + '2.json')); b = open(D + s + '2.bin', 'rb').read(); return {h['name']: (np.frombuffer(b, np.float32, h['v'] * 3, h['off']).reshape(-1, 3).astype(float), np.frombuffer(b, np.uint32, h['t'] * 3, h['off'] + h['v'] * 12).reshape(-1, 3)) for h in H}
+def poisson(v, ref, f, hold):   # the points that are not held take ref's own way of bending between those that are
+    n = len(v); L = laplace(f, n); BB = (L.T @ L).tocsc(); fr = np.where(~hold)[0]; hd = np.where(hold)[0]; d = v - ref; o = d.copy(); A = BB[fr][:, fr] + 1e-9 * identity(len(fr)); o[fr] = splu(A.tocsc()).solve(-(BB[fr][:, hd] @ d[hd])); return ref + o
+def spare(k, x, f):   # how far the skin may go in at each point: never nearer to an organ than 17 mm, to spine and ribs than 11, and only as far as it is wished: belly and waist, upper back
+    a = WHO[k]; o = atlas(a['skin']); T = M.tris(f); N = normals(x, T); h = a['tall']; at = np.array([a['midx'], sole(k), 0]); d = np.full(len(x), 9.)
+    for n, (p, q) in o.items():
+        if n in ('skin', 'eyes', 'brain', 'cord', 'nodes', 'bones', 'mouth'): continue
+        t, i = cKDTree(p - at).query(x); d = np.minimum(d, t - (.011 if n == 'spine' else .017))
+    y, z = x[:, 1] / h, N[:, 2]; arms = share('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal'); m = np.zeros(len(x))
+    for y0, y1, soft, way, deep in a['slim']: m = np.maximum(m, sm(y0 - soft, y0, y) * (1 - sm(y1, y1 + soft, y)) * (sm(-.2, .5, z) if way > 0 else sm(-.2, .5, -z) if way < 0 else 1) * deep)
+    c = np.zeros(len(x), bool); c[np.unique(f)] = 1; m[~c] = 0; m *= 1 - sm(.1, .4, arms); lim = np.minimum(np.maximum(d, 0), m); L = laplace(f, len(x)); g = lim.copy()
+    for i in range(60): g = np.minimum(lim, g - .6 * (L @ g)) if i < 45 else g - .5 * (L @ g)
+    return g[:, None] * N
+@functools.lru_cache(None)
+def like_atlas(k):   # MakeHuman's mesh with the atlas's skin for its trunk, as the atlas's body stands (x from its middle, y from its soles, z the atlas's); limbs of its own
+    a = WHO[k]; z = np.load(os.path.join(os.environ['SHELL_TMP'], f"skin-{a['skin']}.npz")); tv = z['v']; tv = tv - [a['midx'], tv[:, 1].min(), 0]; f, _ = cage(); arm = dict(up=a['up'], fore=a['fore'], hand=a['hand'], palm=[.25, 0, 1], curl=[0, 3, 3, 3, 3], clav=[0, 0, 0]); X, Y, o = a['ankle']
+    def posed(mix): v = grown(mix, np.ptp(tv[:, 1])); v[:, 2] += a['hipz'] - bone(v, 'upperleg01.L')[2]; return stand(v, dict(hip=[0, -.004, 0], roll=0, spine={}, foot={'L': (X, Y, o), 'R': (-X, Y, o)}, arm={'L': arm, 'R': arm}))[0]
+    v = posed(a['body']); lv = posed(a['limb']); w = np.clip(1 - 3 * share(*HANDS), 0, 1) * np.clip(1 - 3 * share(*FEET), 0, 1) * np.clip(1 - 2.5 * share(*HEAD), 0, 1); w[np.linalg.norm((v - [0, .485 * a['tall'], v[:, 2].mean()]) * [1, 1, .3], axis=1) < .075] = 0
+    c = np.zeros(len(v), bool); c[np.unique(f)] = 1; w[~c] = 0; x = wrap(v, f, tv, z['f'], w, (3000, 600, 150, 60))[0]; x += spare(k, x, f) * -1
+    for s, lo, hi in [(s, q, r) for s in ('.L', '.R') for q, r in ((('upperarm02' + s, 'lowerarm', 'wrist', 'finger', 'metacarpal'), ('upperarm01', 'shoulder01')), (('upperleg02' + s, 'lowerleg', 'foot', 'toe'), ('upperleg01',)))]:   # each limb its own from the middle of its upper half on
+        g = 1 if s == '.L' else -1; one = (v[:, 0] * g > 0) & c; far = share(*[q if q.endswith(s) else q for q in lo]) * one; near = share(*[q + s for q in hi]); ring = one & (abs(far - .5) < .3); mv = (x - lv)[ring].mean(0); hold = ~((far > .02) & (far < .97) & one) ; y = np.where((far >= .97)[:, None], lv + mv, x); x = np.where(one[:, None], poisson(y, lv, f, hold), x)
+    return x
 
 
 # the quiet shift of weight that a standing body has: the pelvis and the shoulders lean against each other a little, and the trunk follows in one soft bend. The organs take the same bend (fit.json), so
 # it is kept to two numbers for each height: x += X(y), y += x R(y). [share of the height, X in mm, R in degrees]
-BEND = dict(w=[(0, -21, -2.6), (.50, -21, -2.6), (.58, -17, -1.5), (.66, -9, .3), (.75, -5, 1.7), (.83, -5, 1.9), (.88, -6, .8), (1.02, -6, 0)], m=[(0, -20, -2.2), (.51, -20, -2.2), (.59, -16, -1.2), (.67, -8, .3), (.76, -4, 1.5), (.84, -4, 1.6), (.89, -5, .6), (1.02, -5, 0)])
+BEND = dict(w=[(0, -28, -3.6), (.50, -28, -3.6), (.58, -23, -2.1), (.66, -13, .3), (.75, -7, 2.3), (.83, -7, 2.6), (.88, -8, 1.2), (1.02, -9, 0)], m=[(0, 26, 3.0), (.51, 26, 3.0), (.59, 21, 1.7), (.67, 11, -.3), (.76, 6, -1.9), (.84, 6, -2.1), (.89, 6, -.9), (1.02, 7, 0)])
 STEP = .05
 @functools.lru_cache(None)
 def bend(k):   # as tables, a value every 5 cm of height
@@ -133,15 +150,27 @@ def placed(k, p, raw=True):
     a = WHO[k]; p = np.asarray(p, float) - ([a['midx'], sole(k), 0] if raw else 0); return bent(k, p * a['scale'] + a['shift'])
 
 
-ARM = dict(up=[.17, -1, -.03], fore=[.06, -1, .26], hand=[-.02, -1, .16], palm=[1, .05, .22], curl=[0, 11, 15, 18, 20], clav=[0, 0, 0], thumb=[0, 0, 0])
+ARM = dict(up=[.21, -1, -.03], fore=[.13, -1, .21], hand=[.07, -1, .20], palm=[1, .03, -.22], curl=[0, 1, 3, 6, 8], clav=[0, 0, -5], thumb=15, spread=-2.5)
 POSE = dict(
-    w=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [1, 2, 1.2], 'head': [3.5, 5, 1.6]}, foot={'R': (-.052, -.030, 9), 'L': (.118, .040, 24)}, arm={'R': dict(ARM), 'L': dict(ARM, up=[.20, -1, -.07], fore=[.05, -1, .34])}),
-    m=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [1, -2, .8], 'head': [2, -5, 1.2]}, foot={'R': (-.062, -.050, 10), 'L': (.150, .025, 26)}, arm={'R': dict(ARM, up=[.19, -1, -.04]), 'L': dict(ARM, up=[.21, -1, -.08], fore=[.06, -1, .32])}))
+    w=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [1, 3, 1.6], 'head': [5, 6, 2.2]}, foot={'R': (-.060, -.034, 10), 'L': (.122, .052, 28)}, arm={'R': dict(ARM), 'L': dict(ARM, up=[.23, -1, -.04], fore=[.08, -1, .36], hand=[.0, -1, .34], palm=[1, .10, -.10], curl=[0, -3, 0, 2, 4])}),
+    m=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [1, 4, -1.4], 'head': [3, 8, -2.0]}, foot={'L': (.074, -.046, 12), 'R': (-.150, .046, 27)}, arm={'L': dict(ARM, up=[.20, -1, -.02], fore=[.10, -1, .16], hand=[.05, -1, .14], palm=[1, .03, -.10], clav=[0, 0, -2]), 'R': dict(ARM, up=[.23, -1, -.09], fore=[.15, -1, .24], hand=[.08, -1, .30], curl=[0, 4, 7, 10, 12], clav=[0, 0, -2])}))
+def quiet(k):   # the head: its own mixture, eyes closed, the mouth at rest
+    h = WHO[k]['head']; v = grown(h['who'], h['tall']); s = h['tall'] / np.ptp(M.morph(h['who'])[np.unique(cage()[0])][:, 1])
+    for n, q in {'eye-left-closure': 1., 'eye-right-closure': 1., **h.get('mood', {})}.items(): v = v + q * M.unit(h['who'], n) * s
+    return v
 @functools.lru_cache(None)
 def rest(k):   # the body in the atlas's stand, in the figure's measure, bent; its own head joined on
-    a = WHO[k]; x = like_atlas(k); h = a['head']; H = grown(h['who'], h['tall']); x = x * a['scale'] + a['shift']; sk = share('head') > .9; c = np.zeros(len(x), bool); c[np.unique(cage()[0])] = 1; sk &= c
-    H = H + (x[sk].mean(0) - H[sk].mean(0)); w = sm(.25, 1, share(*HEAD))[:, None]; J = np.zeros(len(x), bool); 
-    for q in ('head', 'neck03', 'jaw', 'eye.L', 'eye.R'):   # (the head's own joints go with it)
-        for e in ('head', 'tail'): J[M.rig()[e][M.rig()['ix'][q]]] = 1
-    w[J] = 1; x = x * (1 - w) + H * w; return bent(k, x)
-def figure(k, pose=None): v = rest(k); return stand(v, pose or POSE[k])
+    a = WHO[k]; R = M.rig(); x = like_atlas(k); H = quiet(k); f, _ = cage(); x = x * a['scale'] + a['shift']; c = np.zeros(len(x), bool); c[np.unique(f)] = 1; sk = (share('head') > .9) & c; b0 = lambda v: v[sk].mean(0)
+    H = H + (b0(x) - b0(H)) + a.get('head_at', [0, 0, 0]); hd = share('neck02', 'neck03', *HEAD[:2], *HEAD[3:]) ; jaw = share('head', *HEAD[1:2], *HEAD[3:]); y0, y1 = (bone(H, n)[1] for n in ('neck01', 'head'))
+    head = jaw > .55; trunk = share('neck01', 'neck02', 'neck03', *HEAD) < .12; y = poisson(np.where(head[:, None], H, x), H, f, (head | trunk) & c | ~c); J = np.zeros(len(x), bool)
+    y[~c] = x[~c]
+    for q in ('neck01', 'neck02', 'neck03', 'head', 'jaw', 'eye.L', 'eye.R'):   # (the head's own joints go with it, the neck's between)
+        for e in ('head', 'tail'):
+            i = R[e][R['ix'][q]]; w = {'neck01': .35, 'neck02': .7}.get(q, 1) if e == 'head' else {'neck01': .7}.get(q, 1); y[i] = x[i] * (1 - w) + H[i] * w
+    return bent(k, y)
+def figure(k, pose=None):   # both soles flat on the plinth
+    v = rest(k); P = pose or POSE[k]; f = np.unique(cage()[0]); lift = {s: 0. for s in 'LR'}
+    for i in range(3):
+        o, J = stand(v, dict(P, lift=lift)); 
+        for s in 'LR': lift[s] -= o[f][share('foot.' + s, 'toe')[f] * ((o[f][:, 0] > (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2) == (s == 'L')) > .5][:, 1].min()
+    return o, J

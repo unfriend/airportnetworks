@@ -1,0 +1,192 @@
+# The two figures of "Inside us": sculpted, baked, thinned out and written as data/shell.bin.
+#   HRA=.. HALL_SRC=.. SHELL_TMP=.. node tools/forms/python.mjs packages/inside/src/models/shell.py
+# Sources: MakeHuman's base mesh and morphs (CC0 1.0), laid onto the skins of the Human Reference Atlas's united female and male (v1.10, CC BY 4.0) so that its organs fit; bones BodyParts3D 4.0
+# (CC BY 4.0) as packages/future has them. Hair, clothes, relief and pose are our own numbers. notes/shell.md tells how it is made.
+import os, sys, functools, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import shell_body as B, shell_fine as F, shell_hair as H
+from shell_body import nz, sm
+TMP = os.environ.get('SHELL_TMP', '.'); G = lambda x, s: np.exp(-(x / s) ** 2)
+
+
+def eased(q, w, n, way=0, lam=.6):   # the cage smoothed where w is over nought; way 1: only outwards (cloth over a hollow), -1 only inwards
+    L = B.laplace(q.f, len(q.v)); v = q.v.copy()
+    for _ in range(n):
+        d = -lam * (L @ v) * w[:, None]
+        if way: N = B.normals(v, q.tris()); s = (d * N).sum(1); d *= (np.sign(s) == way)[:, None]
+        v = v + d
+    q.v = v; return q
+
+
+def flat(q, i, r, R):   # what stands out within r of a point goes: its place is taken by the smooth cup that fits the skin round it (r to R)
+    v = q.v; p = v[i]; N = B.normals(v, q.tris()); d = np.linalg.norm(v - p, axis=1); near = d < R; n = nz(N[near].mean(0)); a = nz(np.cross(n, [0, 1, 0])); b = np.cross(n, a); same = near & (N @ n > .2); x, y, z = (v - p) @ a, (v - p) @ b, (v - p) @ n
+    u = lambda m: np.stack([np.ones(m.sum()), x[m], y[m], x[m] ** 2, x[m] * y[m], y[m] ** 2, x[m] ** 3, x[m] ** 2 * y[m], x[m] * y[m] ** 2, y[m] ** 3], 1); g = same & (d > r); w = np.sqrt(np.clip(d[g] / r, 0, 3)); c = np.linalg.lstsq(u(g) * w[:, None], z[g] * w, rcond=None)[0]; m = same; t = u(m) @ c; e = 1 - sm(r * .9, R * .95, d[m]); v = v.copy(); v[m] += (e * (t - z[m]))[:, None] * n; q.v = v; return q
+
+
+@functools.lru_cache(None)
+def marks(k):   # where things are on a body: joints, and places of the skin met from the front
+    v, J = B.figure(k); j = {n: p for n, (Q, t, p) in J.items()}; return j, J
+def ell(p, c, r): return np.linalg.norm((p - np.asarray(c)) / np.asarray(r, float), axis=1)
+CLOTH = dict(w=dict(front=-.050, back=-.020, half=.090, up=.085, hole=.012, low=.125, leg=.36, waist=.583), m=dict(front=-.030, back=.0, half=.092, up=.080, hole=.012, low=.14, leg=.44, waist=.572))
+def cloth(k, p, n, arm=None):   # how far inside the top (over 0) and the shorts a place lies, along the skin, metres
+    j, _ = marks(k); c = CLOTH[k]; h = B.WHO[k]['tall']; N = j['neck01']; notch = NOTCH[k]; d = []
+    x = p[:, 0] - N[0]; fr = sm(-.035, .035, p[:, 2] - N[2] + .0); y0 = fr * (notch[1] + c['front']) + (1 - fr) * (N[1] + c['back']); u = np.clip(abs(x) / c['half'], 0, 2); f = y0 + c['up'] * u ** 2.4 - p[:, 1]; gx = c['up'] * 2.4 * u ** 1.4 / c['half'] * np.sign(x); g = np.stack([gx, -np.ones(len(p)), np.zeros(len(p))], 1); d.append(f / np.linalg.norm(g - n * (g * n).sum(1, keepdims=True), axis=1).clip(.35))
+    for s, q in ((1, '.L'), (-1, '.R')):
+        S = j['upperarm01' + q]; a = nz(np.array([s * 1., .22, .0])); A = S + [-s * c['hole'], 0, 0]; f = -(p - A) @ a; g = -np.tile(a, (len(p), 1)); f = np.where((p[:, 0] - N[0]) * s < 0, 1, f); f = f / np.linalg.norm(g - n * (g * n).sum(1, keepdims=True), axis=1).clip(.4); y = S[1] - c['low']; low = p[:, 1] < y; d.append(np.where(low, 1, f))
+    top = np.min(d, 0); L = []
+    if arm is not None: top = np.where(arm > .5, -1, top)
+    for s, q in ((1, '.L'), (-1, '.R')):
+        a0, a1 = j['upperleg01' + q], j['lowerleg01' + q]; ax = nz(a1 - a0); t = nz(ax + [s * -.10, 0, 0]); f = np.linalg.norm(a1 - a0) * c['leg'] - (p - a0) @ t; g = -np.tile(t, (len(p), 1)); f = f / np.linalg.norm(g - n * (g * n).sum(1, keepdims=True), axis=1).clip(.4); L.append(np.where((p[:, 0] - (j['upperleg01.L'][0] + j['upperleg01.R'][0]) / 2) * s < 0, 1, f))
+    leg = np.min(L, 0); X, R = B.bend(k); r = np.interp(c['waist'] * h, np.arange(41) * B.STEP, R); w = nz(np.array([-r, 1, .06])); at = np.array([0, c['waist'] * h, 0]); f = (p - at) @ w; f = f / np.linalg.norm(w - n * (n @ w)[:, None], axis=1).clip(.4)
+    return top, leg, f
+def hem(d, thick, band, deep=.0005):   # a cloth's edge: up from the skin, a rolled band, the seam behind it
+    return thick * sm(-.0002, .0014, d) + .0008 * sm(0, .0016, d) * (1 - sm(band - .0012, band + .0004, d)) * (1 + .15 * np.cos((d / band - .5) * np.pi * 2)) - deep * G(d - band - .0002, .0009)
+NOTCH = dict(w=[-.008, 1.356, .035], m=[-.008, 1.512, .055])   # (between the collarbones; found on the skin)
+
+
+def cagefit(k):   # the posed cage, eased where the clothes lie over a hollow
+    v, J = B.figure(k); q = F.cage(k, v); W = q.W; ix = B.M.rig()['ix']; sh = lambda *n: W[:, [i for a, i in ix.items() if any(b in a for b in n)]].sum(1); h = B.WHO[k]['tall']; j, _ = marks(k); p = q.v; hip = (j['upperleg01.L'] + j['upperleg01.R']) / 2
+    uv = np.zeros((len(p), 2)); uv[q.f.ravel()] = q.t[q.ft.ravel()]
+    for t in ((.325, .70), (.435, .70)): i = np.linalg.norm(uv - t, axis=1).argmin(); q = flat(q, i, *dict(w=(.024, .050), m=(.022, .050))[k])   # breasts without nipples
+    i = np.linalg.norm(uv - (.38, .565), axis=1).argmin(); at = q.v[i].copy(); q = flat(q, i, .016, .036); q.v = q.v - .0022 * G(np.linalg.norm(q.v - at, axis=1), .011)[:, None] * B.normals(q.v, q.tris())   # (the navel: a hint under the cloth)
+    f = (1 - sm(.0, 1., np.linalg.norm((q.v[:, :2] - hip[:2] - [0, dict(w=-.050, m=-.062)[k]]) / dict(w=[.050, .060], m=[.060, .066])[k], axis=1))) * sm(hip[2] + .02, hip[2] + .06, q.v[:, 2]); q.v = q.v + f[:, None] * np.array([0, -.35, 1]) * dict(w=.008, m=.017)[k]
+    c = hip + [0, -.055, .03]; q = eased(q, 1 - sm(.6, 1.1, ell(q.v, c, [.045, .060, .10])), dict(w=10, m=5)[k]); legs = sh('lowerleg', 'foot', 'toe') + sm(.45, .8, sh('upperleg02')); back = (1 - sm(0, .5, legs)) * sm(hip[1] - .12, hip[1] - .07, p[:, 1]) * (1 - sm(hip[1] + .07, hip[1] + .12, p[:, 1])) * sm(hip[2] + .02, hip[2] - .03, p[:, 2]); q = eased(q, back * .8 * G(p[:, 0] - hip[0], .045), 10, 1)
+    m = q.lines[2]; from scipy.spatial import cKDTree; d = cKDTree(m).query(q.v)[0]; w = 1 - sm(.0008, .0045, d); q = eased(q, w * .7, 2)   # (the lips' parting is soft)
+    q.sh = sh; return q
+def relief(k, p, n, more=None):   # what is cut into the skin or laid on it, metres along the normal
+    j, _ = marks(k); d = np.zeros(len(p)); N = np.array(NOTCH[k]); bare = 1.; A = dict(w=.0026, m=.0032)[k]
+    for s, q in ((1, '.L'), (-1, '.R')):   # collarbones: from the notch out to the shoulder in a flat S, a hollow over them
+        S = j['upperarm01' + q]; a = N + [s * .014, -.004, 0]; b = np.array([S[0] - s * .012, S[1] + dict(w=.030, m=.034)[k], 0]); ax = b - a; ax[2] = 0; L = np.linalg.norm(ax); ax /= L; up = np.array([-ax[1] * s, ax[0] * s, 0]); r = p - a; t = (r @ ax) / L; v = r @ up - .006 * np.sin(np.clip(t, 0, 1) * np.pi * 2) - .004 * np.sin(np.clip(t, 0, 1) * np.pi); e = sm(-.04, .10, t) * (1 - sm(.80, 1.08, t)) * sm(-.02, .03, p[:, 2] - S[2] + .02 + .05 * (1 - t)); wd = .0065 + .002 * abs(2 * t - 1)
+        d += e * (A * G(v, wd) - .9 * A * G(v - .019, .012) * (1 - sm(.5, .9, t)) - .45 * A * G(v + .017, .011))
+        m = j['head'] + [s * .058, -.006, -.018]; ax = m - (N + [s * .010, .002, 0]); L = np.linalg.norm(ax); ax /= L; r = p - (N + [s * .010, .002, 0]); t = r @ ax / L; w = np.linalg.norm(r - np.outer(r @ ax, ax), axis=1); f = sm(-.2, .3, n @ nz(np.array([s * .7, 0, .7]))); side = np.cross(ax, [0, 0, 1.]); v = r @ nz(side)   # the neck's strap
+        d += f * sm(0, .12, t) * (1 - sm(.65, .95, t)) * dict(w=.0014, m=.0020)[k] * (G(v, .0075) - .5 * G(v - s * .016, .009))
+    d -= .0034 * G(np.linalg.norm((p - (N + [0, .004, 0])) * [1, 1, .4], axis=1), .0105); return d
+BROW = dict(w=dict(at=[(.0125, .0480), (.026, .0528), (.041, .0545), (.0555, .0480)], wide=.0034, high=.0006), m=dict(at=[(.0115, .0495), (.025, .0535), (.041, .0545), (.0575, .0480)], wide=.0046, high=.0009))
+def along(p, L):   # to a line of places: how far, on which side (over nought: above), and how far along it, metres
+    L = np.asarray(L, float); a, b = L[:-1], L[1:]; s = b - a; l2 = (s * s).sum(1); t = np.clip(((p[:, None] - a) * s).sum(2) / l2, 0, 1); q = a + t[..., None] * s; d = np.linalg.norm(p[:, None] - q, axis=2); i = d.argmin(1); r = np.arange(len(p)); at = np.r_[0, np.cumsum(np.sqrt(l2))]; return d[r, i], np.sign((p - q[r, i])[:, 1]), at[i] + t[r, i] * np.sqrt(l2[i]), at[-1]
+def face(k, p, lines, c):   # brows, the lids' edges and lashes, the lips' border. p: places from the head's bone in the unposed head
+    d = np.zeros(len(p)); b = BROW[k]; q = np.array(b['at']); from scipy.interpolate import PchipInterpolator as P; f = P(q[:, 0], q[:, 1]); x = abs(p[:, 0]); m = (p[:, 2] > .04) & (x > q[0, 0] - .006) & (x < q[-1, 0] + .008) & (abs(p[:, 1] - .053) < .02)
+    u = (x[m] - q[0, 0]) / (q[-1, 0] - q[0, 0]); uc = np.clip(u, 0, 1); w = b['wide'] * (.95 + .55 * sm(0, .25, uc) - .85 * sm(.45, 1, uc)); v = (p[m][:, 1] - f(np.clip(x[m], q[0, 0], q[-1, 0]))) / w; d[m] += b['high'] * .8 * np.clip(1 - v * v, 0, 1) ** 1.5 * sm(-.12, .2, u) * (1 - sm(.75, 1.1, u))
+    d += H.strokes(k, p, b, [L - c for L in lines[:2]])
+    for i, L in enumerate(lines[:2]):
+        L = L - c; o = L[np.argsort(L[:, 0])]; m = np.where((p[:, 0] > o[0, 0] - .008) & (p[:, 0] < o[-1, 0] + .008) & (abs(p[:, 1] - o[:, 1].mean()) < .014) & (p[:, 2] > o[:, 2].min() - .004))[0]; r, up, t, l = along(p[m], o)
+        en = sm(0, .12, t / l) * (1 - sm(.88, 1, t / l)); hi = up > 0; d[m] += np.where(hi, .00055 * en * sm(.0002, .0011, r) * (1 - sm(.0016, .0036, r)), 0)   # the upper lid's edge has thickness
+    return d
+
+
+def fine(k):
+    """The figure as the sculptor leaves it: patches of quads, each as fine as what is cut into it. Each: v0, n0 the plain skin; v, n; f; t, ft the paper; the head's (unposed) places."""
+    q = cagefit(k); v0 = B.quiet(k); c = B.bone(v0, 'head'); u = F.cage(k, v0); lines = u.lines; inner = [i for n, i in B.M.rig()['ix'].items()]; sh = q.sh; arm = sh('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal'); hd = B.share; ix = B.M.rig()['ix']
+    hands = sh('wrist', 'finger', 'metacarpal', 'foot', 'toe'); isH = (sh(*B.HEAD[:2], *B.HEAD[3:]) > .5); p = u.v - c; scalp = ((H.inside(k, p)[q.f] > -.018).any(1)) & isH[q.f].all(1) & (p[q.f].mean(1)[:, 1] > -.09); hf = (hands[q.f] > .6).all(1); headq = isH[q.f].any(1) & ~scalp & ~hf; out = []
+    j, _ = marks(k); q.W = np.stack([arm, q.v[:, 0] * 0], 1); u.W = None
+    rest = ~(scalp | hf | headq); nq = B.normals(q.v, q.tris()); t0, l0, w0 = cloth(k, q.v, nq, arm); near = lambda g, r: (np.sign(g[q.f]).min(1) != np.sign(g[q.f]).max(1)) | (abs(g[q.f]).min(1) < r); hems = (near(t0, .010) & (w0[q.f] > -.01).any(1) | near(w0, .010) | near(l0, .010) & (w0[q.f] < .01).any(1)) & (arm[q.f] < .7).any(1) & rest
+    for nm, m, lev in (('scalp', scalp, 5), ('head', headq, 4), ('body', rest & ~hems, 3), ('hems', hems, 5), ('ends', hf, 3)):
+        a = F.patch(q, m, lev); T = a.tris(); n = B.normals(a.v, T); d = np.zeros(len(a.v)); o = dict(name=nm)
+        if nm in ('scalp', 'head'):
+            b = F.patch(u, m, lev); pp = b.v - c; h, far = (H.hers if k == 'w' else H.his)(pp); d += h; o['far'] = far
+            if nm == 'head': d += face(k, pp, lines, c) * (1 - sm(.0002, .002, h))
+        if nm in ('body', 'head', 'hems'):
+            top, leg, wa = cloth(k, a.v, n, a.W[:, 0]); bare = a.W[:, 0] > .5; on = np.where(bare, 0, np.where(wa > 0, hem(np.minimum(top, wa), .0010, .0065) * (top > -.001), hem(leg, .0006, .0075))); inn = np.where(bare, 0, np.where(wa > 0, sm(0, .002, top), sm(0, .002, leg))); d += relief(k, a.v, n) * (1 - .7 * inn) + on; o['cloth'] = inn
+        v = a.v + n * d[:, None]; o.update(v0=a.v, n0=n, v=v, n=B.normals(v, T), f=a.f[a.keep], t=a.t, ft=a.ft[a.keep], W=a.W, d=d, third=a.third, of=np.where(m)[0]); out.append(o)
+    if k == 'w':
+        P, f, t = H.knot(); Q, tr, _ = _J(k)['head']; d = nz(np.array(H.KNOT)); z = nz(d * [1, .55, 1]); x = np.array([1., 0, 0]); y = np.cross(z, x); s = out[0]; R = np.stack([x, y, z]); at = (s['v'][(nz((s['v'] - Q.apply(c + H.MID[k]) - tr)) @ Q.apply(d)).argmax()]); v = Q.apply(P @ R) + at + Q.apply(z) * .005; T = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); n = B.normals(v, T); out.append(dict(name='knot', v0=v, n0=n, v=v, n=n, f=f, t=t, ft=f, W=np.zeros((len(v), 2)), d=np.zeros(len(v))))
+    return out, q
+def _J(k): return marks(k)[1]
+
+
+# ------------------------------------------------------ thinned out, its fine cuts in a picture --
+SHEET = 2048
+PLACE = [(.62, .004 - .009 * .62, .006 - .138 * .62), (1.44, .4745 - .641 * 1.44, .008 - .149 * 1.44)]   # (the body's paper and the head's: size, shift)
+def sheet(t, ft):   # where each island of MakeHuman's paper lies on ours: the head gets a third of it, hands and feet more than their share, her knot a strip
+    t = t.copy(); q = F.islands(ft, len(t)); done = {}
+    for i in np.unique(q):
+        m = np.unique(ft[q == i]); u = t[m]; lo, hi = u.min(0), u.max(0); w = hi - lo
+        if w[0] > .5: a = (.62, .004, .006)
+        elif w[1] > .5: a = (1.44, .4745, .012)
+        elif lo[0] > .3: a = (1.12, .004 if lo[0] < .5 else .226, .533)   # hands
+        else: a = (1.14, .004 if lo[0] < .1 else .204, .748)   # feet
+        t[m] = (u - lo) * a[0] + [a[1], a[2]]
+    return t
+KNOT_AT = lambda t: np.stack([.006 + t[:, 0] * .455, .938 + t[:, 1] * .056], 1)
+
+
+import numba as nb
+@nb.njit(cache=True)
+def draw(P, A, I, out, has):   # triangles on a sheet: P their corners (pixels), A what they carry
+    H_, W_ = has.shape
+    for t in range(I.shape[0]):
+        a, b, c = I[t]; x0, y0, x1, y1, x2, y2 = P[a, 0], P[a, 1], P[b, 0], P[b, 1], P[c, 0], P[c, 1]; D = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+        if abs(D) < 1e-12: continue
+        for y in range(max(0, int(np.ceil(min(y0, y1, y2) - .5 - .01))), min(H_ - 1, int(np.floor(max(y0, y1, y2) - .5 + .01))) + 1):
+            for x in range(max(0, int(np.ceil(min(x0, x1, x2) - .5 - .01))), min(W_ - 1, int(np.floor(max(x0, x1, x2) - .5 + .01))) + 1):
+                u = ((x + .5 - x0) * (y2 - y0) - (x2 - x0) * (y + .5 - y0)) / D; v = ((x1 - x0) * (y + .5 - y0) - (x + .5 - x0) * (y1 - y0)) / D
+                if u < -.02 or v < -.02 or u + v > 1.02: continue
+                for k in range(A.shape[1]): out[y, x, k] = A[a, k] * (1 - u - v) + A[b, k] * u + A[c, k] * v
+                has[y, x] = 1
+
+
+def split(f, ft):   # points told apart where the paper is cut: (which point, which place of paper) for each new one, and the triangles
+    T = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); U = np.concatenate([ft[:, [0, 1, 2]], ft[:, [0, 2, 3]]]); k, i = np.unique(T.astype(np.int64).ravel() * (int(U.max()) + 1) + U.ravel(), return_inverse=True); return k // (int(U.max()) + 1), k % (int(U.max()) + 1), i.reshape(-1, 3)
+class Rays:   # how open a place is, how much of the key it gets, how thin the thing is
+    def __init__(s, V, T):
+        from embreex import rtcore_scene as rs, mesh_construction as mc
+        s.s = rs.EmbreeScene(); s.m = mc.TriangleMesh(s.s, V[T].astype(np.float32))
+    def far(s, o, d): return s.s.run(o.astype(np.float32), d.astype(np.float32), query='DISTANCE')
+    def open(s, p, n, rays=40, reach=.35, eps=5e-4, floor=True, seed=1):
+        rg = np.random.default_rng(seed); w = rg.random(len(p)) * 6.283; t = nz(np.cross(n, np.where(abs(n[:, :1]) < .8, [[1., 0, 0]], [[0, 1., 0]]))); b = np.cross(n, t); o = np.zeros(len(p)); e = p + n * eps
+        for j in range(rays):
+            z = (j + .5) / rays; a = j * 2.399963 + w; r = np.sqrt(z); d = t * (r * np.cos(a))[:, None] + b * (r * np.sin(a))[:, None] + n * np.sqrt(1 - z); f = s.far(e, d)
+            if floor: g = np.where(d[:, 1] < -1e-3, -e[:, 1] / np.minimum(d[:, 1], -1e-3), 9.); f = np.minimum(f, np.maximum(g, 0))
+            o += np.clip(f / reach, 0, 1) ** .55
+        return o / rays
+    def key(s, p, n, K, rays=12, soft=.16, eps=9e-4):
+        t = nz(np.cross(K, [0, 1, 0])); b = np.cross(K, t); o = np.zeros(len(p)); e = p + n * eps
+        for j in range(rays): r = soft * np.sqrt((j + .5) / rays); a = j * 2.4; o += s.far(e, np.tile(nz(K + t * r * np.cos(a) + b * r * np.sin(a)), (len(p), 1))) > 3
+        return o / rays
+    def thin(s, p, n, rays=9, eps=4e-4):
+        rg = np.random.default_rng(3); w = rg.random(len(p)) * 6.283; t = nz(np.cross(n, np.where(abs(n[:, :1]) < .8, [[1., 0, 0]], [[0, 1., 0]]))); b = np.cross(n, t); o = np.zeros(len(p))
+        for j in range(rays): r = .55 * np.sqrt(j / rays); a = j * 2.4 + w; d = nz(-n + t * (r * np.cos(a))[:, None] + b * (r * np.sin(a))[:, None]); o += np.minimum(s.far(p - n * eps, d), .2)
+        return o / rays
+
+
+KEYDIR = nz(np.array([-.62, .66, .58]))
+def turnkey(i): a = i * np.pi / 4; return np.array([KEYDIR[0] * np.cos(a) - KEYDIR[2] * np.sin(a), KEYDIR[1], KEYDIR[0] * np.sin(a) + KEYDIR[2] * np.cos(a)])   # the key as a figure turned by i eighths (to the left, as its plinth goes) sees it
+def made(k, tris=(40000, 14000)):
+    """Both forms of a figure (points, normals, paper, light) and its sheet (RGB: how the fine normal differs from the form's; A: open sky)."""
+    import kit as K
+    P, q = fine(k); t = sheet(q.t, q.ft); w = F.Quads(q.v, q.f, t, q.ft, q.W)
+    for _ in range(3): w = w.finer()
+    d = np.zeros(len(w.v)); T3 = w.tris(); n0 = B.normals(w.v, T3)
+    for p in P:
+        if p['name'] != 'knot': r = (p['of'][:, None] * 64 + np.arange(64)).ravel(); d[w.f[r]] = p['d'][p['third']]
+    L = B.laplace(w.f, len(w.v)); e = d.copy()
+    for _ in range(3): e -= .55 * (L @ e)
+    v3 = w.v + n0 * e[:, None]; s3 = v3.copy()
+    for _ in range(4): s3 -= .5 * (L @ s3)
+    n3 = B.normals(s3, T3); V = np.concatenate([p['v'] for p in P]); c = np.cumsum([0] + [len(p['v']) for p in P]); T = np.concatenate([np.concatenate([p['f'][:, [0, 1, 2]], p['f'][:, [0, 2, 3]]]) + a for p, a in zip(P, c)]); R = Rays(V, T); print(k, 'fine', len(T), flush=True)
+    # the forms
+    a, b, I = split(w.f, w.ft); pos, nrm, uv, arm = v3[a], n3[a], w.t[b], w.W[a, 0]; hd = sm(j_(k)['neck02'][1] - .02, j_(k)['neck02'][1] + .02, pos[:, 1]); weigh = 1 + 1.6 * hd + .8 * sm(.97, 1, arm) * 0
+    kn = next((p for p in P if p['name'] == 'knot'), None); forms = []
+    for m in tris:
+        S = I.astype(np.uint32).ravel(); o = np.zeros_like(S); part = m - (0 if kn is None else m // 22); z = K.simplify_attr(o, S, pos.astype(np.float32), (nrm * weigh[:, None]).astype(np.float32), [.30, .30, .30], part * 3, .05); g = K.tidy(K.Mesh(pos, o[:z].reshape(-1, 3), nrm, uv=uv, arm=arm))
+        if kn is not None:
+            c2 = np.arange(0, len(kn['v'])); a2, b2, I2 = split(kn['f'], kn['ft']); S = I2.astype(np.uint32).ravel(); o = np.zeros_like(S); z = K.simplify_attr(o, S, kn['v'][a2].astype(np.float32), kn['n'][a2].astype(np.float32), [.2, .2, .2], m // 22 * 3, .05); g = K.join([g, K.tidy(K.Mesh(kn['v'][a2], o[:z].reshape(-1, 3), kn['n'][a2], uv=KNOT_AT(kn['t'])[b2], arm=np.zeros(len(a2))))])
+        forms.append(g); print('   form', len(g.idx), 'triangles', len(g.pos), 'points', flush=True)
+    # the sheet: fine normals and openness, then how they differ from the near form's
+    N_ = SHEET; hi = np.zeros((N_, N_, 4), np.float32); has = np.zeros((N_, N_), np.uint8); thin = {}
+    for p in P:
+        tt = KNOT_AT(p['t']) if p['name'] == 'knot' else sheetof(p, q, t); a2, b2, I2 = split(p['f'], p['ft']); u = np.unique(a2); ao = np.zeros(len(p['v'])); ao[u] = R.open(p['v'][u], p['n'][u], 40 if p['name'] in ('head', 'scalp', 'knot') else 32); draw(tt[b2] * N_, np.c_[p['n'][a2], ao[a2]].astype(np.float32), I2, hi, has)
+    lo = np.zeros((N_, N_, 3), np.float32); h2 = np.zeros((N_, N_), np.uint8); g = forms[0]; draw(np.asarray(g.at['uv'], float) * N_, g.nrm.astype(np.float32), g.idx, lo, h2); ok = (has > 0) & (h2 > 0); lo = lo / np.maximum(np.linalg.norm(lo, axis=2, keepdims=True), 1e-6); hn = hi[:, :, :3] / np.maximum(np.linalg.norm(hi[:, :, :3], axis=2, keepdims=True), 1e-6); D = np.where(ok[..., None], hn - lo, 0); AO = hi[:, :, 3]
+    from scipy.ndimage import distance_transform_edt as edt; i, j = edt(~ok, return_distances=False, return_indices=True); D, AO = D[i, j], AO[i, j]; E = np.sign(D) * np.sqrt(np.clip(abs(D), 0, 1)); pic = np.concatenate([E * .5 + .5, AO[..., None]], 2); print('   sheet covered', round(float(ok.mean()), 3), flush=True)
+    for g in forms:
+        g.at['key8'] = np.stack([R.key(g.pos, g.nrm, turnkey(i)) for i in range(8)], 1); g.at['ao'] = R.open(g.pos, g.nrm, 40); g.at['thick'] = R.thin(g.pos, g.nrm)
+    return forms, pic, q
+def j_(k): return marks(k)[0]
+def sheetof(p, q, t):   # a patch's own paper is its quads' paper divided; the islands move as wholes, so each piece goes by its first quad's island
+    isl = F.islands(q.ft, len(q.t)); g = isl[p['of']]; per = len(p['ft']) // len(p['of']); o = p['t'].copy()
+    for i in np.unique(g):
+        m = np.unique(q.ft[isl == i]); a, b = q.t[m], t[m]; lo, sc = a.min(0), np.ptp(b, 0) / np.ptp(a, 0); w = np.unique(p['ft'][(g == i).repeat(per)]); o[w] = (p['t'][w] - lo) * sc + b.min(0)
+    return o
+if __name__ == '__main__':
+    sys.path.insert(0, os.path.join(B.HERE, '../../../../tools/forms')); import kit, pickle
+    for k in (sys.argv[1] if len(sys.argv) > 1 else 'wm'): forms, pic, q = made(k); pickle.dump((forms, (np.clip(pic, 0, 1) * 255 + .5).astype(np.uint8)), open(os.path.join(TMP, f'made-{k}.pkl'), 'wb'), 4)
