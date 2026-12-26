@@ -41,7 +41,7 @@ for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', f
 // ---- the body and the liver's cells, against their givers
 {
   const P = read('pet/src/sets/data.js', 'PET_DATA'), full = P.nets.find(n => n.id === 'full'), B = D.body; ok(B.links.length === full.edges.length && full.edges.every(([a, b, r], i) => B.organs[B.links[i][0]] === a && B.organs[B.links[i][1]] === b && B.links[i][2] === r), `the body's ${B.links.length} links are the published ones`);
-  ok(B.organs.every(o => ['w', 'm'].every(w => B[w].at[o] && B[w].at[o].length)), 'every organ has its place in both figures'); ok(['w', 'm'].every(w => B[w].links.length === B.links.length && B[w].links.every(l => l.a.length === l.b.length && l.a.length > 0)), 'every link has its cord in both');
+  ok(B.organs.every(o => ['w', 'm'].every(w => B[w].at[o] && B[w].at[o].length)), 'every organ has its place in both figures'); ok(['w', 'm'].every(w => B[w].links.length === B.links.length && B[w].links.every((l, k) => l.p.length === 9 && [0, 1].every(e => { const q = B[w].at[B.organs[B.links[k][e]]][l.c[e]], p = l.p[8 * e]; return q && Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5; }))), 'every link runs from node to node in both');
   const T = read('topo/src/sets/data.js', 'TOPO_DATA'), C = D.cells, key = new Set(); for (let i = 0; i < T.patch.edges.length; i += 3) key.add(T.patch.edges[i] + '-' + T.patch.edges[i + 1]); let real = true; for (let i = 0; i < C.links.length; i += 3) if (!key.has(C.links[i] + '-' + C.links[i + 1])) real = false;
   ok(real && C.pts.length === T.patch.pts.length, `the liver's ${C.pts.length / 2} cells and ${C.links.length / 3} lines are those of the tissue story`);
 }
