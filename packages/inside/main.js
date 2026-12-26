@@ -232,7 +232,7 @@ WAYS.muscle={
  keys:[[-.6,[0,0,0],2],[-.95,[0,0,0],2]],
  marks:[['biceps',.2]],stops:{},
 };
-const SEEN={"lungs":{"w":[-0.004,1.272,0.05,0.217],"m":[-0.002,1.417,0.094,0.265]},"stomach":{"w":[0.037,1.13,0.062,0.177],"m":[0.04,1.268,0.084,0.165]},"spleen":{"w":[0.073,1.13,-0.019,0.106],"m":[0.074,1.281,-0.001,0.117]},"pancreas":{"w":[0.026,1.06,0.041,0.163],"m":[0.013,1.253,0.046,0.114]},"kidneys":{"w":[-0.005,1.03,0.009,0.218],"m":[-0.005,1.205,0.02,0.21]},"gut":{"w":[0.002,0.965,0.077,0.269],"m":[-0.039,1.117,0.095,0.318]},"colon":{"w":[-0.018,0.908,0.103,0.282],"m":[0.002,1.094,0.11,0.433]},"bladder":{"w":[-0.03,0.798,0.071,0.055],"m":[-0.027,0.944,0.051,0.068]},"uterus":{"w":[-0.026,0.838,0.044,0.122]},"prostate":{"m":[-0.023,0.933,-0.005,0.059]}};
+const SEEN={"lungs":{"w":[-0.006,1.273,0.086,0.241],"m":[0.074,1.281,0.025,0.117]},"stomach":{"w":[0.04,1.131,0.089,0.174],"m":[-0.005,1.205,0.044,0.21]},"spleen":{"w":[0.07,1.13,0.005,0.108],"m":[-0.039,1.117,0.116,0.318]},"pancreas":{"w":[0.019,1.059,0.067,0.161],"m":[0.002,1.094,0.13,0.433]},"kidneys":{"w":[-0.01,1.03,0.036,0.217],"m":[-0.027,0.944,0.074,0.068]},"gut":{"w":[-0.015,0.96,0.105,0.256]},"colon":{"w":[-0.022,0.919,0.13,0.261]},"bladder":{"w":[-0.036,0.808,0.06,0.055],"m":[-0.023,0.933,0.021,0.059]},"uterus":{"w":[-0.032,0.838,0.071,0.121],"m":[-0.006,1.304,0.089,0.408]},"prostate":{"m":[-0.002,1.484,0.076,0.175]}};
 for(const k in SEEN){
  const f=SEEN[k],figs=['w','m'].filter(w=>f[w]),size=Math.max(...figs.map(w=>f[w][3])),lw=Math.max(-1.2,Math.log10(size/1.35));
  for(const w of figs)FITS[w].site[k]=[f[w][0],f[w][1],f[w][2]];
@@ -920,9 +920,9 @@ SETS.shell.cams=(()=>{
  return o;
 })();
 SETS.organs=inSlices(function*(K){
- const{THREE}=K;if(late())yield;const set=K.newSet('organs');if(late())yield;const L=TRIP.level(set,SETS.organs.world);if(late())yield;const D=MODELS.meta('organs');if(late())yield;const f=FX.of(set).gain(1,1,1,1).fog(9,.05);if(late())yield;const NK=D.keys.length;if(late())yield;const HEART=D.keys.indexOf('heart');if(late())yield;
+ const{THREE}=K;if(late())yield;const set=K.newSet('organs');if(late())yield;const L=TRIP.level(set,SETS.organs.world);if(late())yield;const D=MODELS.meta('organs');if(late())yield;const f=FX.of(set).gain(1,1,.45,1).fog(9,.05);if(late())yield;const NK=D.keys.length;if(late())yield;const HEART=D.keys.indexOf('heart');if(late())yield;
  const flat=a=>a.map(p=>new THREE.Vector4(p.tile[0],p.tile[1],0,0));if(late())yield;const v3=k=>D.paint.map(p=>new THREE.Vector3(...p[k]));if(late())yield;
- const RELIEF=[.16,.20,.28,.50,.42,.24,.30,.50];if(late())yield;const WET=[.80,1.0,1.4,1.0,1.1,1.3,.4,1.2];if(late())yield;const RED=[[.30,.03,.02],[.45,.10,.11],[.42,.035,.03],[.50,.06,.03],[.35,.04,.03],[.42,.04,.035],[.5,.3,.2],[.45,.07,.05]];if(late())yield;const VEIN=[0,.35,.72,.55,0,.62,0,0];if(late())yield;
+ const RELIEF=[.22,.20,.28,.50,.42,.24,.30,.50];if(late())yield;const WET=[.80,1.0,1.4,1.0,1.1,1.3,.4,1.2];if(late())yield;const RED=[[.30,.03,.02],[.45,.10,.11],[.42,.035,.03],[.50,.06,.03],[.35,.04,.03],[.42,.04,.035],[.5,.3,.2],[.45,.07,.05]];if(late())yield;const VEIN=[0,.35,.72,.55,0,.62,0,0];if(late())yield;
  const SK={uSkin:{value:skins()},uTile:{value:flat(D.paint)},uPale:{value:v3('pale')},uDark:{value:v3('dark')},uRelief:{value:RELIEF.map((r,i)=>new THREE.Vector4(r,WET[i],VEIN[i],0))},uRed:{value:RED.map(c=>new THREE.Vector3(...c))}};if(late())yield;
  function skins(){
  const im=MODELS.tex('organs','tiles').image,n=im.width/2,k=im.height/n,c=document.createElement('canvas');c.width=2*n;c.height=n;const x=c.getContext('2d',{willReadFrequently:true}),d=new Uint8Array(4*n*n*k);
@@ -949,38 +949,37 @@ else {
 vec3 an = abs(normalize(vM)), w = an * an * an * an; w /= w.x + w.y + w.z; float r = tl.y * 0.001; vec4 a = texture(uSkin, vec3(vQ.zy * r, tl.x)), b = texture(uSkin, vec3(vQ.xz * r + 0.37, tl.x)), c = texture(uSkin, vec3(vQ.xy * r + 0.71, tl.x));
 s = a * w.x + b * w.y + c * w.z; g = vec3(0.0, a.b * 2.0 - 1.0, a.g * 2.0 - 1.0) * w.x + vec3(b.g * 2.0 - 1.0, 0.0, b.b * 2.0 - 1.0) * w.y + vec3(c.g * 2.0 - 1.0, c.b * 2.0 - 1.0, 0.0) * w.z; }
 vec4 rl = uRelief[ti]; vec3 nn = m.n; float d = s.r * 2.0 - 1.0; m.col *= d > 0.0 ? mix(vec3(1.0), uPale[k], min(d * 1.25, 1.0)) : mix(vec3(1.0), uDark[k], min(-d * 1.25, 1.0)); m.col = mix(m.col, uRed[ti] * (0.55 + 0.45 * m.col / max(max(m.col.r, m.col.g), 0.02)), s.a * rl.z);
-vec3 q = vA0 * g.x + vA1 * g.y + vA2 * g.z; m.n = normalize(m.n - (q - dot(q, m.n) * m.n) * rl.x); m.rough = clamp(m.rough + 0.24 - 0.10 * d, 0.10, 1.0); WETN = normalize(mix(nn, m.n, 0.22)); wet = rl.y;
+vec3 q = vA0 * g.x + vA1 * g.y + vA2 * g.z; m.n = normalize(m.n - (q - dot(q, m.n) * m.n) * rl.x); m.rough = clamp(m.rough + 0.24 - 0.10 * d, 0.10, 1.0); WETN = normalize(mix(nn, m.n, 0.40)); wet = rl.y;
 LIT
 }`,
  };if(late())yield;
- const LIT=`float out1 = max(vK.w > 0.0 ? vK.w : 0.0, uState.y); m.open = mix(m.open, vLone, out1); m.sun = mix(m.sun, 0.85 * vLone, out1); float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.20 + 0.22 * fc); m.sun = max(m.sun, 0.16 * fc * fc); m.emi += m.col * vec3(0.060, 0.040, 0.036); { vec3 wr = 2.0 * dot(WETN, V) * WETN - V, w3 = textureLod(uEnv, wr, 1.7).rgb; w3 *= w3 / (w3 + 3.0); float e = 1.0 - max(dot(WETN, V), 0.0); m.emi += w3 * ((0.034 + 0.14 * e * e * e * e) * wet * smoothstep(0.10, 0.60, m.open) * smoothstep(0.02, 0.35, fc)); } m.rough = mix(0.95, m.rough, smoothstep(0.25, 0.75, fc));`;if(late())yield;
+ const ROOM=`{ vec3 wr = 2.0 * dot(WETN, V) * WETN - V, w3 = textureLod(uEnv, wr, 1.7).rgb; w3 *= w3 / (w3 + 3.0); float e = 1.0 - max(dot(WETN, V), 0.0); m.emi += w3 * vec3(1.0, 0.93, 0.84) * ((0.034 + 0.14 * e * e * e * e) * wet * smoothstep(0.10, 0.60, m.open) * smoothstep(0.02, 0.35, fc)); }`;if(late())yield;const LAMPS=`{ vec3 wr = 2.0 * dot(WETN, V) * WETN - V; float e = 1.0 - max(dot(WETN, V), 0.0), a1 = dot(wr, vec3(-0.300, 0.620, 0.725)) - 1.0, a2 = dot(wr, vec3(0.560, 0.300, 0.772)) - 1.0; m.emi += vec3(1.0, 0.95, 0.88) * ((1.10 * exp2(420.0 * a1) + 0.030 * exp2(38.0 * a1) + 0.30 * exp2(300.0 * a2)) * (0.75 + 2.2 * e * e * e) * wet * smoothstep(0.10, 0.60, m.open) * smoothstep(0.02, 0.35, fc)); }`;if(late())yield;
+ const near=1;if(late())yield;const soft=true;if(late())yield;const LIT=`float out1 = max(vK.w > 0.0 ? vK.w : 0.0, uState.y); m.open = mix(m.open, vLone, out1); m.sun = mix(m.sun, 0.85 * vLone, out1); float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.20 + 0.22 * fc); m.sun = max(m.sun, 0.16 * fc * fc); m.emi += m.col * vec3(0.060, 0.040, 0.036); WETS m.rough = mix(0.95, m.rough, smoothstep(0.25, 0.75, fc));`;if(late())yield;
  const figs=['w','m'].filter(k=>D[k]).map(k=>{
- const g=new THREE.Group(),M=D[k],U={uLift:{value:D.keys.map(()=>new THREE.Vector4(0,0,0,0))},uState:{value:new THREE.Vector4(1,0,1,0)},uMany:{value:M.many}};g.scale.setScalar(.001);L.g.add(g);
+ const g=new THREE.Group(),M=D[k],share={value:1},U={uLift:{value:D.keys.map(()=>new THREE.Vector4(0,0,0,0))},uState:{value:new THREE.Vector4(1,0,1,0)},uMany:{value:M.many}};const inn=new THREE.Group();inn.scale.setScalar(.001);g.add(inn);L.g.add(g);
  const two=(name,coarse,u32)=>{const a=MODELS.geo('organs',name),b=new THREE.BufferGeometry();for(const q in a.attributes)b.setAttribute(q,a.attributes[q]);b.userData=Object.assign({},a.userData);b.setIndex(new THREE.BufferAttribute(MODELS.arr('organs',coarse),1));b.boundingSphere=a.boundingSphere;return[a,b];};
- const G=two(k,k+'_1'),body=new THREE.Mesh(G[0],FX.solid(set,{geo:G[0],uv:true,wrap:.28,thin:.75,uniforms:Object.assign({},SK,U),head:GLSL.head,fhead:GLSL.fhead,move:GLSL.move,last:GLSL.last,body:GLSL.body.replace('LIT',LIT)}));body.frustumCulled=false;body.name='organs '+k;g.add(body);
+ const G=two(k,k+'_1'),body=new THREE.Mesh(G[0],FX.solid(set,{geo:G[0],uv:true,near,soft,part:share,wrap:.28,thin:.75,uniforms:Object.assign({},SK,U),head:GLSL.head,fhead:GLSL.fhead,move:GLSL.move,last:GLSL.last,body:GLSL.body.replace('LIT',LIT).replace('WETS',LAMPS)}));body.frustumCulled=false;body.name='organs '+k;inn.add(body);
  const H=two('heart_'+k,`heart_${k}_1`);for(const q of H){q.setAttribute('aSq',new THREE.BufferAttribute(MODELS.arr('organs',`heart_${k}_sq`),3));q.setAttribute('aAt',new THREE.BufferAttribute(MODELS.arr('organs',`heart_${k}_at`),3));}
  const beat={value:new THREE.Vector4(0,0,0,0)},ht=MODELS.tex('organs','heartCol'),hh=MODELS.tex('organs','heartHgt');
- const heart=new THREE.Mesh(H[0],FX.solid(set,{geo:H[0],uv:true,wrap:.28,thin:.7,rough:.40,uniforms:{uLift:U.uLift,uState:U.uState,uBeat:beat,uCol1:{value:ht},uHgt:{value:hh}},head:`
+ const heart=new THREE.Mesh(H[0],FX.solid(set,{geo:H[0],uv:true,near,soft,part:share,wrap:.28,thin:.7,rough:.40,uniforms:{uLift:U.uLift,uState:U.uState,uBeat:beat,uCol1:{value:ht},uHgt:{value:hh}},head:`
 #ifdef attribute
 attribute vec3 aSq, aAt;
 #endif
 varying vec3 vQ; varying float vLone; flat varying vec4 vK; uniform vec4 uLift[${NK}]; uniform vec4 uState, uBeat;
 `,fhead:'uniform sampler2D uCol1, uHgt;',move:`vLone = vBake.x; vK = vec4(0.0, 0.0, 0.0, uLift[${HEART}].w); p += (aSq * uBeat.x + aAt * uBeat.y) * 0.001 + uLift[${HEART}].xyz; vQ = p;`,body:`
 { vec3 WETN; float wet; vec3 c = texture2D(uCol1, vUv).rgb; m.col = pow(c, vec3(1.55, 1.75, 1.75)) * 1.15; float h = texture2D(uHgt, vUv).r; vec3 q1 = dFdx(vP), q2 = dFdy(vP); float hx = dFdx(h), hy = dFdy(h); vec3 r1 = cross(q2, m.n), r2 = cross(m.n, q1); float dt = dot(q1, r1); vec3 sg = sign(dt) * (hx * r1 + hy * r2); m.n = normalize(abs(dt) * m.n - sg * 0.0032 * length(q1) / max(length(dFdx(vQ)), 1e-4) * 1000.0 * 0.30); m.rough = 0.62; WETN = m.n; wet = 1.3;
-LIT }`.replace('LIT',LIT)}));heart.frustumCulled=false;heart.name='heart '+k;g.add(heart);
- if(M.wall){const q=MODELS.geo('organs','wall_'+k),m=new THREE.Mesh(q,FX.solid(set,{geo:q,side:THREE.DoubleSide,rough:.55,wrap:.2}));m.frustumCulled=false;g.add(m);}
- return{k,g,M,U,G,H,body,heart,beat};
+LIT }`.replace('LIT',LIT).replace('WETS',ROOM)}));heart.frustumCulled=false;heart.name='heart '+k;inn.add(heart);
+ return{k,g,M,U,G,H,body,heart,beat,share};
  });if(late())yield;
- const near=new THREE.Vector3();if(late())yield;
  const pulse=t=>{const q=(t*70/60)%1,up=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};return[up(.16,.40,q)*(1-up(.46,.72,q)),up(.0,.12,q)*(1-up(.16,.34,q))];};if(late())yield;
  return Object.assign(set,{
  mood:{top:'#3a3230',low:'#141011',pool:'#6a5348',size:1.4},
- params:{w_open:1,m_open:0,w_glass:0,m_glass:0,plinth_w:0,plinth_m:0,org_pick:0,org_lift:0,organs_a:1},
+ params:{w_open:1,m_open:0,w_glass:0,m_glass:0,org_pick:0,org_lift:0,organs_a:1},
  update(S,t){
- if(!L.put(S))return;const lens=!!(K.xr&&K.xr()),pick=Math.round(S.org_pick||0)-1,lift=S.org_lift||0,[sq,at]=pulse(t);
+ if(!L.put(S))return;const lens=TRIP.view.xr,pick=Math.round(S.org_pick||0)-1,lift=S.org_lift||0,[sq,at]=pulse(t);
  for(const F of figs){
- const open=S[F.k+'_open']||0,glass=S[F.k+'_glass']||0;F.g.visible=open>.001||glass>.001;if(!F.g.visible)continue;
- F.g.position.set(F.k==='w'?-.55:.55,.06,0);F.g.rotation.y=(S['plinth_'+F.k]||0)*Math.PI/180;F.U.uState.value.set(open,glass,1,0);F.beat.value.set(sq,at,0,0);
+ const open=S[F.k+'_open']||0,glass=S[F.k+'_glass']||0,r=ROOT[F.k];F.g.visible=r.on>0&&(open>.001||glass>.001);if(!F.g.visible)continue;
+ figureAt(F.k,F.g);F.share.value=r.on;F.U.uState.value.set(open,glass,1,0);F.beat.value.set(sq,at,0,0);
  const W=F.M.where,P=pick>=0&&W[D.keys[pick]];
  D.keys.forEach((k,i)=>{const u=F.U.uLift.value[i],q=W[k];u.set(0,0,0,0);if(!P||!q||!lift)return;if(i===pick)u.set(0,0,40+.5*P.size[2]+40,lift).multiplyScalar(lift).w=lift;else if(k!=='fat'&&k!=='diaphragm'&&k!=='vessels'&&k!=='veins'){const dx=q.mid[0]-P.mid[0],dy=q.mid[1]-P.mid[1],l=Math.hypot(dx,dy)||1,a=lift*16*Math.exp(-l/160);u.set(dx/l*a,dy/l*a,0,0);}});
  const e=lens?1:0,some=open>.5&&glass<.01&&pick<0;F.body.geometry=F.G[e];F.heart.geometry=F.H[e];F.G[e].setDrawRange(0,some?F.M.front[e]:Infinity);F.H[e].setDrawRange(0,some?F.M.heart[e]:Infinity);
@@ -989,7 +988,7 @@ LIT }`.replace('LIT',LIT)}));heart.frustumCulled=false;heart.name='heart '+k;g.a
  anchors:{origin:[0,0,0]},labels:[],
  });
 });
-SETS.organs.world={unit:1,at:[0,0,0],lw:[.40,.34,-1.9,-2.1]};
+SETS.organs.world={unit:1,at:[0,0,0],lw:[2.2,1.6,-1.35,-1.6]};
 SETS.organs.keys=()=>MODELS.meta('organs').keys;
 SETS.organs.prep=ms=>MODELS.prep('organs',ms);
 const NETMAP=(()=>{
