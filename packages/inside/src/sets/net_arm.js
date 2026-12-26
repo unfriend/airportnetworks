@@ -1,3 +1,3 @@
 // The arm's engine as a network (net_small.js): as the heart's (net_heart.js), over the threads of the arm's rod (mu_rods.js), whose sarcomere is 2.6 thousandths of a millimetre long at rest.
-SETS.net_small = function (K) { return netSmallSet(K, { TRIP, net: 'arm', world: SETS.net_small.world, pull: (t, lw) => 1300 * (1 - MU.beat(t, lw)[0]) }); };
+SETS.net_small = function (K) { return netSmallSet(K, { TRIP, net: 'arm', front: 90, world: SETS.net_small.world, pull: (t, lw) => 1300 * (1 - MU.beat(t, lw)[0]) }); };
 SETS.net_small.world = Object.assign({}, SETS.mu_rods.world, { lw: [-5.0, -5.2, -6.7, -6.95] });

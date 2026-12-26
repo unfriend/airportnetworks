@@ -1284,8 +1284,16 @@ const NETSHOW=(()=>{
  if(!on&&out>=1)for(const k of IDS)own[k]=-1;
  const C=NETMAP.come(young);now.net_node=C.node;now.net_link=C.link;now.net_dim=dim*C.dim;now.net_sel=sel||'';return now;
  };
- Z.glass=0;let laid=1;Z.lay=sets=>{const all=1-(1-Z.LEFT)*now.net_dim,deep=1-(1-.10)*now.net_dim*Math.min(1,now.net_body*Z.glass);if(all===1&&laid===1)return;laid=all;for(const id in sets){const k=id==='organs'?Math.min(all,deep):all;const f=sets[id].fx;if(!f)continue;if(f.netOwn===undefined)f.netOwn=/(^|:)net_/.test(id);if(f.netOwn)continue;const g=f.uGain.value;if(g.w!==f.netW)f.net0=g.w;g.w=f.netW=f.net0*k;}};
- Z.light=(dim,gain)=>gain*(1-(1-Z.LEFT)*dim);
+ const KEEP={touch:.16,heart:.34,arm:.34,gene:.30,map:.36,synapse:.36,ending:.36},OWN={'brain:br_cell':.42,'brain:br_block':.10},keep=k=>(KEEP[k]===undefined?Z.LEFT:KEEP[k]);
+ Z.glass=0;let laid=1;
+ Z.lay=sets=>{
+ const all=Z.light(now.net_dim,1),organs=1-.90*now.net_dim*Math.min(1,now.net_body*Z.glass);if(all===1&&laid===1)return;laid=all;
+ for(const id in sets){
+ const f=sets[id].fx;if(!f)continue;if(f.netOwn===undefined)f.netOwn=/(^|:)net_/.test(id);if(f.netOwn)continue;
+ const k=id==='organs'?Math.min(all,organs):OWN[id]!==undefined&&now.net_touch>0?1-(1-OWN[id])*now.net_dim:all,g=f.uGain.value;if(g.w!==f.netW)f.net0=g.w;g.w=f.netW=f.net0*k;
+ }
+ };
+ Z.light=(dim,gain)=>{let s=0,l=0;for(const k of IDS){const a=now['net_'+k];s+=a;l+=a*keep(k);}return gain*(1-(1-(s>0?l/s:Z.LEFT))*dim);};
  return Z;
 })();
 const NETKIT=(()=>{
@@ -1464,12 +1472,12 @@ netMapSet.bits=function*(K,o){
  FX.of(set).fog(3.2,.10);U2.uNetB=U.uNetB;
  const info=D.meta[o.cell],scale=D.meta.scale,P=MODELS.arr('net_map',o.cell),M=info.mid===false||!o.ride?null:MODELS.arr('net_map',o.cell+'Mid'),GA=MODELS.arr('net_map',o.cell+'Gates'),n=D.n,mid=i=>(M?[q(M[2*i]*scale),q(M[2*i+1]*scale)]:[0,0]),ball=info.ball,tall=info.tall,UP=info.up;
  const pos=new Float32Array(3*n);for(let i=0;i<3*n;i++)pos[i]=P[i]*scale;const V=i=>[pos[3*i],pos[3*i+1],pos[3*i+2]];yield true;
- const uBall={value:new THREE.Vector4(...ball)},uTint={value:new THREE.Vector4(1,.32,.26,0)},uMain={value:new THREE.Vector4(0,0,0,0)},uBig={value:1},HEAD=(o.ride?o.ride.head:'')+`
-uniform vec4 uBall, uTint, uMain; uniform float uBig; vec2 nmMid(vec2 b) { return (b - 0.5) * ${(2*half).toFixed(3)}; }
+ const uBall={value:new THREE.Vector4(...ball)},uTint={value:new THREE.Vector4(1,.32,.26,0)},uMain={value:new THREE.Vector4(0,0,0,0)},uBig={value:1},uAhead={value:0},HEAD=(o.ride?o.ride.head:'')+`
+uniform vec4 uBall, uTint, uMain; uniform float uBig, uAhead; vec2 nmMid(vec2 b) { return (b - 0.5) * ${(2*half).toFixed(3)}; }
 vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)}, 1.0); mat3 R = mat3(W); float s2 = dot(R[0], R[0]); vec3 o = ((P - (W * vec4(uBall.xyz, 1.0)).xyz) * R) / s2 / S, d = (F * R) / s2 / S; float r = uBall.w * 1.012, a = dot(d, d), b = dot(o, d), k = b * b - a * (dot(o, o) - r * r); return dot(o, o) < r * r ? P + F * ((sqrt(max(k, 0.0)) - b) / a) : P; }
-`,ride=(p,mc)=>(o.ride?o.ride.call(p,mc):''),uniforms=Object.assign({uBall,uBig,uTint,uMain},o.ride&&o.ride.uniforms),RIDE={head:HEAD,uniforms,depth:o.ride&&o.ride.depth},two=`{ vec2 ma = nmMid(iMid.xy), mb = nmMid(iMid.zw); ${ride('A','ma')} ${ride('B','mb')} }`;
+`,ride=(p,mc)=>(o.ride?o.ride.call(p,mc):''),uniforms=Object.assign({uBall,uBig,uAhead,uTint,uMain},o.ride&&o.ride.uniforms),RIDE={head:HEAD,uniforms,depth:o.ride&&o.ride.depth},two=`{ vec2 ma = nmMid(iMid.xy), mb = nmMid(iMid.zw); ${ride('A','ma')} ${ride('B','mb')} }`;
  const far=Math.hypot(half,half),mag=i=>Math.min(1,Math.log10(1+D.G.deg[i])/2.7),size=i=>.024+.095*Math.pow(mag(i),2.8),key=c=>(typeof c==='string'?FX.lin(c):c);
- const pe=NETKIT.pearls(set,n,U,{ride:RIDE,key:.9,shine:.45,lit:.95,move:`r *= uBig; { float ch = iAux.y * uNet.w, main = uMain.w * step(distance(iPos.xyz, uMain.xyz), 1e-3); r *= 1.0 + 0.45 * ch + 1.3 * main; lit = max(lit, 0.8 * ch); col = mix(col, uTint.rgb, uTint.w * ch); lit = max(lit, main); vec2 mc = nmMid(iAux.zw); ${ride('P','mc')} }`,last:'vec3 in1 = nmIn(P, F, W); float deep = dot(in1 - P, F); if (deep > 0.0) { D = in1; vS.x *= 1.0 - 0.62 * smoothstep(0.0, 1.5, deep / (uBall.w * length(W[0].xyz))); }'});
+ const pe=NETKIT.pearls(set,n,U,{ride:RIDE,key:.9,shine:.45,lit:.95,move:`r *= uBig; { float ch = iAux.y * uNet.w, main = uMain.w * step(distance(iPos.xyz, uMain.xyz), 1e-3); r *= 1.0 + 0.45 * ch + 1.3 * main; lit = max(lit, 0.8 * ch); col = mix(col, uTint.rgb, uTint.w * ch); lit = max(lit, main); vec2 mc = nmMid(iAux.zw); ${ride('P','mc')} }`,last:'vec3 in1 = nmIn(P, F, W); float deep = dot(in1 - P, F); if (deep > 0.0) { D = in1; vS.x *= 1.0 - 0.62 * smoothstep(0.0, 1.5, deep / (uBall.w * length(W[0].xyz))); } D += F * (uAhead * length(W[0].xyz));'});
  {const c=info.up[1]?[0,0]:[0,7];for(let i=0;i<n;i++){const m=mid(i),p=V(i),R=Math.hypot(p[0]-c[0],(info.up[1]?p[2]:p[1])+c[1])/far,g=mag(i);NETKIT.pearl(pe,i,p,size(i),NET_ROOM[D.home[i]],.06+.7*g*g*g,.02+.55*Math.min(1,R)+.04*(i%7)/7,m[0],m[1]);if(i%1500===1499)yield true;}}
  const gates=[];for(let i=0;i<GA.length;i+=3)gates.push([GA[i]*scale,GA[i+1]*scale,GA[i+2]*scale]);
  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=a=>Math.hypot(a[0],a[1],a[2]),dist=(a,b)=>len(sub(a,b)),unit=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l];},on=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],within=i=>D.home[i]===1||D.home[i]===2,C=ball,out=p=>[p[0]-C[0],(p[1]-C[1])/tall,p[2]-C[2]],IV=FX.lin('#ffdf9e'),VI=MODELS.arr('net_map',o.cell+'Via'),RU=MODELS.arr('net_map',o.cell+'Run');
@@ -1484,7 +1492,7 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
  const a=V(i),b=V(j),l=dist(a,b),d=unit(sub(b,a));if(within(i)!==within(j)){let g=gates[0],s=1e9;for(const x of gates){const q=dist(a,x)+dist(x,b);if(q<s){s=q;g=x;}}return[g,unit(out(g)).map(v=>(within(i)?v:-v))];}
  const m=mean(a,b),r=out(m),u=unit(r);if(within(i))return round(a,b,m,d);const top=m[0]*UP[0]+m[1]*UP[1]+m[2]*UP[2],h=on(m,UP,Math.max(.05,Math.min(.2*l,info.lid-top))),o=out(h),q=len(o),need=C[3]+.3;return[q<need?on(h,[unit(o)[0],unit(o)[1]*tall,unit(o)[2]],need-q):h,d];
  }
- const silk=(n,U,o1)=>NETKIT.silk(set,n,U,Object.assign({ride:RIDE,sub:SUB,sheen:.4,base:.36,lit:.7,move:`A = iA.xyz; B = iB.xyz; col = mix(iOa.xyz, iOb.xyz, k); ${two}`,last:'{ float mid = sin(3.14159 * s); on *= 1.0 - 0.55 * mid * mid * smoothstep(0.5, 2.5, l); } vec3 in1 = nmIn(P, V, W); float deep = dot(in1 - P, V); if (deep > 0.0) { D = in1; on *= 1.0 - 0.6 * smoothstep(0.0, 1.5, deep / (uBall.w * sc)); }'},o1));
+ const silk=(n,U,o1)=>NETKIT.silk(set,n,U,Object.assign({ride:RIDE,sub:SUB,sheen:.4,base:.36,lit:.7,move:`A = iA.xyz; B = iB.xyz; col = mix(iOa.xyz, iOb.xyz, k); ${two}`,last:'{ float mid = sin(3.14159 * s); on *= 1.0 - 0.55 * mid * mid * smoothstep(0.5, 2.5, l); } vec3 in1 = nmIn(P, V, W); float deep = dot(in1 - P, V); if (deep > 0.0) { D = in1; on *= 1.0 - 0.6 * smoothstep(0.0, 1.5, deep / (uBall.w * sc)); } D += V * (uAhead * sc);'},o1));
  const th=silk(MANY,U,{});{let k=0;const N=D.drawn.length;for(let i=0;i<N;i++){const l=D.drawn[i],f=i/N;let m=[VI[3*i]*scale,VI[3*i+1]*scale,VI[3*i+2]*scale],t=[RU[3*i]/127,RU[3*i+1]/127,RU[3*i+2]/127];if(within(D.a[l])&&within(D.b[l]))[m,t]=round(V(D.a[l]),V(D.b[l]),m,t);k=lay(th,k,D.a[l],D.b[l],.006+.012*Math.pow(1-f,2.5),.06+.5*Math.pow(1-f,2),.02+.5*f,m,t);if(i%150===149)yield true;}}
  const pi=silk(PICK*2,U2,{lit:1,order:60.5});pi.name='net-chosen';pi.visible=false;pi.geometry.instanceCount=0;
  const say=NETKIT.names(set,16,U2,{ride:RIDE,high:.054,move:`r *= uBig; { vec2 mc = nmMid(iAux.zw); ${ride('P','mc')} }`});
@@ -1500,7 +1508,8 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
  update(S,t,dt){
  const a=S.net_map||0;if(!L.put(S)||a<=0){L.g.visible=false;return;}FX.of(set).uMelt.value=Math.min(FX.of(set).uMelt.value,a);const W=Math.pow(10,L.lw+.30)/(o.world.unit||1);
  choose(S.net_sel||'');const u=U.uNet.value,h=Math.min(.1,dt||.016);u.x=S.net_node;u.y=S.net_link;u.w+=Math.max(-h/.3,Math.min(h/.3,kept-u.w));if(kept)uTint.value.w=tint;grow=Math.min(1,grow+h/.7);U2.uNet.value.y=grow;U2.uNet.value.x=u.w*grow;say.uName.z=uMain.value.w*u.w;pi.visible=pi.geometry.instanceCount>0&&u.w>0&&uMain.value.w>0;
- uBig.value=Math.pow(W/14,.55);U.uNetB.value.x=Math.pow(W/14,.7);if(o.each)o.each(S,U);
+ uBig.value=Math.pow(W/14,W>14? .85:.55);if(o.cell==='airway'){const x=Math.max(0,Math.min(1,(L.lw+5.32)/.22));uAhead.value=6*x*x*(3-2*x);}
+ U.uNetB.value.x=Math.pow(W/14,.7);if(o.each)o.each(S,U);
  },
  });
 };

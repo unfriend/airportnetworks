@@ -15,11 +15,13 @@ SETS.net_touch.bits = function* (K) {
   const hairs = Q => { const m = many[Q[1]]; return m > 70 ? 6 : m > 25 ? 4 : m > 8 ? 3 : m > 2 ? 2 : 1; }; let total = n; for (const Q of ways) total += hairs(Q) * (Q.length - 1); yield true;
   FX.of(set).fog(4.2, .05);
   const HEAD = 'uniform vec4 uSee;', uSee = { value: new THREE.Vector4(1, 1, 0, 0) }, more = { uSee }, rad = k => .30 * Math.pow(many[k], .40), WARM = ['#ffd596', '#ffc27a', '#ffe6bf', '#f9b56c'], end = new Int32Array(total), when = d => .62 * Math.pow(d / most, .8);
-  const th = NETKIT.silk(set, total, U, { sub: 2, mid: true, base: .5, sheen: .9, lit: .7, uniforms: more, head: HEAD, move: 'wa *= uSee.x; wb *= uSee.x;', last: 'D = P + V * (iMid.x * 14.0 * sc);' }); let at = 0;
+  const th = NETKIT.silk(set, total, U, { sub: 2, mid: true, base: .5, sheen: .9, lit: .7, uniforms: more, head: HEAD, move: '{ float ch = uNet.w * iSee, w9 = uSee.x * (1.0 + 1.6 * ch); wa *= w9; wb *= w9; light = min(1.0, light + 0.5 * ch); }', last: 'D = P + V * (iMid.x * 14.0 * sc);' }); let at = 0;
   let done = 0; for (const Q of ways) {
     if (++done % 60 === 0) yield true; const N = hairs(Q), pts = Q.map(k => P[k]);
+    // (the branch's own small corners are worn off, its ends stay)
+    for (let n = 0; n < 3; n++) for (let j = 1, l = pts[0]; j < pts.length - 1; j++) { const p = pts[j]; pts[j] = [0, 1, 2].map(c => .5 * p[c] + .25 * (l[c] + pts[j + 1][c])); l = p; }
     for (let h = 0; h < N; h++) {
-      const a0 = 2 * Math.PI * (h / N + .1 * rnd()), off = Q.map((k, j) => { const r = N < 2 ? 0 : rad(k) * .62 * (.7 + .5 * rnd()), a = a0 + dn[k] / 26, T = [0, 1, 2].map(c => pts[Math.min(j + 1, pts.length - 1)][c] - pts[Math.max(0, j - 1)][c]), l = Math.hypot(...T) || 1, t = T.map(v => v / l), u = [t[1], -t[0], 0], ul = Math.hypot(...u) || 1, x = u.map(v => v / ul), y = [t[1] * x[2] - t[2] * x[1], t[2] * x[0] - t[0] * x[2], t[0] * x[1] - t[1] * x[0]]; return x.map((v, c) => r * (Math.cos(a) * v + Math.sin(a) * y[c])); }), a = at;
+      const a0 = 2 * Math.PI * (h / N + .1 * rnd()), off = Q.map((k, j) => { const r = N < 2 ? 0 : rad(k) * .62 * (.75 + .30 * Math.sin(2.4 * h + dn[k] / 21)), a = a0 + dn[k] / 34, T = [0, 1, 2].map(c => pts[Math.min(j + 1, pts.length - 1)][c] - pts[Math.max(0, j - 1)][c]), l = Math.hypot(...T) || 1, t = T.map(v => v / l), u = [t[1], -t[0], 0], ul = Math.hypot(...u) || 1, x = u.map(v => v / ul), y = [t[1] * x[2] - t[2] * x[1], t[2] * x[0] - t[0] * x[2], t[0] * x[1] - t[1] * x[0]]; return x.map((v, c) => r * (Math.cos(a) * v + Math.sin(a) * y[c])); }), a = at;
       at = NETKIT.lay(th, at, { pts, off, w: 1, col: WARM[Math.floor(rnd() * 4)], light: .35 + .35 * rnd(), when: Math.min(.6, when(dn[Q[0]])), seed: rnd(), mid: [0, 0, 0, 0] });
       for (let j = 0; j < Q.length - 1; j++) { const w = k => rad(k) / Math.sqrt(N) * .62; th.at.iA[4 * (a + j) + 3] = w(Q[Math.max(1, j)]); th.at.iB[4 * (a + j) + 3] = w(Q[j + 1]); th.at.iMid[4 * (a + j)] = Math.min(255, 255 * (1.5 + 2.6 * rad(Q[j + 1])) / 14); end[a + j] = Q[j + 1]; }
     }

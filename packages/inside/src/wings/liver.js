@@ -14,7 +14,7 @@ const LIVER = (() => {
     S[k] = {}; on[k] = 0;
     give[k] = {
       // (the next level's files are asked for as soon as this one's are in; the light's grain is made in a Worker)
-      prep: ms => { if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = PARTS.find(j => !got[j]); if (n) got[n] = FORMS.load(FILES[n]); return D3.prep(ms, true); },
+      prep: ms => { if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = PARTS.find(j => FILES[j] && !got[j]); if (n) got[n] = FORMS.load(FILES[n]); return D3.prep(ms, true); },
       bits: function* () {
         // (the programs' texts as that story has them ready, data/shaders.bin: worked out here they take a headset some fifty milliseconds each)
         if (!told) { told = true; D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of')); yield; }

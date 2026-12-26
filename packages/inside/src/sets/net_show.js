@@ -21,9 +21,17 @@ const NETSHOW = (() => {
     if (!on && out >= 1) for (const k of IDS) own[k] = -1;
     const C = NETMAP.come(young); now.net_node = C.node; now.net_link = C.link; now.net_dim = dim * C.dim; now.net_sel = sel || ''; return now;
   };
+  // how much of its light a place keeps under each network, and a set of it that stands closer to the network or farther from it (inside figures of glass the organs fall to embers; the wood of the brain goes dark round its one cell)
+  const KEEP = { touch: .16, heart: .34, arm: .34, gene: .30, map: .36, synapse: .36, ending: .36 }, OWN = { 'brain:br_cell': .42, 'brain:br_block': .10 }, keep = k => (KEEP[k] === undefined ? Z.LEFT : KEEP[k]);
   // (a set may say its exposure anew in any frame: what it said last is kept beside what we made of it)
-  // (inside figures of glass the organs fall to embers, or the cords before them would be lost among them)
-  Z.glass = 0; let laid = 1; Z.lay = sets => { const all = 1 - (1 - Z.LEFT) * now.net_dim, deep = 1 - (1 - .10) * now.net_dim * Math.min(1, now.net_body * Z.glass); if (all === 1 && laid === 1) return; laid = all; for (const id in sets) { const k = id === 'organs' ? Math.min(all, deep) : all; const f = sets[id].fx; if (!f) continue; if (f.netOwn === undefined) f.netOwn = /(^|:)net_/.test(id); if (f.netOwn) continue; const g = f.uGain.value; if (g.w !== f.netW) f.net0 = g.w; g.w = f.netW = f.net0 * k; } };
-  Z.light = (dim, gain) => gain * (1 - (1 - Z.LEFT) * dim);
+  Z.glass = 0; let laid = 1;
+  Z.lay = sets => {
+    const all = Z.light(now.net_dim, 1), organs = 1 - .90 * now.net_dim * Math.min(1, now.net_body * Z.glass); if (all === 1 && laid === 1) return; laid = all;
+    for (const id in sets) {
+      const f = sets[id].fx; if (!f) continue; if (f.netOwn === undefined) f.netOwn = /(^|:)net_/.test(id); if (f.netOwn) continue;
+      const k = id === 'organs' ? Math.min(all, organs) : OWN[id] !== undefined && now.net_touch > 0 ? 1 - (1 - OWN[id]) * now.net_dim : all, g = f.uGain.value; if (g.w !== f.netW) f.net0 = g.w; g.w = f.netW = f.net0 * k;
+    }
+  };
+  Z.light = (dim, gain) => { let s = 0, l = 0; for (const k of IDS) { const a = now['net_' + k]; s += a; l += a * keep(k); } return gain * (1 - (1 - (s > 0 ? l / s : Z.LEFT)) * dim); };
   return Z;
 })();
