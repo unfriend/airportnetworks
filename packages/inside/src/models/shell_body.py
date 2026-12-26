@@ -12,9 +12,9 @@ YOU = {'nose/nose-hump-incr': .25, 'nose/nose-scale-vert-incr': .12, 'chin/chin-
 # who they are. skin: which of the atlas's two bodies the organs are of; body: the MakeHuman mixture; hipz: where the hip joints stand; midx, set: the atlas's own middle, its scale (never over 5 % closer) and its
 # place in the figure; cover: how much skin and flesh there is at least over organs, ribs and spine (metres); head: the face's mixture (hers is "you" of the flu story, so its section fits)
 WHO = dict(
-    w=dict(skin='f', tall=1.658, body=dict(sex=0, age=38, muscle=.56, weight=.70, height=.5, prop=.55, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-decr': .35, 'armslegs/*-upperarm-shoulder-muscle-decr': .3, 'stomach/stomach-navel-in': .3, 'armslegs/*-foot-scale-decr': .45, 'armslegs/*-hand-fingers-distance-decr': .6}), hipz=-.015, midx=-.006,
+    w=dict(skin='f', tall=1.658, body=dict(sex=0, age=38, muscle=.56, weight=.70, height=.5, prop=.55, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-decr': .35, 'armslegs/*-upperarm-shoulder-muscle-decr': .3, 'stomach/stomach-navel-in': .3, 'armslegs/*-foot-scale-decr': .45, 'armslegs/*-hand-fingers-distance-decr': .6, 'armslegs/*-hand-fingers-length-incr': .35, 'armslegs/*-hand-fingers-diameter-decr': .3}), hipz=-.015, midx=-.006,
            scale=[.97, 1, .95], shift=[0, 0, .094], cover=(.013, .009, .007), head_at=[0, .014, -.010], head=dict(size=1., who=dict(sex=.12, age=31, muscle=.5, weight=.47, kin=[.08, .3, .62], more=YOU), tall=1.670, mood={})),
-    m=dict(skin='m', tall=1.824, body=dict(sex=1, age=36, muscle=.70, weight=.62, height=.5, prop=.55, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-decr': .7, 'armslegs/*-upperarm-shoulder-muscle-decr': .6, 'measure/measure-neck-circ-decr': .3, 'armslegs/*-foot-scale-decr': .45, 'armslegs/*-hand-fingers-distance-decr': .6}), hipz=-.015, midx=.002,
+    m=dict(skin='m', tall=1.824, body=dict(sex=1, age=36, muscle=.70, weight=.62, height=.5, prop=.55, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-decr': .7, 'armslegs/*-upperarm-shoulder-muscle-decr': .6, 'measure/measure-neck-circ-decr': .3, 'armslegs/*-foot-scale-decr': .45, 'armslegs/*-hand-fingers-distance-decr': .6, 'armslegs/*-hand-fingers-length-incr': .35, 'armslegs/*-hand-fingers-diameter-decr': .3}), hipz=-.015, midx=.002,
            scale=[1, 1, .95], shift=[0, 0, .020], cover=(.013, .009, .007), head_at=[0, .006, -.006], head=dict(size=1.035, who=dict(sex=1, age=32, muscle=.6, weight=.5, kin=[.12, .16, .72], more={'nose/nose-scale-horiz-decr': .35, 'nose/nose-point-width-decr': .3, 'nose/nose-hump-incr': .1, 'nose/nose-volume-decr': .15, 'nose/nose-point-up': .2, 'mouth/mouth-angles-up': .35, 'chin/chin-prominent-incr': .3, 'chin/chin-height-incr': .2, 'head/head-oval': .55, 'head/head-back-scale-depth-incr': .2, 'mouth/mouth-scale-horiz-decr': .25, 'mouth/mouth-upperlip-height-incr': .25, 'eyes/*-eye-bag-decr': .6, 'eyes/*-eye-push1-in': .3, 'cheek/*-cheek-inner-incr': .25}), tall=1.80, mood={})))
 
 
@@ -161,7 +161,7 @@ def placed(k, p, raw=True):
     return bent(k, straight(k, p, raw))
 
 
-ARM = dict(up=[.09, -1, -.07], fore=[.10, -1, .11], hand=[.05, -1, .13], palm=[1, .0, .22], curl=[0, 12, 16, 20, 24], clav=[0, 0, 4], thumb=10, spread=-4.5)
+ARM = dict(up=[.09, -1, -.07], fore=[.10, -1, .11], hand=[.05, -1, .13], palm=[1, .0, .22], curl=[0, 13, 18, 23, 27], clav=[0, 0, 4], thumb=10, spread=-4.5)
 POSE = dict(
     w=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [0, 3, 1.6], 'head': [2, 6, 2.2]}, foot={'R': (-.060, -.050, 9), 'L': (.115, .035, 24)}, arm={'R': dict(ARM), 'L': dict(ARM, fore=[.08, -1, .20], hand=[.02, -1, .24])}),
     m=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [0, 4, -1.4], 'head': [2, 8, -2.0]}, foot={'L': (.078, -.052, 10), 'R': (-.145, .035, 24)}, arm={'L': dict(ARM), 'R': dict(ARM, fore=[.10, -1, .19], hand=[.03, -1, .24])}))
