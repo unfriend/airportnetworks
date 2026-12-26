@@ -66,7 +66,7 @@ varying vec3 vQ; varying float vLone; flat varying vec4 vK; uniform vec4 uLift[$
     if (clear || !MODELS.prep('organs_glass')) return clear; clear = true;
     for (const F of figs) {
       const t = MODELS.geo('organs_glass', 'tree_' + F.k), b = MODELS.geo('organs_glass', 'bones_' + F.k), U = { uGlass: F.glass = { value: 0 } };
-      const tree = new THREE.Mesh(t, FX.solid(set, { geo: t, near, soft, part: F.share, rough: .45, uniforms: U, head: 'flat varying float vVein; uniform float uGlass;', move: 'vVein = aKind.x;', body: '{ float e = 1.0 - max(dot(m.n, V), 0.0); m.col = vVein > 0.5 ? vec3(0.05, 0.10, 0.42) : vec3(0.52, 0.045, 0.03); m.emi += (vVein > 0.5 ? vec3(0.10, 0.22, 0.95) : vec3(1.05, 0.16, 0.09)) * (0.16 + 0.55 * e * e) * uGlass; }' }));
+      const tree = new THREE.Mesh(t, FX.solid(set, { geo: t, near, soft, part: F.share, rough: .45, uniforms: U, head: '\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vVein; uniform float uGlass;', move: 'vVein = aKind.x;', body: '{ float e = 1.0 - max(dot(m.n, V), 0.0); m.col = vVein > 0.5 ? vec3(0.05, 0.10, 0.42) : vec3(0.52, 0.045, 0.03); m.emi += (vVein > 0.5 ? vec3(0.10, 0.22, 0.95) : vec3(1.05, 0.16, 0.09)) * (0.16 + 0.55 * e * e) * uGlass; }' }));
       const bones = new THREE.Mesh(b, FX.glass(set, { geo: b, near, part: F.share, col: '#9fb8d8', cover: .0, edge: .22, shine: .10, rough: .6, emi: FX.lin('#8fb4e6').map(x => .30 * x) })); bones.renderOrder = 4;
       F.clear = [tree, bones]; tree.name = 'vessels ' + F.k; bones.name = 'bones ' + F.k; for (const m of F.clear) { m.frustumCulled = false; m.visible = false; F.inn.add(m); }
     }
