@@ -1375,7 +1375,7 @@ gl_FragColor.a *= d3Cov;
 void main() {
 vec3 c = d3Far(normalize(vV));
 if (uEve.w > 0.0) {
-vec3 D = normalize(vN); vec3 E = normalize(vec3(D.x * uRise, D.y, D.z * uRise)); vec4 a = texture2D(uClouds, E.xz * (0.47 / (1.0001 + E.y)) + 0.5), g = vec4(5.8, 23.0, 138.0, 1900.0) * (dot(D, uKey) - 1.0);
+vec3 D = normalize(vN); vec3 E = normalize(vec3(D.x * uRise, D.y, D.z * uRise)); vec4 a = texture2D(uClouds, E.xz * (0.47 / (1.0001 + E.y)) + 0.5); a.a *= mix(smoothstep(0.42, 0.84, uRise), 1.0, 0.7 * smoothstep(0.16, 0.03, abs(D.y))); vec4 g = vec4(5.8, 23.0, 138.0, 1900.0) * (dot(D, uKey) - 1.0);
 float low = clamp(9.0 - 36.0 * D.y, 0.0, 1.0), k = 0.86 * uEve.w * a.w, m = uMead.w * low * a.y, r = a.y, o = 1.0 - m; g.w = clamp(17.4 * g.w + 1.7, 0.0, 1.0) * 14.0 + 6.0 * exp2(g.w); g.xyz = exp2(g.xyz);
 c = c * (o - o * k) + uMed.rgb * (o * k * (0.74 + 0.55 * r) + m * vec3(0.46, 0.56, 0.50)) + uEve.rgb * (o * (k * (0.30 + 0.9 * r + 1.1 * g.x) + (1.0 - 0.7 * k) * (dot(g.xyz, vec3(0.16, 0.55, 1.2)) + g.w)) + 0.25 * m * g.x); c *= mix(vec3(1.0), vec3(0.52, 0.62, 0.76), texture2D(uClouds, D.xz * (0.47 / (1.0001 + D.y)) + 0.5).b * smoothstep(0.9945, 0.9968, uRise));
 }
@@ -1747,7 +1747,7 @@ vec2 o = p - uPl.xy; return max(-0.25, 1.0 + uReach.z * exp2(-uReach.y * dot(o, 
 }
 
 vec3 d3Water(vec3 V, vec3 n, float s) {
-float nv = max(dot(n, V), 0.0), k = 1.0 - nv, f = k * k; f *= f * k; f = 0.055 + 0.52 * f; float w = max(dot(normalize(-V.xz), normalize(uKey.xz)), 0.0) * k; vec3 sun = uSun * mix(uSh.w, 1.0, s), amb = uAmb * mix(uSh.rgb, vec3(1.0), s);
+float nv = max(dot(n, V), 0.0), k = 1.0 - nv, f = k * k; f *= f * k; f = 0.055 + 0.52 * f; f *= 1.0 + 1.9 * step(abs(uGl.x) + abs(uGl.y), 0.0) * smoothstep(2.6, 3.0, uZ) * smoothstep(4.8, 4.2, uZ); float w = max(dot(normalize(-V.xz), normalize(uKey.xz)), 0.0) * k; vec3 sun = uSun * mix(uSh.w, 1.0, s), amb = uAmb * mix(uSh.rgb, vec3(1.0), s);
 return vec3(0.0125, 0.0275, 0.0285) * (amb * 0.75 + sun * (0.25 + 1.6 * max(dot(n, uKey), 0.0))) * (1.0 - f) + (uAir * mix(vec3(0.55, 0.84, 1.28), vec3(1.30, 1.34, 1.38), k * k) + sun * vec3(0.17, 0.10, 0.045) * (w * w)) * f;
 }
 vec2 d3Glint(vec3 V) { vec3 h = V + uKey; return (h.xz / h.y - uGl.xy) * (1.2011 / sqrt(uGl.z)); }
@@ -1798,11 +1798,12 @@ void d3Body(inout Surf s, vec3 L) {
 float b = texture2D(uDusk, vG.xy).r, c = texture2D(uDusk, vG.zw).r, q = b * vQ.x + c * vQ.y - vQ.z; vec2 u = vUv + (vec2(b, c) - 0.5) * vLs.w; vec4 a = texture2D(uDay, u); float d = texture2D(uFine, u, uSoft).r, cv = 0.0;
   if (vWe.w > 0.004) { vec2 e = vec2(u.x, (u.y - uRing.x) * uRing.y); a = mix(a, texture2D(uLandC, e), vWe.w); vec2 f = texture2D(uFineC, e, uSoft).rg; d = mix(d, f.r, vWe.w); cv = f.g; } d = 5.0 * d - 2.5;
   // (the land under the seat, from an aeroplane: src/models/around.mjs, WARP)
-  float by = 0.0, tw = 0.0, wd = 0.0; if (uBy > 0.002) { vec2 g = (vWe.xy * 3.6e5 - vec2(-3600.0, 3400.0)) / 24000.0, h = abs(g); by = uBy * smoothstep(1.0, 0.76, max(h.x, h.y)); a.rgb = mix(a.rgb, texture2D(uAround, 0.5 + 1.1 * g / (1.0 + 1.2 * h)).rgb, by); d *= 1.0 - by;
+  float by = 0.0, tw = 0.0, wd = 0.0; if (uBy > 0.002) { vec2 g = (vWe.xy * 3.6e5 - vec2(-3600.0, 3400.0)) / 24000.0, h = abs(g); by = uBy * smoothstep(1.0, 0.76, max(h.x, h.y)); { vec2 w = 0.5 + 1.1 * g / (1.0 + 1.2 * h); vec3 c = texture2D(uAround, w).rgb, m = texture2D(uAround, w, 3.5).rgb; const vec3 Y = vec3(0.3, 0.6, 0.1); a.rgb = mix(a.rgb, c * pow(clamp((dot(c, Y) + 0.002) / (dot(m, Y) + 0.002), 0.35, 2.6), 0.60), by); }   // (it was taken at noon, and has little light and shade: more of its own)
+    d *= 1.0 - by;
     // (its woods crown by crown, laid twice; a wood from above is dark and even, and what stands dark in a town is no wood: greener than it is red)
     float y = dot(a.rgb, vec3(0.3, 0.6, 0.1)), gr = a.g / (a.r + 0.0006); wd = by * smoothstep(0.050, 0.030, y) * smoothstep(1.0, 1.25, gr);
     // (what is not green is town: its roofs and streets keep the photograph's own hues, a little further apart, and near the middle it is as dark as the town that stands there in the round)
-    tw = by * smoothstep(1.24, 1.06, gr); a.rgb = mix(a.rgb, max(mix(y * vec3(1.10, 0.97, 0.90), a.rgb * vec3(1.10, 0.98, 0.90), 1.35), vec3(0.0)) * (1.0 - 0.30 * smoothstep(16.0, 8.0, length(vWe.xy * 360.0 - vec2(-1.5, 1.0)))), tw);
+    tw = by * smoothstep(1.24, 1.06, gr); a.rgb = mix(a.rgb, max(mix(y * vec3(1.03, 0.99, 0.96), a.rgb * vec3(1.03, 0.99, 0.96), 1.55), vec3(0.0)) * (1.0 - 0.30 * smoothstep(16.0, 8.0, length(vWe.xy * 360.0 - vec2(-1.5, 1.0)))), tw);
     a.rgb = mix(a.rgb, y * vec3(0.72, 1.10, 0.50), 0.5 * wd); { vec2 m = vWe.xy * 3.6e5; float t = texture2D(uWood, m / 407.0).g * (0.4 + 1.2 * texture2D(uWood, vec2(0.8 * m.x + 0.6 * m.y, 0.8 * m.y - 0.6 * m.x) / 1730.0).g); a.rgb *= mix(vec3(1.0), 0.45 + 1.15 * t * vec3(1.0, 1.06, 0.8), wd); } }
 a.rgb *= exp2(mix(d, clamp(1.7 * d, -0.48, 0.48), vLs.z) * (1.0 - 0.45 * uWe.w) + q * (1.0 - 0.72 * uWe.w) * (1.0 - 0.80 * by) * clamp(9.0 * a.g, 0.25, 1.0)) + vec3(0.60, 0.12, -0.32) * (q * uTi.w);
 vec3 cl = vec3(0.0); float on = 0.0, sh = 0.0;
@@ -1867,7 +1868,7 @@ vCol.rgb *= smoothstep(0.02, -0.07, mu + 0.05 * (vKind.y - 0.5)) * smoothstep(0.
  }
  const at=(T,Z)=>{for(let i=1;i<T.length;i++)if(Z>=T[i][0]){const a=T[i-1],b=T[i],f=Math.min(1,Math.max(0,(a[0]-Z)/(a[0]-b[0])));return a[1]+(b[1]-a[1])*f*f*(3-2*f);}return T[T.length-1][1];};
  const SHEEN=[[7.3,.55],[6.4,.5],[5.8,.40],[2,.4]],LAMPS=[[7.3,2.0],[6.4,1.9],[6.0,1.2],[5.72,0]],VEIL=[[7.3,.5],[6.1,.5],[5.4,.6],[4.6,.9],[4.4,1],[3.4,.95],[2.6,.5]];
- const LIT=[[7.3,1.45],[6.4,1.85],[6.1,2.1],[5.7,2.75],[5.4,2.75],[4.6,2.75],[4.2,2.75],[3.6,2.45],[3.3,2.2],[3,2.05],[2.6,2.05]],SKYLIT=[[6.4,1],[6.1,1.08],[5.7,.95],[5.4,.95],[4.6,1.1],[4.2,1.05],[3.6,1.25],[3.3,1.8],[3,2.6]],
+ const LIT=[[7.3,1.45],[6.4,1.85],[6.1,2.1],[5.7,2.75],[5.4,2.75],[4.6,2.75],[4.2,2.75],[3.6,2.75],[3.3,2.4],[3,2.05],[2.6,2.05]],SKYLIT=[[6.4,1],[6.1,1.08],[5.7,.95],[5.4,.95],[4.6,1.1],[4.2,1.0],[3.6,1.05],[3.3,1.8],[3,2.6]],
  GOLD=[[6.3,0],[5.6,1]],REDDEN=[[6.36,1],[5.95,.1]],GLOW=[[6.3,34],[5.3,11]],AIR=[[5.4,.10],[4.4,.028]],NEAR=[[5.4,.055],[4.4,.0056]],HAZE=[[5.1,0],[4.2,1]];
  const POOL=[7000,1000,.66],WIDE=[[5.9,330000],[5.0,150000],[4.2,110000]],SHADY=[[6.36,1],[5.9,.999]],SHADE=[1,1,1],EMBER=[[6.2,0],[2.6,0]];
  const FIELDS=[[5.7,.40],[4.9,.42],[4.3,.66],[3.8,.85],[2,.85]],WIDER=[[5.4,0],[4.9,.7],[4.4,.9],[4.15,0]],FINER=[[4.15,0],[3.95,1.0],[3.7,1.0],[2,1.0]],DYE=[[4.2,1],[3.8,.25]],GLINT=[[6.1,0],[5.6,1.5],[3.6,1.5],[3.1,.3],[2.4,0]],RIPPLE=.045,GOLDEN=[[6.25,0],[5.8,3.0],[5.4,1.9],[4.9,.95],[4.4,.75],[3.6,.75],[3.38,0]],WIND=[[5.9,.035],[5.4,.016],[4.9,.012],[4.4,.0045]],BAND=[[6.4,1],[5.9,.2],[5.7,.04]],TILE=5.7;
