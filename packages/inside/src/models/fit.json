@@ -73,7 +73,38 @@
    "wrist": [-0.229, 0.8506, 0.044]
   },
   "tall": 1.658,
-  "state": "first numbers: the trunk is final to a few millimetres, limbs, head and cut still move"
+  "state": "first numbers: the trunk is final to a few millimetres, limbs, head and cut still move",
+  "head": {
+   "at": [-0.00853, 1.51813, 0.00571],
+   "turn": [
+    [0.98508, -0.0625, 0.16033],
+    [0.08026, 0.99104, -0.10678],
+    [-0.15222, 0.11805, 0.98127]
+   ],
+   "about": "q = turn * p + at takes a place of the straight head (from its bone; x its left, y up, z its front) into the figure"
+  },
+  "brain": {
+   "from": [-0.00651, 0.78407, -0.0647],
+   "turn": [
+    [0.98508, -0.07755, 0.15362],
+    [0.08026, 0.99671, -0.01152],
+    [-0.15222, 0.02368, 0.98806]
+   ],
+   "scale": 0.9944,
+   "to": [-0.01593, 1.59317, 0.00018]
+  },
+  "skull": {
+   "at": [-0.01387, 1.57172, -0.00059],
+   "up": [-0.09848, 0.98834, -0.11616],
+   "wall": 0.0153,
+   "about": "the opened skull: its rim lies in the plane through at, square to up; the bone wall is so thick with skin and hair"
+  },
+  "lifted": {
+   "elbow": [-0.20081, 1.05403, 0.00692],
+   "axis": [-0.9625, 0.16959, 0.21175],
+   "degrees": 58,
+   "about": "w_arm, m_arm at 1: the forearm has turned so far about the elbow"
+  }
  },
  "m": {
   "atlas": {
@@ -148,6 +179,37 @@
    "wrist": [-0.2797, 0.9131, 0.0604]
   },
   "tall": 1.824,
-  "state": "first numbers: the trunk is final to a few millimetres, limbs, head and cut still move"
+  "state": "first numbers: the trunk is final to a few millimetres, limbs, head and cut still move",
+  "head": {
+   "at": [0.01151, 1.67149, 0.02867],
+   "turn": [
+    [0.97605, 0.07307, 0.2049],
+    [-0.0575, 0.99506, -0.08093],
+    [-0.2098, 0.06721, 0.97543]
+   ],
+   "about": "q = turn * p + at takes a place of the straight head (from its bone; x its left, y up, z its front) into the figure"
+  },
+  "brain": {
+   "from": [-0.00011, 0.82957, -0.00127],
+   "turn": [
+    [0.97605, 0.06519, 0.20754],
+    [-0.0575, 0.99742, -0.04288],
+    [-0.2098, 0.02992, 0.97729]
+   ],
+   "scale": 0.9995,
+   "to": [0.01532, 1.75218, 0.02528]
+  },
+  "skull": {
+   "at": [0.01283, 1.72879, 0.01912],
+   "up": [0.0228, 0.98616, -0.16421],
+   "wall": 0.0153,
+   "about": "the opened skull: its rim lies in the plane through at, square to up; the bone wall is so thick with skin and hair"
+  },
+  "lifted": {
+   "elbow": [-0.23682, 1.18599, 0.00373],
+   "axis": [-0.95803, 0.19429, 0.21077],
+   "degrees": 58,
+   "about": "w_arm, m_arm at 1: the forearm has turned so far about the elbow"
+  }
  }
 }

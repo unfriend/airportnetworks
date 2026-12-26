@@ -195,15 +195,17 @@ def sheetof(p, q, t):   # a patch's own paper is its quads' paper divided; the i
 def pack():   # both figures' forms, sheets and openings into data/shell.bin
     import kit, pickle, io, shell_open as O
     from PIL import Image
-    M, I, A, X = {}, {}, {}, {'from': 'MakeHuman base mesh and targets (CC0); the Human Reference Atlas skins (CC BY 4.0) as the bodies they are fitted to; BodyParts3D 4.0 (CC BY 4.0) for the ribs'}
+    fit = {}; M, I, A, X = {}, {}, {}, {'from': 'MakeHuman base mesh and targets (CC0); the Human Reference Atlas skins (CC BY 4.0) as the bodies they are fitted to; BodyParts3D 4.0 (CC BY 4.0) for the ribs'}
     def web(a, **o): b = io.BytesIO(); Image.fromarray(a).save(b, 'WEBP', method=6, **o); return b.getvalue()
     for k in 'wm':
         forms, pic = pickle.load(open(os.path.join(TMP, f'made-{k}.pkl'), 'rb')); L = []
         R = Rays(forms[0].pos, forms[0].idx)
-        for g in forms: q = calm(g, np.stack([R.key(g.pos, g.nrm, turnkey(i), eps=.002) for i in range(8)], 1)); L.append(kit.cache_order(kit.Mesh(g.pos, g.idx, g.nrm, uv=g.at['uv'], col=q[:, :3] ** 2, rough=q[:, 3], kind=np.round(q[:, 4:8] * 255), ao=g.at['ao'], key=g.at['arm'], arm=g.at['arm'], thin=np.exp(-np.maximum(g.at['thick'] - .003, 0) / .011))))
-        M[k] = L; I[k] = web(pic, quality=86, exact=True, alpha_quality=80); ring, st, rb, X[k] = O.opened(k, L); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
+        for g in forms: q = calm(g, np.stack([R.key(g.pos, g.nrm, turnkey(i), eps=.002) for i in range(8)], 1)); L.append(kit.cache_order(kit.Mesh(g.pos, g.idx, g.nrm, uv=g.at['uv'], col=q[:, :3] ** 2, rough=q[:, 3], kind=np.round(q[:, 4:8] * 255), ao=g.at['ao'], key=np.asarray(g.at['arm']) * (g.pos[:, 0] < 0), arm=g.at['arm'], thin=np.exp(-np.maximum(g.at['thick'] - .003, 0) / .011))))
+        M[k] = L; src, kept = os.path.join(TMP, f'made-{k}.pkl'), os.path.join(TMP, f'sheet-{k}.webp')
+        if not os.path.exists(kept) or os.path.getmtime(kept) < os.path.getmtime(src): open(kept, 'wb').write(web(pic, quality=86, exact=True, alpha_quality=80))
+        I[k] = open(kept, 'rb').read(); ring, st, rb, more, X[k], fit[k] = O.opened(k, L, kit); M.update({k + '_' + n: g for n, g in more.items()}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
         for i, t in enumerate(st): A[f'{k}_stage{i}'] = t
-    I['meat'] = web(O.meat(), quality=88, exact=True, alpha_quality=88); kit.film(kit.data_file(__file__, 'shell'), M, A, I, X, order=lambda m: m)
+    I['meat'] = web(O.meat(), quality=88, exact=True, alpha_quality=88); kit.film(kit.data_file(__file__, 'shell'), M, A, I, X, order=lambda m: m); O.A.also(fit)
 if __name__ == '__main__':   # shell.py w | m: a figure worked out (some minutes; kept in SHELL_TMP); shell.py pack: data/shell.bin
     sys.path.insert(0, os.path.join(B.HERE, '../../../../tools/forms')); import kit, pickle
     for k in sys.argv[1:] or ['w', 'm', 'pack']:

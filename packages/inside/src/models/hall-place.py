@@ -66,10 +66,10 @@ def suitcase(M, x, z, yaw, q):
         for px in (-.10, .10): M.tube([at(px, .67, -.075), at(px, 1.0, -.075)], .0075, 6, ALU)
         M.tube([at(-.115, 1.0, -.075), at(-.05, 1.012, -.075), at(.05, 1.012, -.075), at(.115, 1.0, -.075)], .014, 8, DARK)
 def board(M, q):
-    x, y, z, w, h, d = BOARD; lo, hi = (x - w / 2, y - h / 2, z - d / 2), (x + w / 2, y + h / 2, z + d / 2); M.box(lo, hi, COAL, 'front', nu=2, nv=2); M.quad((lo[0], lo[1], hi[2]), (hi[0], lo[1], hi[2]), (hi[0], hi[1], hi[2]), (lo[0], hi[1], hi[2]), 1, 4, 4, kind=1)
+    x, y, z, w, h, d = BOARD; lo, hi = (x - w / 2, y - h / 2, z - d / 2), (x + w / 2, y + h / 2, z + d / 2); M.box(lo, hi, COAL, 'front', nu=2, nv=2, kind=3); M.quad((lo[0], lo[1], hi[2]), (hi[0], lo[1], hi[2]), (hi[0], hi[1], hi[2]), (lo[0], hi[1], hi[2]), 1, 4, 4, kind=1)
     for s in (-1, 1):   # (a post of drawn aluminium at each side, from the floor to a hand over the case, on a foot plate)
-        a, b = sorted((x + s * (w / 2 + .004), x + s * (w / 2 + .052))); M.box((a, .012, z - .06), (b, hi[1] + .06, z + .06), ALU, 'low', nv=5 if q else 2); a, b = sorted((x + s * (w / 2 - .05), x + s * (w / 2 + .11))); M.box((a, 0, z - .26), (b, .012, z + .26), ALU, 'low')
-    M.box((lo[0] - .002, hi[1], lo[2] - .004), (hi[0] + .002, hi[1] + .022, hi[2] + .012), ALU, ''); M.box((lo[0] - .002, lo[1] - .022, lo[2] - .004), (hi[0] + .002, lo[1], hi[2] + .012), ALU, '')
+        a, b = sorted((x + s * (w / 2 + .004), x + s * (w / 2 + .052))); M.box((a, .012, z - .06), (b, hi[1] + .06, z + .06), ALU, 'low', nv=5 if q else 2, kind=3); a, b = sorted((x + s * (w / 2 - .05), x + s * (w / 2 + .11))); M.box((a, 0, z - .26), (b, .012, z + .26), ALU, 'low', kind=3)
+    M.box((lo[0] - .002, hi[1], lo[2] - .004), (hi[0] + .002, hi[1] + .022, hi[2] + .012), ALU, '', kind=3); M.box((lo[0] - .002, lo[1] - .022, lo[2] - .004), (hi[0] + .002, lo[1], hi[2] + .012), ALU, '', kind=3)
 def door(M):   # two frosted leaves in a slim white frame, set 14 cm into the back wall; a flat canopy over them
     z = Z1; w, h, r = 2.1, 2.7, .14; M.quad((w, 0, z), (w, h, z), (w, h, z + r), (w, 0, z + r), WHITE, 1, 4); M.quad((-w, h, z), (-w, 0, z), (-w, 0, z + r), (-w, h, z + r), WHITE, 4, 1); M.quad((-w, h, z), (-w, h, z + r), (w, h, z + r), (w, h, z), WHITE, 1, 4)
     for s in (-1, 1): a, b = sorted((s * .012, s * w)); M.quad((b, .012, z + r), (a, .012, z + r), (a, h, z + r), (b, h, z + r), .7, 4, 4, kind=2)
@@ -133,7 +133,7 @@ def cast(p, n, m, seed, scene=scene):   # m rays from every point: where they la
         T = np.stack([np.where(d[:, 1] < 0, -o[:, 1] / d[:, 1], 1e9), np.where(d[:, 1] > 0, (TOP - o[:, 1]) / d[:, 1], 1e9), np.where(d[:, 2] > 0, (Z1 - o[:, 2]) / d[:, 2], 1e9), np.where(d[:, 0] > 0, (X1 - o[:, 0]) / d[:, 0], 1e9), np.where(d[:, 0] < 0, (X0 - o[:, 0]) / d[:, 0], 1e9), np.where(d[:, 2] < 0, (Z0 - o[:, 2]) / d[:, 2], 1e9)], 1)
     T = np.where(T < 0, 1e9, T); w = T.argmin(1); t = T[np.arange(len(d)), w]; obj = hit < t - 1e-3; t = np.where(obj, hit, t); q = o + d * t[:, None]; to = np.full(len(d), -1); E = np.zeros((len(d), 4), np.float32); al = np.ones(len(d), np.float32)
     for i, (nm, W, H, og, a, b, nn, alb, at) in enumerate(F): k = np.flatnonzero((w == i) & ~obj); ax, bx = int(np.argmax(np.abs(a))), int(np.argmax(np.abs(b))); iu = np.clip((q[k, ax] - og[ax]) / a[ax] * W, 0, W - 1).astype(int); iv = np.clip((q[k, bx] - og[bx]) / b[bx] * H, 0, H - 1).astype(int); to[k] = FROM[nm] + iv * W + iu
-    k = np.flatnonzero(obj); to[k] = FROM['floor'] + np.clip((q[k, 2] - Z0) * 5, 0, 159).astype(int) * 160 + np.clip((q[k, 0] - X0) * 5, 0, 159).astype(int); al[k] = 1.0   # (a thing gives back what the floor by it does)
+    k = np.flatnonzero(obj); hi = np.where(q[k, 1] > .5, .85, 1); to[k] = FROM['floor'] + np.clip(((q[k, 2] - 2) * hi + 2 - Z0) * 5, 0, 159).astype(int) * 160 + np.clip((q[k, 0] * hi - X0) * 5, 0, 159).astype(int); al[k] = 1.0   # (a thing gives back what the floor by it does; one up on a wall what the floor further in does, or the night's line would shine from it)
     out = lambda d: np.where(d[:, 1] > .24, .52 - .16 * sm(.3, .9, d[:, 1]), np.where(d[:, 1] > 0, .30 + .22 * sm(.05, .24, d[:, 1]), .20))
     k = np.flatnonzero((w == 5) & ~obj); y = q[k, 1] + d[k, 1] / np.maximum(-d[k, 2], 1e-6) * 2.4; E[k, 1] = np.where(y > TOP, .26, out(d[k])); to[k] = -1
     k = np.flatnonzero((w == 4) & ~obj); cl = slot(q[k, 2]); E[k[cl], 1] = out(d[k[cl]]); to[k[cl]] = -1; g = k[~cl]; E[g, 0] = .20 + .95 * look(WALLT, (q[g, 2] - Z0) / 32, 1 - q[g, 1] / 7); E[g, 1] = .22
@@ -159,7 +159,7 @@ def gather(p, n, m=512, seed=9):
     r = np.concatenate(out).astype(float); r[:, 3] += nightline(p, n) * .8; return r
 LM = np.zeros((ATLAS, ATLAS, 4))
 for n, w, h, o, a, b, nn, alb, (x, y) in F: e = E[FROM[n]:FROM[n] + w * h].reshape(h, w, 4); LM[y:y + h, x:x + w] = np.stack([gaussian_filter(e[..., c], (1.6 if n in ('floor', 'ceiling') else 1.1) if c < 3 else .5, mode='nearest') for c in range(4)], -1); say(n, 'mean light S D C N', e.mean((0, 1)).round(3), 'max', e.max((0, 1)).round(2))
-def lamps(A): I = A.inner; o = np.zeros((len(A.v), 4)); o[:I] = gather(A.v[:I], A.n[:I]); g = np.flatnonzero(A.k == 9); o[g] = gather(np.stack([A.v[g, 0] * .97, np.full(len(g), TOP + .5), 10 + (A.v[g, 2] - 10) * .97], 1), np.broadcast_to([0., -1, 0], (len(g), 3))); return o
+def lamps(A): I = A.inner; o = np.zeros((len(A.v), 4)); p = A.v[:I].copy(); p[:, 1] += np.where((p[:, 1] < .04) & (np.abs(A.n[:I, 1]) < .5), .04, 0); o[:I] = gather(p, A.n[:I]); g = np.flatnonzero(A.k == 9); o[g] = gather(np.stack([A.v[g, 0] * .97, np.full(len(g), TOP + .5), 10 + (A.v[g, 2] - 10) * .97], 1), np.broadcast_to([0., -1, 0], (len(g), 3))); return o
 OB = lamps(A); A0 = things(0); OB0 = lamps(A0); say('things lit', OB.mean(0).round(3)); D6 = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float); PROBE = [[gather(np.repeat(np.array([[x, y, 0.]]), 6, 0) + D6 * .5, D6, 2048).round(3).tolist() for y in (.2, 1., 1.6)] for x in (-.55, .55)]; say('probe', PROBE[0][1])
 
 
@@ -179,7 +179,9 @@ def blob(b):
 TY = {np.dtype('u1'): 'u8', np.dtype('i1'): 's8', np.dtype('u2'): 'u16', np.dtype('i2'): 's16', np.dtype('u4'): 'u32', np.dtype('f4'): 'f32'}
 def put(name, a): a = np.ascontiguousarray(a); arrays[name] = [blob(a.tobytes()), a.size, TY[a.dtype]]
 def octa(n): n = np.nan_to_num(n); n = np.where(np.abs(n).sum(1, keepdims=True) < .1, [0, 1, 0], n); n = n / np.abs(n).sum(1, keepdims=True); f = (1 - np.abs(n[:, [1, 0]])) * np.where(n[:, :2] >= 0, 1, -1); return np.round(np.where(n[:, 2:3] < 0, f, n[:, :2]) * 32767).astype(np.int16)
-def geo(name, M, bake, like=None):   # (like: whose box it is measured in, so that one material draws both)
+def geo(name, M, bake, like=None):
+    M.f = M.f[np.argsort(np.where(M.k[M.f[:, 0]] >= 7, 0, 1), kind='stable')]   # (roof and outer walls first: while the house fades in from above, what is inside does not show through them)
+       # (like: whose box it is measured in, so that one material draws both)
     b = like or M; lo, size = b.v.min(0), np.maximum(b.v.max(0) - b.v.min(0), 1e-6); size[:] = size.max(); put(name + '.position', np.round((M.v - lo) / size * 65535).astype(np.uint16)); put(name + '.aN', octa(M.n)); put(name + '.aCol', np.concatenate([enc(M.c, 1.), (M.k * 20).astype(np.uint8)[:, None]], 1)); put(name + '.aBake', enc(bake)); put(name + '.aUv', np.round(np.clip(M.uv, 0, 1) * 65535).astype(np.uint16)); put(name + '.index', M.f.astype(np.uint16).ravel()); meta[name] = dict(box=[lo.tolist(), size.tolist()], tris=len(M.f))
 geo('hall', A, OB); geo('hall0', A0, OB0, A)
 q = enc(LM).astype(np.int16); d = q.copy(); d[1:] = q[1:] - q[:-1]; d2 = d.copy(); d2[:, 1:] = d[:, 1:] - d[:, :-1]; put('light', (d2 & 255).astype(np.uint8).transpose(2, 0, 1)); meta['light'] = dict(size=ATLAS, scale=SCALE)
@@ -199,7 +201,7 @@ cards()
 def mirror():   # what the floor gives back of the outside: every distance laid together as seen from the plinths, a little drawn out upwards and downwards; a row is a slope, .48 down to 0
     h, H, VM = 128, 512, .48; v = VM * (1 - (np.arange(H) + .5) / H); row = lambda c, top, low: np.clip((top - v) / (top - low) * len(c) - .5, 0, len(c) - 1).astype(int); inside = lambda top, low: ((v < top) & (v > low))[:, None, None]
     c = N['far']['c'][row(N['far']['c'], .40, -.022)].copy(); f = N['ferris']; g = meta['az']; X, Y = np.meshgrid(np.tan(np.radians(np.clip(g + 11.82, -40, 40))) * 149.3, v * 149.3 + 1.6 - 34.27)
-    for n, (x0, x1, y0, y1) in (('tower', (-34, 34, -34.27, 5.)), ('ring', (-30.8, 30.8, -30.8, 30.8))): a = f[n + '_a']; hh, ww = a.shape; j, i = ((y1 - Y) / (y1 - y0) * hh).astype(int), ((X - x0) / (x1 - x0) * ww).astype(int); ok = (i >= 0) & (i < ww) & (j >= 0) & (j < hh); i, j = np.clip(i, 0, ww - 1), np.clip(j, 0, hh - 1); k = (a[j, i] * ok)[..., None]; c = c * (1 - k) + f[n + '_c'][j, i] * k
+    for n, (x0, x1, y0, y1) in (('tower', (-34, 34, -34.27, 5.)), ('ring', (-30.8, 30.8, -30.8, 30.8))): a = f[n + '_a']; hh, ww = a.shape; j, i = ((y1 - Y) / (y1 - y0) * hh).astype(int), ((X - x0) / (x1 - x0) * ww).astype(int); ok = (i >= 0) & (i < ww) & (j >= 0) & (j < hh); i, j = np.clip(i, 0, ww - 1), np.clip(j, 0, hh - 1); k = (a[j, i] * ok)[..., None] * (.75 if n == 'tower' else .5); c = c * (1 - k) + f[n + '_c'][j, i] * k   # (the ring hangs in the haze, and it turns: the floor gives back only a breath of it)
     for n, top, low in (('wood', .245, -.022), ('garden', .36, -1.6 / 24)): d = N[n]; r = row(d['c'], top, low); k = d['a'][r][..., None] * inside(top, low); c = c * (1 - k) + d['c'][r] * k
     for i, (cx, cz, hw, hh) in sorted(enumerate(CARD), key=lambda q: q[1][1]): D = np.hypot(cx, cz - 2); t = np.degrees(np.arctan2(cx, 2 - cz)); q, a = CR['c%d' % i], CR['a%d' % i]; e = np.radians(np.clip(g - t, -60, 60)); U = (np.tan(e) * D + hw) / (2 * hw); V = 1 - (v * D + 1.6) / hh; ok = ((U > 0) & (U < 1))[None] * ((V > 0) & (V < 1))[:, None]; ii, jj = np.clip(U * q.shape[1], 0, q.shape[1] - 1).astype(int), np.clip(V * q.shape[0], 0, q.shape[0] - 1).astype(int); k = (a[jj][:, ii] * ok)[..., None]; c = c * (1 - k) + q[jj][:, ii] * k
     c = gaussian_filter(c, (9, 4, 0), mode='nearest'); return fit(np.stack([c[:, ::2], c[:, 1::2]]).mean(0), h)

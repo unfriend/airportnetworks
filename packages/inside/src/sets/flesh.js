@@ -17,14 +17,14 @@ const FLESH = (() => {
   const U1 = .042, MANY = .37, clampT = x => (x < 0 ? 0 : x > 1 ? 1 : x), zoomed = far => { const y = clampT(far), x = .5 - Math.sin(Math.asin(1 - 2 * y) / 3), a = .26, b = .30, v = 1 / (1 - .5 * a - .5 * b); return x < a ? v * x * x / (2 * a) : x < 1 - b ? v * (x - .5 * a) : 1 - v * (1 - x) * (1 - x) / (2 * b); };
   const undo = (f, y) => { let a = 0, b = 1; for (let i = 0; i < 34; i++) { const m = (a + b) / 2; if (f(m) < y) a = m; else b = m; } return (a + b) / 2; };
   function motor(K, name, mood, turns = t => t * .16, tone) {
-    let glow = { value: 0 }; const { THREE } = K, set = SETS.head(K), was = set.update, kids = [...set.group.children], root = kids[0], RANGE = Math.log(U1 * MANY / SETS.head.FB.END);
+    let glow = { value: 0 }, haze = { value: new K.THREE.Vector4() }; const { THREE } = K, set = SETS.head(K), was = set.update, kids = [...set.group.children], root = kids[0], RANGE = Math.log(U1 * MANY / SETS.head.FB.END);
     set.key = name; set.params = { trip_at: 0 }; set.labels = []; set.controls = []; set.anchors = { origin: [0, 0, 0] }; set.explore = () => ({}); set.cam = { default: [0, 0, 3.6, 0, 0, 0] }; set.mood = mood; delete set.stop;
     const L = TRIP.level(set, SETS[name].world), wrap = new THREE.Group(), inner = new THREE.Matrix4(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), S0 = { head_a: 1, head_turns: .1, head_all: 0, head_far: 0, head_mark: 0, head_near: 0, head_round: 0 }, hide = [], pts = new Set(); L.g.add(wrap); for (const k of kids) wrap.add(k);
-    root.traverse(m => { const u = m.material && m.material.uniforms; if (m.isPoints || (m.material && /threads|glow/.test(m.material.name || '')) || (u && u.uLt)) hide.push(m); if (u && u.uPt) pts.add(u.uPt); if (u && u.uGlowH) glow = u.uGlowH; }); 
+    root.traverse(m => { const u = m.material && m.material.uniforms; if (m.isPoints || (m.material && m.geometry.attributes.iR2) || (u && u.uLt)) hide.push(m); if (u && u.uPt) pts.add(u.uPt); if (u && u.uGlowH) glow = u.uGlowH; if (u && u.uHaze) haze = u.uHaze; if (u && u.uPal) for (const c of u.uPal.value) if (c.x > 2.6 * c.z && c.y > .45 * c.x) c.set(...FX.lin('#7c5a40').map(x => 2 * x)); }); 
     set.update = (S, t) => {
       if (!L.put(S)) return; const lu = Math.log(1e-9 / L.w); S0.head_turns = turns(t);
       if (lu >= Math.log(U1 * MANY)) { S0.head_far = 0; S0.head_all = undo(smooth, clampT((Math.log(U1) - lu) / -Math.log(MANY))); } else { S0.head_all = 1; S0.head_far = undo(zoomed, clampT((Math.log(U1 * MANY) - lu) / RANGE)); }
-      was(S0, t); glow.value = 0; for (const m of hide) m.visible = false; root.updateMatrix(); inner.copy(root.matrix); fitTo(wrap, _one, inner);
+      was(S0, t); glow.value = 0; haze.value.z = 8; haze.value.w = 9; for (const m of hide) m.visible = false; root.updateMatrix(); inner.copy(root.matrix); fitTo(wrap, _one, inner);
       for (const u of pts) for (const p of u.value) { v.set(p.x, p.y, p.z).applyMatrix4(wrap.matrix); v.multiplyScalar(L.k).applyQuaternion(L.g.quaternion).add(L.g.position); p.x = v.x; p.y = v.y; p.z = v.z; }
     };
     return set;

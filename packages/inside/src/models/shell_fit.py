@@ -16,6 +16,10 @@ def front(p, f, x, y):   # where a line from the front meets a surface first: th
 CUT = dict(   # the open front's line: how high, and how far out as a share of the trunk's half width there (the arms left out); from the middle under the collarbones round to the pubic bone, one side
     w=[(1.326, 0), (1.327, .22), (1.323, .42), (1.302, .60), (1.262, .72), (1.20, .78), (1.10, .81), (1.00, .80), (.935, .77), (.888, .67), (.852, .48), (.829, .25), (.822, 0)],
     m=[(1.476, 0), (1.477, .22), (1.471, .42), (1.448, .60), (1.402, .72), (1.33, .78), (1.22, .81), (1.11, .81), (1.035, .78), (.985, .68), (.947, .48), (.922, .25), (.914, 0)])
+PATH = os.path.join(HERE, 'fit.json')
+def write(out): import re; s = json.dumps(out, indent=1); s = re.sub(r'\[\s+([^\[\]{}]*?)\s+\]', lambda m: '[' + re.sub(r'\s*\n\s*', ' ', m[1]) + ']', s); open(PATH, 'w').write(s + '\n'); return len(s)
+def also(more):   # what only the finished forms can say (shell.py pack): the head's stand, the brain's place in it, the skull's rim, the lifted forearm
+    out = json.load(open(PATH)); [out[k].update(more[k]) for k in more]; write(out)
 if __name__ == '__main__':
     out = dict(about="How the atlas's organs and the bones lie in the two figures (metres; soles at y 0, +x the person's left, z to the front, x and z 0 on the plinth's axis). Written by models/shell_fit.py; rule: q = (p - from) * scale + shift, then the bend: q.x += X(q.y), q.y += old q.x * R(q.y), X and R read straight between the values of bend.x and bend.roll, one every bend.step metres of height from 0. bones: a place of packages/future/data/body.bin (its units: 2 high) as p = (b - [0, .45, 0]) * scale; p += shift; p.z += lean * (p.y - shift.y); then the same bend.")
     for k in 'wm':
@@ -34,4 +38,4 @@ if __name__ == '__main__':
         hd = np.array(at('head')); S['brain'] = dict(at=(hd + [.045, .150, .0]).round(4).tolist(), out=[.55, .82, .1], note='about: the left motor cortex, hand and arm'); S['nose'] = dict(at=(hd + [0, -.005, .035]).round(4).tolist(), out=[1, 0, 0], note='about: the soft palate, seen from the left')
         out[k] = {'atlas': {'from': [a['midx'], B.sole(k), 0], 'scale': a['scale'], 'shift': a['shift']}, 'bend': dict(step=B.STEP, x=X.tolist(), roll=R.tolist()), 'bones': dict(scale=r[:3], lean=r[3], shift=r[4:]), 'cut': cut, 'site': S,
                   'arm': dict(shoulder=at('upperarm01.R'), elbow=at('lowerarm01.R'), wrist=at('wrist.R')), 'tall': a['tall'], 'state': 'first numbers: the trunk is final to a few millimetres, limbs, head and cut still move'}
-    p = os.path.join(HERE, 'fit.json'); import re; s = json.dumps(out, indent=1); s = re.sub(r'\[\s+([^\[\]{}]*?)\s+\]', lambda m: '[' + re.sub(r'\s*\n\s*', ' ', m[1]) + ']', s); open(p, 'w').write(s + '\n'); print(len(s)); [print(k, json.dumps(out[k]['site']), out[k]['arm']) for k in 'wm']
+    old = json.load(open(PATH)) if os.path.exists(PATH) else {}; [out[k].update({n: old[k][n] for n in ('head', 'brain', 'skull', 'lifted') if n in old.get(k, {})}) for k in 'wm']; print(write(out)); [print(k, json.dumps(out[k]['site']), out[k]['arm']) for k in 'wm']
