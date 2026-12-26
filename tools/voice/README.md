@@ -144,6 +144,12 @@ Proven end to end on 8 December 2026 (F6, `tools/engine/SPEC.md`, "The templates
 `node tools/packages/new.mjs` in a scratch copy of the app, `--lines`, `--dry`, the real run (Kokoro set up as "Setup
 (once)" says) and `node tools/voice/check.mjs <key>`, all of it passing; the recording unheard.
 
+A story with a script (`src/script.mjs`; `tools/story/README.md`, "The script") is written there: its words are the script's
+`say` lines, and `node tools/story/score.mjs <key> --speak` lets the same voice say each new line to learn how long it takes
+(`src/voice.json`: a line's length and where its sentences begin), so the pictures are laid out on what will be heard. How a word is
+said is one file for both, `say.mjs`; `sentences.py` finds where a sentence begins in a spoken line, by its pauses. Then
+build, and render the recording with `narrate.mjs` as above; `score.mjs` says when it no longer fits.
+
 ## A story in two languages
 
 A story that lists its languages (`LANGS`) and switches with `setLang(l, false)` (the pass story) is read in each, as

@@ -24,7 +24,7 @@ const fail = m => { console.log(m); process.exit(1); };
 // src/sets/body.js (uses: tools/packages/AUTHORING.md; tools/engine/SPEC.md); 'data' is the story's data and the numbers it
 // quotes (sets/data.js, a file that is not a set: first)
 // Here: the trial's numbers as the story Holding on to nitrogen has them (soil/data, soil/sdata: taken as they are, nothing is worked out anew), the way of the view (way, written by
-// src/score.mjs) and the one world it goes through (world), the numbers the story quotes (data), the light and materials (look), shapes (forms);
+// src/script.mjs by tools/story/score.mjs) and the one world it goes through (world), the numbers the story quotes (data), the light and materials (look), shapes (forms);
 // then the way's own instrument (trip), the hour and the weather (sky), the painter of the horizon (skyline) and the places, from the largest to the smallest; then what only explore mode shows on the field (samples, sketch); last the one atom that goes through them all.
 const SETS = ['soil/data', 'soil/sdata', 'way', 'world', 'data', 'look', 'forms', 'trip', 'sky', 'skyline', 'land', 'field', 'trial', 'dunes', 'ground', 'root', 'crumbs', 'microbes', 'enzyme-data', 'enzyme', 'cell', 'lights', 'samples', 'sketch', 'sack', 'atom'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs

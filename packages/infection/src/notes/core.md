@@ -39,7 +39,7 @@ Only coarse, smoothed surfaces of the measured structures are shipped, no coordi
   faces, how open it lies); its light and shade are worked out where it lies and kept as a few numbers a heap.
 - What comes nearer than 1.05 view units to the seat is cut away; the gate's cut faces are shown as a section.
 - The room is kept free along the eye's way (TRAIL), and before it where the threads fly on ahead (LEAD), both in
-  `models/core-room.py`. When the way's keys of "copy" change (`score.mjs`), these must be worked out again.
+  `models/core-room.py`. When the way's keys of "copy" change (`script.mjs`), these must be worked out again.
 - `core_gate` runs over the set's own 11.95 seconds (SECS); its ramp's easing is taken out again (`even`).
 
 ## Built again

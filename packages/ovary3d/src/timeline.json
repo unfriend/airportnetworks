@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "about": "The living ovary: its chapters and timed changes as data (tools/packages/AUTHORING.md, section 4), pasted by the build as TIMELINE. Times are story seconds; the recording runs 1.1 times as long (narration.sync). A line comes in where its words begin; a change of the picture is placed on the word it belongs to. What each param means and where two scenes meet: src/README.md, \"The scenes\".",
+  "about": "The living ovary: its chapters and timed changes as data (tools/packages/AUTHORING.md, section 4), laid out by node tools/story/score.mjs ovary3d from src/script.mjs and the voice's lengths (src/voice.json): change those. Times are story seconds.",
   "chapters": [
     { "key": "egg", "name": "The egg", "a": 0, "b": 30.77 },
     { "key": "store", "name": "The store", "a": 30.77, "b": 80.47 },

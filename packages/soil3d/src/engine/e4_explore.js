@@ -18,7 +18,7 @@ const XDEF = {
   net: { first: false, kind: 'bool' }, tint: { first: 'kind', kind: 'str', in: ['kind', 'feed', 'two'] }, whose: { first: 'all', kind: 'str', in: ['all', 'new', 'old'] }, mix: { first: false, kind: 'bool' }, light: { first: -1, kind: 'int', ok: v => v >= -1 && v < CT.n },
 };
 const COLLAB_V = 2;
-const wideText = v => T('x.wide', scaleRound(2 * Math.pow(10, TRIP.rawAt(v).lw)));
+const wideText = v => T('x.wide', RULER.round(2 * Math.pow(10, TRIP.rawAt(v).lw)));
 
 // ------------------------------------------------------------ what is said --
 const LINE_K = ['new', 'old'], FEED_K = ['none', 'fed', 'brake'], WHEAT_C = ['#46d6b2', '#b7b09c'], SHOW_C = { no3: '#5b93ff', nh4: '#ffb347', n2o: '#c09bff', green: '#8ed15a', ph: '#e8c33a', water: '#9db7c9' };
@@ -92,12 +92,12 @@ const goTo = v => { X.way = clamp(v, LIFT[0], LIFT[1]); }, liftBy = d => goTo(li
 function liftTo(v) { X.way = v; sfxAct('whoosh', 'trip', null, { dur: .8 }); renderAll(); }
 
 // ----------------------------------------------------- where one stands --
-// each view's own place: [what is looked at (metres), metres a view unit, how steeply down, which way], how far one may turn it and widen it; at: the story second it borrows
+// each view's own place: [what is looked at (metres), metres a view unit, how steeply down, which way], how far one may turn it and widen it; at: the moment of the story it borrows
 const upright = () => !XR.on && !GL.wide && window.innerHeight > window.innerWidth;   // (a phone held upright: a narrow picture over the panel)
 const VIEW = {
-  field: { at: 175, pose: () => (X.plot < 0 ? [[-.2, .6, -9.0], XR.on ? 9.6 : upright() ? 15.5 : GL.wide ? 11.6 : 8.6, 41, -6] : [[(WORLD.PLOTS[ixOf(X.plot)].x0 + WORLD.PLOTS[ixOf(X.plot)].x1) / 2, 1.25, (WORLD.PLOTS[ixOf(X.plot)].z0 + WORLD.PLOTS[ixOf(X.plot)].z1) / 2], 1.6, 18, -8]), low: () => (X.plot < 0 ? 22 : 17), high: 78, wide: () => (X.plot < 0 ? [.5, 1.5] : [.9, 2.2]) },
-  relay: { at: 185.5, pose: () => (upright() ? [[0, .10, 0], 1.6, 18, 12] : [[.05, .26, 0], 1.24, 18, 10]), low: () => 18, high: 34, turn: 24, wide: () => [.7, 1.05] },
-  crowd: { at: 216, pose: () => (X.net ? (X.light >= 0 ? [[-.6, 3.4, -10.4], 5.4, 12, 67] : [[-.6, 4.8, -10.4], 4.3, -2.5, 67]) : X.light >= 0 && modOf(X.light) < 6 ? [[-1.2, 3.1, -10.2], 5.0, 11, 62] : [[-1.2, 4.0, -10.2], 3.6, -2, 62]), low: () => -14, high: 30, turn: 40, wide: () => [.85, 1.5] },
+  field: { at: MARK.seeField, pose: () => (X.plot < 0 ? [[-.2, .6, -9.0], XR.on ? 9.6 : upright() ? 15.5 : GL.wide ? 11.6 : 8.6, 41, -6] : [[(WORLD.PLOTS[ixOf(X.plot)].x0 + WORLD.PLOTS[ixOf(X.plot)].x1) / 2, 1.25, (WORLD.PLOTS[ixOf(X.plot)].z0 + WORLD.PLOTS[ixOf(X.plot)].z1) / 2], 1.6, 18, -8]), low: () => (X.plot < 0 ? 22 : 17), high: 78, wide: () => (X.plot < 0 ? [.5, 1.5] : [.9, 2.2]) },
+  relay: { at: MARK.seeRelay, pose: () => (upright() ? [[0, .10, 0], 1.6, 18, 12] : [[.05, .26, 0], 1.24, 18, 10]), low: () => 18, high: 34, turn: 24, wide: () => [.7, 1.05] },
+  crowd: { at: MARK.seeCrowd, pose: () => (X.net ? (X.light >= 0 ? [[-.6, 3.4, -10.4], 5.4, 12, 67] : [[-.6, 4.8, -10.4], 4.3, -2.5, 67]) : X.light >= 0 && modOf(X.light) < 6 ? [[-1.2, 3.1, -10.2], 5.0, 11, 62] : [[-1.2, 4.0, -10.2], 3.6, -2, 62]), low: () => -14, high: 30, turn: 40, wide: () => [.85, 1.5] },
 };
 const ixOf = i => WORLD.PLOTS.findIndex(p => p.i === i), stands = k => !!VIEW[k], REST = [0, 0, 3.6, 0, 0, 0];
 // PX: at, where this device is on the way; tab, the view it shows; dark: 0 to 1, the blink between two places that no flight joins; p, v: its own place (x, y, z, log10 of the width, down, round) and how fast it moves;
@@ -199,15 +199,15 @@ function pickPos(p) {
   if (p.ladder) return p.ladder.at; const g = p.plot !== undefined ? GL.sets.trial.level.g : GL.sets.lights.level.g; if (p.plot !== undefined) { const q = WORLD.PLOTS[ixOf(p.plot)]; _pp.set((q.x0 + q.x1) / 2, SAMPLES.v[2], (q.z0 + q.z1) / 2); } else { api('lights').at(p.light, _pa); _pp.set(..._pa); }
   _pp.multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position); return [_pp.x, _pp.y, _pp.z];
 }
-const pickText = p => { if (p.ladder) return p.ladder.mark >= 0 ? [SCALE_MARKS[p.ladder.mark].name, ' ' + SCALE_MARKS[p.ladder.mark].size] : [T('x.wide', scaleRound(Math.pow(10, p.ladder.z))), '']; if (p.plot !== undefined) { const q = SDATA.ofPlot(p.plot); return [T('x.plot', p.plot + 1), ` ${T('x.line.' + LINE_K[q.line])}, ${lower(T('x.feed.' + FEED_K[q.fert]))}`]; } const w = lightWords(p.light); return [w.name, ' ' + w.phy]; };
+const pickText = p => { if (p.ladder) return p.ladder.mark >= 0 ? [RULER.marks[p.ladder.mark].name, ' ' + RULER.marks[p.ladder.mark].size] : [T('x.wide', RULER.round(Math.pow(10, p.ladder.z))), '']; if (p.plot !== undefined) { const q = SDATA.ofPlot(p.plot); return [T('x.plot', p.plot + 1), ` ${T('x.line.' + LINE_K[q.line])}, ${lower(T('x.feed.' + FEED_K[q.fert]))}`]; } const w = lightWords(p.light); return [w.name, ' ' + w.phy]; };
 function choosePick(p) {
-  if (!p) return; $('#tip').style.opacity = 0; if (p.ladder) { const L = p.ladder; liftTo(liftZ(L.mark >= 0 ? SCALE_MARKS[L.mark].L : L.z)); return; }
+  if (!p) return; $('#tip').style.opacity = 0; if (p.ladder) { const L = p.ladder; liftTo(liftZ(L.mark >= 0 ? RULER.marks[L.mark].L : L.z)); return; }
   if (p.plot !== undefined) { X.plot = p.plot; sfxAct('pick', 'trip', null); renderAll(); return; } X.light = p.light; if (X.tint === 'two') X.tint = 'kind'; sfxAct('pick', 'trip', null); renderAll();
 }
 // the ladder of sizes as something to press: a name takes one there, the line itself to its height
 const liftZ = Z => liftAt(((Z - .30103) - LIFTS.z0) / (LIFTS.z1 - LIFTS.z0));
 function ladderHit(rc) {
-  const g = GL.sets.trip.group, G = SCALE.lay; inLevel(g, rc); if (Math.abs(_pd.z) < 1e-6) return null; const t = -_po.z / _pd.z; if (!(t > 0)) return null; const x = _po.x + t * _pd.x - G.lx, y = _po.y + t * _pd.y, c = G.cell;
-  if (x < -3 * c || x > 8 * c || y < scaleLadY(SCALE.nBot) - c || y > G.top + 2 * c) return null; let mark = -1, best = .95 * c; if (x > .5 * c) for (let i = 0; i < SCALE_MARKS.length; i++) { const n = SCALE_NAMES[i], e = Math.abs(y - n[0] + .4 * c); if (n[1] > .2 && e < best) { best = e; mark = i; } } if (mark < 0 && x > 1.5 * c) return null;
-  const z = SCALE.nTop - (G.top - y) / G.per, v = new THREE.Vector3(G.lx + x, y, 0).applyQuaternion(g.quaternion).add(g.position); return { z, mark, at: [v.x, v.y, v.z] };
+  const g = GL.sets.trip.group, G = RULER.lay; inLevel(g, rc); if (Math.abs(_pd.z) < 1e-6) return null; const t = -_po.z / _pd.z; if (!(t > 0)) return null; const x = _po.x + t * _pd.x - G.lx, y = _po.y + t * _pd.y, c = G.cell;
+  if (x < -3 * c || x > 8 * c || y < RULER.ladY(RULER.nBot) - c || y > G.top + 2 * c) return null; let mark = -1, best = .95 * c; if (x > .5 * c) for (let i = 0; i < RULER.marks.length; i++) { const n = RULER.names[i], e = Math.abs(y - n[0] + .4 * c); if (n[1] > .2 && e < best) { best = e; mark = i; } } if (mark < 0 && x > 1.5 * c) return null;
+  const z = RULER.nTop - (G.top - y) / G.per, v = new THREE.Vector3(G.lx + x, y, 0).applyQuaternion(g.quaternion).add(g.position); return { z, mark, at: [v.x, v.y, v.z] };
 }

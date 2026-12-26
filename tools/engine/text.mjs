@@ -166,7 +166,7 @@ export function storyFaults(d, ownText, tl) {
 // "key", `key`), written {key} (a timeline's label), begins with a prefix T is given with a value after it (T('color.' + v),
 // T(`color.${v}`)) or one quoted by itself ('color.'), is a named key with an ending T is given after one (T(k + '.say')), or is one
 // the shared parts read by name: ch.<chapter>, tab.<tab>, scene.<scene>, scene.<scene>.about, whose <chapter>, <tab> or <scene> is
-// quoted in the text. Words looked up some other way are reported too: a warning only
+// quoted in the text; and where the story takes the ruler of a way (wayRuler), mark.<mark> and pace.<word> likewise. Words looked up some other way are reported too: a warning only
 export function unused(d, text) {
   const T = withoutText(text), q = new Set([...T.matchAll(/(['"`])([A-Za-z][\w.-]*)\1/g)].map(m => m[2]));
   for (const m of T.matchAll(/\{([A-Za-z][\w.-]*)\}/g)) q.add(m[1]);
@@ -177,6 +177,7 @@ export function unused(d, text) {
   return Object.keys(d.strings).filter(k => {
     if (q.has(k) || pre.some(p => k.startsWith(p)) || post.some(p => k.endsWith(p) && q.has(k.slice(0, -p.length)))) return false;
     const m = /^(ch|tab|scene)\.([\w-]+)(\.about)?$/.exec(k);
-    return !(m && (m[1] === 'scene' || !m[3]) && q.has(m[2]));
+    if (m) return !((m[1] === 'scene' || !m[3]) && q.has(m[2]));
+    const r = /\bwayRuler\(/.test(T) && /^(?:mark|pace)\.([\w-]+)$/.exec(k); return !(r && q.has(r[1]));
   });
 }

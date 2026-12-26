@@ -18,7 +18,7 @@ const XDEF = {
   alarm: { first: false, kind: 'bool', toggle: T('x.alarm'), set: setCut('alarm', 'ring') },
 };
 const COLLAB_V = 1;
-const wideText = v => T('x.wide', scaleRound(2 * TRIP.pose(v).w));
+const wideText = v => T('x.wide', RULER.round(2 * TRIP.pose(v).w));
 const PANES = {
   way: () => [
     { sub: { page: T('x.way.page'), xr: T('x.way.xr') } },
@@ -41,7 +41,7 @@ const goTo = v => { X.way = clamp(v, 0, WAY_END); };
 const EARTH = { ball: 6.88e6, flat: 2e7, days: .26, off: [0, .056] };   // (how wide it looks, metres either side of its middle: the ball with its glow, the flat sheet, how much smaller that of the days; where the sheet's middle lies off the view's, view units)
 const wayLying = () => !!GL.bare && window.innerHeight < 500 && window.innerWidth > window.innerHeight;
 function wayRoom(at, S, story) {
-  const w = window.innerWidth, h = window.innerHeight, O = TRIP.room, p = TRIP.pose(Math.max(0, at)), side = GL.wide && !GL.bare; O.on = story && !wayLying() ? 0 : scaleSs(p.lw, 6.6, 6.85); O.hide = 0;
+  const w = window.innerWidth, h = window.innerHeight, O = TRIP.room, p = TRIP.pose(Math.max(0, at)), side = GL.wide && !GL.bare; O.on = story && !wayLying() ? 0 : RULER.ss(p.lw, 6.6, 6.85); O.hide = 0;
   if (!O.on) { O.k = 1; O.x = O.y = 0; return O; }
   const flat = S.globe_flat || 0, px = h / 2 / (Math.tan(GL.camera.fov * D2R / 2) * 3.6 * GL.fit * narrowK()), r = (EARTH.ball + (EARTH.flat * (1 - EARTH.days * (S.globe_fold || 0)) - EARTH.ball) * flat) / p.w * px;
   const pr = LRECT.pr, open = !side && pr && pr.width > 0, big = w >= 640 && h >= 500, foot = big && !open ? h - 94 : Math.min(open ? pr.top : h, LRECT.bar || h) - 16, x0 = side ? pr.right + 20 : 10, x1 = w - (side ? 20 : 10), y0 = 56, y1 = foot - (story ? 56 : 44);

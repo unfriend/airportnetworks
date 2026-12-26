@@ -1,4 +1,5 @@
-{ "about": "The stowaway: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say the voice's: those are written by src/score.mjs; the rest (explore mode, labels) is edited here.",
+{
+  "about": "The stowaway: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say what the voice says with it: those are the script's (src/script.mjs), written here by node tools/story/score.mjs infection. The rest, explore mode's words and the labels', is written here.",
   "langs": ["en"],
   "strings": {
     "ch.title": {"en":"Intro"},
@@ -197,4 +198,5 @@
     "lbl.cell.walker.is": {"en":"dynein, a motor protein"},
     "lbl.cell.pump": {"en":"Pump"},
     "lbl.cell.pump.is": {"en":"lets the acid in"}
-  } }
+  }
+}

@@ -6,7 +6,8 @@ Eight scenes, one file each, on one look and one light. Someone who builds one s
 | File | What it is |
 | --- | --- |
 | `text.json` | every word: panel (`<chapter>.<line>`), voice (`.say`), labels (`lbl.`), explore mode. Numbers are `{0}`: `engine/e3_story.js`, `LINE_V`, fills them from the data |
-| `timeline.json` | chapters, lines, labels, sounds, cameras and every param's changes, in story seconds; `narration` is the voice tool's |
+| `script.mjs`, `voice.json` | the chapters: what the panel shows, what the voice says and, by the line it belongs to, everything that moves (`tools/story/README.md`, "The script"); how long the voice takes over each line |
+| `timeline.json` | chapters, lines, labels, sounds, cameras and every param's changes, in story seconds, written from the script (`node tools/story/score.mjs ovary3d`), as `text.json`'s story part is; `narration` is the voice tool's |
 | `sets/data.js` | what this story adds to the study's numbers (`packages/ovary/src/sets/data.js` and the first half of its `look.js`, shared as they are): `OVARY3D_DATA`, the kinds' colors, counts by age, the store, places two scenes share |
 | `sets/look.js`, `models.js` | what this story states over the shared light and materials (`FX`: the place's light by direction, the warm glow between scenes, things that thin out, small programs) and the reader of `data/*.bin` (`MODELS`, from The future, remade). The light, the makers and the page's lens (`LENS`) are shared parts (`tools/engine/SPEC.md`, "The film layer") |
 | `sets/calm.js`, `away.js` | the opening: the load in small pieces, the programs one by one (`ASK`), all of it met once unseen; work done in Workers (`AWAY`) |

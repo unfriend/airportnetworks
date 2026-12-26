@@ -1,4 +1,5 @@
-// The way of the view, written by src/score.mjs (change it there): [story second, what is looked at (metres), metres a view unit, the turn]. Places and turns: sets/world.js
+// Written by node tools/story/score.mjs soil3d from src/script.mjs (change it there): the times are story seconds, each said there by the line it belongs to.
+// the way of the view: [when, what is looked at (metres), metres a view unit, the turn]; places and turns: sets/world.js
 const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dune, droot, dcell, UM, NM }) => [
   [0, [.98, .50, -2.1], 0.46, ground(5, -9)],   // sack +0
   [6.09, [.80, .47, -1.7], 0.44, ground(6, -6)],   // sack.hungry +4.5
@@ -100,11 +101,11 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [277.85, EAR, 0.085, ground(2, -3)],   // one.this +0.4
   [280.57, EAR, 0.078, ground(1, -6)],   // one.this +3.4
   [284.94, [.21, .86, -.33], 0.34, ground(3, 13)],   // one.this +8.2
-  [285.79, [.25, .87, -.40], .365, ground(3, 7)],
+  [285.79, [.25, .87, -.40], 0.365, ground(3, 7)],   // one.end +0
 ];
-// how fast time runs, from when
+// how fast time runs, from when (text.json, pace.<word>)
 const TEMPO = [[0, 'life'], [9.41, 'slow'], [25.32, 'minutes'], [31.37, ''], [83.62, 'slow'], [90.36, ''], [101.49, 'days'], [108.52, ''], [175.29, 'week'], [179.56, ''], [198.51, 'week'], [201.24, ''], [269.94, 'days'], [277.48, 'life']];
-// explore mode's stops on it
+// where explore mode stops on the way
 const STOPS = { "field": 4.73, "grain": 26.77, "ground": 35.01, "pore": 42.63, "root": 50.77, "crumb": 70.35, "archaeon": 78.59, "enzyme": 86.89, "cell": 147.35, "plots": 168.18, "hungry": 203.78, "crowd": 220.55 };
-// moments the sets go by themselves, story seconds (named in src/score.mjs)
-const MARK = { "cast": 9.59, "land": 24.86, "rain": 25.68, "melt": 26.77, "gone": 30.46, "about": 41.72, "clings": 55.78, "taken": 82.71, "dock": 84.71, "spent": 86.16, "drop": 87.25, "shed": 89.62, "passed": 92.36, "nitrate": 94.36, "wash": 100.95, "lost": 108.22, "gas": 109.06, "slip": 113.79, "out": 117.79, "fly": 125.6, "over": 126.35, "graft": 143.71, "seep": 154.07, "trial": 161.82, "days": 175.11, "day70": 201.05, "dig": 180.47, "jars": 188.18, "night": 209.23, "crowd": 212.14, "feed": 223.05, "wheat": 228.51, "two": 233.41, "hang": 238.23, "mix": 247.39, "light": 255.2, "hair": 267.21, "root": 269.21, "stem": 273.75, "ear": 278.03, "sun": 279.48 };
+// moments the sets and explore mode go by
+const MARK = { "cast": 9.59, "land": 24.86, "rain": 25.68, "melt": 26.77, "gone": 30.46, "about": 41.72, "clings": 55.78, "taken": 82.71, "dock": 84.71, "spent": 86.16, "drop": 87.25, "shed": 89.62, "passed": 92.36, "nitrate": 94.36, "wash": 100.95, "lost": 108.22, "gas": 109.06, "slip": 113.79, "out": 117.79, "fly": 125.6, "over": 126.35, "low": 130.9, "graft": 143.71, "seep": 154.07, "trial": 161.82, "feeds": 170.42, "seeField": 175, "days": 175.11, "dig": 180.47, "seeRelay": 185.5, "jars": 188.18, "day70": 201.05, "night": 209.23, "crowd": 212.14, "seeCrowd": 216, "feed": 223.05, "wheat": 228.51, "two": 233.41, "hang": 238.23, "mix": 247.39, "light": 255.2, "hair": 267.21, "root": 269.21, "stem": 273.75, "ear": 278.03, "sun": 279.48 };

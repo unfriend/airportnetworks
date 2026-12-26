@@ -38,16 +38,16 @@
 - 1924: Faster than the shark (`packages/pass3d/`, a story package on the Experiments set) (1.3 KB)
 - 1941: The living ovary (`packages/ovary3d/`, a story package on the Experiments set) (2.5 KB)
 - 1967: One ordinary morning (`packages/exposome3d/`, a story package on the Experiments set) (2.3 KB)
-- 1992: The stowaway (`packages/infection/`, a story package on the Experiments set) (1.3 KB)
-- 2007: The one that got away (`packages/soil3d/`, a story package on the Experiments set) (1.2 KB)
-- 2022: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
-- 2074: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
-- 2099: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
-  - 2134: The review's two examples (`exring`, `exhubs`) (2.0 KB)
-- 2155: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 2208: A free head (v280 to v282) (6.7 KB)
-- 2273: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
-- 2551: From CLAUDE.md (6.4 KB)
+- 1992: The stowaway (`packages/infection/`, a story package on the Experiments set) (1.4 KB)
+- 2008: The one that got away (`packages/soil3d/`, a story package on the Experiments set) (1.2 KB)
+- 2023: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
+- 2075: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
+- 2100: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
+  - 2135: The review's two examples (`exring`, `exhubs`) (2.0 KB)
+- 2156: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 2209: A free head (v280 to v282) (6.7 KB)
+- 2274: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
+- 2552: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1974,8 +1974,8 @@ explore mode.
 - Papers: `README.md` (what it is made after), `src/README.md` (how it is built and looked at), `src/SPEC.md` (the design),
   `src/notes/<set>.md` (what is data, what is drawing, sources, cost).
 - Sets: `table`, `hall`, `entry`, `genome`, `pair`, `fall`, `clot`, `web`, `airway`, `europe`; the end is `table` at sunrise.
-- Words: `src/words.mjs` and `src/words/`; the timeline is woven from `src/story/<chapter>.json` by the spoken line
-  (`weave.mjs`), so an event moves with its words.
+- Words and movements: `src/script.mjs` and `src/script/<chapter>.mjs`, each movement on its spoken line, so it moves with its
+  words; `node tools/story/score.mjs exposome3d` writes the timeline (`tools/story/README.md`, "The script").
 - Fades: a solid fades into the colour of the place behind it and still hides what is behind it, so at a hand-over the old
   scene goes first, then the next one comes.
 - In a headset only, a flat scene (the room's wall, the web) turns aside, or it would stand through the text panel: a set's
@@ -1997,7 +1997,8 @@ spelling. Eleven chapters (7:03 in the recording); then explore mode.
 
 - Papers: `README.md` (sources and their terms), `src/SPEC.md` (the design, the budgets, what the headset taught), `src/notes/<set>.md`.
 - One world in metres (`src/sets/world.js`); the view's way through it is a function of one number, `trip_at`, story seconds
-  (`src/sets/way.js`, written by `src/score.mjs` with `timeline.json` and `text.json`: edit the score, never those three).
+  (`src/sets/way.js`, written from `src/script.mjs` with `timeline.json` and `text.json` by `node tools/story/score.mjs infection`: edit
+  the script, never those three). The way itself and its ruler are engine parts (`wayPath`, `wayRuler`).
 - Sets: `globe` and `planet`, `fog`, `hall`, `head`, `carpet`, `cell`, `virus`, `core`; the outbreak in `epi.js`.
 - Two colours mean something and nothing else uses them: `#ff4d6d` carries the virus, `#46d9ff` is a link that is cut.
 - Measured, not worn (`docs/headset-runs.md`, parts 154 and 155): 90 Hz in all eleven chapters on q3x; at 120 Hz on q3u 81 to 99
@@ -2011,7 +2012,7 @@ that pass it on, a wheat that holds on to it, and the field trial. British spell
 then explore mode with four views (`src/SPEC.md`, section 10).
 
 - Papers: `README.md` (sources, what is measured and what is ours, what is never said), `src/SPEC.md`. Built as *The stowaway*
-  is (`src/score.mjs`), its light and levels copied from there and adapted; the lens is shared.
+  is (`src/script.mjs`, `wayPath`, `wayRuler`), its light copied from there and adapted; the lens is shared.
 - Data: `soil`'s `data.js` and `sdata.js`, taken by the build as they are; nothing is worked out anew (`src/test-data.mjs`
   holds it). The soil rules of `AGENTS.md` (Science and wording) hold here too.
 - Measured on q3x, not worn (`docs/headset-runs.md`, parts 154 and 156): every chapter 88 to 90 pictures a second at 90 Hz, no second

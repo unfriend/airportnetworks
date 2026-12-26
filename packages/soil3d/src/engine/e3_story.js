@@ -1,7 +1,7 @@
 // ================================================================== STORY ==
 // The story's content: which way the view is clear of the side panel, the numbers it quotes, each chapter's words. The rest is shared (the group
 // @story-std: tools/engine/SPEC.md, "The standard story and explore mode"). The chapters and every timed change are data, src/timeline.json, the
-// words src/text.json, the way of the view sets/way.js; all three are written by src/score.mjs.
+// words src/text.json, the way of the view sets/way.js; all three are written from src/script.mjs by tools/story/score.mjs.
 //#use @story-std -FIT -DEF_MORE -placeLabels
 const DEF_MORE = {}, LIN = new Set(['trip_at', 'field_day', 'crowd_feed']), LOG = new Set();   // (the way, the field's days and the front through the crowd run at an even pace, not eased)
 // the one view of the whole story is the way's own (sets/world.js); on a page its middle stands right of the panel
@@ -32,7 +32,7 @@ function storyHTML() {
 const FEED_NAMES = ['n7', 'n8', 'n9'];   // (the trial's feeds, sets/samples.js: over the middle of their plots, not beside it)
 const _box = [], _row = [], _rowBy = (p, q) => p.y - q.y;
 function placeLabels(list, alphaOf) {
-  const W = window.innerWidth, H = window.innerHeight, end = GL.wide && TRIP.ladder ? TRIP.ladder : W; let n = 0, m = 0; if (LRECT.f !== (window.__frames || 0)) labelRead(); const pr = LRECT.pr;
+  const W = window.innerWidth, H = window.innerHeight, end = GL.wide && TRIP.ladder && TRIP.ladderOn >= .02 ? TRIP.ladder : W; let n = 0, m = 0; if (LRECT.f !== (window.__frames || 0)) labelRead(); const pr = LRECT.pr;
   _row.length = 0;
   for (const L of list) {
     let o = Math.round(alphaOf(L) * 100) / 100, x = 0, y = 0;

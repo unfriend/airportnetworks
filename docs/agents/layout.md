@@ -69,7 +69,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   the exposome), its parts then joined to `HOST.engine.parts`; in `sw.js` `SHELL`, the relay's `APP_FILES` and
   `SHELL_FILES` and the shell's id. `tools/engine/SPEC.md`, "The land, a file of its own".
 - `film-layer.js` - the film stories' shared layer (25 December 2026, `HOST.filmLayer`): the parts `CARD`, `TURN`, `MODELS`,
-  `LENS`, `FXK`, `fxMakers`, `FXMELT`, `fxLight` (`tools/engine/e1_head.js`), `loadTurns`, `loadSend` and `loadFilm` (`e7_app.js`), kept out of `engine.js` and
+  `LENS`, `FXK`, `fxMakers`, `FXMELT`, `fxLight`, `wayPath`, `wayRuler` (`tools/engine/e1_head.js`), `loadTurns`, `loadSend` and `loadFilm` (`e7_app.js`), kept out of `engine.js` and
   packed as the land is (`node tools/engine/pack.mjs`; never edit it by hand); fetched by `HOST.mods` (`filmLayer`) only
   for a story whose `//#use` lines name one (exposome3d, future, infection, muscle, soil3d; ovary3d the lens and the light).
   `tools/engine/SPEC.md`, "The film layer".
@@ -531,7 +531,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `node tools/voice/narrate.mjs <key>` speaks a story's lines (how each word is said: `say.json`, its German rules in
   their own section, `de`), lays them out and writes `packages/<key>/audio/narration.mp3`, `NARRATION_SYNC` and
   `NARRATION_ENDS`; `node tools/voice/check.mjs <key>` checks the result in a browser (`--lang de` a story's German);
-  `words.mjs` (25 December 2026) reads the lines and keeps `packages/<key>/src/recording.json`, the words a recording was made from.
+  `words.mjs` (25 December 2026) reads the lines and keeps `packages/<key>/src/recording.json`, the words a recording was made from;
+  `say.mjs` (how a text is made ready for the voice) and `sentences.py` (where a spoken line's sentences begin) serve `narrate.mjs` and
+  `tools/story/score.mjs --speak`.
   Every story but the airports (which keep their human recording) is narrated so, with the American voice `af_heart`
   (the owner's choice, 29 October 2026): the tour first, the other fourteen in v109 (3 November 2026, after a pass over
   every story's text so that it reads as a person would say it). A story in two
@@ -539,7 +541,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   Piper's Thorsten voice (`de_DE-thorsten-high`, the owner's choice), `packages/pass/audio/narration.mp3` and
   `packages/pass/audio/narration-de.mp3`.
 - `tools/forms/` - the model kit every story's models are made with (`README.md`: which way for which shape, the one setup, the raw files, a first model to copy): `kit.mjs` and its parts, the makers in Node; `models.mjs`, what writes a film story's `data/*.bin`, structure files, molecules; `kit.py`, the sculpting kit in Python; `python.mjs` (`--setup`, `--check`, `--lock`, runs a script), `python.toml`, `python.lock`, its libraries by version and hash; `raw.json`, the fetched files' hashes; `example/`; `test-models.mjs`. `run.mjs` builds, checks and packs a story's model files (`packages/<key>/src/models/`) into `data/*.bin`; `render.mjs` pictures them; `proofs/` examples; `test-forms.mjs` (`README.md`). `dive3` uses it.
-- `tools/story/` - the story tools, for every built story (26 December 2026; its `README.md`): `shot.mjs` (pictures, page or headset's seat), `film.mjs` (pops and flicker), `cost.mjs` (about how many ms), `seat.mjs` (how near), `opening.mjs` (the load's turns; in the push tier for a story that asks), `gate.mjs` (the film layer's materials on a headset), `all.mjs` (all of them), over `lib.mjs` (a story's `src/tools.json`, its moments), `page.mjs` (its page, the headset's seat) and `count.mjs` (the prices); `test-story-tools.mjs`.
+- `tools/story/` - the story tools, for every built story (26 December 2026; its `README.md`): `score.mjs` (a story's script, `src/script.mjs`, into its timeline, its lines and the way of its view; over `script.mjs`, `import.mjs`, `way.mjs`, `typed.mjs`; test `test-score.mjs`), `shot.mjs` (pictures, page or headset's seat), `film.mjs` (pops and flicker), `cost.mjs` (about how many ms), `seat.mjs` (how near), `opening.mjs` (the load's turns; in the push tier for a story that asks), `gate.mjs` (the film layer's materials on a headset), `all.mjs` (all of them), over `lib.mjs` (a story's `src/tools.json`, its moments), `page.mjs` (its page, the headset's seat) and `count.mjs` (the prices); `test-story-tools.mjs`.
 - `tools/engine/slices.mjs` - cuts a story's sets into short pieces for the load (`build({ .., slices })` in `story.mjs`; the film stories).
 - `tools/lib/sheet.mjs` - a contact sheet out of pictures, and how much each differs from the last.
 - `tools/engine/slim.mjs` - takes comments and needless white space out of a built program (`story.mjs` `build({ slim: true })`, `dive3`); its test `test-slim.mjs`.
@@ -699,8 +701,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `packages/pass3d/` - *Faster than the shark* (Experiments): `pass` remade, English and German; `audio/` both recordings, `src/README.md`, `src/models/` (offline).
 - `packages/ovary3d/` - *The living ovary* (Experiments): `ovary` remade, its numbers shared; `src/README.md`, `src/models/` (offline), `data/shaders.bin`.
 - `packages/exposome3d/` - *One ordinary morning* (Experiments): `exposome` remade from the same deposit; `src/README.md`, `src/notes/` (a page a scene), `src/models/` (offline).
-- `packages/infection/` - *The stowaway* (Experiments): how flu travels; `src/SPEC.md`, `src/score.mjs` (words, voice lengths, the view's way), `src/notes/` (a page a set), `src/models/` (offline).
-- `packages/soil3d/` - *The one that got away* (Experiments): `soil` remade on its two data files; `src/SPEC.md`, `src/score.mjs`, `src/models/` (offline).
+- `packages/infection/` - *The stowaway* (Experiments): how flu travels; `src/SPEC.md`, `src/script.mjs` (the words, what moves on each line, the view's way), `src/notes/` (a page a set), `src/models/` (offline).
+- `packages/soil3d/` - *The one that got away* (Experiments): `soil` remade on its two data files; `src/SPEC.md`, `src/script.mjs`, `src/models/` (offline).
 - `packages/proteins/` - Network medicine, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/` (its `README.md` says what is where).
 - `packages/airports/` - Network theory, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
@@ -833,7 +835,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   and the parts it takes, written by its build, checked by `--check`, outside the package's fingerprint; commit it with
   the change that moved it (`tools/engine/SPEC.md`, "The part-reach record"). A story whose narration the synthetic voice
   speaks may have `src/say.json`, how the voice says its own words (20 December 2026, the second modularity review, row 5:
-  moved there from `tools/voice/say.json`'s `stories`; `tools/voice/README.md`, "How it is said"), and has `src/recording.json`, the words its recording was made from. (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
+  moved there from `tools/voice/say.json`'s `stories`; `tools/voice/README.md`, "How it is said"), and has `src/recording.json`, the words its recording was made from. A story told line by line has `src/script.mjs` (26 December 2026: `exposome3d`, with a file a chapter in `src/script/`, `infection`, `muscle`, `ovary3d`, `soil3d`) and `src/voice.json`, how long the voice takes over each line: `tools/story/score.mjs` writes its `timeline.json`, the lines of its `text.json` and `sets/way.js` from them, never edited by hand. (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
 - `examples/` - example scenes that ship with the app (v137): scene folders with their listings exactly as
   `tools/studio/scan.mjs` writes them (`examples/index.json`, `examples/<name>/files.json`), opened read only from the
   studio's Scene pane and copied to a relay from there ("The studio"). The first, `bliss-xp`, the Bliss XP room ("The Bliss

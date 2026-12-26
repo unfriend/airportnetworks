@@ -29,7 +29,7 @@ something is wet, woven or dusty; z-fighting, popping, crawling edges, shimmer o
 
 `sets/<set>.js` a scale each, with `models/<set>*.mjs` (offline, makes `../data/<set>.bin` with the shared kit; its Python is one command: `tools/forms/README.md`, "Setup"; a trial's own folder is `$INFECTION_DATA`, the downloads' `$INFECTION_SRC`: until 26 December 2026 they were `$MUSCLE_DATA` and `$MUSCLE_SRC`, and with only the old name set a script refuses), `notes/<set>.md` (sources, licences, what is illustrative, what is weak, how to rebuild). Shared: `sets/world.js` (the world and the way), `sets/epi.js` (the outbreak), `sets/data.js`
 (`INF_DATA`: every number quoted), `sets/look.js` (FX: one line, the shared light with cuts and melting: `fxLight({ cuts: FXMELT })`), `sets/planet.js` (from `packages/future`). The light and the materials, the reader of the model files, the page's lens and the paced opening are shared parts (`tools/engine/SPEC.md`, "The film layer").
-`score.mjs` holds every word, the voice's lengths, the way's keys and every param's moves, said by line; it writes `timeline.json`, `text.json` (the story's part) and `sets/way.js`. Never edit those by hand.
+`script.mjs` holds every word, the way's keys and every param's moves, said by line, in the recording's seconds (`clock`); `node tools/story/score.mjs infection` writes `timeline.json`, `text.json` (the story's part) and `sets/way.js` from it and from the voice's lengths (`voice.json`). Never edit those by hand. How the script is written: `tools/story/README.md`, "The script".
 Raw downloads never go into the repository; third-party data only under a licence that allows it, named in the note with its credit line.
 
 ## 3. A scale's set
@@ -83,7 +83,7 @@ What both sides agree on:
 
 ## 6. The chapters: what is seen
 
-Story seconds; `score.mjs --times` prints the present ones. What moves is in `score.mjs` (`move(...)`), what is said beside it.
+Story seconds; `node tools/story/score.mjs infection --times` prints the present ones. What moves is in `script.mjs`, beside what is said.
 
 | chapter | width | picture |
 | --- | --- | --- |

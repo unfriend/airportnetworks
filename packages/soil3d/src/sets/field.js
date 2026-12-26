@@ -221,7 +221,7 @@ SETS.field = function (K) {
       const far = Math.hypot(eye[0] - was[0], eye[1] - was[1], eye[2] - was[2]); if (seen || far > was[3] || !(was[3] > 0)) { was[0] = eye[0]; was[1] = eye[1]; was[2] = eye[2]; was[3] = .05 * Math.max(.3, eye[1] - .3); choose(night, close); }
       L.late(eye[1] < .30 ? 5 : 0, BACK);   // (from near the ground, the ground hides them; from above they hide it)
       kinds[0].mesh.material = L.w < .16 ? kinds[0].cut : kinds[0].mat; OG.setDrawRange(0, uDay.value.x > .004 ? Infinity : oY); own.visible = L.w < 1.5; uLit.value.set(FIELD.lit.x, FIELD.lit.y, FIELD.lit.z, FIELD.lit.w);
-      uFed.value = S.trip_at > MARK.trial ? 0 : S.field_fed * (1 - sm(5, 15, S.field_day)); uMk.value = S.field_marks; uBd.value = S.trip_at > MARK.trial && S.trip_at < MARK.crowd + 8 ? S.field_marks : 0; uTp.value.x = 1 + 1.3 * sm(3, 9, L.w); uTp.value.y = L.w < 3.4 ? 1 : 0; GG.instanceCount = Math.min(gr.length, Math.ceil(gr.length * uFed.value) + 8); feed.visible = uFed.value > .002 && L.w < 9 && L.w > .05 && eye[1] > 0; frames.visible = S.field_marks > .002;
+      uFed.value = S.trip_at > MARK.trial ? 0 : S.field_fed * (1 - sm(5, 15, S.field_day)); uMk.value = S.field_marks; uBd.value = S.trip_at > MARK.trial && S.trip_at < MARK.feed - 2.91 ? S.field_marks : 0; uTp.value.x = 1 + 1.3 * sm(3, 9, L.w); uTp.value.y = L.w < 3.4 ? 1 : 0; GG.instanceCount = Math.min(gr.length, Math.ceil(gr.length * uFed.value) + 8); feed.visible = uFed.value > .002 && L.w < 9 && L.w > .05 && eye[1] > 0; frames.visible = S.field_marks > .002;
     } });
 };
 SETS.field.world = { unit: 1, at: [0, 0, 0], lw: [2.6, 2.3, -2.1, -2.5] };

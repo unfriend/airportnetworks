@@ -1,5 +1,5 @@
 {
-  "about": "One ordinary morning: every word, by its key, English only; written by src/words.mjs (edit that).",
+  "about": "One ordinary morning: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say what the voice says with it: those are the script's (src/script.mjs), written here by node tools/story/score.mjs exposome3d. The rest, explore mode's words and the labels', is written here.",
   "langs": ["en"],
   "strings": {
     "ch.morning": {"en":"Morning"},

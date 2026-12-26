@@ -13,12 +13,13 @@ import { tool, root, outOf, shown, secs, fail } from './lib.mjs';
 const { S, V } = tool({ name: 'all', usage: 'node tools/story/all.mjs <key> [--every 6] [--only shot,seat] [-j 2]',
   about: 'Every story tool that needs no headset, one summary, one exit code.',
   flags: {
-    every: { type: 'number', value: '<s>', default: 6, help: 'cost and seat: a moment every so many seconds of the whole story (6)' }, only: { type: 'string', value: '<a,b>', help: 'of built, shot, headset, film, cost, seat, opening' },
+    every: { type: 'number', value: '<s>', default: 6, help: 'cost and seat: a moment every so many seconds of the whole story (6)' }, only: { type: 'string', value: '<a,b>', help: 'of built, script, shot, headset, film, cost, seat, opening' },
     j: { type: 'number', short: 'j', value: '<n>', help: 'so many at a time (half the cores)' }, out: { type: 'string', value: '<dir>', help: 'where (packages/<key>/src/shots/all, which git ignores)' },
   } });
 const out = outOf(S, V, 'all'), t0 = Date.now(), here = n => path.join(root, 'tools', 'story', n + '.mjs'), build = path.join(S.src, 'build.mjs');
 const JOBS = {
   built: { f: build, a: ['--check'], says: 'main.js is what its sources build' },
+  ...(fs.existsSync(path.join(S.src, 'script.mjs')) ? { script: { f: here('score'), a: [S.key, '--check'], says: 'its timeline is what its script says' } } : {}),
   cost: { f: here('cost'), a: [S.key, '--every', String(V.every), '--json', path.join(out, 'cost.json')] },   // (the longest first)
   film: { f: here('film'), a: [S.key, '--out', path.join(out, 'film')] },
   seat: { f: here('seat'), a: [S.key, '--every', String(V.every)] },

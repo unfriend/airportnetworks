@@ -1,4 +1,4 @@
-"""Where each sentence begins in a spoken line: stdin a JSON list of { file, text }, stdout a JSON list of lists of seconds (src/weave.mjs --speak calls it).
+"""Where each sentence begins in a spoken line: stdin a JSON list of { file, text }, stdout a JSON list of lists of seconds (tools/story/score.mjs --speak calls it).
 A sentence ends in a pause of the voice: of the quiet stretches, those nearest to where the letters say it should be, the longer the better."""
 import json, re, sys
 import numpy as np, soundfile as sf

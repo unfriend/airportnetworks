@@ -1,4 +1,5 @@
-{ "about": "The one that got away: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say the voice's: those are written by src/score.mjs; the rest (explore mode, labels) is edited here.",
+{
+  "about": "The one that got away: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say what the voice says with it: those are the script's (src/script.mjs), written here by node tools/story/score.mjs soil3d. The rest, explore mode's words and the labels', is written here.",
   "langs": ["en"],
   "strings": {
     "ch.sack": {"en":"Intro"},
@@ -248,4 +249,5 @@
     "x.let": {"en":"Let it go"},
     "x.crowd.note": {"en":"Where a light hangs has no meaning here. Colours and heights are for the eye."},
     "x.crowd.note.net": {"en":"Places, groups and links are the data's. The groups are moved apart so that you can tell them from each other."}
-  } }
+  }
+}

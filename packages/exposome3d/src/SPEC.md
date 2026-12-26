@@ -24,7 +24,7 @@ is told. Never a diagram: no arrows, no charts, no floating cards, nothing that 
 | europe | europe | the Earth at dawn; 32 countries; Italy and endrin |
 | dew | table | the sun is up; the web in the window, dewy |
 
-The words: `words.mjs`. The events: `story/<chapter>.json`: each `at` is a spoken line's name with seconds after it, so nothing slips when a word changes. A scene's builder edits the chapters of its set.
+The words and the events: `script/<chapter>.mjs`: each event stands on the spoken line it belongs to, so nothing slips when a word changes. A scene's builder edits the chapters of its set.
 
 ## 3. Data and helpers
 

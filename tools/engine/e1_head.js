@@ -4601,3 +4601,375 @@ gl_FragColor = uAR > 0.5 ? vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)
   const FX = Object.assign({ u, KEY, lin, back, curve, uncurve, hex, code: text }, makers, { mix, frame, stage, hide, prep, moodOf, demo: (GL, q) => FXK.demo(FX, GL, q, o.each) }, cuts && { cap: k => cuts.cap(u, shared, k) });
   return FX;
 }
+//#part wayPath
+// ---- the way of the view through one world, true to scale (tools/engine/SPEC.md, "The film layer": The way of the view) ----
+// TRIP = wayPath(keys, o): the pose of the view as a pure function of one number (a param, trip_at: story seconds along the way), so a shot of any depth has no cut and a jump
+// gives the picture playing gives. One world in metres: every scale of it lies where it really would, and is a level that melts in as the view comes down to it.
+//   keys: [[story second, what is looked at (metres, [x, y, z]), metres a view unit, the turn (a quaternion [x, y, z, w])], ...]: what the script writes, sets/way.js's WAY(...)
+//   o: { soft: how many seconds the way is evened out over (1), steps: with how many poses to either side (32; with fewer its speed changes in steps, which a headset shows), far: how many view units more than its near a level is still seen (0),
+//        jump: { at, by }: from story second at on, everything stands by further (a place far off becomes another in one frame), not: (level, pose) => true where a level is not there }
+//   TRIP.pose(at)          { f: what is looked at (float64), h: the same without the jump, lw: log10 of a view unit in metres, w: that, q: the turn }; one object, kept (TRIP.last)
+//   TRIP.level(set, L)     a level: { unit: metres a unit of its own, at: its origin (metres), q: its turn, lw: [a, b, c, d]: it comes in as a view unit falls from 10^a to 10^b and goes from
+//                          10^c to 10^d, near: how close the focus must be (metres), when: [[from, to, comes in over, goes over], ...] (story seconds), first: { at, to }: it stands elsewhere until then,
+//                          away, both: beyond the jump always, or on both sides, late: how much later it is drawn }. Gives { g: the group to hang things in, in the level's own units; put(S): lays it for this
+//                          moment, true where it shows; k: view units a unit of its own now; w, lw; win(a, b, c, d): a part's own share; eye(out), focus(out): in its units; late(n, parts) }
+//   TRIP.drive(S)          says which sets are on, <set>_a, by SETS.<name>.world (their level's options, said beside the set: it works before the sets are made)
+//   TRIP.names(L, list)    the names a set shows, [[lbl.<key> or a function, where, from, to], ...]: { anchors, labels }
+//   TRIP.own               explore mode's own place to stand: { u: 1 while it holds, n: counted on at each change, f, lw, q }; TRIP.wide: the names show so much longer (below 0: not at all);
+//   TRIP.room              explore mode's room for a thing on a page (on, k, x, y, ry, hide: the ruler reads the last three); TRIP.ladder: the ruler's ladder's left edge, CSS px, TRIP.ladderOn: how much of it shows
+// Between two keys the width runs evenly on a log scale and what is looked at follows it, so a place one falls towards stands still in the picture; all of it is evened out over a second or so.
+const wayPath = Object.assign(function (keys, o = {}) {
+  const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), add = (a, b) => a.map((v, i) => v + b[i]), rampIn = (a, b, x) => (a === b ? 1 : sm((a - x) / (a - b))), rampOut = (c, d, x) => (c === d ? 1 : sm((x - d) / (c - d)));
+  const SOFT = o.soft || 1, M = o.steps || 32, JUMP = o.jump ? o.jump.by : [0, 0, 0], FROM = o.jump ? o.jump.at : Infinity, ALL = [9, 9, -12, -12];
+  const N = keys.length, KEYS = keys.map(k => ({ t: k[0], f: k[0] >= FROM ? add(k[1], JUMP) : k[1], lw: Math.log10(k[2]), q: k[3] })), END = KEYS[N - 1].t;
+  for (let i = 1; i < N; i++) { const a = KEYS[i - 1].q, b = KEYS[i].q; if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0) KEYS[i].q = b.map(v => -v); }
+  // between two places as the view goes between them: how much of the way from b back to a is left, u of the time on, d: log10 of how much wider the view is at b
+  // (exact for a fall towards a fixed point, even where the width hardly changes)
+  const left = (u, d) => { if (Math.abs(d) < 1e-3) return 1 - u; const e = Math.pow(10, d); return d < 0 ? (Math.pow(10, d * u) - e) / (1 - e) : 1 - (Math.pow(10, -d * (1 - u)) - 1 / e) / (1 - 1 / e); };
+  const raw = { f: new Float64Array(3), lw: 0, q: new Float64Array(4) };
+  function rawAt(t) {
+    t = t < 0 ? 0 : t > END ? END : t; let i = 0, j = N - 1; while (j - i > 1) { const m = (i + j) >> 1; if (KEYS[m].t <= t) i = m; else j = m; }
+    const a = KEYS[i], b = KEYS[j], u = (t - a.t) / (b.t - a.t), lw = a.lw + (b.lw - a.lw) * u, g = left(u, b.lw - a.lw); raw.lw = lw;
+    for (let c = 0; c < 3; c++) raw.f[c] = b.f[c] + (a.f[c] - b.f[c]) * g;
+    for (let c = 0; c < 4; c++) raw.q[c] = a.q[c] + (b.q[c] - a.q[c]) * u;
+    const l = Math.hypot(raw.q[0], raw.q[1], raw.q[2], raw.q[3]); for (let c = 0; c < 4; c++) raw.q[c] /= l;
+    return raw;
+  }
+  const P = { at: NaN, f: new Float64Array(3), h: new Float64Array(3), lw: 0, w: 1, q: new Float64Array(4) }, own = { u: 0, n: 0, f: [0, 0, 0], lw: 0, q: [0, 0, 0, 1] }; let ownN = 0;
+  function pose(t) {
+    if (P.at === t && ownN === own.n) return P;
+    P.at = t; ownN = own.n; const J = t >= FROM;
+    if (own.u > 0) { P.lw = own.lw; P.w = Math.pow(10, P.lw); for (let c = 0; c < 3; c++) { P.h[c] = own.f[c]; P.f[c] = own.f[c] + (J ? JUMP[c] : 0); } for (let c = 0; c < 4; c++) P.q[c] = own.q[c]; return P; }
+    let s = 0, lw = 0, sw = 0; P.f.fill(0); P.q.fill(0);
+    for (let i = -M; i <= M; i++) {
+      const x = i / M * 2.4, k = Math.exp(-x * x / 2); rawAt(t + x * SOFT); s += k; lw += k * raw.lw;
+      const v = k * Math.pow(10, -raw.lw); sw += v; for (let c = 0; c < 3; c++) P.f[c] += v * raw.f[c]; for (let c = 0; c < 4; c++) P.q[c] += k * raw.q[c];
+    }
+    P.lw = lw / s; P.w = Math.pow(10, P.lw); for (let c = 0; c < 3; c++) { P.f[c] /= sw; P.h[c] = P.f[c] - (J ? JUMP[c] : 0); }
+    const l = Math.hypot(P.q[0], P.q[1], P.q[2], P.q[3]); for (let c = 0; c < 4; c++) P.q[c] /= l;
+    return P;
+  }
+  const { turn, back } = wayPath;
+  const placeOf = (L, p) => (L.first && p.at < L.first.to ? L.first.at : o.jump && (L.both || (!L.away && p.at >= FROM)) ? L.at2 || (L.at2 = add(L.at, JUMP)) : L.at || (L.at = [0, 0, 0]));
+  // how much of a level is there: its widths, and, where it is said, how near the focus must be, and when
+  function share(L, p) {
+    if (o.not && o.not(L, p)) return 0;
+    const lw = L.lw || ALL; let s = Math.min(rampIn(lw[0], lw[1], p.lw), rampOut(lw[2], lw[3], p.lw));
+    if (s && L.near) { const A = placeOf(L, p), r = Math.hypot(p.f[0] - A[0], p.f[1] - A[1], p.f[2] - A[2]); if (r > L.near + (L.far || o.far || 0) * p.w) s = 0; }
+    if (s && L.when) { let m = 0; for (let i = 0; i < L.when.length; i++) { const [x, y, a, b] = L.when[i]; if (p.at >= x && p.at <= y) m = Math.max(m, Math.min(a ? sm((p.at - x) / a) : 1, b ? sm((y - p.at) / b) : 1)); } s *= m; }
+    return s;
+  }
+  function level(set, l) {
+    const g = new THREE.Group(), v = new Float64Array(3), d = new Float64Array(3), e = new Float64Array(3), Q = l.q ? new THREE.Quaternion(l.q[0], l.q[1], l.q[2], l.q[3]) : null; set.group.add(g);
+    if (!l.at) l.at = [0, 0, 0]; if (!l.unit) l.unit = 1;
+    const L = { g, o: l, set, k: 1, w: 1, lw: 0, share: 0, on: false, first: false, put(S) {
+      const p = pose(S.trip_at || 0); L.w = p.w; L.lw = p.lw; L.k = l.unit / p.w; L.share = share(l, p); L.on = L.share > 0; g.visible = L.on; if (!L.on) return false;
+      if (set.fx) { set.fx.uMelt.value = L.share; if (set.fx.uZoom) set.fx.uZoom.value = Math.log2(p.w / l.unit); }
+      // (thousands of kilometres from the origin a number is good to a nanometre only: what stands at the focus stands there exactly)
+      { const A = placeOf(l, p); L.first = !!l.first && A === l.first.at; for (let c = 0; c < 3; c++) { const x = A[c] - p.f[c]; d[c] = Math.abs(x) < 1e-8 && Math.abs(A[c]) > 1e4 ? 0 : x / p.w; } }
+      if (l.late) L.late(l.late); turn(p.q, d, v); g.position.set(v[0], v[1], v[2]); g.scale.setScalar(L.k); g.quaternion.set(p.q[0], p.q[1], p.q[2], p.q[3]); if (Q) g.quaternion.multiply(Q); return true;
+    },
+    // where the seat is, and where the focus is, in the level's own units (an array of three, the caller's)
+    eye(out) { const p = P; e[0] = 0; e[1] = 0; e[2] = 3.6; back(p.q, e, out); const A = placeOf(l, p); for (let c = 0; c < 3; c++) out[c] = (out[c] * p.w + p.f[c] - A[c]) / l.unit; return out; },
+    focus(out) { const A = placeOf(l, P); for (let c = 0; c < 3; c++) out[c] = (P.f[c] - A[c]) / l.unit; return out; },
+    // what of it is drawn later than it says, by n (parts: their names; all of it without): what hides the rest goes first, or a headset paints the rest for nothing
+    late(n, parts) { for (const m of g.children) if (!parts || parts.includes(m.name)) { const was = m.userData.late || 0; if (was !== n) { m.renderOrder += n - was; m.userData.late = n; } } },
+    // a part's own share: it comes in as a view unit falls from 10^a to 10^b, goes from 10^c to 10^d (write it into the part's { value }: FX, part)
+    win: (a, b, c = -99, f = -99) => Math.min(rampIn(a, b, L.lw), c === f ? (L.lw > c ? 1 : 0) : rampOut(c, f, L.lw)) };
+    set.level = L; return L;
+  }
+  // the names a set shows: [[its words' key (lbl.<key> in text.json, and lbl.<key>.is, what it is) or a function that gives them, where (the level's own units; or a function), from, to (story seconds)], ...]
+  function names(L, list) {
+    const anchors = { origin: [0, 0, 0] }, v = new THREE.Vector3(), has = k => Object.prototype.hasOwnProperty.call(TEXT.strings, k), labels = list.map(([k, at, a, b], i) => { const id = 'n' + i, q = [0, 0, 0]; anchors[id] = () => { const p = typeof at === 'function' ? at() : at; v.set(p[0], p[1], p[2]).multiplyScalar(L.g.scale.x).applyQuaternion(L.g.quaternion).add(L.g.position); q[0] = v.x; q[1] = v.y; q[2] = v.z; return q; };
+      return { text: typeof k === 'function' ? k : () => (has('lbl.' + k + '.is') ? [T('lbl.' + k), T('lbl.' + k + '.is')] : [T('lbl.' + k)]), at: id, alpha: S => { const t = S.trip_at || 0, e = W.wide; return L.on && e >= 0 ? sm((t - a + e) / .6) * (1 - sm((t - b - e + .6) / .6)) : 0; } }; });
+    return { anchors, labels };
+  }
+  function drive(S) { const p = pose(S.trip_at || 0); S.trip_a = 1; for (const k in SETS) { const l = SETS[k].world; if (l) S[k + '_a'] = share(l, p) > 0 ? 1 : 0; } }
+  const W = { KEYS, END, last: P, own, wide: 0, room: { on: 0, k: 1, x: 0, y: 0, ry: 0, hide: 0, set: false }, ladder: 0, ladderOn: 0, pose, rawAt, left, names, level, drive, share, turn, back };
+  return W;
+}, (() => {
+  // a vector turned by a quaternion, and back by it; and the turn of a view that looks at the ground: down by pitch, to the right by yaw (degrees; 0, 0: level)
+  const turn = (q, v, o) => { const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); o[0] = v[0] + w * tx + y * tz - z * ty; o[1] = v[1] + w * ty + z * tx - x * tz; o[2] = v[2] + w * tz + x * ty - y * tx; return o; };
+  const c = new Float64Array(4), back = (q, v, o) => { c[0] = -q[0]; c[1] = -q[1]; c[2] = -q[2]; c[3] = q[3]; return turn(c, v, o); };
+  const ground = (pitch, yaw = 0) => { const D = Math.PI / 180, a = pitch * D / 2, b = yaw * D / 2, x = Math.sin(a), k = Math.cos(a), y = Math.sin(b), d = Math.cos(b); return [x * d, k * y, x * y, k * d]; };
+  return { turn, back, ground };
+})());
+//#part wayRuler
+// ---- the way's instrument (SETS.trip): a ruler that is true at what you look at, a ladder of powers of ten with a few things at their true sizes on it, and how fast time runs here ----
+// All one fine drawing at the edge of the view: on a page over the window's foot and at its right, in a headset one block beside the scene that turns to face you. (All the way in 3's,
+// packages/dive3/src/sets/scale.js, which says why everything in it is as it is; its letters are painted while the story loads.)
+//   const RULER = wayRuler(TRIP, o);   SETS.trip = K => { return RULER.set(K); };   SETS.trip.prep = ms => RULER.prep(ms) && FX.prep(ms);   SETS.trip.fit = RULER.fit;
+//   o: { marks: [[key, metres], ...] the things on the ladder, the largest first, six to eleven of them (their names: text.json, mark.<key>); tempo: TEMPO (sets/way.js; its words: pace.<word>);
+//        top: 7, bot: -9 the powers of ten the ladder goes from and to (10,000 km to a nanometre; 7 is the most); low: [94, 186] on a wide page its place over the window's foot, CSS px, and in
+//        focus mode while the story runs (over the subtitles); hide: [[from, to], ...] story seconds in which nothing has a length and neither shows; flat: [[from, to], ...] no ladder on a page }
+//   RULER.lay              the layout of this frame, in the set's own plane (lx, top: the ladder's spine and top; per: a decade; cell: a line; bot, nTop: SCALE's)
+//   RULER.marks, .names    the things: [{ key, name, L: log10 of its metres, size: in words }]; [height, strength, brightness] of each name now (both null until the words are read)
+//   RULER.ladY(L)          a power of ten's height;  RULER.round(m)   a length in words, "0.92 m";  RULER.ss(x, a, b)   a smooth step
+function wayRuler(TRIP, o) {
+  const SCALE = {
+    win: 0.6, y: -0.76, low: o.low || [94, 186], nTop: o.top === undefined ? 7 : o.top, nBot: o.bot === undefined ? -9 : o.bot, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus; low: on a wide page, its place over the window's foot, CSS px: just over the timeline, out of the middle; in focus mode, while the story runs, over the subtitles)
+    // a headset: the block's middle (view units from the focus: 27 degrees to the right of you, 1.03 m off as the story's panel is, 9 degrees under
+    // your eyes: the longest name ends 38 degrees out, inside the picture of the left eye too, which ends at 40 while you look ahead; further out its end was seen by one eye alone),
+    // then in its own plane the ruler's half length and height, the spine, the ladder's top and foot, a letter's cell and the ruler's
+    xr: { at: [1.296, 1.525, 0.827], win: 0.448, ry: -0.784, lx: -0.176, top: 0.76, bot: -0.336, cell: 0.092, value: 0.112 },
+    cell: 26, value: 30, tall: 15,   // (a page's: a line's cell, the ruler's, CSS px, a phone's 19 and 25; how many cells high its ladder is, standing on the ruler's line as the headset's does: as tall as the window it was a thin pole with nothing on it; the letters' size, a name's, is 0.7 of it, a number's 0.86 and a size's 0.8 of that)
+    line: [1.6, 2.6], fine: [5, 14],  // (px: a line's least width on a page, in an eye; the least distance of two divisions, and where the finest are in full)
+    shade: { page: 0.7, vr: 0.7, ar: 0.85 },   // (how dark the soft shade round lines and letters is, beyond their dark edge)
+    grow: [0.1, 0.3],          // (px: how much bolder than drawn the letters are on a page, in an eye: light letters on a dark edge look thin)
+    eye: [0.83, 2.92],         // (an eye's picture: 1 / tan of half its height, and the block's distance in units: only for which divisions show)
+    lay: { len: 1.2, rx: -0.6, ry: -0.76, lx: 1.05, top: 0.215, per: 0.061, phone: 0, cell: 0.065, value: 0.075, u: 0.0025, side: 1 },
+  };
+  let SCALE_MARKS = null, SCALE_NAMES = null, TEMPI = null, RULER = null;   // (made as the load asks for them: the words are not read yet when this file runs)
+  const scaleMarks = () => o.marks.map(([k, m]) => ({ key: k, name: T('mark.' + k), L: Math.log10(m), size: scaleRound(m) }));
+  function scaleRound(m) {
+    const u = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, '\u00b5m'], [1e-9, 'nm']].find(x => m >= x[0] * .999), v = m / u[0]; return num(+v.toPrecision(v >= 1000 ? 3 : 2) >= 100 ? Math.round(+v.toPrecision(v >= 1000 ? 3 : 2)) : 0) === '0' ? +v.toPrecision(2) + ' ' + u[1] : num(+v.toPrecision(v >= 1000 ? 3 : 2)) + ' ' + u[1];
+  }
+  const scaleLadY = L => SCALE.lay.top - (SCALE.nTop - L) * SCALE.lay.per;
+  const scaleSs = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  // The names at Z (log10 of the view's width in metres): SCALE_NAMES[i] = [height, strength, brightness]. The one whose size is nearest shows, and paler the next smaller one; half way between two the first goes out,
+  // then the second slides from where it waited to its own place. By Z alone, so a jump, a fall and a rise give the same
+  const SCALE_WAIT = .82, SCALE_GAP = 2, scaleLit = (Z, i) => 1 - scaleSs(Math.abs(Z - SCALE_MARKS[i].L), .3, .7);
+  function scaleNames(Z) {
+    const M = SCALE_MARKS, G = SCALE.lay, gap = SCALE_GAP * G.cell; for (let i = 0; i < M.length; i++) { const n = SCALE_NAMES[i]; n[0] = scaleLadY(M[i].L); n[1] = n[2] = 0; }
+    const turn = i => (M[i - 1].L + M[i].L) / 2, half = i => Math.min(.12, (M[i - 1].L - M[i].L) * .3);   // (where the names change over from i - 1 to i)
+    let c = 0; while (c + 1 < M.length && Z < turn(c + 1) + half(c + 1)) c++;
+    const u = c ? Math.max(0, Math.min(1, (turn(c) + half(c) - Z) / (2 * half(c)))) : 1, me = SCALE_NAMES[c], y = me[0]; me[1] = 1; me[2] = scaleLit(Z, c);
+    if (c && u < 1) {
+      const o = SCALE_NAMES[c - 1], y0 = o[0], on = scaleSs(u, .35, .9), far = Math.abs(y - y0) >= gap ? y : y0 - gap;
+      o[1] = 1 - scaleSs(u, 0, .45); o[2] = scaleLit(Z, c - 1); me[0] = y + (far - y) * (1 - scaleSs(u, .45, .85)); me[1] = SCALE_WAIT + (1 - SCALE_WAIT) * on; me[2] *= on;
+    }
+    if (c + 1 < M.length) { const n = SCALE_NAMES[c + 1]; if (Math.abs(n[0] - y) < gap) n[0] = y - gap; n[1] = SCALE_WAIT * (c ? scaleSs(u, .75, 1) : 1); }
+  }
+  // how fast time runs: [story second from which it holds, its words' key ('': none)], by the script (sets/way.js, TEMPO)
+  const TEMPO = o.tempo || [[0, '']], HIDE = o.hide || [], FLAT = o.flat || [];
+  const scaleTempi = () => [...new Set(TEMPO.map(p => p[1]).filter(Boolean))].map(k => ({ key: k, text: T('pace.' + k) }));
+  // how much of it shows: no ruler where nothing has a length; on a page the ladder stands in the picture, so it comes as the scale changes and goes
+  // once it stands still
+  const scaleOn = (t, v, xr) => {
+    const out = ([a, b]) => Math.min(scaleSs(t, a, a + 1.2), 1 - scaleSs(t, b - 1.2, b)), none = L => { let m = 0; for (const w of L) m = Math.max(m, out(w)); return 1 - m; }, d = none(HIDE), at = s => TRIP.rawAt(t + s).lw, a = at(-1.6), b = at(-.4), c = at(.9);
+    return v.set(d, xr ? d : d * scaleSs(Math.abs(b - a) + Math.abs(c - b), .1, .4) * none(FLAT));
+  };
+  function clockAt(t, v) {
+    let i = 0; while (i + 1 < TEMPO.length && TEMPO[i + 1][0] <= t) i++;
+    const ix = k => TEMPI.findIndex(p => p.key === k), u = scaleSs(t - TEMPO[i][0], 0, .8), a = i ? TEMPO[i - 1][1] : '', b = TEMPO[i][1];
+    return a === b ? v.set(ix(b), b ? 1 : 0, -1, 0) : v.set(a ? ix(a) : -1, a ? 1 - Math.min(1, 2 * u) : 0, b ? ix(b) : -1, b ? Math.max(0, 2 * u - 1) : 0);
+  }
+
+  function makeRuler() {
+    SCALE_MARKS = scaleMarks(); SCALE_NAMES = SCALE_MARKS.map(() => new Float64Array(3)); TEMPI = scaleTempi();
+    const VALUES = [...[7, 6, 5, 4, 3].map(n => num(Math.pow(10, n - 3)) + ' km'), '100 m', '10 m', '1 m', '10 cm', '1 cm', '1 mm', '100 \u00b5m', '10 \u00b5m', '1 \u00b5m', '100 nm', '10 nm', '1 nm', '0.1 nm'].slice(7 - SCALE.nTop);
+    const NT = SCALE.nTop, ND = SCALE.nTop - SCALE.nBot + 2, NP = SCALE.nTop - SCALE.nBot + 1, MK = SCALE_MARKS, NM = MK.length, NG = 121;
+    // ---- the parts, each a quad: aK (kind, a, b, under: 1 its dark edge and shade), aC (the corner, -1 to 1), aW (a text's width and height, in its letters' size), uv
+    //   0 a division: a = its number;  1 the ruler's edge;  2 the bar to 10^a m;  3 the ladder's spine: a = 0 fallen, 1 to come;
+    //   4 its tick at 10^a m;  5 a landmark's tick: a = its log10, b = its number;  6 the bead;  7 a name's hairline: b;
+    //   8 the bar's value: a;  9 a tick's value: a;  10 a landmark's name: b;  11 its size: b
+    const P = [];
+    for (const under of [1, 0]) {
+      const p = (k, a, b) => P.push({ k, a: a || 0, b: b || 0, under });
+      p(1); for (let i = 0; i < NG; i++) p(0, i); for (let i = 0; i < ND; i++) p(2, NT - i);
+      p(3, 0); p(3, 1); for (let i = 0; i < NP; i++) p(4, NT - i);
+      MK.forEach((m, i) => p(7, m.L, i)); MK.forEach((m, i) => p(5, m.L, i)); p(6);
+    }
+    // ---- the texts, one picture: the round values, each name and each name's size, as distances to their outline (0.5 on it, more inside, RIM px of the
+    // picture to either end). They are measured, placed and painted by set.words, a generator the load runs (else the first update does), so not before the
+    // app's letters have come: one after the other on a small canvas and each read back at once. A browser keeps what is drawn on a canvas and paints it when
+    // the turn is over: all of them in one go held a Quest 3's page up for 31 to 48 ms, in front of the loading card. Being
+    // read, a canvas that is kept in the page's own memory (willReadFrequently) paints there and then, inside the turn
+    const TW = 1024, TH = 1024, EM = 36, RIM = 13, UP = 30, DOWN = 9, HIGH = UP + DOWN + 2 * RIM, doc = typeof document !== 'undefined' && document.createElement ? document : null;
+    const font = w => `${w} ${EM}px B612, system-ui, sans-serif`;
+    let WIDE = 5.5, now = false;   // (WIDE: the longest name's width, cells; now: no waiting for the letters, the first picture is due)
+    const pix = doc ? new Uint8Array(TW * TH) : new Uint8Array([0]), tex = new THREE.DataTexture(pix, doc ? TW : 1, doc ? TH : 1, THREE.RedFormat);
+    tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = !doc;
+    const text = (k, a, b, str, w) => { for (const under of [1, 0]) P.push({ k, a, b, under, str, w }); };
+    VALUES.forEach((t, i) => { const n = NT - i; text(8, n, 0, t, 700); if (n >= SCALE.nBot && n % 3 === 0) text(9, n, 0, t, 700); });
+    MK.forEach((m, i) => { text(10, m.L, i, m.name, 700); text(11, m.L, i, m.size, 400); });
+    TEMPI.forEach((p, i) => text(12, 0, i, p.text, 400));   // (how fast time runs)
+    P.sort((p, q) => q.under - p.under);   // (every edge and shade first, then every line and letter: none lies on another's)
+    const NQ = P.length, aC = new Float32Array(NQ * 12), aK = new Float32Array(NQ * 16), aW = new Float32Array(NQ * 8), uv = new Float32Array(NQ * 8), ix = [];
+    P.forEach((q, i) => {
+      aC.set([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 12 * i);
+      for (let j = 0; j < 4; j++) aK.set([q.k, q.a, q.b, q.under], 16 * i + 4 * j);
+      ix.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3);
+    });
+    // how far each point of a line of squares lies from the nearest marked one: the lower hull of parabolas (Felzenszwalb and Huttenlocher), squares of px
+    const far = 1e12, fF = new Float64Array(TW), fV = new Int32Array(TW), fZ = new Float64Array(TW + 1);
+    const hull = (g, o, st, n) => {
+      let k = 0; for (let q = 0; q < n; q++) fF[q] = g[o + q * st]; fV[0] = 0; fZ[0] = -Infinity; fZ[1] = Infinity;
+      for (let q = 1; q < n; q++) { let s; for (;;) { const v = fV[k]; s = (fF[q] - fF[v] + q * q - v * v) / (2 * (q - v)); if (s > fZ[k]) break; k--; } fV[++k] = q; fZ[k] = s; fZ[k + 1] = Infinity; }
+      k = 0; for (let q = 0; q < n; q++) { while (fZ[k + 1] < q) k++; const d = q - fV[k]; g[o + q * st] = d * d + fF[fV[k]]; }
+    };
+    function* words() {
+      if (!doc) return;
+      if (doc.fonts && doc.fonts.load) { const L = [font(400), font(700)], t0 = performance.now(); for (const f of L) doc.fonts.load(f).catch(() => {}); while (!now && !L.every(f => doc.fonts.check(f)) && performance.now() - t0 < 3000) yield 'wait'; }
+      const cv = doc.createElement('canvas'); cv.width = 512; cv.height = HIGH; const cx = cv.getContext('2d', { willReadFrequently: true }), out = new Float64Array(512 * HIGH), inn = new Float64Array(512 * HIGH), done = new Map(); cx.textBaseline = 'alphabetic';
+      let x = 0, y = 0; WIDE = 4;
+      for (let i = 0; i < NQ; i++) {
+        const q = P[i]; if (!q.str) continue; const key = q.w + q.str; let r = done.get(key);
+        if (!r) {
+          cx.font = font(q.w); const w = Math.min(512, Math.ceil(cx.measureText(q.str).width) + 2 * RIM); if (w === 512) console.warn('ruler: a name is wider than its canvas: ' + q.str);
+          if (x + w > TW) { x = 0; y += HIGH; } r = [x, y, w]; x += w; done.set(key, r); if (y + HIGH > TH) { console.warn('ruler: the letters\' picture is too small'); break; }
+          cx.clearRect(0, 0, 512, HIGH); cx.fillStyle = '#fff'; cx.fillText(q.str, RIM, RIM + UP); const d = cx.getImageData(0, 0, w, HIGH).data, N = w * HIGH;
+          for (let j = 0; j < N; j++) { const a = d[4 * j + 3] / 255, e = 0.5 - a; out[j] = a <= 0 ? far : a >= 1 ? 0 : e > 0 ? e * e : 0; inn[j] = a >= 1 ? far : a <= 0 ? 0 : e < 0 ? e * e : 0; }
+          yield;
+          for (const g of [out, inn]) { for (let j = 0; j < w; j++) { hull(g, j, w, HIGH); if (j % 100 === 99) yield; } yield; for (let j = 0; j < HIGH; j++) { hull(g, j * w, 1, w); if (j % 25 === 24) yield; } yield; }
+          for (let j = 0; j < N; j++) pix[TW * (TH - 1 - r[1] - (j / w | 0)) + r[0] + j % w] = Math.max(0, Math.min(255, Math.round(255 * (0.5 - (Math.sqrt(out[j]) - Math.sqrt(inn[j])) / (2 * RIM)))));
+          yield;
+        }
+        const a = r[0] / TW, b = 1 - (r[1] + HIGH) / TH, c = (r[0] + r[2]) / TW, e = 1 - r[1] / TH; uv.set([a, b, c, b, c, e, a, e], 8 * i);
+        for (let j = 0; j < 4; j++) aW.set([r[2] / EM, HIGH / EM], 8 * i + 2 * j);
+        if (q.k === 10) WIDE = Math.max(WIDE, 0.7 * (r[2] - 2 * RIM) / EM);
+      }
+      tex.needsUpdate = true;
+    }
+    let job = null, done = false;
+    function prep(ms) { if (done) return true; job = job || words(); const end = performance.now() + (ms || 3); let r; do r = job.next(); while (!r.done && r.value !== 'wait' && performance.now() < end); return (done = !!r.done); }
+    return { NT, NM, NQ, RIM, DOWN, EM, tex, aC, aK, aW, uv, ix, wide: () => WIDE, prep, all() { now = true; while (!prep(50)) { /* (nobody asked for the letters before) */ } } };
+  }
+  const ruler = () => RULER || (RULER = makeRuler());
+
+  function make(K) {
+    const { THREE } = K, R = ruler(), set = K.newSet('trip'), v3 = c => { const [r, g, b] = K.rgb(c); return { value: new THREE.Color(r, g, b) }; }; let inXR = false; if (!R.prep(1)) R.all();
+    // (uR: the ruler's left end, height, length, log10 of the metres it spans; uL: the ladder's spine, top, a decade, the foot's; uG: the finest divisions; uT: a line's cell, the ruler's, the shade, a phone; uN: the names;
+    // uSharp: how much bolder the letters are, a line's least width and half its soft edge, px; uClock: which words of time, how strong, twice)
+    const U = { uZ: { value: 0 }, uR: { value: new THREE.Vector4() }, uL: { value: new THREE.Vector4() }, uG: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector4() }, uClock: { value: new THREE.Vector4(-1, 0, -1, 0) }, uOn: { value: new THREE.Vector2(1, 1) }, uUp: { value: 0 },
+      uN: { value: Array.from({ length: R.NM }, () => new THREE.Vector3()) }, uCol: v3('#e8f1ff'), uLit: v3('#ffd27a'), uGrey: v3('#8fa3bd'), uA: set.uA, uPx: K.U.uPx, uMap: { value: R.tex }, uSharp: { value: new THREE.Vector3(0, SCALE.line[0], .75) } };
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(R.aC, 3)); geo.setAttribute('aK', new THREE.BufferAttribute(R.aK, 4)); geo.setAttribute('aW', new THREE.BufferAttribute(R.aW, 2)); geo.setAttribute('uv', new THREE.BufferAttribute(R.uv, 2)); geo.setIndex(R.ix);
+    const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: `attribute vec4 aK; attribute vec2 aW;
+uniform float uZ, uPx; uniform vec3 uSharp; uniform vec4 uR, uL, uG, uT, uClock; uniform vec2 uOn; uniform float uUp; uniform vec3 uN[${R.NM}]; uniform vec3 uCol, uLit, uGrey;
+varying vec4 vC, vS; varying vec3 vT;                 // vC: its colour, or -1, a px of the layout in real ones and how far the shade goes: the dark under it; vS: across and along the line, half its width and length, px, or a text's px of its picture in a real one; vT: uv, 1 a text
+const vec2 EDGE = vec2(${(R.RIM / R.EM).toFixed(4)}, ${((R.RIM + R.DOWN) / R.EM).toFixed(4)});   // (a text's own corner: how far left of its first letter and under its line, in its size)
+const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
+float ladY(float L) { return uL.y - (${R.NT.toFixed(1)} - L) * uL.z; }
+float ss(float a, float b, float x) { return smoothstep(a, b, x); }
+float on(float k) { return k < 2.5 || (k > 7.5 && k < 8.5) ? uOn.x : k > 11.5 ? 1.0 : uOn.y; }   // (the ruler, the ladder; how fast time runs is always said)
+void main() {
+  float k = aK.x, px = uG.z, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol, quiet = mix(uGrey, uCol, 0.7); vT = vec3(uv, 0.0); vS = vec4(0.0);
+  if (k > 7.5) {                                      // the texts
+    float e = 0.7 * uT.x; vec2 p;   // (e: the letters' size; p: where its line begins)
+    if (k < 8.5) {                                    // (over the bar's own end, at zero, where it stands still: letters that slide with a division crawl. One value turns into the next in its place, in a sixth of a second or less: the ruler never stands there without a number)
+      float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); e = 0.7 * uT.y; p = vec2(uR.x, uR.y + 21.0 * px);
+    } else if (k > 11.5) {                            // (how fast time runs: over the ruler's right end, its own end there)
+      a = (abs(aK.z - uClock.x) < 0.5 ? uClock.y : 0.0) + (abs(aK.z - uClock.z) < 0.5 ? uClock.w : 0.0); a *= 1.0 - uT.w; c = quiet; e *= 0.92; p = uOn.x > 0.5 ? vec2(uR.x + uR.z - (aW.x - 2.0 * EDGE.x) * e, uR.y + (22.0 + uUp) * px) : vec2(uR.x, uR.y);   // (over the ruler's end; where there is no ruler, in its corner)
+    } else if (k < 9.5) {
+      a = 1.0 - uT.w; c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
+    } else {                                          // (a name on its own height, its size under it)
+      vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; p = vec2(uL.x + 21.0 * px, n.x - 0.385 * e);
+      if (k < 10.5) c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z); else { c = mix(quiet, uLit, 0.8 * n.z); p.y -= 1.12 * e; e *= 0.8; }
+    }
+    a *= on(k); if (a < 0.004) { gl_Position = OUT; return; }
+    vec4 q = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * aW - EDGE), 0.0, 1.0); float u = q.w / (uPx * projectionMatrix[1][1]);   // (u: a real pixel here, in units)
+    vS = vec4(u * ${R.EM}.0 / e, 0.0, 0.0, 0.0); vC = aK.w > 0.5 ? vec4(-1.0, px / u, min(5.2 * px / u, ${(R.RIM - 1).toFixed(1)} / vS.x), a) : vec4(c, a); vT.z = 1.0;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * (position.xy + 1.0) * aW - EDGE), 0.0, 1.0); return;
+  }
+  if (k < 0.5) {                                      // a division: i of the finest that show; S: how far apart its own kind stand, px: what it is as tall and as strong as
+    float i = aK.y, s = i * uG.x, t10 = step(abs(mod(i + 0.5, 10.0) - 0.5), 0.1), t100 = step(abs(mod(i + 0.5, 100.0) - 0.5), 0.1), five = step(abs(mod(i + 0.5, 5.0) - 0.5), 0.1);
+    float S = i < 0.5 ? 1e4 : uG.y * (t100 > 0.5 ? 100.0 : t10 > 0.5 ? 10.0 : 1.0), mid = five * (1.0 - t10);
+    a = mix(ss(${SCALE.fine[0]}.0 + 1.0, ${SCALE.fine[1]}.0, S), ss(${SCALE.fine[0]}.0, ${SCALE.fine[1] - 5}.0, S), mid) * (1.0 - ss(0.9, 1.0, s)) * 0.8;
+    if (s > 1.0) a = 0.0;
+    float h = mix(5.0, 11.0, ss(1.0, 2.2, log(S) * 0.4342945)) * (1.0 + 0.45 * mid);
+    A = vec2(uR.x + uR.z * s, uR.y); B = A + vec2(0.0, h * px);
+  } else if (k < 1.5) { A = uR.xy; B = A + vec2(uR.z, 0.0); a = 0.75; }
+  else if (k < 2.5) {
+    float s = pow(10.0, aK.y - uR.w); a = ss(0.086, 0.094, s) * (1.0 - ss(0.88, 0.97, s)); A = uR.xy;   // (the next, ten times shorter, comes in as it goes)
+    B = A + vec2(uR.z * min(s, 1.0), 0.0); wide = 3.2;
+  } else if (k < 3.5) {
+    float b = ladY(clamp(uZ, ${SCALE.nBot.toFixed(1)}, ${(R.NT + 0.3).toFixed(1)}));
+    A = vec2(uL.x, aK.y < 0.5 ? ladY(${(R.NT + 0.3).toFixed(1)}) : b); B = vec2(uL.x, aK.y < 0.5 ? b : ladY(${SCALE.nBot.toFixed(1)})); a = 0.9; if (aK.y > 0.5) c = mix(uGrey, uCol, 0.15);   // (what lies ahead is a quieter colour, no fainter)
+  } else if (k < 4.5) {
+    float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y)); B = A - vec2((big > 0.5 ? 9.0 : 5.0) * px, 0.0); a = 0.9; if (aK.y < uZ) c = mix(uGrey, uCol, big > 0.5 ? 0.4 : 0.15);
+  } else if (k < 5.5) {
+    vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(6.0 * px, 0.0); c = mix(aK.y > uZ || n.y > 0.5 ? uCol : quiet, uLit, n.z * n.y); a = max(0.8 * uL.w, 0.9 * n.y);
+  } else if (k < 6.5) { A = B = vec2(uL.x, ladY(uZ)); c = uLit; round = 12.0; }
+  else {                                              // from the dot to its name, wherever that waits
+    vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; A = vec2(uL.x + 5.0 * px, ladY(aK.y)); B = vec2(uL.x + 16.5 * px, n.x); c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z);
+  }
+  a *= on(k); if (a < 0.004) { gl_Position = OUT; return; }
+  // the quad: the line, its soft edge and, under it, the shade. u: a real pixel of this picture at this place, in units; a line is as wide
+  // as the layout asks and never under uSharp.y of them
+  vec4 q = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B), 0.0, 1.0);
+  float u = q.w / (uPx * projectionMatrix[1][1]), hw = 0.5 * (round > 0.0 ? max(round * px / u, 3.5) : max(max(wide, 1.3) * px / u, uSharp.y));
+  vec2 d = B - A; float l = length(d), hl = 0.5 * l / u, e = aK.w > 0.5 ? max(5.2 * px / u, 3.2) : uSharp.z + 0.25;
+  d = l > 1e-9 ? d / l : vec2(1.0, 0.0); vec2 o = vec2((hw + e) * position.y, (hl + (round > 0.0 ? hw : 0.0) + e) * position.x);
+  vS = vec4(o, hw, round > 0.0 ? -e : hl); vC = aK.w > 0.5 ? vec4(-1.0, px / u, e, a) : vec4(c, a);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B) + u * (d * o.y + vec2(-d.y, d.x) * o.x), 0.0, 1.0);
+}`, fragmentShader: `uniform sampler2D uMap; uniform float uA; uniform vec3 uSharp; uniform vec4 uT; varying vec4 vC, vS; varying vec3 vT;
+const vec3 DARK = vec3(0.02, 0.03, 0.05);
+void main() {
+  // the distance to its edge, px: a letter's, a ball's, or a box's
+  float d = vT.z > 0.5 ? (0.5 - texture2D(uMap, vT.xy).r) * ${(2 * R.RIM).toFixed(1)} / vS.x - uSharp.x : vS.w < 0.0 ? length(vS.xy) - vS.z : max(abs(vS.x) - vS.z, abs(vS.y) - vS.w);
+  if (vC.r < 0.0) {                                   // the dark under it: an edge as wide everywhere, and a soft shade beyond it
+    float r = vC.g, s = clamp(1.0 - d / vC.b, 0.0, 1.0); s = max(0.88 * (1.0 - smoothstep(0.55 * r, 2.0 * r, d)), uT.z * s * s);
+    gl_FragColor = vec4(DARK, s * pow(vC.a, 0.75) * uA); return;
+  }
+  float e = uSharp.z * (vT.z > 0.5 ? 0.7 : 1.0); gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - smoothstep(-e, e, d)) * uA);
+}` });
+    const mesh = new THREE.Mesh(geo, mat); mesh.name = 'ruler'; mesh.frustumCulled = false; mesh.renderOrder = 100;
+    set.mats.push(mat); set.group.add(mesh);
+
+    const _sm = new THREE.Matrix4(), _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3(), _q0 = new THREE.Quaternion(), side = { w: 0, h: 0, bare: null, x: 0 }, foot = { w: 0, h: 0, at: 0, y: 0 };
+    // the story's panel on a wide page: its right edge, CSS px (asked for once a size of the page)
+    function panelX(w, h) {
+      const bare = !!GL.bare; if (side.w === w && side.h === h && side.bare === bare) return side.x;
+      const p = GL.wide && !bare && typeof document !== 'undefined' && document.getElementById('panel'), r = p && p.getBoundingClientRect(); if (r && !r.width) return 0;   // (not laid out yet: asked again)
+      side.w = w; side.h = h; side.bare = bare; return (side.x = r && r.left < w / 2 ? r.right : 0);
+    }
+    // and on a phone held upright its upper edge, CSS px from the window's foot (it opens and closes: asked for twice a second)
+    function panelY(w, h) {
+      const t = performance.now(); if (foot.w === w && foot.h === h && t - foot.at < 500) return foot.y; const p = !GL.bare && typeof document !== 'undefined' && document.getElementById('panel'), r = p && p.getBoundingClientRect();
+      foot.w = w; foot.h = h; foot.at = t; return (foot.y = r && r.width > .8 * w && r.top > .3 * h ? h - r.top : 0);
+    }
+    // the layout, into SCALE.lay, in the group's plane; returns the ruler's length in px (which divisions show)
+    function layout() {
+      const G = SCALE.lay, c = typeof GL !== 'undefined' && GL.camera, g = set.group;
+      if (inXR || !c || !c.projectionMatrix) {
+        const X = SCALE.xr, xr = inXR;
+        // (it stands where it stands, in the room, and turns on its own middle to face your head: XR.head, in GL.world's frame, only read)
+        let hx = 0, hz = 3.6;
+        if (xr) {
+          if (typeof XR !== 'undefined' && XR.on && GL.rig && GL.world) { _sm.compose(GL.world.position, GL.world.quaternion, GL.world.scale).premultiply(GL.rig.matrixWorld).invert(); _s0.copy(XR.head).applyMatrix4(_sm); hx = _s0.x; hz = _s0.z; }
+          g.position.set(X.at[0], X.at[1], X.at[2]); hx -= X.at[0]; hz -= X.at[2];
+          g.rotation.set(-0.21, hx * hx + hz * hz > 0.02 ? Math.atan2(hx, hz) : 0, 0, 'YXZ');   // (leaning back 12 degrees, square to your look)
+        }
+        G.len = 2 * X.win; G.rx = -X.win; G.ry = X.ry; G.lx = X.lx; G.top = X.top; G.per = (X.top - X.bot) / (R.NT - SCALE.nBot); G.phone = 0; G.cell = X.cell; G.value = X.value; G.u = X.cell / SCALE.cell;
+        return G.len * (typeof XR !== 'undefined' && XR.viewH || 1600) * 0.5 * SCALE.eye[0] / SCALE.eye[1];
+      }
+      // (the view's edges at the focus's depth, in the group's own units: the focus and a unit right and up projected, with
+      // this frame's matrices: the engine has updated the page camera's matrixWorld; a page at rest draws nothing more, so
+      // last frame's would leave a resize half done; nothing asked of a headset's eyes: this is the page's branch)
+      g.position.set(0, 0, 0); g.parent.getWorldQuaternion(_q0).invert(); g.quaternion.setFromRotationMatrix(c.matrixWorld).premultiply(_q0); g.updateWorldMatrix(true, false);   // (square to the page, however far explore mode's drag has turned the view)
+      _sm.copy(c.matrixWorld).invert().premultiply(c.projectionMatrix).multiply(g.matrixWorld);
+      _s0.set(0, 0, 0).applyMatrix4(_sm); _s1.set(1, 0, 0).applyMatrix4(_sm); _s2.set(0, 1, 0).applyMatrix4(_sm);
+      const bx = _s1.x - _s0.x, by = _s2.y - _s0.y;
+      if (!(bx > 1e-6 && by > 1e-6)) return 400;
+      const w = typeof innerWidth === 'number' ? innerWidth : 1280, h = typeof innerHeight === 'number' ? innerHeight : 800, u = 2 / (by * h);   // (u: a CSS px in units)
+      // (a phone's chapter title stands in the middle down to 104 px: upright, the ladder starts below it; on its side, where there is
+      // width and no height, it stands right of the title, from under the top bar to over the subtitles)
+      const phone = w < 640 || h < 500 ? 1 : 0, lying = phone && w > h, xR = (1 - _s0.x) / bx, xL = (-1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
+      const cell = SCALE.cell * (phone ? 0.73 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = R.wide() * cell + 5 * u;   // (the longest name's width, and what stands between it and the ladder beside the 16 px below)
+      G.cell = cell; G.value = SCALE.value * (phone ? 0.83 : 1) * u; G.u = u; G.phone = phone; const ex = typeof APP !== 'undefined' && APP.mode === 'explore', ft = (-1 - _s0.y) / by, O = TRIP.room;
+      G.ry = phone ? Math.max(SCALE.y, lying && !ex ? -9 : ft + ((panelY(w, h) || (ex ? 56 : 0)) + 16) * u) : Math.min(SCALE.y + 0.12, ft + SCALE.low[GL.bare && !ex ? 1 : 0] * u);
+      if (ex && O.on) G.ry += (ft + O.ry * u - G.ry) * O.on;   // (explore mode, the whole Earth: right under it)
+      G.lx = Math.min(lying ? 330 * u : xR, right - names - 16 * u);
+      // the ruler: under the focus, as long as leaves the panel and the ladder's units free
+      const from = Math.max(xL + 24 * u, phone ? -9 : panelX(w, h) * 2 / (bx * w) + xL + 28 * u), to = phone ? xR - 24 * u : G.lx - 4.6 * cell;
+      G.len = Math.min(2 * SCALE.win, Math.max(0.5, to - from)); G.rx = Math.max(from, Math.min(to - G.len, -0.5 * G.len));
+      G.top = lying ? yT - 72 * u : phone ? yT - (ex ? 72 : 128) * u : Math.min(G.ry + SCALE.tall * cell, SCALE.top, yT - 84 * u);
+      G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 174) * u : phone ? G.ry + 60 * u : G.ry)) / (R.NT - SCALE.nBot));
+      TRIP.ladder = phone ? 0 : (((G.lx - 3.4 * cell) * bx + _s0.x) * .5 + .5) * w;   // (its left edge with its numbers, CSS px: the labels keep clear of it, e3_story.js; TRIP.ladderOn: how much of it shows)
+      return G.len / u;
+    }
+    return Object.assign(set, { params: { trip_at: 0 }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] },
+      update(S) {
+        inXR = typeof XR !== 'undefined' && !!XR.on; const ar = inXR && !XR.clear, p = TRIP.pose(S.trip_at || 0), Z = p.lw + .30103, G = SCALE.lay, long = layout(), lg = p.lw + Math.log10(G.len);   // (Z: the width of two view units, what the picture holds)
+        const m = Math.ceil(Math.log10(SCALE.fine[0] / long) + lg - 1e-9), step = Math.pow(10, m - lg);   // (the finest divisions that show: the smallest power of ten whose steps stand at least fine[0] px apart)
+        U.uZ.value = Z; U.uR.value.set(G.rx, G.ry, G.len, lg); U.uL.value.set(G.lx, G.top, G.per, scaleSs(G.per / G.u, 18, 28)); const w = inXR ? 1 : 0; U.uSharp.value.set(SCALE.grow[w], SCALE.line[w], w ? 1.25 : .75);
+        U.uG.value.set(step, step * long, G.u, inXR && XR.lm === 'hidden' ? 0 : 1); U.uT.value.set(G.cell, G.value, inXR ? (ar ? SCALE.shade.ar : SCALE.shade.vr) : SCALE.shade.page, G.phone);
+        clockAt(S.trip_at || 0, U.uClock.value); { const ex = typeof APP !== 'undefined' && APP.mode === 'explore'; scaleOn(S.trip_at || 0, U.uOn.value, inXR || ex); if (ex && !inXR) U.uOn.value.y *= 1 - TRIP.room.hide; if (ex && TRIP.own.u) U.uOn.value.y = 0; if (ex) U.uClock.value.y = U.uClock.value.w = 0; TRIP.ladderOn = U.uOn.value.y; }   // (in your own hands the story's time stands still)
+        U.uUp.value = !inXR && long < 340 ? 26 : 0; scaleNames(Z); for (let i = 0; i < R.NM; i++) { const n = SCALE_NAMES[i]; U.uN.value[i].set(n[0], n[1], n[2]); }
+      } });
+  }
+  // (a turn for the ruler alone: a browser's first number in words takes it long. On a page the picture's middle stands half way between the panel and the ladder: the page's own shift is enough)
+  const prep = ms => { if (!RULER) { ruler(); return false; } return RULER.prep(ms); };
+  return { set: make, prep, fit: { default: [0, 0, 0, 0, 0, 0] }, lay: SCALE.lay, nTop: SCALE.nTop, nBot: SCALE.nBot, get marks() { return SCALE_MARKS; }, get names() { return SCALE_NAMES; }, ladY: scaleLadY, round: scaleRound, ss: scaleSs };
+}

@@ -8,7 +8,7 @@ Made by the app's authors. British English only; no patient data, no variants.
 
 - `src/SPEC.md`: the design: the sets, their params, the hand-overs, the colours, the sources and their terms.
 - `src/README.md`: the files, how to build and look, and what each scene has to keep to.
-- `src/timeline.json`, `src/text.json`: every timed change and every word. The numbers in them come from `src/sets/data.js` (`MUSCLE_DATA.facts`);
+- `src/script.mjs`: the chapters, what is said and what moves on each line; `src/timeline.json` and `src/text.json`'s story part are written from it (`node tools/story/score.mjs muscle`). The numbers in them come from `src/sets/data.js` (`MUSCLE_DATA.facts`);
   `src/test-data.mjs` counts them again.
 - Data: the first story's (`packages/nmd/src/sets/data.js`), one copy for both: 13 groups of diseases, 1,182 genes, 71 layers, 38 of them with links
   here. Its record and the authors' permission: `docs/data-and-permissions.md`. The names of the endotypes and the counts of the walk are this

@@ -2,9 +2,9 @@
 
 | File | What |
 | --- | --- |
-| `words.mjs`, `words/<set>.txt` | every word, readable, a line a key (a scene's own labels and controls in its own file); writes `text.json` |
-| `story/<chapter>.json`, `story/voice.json`, `weave.mjs` | each chapter's events, by the spoken line they belong to; how long the voice takes for each line; what weaves them into `timeline.json` |
-| `timeline.json`, `text.json`, `sets/facts.js`, `shape.json`, `program.json`, `state-shape.json` | written by tools: never by hand |
+| `script.mjs`, `script/<chapter>.mjs` | a chapter's words and, by the line it belongs to, everything that moves (`tools/story/README.md`, "The script"); `node tools/story/score.mjs exposome3d` writes `timeline.json` and `text.json`'s story part from them |
+| `text.json` | its story part (chapters, lines, `.say`) is the script's; every other word, a scene's labels and controls, is written here |
+| `voice.json`, `timeline.json`, `sets/facts.js`, `shape.json`, `program.json`, `state-shape.json` | written by tools: never by hand |
 | `engine/*.js` | the shared program's parts this story takes and extends (`tools/engine/SPEC.md`) |
 | `sets/<name>.js` | a scene each; `look`, `stand`, `mol`, `orb`, `data`: helpers. The light and the materials, the reader of the model files, the page's lens and the opening are shared parts (`tools/engine/SPEC.md`, "The film layer") |
 | `data/gen.mjs`, `data/mols.py` | make `../data/*.bin` and `sets/facts.js` from the authors' deposit |
@@ -13,7 +13,7 @@
 | `panel.mjs` | what hides the text panel in a headset |
 | `tools.json` | what the shared story tools must know of this story: pictures, films, cost, how near anything comes to a face and the opening's test are `node tools/story/<tool>.mjs exposome3d` (`tools/story/README.md`) |
 
-Change a word: `words.mjs`, `node src/words.mjs`, `node src/weave.mjs --speak` (Kokoro: `tools/voice/README.md`), build, then `node tools/voice/narrate.mjs exposome3d`.
+Change a word: `script/<chapter>.mjs`, `node tools/story/score.mjs exposome3d --speak` (Kokoro: `tools/voice/README.md`), build, then `node tools/voice/narrate.mjs exposome3d`.
 
 ## When this comes to `dev`
 

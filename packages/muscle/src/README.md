@@ -5,7 +5,8 @@
 | File | What |
 | --- | --- |
 | `SPEC.md` | the design |
-| `timeline.json`, `text.json` | every timed change; every word. The story's own lines and times come from a generator outside the repository; the words of explore mode, the labels and the controls (`tab. scene. ctl. lbl. kbd. x.`) are written here |
+| `script.mjs`, `voice.json` | the chapters: what the panel shows, what the voice says and, by the line it belongs to, everything that moves (`tools/story/README.md`, "The script"); how long the voice takes over each line |
+| `timeline.json`, `text.json` | every timed change; every word. The story's own lines and times are the script's (`node tools/story/score.mjs muscle` writes them); the words of explore mode, the labels and the controls (`tab. scene. ctl. lbl. kbd. x.`) are written here |
 | `sets/data.js` | `MUSCLE_DATA`: the facts, the genes, layers, links, strands, ropes and the walk, worked out once from `NMD_DATA`; `join`, the places where two scenes meet; the colours that mean something; the heart's beat |
 | `sets/look.js` | the light and the materials (`FX`), one line: the shared ones as they are. They, the page's camera (`LENS`), the reader of model files (`MODELS`) and the paced opening are shared parts: `tools/engine/SPEC.md`, "The film layer" |
 | `sets/<set>.js` | one scene each: `arm cord gap sarco head heart stack twin` |
