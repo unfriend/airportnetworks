@@ -3075,6 +3075,39 @@ by dialog (20 December, about 18:55 UTC):
 - What is left on the machine (the merged worktrees and branches, a detached test copy, two test clones in `/tmp`, the
   scratch folders): **_Leave them_** (Recommended). The older question about pid 26813 and the `node_modules` link goes with it.
 
+## Noted for later: what the owner looks at, and what the film stories left (26 December 2026)
+
+The owner: "note this and other things down for later". A point that is done goes out of the list, its result into `docs/now.md`.
+
+**For the owner, in a headset** (Experiments; the small films under the earlier ones)
+
+| Story | When | What to look at |
+| --- | --- | --- |
+| *The living neuron* (`cdk5live`) | 4:12 | something comes to 0.21 m of the eyes (our limit is 0.35 m): does it bother? Then it is moved back |
+| *The living tissue* (`topo3d`) | 5:02 | the same, 0.22 m |
+| *The coldest map* (`qubits3d`) | 4:28 | the same, 0.24 m |
+| *The future, remade* (`future`) | 0:58, in passthrough before a pale wall | are the network's threads bright enough? Light alone does not show there |
+| *Faster than the shark* (`pass3d`) | in VR, the start and near the end | you stand inside the school, later in the snow among the people: size, the ground at your feet, comfort |
+| *The stowaway* (`infection`) | the whole flight, 1:32 to 1:35 through the fog | is the unbroken zoom comfortable? The fog sheets are meant and stay |
+| *Four seats for oxygen* (`starter-film`) | 0:35 to 1:05 | from v408: does the picture stay steady, does the text panel stay free; the fall through the skin |
+| *Why a leaf is green* (`greenleaf`) | the whole film | the fall through the skin; does it explain why? |
+
+**For the owner, elsewhere**
+
+- A real phone held sideways, *The stowaway* and *The one that got away*: is the haze gone from the picture (v408)?
+- The voices of *Why a leaf is green* and *Four seats for oxygen*: nobody has listened to them (the new line in *The living muscle* is heard and stays).
+- What becomes of *Why a leaf is green*: no scientist has read it, and for five seconds after "Now let the light in" nothing happens. The owner wanted to see it as it is first.
+
+**Left to do, none of it urgent**
+
+- *The one that got away* (0:22 to 0:50, 4:47 to 5:05) and *The stowaway* (3:33 to 4:01, 5:18 to 5:44) take 10.3 to 11.3 ms at the full picture size, the GPU full: find the part that costs, one drawing hidden at a time (headset runs part 159 has the way), and whether `FX.seen` helps.
+- *Why a leaf is green* at 0:31, 10.95 ms: the skins and the dust not tried yet.
+- *The stowaway* on a phone held upright shows one plain colour at 1:36.
+- The families of materials the older 3D stories still carry themselves (`LK`), first *The living neuron*, *The living city*, *One wrong letter* and *The living body*; one reader for the two binary formats `FUT1` and `CEL1`.
+- The bench's own long run opens *Why a leaf is green*; the starters are left out of it, the leaf is not.
+- `tools/bench/test.mjs --only ghost` is red on every version (`docs/agents/testing.md`, "Known red results"): do a real headset's controllers come back after a bench job?
+- The protein file 1RWT of *Why a leaf is green* stands in no list of sources.
+
 ## Left for later
 
 One line each (`tools/docs/arch.mjs` lists these bullets on the architecture page, "What is left").
