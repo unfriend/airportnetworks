@@ -8741,6 +8741,14 @@ At 5.75, 4.6 and 3.6 Vienna had not been built yet in that job. Measured again w
 
 So the way down from above has a fault: the park never comes, though it stood at once when the job went straight from the globe to 2.8.
 
+**The same way after the first repairs** (two joins later, 26 December, about 18:00 UTC; jobs `20261226-175417-emz1`, `20261226-175922-9tlh`, ten stops in one visit). The cause: over 200 MB the story let go of the very
+part one stood in and built it again for ever; now nothing is let go that was on show in the last six seconds, and the limit is 260 MB. Every stop stood at once and came back: Austria, the city, the park and the
+liver's nucleus 11.11 to 11.12 ms with no frame missed (up to 126k triangles an eye), the roof 11.22 (3 of 225 missed, 211k), the heart's cell 11.33 (3 of 222). Still wrong: the ground is black for the first ten
+seconds, since the shapes come before their pictures.
+
+**The hall's new materials for a headset** (job `20261226-175924-kfjh`, 120 Hz): with both figures opened **8.81 ms, before 13.74**; closed 8.78, with 16 of 290 frames missed. At the first opening the hall
+stuttered (job `20261226-175417-emz1`: 36 of 223 missed, the longest 92 ms); not at the second.
+
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
 
