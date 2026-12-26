@@ -28,7 +28,7 @@ SETS.ht_wall = function (K) {
     const f = 1 - FLESH.smooth(cl / .5); go(w, FP, G.at); at.copy(w).sub(FP).multiplyScalar(f).applyQuaternion(qh); at.z -= PIT.deep;
     if (tis.visible) {   // (close by, every cell draws together about the place where the fall ends, as what lies within our own does: HT.beat)
       const g = FLESH.smooth((-3.4 - lw) / .4), b = HT.beat(t, lw), T = HT.fall; U.uE1.value.lerp(w.set(b[0], 0, 0), g); U.uE2.value.lerp(w.set(0, b[1], 0), g); U.uE3.value += (b[1] - U.uE3.value) * g; U.uWave.value.w *= 1 - g;
-      w.set(T[0] * (1 - b[0]), T[1] * (1 - b[1]), T[2] * (1 - b[1])).multiplyScalar(1e-3 * g).applyQuaternion(roll); at.add(w); want.compose(at, roll, one.setScalar(1e-3)); FLESH.fitTo(wrap, want, tis.matrix); }
+      w.set(HT.mline * (1 - b[0]), T[1] * (1 - b[1]), T[2] * (1 - b[1])).multiplyScalar(1e-3 * g).applyQuaternion(roll); at.add(w); want.compose(at, roll, one.setScalar(1e-3)); FLESH.fitTo(wrap, want, tis.matrix); }
     else { w.applyQuaternion(qh); at.sub(w); want.compose(at, qh, one.setScalar(1)); FLESH.fitTo(wrap, want, hrt.matrix); }
   };
   return set;

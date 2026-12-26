@@ -7,8 +7,9 @@ far off in their own sizes, less a thin gap. So everything fits against its neig
 power plants are broken open. One mesh, finest at the place the fall ends (the simplifier works in a space drawn together about it)."""
 import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
 from kit import *
+import pickle
 QUICK = '--quick' in sys.argv
-FALL = np.array([-19., -2.9, 5.6], F)      # where the fall ends (sets/flesh.js, HT.fall): the top of a rod
+MLINE = -20.; FALL = np.array([MLINE - .45, -2.9, 5.6], F)      # where the fall ends (sets/flesh.js, HT.fall): the top of a rod
 WIN = (-20.5, -2.25, 27.0, 7.9, .11)       # the window in the skin: middle x, y, half axes, how it slants (HT.open)
 NUC = np.array([2.2, .1, 3.6], F); NR = np.array([6.4, 2.7, 2.9], F)
 GAP = .13; SAR = 2.0; DISC = -40.
@@ -38,20 +39,20 @@ ROW = []
 cent = P[D_.simplices].mean(1); e1, e2 = (P[D_.simplices[:, k]] - P[D_.simplices[:, 0]] for k in (1, 2)); area = .5 * np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0])
 ok = (area < 3.2) & (cent[:, 0] > Y0 + 1) & (cent[:, 0] < Y1 - 1) & (R.random(len(cent)) < .74)
 def register(x, y, z):     # how far a Z line stands from its even place: the rods lie in step, not quite
-    q = np.stack([np.asarray(x) / 13., np.asarray(y) / 6., np.asarray(z) / 6.], -1).astype(F).reshape(-1, 3); return (N3(q) * .55).reshape(np.shape(x))
+    q = np.stack([np.asarray(x) / 13., np.asarray(y) / 6., np.asarray(z) / 6.], -1).astype(F).reshape(-1, 3); r = (np.asarray(x) - MLINE) ** 2 / 36. + (np.asarray(y) - FALL[1]) ** 2 / 6. + (np.asarray(z) - FALL[2]) ** 2 / 6.; return (N3(q) * .55).reshape(np.shape(x)) * (1 - np.exp(-r))
 def mito_row(yz, own, rad, fill=.93):
     ln = sway(yz, own, .10); x = -54 + R.random() * 2
     while x < 13:
-        u = R.random(); k = 1 if u < .62 else 2 if u < .84 else .5; zl = np.floor((x - 1) / SAR + .5) * SAR + 1 if u < .84 else x
+        u = R.random(); k = 1 if u < .50 else 2 if u < .70 else 3 if u < .75 else R.uniform(.35, .7); zl = np.floor((x - 1) / SAR + .5) * SAR + 1 if u < .75 else x
         a = max(x, zl + .10); b = a + k * SAR - R.uniform(.14, .42) - (a - zl) * (R.random() < .8)
-        if b - a > .5 and R.random() < fill: L.append(ln + np.array([[R.normal(0, .07), R.normal(0, .07)]])); RAD.append(rad * R.uniform(.82, 1.2)); KIND.append(1); CH.append(R.random()); SPAN.append((a, b))
+        if b - a > .5 and R.random() < fill: L.append(ln + np.array([[R.normal(0, .09), R.normal(0, .09)]]) + np.clip(XS - .5 * (a + b), -2, 2)[:, None] * R.normal(0, .075, (1, 2)) + np.sin((XS - a) * R.uniform(1.2, 2.6) + R.uniform(0, 6))[:, None] * R.normal(0, .07, (1, 2))); RAD.append(rad * R.uniform(.72, 1.25)); KIND.append(1); CH.append(R.random()); SPAN.append((a, b))
         x = b + .06
 for k, c in enumerate(cent):
-    if ok[k]: mito_row(c, 500 + k, R.uniform(.36, .52) * min(1.25, np.sqrt(area[k] / 1.5)))
+    if ok[k]: mito_row(c, 500 + k, R.uniform(.44, .82) * min(1.3, np.sqrt(area[k] / 1.45)), .95)
 # some places of a rod are taken by a thick bundle of power plants instead
 swap = [i for i in range(NF) if R.random() < .16 and np.hypot(P[i][0] - (FALL[1] - yc(FALL[0])), P[i][1] - (FALL[2] - .8)) > 1.7]
 for i in swap: SPAN[i] = (99., 99.); mito_row(P[i], 900 + i, .62, .97)
-L = np.array(L, F); RAD = np.array(RAD, F); KIND = np.array(KIND); CH = np.array(CH, F); SPAN = np.array(SPAN, F); NC = len(L)
+L = np.array(L, F); RAD = np.array(RAD, F); KIND = np.array(KIND); MOD = np.stack([R.uniform(.06, .24, len(L)), R.uniform(1.6, 4.2, len(L)), R.uniform(0, 6.28, len(L)), R.uniform(1.1, 3.2, len(L))], 1).astype(F); CH = np.array(CH, F); SPAN = np.array(SPAN, F); NC = len(L)
 say(NF, 'rods', len(swap), 'taken by mitochondria', (KIND == 1).sum(), 'mitochondria')
 # the rod the fall ends on lies straight and level there, its top at FALL
 own = int(np.argmin(np.hypot(P[:, 0] - (FALL[1] - yc(FALL[0])), P[:, 1] - (FALL[2] - .85))))
@@ -60,6 +61,11 @@ d0 = shift - L[own]; RAD[own] = .95
 for i in range(NC): w = np.exp(-(np.linalg.norm(L[i] - L[own], axis=1) / 2.6) ** 2)[:, None]; L[i] += (d0 * w * np.exp(-((XS - FALL[0]) / 9.) ** 2)[:, None]).astype(F)
 
 # ------------------------------------------------------------ the break --
+# the rod the fall ends on is itself broken open there, NOTCH um deep: its floor lies at the fall's height, its two walls climb away from it, and in them one looks at the broken ends of the threads
+NOTCH = .30
+def notch(x, y):
+    """How high the notch leaves the rod standing, above the fall (um)."""
+    x, y = np.asarray(x, F), np.asarray(y, F); q = np.stack([x * 4., y * 4., 0 * x], -1).astype(F).reshape(-1, 3); n = N2(q).reshape(x.shape); d = np.maximum(np.abs(x - FALL[0] + .04) - .30 - .10 * n, 0); return .95 * d + .035 * n * smoothstep(.0, .1, d)
 def tear(x, y):
     """The window's edge, as the shader has it (HT.TEAR): under 0 open; in half breadths."""
     qx = x - WIN[0]; qy = y - WIN[1] - WIN[4] * qx; a = np.arctan2(qy / WIN[3], qx / WIN[2]); r = np.hypot(qx / WIN[2], qy / WIN[3]); return r - (1 + .07 * np.sin(a * 5 + 1.3) + .05 * np.sin(a * 11 + .4) + .025 * np.sin(a * 23 + 2.))
@@ -91,8 +97,8 @@ for i in range(NC):
         a, b = SPAN[i]; xm = .5 * (a + b); y, z = at(i, xm); f = float(floor(np.array(xm), np.array(y))); over = (z - f) / RAD[i]
         in_nuc = (((np.array([xm, y, z]) - NUC) / (NR + .25)) ** 2).sum() < 1
         if in_nuc: continue
-        if over < -.15 + .25 * CH[i]: NEXT[i] = [(a, b, None)]
-        elif over < .75 and CH[i] < .75: NEXT[i] = [(a, b, z + RAD[i] * R.uniform(-.05, .28))]
+        if over < .30 and not (over > -.35 and CH[i] < .26): NEXT[i] = [(a, b, None)]
+        elif over < .95 and CH[i] < .30: NEXT[i] = [(a, b, z + RAD[i] * R.uniform(-.10, .30))]
 def seen_(i, a, b):     # nothing deep under the others, and nothing under the whole skin
     x = np.linspace(max(a, -54), min(b, 14), 12); y, z = at(i, x); f_ = floor(x, y); return bool(((z + RAD[i] > f_ - 2.3) & (tear(x, y) < .30)).any())
 NEXT = {i: [p for p in v if seen_(i, p[0], p[1])] for i, v in NEXT.items()}
@@ -106,19 +112,24 @@ _pt = np.concatenate(_pt); _of = np.concatenate(_of); _tree = cKDTree(_pt)
 def near(i):
     q = _pt[_of == i]; j = np.unique(_of[np.unique(np.concatenate(_tree.query_ball_point(q, (RAD[i] + .75) * 1.65 + .3)).astype(int))]); return j[j != i].astype(np.int64)
 @numba.njit(cache=True, fastmath=True)
-def crowd(X, i, js, L, RAD, KIND, SPAN, x0, dx, gap):
+def crowd(X, i, js, L, RAD, KIND, SPAN, x0, dx, gap, MOD):
     """How deep each place lies in component i: to the wall between it and whoever is next to it."""
     n = len(X); out = np.empty(n, np.float32); m = L.shape[1]
     def dist(k, t, h, y, z, x):
         cy = L[k, h, 0] * (1 - t) + L[k, h + 1, 0] * t; cz = L[k, h, 1] * (1 - t) + L[k, h + 1, 1] * t; rho = np.sqrt((y - cy) ** 2 + (z - cz) ** 2) / RAD[k]
         if KIND[k] == 0: return rho
-        a, b = SPAN[k, 0], SPAN[k, 1]; e = max(abs(x - .5 * (a + b)) - max(.5 * (b - a) - .62 * RAD[k], 0.), 0.) / RAD[k] * 1.5; return np.sqrt(rho * rho + e * e)
+        rho = rho / (1 + MOD[k, 0] * np.sin(MOD[k, 1] * x + MOD[k, 2])); a, b = SPAN[k, 0], SPAN[k, 1]; e = max(abs(x - .5 * (a + b)) - max(.5 * (b - a) - .42 * RAD[k], 0.), 0.) / RAD[k] * 2.1; return (rho ** MOD[k, 3] + e ** MOD[k, 3]) ** (1 / MOD[k, 3]) if MOD[k, 3] > 2 else np.sqrt(rho * rho + e * e)
     for q in range(n):
         x, y, z = X[q, 0], X[q, 1], X[q, 2]; u = min(max((x - x0) / dx, 0.), m - 1.001); h = int(u); t = u - h; d = dist(i, t, h, y, z, x); w = (1.34 - d) * RAD[i]
         for j in js:
-            v = (dist(j, t, h, y, z, x) - d) * RAD[i] * RAD[j] / (RAD[i] + RAD[j]) - gap * (.5 if KIND[i] + KIND[j] == 0 else .42); e = min(max(.5 + .5 * (v - w) / .06, 0.), 1.); w = v * (1 - e) + w * e - .06 * e * (1 - e)
+            if KIND[j] == 1 and (x < SPAN[j, 0] - .9 or x > SPAN[j, 1] + .9): continue
+            v = (dist(j, t, h, y, z, x) - d) * RAD[i] * RAD[j] / (RAD[i] + RAD[j]) - gap * (.5 if KIND[i] + KIND[j] == 0 else .30); e = min(max(.5 + .5 * (v - w) / .06, 0.), 1.); w = v * (1 - e) + w * e - .06 * e * (1 - e)
         out[q] = w
     return out
+own_f = lambda X: -crowd(np.ascontiguousarray(X, F), own, near(own), L, RAD, KIND, SPAN, XS[0], XS[1] - XS[0], GAP, MOD)
+for _ in range(6):     # (its top exactly at the fall's end)
+    zz = np.linspace(-1, 1.2, 441); v = own_f(np.stack([np.full(441, FALL[0]), np.full(441, FALL[1]), FALL[2] + zz], 1).astype(F)); inn = zz[v < 0]; top = (inn.max() if len(inn) else -.5) - NOTCH; L[own, :, 1] -= (top * np.exp(-((XS - FALL[0]) / 9.) ** 2)).astype(F)
+say('the rod of the fall: its top off by', round(float(top), 4), 'um')
 def disc_x(y, z):
     """Where the disc stands across the cell: a step for every rod, a fine ruffle on it. (its place, and its slope)"""
     ids = np.array(sorted(stepx)); d = np.stack([np.hypot(y - np.interp(DISC, XS, L[i, :, 0]), z - np.interp(DISC, XS, L[i, :, 1])) / RAD[i] for i in ids], 1); w = np.exp(-(d - d.min(1, keepdims=True)) * 16.); w /= w.sum(1, keepdims=True); s = w @ np.array([stepx[i] for i in ids], F)
@@ -126,11 +137,12 @@ def disc_x(y, z):
 def component(i, piece):
     a, b, open_ = piece; js = near(i)
     def f(X):
-        w = crowd(np.ascontiguousarray(X, F), i, js, L, RAD, KIND, SPAN, XS[0], XS[1] - XS[0], GAP)
+        w = crowd(np.ascontiguousarray(X, F), i, js, L, RAD, KIND, SPAN, XS[0], XS[1] - XS[0], GAP, MOD)
         if KIND[i] == 0: ph = (X[:, 0] - 1 - register(X[:, 0], X[:, 1], X[:, 2])) / SAR; w = w - .022 * np.cos(2 * np.pi * ph) * -1 - .012
         e = np.sqrt((((X - NUC) / NR) ** 2).sum(1)); w = smin(w, (e - 1) * 2.6 - .10, .08)
         if KIND[i] == 0:
             rough = .16 * N1(X * F(3.1)) + .10 * N2(X * F(9.)); w = smin(w, smin(X[:, 0] - a + rough, b - X[:, 0] + rough, .05), .04)
+        if i == own: w = smin(w, FALL[2] + notch(X[:, 0], X[:, 1]) + 4. * smoothstep(1.2, 2.2, np.abs(X[:, 0] - FALL[0])) - X[:, 2], .015)
         if open_ is not None: w = smin(w, open_ + .10 * N3(X * F(1.6)) - X[:, 2], .02)
         return -w
     return f
@@ -145,19 +157,28 @@ warp = lambda X, A=2.6: FALL + (X - FALL) * (A * np.log1p(np.linalg.norm(X - FAL
 def thin(m, tol, soft=.09):
     """Fewer triangles: as many as it takes to stay within tol (at the fall's end; further off more is let go)."""
     Q = warp(m.pos); e = float(np.ptp(Q, 0).max()); i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); n = simplify_attr(o, i, Q, m.nrm, [soft / e] * 3, 36, tol / e); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm))
-H = .16 if QUICK else .085; TOL = .020
+H = .16 if QUICK else .12; TOL = .020; H0 = H
 UP = norm(np.array([[0, 0, 1], [.5, 0, .9], [-.5, 0, .9], [0, .5, .9], [0, -.5, .9], [.45, .45, .75], [-.45, .45, .75], [.45, -.45, .75], [-.45, -.45, .75], [.95, 0, .5], [-.95, 0, .5], [0, .9, .5], [0, -.9, .5]], F))
 def build(job):
-    i, (a, b, o) = job; f = component(i, (a, b, o)); y, z = at(i, np.linspace(max(a, -54), min(b, 14), 40)); r = RAD[i] * 1.36
+    i, (a, b, o) = job; f = component(i, (a, b, o)); xx = np.linspace(max(a, -54), min(b, 14), 40); y, z = at(i, xx); r = RAD[i] * 1.36; off = np.sqrt((xx - FALL[0]) ** 2 + (y - FALL[1]) ** 2 + (z - FALL[2]) ** 2).min(); H = .055 if i == own else .075 if off < 3 and KIND[i] else .09 if off < 2.2 else H0
     m = field_mesh(f, [max(a, -54) - .3, y.min() - r, z.min() - r], [min(b, 14) + .3, y.max() + r, z.max() + r], H)
     if m.tris < 20: return None
     m = pieces(m, 40)
     if m.tris < 20: return None
     m.nrm = grad(f, m.pos, H * .6); g_ = f(m.pos); m.pos = m.pos - m.nrm * np.clip(g_, -H, H)[:, None] * F(.8); m.nrm = grad(f, m.pos, H * .5); return (m.pos, m.idx, m.nrm)
 parts = []
-for (i, piece), g_ in shared(build, JOBS, 8, 2):
-    if g_ is None: continue
-    m = Mesh(g_[0], g_[1], g_[2]); m.job = (i, piece); parts.append(m)
+_raw = os.path.join(os.environ.get('WORK', '/tmp'), 'ht_cell_q.pkl' if QUICK else 'ht_cell_raw.pkl'); got = {}     # (every piece is kept as it is made: a run that is cut off goes on where it stopped; --fresh makes all anew)
+if '--fresh' not in sys.argv and os.path.exists(_raw):
+    with open(_raw, 'rb') as fh:
+        while True:
+            try: k_, g_ = pickle.load(fh); got[k_] = g_
+            except Exception: break
+todo = [j for j in JOBS if repr(j) not in got]; say(len(JOBS), 'pieces', len(todo), 'to make')
+with open(_raw, 'wb') as fh:
+    for q in got.items(): pickle.dump(q, fh)
+    for q, g_ in shared(build, todo, 8, 2): got[repr(q)] = g_; pickle.dump((repr(q), g_), fh); fh.flush()
+got = [(j, got[repr(j)]) for j in JOBS if got[repr(j)] is not None]
+for (i, piece), g_ in got: m = Mesh(g_[0], g_[1], g_[2]); m.job = (i, piece); parts.append(m)
 say(len(parts), 'pieces', sum(m.tris for m in parts), 'triangles before')
 
 # ----------------------------------------------- the nucleus, the disc, the skin over all --
@@ -187,11 +208,10 @@ for zl in ZL:
     while a < len(ys):
         n = int(R.uniform(12, 46)); b = min(a + n, len(ys)); q = np.arange(a, b); q = q[inside[q]]
         if len(q) > 9 and R.random() < .62:
-            e = np.minimum(q - q[0], q[-1] - q) * .09; dip = .75 * np.exp(-(e / .17) ** 2); C = np.stack([xs[q], ys[q], h2[q] + .035 - dip], 1); C = spline(C[::2] if len(C[::2]) > 4 else C, max(8, len(q))); TUB.append((C, .105 * R.uniform(.8, 1.15)))
+            e = np.minimum(q - q[0], q[-1] - q) * .09; dip = .75 * np.exp(-(e / .17) ** 2); C = np.stack([xs[q], ys[q], h2[q] + .035 - dip], 1); C = spline(C[::2] if len(C[::2]) > 4 else C, max(8, len(q))); TUB.append((C, .095 * R.uniform(.75, 1.2)))
         a = b + int(R.uniform(1, 6))
 say(len(TUB), 'tubules')
 tubm = join([tube(C, r * (1 + .16 * np.sin(np.arange(len(C)) * 1.3 + i)), 7) for i, (C, r) in enumerate(TUB)])
-np.savez(os.path.join(os.environ.get('WORK', '/tmp'), 'ht_cell_raw.npz'), n=len(parts))
 
 # --------------------------------------------------------------- thinner, then lit --
 def phase(p): return (p[:, 0] - 1 - register(p[:, 0], p[:, 1], p[:, 2])) / SAR + 32.
@@ -199,7 +219,7 @@ out = []
 for m in parts:
     i, (a, b, o) = m.job; q = thin(m, TOL)
     y, z = at(i, q.pos[:, 0]); ang = np.arctan2(q.pos[:, 1] - y, q.pos[:, 2] - z) * RAD[i]; end = (np.abs(q.nrm[:, 0]) > .62) if KIND[i] == 0 else (o is not None) & (q.nrm[:, 2] > .75) & (q.pos[:, 2] > (o or 0) - .16)
-    q.set(kind=np.stack([np.full(len(q.pos), KIND[i] * 1.), end * 255., np.full(len(q.pos), CH[i] * 255), np.zeros(len(q.pos))], 1), uv=np.stack([phase(q.pos) / 64 if KIND[i] == 0 else (q.pos[:, 0] + 64) / 128, np.clip(ang / 8 + .5, 0, 1)], 1)); out.append(q)
+    q.set(kind=np.stack([np.full(len(q.pos), KIND[i] * 1.), end * 255., np.full(len(q.pos), CH[i] * 255), 255 * (1 - smoothstep(8., 10.5, np.abs(q.pos[:, 0] - MLINE))) * (i == own)], 1), uv=np.stack([phase(q.pos) / 64 if KIND[i] == 0 else (q.pos[:, 0] + 64) / 128, np.clip(ang / 8 + .5, 0, 1)], 1)); out.append(q)
 def more(m, kind, tol, chance=0): q = thin(m, tol); q.set(kind=np.stack([np.full(len(q.pos), kind), np.zeros(len(q.pos)), np.full(len(q.pos), chance), np.zeros(len(q.pos))], 1), uv=np.stack([(q.pos[:, 0] + 64) / 128, np.clip((q.pos[:, 1] + 32) / 64, 0, 1)], 1)); out.append(q)
 more(nuc, 2., .03); more(dis, 3., .02); more(tubm, 4., .012)
 for q in out:      # (every face looks the way its field says)
@@ -214,4 +234,24 @@ for k in range(3):
 wn = tear(ctr[:, 0], ctr[:, 1]) < .32; ok &= wn; v = np.zeros(len(al.pos), bool); v[al.idx[ok]] = True; al.idx = al.idx[ok | ((v[al.idx].sum(1) >= 3) & wn)]; al = tidy(al); say('seen', al.tris, len(al.pos))
 full = Scene([m for m in parts] + [nuc, dis, tubm, roof]); bake(al, full, SOFTBOX, rays=48 if QUICK else 110, reach=1.5, soft=.30, thick=.25, eps=.006)
 even(al, 'ao', 1); even(al, 'key', 2)
-film(data_file(__file__, 'ht_cell'), meshes={'cell': al}, meta={'fall': FALL.tolist(), 'win': WIN, 'tris': al.tris})
+# ------------------------------------------------ the threads of the rod the fall ends on --
+# on their true lattice (packages/muscle, head.js: rows 39 nm apart, layers 22.5 nm, a thin thread at the fall's place, the thick one 26 nm under it), whole threads, and only the outer layers: what lies deeper no one sees.
+# The mesh stands some 30 nm under them, so that between them it is dark. x from their M line, in sarcomeres; y, z from the fall, nm
+rows, lays = np.arange(-30, 31), np.arange(0, 60); TK = np.array([(-26. + 39 * a, -22.5 * b) for b in lays for a in rows if (a + b) % 2 == 0]); TN = np.unique(np.round(np.concatenate([TK + d for d in ([26, 0], [13, 22.5], [13, -22.5], [-13, 22.5], [-13, -22.5], [-26, 0])]), 1), axis=0); TN = TN[TN[:, 1] <= 1]
+inside_ = lambda X: np.minimum(-own_f(X), FALL[2] + notch(X[:, 0], X[:, 1]) + 4. * smoothstep(1.2, 2.2, np.abs(X[:, 0] - FALL[0])) - X[:, 2])     # how deep in the broken rod (um)
+SEEN = .085; ST = .02; rod = []     # each: where it is fast (0 the M line, -1 and 1 the Z line left and right of it, in sarcomeres k), from, to (nm from there), y, z, how deep it lies
+for k in range(-2, 3):
+    for kind, S_ in ((0, TK), (-1, TN), (1, TN)):
+        at_ = MLINE + SAR * (k + .5 * kind); s_ = np.arange(-.8, .801, ST) if kind == 0 else np.arange(0, 1.001, ST) * -kind; S_ = S_[(np.abs(S_[:, 0]) < 1250)]
+        q = np.stack(np.broadcast_arrays((at_ + s_)[None], FALL[1] + S_[:, :1] / 1000, FALL[2] + S_[:, 1:] / 1000), -1).astype(F); d = inside_(q.reshape(-1, 3)).reshape(q.shape[:2])
+        for e in np.where(((d > .012) & (d < SEEN)).any(1))[0]:
+            on = d[e] > .012; m = 0
+            while m < len(s_):
+                if not on[m]: m += 1; continue
+                n = m
+                while n + 1 < len(s_) and on[n + 1]: n += 1
+                if n - m >= 3 and (d[e, m:n + 1] < SEEN).any():
+                    f0, f1 = s_[m] * 1000, s_[n] * 1000; j0, j1 = (0 if m == 0 else R.uniform(-22, 14)), (0 if n == len(s_) - 1 else R.uniform(-14, 22)); sg = np.sign(f1 - f0); rod.append((k, kind, f0 + sg * j0, f1 + sg * j1, S_[e, 0], S_[e, 1], 1000 * np.median(d[e, m:n + 1])))
+                m = n + 1
+rod = np.array(rod); rod = rod[np.argsort(np.hypot((rod[:, 0] + .5 * rod[:, 1]) * SAR * 1000 + .5 * (rod[:, 2] + rod[:, 3]) - (FALL[0] - MLINE) * 1000, rod[:, 4]))]; say(len(rod), 'threads', (rod[:, 1] == 0).sum(), 'thick')
+film(data_file(__file__, 'ht_cell'), meshes={'cell': al}, arrays={'rods': np.round(rod).astype(np.int16)}, meta={'mline': MLINE, 'fall': FALL.tolist(), 'notch': NOTCH, 'win': WIN, 'tris': al.tris})

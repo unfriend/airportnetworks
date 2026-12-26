@@ -4,52 +4,52 @@
 SETS.ht_cell = function (K) {
   const { THREE } = K, set = K.newSet('ht_cell'), fx = FX.of(set), L = TRIP.level(set, SETS.ht_cell.world), G = MODELS.geo('ht_cell', 'cell'), val = v => ({ value: v });
   set.mood = HT.mood;
-  const uBeat = val(new THREE.Vector4(1, 1, 0, 0)), uFall = val(new THREE.Vector3(...HT.fall));
-  const m = FX.solid(set, { geo: G, uv: true, rough: .45, coat: .55, wrap: .18, thin: .5, uniforms: { uBeat, uFall, uTile: val(SETS.ht_cell.tile()) },
+  const uBeat = val(new THREE.Vector4(1, 1, 0, 0)), uSink = val(0), uFall = val(new THREE.Vector3(HT.mline, HT.fall[1], HT.fall[2]));
+  const m = FX.solid(set, { geo: G, uv: true, rough: .45, coat: .40, wrap: .18, thin: .5, grain: { tile: 5, scale: 6, bump: .22 }, uniforms: { uBeat, uFall, uSink, uTile: val(SETS.ht_cell.tile()) },
     head: `#ifdef attribute
 attribute vec4 aKind;
 #endif
-uniform vec4 uBeat; uniform vec3 uFall; flat varying vec3 vAx; varying vec4 vKn; varying vec3 vRest;
+uniform vec4 uBeat; uniform vec3 uFall; uniform float uSink; flat varying vec3 vAx; varying vec4 vKn; varying vec3 vRest;
 `, fhead: `uniform sampler2D uTile;
 float bandAt(float x, float w, float a) { return clamp((w - abs(x)) / a + 0.5, 0.0, 1.0); }
-`, move: 'vKn = aKind; vRest = p; p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); n = normalize(n / vec3(uBeat.x, uBeat.y, uBeat.y));', last: 'vAx = normalize(A[0]);',
+`, move: 'vKn = aKind; vRest = p; p -= n * (uSink * aKind.w / 255.0); p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); n = normalize(n / vec3(uBeat.x, uBeat.y, uBeat.y));', last: 'vAx = normalize(A[0]);',
     body: `
-vec3 N = m.n, T = normalize(cross(N, vAx)); float px = length(fwidth(vRest)) * 0.7, chance = vKn.z / 255.0, cut = smoothstep(90.0, 200.0, vKn.y);
+vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(N, vAx)); float px = length(fwidth(vRest)) * 0.7, chance = vKn.z / 255.0, cut = smoothstep(90.0, 200.0, vKn.y);
 if (vKn.x < 0.5) {
   float ph = vUv.x * 64.0, f = fract(ph), L = uBeat.z, z = min(f, 1.0 - f) * L, mid = 0.5 * L - z, v = (vUv.y - 0.5) * 8.0, a = max(px, 0.012);
   vec4 t = texture2D(uTile, vec2(ph * 0.5, v * 0.25)), t2 = texture2D(uTile, vec2(ph * 0.13 + chance, v * 0.071 + 0.3)); float jag = (t.b - 0.5) * 0.07;
   float A = bandAt(mid, 0.80 + jag * 0.5, a + 0.03), Z = bandAt(z + jag * 0.4, 0.045, a) * min(1.0, 0.10 / a), M = bandAt(mid, 0.030, a) * min(1.0, 0.06 / a), H = bandAt(mid, max(0.5 * L - 1.0, 0.02), a + 0.02);
-  vec3 c = mix(vec3(0.62, 0.235, 0.170), vec3(0.300, 0.040, 0.042), A); c = mix(c, vec3(0.37, 0.075, 0.066), H * 0.7); c = mix(c, vec3(0.17, 0.020, 0.030), M * 0.55); c = mix(c, vec3(0.085, 0.008, 0.020), Z * 0.9);
+  vec3 c = mix(vec3(0.350, 0.235, 0.255), vec3(0.300, 0.052, 0.040), A); c = mix(c, vec3(0.37, 0.075, 0.066), H * 0.7); c = mix(c, vec3(0.17, 0.020, 0.030), M * 0.55); c = mix(c, vec3(0.085, 0.008, 0.020), Z * 0.9);
   c *= 0.80 + 0.40 * t.b; c *= 0.82 + 0.36 * chance;
   float up = smoothstep(0.012, 0.002, px); m.n = normalize(N + T * ((t.b - 0.5) * 0.55 + (t2.b - 0.5) * 0.5));
   float gone = smoothstep(0.46, 0.60, t2.a + 0.10 * (t.r - 0.5)), lace = t.r * (1.0 - gone) * (1.0 - cut); lace = max(lace, 0.0);
-  c = mix(c, vec3(0.050, 0.255, 0.235) * (0.7 + 0.6 * t.r), 0.88 * smoothstep(0.35, 0.65, lace)); m.n = normalize(m.n + (T * (t.g - 0.5) * 1.4) * smoothstep(0.1, 0.6, lace));
+  c = mix(c, vec3(0.120, 0.185, 0.250) * (0.7 + 0.6 * t.r), 0.88 * smoothstep(0.35, 0.65, lace)); m.n = normalize(m.n + (T * (t.g - 0.5) * 1.4) * smoothstep(0.1, 0.6, lace));
   m.open *= 1.0 - 0.35 * (1.0 - gone) * (1.0 - smoothstep(0.2, 0.6, lace)) * (1.0 - cut);
   vec3 e = mix(vec3(0.55, 0.16, 0.12), vec3(0.24, 0.03, 0.035), step(0.5, fract(dot(vRest.yz, vec2(31.0, 17.0))))); c = mix(c, e, cut * 0.75);
   m.col = c; m.rough = 0.42 + 0.12 * A;
 } else if (vKn.x < 1.5) {
   vec2 q = vec2(vUv.x * 128.0, vRest.y); float w = chance * 6.283; vec2 d = vec2(cos(w * 0.35 + 0.9), sin(w * 0.35 + 0.9)); vec4 t = texture2D(uTile, vec2(dot(q, d), dot(q, vec2(-d.y, d.x))) * 0.25), g1 = texture2D(uTile, q * 0.31 + chance);
-  vec3 skin = mix(vec3(0.46, 0.170, 0.050), vec3(0.56, 0.250, 0.085), chance) * (0.80 + 0.40 * g1.a);
-  float line = smoothstep(0.30, 0.70, t.g); vec3 fold = mix(vec3(0.115, 0.030, 0.012), vec3(0.72, 0.355, 0.120), mix(line, 0.5, smoothstep(0.02, 0.06, px)));
+  vec3 skin = mix(vec3(0.255, 0.090, 0.046), vec3(0.400, 0.190, 0.095), chance) * (0.80 + 0.40 * g1.a);
+  float line = smoothstep(0.30, 0.70, t.g); vec3 fold = mix(vec3(0.090, 0.022, 0.012), vec3(0.62, 0.300, 0.115), mix(line, 0.5, smoothstep(0.02, 0.06, px)));
   m.col = mix(skin, fold, cut); m.n = normalize(N + T * ((g1.a - 0.5) * 0.35)); m.n = normalize(m.n + cut * vec3(-d.y, d.x, 0.0) * (t.g - 0.5) * 0.9 * smoothstep(0.05, 0.01, px)); m.rough = 0.40; m.open *= 1.0 - 0.45 * cut * (1.0 - line);
 } else if (vKn.x < 2.5) {
   vec2 q = vRest.xy; vec4 t = texture2D(uTile, q * 0.17), g = texture2D(uTile, q * 0.06 + 0.4); float dx = texture2D(uTile, q * 0.17 + vec2(0.004, 0.0)).a - t.a, dy = texture2D(uTile, q * 0.17 + vec2(0.0, 0.004)).a - t.a;
-  m.col = mix(vec3(0.190, 0.095, 0.340), vec3(0.330, 0.170, 0.480), g.a) * (0.8 + 0.4 * t.a); m.n = normalize(N - vec3(dx, dy, 0.0) * 1.6); m.rough = 0.40;
+  m.col = mix(vec3(0.085, 0.080, 0.190), vec3(0.190, 0.165, 0.330), g.a) * (0.8 + 0.4 * t.a); m.n = normalize(N - vec3(dx, dy, 0.0) * 1.6); m.rough = 0.40;
 } else if (vKn.x < 3.5) {
   vec4 t = texture2D(uTile, vRest.yz * 0.8), t2 = texture2D(uTile, vRest.xz * 0.8); float side = smoothstep(0.55, 0.80, abs(dot(N, vAx)));
   m.col = mix(mix(vec3(0.60, 0.42, 0.20), vec3(0.72, 0.56, 0.30), t2.r), mix(vec3(0.42, 0.20, 0.27), vec3(0.58, 0.32, 0.36), t.b), side); m.rough = 0.38;
 } else {
-  vec4 t = texture2D(uTile, vRest.xy * 0.6); m.col = mix(vec3(0.62, 0.34, 0.33), vec3(0.72, 0.47, 0.42), t.a); m.rough = 0.36; m.n = normalize(N + vec3(t.a - 0.5, t.b - 0.5, 0.0) * 0.25);
+  vec4 t = texture2D(uTile, vRest.xy * 0.6); m.col = mix(vec3(0.44, 0.200, 0.185), vec3(0.62, 0.350, 0.300), t.a); m.rough = 0.36; m.n = normalize(N + vec3(t.a - 0.5, t.b - 0.5, 0.0) * 0.25);
 }
-m.coat *= smoothstep(0.1, 0.7, m.open);
+m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.1, 0.7, m.open);
 ` });
   const e = new THREE.Mesh(G, m); e.frustumCulled = false; L.g.add(e);
   set.update = (S, t) => {
-    if (!L.put(S)) return; const b = HT.beat(t, L.lw); uBeat.value.set(b[0], b[1], 2 * b[0], 0); fx.gain(1.12, 1.05, .8);
+    if (!L.put(S)) return; const b = HT.beat(t, L.lw); uBeat.value.set(b[0], b[1], 2 * b[0], 0); uSink.value = .05 * FLESH.smooth((-5.1 - L.lw) / .4) + .06 * FLESH.smooth((-5.7 - L.lw) / .5); fx.gain(1.12, 1.05, .8).fog(3.75, .42 * FLESH.smooth((-4.6 - L.lw) / .7));
   };
   return set;
 };
-SETS.ht_cell.world = { unit: 1e-6, at: HT.place(0, 0, 0), q: FLESH.about([0, 0, 1], HT.roll), lw: [-3.2, -3.35, -5.9, -6.1] };
+SETS.ht_cell.world = { unit: 1e-6, at: HT.place(0, 0, 0), q: FLESH.about([0, 0, 1], HT.roll), lw: [-3.2, -3.35, -6.6, -6.8] };
 SETS.ht_cell.prep = ms => MODELS.prep('ht_cell', ms) && !!SETS.ht_cell.tile();
 // the fine patterns, one tile 4 um wide that repeats: r the lace of the calcium store, g the folds of a power plant (spaced .08 um), b the threads along a rod, a soft lumps
 SETS.ht_cell.tile = (() => {
