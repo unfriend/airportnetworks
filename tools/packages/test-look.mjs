@@ -68,6 +68,9 @@ try {
   const L = leaps([...still(30), 0.3, 0.001, 0.3, ...still(30)], S, 10);
   ok(L.length === 1 && Math.abs(L[0].t - (10 + 29 * S)) < 0.01 && L[0].far === 0.3 && L[0].back, 'leaps: away and back within a moment is one leap, at its time', JSON.stringify(L));
   ok(leaps([...still(30), 0.4, ...still(30)], S).length === 1, 'leaps: away for good in one step is a leap');
+  // (the middle thing is another one from this step on: faster, as it was before; or the same things, suddenly faster)
+  const pairs = g => [...still(30).map(x => [x, 0]), [0.16, g], ...Array(4).fill([0.16, 0]), ...still(30).map(x => [x, 0])];
+  ok(leaps(pairs(0.001), S).length === 0 && leaps(pairs(0.15), S).length === 1, 'leaps: what comes on show with a speed of its own is no leap of the view, the same things suddenly faster are one');
   ok(!leaps([...still(30), ...ease(1.6, 15), ...still(30)], S).length, 'leaps: a quarter turn eased over one second is a move, not a leap', JSON.stringify(leaps([...still(30), ...ease(1.6, 15), ...still(30)], S)));
   ok(!leaps([...still(30), null, null, 0.001, ...still(30)], S).length, 'leaps: a cut while nothing is on show is no leap');
   const a = { ring: { 'Mesh#4 place': [1, 0, 0], 'Mesh#4 opacity': [1], 'Points#5 array aA': [30, 12, 3] } }, b = o => ({ ring: { ...a.ring, ...o } });
@@ -215,8 +218,10 @@ try {
     ['a camera that looks at nothing', [[RING, 'low: [24, 9, 4.4, 0, 0.22, 0]', 'low: [24, 9, 4.4, 0, 0.22, 0], away: [24, 9, 4.4, 0, 40, 0]'], [TL, low, low.replace('"low"', '"away"')]], /^warn \S*hello \(loaded\) desktop: the view holds nothing from 0:0\d to 0:\d\d: 'ring' is on show, but no part of it is in the picture\./m],
     ['a view that leaps and comes back', [NEEDS, [E7, '//#extend -frameLife\n', "//#extend -frameLife\nfunction frameView(v) { return APP.mode === 'story' && APP.t > 41 && APP.t < 41.2 ? [v[0], v[1], v[2], v[3] + 0.7, v[4], v[5]] : v; }\n"]], /^warn \S*hello \(loaded\) desktop: the view leaps at 0:4[01] \(4\d\.\d s\): within 0\.\d s everything on show moves by \d+% of its distance/m],
     ['a set that remembers what it showed', [[RING, ringUpdate, ringUpdate + "    if (lv > 0.5) cur.tangled = true;\n    people.scale.setScalar(cur.tangled ? 1.4 : 1);\n"]], /^warn \S*hello \(loaded\) desktop: the set ring looks different at \d:\d\d \([\d.]+ s\) when the story is jumped there and when it is played up to there/m],
-    ['a param an update reads and nothing gives', [[RING, 'cur.count = clamp(S.ring_count, 0, 1);', 'cur.count = clamp(S.ring_count, 0, 1); cur.glow = S.ring_glwo;']], /^warn \S*hello \(loaded\) desktop: explore scene ring: the update of the set ring reads ring_glwo, which no set has as a param/m],
+    // (its name put together, or the build would refuse it: names.mjs)
+    ['a param an update reads and nothing gives', [[RING, 'cur.count = clamp(S.ring_count, 0, 1);', 'cur.count = clamp(S.ring_count, 0, 1); cur.glow = S["ring_" + "glwo"];']], /^warn \S*hello \(loaded\) desktop: explore scene ring: the update of the set ring reads ring_glwo, which no set has as a param/m],
     ['a set a film never shows', film, /^warn \S*hello: src\/sets\/extra\.js:2: the set extra is never shown: at no moment of the story, played through, and in no scene of explore mode was it on show\. Show it on the way \(TRIP\)/m],
+    ['a card with another length than the story\'s', [['story.json', '"len": "Story 1:34"', '"len": "Story 2:34"']], /^warn \S*hello\/story\.json: "len": "Story 2:34", but the story runs 1:3\d: write "Story 1:3\d"/m],
     ['a sentence changed since the recording', 'words', /^warn \S*hello: the words changed since the recording was made \(audio\/narration\.mp3\): the voice does not say this line of the story: ring: "How a few shortcuts make a large world small[.,]"; and says 1 line the story no longer has\./m],
   ];
   if (V['no-browser']) console.log('(--no-browser: the faults only a running story shows left out)');
@@ -243,7 +248,7 @@ try {
     };
     if (V.each) { for (const x of REFUSED) trial([x], 1, x[0]); for (const x of WARNED) trial([x], 0, x[0]); } else {
       trial(REFUSED.filter(x => x[0] !== 'an explore scene that throws'), 1, 'four faults that are refused');
-      const c = trial(WARNED, 0, 'six faults that are warned of');
+      const c = trial(WARNED, 0, 'eight faults that are warned of');
       ok((c.out.match(/^warn /gm) || []).length === WARNED.length, 'browser: each warned of once, and nothing else', c.out);
     }
     // the recording's own test (tools/voice/check.mjs), on the tutorial: its record as it is, then with one line's fingerprint another's

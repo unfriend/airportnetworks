@@ -20,6 +20,27 @@ The kit is here once: `kit.mjs` and `models.mjs` for Node, `kit.py` for Python. 
 | How things fall, cloth that hangs, light that goes round a room | Blender's Python (`bpy`), run without its window, for that one step | `packages/exposome3d/src/models/pair_pills.py` |
 | A long journey through sizes: many models, each with levels of detail and its own checks | a model file for `run.mjs`, "How to write a model file" below | `packages/dive3/src/models/` |
 
+`example/` and `proofs/` are the kit's own and small: begin there. A file under `packages/` is another story's whole workshop, with
+readers and folders of its own: look at how it goes about the shape, do not copy it, and change nothing in it.
+
+**The makers of Node's side** (`F.<name>`; each one's options in full stand over it in its file). A place is `[x, y, z]`, `(p, n, i)` a
+point of the mesh, its normal and its number, every length in the model's own units:
+
+| Maker | Gives |
+| --- | --- |
+| `lathe([[radius, height], ..], sides)` | an outline turned round the y axis, from below upwards |
+| `loft({ rows, sides, at: (t, a, j) => [x, y, z] })` | a skin of rings: `t` 0 to 1 along it, `a` the angle; `caps`, `hard`, `wall` |
+| `sweep(path, { sides, section: (u, a) => radius, taper })` | a tube along a path of places, round at its ends |
+| `limb(path, [[t, half width, half depth], ..], { sides, shape })` | a bone's flesh: parts that overlap |
+| `sheet((u, v) => [x, y, z], { nu, nv, thick })`, `blade({ length, width })`, `heightfield((x, z) => height, { r: [from, to], cell })` | cloth and walls with a thickness; a leaf of grass; a ground, finer near its middle |
+| `sphere(c, r)`, `capsule(a, b, r)`, `ellipsoid(c, axes, r)`, `roundBox(c, axes, half, r)`, `union(k, ..)`, `diff(k, a, b)`, `displace(a, fn, most)` | a field; `surface(field, { cell })` makes it a mesh; `k`: how softly they flow together |
+| `subdivide(cage, n)`, then `shrink(m, field)` | a smooth shell from a few faces by hand |
+| `molecule(atoms, { cell, blur, col: i => colour })` (`models.mjs`) | a molecule's skin; `readCIF`, `readPDB`, `pick(atoms, i => ..)` give the atoms |
+| `merge([..])`, `sew`, `collar`, `slice(m, y)` | parts as one mesh, a seam, a fillet, a cut with its lid |
+| `paint(m, (p, n, i) => ({ col, rough, wet, part }))` | colour (linear light, `lin('#a8242c')`), roughness, wetness, a part's number |
+| `moved(m, p => [..])`, `scaled(m, s)`, `place(m, { at, scale, center })` | the same mesh elsewhere |
+| `finish(m, { tris, reach, thick })` (`models.mjs`) | fewer triangles and the light baked in: `reach`, how far a hollow's walls shade each other; `thick`, how deep light goes in |
+
 **What it is written as.** A new story takes the film layer's file, *FUT1*: `write` of `models.mjs` from Node, `film` of `kit.py`
 from Python, one and the same; the shared reader `MODELS` opens it and `FX.solid` draws it (`tools/engine/SPEC.md`, "The film
 layer"). Two older kinds stay with the stories that have them, each with its reader in the story's `sets/`: *CEL1* (`pack` of
@@ -78,6 +99,17 @@ requests (Apache-2.0), idna, zstandard (BSD-3-Clause), typing-extensions (PSF-2.
 installed packages' own files (26 December 2026); those with a * only from PyPI's record, since bpy has not been set up with this lock yet:
 look at its files when you first do. All of it only makes files here; none of it is given on with the app.
 
+## What is in a structure file
+
+`node tools/forms/structure.mjs 2DN1` (or a file, or an address) lists an entry of the Protein Data Bank before you draw it: its title,
+its chains with their residues and size, those alike together, its ligands with how many atoms, and how many chains the whole
+has. `<id>.cif` is what the crystal's smallest part holds, `<id>-assembly1.cif` the whole as it is found. Haemoglobin's whole is four chains;
+that of `1RWT`, a protein of leaves that works in threes, is a shell of 60, so take the plain file there and `pick` three chains.
+
+A body softer than `blur: 2.2` stands in places over 5.5 Angstrom from every atom, where `molecule`'s `col` does not reach and the mesh keeps
+its light grey. It says so; `far: true` gives those points their nearest atoms' colour. (It is not the default, since the models made
+before it would come out with other bytes.)
+
 ## Raw files
 
 Downloads never go into the repository, only the numbers made from them; an author's own data not even as numbers without their word.
@@ -85,7 +117,9 @@ Downloads never go into the repository, only the numbers made from them; an auth
 - **A script that fetches by itself** does it with `fetch(url, to)` of `kit.py` or `fetched(url, to)` of `models.mjs`: once, held to the
   file's sha256 in `raw.json`. A file that is no longer the same is refused, with what to look at; so is one that lies there already and
   is another (half a download, an older version): nothing is written over or taken away for you, move it away and run again. An address
-  that is new there is fetched, and the line to add is printed. `muscle`'s `sarco.mjs --fetch` cuts three slices out of a volume of 30 GB
+  that is new is fetched, and the line to add is printed: it goes into a `raw.json` of the story's own beside its scripts,
+  `packages/<key>/src/models/raw.json`, `{ "files": { "<address>": "<sha256>" } }`, which is read as well, so a story's branch touches only its
+  folder. The kit's own list holds what several stories take. `muscle`'s `sarco.mjs --fetch` cuts three slices out of a volume of 30 GB
   and holds each to its hash with `held`. Without `to` it goes to `$MODELS_RAW`, else `networks-raw` in the system's temporary folder.
   The Protein Data Bank mends its entries now and then: look at the entry's revision history, make the model again, look at it, then
   take the new number.

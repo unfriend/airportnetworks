@@ -3997,7 +3997,12 @@ gl_FragColor = vec4(o, a) * ${share ? `(vOn${share})` : 'vOn'};
   }
   // what a story states, by its names alone: one that is none of them would do nothing, and nobody would say so
   const only = (who, o, names) => { for (const k in o) if (!names.includes(k)) throw new Error(`${who}: ${k} is no opening of it (${names.join(' ')})`); };
-  return { v1, v3, v4, hex, lin, curve, uncurve, back, norm, cut, over8, only, room, picture, studioMap, round, grain, grainMap, uni, CURVE, BACKDROP, EYE, TURNS, CLIP, WIDE, light, shell, stage, demo };
+  // what a maker is asked for, each by its kind (fits: the names, the makers' table in tools/engine/SPEC.md, "The light and the makers"): one of another kind would fail somewhere below, or draw nothing
+  const row = n => x => Array.isArray(x) && x.length >= n && x.slice(0, n).every(Number.isFinite), num = [x => typeof x === 'boolean' || Number.isFinite(x), 'a number'], ball = [x => x.value && x.value.isVector4, '{ value: new THREE.Vector4(x, y, z, radius) }, in the set\'s frame'];
+  const KIND = { colour: [x => row(3)(x) || /^#[0-9a-f]{6}$/i.test(x), "a colour, '#a8242c' or [red, green, blue], each 0 to 1 (more: brighter)"], num, ball, share: [x => Number.isFinite(x.value), '{ value: 0 to 1 }'], pulse: [row(4), '[turns a second, pulses a thread, how short, how bright]'], pic: [x => x.isTexture, 'a texture'], obj: [x => x === true || typeof x === 'object', '{ tile, scale, bump, col, rough }'], text: [x => typeof x === 'string', 'shader text'], fn: [x => typeof x === 'function', '(x, z) => ..'] };
+  const LIKE = { col: 'colour', emi: 'colour', gone: 'ball', hole: 'ball', part: 'share', pulse: 'pulse', map: 'pic', grain: 'obj', move: 'text', body: 'text', last: 'text', head: 'text', shade: 'fn', pool: 'fn' }; for (const k of 'rough metal coat thin wrap cover edge shine near r y rings sectors gloss minPx maxPx glow light hot fall order'.split(' ')) LIKE[k] = 'num';
+  const fits = (who, o) => { for (const k in o) { const x = o[k], [is, says] = KIND[LIKE[k]] || []; if (is && x !== undefined && x !== null && x !== false && !is(x)) throw new Error(`${who}: ${k} is ${typeof x === 'function' ? 'a function' : Array.isArray(x) ? '[' + x + ']' : typeof x === 'object' ? 'an object' : JSON.stringify(x)}, and wants ${says}`); } };
+  return { v1, v3, v4, hex, lin, curve, uncurve, back, norm, cut, over8, only, fits, room, picture, studioMap, round, grain, grainMap, uni, CURVE, BACKDROP, EYE, TURNS, CLIP, WIDE, light, shell, stage, demo };
 })();
 //#part fxMakers
 // ---- the makers of a film story's things, over a light: materials for meshes, and beads, threads and glows ready to fill (what each takes: tools/engine/SPEC.md) ----
@@ -4008,7 +4013,7 @@ gl_FragColor = vec4(o, a) * ${share ? `(vOn${share})` : 'vOn'};
 // under the lens how near they are), ready() (called before the first material). A name that is none of these throws
 function fxMakers(B) {
   FXK.only('fxMakers', B, ['u', 'text', 'cuts', 'set', 'ask', 'shader', 'defs', 'numbers', 'bead', 'core', 'order', 'focus', 'ready']); FXK.only('order', B.order, ['beads', 'threads', 'glow']); FXK.only('text', B.text, ['shared', 'vshared', 'light', 'mesh', 'solid', 'glass', 'floor']);
-  const { u, text, cuts } = B, { v1, v3, v4, lin, norm, cut, over8 } = FXK, late1 = () => (typeof late === 'undefined' ? false : late()), order = Object.assign({ beads: 59, threads: 60, glow: 62 }, B.order), share = cuts ? cuts.share : '';
+  const { u, text, cuts } = B, { v1, v3, v4, lin, norm, cut, over8, fits } = FXK, late1 = () => (typeof late === 'undefined' ? false : late()), order = Object.assign({ beads: 59, threads: 60, glow: 62 }, B.order), share = cuts ? cuts.share : '';
   // each set's own light. The set's matrices are taken as the scene brings them up to date, so never a frame late
   function of(set) {
     if (set.fx) return set.fx;
@@ -4047,11 +4052,12 @@ function fxMakers(B) {
     if (cuts) cuts.defs(d, o, of(set)); if (B.defs) B.defs(d, o);
     return d;
   }
+  // (every maker's options and arrays, with their forms and what one sees: the table in tools/engine/SPEC.md, "The light and the makers")
   // o: geo; col (colour over the model's own), rough, metal (plain geometries without aMat), coat 0 to 1, thin (light through),
   // wrap (how far light reaches round, soft things), emi (own light, linear), map (a texture on aUv, square-root colours),
   // grain: { tile, scale (tiles a unit), bump, col, rough }, side, head, move, last, body, fhead, uniforms, defines
   function meshOwn(o, set) {
-    const g = o.geo, b = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], gr = o.grain || {}, c = o.col === undefined ? [1, 1, 1] : lin(o.col), e = o.emi || [0, 0, 0];
+    const g = o.geo, b = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], gr = o.grain || {}, c = o.col === undefined ? [1, 1, 1] : lin(o.col), e = typeof o.emi === 'string' ? lin(o.emi) : o.emi || [0, 0, 0];
     const U = { uCol: v3(...c), uRM: v1(new THREE.Vector2(o.rough === undefined ? .5 : o.rough, o.metal || 0)), uEmi: v3(...e), uMore: v4(o.coat || 0, o.thin || 0, o.wrap || 0, 0), uBox0: v3(...b[0]), uBox1: v3(...b[1]) };
     if (o.map) U.uMap = v1(o.map);
     if (o.grain) { U.uGrainK = v4(gr.scale || 3, gr.bump === undefined ? .5 : gr.bump, 0, gr.tile || 0); U.uGrainC = v4(gr.col || 0, gr.rough || 0, 0, 0); }
@@ -4059,12 +4065,12 @@ function fxMakers(B) {
     return U;
   }
   function solid(set, o = {}) {
-    const m = shader(set, 'solid', text.mesh, text.solid, o, meshOwn(o, set), meshDefs(o, set));
+    fits('FX.solid', o); const m = shader(set, 'solid', text.mesh, text.solid, o, meshOwn(o, set), meshDefs(o, set));
     m.side = o.side === undefined ? THREE.FrontSide : o.side;
     return settle(m, set, o);
   }
   function glass(set, o = {}) {
-    const U = meshOwn(o, set); U.uMore.value.set(o.cover === undefined ? .04 : o.cover, o.edge === undefined ? .35 : o.edge, o.shine === undefined ? 1 : o.shine, 0);
+    fits('FX.glass', o); const U = meshOwn(o, set); U.uMore.value.set(o.cover === undefined ? .04 : o.cover, o.edge === undefined ? .35 : o.edge, o.shine === undefined ? 1 : o.shine, 0);
     const m = shader(set, 'glass', text.mesh, text.glass, o, U, Object.assign(meshDefs(o, set), { FX_BOTH: 1 }));
     m.side = o.side === undefined ? THREE.FrontSide : o.side;
     return over(m);
@@ -4086,7 +4092,7 @@ function fxMakers(B) {
   }
   // o: r (its radius), y, col, rough, gloss, shade(x, z) -> [open, sun], pool(x, z) -> its share of light, 0 to 1 (else a soft disc). Made in turns, as threads is (TURN)
   const floor = cut(function* (set, o = {}) {
-    const R = o.r || 2.2, nr = o.rings || 40, ns = o.sectors || 72, P = [], S = [], I = [], sh = o.shade || (() => [1, 1]), po = o.pool || ((x, z) => { const q = Math.min(1, Math.hypot(x, z) / R), k = 1 - q * q; return k * k * k; });
+    fits('FX.floor', o); const R = o.r || 2.2, nr = o.rings || 40, ns = o.sectors || 72, P = [], S = [], I = [], sh = o.shade || (() => [1, 1]), po = o.pool || ((x, z) => { const q = Math.min(1, Math.hypot(x, z) / R), k = 1 - q * q; return k * k * k; });
     for (let i = 0; i <= nr; i++) { if (late1()) yield; for (let j = 0; j < ns; j++) { if (over8()) yield; const r = R * Math.pow(i / nr, 1.35), a = j / ns * Math.PI * 2, x = r * Math.cos(a), z = r * Math.sin(a), s = sh(x, z); P.push(x, 0, z); S.push(Math.max(0, s[0]) * 255, Math.max(0, s[1]) * 255, Math.max(0, po(x, z)) * 255, 0); if (i < nr) { const b = i * ns + j, c = i * ns + (j + 1) % ns; I.push(b, c, b + ns, c, c + ns, b + ns); } } }
     if (late1()) yield; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (late1()) yield; g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 1 ? 1 : 0)), 3)); if (late1()) yield; g.setAttribute('aSh', new THREE.BufferAttribute(new Uint8Array(S), 4, true)); if (late1()) yield; g.setIndex(I); if (late1()) yield;
     const U = meshOwn(Object.assign({ rough: .45 }, o), set); U.uMore.value.set(o.gloss === undefined ? 1 : o.gloss, 0, 0, 0); if (late1()) yield;
@@ -4181,6 +4187,7 @@ gl_FragDepth = gl_FragCoord.z;
 }
 `;
   function beads(set, n, o = {}) {
+    fits('FX.beads', o);
     const g = instanced(n, quad.a, quad.ix, [['iPos', 4], ['iCol', 4, 1], ['iAux', 4, 1]]); g.attributes.iAux.array.fill(255);
     const d = {}; if (o.coat) d.FX_COAT = 1; if (o.thin) d.FX_THIN = 1;
     const split = !o.body && !o.deep && o.split !== false; if (split) d.FX_SPLIT = 1; if (o.adds) d.FX_ADDS = 1;
@@ -4240,7 +4247,7 @@ gl_FragColor = vec4(o, 0.0);
 }
 `;
   function line(set, g, o, d) {
-    const p = o.pulse || [0, 1, 200, 0]; if (o.pulse) d.FX_PULSE = 1;
+    fits(d.FX_BENT ? 'FX.threads' : 'FX.links', o); const p = o.pulse || [0, 1, 200, 0]; if (o.pulse) d.FX_PULSE = 1;
     const m = add(shader(set, 'threads', VLINK, FLINK, o, { uLine: v4(o.minPx === undefined ? .8 : o.minPx, o.light === undefined ? 1 : o.light, o.hot || 0, o.maxPx || 5), uPulse: v4(...p), uGrow: v1(1) }, d));
     const e = holder(g, m, o.order === undefined ? order.threads : o.order);
     if (o.depth === false) return e;
@@ -4294,7 +4301,7 @@ FX_BODY
 vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); }
 `;
   function glow(set, n, o = {}) {
-    const g = instanced(n, quad.a, quad.ix, [['iPos', 4], ['iCol', 4, 1]]);
+    fits('FX.glow', o); const g = instanced(n, quad.a, quad.ix, [['iPos', 4], ['iCol', 4, 1]]);
     return holder(g, add(shader(set, 'glow', VGLOW, FGLOW, o, { uLine: v4(o.light === undefined ? 1 : o.light, o.fall === undefined ? 14 : o.fall, 0, 0) }, {})), o.order === undefined ? order.glow : o.order);
   }
   // copies of a model placed by hand: at.iPos, at.iQuat, at.iTint on the returned geometry's arrays
@@ -4621,6 +4628,8 @@ gl_FragColor = uAR > 0.5 ? vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)
 // Between two keys the width runs evenly on a log scale and what is looked at follows it, so a place one falls towards stands still in the picture; all of it is evened out over a second or so.
 const wayPath = Object.assign(function (keys, o = {}) {
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), add = (a, b) => a.map((v, i) => v + b[i]), rampIn = (a, b, x) => (a === b ? 1 : sm((a - x) / (a - b))), rampOut = (c, d, x) => (c === d ? 1 : sm((x - d) / (c - d)));
+  // (a place the script names and this file does not give is undefined here: said at once, not as a missing length somewhere below)
+  keys.forEach((k, i) => { const no = !(k[1] && k[1].length > 2) ? 'what is looked at, a place in metres [x, y, z]' : !(k[2] > 0) ? 'the metres a view unit' : !(k[3] && k[3].length > 3) ? 'the turn, [x, y, z, w]' : ''; if (no) throw Error('the way of the view: its place ' + (i + 1) + ', at ' + k[0] + ' s, lacks ' + no + '. Give WAY({ ... }) every name the script\'s way uses (src/sets/world.js; src/sets/way.js says which)'); });
   const SOFT = o.soft || 1, M = o.steps || 32, JUMP = o.jump ? o.jump.by : [0, 0, 0], FROM = o.jump ? o.jump.at : Infinity, ALL = [9, 9, -12, -12];
   const N = keys.length, KEYS = keys.map(k => ({ t: k[0], f: k[0] >= FROM ? add(k[1], JUMP) : k[1], lw: Math.log10(k[2]), q: k[3] })), END = KEYS[N - 1].t;
   for (let i = 1; i < N; i++) { const a = KEYS[i - 1].q, b = KEYS[i].q; if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0) KEYS[i].q = b.map(v => -v); }
@@ -4726,7 +4735,7 @@ function wayRuler(TRIP, o) {
   let SCALE_MARKS = null, SCALE_NAMES = null, TEMPI = null, RULER = null;   // (made as the load asks for them: the words are not read yet when this file runs)
   const scaleMarks = () => o.marks.map(([k, m]) => ({ key: k, name: T('mark.' + k), L: Math.log10(m), size: scaleRound(m) }));
   function scaleRound(m) {
-    const u = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, '\u00b5m'], [1e-9, 'nm']].find(x => m >= x[0] * .999), v = m / u[0]; return num(+v.toPrecision(v >= 1000 ? 3 : 2) >= 100 ? Math.round(+v.toPrecision(v >= 1000 ? 3 : 2)) : 0) === '0' ? +v.toPrecision(2) + ' ' + u[1] : num(+v.toPrecision(v >= 1000 ? 3 : 2)) + ' ' + u[1];
+    const u = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, '\u00b5m'], [1e-9, 'nm'], [0, 'pm']].find(x => m >= x[0] * .999), v = m / (u[0] || 1e-12); return num(+v.toPrecision(v >= 1000 ? 3 : 2) >= 100 ? Math.round(+v.toPrecision(v >= 1000 ? 3 : 2)) : 0) === '0' ? +v.toPrecision(2) + ' ' + u[1] : num(+v.toPrecision(v >= 1000 ? 3 : 2)) + ' ' + u[1];
   }
   const scaleLadY = L => SCALE.lay.top - (SCALE.nTop - L) * SCALE.lay.per;
   const scaleSs = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
@@ -4985,13 +4994,20 @@ void main() {
 //   from, to      how far the hand may go, story seconds (unstated: the first of STOPS and the last)
 //   label         the slider's words
 //   notch         story seconds a tenfold zoom by hand is (from the one end to the other, by its powers of ten);  fast: one travels at most so many a second (the whole way in six seconds)
-//   more(S, dt)   every frame, once S holds each param as the story has it there: what explore mode shows otherwise. (A param that a field of XDEF names, param: '<set>_<param>', is the field's all along)
+//   more(S, dt)   every frame, once S holds each param as the story has it there: what explore mode shows otherwise. (A param that a field of XDEF names, param: '<set>_<param>', is the field's all along;
+//                 param: v => ({ <set>_<param>: ... }), those it gives for the value of the moment)
 // XDEF has  way: { first: STOPS.<name>, kind: 'num', num: HAND.num, set: HAND.set }  (the place alone is the room's: each device travels there by itself), PANES  { chips: HAND.stops }, a chip a
 // place of STOPS (its words: ctl.<name>), and { field: 'way' }, the slider. HAND.go(s), HAND.zoom(times): to a place; a step along the way (the headset's Zoom). HAND.at, HAND.S: where this device
 // has got to, and the params it shows
 function wayHand(o) {
   const L = Object.values(STOPS), from = o.from === undefined ? L[0] : o.from, to = o.to === undefined ? L[L.length - 1] : o.to, tens = Math.abs(TRIP.pose(to).lw - TRIP.pose(from).lw) || 1;
-  const notch = o.notch || (to - from) / tens, fast = o.fast || (to - from) / 6, own = () => own.of || (own.of = new Set(Object.values(XDEF).map(d => d.param))); let sent = 0;
+  const notch = o.notch || (to - from) / tens, fast = o.fast || (to - from) / 6, P = { of: null, by: [], now: new Set() }; let sent = 0;
+  // the params that are XDEF's: one named by a string all along, and what a function gives of a field's value at this moment
+  const own = () => {
+    if (!P.of) { const L = Object.entries(xCtl('param')); P.of = L.map(e => e[1]).filter(q => typeof q === 'string'); P.by = L.filter(e => typeof e[1] === 'function'); for (const n of P.of) P.now.add(n); }
+    if (P.by.length) { P.now.clear(); for (const n of P.of) P.now.add(n); for (const [n, q] of P.by) for (const p in q(X[n])) P.now.add(p); }
+    return P.now;
+  };
   const H = {
     at: -1, S: {}, go(s) { X.way = clamp(s, from, to); }, zoom(f) { H.go(X.way - notch * Math.log10(f)); renderAll(); },
     num: { label: o.label, min: from, max: Math.ceil(to * 10) / 10, step: .1, text: v => T('x.wide', RULER.round(2 * TRIP.pose(v).w)) }, set(v) { X.way = v; },
@@ -5002,7 +5018,7 @@ function wayHand(o) {
       if (H.at < 0) H.at = X.way;
       if (!orbit.to && Math.abs(orbit.cur[2] - 3.6) > 1e-4) { H.go(X.way + (XR.on ? .4 : 1) * notch * Math.log10(3.6 / orbit.cur[2])); orbit.cur[2] = 3.6; const n = performance.now(); if (n - sent > 120) { sent = n; syncNums(); } }
       const d = X.way - H.at; H.at = Math.abs(d) < .002 ? X.way : H.at + Math.sign(d) * Math.min(Math.abs(d) * 2.6, fast) * dt;
-      const P = storyState(H.at, H.S); for (const n of DEFK) if (!own().has(n)) S[n] = P[n];
+      const V = storyState(H.at, H.S), mine = own(); for (const n of DEFK) if (!mine.has(n)) S[n] = V[n];
       if (o.more) o.more(S, dt);
     },
   };

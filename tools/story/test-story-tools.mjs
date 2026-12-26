@@ -11,8 +11,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args } from '../lib/args.mjs';
 import { OPENING } from '../lib/manifest.mjs';
-import { root, FIELDS, readDecl, storyOf, momentsOf, middles, seconds, fill } from './lib.mjs';
+import { root, FIELDS, readDecl, storyOf, finer, momentsOf, middles, seconds, fill } from './lib.mjs';
 import { part } from './part.mjs';
+import { isFilm } from '../engine/groups.mjs';
+import { whyNot } from '../lib/refused.mjs';
 
 const { values: V, positionals } = args({ tool: 'tools/story/test-story-tools.mjs', usage: 'node tools/story/test-story-tools.mjs [--browser [key]]', about: 'The story tools\' own test.', positionals: '[key]', flags: { browser: { type: 'boolean', help: 'the tools that draw, run on one story (hello)' } } });
 const here = path.dirname(fileURLToPath(import.meta.url)); let n = 0, bad = 0;
@@ -44,6 +46,35 @@ async function followed(k, at) {
     seen.push(w); if (near.join() !== n || (c && dear.join() !== c)) wrong.push([w, r]);
   }
   ok(seen.length === 8 && !wrong.length && !pg.errors.length, `${k}: a surface is there when it is there, however it was first seen: ${seen.join(', ')}`, [wrong, pg.errors]); await app.end();
+}
+
+// a story the app refuses, or whose file does not come, is said at once: not waited for
+async function unopened(k) {
+  const { start } = await import('./page.mjs'), app = await start(), r = [];
+  const refuse = ctx => ctx.route('**/packages/index.json*', async h => { const f = await h.fetch(), J = await f.json(); J.packages.find(p => p.key === k).needs = 9999; await h.fulfill({ json: J }); }), lose = ctx => ctx.route(`**/packages/${k}/main.js*`, h => h.fulfill({ status: 404, body: '' }));
+  for (const route of [refuse, lose]) { const t = Date.now(), pg = await app.page(k, { w: 480, h: 270, route }); r.push([pg.dead, Date.now() - t, pg.errors.join(' | ')]); await pg.close(); }
+  ok(r.every(x => x[0] && x[1] < 60000) && /asks for a newer app/.test(r[0][2]) && /Could not load/.test(r[1][2]), `${k}: a page that will not open says so at once (${r.map(x => Math.round(x[1] / 1000) + ' s').join(', ')})`, r); await app.end();
+}
+
+// check.mjs's look at explore mode's controls (tools/packages/look.mjs, controls): each of the story's own moves something, one put in that nothing follows is named, and one that waits for another is not
+async function steered(k) {
+  const { start } = await import('./page.mjs'), { LOOK, differs } = await import('../packages/look.mjs'), app = await start(), pg = await app.page(k, { w: 640, h: 360, lens: 0 }); await pg.at(5);
+  const r = await pg.p.evaluate(src => {
+    const peek = t => HOST.cur.peek(t); if (!peek("typeof XDEF !== 'undefined' && typeof SCENES !== 'undefined' && typeof openScene === 'function'")) return null;
+    peek("APP.mode === 'explore' || APP.enterExplore()"); window.__look = peek(src); const key = peek('(s => (Array.isArray(s) ? s[0] : s.key || s))(SCENES[0])'); peek(`openScene(${JSON.stringify(key)})`); __look.arrive(); const L = () => __look.controls(key).map(c => [c.name, c.moves]), own = L();
+    // (two made up: one whose param no set has; one without which the first moves nothing, a thing in the sets that grows where both are on)
+    peek("XDEF.test_idle = { first: false, kind: 'bool', param: 'nobody_reads_this' }; X.test_idle = false; 0"); const idle = L();
+    peek("XDEF.test_lets = { first: false, kind: 'bool', param: 'nobody_either' }; (() => { const v = { test_idle: false, test_lets: false }, O = Object.values(GL.sets).filter(q => q.group).map(q => { const o = new THREE.Object3D(); q.group.add(o); return o; }); for (const n in v) Object.defineProperty(X, n, { get: () => v[n], set: x => { v[n] = x; for (const o of O) o.scale.setScalar(v.test_idle && v.test_lets ? 2 : 1); }, enumerable: true, configurable: true }); const C = HOST.cur.collab, { state, apply } = C; C.state = () => ({ ...state.call(C), ...v }); C.apply = o => { apply.call(C, o); X.test_idle = o.test_idle; X.test_lets = o.test_lets; }; })(); 0");
+    return { own, idle, both: L() };
+  }, `(${LOOK})(${differs})`), of = (L, n) => (L.find(c => c[0] === n) || [])[1];
+  if (r) ok(!r.own.some(c => c[1] === false) && of(r.idle, 'test_idle') === false && of(r.both, 'test_idle') === true && of(r.both, 'test_lets') === true && !pg.errors.length, `${k}: a control of explore mode that moves nothing is found, and one that waits for another is not taken for it (${r.own.length} of its own)`, [r, pg.errors]); await app.end();
+}
+
+// ---- in the page: a picture of one colour on an upright phone is told from any other (shot.mjs, --phone)
+async function plain(k, at) {
+  const { start } = await import('./page.mjs'), app = await start(), pg = await app.page(k, { w: 390, h: 844, lens: 0 }); await pg.at(at);
+  const r = await pg.p.evaluate(s => { const a = __k.flat(s), peek = t => HOST.cur.peek(t); peek("(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ color: 0x208040, transparent: true, depthTest: false, toneMapped: false })); m.renderOrder = 1e6; m.frustumCulled = false; const g = Object.values(GL.sets).find(x => x.group.visible).group; g.add(m); m.onBeforeRender = (r, s, c) => { m.matrixWorld.makeTranslation(0, 0, -1).premultiply(c.matrixWorld); m.modelViewMatrix.multiplyMatrices(c.matrixWorldInverse, m.matrixWorld); }; })()"); return [a, __k.flat(s)]; }, at); await app.end();
+  ok(r[0] && r[1] && !r[0].plain && r[1].plain && r[1].one > .98 && r[1].cover > .9 && !pg.errors.length, `${k}: a picture of one colour on a phone is told from the story's own (${Math.round(100 * r[1].one)} against ${Math.round(100 * r[0].one)} %)`, [r, pg.errors]);
 }
 
 // ---- what the stories declare
@@ -82,6 +113,13 @@ async function followed(k, at) {
   ok(S.end === 25 && momentsOf(S).join() === '5,17.5' && momentsOf({ ...S, decl: { at: [3, 4] } }).join() === '3,4' && momentsOf({ ...S, decl: { at: [3, 4] } }, '1,2:4:3').join() === '1,2,3,4' && seconds('7.25').join() === '7.25', 'the moments: --at, else the story\'s own, else each chapter\'s middle; a:b:n shares a stretch out');
 }
 
+// (a skin that comes to .33 m for a second between two moments six, or three, seconds apart, and one that stays well away)
+{
+  const way = (from, far) => s => (s > from && s < from + 1 ? .33 : far), walk = async (f, h) => { const L = []; for (let s = 0; s <= 24; s += h) L.push([s, f(s)]); const least = [Math.min(...L.map(x => x[1]))], n = await finer(L, async s => { least.push(f(s)); return f(s); }); return [n, Math.min(...least)]; };
+  const near = await Promise.all([3.6, 7.2, 13.4, 19.7].map(a => walk(way(a, .46), 3))), away = await walk(() => 1.04, 3);
+  ok(near.every(r => r[1] === .33) && away[0] === 0, `what comes near for a second between two moments is found (${near.map(r => r[0]).join(', ')} moments more), and nothing more is looked at where nothing is near`, [near, away]);
+}
+
 // ---- nothing of one story in what they share
 {
   const code = f => fs.readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, ''), files = [...fs.readdirSync(here).filter(f => /\.mjs$/.test(f) && !/^test-/.test(f)).map(f => path.join(here, f)), path.join(root, 'tools', 'engine', 'slices.mjs'), path.join(root, 'tools', 'engine', 'shot.mjs'), path.join(root, 'tools', 'lib', 'sheet.mjs')];
@@ -104,9 +142,10 @@ async function followed(k, at) {
   const few = [['seat', '--every', '-6'], ['seat', '--every', '0'], ['cost', '--every', '-6'], ['all', '--every', '-6'], ['all', '--every', '0'], ['opening', '--runs', '0'], ['film', '--fps', '0'], ['seat', '--at', ''], ['cost', '--at', '3', '--every', '4']].map(([t, ...a]) => [[t, ...a].join(' '), run(t, 'hello', ...a)]).filter(([, r]) => r.code !== 2 || !/--(every|runs|fps|at) /.test(r.text) || /moments in|things,/.test(r.text));
   ok(!few.length, 'each refuses a number that leaves it nothing to look at, before it starts', few);
   const g = run('gate', 'hello', 'plan', path.join(os.tmpdir(), 'never.json')); ok(g.code === 2 && lines(g.text).length === 1 && /does not draw with the film layer's materials/.test(g.text) && !fs.existsSync(path.join(os.tmpdir(), 'never.json')), 'gate says why it cannot, where a story does not draw with the film layer', g);
-  const film = keys.filter(k => { const f = path.join(PK, k, 'src', 'engine', 'e1_head.js'); return fs.existsSync(f) && /^\/\/#use .*\bfxMakers\b/m.test(fs.readFileSync(f, 'utf8')); }), d = fs.mkdtempSync(path.join(os.tmpdir(), 'story-tools-'));
+  // (every story whose head asks for the film layer, or whose light is the film layer's, however its head says so)
+  const film = keys.filter(k => { const src = path.join(PK, k, 'src'), f = path.join(src, 'sets', 'look.js'); return isFilm(src) || (fs.existsSync(f) && /(?<![\w$.])FX\.\w/.test(fs.readFileSync(f, 'utf8'))); }), d = fs.mkdtempSync(path.join(os.tmpdir(), 'story-tools-'));
   const G = film.map(k => { const f = path.join(d, k + '.json'), r = run('gate', k, 'plan', f), p = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; return p && r.code === 0 && p.label.startsWith(storyOf(k).sj.title) && p.steps.some(s => s.cmd === 'script' && s.code.length > 3e4) ? '' : k + ': ' + r.text; }).filter(Boolean);
-  ok(film.length > 0 && !G.length, `gate writes a plan for each of the ${film.length} that do (its code read by Node)`, G.join('\n')); fs.rmSync(d, { recursive: true, force: true });
+  ok(film.length > 6 && !G.length, `gate writes a plan for each of the ${film.length} that do (${film.join(', ')}; its code read by Node)`, G.join('\n')); fs.rmSync(d, { recursive: true, force: true });
 }
 
 // ---- a part of all.mjs is not believed for its exit code alone
@@ -126,14 +165,27 @@ async function followed(k, at) {
   ok(r.status === 1 && /slices cuts the sets of a list.*sets is not a list here/.test(t), 'a build that asks for slices and gives its sets as one text is told so', t);
 }
 
+// ---- a story the app will not open: why, and what to run
+{
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'story-tools-')), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), typeof t === 'string' ? t : JSON.stringify(t)); };
+  const say = (needs, listed, said) => { put('sw.js', "const VERSION = 'networks-v407';\n"); put('packages/x/story.json', { key: 'x', api: 1, engine: 1, needs }); put('packages/index.json', { packages: listed === null ? [] : [{ key: 'x', needs: listed }] }); return whyNot(d, 'x', said); };
+  const L = [[say(407, 407), /^$/], [say(408, 408), /"needs": 408, a newer app than this one, 407 .*Write "needs": 407 there, then node tools\/packages\/scan\.mjs/], [say(407, 408), /index\.json is older than its story\.json/], [say(407, null), /does not list x, .*scan\.mjs/], [say(407, 407, 'refused'), /by its api \(1\) or its engine \(1\)/],
+    [say(407, 407, 'The X story needs a newer version of the app'), /node tools\/engine\/pack\.mjs, then node tools\/release\.mjs$/], [say(407, 407, 'Could not load the x story'), /Could not load the x story\. Is packages\/x\/main\.js what its sources build/]].filter(([t, re]) => !re.test(t));
+  ok(!L.length, 'a story the app will not open: the reason and what to run', L.map(String)); fs.rmSync(d, { recursive: true, force: true });
+}
+
 // ---- by hand: the four that draw
 if (V.browser) {
   const k = positionals[0] || 'hello', S = storyOf(k), d = fs.mkdtempSync(path.join(os.tmpdir(), 'story-tools-')), at = S.end ? String(Math.round(S.end / 2)) : '10', same = (a, b) => fs.readFileSync(a).equals(fs.readFileSync(b)), pngs = o => fs.readdirSync(o).filter(f => /\.png$/.test(f)).map(f => path.join(o, f));
-  const a = run('shot', k, '--at', at, '--out', d + '/a'), b = run('shot', k, '--at', at, '--out', d + '/b'); ok(a.code === 0 && b.code === 0 && pngs(d + '/a').length === 1 && same(pngs(d + '/a')[0], pngs(d + '/b')[0]), `${k}: a picture, and the same picture twice`, a.text + b.text);
+  const a = run('shot', k, '--at', at, '--bare', '--out', d + '/a'), b = run('shot', k, '--at', at, '--bare', '--out', d + '/b');   // (bare: the shell's own buttons may stand a fraction of a pixel elsewhere)
+  ok(a.code === 0 && b.code === 0 && pngs(d + '/a').length === 1 && same(pngs(d + '/a')[0], pngs(d + '/b')[0]), `${k}: a picture, and the same picture twice`, a.text + b.text);
   const h = run('shot', k, '--at', at, '--headset', '--six', '--size', '300x300', '--out', d + '/h'); ok(h.code === 0 && pngs(d + '/h').length === 6, `${k}: six ways from the headset's seat`, h.text);
   const f = run('film', k, '--from', at, '--to', String(+at + .5), '--fps', '10', '--out', d + '/f'), R = fs.existsSync(d + '/f/report.json') ? JSON.parse(fs.readFileSync(d + '/f/report.json', 'utf8')) : []; ok(f.code === 0 && R.length === 6 && R.every(Boolean), `${k}: half a second frame by frame`, f.text);
   const c = run('cost', k, '--at', at, '--json', d + '/c.json'), C = fs.existsSync(d + '/c.json') ? JSON.parse(fs.readFileSync(d + '/c.json', 'utf8')) : []; ok(C.length === 1 && C[0].ms > 3.5 && C[0].tris > 0 && Object.keys(C[0].layers).length > 0, `${k}: what the moment costs`, c.text);
   const s = run('seat', k, '--at', at); ok([0, 1].includes(s.code) && /nearest \d+\.\d\d m/.test(s.text), `${k}: how near it comes`, s.text); fs.rmSync(d, { recursive: true, force: true });
+  await unopened(k);
   await followed(k, +at);
+  await steered(k);
+  await plain(k, +at);
 }
 console.log(`${n - bad} of ${n} checks passed`); process.exitCode = bad ? 1 : 0;

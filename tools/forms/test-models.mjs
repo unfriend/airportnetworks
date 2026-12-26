@@ -14,7 +14,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { story, pack, unpack, fetched, readPDB, F, MAGIC } from './models.mjs';
+import { story, pack, unpack, fetched, molecule, readPDB, F, MAGIC } from './models.mjs';
 import { wanted, locked, closure, norm } from './python.mjs';
 import { make } from './example/models/first.mjs';
 import { scriptReads, tiesList, tieFaults } from '../engine/ties.mjs';
@@ -92,6 +92,23 @@ const scripts = fs.readdirSync(P).flatMap(k => walk(path.join(P, k, 'src')).filt
     const half = path.join(TMP, 'got', 'half.txt'), right = crypto.createHash('sha256').update('a raw file\n').digest('hex'); fs.writeFileSync(half, 'a raw'); const e = thrown(() => fetched(url, half, { list: { [key]: right } }));
     ok(/lies there already.*Move it away and run this again/.test(e) && fs.readFileSync(half, 'utf8') === 'a raw', 'half a file that lies there already is refused, and left as it is', e); ok(fetched(url, path.join(TMP, 'got', 'd.txt'), { list: { [key]: right } }) && !thrown(() => fetched(url, from, { list: { [key]: right } })), 'the right one passes, fetched or there');
   }
+}
+
+// ---- a story's own list of hashes, and what a structure file holds
+{
+  // (a story's script in a folder of the test's own, run as a script is: the address is in no list, then in the story's own, then wrong there)
+  const D = path.join(TMP, 'packages', 'shapes', 'src', 'models'), from = path.join(TMP, 'own.txt'), url = pathToFileURL(from).href, sum = crypto.createHash('sha256').update('its own\n').digest('hex'), run = () => { const r = spawnSync(process.execPath, [path.join(D, 'one.mjs')], { cwd: TMP, encoding: 'utf8' }); return r.stdout + r.stderr; };
+  fs.mkdirSync(D, { recursive: true }); fs.writeFileSync(from, 'its own\n'); fs.writeFileSync(path.join(D, 'one.mjs'), `import { fetched } from ${JSON.stringify(pathToFileURL(path.join(HERE, 'models.mjs')).href)}; fetched(${JSON.stringify(url)}, ${JSON.stringify(from)}); console.log('there');\n`);
+  const own = h => fs.writeFileSync(path.join(D, 'raw.json'), JSON.stringify({ files: { [url.toLowerCase()]: h } })), r1 = run(); own(sum); const r2 = run(); own(sum.replace(/^./, c => (c === '0' ? '1' : '0'))); const r3 = run(); fs.writeFileSync(path.join(D, 'raw.json'), '{}'); const r4 = run();
+  ok(r1.includes(`new here: put "${url.toLowerCase()}": "${sum}" into ${path.join('packages', 'shapes', 'src', 'models', 'raw.json')} (a new file`) && r2 === 'there\n' && /is not the file raw\.json knows/.test(r3) && /raw\.json: \{ "files"/.test(r4), "a story keeps the hashes of its own downloads beside its scripts, and they hold", [r1, r2, r3, r4].join('\n').slice(0, 1500));
+  // (two chains alike and one small molecule, made up)
+  const head = ['data_X', '_struct.title', "'Made up'", '#', '_pdbx_struct_assembly.id 1', '_pdbx_struct_assembly.oligomeric_count 24', '#', 'loop_', ...['group_PDB', 'id', 'type_symbol', 'label_atom_id', 'label_comp_id', 'auth_asym_id', 'auth_seq_id', 'Cartn_x', 'Cartn_y', 'Cartn_z', 'B_iso_or_equiv'].map(c => '_atom_site.' + c)], rows = [];
+  for (const [c, x] of [['A', 0], ['B', 30]]) for (let i = 0; i < 4; i++) rows.push(`ATOM ${rows.length + 1} C CA ${['GLY', 'ALA'][i % 2]} ${c} ${i + 1} ${x + 3 * i} 0 0 10`); for (const x of [0, 2]) rows.push(`HETATM ${rows.length + 1} O O${x} OXY A 90 ${x} 5 0 10`); fs.writeFileSync(path.join(TMP, 'made.cif'), [...head, ...rows, '#', ''].join('\n'));
+  const t = spawnSync(process.execPath, [path.join(HERE, 'structure.mjs'), path.join(TMP, 'made.cif')], { encoding: 'utf8' }).stdout; ok(/made\.cif: Made up/.test(t) && /10 atoms .*, 39 x 5 x 0 Angstrom, 2 chains/.test(t) && /chains A B: 4 residues, 4 atoms, 9 x 0 x 0 Angstrom each/.test(t) && /ligand OXY: 1, 2 atoms each, 2 x 0 x 0 Angstrom, in chain A/.test(t) && /1: 24 chains\. That is a shell/.test(t), 'structure.mjs tells its chains, its ligands, its size and how large the whole is', t);
+  // (a soft body reaches further than any atom's colour)
+  const at = { n: 27, x: [], y: [], z: [], el: Array(27).fill('C') }; for (let i = 0; i < 27; i++) { at.x.push(3 * (i % 3)); at.y.push(3 * (Math.floor(i / 3) % 3)); at.z.push(3 * Math.floor(i / 9)); } const white = m => { let q = 0; for (let v = 0; v < m.col.length; v += 3) if (Math.abs(m.col[v] - .6) < 1e-6) q++; return q; }, o = { cell: 1.6, blur: 3.4, col: i => (at.x[i] < 3 ? [.2, 0, 0] : [0, .2, 0]) }, log = console.log, heard = []; let a, b; console.log = (...x) => heard.push(x.join(' ')); try { a = molecule(at, o); b = molecule(at, { ...o, far: true }); } finally { console.log = log; }
+  let wrong = 0; for (let v = 0; v < b.near.length; v++) { const d = i => (b.pos[3 * v] - at.x[i]) ** 2 + (b.pos[3 * v + 1] - at.y[i]) ** 2 + (b.pos[3 * v + 2] - at.z[i]) ** 2; if (Math.sqrt(d(b.near[v])) > Math.sqrt(Math.min(...at.x.map((x, i) => d(i)))) + 1e-3 && Math.abs(a.col[3 * v] - .6) < 1e-6) wrong++; }
+  ok(white(a) > 20 && white(b) === 0 && !wrong && heard.length === 1 && heard[0].includes(`${white(a)} of `) && /far: true/.test(heard[0]), 'a body so soft that its skin stands far from every atom: said, and coloured with far: true', [white(a), white(b), wrong, heard]);
 }
 
 // ---- the example, through the packer and back

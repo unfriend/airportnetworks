@@ -24,7 +24,7 @@
 //  5. commits (<key>: <sentence>), merges GitHub's dev if it moved on (a conflict in a generated file: GitHub's copy, then
 //     built again; in a source file: stops, the commit kept here), and pushes (never forced; a rejected push: fetch, merge,
 //     build, push once more); prints the test site's address.
-// --dry does 1 to 4, then puts back every file it wrote (it never deletes: a new file is named instead). Never deletes,
+// --dry does 1 to 4 on any branch, says where a real run would stop, then puts back every file it wrote (it never deletes: a new file is named instead). Never deletes,
 // never forces, never rewrites history. No dependencies; Windows too.
 import fs from 'fs';
 import os from 'os';
@@ -100,7 +100,9 @@ const title = story.title || key;
 
 if (rel(gitOut(['rev-parse', '--show-toplevel'])) !== '') stop('run this from the repository\'s own folder (the one with index.html).');
 const branch = gitOut(['rev-parse', '--abbrev-ref', 'HEAD']);
-if (branch !== BRANCH) stop(`you are on the branch "${branch}", not ${BRANCH}. Switch with: git switch ${BRANCH}`);
+// (a dry run goes on where a real one stops, says so there and again at its end: it changes nothing, so it may be asked anywhere)
+const wouldStop = [], halt = (why, then) => { if (!dry) stop(why, then); wouldStop.push(why); say(`(A real run stops here: ${why})`); };
+if (branch !== BRANCH) halt(`you are on the branch "${branch}", not ${BRANCH}. Switch with: git switch ${BRANCH}`);
 if (merging()) stop('a merge is not finished. Ask the maintainer, or finish it (git commit) or give it up (git merge --abort), then run this again.');
 
 // the builds that read this package's sources (as the relay's --build finds them) and the files they write
@@ -130,7 +132,7 @@ function status() {
 const before = status();
 const others = before.filter(x => !mine(x.f) && x.xy !== '??');
 if (others.length && !allowOther) {
-  stop(`files outside ${P} are changed, and this command publishes only your story:\n  ${others.map(x => x.f).join('\n  ')}`,
+  halt(`files outside ${P} are changed, and this command publishes only your story:\n  ${others.map(x => x.f).join('\n  ')}`,
     'If you did not mean to change them, ask the maintainer. If they must go with your change, run it again with --allow-other.');
 }
 const strays = before.filter(x => !mine(x.f) && x.xy === '??');
@@ -150,7 +152,7 @@ const ahead = haveRemote ? +gitOut(['rev-list', '--count', `${remote}..HEAD`]) :
 const unsent = haveRemote && ahead ? gitOut(['diff', '--name-only', `${remote}...HEAD`]).split('\n').filter(Boolean) : [];
 const unsentOthers = unsent.filter(f => !mine(f));
 if (unsentOthers.length && !allowOther) {
-  stop(`commits on this computer that are not on GitHub yet change files outside ${P}:\n  ${unsentOthers.join('\n  ')}`, 'Ask the maintainer, or run it again with --allow-other if they must go with your change.');
+  halt(`commits on this computer that are not on GitHub yet change files outside ${P}:\n  ${unsentOthers.join('\n  ')}`, 'Ask the maintainer, or run it again with --allow-other if they must go with your change.');
 }
 // (a dry run without GitHub says only that: what this computer last fetched is no answer to whether GitHub moved on)
 say(!fetched.ok ? 'Not compared with GitHub: whether its dev has moved on is not known.' : behind ? `GitHub's dev has ${behind} commit(s) this computer does not have yet: they are merged after your change is committed.` : 'This computer has everything GitHub\'s dev has.');
@@ -362,6 +364,7 @@ const idx = JSON.parse(fs.readFileSync(abs('packages/index.json'), 'utf8')), fp 
 
 if (dry) {
   step('Dry run: nothing committed or sent');
+  if (wouldStop.length) say(`A real run would have stopped before this:\n  ${wouldStop.join('\n  ')}\nWithout that:`);
   say(toAdd.length ? `A real run would commit:\n  ${toAdd.join('\n  ')}` : 'There is nothing to commit.');
   if (behind) say(`and merge ${behind} commit(s) from GitHub's dev first.`);
   const put = [], made = [];

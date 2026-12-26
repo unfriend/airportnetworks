@@ -11,7 +11,7 @@ A model script names the kit's folder, then takes it (its own folder's modules g
   from kit import *
 What one story sets otherwise it says once, before it makes anything: settings(simplify='edges', corners='numbers').
 """
-import ctypes, gzip, hashlib, json, multiprocessing as mp, os, re, struct, tempfile, time, urllib.request
+import ctypes, gzip, hashlib, json, multiprocessing as mp, os, re, struct, sys, tempfile, time, urllib.request
 import numba
 import numpy as np
 from scipy.spatial import cKDTree
@@ -358,9 +358,14 @@ def data_file(script, name):
 _raw = lambda url: url.lower().removesuffix('.gz')   # (an address as raw.json has it: the entry is the same, zipped or not)
 RAW = os.environ.get('MODELS_RAW') or os.path.join(tempfile.gettempdir(), 'networks-raw')   # (raw files go outside the repository: here, unless a script says where)
 _LIST, _SEEN = {}, set()
+def _own():
+    d = os.path.dirname(os.path.abspath(sys.argv[0])) if sys.argv and sys.argv[0] else ''
+    return os.path.join(d, 'raw.json') if os.path.basename(d) == 'models' else ''
 def _held(url, path):
     """The sha256 raw.json has for this address (None: it is new there), and this file's own."""
-    if not _LIST: _LIST.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raw.json')))['files'])
+    if not _LIST:   # (a story's own raw.json beside its script, for what that story alone fetches; the kit's own over it)
+        for f in (_own(), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raw.json')):
+            if f and os.path.exists(f): _LIST.update(json.load(open(f))['files'])
     b = open(path, 'rb').read()
     if b[:2] == b'\x1f\x8b':
         try: b = gzip.decompress(b)
@@ -381,7 +386,6 @@ def fetch(url, to=None):
     want, got = _held(url, at)
     if want and want != got: raise SystemExit(f'{to} lies there already, but it is not the file raw.json knows for {url} (sha256 {got}, raw.json {want}): half a download, or another version of it. Move it away and run this again: it is then fetched anew' if there
         else f'{url} is not the file it was (sha256 {got}, raw.json {want}): look at {at} and at what the source says has changed; if it is right, put the new number there')
-    if not there:
-        if not want: print(f'new here: put "{_raw(url)}": "{got}" into tools/forms/raw.json', flush=True)
-        os.replace(at, to)
+    if not want: print(f'new here: put "{_raw(url)}": "{got}" into ' + (f'{os.path.relpath(_own())}, {{ "files": {{ ... }} }}' if _own() else 'the raw.json beside your script, { "files": { ... } }'), flush=True)
+    if not there: os.replace(at, to)
     _SEEN.add(to); return to

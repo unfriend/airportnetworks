@@ -20,7 +20,8 @@
 // warning).
 // Since 25 December 2026 it looks at the running story too (look.mjs): a picture of one colour and a control nothing follows
 // fail; a view that holds nothing, a leap of the view, a moment that differs when jumped to, a set never shown and words changed
-// since the recording (tools/voice/words.mjs) are warnings; the panel is painted in every explore scene; and an error names the
+// since the recording (tools/voice/words.mjs) are warnings, and so is a control of explore mode that moves nothing (each is given its other values in
+// every scene: neither the params, the picture nor the words change); the panel is painted in every explore scene; and an error names the
 // author's own file and line (where.mjs). CHECK_NUMBERS=<file> (the environment) writes what was measured there, as JSON.
 // A story with more than one language (T1): the page's switch and the headset's lang:<code> regions found, each other
 // language put on (setLang, not kept), its words changed and both panels painted in the story and in explore mode, then
@@ -44,6 +45,7 @@ import { strip, lint } from './lint.mjs';
 import { shellRelease } from '../lib/shell.mjs';
 import { fingerprint } from '../lib/fingerprint.mjs';
 import { args as parseFlags } from '../lib/args.mjs';
+import { whyNot } from '../lib/refused.mjs';
 import { sources } from './where.mjs';
 import { looker } from './look.mjs';
 import { named as namedIn, wrong, nearest, unshown, namesOf, NAME_TODO } from '../engine/names.mjs';
@@ -225,6 +227,11 @@ for (const r of all) {
 if (total > 64 * MB) fail(show, `${(total / MB).toFixed(1)} MB: a package may be 64 MB at most`);
 if (!all.includes('README.md')) warn(show, 'no README.md (who made it, what it shows, its data and the permission to show it)');
 for (const r of served) if (r.split('/').length > 5) warn(`${show}/${r}`, 'more than 4 folders deep: not listed in the index, not served');
+// (a model file is fetched by everybody who opens the story, whether a scene draws it or not: a film story's load asks for every data/*.bin)
+{
+  const main = all.includes('main.js') ? fs.readFileSync(path.join(base, 'main.js'), 'utf8') : '';
+  for (const f of /\bMODELS\./.test(main) ? all.filter(f => /^data\/[\w-]+\.bin$/.test(f)) : []) { const n = f.slice(5, -4); if (!new RegExp(`['"\`/]${n}['"\`.]`).test(main)) warn(`${show}/${f}`, `nothing in the story names '${n}' (MODELS.prep('${n}'), MODELS.geo('${n}', ..)), and every visitor fetches its ${Math.round(fs.statSync(path.join(base, f)).size / 1024)} KB: it may go, with the script that makes it`); }
+}
 if (all.includes('icon.png')) {
   const b = fs.readFileSync(path.join(base, 'icon.png')), w = b.length > 24 ? b.readUInt32BE(16) : 0, h = b.length > 24 ? b.readUInt32BE(20) : 0;
   if (b.toString('latin1', 1, 4) !== 'PNG') fail(`${show}/icon.png`, 'not a PNG');
@@ -661,6 +668,11 @@ async function load() {
     const near = n => { const L = (N.names && N.names.params) || [], g = nearest(n, L.filter(x => x.split('_')[0] === n.split('_')[0])); return g ? ` (did you mean ${g}?)` : ''; };
     for (const [who, n, k, sc] of lost.values()) fail(at, `explore scene ${sc}: ${who} drives ${n}, which no set has as a param${near(n)}: the control moves and nothing in the picture follows. Write the param's name as the set's params have it, or add it there`);
     for (const [k, n, sc] of never.values()) warn(at, `explore scene ${sc}: the update of the set ${k} reads ${n}, which no set has as a param${near(n)}: it is undefined there, so what it should move stands still`);
+    const dead = Object.keys(N.controls).filter(n => N.controls[n] === false);
+    for (const n of dead) warn(at, `explore mode's control ${n} moves nothing: whatever value it is given, the params, the picture and the words stay as they are (a field of XDEF needs its param, or the story's own code that reads X.${n.split(': ').pop()}; tools/packages/look.mjs, controls)`);
+    // (its card says how long it is: written by hand, and it stays behind when the words change)
+    const len = /\b(\d+):(\d\d)\b/.exec(String(sj.len || '')), mmss = `${Math.floor(N.T / 60)}:${String(Math.floor(N.T) % 60).padStart(2, '0')}`;
+    if (len && N.T > 0 && Math.abs(60 * +len[1] + +len[2] - N.T) > 2) warn(`${show}/story.json`, `"len": ${JSON.stringify(sj.len)}, but the story runs ${mmss}: write ${JSON.stringify(sj.len.replace(len[0], mmss))}`);
     if (N.seen) for (const h of HIDDEN) if (!N.seen.includes(h.set)) warn(show, h.text);
     if (process.env.CHECK_NUMBERS) fs.writeFileSync(process.env.CHECK_NUMBERS, JSON.stringify({ ...N, words: READ_NOW }));   // (what was measured, for whoever sets the limits)
   };
@@ -748,13 +760,13 @@ async function load() {
       const wait = p.waitForFunction(k => {
         if (typeof HOST !== 'object') return false;
         if (HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done')) return 'loaded';
-        const m = HOST.packages && HOST.packages.get(k);
-        return m && m.refused ? 'refused' : false;
+        const m = HOST.packages && HOST.packages.get(k), t = (document.getElementById('ldLine') || {}).textContent || '';
+        return m && m.refused ? 'refused' : !HOST.busy && !HOST.cur && /needs a newer version of the app|^Could not load|'s file did not/.test(t) ? t : false;
       }, name, { timeout: 180000 }).then(h => h.jsonValue());
       wait.catch(() => {});
       const got = await Promise.race([wait, brokeP.then(() => 'error')]);
       if (got === 'error') { await settle(500); stopped = true; throw new Error(''); }
-      if (got === 'refused') throw new Error(`the shell refuses the story (its card says it needs a newer version of the app: story.json's api, needs or engine is beyond this app's)`);
+      if (got !== 'loaded') throw new Error(whyNot(root, name, got, base));
       // (loaded: an error from here on is named after the load, up to the first chapter, and no longer stops the check)
       phase = 'after it loads';
       const T = await p.evaluate(() => HOST.cur.peek('T_END'));

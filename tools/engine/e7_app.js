@@ -1315,6 +1315,6 @@ function labelEnd() { return GL.wide && TRIP.ladder && TRIP.ladderOn >= .02 ? TR
 // Nothing outside a bench job. (What it hid is kept on itself: the load's own frames come before a variable down here is there)
 function benchHide(list) {
   if (!list && !benchHide.last) return; const L = (',' + list + ',').toLowerCase();
-  for (const k of SET_ORDER) { const g = GL.sets[k] && GL.sets[k].group; if (!g) continue; g.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) { const off = !!list && (L.includes(',' + k + ',') || L.includes(',' + k + '.' + (o.name || '').toLowerCase() + ',')); o.layers.mask = off ? 0 : o.userData.lay0 || (o.userData.lay0 = o.layers.mask || 1); } }); }
+  for (const k of SET_ORDER) { const g = GL.sets[k] && GL.sets[k].group; if (!g) continue; g.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) { const off = !!list && (L.includes(',' + k + ',') || L.includes(',' + k + '.' + (o.name || '').toLowerCase() + ',')); if (o.userData.lay0 === undefined) o.userData.lay0 = o.layers.mask; o.layers.mask = off ? 0 : o.userData.lay0; } }); }
   benchHide.last = list;
 }

@@ -53,6 +53,8 @@ let ids = [...TIMES.keys()];
 const only = val('--blocks', null);
 if (only) {
   const want = only.split(',').map(s => s.trim()).filter(Boolean), unknown = want.filter(w => !ids.includes(w));
+  // (a story on no set of cards has no block: how to give it one for the run)
+  for (const w of unknown) if (/^[\w-]+$/.test(w) && fs.existsSync(path.join(ROOT, 'packages', w, 'story.json'))) console.log(`${w} is on no set of cards ("list": "hidden"), so it has no block: write "list": "experiments" into packages/${w}/story.json and run node tools/packages/scan.mjs, run its block, then put both back`);
   if (unknown.length) { console.log('no such block: ' + unknown.join(', ') + '\nthe blocks:\n  ' + ids.join('\n  ')); process.exit(2); }
   ids = ids.filter(id => want.includes(id));
 }

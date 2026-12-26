@@ -1606,8 +1606,8 @@
       "needs": 407,
       "engine": 1,
       "aside": true,
-      "fp": "8d8f74227586af34",
-      "bytes": 13905191,
+      "fp": "6adb162ced0a88ed",
+      "bytes": 13905192,
       "files": {
         "audio/narration.mp3": "005b6c4dde16343a",
         "data/bench.bin": "3930b317b51a72a1",
@@ -1621,7 +1621,7 @@
         "data/people.bin": "12ccc1bed1cefcab",
         "data/place.bin": "560c2aedbfbd6904",
         "data/room.bin": "4526a29a3c835ad3",
-        "data/shaders.bin": "ca520d99f7c1c898",
+        "data/shaders.bin": "8f37456c756f9868",
         "icon.png": "8e628708783cfebf",
         "main.js": "f26103dbf97feb2e",
         "minis.js": "35e5689fd3438597",
@@ -1951,11 +1951,11 @@
       "earlier": true,
       "needs": 407,
       "engine": 1,
-      "fp": "77a49a2d5c391e70",
-      "bytes": 506706,
+      "fp": "d65804d93c30ad38",
+      "bytes": 506704,
       "files": {
         "data/blood.bin": "0c18be12e8572aea",
-        "main.js": "e00c76cc8220fea8",
+        "main.js": "a3b50382ced63a8a",
         "story.json": "3375748676bcbf74"
       }
     },

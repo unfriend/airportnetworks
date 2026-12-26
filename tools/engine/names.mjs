@@ -12,6 +12,8 @@
 //   named(src, tld)              every view, control, value and place the story names in words: [{ what, set, name, key, file, line, call }]
 //   declared(sets)               what the sets' text declares: { views, controls, params, anchors }, each a Map(set -> names, or null)
 //   nearest(name, list)          the name of the list a misspelt one is closest to, or ''
+//   scriptFaults(src, sets, tld) what a story takes from its script, its words and the engine by name and has not: { out, warn } (marks, stops,
+//                                the words of tempo, chips, labels and the ruler, params read, hooks)
 // The rule: what the text does not say for sure is unknown (null), and nothing unknown is refused: a name given by a variable; a
 // set whose object is not the one written out where the set is made (with its update), or goes through a function that names
 // what it gives; views, controls, values and params changed after they are written, in the set or by another file; a story's
@@ -22,6 +24,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { strip } from '../packages/lint.mjs';
 import { isFilm } from './groups.mjs';
+import { HOOKS, STATED } from './hooks.mjs';
 
 // a text read: code (its comments blanked) and bare (its strings' and patterns' words blanked too: every bracket and name left is
 // code), as long as the text itself. The last one is kept: a story's sets are a long text, asked for by each check here
@@ -65,11 +68,11 @@ function fields(T, i) {
 const word = s => { const m = /^\s*(['"])([^'"\\\n]+)\1\s*$/.exec(s); return m ? m[2] : null; };
 const lineOf = (t, i) => t.slice(0, i).split('\n').length;
 const oneLine = s => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > 90 ? t.slice(0, 87) + '...' : t; };
+// how many slips one name is from another (two letters swapped count as one)
+export const slips = (a, b) => { const D = [Array.from({ length: b.length + 1 }, (_, j) => j)]; for (let i = 1; i <= a.length; i++) { const q = D[i] = [i]; for (let j = 1; j <= b.length; j++) { q[j] = Math.min(D[i - 1][j] + 1, q[j - 1] + 1, D[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) q[j] = Math.min(q[j], D[i - 2][j - 2] + 1); } } return D[a.length][b.length]; };
 export function nearest(name, list) {
-  // (two letters swapped count as one slip)
-  const dist = (a, b) => { const D = [Array.from({ length: b.length + 1 }, (_, j) => j)]; for (let i = 1; i <= a.length; i++) { const q = D[i] = [i]; for (let j = 1; j <= b.length; j++) { q[j] = Math.min(D[i - 1][j] + 1, q[j - 1] + 1, D[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) q[j] = Math.min(q[j], D[i - 2][j - 2] + 1); } } return D[a.length][b.length]; };
   let best = '', d = Infinity;
-  for (const n of list) { const x = dist(String(name).toLowerCase(), String(n).toLowerCase()); if (x < d) { d = x; best = n; } }
+  for (const n of list) { const x = slips(String(name).toLowerCase(), String(n).toLowerCase()); if (x < d) { d = x; best = n; } }
   // (a param's set, ring_, is the same in every one of them: only what follows it counts)
   return d <= Math.max(1, Math.floor(String(name).replace(/^[a-z0-9]+_(?=.)/i, '').length / 3)) ? best : '';
 }
@@ -264,8 +267,8 @@ export function wrong(n, views, controls, places) {
 export const NAME_TODO = {};
 // the build's own call: { out: what it refuses, warn: what it says }
 export function namesOf(key, src, sets, tld) {
-  const all = nameFaults(src, sets, tld), todo = NAME_TODO[key] || [], known = m => todo.some(t => m.includes(t));
-  return { out: all.filter(m => !known(m)), warn: [...all.filter(known), ...todo.filter(t => !all.some(m => m.includes(t))).map(t => `NAME_TODO in tools/engine/names.mjs still lists "${t}", which is mended: take the entry out`)] };
+  const script = scriptFaults(src, sets, tld), all = [...nameFaults(src, sets, tld), ...script.out], todo = NAME_TODO[key] || [], known = m => todo.some(t => m.includes(t));
+  return { out: all.filter(m => !known(m)), warn: [...all.filter(known), ...script.warn, ...todo.filter(t => !all.some(m => m.includes(t))).map(t => `NAME_TODO in tools/engine/names.mjs still lists "${t}", which is mended: take the entry out`)] };
 }
 // ---- what the build refuses
 export function nameFaults(src, sets, tld, pre = '') {
@@ -283,6 +286,85 @@ export function nameFaults(src, sets, tld, pre = '') {
     if (have && p.name !== p.set + '_a' && !have.includes(p.name) && said(p.name) <= P.filter(q => q.name === p.name).length) out.push(`${place(pre, p)}: ${noParam(p.how, p.name, p.set, have)}`);
   }
   return [...new Set(out)];
+}
+// ---- what a story takes by name from its script (sets/way.js, written by tools/story/score.mjs), from its words (text.json) and from the engine
+// A mark or a stop the script gives no more would be undefined somewhere in the engine; words that are not there show as their key; a param read that no set has is NaN in the picture;
+// a function whose name is a letter off one the engine asks for is never called. out: refused, warn: said (what the text alone cannot say for sure)
+export function scriptFaults(src, sets = '', tld = null, files = ownFiles(src), D = known(sets, files)) {
+  const out = [], warn = [], file = f => { try { return fs.readFileSync(path.join(src, f), 'utf8'); } catch (e) { return ''; } }, words = (t => { try { return JSON.parse(t).strings || null; } catch (e) { return null; } })(file('text.json'));
+  const way = file('sets/way.js'), made = way.startsWith('// Written by node tools/story/score.mjs'), given = n => { const m = new RegExp(`^const ${n} = (\\{.*\\});$`, 'm').exec(way); return m ? JSON.parse(m[1]) : {}; };
+  const G = { MARK: given('MARK'), STOPS: given('STOPS') }, mine = files.filter(f => f.file !== 'src/sets/way.js'), where = (f, i) => `${f.file}:${lineOf(f.code, i)}`, like = (n, list) => { const g = nearest(n, list); return g ? ` (did you mean ${g}?)` : ''; };
+  // the declaration of n among the story's files: [file, from, to, where its value begins], or null
+  const declOf = n => { for (const f of mine) { const m = new RegExp(`(?<![\\w$.])(?:function\\*?\\s+${n}\\s*(?=\\()|${n}\\s*=(?![=>])\\s*)`).exec(f.bare); if (m) return [f, m.index, endOf(f.bare, m.index + m[0].length), m.index + m[0].length]; } return null; };
+  // the list a piece of code is, or names: [[file, from, to] of each entry], null where it is not written out
+  const listAt = (f, a, b) => {
+    const t = f.bare.slice(a, b), n = /^\s*([A-Za-z_][\w]*)\s*$/.exec(t); if (n) { const d = declOf(n[1]); return d && d[0].bare[d[3]] === '[' ? listAt(d[0], d[3], d[2]) : null; }
+    const i = a + /^\s*/.exec(t)[0].length, P = f.bare[i] === '[' ? pieces(f.bare, i + 1) : null; return P && P.list.map(([x, y]) => [f, x, y]);
+  };
+  // each entry's first word, of [['cell', ...], ...]: [word, file, place]
+  const firsts = L => (L || []).flatMap(([f, x, y]) => { const E = listAt(f, x, y), w = E && E.length ? word(E[0][0].code.slice(E[0][1], E[0][2])) : null; return w ? [[w, f, E[0][1]]] : []; });
+  const needWords = (pre, w, at, how) => { if (words && !words[pre + w]) out.push(`${at}: ${how}, and src/text.json has no "${pre}${w}"${like(w, Object.keys(words).filter(k => k.startsWith(pre) && !k.endsWith('.is')).map(k => k.slice(pre.length)))}: it would show as its key. Write the words there, or the right name here`); };
+  // marks and stops
+  const hand = mine.some(f => /(?<![\w$.])wayHand\(/.test(f.bare));   // (without any stop: said once, below)
+  if (made) for (const f of mine) {
+    const ask = (from, n, i) => { if (n in G[from] || n in {}) return; const all = Object.keys(G[from]); if (from === 'STOPS' && !all.length && hand) return; out.push(`${where(f, i)} goes by ${from}.${n}, but src/script.mjs gives no ${from === 'MARK' ? 'mark' : 'stop'} of that name${like(n, all)} (it has: ${all.join(', ') || 'none'})`); };
+    for (const m of f.code.matchAll(/(?<![\w.$])(MARK|STOPS)\s*(?:\??\.\s*([\w$]+)|\[\s*(['"])([^'"\n]+)\3\s*\])/g)) if (f.bare.startsWith(m[1], m.index)) ask(m[1], m[2] || m[4], m.index);
+    for (const m of f.bare.matchAll(/\{([^{}]*)\}\s*=\s*(MARK|STOPS)(?![\w$.[])/g)) for (const x of m[1].matchAll(/(?:^|,)\s*([\w$]+)/g)) ask(m[2], x[1], m.index + 1 + x.index + x[0].length - x[1].length);
+  }
+  // the lines panelSays speaks of, there or in a list of its own that it names
+  const says = declOf('panelSays');
+  if (says && words) {
+    const chapters = new Set(((tld && tld.chapters) || []).map(c => c.key)), lines = Object.keys(words).filter(k => chapters.has(k.split('.')[0]) && !k.endsWith('.say')), seen = new Set(['panelSays']), todo = [says];
+    for (let d; (d = todo.shift());) {
+      const [f, a, b] = d;
+      for (const m of f.code.slice(a, b).matchAll(/(['"])([a-z][\w-]*\.[\w-]+)\1/g)) if (!words[m[2]] && (d === says || chapters.has(m[2].split('.')[0]) || nearest(m[2], lines))) out.push(`${where(f, a + m.index)}: panelSays speaks of the line ${m[2]}, which src/script.mjs does not have${like(m[2], lines)}`);
+      for (const m of f.bare.slice(a, b).matchAll(/(?<![\w$.])[A-Za-z_]\w*/g)) if (!seen.has(m[0])) { seen.add(m[0]); const e = declOf(m[0]); if (e && e[0].file !== 'src/sets/data.js') todo.push(e); }
+    }
+  }
+  // a number written out, or worked out from marks and stops: MARK.dive + 1.2; undefined where the text alone does not say it
+  const valueOf = t => { const x = t.replace(/(?<![\w.$])(MARK|STOPS)\.([\w$]+)/g, (m, o, n) => (n in G[o] ? `(${G[o][n]})` : 'x')).trim(); if (!x || !/^(?:[\d.]+(?:e[-+]?\d+)?|[-+*/()\s])+$/i.test(x)) return undefined; try { const v = Function(`return (${x});`)(); return Number.isFinite(v) ? v : undefined; } catch (e) { return undefined; } };
+  const nums = (f, L) => L.map(([x, y]) => valueOf(f.code.slice(x, y))), ends = tld && tld.chapters && tld.chapters.length ? tld.chapters[tld.chapters.length - 1].b : Infinity, s1 = x => +x.toFixed(2);
+  const window = (a, b, at, what) => { if (a === undefined || b === undefined) return; if (b <= a) out.push(`${at}: ${what} from ${s1(a)} to ${s1(b)} s: never, since the second moment must be the later one`); else if (a >= ends) out.push(`${at}: ${what} from ${s1(a)} s on: never, since the story ends at ${s1(ends)} s`); };
+  // what the script's way names and the file that makes the way does not give; a way for explore mode without a stop
+  { const N = /^const WAY = \(\{ ([^}]*) \}\) =>/m.exec(way), uses = N && made ? N[1].split(',').map(x => x.trim()).filter(Boolean) : [];
+    if (uses.length) for (const f of mine) for (const m of f.bare.matchAll(/(?<![\w$.])WAY\(\s*\{/g)) { const F = fields(f, m.index + m[0].length); if (!F || /\.\.\./.test(f.bare.slice(m.index, endOf(f.bare, m.index + m[0].length)))) continue; for (const n of uses) if (!F.has(n)) out.push(`${where(f, m.index)} makes the way of the view without ${n}, which src/script.mjs names (way: { names })${like(n, [...F.keys()])}: give it its place in metres there, WAY({ ..., ${n}: [x, y, z] })`); }
+    if (made && !Object.keys(G.STOPS).length) for (const f of mine) for (const m of f.bare.matchAll(/(?<![\w$.])wayHand\(/g)) out.push(`${where(f, m.index)}: explore mode's way goes from stop to stop, and src/script.mjs gives none: [2, 'stop', '<name>'] on the line where each place is reached, and its words, ctl.<name>, in src/text.json`); }
+  // a level shown at no time
+  for (const f of mine) for (const m of f.bare.matchAll(/(?<![\w$.])when\s*:\s*(?=\[)/g)) for (const [g, x, y] of listAt(f, m.index + m[0].length, endOf(f.bare, m.index + m[0].length)) || []) { const E = listAt(g, x, y); if (E && E.length > 1) window(...nums(g, E.slice(0, 2).map(e => e.slice(1))), where(g, x + /^\s*/.exec(g.bare.slice(x, y))[0].length), 'this level shows'); }
+  // the words of the ruler (its marks, how fast time runs), of a scene's labels and of explore mode's chips
+  for (const f of mine) {
+    for (const m of f.bare.matchAll(/(?<![\w$.])wayRuler\(/g)) {
+      const A = pieces(f.bare, m.index + m[0].length), o = A && A.list[1], F = o && /^\s*\{/.test(f.bare.slice(...o)) ? fields(f, f.bare.indexOf('{', o[0]) + 1) : null; if (!F) continue;
+      if (F.has('marks')) for (const [w, g, i] of firsts(listAt(f, ...F.get('marks')))) needWords('mark.', w, where(g, i), `the ruler has a mark '${w}'`);
+      // (a thing on the ladder needs a size, and one between its two ends, or a little over them)
+      if (F.has('marks')) for (const [g, x, y] of listAt(f, ...F.get('marks')) || []) {
+        const E = listAt(g, x, y); if (!E || E.length < 2) continue; const m1 = valueOf(g.code.slice(E[1][1], E[1][2])), end1 = (n, d) => (F.has(n) ? valueOf(f.code.slice(...F.get(n))) : d), top = end1('top', 7), bot = end1('bot', -9), w = word(g.code.slice(E[0][1], E[0][2])), l = Math.log10(m1); if (m1 === undefined || top === undefined || bot === undefined) continue;
+        if (!(m1 > 0)) out.push(`${where(g, E[1][1])}: the ruler's mark '${w}' is ${m1} m long: its size in metres belongs there`); else if (l > top + .5 || l < bot - .5) out.push(`${where(g, E[1][1])}: the ruler's mark '${w}', ${m1} m, is off the ladder, which goes from 10^${top} to 10^${bot} m: another thing, or another end (${l > top ? 'top' : 'bot'}: ${l > top ? Math.ceil(l) : Math.floor(l)})`);
+      }
+      if (made && F.has('tempo') && /^\s*TEMPO\s*$/.test(f.bare.slice(...F.get('tempo')))) for (const x of new Map([...((/^const TEMPO = (.*);$/m.exec(way) || [])[1] || '').matchAll(/\[([\d.-]+), '([^']+)'\]/g)].reverse().map(x => [x[2], x[1]]))) needWords('pace.', x[0], 'src/script.mjs', `from ${x[1]} s on it says how fast time runs, '${x[0]}'`);
+    }
+    for (const m of f.bare.matchAll(/(?<![\w$.])([A-Za-z_]\w*)\.names\(/g)) {
+      const d = declOf(m[1]), A = d && /^wayPath\(/.test(d[0].bare.slice(d[3], d[2])) ? pieces(f.bare, m.index + m[0].length) : null; if (!A || !A.list[1]) continue;
+      for (const [w, g, i] of firsts(listAt(f, ...A.list[1]))) needWords('lbl.', w, where(g, i), `the scene has a label '${w}'`);
+      for (const [g, x, y] of listAt(f, ...A.list[1]) || []) { const E = listAt(g, x, y); if (E && E.length > 3) window(...nums(g, E.slice(2, 4).map(e => e.slice(1))), where(g, E[2][1] + /^\s*/.exec(g.bare.slice(E[2][1], E[2][2]))[0].length), `the label ${word(g.code.slice(E[0][1], E[0][2])) || (g.code.slice(E[0][1], E[0][2])).trim().slice(0, 30)} shows`); }
+    }
+    for (const m of f.bare.matchAll(/(?<![\w$.])([A-Za-z_]\w*)\s*=\s*wayHand\(/g)) if (made && mine.some(g => new RegExp(`(?<![\\w$.])${m[1]}\\.stops(?![\\w$])`).test(g.bare))) for (const k of Object.keys(G.STOPS)) needWords('ctl.', k, 'src/script.mjs', `it has a stop '${k}', a chip in explore mode (${m[1]}.stops)`);
+  }
+  // a param read, S.<set>_<name>, that its set has not and nothing gives (S, the params of the moment; another object's names may be anything)
+  const code = [read(sets).code, ...files.map(f => f.code)].join('\n'), sent = new Set([...((tld && tld.ev) || []).map(e => e && e.on), ...Object.keys((tld && tld.start) || {})]), told = new Set();
+  for (const f of mine) for (const m of f.bare.matchAll(/(?<![\w$.])(XS|S)\.([a-z][a-z0-9]*_\w+)(?![\w$])(?!\s*(?:[-+*/]|\*\*|\|\||&&|\?\?)?=(?!=))/g)) {
+    const p = m[2], of = [...D.params.keys()].filter(k => p.startsWith(k + '_')).sort((a, b) => b.length - a.length)[0], have = of && D.params.get(of), rest = of && p.slice(of.length); if (!have || rest === '_a' || have.includes(p) || sent.has(p) || told.has(f.file + p)) continue;
+    told.add(f.file + p); if (new RegExp(`(?<![\\w$])${p}['"]?\\s*(?::|[-+*/|&?]*=(?!=))|(['"\`])${p}\\1|(['"\`}])${rest}['"\`]`).test(code)) continue;
+    out.push(`${where(f, m.index)} reads ${m[1]}.${p}, which the set ${of} has no param of${like(p, have)} (its params are ${have.join(', ') || 'none'}) and nothing gives: it would be no number. Write one of these, or add ${p} to the set's params`);
+  }
+  // a function or a value whose name is nearly one the engine asks for, and which nobody calls
+  const asked = [...Object.values(HOOKS).flatMap(o => Object.keys(o)), ...Object.keys(STATED)], times = n => mine.reduce((s, f) => s + (f.bare.match(new RegExp(`(?<![\\w$])${n}(?![\\w$])`, 'g')) || []).length, 0);
+  for (const f of mine) for (const m of f.bare.matchAll(/^(?:(?:async )?function\*? |const |let |var )([A-Za-z_]\w*)\s*(?=[=(])/gm)) {
+    const n = m[1], g = asked.includes(n) ? '' : nearest(n, asked); if (!g || times(n) > 1 || new RegExp(`(?<![\\w$])${n}(?![\\w$])`).test(engineText())) continue;
+    if (slips(n.toLowerCase(), g.toLowerCase()) < 2) out.push(`${where(f, m.index)}: ${n} is called by nobody: the name the engine asks for is ${g} (did you mean that?). Write it so, or take ${n} out`);
+    else if (slips(n.toLowerCase(), g.toLowerCase()) === 2) warn.push(`${where(f, m.index)}: ${n} is used nowhere; the engine asks a story for ${g}, if that is what it should be`);
+  }
+  return { out: [...new Set(out)], warn: [...new Set(warn)] };
 }
 // ---- the params the timeline moves, or starts with, that nothing can read: no set declares one of that name, and it stands nowhere in the story's code or the
 // engine's (its comments left out), whole or put together from a set's name and '_<rest>'. Of a set whose params are not known for sure nothing is said

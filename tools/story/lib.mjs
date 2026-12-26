@@ -6,6 +6,7 @@
 //   readDecl(text, at)  tools.json read and checked: { decl, bad: [sentences] }; a field nobody reads is a fault
 //   momentsOf(S, at, n) the story seconds to look at: --at's, else the story's own (tools.json, at), else its chapters' middles
 //   timesOf(S, V)       the moments of a tool that takes --at or --every: never none
+//   finer(D, look)      more moments between those that were looked at, where something is near (seat.mjs)
 //   told                a line of progress on the error output, so a result can still be piped
 import fs from 'node:fs';
 import path from 'node:path';
@@ -85,6 +86,15 @@ export function timesOf(S, V) {
   if (V.every === undefined) return momentsOf(S, V.at);
   if (V.at !== undefined) fail('--at or --every, not both');
   const L = Array.from({ length: Math.floor(S.end / V.every) + 1 || 0 }, (_, i) => i * V.every); if (!L.length) fail(`${S.key} does not say how long it is: give --at <story seconds>`); return L;
+}
+
+// between moments D ([[s, metres], ..], in order) that were looked at, where something is near: the gap between two is halved, and halved again down to .4 s,
+// while one of its ends is nearer than the rule, .35 m, and a tenth of a metre more for each second of the gap. look(s) gives the metres; returns how many more it asked
+export async function finer(D, look) {
+  let n = 0;
+  const go = async (a, b) => { if (b[0] - a[0] <= .4 || Math.min(a[1], b[1]) >= .35 + (b[0] - a[0]) / 10) return; const s = (a[0] + b[0]) / 2, m = [s, await look(s)]; n++; await go(a, m); await go(m, b); };
+  for (let i = 1; i < D.length; i++) await go(D[i - 1], D[i]);
+  return n;
 }
 
 // ---- a tool's command line: node tools/story/<name>.mjs <key> [flags]

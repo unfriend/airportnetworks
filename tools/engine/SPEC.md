@@ -4172,6 +4172,63 @@ What a set asks of it (`FX.of(set)` is the set's own light; colours are written 
 finished. A set says its backdrop in `mood: { top, low, pool, size, .. }` (`FX.moodOf` its defaults) and frames between two sets
 mix theirs. Each number and what it costs a headset stands beside its line in `e1_head.js`.
 
+**The numbers of each maker.** `o` is what the second argument may hold; one of another kind than its form stops the story with the
+maker's name, what was given and what it wants. A length is in the set's own units, or in view units where the table says so (the view
+stands some four of them off); a share is 0 to 1. `{ value }` is an object kept by the set, whose `value` its `update` changes.
+
+| In `o` | For | Form | Unstated | What one sees |
+| --- | --- | --- | --- | --- |
+| `geo` | solid, glass | a geometry, `MODELS.geo(..)` or `FX.inst(..)` | always give it | the shape, with its baked shade |
+| `col` | solid, glass, floor | `'#a8242c'` or `[r, g, b]`, each 0 to 1, as on a screen | white | its colour, times the model's own |
+| `rough` | solid, glass, floor, beads | share | .5; floor .45; beads .35 | 0 a mirror, .3 lacquer, .6 skin, 1 chalk |
+| `metal` | solid, beads | share | 0 | no colour but in what it mirrors |
+| `coat` | solid, beads | share | 0 | a clear wet skin over it |
+| `thin` | solid, beads | 0 to 1, or more | 0 | light from behind shines through it, in its colour |
+| `wrap` | solid, beads | share | 0; beads .15 | light reaches round its edge: flesh, wax, foam |
+| `emi` | solid, glass | `[r, g, b]` in linear light (1 is white, more glows under the lens), or `'#hex'` | none | it shines by itself, in the dark too |
+| `map` | solid | a texture on the model's `aUv` | none | a picture on it |
+| `grain` | solid | `{ tile, scale, bump, col, rough }`: which of the eight, how many to a unit, how deep, how much in the colour and in the gloss | none | pores, fibres, dust: close up only |
+| `side` | solid, glass | `THREE.DoubleSide` .. | the front | the inside of what is open |
+| `cover`, `edge`, `shine` | glass | shares | .04, .35, 1 | the tint face on and at the rim; how much it mirrors |
+| `r`, `y`, `gloss` | floor | lengths; a share | 2.2, 0, 1 | how wide it is, how high it lies, how much it mirrors |
+| `shade(x, z)`, `pool(x, z)` | floor | functions: `[open, sun]`; a share | all open; a soft disc | the shadow lying on it; where the light lies |
+| `minPx` | beads, links, threads | pixels, half a bead or a thread | .8 | thinner things keep this width and grow dimmer |
+| `maxPx` | links, threads | pixels, half a thread | 5 | a thread near the eye is no wider: dear in a headset |
+| `glow` | beads | a number | 1.6 | how bright the own light of a bead is (`iCol`'s fourth) |
+| `light` | links, threads, glow | a number | 1 | how bright all of them are |
+| `hot` | links, threads | share | 0 | a white core in the thread |
+| `pulse` | links, threads | `[turns a second, pulses a thread, how short, how bright]` | none | light runs along it, from its beginning (`[.2, 1, 200, 3]`: one short bright one every five seconds; a larger third number is shorter) |
+| `fall` | glow | a number | 14 | large: a small bright middle; small: a wide soft disc |
+| `adds`, `deep`, `split` | beads | true or false | false, false, true | come and go as light; balls that cut into each other (dear); small ones lit more cheaply |
+| `order` | beads, links, threads, glow | a whole number | 0; beads that add 59, threads 60, glow 62 | a higher one is drawn later, over the others |
+| `part` | all, with `FXMELT` | `{ value: 0 to 1 }` | 1 | this thing alone melts in and out, its set's share besides |
+| `near` | solid, glass, with `FXMELT` | view units from your seat; on a page from the camera | none | what is nearer is cut away with a clean edge |
+| `gone`, `hole` | the same | `{ value: new THREE.Vector4(x, y, z, radius) }`, the set's frame, view units | none | nothing outside the ball; nothing inside it |
+| `soft`, `free`, `flat` | the same | true | false | a cut of the thing's own (`fxCov`); never before the panel; never thinned out (cheaper) |
+
+`near` goes by the camera on a page, and that stands further off where the picture is narrow: on an upright phone twice as far (`GL.fit`
+times), so `near` cuts nothing there, and you look at the back of a wall. Where a cut must open the view, drive it by the view's own
+size (`gone`, `hole`, or a `part` that goes by `TRIP`'s width at that second), never by `near` alone.
+
+What the arrays hold (`e.at.<name>` of what a maker gives back; write them, then `e.sent()`). Bytes are 0 to 255 for 0 to 1:
+
+| Array | Of | Its numbers, one after the other |
+| --- | --- | --- |
+| `iPos` | beads, glow | place x, y, z; radius. Of `FX.inst`: place; size |
+| `iCol` (bytes) | beads, glow, links, threads | the colour as its square root, `Math.sqrt(linear)`; then how much of it is its own light |
+| `iAux` (bytes) | beads | how open it lies, 255 fully lit; three free ones for a shader of the story's own |
+| `iA`, `iB` | links, threads | one end, x, y, z, and half its width there; the other |
+| `iAux` (bytes) | links, threads | where along the whole thread the piece begins, and ends; where its pulse starts (a chance number); one free |
+| `iTa`, `iTb` | threads | the way it goes at each end, for a bend without a corner |
+| `iQuat` | `FX.inst` | the turn, x, y, z, w |
+| `iTint` (bytes) | `FX.inst` | the copy's colour, times the model's; a fourth for the story's own |
+
+`FX.threads`'s curves are `{ pts: [[x, y, z], ..], w, col, light, seed }`: `w` half a width or `[at its beginning, at its end]`, `col` `'#hex'` or
+linear `[r, g, b]`, `light` a share. The uniform `uGrow` of a thread's material, 0 to 1, draws it from its beginning.
+
+**A wide ground.** The haze is worked out at a model's corners. A ground of a few large faces whose corners all lie far off goes dark as the
+view comes near it: give it corners where one looks, rings that grow finer towards the middle (`FX.floor` has them, `F.heightfield` makes them).
+
 With `FXMELT` every maker takes `part` besides (its own share of a set's coming in), and a mesh's: `near` (nothing of it nearer the
 seat than so many view units), `gone` and `hole` (nothing outside, or inside, a ball), `soft`, `free`, `flat`; the set's light has
 `uMelt`, `uDeep` and `panel`, and `FX.cap(k)` closes a set's far end with haze. Its comment in `e1_head.js` says each.
@@ -4291,22 +4348,25 @@ working story to a finished one"). Beside the script, the words and the sets it 
 - `engine/e1_head.js`, one line: `//#extend film`. It makes the story a film story: every default engine file it does not
   write itself (`e1_head`, `e2_scene`, `e5_xr`, `e6_panels`, `e7_app`) is then the one in `tools/engine/defaults/film/`, which
   is the plain default with the layer's parts and openings in it.
-- One of these files of its own begins with the same line and adds to the film default, or takes something out of it by name
-  (`//#extend film -lookMore`): your lines stand after the default's. A plain `//#extend` adds to the plain default instead.
+- One of these files of its own says in its first line which default it goes with: `//#extend film` adds to the film default, or takes
+  something out of it by name (`//#extend film -lookMore`), and your lines stand after the default's; `//#extend plain` adds to the plain one, without the
+  layer's parts; `//#extend none` stands in place of both. Any other first line, and a film default that is not there, is refused by the build (`wordOf` in `groups.mjs`).
 - `engine/e3_story.js`: `//#use @story-film`, `panelSays` and `buildStory`. `engine/e4_explore.js`: `const HAND = wayHand({ label })`
   before `XDEF`, whose field `way` takes `HAND.num` and `HAND.set`; `PANES` shows `{ chips: HAND.stops }` and `{ field: 'way' }`. A field
-  that names a param (`param: '<set>_<param>'`) keeps it from the story's hands.
+  that gives params (`param: '<set>_<param>'`, or a function, `param: v => ({ <set>_<param>: v })`) keeps them from the story's hands.
 - `sets/look.js`: `const FX = fxLight({ cuts: FXMELT });` (`FXMELT` for a story that goes from scale to scale), its name before the
   sets in `src/build.mjs`.
 - `story.json`: `"engine": 1, "needs": 407`. `src/build.mjs`: `slim: true, slices: true` (`tools/engine/slices.mjs`: each set cut into
   short pieces for the load).
 
 A mark, a stop or a panel line that the story's files name and its script no longer gives (`MARK.fell`, `STOPS.top`, `panelSays`) is
-refused by the build, with the file, the line and the names there are (`scriptFaults` in `story.mjs`).
+refused by the build, with the file, the line and the names there are; so are a label, a ruler's mark or a tempo without its words in `text.json`,
+a place the way needs and `sets/world.js` does not give, a mark off the ruler's ladder, and a label or a level whose end comes before its beginning
+(`scriptFaults` in `names.mjs`).
 
 A film story without one way of the view leaves those parts out by name, `//#extend film -FXMELT -wayPath -wayRuler -wayHand` in its
 `e1_head.js` and `//#extend film -frameSets -frameDraw -labelEnd -benchHide` with a `frameDraw` of its own in its `e7_app.js`, and its
-`e5_xr.js` begins with the plain `//#extend` (`muscle`, `future`, `exposome3d`).
+`e5_xr.js` begins with `//#extend plain` (`muscle`, `future`, `exposome3d`).
 
 A set, with one solid thing and one of glass round it (`sets/thing.js`):
 

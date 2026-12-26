@@ -19,6 +19,7 @@ import * as TX from '../engine/text.mjs';
 import { lineFp, record, changed, offTime, RECORD } from '../voice/words.mjs';
 import { sayer } from '../voice/say.mjs';
 import { typed, astray } from './typed.mjs';
+import { engineFile, hasEngine } from '../engine/groups.mjs';
 
 const { values: A, positionals } = args({ tool: 'tools/story/score.mjs', usage: ['node tools/story/score.mjs <key> [--speak] [--times] [--way]', 'node tools/story/score.mjs [<key>] --check', 'node tools/story/score.mjs <key> --import [--speak] [--out <file>]'],
   about: 'A story\'s script (src/script.mjs) -> src/timeline.json, src/text.json\'s story part, src/sets/way.js.', positionals: '[<key>]',
@@ -108,23 +109,30 @@ function textOf(St, S, L, old, was) {
   // (each word in its place in the file, a new one of the script's behind the one before it there)
   for (const [k, v] of Object.entries(T.strings)) if (mine[k]) order.push(k); else if (!gone.has(k) && !(k.startsWith('ch.') && was && was.chapters.some(c => 'ch.' + c.key === k))) { order.push(k); strings[k] = v; }
   Object.keys(mine).forEach((k, i, all) => { if (!order.includes(k)) order.splice(i ? order.indexOf(all[i - 1]) + 1 : 0, 0, k); });
+  // (a panel laid out by the engine, its part storyHTML, shows a chapter's lines in the order they stand in here: the script's, two of them swapped there as here)
+  if (byOrder(St.src)) { const by = Object.keys(mine).filter(k => !k.startsWith('ch.')), own = new Set(by); let n = 0; order.forEach((k, i) => { if (own.has(k)) order[i] = by[n++]; }); }
   const about = `${St.sj.title}: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say what the voice says with it: those are the script's (src/${SCRIPT}), written here by node tools/story/score.mjs ${St.key}. The rest, explore mode's words and the labels', is written here.`;
   return { X: { ...T, about, langs: T.langs || ['en'], strings: Object.fromEntries(order.map(k => [k, strings[k]])) }, told };
 }
+const byOrder = src => hasEngine(src, 'e3_story') && engineFile(src, 'e3_story').uses.some(u => u.name === 'storyHTML');
 const textForm = d => `{\n  "about": ${JSON.stringify(d.about)},\n  "langs": ${JSON.stringify(d.langs).replace(/,/g, ', ')},\n  "strings": {\n${Object.entries(d.strings).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n  }\n}\n`;
 const HEAD = '// Written by node tools/story/score.mjs ';
-export function wayText(key, S, L) {
+// asks(name): do the story's own files name it? (the ruler, sets/trip.js, asks for TEMPO, which a script need not give)
+export function wayText(key, S, L, asks = () => false) {
   const one = o => `{ ${Object.entries(o).map(([k, v]) => `"${k}": ${v}`).join(', ')} }`, P = [`${HEAD}${key} from src/${SCRIPT} (change it there): the times are story seconds, each said there by the line it belongs to.`];
   if (L.way.length) P.push(`// the way of the view: [when, what is looked at (metres), metres a view unit, the turn]; places and turns: sets/world.js`, `const WAY = ({ ${S.way && S.way.names || ''} }) => [`, ...L.way.map(w => `  [${w.t}, ${w.at}, ${w.wide}, ${w.turn}],   // ${w.said}`), '];');
   if (L.tempo.length) P.push('// how fast time runs, from when (text.json, pace.<word>)', `const TEMPO = [${L.tempo.map(([t, w]) => `[${t}, ${JSON.stringify(w).replace(/"/g, '\'')}]`).join(', ')}];`);
+  else if (asks('TEMPO')) P.push('// how fast time runs: the script does not say (its word tempo), so it is not told', `const TEMPO = [[0, '']];`);
   if (Object.keys(L.stops).length) P.push('// where explore mode stops on the way', `const STOPS = ${one(L.stops)};`);
   if (Object.keys(L.marks).length) P.push('// moments the sets and explore mode go by', `const MARK = ${one(L.marks)};`);
   return P.join('\n') + '\n';
 }
-// names the script gives and nobody reads: MARK.<name> or STOPS.<name> in the story's own files (a list read by its name, MARK[k], counts for all of them)
+// the story's own files as one text, but the data and what this tool writes
+const ownText = src => ['sets', 'engine'].flatMap(d => { const D = path.join(src, d); return fs.existsSync(D) ? fs.readdirSync(D).filter(f => f.endsWith('.js') && f !== 'way.js' && !/data/.test(f)).map(f => fs.readFileSync(path.join(D, f), 'utf8')) : []; }).join('\n');
+// names the script gives and nobody reads: MARK.<name> or STOPS.<name> in the story's own files (a list read by its name, MARK[k], counts for all of them; so does explore mode's wayHand, whose chips and slider are the stops)
 function unread(src, L) {
-  const text = ['sets', 'engine'].flatMap(d => { const D = path.join(src, d); return fs.existsSync(D) ? fs.readdirSync(D).filter(f => f.endsWith('.js') && f !== 'way.js' && !/data/.test(f)).map(f => fs.readFileSync(path.join(D, f), 'utf8')) : []; }).join('\n');
-  const free = (o, n) => (new RegExp(`\\b${n}(?!\\s*[.\\w])`).test(text.replace(new RegExp(`typeof ${n}`, 'g'), '')) ? [] : Object.keys(o).filter(k => !new RegExp(`\\b${n}\\.${k}\\b`).test(text)));
+  const text = ownText(src);
+  const free = (o, n) => ((n === 'STOPS' && /\bwayHand\(/.test(text)) || new RegExp(`\\b${n}(?!\\s*[.\\w])`).test(text.replace(new RegExp(`typeof ${n}`, 'g'), '')) ? [] : Object.keys(o).filter(k => !new RegExp(`\\b${n}\\.${k}\\b`).test(text)));
   return [...free(L.marks, 'MARK').map(k => 'mark ' + k), ...free(L.stops, 'STOPS').map(k => 'stop ' + k)];
 }
 
@@ -151,7 +159,7 @@ async function run(key) {
   if (A.speak) { table = speak(key, L, table); const t = voiceText(key, table); if (!fs.existsSync(F(VOICE)) || fs.readFileSync(F(VOICE), 'utf8') !== t) { fs.writeFileSync(F(VOICE), t); console.log(`wrote src/${VOICE}`); } L = lay(S, lookup(table)); if (L.bad.length) return stop(); }
   const was = json(F(TL.FILE)), words0 = json(F(TX.FILE)), R = recordingOf(St, L, was, (words0 && words0.langs || ['en'])[0]), T = timelineOf(St, L, was, R), { X, told } = textOf(St, S, L, words0, was), notes = [...L.told, ...told], bad = [];
   // sets/way.js: this tool's own by its first line, else somebody's work, never written over. A script without a way, a mark, a stop or a tempo needs none; one that had some leaves the file, empty
-  const w0 = fs.existsSync(F(WAY)) ? fs.readFileSync(F(WAY), 'utf8') : null, mine = w0 !== null && w0.startsWith(HEAD), W0 = wayText(key, S, L), W = W0.split('\n').length > 2 || mine ? W0 : '';
+  const w0 = fs.existsSync(F(WAY)) ? fs.readFileSync(F(WAY), 'utf8') : null, mine = w0 !== null && w0.startsWith(HEAD), W0 = wayText(key, S, L, n => new RegExp(`(?<![\\w$.])${n}(?![\\w$])`).test(ownText(St.src))), W = W0.split('\n').length > 2 || mine ? W0 : '';
   if (W && w0 !== null && !mine) { L.bad.push(`src/${WAY} was not written by this tool (its first line would say so), and the script's way and marks go there: give that file another name, or its marks to the script`); return stop(); }
   const guessed = L.lines.filter(l => l.say && !l.measured), asked = L.lines.filter(l => l.measured && l.asked);
   if (guessed.length) notes.push(`${guessed.length} line${guessed.length > 1 ? 's are' : ' is'} not measured yet, ${guessed.length > 1 ? 'their' : 'its'} length guessed from ${guessed.length > 1 ? 'their' : 'its'} letters (--speak measures ${guessed.length > 1 ? 'them' : 'it'}): ${few(guessed.map(l => l.name))}`);
@@ -173,7 +181,7 @@ async function run(key) {
   if (A.check || look) {
     if (!was || JSON.stringify(TL.canon(was)) !== JSON.stringify(TL.canon(T.data))) bad.push(differs(TL.FILE, was && TL.canon(was).ev, TL.canon(T.data).ev));
     else if (was.narration && JSON.stringify([was.narration.sync, was.narration.ends || {}]) !== JSON.stringify([T.data.narration.sync, T.data.narration.ends])) bad.push(`src/${TL.FILE} (its narration: the table the recording plays by)`);
-    const t0 = words0; if (!t0 || JSON.stringify(Object.entries(t0.strings).sort()) !== JSON.stringify(Object.entries(X.strings).sort())) { const k = t0 && [...new Set([...Object.keys(X.strings), ...Object.keys(t0.strings)])].find(k => JSON.stringify(t0.strings[k]) !== JSON.stringify(X.strings[k])); bad.push(`src/${TX.FILE}${k ? ` (${k})` : ''}`); }
+    const t0 = words0, lines = o => JSON.stringify(Object.keys(o.strings).filter(k => L.lines.some(l => l.name === k || l.name + '.say' === k))); if (t0 && byOrder(St.src) && lines(t0) !== lines(X)) bad.push(`src/${TX.FILE} (the order of its lines, which is the panel's: ${JSON.parse(lines(t0)).find((k, i) => k !== JSON.parse(lines(X))[i])} stands elsewhere in the script)`); else if (!t0 || JSON.stringify(Object.entries(t0.strings).sort()) !== JSON.stringify(Object.entries(X.strings).sort())) { const k = t0 && [...new Set([...Object.keys(X.strings), ...Object.keys(t0.strings)])].find(k => JSON.stringify(t0.strings[k]) !== JSON.stringify(X.strings[k])); bad.push(`src/${TX.FILE}${k ? ` (${k})` : ''}`); }
     if ((w0 || '') !== W && (W || mine)) bad.push(`src/${WAY}`);
     if (own && A.check) console.log(own);
     if (look) { if (bad.length) notes.push(`the files are not what the script says yet (${bad.map(b => b.split(' ')[0]).join(', ')}), and nothing is written here: node tools/story/score.mjs ${key} writes them`); bad.length = 0; }

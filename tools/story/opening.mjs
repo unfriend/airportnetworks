@@ -13,7 +13,8 @@
 // when an opening breaks it and the next one, in a fresh browser, breaks the same one; the last line says when it took two.
 import fs from 'node:fs';
 import os from 'node:os';
-import { tool, root } from './lib.mjs';
+import { tool, root, fail } from './lib.mjs';
+import { SAID, whyNot } from '../lib/refused.mjs';
 const { serve } = await import('../lib/serve.mjs'), { launch, setTestPage } = await import('../lib/browser.mjs'), { FPS_FAKE } = await import('../lib/fakexr.mjs');
 const { S, V } = tool({ name: 'opening', usage: 'node tools/story/opening.mjs <key> [--steps] [--parts] [--top 20]',
   about: 'How the built story opens in a pretend headset on a slowed processor: its longest turns.',
@@ -25,6 +26,7 @@ const { S, V } = tool({ name: 'opening', usage: 'node tools/story/opening.mjs <k
   } });
 const PAGE = V.page, RATE = V.rate, HZ = V.hz, TOP = V.top || (V.parts ? 40 : 0), MAIN = V.main && fs.readFileSync(V.main), f1 = x => x.toFixed(1);
 const own = S.decl.opening || {}, HELD = !!S.decl.opening, MOST = own.most || 160, MANY = [[15, own.over15 === undefined ? 90 : own.over15], [30, own.over30 === undefined ? 30 : own.over30]];
+const not = whyNot(root, S.key); if (not) fail(not);
 const srv = await serve(root);
 
 // in the page: the story started, the session's frames asked for until it stands, and what it says of its load
@@ -41,7 +43,7 @@ const run = async ([key, hz, page, parts, fine, more]) => {
     if (fine) HOST.cur.peek("typeof loadNext === 'function' && (loadNext = (f => w => { f(w); PACE.ms = 0.01; })(loadNext)), 0");
     if (parts) HOST.cur.peek(`(() => { if (typeof MODELS !== 'undefined') MODELS.log = []; const on = (n, f) => function () { const t = performance.now(), r = f.apply(this, arguments), e = performance.now(); if (e - t > 0.5) performance.measure('part ' + n, { start: t, end: e }); return r; }; for (const k in SETS) if (SETS[k].prep) SETS[k].prep = on('prep ' + k, SETS[k].prep); ${['FX.prep', ...more, ...NAMES].map(n => `try { ${n} = on('${n}', ${n}); } catch (e) { /* not in this build */ }`).join(' ')} })()`);
   }, 1);
-  while (!done() && !window.__bad.length && performance.now() - t0 < 200000) await wait(20);
+  while (!done() && !window.__bad.length && !(R.not = window.__said(key)) && performance.now() - t0 < 200000) await wait(20);
   R.ok = !!done(); const n0 = window.__frames || 0, t1 = performance.now(); while (R.ok && (window.__frames || 0) < n0 + 2 && performance.now() - t1 < 30000) await wait(5);
   R.took = performance.now() - t0; await wait(1000); stop = true; const look = s => { try { return HOST.cur.peek(s); } catch (e) { return null; } };
   R.ms = look('LOAD.ms') || []; R.progs = look('GL.renderer.info.programs.length'); R.log = look('MODELS.log'); R.no = look('MODELS.refused') || {}; R.turns = look("typeof loadNext === 'function'") || false;
@@ -60,7 +62,7 @@ function tasks(T) {
 // (a browser of its own each time: the second opening in the same one took nearly twice the processor's time, turn for turn, whatever else the machine did)
 async function open() {
   const b = await launch('soft'), ctx = await b.newContext({ viewport: { width: 480, height: 300 } }), p = await ctx.newPage(), errors = []; p.setDefaultTimeout(240000);
-  await setTestPage(ctx); await ctx.addInitScript(() => { window.__bad = []; window.addEventListener('error', e => window.__bad.push(String(e.message))); }); if (!PAGE) await ctx.addInitScript(FPS_FAKE);
+  await setTestPage(ctx); await ctx.addInitScript(`window.__said = ${SAID}`); await ctx.addInitScript(() => { window.__bad = []; window.addEventListener('error', e => window.__bad.push(String(e.message))); }); if (!PAGE) await ctx.addInitScript(FPS_FAKE);
   p.on('pageerror', e => errors.push(e.stack || e.message)); p.on('console', m => { if (m.text().startsWith(S.key + ': ') || (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text()))) errors.push(m.text()); });
   if (MAIN) await ctx.route(`**/packages/${S.key}/main.js*`, r => r.fulfill({ contentType: 'text/javascript', body: MAIN }));
   await p.goto(srv.url + 'index.html'); await p.waitForFunction(() => typeof HOST !== 'undefined' && HOST.bare && document.getElementById('btnVR') && (!window.__fp || !document.getElementById('btnVR').hidden));
@@ -83,7 +85,7 @@ for (let i = 0; i < V.runs || (i === 1 && broken && broken.size); i++) {
   if (V.parts || V.steps) for (const l in by) console.log('    ' + l.padEnd(44) + by[l].map(x => String(Math.round(x)).padStart(7)).join(''));
   for (const t of r.tasks.slice().sort((x, y) => y.cpu - x.cpu).slice(0, TOP)) console.log(`    ${f1(t.at).padStart(5)} s ${f1(t.cpu).padStart(6)} ms (clock ${f1(t.wall)})  ${t.turn || '(no turn)'}  ${t.parts.join(', ')}`.slice(0, 220));
   if (r.log && r.log.length) console.log('    twins: ' + r.log.map(l => `${l[0] - r.log[0][0]} ${l[1]} ${l[2]}`).join('; '));
-  check('it opened', r.ok, 'not in ' + f1(r.took / 1000) + ' s'); check('no errors', !r.errors.length, r.errors.slice(0, 4).join(' | ').slice(0, 900));
+  check('it opened', r.ok, r.not ? whyNot(root, S.key, r.not) : 'not in ' + f1(r.took / 1000) + ' s'); check('no errors', !r.errors.length, r.errors.slice(0, 4).join(' | ').slice(0, 900));
   if (PAGE) continue;
   // (a story whose load is not cut into turns, tools/engine/SPEC.md, "The film layer": a turn is a whole step of it, told and held to nothing)
   if (!r.turns && !HELD) { console.log(`  its load is not cut into turns: the limits (none over ${MOST} ms, ${MANY.map(([ms, n]) => `${n} over ${ms}`).join(', ')}) are not asked of it`); continue; }

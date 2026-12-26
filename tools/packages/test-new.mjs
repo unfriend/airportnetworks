@@ -134,6 +134,29 @@ for (const [args, re, what] of [
 }
 ok(fs.readdirSync(path.join(R, 'packages')).length === 0, 'the refused runs wrote nothing', fs.readdirSync(path.join(R, 'packages')).join(' '));
 
+// ---- a title of any signs, in each starter: story.json, the index and the headings say it as it is, every file still reads as what it is, and the film's build (its words hold the title) passes. In an app
+// of its own, with a package in it that is broken, so that the scan fails: the message says that the folder is there and what to do
+{
+  const R2 = path.join(TMP, 'titles'), TITLE = `He said "no\way", it's <b>1 & 2</b> *Grüße* &lt;`; fs.mkdirSync(path.join(R2, 'packages', 'broken'), { recursive: true }); fs.writeFileSync(path.join(R2, 'packages', 'broken', 'story.json'), '{');
+  for (const f of ['stories/list.js', 'tools/packages/SPEC.md']) { fs.mkdirSync(path.dirname(path.join(R2, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(R2, f)); }
+  const inCode = fs.readdirSync(here).filter(d => /^template(-|$)/.test(d)).flatMap(d => textOf(path.join(here, d)).filter(([f, t]) => !f.endsWith('.json') && t.includes('YOURTITLE')).map(([f]) => d + '/' + f));
+  ok(!inCode.length, 'no template puts the title into code (new.mjs writes it for JSON and Markdown)', inCode.join(' '));
+  for (const [i, f] of [[], ['--globe'], ['--net'], ['--cell'], ['--protein'], ['--body'], ['--zoom'], ['--data'], ['--film']].entries()) {
+    const key = 'title' + i, r = node([NEW, key, ...f, '--root', R2, '--title', TITLE, ...(f[0] === '--film' ? ['--build'] : [])]), pkg = path.join(R2, 'packages', key), T = p => fs.readFileSync(path.join(pkg, p), 'utf8'), bad = [];
+    const plain = t => t.replace(/\\([\\`*_<>&[\]])/g, '$1');
+    if (JSON.parse(T('story.json')).title !== TITLE) bad.push('story.json');
+    for (const [p, end] of [['README.md', ''], ['src/README.md', ': its sources']]) { const h = T(p).split('\n')[0]; if (plain(h) !== `# ${TITLE}${end}` || /(?<!\\)<|&lt;(?<!\\&lt;)/.test(h)) bad.push(p + ': ' + h); }
+    for (const [p, t] of textOf(path.join(pkg, 'src'))) if (p.endsWith('.json')) { try { JSON.parse(t); } catch (e) { bad.push(p + ': ' + e.message); } }
+    if (f[0] === '--film') {
+      if (!JSON.parse(T('src/text.json')).about.startsWith(TITLE + ': ')) bad.push('src/text.json');
+      if (!/wrote packages\/title8\/main\.js/.test(r.out) || r.code !== 1 || !/the scan failed \(exit 1\).* is written and stays there: mend what is named, then node \S+build\.mjs/.test(r.out)) bad.push('the build: ' + r.out);
+      const x = JSON.parse(fs.readFileSync(path.join(R2, 'packages', 'index.json'), 'utf8')); if (!JSON.stringify(x).includes(JSON.stringify(TITLE))) bad.push('packages/index.json');
+    }
+    ok(!bad.length, `a title with a quote, a backslash, an apostrophe, a tag, & and umlauts: new.mjs ${f[0] || '(the plain starter)'}${f[0] === '--film' ? ' --build, and what it says when the scan after it fails' : ''}`, bad.join('\n'));
+  }
+  const two = node([NEW, 'title9', '--title', 'one\ntwo', '--root', R2]); ok(two.code === 1 && /one line of words/.test(two.out) && !fs.existsSync(path.join(R2, 'packages', 'title9')), 'a title of two lines is refused', two.out);
+}
+
 // ---- one from each template
 const made = [];
 for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial network'], 'trialn', 'TRIALN_DATA', 'orb'], ['globex', ['--globe', '--set', 'world'], 'world', 'GLOBEX_DATA', 'earth'],

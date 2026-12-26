@@ -1,4 +1,4 @@
-//#extend -labelWords
+//#extend plain -labelWords
 // (the districts' plates in their own colours, as on the page: engine/e3_story.js, labelEl)
 for (let k = 0; k < 10; k++) { const c = hoodOf('hd' + k); LBL_STYLE['hd' + k] = [paler(c), c]; }
 function labelWords(L) {
