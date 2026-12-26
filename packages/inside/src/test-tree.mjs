@@ -8,11 +8,11 @@ import { fitOf } from './fit.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), read = f => fs.readFileSync(path.join(here, f), 'utf8').replace(/^if \(typeof module !== 'undefined'\).*$/gm, '');
 const V = process.argv.includes('-v'), ways = fs.readdirSync(path.join(here, 'ways')).filter(f => f.endsWith('.js')).sort();
 const fit = fitOf(), hand = fs.existsSync(path.join(here, 'sets/hand.js'));
-const box = vm.runInNewContext(`${read('sets/tree.js')}\n${ways.map(f => read('ways/' + f)).join('\n')}\n${hand ? read('sets/hand.js') : 'const handOf = null;'}\n({ treeOf, WAYS, handOf })`, { Math, Float64Array, Map, Object, Array, Error, console, Infinity, NaN });
+const box = vm.runInNewContext(`${read('wings/outside.js')}\n${read('sets/tree.js')}\n${ways.map(f => read('ways/' + f)).join('\n')}\n${hand ? read('sets/hand.js') : 'const handOf = null;'}\n({ treeOf, WAYS, handOf, OUTSIDE })`, { Math, Float64Array, Map, Object, Array, Error, console, Infinity, NaN });
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } else if (V) console.log('  ok   ' + m); }, f2 = x => (+x).toFixed(2);
 
 for (const xr of [false, true]) {
-  const T = box.treeOf({ fit, ways: box.WAYS, xr }), ends = T.ends();
+  const T = box.treeOf({ fit, ways: box.WAYS, xr, trunk: box.OUTSIDE.keys }), ends = T.ends();
   console.log(`${xr ? 'headset' : 'page'}: ${ends.length} ends: ${ends.join(' ')}`);
   // ---- the rails: what is looked at moves by no more than so many view units a tenfold, and evenly
   for (const e of ['hall', ...ends]) {

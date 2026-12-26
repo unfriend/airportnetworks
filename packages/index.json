@@ -1477,21 +1477,24 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "94b470af418617be",
-      "bytes": 8719301,
+      "fp": "040fcbee0827ce72",
+      "bytes": 9899630,
       "files": {
         "data/br_cell.bin": "3afe7f332505869b",
         "data/clear.bin": "3e0fafeed5604944",
+        "data/globe.bin": "4f4d898772536f2e",
         "data/hall.bin": "4d31b16926c5f656",
         "data/ht_cell.bin": "f9b2ed2ca999ec25",
         "data/meadow.bin": "30d0effd9c4421ef",
         "data/net_map.bin": "0abf767d01e90818",
         "data/shell.bin": "aabffa8027918a9d",
         "data/weather.bin": "13a7f42c42fd47a6",
-        "main.js": "cf019baafba44d4b",
+        "main.js": "084944ca4553a3ee",
         "story.json": "df534b2146023bea",
         "wings/brain.js": "514a4bbacfcc14bf",
-        "wings/nose.js": "427f8d46bdb4a3af"
+        "wings/globe.js": "99f1402775f443c3",
+        "wings/nose.js": "427f8d46bdb4a3af",
+        "wings/vienna.js": "90a28bb77001918e"
       }
     },
     {

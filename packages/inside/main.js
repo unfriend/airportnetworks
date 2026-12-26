@@ -11,14 +11,79 @@ const TEMPO=[[0,'']];
 const MARK={"rest":5.8};
 const FACTS=(()=>({tall:[167,182]}))();
 const FITS={"plinth":0.06,"w":{"x":-0.55,"tall":1.658,"site":{"liver":[-0.0727,1.1192,0.0593],"heart":[0.0431,1.2269,0.0601],"muscle":[-0.1806,1.1574,0.0363],"brain":[0.0356,1.6699,0.0014],"nose":[-0.0094,1.5149,0.0364]},"arm":{"shoulder":[-0.1538,1.2839,0.0125],"elbow":[-0.2026,1.0539,0.0013],"wrist":[-0.229,0.8506,0.044]}},"m":{"x":0.55,"tall":1.824,"site":{"liver":[-0.054,1.271,0.0916],"heart":[0.0583,1.3634,0.0791],"muscle":[-0.2128,1.3028,0.0356],"brain":[0.0556,1.8233,0.0233],"nose":[0.0106,1.6683,0.0583]},"arm":{"shoulder":[-0.181,1.4459,0.0186],"elbow":[-0.2388,1.1857,-0.0051],"wrist":[-0.2797,0.9131,0.0604]}}};
+const OUTSIDE=(()=>{
+ const D=Math.PI/180,R=6371000,LAT=48.2155,LON=16.39464,HEAD=47;
+ const AT={
+ top:7.2,topXR:7.0,
+ land:[7.15,6.6],
+ level0:[7.0,6.6],
+ relief:[6.72,6.36],
+ like:[6.70,6.34],
+ life:[6.40,6.33],
+ swap:[6.30,6.21],swapc:[6.23,6.15],
+ roof:3.4,lid:[1.5,1.1],
+ park:.68,
+ stop:.32,stopXR:.30,
+ };
+ const step=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),ease=x=>(x<=0?0:x>=1?1:x*x*x*(x*(6*x-15)+10));
+ const on=(r,Z,f=ease)=>f((r[0]-Z)/(r[0]-r[1]));
+ const UNIT=Math.log10(2),GIVER=Math.log10(.45/.36),lw=Z=>Z-UNIT,z=l=>l+UNIT;
+ const dir=(la,lo)=>{const a=la*D,b=lo*D,c=Math.cos(a);return[c*Math.cos(b),Math.sin(a),-c*Math.sin(b)];};
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);};
+ const frame=(la,lo)=>{const U=dir(la,lo),E=unit(cross([0,1,0],U));return{U,E,N:cross(U,E)};},V=frame(LAT,LON);
+ const sh=Math.sin(HEAD*D),ch=Math.cos(HEAD*D),X=V.E.map((e,i)=>e*ch-V.N[i]*sh),Y=V.U,W=V.E.map((e,i)=>-e*sh-V.N[i]*ch);
+ const toHall=v=>[dot(v,X),dot(v,Y),dot(v,W)],toEarth=v=>[0,1,2].map(i=>X[i]*v[0]+Y[i]*v[1]+W[i]*v[2]);
+ const mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+ const about=(x,y,z,deg)=>{const s=Math.sin(deg*D/2);return[x*s,y*s,z*s,Math.cos(deg*D/2)];};
+ const rot=(q,v)=>{const[x,y,z,w]=q,tx=2*(y*v[2]-z*v[1]),ty=2*(z*v[0]-x*v[2]),tz=2*(x*v[1]-y*v[0]);return[v[0]+w*tx+y*tz-z*ty,v[1]+w*ty+z*tx-x*tz,v[2]+w*tz+x*ty-y*tx];};
+ function rows(a,b,c){
+ const m=[...a,...b,...c],t=m[0]+m[4]+m[8];let s;
+ if(t>0){s=Math.sqrt(t+1)*2;return[(m[7]-m[5])/s,(m[2]-m[6])/s,(m[3]-m[1])/s,s/4];}
+ if(m[0]>m[4]&&m[0]>m[8]){s=Math.sqrt(1+m[0]-m[4]-m[8])*2;return[s/4,(m[1]+m[3])/s,(m[2]+m[6])/s,(m[7]-m[5])/s];}
+ if(m[4]>m[8]){s=Math.sqrt(1+m[4]-m[0]-m[8])*2;return[(m[1]+m[3])/s,s/4,(m[5]+m[7])/s,(m[2]-m[6])/s];}
+ s=Math.sqrt(1+m[8]-m[0]-m[4])*2;return[(m[2]+m[6])/s,(m[5]+m[7])/s,s/4,(m[3]-m[1])/s];
+ }
+ function slerp(a,b,k){let c=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(c<0){b=b.map(v=>-v);c=-c;}if(c>.99999){const r=a.map((v,i)=>v+(b[i]-v)*k),l=Math.hypot(...r);return r.map(v=>v/l);}const t=Math.acos(c),s=Math.sin(t),p=Math.sin((1-k)*t)/s,q=Math.sin(k*t)/s;return a.map((v,i)=>p*v+q*b[i]);}
+ const face=(la,lo)=>{const F=frame(la,lo);return rows(toHall(F.E),toHall(F.N),toHall(F.U));};
+ function through(L,c=1){
+ const n=L.length,X=L.map(r=>r[0]),Yy=L.map(r=>r[c]),h=X.slice(1).map((x,i)=>x-X[i]),M=Array(n).fill(0),u=Array(n).fill(0),g=Array(n).fill(0);
+ u[0]=.5;g[0]=3/h[0]*((Yy[1]-Yy[0])/h[0]);
+ for(let i=1;i<n-1;i++){const p=2*(X[i+1]-X[i-1])-h[i-1]*u[i-1];u[i]=h[i]/p;g[i]=(6*((Yy[i+1]-Yy[i])/h[i]-(Yy[i]-Yy[i-1])/h[i-1])-h[i-1]*g[i-1])/p;}
+ {const k=h[n-2];M[n-1]=(-6*(Yy[n-1]-Yy[n-2])/k-k*g[n-2])/(k*(2-u[n-2]));}for(let i=n-2;i>=0;i--)M[i]=g[i]-u[i]*M[i+1];
+ return x=>{if(x<=X[0])return Yy[0];if(x>=X[n-1])return Yy[n-1];let i=0;while(X[i+1]<x)i++;const t=x-X[i],k=h[i];return Yy[i]+t*((Yy[i+1]-Yy[i])/k-k*(2*M[i]+M[i+1])/6)+t*t*M[i]/2+t*t*t*(M[i+1]-M[i])/(6*k);};
+ }
+ const PAGE=[[.02,3.5],[.30,20.5],[.52,32.5],[.75,39.5],[1.05,45],[1.6,50.5],[2.6,54.3],[3.7,55]],tiltAt=through(PAGE),tilt=Z=>(Z>=6?90:Z>=4?55+35*step((Z-4)/2):tiltAt(lw(Z)));
+ const az=Z=>Math.min(HEAD,8*(7.3-Z));
+ const OVER=[1.556,2.42],SEAT=eye=>[[0,eye/.45,2.8],[.25,2.592,3.347],[.5,2.634,3.217],[.75,2.715,2.729],[1,2.491,2.423],[1.3,2.057,2.249],[1.7,1.633,2.24],[2.1,...OVER]],seats=new Map();
+ const seat=eye=>{let s=seats.get(eye);if(!s){const L=SEAT(eye);seats.set(eye,s=[through(L,1),through(L,2)]);}return s;};
+ const LEAN=60;
+ const BACK={page:3.6,xr:2.8};
+ function pose(Z,o={}){
+ const xr=!!o.xr,k=on(AT.land,Z),l=lw(Z),w=Math.pow(10,l),pitch=xr?LEAN*(1-on(AT.level0,Z)):tilt(Z),yaw=xr?0:az(Z)-HEAD;
+ let q=mul(about(1,0,0,pitch),about(0,1,0,yaw)),f=[0,-R*(1-k),0];
+ if(xr){const[up,back]=seat(o.eye||1.4),v=rot([-q[0],-q[1],-q[2],q[3]],[0,up(l),back(l)-BACK.xr]);f=f.map((x,i)=>x+w*v[i]);}else f[1]+=.93*on([1.6,.32],Z,step);
+ if(o.held&&o.turned<1)q=slerp(o.held,q,o.turned||0);if(o.az)q=mul(q,about(0,1,0,o.az));
+ return{Z,D:xr?Z-GIVER:Z,lw:l,w,f,q,k,xr,pitch,yaw,az:xr?HEAD:az(Z)+(o.az||0),relief:1-on(AT.relief,Z,step),life:1-on(AT.life,Z,step),like:on(AT.like,Z,step),swap:on(AT.swap,Z,step),swapc:on(AT.swapc,Z,step)};
+ }
+ const _s={Z:0,D:0,lw:0,w:1,f:null,q:null,k:0,xr:false,az:0,relief:0,life:0,like:0,swap:0,swapc:0};
+ function seen(V){const Z=z(V.lw),P=_s;P.Z=Z;P.xr=!!V.xr;P.D=P.xr?Z-GIVER:Z;P.lw=V.lw;P.w=Math.pow(10,V.lw);P.f=V.f;P.q=V.q;P.k=on(AT.land,Z);P.az=HEAD+2*Math.atan2(V.q[1],V.q[3])/D;P.relief=1-on(AT.relief,Z,step);P.life=1-on(AT.life,Z,step);P.like=on(AT.like,Z,step);P.swap=on(AT.swap,Z,step);P.swapc=on(AT.swapc,Z,step);return P;}
+ const eyeOf=P=>{const v=rot([-P.q[0],-P.q[1],-P.q[2],P.q[3]],[0,0,P.xr?BACK.xr:BACK.page]);return P.f.map((x,i)=>x+P.w*v[i]);};
+ const keys=(o={})=>{const L=[],a=lw(o.xr?AT.topXR:AT.top),z0=o.xr?0:.02,n=Math.round((a-z0)/.15);for(let i=0;i<=n;i++){const P=pose(z(a+(z0-a)*i/n),o);L.push([P.lw,P.f,P.pitch,P.yaw]);}return L;};
+ const apart=(a,b)=>2*Math.acos(Math.min(1,Math.abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3])))/D;
+ const SUN=[270,22];
+ const bearing=(brg,up)=>{const b=brg*D,e=up*D,s=Math.cos(e)*Math.sin(b),c=Math.cos(e)*Math.cos(b),u=Math.sin(e);return V.E.map((x,i)=>x*s+V.N[i]*c+V.U[i]*u);},sun=bearing(...SUN);
+ const HOUSE=[-16.4,16.4,-16.4,18.4],CLEAR=20,clear=(e,s)=>{const x=e*ch+s*sh,z=-e*sh+s*ch,u=Math.max(HOUSE[0]-x,x-HOUSE[1]),v=Math.max(HOUSE[2]-z,z-HOUSE[3]);return u>0&&v>0?Math.hypot(u,v):Math.max(u,v);};
+ return{HOUSE,CLEAR,clear,BACK,eyeOf,seen,keys,R,LAT,LON,HEAD,AT,D,dir,frame,face,toHall,toEarth,X,Y,W,lw,z,pose,SUN,sun,bearing,apart,tilt,az,on,step,ease,mul,about,rot,slerp};
+})();
+if(typeof module!=='undefined')module.exports={OUTSIDE};
 const WAYS={};
 const TREE_POSE=11;
-function treeOf({fit,ways,xr=false,eye=1.4}){
+function treeOf({fit,ways,xr=false,eye=1.4,trunk=null}){
  const D=Math.PI/180,{min,max,abs,log10,hypot,pow,exp,cos,sin}=Math,cl=(v,a,b)=>(v<a?a:v>b?b:v),sm=x=>{x=cl(x,0,1);return x*x*x*(x*(6*x-15)+10);};
  const N=TREE_POSE,pose=()=>new Float64Array(N),R=6371000;
  const yaw=lw=>(xr?0:cl(8*(lw-1.1),0,47)),HALL=xr?[[0,eye/.45,0],0,0]:[[0,.93,0],.02,3.5],HOME=xr?[[0,eye,.74],-.35,0]:null;
  const RISE=xr?eye/.45+.2/.45-1.6:0,rise=lw=>RISE*sm((lw+.33)/.33)*sm((.55-lw)/.5);
- const TRUNK=[[6.95,[0,-R,0],42],[6.7,[0,-R,0],90],[6.0,[0,0,0],90],[5.7,[0,0,0],90],[3.7,[0,0,0],55],[2.6,[0,0,0],52],[1.5,[0,.4,0],42],[.75,[0,xr?2:1,0],29],[.3,[0,xr?2.6:.97,0],xr?8:12],[HALL[1],HALL[0],HALL[2]]];
+ const TRUNK=trunk?trunk({xr,eye}):[[6.95,[0,-R,0],42],[6.7,[0,-R,0],90],[6.0,[0,0,0],90],[5.7,[0,0,0],90],[3.7,[0,0,0],55],[2.6,[0,0,0],52],[1.5,[0,.4,0],42],[.75,[0,xr?2:1,0],29],[.3,[0,xr?2.6:.97,0],xr?8:12],[HALL[1],HALL[0],HALL[2]]];
  const TOP=TRUNK[0][0],CLEAR=-.95;
  const SLOW=[[.75,.28,.6]];
  const rails=new Map(),fig=w=>fit[w],turnY=(v,d,o)=>{const c=cos(d*D),s=sin(d*D),x=v[0],z=v[2];o[0]=c*x+s*z;o[1]=v[1];o[2]=c*z-s*x;return o;};
@@ -28,7 +93,7 @@ function treeOf({fit,ways,xr=false,eye=1.4}){
  let r=rails.get(id);if(r)return r;
  const[who,organ,fork]=id.split('.'),W=organ&&ways[organ],one=who==='w'||who==='m';
  if(one&&organ&&!W)throw Error('no way to '+id);
- const keys=TRUNK.map(k=>({lw:k[0],f:k[1],p:k[2],y:yaw(k[0]),a:0}));if(HOME)keys.push({lw:HOME[1],f:HOME[0],p:HOME[2],y:0,a:0});
+ const keys=TRUNK.map(k=>({lw:k[0],f:k[1],p:k[2],y:k.length>3?k[3]:yaw(k[0]),a:0}));if(HOME)keys.push({lw:HOME[1],f:HOME[0],p:HOME[2],y:0,a:0});
  const home=keys[keys.length-1].lw,hand=W?W.hand:0,t0=min(home,.02)-.02,turn=W?W.turn||0:0,t1=max(hand+.04,min(t0-.3,hand+.25,t0-abs(turn)/160)),T0=t0;
  if(one){
  const F=fig(who),at=(q,a)=>({lw:q[0],l:intoFig(who,W,organ,q[1],[0,0,0]),p:q[2],y:q[3]||0,a});
@@ -203,7 +268,8 @@ function handOf(TREE,o={}){
  }
  H.step=dt=>{
  last.set(base);let to=goal;H.held=null;
- if(o.gate&&to>s){const r=W.to,g=W.at(to,_q)[3],gl=o.gate(r,g);if(g<gl){const x=max(s,W.where(gl));if(x<to){to=x;H.held=gl;}}}
+ if(o.gate&&to>s){const r=W.to,g=W.at(to,_q)[3],gl=o.gate(r,g,base[3]);if(g<gl){const x=max(s,W.where(gl));if(x<to){to=x;H.held=gl;}}}
+ if(o.wide&&to!==s){const c=o.wide(base[3]);if(W.at(to,_q)[3]>c&&base[3]<=c){let a=s,b=to;for(let i=0;i<18;i++){const x=(a+b)/2;if(W.at(x,_q)[3]>c)b=x;else a=x;}to=a;H.held=c;}}
  const d=to-s,dir=sign(d),left=abs(d);let ds=0;
  if(dt>0){
  W.rate(s,rate);const S0=S(),out=rate[0]*(dir||1)>.3,S1=(out?min(2*S0,max(.6,S0)):S0)*(pushed? .2+.8*pushed:1);let want=0;
@@ -242,12 +308,13 @@ const mountOf=(()=>{
  const v=[0,0,0],D=Math.PI/180;
  return(w,organ,o)=>{const W=WAYS[organ],r=ROOT[w],a=(r.turn+(W.face||0))*D/2;TREES.page.intoFig(w,W,organ,[0,0,0],v);TREES.page.intoWorld(w,v,r.turn,o.at,r.y-FITS.plinth);o.q[0]=o.q[2]=0;o.q[1]=Math.sin(a);o.q[3]=Math.cos(a);o.k=(W.size&&W.size[w])||1;return o;};
 })();
-const TREES={page:treeOf({fit:FITS,ways:WAYS}),xr:null,of(xr,eye){if(!xr)return TREES.page;if(!TREES.xr||Math.abs(TREES.xr.eye-eye)>.02)TREES.xr=treeOf({fit:FITS,ways:WAYS,xr:true,eye});return TREES.xr;}};
+const TREES={page:treeOf({fit:FITS,ways:WAYS,trunk:OUTSIDE.keys}),xr:null,of(xr,eye){if(!xr)return TREES.page;if(!TREES.xr||Math.abs(TREES.xr.eye-eye)>.02)TREES.xr=treeOf({fit:FITS,ways:WAYS,trunk:OUTSIDE.keys,xr:true,eye});return TREES.xr;}};
 const FX=fxLight({cuts:FXMELT});
 function lookMore(o,xr){if(!xr)o.back*=GL.fit;}
-const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell"],"sets":{"br_block":{"lw":[-1.9,-2.3,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]}}},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"}}}};
+const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell"],"sets":{"br_block":{"lw":[-1.9,-2.3,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,2.4,2.3]},"region":{"lw":[6,5.95,1.6,1.5]},"city":{"lw":[4.6,4.4,0.5,0.4]},"park":{"lw":[3.3,3.1,0.35,0.3]}},"whole":true}};
 const WINGS=(()=>{
  const on=new Map(),PLACE={},S0={},BIG={page:420,xr:200};for(const n in WING_LIST)if(WING_LIST[n].organ)PLACE[WING_LIST[n].organ]=n;
+ const OUT=Object.keys(WING_LIST).filter(n=>WING_LIST[n].place).sort((a,b)=>low(a)-low(b));function low(n){return Math.min(...Object.values(WING_LIST[n].sets).map(s=>s.lw[3]));}
  let give=null,work=null,turn=0,heard=false;
  const shell={pkgUrl:(k,f)=>HOST.pkgUrl(k,f),get session(){return HOST.session;},get bench(){return HOST.bench;}};
  const gives=()=>give||(give={K,FX,FXK,THREE,HOST:shell,GL,XR,APP,KEY,T,TEXT,FITS,ROOT,VIEW:TRIP.view,TURN,late,late8,inSlices,bitsOf,inTurn,LENS,LOOK,D2R,clamp,smooth,makeKit,tagsOf});
@@ -262,7 +329,7 @@ const WINGS=(()=>{
  while(d.prep&&!d.prep(ms()))yield LOAD_WAIT;
  const g=d.bits?d.bits(K):null;let s;if(g){let r;while(!(r=g.next()).done)yield true;s=r.value;}else s=d(K);
  s.group.visible=false;if(s.params)for(const p in s.params)if(W.S[k][p]===undefined)W.S[k][p]=s.params[p];if(W.made)W.made(k,s);
- const up=s.update,X=W.S[k];s.update=(S,t,dt)=>up.call(s,X,t,dt);s.setAlpha(0);s.wing=w.name;GL.world.add(s.group);yield LOAD_REST;
+ const up=s.update,X=W.S[k];s.update=(S,t,dt)=>up.call(s,X,t,dt);s.setAlpha(0);s.wing=w.name;if(!W.root)GL.world.add(s.group);else if(!W.root.parent)GL.world.add(W.root);yield LOAD_REST;
  sendFind(s.group);yield*sendAll();yield LOAD_REST;
  GL.sets[id]=s;SET_ORDER.push(id);wingLabels(id,s,X);w.up[k]=s;w.mb+=weigh(s.group);
  }
@@ -281,16 +348,19 @@ const WINGS=(()=>{
  if(!w.W){yield LOAD_REST;w.W=w.make(gives());if(w.W.models){w.W.models.sender=sendNow;w.W.models.asker=askNow;w.W.models.lazyFX(true);w.W.models.open(w.D.files);}yield LOAD_REST;}
  for(;;){const k=next(w);if(!k)return;yield*setUp(w,k);}
  }
- let want={name:'',fork:'',lw:0};
- function next(w){let best=null,least=1e9;for(const k of wants(w,w.name===want.name?want.fork:'')){if(w.up[k])continue;const l=w.D.sets[k].lw,v=(want.lw<l[0]&&want.lw>l[3]?0:100)-l[0];if(v<least){least=v;best=k;}}return best;}
+ let want={name:'',fork:'',lw:0,at:0};
+ const need=(w,k,a,b)=>{const s=w.D.sets[k];return!w.up[k]&&(s.net?TRIP.view.net:true)&&(a===undefined||(Math.min(a,b)<s.lw[0]&&Math.max(a,b)>s.lw[3]));};
+ const outer=(lw,at)=>{const a=OUT.map(wing).filter(w=>!w.fail),one=a.find(w=>w.parts.some(k=>need(w,k,lw,at)))||(Math.max(lw,at)>-.6?a.find(w=>w.D.place==='vienna'&&w.parts.some(k=>need(w,k))):null);return one?one.name:'';};
+ const miss=(lw,f)=>{let n=0,up=0;for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(s.net||lw>=s.lw[0]||lw<=s.lw[3])continue;n++;if(w.up[k]||w.fail)up++;}}return up===n?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/n));};
+ function next(w){let best=null,least=1e9;for(const k of wants(w,w.name===want.name?want.fork:'')){if(w.up[k])continue;const l=w.D.sets[k].lw,v=w.D.place?(w.D.sets[k].net?50:0)+Math.max(0,l[3]-want.at,want.at-l[0]):(want.lw<l[0]&&want.lw>l[3]?0:100)-l[0];if(v<least){least=v;best=k;}}return best;}
  function drop(w){
  const keep=new Set(),all=new Set(),eat=(root,into)=>root.traverse(o=>{if(o.geometry)into.add(o.geometry);for(const m of[].concat(o.material||[])){into.add(m);if(m.map)into.add(m.map);for(const k in m.uniforms||{}){const v=m.uniforms[k].value;if(v&&v.isTexture)into.add(v);}}}),ids=w.parts.map(k=>w.name+':'+k);
- for(const k of w.parts)if(w.up[k])eat(w.up[k].group,all);for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s)GL.world.remove(s.group);delete GL.sets[id];}wingLabels(w.name);eat(GL.scene,keep);
+ for(const k of w.parts)if(w.up[k])eat(w.up[k].group,all);for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root)GL.world.remove(w.W.root);wingLabels(w.name);eat(GL.scene,keep);
  for(const x of all)if(!keep.has(x)){x.dispose();SEND.seen.delete(x);}if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();w.W=null;w.up={};w.mb=0;w.fail='';
  }
  const API={
  on,PLACE,get work(){return work;},
- ask(organ,fork,lw){const n=PLACE[organ]||'';want.name=n;want.fork=fork;want.lw=lw;if(n)wing(n).used=performance.now();},
+ ask(organ,fork,lw,at=lw){let n=PLACE[organ]||'';want.at=at;if(!n||(WINGS.ready(organ,fork)&&at>-.1))n=outer(lw,at)||n;want.name=n;want.fork=fork;want.lw=lw;if(n)wing(n).used=performance.now();},
  step(dt,xr,waits){
  const t0=performance.now(),ms=xr?(waits?4:2):waits?14:6;for(const w of on.values())if(w.W)w.t+=dt;
  if(work&&!work.w.W&&work.w.name!==want.name)work=null;
@@ -303,12 +373,13 @@ const WINGS=(()=>{
  },
  worst:0,log:null,
  ready(organ,fork){const n=PLACE[organ];if(!n)return true;const w=on.get(n);return!!(w&&w.W&&wants(w,fork).every(k=>w.up[k]));},
- gate(r,lw){const n=PLACE[r.organ];if(!n)return lw;const w=wing(n);let g=lw;for(const k of wants(w,r.fork))if(!w.up[k])g=Math.max(g,w.D.sets[k].lw[0]);return g;},
- busy(end,lw){const[,o,f]=end.split('.'),n=PLACE[o];if(!n)return 0;const w=wing(n),L=wants(w,f||'').filter(k=>lw<w.D.sets[k].lw[0]&&lw>w.D.sets[k].lw[3]),up=L.filter(k=>w.up[k]).length;return up===L.length?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/L.length));},
+ gate(r,lw,now){if(now>.25)for(const o of OUT){const w=wing(o);if(!w.fail)for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now>=s.lw[0])lw=Math.max(lw,s.lw[0]);}}const n=PLACE[r.organ];if(!n)return lw;const w=wing(n);let g=lw;for(const k of wants(w,r.fork))if(!w.up[k])g=Math.max(g,w.D.sets[k].lw[0]);return g;},
+ wide(now){let c=99;for(const o of OUT){const w=wing(o);if(!w.fail)for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now<=s.lw[3]+.001)c=Math.min(c,s.lw[3]);}}return c;},
+ busy(end,lw){const[,o,f]=end.split('.'),n=PLACE[o];if(!n||lw>.3)return miss(lw);const w=wing(n),L=wants(w,f||'').filter(k=>lw<w.D.sets[k].lw[0]&&lw>w.D.sets[k].lw[3]),up=L.filter(k=>w.up[k]).length;return up===L.length?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/L.length));},
  failed(organ){const w=on.get(PLACE[organ]);return w?w.fail:'';},again(organ){const w=on.get(PLACE[organ]);if(w){w.fail='';w.asked=w.make?1:0;}},
  drive(S,V,dt){
  for(const w of on.values()){
- if(!w.W)continue;const d=w.D;let any=false;if(V.organ===d.organ)w.who=V.who;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=d.sets[k].lw;if(V.lw<l[0]&&V.lw>l[3])any=true;}
+ if(!w.W)continue;const d=w.D;let any=false;if(d.place){outdoors(w,S,V,dt);continue;}if(V.organ===d.organ)w.who=V.who;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=d.sets[k].lw;if(V.lw<l[0]&&V.lw>l[3])any=true;}
  if(!any||!w.who)continue;const M=mountOf(w.who,d.organ,w.M||(w.M={at:[0,0,0],q:[0,0,0,1],k:1})),O=TRIP.own,q=w.V||(w.V={f:[0,0,0],q:[0,0,0,1],lw:0,t:0,dt:0,netOn:0});
  for(let c=0;c<3;c++)_d[c]=(O.f[c]-M.at[c])/M.k;if(V.organ!==d.organ&&Math.hypot(_d[0],_d[1],_d[2])>5*Math.pow(10,O.lw))continue;wayPath.back(M.q,_d,q.f);const[ax,ay,az,aw]=O.q,[bx,by,bz,bw]=M.q;q.q[0]=aw*bx+ax*bw+ay*bz-az*by;q.q[1]=aw*by-ax*bz+ay*bw+az*bx;q.q[2]=aw*bz+ax*by-ay*bx+az*bw;q.q[3]=aw*bw-ax*bx-ay*by-az*bz;
  q.lw=O.lw-Math.log10(M.k);q.who=w.who;q.organ=d.organ;q.fork=V.organ===d.organ?V.fork:'';q.look=V.look;q.net=V.net;q.netOn=V.netOn;q.xr=V.xr;q.end=V.end;q.t=w.t;q.dt=dt;w.W.drive(q);for(const k in w.up)S[w.name+':'+k+'_a']=w.W.on[k];
@@ -316,6 +387,10 @@ const WINGS=(()=>{
  },
  dispose(){for(const w of on.values())if(w.W){if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();}on.clear();work=null;},
  },_d=[0,0,0];
+ function outdoors(w,S,V,dt){
+ const O=TRIP.own,q=w.V||(w.V={f:O.f,q:O.q,lw:0,t:0,dt:0,netOn:0});let any=false;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=w.D.sets[k].lw;if(O.lw<l[0]&&O.lw>l[3])any=true;}
+ if(w.W.root)w.W.root.visible=any;if(!any)return;w.used=performance.now();q.f=O.f;q.q=O.q;q.lw=O.lw;q.look=V.look;q.net=V.net;q.netOn=V.netOn;q.xr=V.xr;q.ar=!!LOOK.o.ar;q.end=V.end;q.t=w.t;q.dt=dt;w.W.drive(q);for(const k in w.up)S[w.name+':'+k+'_a']=w.W.on[k];
+ }
  return API;
 })();
 function tagsOf(TRIP){
@@ -440,7 +515,7 @@ vec2 e = abs(vec2(12.0, 12.0) - abs(q - vec2(0.0, 2.0))); vec2 ins = step(abs(q 
 } else if (vKind < 9.5) {
 float s = max(dot(N, H_SUNO), 0.0); if (s > 0.0 && vMet.y > 7.2 && vKind < 9.0) s *= hRoofSun(vMet, N); vec3 sky = vec3(0.22, 0.28, 0.40) * (0.62 + 0.38 * N.y); if (vKind > 7.5 && vKind < 8.5) { vec2 g = abs(mod(vMet.xz + 2.0, 4.0) - 2.0), e = vec2(16.06, 17.0) - abs(vMet.xz - vec2(0.0, 1.0)); vec2 r = max(abs(vMet.xz - vec2(0.0, 10.0)) - 4.2, 0.0); sky *= 1.0 - 0.45 * exp(-max(min(e.x, e.y), 0.0) / 0.20) - 0.40 * exp(-length(r) / 0.16); s *= 1.0 - 0.25 * hLine(g.x, 0.06, px); sky *= 1.0 - 0.18 * hLine(g.x, 0.06, px); float n = hNo(vMet.xz * vec2(0.5, 0.22)) * 0.6 + hNo(vMet.xz * vec2(3.0, 1.2)) * 0.4; s *= 0.90 + 0.16 * n; sky *= 0.93 + 0.12 * n; }
 c = vCol.rgb * (H_WARM * vec3(1.0, 1.08, 1.25) * 1.55 * s + sky); if (vKind > 8.5) { vec3 e = vCol.rgb * hLit(vLamp); c = N.y < -0.5 ? e : vEye.y < 7.0 ? mix(e, c, 0.5) : c; }
-} else if (vKind < 10.5) { vec2 u = (vMet.xz + 70.0) / 140.0; c = hSq(texture2D(uAbove, u).rgb); float gy = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(gy) * vec3(0.95, 1.0, 0.86), c, 0.62) * 0.52; float n1 = hNo(vMet.xz * 3.1), n2 = hNo(vMet.xz * 11.0) * smoothstep(0.12, 0.03, px), n3 = hNo(vMet.xz * 0.45); c *= 0.72 + 0.26 * n1 + 0.24 * n2 + 0.10 * n3; fxCov *= smoothstep(69.0, 48.0, length(vMet.xz)); }
+} else if (vKind < 10.5) { vec2 u = (vMet.xz + 70.0) / 140.0; c = hSq(texture2D(uAbove, u).rgb); float gy = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(gy) * vec3(0.95, 1.0, 0.86), c, 0.62) * 0.52; float n1 = hNo(vMet.xz * 3.1), n2 = hNo(vMet.xz * 11.0) * smoothstep(0.12, 0.03, px), n3 = hNo(vMet.xz * 0.45); c *= 0.72 + 0.26 * n1 + 0.24 * n2 + 0.10 * n3; fxCov = 0.0; }
 else { vec3 R = reflect(D, N); float up = clamp(R.y, 0.0, 1.0), k = 0.10 + 0.75 * pow(1.0 - up, 3.0); c = mix(vec3(0.30, 0.34, 0.42), vec3(0.10, 0.16, 0.27), up) * k * 1.6; c += vec3(0.16, 0.165, 0.165) * uDim.z * up * up + vec3(0.010, 0.014, 0.016); c += H_WARM * 0.10 * smoothstep(0.55, 0.8, hNo(R.xz * 5.0 + vMet.xz * 0.05)) * k; }
 m.emi = c * uBack; }`}));if(late())yield;const house0=add(form('hall0'),house.material);if(late())yield;
  const flat=(x0,x1,z0,z1,y)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([x0,y,z1,x1,y,z1,x1,y,z0,x0,y,z0],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));g.setIndex([0,1,2,0,2,3]);return g;};if(late())yield;
@@ -514,12 +589,12 @@ c += H_NIGHT * uDim.w * 0.10 * smoothstep(0.40, 0.45, r) * (1.0 - top * 0.4); m.
  update(S,t){
  if(!L.put(S))return;const rows=SETS.hall.board||HALL.rows;if(rows!==shown)paint(rows);const g=S.hall_glass;
  U.uDark.value=sm(0,.62,g);U.uDim.value.set(1-sm(0,.40,g),.85*(1-.97*sm(.05,.60,g)),(1-.965*sm(.22,.80,g))*.74,sm(.62,1,g));U.uSpin.value=-t*2*PI/255;U.uOpenR.value=S.hall_roof;U.uTurn.value.set(S.plinth_w,S.plinth_m);U.uUp.value=max(.06,S.plinth_up);
- const ar=FX.u.uAR.value>.5,few=L.lw<-.5;glass.visible=!ar;house.visible=!ar&&!few;house0.visible=!ar&&few;plinths.visible=!few;plinths0.visible=few;
+ const ar=FX.u.uAR.value>.5,few=L.lw<-.5,far=L.lw>1.7;glass.visible=!ar&&!far;house.visible=!ar&&!few;house0.visible=!ar&&few;plinths.visible=!few&&!far;plinths0.visible=few;floor.visible=!far;
  U.uBack.value=1-.5*sm(-.25,-.75,L.lw);
  },anchors:{origin:[0,0,0]},labels:[],cam:{default:[0,0,3.6,0,0,0]}});
 });
 SETS.hall.prep=()=>MODELS.prep('hall')&&FX.prep();
-SETS.hall.world={unit:1,at:[0,0,0],lw:[1.5,1.2,-1.15,-1.35]};
+SETS.hall.world={unit:1,at:[0,0,0],lw:[3.35,3.1,-1.15,-1.35]};
 SETS.shell=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('shell');if(late())yield;const L=TRIP.level(set,SETS.shell.world);if(late())yield;const fig={};if(late())yield;const v4=()=>({value:new THREE.Vector4()});if(late())yield;
  FX.of(set).gain(.92,.84,.6);if(late())yield;
@@ -1021,7 +1096,7 @@ const PANES={
 //#use PANE_ACT paneWords paneRows~2 ctlRow paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter updateExtraLabels
 //#use _rc pickAt
 const X={tab:TABS[0][0],scene:SCENES[0][0],ctl:{},t0:0,turn:'off',...xFirst()};
-const handOn=t=>handOf(t,{gate:WINGS.gate});let TREE=TREES.page,HAND=handOn(TREE);
+const handOn=t=>handOf(t,{gate:WINGS.gate,wide:WINGS.wide});let TREE=TREES.page,HAND=handOn(TREE);
 const BODY={xr:false,eye:0,open:0,glass:0,net:0,kind:{},dark:0,next:null,veil:null,told:'',sent:0,hands:{page:HAND},first:true};
 const KINDS=['open','head','skull','arm'];for(const w of['w','m'])for(const k of KINDS)BODY.kind[w+k]=0;
 const sm01=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),toward=(a,b,d)=>(a<b?Math.min(b,a+d):Math.max(b,a-d));
@@ -1048,7 +1123,7 @@ function bodyMove(dt){
  if(Math.abs(c[2]-3.6)>1e-5&&dt>0){HAND.push(clamp(-Math.log(c[2]/3.6)/(1.5*dt),-1,1));BODY.pushed=true;c[2]=3.6;}else if(BODY.pushed){BODY.pushed=false;HAND.let();told();}
  if(c[0]||c[1]){HAND.turn(-c[0],c[1]);c[0]=c[1]=0;}c[3]=c[4]=c[5]=0;
  if(!BODY.veil){BODY.veil=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0x05070b,side:THREE.BackSide,transparent:true,depthTest:false,depthWrite:false,fog:false}));BODY.veil.renderOrder=2000;BODY.veil.frustumCulled=false;BODY.veil.visible=false;GL.scene.add(BODY.veil);}
- const ar=LOOK.o.ar,to=BODY.next||[HAND.end,HAND.riding?HAND.goal:HAND.lw],[,o1,f1]=endOf(to[0]);BODY.waits=BODY.next?WINGS.busy(to[0],to[1]):HAND.held!==null?Math.max(.01,WINGS.busy(HAND.end,HAND.held-.02)):0;WINGS.ask(o1||'',f1||'',to[1]);WINGS.step(dt,BODY.xr,BODY.waits>0);
+ const ar=LOOK.o.ar,to=BODY.next||[HAND.end,HAND.riding?HAND.goal:HAND.lw],[,o1,f1]=endOf(to[0]);BODY.waits=BODY.next?WINGS.busy(to[0],to[1]):HAND.held!==null?Math.max(.01,WINGS.busy(HAND.end,HAND.held-.02),WINGS.busy('hall',HAND.held+.02)):0;WINGS.ask(o1||'',f1||'',to[1],HAND.lw);WINGS.step(dt,BODY.xr,BODY.waits>0);
  if(BODY.next&&(BODY.dark>=1||ar)&&!BODY.waits){const[e,lw]=BODY.next;BODY.next=null;bodyJump(e,lw);}
  BODY.dark=clamp(BODY.dark+(BODY.next?dt/.22:-dt/.5),0,1);BODY.veil.visible=BODY.dark>.002&&!ar;BODY.veil.material.opacity=sm01(BODY.dark);if(BODY.veil.visible){BODY.veil.position.setFromMatrixPosition(GL.camera.matrixWorld);BODY.veil.scale.setScalar(Math.max(1,3*GL.camera.near));}
  HAND.step(Math.min(dt,.05));
@@ -1066,9 +1141,9 @@ function bodyStep(S,dt){
  S[w+'_glass']=glass;S['plinth_'+w]=R.turn;
  });
  V.nets=NETSHOW.step(V,X.net,X.net?X.sel:'',dt);Object.assign(S,V.nets);
- WINGS.drive(S,V,dt);S.hall_glass=glass;S.hall_roof=sm01((lw-.1)/.25);S.org_pick=X.sel?ORGANS.indexOf(X.sel)+1:0;S.org_lift=0;
+ WINGS.drive(S,V,dt);S.hall_glass=glass;S.hall_roof=sm01((lw-.1)/.25)*(1-sm01((lw-.8)/.4));S.org_pick=X.sel?ORGANS.indexOf(X.sel)+1:0;S.org_lift=0;
 }
-BODY.wait=()=>{const[,o,f]=endOf(HAND.end);return!!o&&!WINGS.ready(o,f||'')&&!WINGS.failed(o);};
+BODY.wait=()=>{const[,o,f]=endOf(HAND.end);return o?!WINGS.ready(o,f||'')&&!WINGS.failed(o):WINGS.busy('hall',HAND.lw)>0;};
 function bodyFirst(){
  const h=new URLSearchParams(location.hash.slice(1)),num1=(k,d)=>{const v=parseFloat(h.get(k));return Number.isFinite(v)?v:d;};
  let at=h.get('at')||'hall';if(WAYS[at.split('.')[0]])at='w.'+at;try{TREES.page.rail(at);}catch(e){at='hall';}

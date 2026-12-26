@@ -118,7 +118,7 @@ vec3 hBoard(vec2 q) { vec3 t = textureGrad(uBoard, vec2(q.x / 1024.0, 1.0 - q.y 
   } else if (vKind < 9.5) {   // the house from outside, and the roof light's frames
     float s = max(dot(N, H_SUNO), 0.0); if (s > 0.0 && vMet.y > 7.2 && vKind < 9.0) s *= hRoofSun(vMet, N); vec3 sky = vec3(0.22, 0.28, 0.40) * (0.62 + 0.38 * N.y); if (vKind > 7.5 && vKind < 8.5) { vec2 g = abs(mod(vMet.xz + 2.0, 4.0) - 2.0), e = vec2(16.06, 17.0) - abs(vMet.xz - vec2(0.0, 1.0)); vec2 r = max(abs(vMet.xz - vec2(0.0, 10.0)) - 4.2, 0.0); sky *= 1.0 - 0.45 * exp(-max(min(e.x, e.y), 0.0) / 0.20) - 0.40 * exp(-length(r) / 0.16); s *= 1.0 - 0.25 * hLine(g.x, 0.06, px); sky *= 1.0 - 0.18 * hLine(g.x, 0.06, px); float n = hNo(vMet.xz * vec2(0.5, 0.22)) * 0.6 + hNo(vMet.xz * vec2(3.0, 1.2)) * 0.4; s *= 0.90 + 0.16 * n; sky *= 0.93 + 0.12 * n; }
     c = vCol.rgb * (H_WARM * vec3(1.0, 1.08, 1.25) * 1.55 * s + sky); if (vKind > 8.5) { vec3 e = vCol.rgb * hLit(vLamp); c = N.y < -0.5 ? e : vEye.y < 7.0 ? mix(e, c, 0.5) : c; }
-  } else if (vKind < 10.5) { vec2 u = (vMet.xz + 70.0) / 140.0; c = hSq(texture2D(uAbove, u).rgb); float gy = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(gy) * vec3(0.95, 1.0, 0.86), c, 0.62) * 0.52; float n1 = hNo(vMet.xz * 3.1), n2 = hNo(vMet.xz * 11.0) * smoothstep(0.12, 0.03, px), n3 = hNo(vMet.xz * 0.45); c *= 0.72 + 0.26 * n1 + 0.24 * n2 + 0.10 * n3; fxCov *= smoothstep(69.0, 48.0, length(vMet.xz)); }
+  } else if (vKind < 10.5) { vec2 u = (vMet.xz + 70.0) / 140.0; c = hSq(texture2D(uAbove, u).rgb); float gy = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(gy) * vec3(0.95, 1.0, 0.86), c, 0.62) * 0.52; float n1 = hNo(vMet.xz * 3.1), n2 = hNo(vMet.xz * 11.0) * smoothstep(0.12, 0.03, px), n3 = hNo(vMet.xz * 0.45); c *= 0.72 + 0.26 * n1 + 0.24 * n2 + 0.10 * n3; fxCov = 0.0; }
   else { vec3 R = reflect(D, N); float up = clamp(R.y, 0.0, 1.0), k = 0.10 + 0.75 * pow(1.0 - up, 3.0); c = mix(vec3(0.30, 0.34, 0.42), vec3(0.10, 0.16, 0.27), up) * k * 1.6; c += vec3(0.16, 0.165, 0.165) * uDim.z * up * up + vec3(0.010, 0.014, 0.016); c += H_WARM * 0.10 * smoothstep(0.55, 0.8, hNo(R.xz * 5.0 + vMet.xz * 0.05)) * k; }
   m.emi = c * uBack; }` })), house0 = add(form('hall0'), house.material);
   // ================================================================ the floor ==
@@ -198,9 +198,9 @@ float hShade(vec3 p) {   // the light they and their plinths keep from the floor
       if (!L.put(S)) return; const rows = SETS.hall.board || HALL.rows; if (rows !== shown) paint(rows); const g = S.hall_glass;
       // (a good theatre's change: the windows first, the ceiling after them, and when it is dark the thin line along the floor)
       U.uDark.value = sm(0, .62, g); U.uDim.value.set(1 - sm(0, .40, g), .85 * (1 - .97 * sm(.05, .60, g)), (1 - .965 * sm(.22, .80, g)) * .74, sm(.62, 1, g)); U.uSpin.value = -t * 2 * PI / 255; U.uOpenR.value = S.hall_roof; U.uTurn.value.set(S.plinth_w, S.plinth_m); U.uUp.value = max(.06, S.plinth_up);
-      const ar = FX.u.uAR.value > .5, few = L.lw < -.5; glass.visible = !ar; house.visible = !ar && !few; house0.visible = !ar && few; plinths.visible = !few; plinths0.visible = few;
+      const ar = FX.u.uAR.value > .5, few = L.lw < -.5, far = L.lw > 1.7; glass.visible = !ar && !far; house.visible = !ar && !few; house0.visible = !ar && few; plinths.visible = !few && !far; plinths0.visible = few; floor.visible = !far;
       U.uBack.value = 1 - .5 * sm(-.25, -.75, L.lw);   // (close to a figure the hall steps back: a wet organ carries the picture then)
     }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
 SETS.hall.prep = () => MODELS.prep('hall') && FX.prep();
-SETS.hall.world = { unit: 1, at: [0, 0, 0], lw: [1.5, 1.2, -1.15, -1.35] };
+SETS.hall.world = { unit: 1, at: [0, 0, 0], lw: [3.35, 3.1, -1.15, -1.35] };

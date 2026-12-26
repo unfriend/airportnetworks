@@ -3,7 +3,7 @@
 export function walk(box, fit, ok, V) {
   const f2 = x => (+x).toFixed(2), dt = 1 / 90, R = {};
   for (const xr of [false, true]) {
-    const T = box.treeOf({ fit, ways: box.WAYS, xr }), ends = T.ends();
+    const T = box.treeOf({ fit, ways: box.WAYS, xr, trunk: box.OUTSIDE.keys }), ends = T.ends();
     for (const speed of ['calm', 'normal', 'quick']) {
       const S = { calm: .15, normal: .3, quick: .6 }[speed], H = box.handOf(T), p0 = T.pose(), p1 = T.pose(), v = new Float64Array(9), was = new Float64Array(9); H.speed = speed;
       const top = { zoom: [0, ''], across: [0, ''], turn: [0, ''], ball: [0, ''], base: [0, ''], jolt: [0, ''] }, up = (k, x, w) => { if (x > top[k][0]) top[k] = [x, w]; };

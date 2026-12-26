@@ -25,7 +25,7 @@ const PANES = {
 const X = { tab: TABS[0][0], scene: SCENES[0][0], ctl: {}, t0: 0, turn: 'off', ...xFirst() };
 
 // ----------------------------------------------------- where one stands --
-const handOn = t => handOf(t, { gate: WINGS.gate }); let TREE = TREES.page, HAND = handOn(TREE);
+const handOn = t => handOf(t, { gate: WINGS.gate, wide: WINGS.wide }); let TREE = TREES.page, HAND = handOn(TREE);
 // open, glass: how far the switch has got (0 to 1); kind: how much each figure's own opening (round the organ one goes to) counts; dark: the short dark of a skip; next: what it hides
 const BODY = { xr: false, eye: 0, open: 0, glass: 0, net: 0, kind: {}, dark: 0, next: null, veil: null, told: '', sent: 0, hands: { page: HAND }, first: true };
 const KINDS = ['open', 'head', 'skull', 'arm']; for (const w of ['w', 'm']) for (const k of KINDS) BODY.kind[w + k] = 0;
@@ -60,7 +60,7 @@ function bodyMove(dt) {
   if (Math.abs(c[2] - 3.6) > 1e-5 && dt > 0) { HAND.push(clamp(-Math.log(c[2] / 3.6) / (1.5 * dt), -1, 1)); BODY.pushed = true; c[2] = 3.6; } else if (BODY.pushed) { BODY.pushed = false; HAND.let(); told(); }
   if (c[0] || c[1]) { HAND.turn(-c[0], c[1]); c[0] = c[1] = 0; } c[3] = c[4] = c[5] = 0;
   if (!BODY.veil) { BODY.veil = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0x05070b, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, fog: false })); BODY.veil.renderOrder = 2000; BODY.veil.frustumCulled = false; BODY.veil.visible = false; GL.scene.add(BODY.veil); }
-  const ar = LOOK.o.ar, to = BODY.next || [HAND.end, HAND.riding ? HAND.goal : HAND.lw], [, o1, f1] = endOf(to[0]); BODY.waits = BODY.next ? WINGS.busy(to[0], to[1]) : HAND.held !== null ? Math.max(.01, WINGS.busy(HAND.end, HAND.held - .02)) : 0; WINGS.ask(o1 || '', f1 || '', to[1]); WINGS.step(dt, BODY.xr, BODY.waits > 0);
+  const ar = LOOK.o.ar, to = BODY.next || [HAND.end, HAND.riding ? HAND.goal : HAND.lw], [, o1, f1] = endOf(to[0]); BODY.waits = BODY.next ? WINGS.busy(to[0], to[1]) : HAND.held !== null ? Math.max(.01, WINGS.busy(HAND.end, HAND.held - .02), WINGS.busy('hall', HAND.held + .02)) : 0; WINGS.ask(o1 || '', f1 || '', to[1], HAND.lw); WINGS.step(dt, BODY.xr, BODY.waits > 0);
   if (BODY.next && (BODY.dark >= 1 || ar) && !BODY.waits) { const [e, lw] = BODY.next; BODY.next = null; bodyJump(e, lw); }
   BODY.dark = clamp(BODY.dark + (BODY.next ? dt / .22 : -dt / .5), 0, 1); BODY.veil.visible = BODY.dark > .002 && !ar; BODY.veil.material.opacity = sm01(BODY.dark); if (BODY.veil.visible) { BODY.veil.position.setFromMatrixPosition(GL.camera.matrixWorld); BODY.veil.scale.setScalar(Math.max(1, 3 * GL.camera.near)); }
   HAND.step(Math.min(dt, .05));
@@ -79,11 +79,11 @@ function bodyStep(S, dt) {
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });
   V.nets = NETSHOW.step(V, X.net, X.net ? X.sel : '', dt); Object.assign(S, V.nets);
-  WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25); S.org_pick = X.sel ? ORGANS.indexOf(X.sel) + 1 : 0; S.org_lift = 0;
+  WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25) * (1 - sm01((lw - .8) / .4)); S.org_pick = X.sel ? ORGANS.indexOf(X.sel) + 1 : 0; S.org_lift = 0;
 }
 
 // the address: #inside&at=w.liver&lw=-4&look=open&turn=20; a name alone (at=liver) is the woman's; nothing: the hall
-BODY.wait = () => { const [, o, f] = endOf(HAND.end); return !!o && !WINGS.ready(o, f || '') && !WINGS.failed(o); };
+BODY.wait = () => { const [, o, f] = endOf(HAND.end); return o ? !WINGS.ready(o, f || '') && !WINGS.failed(o) : WINGS.busy('hall', HAND.lw) > 0; };
 function bodyFirst() {
   const h = new URLSearchParams(location.hash.slice(1)), num1 = (k, d) => { const v = parseFloat(h.get(k)); return Number.isFinite(v) ? v : d; };
   let at = h.get('at') || 'hall'; if (WAYS[at.split('.')[0]]) at = 'w.' + at; try { TREES.page.rail(at); } catch (e) { at = 'hall'; }
