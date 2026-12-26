@@ -5,7 +5,8 @@ from PIL import Image
 PITCH = 12.; _c, _s = np.cos(np.radians(PITCH)), np.sin(np.radians(PITCH))
 VIEW = np.array([0, -_s, -_c]); UP = np.array([0, _c, -_s]); RIGHT = np.array([1., 0, 0])   # (block frame: the way you look, up and right in the picture)
 KEYV = norm(np.array([-.62, .66, .58])); KEY = RIGHT * KEYV[0] + UP * KEYV[1] - VIEW * KEYV[2]
-LIT = dict(key=(2.05, 1.86, 1.60), fill=(.30, .36, .46), sky=(.62, .62, .66), low=(.34, .26, .25), rim=(.20, .25, .34), soft=.35)
+LIT = dict(key=(3.05, 2.62, 2.06), fill=(.16, .23, .36), sky=(.27, .28, .34), low=(.20, .11, .085), rim=(.26, .34, .46), soft=.30)
+GLOSS = np.array([[.05, 14], [.42, 34], [.30, 30], [.22, 30], [.26, 34], [.22, 30], [.42, 34], [.3, 30], [2.1, 70], [.6, 40]] + [[.3, 30]] * 246, F)   # (by kind: how strong, how tight a wet highlight is; 8: vessels)
 
 class Plate:
     """w, h: micrometres across and up; (x, y): its middle, where the lines of sight cross the plane Z = z; px, py: its pixels"""
@@ -13,7 +14,7 @@ class Plate:
     def xy(s, i, j): return s.x + ((i + .5) / s.px - .5) * s.w, s.y + (.5 - (j + .5) / s.py) * s.h
     def ray(s, X, Y, back): return np.stack([X - VIEW[0] * back, Y - VIEW[1] * back, np.full_like(X, s.z) - VIEW[2] * back], -1)
 
-def render(soup, pl, ss=2, ao=20, reach=None, keys=8, haze=None, back=None, far=None, thin=None, post=None, tint=None, workers=2, seed=0, lit=LIT):
+def render(soup, pl, ss=2, ao=20, reach=None, keys=8, haze=None, back=None, far=None, thin=None, post=None, workers=2, seed=0, lit=LIT):
     """linear colour, normal in the view's axes, how far the first thing stands from the plane Z = z towards you (micrometres), and which kind it is"""
     e = rtcs.EmbreeScene(); TriangleMesh(e, soup.V, soup.I); t0 = time.time(); e.run(np.zeros((1, 3), F), np.array([[0, 0, 1]], F)); say(f'   ray tree of {len(soup.I) / 1e6:.1f} M triangles in {time.time() - t0:.0f} s'); W, H = pl.px * ss, pl.py * ss; back = back or pl.w * 2; reach = reach or pl.w * .03; row = 48; HM = hemi(ao * 8, 3); KH = hemi(keys * 8, 1); kt, kb = onb(KEY[None].astype(F)); eps = pl.w / pl.px * .15
     thick = thin or pl.w * .01; far = far if far is not None else pl.w * .4; q = Plate(pl.x, pl.y, pl.w, pl.h, W, pl.z); q.py = H; L = {k: np.array(v) for k, v in lit.items() if k != 'soft'}
@@ -22,7 +23,7 @@ def render(soup, pl, ss=2, ao=20, reach=None, keys=8, haze=None, back=None, far=
         col = np.zeros((n, 3), F); nv = np.zeros((n, 3), F); nv[:, 2] = 1; hgt = np.full(n, -far, F); kind = np.full(n, 255, np.uint8); 
         if ok.any():
             tri = t[ok]; ix = soup.I[tri]; U, V = g['u'][ok], g['v'][ok]; w = np.stack([1 - U - V, U, V], 1)[..., None]; N = norm((soup.N[ix] * w).sum(1)); C = (soup.C[ix] * w).sum(1); K = soup.K[tri]; d = g['tfar'][ok]; P = O[ok] + D[ok] * d[:, None]; s = np.sign((N @ -VIEW)); N = N * np.where(s == 0, 1, s)[:, None].astype(F)
-            if tint: C = tint(P, N, C, K)
+            if soup.tint: C = soup.tint(P, N, C, K)
             m = len(P); A = P + N * eps; T, B = onb(N); a = np.zeros(m, F); sk = np.zeros((m, 3), F); pick = r.integers(0, 8, m); rot = r.random(m) * 6.2832; c_, s_ = np.cos(rot).astype(F)[:, None], np.sin(rot).astype(F)[:, None]; T, B = T * c_ + B * s_, B * c_ - T * s_
             for k in range(ao):
                 h_ = HM[k * 8 + pick]; G = T * h_[:, :1] + B * h_[:, 1:2] + N * h_[:, 2:]; dd = e.run(A.astype(F), G.astype(F), query='DISTANCE'); o = np.clip(np.where(dd > 1e30, 1, dd / reach), 0, 1) ** .7; a += o; up = (.5 + .5 * (G @ UP))[:, None]; sk += o[:, None] * (L['low'] * (1 - up) + L['sky'] * up)
@@ -32,7 +33,7 @@ def render(soup, pl, ss=2, ao=20, reach=None, keys=8, haze=None, back=None, far=
             for k in range(3): G = -(N + .6 * norm(r.normal(size=(m, 3)))).astype(F); G = norm(G).astype(F); dd = e.run((P - N * eps * 2).astype(F), G, query='DISTANCE'); th += np.exp(-np.minimum(dd, 1e4) / thick)
             th /= 3; nl = N @ KEY; wrap = np.clip((nl + .28) / 1.28, 0, 1) * (.12 + .88 * kk); v = N @ -VIEW; fr = (1 - np.clip(v, 0, 1)) ** 3; fl = np.clip(N @ norm(RIGHT * .8 + UP * .05 - VIEW * .5) + .1, 0, 1) * a
             ac = a[:, None] / (1 - np.clip(C, 0, .9) * (1 - a[:, None])); E = L['key'] * wrap[:, None] + L['fill'] * fl[:, None] + sk * ac * (.35 + .65 * a[:, None]); back_ = C ** .7 * th[:, None] * L['key'] * (.10 + .22 * np.clip(-nl + .3, 0, 1)[:, None] * (.3 + .7 * a[:, None]))
-            H_ = norm(KEY - VIEW); sp = np.clip(N @ H_, 0, 1) ** 26 * kk * .22; c = C * E * .56 + back_ + L['rim'] * (fr * a)[:, None] + sp[:, None] * L['key'] * .5
+            H_ = norm(KEY - VIEW); gl = GLOSS[K]; nh = np.clip(N @ H_, 0, 1); sp = (nh ** gl[:, 1] + .16 * nh ** (gl[:, 1] * .2)) * gl[:, 0] * kk * (.4 + .6 * a); c = C * E * .56 + back_ + L['rim'] * (fr * a * (.5 + .5 * np.clip(N @ RIGHT + .4, 0, 1)))[:, None] * (.25 + .75 * C) + sp[:, None] * L['key'] * .16
             hh = (back - d).astype(F); c = haze(c, P, hh) if haze else c; col[ok] = c; nv[ok] = np.stack([N @ RIGHT, N @ UP, N @ -VIEW], 1); hgt[ok] = hh; kind[ok] = K
         if post: col = post(col, X, Y, ok)
         k = (j1 - j0) // ss; f = lambda a: a.reshape(k, ss, pl.px, ss, -1).mean((1, 3)); return f(col).astype(F), f(nv).astype(F), f(hgt).astype(F)[..., 0], kind.reshape(j1 - j0, W)[::ss, ::ss]
