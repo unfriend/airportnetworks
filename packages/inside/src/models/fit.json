@@ -57,9 +57,9 @@
     "note": "about: the arm lifts; the final one follows the muscle"
    },
    "brain": {
-    "at": [0.0355, 1.6765, 0.0071],
-    "out": [0.55, 0.82, 0.1],
-    "note": "about: the left motor cortex, hand and arm"
+    "at": [0.0186, 1.6562, -0.0122],
+    "out": [0.518, 0.833, -0.196],
+    "note": "the left motor cortex, hand and arm, on the brain as it lies in the finished head"
    },
    "nose": {
     "at": [-0.0095, 1.5215, 0.0421],
@@ -72,7 +72,7 @@
    "elbow": [-0.1874, 1.0672, -0.0213],
    "wrist": [-0.2093, 0.848, 0.0028]
   },
-  "tall": 1.658,
+  "tall": 1.692,
   "state": "settled 26 December: atlas, bend, bones and cut stay; head, brain, skull and lifted follow the finished forms",
   "head": {
    "at": [-0.00895, 1.52449, 0.00887],
@@ -163,9 +163,9 @@
     "note": "about: the arm lifts; the final one follows the muscle"
    },
    "brain": {
-    "at": [0.0551, 1.8257, 0.0321],
-    "out": [0.55, 0.82, 0.1],
-    "note": "about: the left motor cortex, hand and arm"
+    "at": [0.0584, 1.8096, 0.0228],
+    "out": [0.628, 0.758, -0.179],
+    "note": "the left motor cortex, hand and arm, on the brain as it lies in the finished head"
    },
    "nose": {
     "at": [0.0101, 1.6707, 0.0671],
@@ -178,7 +178,7 @@
    "elbow": [-0.2056, 1.2034, -0.0092],
    "wrist": [-0.2319, 0.9402, 0.0408]
   },
-  "tall": 1.824,
+  "tall": 1.849,
   "state": "settled 26 December: atlas, bend, bones and cut stay; head, brain, skull and lifted follow the finished forms",
   "head": {
    "at": [0.01017, 1.67435, 0.033],
