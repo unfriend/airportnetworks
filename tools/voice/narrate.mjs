@@ -307,8 +307,8 @@ if (DATA) {
 // (25 December 2026) the words it was made from, one fingerprint a line, beside the sources: the checks say when they change
 if (S(key) && S(key).src) {
   const pk = path.join(ROOT, 'packages', key), files = Object.fromEntries(langs.map(l => [l, path.relative(pk, path.join(ROOT, fileOf(key, l))).split(path.sep).join('/')]));
-  writeRecord(path.join(ROOT, S(key).src), recordOf(langs, read, { files, base: pk, how: 'written by tools/voice/narrate.mjs with the recording' }));
-  console.log('wrote', `${S(key).src}/${RECORD}`, '(the words the recording was made from)');
+  writeRecord(path.join(ROOT, S(key).src), recordOf(langs, read, { files, base: pk, story: { CH: story.CH, sync: knots, ends }, how: 'written by tools/voice/narrate.mjs with the recording' }));
+  console.log('wrote', `${S(key).src}/${RECORD}`, '(the words the recording was made from, and when each came)');
 }
 // (a built story: its build; a package: then the index, which must list the recording before the page plays it)
 if (S(key) && S(key).build) execFileSync(process.execPath, [path.join(ROOT, S(key).build)], { stdio: 'inherit', cwd: ROOT });

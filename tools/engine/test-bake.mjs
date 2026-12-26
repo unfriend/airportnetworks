@@ -57,6 +57,9 @@ const OWN = read(path.join(APP, 'packages', 'hello', 'src')).data, OWN_FP = fp(O
 
 // ---- the relay (a second one for the stories made from the templates: their made-up app, F6)
 const relays = [];
+// (they end with the test, however it ends: a throw before the try below, a missing Playwright, left one running)
+process.on('exit', () => relays.forEach(r => r.kill()));
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
 async function startRelay(stat, scenes) {
   const port = await freePort();
   const relay = spawn(process.execPath, ['relay/server.mjs', '--port', String(port), '--host', '127.0.0.1', '--static', stat, '--scenes', scenes, '--quiet'], { cwd: APP, env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '', COLLAB_SCENES: '' } });

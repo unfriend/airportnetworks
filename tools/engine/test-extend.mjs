@@ -396,7 +396,25 @@ const lines = t => t.split('\n');
   Object.assign(W.own, { u: 1, f: [7, 0, 0], lw: 1, q: flat }); W.own.n++; ok(at(W, 28).f[0] === 7 && at(W, 28).w === 10, 'explore mode\'s own place wins over the way'); W.own.u = 0; W.own.n++; ok(Math.abs(at(W, 28).f[0] - 5) < 1e-9, 'until it is let go');
   const v = [1, 2, 3], o = wayPath.back(wayPath.ground(30, 70), wayPath.turn(wayPath.ground(30, 70), v, [0, 0, 0]), [0, 0, 0]); ok(o.every((x, i) => Math.abs(x - v[i]) < 1e-9), 'turned and turned back');
   const R = wayRuler(W, { marks: [['field', 90], ['person', 1.7], ['grain', .003]], tempo: [], top: 2, bot: -4 }); ok([12.742e6, 90, 1.7, .003, 9e-6, 3e-9].map(R.round).join() === '12700 km,90 m,1.7 m,3 mm,9 \u00b5m,3 nm' && R.nTop === 2 && R.nBot === -4 && R.ladY(2) > R.ladY(1), 'the ruler says a length in words, on a ladder as long as the story asks', [12.742e6, 90, 1.7, .003, 9e-6, 3e-9].map(R.round));
+  {
+    // what every level's set would write alike comes with the level; what a set writes itself wins, before it or after
+    const THREE = { Group: class { constructor() { this.visible = true; this.position = { set() {} }; this.scale = { setScalar() {} }; this.quaternion = { set() {} }; } add() {} } };
+    const M = new Function('SETS', 'T', 'num', 'TEXT', 'THREE', `${E1.get('wayPath')}\n${E1.get('wayRuler')}\nreturn { wayPath, wayRuler };`)(SETS, T, num, TEXT, THREE), V = M.wayPath(KEYS());
+    const kit = { group: new THREE.Group(), alpha: null, setAlpha(a) { this.alpha = a; } }, L = V.level(kit, SETS.near.world), mine = { group: new THREE.Group(), cam: { default: [1, 2, 3, 0, 0, 0], own: [0, 0, 1, 0, 0, 0] }, fx: { uMelt: { value: 0 } }, setAlpha() { throw new Error('a film set is not faded by the kit'); } }; const L2 = V.level(mine, SETS.near.world);
+    const has = 'params anchors labels controls cam explore update'.split(' ').filter(k => kit[k] === undefined); kit.update({ trip_at: 28 }); L2.put({ trip_at: 28 });
+    ok(!has.length && kit.cam.default.length === 6 && kit.alpha === 1 && L.share === 1 && mine.cam.own && mine.cam.default[2] === 3 && mine.fx.uMelt.value === 1, 'a level gives its set what each would write alike; its own words win; a set of the kit is faded by the way, one of the film melts', [has, kit.alpha, mine.fx.uMelt.value]);
+    const R = M.wayRuler(V, { marks: [['field', 90], ['person', 1.7]], tempo: [], top: 2, bot: -4 }); ok(typeof R.set === 'function' && R.set.prep === R.prep && R.set.fit === R.fit && R.fit.default.length === 6, 'the ruler\'s set carries its prep and its fit, so one line hangs it');
+    const E7 = fs.readFileSync(path.join(HERE, 'e7_app.js'), 'utf8'); ok(/if \(typeof frameSets === 'function'\) frameSets\('before', S, tSet, dt, xr\); else if \(typeof TRIP === 'object' && typeof TRIP\.drive === 'function'\) TRIP\.drive\(S\);/.test(E7), 'the frame drives the way for a story with no frameSets of its own');
+  }
   const use = '//#use wayPath wayRuler\n', need = u => needDecl("const KEY = 'x';\n" + u).join('\n'); ok(needsFloor(use).floor === 407 && needsBad({ needs: 406 }, use).some(m => /wayPath/.test(m) && /wayRuler/.test(m)) && /SETS/.test(need('//#use wayPath\n')) && !need('const SETS = {};\nconst T = 0;\nconst num = 0;\n' + use), 'they need shell 407 (PART_FLOOR), and the build asks for the names they read', [needsBad({ needs: 406 }, use), need('//#use wayPath\n'), need('const SETS = {};\nconst T = 0;\nconst num = 0;\n' + use)]);
+}
+
+// (the same day) the panel written from the script's lines
+{
+  const P = partsMap('e3_story').get('storyHTML'), TEXT = { strings: { 'a.title': 1, 'a.one': 1, 'a.one.say': 1, 'a.voice': 1, 'a.voice.say': 1, 'a.unused': 1, 'b.title': 1, 'b.credits': 1, 'b.go': 1 } }, W = { 'a.title': 'A', 'a.one': 'One', 'a.one.say': 'He said "one".', 'a.voice': '', 'a.voice.say': 'Heard.', 'b.title': 'B', 'b.credits': 'By us', 'b.go': 'Explore' };
+  const TIMELINE = { chapters: [{ key: 'a' }, { key: 'b' }], ev: ['b.go', 'a.one', 'a.title', 'a.voice', 'b.title', 'b.credits'].map((line, t) => ({ t, what: 'line', line })) }, H = new Function('TEXT', 'T', 'TIMELINE', `${P}\nreturn storyHTML();`)(TEXT, k => W[k], TIMELINE);
+  ok(H.a === '<h1 data-line="a.title" data-say="">A</h1><p data-line="a.one" data-say="He said &quot;one&quot;.">One</p><span data-line="a.voice" data-say="Heard."></span>' && /^<h2 [^>]*>B<\/h2><p class="credits" [^>]*>By us<\/p><p [^>]*><button [^>]*id="btnGoExplore"[^>]*>Explore<\/button><\/p>$/.test(H.b), 'storyHTML: headings, lines in the words\' order, the button, small print, a line for the voice alone; words the timeline does not time are left out', H);
+  ok(needsFloor('//#use storyHTML\n').floor === 407 && /TIMELINE/.test(needDecl("const KEY = 'x';\n//#use storyHTML\n").join()), 'it needs shell 407, and the build asks for the words and the timeline it reads');
 }
 
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up stories in ${TMP}${KEEP ? ', kept' : ', removed'})`);

@@ -649,7 +649,7 @@ async function load() {
     if (N.names && fs.existsSync(src)) {
       const seen = new Set();
       for (const n of namedIn(src, TLD)) {
-        const m = N.names.V[n.set] ? wrong(n.own ? { ...n, key: N.names.view[n.set] || 'view' } : n, N.names.V[n.set], new Map(N.names.C[n.set])) : '';
+        const m = N.names.V[n.set] ? wrong(n.own ? { ...n, key: N.names.view[n.set] || 'view' } : n, N.names.V[n.set], new Map(N.names.C[n.set]), N.names.A[n.set]) : '';
         if (m && !seen.has(m) && !NAMES.warn.some(w => w.includes(m))) { seen.add(m); (todo.some(t => m.includes(t)) ? warn : fail)(`${show}/${n.file}${n.line ? ':' + n.line : ''}`, m); }
       }
     }

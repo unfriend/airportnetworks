@@ -40,15 +40,19 @@ after it moves along: nothing else needs an edit.
 ```
 node tools/story/score.mjs <key>              writes the files the script says
 node tools/story/score.mjs <key> --speak      first measures each spoken line that is new or changed with the voice
-node tools/story/score.mjs <key> --times      when each line and each mark begins: story seconds, the recording's
-node tools/story/score.mjs <key> --way        where the view goes too fast, turns too fast or leaps
+node tools/story/score.mjs <key> --times      writes nothing: when each line and each mark begins, story seconds and the recording's
+node tools/story/score.mjs <key> --way        writes nothing: where the view goes too fast, turns too fast or leaps
 node tools/story/score.mjs [<key>] --check    writes nothing; exit 1 when a file is not what the script says
 node tools/story/score.mjs <key> --import     writes a script from a timeline.json and a text.json made by hand
 ```
 
-A whole script, of two chapters:
+### A whole story, file by file
+
+Two chapters, two sets. Make the folder with `node tools/packages/new.mjs pond --set pond --title "The pond"`, then write
+these files over the starter's:
 
 ```js
+// src/script.mjs
 export default {
   sound: 'pond.stone',                                   // where a sound is, if its line does not say
   start: { pond_day: .1 },                               // what a param is before anything moves it (0 if not said)
@@ -73,7 +77,6 @@ export default {
         ring: [
           [-1, 'view', 'pond.near'],
           [.6, 'sound', 'drop', { gain: .5 }, 'the stone'],
-          [.6, 'mark', 'fell', 'the water opens'],
           [':2', 'move', 'pond_ring', '>', 1, 'until he has said it'],
           [':2+.5', 'label', 'pond.edge', 3, 'the ring'],
         ],
@@ -82,8 +85,10 @@ export default {
     {
       key: 'sea', name: 'The sea', lead: 2,
       words: `
+        title @ begin+.3 = The sea
         same = The sea does the same.
           say = The sea does the same thing. Only the stone is the wind.
+        go = Explore
       `,
       on: {
         begin: [
@@ -91,12 +96,93 @@ export default {
           [.5, 'show', 'sea', 1.5],
           [0, 'view', 'sea.wide'],
         ],
-        end: [[-2, 'move', 'pond_day', 2, 0, 'evening']],
+        same: [[0, 'move', 'sea_wind', 3, 1]],
       },
     },
   ],
 };
 ```
+
+```js
+// src/sets/pond.js
+SETS.pond = K => {
+  const { THREE } = K, set = K.newSet('pond');
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), K.fade(set, new THREE.MeshStandardMaterial({ roughness: .3 })));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .012, 8, 96).rotateX(Math.PI / 2), K.fade(set, new THREE.MeshStandardMaterial({ color: 0xffffff })));
+  set.group.add(water, ring);
+  return Object.assign(set, {
+    params: { pond_day: 0, pond_ring: 0 },                 // what the script moves
+    anchors: { stone: [0, 0, 0], edge: [.9, 0, 0] },       // its places, for sounds and labels
+    cam: { default: [20, 30, 3.4, 0, 0, 0], wide: [20, 30, 3.8, 0, 0, 0], near: [30, 24, 2.6, 0, 0, 0] },   // its views: turn, height (degrees), how far off, what it looks at
+    labels: [], controls: [], explore: () => ({ pond_day: 1, pond_ring: .6 }),   // (explore: its params in explore mode)
+    update(S) { water.material.color.setRGB(.1 + .1 * S.pond_day, .2 + .25 * S.pond_day, .3 + .3 * S.pond_day); ring.visible = S.pond_ring > 0; ring.scale.setScalar(Math.max(.01, .95 * S.pond_ring)); },
+  });
+};
+```
+
+```js
+// src/sets/sea.js
+SETS.sea = K => {
+  const { THREE } = K, set = K.newSet('sea'), G = new THREE.PlaneGeometry(2, 2, 40, 40).rotateX(-Math.PI / 2), P = G.attributes.position;
+  set.group.add(new THREE.Mesh(G, K.fade(set, new THREE.MeshStandardMaterial({ color: 0x1f5a80, roughness: .3, flatShading: true }))));
+  return Object.assign(set, {
+    params: { sea_wind: 0 }, anchors: { middle: [0, 0, 0] }, labels: [], controls: [], explore: () => ({ sea_wind: 1 }),
+    cam: { default: [20, 26, 3.4, 0, 0, 0], wide: [10, 18, 3.6, 0, 0, 0] },
+    update(S, t) { for (let i = 0; i < P.count; i++) P.setY(i, .05 * S.sea_wind * Math.sin(9 * P.getX(i) + 1.6 * t)); P.needsUpdate = true; },
+  });
+};
+```
+
+```js
+// src/engine/e3_story.js
+//#use @story-std
+//#use storyHTML
+const NARROW = {};                                         // a view that stands further back on a phone: { pond: { wide: 1.15 } }
+function buildStory() {
+//#use @story-end
+}
+```
+
+```js
+// src/engine/e4_explore.js
+const SCENES = [['pond', T('scene.pond'), T('scene.pond.about')], ['sea', T('scene.sea'), T('scene.sea.about')]];
+const TABS = [['scenes', T('tab.scenes')]];
+const XDEF = {};
+const COLLAB_V = 1;
+const PANES = { scenes: () => [...sceneRows(), ...langRows()] };
+//#use @explore-std
+```
+
+```json
+// src/text.json: every word that is not the script's
+{ "langs": ["en"], "strings": {
+  "tab.scenes": { "en": "Scene" },
+  "scene.pond": { "en": "The pond" }, "scene.pond.about": { "en": "One ring." },
+  "scene.sea": { "en": "The sea" }, "scene.sea.about": { "en": "Many." }
+} }
+```
+
+And one line each in two files that stay as they are:
+
+```js
+// src/build.mjs, the line of that name
+const SETS = ['pond', 'sea'];
+```
+
+```json
+// story.json, the line of that name
+"needs": 407,
+```
+
+Then the files, the program, the list of stories, and a look whether it runs:
+
+```
+node tools/story/score.mjs pond && node packages/pond/src/build.mjs && node tools/packages/scan.mjs
+node tools/packages/check.mjs packages/pond --load
+```
+
+(`node tools/story/test-score.mjs` writes these very blocks into a folder of its own and builds them; with `--browser` it
+opens the story too. The same for "The way of the view", below.)
 
 ### The words
 
@@ -112,18 +198,20 @@ One line of the panel, and under it what the voice says while it stands there.
 The words land in `text.json` as `ch.<chapter>`, `<chapter>.<line>` and `<chapter>.<line>.say`. Every other word there
 (labels, controls, explore mode, another language) you write in that file yourself, and the tool leaves it alone.
 
-They reach the panel in `src/engine/e3_story.js`: each line says its name, and beside it what the voice says.
+They reach the panel by the engine's part `storyHTML` (`//#use storyHTML`), in the script's order: `title` is the
+chapter's heading, `go` the button into explore mode (have one in the last chapter), `credits` small print, any other line a
+paragraph. For a panel of your own making leave the part out and write the function: each line says its name, and beside it
+what the voice says.
 
 ```js
 const said = k => ` data-line="${k}" data-say="${TEXT.strings[k + '.say'] ? esc(T(k + '.say')) : ''}"`;
 const line = (k, tag = 'p', ...v) => `<${tag}${said(k)}>${T(k, ...v)}</${tag}>`;     // (v: the numbers for {0}, {1} in its words)
-function storyHTML() {
-  return {
-    pond: line('pond.title', 'h1') + line('pond.still') + line('pond.ring'),
-    sea: line('sea.same') + '<p data-line="sea.go" data-say=""><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>',
-  };
-}
+function storyHTML() { return { pond: line('pond.title', 'h1') + line('pond.still') + line('pond.ring'), sea: ... }; }
 ```
+
+In two languages the script holds the first one's words; the other's you write in `text.json` beside them. The tool names
+each line whose first words changed while the other language's stayed, and each it took out with its line. A line that only
+got another name takes its translation along.
 
 ### What moves
 
@@ -149,7 +237,7 @@ movement's length may be a moment too: `'>'` moves until the line has been said,
 | `jump`, `key` | param, to what: at once |
 | `view` | `'set.view'`, (`{ spin, ease, nudge }`): the camera's next named view |
 | `show`, `hide` | set, how long |
-| `sound` | name, (`'set.place'`), (`{ gain, dur, pitch }`), (a note) |
+| `sound` | name, (`'set.place'`), (`{ gain, dur, pitch }`), (a note). A place is one word, a point, one word: anything else is the note |
 | `label` | `'set.place'`, how long, its words, (a class) |
 | `mark` | name, (what happens then): a moment the sets need to know ("Marks", below) |
 | `way`, `tempo`, `stop` | the one long way of the view ("The way of the view", below) |
@@ -178,14 +266,21 @@ have a `lead` and a `tail` of its own, and `start` values. Under .73 s between t
 begins. It needs the voice (`tools/voice/README.md`, "Setup"); a line takes some seconds, once. Without it a new line's
 length is guessed from its letters (.4 s off as a rule, 1.3 at most) and the tool says which ones. Guesses are good enough
 to build on; measure before you time a picture to a word. The recording itself comes last: `node tools/voice/narrate.mjs
-<key>`, then the build. The tool says when it no longer fits the script.
+<key>`, then the build.
+
+The recording keeps the times it was made for (`src/recording.json`). Change a pause after that, and the page would play it
+beside the picture: the tool says so at every run, `--check` fails, and so does `node tools/voice/check.mjs <key> --words`,
+until the recording is made again or the pause is put back (then the old table comes back too). A story that has no recording
+yet is told nothing.
 
 ### What it tells you
 
-A fault, and nothing is written: a line without words, two lines of one name, a moment on a line that is not there, a kind it
-does not know, a moment outside the story, a mark given twice, a way that runs back. A note: a movement that begins
-before the last one of the same param has ended, a start value nothing moves, a mark nobody reads. A param or a view no set
-has is the build's to refuse. `--check` runs with the cheap checks (`node tools/checks.mjs scripts`) for every story that
+A fault, and nothing is written: a line without words, two lines of one name, a moment on a line that is not there, a kind or
+a field it does not know, a value that is none (seconds written as words, a negative length), a moment outside the story, a
+move that goes on after its end, a mark given twice, a way that runs back. Each with its chapter, its line and what belongs
+there. A note: a movement that begins before the last one of the same param has ended, a start value nothing moves, a mark
+nobody reads. The build refuses the names no set has: a view, a param nothing reads (`pond_dya`), the place of a label or a
+sound. (Of a set that works its params or places out in code it says nothing: `check.mjs --load` knows its places.) `--check` runs with the cheap checks (`node tools/checks.mjs scripts`) for every story that
 has a script.
 
 ### Marks
@@ -195,7 +290,8 @@ behind when the words move, and nothing says so. Give the moment a name in the s
 opens']`, and read `MARK.fell` in the set. `MARK` is in `sets/way.js`: name that file in the build's list of sets, before
 those that read it. Offsets are fine while they are the set's own time, `MARK.fell + 1.6`; if the moment belongs to
 another line, give it a mark of its own. The tool looks for typed seconds (`TRIP.pose(175)`, `S.trip_at > 290`, explore
-mode's `at: 175`) and `--check` refuses them. A list of moments under a name of its own it cannot see.
+mode's `at: 175`) and `--check` refuses them. What it cannot see stands at the head of `typed.mjs`: a second under a name of
+its own, or in a list.
 
 Best of all is no mark: a param the script moves says the same thing, and works in a jump.
 
@@ -204,45 +300,120 @@ Best of all is no mark: a param the script moves says the same thing, and works 
 A story may be one long shot through one world, from the field down to a molecule, with one view, the ruler's set's own,
 `trip.default`, that stays still while the world goes by. The script then says the way: where in the world one is, line by line.
 
-```js
-way: { param: 'trip_at', names: 'POND, STONE, flat, down' },       // the param it runs by; what the lines below may name
-...
-begin: [[0, 'view', 'trip.default'], [0, 'way', 'POND', 8, 'flat']], // the one view there is; looks at POND, 8 metres to a view unit, level
-ring:  [[0, 'way', 'POND', 8, 'flat'], [5, 'way', 'STONE', .02, 'down'], [1, 'tempo', 'slow'], [5, 'stop', 'stone']],
-```
-
 `way`: what is looked at, how many metres a view unit is, the turn. The first and the last are names or expressions of
-places in the story's own file. Between two of them the view goes evenly by powers of ten. To hold still, say the same
-place twice. `tempo` names how fast time runs from here on (`text.json`, `pace.<word>`; `''`: nothing), `stop` a place
-where explore mode halts. The tool writes `sets/way.js`: `WAY`, `TEMPO`, `STOPS`, `MARK`. The story takes them so:
+places in the story's own file; `way: { names: 'POND, flat' }` says which there are. Between two of them the view goes evenly
+by powers of ten. To hold still, say the same place twice. `tempo` names how fast time runs from here on (`text.json`,
+`pace.<word>`; `''`: nothing; give the ruler `tempo: TEMPO`), `stop` a place for explore mode: the second it stands at, by
+name. The tool writes `sets/way.js`: `WAY`, `TEMPO`, `STOPS`, `MARK`; it has to be in the build's list. Only this tool writes
+that file: one of that name it did not write is left alone and said.
+
+A whole one, from a pond down to a stone in it. `node tools/packages/new.mjs down --set pond --title "Down to the stone"`, then:
 
 ```js
-// src/engine/e1_head.js: the parts it takes (story.json's "needs": 407)
-//#use wayPath wayRuler
-
-// src/build.mjs: sets/way.js, then sets/world.js, before the sets; the set trip among the sets, first
-
-// src/sets/world.js: the places, in metres, and the way through them
-const POND = [0, 0, 0], STONE = [.4, -.02, 0];
-const TRIP = wayPath(WAY({ POND, STONE, flat: wayPath.ground(8), down: wayPath.ground(50) }), {});
-
-// src/sets/pond.js: a set stands in that world as a level
-SETS.pond = K => {
-  const set = K.newSet('pond'), L = TRIP.level(set, SETS.pond.world), stone = L.win(-.5, -1);
-  L.g.add(...);                                                      // hang things in L.g, in the level's own units
-  return Object.assign(set, { update(S) { if (!L.put(S)) return; ... } });
+// src/script.mjs
+export default {
+  way: { names: 'POND, STONE, flat, down' },
+  chapters: [
+    {
+      key: 'down', name: 'Down to the stone',
+      words: `
+        title @ begin+.3 = Down to the stone
+        pond = A pond, nine metres across.
+          say = This pond is nine metres across. We are going down to one stone in it.  [3]
+        stone = One stone, <b>four centimetres</b>.
+          say = Here it is. Four centimetres, no more.
+        go = Explore
+      `,
+      on: {
+        begin: [[0, 'view', 'trip.default'], [0, 'way', 'POND', 8, 'flat']],     // the one view there is; looks at POND, 8 metres to a view unit, level
+        pond: [['>', 'way', 'POND', 8, 'flat']],
+        stone: [[0, 'way', 'STONE', .03, 'down'], [0, 'stop', 'stone']],
+        end: [[0, 'way', 'STONE', .03, 'down']],
+      },
+    },
+  ],
 };
-SETS.pond.world = { unit: 1, at: POND, lw: [9, 9, -3, -4] };         // a unit is a metre; it goes as a view unit falls from 1 mm to .1 mm
-
-// src/sets/trip.js: the way's param, and its ruler
-const RULER = wayRuler(TRIP, { marks: [['pond', 12], ['person', 1.7], ['stone', .04]], tempo: TEMPO, top: 2, bot: -4 });
-SETS.trip = K => { return RULER.set(K); };
-SETS.trip.prep = ms => RULER.prep(ms);
-SETS.trip.fit = RULER.fit;
-
-// src/engine/e7_app.js: before the sets are laid, which of them show
-function frameSets(at, S, t, dt, xr) { if (at === 'before') TRIP.drive(S); }
 ```
+
+```js
+// src/engine/e1_head.js
+//#extend
+//#use wayPath wayRuler
+```
+
+```js
+// src/sets/world.js: the places, in metres, and the way through them
+const POND = [0, 0, 0], STONE = [.4, .02, 0];
+const TRIP = wayPath(WAY({ POND, STONE, flat: wayPath.ground(12), down: wayPath.ground(40) }));
+```
+
+```js
+// src/sets/trip.js: the set the view stands in: the ruler, and a few things at their true sizes
+SETS.trip = wayRuler(TRIP, { marks: [['pond', 9], ['person', 1.7], ['stone', .04]], top: 2, bot: -3 }).set;
+```
+
+```js
+// src/sets/pond.js: a set stands in that world as a level; what is hung in L.g is in its own units
+SETS.pond = K => {
+  const { THREE } = K, set = K.newSet('pond'), L = TRIP.level(set, SETS.pond.world);
+  L.g.add(new THREE.Mesh(new THREE.CircleGeometry(4.5, 64).rotateX(-Math.PI / 2), K.fade(set, new THREE.MeshStandardMaterial({ color: 0x2f6f8f, roughness: .3 }))));
+  return set;                                                // (its own update, places, views: Object.assign(set, { update(S) { if (!L.put(S)) return; ... } }))
+};
+SETS.pond.world = { unit: 1, at: POND };                     // a unit is a metre
+```
+
+```js
+// src/sets/stone.js
+SETS.stone = K => {
+  const { THREE } = K, set = K.newSet('stone'), L = TRIP.level(set, SETS.stone.world);
+  L.g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(2, 3).scale(1, .55, .7), K.fade(set, new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: .8 }))));
+  return set;
+};
+SETS.stone.world = { unit: .01, at: STONE, lw: [.3, 0, -9, -9] };   // a unit is a centimetre; it comes in as a view unit falls from 2 m to 1 m, and never goes
+```
+
+```js
+// src/engine/e3_story.js
+//#use @story-std
+//#use storyHTML
+const NARROW = {};
+function buildStory() {
+//#use @story-end
+}
+```
+
+```js
+// src/engine/e4_explore.js: a slider along the way, which begins at the stop
+const SCENES = [['trip', T('scene.trip'), T('scene.trip.about')]];
+const TABS = [['scenes', T('tab.scenes')]];
+const XDEF = {
+  at: { first: STOPS.stone, kind: 'num', num: { label: () => T('x.at'), min: 0, max: TRIP.END, step: .5, text: v => Math.round(100 * v / TRIP.END) + '%' }, param: 'trip_at' },
+};
+const COLLAB_V = 1;
+const PANES = { scenes: () => [...sceneRows(), { field: 'at' }, ...langRows()] };
+//#use @explore-std
+```
+
+```json
+// src/text.json
+{ "langs": ["en"], "strings": {
+  "tab.scenes": { "en": "Scene" }, "scene.trip": { "en": "The way" }, "scene.trip.about": { "en": "From the pond down to a stone." }, "x.at": { "en": "Along the way" },
+  "mark.pond": { "en": "a pond" }, "mark.person": { "en": "you" }, "mark.stone": { "en": "a stone" }
+} }
+```
+
+```js
+// src/build.mjs, the line of that name: the way, the world, the ruler's set, then the levels
+const SETS = ['way', 'world', 'trip', 'pond', 'stone'];
+```
+
+```json
+// story.json, the line of that name
+"needs": 407,
+```
+
+The frame shows each set where the way comes by it (`SETS.<name>.world`). A story with work of its own before the sets writes
+`frameSets` and calls `TRIP.drive(S)` there itself.
 
 Every field of `wayPath` and `wayRuler`: `tools/engine/SPEC.md`, "The film layer".
 
@@ -257,7 +428,7 @@ back, event for event. It cannot know which line a movement belongs to: it takes
 before a line that one. So read it once and hang elsewhere what belongs elsewhere. It works where the lines stand as the
 voice needs them. *The future, remade* does not yet: its times follow another recording.
 
-Their test: `node tools/story/test-score.mjs`. The files: `score.mjs` (the command), `script.mjs` (how a script is read and
+Their test: `node tools/story/test-score.mjs` (some seconds; `--browser`: the two whole stories above opened too). The files: `score.mjs` (the command), `script.mjs` (how a script is read and
 laid out), `import.mjs`, `way.mjs`, `typed.mjs`.
 
 ## The tools

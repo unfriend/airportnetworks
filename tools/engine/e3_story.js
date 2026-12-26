@@ -1001,6 +1001,18 @@ function label(set, at, html, tIn, tOut, cls) {
 // language, its code, pressed for the one on show (a click: setLang, storyPanel's listener)
 const langSwitch = () => (LANGS.length < 2 ? '' : `<div class="seg" data-lang role="group" aria-label="Language" style="float:right;margin:2px 0 6px 10px">${LANGS.map(l =>
   `<button type="button" data-lang="${l}" lang="${l}" aria-pressed="${l === LANG}">${l.toUpperCase()}</button>`).join('')}</div>`);
+//#part storyHTML
+// (26 December 2026) each chapter's panel text straight from the script (src/script.mjs, tools/story/README.md): a story that lays its panel out itself writes a storyHTML() of its own instead. Its lines are
+// those the timeline times, in the order text.json has them: <chapter>.title the heading (an h1 in the first chapter), <chapter>.go the button into explore mode, <chapter>.credits small print, any other a
+// paragraph; what the voice says with a line is <chapter>.<line>.say (none: it is silent), and a line without words of its own is there for the voice alone
+function storyHTML() {
+  const own = k => Object.prototype.hasOwnProperty.call(TEXT.strings, k), timed = new Set(TIMELINE.ev.filter(e => e.what === 'line').map(e => e.line)), keys = Object.keys(TEXT.strings).filter(k => timed.has(k));
+  const line = (k, name, first) => {
+    const words = T(k), at = ` data-line="${k}" data-say="${own(k + '.say') ? T(k + '.say').replace(/"/g, '&quot;') : ''}"`, tag = name === 'title' ? (first ? 'h1' : 'h2') : words ? 'p' : 'span';
+    return `<${tag}${name === 'credits' ? ' class="credits"' : ''}${at}>${name === 'go' ? `<button class="btn primary" id="btnGoExplore" type="button">${words}</button>` : words}</${tag}>`;
+  };
+  return Object.fromEntries(TIMELINE.chapters.map((c, i) => [c.key, keys.filter(k => k.startsWith(c.key + '.')).map(k => line(k, k.slice(c.key.length + 1), !i)).join('')]));
+}
 //#part storyPanel
 // (T1) the story panel written from the story's words: storyHTML() (the story's own function: one chapter's panel text a
 // key, in the language on show) as a section a chapter in CH's order, the language switch above them, and each chapter's

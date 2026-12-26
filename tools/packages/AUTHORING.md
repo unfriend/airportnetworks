@@ -590,9 +590,9 @@ it changes (`all.mjs --check` says when your `main.js` is out of date, naming wh
 it says, and the seconds follow from how long that takes. So write `src/script.mjs`: a chapter's words together, a line
 of the panel beside what the voice says, then what moves on that line (`[':2', 'move', 'pond_ring', 4, 1]`: from its second
 sentence on). `node tools/story/score.mjs <key>` writes `src/timeline.json` and the lines of `src/text.json` from it, and the
-timeline is never edited by hand again: make a sentence longer, and the rest of the story moves along. The guide, with a whole
-script to start from: `tools/story/README.md`, "The script". Leave the example lines of the starter out of `text.json`, or take
-them over into your script; put the lines on the panel as that guide's `storyHTML` does. `--import` makes a script from a timeline
+timeline is never edited by hand again: make a sentence longer, and the rest of the story moves along. The guide, with two whole
+stories to start from, file by file: `tools/story/README.md`, "The script". The part `storyHTML` (`//#use storyHTML`) puts the script's
+lines on the panel. `--import` makes a script from a timeline
 you have. A story without a voice, or one retimed in the studio, keeps to the timeline as this section describes it, which
 is also what the script turns into.
 
@@ -640,7 +640,8 @@ the story's own by key, `T('<key>')`, from `src/text.json` (section 15: a second
 - Classes: `.lede` (the line under the title), `.amber` (the chapter's point), `.credits` (citations: small, never
   read out).
 - The last chapter's button `<button id="btnGoExplore">` opens explore mode.
-- You write `storyHTML()`, returning one chapter's text a key (a function, so the panel is written again in another
+- You write `storyHTML()` (or, in a story with a script, take the part of that name, which writes the panel from the script's
+  lines), returning one chapter's text a key (a function, so the panel is written again in another
   language: keep the numbers it quotes as numbers, worked out once, and write them inside `storyHTML()` with `num()`,
   never a string made before it, which would keep the first language's 12,345 or 12.345 after a switch; `num()` writes
   whole numbers, so a number with decimals has a helper of its own, as hello's `f1`); the line `//#use @story-end` in

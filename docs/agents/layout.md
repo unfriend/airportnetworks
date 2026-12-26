@@ -545,7 +545,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/engine/slices.mjs` - cuts a story's sets into short pieces for the load (`build({ .., slices })` in `story.mjs`; the film stories).
 - `tools/lib/sheet.mjs` - a contact sheet out of pictures, and how much each differs from the last.
 - `tools/engine/slim.mjs` - takes comments and needless white space out of a built program (`story.mjs` `build({ slim: true })`, `dive3`); its test `test-slim.mjs`.
-- `tools/engine/names.mjs` - the views, controls, values and params a story names in words against what its sets declare (25 December 2026; the build and `check.mjs` refuse one no set has; `tools/packages/SPEC.md`, "The rules a package keeps").
+- `tools/engine/names.mjs` - the views, controls, values, params and places (of labels and sounds) a story names in words against what its sets declare (25 December 2026; the build and `check.mjs` refuse one no set has; `tools/packages/SPEC.md`, "The rules a package keeps").
 - `tools/engine/` - the engine parts every built story shares (`e1_head.js` ... `e7_app.js`: each part a
   declaration, named in a story's engine file by a `//#use` line), `parts.mjs` (the builds' `expand`; run alone it
   lists who uses what), `all.mjs` (rebuilds, or `--check`s, every story that uses them; step 15: `all.mjs <file>` only the
