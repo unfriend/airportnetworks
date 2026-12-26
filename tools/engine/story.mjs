@@ -28,7 +28,7 @@
 // usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/, or its
 //                       import.meta.url; sets: the list of its set files, 'name' its own and '<key>/<set>' another story's
 //                       (uses, below), or their text as the build made it; engine: the engine files after the head, the
-//                       six of every story unless given; args: the build's arguments)
+//                       six of every story unless given; args: the build's arguments; slim, slices: build(), below)
 // The build's arguments: none -> writes packages/<key>/main.js; --check -> exits 1 if it is out of date (or the proof
 // fails); --full <file> -> writes the whole program to <file> (- : the standard output), in either form; --sets [file] ->
 // writes the set program (setProgram below) for the set harness, tools/engine/harness.html, to <file> or
@@ -50,6 +50,7 @@ import { ZOOMK } from './zoomk.mjs';
 import { args as parseFlags } from '../lib/args.mjs';
 import { netGen } from '../nets/netgen.mjs';
 import { slim as slimText } from './slim.mjs';
+import { slices as cutSets } from './slices.mjs';
 import { namesOf } from './names.mjs';
 // the files the build imports from beside tools/engine/ (those above, names.mjs's reader, and what they import): a test that copies
 // tools/engine/ alone into a made-up app copies these too (tools/engine/test-uses.mjs, test-bake.mjs)
@@ -777,7 +778,8 @@ const STANDS = new Set(['GL', 'XR', 'HOST', 'THREE']);
 export function setProgram(src, key, sets, engine = ENGINE) {
   const files = storyFiles(src, key, engine);
   const kit = kitText(fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'));
-  const head = headText(files[0].text, key, kit, sets), ps = setParts(files, sets);
+  // (a story whose engine/e1_head.js opens a bracket that its e7_app.js closes: without that file, without the bracket)
+  const head = headText(files[0].text, key, kit, sets).replace(/^(HOST\.register\('[^']+', )\((?=function)/m, '$1'), ps = setParts(files, sets);
   const own = new Map();
   for (const f of files.slice(1)) for (const d of topLevel(f.raw.replace(/^\/\/#use .*$/gm, ''))) if (!own.has(d.name)) own.set(d.name, f.area);
   const named = refs(sets), missing = [...new Set([named, ...ps.map(p => refs(p.text))].flatMap(r => [...r]))].filter(n => own.has(n) && !STANDS.has(n)).map(n => ({ name: n, area: own.get(n) }));
@@ -1543,12 +1545,18 @@ export function buildFlags(src, args, more = {}) {
 // (slim, 23 December 2026: the story's own text written without its comments and its needless white space, tools/engine/slim.mjs,
 // for a program so long that a headset loses frames taking it in; every check here reads the full text, and what is written is
 // put together, compared and compiled as any other. Only a story whose build asks for it: dive3)
-export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2), slim = false }) {
+// (slices, 26 December 2026: each set of the list written in short pieces for the load, tools/engine/slices.mjs: true, or its
+// options as an object. A set given as text is taken as it is, and --sets, the tools' set program, builds a set in one go)
+export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2), slim = false, slices = false }) {
   if (String(src).startsWith('file:')) src = path.dirname(fileURLToPath(src));   // (src: the build's folder, or its import.meta.url)
   buildFlags(src, args);
   // (a warning never goes into the program itself: with --full - the standard output is the program, 25 December 2026)
   const warn = args[args.indexOf('--full') + 1] === '-' && args.includes('--full') ? console.error : console.log;
   const { pkg, key, sj, late } = storyOf(src);
+  if (Array.isArray(sets) && slices && !args.includes('--sets')) sets = sets.map(s => {
+    if (s && typeof s === 'object' && typeof s.text === 'string') return s;
+    try { return { text: cutSets(setsText(src, [s]), slices === true ? {} : slices) }; } catch (e) { return fail(`packages/${key}: ${typeof s === 'string' ? s : s.use}: ${e.message}`); }
+  });
   if (Array.isArray(sets)) sets = setsText(src, sets);
   // (slice P1-9, step 16: the timeline as data, src/timeline.json, pasted after the sets as const TIMELINE with its
   // fingerprint; a file with a fault fails every build, naming each)

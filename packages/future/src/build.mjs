@@ -34,11 +34,6 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   if (ri >= 0 || up === root) fail('No tools/engine/story.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
   root = up;
 }
-const { build, setsText } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href), { slices } = await import('./slices.mjs');
-// (engine/e1_head.js opens a bracket that engine/e7_app.js closes; the tools' set program ends in the engine's own way, without one)
-if (args.includes('--sets') && !args.includes('--list')) process.on('exit', () => {
-  const at = args[args.indexOf('--sets') + 1], f = at && !at.startsWith('--') ? path.resolve(at) : path.join(here, 'shots', 'set-program.js');
-  if (fs.existsSync(f)) fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^(HOST\.register\('[^']+', )\((?=function)/m, '$1'));
-});
-// (each set's function cut into short pieces for the load, src/slices.mjs; as written for the tools, --sets, which build a set in one go)
-build({ src: here, sets: args.includes('--sets') ? SETS : SETS.map(s => ({ text: slices(setsText(here, [s])) })), args, slim: true });
+const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
+// (slices: each set's function cut into short pieces for the load, tools/engine/slices.mjs)
+build({ src: here, sets: SETS, args, slim: true, slices: true });
