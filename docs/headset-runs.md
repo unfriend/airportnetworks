@@ -20,7 +20,7 @@ Part 156 measures *The one that got away* as released, with its lighter load: 88
 
 Part 157 measures twelve 3D stories whole on networks-v406, at 120 Hz: 112 to 119 pictures a second, the slowest the last chapter of *The one that got away* (105). Set beside it, the software estimate of `tools/story/cost.mjs` has next to nothing in common with the headset.
 
-Part 158 measures networks-v407: old and new in turn on one page are the same in the four heaviest stretches (10.5 to 11.3 ms); the two small new films run at 114 and 107 pictures a second, *Four seats for oxygen* 84 at its haemoglobin.
+Part 158 measures networks-v407: old and new in turn on one page are the same in the four heaviest stretches (10.3 to 11.3 ms); the two small new films run at 114 and 107 pictures a second, *Four seats for oxygen* 84 at its haemoglobin.
 Part 153 measures the cat's final mesh and how its fur is shared out on q3u: one cat at half a metre 108 pictures a second over a heavy story, five at 1.3 m 104, five at 0.7 m all in view 83 with single seconds lower; the headset's GPU stays on level 2 and the story alone keeps it 80 % busy.
 Part 151 measures *One ordinary morning* before its merge, on q3u at 120 Hz: 117 pictures a second over the whole story, no five seconds under 114; but its very first opening falls to 17 to 42 in its worst second while the loading card shows (open).
 Part 150 measures *All the way in 3* as released on q3x: 90 Hz in all twelve chapters in AR and VR, GPU at most 85 %; the very first opening 23.7 s with never under 72 frames in a second (it was 64), later ones 12.8 s (worst second 70 and 71 of 72).
