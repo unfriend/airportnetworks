@@ -4131,7 +4131,8 @@ seat than so many view units), `gone` and `hole` (nothing outside, or inside, a 
 `uMelt`, `uDeep` and `panel`, and `FX.cap(k)` closes a set's far end with haze. Its comment in `e1_head.js` says each.
 
 What a story states of its own, each only where it differs (`fxLight({ .. })`; a name that is none of these stops the story with
-a sentence, and so does one of `fxMakers`):
+a sentence, one inside `order`, `out` or the makers' `text` too, and so does one of `fxMakers`; a number in `uniforms` that no
+shader declares does as well, since the browser would only say so as a line of GLSL):
 
 | Opening | What it says | Who |
 | --- | --- | --- |
@@ -4140,7 +4141,7 @@ a sentence, and so does one of `fxMakers`):
 | `behind(set, f)` | how far back a set's depth is moved, 0 to 1, read as it is drawn | `future`, `exposome3d` |
 | `focus()` | whether threads say under the lens how near they are | `future` |
 | `core` | how bright a thread must be before another set to keep its depth | `exposome3d` |
-| `uniforms`, `names`, `places`, `head` | more numbers of the light, how the shaders declare them, and shader text after them | `exposome3d`, `ovary3d` |
+| `uniforms`, `names`, `places`, `head` | more numbers of the light, how the shaders declare them (each of them in one of the three: `names: ', uZip'` a float, `places: ', uZip'` a vec3, `head` any other), and shader text after them | `exposome3d`, `ovary3d` |
 | `back` | what lies behind a direction (`fxBack`) | `exposome3d`, `ovary3d` |
 | `mood(o)`, `tone(..)` | more numbers of a set's mood; the last word on a frame's | `exposome3d` both, `ovary3d` `tone` |
 | `eye`, `clip` | the vertex half's seat, eye and place | `ovary3d` |
@@ -4160,8 +4161,12 @@ Three rules for who changes these parts:
   story's own code only: a comment inside a text would reach the headset's compiler, and be paid for in the file. What is to be
   said stands beside the text, in JavaScript. `test-extend.mjs` holds it.
 - **Some lines are looked for by their words.** The sets change a maker's text for a thing of their own
-  (`m.fragmentShader.replace('vec3 c = fxLight(m, V);', ..)`, 102 places in the six stories), and a line reworded here would leave
-  such a set as it was made, with nobody told. `test-extend.mjs` looks each of them up and names the story.
+  (`m.fragmentShader.replace('vec3 c = fxLight(m, V);', ..)`, 129 patches in the six stories), and a line reworded here would leave
+  such a set as it was made, with nobody told. `test-extend.mjs` looks each of them up and names the story, the file and the
+  line. It reads statements, not lines (`patches.mjs`): a `.replace` that goes on over ten lines, words kept in a name, a
+  helper's by what each caller hands it. Words that also stand elsewhere (another maker, the story's own text) are listed in its
+  `LINES` with the makers that must have them; a new patch that needs a line there is told so. A patch known to find nothing is in
+  `DEAD`, with what it was for, and is printed at each run: today one, in `future`'s `sets/net.js`.
 - **What a set gives wins.** `own` puts a set's numbers after the light's, a thing's after the set's.
 
 ### What a story states
@@ -4270,7 +4275,10 @@ SETS.thing = function (K) {
 - `exposome3d`, `future`, `infection`, `muscle`: all of it (`FXMELT` only `infection`).
 - `ovary3d`: the lens, `FXK`, `fxMakers`, `fxLight`, and `CARD` in its own load (`sets/calm.js`: one program asked for at a time; its
   reader answers questions, `AWAY.clerk`). `OWN` in `tools/engine/hooks.mjs`. Its shaders are shortened on the way to the headset by its
-  own `lean.mjs`, so a change to a maker's text needs `node packages/ovary3d/src/shaders.mjs` after it.
+  own `lean.mjs` and lie ready in `data/shaders.bin`, so a change to a maker or the light needs `node
+  packages/ovary3d/src/shaders.mjs` after it: the file's fingerprint covers `FXK`, `fxMakers` and `fxLight` (comments aside)
+  since 26 December 2026, and `reach.mjs`, `all.mjs` (its `--check` fails) and the story's `src/test-data.mjs` name the command.
+  Any package whose `src/shaders.mjs` exports `behind()` is asked the same way.
 - `soil3d`: all but `fxLight`: daylight of its own over the shared makers and `FXMELT`.
 - `dive3`: nothing yet. Its load is the one all of these grew from; its lens is a larger one, and its light (`D3`) another one: a mood
   by the height you have fallen to, eight families of shader, three ways to cut a level.
@@ -4299,7 +4307,8 @@ Before is `dev` with the openings (cb68e609), after this step; both in software 
 - The two files under "What a new film story writes", put in the place of `packages/muscle`'s own in a copy: it builds, opens and
   plays through (`check.mjs --load`).
 - **One thing the lens's move touched beside it**: `packages/ovary3d/data/shaders.bin` keeps a fingerprint of the files in
-  `src/sets/`; `src/test-data.mjs` was red until `shaders.mjs` had written it again (the same 40 programs).
+  `src/sets/` (and, since the day after, of the shared parts); `src/test-data.mjs` was red until `shaders.mjs` had written it
+  again (the same 40 programs).
 - A page draws nothing ahead (`sendFirst`), so its first frame builds the opening's programs in one go: in software 2.3 to 5.3 s,
   the longest in `soil3d`, before and after alike. The smoke step *loads in steps* counts that frame (its limit is 4 s) and
   may be red on a busy machine; it is not a step of the load.
@@ -4319,3 +4328,14 @@ The light and the makers (the same day; before is e82b19b8, one step earlier):
   shader, a looked-for line reworded, the floor lowered) turns it red. A change put into `fxMakers`: `reach.mjs` names all six
   stories; into `fxLight`: five, and `soil3d` as not reached, with a light of its own.
 - After an update a device compiles the programs of five stories once anew, since their texts are not the same letters (`ovary3d`'s are).
+
+After the review (26 December 2026; before is f18437dc). No shader text changed.
+
+- `test-extend.mjs` (125 checks) read lines that held `vertexShader =` or `fragmentShader =`, so a `.replace` on the next line went
+  unseen, and two reworded lines passed. In a copy both turn it red now (`future`'s `loom.js`, the floor's fade; its `tower.js`, the
+  glass shade). Each shared line that holds a patch's words, reworded one at a time, 48 rewordings: 37 red; no patch of a running
+  story lands on the other 11 (every search of a shader's text recorded in the browser, six stories).
+- `data/shaders.bin` written again: the same 39 programs and one page, texts, times and moments; only the fingerprint is new. In a
+  copy a number changed in `FXK`'s shell is named with the command; a comment is not.
+- The pretend headset's pictures above had been compared without their alpha, which in AR says how much of the room is seen. Again
+  with it, AR, four moments of each of the six stories against e82b19b8: the same.

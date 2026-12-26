@@ -3,7 +3,7 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.3 KB)
 - 71: Built files (8.0 KB)
-- 120: Rebuilding dependants (3.7 KB)
+- 120: Rebuilding dependants (3.8 KB)
 - 157: The logbook and the md files (2.4 KB)
 - 181: Vendoring: the three tiers (2.9 KB)
 - 212: Files a build rewrites (1.6 KB)
@@ -138,7 +138,7 @@ files kept outside the repository, `src/notes/`).
   contract"). A change to a part's text alone rewrites no story's `src/program.json`: `all.mjs` and `node
   tools/engine/reach.mjs [--since <commit>]` name the stories it reaches (through an alias too) and the proofs to run, and
   those it does not (*not reached*: they keep their own copy of the part; `tools/engine/SPEC.md`, "The openings in frame
-  and init").
+  and init"). Both also name a file no build makes that the change left behind, with its command (today `packages/ovary3d/data/shaders.bin`).
   A default (`tools/engine/defaults/`) is the stories' own text: an edit to one still rewrites `main.js` and
   `program.json` of every story that takes it, so it is an integrator's step on `dev`, never in a story's branch.
 - Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs` builds them all):

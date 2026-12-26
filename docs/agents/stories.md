@@ -1948,7 +1948,7 @@ years, side by side; then explore mode (Fifty years, One month, The page).
 - Fades: a solid fades into the colour of the place behind it (`vBk`, `fxBack`), not into air. A scene goes, then the
   next comes. The exceptions, each scene at its own place: ovary and page, page and ring, ring and ovary overlap for a moment.
 - Shaders: the program texts are made short and woven by `lean.mjs` and `merge.mjs`, written by `shaders.mjs` to
-  `data/shaders.bin` with their costs, then asked for one at a time while loading. Run it after a look or timeline change.
+  `data/shaders.bin` with their costs, then asked for one at a time while loading. Run it after a look or timeline change, or one to the shared light and makers.
 - Budgets (one scene standing): 140,000 triangles, 16 draws, 1.6 shaded layers, one see-through; under 200,000 at a
   hand-over; about 10 programs; a model file under 2 MB, the package under 14 MB. Nothing nearer than 0.35 m to the seat.
 - Measured on q3x, not worn (`docs/headset-runs.md`): part 142 (first rough version): opening 15.1 s at 72 Hz with 141
