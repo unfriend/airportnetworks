@@ -4,12 +4,14 @@
 //   NAMES.at.<w><organ>  [x, y, z] where its name begins, view units;   NAMES.seen(p, o)  a place of the world, metres, in view units
 const NAMES = { list: Object.keys(WAYS).filter(o => !WAYS[o].short), at: {}, on: {}, go: '', lit: 0, seen(p, o) { const Q = TRIP.own, w = Math.pow(10, Q.lw), q = NAMES.q; q[0] = (p[0] - Q.f[0]) / w; q[1] = (p[1] - Q.f[1]) / w; q[2] = (p[2] - Q.f[2]) / w; return TRIP.turn(Q.q, q, o); }, q: [0, 0, 0] };
 SETS.trip = function (K) {
-  const set = K.newSet('trip'), L = NAMES.list, n = L.length, RING = 28, pos = new Float32Array((2 * n + RING) * 12), col = new Float32Array((2 * n + RING) * 16).fill(1), geo = new THREE.BufferGeometry(), idx = [], anchors = { origin: [0, 0, 0] }, labels = [], M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 }, c = L.map(() => [0, 0, 0]), ax = [0, 0, 0], y = new Float64Array(n), order = L.map((_, i) => i);
+  const set = K.newSet('trip'), L = NAMES.list, n = L.length, RING = 28, DOT = 5, Q = n * (1 + DOT), pos = new Float32Array((Q + RING) * 12), col = new Float32Array((Q + RING) * 16).fill(1), geo = new THREE.BufferGeometry(), idx = [], anchors = { origin: [0, 0, 0] }, labels = [], M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 }, c = L.map(() => [0, 0, 0]), ax = [0, 0, 0], y = new Float64Array(n), order = L.map((_, i) => i);
   // (a line and a dot an organ, and the ring, all flat and facing you)
-  for (let i = 0; i < 2 * n + RING; i++) idx.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setIndex(idx); geo.attributes.position.setUsage(THREE.DynamicDrawUsage); geo.attributes.color.setUsage(THREE.DynamicDrawUsage);
+  for (let i = 0; i < Q + RING; i++) idx.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setIndex(idx); geo.attributes.position.setUsage(THREE.DynamicDrawUsage); geo.attributes.color.setUsage(THREE.DynamicDrawUsage);
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 1, depthTest: false, depthWrite: false, fog: false }), mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 9; mesh.visible = false; set.group.add(mesh);
   for (const w of ['w', 'm']) for (const o of L) { const id = w + o; NAMES.at[id] = [0, 0, 0]; anchors[id] = () => NAMES.at[id]; labels.push({ text: () => [T('organ.' + o)], at: id, alpha: () => (NAMES.go === id ? Math.max(NAMES.on[w] || 0, NAMES.lit) : (NAMES.on[w] || 0) * (1 - .7 * NAMES.lit)) }); }
   const quad = (i, x0, y0, x1, y1, z, h) => { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * h, ny = dx / l * h, k = 12 * i; pos[k] = x0 + nx; pos[k + 1] = y0 + ny; pos[k + 3] = x0 - nx; pos[k + 4] = y0 - ny; pos[k + 6] = x1 - nx; pos[k + 7] = y1 - ny; pos[k + 9] = x1 + nx; pos[k + 10] = y1 + ny; pos[k + 2] = pos[k + 5] = pos[k + 8] = pos[k + 11] = z; };
+  // (a dot: a round of ten corners, four of them a piece)
+  const dot = (i, x, y, z, r) => { for (let j = 0; j < DOT; j++) { const k = 12 * (n + DOT * i + j); for (let c = 0; c < 4; c++) { const a = c ? (2 * j + c - 1) * .62832 : 0, l = c ? r : 0; pos[k + 3 * c] = x + l * Math.cos(a); pos[k + 3 * c + 1] = y + l * Math.sin(a); pos[k + 3 * c + 2] = z; } } };
   const tint = (i, r, g, b, a) => { for (let k = 16 * i, e = k + 16; k < e; k += 4) { col[k] = r; col[k + 1] = g; col[k + 2] = b; col[k + 3] = a; } };
   return Object.assign(set, {
     params: { names_w: 0, names_m: 0, names_go: 0, names_lit: 0, names_ring: 0 }, anchors, labels, controls: [], explore: () => ({}), cam: { default: [0, 0, 3.6, 0, 0, 0] },
@@ -21,11 +23,11 @@ SETS.trip = function (K) {
       for (let k = 0; k < 12; k++) for (let j = 1; j < n; j++) { const p = order[j - 1], q = order[j], d = gap - (y[p] - y[q]); if (d > 0) { y[p] += d / 2; y[q] -= d / 2; } }
       for (let i = 0; i < n; i++) {
         const p = NAMES.at[w + L[i]], one = i === go, x0 = c[i][0], y0 = c[i][1], z = one ? Math.max(ax[2] + .12, c[i][2] + .04) : ax[2] + .12, x1 = one ? x0 + side * Math.min(Math.abs(x - x0), .48) : x, l = one ? lit : 0, h = 1 + 1.1 * l, al = one ? Math.max(.8 * on, lit) : .8 * on * (1 - .7 * lit);
-        p[0] = w === 'w' ? x1 : x1 - .30; p[1] = y[i]; p[2] = z; quad(i, x0, y0, x1, y[i], z, .0022 * h); quad(n + i, x0 - .009 * h, y0, x0 + .009 * h, y0, z, .009 * h); tint(i, 1 - .45 * l, 1 - .1 * l, 1, al); tint(n + i, 1 - .45 * l, 1 - .1 * l, 1, al);
+        p[0] = w === 'w' ? x1 : x1 - .30; p[1] = y[i]; p[2] = z; quad(i, x0, y0, x1, y[i], z, .0022 * h); dot(i, x0, y0, z, .010 * h); tint(i, 1 - .97 * l, 1 - .5 * l, 1 - .2 * l, al); for (let k = 0; k < DOT; k++) tint(n + DOT * i + k, 1 - .97 * l, 1 - .5 * l, 1 - .2 * l, al);
       }
       // (the ring: one breath in a second and a half)
       const q = go >= 0 ? c[go] : c[0], b = .5 - .5 * Math.cos(4.2 * (t || 0)), r1 = .045 + .02 * b, zr = Math.max(ax[2] + .12, q[2] + .04);
-      for (let i = 0; i < RING; i++) { const p0 = i / RING * 6.2832, p1 = (i + 1) / RING * 6.2832; quad(2 * n + i, q[0] + r1 * Math.cos(p0), q[1] + r1 * Math.sin(p0), q[0] + r1 * Math.cos(p1), q[1] + r1 * Math.sin(p1), zr, .0028); tint(2 * n + i, .55, .9, 1, ring * (.95 - .6 * b)); }
+      for (let i = 0; i < RING; i++) { const p0 = i / RING * 6.2832, p1 = (i + 1) / RING * 6.2832; quad(Q + i, q[0] + r1 * Math.cos(p0), q[1] + r1 * Math.sin(p0), q[0] + r1 * Math.cos(p1), q[1] + r1 * Math.sin(p1), zr, .0028); tint(Q + i, .03, .5, .8, ring * (1 - .55 * b)); }
       geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
     },
   });

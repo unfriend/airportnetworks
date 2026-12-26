@@ -95,7 +95,7 @@ BODY.stop = 0; BODY.card = 'hall'; BODY.opened = false; BODY.wide = ''; BODY.lwa
 const sm01 = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), toward = (a, b, d) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
 // a headset has a tree of its own (its places at life size, at one's own eyes' height): the place stays
 function bodyHand() {
-  const xr = !!(XR.on || GL.seat), up = XR.on ? GL.rig.position.y : 1.6, eye = !xr ? 0 : up > .9 && up < 2.1 ? Math.round(up * 20) / 20 : 1.6;   // (your eyes over the real floor as the scene was placed; where nothing is known of the floor, a standing person's)
+  const xr = !!(XR.on || GL.seat), up = XR.on ? GL.rig.position.y : BODY.xr && BODY.eye || 1.6, eye = !xr ? 0 : up > .9 && up < 2.1 ? Math.round(up * 20) / 20 : 1.6;   // (your eyes over the real floor as the scene was placed; where nothing is known of the floor, a standing person's; the pretend headset of the tools is on only while it draws)
   if (xr === BODY.xr && eye === BODY.eye) return;
   const end = HAND.end, home = end === 'hall' && Math.abs(HAND.goal - TREE.home) < .02, lw = HAND.goal, pace = HAND.speed; BODY.xr = xr; BODY.eye = eye; TREE = TREES.of(xr, eye); HAND = handOn(TREE); HAND.speed = pace; HAND.jump(end, home ? TREE.home : lw); told(true);
 }
