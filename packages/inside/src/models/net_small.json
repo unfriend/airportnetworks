@@ -109,11 +109,11 @@
   ["RCC1", "home", "sits on the DNA and loads Ran", "UniProt P18754"]]
 },
 "gene": {
- "gap": 10, "alone": ["FOXA2"],
- "rooms": { "far": [-62, -46, -20, 4, 5, 11, 0, "On its own piece of DNA before the gene"],
-  "near": [-41, -10, -19, 9, 5, 11, 0, "On the gene's start switch"],
-  "bridge": [-34, -2, 18, 38, 5, 11, 0, "Over them: joins what is bound to what reads"],
-  "start": [-6, 6, -14, 5, 5, 11, 0, "Where the reading starts"],
+ "gap": 8, "alone": ["FOXA2"],
+ "rooms": { "far": [-62, -54, -3, 3, 3, 6, 0, "On its own piece of DNA before the gene"],
+  "near": [-46, -9, -4.5, 4.5, 3, 6, 0, "On the gene's start switch"],
+  "bridge": [-34, -6, 14, 30, 5, 11, 0, "Over them: joins what is bound to what reads"],
+  "start": [-5, 5, -4, 4, 3, 6, 0, "Where the reading starts"],
   "read": [-6, 12, 10, 27, 5, 11, 0, "The machine that reads the gene"] },
  "nodes": [["HNF1A", "near", "a switch of the liver", "3690666"],
   ["CEBPA", "near", "a switch of the liver", "2711183"],

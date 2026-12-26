@@ -14,7 +14,7 @@ const netSmallSet = (K, o) => { const g = netSmallSet.bits(K, o); let r; do r = 
 netSmallSet.bits = function* (K, o) {
   const { THREE } = K, set = K.newSet(o.name || 'net_small'), L = (o.TRIP || TRIP).level(set, o.world), D = NETDATA.small[o.net], n = D.nodes.length, G = NETMAP.graph(n, D.links.map(l => l[0]), D.links.map(l => l[1])), U = NETKIT.uni(), rnd = NETKIT.dice(11), most = Math.max(...G.deg), pos = new Float32Array(3 * n), V = i => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]], half = o.net === 'heart' || o.net === 'arm', round = o.net === 'gate';
   let lo = [1e9, 1e9], hi = [-1e9, -1e9]; D.nodes.forEach((q, i) => { const at = o.bend ? o.bend(q[3], q[4], q[5]) : [q[3], q[4], q[5]]; for (let c = 0; c < 3; c++) pos[3 * i + c] = at[c]; for (let c = 0; c < 2; c++) { lo[c] = Math.min(lo[c], at[c]); hi[c] = Math.max(hi[c], at[c]); } }); const mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2], far = Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2, one = far / 24;      // (one: a node of middling size, nm)
-  FX.of(set).fog(4.5, .03); const uPull = { value: 0 }, uFront = { value: o.front || 0 }, tint = i => FX.lin(NET_ROOMS[o.net][D.nodes[i][7]]), when = p => .02 + .5 * Math.min(1, Math.hypot(p[0] - mid[0], p[1] - mid[1]) / far), size = i => one * (.62 + .85 * Math.sqrt(G.deg[i] / most)), uMain = { value: new THREE.Vector4(0, 0, 0, 0) }, more = { uPull, uFront, uMain }, HEAD = 'uniform float uPull, uFront; uniform vec4 uMain;', ride = o.ride && { head: o.ride.head || '', uniforms: o.ride.uniforms, depth: o.ride.depth || '' };
+  FX.of(set).fog(4.5, .03); const uPull = { value: 0 }, uFront = { value: o.front || 0 }, tint = i => FX.lin(NET_ROOMS[o.net][D.nodes[i][7]]), when = p => .02 + .5 * Math.min(1, Math.hypot(p[0] - mid[0], p[1] - mid[1]) / far), size = i => one * (o.fat || 1) * (.62 + .85 * Math.sqrt(G.deg[i] / most)), uMain = { value: new THREE.Vector4(0, 0, 0, 0) }, more = { uPull, uFront, uMain }, HEAD = 'uniform float uPull, uFront; uniform vec4 uMain;', ride = o.ride && { head: o.ride.head || '', uniforms: o.ride.uniforms, depth: o.ride.depth || '' };
   const pe = NETKIT.pearls(set, n, U, { ride, uniforms: more, head: HEAD, clump: 1, key: 1, shine: .45, lit: .55, move: 'P.x += iAux.z * uPull; { float ch = iAux.y * uNet.w, main = uMain.w * uNet.w * step(distance(iPos.xyz, uMain.xyz), 1e-2); r *= 1.0 + 0.12 * ch + 0.36 * main; col = mix(col, vec3(1.0, 0.95, 0.82), 0.5 * main); lit = max(lit, 0.8 * main); }', last: 'D += F * (uFront * length(W[0].xyz));' }); for (let i = 0; i < n; i++) NETKIT.pearl(pe, i, V(i), size(i), tint(i), G.deg[i] ? .25 + .5 * G.deg[i] / most : .02, when(V(i)), 255 * D.nodes[i][6], 0);
   yield true;
   // a link: as many hairs as there are kinds of evidence for it, three at the most; each an arch towards you (at the gate away from its axis), coloured from the one place's colour into the other's
@@ -29,9 +29,9 @@ netSmallSet.bits = function* (K, o) {
   // which names find room at a width: the best joined first, each beside its pearl and never on another name or pearl; the others wait until one comes nearer. vu: lengths of the machine in a view unit; free: a name may change its side
   const side = new Int8Array(n), want = new Float32Array(n), got = new Float32Array(n), order = [...pos.keys()].slice(0, n).sort((a, b) => G.deg[b] - G.deg[a]), wide = D.nodes.map(q => .20 + .39 * q[0].length); let fitted = 0, light = weight, first = -1, high = .046;      // (high: a name's line, view units; larger in a headset, which draws fewer dots to a degree)
   const put = new Float32Array(4 * n); let laid = 0;      // (the names laid so far: left, right, below, above)
-  function fits(i, s, h) {
-    const x = pos[3 * i] + s * (size(i) * (i === first ? 1.7 : 1.2) + .2 * h), w = wide[i] * h, l = s > 0 ? x : x - w, r = l + w, lo = pos[3 * i + 1] - .34 * h, hi = lo + .68 * h, j = 4 * laid;
-    if (i !== first) {
+  function fits(i, s, h, force) {
+    const R0 = size(i) * (i === first ? 1.7 : 1.2), w = wide[i] * h, flat = s === 1 || s === -1, l = pos[3 * i] + (s === 1 ? R0 + .2 * h : s === -1 ? -R0 - .2 * h - w : -.5 * w), r = l + w, lo = pos[3 * i + 1] + (flat ? 0 : Math.sign(s) * (R0 + .42 * h)) - .34 * h, hi = lo + .68 * h, j = 4 * laid;
+    if (!force) {
     for (let k = 0; k < j; k += 4) if (l < put[k + 1] && put[k] < r && lo < put[k + 3] && put[k + 2] < hi) return false;
     for (let k = 0; k < n; k++) { if (k === i || light(k) < .2) continue; const R = size(k) * .8, u = pos[3 * k], v = pos[3 * k + 1]; if (u - R < r && l < u + R && v - R < hi && lo < v + R) return false; }
     }
@@ -41,7 +41,8 @@ netSmallSet.bits = function* (K, o) {
     fitted = vu; laid = 0; const h = high * vu;
     for (let o1 = first >= 0 ? -1 : 0; o1 < n; o1++) {
       const i = o1 < 0 ? first : order[o1]; if (o1 >= 0 && i === first) continue; const l = light(i), pref = pos[3 * i] < mid[0] - (half ? 0 : .25 * far) ? -1 : 1; want[i] = 0; if (free) side[i] = pref; if (l < .2) continue;
-      if (fits(i, side[i], h)) want[i] = l; else if (free && fits(i, -pref, h)) { side[i] = -pref; want[i] = l; }
+      if (fits(i, side[i], h)) want[i] = l; else if (free) for (const s of [-pref, 2, -2]) if (fits(i, s, h)) { side[i] = s; want[i] = l; break; }
+      if (!want[i] && o1 <= 0 && fits(i, side[i], h, true)) want[i] = l;      // (the chosen one, and the best joined of all, have their names in any case)
     }
   }
   const tell = f => { light = f; fit(fitted || 2.2 * far, true); say.say(D.nodes.map((q, i) => [q[0], V(i), size(i) * (i === first ? 1.7 : 1.2), side[i], got[i], 255 * q[6], 0])); }; tell(weight);
