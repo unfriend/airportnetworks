@@ -1,0 +1,44 @@
+# The world outside: from the living globe to the hall's roof
+
+The trunk above the hall and the two outer wings. One summer evening, about six on 8 August: the sun stands due west, 22 degrees over Vienna, and never moves while one falls.
+West of Vienna it is day, over the Black Sea the sun is setting, east of it is night with its lights and its aurora.
+
+| File | What |
+| --- | --- |
+| `wings/outside.js` | the way as pure functions of Z (log10 of the picture's width, metres): `pose`, `seen`, `keys` (the rail of `sets/tree.js`), the evening's sun, the frames, the house's footprint and its clearing |
+| `wings/globe.js` | the wing `globe`: the living Earth of `airports3d` with its ships, planes, whales and weather; its network with the switch; stars |
+| `wings/vienna.js` | the wing `vienna`: four levels of `dive3` (its Earth, region, city, park) laid under the trunk's pose |
+| `wings/routes.js` | Vienna's direct flights over the region (set `flights`, only with the network) |
+| `wings/outer.mjs` | takes the givers' own programs and changes lines of them (`EDITS`, each with its reason): nothing of a giver is copied here, and a giver's line that is gone stops the build |
+| `wings/shaders.mjs` | writes `data/outside_sh.bin`, the programs' texts worked out ahead; run it after any change of a material |
+| `wings/outside.html`, `shoot.mjs`, `bundle.mjs` | the driver page: both wings under one pose without the story, and pictures of it |
+| `test-outside.mjs` | the way, the sun, each level alone with its own files, both orders of making them |
+
+## How it hangs together
+
+- The view narrows from Z 7.2 (a headset 7.05) to the hall. The ball turns until Vienna faces you, the middle of what is looked at goes from the Earth's middle to the ground at Vienna, the
+  mountains (twenty times too high on the living globe) sink, its light eases to the other Earth's, and between Z 6.30 and 6.15 one gives way to the other: first the ground, under its clouds, then the clouds,
+  which are the same day's in both and are open over the same two ellipses.
+- A headset's globe is a ball of about a metre at the height of your eyes, north up, its near side a metre off. It rolls towards you as it grows, and its surface never comes nearer than .7 m until it lies
+  under you as land. From there on the ground stays level and never turns; only the seat over it moves.
+- `globe` and `region` show as a pair, `city` and `park` as a pair. Until the second pair stands the region is drawn whole, so there is never a hole where the city will be.
+- The levels share one set of uniforms (`EARTH.shared`). The giver made it anew as its globe was built; here that line is changed, since from the hall the park is made first.
+- The story turns a set's group back to 0 each frame and sets its alpha: what a wing turns itself hangs in a group of its own inside.
+- In front of the page's lens the living globe's finished colours are given back as light (`unCurve`), so that the film layer's curve returns them as they were. A material whose colour is already times
+  its alpha is divided first (`OVERLAID`); one whose is not must not be.
+
+## Data, its sources and licences
+
+| File | What | From |
+| --- | --- | --- |
+| `data/globe.bin` | the living globe's ground, thinned to 44,000 triangles, all of them kept within 9 degrees of Vienna | `airports3d/data/ground.bin` (its README: Terrain Tiles, Natural Earth) |
+| `data/clear.bin` | the land from 50 to 1,400 km round Vienna without a cloud | `dive3`'s own program and sources: NASA Blue Marble and Black Marble (public domain), Sentinel-2 cloudless 2016 by EOX (modified Copernicus data, CC BY 4.0), basemap.at (CC BY 4.0), Terrain Tiles |
+| `data/weather.bin` | the small clouds between about 1,300 and 100 km | our own drawing, after no one day |
+| `data/meadow.bin` | the meadow's picture, 212 m, with its paths, wear and shadows; a finer one of the park to the south-west | our own; the trees' places farther off are the city's (Stadt Wien, data.wien.gv.at, CC BY 4.0) |
+| `data/outside_sh.bin` | the programs' texts | `wings/shaders.mjs` |
+
+Read from the givers' folders and not copied: `dive3/data` (places, earth, city, park), `airports3d/data` (airports and routes: OpenFlights, ODbL; clouds of 22 September 2024 and lights: NASA; sea ice and
+depths: NOAA; heights: JAXA, Terrain Tiles).
+
+What the panel must say: *Clouds of one real day, 22 September 2024. Heights, ships and planes are drawn far too large.* over the globe; *Drawn after Vienna: outlines from the city's open data, simplified and
+moved a little near the park. Houses, roofs and windows are ours.* over the city; *The meadow is real. The hall is ours.* at the roof.

@@ -8764,6 +8764,23 @@ stuttered (job `20261226-175417-emz1`: 36 of 223 missed, the longest 92 ms); not
 What is missed is missed in the first seconds at a place whose parts have just come. Seen: the opened head is empty, the cortex floats as a slab in the dark, and the brain's tissue ends about 25 degrees under
 the level with black below.
 
+**The rebuilt figures, the outdoors and the heart** (eighth join, `4379f677`, 26 December, about 18:28 UTC; jobs `20261226-182552-m6qh`, `20261226-182553-oef5`; what each part of the heart costs: `20261226-183521-qpcc`, 120 Hz):
+
+| place | log10 m a unit | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| the hall, closed, just opened | home | 11.39 | 6 of 222 | 130k |
+| both opened for the first time | home | 12.12 | 19 of 207, longest 99 ms | 211k |
+| the glass look (the figures are not glass yet) | home | 11.10 | 0 | 282k |
+| her liver, his liver, her chest, her head | -.55 to -.9 | 11.11 | 1 of 226, 0, 0, 0 | 116k to 211k |
+| Vienna, the city, the park, the roof, the roof window | 3.6, 3, 2.4, 1.5, .8 | 11.11 | 0 at all five | 122k to 238k |
+| the heart's cells, just arrived | -5.2 | **17.32** (standing 10.47) | 83 of 147, longest 207 ms | 84k |
+| a rod of muscle | -6.3 | **15.29** (standing, at 120 Hz: 16.04) | 24 of 166 | 143k |
+| the motors, just arrived | -6.9 | **16.10** (standing 9.73) | 71 of 160, longest 200 ms | 43k |
+| one motor | -7.4 | 11.11 | 0 | 68k |
+
+Two causes. At -6.3 one mesh of long thin rods lying over one another costs 7.3 of the 16 ms: pixels, not triangles. At -5.2 and -6.9 the picture itself is cheap, but the levels below are fetched and made in those seconds, in steps of up to
+200 ms. Both are under the floor of 72 frames a second and are being mended before anything else there. Seen: the river has water, the grey band above the roof is gone; the hall turns brown when one stands close.
+
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
 

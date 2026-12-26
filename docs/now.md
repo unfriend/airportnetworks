@@ -42,9 +42,10 @@ Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here
   `inside` (*Inside us*, hidden), the owner away and the creative calls ours; the contract is `packages/inside/src/SPEC.md`.
   Eight builders work in worktrees `.claude/worktrees/inside-*` on branches `inside-zoom`, `-shell`, `-organs`, `-hall`,
   `-brain`, `-flesh`, `-outside` and `-nets`, which live only on this machine until they are joined into
-  `fullbodyexplorer`. Joined and measured so far: headset runs part 160. Still to come: the rebuilt, clothed figures, her
-  and his new organs, glass, the arm's muscle and nerve, the networks' other sizes, a fresh critic's round, the final
-  pictures.
+  `fullbodyexplorer`. Joined and measured so far: headset runs part 160 (the rebuilt, clothed figures and her new organs
+  are in). Under 72 frames a second, being mended first: the heart at -6.3, and the seconds in which a next level loads.
+  Still to come: the whole brain in the opened head, his new organs, glass, the arm's muscle and nerve, the networks'
+  other sizes, a fresh critic's round, the final pictures.
 - **The 3D stories measured on v407 on q3x** (plan row MR3's next step, against headset runs part 157), by another session:
   no bench job of ours meanwhile. Its branch `claude/pensive-albattani-fhxyj7` holds two commits `dev` lacks (`72b0c388`,
   `515f60ab`: the soil's load limit in the smoke test, the bench's line on two eye sizes).
