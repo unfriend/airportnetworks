@@ -31,7 +31,7 @@ function put(Z, o = {}) {
   const show = o.show || (Z >= OUTSIDE.AT.swap[0] ? 'globe' : Z <= OUTSIDE.AT.swapc[1] ? 'vienna' : 'both');
   if (V) { V.root.visible = show !== 'globe'; if (V.root.visible) V.put(P, t, { cam: CAM, near: camera.near, far: camera.far }); }
   if (G) { G.root.visible = show !== 'vienna'; if (G.root.visible) G.put(P, t, { net: o.net || 0 }); }
-  if (window.HALL) HALL.put(P);
+  { const [a, b] = OUTSIDE.AT.lid, t = Math.max(0, Math.min(1, (a - P.lw) / (a - b))); P.open = t * t * (3 - 2 * t); } if (window.HALL) HALL.put(P);
   last = P; return P;
 }
 function draw() { renderer.info.reset(); renderer.render(scene, camera); const I = renderer.info.render; return { calls: I.calls, tris: I.triangles, points: I.points }; }
