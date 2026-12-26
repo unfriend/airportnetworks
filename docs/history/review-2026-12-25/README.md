@@ -187,6 +187,16 @@ How alike: measured by script, line by line (verified). Who needs people and mol
 
 See section 4 for the table and the command sketch. **Done when:** the copies are gone from the six stories and each tool runs on all 17, or says plainly why it cannot.
 
+**Built on 26 December** (the same branch; `tools/story/README.md`).
+
+- **The tools:** `shot`, `film`, `cost`, `seat`, `opening`, `gate` and `all`. Each ran on all 17 stories and on hello; `gate` works on the six film stories. `all` takes one to four minutes a story.
+- **Gone:** 48 copies (3,015 lines). What is special to a story stands in `src/tools.json`; seven stories have one, no story needs one. `tools/engine/shot.mjs` has what `look` had, and `tools/engine/slices.mjs` is a build option.
+- **Unchanged:** every `main.js` byte for byte; the page pictures too.
+- **Old faults found:** the opening test had missed turns, and a second opening in the same browser is about twice as slow, so each opening now has a browser of its own.
+- One review (one high, three medium, four low, all mended). The high one: `seat` left out a surface that was invisible when first seen. Old against new over 1,539 moments: no number changed.
+- **Faults the tools found in the stories (not mended):** nearer than 0.35 m: cdk5live's neuron (0.21 m at 252 s), topo3d's land (0.22 m at 302 s), qubits3d's chip board (0.24 m at 268 s). Over 9.4 ms an eye by estimate: pass3d (20.6), pet3d, cdk5live, infection, airports3d; the first three use materials nobody has priced. One load turn of pass3d takes 4.5 s on the slowed processor.
+- **Only a headset can show** real milliseconds and comfort; the prices rest on one run of 23 December.
+
 ### 7. A load check that sees more
 
 I planted 12 faults: 8 in the small story (agent-run; the misspelt view repeated by me) and 4 in infection (verified, planted together).
@@ -231,11 +241,32 @@ infection's smoke block was red with the faults, but on exactly the step that is
 - **What does not:** times still typed by hand outside the score, such as `soil3d/src/engine/e4_explore.js:98-100` (175, 185.5, 216) and `sets/dunes.js:220`. After adding 11 s to one line these pointed at the wrong moment and no test noticed (agent-run).
 - **Done when:** the three stories produce the same timeline from the shared tool, and one longer sentence needs no other edit.
 
+**Built on 26 December** (the same branch; `tools/story/README.md`, "The script"; `tools/story/score.mjs`).
+
+- **One readable file a story, `src/script.mjs`:** the panel's line, under it what the voice says, and by line what moves. The tool writes the timeline, the story's words and the way of the view.
+- **Who has one:** infection, soil3d and exposome3d gave up their own tools; muscle has its script back and ovary3d got one, both read out of the finished timeline and giving it back event for event. future has none: its times follow another recording, and 4 of 413 events could not be read.
+- **One longer sentence needs no other edit (agent-run):** 11 s more in one early line of each of the three, then every event, view and set after it the same, only later, but a lamp that blinks on the story clock.
+- **Two more parts in the film layer:** `wayPath` and `wayRuler`, the one long way of the view and its ruler, for infection and soil3d. `film-layer.js` 152 to 196 KB (69 zipped).
+- **Pictures:** infection the same pixel for pixel; soil3d's ruler stands a little higher on a phone and in focus mode.
+- **It refuses:** a movement or place by a name no set has, a value of the wrong kind, and a recording that no longer fits the script. No such fault in any of the 53 stories; misspelt on purpose, it caught 727 of 813 movements and 294 of 519 places.
+- One review (four high, seven medium, six low, all mended). The guide's two examples are now built word for word by a test.
+- **Open:** typed seconds in muscle and future (six places); infection's way has 18 stretches over the tool's speed limits and 23 small leaps, as before.
+
 ### 9. One model kit with a written setup
 
 - **Evidence:** `kit.py` in ten stories (83 to 100 % alike), `models/lib.mjs` in five (91 to 100 %). The Python setup lives outside the repository with no list of versions. exposome3d's kit points to a setup section its README does not have (verified).
 - **Hidden ties (verified):** infection's model scripts import from future (`models/hall-crowd.mjs:6`, `hall-two.mjs:7`, `core.mjs:7,46`) and read a file of airports3d (`globe.mjs:13`). No tool records this. If future goes, infection still runs, but its people and network can no longer be rebuilt.
 - **Done when:** one command sets up the tools from a list with versions, one small model is rebuilt from scratch on a fresh machine, and the ties are listed by `tools/engine/uses.mjs`.
+
+**Built on 26 December** (the same branch; `tools/forms/README.md`).
+
+- **One kit** in `tools/forms/` (`kit.py`, `models.mjs`) for 15 copies of 3,334 lines; what a story sets otherwise is a setting.
+- **One command:** `node tools/forms/python.mjs --setup`, 18 s and 0.5 GB on an empty folder, every library with its version and hash. Two models made from scratch with it have the committed bytes.
+- **The same models:** for each of the 15 copies at least one model made old and new, byte for byte the same; four more in the review. No file in a `data/` folder changed.
+- **66 raw files with their hash;** the README names the few older scripts that still fetch without one.
+- **The ties:** 21 in 13 stories, named in `src/ties.json`; a new one that is not named is refused.
+- **A first model to copy:** a red blood cell from a formula, a small protein from its atoms.
+- One review (four medium, seven low, all mended). **Not tried:** the three scripts of exposome3d that run Blender.
 
 ### 10. A film starter and a guide chapter
 
