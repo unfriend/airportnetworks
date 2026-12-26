@@ -25,7 +25,7 @@ export default {
   allow: ['x', 'g', 'r', 'p', 'require'],
   data: ['places', 'shaders', 'organs', 'tissue', 'cells', 'cell', 'nucleus', 'dna', 'around'],
   // where each level is wanted: lw
-  widths: { liver: { lw: [-1.25, -1.35, -2.6, -2.8] }, lobule: { lw: [-1.7, -1.8, -5.3, -5.6] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] }, nucleus: { lw: [-4.3, -4.5, -7.6, -7.9] }, chromatin: { lw: [-6.2, -6.5, -12, -12] }, helix: { lw: [-7.1, -7.4, -12, -12] }, around: { lw: [-5.6, -5.8, -12, -12], after: 'nucleus' },
+  widths: { liver: { lw: [-1.42, -1.52, -2.6, -2.8] }, lobule: { lw: [-1.7, -1.8, -5.3, -5.6] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] }, nucleus: { lw: [-4.3, -4.5, -7.6, -7.9] }, chromatin: { lw: [-6.2, -6.5, -12, -12] }, helix: { lw: [-7.1, -7.4, -12, -12] }, around: { lw: [-5.6, -5.8, -12, -12], after: 'nucleus' },
     // (the switch's networks here: src/wings/liver.js, NETS)
     net_cells: { lw: [-2.95, -3.15, -4.6, -4.8], net: true }, net_map: { lw: [-4.1, -4.3, -6.35, -6.55], net: true, after: 'cell' }, net_small: { lw: [-6.75, -7.0, -7.95, -8.15], net: true, after: 'chromatin' } },
   program({ root, read }) {
