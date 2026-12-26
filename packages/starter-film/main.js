@@ -59,7 +59,7 @@ SETS.globin=inSlices(function*(K){
  const f=FX.of(set).gain(1,1,1).fog(3.4,.3);if(late())yield;f.panel=true;if(late())yield;
  const add=(m,name)=>{m.name=name;m.frustumCulled=false;L.g.add(m);return m;};if(late())yield;const free={value:-2.3};if(late())yield;const crowd={uniforms:{uClear:free},head:'uniform float uClear;'};if(late())yield;
  const to=p=>`length(fxSeat() - (uSI * modelMatrix * vec4(${p}, 1.0)).xyz)`;if(late())yield;const clear=p=>`smoothstep(0.9, 1.4, ${to(p)}) * smoothstep(uClear, uClear + 0.9, ${to(p)} - ${to('vec3(0.0)')})`;if(late())yield;
- const P=MODELS.arr('blood','crowd');if(late())yield;const N=P.length/3;if(late())yield;const NEAR=[0,45,420];if(late())yield;const drift='0.45 * sin(uT * vec3(0.7, 0.9, 0.8) + float(gl_InstanceID) * vec3(1.0, 2.0, 3.0))';if(late())yield;const put=(a,i,r)=>a.set([P[3*i]/100,P[3*i+1]/100,P[3*i+2]/100,r]);if(late())yield;
+ const P=MODELS.arr('blood','crowd');if(late())yield;const N=P.length/3;if(late())yield;const NEAR=[0,40,340];if(late())yield;const drift='0.45 * sin(uT * vec3(0.7, 0.9, 0.8) + float(gl_InstanceID) * vec3(1.0, 2.0, 3.0))';if(late())yield;const put=(a,i,r)=>a.set([P[3*i]/100,P[3*i+1]/100,P[3*i+2]/100,r]);if(late())yield;
  for(const l of[0,1]){if(late())yield;
  const from=NEAR[l],n=NEAR[l+1]-from,g=FX.inst(MODELS.geo('blood','copy',l),n),q=new THREE.Quaternion();
  for(let i=0;i<n;i++){if(late8())yield;put(g.attributes.iPos.array.subarray(4*i,4*i+4),from+i,A);q.setFromEuler(new THREE.Euler(6*hash(i),6*hash(i+.3),6*hash(i+.6)));g.attributes.iQuat.array.set([q.x,q.y,q.z,q.w],4*i);}
@@ -68,7 +68,7 @@ SETS.globin=inSlices(function*(K){
  const balls=FX.beads(set,N-NEAR[2],{...crowd,rough:.55,wrap:.3,move:`P += ${drift}; r *= ${clear('P')};`});if(late())yield;
  for(let i=0;i<N-NEAR[2];i++){if(late())yield;put(balls.at.iPos.subarray(4*i,4*i+4),i+NEAR[2],2.7);balls.at.iCol.set([i%2?180:196,i%2?52:86,i%2?62:84,0],4*i);}if(late())yield;
  add(balls.sent(),'balls');if(late())yield;
- add(new THREE.Mesh(new THREE.SphereGeometry(1000,96,48),(late()?(yield):0,FX.solid(set,{col:'#a03038',rough:.5,wrap:.3,grain:{tile:5,scale:.011,bump:1,col:.5}}))),'ground').position.y=-1030;if(late())yield;
+ add(new THREE.Mesh(new THREE.SphereGeometry(1000,64,32),(late()?(yield):0,FX.solid(set,{col:'#a03038',rough:.5,wrap:.3,grain:{tile:5,scale:.011,bump:1,col:.5}}))),'ground').position.y=-1030;if(late())yield;
  const one=new THREE.Group();if(late())yield;const solid={value:1};if(late())yield;const shell={value:0};if(late())yield;const geo=MODELS.geo('blood','body',0);if(late())yield;L.g.add(one);if(late())yield;
  const body=new THREE.Mesh(geo,(late()?(yield):0,FX.solid(set,{geo,wrap:.3,coat:.15,part:solid})));if(late())yield;const glass=new THREE.Mesh(geo,(late()?(yield):0,FX.glass(set,{geo,cover:.05,edge:.5,part:shell})));if(late())yield;const inner=new THREE.Group();if(late())yield;
  const taken=M.iron.map((p,i)=>{const g=MODELS.geo('blood','haem',i),u={value:0};inner.add(new THREE.Mesh(g,FX.solid(set,{geo:g,rough:.4,wrap:.4,uniforms:{uTaken:u},head:'uniform float uTaken;',body:'m.col *= mix(vec3(0.20, 0.03, 0.09), vec3(0.95, 0.05, 0.02), uTaken); m.emi = m.col * (0.25 + 0.9 * uTaken);'})));return u;});if(late())yield;

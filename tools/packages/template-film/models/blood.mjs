@@ -34,4 +34,4 @@ function crowd(n, room, roof) {
   }
   return Int16Array.from(P.slice(1).sort((p, q) => Math.hypot(...p) - Math.hypot(...q)).flat(), v => Math.round(100 * v));
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) write('blood', { meshes: { cell: cell(), body: body(1.5, [14000]), copy: body(2.4, [1000, 240]), haem }, arrays: { crowd: crowd(14000, 333, 26) }, meta: { across: 2 * R, room: 333, iron, seat } });
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) write('blood', { meshes: { cell: cell(), body: body(1.5, [11000]), copy: body(2.4, [900, 240]), haem }, arrays: { crowd: crowd(14000, 333, 26) }, meta: { across: 2 * R, room: 333, iron, seat } });
