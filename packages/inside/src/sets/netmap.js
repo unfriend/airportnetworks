@@ -44,7 +44,7 @@ const NETMAP = (() => {
     other: { organ: 'organ', tissue: '!other', cell: '!other', machine: '!other' },
   };
   // an edge that lies elsewhere in one place: the nerve cell is a millimetre tall and its touch points are followed down to one stretch of a branch; an engine is 2.6 thousandths of a millimetre long and is a network as soon as one is seen whole
-  const EDGE = { brain: { cell: -4.55 }, muscle: { machine: -5.2 }, heart: { machine: -5.2 }, nose: { cell: -4.4, machine: -5.85 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.6 } };
+  const EDGE = { brain: { cell: -4.55 }, muscle: { machine: -5.2, molecule: -6.45 }, heart: { machine: -5.2, molecule: -6.45 }, nose: { cell: -4.4, machine: -5.85 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.6 } };
   // (the liver's cell opens on the way in: until it is open there is nothing of its proteins to see; sets/net_map.js)
   const FROM = { liver: { map: ['!shut', -4.55] } };
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));

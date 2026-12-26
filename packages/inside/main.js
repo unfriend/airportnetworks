@@ -1240,7 +1240,7 @@ const NETMAP=(()=>{
  muscle:{organ:'!organ.muscle',tissue:'unit',cell:'!rooms',machine:'arm','machine.nerve':'ending','machine.engine':'arm'},
  other:{organ:'organ',tissue:'!other',cell:'!other',machine:'!other'},
  };
- const EDGE={brain:{cell:-4.55},muscle:{machine:-5.2},heart:{machine:-5.2},nose:{cell:-4.4,machine:-5.85},liver:{cell:-4.15,machine:-5.9,molecule:-7.6}};
+ const EDGE={brain:{cell:-4.55},muscle:{machine:-5.2,molecule:-6.45},heart:{machine:-5.2,molecule:-6.45},nose:{cell:-4.4,machine:-5.85},liver:{cell:-4.15,machine:-5.9,molecule:-7.6}};
  const FROM={liver:{map:['!shut',-4.55]}};
  const sm=x=>(x<=0?0:x>=1?1:x*x*(3-2*x));
  const has=(at,organ)=>at!=='other'||!!organ;
