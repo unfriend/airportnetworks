@@ -2,6 +2,7 @@
 // pictures of the park's ground. Its colour is dive3's lawn (its models' park-ground.mjs, our own work), without the path that ran where the house stands now and the litter under the two
 // trees that had to go; new: the gravel along the walls, the slabs before the door, the paths to them. Its alpha is dive3's still evening sun (due west, 22 degrees up): the shadow of every
 // tree that is left, each its own leaves', and of the house. All of it our own; the trees' places farther off are Vienna's ("Datenquelle: Stadt Wien - data.wien.gv.at", CC BY 4.0).
+// And a finer picture of the park south-west of it, where a headset's seat hangs on the way down.
 //   node tools/forms/run.mjs packages/inside/src/models/meadow.mjs      -> packages/inside/data/meadow.bin
 import { clamp, mix, mix3, smooth, noise3, fbm, mul } from '../../../../tools/forms/math.mjs';
 import { mesh } from '../../../../tools/forms/mesh.mjs';
@@ -12,6 +13,7 @@ import { cloverAt } from '../../../dive3/src/models/park-ground.mjs';
 import { trees, shrubs, outside, SOLO, WHEEL, WIDE } from '../../../dive3/src/models/park-place.mjs';
 import { tree, plan, LEVELS } from '../../../dive3/src/models/park-tree.mjs';
 import { wheel } from '../../../dive3/src/models/park-wheel.mjs';
+import { houses } from '../../../dive3/src/models/park-fair.mjs';
 
 export const WIDTH = 212, E0 = -78, N1 = 134, N = 1280;   // (metres east of the spot at its left, north at its top; the shader has them too: src/wings/bundle.mjs)
 const HALF = 136;
@@ -58,11 +60,18 @@ function sun(k) {
   const [x0, x1, z0, z1] = HOUSE, C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(p => toPark(...p)), pos = []; for (const y of [0, ROOF]) for (const [e, n] of C) pos.push(e, y, -n);
   const idx = [4, 5, 6, 4, 6, 7]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(i, j, 4 + j, i, 4 + j, 4 + i); } S.cast(mesh(pos, idx), { e: 0, n: 0, s: 1 }); S.soft(1); return S;
 }
+// the same light on another square of the park, about c
+export const WEST = { e: -640, n: 130, w: 800 };
+function sunOver([ce, cn], half, k) {
+  const S = new Shade(half, k), P = {}; for (const q in KINDS) P[q] = tree(plan(...KINDS[q]), LEVELS.t2 || LEVELS.t1);
+  for (const t of trees()) { const e = t.e - ce, n = t.n - cn, h = 24 * t.s; if (e + 2.6 * h < -half || e > half + 9 || Math.abs(n) > half + 9 || !AS[t.kind]) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, e, n, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(e, n, .34 * t.wide, .42); }
+  S.cast(houses().mesh, { e: -ce, n: -cn, s: 1 }); S.soft(1); return S;
+}
 export default {
   file: 'meadow', unit: 1, uses: [], sun: D3_SUN,
   models: {
     'park.hall': { closed: false, build(F) {
-      const S = sun(2176), P = F.image(N, N, (u, v) => {
+      const S = sun(1700), P = F.image(N, N, (u, v) => {
         const e = E0 + WIDTH * u, n = N1 - WIDTH * v, t = .041, g = [0, 0, 0]; let q = 0, a = 0;
         { const p = paint(e, n); for (let j = 0; j < 3; j++) g[j] = p[j]; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e + i * t, n + j * t); q += w[0] / 4; a += w[1] / 4; }
         // the sky a wall takes from the ground at its foot, half of it at the wall
@@ -70,6 +79,16 @@ export default {
         return (green ? coded(g, cloverAt(e, n)) : g).map(v => v * l).concat(q);
       });
       P.repeat = false; return { maps: { 'park.hall': { col: P, q: .78 } } };
+    } },
+    // the park west and south of the meadow, 800 m of it: somebody in a headset hangs over it, 300 m up, and dive3's picture of the whole park has two metres a texel there. The ground alone, without
+    // the crowns that picture has painted on it (they stand up in the round by then), and every tree's own shadow
+    'park.west': { closed: false, build(F) {
+      const c = [WEST.e + WEST.w / 2, WEST.n - WEST.w / 2], S = sunOver(c, WEST.w / 2 + 6, 2700), M = 1024, P = F.image(M, M, (u, v) => {
+        const e = WEST.e + WEST.w * u, n = WEST.n - WEST.w * v, t = .2, g = [0, 0, 0]; let q = 0, a = 0;
+        for (const [i, j] of [[-1, -1], [1, 1]]) { const p = ground(e + i * t, n + j * t, .7); for (let k = 0; k < 3; k++) g[k] += p[k] / 2; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e - c[0] + i * t, n - c[1] + j * t); q += w[0] / 4; a += w[1] / 4; }
+        return g.map(v => v * a).concat(q);
+      });
+      P.repeat = false; return { maps: { 'park.west': { col: P, q: .72 } } };
     } },
   },
 };
