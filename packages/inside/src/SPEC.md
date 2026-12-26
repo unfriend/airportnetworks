@@ -31,7 +31,8 @@ to. The whole plan, for people: `PLAN.md` beside this file; where the two differ
   (the Ferris wheel, 149 m off, stands behind the glass, 12 degrees left of the middle). The Earth's middle is (0, -6371000, 0).
 - **lw** is the film layer's measure: log10 of the metres a view unit is. The picture is 2.2 view units high. In a headset a
   view unit is 0.45 m and your seat is 2.8 of them before what you look at; a page's camera stands 3.6 before it.
-  (*w* or *Z*, log10 of the picture's width, is lw + .30, on every device.)
+  (*w* or *Z*, log10 of the picture's width, is lw + .30, on every device.) Outdoors a headset has all of it further off
+  and larger by as much (`OUTSIDE.stands`, 1 in the hall and up to its roof, about 3 above the park): the same angles, behind the panel.
 - **An organ's own frame** (a *branch*): the origin is its SITE, a point on the organ; **+z out of the body**, towards you as
   you come; **+y** the person's up as far as it can be; metres. Everything below the organ's surface hangs in it at its true size
   and place. The branch builder writes against this frame alone; the figure gives the mount: the place on its *present* root (its
