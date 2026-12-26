@@ -4,12 +4,12 @@ export function walk(box, fit, ok, V) {
   const f2 = x => (+x).toFixed(2), dt = 1 / 90, R = {};
   for (const xr of [false, true]) {
     const T = box.treeOf({ fit, ways: box.WAYS, xr, trunk: box.OUTSIDE.keys }), ends = T.ends();
-    for (const speed of ['calm', 'normal', 'quick']) {
-      const S = { calm: .15, normal: .3, quick: .6 }[speed], H = box.handOf(T), p0 = T.pose(), p1 = T.pose(), v = new Float64Array(9), was = new Float64Array(9); H.speed = speed;
+    for (const speed of ['calm', 'normal', 'quick']) for (const slow of xr ? [0, 9] : [0]) {   // (slow: a way is worked out beside the picture, so many of its rests a frame, as a headset does it)
+      const S = { calm: .15, normal: .3, quick: .6 }[speed], o = slow ? { clock: () => --o.left > 0, left: 0 } : {}, H = box.handOf(T, o), p0 = T.pose(), p1 = T.pose(), v = new Float64Array(9), was = new Float64Array(9); H.speed = speed;
       const top = { zoom: [0, ''], across: [0, ''], turn: [0, ''], ball: [0, ''], base: [0, ''], jolt: [0, ''] }, up = (k, x, w) => { if (x > top[k][0]) top[k] = [x, w]; };
       let fresh = true;
       const frame = name => {
-        p0.set(H.pose); H.step(dt); p1.set(H.pose); const w = Math.pow(10, (p0[3] + p1[3]) / 2), d = i => p1[i] - p0[i]; for (let i = 0; i < 3; i++) v[i] = d(i) / w / dt / 2.3; v[3] = d(3) / dt; v[4] = d(4) / dt / 60; v[5] = d(5) / dt / 60; v[6] = d(6) / dt / 90; v[7] = d(7) / dt / 90;
+        p0.set(H.pose); o.left = slow; H.step(dt); p1.set(H.pose); const w = Math.pow(10, (p0[3] + p1[3]) / 2), d = i => p1[i] - p0[i]; for (let i = 0; i < 3; i++) v[i] = d(i) / w / dt / 2.3; v[3] = d(3) / dt; v[4] = d(4) / dt / 60; v[5] = d(5) / dt / 60; v[6] = d(6) / dt / 90; v[7] = d(7) / dt / 90;
         const at = `${name} at lw ${f2(p1[3])}`; up('zoom', Math.abs(v[3]), at); up('across', Math.hypot(v[0], v[1], v[2]) * 2.3, at); up(p1[3] > 6 ? 'ball' : 'turn', Math.hypot(v[4], v[5]) * 60, at); up('base', Math.max(Math.abs(v[6]), Math.abs(v[7])) * 90, at);
         if (!fresh) { let j = 0; for (let i = 0; i < 8; i++) j += (v[i] - was[i]) ** 2; up('jolt', Math.sqrt(j) / dt / Math.max(S, Math.abs(H.v)), at); } was.set(v); fresh = false;
       };
@@ -27,7 +27,7 @@ export function walk(box, fit, ok, V) {
       for (let i = 0; i < 135; i++) { H.push(1); frame('stick'); } H.let(); for (let i = 0; i < 40; i++) frame('stick let go'); for (let i = 0; i < 135; i++) { H.push(-.6); frame('stick out'); } H.let(); till('stick');
       // another organ, and back, before one is there
       H.go('m.brain', -.9); for (let i = 0; i < 150; i++) frame('change of mind'); H.go('w.muscle', -.9); for (let i = 0; i < 100; i++) frame('change of mind'); H.go('w.liver', -3); for (let i = 0; i < 200; i++) frame('change of mind'); H.go('hall', T.home); till('change of mind');
-      const say = k => `${f2(top[k][0])} (${top[k][1]})`, who = `${xr ? 'headset' : 'page'}, ${speed}`;
+      const say = k => `${f2(top[k][0])} (${top[k][1]})`, who = `${xr ? 'headset' : 'page'}, ${speed}${slow ? ', ways beside the picture' : ''}`;
       ok(top.zoom[0] < 1.25, `${who}: zoom at most ${say('zoom')} tenfolds a second`); ok(top.across[0] < 2.4, `${who}: across at most ${say('across')} units a second`);
       ok(top.turn[0] < 15.5, `${who}: the view turns at most ${say('turn')} degrees a second`); ok(top.ball[0] < 31, `${who}: the ball ${say('ball')}`); ok(top.base[0] < 41, `${who}: a base ${say('base')}`);
       ok(top.jolt[0] < 11, `${who}: no jolt: the speed changes by at most ${say('jolt')} times the speed a second`); ok(halt <= .26, `${who}: a touch stops it in ${f2(halt)} s`);
