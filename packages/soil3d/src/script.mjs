@@ -324,6 +324,7 @@ export default {
           [2.9, 'move', 'trial_feed', 1.4, 2],
           [4, 'way', '[1.6, 0, -8.4]', 8.3, 'ground(37, -7)'],
           [5.4, 'move', 'trial_tape', 2.2, 3],
+          [1.04, 'mark', 'feeds', 'some got nothing: the three feeds are named'],
           [6.08, 'mark', 'seeField', 'explore mode\'s plots borrow this moment'],
           [6.2, 'mark', 'days', 'their first weeks'],
           [6.2, 'move', 'field_day', 3.6, 24, 'the nitrate is that of day 24'],

@@ -18,7 +18,7 @@ import * as TL from '../engine/timeline.mjs';
 import * as TX from '../engine/text.mjs';
 import { lineFp, record, changed } from '../voice/words.mjs';
 import { sayer } from '../voice/say.mjs';
-import { typed } from './typed.mjs';
+import { typed, astray } from './typed.mjs';
 
 const { values: A, positionals } = args({ tool: 'tools/story/score.mjs', usage: ['node tools/story/score.mjs <key> [--speak] [--times] [--way]', 'node tools/story/score.mjs [<key>] --check', 'node tools/story/score.mjs <key> --import [--speak] [--out <file>]'],
   about: 'A story\'s script (src/script.mjs) -> src/timeline.json, src/text.json\'s story part, src/sets/way.js.', positionals: '[<key>]',
@@ -128,7 +128,7 @@ async function run(key) {
     console.log(wrote.length ? `wrote ${wrote.join(', ')}; then: node ${shown(path.join(St.dir, 'src/build.mjs'))} && node tools/packages/scan.mjs` : 'every file was already what the script says');
   }
   for (const n of A.check ? notes : [...code, ...notes]) console.log('  ' + n);
-  if (A.times) times(L, T.data.narration);
+  if (A.times) { times(L, T.data.narration); const far = astray(St.src, L, RATE); if (far.length) console.log(`\n${far.length} moments the sets take from a mark fall while another line is said. They keep to their mark, not to that line: is one of them about that line, give it a mark there\n${far.map(x => `  src/${x.file}:${x.line}  ${x.text} (${x.mark}) = ${x.second} s, ${x.into} s into ${x.said}`).join('\n')}`); }
   if (A.way) { if (!L.way.length) console.log(`${key} has no way of the view (its camera goes by named views): node tools/packages/check.mjs packages/${key} --load finds a view that leaps`); else await (await import('./way.mjs')).tell(St, S, L); }
   return bad.length || A.check && code.length ? 1 : 0;
 }

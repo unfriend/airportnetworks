@@ -2,7 +2,7 @@
 // voice or browser, so that tools/story/test-score.mjs can hold it. The script field by field: tools/story/README.md, "The script".
 //   read(S)          { chapters: [{ key, name, lines: [{ name, panel, say, pause, at }], on }], bad: [sentences] }
 //   lay(S, V)        everything in time: { chapters, start, ev, way, tempo, stops, marks, lines, end, bad, told }; V: the voice's lengths (length)
-//   print(S)         a script as text (--import)
+//   printScript(S)   a script as text (--import)
 export const RATE = 1.1;    // a second of the story lasts so long in the recording at least (tools/voice/narrate.mjs, SLOW)
 export const VOICE = .3;    // and the voice begins so long after its line comes in (LEAD there), in the recording
 // The rhythm where a script says no other, in story seconds: before a chapter's first spoken line; between two; after its last; a silent line after what it
@@ -176,6 +176,7 @@ export function lay(S, V = () => null) {
     lane[e.on] = { v: e.what === 'key' ? e.v : e.to, end: r2(e.t + (e.dur || 0)), where: e.where };
   }
   for (const p of Object.keys(S.start || {})) if (p !== 'rest' && !lane[p] && !bad.length) told.push(`start.${p}: nothing in the script moves it`);
+  if (!bad.length && !L.ev.some(e => e.what === 'cam' && e.t <= .5)) told.push(`no view when the story begins: it has nowhere to look from. Put [0, 'view', '${S.way ? `${(S.way.param || 'trip').split('_')[0]}.default` : '<set>.<view>'}'] on ${R.chapters[0].key}'s begin`);
   for (const e of L.ev) { delete e.where; for (const k of Object.keys(e)) if (e[k] === undefined) delete e[k]; }
   return L;
 }

@@ -114,4 +114,4 @@ const TEMPO = [[0, ''], [37.23, 'days'], [53.37, ''], [65.54, 'week'], [77.04, '
 // where explore mode stops on the way
 const STOPS = { "globe": 46.87, "map": 70.81, "vienna": 89.93, "hall": 114.58, "nose": 141.16, "lawn": 167.8, "door": 202.95, "ride": 227.68, "nucleus": 299.54, "ring": 317.1 };
 // moments the sets and explore mode go by
-const MARK = { "seed": 16.02, "wave": 35.23, "back": 53.37, "bare": 56.1, "front": 64.63, "fold": 73.4, "fly": 80.08, "breath": 103, "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "net": 280.22, "out": 299.88, "snip": 309.95, "again": 327.68, "snap": 381.83 };
+const MARK = { "seed": 16.02, "wave": 35.23, "back": 53.37, "bare": 56.1, "front": 64.63, "fold": 73.4, "fly": 80.08, "breath": 103, "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "walk": 224.31, "pump": 237.31, "gate": 270.42, "net": 280.22, "out": 299.88, "snip": 309.95, "again": 327.68, "snap": 381.83 };

@@ -338,6 +338,7 @@ export default {
           [.9, 'way', 'at(-0.051 * UM, -0.222 * UM)', 3.8e-8, 'ground(8)'],
           [2, 'way', 'at(-0.017 * UM, -0.179 * UM)', 2.4e-8, 'ground(8)'],
           [2, 'sound', 'ratchet', { gain: .12, dur: 7, n: 26 }, 'the walkers'],
+          [3.29, 'mark', 'walk', 'the motors that walk on it are named'],
           [3.5, 'way', 'at(0.042 * UM, -0.216 * UM)', 2.3e-8, 'ground(8)'],
           [4.8, 'way', 'at(-0.070 * UM, -0.210 * UM)', 2.6e-8, 'ground(8)'],
           [6.4, 'way', 'at(0.820 * UM, -0.168 * UM)', 1.6e-7, 'ground(8)'],
@@ -355,6 +356,7 @@ export default {
           [2.9, 'way', 'at(1.003 * UM, -8.999 * UM)', 1.4e-7, 'ground(8)'],
           [3.2, 'sound', 'bubble', { gain: .14, pitch: 1 }, 'it turns sour'],
           [4.7, 'way', 'at(0.997 * UM, -8.990 * UM)', 1.1e-7, 'ground(8)'],
+          [5.47, 'mark', 'pump', 'the pumps in its skin are named'],
           [6.7, 'way', 'at(0.988 * UM, -8.930 * UM)', 7.8e-8, 'ground(8)'],
         ],
         spring: [
