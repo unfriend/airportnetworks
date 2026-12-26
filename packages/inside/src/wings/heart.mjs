@@ -15,4 +15,6 @@ export default {
     ht_motor: { lw: [-7.0, -7.18, -99, -100] },
     net_small: { lw: [-5.0, -5.2, -6.7, -6.95], net: true },
   },
+  // (their long preparations are gone through in a Worker beside the picture: MODELS.away in heart.js and head.js)
+  twin: ['ht_wall', 'ht_cell', 'ht_rods', 'ht_motor'],
 };
