@@ -190,6 +190,16 @@ def front(q, w, h, tris, net=620):
 def close_(m):
     """a net's corners and triangles as small steps from one to the next (the set adds them up again): half as large in the file"""
     i = m.idx.ravel().astype(np.int64); _, at = np.unique(i, return_index=True); order = i[np.sort(at)]; new = np.empty(len(m.pos), np.int64); new[order] = np.arange(len(order)); i = new[i]; top = np.maximum.accumulate(np.r_[-1, i[:-1]]) + 1; return m.pos[order], (top - i).astype(np.uint32)
+def whole(q, w, h, tris, net=560, small=0, most=9e9):
+    """a cut face (plates F to J) as one unbroken skin: its own heights as a net, each thing a little wider than it is so that its sides fall outside its outline, then thinned out. The set darkens
+    the steep sides. No edge is torn, so none can show. What is smaller than `small` is left in the picture alone (a few corners across, it came out as a crystal), and nothing
+    stands more than `most` out: seen from the side its flank would be a smear"""
+    H = q['h'].astype(float); H = np.maximum(H, np.percentile(H, .6)); ny_, nx_ = H.shape; nx = net; ny = int(round(nx * h / w)); st = nx_ / nx
+    if small: n_ = int(small / w * 300) | 1; S = np.asarray(Image.fromarray(H.astype(np.float32)).resize((300, int(300 * h / w)), Image.BILINEAR)).astype(float); S = ndimage.gaussian_filter(ndimage.median_filter(S, n_), n_ * .3); H = np.asarray(Image.fromarray(S.astype(np.float32)).resize((nx_, ny_), Image.BICUBIC)).astype(float)
+    mid = np.median(H); H = mid + most * np.tanh((H - mid) / most); H = ndimage.median_filter(H, 2 * int(st) + 1); H = ndimage.maximum_filter(H, 2 * int(round(st * .7)) + 1); H = ndimage.gaussian_filter(H, st * .45)
+    jj = np.linspace(0, ny_ - 1, ny); ii = np.linspace(0, nx_ - 1, nx); G = ndimage.map_coordinates(H, np.meshgrid(jj, ii, indexing='ij'), order=1); a = np.arange(nx * ny).reshape(ny, nx); A_, B_, C_, D_ = a[:-1, :-1].ravel(), a[:-1, 1:].ravel(), a[1:, :-1].ravel(), a[1:, 1:].ravel(); g = G.ravel(); d = np.abs(g[A_] - g[D_]) <= np.abs(g[B_] - g[C_])
+    T = np.concatenate([np.where(d[:, None], np.stack([A_, C_, D_], 1), np.stack([A_, C_, B_], 1)), np.where(d[:, None], np.stack([A_, D_, B_], 1), np.stack([B_, C_, D_], 1))]); X, Y = np.meshgrid(ii / (nx_ - 1) * w, jj / (ny_ - 1) * h); m = Mesh(np.stack([X.ravel(), -Y.ravel(), g], 1), T); n0 = m.tris; m = simplify(m, tris, 4., plain=True); s = ndimage.zoom(G, .25, order=1); f = ndimage.minimum_filter(s, 9); f = ndimage.gaussian_filter(f, 3) - .012 * w
+    say('  a skin of', n0, '->', m.tris, 'triangles, heights', np.percentile(G, [1, 50, 99]).round(4)); return m, f, np.ones(H.shape, bool)
 def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000, wide={}):
     """data/<name>.bin: the plates' pictures (colour as its square root; the way of the skin and how far it stands out), and what they are"""
     import io; ks = [k for k in PLATES if os.path.exists(os.path.join(WORK, f'plate_{k}.npz'))]; P = nest({k: take(k) for k in ks}); im = {}; arr = {}; meta = {'zt': ZT, 'pitch': PITCH, 'plates': []}
@@ -200,13 +210,13 @@ def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000, wide={}):
             if k in 'EFGHIJ': q['h'] = q['h'][i[0], i[1]]; q['kind'][q['kind'] == 255] = 1   # (no black seam along the skin; and deep inside no hole)
         c = np.sqrt(np.clip(shrink(q['c'], W, H), 0, 1)); f = lambda a, **o: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, **o), b.getvalue())[1])(io.BytesIO()); im[f'c{k}'] = f((c * 255 + .5).astype(np.uint8), quality=qual[0])
         W2 = npx or px // 2; H2 = int(round(W2 * h / w)); hh = q['h']; none = q['kind'] == 255; far = on = None
-        if k in 'BCDEFGHIJ': m, far, on = front(q, w, h, tris); far_ = np.asarray(Image.fromarray(far.astype(np.float32)).resize(hh.shape[::-1], Image.BILINEAR)); hh = np.where(on, hh, far_)
+        if k in 'BCDEFGHIJ': m, far, on = whole(q, w, h, tris, small=dict(E=1.1, F=.5, G=.11).get(k, 0), most=w * dict(E=.026, F=.028, G=.026, H=.03, I=.045, J=.09)[k]) if k in 'EFGHIJ' else front(q, w, h, tris); far_ = np.asarray(Image.fromarray(far.astype(np.float32)).resize(hh.shape[::-1], Image.BILINEAR)); hh = np.where(on, hh, far_)
         real = hh[~none]; lo, hi = np.percentile(real, .05), np.percentile(real, 99.95)
         if far is None: far = ndimage.gaussian_filter(np.where(none, np.median(real), hh), hh.shape[1] / 90); far = np.asarray(Image.fromarray(far.astype(np.float32)).resize((155, int(round(155 * h / w))), Image.BILINEAR)); hh = np.asarray(Image.fromarray(far).resize(hh.shape[::-1], Image.BILINEAR)); lo, hi = float(far.min()) - 1, float(far.max()) + 1; arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
         else: lo = min(lo, float(far.min())); hi = max(hi, float(m.pos[:, 2].max())); pos, arr['i' + k] = close_(cache_order(m)); c_ = np.clip((pos * [1 / w, -1 / h, 1 / (hi - lo)] - [0, 0, lo / (hi - lo)]) * 65535 + .5, 0, 65535).astype(np.int64); arr['q' + k] = (np.diff(c_, axis=0, prepend=0) & 65535).astype(np.uint16).T.ravel(); arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
-        if on is not None: im[f'h{k}'] = f((np.clip((shrink(hh, W2, H2) - lo) / (hi - lo), 0, 1) * 255 + .5).astype(np.uint8), quality=72)
+        if on is not None and k not in 'EFGHIJ': im[f'h{k}'] = f((np.clip((shrink(hh, W2, H2) - lo) / (hi - lo), 0, 1) * 255 + .5).astype(np.uint8), quality=72)
         n = norm(shrink(q['n'], W2, H2)); there = shrink((~none).astype(F), W2, H2); fore = shrink(((on if on is not None else none * False) & ~none).astype(F), W2, H2)
-        im[f'n{k}'] = f((np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, there * (.5 + .5 * fore)], -1) * 255 + .5).astype(np.uint8), quality=qual[1]); meta['plates'].append({'k': k, 'x': x, 'y': y, 'w': w, 'h': h, 'lo': float(lo), 'hi': float(hi), 'far': list(far.shape[::-1]), 'front': bool(on is not None)})
+        im[f'n{k}'] = f((np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, there * (.5 + .5 * fore)], -1) * 255 + .5).astype(np.uint8), quality=qual[1]); meta['plates'].append({'k': k, 'x': x, 'y': y, 'w': w, 'h': h, 'lo': float(lo), 'hi': float(hi), 'far': list(far.shape[::-1]), 'front': 0 if on is None else 2 if k in 'EFGHIJ' else 1})
     film(os.path.join(folder or os.path.join(HERE, '..', '..', 'data'), name + '.bin'), arrays=arr, images=im, meta=meta)
 
 # ------------------------------------------------------------------- what stands on each --

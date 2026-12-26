@@ -26,7 +26,7 @@ if (o_ > 0.0) { N_ = normalize(mix(N_, ${n0}, o_)); S_ = normalize(mix(S_, ${n0}
   const body = `if (vR > uCut.z || dot(vG, vG) > 8100.0 || vG.y > 0.0 && uCut.x > 0.02 && rim_(vG / uCut.x) < 1.0) discard;
 ${skin('vG')}`;
   // a net before the cut's line (z 0 and more), one behind it; finer near the line, as far to the sides as a headset sees
-  const V = BR.hi ? [345, 215] : [300, 200], WX = BR.hi ? 5.2 : 11, WZ = sg => (sg < 0 ? 13 : BR.hi ? 4.5 : 8), bow = (u, w, b = .35) => w * (b * u + (1 - b) * u * u * u), nets = [-1, 1].map(sg => {
+  const V = BR.hi ? [345, 215] : [300, 200], WX = 11, WZ = sg => (sg < 0 ? 13 : 8), bow = (u, w, b = .24) => w * (b * u + (1 - b) * u * u * u), nets = [-1, 1].map(sg => {
     const [nx, nz] = V, pos = new Float32Array((nx + 1) * (nz + 1) * 3), nor = new Float32Array(pos.length), ix = new Uint32Array(nx * nz * 6); for (let j = 0, i = 0; j <= nz; j++) for (let k = 0; k <= nx; k++, i += 3) { pos[i] = bow(k / nx * 2 - 1, WX); pos[i + 1] = 1; pos[i + 2] = sg * bow(j / nz, WZ(sg), .12); nor[i + 1] = 1; }
     for (let j = 0, i = 0; j < nz; j++) for (let k = 0; k < nx; k++) { const a = j * (nx + 1) + k, b = a + 1, d = a + nx + 1, e = d + 1; const t = sg > 0 ? [a, d, b, b, d, e] : [a, b, d, b, e, d]; for (const v of t) ix[i++] = v; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex(new THREE.BufferAttribute(ix, 1));

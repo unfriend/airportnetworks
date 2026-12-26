@@ -394,7 +394,7 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
 } }
 `.replace('HAIR',M.hair).replace('PALATE',M.palate);if(late())yield;
  const INTO=' { float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.46 + 0.42 * fc); m.sun = max(m.sun, 0.34 * fc * fc); m.emi += m.col * 0.09; float look = smoothstep(0.30, 0.92, fc); m.coat *= smoothstep(0.32, 0.85, fc); m.rough = mix(max(m.rough, 0.95), m.rough, look); }';if(late())yield;
- const open={value:new THREE.Vector4(0,0,0,0)};if(late())yield;const NOSE=[-7.5,.6,0];if(late())yield;
+ const open={value:new THREE.Vector4(0,0,0,0)};if(late())yield;const NOSE=[0,0,0];if(late())yield;
  const skin=(g,o)=>{
  const m=new THREE.Mesh(g,FX.solid(set,Object.assign({geo:g,coat:.34,rough:.42,wrap:.26,head:HEAD,fhead:FHEAD,last:'vK = aKind; vCm = position * uBox1 + uBox0;',uniforms:U,gone:open,
  body:BODY.replace('RELIEF','0.42')+INTO,grain:{tile:3,scale:14,bump:.22,col:.06,rough:.14}},o)));
@@ -423,7 +423,7 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
  if(!L.put(S))return;
  const o=Math.max(0,Math.min(1,S.head_open));
  G.updateMatrix();at.set(NOSE[0],NOSE[1],NOSE[2]).applyMatrix4(G.matrix);
- open.value.set(at.x,at.y,at.z,34*Math.pow(o,1.25)*L.k);
+ open.value.set(at.x,at.y,at.z,(4.1*Math.pow(o,.8)+34*Math.max(0,Math.min(1,(-1.2-L.lw)/.3))**2)*L.k);
  G.visible=o>.002;
  whole.visible=L.lw<-1.37;light.visible=!whole.visible;
  fine.value=L.win(9,9,-2.00,-2.32);face.material.polygonOffset=fine.value<1;

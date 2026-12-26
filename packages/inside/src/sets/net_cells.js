@@ -1,7 +1,7 @@
 // Neighbours in the liver: 110 real cells of a healthy liver and the 210 lines between those that lie near one another (packages/topo's patch, NETDATA.cells), on the slice they were found on: a piece of tissue 640 thousandths
 // of a millimetre wide on its glass, come to rest on our drawn lobule's cut face. The slice's picture is topo3d's, painted from where its 945 cells sit (its data/slice.bin, read where it lies): no photograph.
 // The slides are the GTEx project's, the cells found by HistoPLUS (CC BY 4.0). Hung in the liver's wing (src/wings/liver.js):
-//   SETS.net_cells = K => netCellsSet(K, { TRIP, world, ride })    its frame: micrometres, the middle of the patch 0, x right, z down the slice, y up out of it, 0 the face it lies on. ride: { uniforms, depth } as net_map's
+//   netCellsSet(K, { TRIP, world, ride }), .bits(K, o) in pieces    its frame: micrometres, the middle of the patch 0, x right, z down the slice, y up out of it, 0 the face it lies on. ride: { uniforms, depth } as net_map's
 //   netCellsSet.prep(ms)     true when the slice's picture is there
 //   net_sel 'cell:31'        one cell, with those it is joined to
 const netCellsSet = (() => {
@@ -49,7 +49,8 @@ FX_BODY
 a *= uA * uMelt * uPart * uLie.z; c *= uGain.w; if (a < 0.004) discard; gl_FragColor = vec4(fxFin(c) * a, a);
 }
 `;
-  function make(K, o) {
+  function make(K, o) { const g = make.bits(K, o); let r; do r = g.next(); while (!r.done); return r.value; }
+  make.bits = function* (K, o) {      // (the same in pieces, for a place that is on show while it is made)
     const { THREE } = K, set = K.newSet(o.name || 'net_cells'), L = (o.TRIP || TRIP).level(set, o.world), D = NETDATA.cells, n = D.pts.length / 2, m = D.links.length / 3, U = NETKIT.uni(), half = D.side / 2, G = NETMAP.graph(n, Array.from({ length: m }, (_, i) => D.links[3 * i]), Array.from({ length: m }, (_, i) => D.links[3 * i + 1])), TOP = 16, most = Math.max(...G.deg), sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
     FX.of(set).fog(6, .02); const ride = o.ride && { head: o.ride.head || '', uniforms: o.ride.uniforms, depth: o.ride.depth };
     // ---- the glass, the tissue on it, its shadow: one mesh
@@ -59,13 +60,14 @@ a *= uA * uMelt * uPart * uLie.z; c *= uGain.w; if (a < 0.004) discard; gl_FragC
     quad([-B, TOP, B], [B, TOP, B], [B, TOP, -B], [-B, TOP, -B], [0, 1, 0], 1); quad([-S, TOP + .6, S], [S, TOP + .6, S], [S, TOP + .6, -S], [-S, TOP + .6, -S], [0, 1, 0], 0);
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(Q, 4)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     const mat = FX.over(FX.shader(set, 'net-slide', VERT.replace('NET_NIGH', ride ? ride.depth : '').replace('uniform float uOn;', 'uniform float uOn; ' + (ride ? ride.head : '')), FRAG, {}, Object.assign({ uPic: { value: pic }, uLie, uOn, uPatch: { value: new THREE.Vector4(D.side, 0, B, D.tile) } }, ride && ride.uniforms))); mat.side = THREE.DoubleSide; const slide = new THREE.Mesh(g, mat); slide.name = 'net-slide'; slide.frustumCulled = false; slide.renderOrder = 45;
+    yield true;
     // ---- the cells: a pearl on each nucleus, larger the more neighbours it has; the lines: three hairs that leave a cell as one, part a little and meet again, the nearer two cells lie the stronger
     const pos = new Float32Array(3 * n), V = i => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]], far = half * 1.25, when = p => .02 + .6 * Math.min(1, Math.hypot(p[0], p[2]) / far); for (let i = 0; i < n; i++) { pos[3 * i] = D.pts[2 * i] - half; pos[3 * i + 1] = TOP + 1.9; pos[3 * i + 2] = half - D.pts[2 * i + 1]; }
     const small = { ride: ride && Object.assign({ call: null }, ride) }, WARM = '#ffb85c', PALE = '#ffe2ad', COOL = '#ffd89a', pe = NETKIT.pearls(set, n, U, Object.assign({ key: .95, shine: .6, lit: .9, move: 'r *= 1.0 + (0.45 + 0.75 * iAux.z) * iAux.y * uNet.w; col = mix(col, vec3(1.0, 0.98, 0.92), 0.8 * iAux.z * uNet.w);' }, small));
     for (let i = 0; i < n; i++) { const p = V(i), k = G.deg[i] / most; NETKIT.pearl(pe, i, p, 1.15 + 1.75 * Math.sqrt(k), G.deg[i] ? FX.lin(COOL).map((v, c) => v + (FX.lin(WARM)[c] - v) * k) : FX.lin('#8f9aa0'), .12 + .6 * k, when(p)); }
-    const HAIR = 3, SUB = 5, th = NETKIT.silk(set, m * HAIR, U, Object.assign({ sub: SUB, base: .4, sheen: .7, lit: .8, move: '{ float ch = uNet.w * iSee; wa *= 1.0 + 1.1 * ch; wb *= 1.0 + 1.1 * ch; light = min(1.0, light + 0.4 * ch); }' }, small)), rnd = NETKIT.dice(7), idOf = new Uint16Array(m * HAIR);
-    { let k = 0; for (let l = 0; l < m; l++) { const a = V(D.links[3 * l]), b = V(D.links[3 * l + 1]), r = D.links[3 * l + 2], d = [b[0] - a[0], 0, b[2] - a[2]], s = Math.hypot(d[0], d[2]), t = d.map(v => v / s), x = [-t[2], 0, t[0]], near = 1 - Math.min(1, (r - 2) / 11), mid = [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2], w0 = when(mid) * .8; for (let h = 0; h < HAIR; h++) { const f = (h - 1) + .5 * (rnd() - .5), up = 1.05 + .5 * (rnd() - .5) + .25 * near, y = .52 * f; idOf[k] = l; k = NETKIT.lay(th, k, { pts: [a, b], w: .30 + .62 * near * (h === 1 ? 1 : .55), col: FX.lin(PALE).map((v, c) => v + (FX.lin(WARM)[c] - v) * (.25 + .5 * near)), light: .5 + .5 * near, when: w0, seed: rnd() }); const j = 4 * (k - 1); th.at.iTa.set([t[0] + x[0] * y, up, t[2] + x[2] * y, 0], j); th.at.iTb.set([t[0] - x[0] * y, -up, t[2] - x[2] * y, 0], j); } } }
-    L.g.add(slide, th, pe); let was = '', kept = 0;
+    yield true; const HAIR = 3, SUB = 5, th = NETKIT.silk(set, m * HAIR, U, Object.assign({ sub: SUB, base: .4, sheen: .7, lit: .8, move: '{ float ch = uNet.w * iSee; wa *= 1.0 + 1.1 * ch; wb *= 1.0 + 1.1 * ch; light = min(1.0, light + 0.4 * ch); }' }, small)), rnd = NETKIT.dice(7), idOf = new Uint16Array(m * HAIR);
+    { let k = 0; for (let l = 0; l < m; l++) { if (l % 50 === 49) yield true; const a = V(D.links[3 * l]), b = V(D.links[3 * l + 1]), r = D.links[3 * l + 2], d = [b[0] - a[0], 0, b[2] - a[2]], s = Math.hypot(d[0], d[2]), t = d.map(v => v / s), x = [-t[2], 0, t[0]], near = 1 - Math.min(1, (r - 2) / 11), mid = [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2], w0 = when(mid) * .8; for (let h = 0; h < HAIR; h++) { const f = (h - 1) + .5 * (rnd() - .5), up = 1.05 + .5 * (rnd() - .5) + .25 * near, y = .52 * f; idOf[k] = l; k = NETKIT.lay(th, k, { pts: [a, b], w: .30 + .62 * near * (h === 1 ? 1 : .55), col: FX.lin(PALE).map((v, c) => v + (FX.lin(WARM)[c] - v) * (.25 + .5 * near)), light: .5 + .5 * near, when: w0, seed: rnd() }); const j = 4 * (k - 1); th.at.iTa.set([t[0] + x[0] * y, up, t[2] + x[2] * y, 0], j); th.at.iTb.set([t[0] - x[0] * y, -up, t[2] - x[2] * y, 0], j); } } }
+    yield true; L.g.add(slide, th, pe); let was = '', kept = 0;
     function choose(sel) { if (sel === was) return; was = sel; const i = /^cell:/.test(sel) ? +sel.slice(5) : -1; kept = i >= 0 && i < n ? 1 : 0; if (!kept) return; for (let k = 0; k < n; k++) pe.at.iAux[4 * k + 2] = k === i ? 255 : 0; const mine = new Set([i]); for (let k = G.off[i]; k < G.off[i + 1]; k++) mine.add(G.to[k]); NETKIT.choose(U, pe, th, k => mine.has(k), k => D.links[3 * idOf[k]] === i || D.links[3 * idOf[k] + 1] === i); U.uNet.value.w = 0; }
     return Object.assign(set, {
       params: { net_cells: 0, net_node: 0, net_link: 0, net_sel: '' }, U, pos, n, pe, th, slide, G, trip: o.TRIP, world0: o.world,
@@ -76,6 +78,6 @@ a *= uA * uMelt * uPart * uLie.z; c *= uGain.w; if (a < 0.004) discard; gl_FragC
         const c = sm(S.net_node / .55); uLie.value.set(c, 90, sm(S.net_node / .3), 0); uOn.value = S.net_link; U.uNetB.value.x = Math.pow(W / 300, .45); slide.visible = !!pic;
       },
     });
-  }
+  };
   make.prep = prep; return make;
 })();

@@ -9,7 +9,14 @@ BOXN = (-53., 51., -41., 41., -9.5, 5.5); GLIA_, HERO, BOUT = 0, 1, 2; NPIL = os
 AXON, DEND = 3.0, .30
 WAY = np.load(os.path.join(WORK, 'way.npz')); _W = WAY['W'] - THORN; _W = _W[(np.abs(_W[:, 0]) < 70) & (np.abs(_W[:, 1]) < 60)]
 CORE = (8., 12.5)   # (how far about the thorn the tissue is cut smooth, and where its cut has gone over into single strands, micrometres)
+_even = {}
 def lie(X, Y):
+    """how high the tissue stands (lie_), its cliffs evened out away from the synapse: where another branch became the nearest one the lines all ran down side by side, a ruled row of stubs"""
+    X, Y = np.asarray(X, float), np.asarray(Y, float); r = S_(10., 14., np.hypot(X, Y)); z = lie_(X, Y)
+    if not (r > 0).any(): return z
+    if 'g' not in _even: a = np.arange(-66., 66.01, .75); A, B = np.meshgrid(a, a, indexing='ij'); _even['g'] = ndimage.gaussian_filter(lie_(A, B), 5.)
+    return z * (1 - r) + r * ndimage.map_coordinates(_even['g'], np.stack([(X.ravel() + 66) / .75, (Y.ravel() + 66) / .75]), order=1, mode='nearest').reshape(X.shape)
+def lie_(X, Y):
     """how high the tissue stands: up to the middle of the measured cell's branches, and flat in the thorn's own plane about the synapse"""
     t = cKDTree(_W[:, :2]); q = np.stack([X.ravel(), Y.ravel()], 1); d, i = t.query(q, k=12); w = np.exp(-(d / 5.) ** 2) + 1e-6 * np.exp(-d / 6.); z = (w * _W[i, 2]).sum(1) / w.sum(1); z = z - .8 - .05 * np.clip(d[:, 0] - 3, 0, None) + .5 * np.sin(q[:, 0] * .55 + 1) * np.sin(q[:, 1] * .47); f = S_(6.8, 2.7, np.hypot(q[:, 0] + .2, q[:, 1] - .2)); return (np.clip(z, -7.5, 4.) * (1 - f)).reshape(X.shape)
 def hero_skin():
@@ -189,13 +196,13 @@ def strands(S, pl, m=1.5):
     """the same tissue from further off: every line in the round, broken off where the cut stands"""
     z = pil(); col, kind = hues(z); x0, y0 = pl.x - THORN[0], pl.y - THORN[1]
     def lay(P, R, j, lab, sides, kd):
-        l = lab[j]; q = np.hypot(P[:, 0], P[:, 1]); L0 = l.astype(np.int64); top = lie(P[:, 0], P[:, 1]) + (u_(L0, 71) - .5) * .3; out = S_(CORE[0] - .4, CORE[1], q); d_ = top - R - P[:, 2]; P = P.copy(); P[:, 2] -= out * (np.logaddexp(0, -d_ / .9) * .9) * (.8 + .4 * u_(L0, 72)); top = top + out * 3; far = np.hypot(P[:, 0] + 2, P[:, 1] * 1.15); k = (u_(L0, 74) > .8 * S_(14, 46, far)) & (np.abs(P[:, 0] - x0) < pl.w / 2 + m) & (np.abs(P[:, 1] - y0) < pl.h / 2 + m) & (P[:, 2] + R * .4 < top) & (P[:, 2] > top - 7.5); i, o, f = runs(k, j); lf = l[i[f]].astype(np.int64); g_ = u_(lf, 73); c = col[lf] * (np.where(g_ > .93, 1.25, .16 + .42 * g_ ** 2) * np.where(kind[lf] == 1, 1.35, 1.))[:, None]; c = (c * .72 + c.mean(1, keepdims=True) * .28) * np.array([1.16, .92, .98]); W = (P[i] + THORN, o, R[i]); S.lines(W, sides, c, kd); e = np.r_[i[o[:-1]], i[o[1:] - 1]]; n = len(e); b = ball(1); I3 = np.tile(np.eye(3)[None], (n, 1, 1)); S.copies(b, P[e] + THORN, I3[:, 0], I3[:, 1], I3[:, 2], R[e] * .99, np.tile(c * .8, (2, 1)), kd)
+        l = lab[j]; q = np.hypot(P[:, 0], P[:, 1]); L0 = l.astype(np.int64); top = lie(P[:, 0], P[:, 1]) + (u_(L0, 71) - .5) * .3; out = S_(CORE[0] - .4, CORE[1], q); d_ = top - R - P[:, 2]; P = P.copy(); P[:, 2] -= out * (np.logaddexp(0, -d_ / .9) * .9) * (.8 + .4 * u_(L0, 72)); top = top + out * 3; far = np.hypot(P[:, 0] + 2, P[:, 1] * 1.15); k = (u_(L0, 74) > .8 * S_(14, 46, far)) & (np.abs(P[:, 0] - x0) < pl.w / 2 + m) & (np.abs(P[:, 1] - y0) < pl.h / 2 + m) & (P[:, 2] + R * .4 < top) & (P[:, 2] > top - 7.5); i, o, f = runs(k, j); lf = l[i[f]].astype(np.int64); g_ = u_(lf, 73); c = col[lf] * (np.where(g_ > .93, 1.35, .26 + .66 * g_ ** 2) * np.where(kind[lf] == 1, 1.35, 1.))[:, None]; c = (c * .86 + c.mean(1, keepdims=True) * .14) * np.array([1.10, .95, 1.0]); W = (P[i] + THORN, o, R[i]); S.lines(W, sides, c, kd); e = np.r_[i[o[:-1]], i[o[1:] - 1]]; n = len(e); b = ball(1); I3 = np.tile(np.eye(3)[None], (n, 1, 1)); S.copies(b, P[e] + THORN, I3[:, 0], I3[:, 1], I3[:, 2], R[e] * .99, np.tile(c * .8, (2, 1)), kd)
     j = np.repeat(np.arange(len(z['off']) - 1), np.diff(z['off'])); thick = z['kind'][j] == 1
     for q, sd in ((thick, 12), (~thick, 7)): lay(z['P'][q].astype(float), z['R'][q].astype(float), j[q], z['lab'], sd, 1 if sd > 9 else 5)
     n = len(z['Sl']); lay(z['SP'].reshape(-1, 3).astype(float), z['SR'].ravel().astype(float), np.repeat(np.arange(n), 9), z['Sl'], 7, 1); t = np.arange(len(z['BP'])); lay(z['BP'], z['BR'], 0 * t, np.array([BOUT]), 9, 5)
 def dusk(c, P, h):
     """plate E's dark: what lies deep goes under, what is far from the thorn stands back"""
-    q = P - THORN; d = np.hypot(q[:, 0], q[:, 1] * 1.1); dp = lie(q[:, 0], q[:, 1]) - q[:, 2]; t = np.clip(S_(.2, 5., dp) * .86 + .0, 0, .9)[:, None]; near = S_(36, 9, d)[:, None]; w = .34 + .46 * near; old = S_(0, 1, (-10 - P[:, 2]) / 68.)[:, None] * .9; big = np.clip((P[:, 2:3] < THORN[2] - 9.5) * 1., 0, 1); t = t * (1 - big) * (.35 + .65 * near) + old * big; w = np.where(big > 0, 1, w); return c * (1 - t) * w + DARK * (t * .75 + .1)
+    q = P - THORN; d = np.hypot(q[:, 0], q[:, 1] * 1.1); dp = lie(q[:, 0], q[:, 1]) - q[:, 2]; t = np.clip(S_(.2, 5., dp) * .86 + .0, 0, .9)[:, None]; near = S_(36, 9, d)[:, None]; w = .52 + .36 * near; old = S_(0, 1, (-10 - P[:, 2]) / 68.)[:, None] * .9; big = np.clip((P[:, 2:3] < THORN[2] - 9.5) * 1., 0, 1); t = t * (1 - big) * (.35 + .65 * near) + old * big; w = np.where(big > 0, 1, w); return c * (1 - t) * w + DARK * (t * .75 + .1)
 def gap_line(C):
     """the middle line of the gap between the thorn and its swelling on the cut's plane, for what stands there in the story (sets/br_syn.js): data/br_syn.bin, mid: s, x, y (nanometres from the thorn), its lean"""
     k = int(round((0 - C.lo[2]) / C.h - .5)); a, o, s = C.l1[:, :, k], C.l2[:, :, k], C.s[:, :, k]; on = ((a == HERO) & (o == BOUT)) | ((a == BOUT) & (o == HERO)); x = C.lo[0] + (np.arange(C.n[0]) + .5) * C.h; y = C.lo[1] + (np.arange(C.n[1]) + .5) * C.h; X, Yy = [], []
