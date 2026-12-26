@@ -2403,7 +2403,7 @@ when others did it. What a tool or a part can do in full is told where it lives.
 ```
 node tools/packages/new.mjs mystory --film --title "My story"           # a small film story that runs
 node packages/mystory/src/build.mjs && node tools/packages/scan.mjs
-node tools/story/all.mjs mystory                                        # every check of the film, some two minutes
+node tools/story/all.mjs mystory                                        # every check of the film, some four minutes
 ```
 
 What it writes is a real story of 80 seconds: from a red blood cell down to one haemoglobin and back. It passes every
@@ -2418,7 +2418,7 @@ change asks of them:
 | a place the view goes to | `sets/world.js`: its name, also inside `WAY({ .. })`; then `way.names` in the script |
 | a scene | `sets/<name>.js`; its name in the list of `build.mjs`; its labels in `text.json` |
 | a scene taken out | the same three, then what still names its marks, stops or lines: the build refuses each, with its file and line |
-| a model | `models/<name>.mjs`, run once: it writes `data/<name>.bin`; then the scene that draws it |
+| a model | `models/<name>.mjs`, run once: it writes `data/<name>.bin`; then the scene that draws it. One taken out: both files (`check.mjs` names a file that nothing draws) |
 | a param of a scene | the scene, `params` and `update`; the script moves it |
 | a mark on the ruler | `sets/trip.js`, and `mark.<key>` in `text.json` |
 | a control in explore mode | `engine/e4_explore.js`, and its words in `text.json` |
@@ -2500,7 +2500,8 @@ of the way came to lie side by side, and the picture juddered there. The tool na
 
 ### 21.5 The scenes, one by one
 
-First the scene the film stands or falls with. A round, some ten times a scene:
+First the scene the film stands or falls with. Begin with its stand-in from 21.3 and set the view, the depth and the light by
+it; its model (21.7) comes when those are right. A round, some ten times a scene:
 
 ```
 node tools/engine/shot.mjs mystory cell --sweep globin_o2:0:4:5      # one scene alone, a param run through
@@ -2513,7 +2514,13 @@ node tools/story/shot.mjs mystory --at 9,20,33                       # in the fi
 - A headset sees all round, up and down: every ground goes on into the haze.
 - What nobody sees is off (`mesh.visible = false`, by a param or by `L.win(..)`): a scene on show costs all of itself.
 - Nothing nearer to the seat than 0.35 m, .78 view units. `near: 1` cuts a solid there; copies and beads shrink away in
-  their own `move` line, as the starter's crowd does.
+  their own `move` line, as the starter's crowd does. On a page `near` counts from the camera, twice as far off on an upright
+  phone, and cuts nothing there: what must open to let you see, open by the view's own width (`part`, `gone`, `hole`).
+- A wide ground needs corners where one looks, or it goes dark as you come near: `FX.floor`, `F.heightfield`, or rings that
+  grow finer towards the middle.
+
+Every option of `FX.solid`, `FX.beads` and the rest, and every number in their arrays (`iA`, `iAux`, `iTint`), what it does and what
+it is unstated: the tables in `tools/engine/SPEC.md`, "The light and the makers".
 
 *What went wrong*: a crowd was cleared round the thing one looks at and not round the seat: 0.26 m from the face, and the
 page showed nothing of it. A ground that ended just outside the page's picture was an island in the headset. A crowd of
@@ -2523,7 +2530,7 @@ copies ended in the dark behind an opening: a ground with the same grain under i
 
 The studio is there: a warm key from the upper left behind you, a cool rim from the right, a soft dark behind. Give each
 scene its `mood`, so that chapters differ at a glance, and each thing its material: `rough`, `coat` (wet, lacquered), `thin`
-(light comes through), `wrap` (soft), `grain` (`tools/engine/SPEC.md`, "The light and the makers"; what a headset can
+(light comes through), `wrap` (soft), `grain` (each with its numbers: `tools/engine/SPEC.md`, "The light and the makers"; what a headset can
 draw: `tools/packages/DRAWING.md`).
 
 - One or two colours mean something, and nothing else has them.
@@ -2591,17 +2598,17 @@ round you sets `panel = true` on its light (`FX.of(set)`), and leaves the panel 
 | words, pauses, movements | `score.mjs --speak`, `score.mjs --way` | no fault; nowhere too fast, and no leap |
 | anything | the build, the scan | no refusal; read what it warns of |
 | a new scene or param | `node tools/packages/check.mjs packages/mystory --load` | ok; no view of nothing, no set that is never shown |
-| a picture | `shot.mjs`, also with `--headset` | nothing: you look |
+| a picture | `shot.mjs`, also with `--headset`; `shot.mjs --phone` | no picture of nearly one colour; the rest you see |
 | a hand-over | `film.mjs --from --to` | the places it names look right, frame by frame |
-| something near, or all round you | `seat.mjs --every 2` | nearest 0.40 m or more; under 0.35 is a fault |
+| something near, or all round you | `seat.mjs --every 2` (it looks finer where it is near) | nearest 0.40 m or more; under 0.35 is a fault |
 | something big, many, see-through | `cost.mjs --every 2 --top 8` | the dearest under 9.4 ms, most under 7; under 200,000 triangles, better 140,000 |
 | a model, a loop in a scene | `opening.mjs` | ok: no turn over 160 ms, at most 90 over 15 and 24 over 30 |
 | a number | `node packages/mystory/src/test-data.mjs` | all passed |
-| a day's work | `all.mjs --every 3` | 8 of 8 ok |
+| a day's work | `all.mjs` | 9 of 9 ok; look at the places it names after `look` |
 
 What each tells and how to read it: `tools/story/README.md`. They estimate; milliseconds are a headset's to tell.
-*What went wrong*: `all.mjs` looks every six seconds, and a skin came to 0.33 m between two of them: give `seat.mjs` each
-hand-over in half seconds (`--at 22,22.5,23`). And no tool finds a dull picture.
+*What went wrong*: a skin came to 0.33 m for a second, between two moments a tool had looked at: after a change to a hand-over
+give `seat.mjs` its half seconds (`--at 22,22.5,23`). And no tool finds a dull picture.
 
 ### 21.11 Explore mode
 
@@ -2635,7 +2642,7 @@ mesh's `userData.alt`.
 
 Pictures at full size (`shot.mjs --size 1280x720`), each beside the best real one: a micrograph, a photograph, a film. Ask
 "what looks worst now?", write it at the top of the list in `BRIEF.md`, mend that, and ask again: three rounds at the least.
-Then a phone, upright and sideways (`--size 390x844`, `--size 844x390`). Then the person whose science it is, once more.
+Then a phone, upright and sideways (`--phone`, `--size 844x390`). Then the person whose science it is, once more.
 
 *Good*: the first line of the list is one you can live with. *What went wrong*: small pictures hid that the trees one flies
 past were lumps of twenty faces. On a phone held sideways one story showed nothing but its labels for a while, and nobody
@@ -2646,4 +2653,5 @@ had looked.
 `README.md` (who made it, sources, licences, what is illustrative, what is untested), `story.json` (title, one sentence, `len`,
 `authors`, `"list"` from `"hidden"` to `"experiments"`), a miniature if you like (section 2). Then sections 10 and 11, and
 `node tools/packages/publish.mjs mystory "<what changed>"`. A story that loads much asks for its opening test at every push:
-`src/tools.json`, `{ "opening": { "push": true } }`.
+`src/tools.json`, `{ "opening": { "push": true } }`. A `"hidden"` story has no smoke block; `node tools/smoke-all.mjs --blocks mystory
+-j 1` says how to give it one for a run.
