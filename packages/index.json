@@ -1477,8 +1477,8 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "ee779b52d165e7a4",
-      "bytes": 39064347,
+      "fp": "9cf6aa4e73fe9a04",
+      "bytes": 42820138,
       "files": {
         "NOTICE.txt": "b076c9efcd31afa6",
         "data/around.bin": "807f6eb73f331dbd",
@@ -1494,6 +1494,7 @@
         "data/ht_cell.bin": "c321f39a4b80d6aa",
         "data/ht_net.bin": "c9e2ca1ee8d2211b",
         "data/ht_pit.bin": "523b862bbea1fb66",
+        "data/lv_cut.bin": "21832676720ecb96",
         "data/meadow.bin": "f768a1badc971fa6",
         "data/net_map.bin": "717428a9bdd4a1db",
         "data/organs.bin": "3e366dfd8ccd12c2",
@@ -1505,12 +1506,12 @@
         "data/weather.bin": "0ef3b9e3d044776e",
         "licences/freesurfer.txt": "77c2dad2abdd5219",
         "licences/mni.txt": "8e3ac4c50310effb",
-        "main.js": "5aa65dc08ac82ba1",
+        "main.js": "4543ab09d2251368",
         "story.json": "df534b2146023bea",
         "wings/brain.js": "d469e9603cee0579",
         "wings/globe.js": "156c7fae147b9217",
         "wings/heart.js": "206b5d7a8ddfa2c0",
-        "wings/liver.js": "33c233cb7c48e6db",
+        "wings/liver.js": "e00c7f357e10bd9b",
         "wings/nose.js": "3006a17470d5ad2a",
         "wings/vienna.js": "47d36826f57c661e"
       }

@@ -14,6 +14,8 @@ const EDITS = [
   // (the hole in the skin opens where the way from your eyes really goes through it)
   ['cells', 'e = DIVE.xr ? this.EYE.xr : this.EYE.page, R', 'e = D3.u.uSeat.value.toArray(), R'],
   ['around', 'for (const m of GL.sets.nucleus.mats)', 'for (const m of DIVE.sets.nucleus.mats)'],
+  // (the hole in its skin never opens: our cut comes in over it, sets/lv_cut.js)
+  ['cells', 'OPENS: -1.54,', 'OPENS: -99,'],
   // (no evening sky stands over an opened belly here: the dark of the body from the start)
   ['look', 'HELD = .2, WINDOW = [-1.43, -1.53, .95, -1.6, -1.8]', 'HELD = 0, WINDOW = [-1.43, -1.53, 0, -1.6, -1.8]'],
   // (its skin, opening, still lies under the body that goes over it: before it, which is drawn at 0)
@@ -27,13 +29,13 @@ export default {
   allow: ['x', 'g', 'r', 'p', 'require'],
   data: ['places', 'shaders', 'organs', 'tissue', 'cells', 'cell', 'nucleus', 'dna', 'around'],
   // where each level is wanted: lw
-  widths: { liver: { lw: [-1.42, -1.52, -2.6, -2.8] }, lobule: { lw: [-1.7, -1.8, -5.3, -5.6] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] }, nucleus: { lw: [-4.3, -4.5, -7.6, -7.9] }, chromatin: { lw: [-6.2, -6.5, -12, -12] }, helix: { lw: [-7.1, -7.4, -12, -12] }, around: { lw: [-5.6, -5.8, -12, -12], after: 'nucleus' },
+  widths: { liver: { lw: [-1.42, -1.52, -2.6, -2.8] }, lv_cut: { lw: [-1.68, -1.78, -5.6, -5.75] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] }, nucleus: { lw: [-4.3, -4.5, -7.6, -7.9] }, chromatin: { lw: [-6.2, -6.5, -12, -12] }, helix: { lw: [-7.1, -7.4, -12, -12] }, around: { lw: [-5.6, -5.8, -12, -12], after: 'nucleus' },
     // (the switch's networks here: src/wings/liver.js, NETS)
     net_cells: { lw: [-3.1, -3.3, -4.6, -4.8], net: true }, net_map: { lw: [-4.1, -4.3, -6.35, -6.55], net: true, after: 'cell' }, net_small: { lw: [-6.95, -7.15, -8.05, -8.25], net: true, after: 'chromatin' } },
   program({ root, read }) {
     const used = new Set(), text = f => EDITS.filter(e => e[0] === f).reduce((s, e) => { used.add(e); if (s.split(e[1]).length !== 2) throw Error(`packages/dive3 no longer has this line once, in ${f}: ${e[1]}`); return s.replace(e[1], () => e[2]); }, read(f));
     const code = t => slim(t.replace(/^\/\/(?:#|@@).*$/gm, '')), scope = (n, t) => `const ${MODULES[n]} = (function () {\n${t.trimEnd()}\nreturn ${MODULES[n]};\n})();\n`;
-    const places = move(read('places-data'), 'places').program, mods = Object.keys(MODULES).map(n => scope(n, (n === 'places' ? places + '\n' : '') + text(n))), sets = LEVELS.map(text), glue = read('wing:liver');
+    const places = move(read('places-data'), 'places').program, mods = Object.keys(MODULES).map(n => scope(n, (n === 'places' ? places + '\n' : '') + text(n))), sets = LEVELS.map(text), glue = read('own:lv_cut') + read('wing:liver');
     // (of the rest what is named: the places' numbers, the chain, a few helpers of the opened body)
     const all = [...mods, ...sets, glue], want = new Set(all.flatMap(t => [...names(t)])), some = (t, w) => pick(t, w).text;
     const body = ['body', 'inner', 'scale'].map(f => text(f).replace(/^SETS\.\w+ = function[\s\S]*?^\};\n/gm, '')).join('\n\n'), help = some(body, want); for (const n of names(help)) want.add(n);
