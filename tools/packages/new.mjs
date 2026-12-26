@@ -97,7 +97,9 @@ if (JS_WORDS.has(set) || NOT_SET.has(set)) {
   fail(val('--set') ? `--set ${set}: ${why}; give the set another name` : `the key ${key} is fine, but the first set's name is made from it (${set}: the key without its dashes), and that is ${why}: keep the key and name the set with --set <name>`);
 }
 const title = val('--title') !== null ? val('--title').trim() : '';
-if (val('--title') !== null && !(title && title.length <= 120)) fail('--title: one line of words, at most 120 characters');
+if (val('--title') !== null && (!(title && title.length <= 120) || /[\u0000-\u001f\u2028\u2029]/.test(title))) fail('--title: one line of words, at most 120 characters');
+// (the title may hold any sign, a quote, a backslash or a < too: written as each kind of file writes it. story.json's goes through JSON.stringify, and no template's code holds it: test-new.mjs)
+const inJSON = t => JSON.stringify(t).slice(1, -1), inMD = t => t.replace(/[\\`*_<[\]]|&(?=#?\w+;)/g, '\\$&');
 const DATA = key.toUpperCase().replace(/-/g, '_') + '_DATA';
 
 // ---- the needs: the lowest the template's own text allows (the build's floor, read off the template as it is: putting in
@@ -203,7 +205,7 @@ out.set('src/shape.json', '{\n  "about": "The shape of this story\'s shared stat
 const sj = { key, api: 1, version: '0.1.0', title: title || 'FILL IN: the story\'s title', kick: 'FILL IN: a short line above the title', col: '#8fd3ff',
   desc: 'FILL IN: one sentence for its card', authors: 'FILL IN: who made it', list: 'hidden', needs, engine: 1 };
 out.set('story.json', '{\n' + Object.entries(sj).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
-const T = title || key;
+const T = title ? inMD(title) : key;
 out.set('README.md', `# ${T}
 
 FILL IN: what the story shows, in a sentence or two, for someone who has not opened it.
@@ -454,7 +456,7 @@ process.exit(bad ? 1 : 0);
 // anyone makes one; and in every file the story's key and title put in
 if (FILMT) {
   for (const f of ['README.md', 'BRIEF.md', 'script.mjs', 'voice.json', 'test-data.mjs', ...fs.readdirSync(path.join(TPL, 'models')).sort().map(m => 'models/' + m)]) out.set('src/' + f, rename(read(f)));
-  for (const [f, t] of out) out.set(f, t.split('YOURKEY').join(key).split('YOURTITLE').join(title || 'FILL IN: the story\'s title'));
+  for (const [f, t] of out) out.set(f, t.split('YOURKEY').join(key).split('YOURTITLE').join((f.endsWith('.json') ? inJSON : inMD)(title || 'FILL IN: the story\'s title')));
   const from = path.join(APP, 'packages', 'starter-film', 'data');
   for (const f of fs.existsSync(from) ? fs.readdirSync(from) : []) BIN.set('data/' + f, fs.readFileSync(path.join(from, f)));
 }
@@ -464,7 +466,7 @@ for (const [f, t] of [...out, ...BIN]) { const p = path.join(pkg, f); fs.mkdirSy
 const R = ROOT === APP ? '' : ` --root ${rel(ROOT)}`;
 console.log(`wrote ${rel(pkg)}/: story.json (needs ${needs}: ${needsWhy}), README.md${FILMT ? (BIN.size ? `, ${[...BIN.keys()].join(' ')} (from packages/starter-film)` : `, no model file (make it: node ${rel(path.join(pkg, 'src', 'models', 'blood.mjs'))})`) : BIN.size ? `, models/ (${[...BIN.keys()].map(f => f.slice(7)).join(' ')} and index.json, from packages/ppicell/models)` : ''} and src/ (${[...out.keys()].filter(f => f.startsWith('src/')).map(f => f.slice(4)).join(' ')}) from ${path.relative(APP, TPL)}${FILMT ? '' : `; the set ${set}, the data ${DATA}`}`);
 if (A.includes('--build')) {
-  const run = (args, what) => { const r = spawnSync(process.execPath, args, { cwd: APP, encoding: 'utf8' }); process.stdout.write(r.stdout || ''); process.stderr.write(r.stderr || ''); if (r.status !== 0) fail(`${what} failed (exit ${r.status}): the files are written; fix what it says and run it again`); };
+  const run = (args, what) => { const r = spawnSync(process.execPath, args, { cwd: APP, encoding: 'utf8' }); process.stdout.write(r.stdout || ''); process.stderr.write(r.stderr || ''); if (r.status !== 0) fail(`${what} failed (exit ${r.status}), as it says above. The folder ${rel(pkg)}/ is written and stays there: mend what is named, then node ${rel(path.join(pkg, 'src', 'build.mjs'))}${ROOT === APP ? '' : ` --root ${rel(APP)}`} && node tools/packages/scan.mjs${R}; or move the folder away and make it anew (new.mjs never writes over one)`); };
   run([path.join(pkg, 'src', 'build.mjs'), '--root', APP], 'the build');
   run([path.join(APP, 'tools', 'packages', 'scan.mjs'), ...(ROOT === APP ? [] : ['--root', ROOT])], 'the scan');
 }
