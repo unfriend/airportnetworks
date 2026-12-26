@@ -1451,6 +1451,18 @@ function codeOf(t) {
   }
   return out;
 }
+// (26 December 2026) what a story's own files take from its script by name (sets/way.js, written by tools/story/score.mjs): a mark
+// or a stop the script gives no more, or a line of the panel panelSays speaks of, would only say undefined, somewhere in the engine
+export function scriptFaults(src, words) {
+  const read = f => { try { return fs.readFileSync(path.join(src, f), 'utf8'); } catch (e) { return ''; } }, way = read('sets/way.js'), out = [];
+  if (!way.startsWith('// Written by node tools/story/score.mjs')) return out;
+  const given = n => { const m = way.match(new RegExp(`^const ${n} = (\\{.*\\});$`, 'm')); return m ? JSON.parse(m[1]) : {}; }, G = { MARK: given('MARK'), STOPS: given('STOPS') };
+  for (const d of ['sets', 'engine']) for (const f of fs.existsSync(path.join(src, d)) ? fs.readdirSync(path.join(src, d)).sort() : []) if (f.endsWith('.js') && f !== 'way.js')
+    codeOf(read(`${d}/${f}`)).split('\n').forEach((l, i) => { for (const m of l.matchAll(/(?<![\w.$])(MARK|STOPS)\.(\w+)/g)) if (!(m[2] in G[m[1]])) out.push(`src/${d}/${f}:${i + 1} goes by ${m[0]}, but src/script.mjs gives no ${m[1] === 'MARK' ? 'mark' : 'stop'} of that name (it has: ${Object.keys(G[m[1]]).join(', ') || 'none'})`); });
+  const says = (codeOf(read('engine/e3_story.js')).match(/\bpanelSays\b[^]*?(?=\n(?:function|const|let|\/\/#)|$)/) || [''])[0];
+  if (words) for (const m of says.matchAll(/'([a-z][\w-]*\.[\w-]+)'/g)) if (!words.strings[m[1]]) out.push(`src/engine/e3_story.js: panelSays speaks of the line ${m[1]}, which src/script.mjs does not have`);
+  return out;
+}
 // the arguments of a call, from just after its (: [[from, to], ...] (empty for none), or null where its ) is not found
 export function callArgs(t, i) {
   const out = [];
@@ -1646,6 +1658,8 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     if (wf.out.length) fail(`packages/${key}: src/text.json:\n${wf.out.map(m => '  ' + m).join('\n')}`);
     for (const w of wf.warn) warn(`warning: packages/${key}: src/text.json: ${w}`);
   }
+  const sn = scriptFaults(src, tx && tx.data);
+  if (sn.length) fail(`packages/${key}: ${sn.join('\n')}`);
   const dup = dupes(src, sets, files, kit);
   if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
   const nc = compiles(full);

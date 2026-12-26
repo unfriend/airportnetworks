@@ -4301,6 +4301,9 @@ working story to a finished one"). Beside the script, the words and the sets it 
 - `story.json`: `"engine": 1, "needs": 407`. `src/build.mjs`: `slim: true, slices: true` (`tools/engine/slices.mjs`: each set cut into
   short pieces for the load).
 
+A mark, a stop or a panel line that the story's files name and its script no longer gives (`MARK.fell`, `STOPS.top`, `panelSays`) is
+refused by the build, with the file, the line and the names there are (`scriptFaults` in `story.mjs`).
+
 A film story without one way of the view leaves those parts out by name, `//#extend film -FXMELT -wayPath -wayRuler -wayHand` in its
 `e1_head.js` and `//#extend film -frameSets -frameDraw -labelEnd -benchHide` with a `frameDraw` of its own in its `e7_app.js`, and its
 `e5_xr.js` begins with the plain `//#extend` (`muscle`, `future`, `exposome3d`).

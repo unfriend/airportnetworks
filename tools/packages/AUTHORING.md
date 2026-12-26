@@ -2417,7 +2417,7 @@ change asks of them:
 | a number in a sentence | `{0}` in the script's line; `sets/data.js` (`FACTS`), `engine/e3_story.js` (`values`), `test-data.mjs` |
 | a place the view goes to | `sets/world.js`: its name, also inside `WAY({ .. })`; then `way.names` in the script |
 | a scene | `sets/<name>.js`; its name in the list of `build.mjs`; its labels in `text.json` |
-| a scene taken out | the same three, then what still names its params, marks or stops: the script, the other scenes, `engine/` (the build and the check say what) |
+| a scene taken out | the same three, then what still names its marks, stops or lines: the build refuses each, with its file and line |
 | a model | `models/<name>.mjs`, run once: it writes `data/<name>.bin`; then the scene that draws it |
 | a param of a scene | the scene, `params` and `update`; the script moves it |
 | a mark on the ruler | `sets/trip.js`, and `mark.<key>` in `text.json` |

@@ -33,7 +33,8 @@ import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { engineFile, resolve, isFilm, DEFAULTS } from './groups.mjs';
-import { texts, dupes, compiles, needDecl, needsBad, needsFloor, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
+import { slices as cutSets } from './slices.mjs';
+import { texts, dupes, compiles, needDecl, needsBad, needsFloor, scriptFaults, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
 import { parts as partsMap } from './parts.mjs';
 import { slim } from './slim.mjs';
 import { patches, words } from './patches.mjs';
@@ -436,6 +437,16 @@ const lines = t => t.split('\n');
   HAND.step(S, .1); ok(S.trip_at === 40 && S.sea_up === 6 && S.sea_n === 3, 'wayHand: each param is as the story has it at that place, the story\'s own on top; one a field names is the field\'s', S);
   orbit.cur[2] = 36; HAND.step(S, .1); ok(Math.abs(X.way - 30) < 1e-9 && orbit.cur[2] === 3.6 && HAND.at < 40 && HAND.at > 30, 'a tenfold zoom out goes back along the way by a tenfold\'s seconds, and the view keeps its distance', [X.way, orbit.cur[2], HAND.at]);
   const chips = HAND.stops(); chips[0].act(); ok(chips.map(c => c.label).join() === 'ctl.top,ctl.low' && X.way === 10 && drawn === 1 && HAND.num.min === 10 && HAND.num.max === 40, 'a chip a stop of the script, the slider from the first to the last', [X.way, HAND.num]); HAND.go(99); ok(X.way === 40, 'and no further');
+  // a build that cuts its sets into pieces leaves the ruler's alone, and still refuses a set it cannot read
+  const cut = t => { try { return cutSets(t, {}); } catch (e) { return 'no: ' + e.message; } }, RUL = 'const RULER = wayRuler(TRIP, {});\nSETS.trip = RULER.set;\n';
+  ok(cut(RUL) === RUL && /^no: /.test(cut('SETS.sea = other;\n')), 'the ruler of a way is no set to cut', [cut(RUL), cut('SETS.sea = other;\n')]);
+  // the script's names in the story's own files (sets/way.js as score.mjs writes it)
+  const set = (f, t) => { fs.mkdirSync(path.join(src, 'sets'), { recursive: true }); fs.writeFileSync(path.join(src, 'sets', f), t); }, W = '// Written by node tools/story/score.mjs filmy from src/script.mjs\nconst STOPS = { "top": 3 };\nconst MARK = { "fell": 4.5 };\n', words = { strings: { 'a.one': {} } };
+  set('way.js', W); set('sea.js', '// MARK.gone is a comment\nconst A = MARK.fell + 1, B = STOPS.top;\n'); put('e3_story.js', "const panelSays = () => ({ amber: ['a.one'], values: { 'a.one': [1.5] } });\nfunction buildStory() {}\n");
+  ok(!scriptFaults(src, words).length, 'a mark, a stop and a line the script has are fine', scriptFaults(src, words));
+  set('sea.js', 'const A = MARK.fell,\n  B = MARK.gone, C = STOPS.low;\n'); put('e3_story.js', "const panelSays = () => ({ amber: ['a.two'] });\nfunction buildStory() { return 'x.y'; }\n"); const sf = scriptFaults(src, words);
+  ok(sf.length === 3 && /^src\/sets\/sea\.js:2 goes by MARK\.gone, .* no mark of that name \(it has: fell\)$/.test(sf[0]) && /STOPS\.low.*\(it has: top\)/.test(sf[1]) && /panelSays speaks of the line a\.two/.test(sf[2]), 'one it has no more is refused, with its line and what there is', sf);
+  set('way.js', 'const MARK = {};\n'); ok(!scriptFaults(src, words).length, 'a way.js the script tool did not write is left alone');
   ok(needsFloor('//#use @x\n//#use wayHand LOOK FIT~2 DEF_MORE~2 xrZoom~2 frameSets frameDraw labelEnd benchHide\n').floor === 407, 'they need shell 407');
 }
 
