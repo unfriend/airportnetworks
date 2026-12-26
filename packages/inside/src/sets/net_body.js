@@ -1,0 +1,49 @@
+// The body's network: eleven organs and 25 skeins of silk before both figures; the organ one is close to keeps its own alone. The data: netdata.js (Geist and others, Med 2025); the ways: models/net_body.py.
+// Each link is spun of hairs, as many as it is strong (60 times its strength): they leave the one organ spread over its face, gather to a cord, and spread again on the other. Together: pale blue, whole. Opposite: rose, every hair broken into long
+// pieces with soft ends. Drawn by us, not measured: the way a cord takes, where on an organ its hairs take hold. Params: net_body, net_organ (their shares), net_node, net_link, net_sel
+SETS.net_body = function (K) {
+  const { THREE } = K, set = K.newSet('net_body'), L = TRIP.level(set, SETS.net_body.world), D = NETDATA.body, U = NETKIT.uni(), AT = [0, .10, .26, .5, .74, .90, 1], N = AT.length - 1, fig = {}, uOn = { value: new Float32Array(D.links.length) }, uLit = { value: new Float32Array(D.organs.length) };
+  const RNG = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return a.map(v => v / l); }, mm = p => p.map(v => v / 1000), sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const BLUE = ['#9dbbe6', '#86a6d8', '#bcd2f2', '#a9c6ea'], ROSE = ['#d8857c', '#c86d68', '#e8a598', '#dc9488'];
+  const order = D.links.map((l, i) => i).sort((a, b) => Math.abs(D.links[b][2]) - Math.abs(D.links[a][2])), rank = []; order.forEach((l, i) => { rank[l] = i / (order.length - 1); });
+  const G = 'uniform float uMuch, uOn[' + D.links.length + '];', uMuch = { value: 1 };
+  for (const w of ['w', 'm']) {
+    const F = D[w], g = fig[w] = new THREE.Group(), many = F.links.reduce((s, l) => s + l.a.length, 0);
+    const th = NETKIT.silk(set, many * N, U, { mid: true, sub: 4, dash: 4, sheen: .8, base: .42, lit: .35, uniforms: { uOn, uMuch }, head: G, move: 'much = uMuch; more = uOn[int(iMid.x * 255.0 + 0.5)]; phase = iMid.y; { float fz = mix(A.z, B.z, k); more *= mix(0.22, 1.0, smoothstep(-0.13, 0.06, fz)); col *= mix(0.62, 1.30, smoothstep(-0.05, 0.17, fz)); }' });
+    // (hairs of every link by turns, so that fewer of them, where both figures stand in a headset, are still every link)
+    const S = []; F.links.forEach((l, k) => { for (let j = 0; j < l.a.length; j++) S.push([(j + .5) / l.a.length, k, j]); }); S.sort((a, b) => a[0] - b[0]); let i = 0; const made = F.links.map((l, k) => {
+      const P = NETKIT.through(l.p.map(mm), 40), long = P.reduce((s, p, j) => (j ? s + len(sub(p, P[j - 1])) : 0), 0), T = P.map((p, j) => unit(sub(P[Math.min(40, j + 1)], P[Math.max(0, j - 1)]))), X = [unit(cross(T[0], [0, 0, 1]))];
+      for (let j = 1; j <= 40; j++) { const a = X[j - 1], d = a[0] * T[j][0] + a[1] * T[j][1] + a[2] * T[j][2]; X.push(unit(add(a, T[j], -d))); }
+      const from = (o, p) => { const Q = F.at[D.organs[o]].map(mm), j = Q.length > 1 && len(sub(Q[1], p)) < len(sub(Q[0], p)) ? 1 : 0; return [Q[j], F.out[D.organs[o]][j]]; };
+      return { l, P, T, X, long, r: D.links[k][2], arch: Math.min(.042, .008 + .10 * long), A: from(D.links[k][0], P[0]), B: from(D.links[k][1], P[40]), rnd: RNG(k * 977 + 5) };
+    });
+    for (const [, k, j] of S) {
+      const M = made[k], { l, P, T, X, long, r, arch, rnd } = M, n = l.a.length, hue = r > 0 ? BLUE : ROSE, a = mm(l.a[j]), b = mm(l.b[j]), turn = 2 * Math.PI * rnd(), R = .0011 * Math.sqrt(n) * Math.sqrt(rnd()) * (rnd() < .1 ? 2.1 : 1), spin = (.8 + .5 * rnd()) * long / .3, w1 = 2 * Math.PI * rnd(), w2 = 2 * Math.PI * rnd(), pts = [], off = [], lift = [];
+      // a hair starts straight out of the organ's face, leans over to the cord and runs along it on a lane of its own
+      const out = (p, [c, nrm]) => unit(add(sub(p, c), nrm, .06)), na = out(a, M.A), nb = out(b, M.B), sa = Math.min(.05, .16 * long), high = .010 + .012 * rnd();
+      AT.forEach((t, m) => {
+        const q = Math.round(40 * t), Y = cross(T[q], X[q]), wob = 1 + .5 * Math.sin(w1 + 5 * t), c = turn + spin * 2 * Math.PI * t + .7 * Math.sin(w2 + 4 * t), ease = .55 + 1.7 * Math.pow(Math.abs(2 * t - 1), 2.2); let p = P[q];
+        const ka = m === 0 ? 1 : m === 1 ? .52 : 0, kb = m === N ? 1 : m === N - 1 ? .52 : 0; if (ka) p = add(add(p, sub(add(a, na, m ? high + .10 * len(sub(a, P[q])) : 0), p), ka), [0, 0, 1], m ? .004 : 0); if (kb) p = add(add(p, sub(add(b, nb, m < N ? high + .10 * len(sub(b, P[q])) : 0), p), kb), [0, 0, 1], m < N ? .004 : 0);
+        const f = (1 - ka) * (1 - kb) * R * ease * wob; pts.push(p); off.push(add([X[q][0] * f * Math.cos(c), X[q][1] * f * Math.cos(c), X[q][2] * f * Math.cos(c)], Y, f * Math.sin(c))); lift.push(arch * Math.pow(Math.sin(Math.PI * t), 1.4));
+      });
+      const thick = .00030 * (.7 + .6 * rnd()), pieces = Math.max(2, Math.round(long / .062));
+      i = NETKIT.lay(th, i, { pts, off, lift, w: [thick * .45, thick * .45, thick], col: hue[Math.floor(rnd() * 4)], light: .3 + .5 * rnd(), when: .60 * rank[k] + .10 * rnd(), seed: r < 0 ? .5 + pieces / 64 : .2, mid: [k, Math.round(255 * (.18 * rnd())), 0, 0] });
+    }
+    // the organs themselves light up a little, from inside
+    const spots = []; D.organs.forEach((o, k) => F.at[o].forEach((p, j) => spots.push([k, add(mm(p), F.out[o][j], -.02)]))); const gl = FX.glow(set, spots.length, { fall: 2.2, light: 1, order: 57, uniforms: { uLit, uNet: U.uNet }, head: 'uniform float uLit[' + D.organs.length + ']; uniform vec4 uNet;', move: 'light *= uLit[int(iPos.w)] * smoothstep(0.0, 1.0, uNet.x); r = ' + 'fract(iPos.w) * 0.2;' });
+    const WIDE = { thyroid: .03, lungs: .075, heart: .065, liver: .085, spleen: .045, pancreas: .035, kidneys: .045, adrenal: .02, intestine: .10, marrow: .045, muscle: .07 }; spots.forEach(([k, p], j) => { gl.at.iPos.set([...p, k + WIDE[D.organs[k]] / .2], 4 * j); gl.at.iCol.set([255, 178, 132, 17], 4 * j); }); gl.material.depthTest = false;
+    g.add(gl, th); L.g.add(g); set[w] = { th, gl };
+  }
+  const id = o => D.organs.indexOf(o), touch = (o, l) => D.links[l][0] === o || D.links[l][1] === o, whole = set.w.th.geometry.instanceCount;
+  return Object.assign(set, {
+    params: { net_body: 0, net_organ: 0, net_node: 0, net_link: 0, net_sel: '' }, U, uOn,
+    update(S) {
+      const a = S.net_body || 0, o = S.net_organ || 0; if (!L.put(S) || a + o <= 0) { L.g.visible = false; return; }
+      const V = TRIP.view, near = id(V.organ), sel = /^body:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30); uLit.value.fill(0);
+      for (let l = 0; l < D.links.length; l++) { const x = uOn.value[l] = (a + o * +touch(near, l)) * (sel < 0 || touch(sel, l) ? 1 : .2); for (let c = 0; c < 2; c++) { const k = D.links[l][c]; uLit.value[k] = Math.max(uLit.value[k], x); } }
+      u.x = S.net_node; u.y = S.net_link; b.x = Math.max(1, Math.min(1.7, W / .8)); b.y = Math.min(1, W / .8);
+      const both = V.xr && ROOT.w.on > .01 && ROOT.m.on > .01; uMuch.value = Math.max(1, Math.min(3, W / .7)) * (both ? 2 : 1); for (const w of ['w', 'm']) { const g = fig[w], r = ROOT[w]; g.visible = r.on > .01; if (g.visible) figureAt(w, g); set[w].th.geometry.instanceCount = both ? N * Math.round(set[w].th.at.iSee.length / N * .3) : set[w].th.at.iSee.length; }
+    },
+  });
+};
+SETS.net_body.world = { unit: 1, at: [0, 0, 0], lw: [2.2, 1.6, -2.4, -2.6] };

@@ -1,0 +1,41 @@
+# src/models/fit.json: how the atlas's organs and BodyParts3D's bones lie in the two figures, where the branches begin, where the skin is cut. Everybody reads it; this writes it.
+#   HRA=<folder with the atlas's f2/m2.json and .bin> HALL_SRC=.. SHELL_TMP=.. node tools/forms/python.mjs packages/inside/src/models/shell_fit.py
+# Atlas: Human Reference Atlas, united female and male v1.10 (CC BY 4.0). Bones: BodyParts3D 4.0 as packages/future/data/body.bin has them (CC BY 4.0).
+import os, sys, json, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shell_body as B
+HERE = B.HERE; D = os.environ.get('HRA', '') + '/'
+def atlas(s):
+    H = json.load(open(D + s + '2.json')); b = open(D + s + '2.bin', 'rb').read(); return {h['name']: (np.frombuffer(b, np.float32, h['v'] * 3, h['off']).reshape(-1, 3).astype(float), np.frombuffer(b, np.uint32, h['t'] * 3, h['off'] + h['v'] * 12).reshape(-1, 3)) for h in H}
+RIBS = dict(w=[.9200, .8310, .7488, .1054, .0016, 1.2253, -.0149], m=[.9715, .8561, .9567, .0534, .0015, 1.3543, -.0132])   # (found by laying the cage round lungs, heart, liver and spleen, 4 to 12 mm off them, under at least 10 mm of skin)
+def bones(k, p): sx, sy, sz, sh, tx, ty, tz = RIBS[k]; p = np.asarray(p, float) - [0, .45, 0]; q = p * [sx, sy, sz]; q = q + np.stack([0 * q[..., 0] + tx, 0 * q[..., 0] + ty, sh * q[..., 1] + tz], -1); return B.bent(k, q)
+def front(p, f, x, y):   # where a line from the front meets a surface first: the place, and its way outwards evened out over a centimetre
+    a, b, c = p[f[:, 0]], p[f[:, 1]], p[f[:, 2]]; d = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1]); d = np.where(abs(d) < 1e-14, 1, d)
+    u = ((x - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (y - a[:, 1])) / d; v = ((b[:, 0] - a[:, 0]) * (y - a[:, 1]) - (x - a[:, 0]) * (b[:, 1] - a[:, 1])) / d; i = np.where((u >= 0) & (v >= 0) & (u + v <= 1))[0]
+    if not len(i): return None
+    z = a[i, 2] + u[i] * (b[i, 2] - a[i, 2]) + v[i] * (c[i, 2] - a[i, 2]); q = np.array([x, y, z.max()]); n = np.cross(b - a, c - a); m = (a + b + c) / 3; w = np.exp(-((np.linalg.norm(m - q, axis=1) / .010) ** 2)) * (n[:, 2] > 0); return q, B.nz((n * w[:, None]).sum(0))
+CUT = dict(   # the open front's line: how high, and how far out as a share of the trunk's half width there (the arms left out); from the middle under the collarbones round to the pubic bone, one side
+    w=[(1.326, 0), (1.327, .22), (1.323, .42), (1.302, .60), (1.262, .72), (1.20, .78), (1.10, .81), (1.00, .80), (.935, .77), (.888, .67), (.852, .48), (.829, .25), (.822, 0)],
+    m=[(1.476, 0), (1.477, .22), (1.471, .42), (1.448, .60), (1.402, .72), (1.33, .78), (1.22, .81), (1.11, .81), (1.035, .78), (.985, .68), (.947, .48), (.922, .25), (.914, 0)])
+PATH = os.path.join(HERE, 'fit.json')
+def write(out): import re; s = json.dumps(out, indent=1); s = re.sub(r'\[\s+([^\[\]{}]*?)\s+\]', lambda m: '[' + re.sub(r'\s*\n\s*', ' ', m[1]) + ']', s); open(PATH, 'w').write(s + '\n'); return len(s)
+def also(more):   # what only the finished forms can say (shell.py pack): the head's stand, the brain's place in it, the skull's rim, the lifted forearm
+    out = json.load(open(PATH)); [out[k].update(more[k]) for k in more]; write(out)
+if __name__ == '__main__':
+    out = dict(about="How the atlas's organs and the bones lie in the two figures (metres; soles at y 0, +x the person's left, z to the front, x and z 0 on the plinth's axis). Written by models/shell_fit.py; rule: q = (p - from) * scale + shift, then the bend: q.x += X(q.y), q.y += old q.x * R(q.y), X and R read straight between the values of bend.x and bend.roll, one every bend.step metres of height from 0. bones: a place of packages/future/data/body.bin (its units: 2 high) as p = (b - [0, .45, 0]) * scale; p += shift; p.z += lean * (p.y - shift.y); then the same bend.")
+    for k in 'wm':
+        a = B.WHO[k]; o = atlas(a['skin']); X, R = B.bend(k); v, J = B.figure(k); f, _ = B.cage(); T = B.M.tris(f); at = lambda n: J[n][2].round(4).tolist(); r = RIBS[k]
+        arms = B.share('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal'); tt = T[arms[T].max(1) < .5]
+        def half(y): q = v[tt]; m = abs(q[:, :, 1] - y).min(1) < .012; x = q[m][:, :, 0]; return x.min(), x.max()
+        line = []
+        for y, s in CUT[k]:
+            lo, hi = half(y); mid, w = (lo + hi) / 2, (hi - lo) / 2; mid = np.interp(y, np.arange(41) * B.STEP, X)
+            line.append([(mid + s * w * g, y) for g in (1, -1)])
+        ring = [q[0] for q in line] + [q[1] for q in line[-2:0:-1]]; cut = [front(v, T, x, y)[0].round(4).tolist() for x, y in ring]
+        def site(n, x, y):   # an organ's own surface, met from the front at the atlas's x (from its middle), y (from its soles)
+            p, q = o[n]; g = front(p - [a['midx'], B.sole(k), 0], q, x, y); w = B.placed(k, g[0], False); return dict(at=w.round(4).tolist(), out=B.nz(g[1] / a['scale']).round(3).tolist())
+        S = dict(liver=site('liver', -.063, 1.12 if k == 'w' else 1.27), heart=site('heart', .052, 1.225 if k == 'w' else 1.365))
+        el, sh, wr = (np.array(at(n + '.R')) for n in ('lowerarm01', 'upperarm01', 'wrist')); S['muscle'] = dict(at=(sh * .45 + el * .55 + [0, 0, .030]).round(4).tolist(), out=[0, 0, 1], note='about: the arm lifts; the final one follows the muscle')
+        hd = np.array(at('head')); S['brain'] = dict(at=(hd + [.045, .150, .0]).round(4).tolist(), out=[.55, .82, .1], note='about: the left motor cortex, hand and arm'); S['nose'] = dict(at=(hd + [0, -.005, .035]).round(4).tolist(), out=[1, 0, 0], note='about: the soft palate, seen from the left')
+        out[k] = {'atlas': {'from': [a['midx'], B.sole(k), 0], 'scale': a['scale'], 'shift': a['shift']}, 'bend': dict(step=B.STEP, x=X.tolist(), roll=R.tolist()), 'bones': dict(scale=r[:3], lean=r[3], shift=r[4:]), 'cut': cut, 'site': S,
+                  'arm': dict(shoulder=at('upperarm01.R'), elbow=at('lowerarm01.R'), wrist=at('wrist.R')), 'tall': a['tall'], 'state': 'first numbers: the trunk is final to a few millimetres, limbs, head and cut still move'}
+    old = json.load(open(PATH)) if os.path.exists(PATH) else {}; [out[k].update({n: old[k][n] for n in ('head', 'brain', 'skull', 'lifted') if n in old.get(k, {})}) for k in 'wm']; print(write(out)); [print(k, json.dumps(out[k]['site']), out[k]['arm']) for k in 'wm']
