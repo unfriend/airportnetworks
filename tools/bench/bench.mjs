@@ -485,6 +485,13 @@ function wholeRow(ref, x) {
 }
 // (SPEC 44.1: the three.js a job ran, as its report at the start said, with three-compat.js's repairs; '-' before v364)
 const threeOf = r => { const t = r && r.result && r.result.report && r.result.report.three; return t && t.rev ? 'r' + clean(String(t.rev)).slice(0, 8) + (t.repairs != null ? ` (${cell(t.repairs)})` : '') : '-'; };
+// (26 December 2026: v407 read 6 to 10 % slower where the GPU was full, and was not: the app's automatic quality had drawn the older session at 0.9)
+function unlike(b, a) {
+  const R = r => (r && r.result && r.result.report) || {}, B = R(b), A = R(a), L = [];
+  if (B.eyeW && A.eyeW && (B.eyeW !== A.eyeW || B.eyeH !== A.eyeH)) L.push(`an eye was drawn at ${B.eyeW} x ${B.eyeH} before and ${A.eyeW} x ${A.eyeH} after (${(k => (k > 0 ? '+' : '') + k)(Math.round((A.eyeW * A.eyeH) / (B.eyeW * B.eyeH) * 100 - 100))} % pixels; the app draws a session at 0.9 after a long heavy one)`);
+  if (B.xr && A.xr && B.xr !== A.xr) L.push(`the session was ${B.xr.toUpperCase()} before and ${A.xr.toUpperCase()} after`);
+  return L;
+}
 async function wholeRead(refs, against) {
   const xs = [];
   for (const ref of refs) xs.push([ref, await wholeRec(ref)]);
@@ -497,6 +504,7 @@ async function wholeRead(refs, against) {
       const o = old[x.w.story];
       L.push('', `## ${x.w.story}: ${o ? (o[1].r.id || o[0]) + ' (before) and ' : ''}${x.r.id || 'this file'} (after)`, '');
       if (!o) { L.push('No earlier run of this story among --against.'); continue; }
+      const un = unlike(o[1].r, x.r); if (un.length) L.push(`**Not like for like**: ${un.join('; ')}. Where the GPU is full the two cannot be compared.`, '');
       const B = {}; for (const c of o[1].w.chapters) B[c.ch] = c;
       const A = {}; for (const c of x.w.chapters) A[c.ch] = c;
       const chs = [...new Set([...Object.keys(B), ...Object.keys(A)])].map(Number).sort((a, b) => a - b);

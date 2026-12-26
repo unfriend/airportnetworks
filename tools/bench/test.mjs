@@ -189,6 +189,11 @@ function wholeChecks() {
       'whole --read: one row a run, how it ended, the GPU busy from the helper\'s rows, the weakest chapter counted from 1 (' + row + ')');
     ok(/## pretend: 20261130-000000-aaaa \(before\) and 20261130-000001-bbbb \(after\)/.test(rd.out) && /\| 3 \| 10 \| 9\.\d+ \| [\d.]+ \| 10 \| 8\.4 \| [\d.]+ \| -[\d.]+ \|/.test(rd.out),
       'whole --read --against: each chapter before and after (' + (rd.out.split('\n').filter(l => /^\| 3 \|/.test(l))[0] || rd.err.trim().slice(-200)) + ')');
+    // (26 December 2026: two runs drawn at different eye sizes read as a slower release)
+    const sized = (id, w, eye) => { const r = rec(id, w); r.result.report = { eyeW: eye[0], eyeH: eye[1], xr: 'ar' }; return JSON.stringify(r); };
+    fs.writeFileSync(path.join(D, 'small.json'), sized('20261130-000002-cccc', w, [1512, 1584])); fs.writeFileSync(path.join(D, 'full.json'), sized('20261130-000003-dddd', after, [1680, 1760]));
+    const un = bench(['whole', '--read', path.join(D, 'full.json'), '--against', path.join(D, 'small.json')]), eq = bench(['whole', '--read', path.join(D, 'full.json'), '--against', path.join(D, 'full.json')]);
+    ok(/Not like for like.*1512 x 1584 before and 1680 x 1760 after \(\+23 % pixels/.test(un.out) && !/Not like for like/.test(eq.out + rd.out), 'whole --read --against: two runs drawn at different eye sizes are said not to be like for like, two of one size and two that do not say are not (' + un.out.split('\n').filter(l => /Not like/.test(l)).join('').slice(0, 200) + ')');
   })();
 }
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');

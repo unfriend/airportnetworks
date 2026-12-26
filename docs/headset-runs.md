@@ -8588,6 +8588,9 @@ load's own list, `LOAD.ms`):
 From the test site (`dev` f0b67ad7, networks-v406, r187), not worn, a page the cable helper opened, AR at 120 Hz, the `fixed` view (`bench.mjs whole <key> --any-fp`). It is the
 *before* of networks-v407, which moved the light, the load and the frame of these stories into shared parts.
 
+**Drawn at 0.9 of the full size, an eye 1512 x 1584**: the app's automatic quality had set it after a long heavy stretch of an earlier session, and nobody asked for it. So these
+numbers are not to be set beside runs at 1680 x 1760 (part 158).
+
 | story | job | pictures a second | missed a second | longest frame, ms | GPU % | weakest chapter |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | *The stowaway* (infection) | `20261226-102836-4r75` | 115 | 1.87 | 34 | 87 | chapter 8 (244 s): 8.92 ms, 3.86 missed/s, GPU 90 % |
