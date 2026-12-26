@@ -33,10 +33,10 @@ West of Vienna it is day, over the Black Sea the sun is setting, east of it is n
 | --- | --- | --- |
 | `data/globe.bin` | the living globe's ground, thinned to 44,000 triangles, all of them kept within 9 degrees of Vienna | `airports3d/data/ground.bin` (its README: Terrain Tiles, Natural Earth) |
 | `data/clear.bin` | the land from 50 to 1,400 km round Vienna without a cloud | `dive3`'s own program and sources: NASA Blue Marble and Black Marble (public domain), Sentinel-2 cloudless 2016 by EOX (modified Copernicus data, CC BY 4.0), basemap.at (CC BY 4.0), Terrain Tiles |
-| `data/weather.bin` | the small clouds between about 1,300 and 100 km; the long banks of cloud in the sky over the town | our own drawing, after no one day |
+| `data/weather.bin` | the small clouds between about 1,300 and 100 km; the sky over the town, a dome: real evening clouds, and the hills on its skyline | the small ones our own drawing, after no one day; the sky's from two photographed skies of Poly Haven's, *Rocky Ridge* and *Drackenstein Quarry* (pure sky; CC0); the hills from Terrain Tiles' heights |
 | `data/around.bin` | the land 24 km to every side of the town from an aeroplane, finest where a headset's seat hangs at 1 to 10 km; a tile of wood from above | basemap.at's orthophoto (CC BY 4.0, "Datenquelle: basemap.at"), in the colours of the giver's land |
 | `data/grove.bin` | three trees in the round, some 1,000 triangles each, and where they stand: the ones next to a headset's seat | our own (`dive3`'s tree model); the places are the city's (Stadt Wien, CC BY 4.0) |
-| `data/meadow.bin` | the meadow's picture, 212 m, with its paths, wear and shadows; the whole park and a finer square south-west of it from the air | the meadow our own; the park basemap.at's orthophoto (CC BY 4.0; `models/air-fetch.mjs` fetches it); the trees' places farther off are the city's (Stadt Wien, data.wien.gv.at, CC BY 4.0) |
+| `data/meadow.bin` | the meadow's picture, 212 m, with its paths, wear and shadows; the whole park from the air; a finer square south-west of it, painted | the meadow and the square our own; the park basemap.at's orthophoto (CC BY 4.0; `models/air-fetch.mjs` fetches it); the trees' places farther off are the city's (Stadt Wien, data.wien.gv.at, CC BY 4.0) |
 | `data/outside_sh.bin` | the programs' texts | `wings/shaders.mjs` |
 
 Read from the givers' folders and not copied: `dive3/data` (places, earth, city, park), `airports3d/data` (airports and routes: OpenFlights, ODbL; clouds of 22 September 2024 and lights: NASA; sea ice and

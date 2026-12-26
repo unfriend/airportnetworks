@@ -4352,14 +4352,15 @@ const FXMELT = (() => {
   const sharp = (o, f) => o.near || o.gone || o.hole || o.soft || f.panel;
   return {
     // the pieces of its shaders. names: the uniforms; PANEL: whether a point stands before the text panel, > 0: not (uPan: into the panel's own frame, metres; uPanE: where you sat, in it), and fxAside, how large a ball may
-    // be there without touching the panel's outline as you see it, or the panel from behind; NEAR, SEAT:
+    // be there without touching the panel's outline as you see it, or the panel from behind (less than a true ball might: it is drawn as a disc across your line of sight, at the ball's front, and half of that
+    // came through a panel seen at a slant; .65 and .5 left nothing of it on q3x, 26 December 2026); NEAR, SEAT:
     // the vertex half's, in its head and at its end; HEAD, CUTS, OUT: the pixel half's, in its head, after its body and in place of its last line (CUTS' step( .. * 0.85): a face seen along its edge
     // has a soft edge as wide as itself; OUT's first way out: the edge is the samples' share)
     share, names: ', uMelt, uPart, uDeep', PANEL: `#ifdef FX_PANEL
 uniform highp mat4 uPan; uniform highp vec3 uPanE;
 float fxPanel(vec3 p, float more) { if (uPanE.z < 0.0) return 1.0; vec3 q = (uPan * vec4(p, 1.0)).xyz; if (q.z < 0.0 || q.z > uPanE.z - 0.02) return 1.0; vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / (uPanE.z - q.z)) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return max(h.x, h.y) - more; }
 float fxAside(vec3 p, float r) { vec3 q = (uPan * vec4(p, 1.0)).xyz; float k = uPanE.z - q.z; if (uPanE.z < 0.0 || k < 0.02) return r;
-vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / k) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return min(r, max(max(max(h.x, h.y), 0.0) * k / uPanE.z, -q.z) / length(uPan[0].xyz)); }
+vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / k) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return min(r, max(0.65 * max(max(h.x, h.y), 0.0) * k / uPanE.z, -0.5 * q.z) / length(uPan[0].xyz)); }
 #endif
 `, NEAR: `#ifdef FX_NEAR
 varying vec3 vSeat;

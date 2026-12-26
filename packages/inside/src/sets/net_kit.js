@@ -7,6 +7,8 @@
 //                                 iCol (bytes: square-root colour, own light), iAux (bytes: where on the thread the piece begins and ends, when it comes, a seed), iSee (byte, live: chosen), iMid (bytes, with o.ride or o.mid)
 //   NETKIT.pearls(set, n, U, o)   n pearls, a triangle each. at: iPos (place, radius), iCol (square-root colour, own light), iAux (bytes: when it comes, chosen (live), iMid's two)
 //     o: move (GLSL: may change P, r / A, B, Ta, Tb, wa, wb, col, light, more: how much of it is there, much: how many hairs one stands for where it is finer than a pixel), head (its functions), ride: { head, uniforms, depth (a giver that writes its depth its own way: GLSL that turns c1.z into it) } a place that is drawn bent, dash (threads with a seed over .5 are broken into pieces with soft pointed ends, 8 dash (2 seed - 1) of them; phase, for move, shifts them), uniforms, order, sheen, lit
+//   NETKIT.names(set, n, U, o)    n names beside their nodes, one drawing for all, never hidden by what stands before them. .say([[name, [x, y, z], radius, side (-1 left of it, 1 right), light, iMid's two], ...]) writes them.
+//                                 o: ride, move (as the pearls'), high: how high a line is, view units (.05), order
 //   NETKIT.lay(e, i, c)           writes one thread into pieces i ..: c: { pts, off, lift, w, col, light, when, seed, mid }; gives the next free piece
 const NETKIT = (() => {
   const v4 = (...a) => ({ value: new THREE.Vector4(...a) }), sq = c => (typeof c === 'string' ? FX.lin(c) : c).map(Math.sqrt), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v))), cuts = typeof FXMELT === 'undefined' ? null : FXMELT, share = cuts ? cuts.share : '';
@@ -36,7 +38,7 @@ FX_LAST
 P += side * (wide * position.y);
 float tl = dot(T, uKey), tv = dot(T, V), sl = sqrt(max(1.0 - tl * tl, 0.0)), sv = sqrt(max(1.0 - tv * tv, 0.0)), sp = max(sl * sv - tl * tv, 0.0); sp *= sp; sp *= sp; sp *= sp; sp *= sp;
 vL = vec3(dot(side, uKey), dot(F, uKey), sp * (0.35 + 0.65 * sl)); vC = col; vX = vec4(position.y, s, wide / px, iAux.w); vS = vec4(on, light, see, phase);
-vec4 c1 = fxClip(P), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; /*DEPTH*/ gl_Position = on > 0.003 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
+vec4 c1 = fxClip(P), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; NET_NIGH gl_Position = on > 0.003 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
   const FSILK = `
@@ -62,8 +64,8 @@ c *= uGain.w * uNetB.w; vec3 o = fxFin(c); gl_FragColor = vec4(o * a, a);
   const uni = () => ({ uNet: v4(1, 1, .2, 0), uNetB: v4(1, 1, .75, 1) });
   const extra = (m, o) => { if (o.ride || o.mid) m.defines.NET_MID = 1; if (o.dash) m.defines.NET_DASH = 1; return m; };
   // (what only the vertex half may hold, a place's own functions: put in after the maker has given its head to both)
-  const vertexOnly = (m, o) => { if (o.ride) m.vertexShader = m.vertexShader.replace('/*RIDE*/', o.ride.head).replace('/*DEPTH*/', o.ride.depth || ''); return m; };
-  const asked = o => ({ head: (o.ride ? '/*RIDE*/' : '') + (o.head || ''), move: o.move, last: o.last, body: o.body, part: o.part });
+  const vertexOnly = (m, o) => { const R = o.ride || {}; m.vertexShader = m.vertexShader.replace('NET_RIDE', R.head || '').replace('NET_NIGH', R.depth || ''); m.fragmentShader = m.fragmentShader.replace('NET_RIDE', ''); return m; };
+  const asked = o => ({ head: (o.ride ? 'NET_RIDE' : '') + (o.head || ''), move: o.move, last: o.last, body: o.body, part: o.part });
   function mesh(g, m, order) { const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = order; e.at = {}; for (const k in g.attributes) if (k !== 'position') e.at[k] = g.attributes[k].array; e.sent = (...ks) => { for (const k of ks.length ? ks : Object.keys(e.at)) g.attributes[k].needsUpdate = true; return e; }; return e; }
   function silk(set, n, U, o = {}) {
     const sub = o.sub || 1, strip = { a: [], ix: [] }; for (let j = 0; j <= sub; j++) { strip.a.push(j / sub, -1, 0, j / sub, 1, 0); if (j) { const q = 2 * j; strip.ix.push(q - 2, q, q - 1, q - 1, q, q + 1); } }
@@ -89,7 +91,7 @@ vQ = position.xy * grow; vec3 Q = P + (X * vQ.x + Y * vQ.y) * big, D = P + F * r
 vec4 n1 = vec4(F, 1.0); vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0);
 vC = col; vK = vec3(dot(X, uKey), dot(Y, uKey), dot(F, uKey)); vS = vec4(on, lit, big / px, 0.0); vBk = col * all * uGain.y;
 FX_LAST
-vec4 c1 = fxClip(Q), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; /*DEPTH*/
+vec4 c1 = fxClip(Q), c2 = fxClip(D); c1.z = c2.z / c2.w * c1.w; NET_NIGH
 gl_Position = on > 0.003 && r > 0.0 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
@@ -112,6 +114,37 @@ c *= uGain.w * uNetB.w; gl_FragColor = vec4(fxFin(c) * a, a);
     const m = over(vertexOnly(extra(FX.shader(set, 'net-pearls', VPEARL, FPEARL, asked(o), own), o), o)); m.depthWrite = true;
     const e = mesh(g, m, o.order === undefined ? 61 : o.order); e.name = 'net-pearls'; return e;
   }
+  // ---- names
+  const VNAME = `
+attribute vec4 iPos, iAux; attribute float iNo; varying vec2 vUv1; varying float vA1; uniform vec4 uName;
+${HEAD}${SEAT}FX_HEAD
+void main() {
+vec3 P = iPos.xyz, col = vec3(1.0); float r = iPos.w, lit = 1.0, more = 1.0;
+FX_MOVE
+mat4 W = uSI * modelMatrix; r *= length(W[0].xyz); P = (W * vec4(P, 1.0)).xyz; vec3 E = fxEye() - P; float d = length(E), side = iAux.x * 2.0 - 1.0; vec3 F = E / max(d, 1e-4), X = normalize(cross(vec3(0.0, 1.0, 0.0), F) + vec3(1e-5, 0.0, 0.0)), Y = cross(F, X);
+float h = uName.x * mix(0.72, 1.0, iAux.y) * clamp(d / 3.6, 0.35, 1.2), w = h * 4.0; vec2 q = position.xy; vUv1 = vec2((mod(iNo, 4.0) + (side > 0.0 ? q.x : q.x)) / 4.0, 1.0 - (floor(iNo / 4.0) + 1.0 - q.y) / uName.y);
+P += X * (side * (r + h * 0.20) + (side > 0.0 ? q.x : q.x - 1.0) * w) + Y * ((q.y - 0.5) * h);
+vA1 = uA${share} * fxRoom(P) * more * iAux.y * smoothstep(0.55, 1.0, uNet.x) * uName.z; gl_Position = vA1 > 0.01 ? fxClip(P) : vec4(2.0, 2.0, 2.0, 1.0);
+}
+`;
+  const FNAME = `
+varying vec2 vUv1; varying float vA1; uniform sampler2D uSay;
+${HEAD}FX_HEAD
+void main() { vec4 t = texture2D(uSay, vUv1); float a = t.a * vA1; if (a < 0.01) discard; vec3 c = vec3(1.0, 0.95, 0.86) * 0.92;
+FX_BODY
+gl_FragColor = vec4(fxFin(c) * t.r * vA1, a); }
+`;
+  function names(set, n, U, o = {}) {
+    const rowsN = Math.ceil(n / 4), cv = document.createElement('canvas'), g = flat(0), c = cv.getContext('2d'); cv.width = 1024; cv.height = 64 * rowsN; const tx = new THREE.CanvasTexture(cv); tx.premultiplyAlpha = true; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4;
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); put(g, 'iPos', 4, Float32Array, n, true); put(g, 'iAux', 4, Uint8Array, n, true); put(g, 'iNo', 1, Float32Array, n);
+    const uName = v4(o.high || .05, rowsN, 1, 0), m = over(vertexOnly(extra(FX.shader(set, 'net-names', VNAME, FNAME, asked(o), Object.assign({ uName, uSay: { value: tx } }, U, o.uniforms, o.ride && o.ride.uniforms)), o), o)); m.depthTest = false; m.depthWrite = false; m.side = THREE.DoubleSide;
+    const e = mesh(g, m, o.order === undefined ? 70 : o.order); e.name = 'net-names'; for (let i = 0; i < n; i++) e.at.iNo[i] = i; e.uName = uName.value;
+    e.say = L => {
+      c.clearRect(0, 0, cv.width, cv.height); c.font = '600 38px B612, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const m = Math.min(n, L.length);
+      for (let i = 0; i < m; i++) { const [s, p, r, side, light = 1, a = 0, b = 0] = L[i], x = 256 * (i % 4) + (side > 0 ? 8 : 248), y = 64 * Math.floor(i / 4) + 33; c.textAlign = side > 0 ? 'left' : 'right'; c.strokeStyle = 'rgba(0,0,0,.62)'; c.lineWidth = 9; c.strokeText(s, x, y, 236); c.fillStyle = '#fff'; c.fillText(s, x, y, 236); e.at.iPos.set([p[0], p[1], p[2], r], 4 * i); e.at.iAux.set([side > 0 ? 255 : 0, b8(light), a, b], 4 * i); }
+      g.instanceCount = m; e.visible = m > 0; tx.needsUpdate = true; e.sent('iPos', 'iAux'); return e;
+    }; e.visible = false; return e;
+  }
   // ---- threads into pieces
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => Math.hypot(a[0], a[1], a[2]), Z = [0, 0, 0];
   function lay(e, i, c) {
@@ -122,7 +155,7 @@ c *= uGain.w * uNetB.w; gl_FragColor = vec4(fxFin(c) * a, a);
       const u = T(k + 1), s0 = L[k] / all, s1 = L[k + 1] / all, a = P[k], b = P[k + 1], x = O(k), y = O(k + 1), j = 4 * i;
       at.iA[j] = a[0]; at.iA[j + 1] = a[1]; at.iA[j + 2] = a[2]; at.iA[j + 3] = W(s0); at.iB[j] = b[0]; at.iB[j + 1] = b[1]; at.iB[j + 2] = b[2]; at.iB[j + 3] = W(s1); at.iTa.set(t, j); at.iTb.set(u, j);
       at.iOa[j] = x[0]; at.iOa[j + 1] = x[1]; at.iOa[j + 2] = x[2]; at.iOa[j + 3] = Y(k); at.iOb[j] = y[0]; at.iOb[j + 1] = y[1]; at.iOb[j + 2] = y[2]; at.iOb[j + 3] = Y(k + 1);
-      at.iCol[j] = b8(col[0]); at.iCol[j + 1] = b8(col[1]); at.iCol[j + 2] = b8(col[2]); at.iCol[j + 3] = b8(c.light === undefined ? .5 : c.light); at.iAux[j] = b8(s0); at.iAux[j + 1] = b8(s1); at.iAux[j + 2] = b8(c.when || 0); at.iAux[j + 3] = b8(c.seed || 0); at.iSee[i] = 255; if (at.iMid) at.iMid.set(c.mid, j); t = u;
+      at.iCol[j] = b8(col[0]); at.iCol[j + 1] = b8(col[1]); at.iCol[j + 2] = b8(col[2]); at.iCol[j + 3] = b8(c.light === undefined ? .5 : c.light); at.iAux[j] = b8(s0); at.iAux[j + 1] = b8(s1); at.iAux[j + 2] = b8(c.when || 0); at.iAux[j + 3] = b8(c.seed || 0); at.iSee[i] = 255; if (at.iMid && c.mid) at.iMid.set(c.mid, j); t = u;
     }
     return i;
   }
@@ -134,5 +167,6 @@ c *= uGain.w * uNetB.w; gl_FragColor = vec4(fxFin(c) * a, a);
   }
   // what is chosen, handed to the card: ids of the pearls and of the threads' links that stay
   function choose(U, pe, th, nodes, links) { U.uNet.value.w = nodes ? 1 : 0; if (pe) { const a = pe.at.iAux; for (let i = 0; i < a.length / 4; i++) a[4 * i + 1] = !nodes || nodes(i) ? 255 : 0; pe.sent('iAux'); } if (th) { const a = th.at.iSee; for (let i = 0; i < a.length; i++) a[i] = !links || links(i) ? 255 : 0; th.sent('iSee'); } }
-  return { uni, silk, pearls, lay, pearl, through, choose, sq, b8 };
+  const dice = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return { uni, silk, pearls, names, lay, pearl, through, choose, dice, sq, b8 };
 })();

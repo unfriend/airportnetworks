@@ -40,3 +40,67 @@ FLESH.tile = (() => {
   }
   return (ms = 1e9) => { const t0 = performance.now(); job = job || make(); while (!tex && performance.now() - t0 < ms) job.next(); return tex; };
 })();
+// the bed of small round things every skin is set with, one tile that repeats (some 34 by 34 of them, large and small, crowded): r, g how it leans, b how high, a soft lumps. Read by FLESH.FUR, as fine as the picture
+FLESH.fur = (() => {
+  let tex = null, job = null;
+  function* make() {
+    const N = 512, C = 34, d = new Uint8Array(4 * N * N), h = new Float32Array(N * N), l = new Float32Array(N * N), rnd = (i, j, s) => { let v = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1442695041) | 0; v = Math.imul(v ^ v >>> 13, 1274126177); return ((v ^ v >>> 16) >>> 0) / 4294967296; }, w = (i, n) => ((i % n) + n) % n;
+    const vn = (x, y, n, s) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b), q = rnd(w(i, n), w(j, n), s), r = rnd(w(i + 1, n), w(j, n), s), t = rnd(w(i, n), w(j + 1, n), s), u = rnd(w(i + 1, n), w(j + 1, n), s); return q + (r - q) * f + (t - q) * g + (q - r - t + u) * f * g; };
+    for (let y = 0; y < N; y++) { if (y % 4 === 0) yield 0; for (let x = 0; x < N; x++) {
+      const X = x / N * C, Y = y / N * C, i = Math.floor(X), j = Math.floor(Y); let best = 0;
+      for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const p = w(i + u, C), q = w(j + v, C), r = .30 + .55 * rnd(p, q, 9) ** 1.6, dx = i + u + .5 + .8 * (rnd(p, q, 3) - .5) - X, dy = j + v + .5 + .8 * (rnd(p, q, 8) - .5) - Y, e = 1 - (dx * dx + dy * dy) / (r * r); if (e > 0) best = Math.max(best, Math.sqrt(e) * r); }
+      const lump = .6 * vn(X / C * 5, Y / C * 5, 5, 21) + .4 * vn(X / C * 13, Y / C * 13, 13, 22); l[y * N + x] = lump; h[y * N + x] = best + .9 * lump + .12 * vn(X * 3, Y * 3, 3 * C, 23);
+    } }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = 4 * (y * N + x), q = v => Math.max(0, Math.min(255, 127.5 + 420 * v)); d[k] = q(h[y * N + w(x + N - 1, N)] - h[y * N + w(x + 1, N)]); d[k + 1] = q(h[w(y + N - 1, N) * N + x] - h[w(y + 1, N) * N + x]); d[k + 2] = 255 * Math.min(1, h[y * N + x] / 1.5); d[k + 3] = 255 * l[y * N + x]; }
+    tex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; tex.name = 'skins from near';
+  }
+  return (ms = 1e9) => { const t0 = performance.now(); job = job || make(); while (!tex && performance.now() - t0 < ms) job.next(); return tex; };
+})();
+// a motor's head seen from the side: four round lobes in a square from -1 to 1 (its long axis x). edge: its outline as a ring of points; at: how it leans and how thick it is at a place
+FLESH.lobes = (() => {
+  const B = [[.10, .10, .62], [.52, -.28, .42], [.34, .46, .40], [-.55, -.12, .38]];
+  const at = (x, y, k = 0) => { let g = -9, sum = 0, tx = 0, ty = 0, hh = 0; B.forEach(([a, b, c], i) => { const dx = x - a, dy = .82 * (y - b), r = c * (.94 + .12 * ((k * 13 + i * .37) % 1)), q = 1 - (dx * dx + dy * dy) / (r * r); g = Math.max(g, q); if (q <= 0) return; const w = r * Math.sqrt(q), w3 = w * w * w; tx += w3 * dx / r; ty += w3 * dy / r; hh += w3 * Math.sqrt(q); sum += w3; }); return sum ? [g, tx / sum, ty / sum, hh / sum] : [g, 0, 0, 0]; };
+  const edge = n => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a); let r = 1.1; while (r > .1 && at(.04 + r * c, .04 + r * s)[0] < 0) r -= .01; return [.04 + r * 1.02 * c, .04 + r * 1.02 * s]; });
+  return { B, at, edge };
+})();
+// the threads' and the motors' own relief, as a picture (512 by 512): the first quarter of its height a thick thread, 171.6 nm of it (12 crowns of beads) by the half of it that one sees; the second a thin one, 145.08 nm (two
+// strings of beads round each other); the upper half two heads. r, g how it leans (along, across), b its tone (the heads: how thick), a the heads' tone
+FLESH.ropes = (() => {
+  let tex = null, job = null;
+  function* make() {
+    const N = 512, d = new Uint8Array(4 * N * N), Q = 128, h1 = n => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); }, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, by = v => Math.max(0, Math.min(255, 255 * v)), st = Math.PI / 9;
+    for (let j = 0; j < N; j++) { if (j % 4 === 0) yield 0; for (let i = 0; i < N; i++) {
+      const k = 4 * (j * N + i); let r = .5, g = .5, b = .5, a = .5;
+      if (j < Q) {
+        const x = (i + .5) / N * 171.6, w = Math.asin((j + .5) / Q * 2 - 1); let best = 0, tx = 0, ty = 0;
+        for (let q = -1; q < 2; q++) { const R0 = Math.floor(x / 14.3) + q, a0 = R0 * st, c1 = Math.round((w - a0) / (3 * st)), key = ((R0 % 12) + 12) % 12 * 3.7 + (((R0 + 3 * c1) % 18) + 18) % 18 * 17.3, dx = (x - (R0 + .5 + (h1(key) - .5) * .35) * 14.3) / 7.4, dy = (w - c1 * 3 * st - a0) * 11 / 5.2, e = 1 - dx * dx - dy * dy; if (e > best) { best = e; tx = dx; ty = dy; } }
+        const knob = sm(0, .35, best); r += .5 * tx * knob; g += .5 * ty * knob; b = (.62 + .75 * best) / 2;
+      } else if (j < 2 * Q) {
+        const s = (i + .5) / N * 26, v = (j - Q + .5) / Q * 2 - 1, two = v - .42 * Math.sin(s / 13 * Math.PI), up = two > 0 ? 1 : -1, dx = ((s + (up > 0 ? 0 : .5)) % 1 - .5) * 2, dy = (Math.abs(two) - .45) * 2.1, q = dx * dx + dy * dy, wide = .5 + .5 * Math.cos(s / 13 * 2 * Math.PI);
+        r += .5 * Math.max(-1, Math.min(1, dx)); g += .5 * Math.max(-1, Math.min(1, dy * up)); b = (1.12 - .62 * sm(.35, 1.25, q)) * (.74 + .36 * wide) / 2;
+      } else {
+        const two = i >= 256 ? 1 : 0, x = ((i % 256) + .5 - 128) / 128 / .976, y = (j - 256 + .5 - 128) / 128 / .976, [, tx, ty, hh] = FLESH.lobes.at(x, y, two * .37 + .1), bx = Math.sin(x * 13 + 3 * Math.sin(y * 7 + two * 9)), bz = Math.sin(y * 14 + 3 * Math.sin(x * 8 + two * 5));
+        r += .5 * (tx + .13 * bx); g += .5 * (ty + .13 * bz); b = hh; a = (.86 + .20 * hh + .05 * (bx + bz)) / 1.25;
+      }
+      d[k] = by(r); d[k + 1] = by(g); d[k + 2] = by(b); d[k + 3] = by(a);
+    } }
+    tex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 2; tex.needsUpdate = true; tex.name = 'threads and motors';
+  }
+  return (ms = 1e9) => { const t0 = performance.now(); job = job || make(); while (!tex && performance.now() - t0 < ms) job.next(); return tex; };
+})();
+// fibres cut across, one tile 1.28 mm wide that repeats (some 24 by 24): r, g how the cut end leans, b how near the fibre's edge (0 at it), a its tone
+FLESH.meat = (() => {
+  let tex = null, job = null;
+  function* make() {
+    const N = 512, C = 24, d = new Uint8Array(4 * N * N), h = new Float32Array(N * N), rnd = (i, j, s) => { let v = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1442695041) | 0; v = Math.imul(v ^ v >>> 13, 1274126177); return ((v ^ v >>> 16) >>> 0) / 4294967296; }, w = i => ((i % C) + C) % C;
+    for (let y = 0; y < N; y++) { if (y % 4 === 0) yield 0; for (let x = 0; x < N; x++) {
+      const X = x / N * C, Y = y / N * C, i = Math.floor(X), j = Math.floor(Y); let a = 9, bx = 0, by = 0, ci = 0, cj = 0; const P = [];
+      for (let v = -2; v < 3; v++) for (let u = -2; u < 3; u++) { const p = w(i + u), q = w(j + v), dx = i + u + .5 + .5 * (q & 1) - .25 + .62 * (rnd(p, q, 3) - .5) - X, dy = j + v + .5 + .62 * (rnd(p, q, 8) - .5) - Y, r = dx * dx + dy * dy; P.push([dx, dy]); if (r < a) { a = r; bx = dx; by = dy; ci = p; cj = q; } }
+      let e = 9; for (const [px, py] of P) { const lx = px - bx, ly = py - by, l = Math.hypot(lx, ly); if (l > 1e-6) e = Math.min(e, ((bx + px) * .5 * lx + (by + py) * .5 * ly) / l); }
+      const k = 4 * (y * N + x), s = Math.min(1, Math.max(0, (e - .03) / .13)), t = rnd(ci, cj, 5); h[y * N + x] = s * s * (3 - 2 * s) * (1 + .5 * t) + .55 * (rnd(ci, cj, 6) - .5) * bx + .55 * (rnd(ci, cj, 7) - .5) * by; d[k + 2] = 255 * s * s * (3 - 2 * s); d[k + 3] = 255 * t;
+    } }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = 4 * (y * N + x), q = v => Math.max(0, Math.min(255, 127.5 + 150 * v)); d[k] = q(h[y * N + (x + N - 1) % N] - h[y * N + (x + 1) % N]); d[k + 1] = q(h[(y + N - 1) % N * N + x] - h[(y + 1) % N * N + x]); }
+    tex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true; tex.name = 'mu_cut fibres';
+  }
+  return (ms = 1e9) => { const t0 = performance.now(); job = job || make(); while (!tex && performance.now() - t0 < ms) job.next(); return tex; };
+})();

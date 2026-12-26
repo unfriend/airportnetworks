@@ -17,7 +17,7 @@ const scene = new THREE.Scene(), world = new THREE.Group(), camera = new THREE.P
 const url = k => f => new URL(`packages/${k}/${f.replace(/^\//, '')}`, document.baseURI).href, GL = { sets: {}, renderer, camera, scene, world }, XR = { on: false, viewH: 1600, R: .45, head: new THREE.Vector3() };
 // (what the story hands a wing, as much of it as these two take)
 const FX = { u: { uFin: { value: 1 } } }, HK = makeKit(THREE), GIVEN = { THREE, GL, XR, FX, K: HK, makeKit, HOST: { pkgUrl: (k, f) => url(k)(f), session: null, bench: null }, late: () => false, late8: () => false, TURN: { end: Infinity } }, W_ = {};
-for (const w of WING_PROGRAMS) if (!ONLY || w.name === ONLY) W_[w.name] = w.make(GIVEN);
+for (const w of WING_PROGRAMS) if (!ONLY || w.name === ONLY) { const g = w.make(GIVEN); let r; while (!(r = g.next()).done); W_[w.name] = r.value; }   // (made in steps: src/wings.mjs)
 const V = W_.vienna, G = W_.globe; if (V && ALONE) V.ahead = false; if (V) world.add(V.root); if (G) world.add(G.root);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const CAM = [0, 0, 3.6]; let last = null;
@@ -30,7 +30,7 @@ function put(Z, o = {}) {
   } else { CAM[0] = CAM[1] = 0; CAM[2] = 3.6; camera.position.set(0, 0, 3.6); camera.rotation.set(0, 0, 0); camera.fov = o.fov || 2 * Math.atan(1.1 / 3.6) * 180 / Math.PI; camera.near = .05; camera.far = 60; camera.updateProjectionMatrix(); }
   if (o.crop) camera.setViewOffset(W, H, ...o.crop); else camera.clearViewOffset && camera.view && camera.clearViewOffset();
   camera.updateMatrixWorld(true);
-  const show = o.show || (Z >= OUTSIDE.AT.swap[0] ? 'globe' : Z <= OUTSIDE.AT.swapc[1] ? 'vienna' : 'both'), q = { lw: P.lw, f: P.f, q: P.q, xr, ar: false, net: !!o.net, netOn: o.net || 0, sel: o.sel || '', t, dt: 0 }; HK.U.uTime.value = t; HK.U.uPx.value = H / 2; XR.viewH = H / .45; FX.u.uFin.value = o.linear ? 0 : 1;
+  const show = o.show || (Z >= OUTSIDE.AT.swap[0] ? 'globe' : Z <= OUTSIDE.AT.swapc[1] ? 'vienna' : 'both'), q = { lw: P.lw, f: P.f, q: P.q, xr, ar: false, net: !!o.net, netOn: o.net || 0, nets: { net_sel: o.sel || '' }, t, dt: 0 }; HK.U.uTime.value = t; HK.U.uPx.value = H / 2; XR.viewH = H / .45; FX.u.uFin.value = o.linear ? 0 : 1;
   if (V) { V.drive(q); if (show === 'globe') V.root.visible = false; else V.root.visible = true; }
   if (G) { G.drive(q); if (show === 'vienna') G.root.children[0].visible = false; }
   { const [a, b] = OUTSIDE.AT.lid, t = Math.max(0, Math.min(1, (a - P.lw) / (a - b))); P.open = t * t * (3 - 2 * t); } if (window.HALL) HALL.put(P);

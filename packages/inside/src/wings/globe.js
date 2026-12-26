@@ -4,9 +4,9 @@
 //   LIVING.root, .set              the group it hangs in; the giver's set
 //   LIVING.prep(ms) -> true        its files and models, a slice a call; LIVING.make() once they are in
 //   LIVING.put(P, t, o)            this frame: P the trunk's pose (outside.js), o: { net: 0 to 1 the network switch }
-//   LIVING.pick(rc), .press(sel, p), .say(sel)   while the network is on: what a ray points at, { air: 'VIE', at: its place in the view, city, land, routes } or null; what is chosen once it is
-//                                  pressed; what the panel can say of it. What is chosen is a word, the story's X.sel: 'air:VIE' an airport, 'air:VIE-SYD' the shortest way between two, a ^ after it: each
-//                                  airport a tower, as tall as it has routes
+//   LIVING.net                     what the network lets one do: .pick(ray) -> an airport or -1; .follow(sel): what is chosen, a word, the story's X.sel (the same on every device of a room): 'air:VIE' an
+//                                  airport, 'air:VIE-SYD' the shortest way between two, 'air:^' each airport a tower, as tall as it has routes; .next(sel, i): the word once i is pressed; .between(sel): that
+//                                  way's airports, or null
 //                                  while nothing is picked Vienna's own flights light up on the way down, and go over into VIA's (routes.js), over the region
 const LIVING = (() => {
   const CLOUDS = -3 * Math.PI / 180;   // (dive3's: the day's clouds three degrees west of where the satellite saw them)
@@ -40,16 +40,18 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
 } }`;
   function plain(m) { if (!m.fragmentShader || m.userData.plain) return; m.userData.plain = true; if (m.fragmentShader.split('void main()').length !== 2) throw new Error('globe: a shader with no main of its own: ' + m.name); m.fragmentShader = m.fragmentShader.replace('void main()', 'void mainAsItWas()') + BACK; m.uniforms.uPlain = uPlain; if (m.name === 'air') m.defines = Object.assign({ THIN: 1 }, m.defines); else if (m.premultipliedAlpha || (m.blending === THREE.CustomBlending && m.blendSrc === THREE.OneFactor)) m.defines = Object.assign({ OVERLAID: 1 }, m.defines); m.needsUpdate = true; }   // (THIN: a glow over the dark; laid over it in light, it would shine far out. OVERLAID: its colour is given times its alpha already; the ground's is not, and taken for such it shone while it gave way to the other)
   // ---- the network: what is picked, a way between two, the towers (its explore mode's own look; what is left out: communities, closures)
-  const AIR = /^air:(?:([A-Z0-9]{3,4})(?:-([A-Z0-9]{3,4}))?)?(\^)?$/, parse = s => { const m = AIR.exec(s || ''), of = c => (c && AIRNET.NET.index.has(c) ? AIRNET.NET.index.get(c) : -1); return m ? [of(m[1]), of(m[2]), !!m[3]] : [-1, -1, false]; }, word = (a, b, t) => (a < 0 && !t ? '' : 'air:' + (a < 0 ? '' : AIRNET.NET.code[a] + (b < 0 ? '' : '-' + AIRNET.NET.code[b])) + (t ? '^' : ''));
   const NETS = (() => {
-    const { NET, bestPath } = AIRNET, N = { sel: -1, way: null, towers: false, t0: 0, tower: 0 }, CYAN = [.30, .88, 1], VIOLET = [.72, .52, 1], ok = i => Number.isInteger(i) && i >= 0 && i < NET.N, SHOW = [6.98, 6.62]; let shown = null, hl = null;
+    const { NET, bestPath } = AIRNET, N = { sel: -1, way: null, towers: false, t0: 0, tower: 0 }, CYAN = [.30, .88, 1], VIOLET = [.72, .52, 1], ok = i => Number.isInteger(i) && i >= 0 && i < NET.N, ends = sel => (/^air:/.test(sel || '') ? sel.slice(4).split('-').map(c => N.find(c)) : [-1]), SHOW = [6.98, 6.62]; let shown = null, hl = null;
     const light = i => { if (shown === i) return; shown = i; const nb = ok(i) ? Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1])) : null; hl = set.highlight('sel', nb && nb.map(j => [i, j]), CYAN, { radius: .0015, spread: .5, seed: i + 1 }); };
     Object.assign(N, {
-      pick: ray => set.pick(ray), at: i => set.top(i, true, .006), name: i => [NET.code[i], NET.city[i], NET.country[i], NET.deg[i]],
+      pick: ray => set.pick(ray.ray ? ray : { ray }), at: i => set.top(i, true, .006), name: i => [NET.code[i], NET.city[i], NET.country[i], NET.deg[i]],
+      // (for the panel: sets/net_card.js. follow: what is chosen there, as 'air:VIE')
+      facts: () => ({ airports: NET.N, routes: NET.E, shown: NET.E, direct: VIA.ends.length }), find: code => NET.code.indexOf(code), mates: i => Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1])).sort((a, b) => NET.deg[b] - NET.deg[a]),
+      follow(sel) { if (sel === N.asked) return; N.asked = sel; const [i, j] = ends(sel); N.towers = sel === 'air:^'; if (ok(j) && j !== i) N.path(i, j); else if (ok(i)) N.select(i); else if (N.sel >= 0 || N.way) N.none(); },
+      // (a second airport: the way to it; a third begins anew)
+      next(sel, i) { const [a, b] = ends(sel); return 'air:' + (ok(a) && !ok(b) && a !== i ? NET.code[a] + '-' : '') + NET.code[i]; }, between(sel) { if (sel === N.wayOf) return N.wayIs; const [a, b] = ends(sel), r = ok(a) && ok(b) ? bestPath(a, b, null) : null; N.wayOf = sel; return (N.wayIs = (r && r.path) || null); },
       select(i) { N.none(); if (ok(i)) { N.sel = i; N.t0 = -1; } }, none() { N.sel = -1; N.way = null; set.onPath(null); set.highlight('xpath', null); },
       path(i, j) { N.none(); const r = ok(i) && ok(j) && i !== j ? bestPath(i, j, null) : null; N.way = r && r.path; if (r) { N.t0 = -1; set.onPath(r.path); set.highlight('xpath', r.path.slice(0, -1).map((p, k) => [p, r.path[k + 1]]), VIOLET, { radius: .0026, hops: r.path.slice(0, -1).map((_, k) => k + 1) }); } return N.way; },
-      // (what is chosen, by its word: the same on every device of a room)
-      show(s) { if (N.word === s) return; N.word = s; const [a, b, up] = parse(s); N.towers = up; if (b >= 0 && a !== b) N.path(a, b); else N.select(a); },
       put(P, net, t) {
         if (N.t0 < 0) N.t0 = t; const own = ok(N.sel), way = N.way, near = OUTSIDE.on(SHOW, P.Z, x => x), a = net * P.life; N.tower += ((N.towers ? 1 : 0) - N.tower) * .08; light(way ? -1 : own ? N.sel : near > 0 ? VIA.HOME : -1);
         Object.assign(S.world, { world_x: 1, world_xrm: 1, world_nodes: a, world_routes: a, world_route_a: way ? .3 : own ? .45 : 1 - .7 * near, world_focus: way ? 1 : 0, world_sel: own ? N.sel : -1, world_degh: a * N.tower, world_dim: a * (own || way ? .34 : .26),
@@ -65,7 +67,7 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
     WING.xr = P.xr; WING.uRelief.value = .05 + .95 * P.relief; { const m = P.like; WING.uGain.value.set(...GAIN.map(v => v * m)); WING.uVeil.value.set(...VEIL.map(v => v * m)); }
     WING.uOpen1.value.copy(CLEAR[0]); WING.uOpen2.value.copy(CLEAR[1]);
     root.scale.setScalar(OUTSIDE.R / P.w); root.quaternion.set(P.q[0], P.q[1], P.q[2], P.q[3]); v.set(-P.f[0], -OUTSIDE.R - P.f[1], -P.f[2]).multiplyScalar(1 / P.w).applyQuaternion(root.quaternion); root.position.copy(v); root.quaternion.multiply(own);
-    S.world.world_life = P.life; S.world.world_planes = P.life * (P.xr ? .55 : 1); NETS.show(o.sel || ''); NETS.put(P, o.net || 0, t); root.updateMatrixWorld(true);
+    S.world.world_life = P.life; S.world.world_planes = P.life * (P.xr ? .55 : 1); NETS.put(P, o.net || 0, t); root.updateMatrixWorld(true);
     set.setAlpha(1 - P.swap); over.value = 1 - P.swapc; set.update(S.world, t); NETS.after(P, o.net || 0); U.uSun.value.set(sun[0], sun[1], sun[2]);
     { let a = (t * .0012) % (2 * Math.PI); a += (CLOUDS - a) * k; U.uCl.value.set(Math.cos(a), Math.sin(a)); } U.uClear.value.w = P.like;
   }
@@ -88,21 +90,10 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
   };
   const seat = new THREE.Vector3(), _z = new THREE.Vector2(), o = { net: 0 };
   function drive(V) {
-    const P = OUTSIDE.seen(V), px = V.xr ? 0 : 2 / (Math.max(1, GL.renderer.domElement.clientHeight || 800) * GL.camera.projectionMatrix.elements[5]); uPlain.value = FX.u.uFin.value < .5 ? 1 : 0; o.net = V.netOn || 0; o.sel = V.sel || ''; K.U.uTime.value = V.t; K.U.uPx.value = V.xr ? XR.viewH * .5 * XR.R : GL.renderer.getDrawingBufferSize(_z).y * .5;
+    const P = OUTSIDE.seen(V), px = V.xr ? 0 : 2 / (Math.max(1, GL.renderer.domElement.clientHeight || 800) * GL.camera.projectionMatrix.elements[5]); uPlain.value = FX.u.uFin.value < .5 ? 1 : 0; o.net = V.netOn || 0; NETS.follow(V.nets ? V.nets.net_sel : ''); K.U.uTime.value = V.t; K.U.uPx.value = V.xr ? XR.viewH * .5 * XR.R : GL.renderer.getDrawingBufferSize(_z).y * .5;
     { const a = V.ar ? 0 : 1 - OUTSIDE.on([6.75, 6.35], P.Z, OUTSIDE.step); sky.visible = a > 0; sky.quaternion.set(P.q[0], P.q[1], P.q[2], P.q[3]); sky.material.uniforms.uA.value = a; sky.material.uniforms.uSize.value = V.xr ? 4 : 2.4 * GL.renderer.getPixelRatio(); }
     root.visible = !!up.world && P.swapc < 1; on.world = root.visible ? 1 : 0; if (root.visible) put(P, V.t, o);
     on.flights = up.flights && VIA.put(P, V.t, o.net, px, seat.set(0, 0, V.xr ? 0 : 99)) ? 1 : 0;
   }
-  // ---- pointed at and pressed: an airport of the globe, or, over the region, where one of Vienna's flights lands
-  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), here = (p, o) => { _a.set(p[0], p[1], p[2]).applyMatrix4(o.matrixWorld); GL.sets.trip.group.worldToLocal(_a); return [_a.x, _a.y, _a.z]; };
-  function pick(rc) {
-    if (o.net < .5) return null; const { NET } = AIRNET, tell = (i, at) => ({ air: NET.code[i], at, city: NET.city[i], land: NET.country[i], routes: NET.deg[i] });
-    if (on.world && S.world.world_nodes > .5) { const i = NETS.pick(rc); return i < 0 ? null : tell(i, here(NETS.at(i), set.group)); } if (!on.flights) return null;
-    let best = null, least = .022; for (const e of VIA.ends) { _b.set(...e.at).applyMatrix4(VIA.root.matrixWorld).sub(rc.ray.origin); const l = _b.length(), c = _b.dot(rc.ray.direction) / l, w = Math.sqrt(Math.max(0, 1 - c * c)); if (c > 0 && l > .8 && w < least) { least = w; best = e; } }
-    return best && Object.assign(tell(best.i, here(best.at, VIA.root)), { only: true });
-  }
-  // (the first press: its routes; a second airport: the way between; the same again: nothing chosen)
-  function press(sel, p) { const [a, b, up] = parse(sel), i = AIRNET.NET.index.get(p.air); if (p.only) return sel; return b < 0 && a >= 0 && i !== a ? word(a, i, up) : i === a && b < 0 ? word(-1, -1, up) : word(i, -1, up); }
-  function say(sel) { const { NET } = AIRNET, [a, b, up] = parse(sel), n = i => NET.city[i], way = b >= 0 && a !== b ? AIRNET.bestPath(a, b, null) : null; return { from: a < 0 ? '' : n(a), code: a < 0 ? '' : NET.code[a], routes: a < 0 ? 0 : NET.deg[a], to: b < 0 || a === b ? '' : n(b), by: way && way.path ? way.path.slice(1, -1).map(n) : null, up, turn: word(a, b, !up) }; }
-  return { pick, press, say, order: ['world', 'flights'], S, on, SETS: give, models: null, root: all, drive, net: NETS, via: VIA, get set() { return set; }, K, LG, AIRPORTS3D_DATA, dispose() {} };
+  return { order: ['world', 'flights'], S, on, SETS: give, models: null, root: all, drive, net: NETS, via: VIA, get set() { return set; }, K, LG, AIRPORTS3D_DATA, dispose() {} };
 })();
