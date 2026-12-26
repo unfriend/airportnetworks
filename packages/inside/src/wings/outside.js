@@ -18,7 +18,7 @@ const OUTSIDE = (() => {
   // where each thing changes, Z: from, to
   const AT = {
     top: 7.2, topXR: 7.0,          // the far stop
-    land: [7.15, 6.6],             // what is looked at goes from the ball's middle to its ground
+    land: [7.3, 6.32],             // what is looked at goes from the ball's middle to its ground
     level0: [7.0, 6.6],            // in a headset the ball, till then leaning so that Vienna faces you, comes to lie level under you
     relief: [6.72, 6.36],          // the mountains, twenty times too high, sink to dive3's
     like: [6.70, 6.34],            // the living Earth's light and clouds become the other's
@@ -83,7 +83,7 @@ const OUTSIDE = (() => {
   // where the eye is, the hall's frame
   const eyeOf = P => { const v = rot([-P.q[0], -P.q[1], -P.q[2], P.q[3]], [0, 0, P.xr ? BACK.xr : BACK.page]); return P.f.map((x, i) => x + P.w * v[i]); };
   // the same way as a list of keys, from the ball down to the hall: [lw, what is looked at, pitch, yaw]
-  const keys = (o = {}) => { const L = [], a = lw(o.xr ? AT.topXR : AT.top), z0 = o.xr ? 0 : .02, n = Math.round((a - z0) / .15); for (let i = 0; i <= n; i++) { const P = pose(z(a + (z0 - a) * i / n), o); L.push([P.lw, P.f, P.pitch, P.yaw]); } return L; };
+  const keys = (o = {}) => { const L = [], a = lw(o.xr ? AT.topXR : AT.top), z0 = o.xr ? 0 : .02, n = Math.round((a - z0) / .05); for (let i = 0; i <= n; i++) { const P = pose(z(a + (z0 - a) * i / n), o); L.push([P.lw, P.f, P.pitch, P.yaw]); } return L; };
   const apart = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) / D;
   // one summer evening, from the globe to the meadow: about six on 8 August, the sun due west and 22 degrees up, as the park's own shadows have it (dive3's
   // park-sun.mjs). dive3's sun climbs as it falls, from 4 degrees over the plain to 22 over the park; ours stands still

@@ -60,6 +60,7 @@ function handOf(TREE, o = {}) {
   // how fast it may go at x: 14 degrees a second of the view (30 the whole Earth), 36 of a base, 1.6 view units across; slower round a bend and through the roof light
   function cap(x, S1) {
     W.rate(x, rate); W.at(x, _q); let c = S1; if (rate[2] > 1e-6) c = min(c, (_q[3] > 6 ? 28 : 13) / rate[2]); if (rate[3] > 1e-6) c = min(c, 36 / rate[3]); if (rate[1] > 1e-6) c = min(c, 1.6 / rate[1]); const k = W.bend(x); if (k > .5) c = min(c, sqrt(3.2 * S1 / k));
+    { const r = W.rail(x), t = r.tip ? abs(r.tip(_q[3] + .02) - r.tip(_q[3] - .02)) / .04 * abs(rate[0]) : 0; if (t > 1e-6) c = min(c, 14 / t); }   // (the levels of a branch that tip)
     for (const [a, b, k] of TREE.SLOW) c *= 1 - (1 - k) * sm(-_q[3], -a - .2, -a) * sm(_q[3], b - .2, b); return c;
   }
   H.step = dt => {
