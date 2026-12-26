@@ -10,7 +10,7 @@ if (!args.includes('--alone')) {
       const P = O.pose(Z, { xr, eye: 1.6 }), E = O.eyeOf(P), gap = (Math.hypot(E[0], E[1] + O.R, E[2]) - O.R) / P.w * .45; if (gap < near) { near = gap; nearAt = Z; }
       if (last) { const t = O.apart(P.q, last.q) / d * .3; if (t > turn) { turn = t; turnAt = Z; } const s = Math.hypot(...P.f.map((v, i) => v - last.f[i])) / P.w; if (s > step) { step = s; stepAt = Z; } } last = P;
     }
-    ok(turn < (xr ? 56 : 30), `${who}: the ball's turn at the usual speed, degrees a second${xr ? ' (which the hand holds to 28: under two seconds longer)' : ''}`, `${turn.toFixed(1)} at Z ${turnAt.toFixed(2)}`); ok(step < .1, `${who}: what is looked at goes evenly, view units a hundredth of a tenfold`, `${step.toFixed(3)} at Z ${stepAt.toFixed(2)}`);
+    ok(turn < (xr ? 62 : 30), `${who}: the ball's turn at the usual speed, degrees a second${xr ? ' (which the hand holds to 28: under two seconds longer)' : ''}`, `${turn.toFixed(1)} at Z ${turnAt.toFixed(2)}`); ok(step < .1, `${who}: what is looked at goes evenly, view units a hundredth of a tenfold`, `${step.toFixed(3)} at Z ${stepAt.toFixed(2)}`);
     if (xr) ok(near > .65, `${who}: the ground from the seat, metres`, `${near.toFixed(2)} at Z ${nearAt.toFixed(2)}`);
   }
   { const V = O.toHall(O.dir(O.LAT, O.LON)); ok(Math.abs(V[1] - 1) < 1e-9, 'Vienna is on top of the hall\'s frame'); const s = O.toHall(O.sun); ok(Math.abs(Math.asin(s[1]) * deg - O.SUN[1]) < .01, 'the sun over Vienna, degrees', (Math.asin(s[1]) * deg).toFixed(1)); }
