@@ -1477,13 +1477,14 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "4b50b4b012c3f357",
-      "bytes": 5431822,
+      "fp": "65d21219852507dd",
+      "bytes": 13134398,
       "files": {
         "data/hall.bin": "6e13670a26a029a9",
         "data/net_map.bin": "0abf767d01e90818",
+        "data/organs.bin": "375094b2149a7277",
         "data/shell.bin": "f30b453cd7ac8be0",
-        "main.js": "30b3da7d08f77262",
+        "main.js": "8743f564fa2cad25",
         "story.json": "df534b2146023bea",
         "wings/nose.js": "5568ee01cd89b524"
       }
