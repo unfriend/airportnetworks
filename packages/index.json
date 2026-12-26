@@ -1477,10 +1477,11 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "8b1307b7f922348c",
-      "bytes": 93496,
+      "fp": "dad25c197a963fee",
+      "bytes": 365975,
       "files": {
-        "main.js": "6c08c0e6e145a00e",
+        "data/net_map.bin": "0abf767d01e90818",
+        "main.js": "31b72e34b243393e",
         "story.json": "df534b2146023bea"
       }
     },

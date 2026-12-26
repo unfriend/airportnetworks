@@ -64,7 +64,7 @@ def field(k, T, mid):
         for ax in range(3): 
             a = np.moveaxis(d, ax, 0); a[1:] = np.minimum(a[1:], a[:-1] + 1); a[:-1] = np.minimum(a[:-1], a[1:] + 1)
     inside = zz[None, None, :] < zf[:, :, None]; c = np.where(inside, 2.2, 1.0) + np.where(occ, 14, 2.5 * np.exp(-d / 1.6)); c += np.where(~inside, 6 * np.clip(zz[None, None, :] - zf[:, :, None] - .035, 0, 9) / .1, 0)   # (before the body, but not far: how far it arches is the drawing's to say)
-    c += np.where((zz < -.02)[None, None, :] & inside, .8, 0); return lo, n, c, occ, zf
+    c += np.where((zz < -.02)[None, None, :] & inside, .8, 0); side = np.abs(lo[0] + (np.arange(n[0]) + .5) * S - mid); c += 9 * np.clip((side - .085) / .05, 0, 2)[:, None, None]; return lo, n, c, occ, zf   # (and dear out to the flanks: over the front, never round the trunk like a hoop)
 NB = [(a, b, c, np.sqrt(a * a + b * b + c * c) * S) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if (a, b, c) != (0, 0, 0)]
 def way(fld, A, B):
     lo, n, c, *_ = fld; N = [int(v) for v in n]; ix = lambda p: tuple(int(v) for v in np.clip(np.floor((p - lo) / S), 0, n - 1)); goal = {ix(q[0]): i for i, q in enumerate(B)}; dist = {}; came = {}; H = []; c = c.tolist() if not isinstance(c, list) else c
@@ -89,18 +89,33 @@ def even(L, n): s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1
 def soft(L, times, w=.5):
     for _ in range(times): L = np.r_[L[:1], (1 - w) * L[1:-1] + w * .5 * (L[:-2] + L[2:]), L[-1:]]
     return L
-def strands(w): return max(3, int(round(abs(w) * 19)))   # (a cord's strands: as many as it is strong)
-def roots(q, toward, n, wide, seed):   # where the strands take hold: spread evenly over a round patch of the organ's face, shifted towards the other organ
-    p, nrm, F = q; r = np.random.default_rng(seed); d = np.array(toward[:2]) - p[:2]; d /= max(np.linalg.norm(d), 1e-6); c = p[:2] + d * wide * .75; o = []; a0 = r.random() * 6.28
-    for i in range(n): a = a0 + i * 2.39996; e = wide * np.sqrt((i + .5) / n); s, m = on(F, c[0] + e * np.cos(a), c[1] + e * np.sin(a)); o.append(s if F[2] > 0 else s - .012 * m)
-    return np.array(o)
+def strands(w): return max(9, int(round(abs(w) * 60)))   # (a cord's hairs: as many as it is strong)
+def roots(q, toward, n, wide, seed):   # where the hairs take hold: spread over the organ's face, thick about its middle on the other organ's side, thin further out, none beside another
+    p, nrm, F = q; lo, z, sg = F; r = np.random.default_rng(seed); d = np.array(toward[:2]) - p[:2]; d /= max(np.linalg.norm(d), 1e-6); c = p[:2] + d * wide * .5; i, j = np.argwhere(z > -8).T; x, y = (i + lo[0]) * G, (j + lo[1]) * G; e = np.hypot(x - c[0], y - c[1]) / wide
+    # (never at the very rim of what one sees: there the face falls away)
+    zc = z[i, j]; rim = np.zeros(len(i)); 
+    for a, b in ((2, 0), (-2, 0), (0, 2), (0, -2)): u, v = np.clip(i + a, 0, z.shape[0] - 1), np.clip(j + b, 0, z.shape[1] - 1); rim = np.maximum(rim, np.where(z[u, v] > -8, zc - z[u, v], 0))
+    ok = np.where((e < 2.6) & (rim < .018))[0]; w = np.exp(-.5 * (e[ok] / 1.15) ** 2) + .03; gap = wide * 1.5 / np.sqrt(n); o = []
+    for k in ok[np.argsort(r.exponential(size=len(ok)) / w)].tolist() * 2:
+        if len(o) >= n: break
+        P = np.array([x[k], y[k], zc[k] * sg]); 
+        if all(np.linalg.norm(P - u) > gap for u in o): o.append(P)
+        elif len(o) and r.random() < .002: gap *= .9
+    while len(o) < n: k = ok[r.integers(len(ok))]; o.append(np.array([x[k], y[k], zc[k] * sg]))
+    o = np.array(o); return o if sg > 0 else o - .012 * nrm
 mm = lambda P: np.round(np.asarray(P) * 1000).astype(int).tolist()
 out = {'about': 'written by models/net_body.py; millimetres, the figure\'s own frame (fit.json): per figure at: where an organ is taken hold of (of two the person\'s right and left), links in the order of PET_DATA (packages/pet): p: the cord\'s way, a, b: its strands\' ends', 'organs': ORG}
+OLD = json.load(open(os.path.join(HERE, 'net_body.json'))) if '--roots' in sys.argv else None   # (--roots: the ways stay as they are, only where the hairs take hold is found again: seconds)
 for k in 'wm':
-    O = atlas(k); H, T, mid = holds(k, O); lo, n, c, occ, zf = field(k, T, mid); fl = (lo, n, c.tolist()); L = [None] * len(E)
+    O = atlas(k); H, T, mid = holds(k, O); L = [None] * len(E)
+    if not OLD: lo, n, c, occ, zf = field(k, T, mid); fl = (lo, n, c.tolist())
     for i, (a, b, w) in enumerate(E):
-        st = lambda org: [(q[0] + q[1] * .012, q[1]) for q in H[org]]; P, sa, sb, cost = way(fl, st(a), st(b)); A, B = H[a][sa], H[b][sb]; ns = strands(w); ra, rb = roots(A, B[0], ns, WIDE[a], 10 + i), roots(B, A[0], ns, WIDE[b], 70 + i)
-        P = np.r_[[A[0]], P[2:-2], [B[0]]] if len(P) > 6 else np.array([A[0], (A[0] + B[0]) / 2 + [0, 0, .03], B[0]]); P = soft(even(P, 40), 60); P[0], P[-1] = ra.mean(0), rb.mean(0); P = even(P, 15); L[i] = dict(p=mm(P), a=mm(ra), b=mm(rb))
-        print(k, a, b, w, 'sides', sa, sb, 'long', round(float(np.linalg.norm(np.diff(P, axis=0), axis=1).sum()), 3), 'straight', round(float(np.linalg.norm(A[0] - B[0])), 3), 'front', round(float(P[:, 2].max()), 3), flush=True)
+        st = lambda org: [(q[0] + q[1] * .012, q[1]) for q in H[org]]; ns = strands(w)
+        if OLD: P = np.array(OLD[k]['links'][i]['p']) / 1000; sa, sb = (int(np.argmin([np.linalg.norm(q[0] - e) for q in H[o]])) for o, e in ((a, P[0]), (b, P[-1])))
+        else: P, sa, sb, cost = way(fl, st(a), st(b))
+        A, B = H[a][sa], H[b][sb]; ra, rb = roots(A, B[0], ns, WIDE[a], 10 + i), roots(B, A[0], ns, WIDE[b], 70 + i)
+        if not OLD: P = np.r_[[A[0]], P[2:-2], [B[0]]] if len(P) > 6 else np.array([A[0], (A[0] + B[0]) / 2 + [0, 0, .03], B[0]]); P = soft(even(P, 40), 60); P[0], P[-1] = A[0], B[0]; P = even(P, 15)
+        L[i] = dict(p=mm(P), a=mm(ra), b=mm(rb))
+        print(k, a, b, w, 'sides', sa, sb, 'long', round(float(np.linalg.norm(np.diff(P, axis=0), axis=1).sum()), 3), 'front', round(float(P[:, 2].max()), 3), 'spread', round(float(np.ptp(ra[:, :2], axis=0).max()), 3), round(float(np.ptp(rb[:, :2], axis=0).max()), 3), flush=True)
     out[k] = dict(at={o: [mm(q[0]) for q in H[o]] for o in ORG}, out={o: [np.round(q[1], 2).tolist() for q in H[o]] for o in ORG}, links=L)
 json.dump(out, open(os.path.join(HERE, 'net_body.json'), 'w'), separators=(',', ':'))
