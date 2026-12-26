@@ -64,7 +64,7 @@ varying vec3 vQ; varying float vLone, vGl; flat varying vec4 vK; uniform vec4 uL
   // what only glass shows, read when it is first asked for: the trunk's vessels as fine trees
   const HID = new Set(['fat', 'muscle', 'diaphragm', 'bones', 'vessels', 'veins'].map(k => D.keys.indexOf(k))); let clear = null;
   function glassy() {
-    if (clear || !MODELS.prep('organs_glass')) return clear; clear = true;
+    if (clear || !lateFile('organs_glass')) return clear; clear = true;
     for (const F of figs) {
       const t = MODELS.geo('organs_glass', 'tree_' + F.k), U = { uLine: F.line };
       const tree = new THREE.Mesh(t, FX.solid(set, { geo: t, near, soft, part: F.share, rough: .45, uniforms: U, head: '\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vVein; varying float vGl; uniform float uLine;', move: 'vVein = aKind.x; vGl = p.y - uLine;', body: 'if (vGl < 0.0) discard; { float e = 1.0 - max(dot(m.n, V), 0.0); m.col = vVein > 0.5 ? vec3(0.05, 0.10, 0.42) : vec3(0.52, 0.045, 0.03); m.emi += (vVein > 0.5 ? vec3(0.10, 0.22, 0.95) : vec3(1.05, 0.16, 0.09)) * (0.16 + 0.55 * e * e); }' }));
