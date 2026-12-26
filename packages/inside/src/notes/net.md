@@ -3,15 +3,16 @@
 | File | What |
 | --- | --- |
 | `sets/netmap.js` | the rules, pure: which network at which place and width, the changing over (.25 of w), the reasons and the nearest network, the cards' words, who meets whom, the finger |
-| `sets/net_show.js` | the switch at work: the shares of this frame (`NETSHOW.now`), the coming in (1.4 s), the place's light down to 45 % (`lay`, `light`) |
+| `sets/net_show.js` | the switch at work: the shares of this frame (`NETSHOW.now`), the coming in (1.4 s), the place's light down to 45 % (`lay`, `light`), further where the place is a wood of its own kind (`KEEP`: the brain's to 10 %, the one cell in it to 42 %) |
 | `sets/net_kit.js` | what all of them are drawn with: `silk` (threads), `pearls`, `names` |
 | `sets/net_card.js` | the panel's rows for a network or one of its nodes, and what a press means |
 | `sets/netdata.js` | the numbers of the small networks; written by `models/net_data.mjs` (`net_body.json`, `net_small.json`, `net_small.mjs`) |
 | `sets/net_body.js` | the body: 11 organs, 25 cords of hairs, in both figures; the ways of the cords: `models/net_body.py` |
 | `sets/net_cells.js` | the liver's tissue: 110 real cells on their slice, laid on our lobule like a glass slide |
 | `sets/net_map.js`, `net_nose.js` | the proteins of a cell, in the airway cell and in the liver's; `data/net_map.bin`: `models/net_map.mjs` |
-| `sets/net_small.js`, `net_heart.js`, `net_nose.js` | the machines: a few proteins with their names on the real thing |
+| `sets/net_small.js`, `net_heart.js`, `net_nose.js`, `net_syn.js`, `net_arm.js`, `net_end.js` | the machines: a few proteins with their names on the real thing (the synapse's follow the bent line of its gap; the arm's and the nerve ending's are written and hang once `mu_rods` and `mu_gap` are there; the gene's hangs in `wings/liver.js`) |
 | `sets/net_touch.js` | the nerve cell's touch points and the ways from them to its body |
+| `net_unit.js` | one motor nerve cell's fibres among its neighbours'; hangs once `mu_cut` is there and says where its fibres end |
 | `test-net.mjs` | all of it that can be asked without a picture |
 
 ## Measured, and ours
@@ -26,5 +27,10 @@
 
 ## How it is drawn
 
+One is turned on only where it is wide enough to be looked at: `NETS[..].from`, the width of view at which it is some 17 degrees wide from the seat (1.26 m off, .45 m a view unit), its reason until then *still too small to see from
+here*, with a button that goes to `best`. Widths over 94 % of its places, nm: heart 1,090, arm 1,290, gate 188, gene 64, ending 310, synapse 235; the slice of liver is 640 thousandths of a millimetre, its patch 214, the nerve cell about 1,000.
+A wing's window (`lw`) holds each for as long as the switch speaks of it (the test asks). They are drawn after the place and before the headset's panels (orders 45 to 49; a panel is 50).
+
 Threads are ribbons that face you, lit as fibre is (Kajiya and Kay 1989): a lit and a shaded side, a sheen that runs along as they bend; they cover what is behind, no light is added to light. A long link fades in the middle of its
-length, so a crowd stays airy. Strong or well attested links come first and are spun of more hairs. Nodes are small lit balls, one triangle each. Nothing comes nearer than .35 m to where you sat (`fxRoom`).
+length, so a crowd stays airy. Strong or well attested links come first and are spun of more hairs. Nodes are small lit balls, one triangle each; a machine's are knobbly from near, as folded proteins are (the knobs are a pattern, not each protein's own shape).
+Names: the best joined first, none on another name or node; the rest wait until one comes nearer (`fit` in `net_small.js`). Nothing comes nearer than .35 m to where you sat (`fxRoom`).

@@ -36,6 +36,9 @@ The placenta of the female atlas body is left out. No photograph is in the files
 - All in the trunk is made in one fixed frame, `organs_frame.json` (the figures' first fit), so that the numbers in the scripts keep their meaning. The last step takes it into
   the figures by `fit.json`; the opening is read from the skin's own data (`data/shell.bin`, the ring of the trunk) and taken back into that frame. After a new skin or fit:
   `organs.py wm --fresh all`, then `organs_glass.py`; `organs_brain.py` reads only `fit.json`'s `brain`.
+- Raw files lie outside the repository, under `~/insideraw` or where the environment says: `INSIDE_HRA` (the atlas's two `.glb`), `INSIDE_BP3D` (BodyParts3D's parts), `INSIDE_FOLDS` (the skin over
+  the brain's folds and its larger vessels, written by the way down the brain), `INSIDE_WORK` (what is kept between runs), `INSIDE_LOOK` (pictures to look at).
+- The shapes of a body and its skins are made in two runs (`organs.py m --shapes --fresh all`, then `organs.py m --only`): together they take some 5 GB, apart under 4.
 - `organs.py` says, organ by organ, how many corners lie beyond the wall of the opening or outside the closed skin: both counts have to be nought.
 - `organs.bin`: a skin a body (`w`, `m`), the heart (`heart_w`, `heart_m`), a coarser set of triangles for each, those one can see from the opening first (`front`);
   `meta`: `keys` (the organs' numbers), and for each body `where` (middle and size, mm of the figure's own frame) and `balls` (to point at an organ by).

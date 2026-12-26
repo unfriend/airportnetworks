@@ -52,20 +52,20 @@ const HT = (() => {
   const TEAR = `float htTear(vec2 p, vec4 o) { vec2 q = p - o.xy; q.y -= ${slant.toFixed(3)} * q.x; float a = atan(q.y / o.w, q.x / o.z), r = length(q / o.zw), e = 1.0 + 0.07 * sin(a * 5.0 + 1.3) + 0.05 * sin(a * 11.0 + 0.4) + 0.025 * sin(a * 23.0 + 2.0); return (r - e) * o.w; }
 `;
   // the squeeze of a cell with the beat: along it and across it, about the fall's end: a sarcomere 2.2 um long at rest and 1.8 drawn together (its bulk kept)
-  const beat = (t, lw = -9) => { const c = FLESH.heart(t).c, g = FLESH.smooth((-3.5 - lw) / .7), c2 = c * (1 - .9 * FLESH.smooth((-5.9 - lw) / .8)), x = (1 - .07 * c) * (1 - g) + (1.1 - .2 * c2) * g; return [x, 1 / Math.sqrt(x)]; }, mood = { top: '#26120f', low: '#160a08', pool: '#56291f', size: 1.45, up: .04 };
+  const beat = (t, lw = -9) => { const c = FLESH.heart(t).c, g = FLESH.smooth((-3.5 - lw) / .7), c2 = c * (1 - .9 * FLESH.smooth((-5.9 - lw) / .8)), x = (1 - .07 * c) * (1 - g) + (1.1 - .2 * c2) * g; return [x, 1 / Math.sqrt(x)]; }, mood = { top: '#34140f', low: '#2b0f0b', pool: '#5a271c', size: 1.5, up: .04 };
   // among the motors: one stroke a beat (packages/muscle's turn: it pulls from .25 to .55 of one), and the thin threads go with it, 12 nm a stroke. act: how many of the motors hold
   let t0 = null; const T0 = 60 / 62, start = () => { if (t0 !== null) return t0; let b = 0, was = FLESH.heart(0).c; t0 = 0; for (let i = 1; i <= 200; i++) { const c = FLESH.heart(i / 200 * T0).c; if (c - was > b) { b = c - was; t0 = i / 200 * T0; } was = c; } t0 -= .06; return t0; };
   const turns = t => { const x = (t - start()) / T0 + 400, n = Math.floor(x), f = x - n; return n + .27 + .55 * f + .45 * FLESH.smooth(f / .34) - (f > .6 ? 0 : 0); }, glide = t => 12.0 * turns(t), act = t => FLESH.heart(t).c;
   // (among the threads the dusk is darker: there the one motor glows)
-  const night = { top: '#1d0e0c', low: '#0c0605', pool: '#45211a', size: 1.35, up: .04 };
-  const cave = { top: '#0c0605', low: '#070403', pool: '#170b09', size: 1.4, up: .04 };     // (between the cells and in one: what is behind them is darker than they are)
+  const night = { top: '#270e0b', low: '#1e0a08', pool: '#45201a', size: 1.4, up: .04 };
+  const cave = { top: '#2b0f0b', low: '#260c09', pool: '#35130e', size: 1.5, up: .04 };     // (between the cells and in one: a warm dark red, never black: one stands inside a wall of muscle)
   return { cave, roll, deep, open, fall, mline, place, TEAR, beat, mood, night, turns, glide, act };
 })();
 // the arm's way: its own dusk, red and wet; where the fall ends in the cut (mm: models/mu_cut.py says it, prep checks it), which way the fibre lies there and which way is out of it; a sarcomere at rest (mm); the
 // soft pull that runs through every level, about the fall's end: the whole muscle 3 % shorter, a fibre 14 % (2.6 um to 2.24). place: from the frame of the fibre's inside (um, x along it, the skin 1.75 over the fall) into the
 // branch's (m); q: how that frame is turned in it
 const MU = (() => {
-  const fall = [2.3065, -5.5193, -5.7498], axis = [-.0021, .9986, -.0527], out = [.0163, .0527, .9985], sarc = .0026, mood = { top: '#2a1311', low: '#140807', pool: '#5e2a20', size: 1.45, up: .05 }, night = { top: '#200e0c', low: '#0d0605', pool: '#4a2119', size: 1.35, up: .04 };
+  const fall = [2.3065, -5.5193, -5.7498], axis = [-.0021, .9986, -.0527], out = [.0163, .0527, .9985], sarc = .0026, mood = { top: '#381611', low: '#2d100c', pool: '#602a1f', size: 1.5, up: .05 }, night = { top: '#290f0c', low: '#200b08', pool: '#4a2119', size: 1.4, up: .04 };
   const beat = (t, lw = -9) => { const c = FLESH.arm(t), x = 1 - c * (.03 + .11 * FLESH.smooth((-2.2 - lw) / 1.0)) * (1 - .55 * FLESH.smooth((-5.9 - lw) / .8)); return [x, 1 / Math.sqrt(x)]; };
   const X = axis, Z = out, Y = [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]], w = Math.sqrt(Math.max(0, 1 + X[0] + Y[1] + Z[2])) / 2, q = [(Y[2] - Z[1]) / (4 * w), (Z[0] - X[2]) / (4 * w), (X[1] - Y[0]) / (4 * w), w];
   const place = (x, y, z) => { const a = x - HT.fall[0], b = y - HT.fall[1], c = z - HT.fall[2] - 1.75; return [0, 1, 2].map(i => fall[i] * 1e-3 + (X[i] * a + Y[i] * b + Z[i] * c) * 1e-6); };

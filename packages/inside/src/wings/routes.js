@@ -77,5 +77,7 @@ void main() { vec3 n = normalize(gl_FrontFacing ? vN : -vN); float l = max(dot(n
     const k = O.R / P.w; root.scale.setScalar(k); q.set(P.q[0], P.q[1], P.q[2], P.q[3]); root.quaternion.copy(q); root.position.set(-P.f[0], -P.f[1], -P.f[2]).multiplyScalar(1 / P.w).applyQuaternion(q);
     U.uT.value = t; U.uAll.value = a; U.uTall.value = line(TALL, P.Z); U.uUnit.value = k; U.uSize.value = P.xr ? .8 : 1; U.uWide.value.set(P.xr ? .0028 : 0, P.xr ? 0 : 1.55 * px, 0); if (seat) U.uSeat.value.copy(seat); return a;
   }
-  return { HOME, ends, root, make, put, U };
+  // (the end of a flight nearest to a ray, THREE.Ray: its airport's number, or -1)
+  const _b = new THREE.Vector3(); function pick(ray) { let best = -1, least = .022; for (const e of ends) { _b.set(e.at[0], e.at[1], e.at[2]).applyMatrix4(root.matrixWorld).sub(ray.origin); const l = _b.length(), c = _b.dot(ray.direction) / l, w = Math.sqrt(Math.max(0, 1 - c * c)); if (c > 0 && l > .8 && w < least) { least = w; best = e.i; } } return best; }
+  return { HOME, ends, root, make, put, pick, U };
 })();

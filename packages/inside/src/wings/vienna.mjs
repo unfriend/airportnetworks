@@ -6,6 +6,6 @@ export default {
   place: 'vienna', giver: 'dive3', light: 'own', gives: 'VIENNA', data: ['places', 'earth', 'city', 'park'],
   allow: ['x', 'g', 'r', 'p', 'require'],
   // where each level is wanted, lw: [there from, whole, whole till, gone]
-  widths: { globe: { lw: [6.0, 5.95, 2.4, 2.3] }, region: { lw: [6.0, 5.95, 1.6, 1.5] }, city: { lw: [4.85, 4.8, .5, .4] }, park: { lw: [4.85, 4.8, .35, .3] } },
+  widths: { globe: { lw: [6.0, 5.95, 3.1, 3.0] }, region: { lw: [6.0, 5.95, 1.4, 1.3] }, city: { lw: [4.85, 4.8, .5, .4] }, park: { lw: [4.85, 4.8, .35, .3] } },
   program: ({ slim }) => viennaProgram(slim, Object.assign(pick, { names })),
 };
