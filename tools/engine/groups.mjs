@@ -357,11 +357,31 @@ export function resolve(text, area, file = `engine/${area}.js`, map = null) {
 // own lines); and, as for every story, a name declared twice (twice(): a variant beside the default's part, or the
 // story's own const beside a default's part, says to write the -name on the //#extend line).
 // The word film first on that line (//#extend film -fxLight) is the film layer's default in place of the plain one:
-// tools/engine/defaults/film/<f>.js, itself most often an //#extend of the plain default.
-const EXTEND = /^\/\/#extend(?=\s|$)/, FILM = /^\/\/#extend[ \t]+film(?=\s|$)/;
+// tools/engine/defaults/film/<f>.js, itself most often an //#extend of the plain default. In a film story every engine file of
+// its own says which it means, as the wrong one shows in a headset only: //#extend film adds to the film layer's, //#extend
+// plain to the plain default, //#extend none stands in place of both; any other first line is refused (wordOf).
+const EXTEND = /^\/\/#extend(?=\s|$)/, FILM = /^\/\/#extend[ \t]+film(?=\s|$)/, WORD = /^\/\/#extend[ \t]+(film|plain|none)(?=\s|$)/;
 export const isExtend = raw => EXTEND.test(raw);
+// a first line that all but says //#extend (//#extends film, // #extend film, //extend film): refused, or the file would be read as one that stands in place of the default
+function almost(raw, name) {
+  const l = raw.split('\n')[0].replace(/\r$/, ''), m = EXTEND.test(l) ? null : /^\uFEFF?\s*\/\/+\s*(#?)\s*([A-Za-z]+)\s*(.*)$/.exec(l), w = m && m[2].toLowerCase(), W = 'extend';
+  if (!m || w === 'use' || !(m[1] || /^(?:$|(?:film|plain|none)\s*$|(?:(?:film|plain)\s+)?-[\w$~]+(?:\s|$))/.test(m[3]))) return;
+  const D = [...W, ''].map((_, j) => j); let d = D;   // (how many letters it is off)
+  for (let i = 1; i <= w.length; i++) { const p = d; d = [i]; for (let j = 1; j <= W.length; j++) d[j] = Math.min(p[j] + 1, d[j - 1] + 1, p[j - 1] + (w[i - 1] === W[j - 1] ? 0 : 1)); }
+  if (d[W.length] <= 2 || w.startsWith(W)) throw new Error(`${name} line 1: ${l.trim()} is not a first line the build knows. A file that adds to the default of its name begins with //#extend, one of a film story with //#extend film, written so: nothing before it, no space after the slashes, then -names to drop, if any`);
+}
 // whether a story is a film story: its own e1_head.js says so on its first line
-export const isFilm = src => { const f = path.join(src, 'engine', 'e1_head.js'); return fs.existsSync(f) && FILM.test(fs.readFileSync(f, 'utf8')); };
+export const isFilm = src => { const f = path.join(src, 'engine', 'e1_head.js'), raw = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''; almost(raw, rel(f)); return FILM.test(raw); };
+// which default an own engine file's first line names: film, plain, none (it stands alone), or '' where it is no film story's and names none
+function wordOf(src, f, raw, name) {
+  almost(raw, name);
+  if (!DEFAULTABLE.includes(f)) return '';   // (extended() says that it has no default at all)
+  const w = (WORD.exec(raw) || [])[1] || '', film = isFilm(src);
+  if (!film && w === 'film') throw new Error(`${name} line 1: //#extend film adds to the film layer's ${f}.js, but the story is no film story: its src/engine/e1_head.js does not begin with //#extend film`);
+  if (!film && w) throw new Error(`${name} line 1: //#extend ${w} is a film story's (its src/engine/e1_head.js begins with //#extend film): here ${w === 'none' ? 'leave the line out, the file stands in place of the default as it is' : 'write //#extend alone'}`);
+  if (film && !w) throw new Error(`${name} line 1: in a film story an engine file of its own says which default it goes with: //#extend film adds to the film layer's (tools/engine/defaults/film/${f}.js), which is what you want most often; //#extend plain to the plain one, without the film layer's; //#extend none stands in place of both`);
+  return w;
+}
 // a default as the build reads it, { file, raw, lines: [{ l, at }] }: the plain one, or the film layer's (film: true), its own //#extend carried out; null where there is none
 export function defaultFile(area, defaults = DEFAULTS, film = false) {
   const file = film ? path.join(defaults, 'film', area + '.js') : path.join(defaults, area + '.js');
@@ -377,7 +397,7 @@ function extended(ownRaw, ownName, area, defaults) {
   for (let i = 1; i < OL.length; i++) if (/^\s*\/\/#extend(?=\s|$)/.test(OL[i])) throw new Error(`${at(i + 1)}: //#extend stands only on the file's first line`);
   const film = FILM.test(ownRaw), def = defaultFile(area, defaults, film);
   if (!def) throw new Error(`${at(1)}: //#extend${film ? ' film' : ''} adds to the default of the same name, and tools/engine/defaults/${film ? 'film/' : ''} has none${DEFAULTABLE.includes(area) ? ` (no ${area}.js)` : ` (${area}.js is always the story's own: write it whole)`}`);
-  const words = OL[0].replace(/\r$/, '').slice('//#extend'.length).trim().split(/\s+/).filter(Boolean).slice(film ? 1 : 0), bad = words.filter(w => !/^-[\w$~]+$/.test(w));
+  const words = OL[0].replace(/\r$/, '').slice('//#extend'.length).trim().split(/\s+/).filter(Boolean).slice(WORD.test(ownRaw) ? 1 : 0), bad = words.filter(w => !/^-[\w$~]+$/.test(w));
   if (bad.length) throw new Error(`${at(1)}: //#extend takes only -names, the default's parts to drop (//#extend -sigMainS -XR_TITLE), after the word film where the default is the film layer's: not ${bad.join(' ')}`);
   const drops = new Set(words.map(w => w.slice(1))), found = new Set(), defName = rel(def.file), D = def.lines;
   let last = -1;
@@ -425,12 +445,17 @@ function extended(ownRaw, ownName, area, defaults) {
 export function engineFile(src, f, defaults = DEFAULTS) {
   const own = path.join(src, 'engine', f + '.js');
   if (!fs.existsSync(own)) {
-    const d = defaultFile(f, defaults, isFilm(src)) || defaultFile(f, defaults);
+    const film = isFilm(src), d = defaultFile(f, defaults, film);
+    if (!d && film && DEFAULTABLE.includes(f)) throw new Error(`${rel(path.join(defaults, 'film', f + '.js'))} is missing: a film story that has no ${f}.js of its own takes that one, and the plain default would leave the film layer's out without a word`);
     if (!d) throw new Error(`${rel(own)} is missing${DEFAULTABLE.includes(f) ? ` and tools/engine/defaults/ has no ${f}.js` : `: ${f}.js is always the story's own`}`);
     const r = resolve(d.raw, f, rel(d.file), d.composed ? d.lines.map(x => x.at) : null);
     return { text: r.text, raw: d.raw, file: rel(d.file), isDefault: true, uses: r.uses, area: f };
   }
-  const isDefault = false, raw = fs.readFileSync(own, 'utf8'), name = rel(own);
+  const isDefault = false, raw = fs.readFileSync(own, 'utf8'), name = rel(own), w = wordOf(src, f, raw, name);
+  if (w === 'none') {
+    const L = raw.split('\n'); if (L[0].trim() !== '//#extend none') throw new Error(`${name} line 1: //#extend none stands alone: nothing is taken, so there is nothing to drop`);
+    const r = resolve(L.slice(1).join('\n'), f, name, L.slice(1).map((l, i) => [name, i + 2, false])); return { text: r.text, raw: L.slice(1).join('\n'), file: name, isDefault, uses: r.uses, area: f };
+  }
   if (EXTEND.test(raw)) {
     const x = extended(raw, name, f, defaults), r = resolve(x.raw, f, name, x.map);
     // (a part named by the default and again by the own lines: refused, as twice() would refuse its names)

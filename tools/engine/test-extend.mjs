@@ -437,6 +437,20 @@ const lines = t => t.split('\n');
   HAND.step(S, .1); ok(S.trip_at === 40 && S.sea_up === 6 && S.sea_n === 3, 'wayHand: each param is as the story has it at that place, the story\'s own on top; one a field names is the field\'s', S);
   orbit.cur[2] = 36; HAND.step(S, .1); ok(Math.abs(X.way - 30) < 1e-9 && orbit.cur[2] === 3.6 && HAND.at < 40 && HAND.at > 30, 'a tenfold zoom out goes back along the way by a tenfold\'s seconds, and the view keeps its distance', [X.way, orbit.cur[2], HAND.at]);
   const chips = HAND.stops(); chips[0].act(); ok(chips.map(c => c.label).join() === 'ctl.top,ctl.low' && X.way === 10 && drawn === 1 && HAND.num.min === 10 && HAND.num.max === 40, 'a chip a stop of the script, the slider from the first to the last', [X.way, HAND.num]); HAND.go(99); ok(X.way === 40, 'and no further');
+  // an engine file of a film story says which default it goes with; a first line that is nearly //#extend is refused; so is a default the film layer lacks
+  {
+    const says = (f, t, d) => { if (t === null) { if (fs.existsSync(at(f + '.js'))) fs.renameSync(at(f + '.js'), at(f + '.off')); } else put(f + '.js', t); try { const e = engineFile(src, f, d); return e.isDefault ? 'default ' + e.file : (e.extends || 'alone') + (/const xrSize = /.test(e.text) ? ' +xrSize' : ''); } catch (e) { return 'no: ' + e.message; } };
+    put('e1_head.js', '//#extend film\n'); const own = 'const MINE = 1;\n';
+    const T = [['//#extend film\n', /defaults\/film\/e5_xr\.js \+xrSize$/], ['//#extend plain -xrZoom\n', /defaults\/e5_xr\.js$/], ['//#extend none\n', /^alone$/], ['//#extend\n', /^no: \S+e5_xr\.js line 1: in a film story .* which default/], ['', /^no: .* in a film story/], ['//#use head\n', /^no: .* in a film story/], ['//#extend none -xrZoom\n', /^no: .* stands alone/]], bad = T.map(([l, re]) => [l, says('e5_xr', l + own), re]).filter(([, r, re]) => !re.test(r));
+    ok(!bad.length, 'an engine file of a film story: film, plain and none, and no other first line', bad);
+    const near = ['//#extends film', '// #extend film', '//# extend film', '//extend film', ' //#extend film', '//#extned film', '//#Extend film', '//extend -xrZoom', '///#extend film'].map(l => [l, says('e5_xr', l + '\n' + own), says('e1_head', l + '\n' + own)]).filter(([, a, b]) => !/^no: .*line 1: .* is not a first line the build knows\. .*\/\/#extend film/.test(a) || !/is not a first line the build knows/.test(b));
+    ok(!near.length, 'a first line that is nearly //#extend is refused, with what it must be', near);
+    put('e1_head.js', '//#extend\n'); const plain = ['//#extend film\n', '//#extend plain\n', '//#extend none\n'].map(l => says('e5_xr', l + own)), words = ['// extended for the story\n', '// The headset\n', '//#use head\n', '// extend the hand\n'].map(l => says('e5_xr', l + own));
+    ok(plain.every(r => /^no: .*film story/.test(r)) && words.every(r => r === 'alone'), 'and in any other story those words are refused, a comment and a whole file of its own stay as they are', [plain, words]);
+    put('e1_head.js', '//#extend film\n'); const D2 = path.join(TMP, 'defaults2'); fs.cpSync(path.join(HERE, 'defaults'), D2, { recursive: true }); fs.renameSync(path.join(D2, 'film', 'e5_xr.js'), path.join(D2, 'film', 'gone'));
+    ok(/^default .*film\/e5_xr\.js$/.test(says('e5_xr', null)) && /^no: .*film\/e5_xr\.js is missing/.test(says('e5_xr', null, D2)), 'a default the film layer has lost is refused, the plain one never taken for it', says('e5_xr', null, D2));
+    put('e1_head.js', '//#extend\n//#use wayPath\n');
+  }
   // a build that cuts its sets into pieces leaves the ruler's alone, and still refuses a set it cannot read
   const cut = t => { try { return cutSets(t, {}); } catch (e) { return 'no: ' + e.message; } }, RUL = 'const RULER = wayRuler(TRIP, {});\nSETS.trip = RULER.set;\n';
   ok(cut(RUL) === RUL && /^no: /.test(cut('SETS.sea = other;\n')), 'the ruler of a way is no set to cut', [cut(RUL), cut('SETS.sea = other;\n')]);

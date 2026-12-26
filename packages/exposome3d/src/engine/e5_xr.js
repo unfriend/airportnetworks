@@ -1,4 +1,4 @@
-//#extend
+//#extend plain
 // The default headset parts, with the search's keyboard and how large this story's scenes stand.
 //#use xrPickSuggestion
 // how large a scene stands (metres a unit) for a view from d units off: the shared law, a quarter larger (a scene 1.1 units round
