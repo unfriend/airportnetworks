@@ -109,8 +109,9 @@ function bodyDown(fork) { const [w, o, f] = endOf(HAND.end); if (!o || WAYS[o].s
 function bodyNet(v) { if (X.net === v) return; X.net = v; X.sel = ''; sfxAct(v ? 'rise' : 'whoosh', 'trip', null, { dur: 1.2 }); renderAll(); }
 function bodyWho(w) { if (X.who === w) return; X.who = w; const [a, o, f] = endOf(HAND.end); if (o) bodyGo([w, o, f].filter(Boolean).join('.'), HAND.goal); else { sfxAct('step', 'trip', null); renderAll(); } }
 // (what one sees: on the way into an organ the body opens round it whatever the switch says; Closed there means out again, and shut)
-const lookSeen = () => (X.look === 'closed' && BODY.opened ? 'open' : X.look);
-function bodyLook(k) { if (k === 'closed' && BODY.opened) { X.look = k; bodyGo('hall', TREE.home); return; } if (X.look === k) return; X.look = k; sfxAct(k === 'glass' ? 'rise' : 'whoosh', 'trip', null, { dur: 1.6 }); renderAll(); }
+// (and with the network on a closed body is of glass; Closed there means the network off)
+const lookSeen = () => (X.look !== 'closed' ? X.look : BODY.opened ? 'open' : X.net ? 'glass' : 'closed');
+function bodyLook(k) { if (k === 'closed' && X.look === k && X.net && !BODY.opened) return bodyNet(false); if (k === 'closed' && BODY.opened) { X.look = k; bodyGo('hall', TREE.home); return; } if (X.look === k) return; X.look = k; sfxAct(k === 'glass' ? 'rise' : 'whoosh', 'trip', null, { dur: 1.6 }); renderAll(); }
 function bodyNudge(d, at) { if (BODY.next || BODY.dark > .3) return; if (d > 0) bodyAim(at); HAND.nudge(d, at); told(true); }
 // zooming in from the hall goes to the organ nearest to where one points (at: view units from the middle of the picture; none: the one chosen last), until the picture is a figure's upper half: then it stays
 const _ac = [0, 0, 0], _am = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 };
