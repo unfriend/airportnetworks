@@ -99,6 +99,9 @@ for i in range(NC):
         a, b = SPAN[i]; xm = .5 * (a + b); y, z = at(i, xm); f = float(floor(np.array(xm), np.array(y))); over = (z - f) / RAD[i]
         in_nuc = (((np.array([xm, y, z]) - NUC) / (NR + .25)) ** 2).sum() < 1
         if in_nuc: continue
+        # (the way we come down stays free: a cone from the fall's end towards the eye, HT's turn there)
+        q_ = np.stack([np.linspace(a, b, 9), *at(i, np.linspace(a, b, 9))], 1) - FALL; ax_ = np.array([-.48, .10, .87]); t_ = q_ @ ax_; off_ = np.linalg.norm(q_ - t_[:, None] * ax_, axis=1) - RAD[i]
+        if ((t_ > -.35) & (off_ < .62 + .42 * np.maximum(t_, 0))).any(): continue
         if over < .30 and not (over > -.35 and CH[i] < .17): NEXT[i] = [(a, b, None)]
         elif over < .85 and CH[i] < .17: NEXT[i] = [(a, b, z + RAD[i] * R.uniform(-.10, .30))]
 def seen_(i, a, b):     # nothing deep under the others, and nothing under the whole skin
@@ -159,7 +162,7 @@ warp = lambda X, A=2.6: FALL + (X - FALL) * (A * np.log1p(np.linalg.norm(X - FAL
 def thin(m, tol, soft=.09):
     """Fewer triangles: as many as it takes to stay within tol (at the fall's end; further off more is let go)."""
     Q = warp(m.pos); e = float(np.ptp(Q, 0).max()); i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); n = simplify_attr(o, i, Q, m.nrm, [soft / e] * 3, 36, tol / e); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm))
-H = .16 if QUICK else .12; TOL = .020; H0 = H
+H = .16 if QUICK else .12; TOL = .027; H0 = H
 UP = norm(np.array([[0, 0, 1], [.5, 0, .9], [-.5, 0, .9], [0, .5, .9], [0, -.5, .9], [.45, .45, .75], [-.45, .45, .75], [.45, -.45, .75], [-.45, -.45, .75], [.95, 0, .5], [-.95, 0, .5], [0, .9, .5], [0, -.9, .5]], F))
 def build(job):
     i, (a, b, o) = job; f = component(i, (a, b, o)); xx = np.linspace(max(a, -54), min(b, 14), 40); y, z = at(i, xx); r = RAD[i] * 1.36; off = np.sqrt((xx - FALL[0]) ** 2 + (y - FALL[1]) ** 2 + (z - FALL[2]) ** 2).min(); H = .055 if i == own else .075 if off < 3 and KIND[i] else .09 if off < 2.2 else H0
@@ -221,7 +224,7 @@ def phase(p): return (p[:, 0] - 1 - register(p[:, 0], p[:, 1], p[:, 2])) / SAR +
 out = []
 for m in parts:
     i, (a, b, o) = m.job; q = thin(m, TOL)
-    y, z = at(i, q.pos[:, 0]); ang = np.arctan2(q.pos[:, 1] - y, q.pos[:, 2] - z) * RAD[i]; end = (np.abs(q.nrm[:, 0]) > .62) if KIND[i] == 0 else (o is not None) & (q.nrm[:, 2] > .75) & (q.pos[:, 2] > (o or 0) - .16)
+    y, z = at(i, q.pos[:, 0]); ang = np.arctan2(q.pos[:, 1] - y, q.pos[:, 2] - z) * RAD[i]; end = (np.abs(q.nrm[:, 0]) > .50) if KIND[i] == 0 else (o is not None) & (q.nrm[:, 2] > .75) & (q.pos[:, 2] > (o or 0) - .16)
     q.set(kind=np.stack([np.full(len(q.pos), KIND[i] * 1.), end * 255., np.full(len(q.pos), CH[i] * 255), 255 * (1 - smoothstep(8., 10.5, np.abs(q.pos[:, 0] - MLINE))) * (i == own)], 1), uv=np.stack([phase(q.pos) / 64 if KIND[i] == 0 else (q.pos[:, 0] + 64) / 128, np.clip(ang / 8 + .5, 0, 1)], 1)); out.append(q)
 def more(m, kind, tol, chance=0): q = thin(m, tol); q.set(kind=np.stack([np.full(len(q.pos), kind), np.zeros(len(q.pos)), np.full(len(q.pos), chance), np.zeros(len(q.pos))], 1), uv=np.stack([(q.pos[:, 0] + 64) / 128, np.clip((q.pos[:, 1] + 32) / 64, 0, 1)], 1)); out.append(q)
 more(nuc, 2., .03); more(dis, 3., .02); more(tubm, 4., .006)
