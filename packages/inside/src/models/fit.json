@@ -62,7 +62,7 @@
     "note": "the left motor cortex, hand and arm, on the brain as it lies in the finished head"
    },
    "nose": {
-    "at": [-0.009, 1.492, 0.0551],
+    "at": [-0.009, 1.4885, 0.0449],
     "out": [1, 0, 0],
     "note": "the soft palate, in the middle plane of the head cut open and standing straight (w_head, m_head at .5 and more); seen from the left"
    }
@@ -168,7 +168,7 @@
     "note": "the left motor cortex, hand and arm, on the brain as it lies in the finished head"
    },
    "nose": {
-    "at": [0.0102, 1.6436, 0.0917],
+    "at": [0.0102, 1.6404, 0.08],
     "out": [1, 0, 0],
     "note": "the soft palate, in the middle plane of the head cut open and standing straight (w_head, m_head at .5 and more); seen from the left"
    }
