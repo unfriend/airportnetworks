@@ -257,20 +257,39 @@ SETS.hall=inSlices(function*(K){
 });
 SETS.hall.world={unit:1,at:[0,0,0],lw:[2.2,1.6,-1.15,-1.35]};
 SETS.shell=inSlices(function*(K){
- const{THREE}=K;if(late())yield;const set=K.newSet('shell');if(late())yield;const L=TRIP.level(set,SETS.shell.world);if(late())yield;const fig={};if(late())yield;
- FX.of(set).gain(.9,.9,.6);if(late())yield;
+ const{THREE}=K;if(late())yield;const set=K.newSet('shell');if(late())yield;const L=TRIP.level(set,SETS.shell.world);if(late())yield;const fig={};if(late())yield;const v4=()=>({value:new THREE.Vector4()});if(late())yield;
+ FX.of(set).gain(.92,.84,.6);if(late())yield;
+ const HEAD=`uniform vec4 uTurn;
+#ifdef attribute
+attribute vec4 aKind;
+#endif
+`;if(late())yield;
+ const MOVE=`
+{ float a = uTurn.x * 8.0, i = floor(a), f = a - i; vec4 k0 = aCol, k1 = aKind / 255.0; int q = int(i); float s0 = q < 4 ? k0[q] : k1[q - 4]; int r = q == 7 ? 0 : q + 1; float s1 = r < 4 ? k0[r] : k1[r - 4]; vBake.y = mix(s0, s1, f); vCol = vec4(uCol, uRM.x); }
+`;if(late())yield;
+ const BODY=`
+{ vec4 t = texture2D(uSheet, vUv); vec3 e = t.rgb * 2.0 - 1.0; e *= abs(e); m.n = normalize(m.n + uTurnM * e * uTurn.y); float ao = t.a; m.open = min(1.0, ao * 1.04);
+float k = 1.0 - ao; m.col *= mix(vec3(1.0), vec3(0.93, 0.80, 0.70), k * 0.55); m.wrap = 0.22 + 0.5 * vBake.z; m.thin = vBake.z * uMore.y; }
+`;if(late())yield;
  for(const w of['w','m']){if(late())yield;
- const g=fig[w]=new THREE.Group(),T=FITS[w].tall,k=T/1.74,share={value:1},face={value:1},ball={value:new THREE.Vector4()},whole=FX.solid(set,{col:w==='w'?'#e9e4dc':'#dcdfe2',rough:.6,wrap:.3,near:1,part:share}),front=FX.solid(set,{col:'#e9e4dc',rough:.6,wrap:.3,near:1,part:face});
- const part=(r,h,x,y,z,m=whole,rz=0)=>{const a=new THREE.Mesh(new THREE.CapsuleGeometry(r*k,h*k,8,24),m);a.position.set(x*k,y*k,z*k);a.rotation.z=rz;g.add(a);return a;};
- const trunk=part(.15,.36,0,1.18,0,front),head=part(.095,.07,0,1.6,.01,front);trunk.scale.z=.75;part(.055,.08,0,1.46,0);part(.145,.1,0,.93,0).scale.z=.8;
- for(const s of[-1,1]){if(late8())yield;part(.048,.5,.235*s,1.14,0,whole,.06*s);part(.075,.72,.09*s,.46,0);part(.045,.1,.09*s,.05,.05).rotation.x=Math.PI/2;}
- L.g.add(g);Object.assign(g.userData,{share,face});
+ const g=fig[w]=new THREE.Group(),share={value:1},turn=v4(),turnM={value:new THREE.Matrix3()};turn.value.y=1;
+ const mat=FX.solid(set,{geo:MODELS.geo('shell',w),col:w==='w'?'#ece6dc':'#e6e4df',rough:.62,thin:.35,wrap:.25,uv:true,near:1,part:share,uniforms:{uTurn:turn,uTurnM:turnM,uSheet:{value:MODELS.tex('shell',w)}},head:HEAD,fhead:'uniform sampler2D uSheet; uniform mat3 uTurnM; ',move:MOVE,body:BODY});
+ const mesh=[0,1].map(i=>{const a=new THREE.Mesh(MODELS.geo('shell',w,i),mat);g.add(a);return a;});
+ L.g.add(g);Object.assign(g.userData,{share,turn,turnM,mesh});
  }if(late())yield;
  return Object.assign(set,{
  mood:{top:'#2a2d33',low:'#1c1e22',pool:'#5b6068',size:1.4},params:Object.fromEntries(['w','m'].flatMap(w=>['open','glass','head','skull','arm'].map(k=>[w+'_'+k,0])).concat([['shell_a',1]])),
- update(S){if(!L.put(S))return;for(const w of['w','m']){const g=fig[w],on=ROOT[w].on;g.visible=on>0;if(!g.visible)continue;figureAt(w,g);g.userData.share.value=on*(1-.75*S[w+'_glass'])*(1-.8*L.win(-.7,-1.1));g.userData.face.value=on*(1-.85*Math.max(S[w+'_open'],S[w+'_glass'],S[w+'_head'],S[w+'_skull']));}},
+ update(S){
+ if(!L.put(S))return;
+ for(const w of['w','m']){
+ const g=fig[w],u=g.userData,r=ROOT[w],on=r.on;g.visible=on>0;if(!g.visible)continue;
+ figureAt(w,g);u.share.value=on;u.turn.value.x=(((r.turn/360)%1)+1)%1;g.updateMatrixWorld();u.turnM.value.setFromMatrix4(g.matrix);u.mesh[1].visible=!(u.mesh[0].visible=true);
+ }
+ },
+ cam:{default:[0,4,3.6,0,.93,0],w:[0,4,3.4,-.55,.93,0],m:[0,4,3.4,.55,.93,0],wq:[35,4,3.4,-.55,.93,0],wf:[0,2,.75,-.55,1.60,0],wfq:[-40,2,.75,-.55,1.60,0],mf:[0,2,.75,.55,1.75,0],mfq:[-40,2,.75,.55,1.75,0],wb:[180,4,3.4,-.55,.93,0],mb:[180,4,3.4,.55,.93,0],back:[180,4,3.6,0,.93,0],q1:[35,4,3.6,0,.93,0],q2:[-35,4,3.6,0,.93,0]},
  });
 });
+SETS.shell.prep=ms=>MODELS.prep('shell',ms);
 SETS.shell.world={unit:1,at:[0,0,0],lw:[2.2,1.6,-1.35,-1.6]};
 SETS.organs=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('organs');if(late())yield;const L=TRIP.level(set,SETS.organs.world);if(late())yield;const fig={};if(late())yield;const SHOW={liver:['#7a2a20',.075],heart:['#a03028',.05],nose:['#c98b86',.02],brain:['#c9a79a',.07],muscle:['#a8453c',.035]};if(late())yield;

@@ -61,12 +61,12 @@ def relief(k, p, n, more=None):   # what is cut into the skin or laid on it, met
         m = j['head'] + [s * .058, -.006, -.018]; ax = m - (N + [s * .010, .002, 0]); L = np.linalg.norm(ax); ax /= L; r = p - (N + [s * .010, .002, 0]); t = r @ ax / L; w = np.linalg.norm(r - np.outer(r @ ax, ax), axis=1); f = sm(-.2, .3, n @ nz(np.array([s * .7, 0, .7]))); side = np.cross(ax, [0, 0, 1.]); v = r @ nz(side)   # the neck's strap
         d += f * sm(0, .12, t) * (1 - sm(.65, .95, t)) * dict(w=.0014, m=.0020)[k] * (G(v, .0075) - .5 * G(v - s * .016, .009))
     d -= .0034 * G(np.linalg.norm((p - (N + [0, .004, 0])) * [1, 1, .4], axis=1), .0105); return d
-BROW = dict(w=dict(at=[(.0125, .0480), (.026, .0528), (.041, .0545), (.0555, .0480)], wide=.0034, high=.0006), m=dict(at=[(.0115, .0495), (.025, .0535), (.041, .0545), (.0575, .0480)], wide=.0046, high=.0009))
+BROW = dict(w=dict(at=[(.0125, .0480), (.026, .0528), (.041, .0545), (.0555, .0480)], wide=.0034, high=.00016), m=dict(at=[(.0115, .0495), (.025, .0535), (.041, .0545), (.0575, .0480)], wide=.0044, high=.00022))
 def along(p, L):   # to a line of places: how far, on which side (over nought: above), and how far along it, metres
     L = np.asarray(L, float); a, b = L[:-1], L[1:]; s = b - a; l2 = (s * s).sum(1); t = np.clip(((p[:, None] - a) * s).sum(2) / l2, 0, 1); q = a + t[..., None] * s; d = np.linalg.norm(p[:, None] - q, axis=2); i = d.argmin(1); r = np.arange(len(p)); at = np.r_[0, np.cumsum(np.sqrt(l2))]; return d[r, i], np.sign((p - q[r, i])[:, 1]), at[i] + t[r, i] * np.sqrt(l2[i]), at[-1]
 def face(k, p, lines, c):   # brows, the lids' edges and lashes, the lips' border. p: places from the head's bone in the unposed head
     d = np.zeros(len(p)); b = BROW[k]; q = np.array(b['at']); from scipy.interpolate import PchipInterpolator as P; f = P(q[:, 0], q[:, 1]); x = abs(p[:, 0]); m = (p[:, 2] > .04) & (x > q[0, 0] - .006) & (x < q[-1, 0] + .008) & (abs(p[:, 1] - .053) < .02)
-    u = (x[m] - q[0, 0]) / (q[-1, 0] - q[0, 0]); uc = np.clip(u, 0, 1); w = b['wide'] * (.95 + .55 * sm(0, .25, uc) - .85 * sm(.45, 1, uc)); v = (p[m][:, 1] - f(np.clip(x[m], q[0, 0], q[-1, 0]))) / w; d[m] += b['high'] * .8 * np.clip(1 - v * v, 0, 1) ** 1.5 * sm(-.12, .2, u) * (1 - sm(.75, 1.1, u))
+    u = (x[m] - q[0, 0]) / (q[-1, 0] - q[0, 0]); uc = np.clip(u, 0, 1); w = b['wide'] * (.95 + .55 * sm(0, .25, uc) - .85 * sm(.45, 1, uc)); v = (p[m][:, 1] - f(np.clip(x[m], q[0, 0], q[-1, 0]))) / w; d[m] += .00055 * np.clip(1 - v * v, 0, 1) ** 1.6 * sm(-.12, .25, u) * (1 - sm(.6, 1.08, u))   # (a soft ridge; the hairs are only scratched into it)
     d += H.strokes(k, p, b, [L - c for L in lines[:2]])
     for i, L in enumerate(lines[:2]):
         L = L - c; o = L[np.argsort(L[:, 0])]; m = np.where((p[:, 0] > o[0, 0] - .008) & (p[:, 0] < o[-1, 0] + .008) & (abs(p[:, 1] - o[:, 1].mean()) < .014) & (p[:, 2] > o[:, 2].min() - .004))[0]; r, up, t, l = along(p[m], o)
@@ -177,7 +177,8 @@ def made(k, tris=(40000, 14000)):
     for p in P:
         tt = KNOT_AT(p['t']) if p['name'] == 'knot' else sheetof(p, q, t); a2, b2, I2 = split(p['f'], p['ft']); u = np.unique(a2); ao = np.zeros(len(p['v'])); ao[u] = R.open(p['v'][u], p['n'][u], 40 if p['name'] in ('head', 'scalp', 'knot') else 32); draw(tt[b2] * N_, np.c_[p['n'][a2], ao[a2]].astype(np.float32), I2, hi, has)
     lo = np.zeros((N_, N_, 3), np.float32); h2 = np.zeros((N_, N_), np.uint8); g = forms[0]; draw(np.asarray(g.at['uv'], float) * N_, g.nrm.astype(np.float32), g.idx, lo, h2); ok = (has > 0) & (h2 > 0); lo = lo / np.maximum(np.linalg.norm(lo, axis=2, keepdims=True), 1e-6); hn = hi[:, :, :3] / np.maximum(np.linalg.norm(hi[:, :, :3], axis=2, keepdims=True), 1e-6); D = np.where(ok[..., None], hn - lo, 0); AO = hi[:, :, 3]
-    from scipy.ndimage import distance_transform_edt as edt; i, j = edt(~ok, return_distances=False, return_indices=True); D, AO = D[i, j], AO[i, j]; E = np.sign(D) * np.sqrt(np.clip(abs(D), 0, 1)); pic = np.concatenate([E * .5 + .5, AO[..., None]], 2); print('   sheet covered', round(float(ok.mean()), 3), flush=True)
+    from scipy.ndimage import distance_transform_edt as edt; gap, (i, j) = edt(~ok, return_indices=True); far = (gap > 7)[..., None]; D, AO = np.where(far, 0, D[i, j]), np.where(gap > 7, 1, AO[i, j]);   # (between the islands: their edge's colour, then nothing)
+    E = np.sign(D) * np.sqrt(np.clip(abs(D), 0, 1)); pic = np.concatenate([E * .5 + .5, AO[..., None]], 2); print('   sheet covered', round(float(ok.mean()), 3), flush=True)
     for g in forms:
         g.at['key8'] = np.stack([R.key(g.pos, g.nrm, turnkey(i)) for i in range(8)], 1); g.at['ao'] = R.open(g.pos, g.nrm, 40); g.at['thick'] = R.thin(g.pos, g.nrm)
     return forms, pic, q
@@ -187,6 +188,19 @@ def sheetof(p, q, t):   # a patch's own paper is its quads' paper divided; the i
     for i in np.unique(g):
         m = np.unique(q.ft[isl == i]); a, b = q.t[m], t[m]; lo, sc = a.min(0), np.ptp(b, 0) / np.ptp(a, 0); w = np.unique(p['ft'][(g == i).repeat(per)]); o[w] = (p['t'][w] - lo) * sc + b.min(0)
     return o
-if __name__ == '__main__':
+def pack():   # both figures' forms, sheets and openings into data/shell.bin
+    import kit, pickle, io, shell_open as O
+    from PIL import Image
+    M, I, A, X = {}, {}, {}, {'from': 'MakeHuman base mesh and targets (CC0); the Human Reference Atlas skins (CC BY 4.0) as the bodies they are fitted to; BodyParts3D 4.0 (CC BY 4.0) for the ribs'}
+    def web(a, **o): b = io.BytesIO(); Image.fromarray(a).save(b, 'WEBP', method=6, **o); return b.getvalue()
+    for k in 'wm':
+        forms, pic = pickle.load(open(os.path.join(TMP, f'made-{k}.pkl'), 'rb')); L = []
+        for g in forms: q = g.at['key8']; L.append(kit.cache_order(kit.Mesh(g.pos, g.idx, g.nrm, uv=g.at['uv'], col=q[:, :3] ** 2, rough=q[:, 3], kind=np.round(q[:, 4:8] * 255), ao=g.at['ao'], key=g.at['arm'], arm=g.at['arm'], thin=np.exp(-np.maximum(g.at['thick'] - .003, 0) / .011))))
+        M[k] = L; I[k] = web(pic, quality=86, exact=True, alpha_quality=80); ring, st, rb, X[k] = O.opened(k, L); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True)
+        for i, t in enumerate(st): A[f'{k}_stage{i}'] = t
+    I['meat'] = web(O.meat(), quality=88, exact=True, alpha_quality=88); kit.film(kit.data_file(__file__, 'shell'), M, A, I, X, order=lambda m: m)
+if __name__ == '__main__':   # shell.py w | m: a figure worked out (some minutes; kept in SHELL_TMP); shell.py pack: data/shell.bin
     sys.path.insert(0, os.path.join(B.HERE, '../../../../tools/forms')); import kit, pickle
-    for k in (sys.argv[1] if len(sys.argv) > 1 else 'wm'): forms, pic, q = made(k); pickle.dump((forms, (np.clip(pic, 0, 1) * 255 + .5).astype(np.uint8)), open(os.path.join(TMP, f'made-{k}.pkl'), 'wb'), 4)
+    for k in sys.argv[1:] or ['w', 'm', 'pack']:
+        if k == 'pack': pack(); continue
+        forms, pic, q = made(k); pickle.dump((forms, (np.clip(pic, 0, 1) * 255 + .5).astype(np.uint8)), open(os.path.join(TMP, f'made-{k}.pkl'), 'wb'), 4)

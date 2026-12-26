@@ -14,8 +14,8 @@ def front(p, f, x, y):   # where a line from the front meets a surface first: th
     if not len(i): return None
     z = a[i, 2] + u[i] * (b[i, 2] - a[i, 2]) + v[i] * (c[i, 2] - a[i, 2]); q = np.array([x, y, z.max()]); n = np.cross(b - a, c - a); m = (a + b + c) / 3; w = np.exp(-((np.linalg.norm(m - q, axis=1) / .010) ** 2)) * (n[:, 2] > 0); return q, B.nz((n * w[:, None]).sum(0))
 CUT = dict(   # the open front's line: how high, and how far out as a share of the trunk's half width there (the arms left out); from the middle under the collarbones round to the pubic bone, one side
-    w=[(1.322, 0), (1.326, .22), (1.327, .45), (1.312, .66), (1.27, .80), (1.20, .85), (1.10, .86), (1.00, .86), (.93, .84), (.885, .74), (.850, .52), (.826, .26), (.818, 0)],
-    m=[(1.470, 0), (1.475, .22), (1.476, .45), (1.458, .66), (1.41, .80), (1.33, .85), (1.22, .86), (1.11, .86), (1.03, .84), (.985, .74), (.945, .52), (.918, .26), (.910, 0)])
+    w=[(1.326, 0), (1.327, .22), (1.323, .42), (1.302, .60), (1.262, .72), (1.20, .78), (1.10, .81), (1.00, .80), (.935, .77), (.888, .67), (.852, .48), (.829, .25), (.822, 0)],
+    m=[(1.476, 0), (1.477, .22), (1.471, .42), (1.448, .60), (1.402, .72), (1.33, .78), (1.22, .81), (1.11, .81), (1.035, .78), (.985, .68), (.947, .48), (.922, .25), (.914, 0)])
 if __name__ == '__main__':
     out = dict(about="How the atlas's organs and the bones lie in the two figures (metres; soles at y 0, +x the person's left, z to the front, x and z 0 on the plinth's axis). Written by models/shell_fit.py; rule: q = (p - from) * scale + shift, then the bend: q.x += X(q.y), q.y += old q.x * R(q.y), X and R read straight between the values of bend.x and bend.roll, one every bend.step metres of height from 0. bones: a place of packages/future/data/body.bin (its units: 2 high) as p = (b - [0, .45, 0]) * scale; p += shift; p.z += lean * (p.y - shift.y); then the same bend.")
     for k in 'wm':
@@ -26,7 +26,7 @@ if __name__ == '__main__':
         for y, s in CUT[k]:
             lo, hi = half(y); mid, w = (lo + hi) / 2, (hi - lo) / 2; mid = np.interp(y, np.arange(41) * B.STEP, X)
             line.append([(mid + s * w * g, y) for g in (1, -1)])
-        ring = [q[0] for q in line] + [q[1] for q in line[-2:0:-1]]; cut = [front(v, tt, x, y)[0].round(4).tolist() for x, y in ring]
+        ring = [q[0] for q in line] + [q[1] for q in line[-2:0:-1]]; cut = [front(v, T, x, y)[0].round(4).tolist() for x, y in ring]
         def site(n, x, y):   # an organ's own surface, met from the front at the atlas's x (from its middle), y (from its soles)
             p, q = o[n]; g = front(p - [a['midx'], B.sole(k), 0], q, x, y); w = B.placed(k, g[0], False); return dict(at=w.round(4).tolist(), out=B.nz(g[1] / a['scale']).round(3).tolist())
         S = dict(liver=site('liver', -.063, 1.12 if k == 'w' else 1.27), heart=site('heart', .052, 1.225 if k == 'w' else 1.365))

@@ -71,15 +71,15 @@ def hers(p, seed=4):
         for i in range(n):
             m = -np.pi + 2 * np.pi * (i + .5 + rg.uniform(-.38, .38)) / n; a = at(m) + rg.uniform(*first); b = a + rg.uniform(*long) if long else end + rg.uniform(*last); w = W * rg.uniform(.65, 1.45); wav = .055 * np.cos(m) ** 2 + .02
             L.append([m, a, b, w, H * rg.uniform(.7, 1.3), wav * rg.uniform(.7, 1.3), rg.uniform(3.0, 3.6), m * 1.5 + rg.normal(0, .35), rg.choice([-1, 1]) * rg.uniform(.2, .6), rg.integers(*gr), G * rg.uniform(.6, 1.4), rg.uniform(0, 6.283), rg.uniform(.35, 1.1), .5, rg.uniform(-.04, .04), sit + rg.uniform(0, .0014)])
-    add(30, .25, .0048, .0010, .0, (-.12, .04), (-.4, .2), None, (4, 8)); add(24, .12, .0042, .0009, .0016, (-.05, .9), (-.4, .2), None, (3, 6)); add(34, .055, .0028, .0007, .0034, (-.05, 1.6), (0, 0), (.9, 2.4), (2, 4))
-    out = np.full(len(p), .0013); who = np.full(len(p), -1); locks(th, ro, sc, None, np.array(L, float), out, who)
+    add(30, .25, .0048, .0010, .0, (-.12, .04), (-.4, .2), None, (4, 8)); add(24, .12, .0036, .0009, .0011, (-.05, .9), (-.4, .2), None, (3, 6)); add(34, .055, .0024, .0007, .0021, (-.05, 1.6), (0, 0), (.9, 2.4), (2, 4))
+    out = np.full(len(p), .0016); who = np.full(len(p), -1); locks(th, ro, sc, None, np.array(L, float), out, who)
     fine = .00020 * np.sin(th * 170 + 3 * np.sin(ro * 2.3 + th * 5)) + .00014 * np.sin(th * 301 + 2 * np.sin(ro * 3.1 - th * 9)); comb = .5 + .5 * np.sin(th * 96 + 2.5 * np.sin(th * 13)) * np.sin(th * 41 + 1); top = sm(.55, .9, d[:, 2])   # (skin turns into hair lock by lock: each comb's tooth begins at its own place)
     rag = far - (.0010 + .0070 * comb * (.35 + .65 * top)) * sm(.03, 0, far) + .0018 * np.sin(th * 7 + 1); e = sm(-.0005, .013, rag); dp = deep('w', p); vol = .0052 * (1 - np.exp(-np.minimum(dp, np.maximum(far, 0) * 1.5) / .017)) + .0040 * sm(.015, .075, dp)
     h = np.where(rag > -.0005, e * (vol + np.maximum(out, 0)) + fine * sm(.0, .006, rag), 0)
-    # a few fine strands that would not lie: at the temples, before the ears, at the nape
+    # a few fine strands that would not lie, at the nape
     T = []
-    for i in range(13):
-        s = rg.choice([-1, 1]); w = rg.integers(0, 3); az, el, way = ((rg.uniform(60, 72), rg.uniform(-2, 8), [0, -1, -.12]), (rg.uniform(72, 77), rg.uniform(-14, -8), [0, -1, -.05]), (rg.uniform(126, 176), rg.uniform(-49, -43), [0, -1, .15]))[w]; az, el = np.radians(az), np.radians(el); c = np.array([s * np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]); go = nz(np.array(way) - c * (c @ np.array(way))); u = np.cross(c, go)
+    for i in range(9):
+        s = rg.choice([-1, 1]); w = 2; az, el, way = ((rg.uniform(60, 72), rg.uniform(-2, 8), [0, -1, -.12]), (rg.uniform(72, 77), rg.uniform(-14, -8), [0, -1, -.05]), (rg.uniform(126, 176), rg.uniform(-49, -43), [0, -1, .15]))[w]; az, el = np.radians(az), np.radians(el); c = np.array([s * np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]); go = nz(np.array(way) - c * (c @ np.array(way))); u = np.cross(c, go)
         T.append([*c, *go, *u, rg.uniform(.16, .34) * (1, 1.1, .8)[w], rg.uniform(.006, .010), s * rg.uniform(.2, .6), rg.uniform(.0004, .0007), 1, .0002, 0, 0, 0])
     o2 = np.zeros(len(p)); tufts(d, np.array(T, float), o2, np.full(len(p), -1)); return (np.maximum(h, 0) + o2 * (1 - sm(.0, .010, rag))) * (1 - ear('w', p)), far
 def his(p, seed=7):
@@ -99,9 +99,9 @@ def strokes(k, p, brow, lids, seed=5):   # brows and lashes: the same cut, small
     def put(a, b, w, bend, h, n, g, sit):   # from place a to place b
         c = nz(a); go = b - a; L = np.linalg.norm(go) / np.linalg.norm(a); go = nz(go - c * (go @ c)); T.append([*c, *go, *np.cross(c, go), L, w / np.linalg.norm(a), bend, h, n, g, 0, sit, 0])
     for s in (-1, 1):
-        for i in range(96):
-            u = ((i * .6180339) % 1) ** .9; x = q[0, 0] + u * (q[-1, 0] - q[0, 0]) * .97; wd = brow['wide'] * (.75 + .55 * sm(0, .25, u) - .75 * sm(.45, 1, u)); v = rg.uniform(-.85, .75) * wd; m = f(x, 1); a = np.arctan(m) + (1.0 * (1 - sm(0, .35, u)) + .30 - .36 * sm(.3, .8, u)) * (1 if v < .2 * wd else .3) + rg.normal(0, .06); L = rg.uniform(.0060, .0090) * (.75 + .3 * np.sin(np.pi * u)); y = f(x) + v
-            put(on(s * x, y), on(s * (x + L * np.cos(a)), y + L * np.sin(a)), rg.uniform(.00036, .00052), -s * rg.uniform(.05, .4), brow['high'] * rg.uniform(.35, .6), 1, 0., brow['high'] * .15)
+        for i in range(190):
+            u = ((i * .6180339) % 1) ** .95; end = sm(0, .16, u) * (1 - sm(.80, 1, u)); x = q[0, 0] + u * (q[-1, 0] - q[0, 0]) * .97; wd = brow['wide'] * (.75 + .55 * sm(0, .25, u) - .75 * sm(.45, 1, u)); v = rg.uniform(-.85, .75) * wd; m = f(x, 1); a = np.arctan(m) + (1.0 * (1 - sm(0, .35, u)) + .30 - .36 * sm(.3, .8, u)) * (1 if v < .2 * wd else .3) + rg.normal(0, .06); L = rg.uniform(.0055, .0085) * (.65 + .35 * np.sin(np.pi * u)); y = f(x) + v
+            put(on(s * x, y), on(s * (x + L * np.cos(a)), y + L * np.sin(a)), rg.uniform(.00032, .00046), -s * rg.uniform(.05, .4), brow['high'] * rg.uniform(.6, 1.) * (.15 + .85 * end), 1, 0., 0)
     n0 = len(T)
     for L in lids:
         L = L[np.argsort(L[:, 0])]; t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; mid = L[:, 0].mean(); s = np.sign(mid)
