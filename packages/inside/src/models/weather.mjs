@@ -49,7 +49,10 @@ export default {
     const look = (u, v) => { const x = (u - .5) / .47, z = (v - .5) / .47, r = Math.hypot(x, z), e = Math.PI / 2 - 2 * Math.atan(r), y = Math.sin(e), h = .105 / (Math.max(y, 0) + .13) * Math.cos(e) / (r || 1), p = x * h, q = z * h, f = smooth(.12, .60, r), s = f * smooth(-.1, .75, z / (r || 1)), o = f * smooth(.2, .9, x / (r || 1));
       const one = (p, q, k, b) => k * bank(p, q) - b + .55 * (small(3.1 * p + .37, 4.3 * q + .37) - .5), here = mix(mix(wide(p, q), wide(p + .17, q + .55), o), wide(p + .4, q + .3), s), m = clamp((mix(mix(one(p, q, 2.1, .95), one(p + .17, q + .55, 1.9, .95), o), one(p + .4, q + .3, 1.6, .74), s) + .22 * smooth(.35, .8, y)) * smooth(.36, .56, here));
       return [mix(light(p, q), light(p + .17, q + .55), o), m * m * (3 - 2 * m) * clamp(9 * Math.max(y, 0) - .25)]; };
-    const P = F.image(S, S, (u, v) => { let a = 0, b = 0; for (const i of [-1, 1]) for (const j of [-1, 1]) { const o = look(u + i / 4 / S, v + j / 4 / S); a += o[0] / 4; b += o[1] / 4; } return [a, a, a, b]; }, { raw: true });
+    const A = new Float32Array(S * S), G = new Float32Array(S * S), keep = new Float32Array(S * S), of = new Int32Array(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) for (const i of [-1, 1]) for (const j of [-1, 1]) { const o = look((x + .5 + i / 4) / S, (y + .5 + j / 4) / S); G[y * S + x] += o[0] / 4; A[y * S + x] += o[1] / 4; }
+    // (a cloud that hangs together over less than some fifty by fifty texels is a spot, not a bank: out with it)
+    for (let k = 0, n = 0; k < S * S; k++) { if (of[k] || A[k] < .015) continue; const L = [k]; of[k] = ++n; for (let i = 0; i < L.length; i++) for (const d of [-1, 1, -S, S]) { const q = L[i] + d; if (q >= 0 && q < S * S && !of[q] && A[q] >= .015) { of[q] = n; L.push(q); } } if (L.length > 2600) for (const q of L) keep[q] = 1; }
+    const P = F.image(S, S, (u, v, x, y) => { const k = y * S + x, a = G[k]; return [a, a, a, A[k] * keep[k]]; }, { raw: true });
     P.repeat = false; return { maps: { 'evening.sky': { col: P, q: .74 } } };
   } } },
 };

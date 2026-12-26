@@ -1,0 +1,195 @@
+"""The brain's skin over the hand area, as it lies in life: the giver's folds (packages/cdk5live/data/brain_hi.bin, fsaverage) with the arachnoid drawn over them, so that the grooves are
+shallow and carry the vessels; the vessels themselves are grown here (arteries from the side fissure and over the upper edge, veins to the upper edge), after photographs of cortex in open
+surgery. Frame S: millimetres, the block's axes (X to the person's back, Y out of the brain, Z towards you), 0 at SITE. Chart: (u, v), what lies so many millimetres from SITE along a ball
+of R0 about CEN; a place of the surface is lift(u, v, h).   python br_skin.py grow | paint"""
+from br_site import *
+from scipy import ndimage
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import dijkstra, connected_components
+from PIL import Image
+import resource, functools
+resource.setrlimit(resource.RLIMIT_DATA, (int(3.9e9), resource.getrlimit(resource.RLIMIT_DATA)[1]))
+WORK = os.environ.get('BR_WORK', '.'); J = json.load(open(os.path.join(HERE, 'br_site.json'))); C0 = np.array(J['site']); FR = np.array(J['frame']); G2S = np.stack([FR[0], FR[2], -FR[1]]); R0 = 62.; CEN = np.array([0, -R0, 0.])
+S_ = lambda a, b, x: smoothstep(a, b, x)
+def to_s(g): return (np.asarray(g, float) - C0 * MM) @ G2S.T      # (giver's axes, millimetres)
+def to_g(s): return np.asarray(s, float) @ G2S + C0 * MM
+def lay(P): q = np.asarray(P, float) - CEN; r = np.linalg.norm(q, axis=-1); a = np.hypot(q[..., 0], q[..., 2]); th = np.arctan2(a, q[..., 1]); k = np.where(a > 1e-6, th * R0 / np.maximum(a, 1e-6), 1.); return q[..., 0] * k, q[..., 2] * k, r - R0
+def lift(u, v, h): a = np.hypot(u, v); th = a / R0; s = np.where(a > 1e-6, np.sin(th) / np.maximum(a, 1e-6), 1 / R0); r = R0 + h; return np.stack([u * s * r, np.cos(th) * r - R0, v * s * r], -1)
+
+# ------------------------------------------------------------------- the surface: folds, and the arachnoid over them --
+VOX = .6; HULL = 9.; SAG = 2.1
+class Half:
+    """one half of the brain: how far a place (giver's axes, millimetres) lies outside its pia (phi), its hull (hull), and the surface one sees (skin)"""
+    def __init__(s, m):
+        # (inside or out by the winding number, solved on the voxels from the faces' own area and way: the giver's shell is open at its inner wall and where its parts meet, so no crossings can be counted)
+        import scipy.fft as fft; P = m.pos * MM; s.lo = P.min(0) - 13; s.n = np.ceil((P.max(0) + 13 - s.lo) / VOX).astype(int); I = m.idx; a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; g = np.cross(b - a, c - a) / 2; g *= np.sign((g * m.nrm[I].sum(1)).sum(1))[:, None]; ar = np.linalg.norm(g, axis=1); r = np.random.default_rng(3); n = np.maximum(1, np.ceil(ar / .03)).astype(int); t = np.repeat(np.arange(len(I)), n); u, v = r.random((2, len(t))); f = u + v > 1; u[f], v[f] = 1 - u[f], 1 - v[f]; Q = (a[t] + (b - a)[t] * u[:, None] + (c - a)[t] * v[:, None] - s.lo) / VOX - .5; w = g[t] / n[t][:, None] / VOX ** 2
+        N = [fft.next_fast_len(int(q * 1.5), True) for q in s.n]; k = [fft.fftfreq(N[0]) * 2 * np.pi, fft.fftfreq(N[1]) * 2 * np.pi, fft.rfftfreq(N[2]) * 2 * np.pi]; k = [q.astype(F).reshape([-1 if i == j else 1 for j in range(3)]) for i, q in enumerate(k)]; k2 = k[0] ** 2 + k[1] ** 2 + k[2] ** 2; k2[0, 0, 0] = 1; X = 0
+        for ax in range(3):
+            V = np.zeros(N[0] * N[1] * N[2], F); q0 = np.floor(Q).astype(int); fr = Q - q0
+            for d in np.ndindex(2, 2, 2): q = q0 + d; V += np.bincount((q[:, 0] * N[1] + q[:, 1]) * N[2] + q[:, 2], w[:, ax] * np.prod(np.where(d, fr, 1 - fr), 1), len(V)).astype(F)
+            X = X + fft.rfftn(V.reshape(N)) * k[ax]; del V
+        X = fft.irfftn(X * 1j / k2, s=N)[:s.n[0], :s.n[1], :s.n[2]].astype(F); X -= np.median(X[:3]); say('  the winding number runs from', np.percentile(X, .1).round(2), 'to', np.percentile(X, 99.9).round(2)); s.X = X
+        ins = ndimage.binary_fill_holes(X > .5); lab, _ = ndimage.label(ins); ins = lab == np.argmax(np.bincount(lab.ravel())[1:]) + 1; edt = ndimage.distance_transform_edt; f = np.where(ins, .5 - edt(ins), edt(~ins) - .5).astype(F) * VOX; s.phi = ndimage.gaussian_filter(f, .8); dil = s.phi < HULL
+        s.hull = ndimage.gaussian_filter((HULL - edt(dil) * VOX).astype(F), 1.6); s.skin = smin(s.phi, s.hull + SAG, 1.5).astype(F)
+    def at(s, f, g): return ndimage.map_coordinates(f, ((np.asarray(g, float) - s.lo) / VOX - .5).T, order=1, mode='nearest')
+    def mesh(s, f, h=.6):
+        import skimage.measure as sm; v, i, _, _ = sm.marching_cubes(f, 0.); v = s.lo + (v + .5) * VOX; m = Mesh(v, i[:, ::-1]); g = np.stack([s.at(f, v + d) - s.at(f, v - d) for d in np.eye(3) * .5], 1); m.nrm = norm(g).astype(F); a, b, c = m.pos[m.idx[:, 0]], m.pos[m.idx[:, 1]], m.pos[m.idx[:, 2]]
+        if (np.cross(b - a, c - a) * m.nrm[m.idx[:, 0]]).sum() < 0: m.idx = m.idx[:, ::-1].copy()
+        return m
+def halves():
+    B, h = giver('brain_hi', 'brain'); G = bare(B); n = len(G.pos); e = np.concatenate([G.idx[:, [0, 1]], G.idx[:, [1, 2]]]); _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), directed=False); t = lab[G.idx[:, 0]]; out = []
+    for k in np.argsort(-np.bincount(t))[:6]: q = tidy(Mesh(G.pos, G.idx[t == k], G.nrm)); say('part', k, q.tris, 'middle', (q.pos.mean(0) * MM).round(1), 'size', (np.ptp(q.pos, axis=0) * MM).round(1)); out.append(q)
+    return [join([q for q in out if q.tris > 5000 and q.pos[:, 0].mean() * MM * d > 20]) for d in (1, -1)]
+
+# ------------------------------------------------------------------- vessels: trees on the surface --
+@nb.njit(cache=True)
+def _down(order, pred, load):
+    for i in order:
+        p = pred[i]
+        if p >= 0: load[p] += load[i]
+    return load
+def graph(m):
+    f = m.idx; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.unique(np.sort(e, 1), axis=0); return e, np.linalg.norm(m.pos[e[:, 0]] - m.pos[e[:, 1]], axis=1)
+def tree(m, cost, roots, tips, tip, most, power=2.6, back=.16):
+    """a tree grown from coarse to fine: the tips of each round run to the nearest place of what stands already, a little dearer the farther that place is from its root, so that a branch leaves
+    its stem sideways and late; strands [(corners, radii)], a branch beginning on its stem"""
+    e, l = graph(m); n = len(m.pos); w = l * .5 * (cost[e[:, 0]] + cost[e[:, 1]]); pred = np.full(n, -1); far = np.full(n, np.inf); far[roots] = 0
+    for new in tips:
+        have = np.where(np.isfinite(far))[0]; A = coo_matrix((np.r_[w, far[have] * back + 1e-6], (np.r_[e[:, 0], np.full(len(have), n)], np.r_[e[:, 1], have])), (n + 1, n + 1)).tocsr(); D, q = dijkstra(A, directed=False, indices=n, return_predecessors=True)
+        for t in new[np.argsort(D[new])]:
+            c = []; i = int(t)
+            while not np.isfinite(far[i]) and 0 <= q[i] < n: c.append(i); i = int(q[i])
+            if not np.isfinite(far[i]): continue
+            for k in c[::-1]: pred[k] = i; far[k] = far[i] + np.linalg.norm(m.pos[k] - m.pos[i]); i = k
+    load = np.zeros(n); load[np.concatenate(tips)] = 1; load[~np.isfinite(far)] = 0; used = _down(np.argsort(-np.where(np.isfinite(far), far, -1)), pred.astype(np.int64), load)
+    on = np.where(used > 0)[0]; best = {}
+    for i in on:
+        p = pred[i]
+        if p >= 0 and (p not in best or used[i] > used[best[p]]): best[p] = i
+    out = []
+    for i in on:
+        p = pred[i]
+        if p >= 0 and best.get(p) == i: continue
+        c = [i] if p < 0 else [p, i]
+        while c[-1] in best: c.append(best[c[-1]])
+        if len(c) < 4: continue
+        r = tip * used[c] ** (1 / power); r[0] = r[1]; r = np.minimum(r, most); r[-2:] *= .75; out.append((np.array(c), ndimage.gaussian_filter1d(r, 1.5, mode='nearest')))
+    return out
+def strands(m, H, T, sink, rough=.25, seed=0, step=.5):
+    """the paths as smooth lines, laid on the surface again, half sunk in"""
+    nz = Noise(seed); P, R, off = [], [], [0]
+    for c, r in T:
+        p = m.pos[c].astype(float); a = p[0].copy(); b = p[-1].copy()
+        for _ in range(3): p[1:-1] = p[1:-1] * .4 + .3 * (p[:-2] + p[2:]); p[0], p[-1] = a, b
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; n = max(4, int(L[-1] / step)); t = np.linspace(0, L[-1], n)
+        from scipy.interpolate import CubicSpline; p = CubicSpline(L, p)(t) if len(L) > 3 and np.all(np.diff(L) > 1e-6) else p[np.linspace(0, len(p) - 1, n).astype(int)]; q = np.interp(t, L, r); w = np.minimum(1, np.minimum(t, L[-1] - t) / 3)[:, None]; p += w * rough * np.stack([nz.fbm(p + 40 * k, .22, 2) for k in range(3)], 1)
+        for _ in range(2): f = H.at(H.skin, p); g = np.stack([H.at(H.skin, p + d) - H.at(H.skin, p - d) for d in np.eye(3) * .4], 1); g = norm(g); p = p - g * f[:, None]
+        p = p + g * ((1 - sink) * q)[:, None]; P.append(p); R.append(q); off.append(off[-1] + n)
+    return np.concatenate(P).astype(F), np.array(off), np.concatenate(R).astype(F)
+def vessels(m, H, left, seed):
+    p = m.pos; d = np.clip(-H.at(H.hull, p) / SAG, 0, 1); nz = Noise(seed); s = 1 if left else -1; x = p[:, 0] * s; mni = np.stack([-p[:, 0], p[:, 2] - 18, p[:, 1] + 8], 1); mni[:, 0] *= s; r = rng(seed)   # (MNI places of a left half)
+    near = lambda q: int(np.argmin(((mni - q) ** 2).sum(1) - 60 * d)); out_ = x > 2; ok = np.isfinite(x)
+    side = m.nrm[:, 0] * s > -.35; up = side | (mni[:, 2] > 45)
+    cost = lambda deep, k: np.where(up, 1., 4.) * np.exp(-deep * smoothstep(.08, .7, d)) * np.exp(.5 * nz.fbm(p + k * 31, .12, 3))
+    def spread(gaps, groove):   # (the first rounds' tips lie in the grooves, the last ones everywhere)
+        out = []; have = None
+        for i, gap in enumerate(gaps):
+            q = r.permutation(np.where(up & ((d > .4) | (i >= groove)))[0]); t = cKDTree(p[q]); keep = np.ones(len(q), bool)
+            if have is not None: keep = cKDTree(p[have]).query(p[q])[0] > gap
+            for a in range(len(q)):
+                if keep[a]: b = np.array(t.query_ball_point(p[q[a]], gap)); keep[b[b > a]] = False
+            q = q[keep]; out.append(q); have = q if have is None else np.r_[have, q]
+        return out
+    A_ = [near(np.array(q, float)) for q in ((-46, 16, 0), (-54, 4, 4), (-60, -10, 8), (-62, -24, 14), (-62, -40, 20), (-54, -50, 26), (-52, 0, -14), (-60, -20, -10), (-62, -40, -2), (-6, 50, 40), (-6, 25, 58), (-6, 0, 70), (-6, -25, 74), (-6, -50, 66), (-8, -72, 48), (-14, -96, 8))]
+    V_ = [near(np.array(q, float)) for q in ((-5, 58, 30), (-5, 40, 50), (-5, 18, 64), (-5, -8, 73), (-5, -22, 77), (-5, -45, 72), (-5, -68, 56), (-6, -88, 30), (-44, 12, -8), (-58, -46, -16), (-30, 30, -18))]
+    a = strands(m, H, tree(m, cost(1.5, 1), A_, spread((30, 17, 10, 6.4, 4.4), 2), .085, .85, 2.7), .35, .35, seed + 1); v = strands(m, H, tree(m, cost(2.0, 2), V_, spread((34, 20, 12, 7.6), 2), .15, 1.55, 2.5), .55, .2, seed + 2)
+    return a, v
+def grow():
+    out = {}
+    for m in halves():
+        left = m.pos[:, 0].mean() > 0; k = 'l' if left else 'r'; H = Half(m); say(k, 'field', H.n); f = H.mesh(H.skin); say('  surface', f.tris); g = simplify(f, 110000); g.nrm = norm(np.stack([H.at(H.skin, g.pos + d) - H.at(H.skin, g.pos - d) for d in np.eye(3) * .4], 1)).astype(F); a, v = vessels(g, H, left, 5 if left else 9); say('  arteries', len(a[1]) - 1, 'veins', len(v[1]) - 1)
+        out.update({k + '_pos': g.pos.astype(F), k + '_idx': g.idx.astype(np.int32), k + '_nrm': g.nrm.astype(F), k + '_groove': np.clip(-H.at(H.hull, g.pos) / SAG, 0, 1).astype(F)}); out.update({f'{k}_{n}_{q}': w for n, z in (('art', a), ('vein', v)) for q, w in zip(('P', 'off', 'R'), z)})
+        if left: np.savez(os.path.join(WORK, 'skin_l.npz'), lo=H.lo, phi=H.phi.astype(np.float16), hull=H.hull.astype(np.float16), skin=H.skin.astype(np.float16))
+    os.makedirs(os.path.join(WORK, '..', 'share'), exist_ok=True); np.savez(os.path.join(WORK, '..', 'share', 'skin.npz'), **out); say('kept')
+
+# ------------------------------------------------------------------- the pictures: what the skin looks like, in the chart --
+PL = dict(P=(0., 0., 96.), Q=(0., -1.5, 28.), R=(0., -2.0, 8.4)); EDGE = 45.; MASKW = 60.; SDMAX = 12.; GRID = .3
+class Left:
+    lo = hull = phi = skin = None; at = Half.at
+    def __init__(s): z = np.load(os.path.join(WORK, 'skin_l.npz')); s.lo = z['lo']; s.phi, s.hull, s.skin = [z[k].astype(F) for k in ('phi', 'hull', 'skin')]
+@functools.lru_cache(None)
+def ground():
+    """heights over the ball on an even net of the chart, and how deep in a groove; along the cut's line the wall's own upper edge (br_site.json, crown)"""
+    H = Left(); k = np.load(os.path.join(WORK, '..', 'share', 'skin.npz')); m = Mesh(to_s(k['l_pos']), k['l_idx'].astype(np.int64)); e = Scene([m]).e; w = PL['P'][2] * .54; x = np.arange(-w, w + .01, GRID); U, V = np.meshgrid(x, x); O = lift(U, V, 34.); D = norm(CEN - O); d = e.run(O.reshape(-1, 3).astype(F), D.reshape(-1, 3).astype(F).copy(), query='DISTANCE').reshape(U.shape); h = 34. - np.where(d > 1e3, 40, d).astype(float)
+    for _ in range(3): P = lift(U, V, h); f = H.at(H.skin, to_g(P.reshape(-1, 3))).reshape(U.shape); h -= np.clip(f, -.4, .4) * .9
+    h = ndimage.gaussian_filter(h, .55 / GRID); P = lift(U, V, h); cx = J['x0'] + np.arange(len(J['crown'])) * J['dx']; dy = np.interp(P[..., 0], cx, J['crown']) - P[..., 1]; line = np.argmin(abs(x)); d0 = np.interp(U, x, dy[line]); w_ = np.exp(-(V / 3.5) ** 2) * S_(6.6, 4.6, abs(U)); say('the wall edge against the skin', np.abs(d0[line][abs(x) < 5]).max().round(3), 'mm'); h += w_ * np.clip(d0, -1.2, 1.2)
+    g = np.clip(-H.at(H.hull, to_g(lift(U, V, h).reshape(-1, 3))) / SAG, 0, 1).reshape(U.shape); return x, h, ndimage.gaussian_filter(g, .6)
+def on(a, u, v): x = ground()[0]; return ndimage.map_coordinates(a, np.stack([(v - x[0]) / GRID, (u - x[0]) / GRID]), order=3, mode='nearest')
+def crown():
+    """how far a place of the crown lies from the grooves round it (millimetres), and how deep in a groove"""
+    x, h, g = ground(); n = 256; q = ((np.arange(n) + .5) / n - .5) * MASKW; U, V = np.meshgrid(q, q); G = on(g, U, V); lab, _ = ndimage.label(G < .42); me = lab == lab[n // 2, n // 2]; me = ndimage.binary_opening(me, iterations=4) & me; lab, _ = ndimage.label(me); me = lab == lab[n // 2, n // 2]; sd = ndimage.distance_transform_edt(me) * MASKW / n; say('the crown', me.sum() * (MASKW / n) ** 2, 'mm2; from the cut to its sides', sd[n // 2, n // 2].round(1)); return sd, np.clip(G, 0, 1)
+def fine_end(q, r, L): return .38 + .62 * S_(0, min(26 * r, .7 * L), q)   # (a vessel's last stretch thins out: it goes down into the brain)
+def flat_tree(rgn, step, gap, roots, tip, most, seed, power=2.6, wild=.7):
+    """finer vessels in the chart's own plane: from the ones already there into the field between them"""
+    from scipy.spatial import Delaunay; u0, v0, w = rgn; r = rng(seed); n = int(w / step); i, j = np.meshgrid(np.arange(n), np.arange(n)); q = np.stack([(i + .5 * (j % 2)).ravel(), j.ravel() * .92], 1) + r.uniform(-.34, .34, (n * n, 2)); q = (q / n - .5) * w * 1.04 + [u0, v0]; f = Delaunay(q).simplices; p = np.c_[q, np.zeros(len(q))]; m = Mesh(p, f); nz = Noise(seed)
+    k = (abs(roots[:, 0] - u0) < w * .52) & (abs(roots[:, 1] - v0) < w * .52); ro = np.unique(cKDTree(q).query(roots[k][:, :2])[1]); cost = np.exp(wild * nz.fbm(p, .9 / gap, 2)); T = []; have = ro
+    for d in (gap * 2.6, gap):
+        o = r.permutation(len(q)); o = o[cKDTree(q[have]).query(q[o])[0] > d * .5]; t = cKDTree(q[o]); keep = np.ones(len(o), bool)
+        for a in range(len(o)):
+            if keep[a]: b = np.array(t.query_ball_point(q[o[a]], d)); keep[b[b > a]] = False
+        T.append(o[keep]); have = np.r_[have, o[keep]]
+    T = tree(m, cost, ro, T, tip, most, power); out = []
+    for c, rr in T:
+        z = q[c].copy(); a, b = z[0].copy(), z[-1].copy()
+        for _ in range(2): z[1:-1] = z[1:-1] * .4 + .3 * (z[:-2] + z[2:]); z[0], z[-1] = a, b
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(z, axis=0), axis=1))]; k_ = max(6, int(L[-1] / min(step * .5, tip * .7))); s_ = np.linspace(0, L[-1], k_); from scipy.interpolate import CubicSpline
+        if len(L) > 3 and np.all(np.diff(L) > 1e-7): z = CubicSpline(L, z)(s_)
+        else: z = np.stack([np.interp(s_, L, z[:, i_]) for i_ in (0, 1)], 1)
+        e = np.c_[z, np.zeros(len(z))]; z = z + step * .40 * np.stack([nz.fbm(e + 9, .45 / step, 2), nz.fbm(e + 77, .45 / step, 2)], 1) * np.minimum(1, np.minimum(s_, L[-1] - s_) / (step * 3))[:, None]; out.append(np.c_[z, np.interp(s_, L, rr) * fine_end(L[-1] - s_, rr[-1], L[-1])])
+    say('  finer vessels', len(out), 'of', gap, 'mm'); T = np.concatenate(out); T[:, 2] *= .12 + .88 * S_(.50, .30, np.hypot(T[:, 0] - u0, T[:, 1] - v0) / w) if w < 60 else 1.; return T   # (thinner towards the picture's rim: no patch shows in the coarser one)
+@functools.lru_cache(None)
+def pial():
+    """every vessel of the skin: rows of u, v, radius; arteries and veins, first the great ones, then what is grown for each picture"""
+    k = np.load(os.path.join(WORK, '..', 'share', 'skin.npz')); o = []
+    for n in ('art', 'vein'):
+        P = to_s(k[f'l_{n}_P']); R = k[f'l_{n}_R']; off = k[f'l_{n}_off']; T = []
+        for a, b in zip(off[:-1], off[1:]): u, v, _ = lay(P[a:b]); L = np.r_[0, np.cumsum(np.hypot(np.diff(u), np.diff(v)))]; m = max(b - a, int(L[-1] / max(.06, .3 * R[a:b].min()))); t = np.linspace(0, L[-1], m); T.append(np.stack([np.interp(t, L, u), np.interp(t, L, v), np.interp(t, L, R[a:b]) * fine_end(L[-1] - t, R[b - 1], L[-1])], 1))
+        T = np.concatenate(T); o.append(T[(abs(T[:, 0]) < 56) & (abs(T[:, 1]) < 56)])
+    a, v = o; more = {}; ex = lambda T, p, s: np.concatenate([T, p]); P, Q, R = [(PL[k][0], PL[k][1], PL[k][2] * 1.06) for k in 'PQR']; more['P'] = (a, v)
+    a1 = ex(a, flat_tree(P, .42, 1.9, a, .034, .09, 3), 0); v1 = ex(v, flat_tree(P, .5, 3.0, v, .05, .14, 4), 0); more['P'] = (a1, v1)
+    a2 = ex(a1, flat_tree(Q, .13, .62, a1, .013, .035, 5), 0); v2 = ex(v1, flat_tree(Q, .16, .95, v1, .019, .05, 6), 0); more['Q'] = (a2, v2)
+    a3 = ex(a2, flat_tree(R, .042, .17, a2, .0045, .012, 7), 0); v3 = ex(v2, flat_tree(R, .05, .28, v2, .006, .017, 8), 0); more['R'] = (a3, v3); return more
+def stamp(T, u, v, px):
+    """over an even net: how deep inside a vessel (0 its edge, 1 its middle), its radius there, and how far its edge is"""
+    shape = u.shape; q = np.stack([u.ravel(), v.ravel()], 1); inside = np.zeros(len(q), F); rad = np.zeros(len(q), F); edge = np.full(len(q), 9., F)
+    for a, b in ((0, .008), (.008, .018), (.018, .04), (.04, .09), (.09, .2), (.2, .45), (.45, 3)):
+        k = (T[:, 2] >= a) & (T[:, 2] < b)
+        if not k.any(): continue
+        t = cKDTree(T[k, :2]); r = T[k, 2]; far = b * 2.4 + px * 2
+        for c in range(0, len(q), 1 << 20): d, i = t.query(q[c:c + (1 << 20)], distance_upper_bound=far); ok = np.isfinite(d); j = np.where(ok)[0]; e = d[ok] - r[i[ok]]; z = np.clip(1 - (d[ok] / np.maximum(r[i[ok]], px * .6)) ** 2, 0, 1); j += c; w = z * r[i[ok]] >= inside[j] * rad[j]; g = j[w]; inside[g] = z[w]; rad[g] = r[i[ok]][w]; edge[j] = np.minimum(edge[j], e / r[i[ok]])
+    return inside.reshape(shape), rad.reshape(shape), edge.reshape(shape)
+VEIN, ART = lin('#41202e'), lin('#8e1f18')
+def paint(k, px):
+    u0, v0, w = PL[k]; q = ((np.arange(px) + .5) / px - .5) * w; U, V = np.meshgrid(q + u0, q + v0); x, h0, g0 = ground(); h = on(h0, U, V); g = np.clip(on(g0, U, V), 0, 1).astype(F); A, B = pial()[k]; s = w / px; P3 = np.stack([U, V, 0 * U], -1).reshape(-1, 3); nz = Noise(41); fb = lambda f, n=3, o=0.: nz.fbm(P3 + o, f, n).reshape(U.shape).astype(F)
+    ia, ra, ea = stamp(A, U, V, s); ib, rb, eb = stamp(B, U, V, s); say(k, 'vessels laid')
+    # the pia: rose beige, never even; a blush where the finest vessels are too fine to see; the grooves deeper, under the thin milky skin that bridges them
+    base = lin('#cf9d86') * (1 + .13 * fb(.16, 3))[..., None] * (1 + .07 * fb(1.7, 3, 9.))[..., None]; bl = np.clip(.42 + .55 * fb(.35, 3, 31.) + .25 * fb(2.3, 2, 5.), 0, 1)[..., None]; c = base * (1 - .30 * bl) + lin('#b04f45') * .30 * bl; deep = lin('#7c4647') * (1 + .2 * fb(.5, 3, 17.))[..., None]; t = S_(.12, .85, g)[..., None]; c = c * (1 - .82 * t) + deep * .82 * t; milk = np.clip(.10 + .5 * t[..., 0] * (.5 + .5 * fb(.8, 3, 53.)), 0, .5)[..., None]
+    for ins, r, e, col, dark in ((ib, rb, eb, VEIN, .42), (ia, ra, ea, ART, .40)):
+        halo = (np.exp(-np.clip(e, 0, 9) * 1.7) * dark * np.clip(r_of(e, r, s), 0, 1))[..., None]; c = c * (1 - halo); cov = np.clip(ins * 3.2, 0, 1) * np.clip(r * 2 / s, .12, 1); q_ = (col * (.72 + .55 * np.sqrt(ins))[..., None] * (1 + .25 * fb(1.1, 2, 70.))[..., None]); thin = np.clip(1 - r / .12, 0, 1)[..., None] * .45; q_ = q_ * (1 - thin) + c * lin('#d98a78') / lin('#cf9d86') * thin; c = c * (1 - cov[..., None]) + q_ * cov[..., None]
+    c = c * (1 - .28 * milk) + lin('#b79a97') * .28 * milk
+    rel = np.maximum(ia * 0 + np.sqrt(ia) * ra * 1.05, np.sqrt(ib) * rb * .85) * (1 - .35 * g); mic = .010 * fb(1.1, 3, 90.) + (.0016 * fb(7., 2, 95.) if k != 'P' else 0) + (.0005 * fb(26., 2, 99.) if k == 'R' else 0); H_ = h + rel + mic; Q = lift(U, V, H_); du = np.gradient(Q, axis=1); dv = np.gradient(Q, axis=0); n = np.cross(dv, du); n = norm(n); n = n * np.sign(n[..., 1:2] + 1e-9)
+    return np.clip(c, 0, 1).astype(F), n.astype(F), H_.astype(F)
+def r_of(e, r, s): return np.where(e < 8, 1., 0.)
+def pack(px, npx, name='br_fold'):
+    import io; im = {}; arr = {}; meta = dict(r0=R0, maskW=MASKW, sd=SDMAX, edge=EDGE, plates=[]); web = lambda a, q: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, quality=q), b.getvalue())[1])(io.BytesIO()); D = {k: paint(k, px) for k in 'RQP'}; small = lambda a, n: np.stack([np.asarray(Image.fromarray(a[..., i]).resize((n, n), Image.BOX)) for i in range(a.shape[-1])], -1) if a.ndim == 3 else np.asarray(Image.fromarray(a).resize((n, n), Image.BOX))
+    # the finer picture lies in the coarser, and the coarser takes its tone, so that nothing changes where one passes into the other
+    for a, b in (('Q', 'R'), ('P', 'Q')):
+        (u0, v0, w0), (u1, v1, w1) = PL[a], PL[b]; n = int(round(px * w1 / w0)); i = int(round((v1 - v0 - w1 / 2 + w0 / 2) / w0 * px)); j = int(round((u1 - u0 - w1 / 2 + w0 / 2) / w0 * px)); e = np.abs((np.arange(n) + .5) / n - .5) * 2; m = (S_(1., .8, (e[None] ** 4 + e[:, None] ** 4) ** .25))[..., None].astype(F); z = (slice(i, i + n), slice(j, j + n)); C = small(D[b][0], n); D[a][0][:] *= np.clip(C.mean((0, 1)) / D[a][0][z].mean((0, 1)), .7, 1.3); D[a][0][z] = D[a][0][z] * (1 - m) + C * m; D[a][1][z] = norm(D[a][1][z] * (1 - m) + small(D[b][1], n) * m); D[a][2][z] = D[a][2][z] * (1 - m[..., 0]) + small(D[b][2], n) * m[..., 0]
+    for k in 'PQR':
+        c, n, h = D[k]; im['c' + k] = web((np.sqrt(np.clip(c, 0, 1)) * 255 + .5).astype(np.uint8), 82); n = norm(small(n, npx)); lo, hi = float(h.min()), float(h.max()); h = small(h, 256); lev = [h]
+        while len(lev[-1]) > 1: q = lev[-1]; lev.append((q[::2, ::2] + q[1::2, ::2] + q[::2, 1::2] + q[1::2, 1::2]) / 4)
+        arr['h' + k] = np.concatenate([q.astype(np.float16).view(np.uint16).ravel() for q in lev]); im['n' + k] = web((np.stack([n[..., 0] * .5 + .5, n[..., 2] * .5 + .5, 0 * n[..., 0] + .5], -1) * 255 + .5).astype(np.uint8), 88); meta['plates'].append(dict(k=k, u=PL[k][0], v=PL[k][1], w=PL[k][2], lo=lo, hi=hi)); Image.fromarray((np.sqrt(np.clip(c, 0, 1)) * 255).astype(np.uint8)).save(os.path.join(os.environ.get('BR_LOOK', '.'), f's{k}.png'))
+    sd, g = crown(); im['mask'] = web((np.stack([np.clip(sd / SDMAX, 0, 1), g, 0 * g], -1) * 255 + .5).astype(np.uint8), 92); film(os.path.join(HERE, '..', '..', 'data', name + '.bin'), arrays=arr, images=im, meta=meta)
+if __name__ == '__main__':
+    if sys.argv[1] == 'grow': grow()
+    if sys.argv[1] == 'paint': pack(int(sys.argv[2]), int(sys.argv[3]), *(sys.argv[4:5]))

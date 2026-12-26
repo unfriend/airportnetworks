@@ -26,11 +26,19 @@ export default {
         const q = clamp(vOf(max(r, 2300)) * h - .5, 0, h - 1.001), a = ((atan2(e, n) / (2 * Math.PI) * w - .5) % w + w) % w, i0 = floor(a), j0 = floor(q), f = a - i0, l = q - j0, i1 = (i0 + 1) % w; for (let c = 0; c < 3; c++) { const R = P.rgb[c]; T[c][k] = (R[j0 * w + i0] * (1 - f) + R[j0 * w + i1] * f) * (1 - l) + (R[(j0 + 1) * w + i0] * (1 - f) + R[(j0 + 1) * w + i1] * f) * l; }
       }
       // every district's mean is the land's: means over some 40 texels, 400 metres near by, two kilometres at the rim
-      for (let q = 0; q < 3; q++) { const m = blur(Float32Array.from(of, v => +(v === q)), 40, N, N); for (let c = 0; c < 3; c++) { const a = blur(A[c].map((v, k) => (of[k] === q ? v : 0)), 40, N, N), b = blur(T[c].map((v, k) => (of[k] === q ? v : 0)), 40, N, N); for (let k = 0; k < N * N; k++) if (of[k] === q) A[c][k] *= clamp((b[k] + .002 * m[k]) / (a[k] + .002 * m[k] + 1e-9), .12, 4); } }
+      for (let q = 0; q < 3; q++) { const m = blur(Float32Array.from(of, v => +(v === q)), 40, N, N); for (let c = 0; c < 3; c++) { const a = blur(A[c].map((v, k) => (of[k] === q ? v : 0)), 40, N, N), b = blur(T[c].map((v, k) => (of[k] === q ? v : 0)), 40, N, N); for (let k = 0; k < N * N; k++) if (of[k] === q) A[c][k] *= clamp((b[k] + 1e-4 * m[k]) / (a[k] + 1e-4 * m[k] + 1e-9), .05, 14); } }
       // light and dark a little harder than from up there, through the air; a field's own hue a little further from its neighbours', none redder than straw
       const Y = new Float32Array(N * N).map((_, k) => log(lum(A[0][k], A[1][k], A[2][k]) + .004)), B = blur(Y, 14, N, N), hue = new Float32Array(N * N).map((_, k) => log((A[0][k] + .003) / (A[1][k] + .003))), Hm = blur(hue, 40, N, N);
       for (let k = 0; k < N * N; k++) { const d = clamp(.30 * (Y[k] - B[k]), -.4, .4), t = exp(d), x = clamp(.45 * (hue[k] - Hm[k]), -.25, .25); A[0][k] = min(.42, A[0][k] * t * exp(.7 * x)); A[1][k] = min(.42, A[1][k] * t * exp(-.3 * x)); A[2][k] = min(.42, A[2][k] * t); }
-      return { maps: { 'evening.around': { col: F.image(N, N, (u, v, x, y) => { const k = y * N + x; return [A[0][k], A[1][k], A[2][k]]; }), q: .64 } } };
+      return { maps: { 'evening.around': { col: F.image(N, N, (u, v, x, y) => { const k = y * N + x; return [A[0][k], A[1][k], A[2][k]]; }), q: .82 } } };
+    } },
+    // the woods from above, crown by crown, for where that picture's texels grow wide: a square of 407 metres that repeats, put together of round pieces of the Prater's own wood in the photograph
+    // (air-fetch.mjs), each brought to the same mean; .5 is that mean
+    'evening.wood': { closed: false, async build(F) {
+      const { sources, blur } = await import('../../../dive3/src/models/earth-bake.mjs'), p = sources(process.argv[process.argv.indexOf('--src') + 1]).p('air-park'), b = p.box, X = 1280, Y = 1536, M = 256, w = 140, h = 186, v = [0, 0, 0], a = new Float32Array(w * h), r = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { p.at(b[3] - (1343 + y + .5) / Y * (b[3] - b[1]), b[0] + (1140 + x + .5) / X * (b[2] - b[0]), 1.2 / 111195, v); a[y * w + x] = log(lum(...v) + .002); }
+      const m = blur(a, 14, w, h), T = new Float32Array(M * M), Q = new Float32Array(M * M), R = 26; for (let i = 0; i < 420; i++) { const x0 = R + r() * (w - 2 * R - 1), y0 = R + r() * (h - 2 * R - 1), x1 = floor(r() * M), y1 = floor(r() * M); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const q = max(0, 1 - (x * x + y * y) / (R * R)) ** 2, k = floor(y0 + y) * w + floor(x0 + x), o = ((y1 + y + M) % M) * M + (x1 + x + M) % M; T[o] += q * (a[k] - m[k]); Q[o] += q * q; } }
+      return { maps: { 'evening.wood': { col: F.image(M, M, (u, v, x, y) => { const k = y * M + x, g = clamp(.5 * exp(1.25 * T[k] / Math.sqrt(Q[k]))); return [g, g, g]; }, { raw: true }), q: .6 } } };
     } },
   },
 };

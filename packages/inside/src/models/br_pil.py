@@ -4,7 +4,7 @@ from br_wall import *
 from br_cell import cell
 from skimage import measure
 import numba as nb
-BOXN = (-43., 43., -34., 34., -9.5, 5.5); GLIA_, HERO, BOUT = 0, 1, 2; NPIL = os.path.join(WORK, 'pil.npz')
+BOXN = (-53., 51., -41., 41., -9.5, 5.5); GLIA_, HERO, BOUT = 0, 1, 2; NPIL = os.path.join(WORK, 'pil.npz')
 # (a micrometre of line a cubic micrometre: axons about 4 in mouse cortex, a little less in ours; dendrites about .4; radii: thin human axons .1 to .15, their swellings .25 to .45)
 AXON, DEND = 3.0, .30
 WAY = np.load(os.path.join(WORK, 'way.npz')); _W = WAY['W'] - THORN; _W = _W[(np.abs(_W[:, 0]) < 70) & (np.abs(_W[:, 1]) < 60)]
@@ -15,7 +15,7 @@ def hero_skin():
     z = np.load(os.path.join(WORK, 'arm.npz')); return z['P'] - THORN, z['N']
 class Skin:
     """how far a place lies outside the measured cell's skin (inside: under nought)"""
-    def __init__(s): s.P, s.N = hero_skin(); s.t = cKDTree(s.P); H = cell('neuron_hi')[0]; q = H.pos - THORN; k = (np.abs(q[:, 0]) < 50) & (np.abs(q[:, 1]) < 40) & (np.linalg.norm(q, axis=1) > 12); s.P2, s.N2 = q[k], H.nrm[k]; s.t2 = cKDTree(s.P2)
+    def __init__(s): s.P, s.N = hero_skin(); s.t = cKDTree(s.P); H = cell('neuron_hi')[0]; q = H.pos - THORN; k = (np.abs(q[:, 0]) < 60) & (np.abs(q[:, 1]) < 48) & (np.linalg.norm(q, axis=1) > 12); s.P2, s.N2 = q[k], H.nrm[k]; s.t2 = cKDTree(s.P2)
     def near(s, X, k=8, sig=.10): d, i = s.t.query(X, k=k, workers=2); w = np.exp(-((d - d[:, :1]) / sig) ** 2); return ((((X[:, None] - s.P[i]) * s.N[i]).sum(2)) * w).sum(1) / w.sum(1)
     def far(s, X): d, i = s.t2.query(X, workers=2); return np.where(d < 4, ((X - s.P2[i]) * s.N2[i]).sum(1), d)
 # ---------------------------------------------------------------------------------- who is there --
@@ -180,21 +180,29 @@ def dots(S, P, r, col, kind, sub=1):
     b = ball(sub); E = np.tile(np.eye(3)[None], (len(P), 1, 1)); S.copies(b, P + THORN, E[:, 0], E[:, 1], E[:, 2], np.broadcast_to(r, (len(P),)).astype(float), np.broadcast_to(np.asarray(col, F), (len(P), 3)), kind)
 def pool(c, P, h):
     """the light gathers about the touch and falls off round it, into the warm dark of the plates before"""
-    q = P - THORN; d = np.hypot(q[:, 0] + .2, (q[:, 1] - .1) * 1.15); w = (.30 + .70 * S_(9.5, 2.2, d))[:, None]; dk = S_(.25, 5.5, -q[:, 2] - .15 * d)[:, None] * .8; c = c * w * (1 - dk) + DARK * (dk + (1 - w) * .5) * .6; return np.maximum(c, DARK * .35)
+    q = P - THORN; d = np.hypot(q[:, 0] + .2, (q[:, 1] - .1) * 1.15); w = (.42 + .58 * S_(15, 2.4, d))[:, None]; dk = S_(.25, 5.5, -q[:, 2] - .15 * d)[:, None] * .8; c = c * w * (1 - dk) + DARK * (dk + (1 - w) * .5) * .6; return np.maximum(c, DARK * .35)
 def strands(S, pl, m=1.5):
     """the same tissue from further off: every line in the round, broken off where the cut stands"""
     z = pil(); col, kind = hues(z); x0, y0 = pl.x - THORN[0], pl.y - THORN[1]
     def lay(P, R, j, lab, sides, kd):
-        l = lab[j]; q = np.hypot(P[:, 0], P[:, 1]); L0 = l.astype(np.int64); top = lie(P[:, 0], P[:, 1]) + (u_(L0, 71) - .5) * .3; out = S_(3.2, 6.5, q); d_ = top - R - P[:, 2]; P = P.copy(); P[:, 2] -= out * (np.logaddexp(0, -d_ / .9) * .9) * (.8 + .4 * u_(L0, 72)); top = top + out * 3; far = np.hypot(P[:, 0] + 2, P[:, 1] * 1.15); k = (u_(L0, 74) > S_(5, 24, far) ** .7) & (np.abs(P[:, 0] - x0) < pl.w / 2 + m) & (np.abs(P[:, 1] - y0) < pl.h / 2 + m) & (P[:, 2] + R * .4 < top) & (P[:, 2] > top - 7.5); i, o, f = runs(k, j); lf = l[i[f]].astype(np.int64); g_ = u_(lf, 73); c = col[lf] * (np.where(g_ > .93, 1.25, .16 + .42 * g_ ** 2) * np.where(kind[lf] == 1, 1.35, 1.))[:, None]; c = (c * .72 + c.mean(1, keepdims=True) * .28) * np.array([1.16, .92, .98]); W = (P[i] + THORN, o, R[i]); S.lines(W, sides, c, kd); e = np.r_[i[o[:-1]], i[o[1:] - 1]]; n = len(e); b = ball(1); I3 = np.tile(np.eye(3)[None], (n, 1, 1)); S.copies(b, P[e] + THORN, I3[:, 0], I3[:, 1], I3[:, 2], R[e] * .99, np.tile(c * .8, (2, 1)), kd)
+        l = lab[j]; q = np.hypot(P[:, 0], P[:, 1]); L0 = l.astype(np.int64); top = lie(P[:, 0], P[:, 1]) + (u_(L0, 71) - .5) * .3; out = S_(3.2, 6.5, q); d_ = top - R - P[:, 2]; P = P.copy(); P[:, 2] -= out * (np.logaddexp(0, -d_ / .9) * .9) * (.8 + .4 * u_(L0, 72)); top = top + out * 3; far = np.hypot(P[:, 0] + 2, P[:, 1] * 1.15); k = (u_(L0, 74) > .8 * S_(14, 46, far)) & (np.abs(P[:, 0] - x0) < pl.w / 2 + m) & (np.abs(P[:, 1] - y0) < pl.h / 2 + m) & (P[:, 2] + R * .4 < top) & (P[:, 2] > top - 7.5); i, o, f = runs(k, j); lf = l[i[f]].astype(np.int64); g_ = u_(lf, 73); c = col[lf] * (np.where(g_ > .93, 1.25, .16 + .42 * g_ ** 2) * np.where(kind[lf] == 1, 1.35, 1.))[:, None]; c = (c * .72 + c.mean(1, keepdims=True) * .28) * np.array([1.16, .92, .98]); W = (P[i] + THORN, o, R[i]); S.lines(W, sides, c, kd); e = np.r_[i[o[:-1]], i[o[1:] - 1]]; n = len(e); b = ball(1); I3 = np.tile(np.eye(3)[None], (n, 1, 1)); S.copies(b, P[e] + THORN, I3[:, 0], I3[:, 1], I3[:, 2], R[e] * .99, np.tile(c * .8, (2, 1)), kd)
     j = np.repeat(np.arange(len(z['off']) - 1), np.diff(z['off'])); thick = z['kind'][j] == 1
     for q, sd in ((thick, 12), (~thick, 7)): lay(z['P'][q].astype(float), z['R'][q].astype(float), j[q], z['lab'], sd, 1 if sd > 9 else 5)
     n = len(z['Sl']); lay(z['SP'].reshape(-1, 3).astype(float), z['SR'].ravel().astype(float), np.repeat(np.arange(n), 9), z['Sl'], 7, 1); t = np.arange(len(z['BP'])); lay(z['BP'], z['BR'], 0 * t, np.array([BOUT]), 9, 5)
 def dusk(c, P, h):
     """plate E's dark: what lies deep goes under, what is far from the thorn stands back"""
-    q = P - THORN; d = np.hypot(q[:, 0], q[:, 1] * 1.1); dp = lie(q[:, 0], q[:, 1]) - q[:, 2]; t = np.clip(S_(.2, 5., dp) * .86 + .0, 0, .9)[:, None]; near = S_(23, 8, d)[:, None]; w = .45 + .45 * near; old = S_(0, 1, (-10 - P[:, 2]) / 68.)[:, None] * .9; big = np.clip((P[:, 2:3] < THORN[2] - 9.5) * 1., 0, 1); t = t * (1 - big) * (.35 + .65 * near) + old * big; w = np.where(big > 0, 1, w); return c * (1 - t) * w + DARK * (t * .75 + .1)
+    q = P - THORN; d = np.hypot(q[:, 0], q[:, 1] * 1.1); dp = lie(q[:, 0], q[:, 1]) - q[:, 2]; t = np.clip(S_(.2, 5., dp) * .86 + .0, 0, .9)[:, None]; near = S_(36, 9, d)[:, None]; w = .34 + .46 * near; old = S_(0, 1, (-10 - P[:, 2]) / 68.)[:, None] * .9; big = np.clip((P[:, 2:3] < THORN[2] - 9.5) * 1., 0, 1); t = t * (1 - big) * (.35 + .65 * near) + old * big; w = np.where(big > 0, 1, w); return c * (1 - t) * w + DARK * (t * .75 + .1)
+def gap_line(C):
+    """the middle line of the gap between the thorn and its swelling on the cut's plane, for what stands there in the story (sets/br_syn.js): data/br_syn.bin, mid: s, x, y (nanometres from the thorn), its lean"""
+    k = int(round((0 - C.lo[2]) / C.h - .5)); a, o, s = C.l1[:, :, k], C.l2[:, :, k], C.s[:, :, k]; on = ((a == HERO) & (o == BOUT)) | ((a == BOUT) & (o == HERO)); x = C.lo[0] + (np.arange(C.n[0]) + .5) * C.h; y = C.lo[1] + (np.arange(C.n[1]) + .5) * C.h; X, Yy = [], []
+    for i in np.where(abs(x - PSD[0]) < .5)[0]:
+        j = np.where(on[i] & (s[i] < C.h * 1.2))[0]
+        if len(j): X.append(x[i]); Yy.append(np.average(y[j], weights=1 / (s[i, j] + 1e-4)))
+    X, Yy = np.array(X), np.array(Yy); f = np.polynomial.chebyshev.Chebyshev.fit(X, Yy, 9); print('the gap runs from', X.min().round(3), 'to', X.max().round(3), 'um; off the smooth line', np.abs(f(X) - Yy).max().round(4)); q = np.linspace(X.min(), X.max(), 1201); w = f(q); L = np.r_[0, np.cumsum(np.hypot(np.diff(q), np.diff(w)))]; L -= np.interp(PSD[0], q, L); t = np.linspace(L[0], L[-1], 129); xx, yy = np.interp(t, L, q), np.interp(t, L, w); b = np.arctan2(np.gradient(yy), np.gradient(xx))
+    film(os.path.join(HERE, '..', '..', 'data', 'br_syn.bin'), arrays={'mid': np.stack([t * 1e3, xx * 1e3, yy * 1e3, -b], 1).astype(np.float32).ravel()}, meta={'gap': 20})
 def fine(k, px, ss=2, ao=16, keys=6):
     pl = plate(k, px); S = Soup(); m = pl.w * .04 + .05; X0, X1, Y0, Y1 = pl.x - THORN[0] - pl.w / 2 - m, pl.x - THORN[0] + pl.w / 2 + m, pl.y - THORN[1] - pl.h / 2 - m, pl.y - THORN[1] + pl.h / 2 + m
-    o = dict(F=dict(h=.024, up=.5, deep=.62, step=.035, wild=1), G=dict(h=.0075, up=.03, deep=.17, step=.012), H=dict(h=.0026, up=.02, deep=.15, step=.005))[k]; C = Cut(X0, X1, Y0, Y1, **o); ax = lambda a: C.kind[a] == 2; mosaic(S, C, raw=.45 if k == 'F' else .03); strands(S, pl) if k == 'F' else None; g = np.random.default_rng(9)
+    o = dict(F=dict(h=.034, up=.5, deep=.62, step=.04, wild=1), G=dict(h=.0075, up=.03, deep=.17, step=.012), H=dict(h=.0026, up=.02, deep=.15, step=.005))[k]; C = Cut(X0, X1, Y0, Y1, **o); gap_line(C) if k == 'H' else None; ax = lambda a: C.kind[a] == 2; mosaic(S, C, raw=.45 if k == 'F' else .03); strands(S, pl) if k == 'F' else None; g = np.random.default_rng(9)
     # the small bags of messenger in every swelling: 40 nanometres across, crowded where ours touches the thorn
     BL = C.lines; tb = cKDTree(BL[0][BL[4] > 0]) if (BL[4] > 0).any() else None; lb = BL[2][BL[4] > 0]; free = lambda q, s: (s > .034) * (C.at(q, C.m) > .024)
     def bags(q, a, s):

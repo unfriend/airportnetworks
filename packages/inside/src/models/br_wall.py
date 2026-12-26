@@ -140,7 +140,7 @@ def ground(S, pl, base, amp, r, seed=3, res=None, deep=0., kinds=None):
 ZT = .3                                   # (the plane the lines of sight are told by: the thorn's own)
 THORN = np.array([110.1, -774.6, ZT])     # (the giver's touch point 339, turned with the cell: notes/br_cell.md)
 #         middle x, y, width, height, how far under the plane its lowest point, how far over it its highest (micrometres)
-PLATES = {'A': (0, -1650, 9000, 5400), 'B': (70, -820, 2640, 1980), 'C': (72, -745, 760, 570), 'D': (88, -770, 224, 168), 'E': (109, -774.6, 64, 48), 'F': (110.1, -774.6, 18, 13.5), 'G': (110.1, -774.6, 5.4, 4.05), 'H': (110.1, -774.6, 1.6, 1.2)}
+PLATES = {'Z': (0, -7600, 28000, 20000), 'A': (0, -1650, 9000, 5400), 'B': (70, -820, 2640, 1980), 'C': (72, -745, 760, 570), 'D': (88, -770, 224, 168), 'E': (109, -774.6, 96, 72), 'F': (110.1, -774.6, 27, 20.25), 'G': (110.1, -774.6, 5.4, 4.05), 'H': (110.1, -774.6, 1.6, 1.2)}
 def plate(k, px): x, y, w, h = PLATES[k]; return Plate(x, y, w, h, px, ZT)
 def keep(k, R, px):
     c, n, h, kind = R; np.savez(os.path.join(WORK, f'plate_{k}.npz'), c=c.astype(np.float16), n=n.astype(np.float16), h=h.astype(F), kind=kind, px=px); say(f'plate {k} kept')
@@ -167,14 +167,27 @@ def nest(P):
         m = edge_of(((np.arange(w) + .5) / w - .5)[None], ((np.arange(h) + .5) / h - .5)[:, None])[..., None]; si, sj = slice(max(i0, 0), i1), slice(max(j0, 0), j1); m = m[max(-j0, 0):, max(-i0, 0):]
         for q in ('c', 'n', 'h'): z = shrink(B[q], w, h); z = z if z.ndim == 3 else z[..., None]; z = z[max(-j0, 0):, max(-i0, 0):]; t = A[q][sj, si]; t3 = t if t.ndim == 3 else t[..., None]; k = z.shape[0], z.shape[1]; t3 = t3[:k[0], :k[1]]; o = t3 * (1 - m[:t3.shape[0], :t3.shape[1]]) + z[:t3.shape[0], :t3.shape[1]] * m[:t3.shape[0], :t3.shape[1]]; A[q][sj.start:sj.start + o.shape[0], si.start:si.start + o.shape[1]] = o if t.ndim == 3 else o[..., 0]
     return P
-def packed(name, px, qual=(80, 82), npx=None, folder=None):
+def front(q, w, h, tris, net=620):
+    """what stands before the depths of a plate, as true skin in the round: the picture's own heights as a net, torn where one thing ends and a farther one begins, then thinned out; with it the
+    depths behind, smooth (far), and where in the picture the skin lies (on). Seen straight on it looks like the picture itself; to two eyes, or a moving one, every branch has its place"""
+    H = q['h']; ny_, nx_ = H.shape; none = q['kind'] == 255; lo = np.percentile(H[~none], .05); H = np.where(none, lo, H); H = ndimage.median_filter(H, 3); nx = min(net, nx_); ny = int(round(nx * h / w)); jj = ((np.arange(ny) + .5) / ny * ny_).astype(int); ii = ((np.arange(nx) + .5) / nx * nx_).astype(int); G = H[np.ix_(jj, ii)].astype(float); c = w / nx
+    s = ndimage.zoom(G, .25, order=1); f = ndimage.percentile_filter(s, 12, size=max(5, int(nx / 4 / 9))); f = ndimage.gaussian_filter(np.minimum(f, ndimage.gaussian_filter(f, 4)), 4); far = np.asarray(Image.fromarray(f.astype(np.float32)).resize((nx, ny), Image.BILINEAR)); go = G - far > w * .010
+    a = np.arange(nx * ny).reshape(ny, nx); A_, B_, C_, D_ = a[:-1, :-1].ravel(), a[:-1, 1:].ravel(), a[1:, :-1].ravel(), a[1:, 1:].ravel(); T = np.concatenate([np.stack([A_, C_, B_], 1), np.stack([B_, C_, D_], 1)]); g = G.ravel()[T]; T = T[(np.ptp(g, axis=1) < 2.4 * c) & go.ravel()[T].any(1) & ~none[np.ix_(jj, ii)].ravel()[T].any(1)]
+    X, Y = np.meshgrid((np.arange(nx) + .5) / nx * w, (np.arange(ny) + .5) / ny * h); m = pieces(Mesh(np.stack([X.ravel(), -Y.ravel(), G.ravel()], 1), T), 40); n0 = m.tris; m = simplify(m, tris, 4., plain=True) if m.tris > tris else m; m = pieces(m, 12); e = Scene([m]).e; X, Y = np.meshgrid((np.arange(nx_) + .5) / nx_ * w, (np.arange(ny_) + .5) / ny_ * h); O = np.stack([X.ravel(), -Y.ravel(), np.full(X.size, G.max() + 9)], 1).astype(F); D = np.zeros_like(O); D[:, 2] = -1
+    on = (e.run(O, D, query='DISTANCE') < 1e6).reshape(X.shape); say('  before the depths', n0, '->', m.tris, 'triangles over', round(float(on.mean()), 2)); return m, f, on
+def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000):
     """data/<name>.bin: the plates' pictures (colour as its square root; the way of the skin and how far it stands out), and what they are"""
-    import io; ks = [k for k in PLATES if os.path.exists(os.path.join(WORK, f'plate_{k}.npz'))]; P = nest({k: take(k) for k in ks}); im = {}; meta = {'zt': ZT, 'pitch': PITCH, 'plates': []}
+    import io; ks = [k for k in PLATES if os.path.exists(os.path.join(WORK, f'plate_{k}.npz'))]; P = nest({k: take(k) for k in ks}); im = {}; arr = {}; meta = {'zt': ZT, 'pitch': PITCH, 'plates': []}
     for k in ks:
         q = P[k]; x, y, w, h = PLATES[k]; W, H = px, int(round(px * h / w)); c = np.sqrt(np.clip(shrink(q['c'], W, H), 0, 1)); f = lambda a, **o: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, **o), b.getvalue())[1])(io.BytesIO()); im[f'c{k}'] = f((c * 255 + .5).astype(np.uint8), quality=qual[0])
-        W2 = npx or px // 2; H2 = int(round(W2 * h / w)); hh = q['h']; none = q['kind'] == 255; real = hh[~none]; lo, hi = np.percentile(real, .05), np.percentile(real, 99.95); hs = np.clip((shrink(np.where(none, lo, hh), W2, H2) - lo) / (hi - lo), 0, 1); n = norm(shrink(q['n'], W2, H2)); there = shrink((~none).astype(F), W2, H2)
-        im[f'n{k}'] = f((np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.where(there > .5, .06 + .94 * hs, 0)], -1) * 255 + .5).astype(np.uint8), quality=qual[1]); meta['plates'].append({'k': k, 'x': x, 'y': y, 'w': w, 'h': h, 'lo': float(lo - (hi - lo) * .06 / .94), 'hi': float(hi)})
-    film(os.path.join(folder or os.path.join(HERE, '..', '..', 'data'), name + '.bin'), images=im, meta=meta)
+        W2 = npx or px // 2; H2 = int(round(W2 * h / w)); hh = q['h']; none = q['kind'] == 255; far = on = None
+        if k in 'BCDEFGH': m, far, on = front(q, w, h, tris); far_ = np.asarray(Image.fromarray(far.astype(np.float32)).resize(hh.shape[::-1], Image.BILINEAR)); hh = np.where(on, hh, far_)
+        real = hh[~none]; lo, hi = np.percentile(real, .05), np.percentile(real, 99.95)
+        if far is None: far = ndimage.gaussian_filter(np.where(none, np.median(real), hh), hh.shape[1] / 90); far = np.asarray(Image.fromarray(far.astype(np.float32)).resize((155, int(round(155 * h / w))), Image.BILINEAR)); hh = np.asarray(Image.fromarray(far).resize(hh.shape[::-1], Image.BILINEAR)); lo, hi = float(far.min()) - 1, float(far.max()) + 1; arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
+        else: lo = min(lo, float(far.min())); hi = max(hi, float(m.pos[:, 2].max())); m = cache_order(m); arr['q' + k] = np.clip((m.pos * [1 / w, -1 / h, 1 / (hi - lo)] - [0, 0, lo / (hi - lo)]) * 65535 + .5, 0, 65535).astype(np.uint16).ravel(); arr['i' + k] = m.idx.astype(np.uint32).ravel(); arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
+        n = norm(shrink(q['n'], W2, H2)); there = shrink((~none).astype(F), W2, H2); fore = shrink(((on if on is not None else none * False) & ~none).astype(F), W2, H2)
+        im[f'n{k}'] = f((np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, there * (.5 + .5 * fore)], -1) * 255 + .5).astype(np.uint8), quality=qual[1]); meta['plates'].append({'k': k, 'x': x, 'y': y, 'w': w, 'h': h, 'lo': float(lo), 'hi': float(hi), 'far': list(far.shape[::-1]), 'front': bool(on is not None)})
+    film(os.path.join(folder or os.path.join(HERE, '..', '..', 'data'), name + '.bin'), arrays=arr, images=im, meta=meta)
 
 # ------------------------------------------------------------------- what stands on each --
 BOX = (-4750, 4750, -4600, 150, -125, -5)
@@ -225,7 +238,17 @@ def threads(S, pl, z0, z1, n, seed, col, rad=(.16, .30), every=(4, 9), big=(.38,
     """thin bare axons with their swellings, the boutons, strung along them"""
     r = rng(seed); O = np.stack([r.uniform(pl.x - pl.w / 2 - m, pl.x + pl.w / 2 + m, n), r.uniform(pl.y - pl.h / 2 - m, pl.y + pl.h / 2 + m, n), r.uniform(z0, z1, n)], 1); D = norm(r.normal(size=(n, 3)) * [1, 1, .35]); L = length or pl.w * 1.2; ra = r.uniform(*rad, n); W = walks(O - D * L / 2, D, L, ra, ra, D, .008, .05, .45 if pl.w < 100 else .8, mix_(np.arange(n), seed), 1); P, off, R, T, key = W; n_ = np.diff(off); st = .45 if pl.w < 100 else .8; k = (np.arange(len(P)) - np.repeat(off[:-1], n_)) * st; ev = np.repeat(r.uniform(*every, n), n_); x = k / ev + np.repeat(r.random(n), n_); j = np.floor(x); f = (x - j - .5 + .5 * (u_(j, np.repeat(key, n_)) - .5)) * ev; b = big[0] + (big[1] - big[0]) * u_(j, np.repeat(key, n_), 3); on = u_(j, np.repeat(key, n_), 4) < .8; R = np.maximum(R, np.where(on, b * np.exp(-(f / (b * 1.25)) ** 2), 0)); P[:, 2] = z1 - np.abs(z1 - P[:, 2]); S.lines((P, off, R, T, key), sides, np.asarray(col) * r.uniform(.7, 1.1, (n, 1)), 5); return W
 TILES = dict(A=(4, 2), B=(2, 2), C=(2, 1))
+def gyrus(px):
+    """plate Z: the whole crown cut across, down to the grooves' floors, from the giver's folds (br_skin.py): grey rind, white core, its tones those of plate A by depth"""
+    from br_skin import Left, to_g
+    A = take('A'); pa = PLATES['A']; h_, w_ = A['h'].shape; X, Y = np.meshgrid((np.arange(w_) + .5) / w_ - .5, .5 - (np.arange(h_) + .5) / h_); d = down(np.stack([(pa[0] + X * pa[2]).ravel(), (pa[1] + Y * pa[3]).ravel(), np.zeros(X.size)], 1))[0].reshape(X.shape); k = A['kind'] != 255; e = np.linspace(0, 4600, 70); pal = np.stack([[np.mean(A['c'][..., c][k & (abs(d - q) < 60)]) if (k & (abs(d - q) < 60)).sum() > 200 else np.nan for q in e] for c in range(3)], 1); ok = np.isfinite(pal[:, 0]); pal = np.stack([np.interp(e, e[ok], pal[ok, c]) for c in range(3)], 1); pal = ndimage.gaussian_filter1d(pal, 1, axis=0)
+    H = Left(); x, y, w, h = PLATES['Z']; py = int(round(px * h / w)); X, Y = np.meshgrid(x + ((np.arange(px) + .5) / px - .5) * w, y + (.5 - (np.arange(py) + .5) / py) * h); lift_ = np.where(abs(X) < 5000, 0, 0); G = to_g(np.stack([X.ravel() / 1e3, (Y.ravel() - lift_.ravel()) / 1e3, np.zeros(X.size)], 1)); f = H.at(H.phi, G).reshape(X.shape); hu = H.at(H.hull, G).reshape(X.shape); near = S_(5200, 3800, abs(X)) * S_(-6000, -4000, Y); dd = down(np.stack([X.ravel(), Y.ravel(), np.zeros(X.size)], 1))[0].reshape(X.shape); q = (-f * 1e3) * (1 - near) + dd * near
+    nz = Noise(77); P = np.stack([X, Y, 0 * X], -1).reshape(-1, 3) / 1e3; gx, gy = np.gradient(ndimage.gaussian_filter(q, 4))[::-1]; a = np.arctan2(gy, gx); s1 = nz.fbm(P * [1, 1, 1], 2.1, 3).reshape(X.shape); r = rng(4); g = r.normal(size=X.shape); lines = np.zeros_like(g)
+    for t in np.linspace(-14, 14, 15): lines += ndimage.map_coordinates(g, [np.arange(py)[:, None] + t * np.sin(a) * np.sign(gy * 0 + 1), np.arange(px)[None] + t * np.cos(a)], order=1, mode='wrap')
+    lines /= 15 ** .5; c = np.stack([np.interp(q + 90 * s1, e, pal[:, i]) for i in range(3)], -1) * (1 + .10 * lines + .05 * g + .08 * s1)[..., None]; csf = q < 0; c = np.where(csf[..., None], lin('#2c1416') * (1 + .5 * s1[..., None]), c); c *= (1 - .55 * np.exp(-np.abs(q) / 90) * (1 - near))[..., None]
+    n = np.zeros((py, px, 3), F); n[..., 2] = 1; n[..., 0] = np.clip(.10 * lines, -.4, .4); kind = np.where((hu > -1.2) & csf | (dd < 0) & (abs(X) < 5000), 255, 1).astype(np.uint8); return [np.clip(c, 0, None).astype(F), norm(n).astype(F), np.where(csf, -260., 6 * lines - 12).astype(F), kind]
 def make(k, px, ss=2, **o):
+    if k == 'Z': return gyrus(px)
     if k in 'FGH': from br_pil import fine; return fine(k, px, ss)
     pl = plate(k, px); nx, ny = TILES.get(k, (1, 1))
     if nx * ny == 1: return tile(k, pl, pl, ss, **o)
