@@ -116,7 +116,7 @@ export default {
     // over one another at full length they were a smear, and so was the picture from the air, whose roofs lay flat among trees that stood)
     'park.west': { closed: false, build(F) {
       const c = [WEST.e + WEST.w / 2, WEST.n - WEST.w / 2], S = sunOver(c, WEST.w / 2 + 6, 2700, .45), M = 1536, turf = (e, n) => { const g = ground(e, n, .6), y = .3 * g[0] + .6 * g[1] + .1 * g[2], k = Math.max(T(.13, .085, y), T(.16, .11, y) * T(.8, 1.1, g[0] / g[1])), a = f(e, n, 46, 2, 51), b = f(e, n, 8, 2, 52), r = f(e, n, 1.5, 2, 53);
-        return k > 0 ? mix3(g, mul(mix3([.100, .154, .040], [.166, .184, .064], clamp(.45 + .8 * a + .35 * b)), 1 + .10 * b + .16 * r), .86 * k) : mul(g, 1 + .08 * r); };
+        return k > 0 ? mix3(g, mul(mix3([.078, .150, .034], [.118, .174, .046], clamp(.45 + .8 * a + .35 * b)), 1 + .10 * b + .16 * r), .86 * k) : mul(g, 1 + .08 * r); };
       const P = F.image(M, M, (u, v) => { const e = WEST.e + WEST.w * u, n = WEST.n - WEST.w * v, t = .13, g = [0, 0, 0]; let q = 0, a = 0; for (const [i, j] of [[-1, -1], [1, 1]]) { const p = turf(e + i * t, n + j * t); for (let k = 0; k < 3; k++) g[k] += p[k] / 2; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e - c[0] + i * t, n - c[1] + j * t); q += w[0] / 4; a += w[1] / 4; }
         return g.map(v => v * mix(1, a, .8)).concat(mix(1, q, .82)); });
       P.repeat = false; return { maps: { 'park.west': { col: P, q: .7 } } };
