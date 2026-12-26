@@ -136,8 +136,10 @@ none. The body figure turns to glass while the switch is on.
   exception the owner allowed here too (26 December 2026: "we can use it here too"): the published H01 nerve cell (Shapson-Coe et al., Science
   2024, CC BY 4.0), credited, said to be of another person's temporal cortex, its tissue removed in an operation; the cells round it are
   grown by us and said to be. No placenta, no GTEx.
-- British English on the panel; one card a size: a title of at most four words, two sentences, up to three numbers, one line on what is
-  measured and what is drawn.
+- British English on the panel; one card a size: a title of at most four words, at most three short sentences (175 letters), one fact in one line, one line on what is
+  measured and what is drawn (66 letters); who measured it stands behind *Sources*. How wide the view is the ladder alone says, so there are never two numbers called *across*.
+- The panel says one thing at a time and what comes next: one large button (*Go on: the nucleus*), *Back* beside it; what means nothing where one stands is not there; the rest waits behind *Options*,
+  *Sources* and *More organs*, which take the words' place while they are open. On a ride it stands still (it says where one is going), so nothing of it is painted while the view moves; moved by hand, only its title follows.
 - Look, name the worst thing, mend it, look again: at least three rounds a part, at full size and zoomed in; then frames one after the other
   over every hand-over; then a headset's view (`--headset`).
 - Pictures and downloads stay outside the repository.
@@ -180,12 +182,13 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
 | `opens` | which param opens the figure on the way there: `open` (as it is), `head`, `skull`, `arm` |
 | `rest` | the lw at which a first press on the organ rests (else `hand` + .22) |
 | `forks` | `{ <name>: { from: lw, keys } }`: another end, leaving the way at `from` |
-| `stops` | `{ <name>: lw }`, `'<fork>/<name>'` for one on a fork: places to rest at, a chip each (`stop.<organ>.<name>` in `text.json`) |
-| `cards` | `[[from lw, key, fork], ...]`: which card the panel shows from there down: `card.<key>.title`, `card.<key>.text` (two sentences, at most 35 words), `card.<key>.n1` to `.n3` (*name \| number*), `card.<key>.is` (what is measured, what is drawn). Above the first of them the organ's own: `card.<organ>.*` |
+| `stops` | `{ <name>: lw }`, `'<fork>/<name>'` for one on a fork: places to rest at, where *Go on* leads and the ladder has its dots: `stop.<organ>.<name>` in `text.json` its short name on the ladder (12 letters), `to.<organ>.<name>` as it is said on the button |
+| `cards` | `[[from lw, key, fork], ...]`: which card the panel shows from there down: `card.<key>.title`, `card.<key>.text`, `card.<key>.fact` (*One cell: about 25 µm across*), `card.<key>.is` (what is measured, what is drawn), `card.<key>.src` (who measured it, a line each). It begins where its thing fills a fifth of the picture, never before; Above the first of them the organ's own: `card.<organ>.*` |
 | `building` | `true` while the way ends at the organ: the panel then lists it under *See it close*. Take it out when the first level below stands |
 | `look` | `[round, down, up]`: how far one may turn by hand deep inside (degrees; else 32, 20, 20) |
 | `size` | `{ w, m }`: the branch's size in each figure, within 8 % |
 | `on` | `'arm'`: it hangs on the limb's pose, not on the trunk (then SITE and `face` are the resting arm's; the pose comes from `ROOT.<w>.arm`) |
+| `tags` | `{ <stop>: [[set, [x, y, z], word, side, dy], ...] }`: up to three names on the things themselves at a stop (`sets/tags.js`): the set of the way's wing it belongs to, the place in that set's own frame, `tag.<word>` in `text.json`, its side (-1 left, 1 right) and how much higher it stands (view units) |
 
 `node packages/inside/src/test-tree.mjs -v` walks every rail and 240 ways between places, and rides them: it fails on a corner, a leap, a rail that widens, and a speed above AUTHORING 21.4's.
 

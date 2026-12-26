@@ -25,9 +25,9 @@ netSmallSet.bits = function* (K, o) {
     for (let h = 0; h < N; h++) { const y = turn + (h - (N - 1) / 2) * .34, flat = 1.25 / (1 + .8 * s / far), z = (.85 + .25 * rnd()) * flat, T = f => [0, 1, 2].map(i => t[i] + f * (up[i] * z + x[i] * y)), j = 4 * k, E = th.at, w = one * (.045 + .035 * N) * (h ? .7 : 1); E.iA.set([...p, w], j); E.iB.set([...q, w], j); E.iTa.set([...T(1), 0], j); E.iTb.set([...T(-1), 0], j); E.iOa.set([...ca, 0], j); E.iOb.set([...cb, 0], j); E.iCol.set([255, 255, 255, NETKIT.b8(.10 + .16 * N)], j); E.iAux.set([0, 255, 255 * Math.min(.6, when([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])), 255 * rnd()], j); E.iSee[k] = 255; E.iMid.set([255 * D.nodes[a][6], 255 * D.nodes[b][6], 0, 0], j); link[k++] = l; }
   } }
   yield true;
-  const say = NETKIT.names(set, n, U, { ride, uniforms: more, head: HEAD, high: .046, move: 'P.x += iAux.z * uPull;' }), weight = i => .84 + .16 * Math.sqrt(G.deg[i] / most);
+  const say = NETKIT.names(set, n, U, { ride, uniforms: more, head: HEAD, high: .047, move: 'P.x += iAux.z * uPull;' }), weight = i => .84 + .16 * Math.sqrt(G.deg[i] / most);
   // which names find room at a width: the best joined first, each beside its pearl and never on another name or pearl; the others wait until one comes nearer. vu: lengths of the machine in a view unit; free: a name may change its side
-  const side = new Int8Array(n), want = new Float32Array(n), got = new Float32Array(n), order = [...pos.keys()].slice(0, n).sort((a, b) => G.deg[b] - G.deg[a]), wide = D.nodes.map(q => .20 + .39 * q[0].length); let fitted = 0, light = weight, first = -1, high = .046;      // (high: a name's line, view units; larger in a headset, which draws fewer dots to a degree)
+  const side = new Int8Array(n), want = new Float32Array(n), got = new Float32Array(n), order = [...pos.keys()].slice(0, n).sort((a, b) => G.deg[b] - G.deg[a]), wide = D.nodes.map(q => .20 + .45 * q[0].length); let fitted = 0, light = weight, first = -1, high = .046;      // (high: a name's line, view units; larger in a headset, which draws fewer dots to a degree)
   const put = new Float32Array(4 * n); let laid = 0;      // (the names laid so far: left, right, below, above)
   function fits(i, s, h, force) {
     const R0 = size(i) * (i === first ? 1.7 : 1.2), w = wide[i] * h, flat = s === 1 || s === -1, l = pos[3 * i] + (s === 1 ? R0 + .2 * h : s === -1 ? -R0 - .2 * h - w : -.5 * w), r = l + w, lo = pos[3 * i + 1] + (flat ? 0 : Math.sign(s) * (R0 + .42 * h)) - .34 * h, hi = lo + .68 * h, j = 4 * laid;
@@ -55,7 +55,7 @@ netSmallSet.bits = function* (K, o) {
     update(S, t, dt) {
       const a = S['net_' + o.net] || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; choose(S.net_sel || ''); if (o.pull) uPull.value = o.pull(t, L.lw);
       const u = U.uNet.value, h = Math.min(.1, dt || .016); u.x = S.net_node; u.y = S.net_link; u.z = .14; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); const W = Math.pow(10, L.lw + .30) / (o.world.unit || 1e-9), big = Math.pow(W / (4.4 * far), .58); U.uNetB.value.x = big;
-      const vu = Math.pow(10, L.lw) / (o.world.unit || 1e-9); const hi1 = S.net_xr ? .070 : .046; if (hi1 !== high) { high = say.uName.x = hi1; fitted = 1e-9; } if (Math.abs(Math.log(vu / fitted)) > .12) fit(vu, false);
+      const vu = Math.pow(10, L.lw) / (o.world.unit || 1e-9); const hi1 = NETKIT.degrees(S.net_xr ? 1.0 : .56); if (hi1 !== high) { high = say.uName.x = hi1; fitted = 1e-9; } if (Math.abs(Math.log(vu / fitted)) > .12) fit(vu, false);
       { let m = 0; for (let i = 0; i < n; i++) { const d = want[i] - got[i]; if (d) { got[i] = Math.abs(d) < .02 ? want[i] : got[i] + d * Math.min(1, 7 * h); say.at.iAux[4 * i + 1] = NETKIT.b8(got[i]); m = 1; } } if (m) say.sent('iAux'); }
     },
   });
