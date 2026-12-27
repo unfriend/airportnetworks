@@ -1175,8 +1175,8 @@ if (uMove.x > 0.0) { vec3 r = uHeadV * (uMove.x * smoothstep(uHeadY.x, uHeadY.y,
  const KEYED=`{ float a = uTurn.x * 8.0, i = floor(a), f = a - i; vec4 k0 = aCol, k1 = aKind / 255.0; int q = int(i); float s0 = q < 4 ? k0[q] : k1[q - 4]; int r = q == 7 ? 0 : q + 1; float s1 = r < 4 ? k0[r] : k1[r - 4]; vBake.y = mix(mix(s0, s1, f), aLift.y, uMove.y); vFree = mix(1.0, max(1.0, aLift.x * 3.0), uMove.y); vCol = vec4(uCol, uRM.x); }
 sway(p, n, aBake.y);
 `;if(late())yield;
- const HEM=`if (vHem < 0.03 && cl > 0.0) { float he = vHem, fw = max(fwidth(he), 1e-5); vec3 hx = dFdx(vP), hy = dFdy(vP), hg = cross(hy, m.n) * dFdx(he) + cross(m.n, hx) * dFdy(he); hg *= sign(dot(hx, cross(hy, m.n))); float hl = length(hg), near = clamp(0.0016 / fw, 0.0, 1.0); vec3 hd = hl > 1e-12 ? hg / hl : vec3(0.0);
-float in_ = clamp(he / fw + 0.5, 0.0, 1.0), up = exp(-max(he, 0.0) / 0.0007) * in_, seam = exp(-pow((he - 0.0062) / 0.0007, 2.0)); m.n = normalize(m.n - hd * near * (1.1 * up - 0.5 * seam * sign(he - 0.0062))); float sh = he < 0.0 ? 0.72 * exp(he / 0.0026) : 0.0; m.open *= (1.0 - sh) * (1.0 - 0.30 * seam * near); m.sun *= 1.0 - sh; cl *= in_; }`;if(late())yield;
+ const HEM=`if (vHem < 0.03 && cl > 0.0) { float he = vHem, fw = max(fwidth(he), 1e-5); vec3 hx = dFdx(vP), hy = dFdy(vP), hg = cross(hy, m.n) * dFdx(he) + cross(m.n, hx) * dFdy(he); hg *= sign(dot(hx, cross(hy, m.n))); float hl = length(hg), near = clamp(0.0007 / fw, 0.0, 1.0), wu = max(0.0007, fw), ws = max(0.0026, 1.5 * fw); vec3 hd = hl > 1e-12 ? hg / hl : vec3(0.0);
+float in_ = clamp(he / fw + 0.5, 0.0, 1.0), up = exp(-max(he, 0.0) / wu) * in_, seam = exp(-pow((he - 0.0062) / 0.0007, 2.0)); m.n = normalize(m.n - hd * near * (1.1 * up - 0.5 * seam * sign(he - 0.0062))); float sh = he < 0.0 ? 0.72 * 0.0026 / ws * exp(he / ws) : 0.0; m.open *= (1.0 - sh) * (1.0 - 0.30 * seam * near); m.sun *= 1.0 - sh; cl *= in_; }`;if(late())yield;
  const BODY=`
 { vec4 t = texture2D(uSheet, vUv); vec3 e = t.rgb * 2.0 - 1.0; e *= abs(e); m.n = normalize(m.n + uTurnM * e * uTurn.y); t.a = min(1.0, t.a * vFree); float ao = t.a / (1.0 - 0.56 * (1.0 - t.a)); m.open = min(1.0, ao * 1.04);
 float k = 1.0 - ao, tn; vec2 ct = texture2D(uCloth, vUv).rg; float cl = smoothstep(0.44, 0.56, ct.r); ${HEM} tn = ct.g * (1.0 - cl); vec3 bare = m.col; m.col = mix(m.col * mix(vec3(1.0), vec3(0.90, 0.74, 0.67), tn), uClothC, cl); m.rough = mix(m.rough + 0.14 * tn, 0.86, cl); float ed = 1.0 - max(dot(m.n, V), 0.0); m.emi += bare * vec3(1.0, 0.96, 0.92) * (ed * ed * ed * ed * 0.20 * m.open * (1.0 - 0.6 * cl)); m.col *= mix(vec3(1.0), vec3(0.93, 0.83, 0.74), k * 0.5); m.wrap = 0.10 + 0.5 * vBake.z * (1.0 - 0.9 * cl); m.thin = vBake.z * uMore.y * (1.0 - cl); }
@@ -1204,7 +1204,7 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
  const CUTFACE=`
 { float s = vS.x, t = vS.y; vec3 at = vF + uMidF; float up = smoothstep(0.35, 0.65, abs(vT.y)); vec2 w1 = vec2(at.y, t + at.z * 0.3) * 20.0, w2 = vec2(at.x, t + at.z * 0.3) * 20.0; vec4 g = mix(texture2D(uMeat, w2), texture2D(uMeat, w1), up); float fat = vS.z, mus = vS.w, u = (t - fat) / max(mus, 1e-4), k;
 
-vec3 yl = mix(vec3(0.80, 0.53, 0.20), vec3(0.90, 0.64, 0.27), g.g); yl = mix(vec3(0.90, 0.74, 0.50), yl, smoothstep(0.04, 0.40, g.r)); yl = mix(yl, vec3(0.60, 0.20, 0.10), 0.35 * smoothstep(0.93, 0.99, g.g)); float hh = sqrt(g.r) * 0.0012;
+vec3 yl = mix(vec3(0.84, 0.58, 0.27), vec3(0.93, 0.70, 0.36), g.g); yl = mix(vec3(0.93, 0.79, 0.57), yl, smoothstep(0.04, 0.40, g.r)); yl = mix(yl, vec3(0.60, 0.20, 0.10), 0.35 * smoothstep(0.93, 0.99, g.g)); float hh = sqrt(g.r) * 0.0012;
 
 vec3 rd = mix(vec3(0.33, 0.055, 0.040), vec3(0.47, 0.10, 0.070), g.a); rd = mix(vec3(0.62, 0.34, 0.27), rd, smoothstep(0.02, 0.30, g.b)); float wv = u + 0.10 * sin(at.y * 61.0 + at.x * 47.0) * sin(at.y * 23.0 - at.x * 31.0) + 0.05 * (g.b - 0.5), sh = abs(fract(wv * 2.6 + 0.35) - 0.5) / 2.6 * mus;
 vec4 rb = texture2D(uRibs, (at.xy - uBox.xy) / uBox.zw); float rd0 = (rb.r * 255.0 - 128.0) / 127.0 * 0.008, deep = rb.g * 0.04, chest = rb.a; vec3 white = vec3(0.80, 0.70, 0.62);
@@ -1219,7 +1219,7 @@ vec4 sl = texture2D(uMeat, vec2((ax + tm * 0.8) * 60.0, (tm - ax * 0.5) * 14.0))
 
 { float fs = fat * (0.60 + 0.07 * sin(ax * 57.0) + 0.04 * sin(ax * 131.0)); yl = mix(yl, vec3(0.93, 0.80, 0.60), (1.0 - smoothstep(0.0002, 0.0007, abs(t - fs))) * smoothstep(0.009, 0.013, fat) * 0.85); }
 #endif
-vec3 c = mix(yl, rd, smoothstep(-0.0004, 0.0004, t - fat + 0.0024 * (g.r - 0.5))); float hm = sqrt(g.b) * 0.0006; hh = mix(hh, hm, smoothstep(-0.0008, 0.0008, t - fat)); float ro = t < fat ? 0.52 : 0.46; vec3 low = vec3(0.0);
+vec3 c = mix(yl, rd, smoothstep(-0.0004, 0.0004, t - fat + 0.0015 * (g.r - 0.5))); float hm = sqrt(g.b) * 0.0006; hh = mix(hh, hm, smoothstep(-0.0008, 0.0008, t - fat)); float ro = t < fat ? 0.52 : 0.46; vec3 low = vec3(0.0);
 c = mix(c, white * vec3(0.95, 0.75, 0.70), smoothstep(mus - 0.0014, mus - 0.0008, t - fat));
 #if KIND == 0
 
@@ -1304,7 +1304,7 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  const noseBall=(w,g,b)=>{
  const N=TRIP.view.who===w&&TRIP.view.organ==='nose'&&GL.sets['nose:head'];b.set(0,0,0,0);if(!N||!N.level||!N.level.on)return;
  const cl=x=>Math.max(0,Math.min(1,x)),o=cl((-.62-L.lw)/.34),W=WAYS.nose;if(o<.02)return;
- v3.set(...FITS[w].site.nose.at).applyMatrix4(g.matrixWorld);b.set(v3.x,v3.y,v3.z,Math.max(0,(.041*Math.pow(o*o*(3-2*o),.8)+.34*cl((-1.2-L.lw)/.3)**2)*((W.size&&W.size[w])||1)-.0004)*L.k);
+ v3.fromArray(FITS[w].site.nose).applyMatrix4(g.matrixWorld);b.set(v3.x,v3.y,v3.z,Math.max(0,(.041*Math.pow(o*o*(3-2*o),.8)+.34*cl((-1.2-L.lw)/.3)**2)*((W.size&&W.size[w])||1)-.0004)*L.k);
  };if(late())yield;
  return Object.assign(set,{
  mood:{top:'#2a2d33',low:'#1c1e22',pool:'#5b6068',size:1.4},params:Object.fromEntries(['w','m'].flatMap(w=>['open','glass','head','skull','arm'].map(k=>[w+'_'+k,0])).concat([['shell_a',1]])),

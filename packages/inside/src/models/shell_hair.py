@@ -71,7 +71,7 @@ def hers(p, seed=4):
         for i in range(n):
             m = -np.pi + 2 * np.pi * (i + .5 + rg.uniform(-.38, .38)) / n; a = at(m) + rg.uniform(*first); b = a + rg.uniform(*long) if long else end + rg.uniform(*last); w = W * rg.uniform(.65, 1.45); wav = .085 * np.cos(m) ** 2 + .030
             L.append([m, a, b, w, H * rg.uniform(.7, 1.3), wav * rg.uniform(.7, 1.3), rg.uniform(3.0, 3.6), m * 1.5 + rg.normal(0, .35), rg.choice([-1, 1]) * rg.uniform(.2, .6), rg.integers(*gr), G * rg.uniform(.6, 1.4), rg.uniform(0, 6.283), rg.uniform(.35, 1.1), .5, rg.uniform(-.04, .04), sit + rg.uniform(0, .0014)])
-    add(22, .30, .0072, .0020, .0, (-.10, .16), (-.4, .2), None, (3, 6)); add(20, .15, .0064, .0017, .0014, (.0, .8), (-.4, .2), None, (2, 5)); add(26, .060, .0036, .0010, .0030, (-.02, 1.4), (0, 0), (.9, 2.4), (1, 3))
+    add(22, .30, .0063, .0019, .0, (-.10, .16), (-.4, .2), None, (3, 6)); add(20, .15, .0056, .0016, .0014, (.0, .8), (-.4, .2), None, (2, 5)); add(26, .060, .0036, .0010, .0030, (-.02, 1.4), (0, 0), (.9, 2.4), (1, 3))
     # a few that left the comb's lines, at the temples and over the nape: they lie across the others and find their own way to the knot
     for side in (-1, 1):
         for lo, hi, n in ((1.05, 1.95, 6), (2.45, 3.05, 4)):
@@ -112,7 +112,7 @@ def strokes(k, p, brow, lids, seed=5):   # brows and lashes: the same cut, small
     for L in lids:
         L = L[np.argsort(L[:, 0])]; t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; mid = L[:, 0].mean(); s = np.sign(mid)
         for i in range(27):
-            u = (i + .5 + rg.uniform(-.25, .25)) / 27; g = u if s > 0 else 1 - u; a = np.array([np.interp(u * t[-1], t, L[:, j]) for j in range(3)]); l = (.0018 + .0024 * sm(.1, .75, g)) * rg.uniform(.75, 1.2); out = (u - .5) * 1.1 + s * .15; b = on(a[0] + l * out, a[1] - l); put(on(a[0], a[1] - .0003), b, rg.uniform(.00018, .00025), s * rg.uniform(.0, .3), .00020, 1, 0., .0)
+            u = (i + .5 + rg.uniform(-.25, .25)) / 27; g = u if s > 0 else 1 - u; a = np.array([np.interp(u * t[-1], t, L[:, j]) for j in range(3)]); l = (.0018 + .0024 * sm(.1, .75, g)) * rg.uniform(.75, 1.2); out = (u - .5) * 1.1 + s * .15; b = on(a[0] + l * out, a[1] - l); put(on(a[0], a[1] - .0003), b, rg.uniform(.00016, .00023), s * rg.uniform(.0, .3), .00012, 1, 0., .0)
     o1, o2 = np.zeros(len(p)), np.zeros(len(p)); w = np.full(len(p), -1); T = np.array(T, float); tufts(d, T[:n0], o1, w); tufts(d, T[n0:], o2, w); return o1 + o2
 
 

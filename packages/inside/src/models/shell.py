@@ -56,7 +56,7 @@ def folds(k, p):   # few and quiet: at the waist over the hip that bears, from t
     for pts, w, a in (([(b * 42, .604), (b * 78, .612), (b * 118, .606)], .0095, .0036), ([(b * 60, .628), (b * 92, .634), (b * 138, .624)], .0090, .0030), ([(b * 30, .585), (b * 62, .590), (b * 96, .583)], .0100, .0026), ([(b * 100, .588), (b * 134, .594), (b * 168, .598)], .0095, .0028),
                       ([(-b * 60, .600), (-b * 95, .592), (-b * 128, .598)], .0110, .0018), ([(-b * 118, .618), (-b * 150, .612), (-b * 176, .616)], .0100, .0020), ([(b * 52, .660), (b * 30, .628), (b * 12, .590)], .0120, .0015), ([(-b * 48, .665), (-b * 40, .620), (-b * 28, .575)], .0130, .0015),
                       ([(80, .770), (62, .766), (46, .771)], .0085, .0017), ([(-80, .770), (-62, .766), (-46, .771)], .0085, .0017), ([(84, .725), (66, .702), (52, .692)], .0110, .0014), ([(-84, .725), (-66, .702), (-52, .692)], .0110, .0014), ([(112, .752), (126, .735), (140, .728)], .0085, .0020), ([(-112, .752), (-126, .735), (-140, .728)], .0085, .0020),
-                      ([(b * 74, .570), (b * 68, .556), (b * 64, .540)], .0085, .0020), ([(-b * 50, .572), (-b * 54, .556), (-b * 57, .538)], .0090, .0018), ([(b * 150, .570), (b * 146, .554), (b * 141, .538)], .0090, .0018), ([(-b * 8, .566), (-b * 13, .552), (-b * 15, .538)], .0100, .0014)): o += fold(q, [(A(x), Y(y)) for x, y in pts], .84 * w * f, 1.5 * a * f)
+                      ([(b * 74, .570), (b * 68, .556), (b * 64, .540)], .0085, .0020), ([(-b * 50, .572), (-b * 54, .556), (-b * 57, .538)], .0090, .0018), ([(b * 150, .570), (b * 146, .554), (b * 141, .538)], .0090, .0018), ([(-b * 8, .566), (-b * 13, .552), (-b * 15, .538)], .0100, .0014)): o += fold(q, [(A(x), Y(y)) for x, y in pts], .84 * w * f, (1.15 if abs(pts[-1][0]) > 115 else 1.45) * a * f)
     return o
 def folds2(k, p):   # the shorts': out of the groin over the bending hip, under the seat, down the thigh
     j, _ = marks(k); o = np.zeros(len(p)); b = -1 if k == 'w' else 1
@@ -110,7 +110,8 @@ def cagefit(k):   # the posed cage; where the clothes are, it is they
     f = (1 - sm(.0, 1., np.linalg.norm((q.v[:, :2] - hip[:2] - [0, dict(w=-.050, m=-.062)[k]]) / dict(w=[.050, .060], m=[.060, .066])[k], axis=1))) * sm(hip[2] + .02, hip[2] + .06, q.v[:, 2]); q.v = q.v + f[:, None] * np.array([0, -.35, 1]) * dict(w=.004, m=.012)[k]
     arm = sh('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal'); n = B.normals(q.v, q.tris()); top, leg, wa = cloth(k, q.v, n, arm); on = np.where(wa > 0, sm(-.004, .030, top), sm(-.004, .035, leg)) * (1 - sm(.3, .6, arm)); c = hip + [0, -.050, .02]
     q = eased(q, on * (1 - sm(.55, 1.1, ell(q.v, c + [0, .012, 0], [.062, .095, .17]))), 140, 1); q = level(k, across(k, q, on), on); q = drape(q, on)
-    m = q.lines[2]; from scipy.spatial import cKDTree; d = cKDTree(m).query(q.v)[0]; w = 1 - sm(.0008, .0045, d); q = eased(q, w * .7, 2)   # (the lips' parting is soft)
+    m = q.lines[2]; from scipy.spatial import cKDTree; m = m[np.argsort(m[:, 0])]; fine = np.concatenate([m[:-1] + (m[1:] - m[:-1]) * u for u in np.arange(6) / 6]); t_ = cKDTree(fine); own = cKDTree(q.v).query(q.lines[2])[1]; d, i = t_.query(q.v); wide = np.ptp(m[:, 0]); mid = (m[0] + m[-1]) / 2; fwd = nz(np.mean(B.normals(q.v, q.tris())[d < .012], 0) * [1, 0, 1]); arch = np.sqrt(np.clip(1 - ((fine[i] - mid) @ nz(m[-1] - m[0]) / (wide / 2)) ** 2, 0, 1))
+    q.v = q.v + (dict(w=.0038, m=.0040)[k] * arch ** .7 * (1 - sm(.0004, .0062, d)))[:, None] * fwd; w = 1 - sm(.0030, .0075, d); q = eased(q, w * .9, 7); q.lines = [*q.lines[:2], q.v[own]]   # (the lips lie on each other: what MakeHuman turns inwards comes forward, a groove is left and no gap)
     q.sh = sh; return q
 def relief(k, p, n, more=None):   # what is cut into the skin or laid on it, metres along the normal
     j, _ = marks(k); d = np.zeros(len(p)); N = np.array(NOTCH[k]); bare = 1.; A = dict(w=.0026, m=.0032)[k]
@@ -189,7 +190,7 @@ def face(k, p, lines, c):   # brows, the lids' edges and lashes, the lips' borde
         L = L - c; o = L[np.argsort(L[:, 0])]; m = np.where((p[:, 0] > o[0, 0] - .008) & (p[:, 0] < o[-1, 0] + .008) & (abs(p[:, 1] - o[:, 1].mean()) < .014) & (p[:, 2] > o[:, 2].min() - .004))[0]; r, up, t, l = along(p[m], o)
         en = sm(0, .12, t / l) * (1 - sm(.88, 1, t / l)); hi = up > 0; d[m] += np.where(hi, en * .00070 * sm(.0002, .0010, r) * (1 - sm(.0014, .0036, r)), 0)   # the upper lid's edge has thickness
     L = lines[2] - c; m = np.where((abs(p[:, 0]) < .040) & (p[:, 2] > .05) & (abs(p[:, 1] - L[:, 1].mean()) < .030))[0]; r, up, t, l = along(p[m], L[np.argsort(L[:, 0])]); z = np.clip(t / l, 0, 1); arch = np.sqrt(np.clip(1 - (2 * z - 1) ** 2, 0, 1)); hi = np.where(up > 0, .0068 * arch ** .8 * (1 - .16 * np.exp(-((z - .5) / .06) ** 2)), .0092 * arch ** .7); f = r / np.maximum(hi, 1e-4); en = sm(.02, .16, z) * (1 - sm(.84, .98, z))
-    d[m] += en * (np.where(up > 0, .00055, .00040) * np.exp(-((f - 1.06) / .13) ** 2) - .00030 * np.exp(-((f - .84) / .11) ** 2)) - .0006 * np.exp(-(r / .0008) ** 2) * sm(.01, .06, z) * (1 - sm(.94, .99, z))   # (the lips' border: a fine raised line round red that lies a little lower)
+    d[m] += en * (np.where(up > 0, .00028, .00030) * np.exp(-((f - 1.06) / .13) ** 2) - .00016 * np.exp(-((f - .84) / .13) ** 2)) - .0011 * np.exp(-(r / .0009) ** 2) * sm(.01, .10, z) * (1 - sm(.90, .99, z))   # (the lips' border: a fine raised line round red that lies a little lower)
     x = p[:, 0] - L[:, 0].mean(); y = p[:, 1] - L[:, 1].mean() - .0068; d += .00050 * (np.exp(-((abs(x) - .0046) / .0016) ** 2) - .6 * np.exp(-(x / .0022) ** 2)) * sm(-.001, .002, y) * (1 - sm(.008, .013, y)) * (p[:, 2] > .05)
     return d
 
@@ -255,7 +256,7 @@ def tone(k, o, pp=None, lines=None):   # where the clay is a breath darker and r
     j = marks(k)[0]; p, n = o['v0'], o['n0']; T = np.zeros(len(p)); up = lambda a: np.maximum(T, a)
     if pp is not None:
         x, y, z = pp.T
-        d, sg, t, l = along(pp, lines[2][np.argsort(lines[2][:, 0])]); u = np.clip(t / l, 0, 1); arch = np.sqrt(np.clip(1 - (2 * u - 1) ** 2, 0, 1)); hi = .0068 * arch ** .8 * (1 - .16 * np.exp(-((u - .5) / .06) ** 2)); lo = .0092 * arch ** .7; T = up(.95 * (1 - sm(.72, 1.12, d / np.maximum(np.where(sg > 0, hi, lo), 1e-4))) * (z > .04))
+        d, sg, t, l = along(pp, lines[2][np.argsort(lines[2][:, 0])]); u = np.clip(t / l, 0, 1); arch = np.sqrt(np.clip(1 - (2 * u - 1) ** 2, 0, 1)); hi = .0068 * arch ** .8 * (1 - .16 * np.exp(-((u - .5) / .06) ** 2)); lo = .0092 * arch ** .7; T = up(.62 * (1 - sm(.72, 1.12, d / np.maximum(np.where(sg > 0, hi, lo), 1e-4))) * (z > .04))
         for L in lines[:2]: T = up(.42 * np.exp(-(along(pp, L[np.argsort(L[:, 0])])[0] / .0034) ** 2) * (z > .04))
         T = up(.34 * sm(.070, .082, abs(x)) * (abs(y) < .05)); T = up(.22 * np.exp(-(np.linalg.norm(pp - pp[z.argmax()], axis=1) / .013) ** 2))   # (the ears, the tip of the nose)
         for q in (-1, 1): T = up(.13 * np.exp(-(((x - q * .045) / .021) ** 2 + ((y + .004) / .017) ** 2)) * (z > .02))

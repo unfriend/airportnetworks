@@ -184,7 +184,11 @@ def rest(k):   # the body in the figure's measure, its own head joined on, bent,
     hp = bone(y, 'upperleg01.L')[1]; an = bone(y, 'foot.L')[1]; leg = lim < .5; y[:, 1] += np.where(leg, (LEG[k] - 1) * (np.clip(y[:, 1], an, hp) - hp), 0); return swung(k, y, lim)
 def figure(k, pose=None):   # both soles flat on the plinth
     v = rest(k); P = pose or POSE[k]; f = np.unique(cage()[0]); lift = {s: 0. for s in 'LR'}
-    for i in range(3):
+    for i in range(6):
         o, J = stand(v, dict(P, lift=lift)); 
+        for s in 'LR':   # (no hand sinks into a thigh: the forearm goes outwards until the fingers hang free of it, cloth and all)
+            g_ = o[f][:, 0] > (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2; hd = f[(share('finger', 'metacarpal', 'wrist')[f] > .6) & (g_ == (s == 'L'))]; bd = f[(share('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal', 'clavicle', 'shoulder')[f] < .02) & (o[f][:, 1] < o[hd][:, 1].max() + .05)]; N_ = normals(o, M.tris(cage()[0])); from scipy.spatial import cKDTree; i_ = cKDTree(o[bd]).query(o[hd], k=3)[1]; q_ = np.median(((o[hd][:, None] - o[bd][i_]) * N_[bd][i_]).sum(2), axis=1); near = float(np.quantile(q_, .01)); A_ = P['arm'][s]; go = max(0, .009 - near)
+            if go > .0005: P = dict(P, arm=dict(P['arm'], **{s: dict(A_, fore=[A_['fore'][0] + go / .27, *A_['fore'][1:]], hand=[A_['hand'][0] + .35 * go / .27, *A_['hand'][1:]])}))
+            if i == 5: print(k, s, 'hand free of the thigh by mm', round(1e3 * near, 1), 'forearm', np.round(P['arm'][s]['fore'], 3).tolist())
         for s in 'LR': lift[s] -= o[f][share('foot.' + s, 'toe')[f] * ((o[f][:, 0] > (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2) == (s == 'L')) > .5][:, 1].min() + .0012
     return o, J
