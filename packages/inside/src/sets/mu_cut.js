@@ -62,7 +62,7 @@ if (kd < 0.5 || (kd > 7.5 && kd < 8.5)) {
 } else { m.col = mix(vec3(0.560, 0.330, 0.260), vec3(0.800, 0.640, 0.500), chance); m.rough = 0.36; }
 if (!face && (kd < 0.5 || (kd > 6.5 && kd < 8.5))) { float e9 = smoothstep(0.12, 0.85, dot(N, V)); m.coat *= (kd < 0.5 ? 0.40 : 0.75) * e9 * e9; m.rough = mix(0.98, max(m.rough, kd < 0.5 ? 0.44 : 0.0), e9); }     // (what is seen from its side mirrors no sky: no white edges between fibres or bundles)
 if (face && vAx.y * dot(N, vAx) < 0.0) { m.coat *= 0.30; m.rough = max(m.rough, 0.62); m.emi += m.col * vec3(0.30, 0.16, 0.13) * m.open; }     // (the upper half hangs over it and looks down: lit by what the lower one gives back, no sky in it)
-m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.12, 0.65, m.open);
+m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.12, 0.65, m.open); if (kd > 6.5 && kd < 7.5) m.sun = mix(m.sun, 0.72, 0.88);     // (as in mu_fibre: worked out at the corners of long triangles, at full strength it lay on the fibres in sharp dark patches)
 ` });
     const e = new THREE.Mesh(G, m); e.frustumCulled = false; L.g.add(e); return e;
   };

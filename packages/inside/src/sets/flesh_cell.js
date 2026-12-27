@@ -6,10 +6,11 @@ FLESH.cell = function (K, name, o) {
   set.mood = o.mood;
   const uBeat = val(new THREE.Vector4(1, 1, 0, 0)), uSink = val(0), uEdge = val(o.soft ? 1 : 0), uFall = val(new THREE.Vector3(HT.mline, HT.fall[1], HT.fall[2])), uPress = val(new THREE.Vector4(1, 1, 2.4, 3.8));
   // (the model takes the arm's fibre for a half-round about the fall; the fibre itself (mu_fibre) is rounder far off and lies aslant there: up to .6 um lower on one side, 4 higher on the other. So all but the rod of the fall and its neighbours is laid to its true skin)
-  const LIE = '{ vec2 d9 = p.xy - uFall.xy; float y9 = clamp(d9.y, -11.0, 14.0), w9 = max(smoothstep(1.3, 4.5, abs(d9.y)), smoothstep(6.0, 12.0, abs(d9.x))); p.z += w9 * (0.05 + 0.2135 * y9 + 0.01746 * y9 * y9); n = normalize(n - vec3(0.0, w9 * (0.2135 + 0.0349 * y9) * n.z, 0.0)); } ';
+  const LIE = '{ vec2 d9 = p.xy - uFall.xy; float y9 = clamp(d9.y, -11.0, 14.0), w9 = max(smoothstep(1.3, 4.5, abs(d9.y)), smoothstep(6.0, 12.0, abs(d9.x))); p.z += w9 * (0.05 + 0.2135 * y9 + 0.01746 * y9 * y9); n = normalize(n - vec3(0.0, w9 * (0.2135 + 0.0349 * y9) * n.z, 0.0)); if (aKind.x < 4.5 && w9 > 0.0) p.z -= 1.3 * w9 * smoothstep(-0.25, 0.9, htTear(vRest.xy, vec4(-21.0, -2.6, 27.0, 11.0))); } ';     // (and what lies past the torn edge goes under the whole skin: it stood through it)
   const m = FX.solid(set, { geo: G, uv: true, rough: .45, coat: .40, wrap: .18, thin: .5, grain: { tile: 5, scale: 6, bump: .22 }, uniforms: { uBeat, uFall, uSink, uEdge, uPress, uTile: val(FLESH.tile()), uFur: val(FLESH.fur()), uStore: val(FLESH.store(!!o.arm, 1e9)) },
     head: `#ifdef attribute
 attribute vec4 aKind;
+${o.arm ? HT.TEAR.replace('0.110', '0.050') : ''}
 #endif
 ${FLESH.LOW}uniform vec4 uBeat; uniform vec3 uFall; flat varying vec3 vAx; varying float vSunk; varying vec4 vKn; varying vec3 vRest;
 `, fhead: `uniform sampler2D uTile, uFur, uStore; uniform float uSink, uEdge;
@@ -22,7 +23,7 @@ if (vKn.x < 0.5) {
   float ph = vUv.x * 64.0, f = fract(ph), L = uBeat.z, z = min(f, 1.0 - f) * L, mid = 0.5 * L - z, v = across, a = max(px, 0.012);
   vec4 t = texture2D(uTile, vec2(ph * 1.1, v * 0.55)), t2 = texture2D(uTile, vec2(ph * 0.13 + chance, v * 0.071 + 0.3)); float jag = (t.b - 0.5) * 0.07;
   float A = bandAt(mid, 0.80 + jag * 0.5, a + 0.03), Z = bandAt(z + jag * 0.3, 0.056, a) * min(1.0, 0.11 / a), M = bandAt(mid, 0.034, a) * min(1.0, 0.07 / a), H = bandAt(mid, max(0.5 * L - 1.0, 0.02), a + 0.02);
-  vec3 c = mix(${INK.pale}, ${INK.dark}, A); c = mix(c, ${INK.mid}, H * 0.7); c = mix(c, ${INK.line}, M * 0.85); c = mix(c, ${INK.disc}, Z * 0.96); c = mix(c, mix(vec3(0.225, 0.040, 0.044), vec3(0.150, 0.018, 0.024), A), 0.72 * smoothstep(0.022, 0.075, px)); vec3 band = c;     // (from further off the bands run together, as they do under a lens: flesh, finely striped)
+  vec3 c = mix(${INK.pale}, ${INK.dark}, A); c = mix(c, ${INK.mid}, H * 0.7); c = mix(c, ${INK.line}, M * 0.85); c = mix(c, ${INK.disc}, Z * 0.96); c = mix(c, mix(vec3(0.225, 0.040, 0.044), vec3(0.150, 0.018, 0.024), A), 0.85 * smoothstep(0.014, 0.046, px)); vec3 band = c;     // (from further off the bands run together, as they do under a lens: flesh, finely striped)
   c *= 0.80 + 0.40 * t.b; c *= 0.82 + 0.36 * chance;
   float up = smoothstep(0.012, 0.002, px); m.n = normalize(N + T * ((t.b - 0.5) * 0.55 + (t2.b - 0.5) * 0.5));
   // (the calcium store, a net of tubes on the rod: read from its picture (FLESH.store), a little deeper or higher as one looks along it, so that it stands off the rod; here and there it is torn away)
