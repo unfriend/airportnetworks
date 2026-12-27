@@ -205,7 +205,7 @@ function bodyAim(at) {
 
 // each frame, after the sticks and buttons have moved the view (orbit, as in every story) and before the camera is set
 function bodyMove(dt) {
-  STALLS.frame(BODY.xr, HAND.lw, WINGS.plan && WINGS.plan.w ? WINGS.plan.w.name : '');
+  BODY.age = (BODY.age || 0) + dt; STALLS.frame(BODY.xr, HAND.lw, WINGS.plan && WINGS.plan.w ? WINGS.plan.w.name : '');
   { const r = HAND.rail; BODY.opened = !!r.organ && HAND.lw < -.3; }
   bodyHand(); if (BODY.unsaid && !XR.on) paneled(); const c = orbit.cur; orbit.to = null;
   if (Math.abs(c[2] - 3.6) > 1e-5 && dt > 0) { const v = clamp(-Math.log(c[2] / 3.6) / (1.5 * dt), -1, 1); if (v > 0) bodyAim(null); HAND.push(v); BODY.pushed = true; c[2] = 3.6; } else if (BODY.pushed) { BODY.pushed = false; HAND.let(); told(); }
@@ -269,11 +269,13 @@ function bodyPick(S, r, lw, dt) { const K = BODY.keys || (BODY.keys = MODELS.met
 // the address: #inside&at=w.liver&lw=-4&look=open&turn=20; a name alone (at=liver) is the woman's; nothing: the hall
 // (whether what shows here is still on its way: for look.mjs and the measurements; what holds a visitor's hand is BODY.waits, for the levels of the way itself, never for those below)
 BODY.wait = () => !!BODY.next || BODY.waits > 0 || (!WINGS.failed(endOf(HAND.end)[1]) && WINGS.busy(HAND.end, HAND.lw) > 0);
+// (there at once; what is not made yet is waited for in the hall)
+function bodyPut(at, lw) { BODY.open = +(X.look === 'open'); BODY.glass = +(X.look === 'glass'); bodyJump(at, lw); BODY.next = null; if (WINGS.busy(at, lw)) { bodyJump('hall', TREE.home); BODY.next = [at, lw]; } }
 function bodyFirst() {
   const h = new URLSearchParams(location.hash.slice(1)), num1 = (k, d) => { const v = parseFloat(h.get(k)); return Number.isFinite(v) ? v : d; };
   let at = h.get('at') || 'hall'; if (WAYS[at.split('.')[0]]) at = 'w.' + at; try { TREES.page.rail(at); } catch (e) { at = 'hall'; }
   const o = endOf(at)[1]; if (LOOKS.includes(h.get('look'))) { X.look = h.get('look'); BODY.open = +(X.look === 'open'); BODY.glass = +(X.look === 'glass'); }
-  if (PACES.includes(h.get('pace'))) HAND.speed = h.get('pace'); if (h.get('at') || h.get('lw')) { const l = num1('lw', o ? restOf(o) : TREE.home); bodyJump(at, l); if (WINGS.busy(at, l)) { bodyJump('hall', TREE.home); BODY.next = [at, l]; } }
+  if (PACES.includes(h.get('pace'))) HAND.speed = h.get('pace'); if (h.get('at') || h.get('lw')) { const l = num1('lw', o ? restOf(o) : TREE.home); bodyPut(at, l); }
   if (h.get('turn') || h.get('tilt')) { HAND.turn(num1('turn', 0), num1('tilt', 0)); for (let i = 0; i < 60; i++) HAND.step(1 / 60); }
   if (!h.get('t')) NEXT_OPEN = () => APP.enterExplore();
 }
@@ -285,7 +287,9 @@ function collabState() { const o = { v: COLLAB_V, who: X.who, at: X.at, lw: X.lw
 function collabApply(v) {
   if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return; const at = typeof v.at === 'string' && (v.at === 'hall' || TREE.ends().includes(v.at)) ? v.at : X.at, lw = Number.isFinite(v.lw) ? v.lw : X.lw;
   if (v.who === 'w' || v.who === 'm') X.who = v.who; if (LOOKS.includes(v.look)) X.look = v.look; if (typeof v.net === 'boolean') X.net = v.net; if (typeof v.sel === 'string') X.sel = v.sel; X.ts = Number.isFinite(v.ts) && v.ts > 0 ? Math.round(v.ts) : 0; X.h = v.h === 1 ? 1 : 0;
-  if (at !== X.at || Math.abs(lw - X.lw) > 5e-4) { HAND.go(at, lw); X.at = at; X.lw = lw; } const t = at[0] === 'm' ? v.tm : v.tw; if (Number.isFinite(t) && Math.abs(t) <= 360 && Math.abs(t - HAND.user.azT) >= 1) { HAND.user.azT = t; X.tw = X.tm = Math.round(t); } paneled();
+  if (at !== X.at || Math.abs(lw - X.lw) > 5e-4) {
+    // (a story put back where it was, after an update in place, or a room one comes into: one stands there; from then on one rides)
+    if (!BODY.put && !(BODY.age > 5)) bodyPut(at, lw); else HAND.go(at, lw); X.at = at; X.lw = lw; } const t = at[0] === 'm' ? v.tm : v.tw; if (Number.isFinite(t) && Math.abs(t) <= 360 && Math.abs(t - HAND.user.azT) >= 1) { HAND.user.azT = t; X.tw = X.tm = Math.round(t); } BODY.put = true; paneled();
 }
 const collabView = () => null; function collabSetView() {}
 
