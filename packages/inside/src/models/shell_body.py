@@ -8,7 +8,7 @@ from scipy.spatial.transform import Rotation as Ro
 nz = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 
-YOU = {'nose/nose-hump-incr': .25, 'nose/nose-scale-vert-incr': .12, 'chin/chin-prominent-decr': .15, 'mouth/mouth-lowerlip-volume-incr': .15, 'cheek/*-cheek-volume-incr': .75, 'head/head-fat-incr': .25, 'chin/chin-bones-decr': .35, 'head/head-oval': .3, 'forehead/forehead-nubian-incr': .15, 'eyes/*-eye-bag-incr': .15, 'mouth/mouth-trans-down': .45, 'chin/chin-height-incr': .25, 'mouth/mouth-angles-up': .3}
+YOU = {'nose/nose-hump-incr': .25, 'nose/nose-scale-vert-incr': .12, 'chin/chin-prominent-decr': .15, 'mouth/mouth-lowerlip-volume-incr': .15, 'cheek/*-cheek-volume-incr': .45, 'head/head-fat-incr': .08, 'chin/chin-bones-decr': .35, 'head/head-oval': .5, 'forehead/forehead-nubian-incr': .15, 'eyes/*-eye-bag-incr': .15, 'mouth/mouth-trans-down': .45, 'chin/chin-height-incr': .25, 'mouth/mouth-angles-up': .3}
 # who they are. skin: which of the atlas's two bodies the organs are of; body: the MakeHuman mixture; hipz: where the hip joints stand; midx, set: the atlas's own middle, its scale (never over 5 % closer) and its
 # place in the figure; cover: how much skin and flesh there is at least over organs, ribs and spine (metres); head: the face's mixture (hers is "you" of the flu story, so its section fits)
 WHO = dict(

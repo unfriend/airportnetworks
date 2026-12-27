@@ -251,23 +251,24 @@ function bodyMove(dt) {
   // (the short chapter again: from the hall, both closed)
   if (APP.mode !== BODY.mode) { if (APP.mode === 'story' && BODY.mode) { X.look = 'closed'; X.net = false; X.sel = ''; if (HAND.end !== 'hall' || Math.abs(HAND.lw - TREE.home) > .02) bodySkip('hall', TREE.home); } BODY.mode = APP.mode; if (APP.mode === 'explore') $('#btnMode').textContent = T('x.again'); }
 }
-// ... and before the world is laid: the pose for every level, and what is open, by the place alone where one zooms, by time where the switch moves it
-const MELT = [-1.35, -1.6];
+// ... and before the world is laid: the pose for every level, and what is open, by time (a lid is never left hanging half way)
+const MELT = [-1.35, -1.6], LIDS = .95;   // (LIDS: seconds of an opening, its line and its lid, sets/shell.js)
 function bodyStep(S, dt) {
   const P = HAND.pose, lw = P[3], O = TRIP.own, V = TRIP.view, r = HAND.rail, a = P[4] * D2R / 2, b = P[5] * D2R / 2, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
   O.u = 1; O.n++; O.f[0] = P[0]; O.f[1] = P[1]; O.f[2] = P[2]; O.lw = lw; O.q[0] = sa * cb; O.q[1] = ca * sb; O.q[2] = sa * sb; O.q[3] = ca * cb;
   V.P = P; V.end = HAND.end; V.who = r.who; V.organ = r.organ; V.fork = r.fork; V.lw = lw; V.xr = BODY.xr; V.ar = !!LOOK.o.ar; V.tip = r.tip(lw); V.look = X.look; V.net = X.net;
-  BODY.open = toward(BODY.open, X.look === 'open' ? 1 : 0, dt / (X.look === 'open' ? 2.4 : 1.8)); BODY.glass = toward(BODY.glass, X.look === 'glass' || (X.net && X.look === 'closed') ? 1 : 0, BODY.glass < .02 || X.look === 'open' || (X.look === 'closed' && !X.net) || WINGS.sent('organs_glass') ? dt / 1.8 : 0);   // (once begun it waits, in a headset, till the organs in glass are on the card)
+  const clear = X.look === 'glass' || (X.net && X.look === 'closed'); BODY.open = toward(BODY.open, X.look === 'open' && BODY.glass < .02 ? 1 : 0, dt / LIDS); BODY.glass = clear && BODY.open > .02 ? BODY.glass : toward(BODY.glass, clear ? 1 : 0, BODY.glass < .02 || X.look === 'open' || (X.look === 'closed' && !X.net) || WINGS.sent('organs_glass') ? dt / 1.4 : 0);   // (once begun it waits, in a headset, till the organs in glass are on the card; the lid is back before the clay clears, and the clay before a lid comes off)
     // (the network shines through glass: on porcelain it would be a smear)
   BODY.net = toward(BODY.net, X.net ? 1 : 0, dt / 2.2); V.netOn = sm01(BODY.net);
   // (the body goes where the way inside begins to fill the picture: melt, src/ways/<organ>)
   { const m = r.organ && r.W.melt || MELT; for (const k of ['shell', 'organs']) { const l = SETS[k].world.lw; l[2] = m[0]; l[3] = m[1]; } }
-  const kind = r.organ ? r.who + (r.W.opens || 'open') : '', deep = sm01((-.15 - lw) / .4), leave = sm01((-.5 - lw) / .15), glass = sm01(BODY.glass), open = sm01(BODY.open);
+  // (a body opens at once on a press that leads into it, and by hand as one comes within two metres; it shuts on the way out, further off than one metre)
+  const near = lw < -.5 || (HAND.riding ? HAND.goal < -.3 : lw < -.22), kind = r.organ ? r.who + (r.W.opens || 'open') : '', leave = sm01((-.5 - lw) / .15), glass = sm01(BODY.glass);
   ['w', 'm'].forEach((w, i) => {
     const R = ROOT[w], on = P[8 + i], other = P[9 - i]; R.turn = P[6 + i]; R.y = FITS.plinth + P[10]; R.q[1] = Math.sin(R.turn * D2R / 2); R.q[3] = Math.cos(R.turn * D2R / 2); R.on = lw > 1.21 ? 0 : 1 - leave * sm01(other * 1.2);   // (over the shut roof nobody sees them, and they are a third of what a headset draws there)
     // (opened is the part one goes to: on the way into the head or the arm the trunk shuts as that opens, whatever the switch says)
-    let shut = 0; for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind ? 1 : 0, dt / 1.2); const by = S[w + '_' + k] = sm01(BODY.kind[n]) * deep * sm01(on * 1.25); if (k !== 'open') shut = Math.max(shut, by); }
-    S[w + '_open'] = Math.max(open * (1 - shut), S[w + '_open']);
+    let shut = 0; for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind && near ? 1 : 0, dt / LIDS); const by = S[w + '_' + k] = BODY.kind[n]; if (k !== 'open') shut = Math.max(shut, by); }
+    S[w + '_open'] = Math.max(BODY.open * (1 - shut), S[w + '_open']);
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });
   NETSHOW.glass = glass; V.nets = NETSHOW.step(V, X.net, X.net ? X.sel || (BODY.over && (!BODY.xr || performance.now() - BODY.overAt < 250) ? BODY.over : '') : '', dt); Object.assign(S, V.nets);
