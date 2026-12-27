@@ -4,7 +4,7 @@
 // Hung in a wing (src/SPEC.md, section 9) over the giver's own cell, by a file of a few lines there (sets/net_nose.js):
 //   SETS.net_map = K => netMapSet(K, { TRIP, cell: 'airway', world: {...}, ride })      cell: whose places. TRIP: the wing's own. world: as every level's, unit 1e-6: micrometres of the giver's own cell
 //     fill: { at: what it grows about, grow: by how much, times the picture's width in micrometres }
-//     free: false: its names are not asked whether a board lies over them (where the place is drawn bent, only the graphics card knows where they are).   ahead: how far before their place all is drawn while the cell is small, micrometres
+//     wall: [x, y, z]: see there.   free: false: its names are not asked whether a board lies over them (where the place is drawn bent, only the graphics card knows where they are).   ahead: how far before their place all is drawn while the cell is small, micrometres
 //     ride: { head, uniforms, call }  the giver's cell is drawn bent: head its shader functions, call: (P, mc) => the GLSL that moves the point P whose thing's middle is mc (both micrometres)
 // NETPROT: the data, once for all cells: .ready(), .load(ms) (a prep: true when it is all there), .n, .name(i), .home[i], .find('GRB2'), .G (NETMAP.graph), .links, .facts(), .card(i): what a chosen protein's card says
 const NETPROT = (() => {
