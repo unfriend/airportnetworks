@@ -8902,6 +8902,13 @@ links asked for at once: one halt of 1.4 to 1.5 s. The cost follows the length o
 
 So spreading them out does not help: fewer programs, shorter vertex texts, or a moment at which nobody looks.
 
+**All 174 programs of the story, one by one** (27 December, 01:27 UTC, `b2647751`, job `20261227-012709-xbtf`): 9.1 s together, once. The nose 47 programs and 2.7 s, the heart 39 and 2.0 s, the liver 30 and 1.6 s, the globe 29 and 1.5 s, the brain 19 and 0.8 s, Vienna 10 and 0.5 s;
+the longest 197 ms (the numbers are smaller than in the table above: there eight or twelve new texts came close behind each other). **A second link of the same text takes 2 to 4 ms**: the browser keeps them, by the translated text, so a changed remark is not a new
+program. A program linked in a Worker's own context halts the page just as long (121 to 354 ms), and is then in the store too. So the price is paid once per headset, not once per visit: the story will do it behind the loading card on the first visit.
+
+**First rides on `ec2b14a8`, all lists current** (00:27 UTC, job `20261227-002631-se3c`, twenty seconds each): all four leave the hall and ride. Heart 119 of 1,627 missed, liver 73 of 1,722, nose 79 of 1,718, all while standing in the hall (134 to 310 ms); on the way at most 21 ms.
+The brain 146 of 1,668, two halts of them on the way: 250 ms at -1.19 and 213 ms at -1.51, programs that stand on no list.
+
 **First rides on `fe601c9a` and `8ae89f80`** (26 December, 23:43 UTC, job `20261226-234325-lrly`; 27 December, 00:17 UTC, job `20261227-001601-abu2`; eleven seconds each):
 
 | first ride to | `fe601c9a` missed | longest (all standing in the hall) | `8ae89f80` missed | longest |
