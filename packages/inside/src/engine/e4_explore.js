@@ -169,7 +169,7 @@ function bodyHand() {
   const end = HAND.end, home = end === 'hall' && Math.abs(HAND.goal - TREE.home) < .02, lw = HAND.goal, pace = HAND.speed, ride = HAND.riding && !home, now = HAND.lw; BODY.xr = xr; BODY.eye = eye; TREE = TREES.of(xr, eye); HAND = handOn(TREE); HAND.speed = pace; HAND.jump(end, home ? TREE.home : ride ? now : lw); if (ride) HAND.go(end, lw); told(true);
 }
 // all that the panel shows, as one line: it is drawn anew when this changes
-const saidNow = go => [go ? go.join() : HAND.end + ' ' + HAND.rail.id + nextNow().main?.id, BODY.stop, BODY.card, X.who, X.look, X.net ? X.sel + (go ? '' : NETSHOW.off ? NETSHOW.off.why : NETCARD.net()) : '', atBodies(), netHere(), go ? '' : lookSeen(), WINGS.failed(endOf(HAND.end)[1])].join('|');
+const saidNow = go => [go ? go.join() : HAND.end + ' ' + HAND.rail.id + nextNow().main?.id, BODY.stop, BODY.card, X.who, X.look, X.net ? X.sel + (go ? '' : NETSHOW.off ? NETSHOW.off.why : NETCARD.net()) : '', atBodies(), netHere(), lookSeen(), WINGS.failed(endOf(HAND.end)[1])].join('|');
 // what the room and the panel are told: the outcome of what the hand does (hand: 1 let go, 2 held)
 function told(quiet) { X.at = HAND.end; X.lw = Math.round(1000 * HAND.goal) / 1000; if (X.at !== 'hall') X.who = X.at[0]; if (!quiet) paneled(); }
 // (the page's own panel cannot be seen in a headset, which draws its panel from the same PANES: written again as one takes it off)
@@ -191,8 +191,9 @@ function bodyNet(v) { if (X.net === v) return; X.net = v; X.sel = ''; sfxAct(v ?
 function bodyWho(w) { if (X.who === w) return; X.who = w; const [a, o, f] = endOf(HAND.end); if (o && !FITS[w].site[o]) bodyGo('hall', TREE.home); else if (o) bodyGo([w, o, f].filter(Boolean).join('.'), HAND.goal); else { sfxAct('step', 'trip', null); paneled(); } }
 // (what one sees: on the way into an organ the body opens round it whatever the switch says; Closed there means out again, and shut)
 // (and with the network on a closed body is of glass; Closed there means the network off)
-const lookSeen = () => (X.look !== 'closed' ? X.look : BODY.opened ? 'open' : X.net ? 'glass' : 'closed');
-function bodyLook(k) { if (k === 'closed' && X.look === k && X.net && !BODY.opened) return bodyNet(false); if (k === 'closed' && BODY.opened) { X.look = k; bodyGo('hall', TREE.home); return; } if (X.look === k) return; X.look = k; sfxAct(k === 'glass' ? 'rise' : 'whoosh', 'trip', null, { dur: 1.6 }); paneled(); }
+const openedNow = () => { const go = BODY.next || [HAND.end, HAND.riding ? HAND.goal : HAND.lw]; return !!endOf(go[0])[1] && go[1] < -.3; };      // (on the way there already: the switch says from the press on what one is about to see)
+const lookSeen = () => (X.look !== 'closed' ? X.look : openedNow() ? 'open' : X.net ? 'glass' : 'closed');
+function bodyLook(k) { if (k === 'closed' && X.look === k && X.net && !openedNow()) return bodyNet(false); if (k === 'closed' && openedNow()) { X.look = k; bodyGo('hall', TREE.home); return; } if (X.look === k) return; X.look = k; sfxAct(k === 'glass' ? 'rise' : 'whoosh', 'trip', null, { dur: 1.6 }); paneled(); }
 function bodyNudge(d, at) { if (BODY.next || BODY.dark > .3) return; if (d > 0) bodyAim(at); HAND.nudge(d, at); told(true); }
 // zooming in from the hall goes to the organ nearest to where one points (at: view units from the middle of the picture; none: the one chosen last), until the picture is a figure's upper half: then it stays
 const _ac = [0, 0, 0], _am = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 };
@@ -206,7 +207,7 @@ function bodyAim(at) {
 // each frame, after the sticks and buttons have moved the view (orbit, as in every story) and before the camera is set
 function bodyMove(dt) {
   STALLS.frame(BODY.xr, HAND.lw, WINGS.plan && WINGS.plan.w ? WINGS.plan.w.name : '');
-  { const r = HAND.rail; BODY.opened = !!r.organ && HAND.lw < -.3; }
+  BODY.opened = openedNow();
   bodyHand(); if (BODY.unsaid && !XR.on) paneled(); const c = orbit.cur; orbit.to = null;
   if (Math.abs(c[2] - 3.6) > 1e-5 && dt > 0) { const v = clamp(-Math.log(c[2] / 3.6) / (1.5 * dt), -1, 1); if (v > 0) bodyAim(null); HAND.push(v); BODY.pushed = true; c[2] = 3.6; } else if (BODY.pushed) { BODY.pushed = false; HAND.let(); told(); }
   if (c[0] || c[1]) { WINGS.view.turned = performance.now(); HAND.turn(-c[0], c[1]); c[0] = c[1] = 0; } c[3] = c[4] = c[5] = 0; if (HAND.lw < .4) X.tw = X.tm = Math.round(HAND.user.azT);   // (indoors a turn by hand is the bases')
@@ -251,7 +252,7 @@ function bodyStep(S, dt) {
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });
   NETSHOW.glass = glass; V.nets = NETSHOW.step(V, X.net, X.net ? X.sel || (BODY.over && (!BODY.xr || performance.now() - BODY.overAt < 250) ? BODY.over : '') : '', dt); Object.assign(S, V.nets);
-  { const go = goingTo(), s = stopsOf(HAND.end)[BODY.stop], here = !go && s && s.end !== 'hall' && Math.abs(lw - s.lw) < .16 && !X.net && APP.mode === 'explore' ? s.key : ''; if (here !== BODY.tagged) { BODY.tagged = here; BODY.tagsAt = performance.now(); } if (here) { TAGS.want = here; TAGS.lw = s.lw; } { const since = performance.now() - BODY.tagsAt; S.tags_on = here && since > 350 && since < 14e3 ? 1 : 0; } }   // (a third of a second late: the panel is painted anew in the frame one arrives)
+  { const go = goingTo(), s = stopsOf(HAND.end)[BODY.stop], here = !go && s && s.end !== 'hall' && Math.abs(lw - s.lw) < .16 && !X.net && APP.mode === 'explore' ? s.key : ''; if (here !== BODY.tagged || BODY.waits > 0 || BODY.unmet) { BODY.tagged = here; BODY.tagsAt = performance.now(); } if (here) { TAGS.want = here; TAGS.lw = s.lw; } { const since = performance.now() - BODY.tagsAt; S.tags_on = here && since > 350 && since < 20e3 ? 1 : 0; } }   // (a third of a second late: the panel is painted anew in the frame one arrives)
   WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25) * (1 - sm01((lw - .8) / .4)); bodyPick(S, r, lw, dt);
   // the names beside the figure one points at, or whose body it is: while one stands before the two
   const h = Math.min(TREE.home, .02), shown = APP.mode === 'explore' ? sm01((lw - h + .22) / .12) * (1 - sm01((lw - .28) / .2)) * (1 - (V.nets.net_body || 0)) : 0;      // (the body's network has its organs' names itself)
@@ -295,7 +296,7 @@ function seen(p, o) { const Q = TRIP.own, w = Math.pow(10, Q.lw); _pq[0] = (p[0]
 // (while the network is on, one of its nodes: { net: 'map:GRB2' }; an organ only pointed at lights its own links on this device, BODY.over, and nothing of it is in the state)
 function pickWith(rc) {
   if (BODY.dark > .2) return null; const g = GL.sets.trip.group; g.updateWorldMatrix(true, false); _pm.copy(g.matrixWorld).invert(); if (X.net) { const h = NETCARD.hit(rc.ray); if (h) { if (h.sel.startsWith('body:')) { BODY.over = h.sel; BODY.overAt = performance.now(); } h.at.applyMatrix4(_pm); return { net: h.sel, at: [h.at.x, h.at.y, h.at.z] }; } }
-  if (!BODY.xr) BODY.over = ''; if (BODY.tagged && performance.now() - BODY.tagsAt > 9e3) { _ray.origin.copy(rc.ray.origin).applyMatrix4(_pm); _ray.direction.copy(rc.ray.direction).transformDirection(_pm); if (TAGS.near(_ray)) BODY.tagsAt = performance.now() - 9e3; }
+  if (!BODY.xr) BODY.over = ''; if (BODY.tagged && performance.now() - BODY.tagsAt > 12e3) { _ray.origin.copy(rc.ray.origin).applyMatrix4(_pm); _ray.direction.copy(rc.ray.direction).transformDirection(_pm); if (TAGS.near(_ray)) BODY.tagsAt = performance.now() - 12e3; }
   if (TRIP.own.lw > .9 || TRIP.own.lw < -1) return null; _po.copy(rc.ray.origin).applyMatrix4(_pm); _pd.copy(rc.ray.direction).transformDirection(_pm);
   const c = [0, 0, 0], w0 = Math.pow(10, TRIP.own.lw); let best = null, least = 1, by = 1e9; const off = (c, r) => { const x = c[0] - _po.x, y = c[1] - _po.y, z = c[2] - _po.z, t = x * _pd.x + y * _pd.y + z * _pd.z; return t > 0 ? Math.sqrt(Math.max(0, x * x + y * y + z * z - t * t)) / r : 9; };
   for (const w of ['w', 'm']) if (ROOT[w].on > .5) {

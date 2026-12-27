@@ -50,7 +50,7 @@ const LADDER = (() => {
       const a = Math.round((inXR ? 0 : o.on) * 20) / 20; if (a !== shown) { shown = a; page.el.style.opacity = a; page.el.classList.toggle('on', a > .5); }
       const t = long(Math.pow(10, o.lw + .3)); if (!inXR) { const k = page.cv.clientHeight / H; page.bead.style.transform = `translateY(${(y * k).toFixed(1)}px)`; if (t !== size) page.tag.textContent = T('x.wide', t); } if (inXR && !xr && XR.panelGroup) API.xr(); if (xr) xr.step(y, t, t !== size, inXR && XR.main && XR.main.mesh.visible ? o.on : 0); size = t;
       const say = o.say || ''; if (say !== saying) { saying = say; if (say) sayEl.querySelector('span').textContent = say; sayEl.style.opacity = say && !inXR ? 1 : 0; } if (say && Math.abs(o.share - shareIs) > .01) { shareIs = o.share; sayEl.querySelectorAll('circle')[1].setAttribute('stroke-dasharray', (50.3 * o.share).toFixed(1) + ' 60'); }
-      if (xr) { xr.say(say, o.share); xr.ready(inXR ? o.ready || 0 : 0); } if (!inXR && (o.ready || readyIs)) readyPage(o.ready || 0); readyIs = inXR ? 0 : o.ready || 0;
+      if (xr) { xr.say(say, o.share); xr.ready(inXR ? o.ready || 0 : 0); if (inXR) xr.lit(); } if (!inXR && (o.ready || readyIs)) readyPage(o.ready || 0); readyIs = inXR ? 0 : o.ready || 0;
     },
     // in a headset: the ladder 29 degrees to the right of you at the panel's distance (its far edge at 35: an eye sees some 40 to the other eye's side), a little under your eyes; the waiting line under what one looks at
     xr() {
@@ -63,8 +63,14 @@ const LADDER = (() => {
       quad(0, (20 + 156 - W / 2) * k, (H / 2 - 92) * k, 312 * k, 64 * k); wide.m.geometry.dispose(); wide.m.geometry = gw; wide.m.frustumCulled = false; wide.m.position.z = .002; g.add(wide.m); let beadAt = 1e9;
       const over = flat(608, 132, 1, (c, t, s) => { rr(c, 2, 2, 604, 128, 18); c.fillStyle = '#12324a'; c.fill(); c.save(); c.clip(); c.fillStyle = 'rgba(70,217,255,0.22)'; c.fillRect(0, 118, 608, 14); c.fillStyle = VC.cyan; c.fillRect(0, 118, 608 * s, 14); c.restore(); rr(c, 2, 2, 604, 128, 18); c.lineWidth = 3; c.strokeStyle = VC.cyan; c.stroke(); setFont(c, vfont(46, 700)); c.fillStyle = VC.ink; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillText(t, 304, 62); }); over.m.visible = false; over.m.renderOrder = 53; let overAt = 0, overIs = -1;
       const line = flat(640, 72, .42, (c, t, s) => { setFont(c, vfont(26)); const w = Math.min(560, textW(c, t)), x = (640 - w - 60) / 2; rr(c, x, 6, w + 76, 60, 30); c.fillStyle = 'rgba(6,12,22,0.86)'; c.fill(); c.lineWidth = 6; c.strokeStyle = 'rgba(149,166,189,0.35)'; c.beginPath(); c.arc(x + 32, 36, 14, 0, 7); c.stroke(); c.strokeStyle = VC.cyan; c.beginPath(); c.arc(x + 32, 36, 14, -1.571, -1.571 + 6.283 * s); c.stroke(); c.fillStyle = VC.ink; c.textBaseline = 'middle'; c.fillText(fitText(c, t, 560), x + 58, 38); }); GL.rig.add(line.m); line.m.position.set(0, -.52, -1.05); line.m.rotation.x = -.42; line.m.visible = false; line.m.renderOrder = 60;
+      // (the button a hand points at, on the panel and on its foot: a light rim over it)
+      const rims = [XR.main, XR.foot].map(P => { const q = flat(512, 160, 1, (c, w, h) => { c.save(); c.scale(512 / w, 160 / h); rr(c, 3, 3, w - 6, h - 6, Math.min(16, h / 4)); c.fillStyle = 'rgba(255,255,255,0.15)'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#e4f8ff'; c.stroke(); c.restore(); }); q.m.visible = false; q.m.renderOrder = 52; P.mesh.add(q.m); return { P, q, id: null, nd: -1, w: 0, h: 0 }; });
+      const lit = () => { for (const R of rims) {
+        const P = R.P, id = P.lit; if (id === R.id && P.nd === R.nd) continue; R.id = id; R.nd = P.nd; const r = id ? P.regions.find(q => q.id === id) : null; if (!r) { R.q.m.visible = false; continue; }
+        const k1 = P.mesh.geometry.parameters.width / P.w; if (r.w !== R.w || r.h !== R.h) { R.w = r.w; R.h = r.h; R.q.draw(r.w, r.h); } R.q.m.position.set((r.x + r.w / 2 - P.w / 2) * k1, (P.h / 2 - r.y - r.h / 2) * k1, .001); R.q.m.scale.set(r.w * k1, r.h * k1 / (160 / 512), 1); R.q.m.visible = true;
+      } };
       let was = '', wasAt = 0; const T0 = new Set([g]);
-      xr = { ready(s) {
+      xr = { lit, ready(s) {
           const M = XR.main, q = s && M && M.mesh.visible && !BODY.sheet && M.regions ? M.regions.find(r => r.id === 'skip') : null; if (!q) { over.m.visible = false; overIs = -1; return; }
           const n = performance.now(), p = Math.round(s * 40), mw = M.mesh.geometry.parameters.width / M.w; if (over.m.parent !== M.mesh) M.mesh.add(over.m); over.m.position.set((q.x + q.w / 2 - M.w / 2) * mw, (M.h / 2 - q.y - q.h / 2) * mw, .002); over.m.scale.set(q.w * mw, q.h * mw / (132 / 608), 1);
           if (p !== overIs && (overIs < 0 || n - overAt > 500)) { overIs = p; overAt = n; over.draw(T('x.ready'), s); } over.m.visible = true;
