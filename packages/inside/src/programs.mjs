@@ -15,7 +15,7 @@ const data = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data
 async function open() {
   if (pg) await pg.p.close(); pg = await app.page('inside', { w: 160, h: 100, scale: 1, bare: true, lens: 0, headset: 'vr' }); if (pg.dead) { console.log(pg.errors.join('\n')); await app.end(); process.exit(1); }
   await pg.put('__m', () => {
-    /* global APP, BODY, X, XR, TREE, bodyStand, WINGS, WING_LIST, LINKS, SEND, sendTurn, sendAsk, LOAD_WAIT, GL, CARD, THREE */
+    /* global APP, BODY, X, XR, TREE, WAYS, bodyStand, WINGS, WING_LIST, LINKS, SEND, sendTurn, sendAsk, LOAD_WAIT, GL, CARD, THREE */
     if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; BODY.test = true; WINGS.BIG.page = WINGS.BIG.xr = 5000; let job = null, to = null, room = false; Object.defineProperty(XR, 'clear', { get: () => !room, set() {}, configurable: true });   // (room: before one's own; the page's tool sets it for each picture)
     const shown = new Set(), late = new Map(), base = new Set(GL.renderer.info.programs); { const gl = GL.renderer.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[k] = () => {}; }
     const KIND = a => ({ Uint8Array: 'u1', Uint8ClampedArray: 'u1', Int8Array: 'i1', Uint16Array: 'u2', Int16Array: 'i2', Uint32Array: 'u4', Int32Array: 'i4' })[a.constructor.name] || 'f4';
@@ -25,7 +25,7 @@ async function open() {
       names: () => ['own', ...Object.keys(WING_LIST)], at: () => WINGS.at,
       // what the figures' own late things are drawn with (the organs in glass, the brain, an organ alone, the networks' and names' second forms): every look, every organ, both of them; what the load had made is not among it
       async own(ms) {
-        if (!to) { to = []; for (const w of ['w', 'm']) for (const end of ['hall', ...new Set(TREE.ends().filter(e => e.split('.')[1] && e[0] === w).map(e => e.split('.').slice(0, 2).join('.')))]) for (const look of ['closed', 'open', 'glass']) for (const net of [false, true]) for (let l = end === 'hall' ? .9 : .02; l > (end === 'hall' ? -.3 : -1.7); l -= .12) to.push([w, end, look, net, l]); to.reverse(); }
+        if (!to) { to = []; for (const w of ['w', 'm']) for (const end of ['hall', ...new Set(TREE.ends().filter(e => e.split('.')[1] && e[0] === w).map(e => e.split('.').slice(0, 2).join('.')))]) for (const look of ['closed', 'open', 'glass']) for (const net of [false, true]) for (let l = end === 'hall' ? .9 : .02; l > (end === 'hall' ? -.3 : -1.7); l -= .12) to.push([w, end, look, net, l]); for (let again = 0; again < 2; again++) for (const w of ['w', 'm']) for (const look of ['open', 'glass']) for (const o in WAYS) if (WAYS[o].short) { try { TREE.rail(`${w}.${o}`); } catch (e) { continue; } for (const l of [-.4, -.55, -.7]) to.push([w, `${w}.${o}`, look, false, l]); } to.reverse(); }
         const t = performance.now(); let was = ''; while (to.length && performance.now() - t < ms) {
           const [w, end, look, net, l] = to.pop(), s = end + look + net; X.who = w; X.look = look; X.net = net; BODY.net = net ? 1 : 0; bodyStand(end, l); for (let i = 0, k = s === was ? 2 : 14; i < k; i++) { window.__k.draw(null, .17); if (k > 2) await new Promise(q => setTimeout(q, 25)); } was = s;
           for (const id of Object.keys(GL.sets)) if (!id.includes(':')) GL.sets[id].group.traverseVisible(o => { if (o.geometry && o.material) for (const m of [].concat(o.material)) { const q = m.isShaderMaterial && CARD.prog(GL.renderer, m); if (q && !base.has(q) && !late.has(q)) late.set(q, [id, o, m]); } });
