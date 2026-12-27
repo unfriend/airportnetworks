@@ -693,9 +693,10 @@ const WINGS=(()=>{
  }
  function*hang(w,k,s){
  const W=w.W,id=w.name+':'+k;w.hangs=k;while(!LINKS.has(w.name,k)){API.at=id+' programs';yield LOAD_WAIT;}w.hangs='';if(!W.root)GL.world.add(s.group);else if(!W.root.parent)GL.world.add(W.root);yield LOAD_REST;
- API.at=id+' sent';sound(s.group,id);sendLarge(s.group);picsOf(s.group);sendFind(s.group);for(const g of SEND.q){g.wing=g.wing||w.name;if(!g.called)g.called=(g.bytes?'numbers of ':'a picture of ')+id;}for(const p of SEND.ask)p.wing=p.wing||w.name;if(LINKS.on)for(let i=SEND.ask.length-1;i>=0;i--)if(SEND.ask[i].wing===w.name&&LINKS.spare(w.name,SEND.ask[i].m))SEND.ask.splice(i,1);yield*sendAll(id);yield LOAD_REST;
+ API.at=id+' sent';sound(s.group,id);sendLarge(s.group);picsOf(s.group);sendFind(s.group);{const P=spares(s);sendLarge(P);sendFind(P);}for(const g of SEND.q){g.wing=g.wing||w.name;if(!g.called)g.called=(g.bytes?'numbers of ':'a picture of ')+id;}for(const p of SEND.ask)p.wing=p.wing||w.name;if(LINKS.on)for(let i=SEND.ask.length-1;i>=0;i--)if(SEND.ask[i].wing===w.name&&LINKS.spare(w.name,SEND.ask[i].m))SEND.ask.splice(i,1);yield*sendAll(id);yield LOAD_REST;
  GL.sets[id]=s;SET_ORDER.push(id);wingLabels(id,s,W.S[k]);w.up[k]=s;w.half.delete(s);w.used=view.now;yield LOAD_REST;w.mb+=weigh(s.group);
  }
+ const spares=s=>({traverse(f){for(const g of s.prime||[])f({geometry:g,material:[],userData:{}});}});
  const SAID=new Set();function sound(root,id){root.traverse(o=>{for(const m of[].concat(o.material||[],o.userData&&Array.isArray(o.userData.alt)?o.userData.alt:[]))if(m)for(const k in m.uniforms||{})if(!m.uniforms[k]){const t=`${id}: ${m.name||'a material'} has nothing under ${k}`;if(!SAID.has(t)){SAID.add(t);console.error(`${KEY}: ${t} (left out)`);}delete m.uniforms[k];}});}
  function sendLarge(root){
  const has=Object.prototype.hasOwnProperty,PART=2.5e5,one=(at,index)=>{
@@ -787,7 +788,7 @@ const WINGS=(()=>{
  if(w.apart)w.apart();w.due=w.gifts=null;jobs.delete(w.name);for(const L of[SEND.q,SEND.ask,SEND.draw])for(let i=L.length-1;i>=0;i--)if(L[i].wing===w.name)L.splice(i,1);
  w.broke=null;if(!w.W){w.fail='';return;}
  const keep=new Set(),all=new Set(),eat=(root,into)=>root.traverse(o=>{if(o.geometry)into.add(o.geometry);for(const t of o.userData.pics||[])into.add(t);for(const m of[].concat(o.material||[],o.userData.alt||[])){into.add(m);if(m.map)into.add(m.map);for(const k in m.uniforms||{}){const v=(m.uniforms[k]||0).value;if(v&&v.isTexture)into.add(v);}}}),ids=w.parts.map(k=>w.name+':'+k);
- for(const k of w.parts)if(w.up[k])eat(w.up[k].group,all);for(const s of w.half){eat(s.group,all);if(s.group.parent)s.group.parent.remove(s.group);}w.half.clear();for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root){eat(w.W.root,all);GL.world.remove(w.W.root);}wingLabels(w.name);eat(GL.scene,keep);for(const x of w.sent)all.add(x);w.sent.clear();
+ for(const k of w.parts)if(w.up[k]){eat(w.up[k].group,all);eat(spares(w.up[k]),all);}for(const s of w.half){eat(s.group,all);eat(spares(s),all);if(s.group.parent)s.group.parent.remove(s.group);}w.half.clear();for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root){eat(w.W.root,all);GL.world.remove(w.W.root);}wingLabels(w.name);eat(GL.scene,keep);for(const x of w.sent)all.add(x);w.sent.clear();
  const had=new Set(),stay=new Set();for(const g of keep)if(g.isBufferGeometry)buffersOf(g,stay);for(const x of all)if(!keep.has(x)){if(x.isBufferGeometry)buffersOf(x,had);forget(x);}for(const a of stay)had.delete(a);shed(had);if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();w.W=null;w.up={};w.size=Math.max(w.size||0,w.mb);w.mb=0;w.fail='';jobs.delete(w.name);
  }
  const LINK={now:null,soft:false,order:null,head:0},eyes=new Float64Array(6);
@@ -1460,7 +1461,7 @@ uniform highp sampler2DArray uSkin; uniform vec4 uTile[${D.paint.length}], uReli
 { vec3 WETN; float wet; int k = int(vK.y + 0.5); vec4 tl = uTile[k]; int ti = int(tl.x + 0.5); vec4 s; vec3 g;
 if (ti == 2) { s = texture(uSkin, vec3(vUv.x * uMany, vUv.y * 2.0, 2.0)); vec3 q1 = dFdx(vQ), q2 = dFdy(vQ); vec2 u1 = dFdx(vUv) * vec2(uMany, 2.0), u2 = dFdy(vUv) * vec2(uMany, 2.0); vec3 N = normalize(vM), a = cross(q2, N), b = cross(N, q1), tu = a * u1.x + b * u2.x, tv = a * u1.y + b * u2.y; float iv = inversesqrt(max(max(dot(tu, tu), dot(tv, tv)), 1e-12)); vec2 h = s.gb * 2.0 - 1.0; g = (tu * h.x + tv * h.y) * iv; }
 else {
-vec3 an = abs(normalize(vM)), w = an * an * an * an; w /= w.x + w.y + w.z; float r = tl.y * 0.001; vec4 a = texture(uSkin, vec3(vQ.zy * r, tl.x)), b = texture(uSkin, vec3(vQ.xz * r + 0.37, tl.x)), c = texture(uSkin, vec3(vQ.xy * r + 0.71, tl.x));
+vec3 an = abs(normalize(vM)), w = an * an * an * an; w = max(w / (w.x + w.y + w.z) - 0.06, 0.0); w /= w.x + w.y + w.z; float r = tl.y * 0.001; vec2 ua = vQ.zy * r, ub = vQ.xz * r + 0.37, uc = vQ.xy * r + 0.71; vec4 a = vec4(0.5), b = a, c = a; if (w.x > 0.0) a = texture(uSkin, vec3(ua, tl.x)); if (w.y > 0.0) b = texture(uSkin, vec3(ub, tl.x)); if (w.z > 0.0) c = texture(uSkin, vec3(uc, tl.x));
 s = a * w.x + b * w.y + c * w.z; g = vec3(0.0, a.b * 2.0 - 1.0, a.g * 2.0 - 1.0) * w.x + vec3(b.g * 2.0 - 1.0, 0.0, b.b * 2.0 - 1.0) * w.y + vec3(c.g * 2.0 - 1.0, c.b * 2.0 - 1.0, 0.0) * w.z; }
 vec4 rl = uRelief[ti]; vec3 nn = m.n; float d = s.r * 2.0 - 1.0; m.col *= d > 0.0 ? mix(vec3(1.0), uPale[k], min(d * 1.25, 1.0)) : mix(vec3(1.0), uDark[k], min(-d * 1.25, 1.0)); m.col = mix(m.col, uRed[ti] * (0.55 + 0.45 * m.col / max(max(m.col.r, m.col.g), 0.02)), s.a * rl.z);
 vec3 q = vA0 * g.x + vA1 * g.y + vA2 * g.z; m.n = normalize(m.n - (q - dot(q, m.n) * m.n) * rl.x); m.rough = clamp(m.rough + 0.24 - 0.10 * d, 0.10, 1.0); WETN = normalize(mix(nn, m.n, rl.w)); wet = rl.y * (0.35 + 1.15 * s.r);
@@ -2465,7 +2466,7 @@ function pageSeat(dt){
  const n=performance.now(),w=v.fullWidth,h=v.fullHeight,to=Q.to,fresh=!Q.now||w!==Q.w||h!==Q.h;if(fresh||n-Q.at>250){
  Q.at=n;Q.w=w;Q.h=h;const el=id=>{const e=document.getElementById(id),r=e&&e.getBoundingClientRect();return r&&r.height>8&&r.width>8?r:null;},r=el('panel'),l=el('ladder'),on=l&&APP.mode==='explore',wide=GL.wide;
  const x0=wide?(r?r.right:0)+.015*w:.015*w,x1=wide&&on?l.left-.005*w:.985*w,y1=wide? .92*h:(r?Math.min(r.top,h):.58*h),y0=wide?Math.max(.08*h,64):56+.035*(y1-56),y2=wide?y1:y1-.035*(y1-56);
- const P=Q.P;TREES.page.rail('hall').at(TREES.page.home,P);const u=Math.pow(10,P[3]),sa=Math.sin(P[4]*D2R),ca=Math.cos(P[4]*D2R),D=c.position.length(),t=Math.tan(c.fov*D2R/2);let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
+ const P=Q.P;TREES.page.rail('hall').at(TREES.page.home,P);const u=Math.pow(10,P[3]),sa=Math.sin(P[4]*D2R),ca=Math.cos(P[4]*D2R),D=c.position.length()||orbit.cur[2],t=Math.tan(c.fov*D2R/2);let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
  const see=(x,y,z)=>{x=(x-P[0])/u;y=(y-P[1])/u;z=(z-P[2])/u;const Y=y*ca-z*sa,d=(D-y*sa-z*ca)*t,X=w/2*(1+x/(d*c.aspect)),Y1=h/2*(1-Y/d);a0=Math.min(a0,X);a1=Math.max(a1,X);b0=Math.min(b0,Y1);b1=Math.max(b1,Y1);};
  for(const k of['w','m']){const F=FITS[k];see(F.x,FITS.plinth+F.tall,0);see(F.x-.45,0,0);see(F.x+.45,0,0);see(F.x,0,.45);}
  const Z=clamp(Math.max((a1-a0)/Math.max(80,x1-x0),(b1-b0)/Math.max(80,y2-y0)),.8,2);to[0]=(a0+a1)/2-Z*(x0+x1)/2;to[1]=(b0+b1)/2-Z*(y0+y2)/2;to[2]=Z;to[3]=wide?0:APP.mode==='explore'?clamp(.5-(52+y1)/(2*h),0,.3)*h:.21*h;
