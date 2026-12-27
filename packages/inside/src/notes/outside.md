@@ -55,3 +55,12 @@ depths: NOAA; heights: JAXA, Terrain Tiles).
 
 What the panel must say: *Clouds of one real day, 22 September 2024. Heights, ships and planes are drawn far too large.* over the globe; *Drawn after Vienna: outlines from the city's open data, simplified and
 moved a little near the park. Houses, roofs and windows are ours.* over the city; *The meadow is real. The hall is ours.* at the roof.
+
+## For whoever goes on here (27 December 2026)
+
+- `wings/outer.mjs` changes the givers' text by exact words: under `vienna` they are *All the way in 3*'s slimmed text, under `globe` *Airports 3D*'s own; each must be found exactly once, or the build says so.
+- After any shader change, in this order: `build.mjs`, `node tools/packages/scan.mjs`, `wings/shaders.mjs`, then `programs.mjs --only vienna,globe`.
+- `DOWN[1] = 1.50` in `models/grove.mjs` (when the near trees come) hangs on where the two figures stop being drawn (`lw` 1.20 to 1.23): if the figures stay longer, about 325,000 triangles an eye come back.
+- The house's shade is painted into `data/meadow.bin`: a changed outline of the hall means changing `HOUSE` in `wings/outside.js` and in `models/meadow.mjs`, and painting again (about 15 minutes). The meadow's source picture is not in the repository; `models/air-fetch.mjs` fetches it again.
+- `GONE` stays at 4.8 (`REGION_CITY.hand` minus `slow`): the finest land has a hole of 8 km under the town.
+- Weak still, worst first: the painted clouds at `lw` 5.2 to 5.5 seen aslant (small flat white scraps); the meadow close up (a painted picture, no blades); the pale trees in the south-west at about 2 (silver clumps); the cloud cover's quick change from thin to thick at 5.86 to 5.98. The way needs up to 32 draws and about 263,000 triangles an eye.

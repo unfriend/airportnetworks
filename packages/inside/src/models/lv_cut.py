@@ -4,7 +4,7 @@ Everything is grown here, nothing is a person's tissue. Frame: micrometres, 0 th
   python lv_cut.py grow            the channels on it, first on the plate that shows them best, then out and in
   python lv_cut.py paint <k ..>    colour, height, light;   sheet <k ..>: one picture of them;   pack: data/lv_cut.bin"""
 import os, sys, tempfile, io, json
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', '..', '..', 'tools', 'forms'))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
 from kit import *
 import numba as nb
 from scipy import ndimage
