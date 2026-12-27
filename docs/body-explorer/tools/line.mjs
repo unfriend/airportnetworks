@@ -1,0 +1,4 @@
+import fs from 'fs';
+for (const f of process.argv.slice(2)) { const j = JSON.parse(fs.readFileSync(f, 'utf8')), V = j.adb && j.adb.vrapi; if (!V) { console.log(f, 'no rows', j.adb && j.adb.notes); continue; }
+  const st = j.result.steps.find(s => s.cmd === 'script'), v = st.value || st.out || st.ret || st, r = v.rows ? v : v.out; console.log('\n' + j.label, j.id, 'cols', (V.cols || []).join(','));
+  for (const o of r.rows) { const q = V.rows.filter(x => x[0] >= o.w0 - 500 && x[0] <= o.w1 + 1000); console.log([o.at, o.lw, o.look, 'mean ' + o.mean, 'miss ' + o.miss + '/' + o.n, 'js ' + o.js, o.tris + 'k', o.calls + ' draws', '| fps', q.map(x => x[1]).join(' '), '| cpuL', q.map(x => x[3]).join(' '), '| gpuL', q.map(x => x[4]).join(' '), '| cpu', q.map(x => x[5]).join(' '), '| gpu', q.map(x => x[6]).join(' '), '| C', q.map(x => x[7]).join(' ')].join(' ')); } }

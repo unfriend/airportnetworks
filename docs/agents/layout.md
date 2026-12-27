@@ -381,6 +381,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `packages.md`, `stories.md`, `testing.md`), with `bench.md` (the headset bench's how-to, out of `CLAUDE.md` since 14
   December 2026) and `releases.md` (releasing, the built files and their builds, rebuilding dependants, the logbook and md files at a release, the git steps), each with a table of contents
   from `tools/docs/toc.mjs`.
+- `docs/body-explorer/` - the full body explorer (`packages/inside`) handed over on 27 December 2026: `README.md` (where to go on), two
+  unfinished pieces as patches, the model scripts' sources, the builders' diaries, designs and tools.
 - `docs/history/` - the longer retellings moved out of the detail files, word for word, and the old plans (Grep, never read
   whole): `testing.md` (a heading per smoke block and collab round, the old checks in full, the full URL hashes), `shell.md`,
   `shared-rooms.md` (pieces that only tell history), `studio-spec.md` (the studio's 361 KB contract to v165, by its old

@@ -1,0 +1,7 @@
+// spot.mjs <end> <lw> <look> <out.jpg>: a picture as soon as what SHOWS there is there
+import fs from 'node:fs'; import { start } from '../../../tools/story/page.mjs';
+const [end, lw, look, out] = process.argv.slice(2), app = await start(), pg = await app.page('inside', { w: 960, h: 640, scale: 1, bare: true, lens: 0, headset: '' });
+await pg.put('__b', k => ({ go: (e, lw, look) => { if (APP.mode !== 'explore') APP.enterExplore(); X.look = look; BODY.open = +(look === 'open'); BODY.glass = +(look === 'glass'); bodyStand(e, lw); return 1; }, busy: (e, lw) => WINGS.busy(e, lw), jpg: async () => { const c = HOST.renderer.domElement; k.draw(null, .016); const bl = await new Promise(f => c.toBlob(f, 'image/jpeg', .92)), u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); } }));
+await pg.p.evaluate(([e, l, k]) => window.__b.go(e, l, k), [end, +lw, look]); const t0 = Date.now(); let calm = 0, b = 1;
+while (Date.now() - t0 < 80000 && calm < 6) { b = await pg.p.evaluate(([e, l]) => { window.__k.draw(null, .03); return window.__b.busy(e, l); }, [end, +lw]); calm = b ? 0 : calm + 1; await new Promise(r => setTimeout(r, 15)); }
+fs.writeFileSync(out, Buffer.from(await pg.p.evaluate(() => window.__b.jpg()), 'base64')); console.log(end, lw, 'missing', b, ((Date.now() - t0) / 1000).toFixed(1) + ' s', pg.errors.length ? 'ERRORS ' + pg.errors.join('\n').slice(0, 900) : 'no errors'); await app.end(); process.exit(0);

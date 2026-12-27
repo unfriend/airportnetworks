@@ -1,0 +1,126 @@
+# The full body explorer: how to go on with it
+
+Written on 27 December 2026 for whoever takes this over, a person or an agent. The story is the package `packages/inside` (*Inside us*).
+It is hidden from the Stories screen: open the app with `#inside`. Branch: `fullbodyexplorer`, cut from `dev` at networks-v407, `dev` merged in
+up to networks-v409. It is not on `dev`: that waits for the owner's word.
+
+## Read first
+
+1. This page.
+2. `packages/inside/src/README.md` (the files), then `packages/inside/src/SPEC.md` (the contract between the parts; binding).
+3. `packages/inside/src/notes/open.md` (what is weak or unchecked) and `notes/headset-list.md` (what to measure).
+4. For the part you touch: its page in `packages/inside/src/notes/` (`organs.md`, `shell.md`, `ns_cut.md` ...), then its diary here.
+
+## What the owner asked for
+
+- A woman and a man, closed at first, to be opened like the flu story's head, or switched to glass. Five organs, each deep: liver, nose, brain, heart, arm muscle.
+- In from the globe through Vienna to a clean arrivals hall; a network switch at every size; slower, smoother zooms with a speed setting.
+- The look of the flu story (`packages/infection`), good enough that "someone who does this for a living would be impressed".
+- "at least 72fps at all times with our target being 90", and "it has to work on a hot headset too, at least 72 fps". More triangles are welcome where they fit.
+- The published H01 nerve cell may be used here too.
+- On 27 December: "we are running low on tokens so please start nothing new and try to wrap up soonish". So ask for a budget before large work.
+
+## Where it stands
+
+All parts are joined at 01e87b88 (later commits are documents only). There the whole push tier passed (56 packages opened, 108 own tests). By hand: all wings
+there and back, long visits, the shared room with three pages, all ways without a late program but one (below). Nothing of the last pass has run on
+a headset: the Quest 3 left for about 36 hours at 07:50 UTC on 27 December. Fresh critics gave 5 to 6 of 10 before the last pass; nobody has
+judged it since.
+
+## What to do next, in this order
+
+1. **Mend the memory an opening leaves behind. Before `dev`.** `node packages/inside/src/test-again.mjs --times 4` (9 min; `--times 2 --who` about
+   100 s) opens the story, visits nose and liver, and leaves. After 1, 2, 3, 4 openings the page's arrays hold 21, 37, 52, 67 MB (some 15 MB more
+   each) and the page itself 20, 26, 32, 38 MB (some 6 more). The graphics card gives everything back. Last measured good: e1bb7dc3 (27
+   December, 09:06 UTC, without the brain), 1.4 MB over six openings. First seen bad: b8df3313. Nothing between was measured. Cheapest way: run it at
+   the joins between (`git log --first-parent e1bb7dc3..b8df3313`), halving each time. `--who` names what stays on the card, `--snap` takes the page's own memory.
+   Two causes of this kind were mended before: numbers sent to the card ahead of their first drawing (ed434743), shapes swapped while drawing (3168773d).
+2. **Measure on the Quest 3** when it is back: `notes/headset-list.md`, places and what each should hold. How: `docs/agents/bench.md`. Name the headset
+   (`--hs q3x`), and never cancel its own automatic jobs.
+3. **Take the over-full places down** to 250,000 triangles an eye: the hall from above at 1.1 (328,000; the figures under the roof are still drawn: hiding
+   them there is the quick win), the brain at -3.2 (284,000), Vienna at 1.6 (256,000).
+4. **Finish the nose's way in**, then **the figures' clothes** (next section).
+5. **The one late program**: the brain's `br_syn` makes one while the view moves at -.98 (`test-links.mjs --to w.brain`), though its list says it is complete
+   (`programs.mjs --check --only brain`). Cause not found.
+6. The rest of `notes/open.md`, a fresh critic after that, and only then the sharp final pictures, which were never made.
+
+## The two unfinished pieces
+
+Both are here as patches because neither runs as it is: the push checks rightly refuse them as branches. They hold sources only; what a build writes was left out.
+`notes/open.md` names them by their branches, `inside-tissue` and `inside-shell`: those were only on the old machine, the patches are all of them. `--3way` needs the whole history (no shallow clone).
+
+- `unfinished/nose.patch`: the nose cut with one plane through both folds, and hairs that beat from about -3.6 on. Applies cleanly to 01e87b88. Never seen in a
+  browser; the nose does not open until its data file is made. With `NS_WORK=<folder>`: `node tools/forms/python.mjs packages/inside/src/models/ns_cut.py`
+  with `field`, `section`, `cut` (plates 0 and 7 with `NS_PX=1536`), `paint`, `pack`; build; look at -1.2 to -4.6; bring the lining's colour to the flu
+  story's walls; set the names at the stop `lining` in `ways/nose.js` anew (they still name places of the old cut).
+- `unfinished/figures.patch`: clothes that hang and have a hem, toes side by side, a clear line of the lids, calmer hair at his cut, a glass body without clothes, shade
+  under the feet. Code only, the full models have never run. Use `git apply --3way`: it clashes in two places of `sets/hall.js`. There keep today's
+  side without `uCut` and `HOLE` (the hole in the roof is gone on purpose) and take over only the patch's light: `uSils` and what goes with it, and the ceiling's
+  `0.42 * aUv.y * uDim.z`. Then, in this order: `shell.py w`, `m`, `pack`; look; `organs.py`; `organs_glass.py`; `hall-figures.py`; `hall-place.py`; build.
+
+After either: `programs.mjs --only <wing>`, since a changed material makes the list of graphics programs old.
+
+## Building and testing
+
+```bash
+node packages/inside/src/build.mjs && node tools/packages/scan.mjs
+```
+
+- Quick, together about a minute: `build.mjs --check`, `test-tree`, `-data`, `-order`, `-hand`, `-net`, `-words`, `-outside`, `tools/packages/check.mjs packages/inside`,
+  `tools/engine/uses.mjs --check` (`tools/quick.sh` here runs most of them side by side).
+- Long, one at a time or two: `test-wings --headset`, `test-links`, `test-long --only <wings>`, `test-room`, `test-again`, `test-ride`. The push tier leaves these out, so run them by hand after a change to a wing.
+- `test-room` needs a quiet machine: it failed three lines beside other browsers and passed alone.
+- Before a push: `node tools/prepush.mjs --all -j 4 --deadline 3000` (22 min, alone on the machine).
+- The words: the one chapter's lines and `hall.credits` come from `script.mjs`, never from `text.json` by hand.
+- A new script that reads another story's file is named in `src/ties.json`; a new field of `state()` needs a new `COLLAB_V` and `state-shape.json`.
+- The package may hold 64 MB and holds 63.3, counting ignored files that lie in its folder: a new picture replaces an old one.
+
+## What the model scripts need
+
+The app needs none of this: `data/` is in the repository. It is for making a model anew. Python: `node tools/forms/python.mjs --setup`. Every script says its own steps in its first lines.
+
+| What | Where from | For |
+| --- | --- | --- |
+| The atlas's two bodies (375 and 242 MB), as `f.glb` and `m.glb` | `https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.10/assets/3d-vh-f-united.glb` and `.../united-male/v1.10/assets/3d-vh-m-united.glb` (HuBMAP, CC BY 4.0) | `INSIDE_HRA` (`organs*.py`) |
+| The same made light: `f2`, `m2` `.json` and `.bin` | `node <repo>/docs/body-explorer/tools/atlas-thin.mjs f`, then `m`, in the folder of the two | `HRA` (`shell*.py`, `net_body.py`) |
+| MakeHuman's body and its shapes (CC0) | `python3 docs/body-explorer/tools/makehuman-get.py <folder>` | `HALL_SRC=<folder>` (`shell*.py`) |
+| BodyParts3D 4.0, two archives, unpacked | `https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip` and `partof_BP3D_4.0_obj_99.zip` (CC BY 4.0) | `INSIDE_BP3D` (`organs*.py`) |
+| The brain's folds, `skin.npz` | `br_skin.py`, from `packages/cdk5live` | `INSIDE_FOLDS` (`organs_brain.py`) |
+| Molecules | fetched by `mol_base.py` from the Protein Data Bank (CC0) | `MOL_WORK` |
+| The Prater from the air | `air-fetch.mjs` (basemap.at, CC BY 4.0) | `meadow.mjs` |
+
+Working folders outside the repository, one a part: `SHELL_TMP`, `INSIDE_WORK`, `INSIDE_LOOK`, `HALL_TMP`, `BR_WORK`, `LV_WORK`, `NS_WORK`, `MOL_WORK`, `WORK` (the heart).
+After new skins of the figures the order is `organs.py`, `organs_glass.py`, `hall-figures.py`, `hall-place.py`. The atlas and MakeHuman steps were tried from here on 27
+December and gave the same bytes; the other addresses are those we used, not tried again. The half-made files of those working folders (some 20 GB) are not kept, so
+a first full run of a part takes its whole time.
+
+## What cost us the most time
+
+- On the Quest 3 only the linking of a graphics program halts the picture (91 to 366 ms each). All are made behind the loading card from `data/links_<wing>.bin`: write the lists once, after the last join, not at every change.
+- A shader that may drop a pixel (`discard`) makes the chip work out every hidden layer. Only triangles at a cut's edge may have it.
+- Smaller copies (mipmaps) of array pictures were empty on the headset only: black nucleus, flat walls. The rule is in `docs/agents/stories.md`.
+- Several openings in one page used up the headset's memory, and that looked like a slow graphics chip. Look at free memory before blaming a shader.
+- A hot headset drops one graphics level (456 to 350 MHz). Our measure for it: at 90 pictures a second the chip is busy 88 % at most.
+- More than three browsers or model scripts at once on four processors made everything five times slower. `tools/heavy.sh` queues them.
+- Pictures from the headset itself were quicker and truer than those of a browser without a graphics card.
+
+## Waiting for the owner
+
+- Whether and when `inside` goes to `dev`.
+- `docs/data-and-permissions.md`, "TO FILL": the yes to FreeSurfer's and the MNI's terms. Their text ships with `inside`, not yet with *The living neuron* (`cdk5live`).
+- Whether the authors' permissions for `ppicell`, `topo` and `pet` cover this story too: nothing is written down.
+- *All the way in 3* (`dive3`) leaves 131 MB at every opening (`test-again.mjs --story dive3 --times 8`): found on the side, not mended.
+
+## What lies in this folder
+
+- `unfinished/`: the two patches.
+- `diaries/`: what each builder noted while working, step by step, with what was tried and thrown out. Raw notes, never edited since: Grep them. A line may be overtaken by a later one, and the pictures they name are gone.
+- `designs/`: the designs from before the building. Where they and `SPEC.md` differ, `SPEC.md` holds.
+- `critics-1.md`: the first critics' words (the second round: `packages/inside/src/notes/critics-2.md`).
+- `builders-rules.md`: the working rules all builders had, with the day's messages below them.
+- `tools/`: `spot.mjs` (one picture of one place, about 30 s: `node docs/body-explorer/tools/spot.mjs w.liver -1.2 open out.jpg`), `heavy.sh`, `usher.sh`, `quick.sh`, `mats.mjs`
+  (materials a wing would leave behind), `line.mjs` (a bench job read second by second), `atlas-thin.mjs`, `makehuman-get.py`, and `headset/` (`shoot.sh`: up to 16 places photographed and
+  measured in the Quest 3). Only `spot.mjs`, `atlas-thin.mjs` and `makehuman-get.py` were tried from here. The shell scripts want `FB` (a working folder), `REPO` (the checkout) and `TREES` (the folder of
+  the worktrees, for `headset/`), and are to be read before the first use.
+
+In diaries and designs `$FB` and `$S` stand for the old machine's working folders, `$REPO` for the checkout, `$TREES` for its worktrees.
