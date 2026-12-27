@@ -5,9 +5,9 @@ What is where hangs on the place in the picture alone, so every plate shows the 
 from br_wall import *
 FACE = -95.   # (how far behind the measured cell's own plane the cut lies: the set brings it up to the thorn as one comes near, br_block.js, flat)
 # the tones of the layers (I to VI, white matter), cool and pearly: the one warm thing is the measured cell
-TONE = [lin(c) for c in ('#b9afb6', '#aa9da7', '#b3a5aa', '#a598a4', '#b5a7a8', '#ada0a7', '#d3c9bc')]
-BODY = dict(cyt=lin('#7d6c8c'), clump=lin('#54466a'), nuc=lin('#b3a8bb'), dot=lin('#3f3052'), small=lin('#7a698a'), astro=lin('#988fa6'), oligo=lin('#5f5474'), edge=lin('#5b4c69'))
-LUMEN, CELLS, WALL, SHEATH, SHEATH_, SILVER = (lin(c) for c in ('#4a161c', '#8a2a28', '#bfa09c', '#c9bfba', '#7a6f7a', '#e2d8cc'))
+TONE = [lin(c) for c in ('#94807f', '#836a6b', '#8d7473', '#7b6264', '#886e6c', '#8e7772', '#bba994')]
+BODY = dict(cyt=lin('#b796a3'), clump=lin('#937084'), nuc=lin('#dcc6c6'), dot=lin('#6a4458'), small=lin('#a68795'), astro=lin('#93808a'), oligo=lin('#84697a'), edge=lin('#472f3a'))   # (paler than the ground they lie in: a thick slice with the light behind it)
+LUMEN, CELLS, WALL, SHEATH, SHEATH_, SILVER = (lin(c) for c in ('#43121a', '#86241f', '#b08579', '#ab9a8e', '#56454d', '#b3a7a6'))
 _t = {}; _tan = np.tan(np.radians(PITCH))
 def grain():
     """an even cloth of soft noise, 512 x 512, that meets itself at its sides"""
@@ -87,10 +87,10 @@ def big(pg, C, VS, B, fine=1., keep=True):
     q = np.where((kind < 2) & (np.abs(dz) > half * .75) & (np.abs(dz) < 15))[0]
     a = pg.inn(C['P'] + [0, 0, 0], 20) | ((np.abs(C['P'][:, 0] - pg.x0 - pg.nx * s / 2) < pg.nx * s / 2 + 20) & (C['P'][:, 1] < pg.y1) & (C['P'][:, 1] > pg.y1 - pg.ny * s - 700)); a &= (C['kind'] < 2) & (C['half'] > 7.2) & (u_(C['key'], 206) < .5) & (C['P'][:, 2] < FACE - 5) & (C['P'][:, 2] > FACE - 24); i = np.where(a)[0]; n = len(i)
     if n:
-        k_ = C['key'][i]; L = np.minimum(C['d'][i] - 60, 160 + 900 * u_(k_, 201) ** 1.5) * 1.; ok = L > 60; i, k_, L = i[ok], k_[ok], L[ok]; r0 = C['half'][i] * (.10 + .05 * u_(k_, 202)); Dv = norm(C['up'][i] + np.stack([.05 * (u_(k_, 203) - .5), 0 * L, 0 * L], 1)); W = walks(C['P'][i] + C['up'][i] * C['half'][i, None] * 1.2, Dv, L, r0, r0 * .62, C['up'][i], .004, .006, 12., k_); R = W[2] * S_(0, .06, W[3]) * S_(1, .9, W[3]) if True else W[2]; nx_ = clear_of(W[0], 15.); D, I, T, U = pg.layer((W[0], W[1], np.where(nx_, R, 0)), 1.2 * s); w = .55 * s; al = S_(w, -w, D) * (I >= 0) * (.66 + .28 * u_(k_[np.maximum(I, 0)], 204)); t = pg.A * 0 + lin('#b39ca2'); t = t * (1 + .10 * np.sin(U * 9 + 3 * u_(k_[np.maximum(I, 0)], 205)) * fine)[..., None]; e = S_(-.30 * fine - w, -.02, D) * .5 * fine; t = t * (1 - e[..., None]) + BODY['edge'] * e[..., None]; pg.lay(al.astype(F), t.astype(F)); pg.H = (pg.H * (1 - .75 * al) + al * .22 * np.sqrt(np.clip(1 - U * U, 0, 1))).astype(F)
+        k_ = C['key'][i]; L = np.minimum(C['d'][i] - 60, 160 + 900 * u_(k_, 201) ** 1.5) * 1.; ok = L > 60; i, k_, L = i[ok], k_[ok], L[ok]; r0 = C['half'][i] * (.10 + .05 * u_(k_, 202)); Dv = norm(C['up'][i] + np.stack([.05 * (u_(k_, 203) - .5), 0 * L, 0 * L], 1)); W = walks(C['P'][i] + C['up'][i] * C['half'][i, None] * 1.2, Dv, L, r0, r0 * .62, C['up'][i], .004, .006, 12., k_); R = W[2] * S_(0, .06, W[3]) * S_(1, .9, W[3]) if True else W[2]; nx_ = clear_of(W[0], 15.); D, I, T, U = pg.layer((W[0], W[1], np.where(nx_, R, 0)), 1.2 * s); w = .55 * s; al = S_(w, -w, D) * (I >= 0) * (.66 + .28 * u_(k_[np.maximum(I, 0)], 204)); t = pg.A * 0 + lin('#7f636a'); t = t * (1 + .10 * np.sin(U * 9 + 3 * u_(k_[np.maximum(I, 0)], 205)) * fine)[..., None]; e = S_(-.30 * fine - w, -.02, D) * .5 * fine; t = t * (1 - e[..., None]) + BODY['edge'] * e[..., None]; pg.lay(al.astype(F), t.astype(F)); pg.H = (pg.H * (1 - .75 * al) + al * .22 * np.sqrt(np.clip(1 - U * U, 0, 1))).astype(F)
     # sheathed cables
     P1, off, R1 = cables(pg, B)
-    if len(off) > 1: D, I, T, U = pg.layer((P1, off, R1), 1.2 * s); w = .55 * s; al = S_(w, -w, D) * (I >= 0); e = S_(-.34, -.20, D) if s < .4 else .25; t = SHEATH * (.92 + .22 * np.sqrt(np.clip(1 - U * U, 0, 1)))[..., None]; core = lin('#a9a0aa'); e = np.asarray(e * np.ones_like(D))[..., None] * fine; t = t * e + (t * .5 + core * .5) * (1 - e); o = S_(-.07 - w, 0, D)[..., None] * .6 * fine; t = t * (1 - o) + SHEATH_ * o; pg.lay((al * .74).astype(F), t.astype(F)); pg.H = (pg.H * (1 - .8 * al) + al * .20 * np.sqrt(np.clip(1 - U * U, 0, 1))).astype(F)
+    if len(off) > 1: D, I, T, U = pg.layer((P1, off, R1), 1.2 * s); w = .55 * s; al = S_(w, -w, D) * (I >= 0); e = S_(-.34, -.20, D) if s < .4 else .25; t = SHEATH * (.92 + .22 * np.sqrt(np.clip(1 - U * U, 0, 1)))[..., None]; core = lin('#7f6d75'); e = np.asarray(e * np.ones_like(D))[..., None] * fine; t = t * e + (t * .5 + core * .5) * (1 - e); o = S_(-.07 - w, 0, D)[..., None] * .6 * fine; t = t * (1 - o) + SHEATH_ * o; pg.lay((al * .74).astype(F), t.astype(F)); pg.H = (pg.H * (1 - .8 * al) + al * .20 * np.sqrt(np.clip(1 - U * U, 0, 1))).astype(F)
     # the bodies' short branches, then the bodies: those under the cut first, soft and pale, those it goes through last
     if len(P):
         b_ = np.where((kind < 2) & far_ & (dz < half * .8) & (dz > -half * 1.25))[0]
@@ -107,7 +107,7 @@ def big(pg, C, VS, B, fine=1., keep=True):
         for under_ in (True, False):
             r = np.sqrt(np.clip(R2 ** 2 - z ** 2, 0, None)) if not under_ else np.where((z < 0) & (z > -9 - R2), R2 * .9, 0.); D, I, T, U = pg.layer((P2, off, np.where(ok, r, 0)), 1.2 * s + 1.5 * under_)
             if not (I >= 0).any(): continue
-            if under_: al = S_(1.5, -1.8, D) * .42 * (I >= 0); pg.lay(al.astype(F), lin('#7c4f58')); continue
+            if under_: al = S_(1.5, -1.8, D) * .42 * (I >= 0); pg.lay(al.astype(F), lin('#5a2a33')); continue
             w = .55 * s + .02; al = S_(w, -w, D) * (I >= 0); wall = .45 if not more else .9; b = S_(-wall - w, -wall + w, D)[..., None]; g = ndimage.map_coordinates(G, [(Y * 2.6) % 511, (X * 2.6) % 511], order=1) * .5; blood = LUMEN * (.85 + .35 * g)[..., None] + (CELLS - LUMEN) * (S_(-.2, .9, g) * .8)[..., None]; t = blood * (1 - b) + WALL * b; o = S_(-.10 - w, 0, D)[..., None] * .5 * fine; t = t * (1 - o) + BODY['edge'] * o; pg.lay(al.astype(F), t.astype(F)); deep = np.sqrt(np.clip(1 - np.clip(U, -1, 1) ** 2, 0, 1)); pg.H += (al * (1 - b[..., 0]) * -1.5 * deep * (1 + more)).astype(F) + (al * b[..., 0] * .35).astype(F)
     return pg
 def cables(pg, B, m=30.):

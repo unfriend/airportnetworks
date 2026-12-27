@@ -48,7 +48,7 @@ def protos(tris):
             h = .09 if tris < 1500 else .05; _proto[tris] = ([pyramid_body(20 + i, tris, h) for i in range(9)], [star_body(40 + i, tris * 3 // 4, h, 3 + i % 3, 1.9, .21) for i in range(5)], [star_body(60 + i, tris, h, 9 + i % 4, 2.3, .13) for i in range(4)], [star_body(80 + i, tris // 2, h, 2, 1.5, .1) for i in range(3)]); pickle.dump(_proto[tris], open(cache + '.p', 'wb'))
     return _proto[tris]
 
-def crowd(S, C, tris=300, by=2, sides=5, spines=0., box=None, golgi=1., trunks=1., dim=1., least=.45, stain=1., hush=0.):
+def crowd(S, C, tris=300, by=2, sides=5, spines=0., box=None, golgi=1., trunks=1., dim=1., least=.45, stain=1., hush=0., tone=None):
     """Bodies and branches of these cells. golgi: the share of the cells whose whole tree is drawn, as such a stain picks a few out of all; trunks: the share that show their trunk; dim: how much the
     others stand back; hush: how much more the small ones do, most of them, so that a few large cells carry the picture; by: every how manyth point of a branch is drawn; least: the thinnest radius, micrometres; spines: thorns a micrometre, in box."""
     PR = protos(tris); P, kind, half, up, d, key, low = (C[k] for k in ('P', 'kind', 'half', 'up', 'd', 'key', 'low')); n = len(P); g = lambda *k: u_(key, *k); nrm = lambda k: (way_(key, k) * (g(k, 3) ** .5)[:, None])
@@ -56,6 +56,7 @@ def crowd(S, C, tris=300, by=2, sides=5, spines=0., box=None, golgi=1., trunks=1
     full = g(6) < np.where(kind == 1, max(golgi, .5), np.where(kind == 0, golgi, golgi * .5)) ; trunk = full | (g(7) < trunks); full_ = full; full = full & ~low
     warm = lin('#ddd4cc') * (.86 + .16 * g(8))[:, None]
     lay = bands(d, [COL['b1'], COL['b2'], COL['b3'], COL['b4'], COL['b5'], COL['b6'], COL['bw']]) * np.exp((g(9) - .5) * .5)[:, None] * np.exp((np.stack([g(10), g(11), g(12)], 1) - .5) * .16) * dim * (1 - hush * (1 - np.clip((half - 6.5) / 7, 0, 1) * .7) * (1 - g(15) ** 3))[:, None]; c = np.where(full_[:, None], np.where((kind == 2)[:, None], COL['lilac'] * (.9 + .25 * g(8))[:, None], warm) * stain, lay); c = np.where((kind == 3)[:, None] & ~full_[:, None], COL['glia'] * (.7 + .3 * g(8))[:, None] * dim, c); c = np.where((kind == 4)[:, None], COL['oligo'] * (.7 + .3 * g(8))[:, None] * dim, c)
+    if tone is not None: c = tone * np.exp((g(9) - .5) * .4)[:, None]
     st = {k: [] for k in ('S', 'D', 'R', 'C', 'H', 'U', 'K', 'G', 'T', 'k', 'low')}; b_ = ~low; S.hearts.append((P[b_] - Y[b_] * half[b_, None] * .02, half[b_] * np.where(kind[b_] < 2, .50, .62)))
     for fam, sel in ((0, kind <= 1), (1, kind == 2), (2, kind == 3), (3, kind == 4)):
         fam_ = PR[fam]; w = np.where(sel)[0]; pick = mix_(key[w], 13) % len(fam_)
@@ -143,7 +144,7 @@ def ground(S, pl, base, amp, r, seed=3, res=None, deep=0., kinds=None):
 ZT = .3                                   # (the plane the lines of sight are told by: the thorn's own)
 THORN = np.array([110.1, -774.6, ZT])     # (the giver's touch point 339, turned with the cell: notes/br_cell.md)
 #         middle x, y, width, height, how far under the plane its lowest point, how far over it its highest (micrometres)
-PLATES = {'Z': (0, -7600, 28000, 20000), 'A': (0, -1650, 9000, 5400), 'B': (70, -820, 2640, 1980), 'C': (72, -745, 760, 570), 'D': (88, -770, 224, 168), 'E': (109, -774.6, 96, 72), 'F': (110.1, -774.6, 27, 22), 'G': (110.1, -775.0, 9.6, 8.8), 'H': (110.1, -774.6, 1.7, 1.5), 'I': (110.065, -774.575, .50, .42), 'J': (110.065, -774.59, .19, .15)}
+PLATES = {'Z': (0, -7600, 28000, 20000), 'A': (0, -1650, 9000, 5400), 'B': (70, -820, 2640, 1980), 'C': (72, -745, 760, 570), 'D': (80, -768, 290, 217.5), 'E': (109, -774.6, 96, 72), 'F': (110.1, -774.6, 27, 22), 'G': (110.1, -775.0, 9.6, 8.8), 'H': (110.1, -774.6, 1.7, 1.5), 'I': (110.065, -774.575, .50, .42), 'J': (110.065, -774.59, .19, .15)}
 def plate(k, px): x, y, w, h = PLATES[k]; return Plate(x, y, w, h, px, ZT)
 def keep(k, R, px):
     c, n, h, kind = R; np.savez(os.path.join(WORK, f'plate_{k}.npz'), c=c.astype(np.float16), n=n.astype(np.float16), h=h.astype(F), kind=kind, px=px); say(f'plate {k} kept')
@@ -166,18 +167,66 @@ def even_tone(A, B, pa, pb, box):
 def as_near(A, B, pa, box, r0, r1):
     """the coarser picture takes the finer one's light and contrast about the middle, fading outwards (r0 to r1, micrometres)"""
     i0, i1, j0, j1 = box; z = np.sqrt(np.clip(shrink(B['c'], i1 - i0, j1 - j0), 0, 1)); q = np.sqrt(np.clip(A['c'][j0:j1, i0:i1], 0, 1)); g = np.clip(z.std((0, 1)) / q.std((0, 1)), .7, 1.6); H, W = A['h'].shape; d = np.hypot(((np.arange(W) + .5) / W - .5)[None] * pa[2], ((np.arange(H) + .5) / H - .5)[:, None] * pa[3]); w = S_(r1, r0, d)[..., None]; c = np.sqrt(np.clip(A['c'], 0, 1)); A['c'] = (np.clip(c * (1 - w) + ((c - q.mean((0, 1))) * g + z.mean((0, 1))) * w, 0, 1) ** 2).astype(F); say('as near', q.mean((0, 1)).round(2), '->', z.mean((0, 1)).round(2), 'contrast', g.round(2))
+def golden(c): r = np.maximum(c[..., 0], 1e-4); g = S_(.44, .32, c[..., 2] / r) * S_(.38, .46, c[..., 1] / r) * S_(.10, .2, r); return np.clip(ndimage.gaussian_filter(ndimage.maximum_filter(g.astype(np.float32), 7), 1.2) * 1.3, 0, 1)
+def ungold(c, s):
+    """the measured branch taken out of a picture (its ground runs on under it): in the wide pictures the branch itself stands before the cut"""
+    g = golden(c); b = np.stack([ndimage.gaussian_filter((c[..., i] * (1 - g)).astype(np.float32), s) for i in range(3)], -1) / (ndimage.gaussian_filter(1 - g, s) + 1e-3)[..., None]; return (c * (1 - g[..., None]) + b * g[..., None]).astype(F)
+def tie(A, B, pa, box, r0, r1, s):
+    """the coarser picture takes the finer one's light, place by place (over s micrometres), and its contrast; fading outwards (r0 to r1)"""
+    i0, i1, j0, j1 = box; H, W = A['h'].shape; w, h = i1 - i0, j1 - j0; o = np.zeros((H, W), np.float32); z = np.zeros((H, W, 3), np.float32); a, b = max(j0, 0), min(j1, H); c, d = max(i0, 0), min(i1, W); z[a:b, c:d] = shrink(B['c'], w, h)[a - j0:b - j0, c - i0:d - i0]; e = max(2, int(.04 * w)); o[a + e:b - e, c + e:d - e] = 1; sp = s / pa[2] * W; G_ = lambda x: ndimage.gaussian_filter(x, sp); q = A['c'].astype(np.float32); m = G_(o) + 1e-4; bz = np.stack([G_(z[..., i] * o) for i in range(3)], -1) / m[..., None]; bq = np.stack([G_(q[..., i] * o) for i in range(3)], -1) / m[..., None]
+    R = np.clip(bz / np.maximum(bq, 1e-3), .4, 2.4); ii = ndimage.distance_transform_edt(o == 0, return_distances=False, return_indices=True); R = R[ii[0], ii[1]]; dd = np.hypot((np.arange(W) + .5 - (i0 + i1) / 2)[None], (np.arange(H) + .5 - (j0 + j1) / 2)[:, None]) * pa[2] / W; far = np.clip((dd - r0) / max(r1 - r0, 1e-6), 0, 1)[..., None]; Rs = np.stack([ndimage.gaussian_filter(R[..., i], 2.5 * sp) for i in range(3)], -1); R = R * (1 - far) + Rs * far; t = S_(r1, r0, dd)[..., None].astype(np.float32); say('tie', R[o > 0].mean(0).round(2), 'from', R[o > 0].min(0).round(2), 'to', R[o > 0].max(0).round(2)); A['c'] = np.clip(A['c'] * (1 + (R - 1) * t), 0, 1).astype(F)
 def nest(P):
     """the finer picture set into the coarser one, so that one passes into the other unseen"""
     ks = [k for k in PLATES if k in P]
+    if 'D' in P and 'E' in P:   # (the felt from near is cooler than the ground from far: half the way to it, the gold and the blue ending left as they are)
+        e = ungold(P['E']['c'], 3. / 96 * P['E']['h'].shape[1]).mean((0, 1)); d = np.median(P['D']['c'], (0, 1)); r_ = d / e; r_ = (r_ / (r_ @ [.25, .6, .15])) ** .55; say('the felt warmer by', r_.round(2))
+        for k in 'EFGH':
+            if k not in P: continue
+            c = P[k]['c']; m = np.maximum(c[..., 0], 1e-4); own = np.maximum(S_(.44, .32, c[..., 2] / m) * S_(.38, .46, c[..., 1] / m) * S_(.10, .2, m), S_(1.5, 2.1, c[..., 2] / m) * S_(.12, .22, c[..., 2])); own = ndimage.maximum_filter(own.astype(np.float32), 3)[..., None]; P[k]['c'] = (c * (1 + (r_ - 1) * (1 - own) * 1.)).astype(F)
     for a, b in list(zip(ks, ks[1:]))[::-1]:
         if b == 'J': continue   # (that one shows only what lies behind the bodies: models/br_near.py)
         A, B = P[a], P[b]; xa, ya, wa, ha = PLATES[a]; xb, yb, wb, hb = PLATES[b]; H, W = A['h'].shape; x0 = ((xb - wb / 2 - xa) / wa + .5) * W; x1 = ((xb + wb / 2 - xa) / wa + .5) * W; y0 = (.5 - (yb + hb / 2 - ya) / ha) * H; y1 = (.5 - (yb - hb / 2 - ya) / ha) * H; i0, i1, j0, j1 = [int(round(v)) for v in (x0, x1, y0, y1)]; w, h = i1 - i0, j1 - j0
-        if a in 'ABC': even_tone(A, B, PLATES[a], PLATES[b], (i0, i1, j0, j1))
-        elif a in 'DEFG': i_, j_ = slice(max(i0, 0), i1), slice(max(j0, 0), j1); r_ = np.clip(B['c'].mean((0, 1)) / A['c'][j_, i_].mean((0, 1)), .7, 1.4); say(a, 'takes the light of', b, r_.round(2)); A['c'] = A['c'] * r_.astype(F)   # (from the finest up: the light of one is the light of all)
-        elif a == 'H': as_near(A, B, PLATES[a], (i0, i1, j0, j1), .22, .62)
+        if a in 'ZABC': even_tone(A, B, PLATES[a], PLATES[b], (i0, i1, j0, j1))
+        else:   # (from the finest up: the light of one is the light of all)
+            if a == 'D': own_ = golden(B['c']); B = dict(B, c=ungold(B['c'], 3. / wb * B['h'].shape[1])); si, sj = slice(max(i0, 0), i1), slice(max(j0, 0), j1); r_ = np.clip(B['c'].mean((0, 1)) / np.median(A['c'][sj, si], (0, 1)), .5, 1.6); say(a, 'takes the light of', b, r_.round(2)); A['c'] = A['c'] * r_.astype(F)
+            tie(A, B, PLATES[a], (i0, i1, j0, j1), *dict(D=(36, 80, 7.), E=(9, 30, 2.), F=(3.6, 10, .5), G=(.75, 3., .10), H=(.2, .72, .022))[a])
         m = edge_of(((np.arange(w) + .5) / w - .5)[None], ((np.arange(h) + .5) / h - .5)[:, None])[..., None]; si, sj = slice(max(i0, 0), i1), slice(max(j0, 0), j1)
+        if a == 'D': m = m * (1 - shrink(own_, w, h)[..., None])   # (under the measured branch the wide picture keeps its own ground)
         m = m[max(-j0, 0):, max(-i0, 0):]
-        for q in ('c', 'n', 'h'): z = shrink(B[q], w, h); z = z if z.ndim == 3 else z[..., None]; z = z[max(-j0, 0):, max(-i0, 0):]; t = A[q][sj, si]; t3 = t if t.ndim == 3 else t[..., None]; k = z.shape[0], z.shape[1]; t3 = t3[:k[0], :k[1]]; o = t3 * (1 - m[:t3.shape[0], :t3.shape[1]]) + z[:t3.shape[0], :t3.shape[1]] * m[:t3.shape[0], :t3.shape[1]]; A[q][sj.start:sj.start + o.shape[0], si.start:si.start + o.shape[1]] = o if t.ndim == 3 else o[..., 0]
+        for q in ('c', 'n', 'h'):
+            z = shrink(B[q], w, h); z = z if z.ndim == 3 else z[..., None]
+            if q == 'c' and a in 'ZAB': g = np.stack([ndimage.gaussian_filter(z[..., i], w * .06) for i in range(3)], -1); z = g + (z - g) * dict(Z=.5, A=.55, B=.85)[a]   # (its cells are many and strongly lit: from far they are a quiet grain)
+            z = z[max(-j0, 0):, max(-i0, 0):]; t = A[q][sj, si]; t3 = t if t.ndim == 3 else t[..., None]; k = z.shape[0], z.shape[1]; t3 = t3[:k[0], :k[1]]; o = t3 * (1 - m[:t3.shape[0], :t3.shape[1]]) + z[:t3.shape[0], :t3.shape[1]] * m[:t3.shape[0], :t3.shape[1]]; A[q][sj.start:sj.start + o.shape[0], si.start:si.start + o.shape[1]] = o if t.ndim == 3 else o[..., 0]
+    return P
+def dip_(k, H, W):
+    from br_pil import dip; x, y, w, h = PLATES[k]; X, Y = np.meshgrid(x + ((np.arange(W) + .5) / W - .5) * w - THORN[0], y + (.5 - (np.arange(H) + .5) / H) * h - THORN[1]); return dip(X, Y)
+def shade_of(k, n=460):
+    """the shadow that the measured cell throws on the face (0 to 1), soft as from a wide lamp: for the wide plates as the face stands while one looks at the whole cell, for E as it stands at the thorn"""
+    from br_cell import cell; from br_pil import dip; from br_cut import FACE; x, y, w, h = PLATES[k]; m = int(round(n * h / w)); X, Y = np.meshgrid(x + ((np.arange(n) + .5) / n - .5) * w, y + (.5 - (np.arange(m) + .5) / m) * h); z = np.load(os.path.join(WORK, 'arm.npz')); M = cell('neuron')[0]; e = rtcs.EmbreeScene(); V = [np.asarray(M.pos, F), np.asarray(z['P'], F)]; TriangleMesh(e, np.concatenate(V), np.concatenate([np.asarray(M.idx), np.asarray(z['I']) + len(V[0])]).astype(np.int32)); e.run(np.zeros((1, 3), F), np.array([[0, 0, 1]], F))
+    H = dip(X - THORN[0], Y - THORN[1]) if k == 'E' else np.full(X.shape, FACE); O = (np.stack([X, Y, np.full_like(X, ZT)], -1) - VIEW * (H + (.10 if k == 'E' else .5))[..., None]).reshape(-1, 3).astype(F); kh = hemi(24, 1); kt, kb = onb(KEY[None].astype(F)); s = np.zeros(len(O), F)
+    for q in kh: G = np.broadcast_to(norm(KEY + (kt[0] * q[0] + kb[0] * q[1]) * .26).astype(F), O.shape); s += e.run(O, G.copy(), query='DISTANCE') < (30 if k == 'E' else 900)
+    return (s / len(kh)).reshape(X.shape)
+LAMP = np.array([KEY @ RIGHT, KEY @ UP, -(KEY @ VIEW)])
+def relit(P):
+    """one clear lamp over all the pictures, from the upper left: what turns to it is bright, what turns from it goes into shade, seams and hollows lie dark, round things have a thin rim of light from behind; the measured cell throws its
+    shadow. The slow rise and fall of the cut is the same field on every plate and nought at the thorn, so that one still passes into the other unseen"""
+    nz = Noise(83)
+    for k, q in P.items():
+        x, y, w, h = PLATES[k]; n = q['n'] / np.maximum(np.linalg.norm(q['n'], axis=-1, keepdims=True), 1e-6); c = q['c']; H_, W_ = q['h'].shape
+        if k in 'ZABCD':
+            m = 300; mh = int(round(m * h / w)); X, Y = np.meshgrid(x + ((np.arange(m) + .5) / m - .5) * w, y + (.5 - (np.arange(mh) + .5) / mh) * h); X, Y = np.r_[X.ravel(), THORN[0]], np.r_[Y.ravel(), THORN[1]]; Q = np.stack([X, Y, 0 * X], 1).astype(F) / 1e3; t = np.stack([nz.fbm(Q, .42, 2), nz.fbm(Q + 40, .42, 2)], 1) * .20; t = (t[:-1] - t[-1]).reshape(mh, m, 2); T = np.stack([np.asarray(Image.fromarray(t[..., i].astype(np.float32)).resize((W_, H_), Image.BICUBIC)) for i in (0, 1)], -1); n = np.concatenate([n[..., :2] + T, n[..., 2:]], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        a, g, r, s1, s2 = dict(Z=(1., .9, 0, 0, 0), A=(1., .7, .02, 0, 0), B=(1., .8, .06, .10, .12), C=(1., .85, .10, .35, .25), D=(1., .85, .10, .45, .3), E=(1., .8, .03, .55, .35), F=(1., .75, .03, .5, .35), G=(1., .6, .02, .4, .3), H=(.8, .4, 0, .25, .2), I=(.6, .25, 0, 0, 0), J=(0, 0, 0, 0, 0))[k]
+        if g:
+            f = np.clip(n @ LAMP.astype(F), 0, None) / LAMP[2]; f = (1 - a) + a * (.18 + .82 * f); c = c * (np.minimum(f, 2.2) ** g)[..., None]
+        if s1:
+            hh = np.where(q['kind'] == 255, np.median(q['h']), q['h'] - (dip_(k, H_, W_) if k in 'EFGH' else 0)).astype(np.float32); ao = np.ones_like(hh)
+            for sg, st in ((W_ * .012, s1), (W_ * .0035, s2)): v = np.clip(ndimage.gaussian_filter(hh, sg) - hh, 0, None); v = ndimage.gaussian_filter(v, max(.6, sg * .12)); ao *= np.exp(-st * np.clip(v / max(float(v.std()) * 2, 1e-9), 0, 3))
+            c = c * ao[..., None]
+        if r: fr = np.clip(1 - n[..., 2], 0, 1) ** 2 * np.clip(.55 + n[..., 0] * .7 + n[..., 1] * .25, 0, 1); c = c + (fr * r * 4)[..., None] * lin('#ffd9bd')
+        if k in 'BCDE':
+            s = np.asarray(Image.fromarray(shade_of(k).astype(np.float32)).resize((W_, H_), Image.BICUBIC)); gold = S_(.40, .30, c[..., 2] / np.maximum(c[..., 0], 1e-4)) * S_(.40, .48, c[..., 1] / np.maximum(c[..., 0], 1e-4)); s = np.clip(s, 0, 1) * (1 - ndimage.gaussian_filter(gold.astype(np.float32), 1.)); c = c * (1 - .66 * s)[..., None] * (1 + np.array([-.05, -.01, .07], F) * s[..., None]); say(k, 'the cell\'s shadow over', round(float((s > .3).mean()), 3))
+        q['c'] = np.clip(c, 0, 1).astype(F); q['n'] = n.astype(F)
+        if k in 'CD': q['h'] = q['h'] + dip_(k, H_, W_).astype(F)   # (the face goes down with the branches that dive)
     return P
 def skirt(m, by):
     """a hem round every open edge, at the edge's own height: the set cuts the outline out of it by the picture's own depths, so that no triangle's edge is ever seen"""
@@ -200,14 +249,15 @@ def steep(pos, r):
     r = r.astype(np.int64); z = (r == 0).astype(np.int64); T = (np.cumsum(z) - z - r).reshape(-1, 3); a, b, c = pos[T[:, 0]], pos[T[:, 1]], pos[T[:, 2]]; g = np.cross(b - a, c - a); N = np.zeros((len(pos), 3))
     for i in range(3): np.add.at(N, T[:, i], g)
     return (np.abs(N[:, 2]) / np.maximum(np.linalg.norm(N, axis=1), 1e-30) * 127 + .5).astype(np.uint8)
-def whole(q, w, h, tris, net=560, small=0, most=9e9, at=None):
+def whole(q, w, h, tris, net=560, small=0, most=9e9, at=None, low=None):
     """a cut face (plates F to J) as one unbroken skin: its own heights as a net, each thing a little wider than it is so that its sides fall outside its outline, then thinned out. The set darkens
     the steep sides. No edge is torn, so none can show. What is smaller than `small` is left in the picture alone (a few corners across, it came out as a crystal), and nothing
     stands more than `most` out: seen from the side its flank would be a smear"""
-    H = q['h'].astype(float); H = np.maximum(H, np.percentile(H, .6)); ny_, nx_ = H.shape; nx = net; ny = int(round(nx * h / w)); st = nx_ / nx
+    H = q['h'].astype(float); ny_, nx_ = H.shape; nx = net; low = np.zeros((ny_, nx_)) if low is None else low; H = H - low; H = np.maximum(H, np.percentile(H, .6));   # (low: how the whole face lies; the limits are for what stands on it)
+    ny = int(round(nx * h / w)); st = nx_ / nx
     if small: n_ = int(small / w * 300) | 1; S = np.asarray(Image.fromarray(H.astype(np.float32)).resize((300, int(300 * h / w)), Image.BILINEAR)).astype(float); S = ndimage.gaussian_filter(ndimage.median_filter(S, n_), n_ * .3); H = np.asarray(Image.fromarray(S.astype(np.float32)).resize((nx_, ny_), Image.BICUBIC)).astype(float)
     mid = ndimage.gaussian_filter(H, nx_ / 22); H = mid + most * np.tanh((H - mid) / most); H = ndimage.median_filter(H, 2 * int(st) + 1); H = ndimage.maximum_filter(H, 2 * int(round(st * .7)) + 1); H = ndimage.gaussian_filter(H, st * .45)
-    jj = np.linspace(0, ny_ - 1, ny); ii = np.linspace(0, nx_ - 1, nx); G = ndimage.map_coordinates(H, np.meshgrid(jj, ii, indexing='ij'), order=1)
+    jj = np.linspace(0, ny_ - 1, ny); ii = np.linspace(0, nx_ - 1, nx); G = ndimage.map_coordinates(H + low, np.meshgrid(jj, ii, indexing='ij'), order=1)
     if at:   # (the measured cell's branches lie on the tissue, never in it: the skin passes under each)
         from br_pil import _W, THORN; X, Y = np.meshgrid(at[0] - w / 2 + ii / (nx_ - 1) * w, at[1] + h / 2 - jj / (ny_ - 1) * h); q_ = np.stack([X.ravel(), Y.ravel()], 1) - THORN[:2]; t_ = cKDTree(_W[:, :2]); e_, i_ = t_.query(q_, k=6, distance_upper_bound=3.4); z_ = np.r_[_W[:, 2] + THORN[2], 9e9][i_] + np.where(np.isfinite(e_), 1.1 * np.clip(e_ - .8, 0, None) ** 1.3, 9e9) - .45; cap = z_.min(1) + 9 * S_(9.5, 7., np.hypot(*q_.T)); cap = cap.reshape(G.shape); say('  passes under a branch at', round(float((cap < G).mean()), 3)); G = np.minimum(G, cap); G = np.where(cap < 1e8, ndimage.gaussian_filter(G, 1.2), G)
     a = np.arange(nx * ny).reshape(ny, nx); A_, B_, C_, D_ = a[:-1, :-1].ravel(), a[:-1, 1:].ravel(), a[1:, :-1].ravel(), a[1:, 1:].ravel(); g = G.ravel(); d = np.abs(g[A_] - g[D_]) <= np.abs(g[B_] - g[C_])
@@ -215,7 +265,11 @@ def whole(q, w, h, tris, net=560, small=0, most=9e9, at=None):
     say('  a skin of', n0, '->', m.tris, 'triangles, heights', np.percentile(G, [1, 50, 99]).round(4)); return m, f, np.ones(H.shape, bool)
 def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000, wide={}, fnet=620):
     """data/<name>.bin: the plates' pictures (colour as its square root; the way of the skin and how far it stands out), and what they are"""
-    import io; ks = [k for k in PLATES if os.path.exists(os.path.join(WORK, f'plate_{k}.npz'))]; P = nest({k: take(k) for k in ks}); im = {}; arr = {}; from br_cut import FACE; meta = {'zt': ZT, 'pitch': PITCH, 'face': FACE, 'plates': []}
+    import io; ks = [k for k in PLATES if os.path.exists(os.path.join(WORK, f'plate_{k}.npz'))]; P = nest(relit({k: take(k) for k in ks})); im = {}; arr = {}; from br_cut import FACE; meta = {'zt': ZT, 'pitch': PITCH, 'face': FACE, 'plates': []}
+    if 'Z' in P:   # (its tones by depth, for the floor of the cut: br_open.py)
+        c = P['Z']['c'][::2, ::2]; x, y, w, h = PLATES['Z']; H, W = c.shape[:2]; X, Y = np.meshgrid(x + ((np.arange(W) + .5) / W - .5) * w, y + (.5 - (np.arange(H) + .5) / H) * h); k = (np.abs(X) < 4300) & (Y > -4200) & (Y < 200); d = down(np.stack([X[k], Y[k], 0 * X[k]], 1))[0]; e = np.linspace(40, THICK * 1.35, 44); v = c[k]; np.savez(os.path.join(WORK, 'ztone.npz'), e=e, c=np.array([np.median(v[np.abs(d - q) < 70], 0) if (np.abs(d - q) < 70).sum() > 50 else [np.nan] * 3 for q in e]))
+    if os.environ.get('LOOK_AT'):
+        for k in ks: i_ = Image.fromarray((np.sqrt(np.clip(P[k]['c'], 0, 1)) * 255).astype(np.uint8)); i_.thumbnail((1200, 1200)); i_.save(os.path.join(os.environ['LOOK_AT'], f'n_{k}.jpg'), quality=92)
     for k in ks:
         q = P[k]; x, y, w, h = PLATES[k]; W = wide.get(k, px); H = int(round(W * h / w))
         if (q['kind'] == 255).any():
@@ -223,7 +277,7 @@ def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000, wide={}, 
             if k in 'EFGHIJ': q['h'] = q['h'][i[0], i[1]]; q['kind'][q['kind'] == 255] = 1   # (no black seam along the skin; and deep inside no hole)
         c = np.sqrt(np.clip(shrink(q['c'], W, H), 0, 1)); f = lambda a, **o: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, **o), b.getvalue())[1])(io.BytesIO()); im[f'c{k}'] = f((c * 255 + .5).astype(np.uint8), quality=qual[0])
         W2 = npx or px // 2; H2 = int(round(W2 * h / w)); hh = q['h']; none = q['kind'] == 255; far = on = None
-        if k in 'BCDEFGHIJ': t_ = dict(B=26000, C=30000, D=30000, E=22000, F=18000, G=18000, H=16000, I=14000, J=12000)[k]; m, far, on = whole(q, w, h, t_ if tris > 20000 else min(t_, 18000), small=dict(E=.5, F=.12, G=.05, H=.012, I=.014, J=.008).get(k, 0), most=w * dict(B=.004, C=.009, D=.013, E=.008, F=.006, G=.004, H=.0045, I=.012, J=.05)[k], net=fnet); far_ = np.asarray(Image.fromarray(far.astype(np.float32)).resize(hh.shape[::-1], Image.BILINEAR)); hh = np.where(on, hh, far_)
+        if k in 'BCDEFGHIJ': t_ = dict(B=26000, C=30000, D=30000, E=22000, F=18000, G=18000, H=14000, I=12000, J=11000)[k]; m, far, on = whole(q, w, h, t_ if tris > 20000 else min(t_, 18000), small=dict(E=.5, F=.12, G=.05, H=.012, I=.014, J=.008).get(k, 0), most=w * dict(B=.004, C=.012, D=.017, E=.008, F=.006, G=.004, H=.0045, I=.012, J=.05)[k], net=fnet, low=dip_(k, *hh.shape) if k in 'BCDEFG' else None); far_ = np.asarray(Image.fromarray(far.astype(np.float32)).resize(hh.shape[::-1], Image.BILINEAR)); hh = np.where(on, hh, far_)
         real = hh[~none]; lo, hi = np.percentile(real, .05), np.percentile(real, 99.95)
         if far is None: far = ndimage.gaussian_filter(np.where(none, np.median(real), hh), hh.shape[1] / 90); far = np.asarray(Image.fromarray(far.astype(np.float32)).resize((155, int(round(155 * h / w))), Image.BILINEAR)); hh = np.asarray(Image.fromarray(far).resize(hh.shape[::-1], Image.BILINEAR)); lo, hi = float(far.min()) - 1, float(far.max()) + 1; arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
         else: lo = min(lo, float(far.min())); hi = max(hi, float(m.pos[:, 2].max())); pos, arr['i' + k] = close_(cache_order(m)); arr['s' + k] = steep(pos, arr['i' + k]); c_ = np.clip((pos * [1 / w, -1 / h, 1 / (hi - lo)] - [0, 0, lo / (hi - lo)]) * 65535 + .5, 0, 65535).astype(np.int64); arr['q' + k] = (np.diff(c_, axis=0, prepend=0) & 65535).astype(np.uint16).T.ravel(); arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
@@ -317,6 +371,13 @@ def silver(C):
         out.append(j); Q = np.r_[Q, p[None]]
         if len(out) >= 46: break
     return np.array(out)
+def before(S, pg, C, k):
+    """bodies that the cut left whole: they stand half out of the face, in the round, with the stumps of their branches going back into it"""
+    from br_cut import cut_people, clear_of, FACE; from br_pil import hero_lines; c = cut_people(pg, C, 40.); P, h = c['P'], c['half']; dz = P[:, 2] - FACE; ok = (dz >= h * .93) & (c['kind'] < 4) & (u_(c['key'], 311) < .42) & clear_of(P, 17 + 2 * h.max() if len(h) else 17)
+    ok &= ~((np.abs(P[:, 0] - 109) < 58) & (P[:, 1] > -980) & (P[:, 1] < -722))   # (none where plate E lies: that one does not have them)
+    if ok.any(): q = hero_lines()[0]; ok &= cKDTree(np.stack([q[:, 0] + THORN[0], q[:, 1] + THORN[1] - q[:, 2] * np.tan(np.radians(PITCH))], 1)).query(P[:, :2])[0] > h * 1.5 + 2
+    if not ok.any(): return
+    c = {n: v[ok] for n, v in c.items()}; h = c['half']; c['P'] = np.stack([c['P'][:, 0], c['P'][:, 1], np.full(len(h), ZT)], 1) - VIEW * (FACE + h * (.25 + .75 * u_(c['key'], 312)))[:, None]; c['low'] = np.zeros(len(h), bool); crowd(S, c, **dict(B=dict(tris=300, by=2, sides=6, least=.8), C=dict(tris=1500, by=1, sides=9, least=.4), D=dict(tris=4000, by=1, sides=14, least=.3))[k], golgi=0., trunks=0., tone=lin('#a88791')); S.hearts = []
 def tile(k, pl, pt, ss=2, **o):
     """a piece of plates A to D: the cut face (br_cut.py), and the silver cells that stand before it, in the round"""
     from br_cut import face, lay_face, FACE, SILVER
@@ -325,7 +386,8 @@ def tile(k, pl, pt, ss=2, **o):
     lift = dict(A=5., B=4., C=3., D=2.5)[k]; L0, C0 = S.lines, S.copies
     def onto(P, R): h = FACE + lift + (np.max(R) if len(R) else 0) * .3 + 14 * np.tanh((P[:, 2] - FACE) / 60.) * (P[:, 2] > FACE) - 2.2 * np.tanh((FACE - P[:, 2]) / 30.) * (P[:, 2] < FACE); return np.stack([P[:, 0], P[:, 1], np.full(len(P), pt.z)], 1) - VIEW * h[:, None]
     S.onto = onto; S.lines = lambda W, sides, col, kind=0: L0((onto(W[0], W[2]), W[1], W[2]), sides, col, kind); S.copies = lambda m, pos, X, Y, Z, size, col, kind=0: C0(m, onto(pos, np.array([4.])), X, Y, Z, size, col, kind) if len(pos) else S
-    q['P'] = q['P'].copy(); crowd(S, q, **dict(A=dict(tris=80, by=3, sides=4, least=2.3), B=dict(tris=300, by=2, sides=6, least=1.15), C=dict(tris=1500, by=1, sides=9, least=.5, spines=.7), D=dict(tris=4000, by=1, sides=14, spines=1.2))[k], golgi=2., trunks=1., box=(pt.x - pt.w / 2 - 5, pt.x + pt.w / 2 + 5, pt.y - pt.h / 2 - 20, pt.y + pt.h / 2 + 5, -999.)); S.lines, S.copies = L0, C0; S.hearts = []
+    q['P'] = q['P'].copy(); crowd(S, q, **dict(A=dict(tris=80, by=3, sides=4, least=2.3), B=dict(tris=300, by=2, sides=6, least=1.15), C=dict(tris=1500, by=1, sides=9, least=.5, spines=.7), D=dict(tris=4000, by=1, sides=14, spines=1.2))[k], golgi=2., trunks=1., stain=.62, box=(pt.x - pt.w / 2 - 5, pt.x + pt.w / 2 + 5, pt.y - pt.h / 2 - 20, pt.y + pt.h / 2 + 5, -999.)); S.lines, S.copies = L0, C0; S.onto = None; S.hearts = []
+    if k != 'A': before(S, pg, C, k)
     lay_face(S, pt, pg); S.done(); say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles'); R = render(S, pt, ss=ss, ao=o.get('ao', 14), reach=dict(A=40, B=26, C=14, D=7)[k], back=pl.w * 2, far=pl.w * .4, keys=o.get('keys', 6), thin=3.); X, Y = pt.xy(*np.meshgrid(np.arange(pt.px), np.arange(pt.py))); R[3][down(np.stack([X.ravel(), Y.ravel(), 0 * X.ravel()], 1))[0].reshape(X.shape) < 0] = 255; return R   # (over the skin: nothing)
 if __name__ == '__main__':
     px = int(sys.argv[2]); ss = int(sys.argv[3]) if len(sys.argv) > 3 else 2

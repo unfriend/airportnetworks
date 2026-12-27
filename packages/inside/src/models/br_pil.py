@@ -10,10 +10,10 @@ AXON, DEND = 4.2, .30
 WAY = np.load(os.path.join(WORK, 'way.npz')); _W = WAY['W'] - THORN; _W = _W[(np.abs(_W[:, 0]) < 70) & (np.abs(_W[:, 1]) < 60)]; from br_ray import _s, _c
 
 # ------------------------------------------------------------------------ where the cut runs --
-def _branch(st=.25):
+def _branch(st=.25, rx=72, ry=62):
     """the middle lines of the measured cell's branches near the thorn, from the thorn (its own way: br_cell.py), and the thorn's own way down its neck into its branch"""
     W, up = WAY['W'] - THORN, WAY['up']; o = []
-    for i in np.where((np.abs(W[:, 0]) < 72) & (np.abs(W[:, 1]) < 62))[0]:
+    for i in np.where((np.abs(W[:, 0]) < rx) & (np.abs(W[:, 1]) < ry))[0]:
         if up[i] < 0 or up[i] == i: continue
         a, b = W[i], W[up[i]]; n = max(2, int(np.linalg.norm(b - a) / st)); o.append(a + (b - a) * np.linspace(0, 1, n, endpoint=False)[:, None])
     return np.concatenate(o)
@@ -31,11 +31,17 @@ def hero_lines(step=.03):
 _even = {}
 def lie(X, Y):
     """how high the cut stands over the thorn's own plane, along the way's view: through the middle of the thorn's head and of its touch, down the neck into its branch, and along the middle of the measured cell's branches"""
-    if not _even:
+    if 'a' not in _even:
         P = np.concatenate([_BR - [0, 0, .12], np.repeat(NECK, 3, 0)] + [np.stack([a.ravel(), b.ravel(), 0 * a.ravel()], 1) for a, b in [np.meshgrid(np.arange(-1.5, 1.3, .3), np.arange(-.45, 1.9, .3))]]); Q = np.stack([P[:, 0], P[:, 1] - P[:, 2] * _s / _c], 1); t = cKDTree(Q)
         for n, r, st in (('a', 9., .1), ('b', 68., .5)):
             g = np.arange(-r, r + st / 2, st); A, B = np.meshgrid(g, g, indexing='ij'); q = np.stack([A.ravel(), B.ravel()], 1); d, i = t.query(q, k=60); sg = np.clip(.42 * np.hypot(*q.T), .55, 4.5)[:, None]; w = np.exp(-(np.maximum(d - d[:, :1], 0) / sg) ** 2 - (d / sg / 3) ** 2) + 1e-9 / (1 + d); z = (w * P[i, 2]).sum(1) / w.sum(1) / _c; z = z - .045 * np.clip(d[:, 0] - 3, 0, 40); _even[n] = (ndimage.gaussian_filter(np.clip(z, -8, 4.5).reshape(A.shape), dict(a=1.2, b=2.2)[n]), r, st)
     X, Y = np.asarray(X, float), np.asarray(Y, float); f = lambda n: ndimage.map_coordinates(_even[n][0], np.stack([(X.ravel() + _even[n][1]) / _even[n][2], (Y.ravel() + _even[n][1]) / _even[n][2]]), order=1, mode='nearest').reshape(X.shape); w = S_(8., 5.5, np.hypot(X, Y)); return f('a') * w + f('b') * (1 - w)
+def dip(X, Y):
+    """how high the face stands to the eye: as lie, but it goes down with those branches that run on deeper than the packed tissue reaches, so that none ends in the air"""
+    if 'd' not in _even:
+        P = _branch(.5, 300, 260); P = P[(P[:, 2] > -70) & (P[:, 2] < 7)]; Q = np.stack([P[:, 0], P[:, 1] - P[:, 2] * _s / _c], 1); g = np.arange(-248, 249, 1.6); A, B = np.meshgrid(g, g, indexing='ij'); q = np.stack([A.ravel(), B.ravel()], 1); d, i = cKDTree(Q).query(q, k=60); sg = np.clip(.30 * np.hypot(*q.T), .8, 8.)[:, None]; w = np.exp(-(np.maximum(d - d[:, :1], 0) / sg) ** 2 - (d / sg / 3) ** 2) + 1e-9 / (1 + d); z = (w * P[i, 2]).sum(1) / w.sum(1) / _c
+        z = np.clip(z - .03 * np.clip(d[:, 0] - 4, 0, 40), -64, 4.5).reshape(A.shape); f = S_(3., 16., d[:, 0]).reshape(A.shape); _even['d'] = (ndimage.gaussian_filter(ndimage.gaussian_filter(z, 1.2) * (1 - f) + ndimage.gaussian_filter(z, 8.) * f, .9), 248., 1.6)   # (soft where two branches part: no step on the face)
+    X, Y = np.asarray(X, float), np.asarray(Y, float); a, r, st = _even['d']; w = S_(9., 16., np.hypot(X, Y)); return lie(X, Y) * (1 - w) + w * ndimage.map_coordinates(a, np.stack([(X.ravel() + r) / st, (Y.ravel() + r) / st]), order=1, mode='nearest').reshape(X.shape) * S_(175., 100., np.hypot(X, Y))   # (nought again well within plate C)
 def at_cut(X, Y, h): return np.stack([X, Y + _s * h, _c * h], -1)   # (the place that a point of the picture shows, h over the thorn's plane)
 def hero_skin():
     z = np.load(os.path.join(WORK, 'arm.npz')); return z['P'] - THORN, z['N']
@@ -102,8 +108,8 @@ def grow():
 def pil():
     if not os.path.exists(NPIL): grow()
     return np.load(NPIL)
-TINT = [lin(c) for c in ('#b79ea4', '#ad95a0', '#bda6a8', '#b29ba9', '#a8909c', '#c0a9a9')]; T_AX = [lin(c) for c in ('#aeabba', '#a3a2b4', '#b6b0b8', '#a5adb9', '#b4abb3', '#bcb5ba', '#9ca3b2')]
-GLIA_C, GOLD, BLUE = lin('#aeb4ba'), lin('#ddb27a'), lin('#8e9fcb')
+TINT = [lin(c) for c in ('#84606a', '#7a5862', '#8b686c', '#80606c', '#755661', '#8d6c6c')]; T_AX = [lin(c) for c in ('#75697a', '#6c6376', '#7b6d78', '#6f6a7c', '#7a6874', '#806f78', '#686378')]
+GLIA_C, GOLD, BLUE = lin('#5f5f6c'), lin('#ddb27a'), lin('#7d95d2')
 def hues(z):
     """a colour a cell, all pale and pearly: dendrites a breath of rose, axons cool, star glia a watery grey; the measured cell gold, the swelling on it blue"""
     n = int(z['nlab']); c = np.zeros((n, 3)); k = np.zeros(n, int); k[z['lab']] = z['kind']; i = np.arange(n); a, b = np.array(TINT), np.array(T_AX); c = np.where((k == 1)[:, None], a[mix_(i, 61) % len(a)], np.where((k == 2)[:, None], b[mix_(i, 62) % len(b)], GLIA_C)) * np.exp((u_(i, 63) - .5) * .30)[:, None]; c[HERO] = GOLD; c[BOUT] = BLUE; c[GLIA_] = GLIA_C; k[HERO] = 1; k[BOUT] = 2; k[GLIA_] = 3; return c, k
@@ -187,16 +193,16 @@ def painted(C, k):
     dish = np.zeros(len(q)); Pm, Rm, Dm, Lm = inner(C); C.m = np.full(C.n, .4, F)
     if len(Pm):
         t = cKDTree(Pm); d, i = t.query(q, distance_upper_bound=.30, workers=2); ok = np.where(np.isfinite(d))[0]; i = i[ok]; own_ = np.zeros(65536, np.int64); w_ = C.who(Pm)[0]; a_, n_ = np.unique(np.stack([Lm.astype(np.int64), w_], 1), axis=0, return_counts=True); u = np.argsort(n_, kind='stable'); own_[a_[u, 0]] = a_[u, 1]; r = q[ok] - Pm[i]; w = Dm[i]; side = r[:, 0] * w[:, 1] - r[:, 1] * w[:, 0]; m = np.sqrt((r ** 2).sum(1)) - Rm[i]; m = np.where(own_[Lm[i]] == a[ok], np.maximum(m, .040 - s[ok]), .4); al = (Pm[i] * w).sum(1) + (r * w).sum(1); C.m.ravel()[ok] = m; j = m < .012; ok, m, al, side, i = ok[j], m[j], al[j], side[j], i[j]
-        e = px * .7; f_ = np.abs(((al / .058 + .35 * np.sin(side * 30 + al * 9) + .25 * np.sin(al * 23 + Lm[i])) % 1) - .5) * 2; out_ = S_(-.0075 - e, -.0045, m); inn_ = S_(-.0125 + e, -.0150, m) * S_(-.0225 - e, -.0195, m); room = S_(-.0165, -.0135, m) * S_(-.0045, -.0075, m); fold = S_(.55, .88, f_) * S_(-.018, -.024, m); body = lin('#957f8c') * (1 + .06 * n2[ok])[:, None]; body = body * (1 - .6 * room)[:, None] + lin('#cdbcc4') * (.6 * room)[:, None]; w = np.maximum(np.maximum(out_, inn_), fold * .8)[:, None] * .80; v = body * (1 - w) + lin('#50384a') * w; h_ = S_(.006, .001, m)[:, None]; c[ok] = c[ok] * (1 - h_) + v * h_; dish[ok] -= .004 * h_[:, 0]
+        e = px * .7; f_ = np.abs(((al / .058 + .35 * np.sin(side * 30 + al * 9) + .25 * np.sin(al * 23 + Lm[i])) % 1) - .5) * 2; out_ = S_(-.0075 - e, -.0045, m); inn_ = S_(-.0125 + e, -.0150, m) * S_(-.0225 - e, -.0195, m); room = S_(-.0165, -.0135, m) * S_(-.0045, -.0075, m); fold = S_(.55, .88, f_) * S_(-.018, -.024, m); body = lin('#7d5560') * (1 + .06 * n2[ok])[:, None]; body = body * (1 - .6 * room)[:, None] + lin('#a88891') * (.6 * room)[:, None]; w = np.maximum(np.maximum(out_, inn_), fold * .8)[:, None] * .80; v = body * (1 - w) + lin('#3a2230') * w; h_ = S_(.006, .001, m)[:, None]; c[ok] = c[ok] * (1 - h_) + v * h_; dish[ok] -= .004 * h_[:, 0]
     # the smooth net that runs from the branch up the neck, flat sacs side by side at the neck's top
     if k in 'FGH':
         for p_, r_ in SACS: u = (a == HERO) & (np.abs(q2[:, 0]) < 3) & (np.abs(q2[:, 1] + 1) < 2); j = np.where(u)[0]; d = rope(q2[j, :2], np.asarray(p_, float)) - r_; e = .6 * px; d = d + .0022 * n1[j]; w = S_(.0042 + e, .0018, np.abs(d)) * .62; l_ = S_(.001, -.004, d); c[j] = c[j] * (1 - .42 * l_)[:, None] + lin('#ecd3b0') * (.42 * l_)[:, None]; c[j] = c[j] * (1 - w)[:, None] + lin('#8a5a3c') * w[:, None]
     # the skins and the gap
-    if k == 'H': gap = S_(.0108, .0092, s); wall = S_(.0092, .0106, s) * S_(.0186, .0172, s); mid_ = S_(.0118, .0128, s) * S_(.0160, .0150, s); c = c * (1 - wall)[:, None] + (lin('#54425c') * (1 - mid_)[:, None] + lin('#e6d9d2') * mid_[:, None]) * wall[:, None]; c = c * (1 - gap)[:, None] + lin('#6a7391') * (1 + .16 * n2)[:, None] * gap[:, None]
-    elif k == 'G': wall = S_(.0195, .0150, s); gap = S_(.0095, .0065, s); c = c * (1 - .86 * wall)[:, None] + lin('#443a55') * (.86 * wall)[:, None]; c = c * (1 - .75 * gap)[:, None] + lin('#76809c') * (.75 * gap)[:, None]
-    else: w = dict(E=.034, F=.024)[k]; wall = S_(w + px * .3, w * .35, s) * dict(E=.62, F=.86)[k]; c = c * (1 - wall)[:, None] + lin('#4b405a') * wall[:, None]
-    H = dish - DEEP[k] * (1 - np.exp(-np.clip(s - SKIN_ - .008, 0, None) / WIDE[k])) + own * dict(E=.10, F=.05, G=.004, H=0)[k] * S_(0, .05, s); return np.clip(c, .004, 1).reshape(C.n + (3,)).astype(F), H.reshape(C.n).astype(F)
-DEEP = dict(E=.05, F=.030, G=.016, H=.010); WIDE = dict(E=.10, F=.05, G=.020, H=.012)   # (how deep a cut cell lies open, and how softly its floor meets its skin)
+    if k == 'H': gap = S_(.0108, .0092, s); wall = S_(.0092, .0106, s) * S_(.0186, .0172, s); mid_ = S_(.0118, .0128, s) * S_(.0160, .0150, s); c = c * (1 - wall)[:, None] + (lin('#3d2b3f') * (1 - mid_)[:, None] + (lin('#e6d9d2') * np.where((a == HERO) | (a == BOUT), 1., .45)[:, None]) * mid_[:, None]) * wall[:, None]; c = c * (1 - gap)[:, None] + lin('#5c6584') * (1 + .16 * n2)[:, None] * gap[:, None]
+    elif k == 'G': wall = S_(.0195, .0150, s); gap = S_(.0095, .0065, s); c = c * (1 - .86 * wall)[:, None] + lin('#2b1f31') * (.86 * wall)[:, None]; c = c * (1 - .75 * gap)[:, None] + lin('#474c63') * (.75 * gap)[:, None]
+    else: w = dict(E=.034, F=.024)[k]; wall = S_(w + px * .3, w * .35, s) * dict(E=.62, F=.86)[k]; c = c * (1 - wall)[:, None] + lin('#2b1f30') * wall[:, None]
+    H = dish - DEEP[k] * (1 - np.exp(-np.clip(s - SKIN_ * .5, 0, None) / WIDE[k])) + own * dict(E=.10, F=.05, G=.004, H=0)[k] * S_(0, .05, s); return np.clip(c, .004, 1).reshape(C.n + (3,)).astype(F), H.reshape(C.n).astype(F)
+DEEP = dict(E=-.12, F=-.062, G=-.034, H=.010); WIDE = dict(E=.13, F=.075, G=.045, H=.012)   # (how deep a cut cell lies open, and how softly its floor meets its skin; under nought: how it swells out of the cut, as soft wet things do, with the seams between them in shade)
 SACS = [([(1.30, -2.52), (1.02, -2.33), (.80, -2.02), (.66, -1.72), (.60, -1.42), (.47, -1.16), (.33, -.95), (.25, -.72)], .0125), ([(-.02, -.555), (.07, -.538), (.17, -.532), (.27, -.545), (.36, -.572)], .0085), ([(.00, -.603), (.09, -.590), (.18, -.583), (.27, -.594), (.34, -.612)], .0085), ([(.04, -.655), (.11, -.640), (.19, -.634), (.26, -.645), (.31, -.660)], .0085)]   # (the spine's own store: three flat sacs over the neck, joined to the branch's net)
 def rope(p, W):
     """the distance to a line of straight pieces, rounded"""
@@ -212,7 +218,7 @@ def rods(S, C, r=.0115):
         g = sel & (j < n); q = P + w * (R * (.86 * (2 * u_(L, j, 101) - 1) + .05 * np.sin(wave * (2 + 3 * u_(L, j, 103)) + 6 * u_(L, j, 104))))[:, None] + w2 * (R * .7 * (2 * u_(L, j, 102) - 1))[:, None]; i0 = np.where(g)[0]
         if not len(i0): continue
         x = q[i0]; px, py = C.flat(x); ins = (px > C.X[2]) & (px < C.X[-3]) & (py > C.Y[2]) & (py < C.Y[-3]); i1, x, px, py = i0[ins], x[ins], px[ins], py[ins]; a, _ = C.who(x); s = C.at(x, C.s); m = C.at(x, C.m); dh = x[:, 2] / _c - C.at(x, C.lie); ok = (a == L[i1]) & (s > .034) & (m > .014) & (dh < .03) & (dh > -.12); keep_ = np.zeros(len(P), bool); keep_[i1[ok]] = True; i, o, f = runs(keep_, run)
-        if len(i): z = q[i]; px, py = C.flat(z); z = C.place(px, py, -DEEP['G'] + .3 * r); S.lines((z, o, np.full(len(i), r)), 6, C.col[L[i[o[:-1]]]] * .72 + np.array([.20, .19, .20]), 22); S.V[-1] += THORN.astype(F); tot += len(o) - 1
+        if len(i): z = q[i]; px, py = C.flat(z); z = C.place(px, py, -DEEP['G'] + .3 * r); S.lines((z, o, np.full(len(i), r)), 6, C.col[L[i[o[:-1]]]] * 1.1 + np.array([.07, .06, .06]), 22); S.V[-1] += THORN.astype(F); tot += len(o) - 1
     say('rods', tot)
 def spots(C, want, r, seed, lift, clump=None, least=1.05, tries=6):
     """little round things that stand in the open cells: places at random, none in another; want(q, label, s) says how likely; lift: how far under the cut (least, most), how many a square micrometre"""
@@ -244,7 +250,7 @@ def fine(k, px, ss=2, ao=16, keys=6):
     pg = Page(C.x0 + THORN[0], C.y0 + THORN[1] + C.n[1] * h, C.n[0], C.n[1], h); pg.A = A.transpose(1, 0, 2)[::-1].copy(); pg.H = Hh.T[::-1].copy()
     if k == 'E':
         px_e = 1.2 * h; w_ = C.l1.T[::-1]; fa = pg.A.copy()   # (the felt that other plates are laid with holds no piece of the measured cell)
-        for l_, to in ((HERO, '#b9a0a4'), (BOUT, '#a3a4b4')): j = w_ == l_; fa[j] = fa[j] / C.col[l_] * lin(to)
+        for l_, to in ((HERO, '#7b5b66'), (BOUT, '#6c6476')): j = w_ == l_; fa[j] = fa[j] / C.col[l_] * lin(to)
         np.savez(os.path.join(WORK, 'felt.npz'), c=fa[60:-60:2, 60:-60:2].astype(np.float16), h=pg.H[60:-60:2, 60:-60:2].astype(np.float16), st=2 * h); C_, VS = crew(); from br_wall import _held; a0, h0 = pg.A.copy(), pg.H.copy(); big(pg, C_, VS, _held['B'], 1.); w_ = S_(SKIN_ + px_e, SKIN_ - px_e, np.minimum(C.dH, C.dB)).T[::-1].astype(F); pg.A += (a0 - pg.A) * w_[..., None]; pg.H += (h0 - pg.H) * w_   # (nothing lies over the measured cell)
     lay_face(S, pl, pg, 0.); n_face = len(S.V); g = np.random.default_rng(9); up_ = lambda P: ndimage.map_coordinates(C.lie, [(C.flat(P)[0] - C.x0) / h - .5, (C.flat(P)[1] - C.y0) / h - .5], order=1, mode='nearest')[:, None]   # (how high the cut stands at a place)
     if k in 'FGH':
@@ -255,9 +261,9 @@ def fine(k, px, ss=2, ao=16, keys=6):
         if k == 'H': V = np.concatenate([spots(C, bags, .021, 5, (-.003, .011, 700), tries=4), spots(C, bags, .021, 6, (.021, .031, 700), tries=3)]); V = V[cKDTree(V).query(V, k=2)[0][:, 1] > .034]; V = own_(V + VIEW * up_(V)); BG = V   # (the last plates are cut flat: told from the cut)
         else:
             B = own_() * 1e-3; B = B[(B[:, 2] > -.02)]; x, y = C.flat(B); B = C.place(x, y, np.full(len(B), -deep + .006)); V = spots(C, bags, .0225, 5, (deep - .008, deep, 1500), tries=6); V = V[cKDTree(B).query(V)[0] > .046]; V = np.concatenate([B, V]); say('bags', len(V)); a, _ = C.who(V)
-            if k == 'F': dots(S, V, .021, C.col[a] * .30 + np.array([.55, .54, .56]), 21, 1)
+            if k == 'F': dots(S, V, .021, C.col[a] * .8 + np.where((a == BOUT)[:, None], np.array([.42, .42, .46]), np.array([.17, .15, .17])), 21, 1)
             else:   # (every other one opened by the cut: a pale ring about its gold)
-                b = ball(2); z_ = b.pos[:, 2]; b.pos = b.pos.copy(); b.pos[:, 2] = np.minimum(z_, .30); r_ = np.hypot(b.pos[:, 0], b.pos[:, 1]); b.at['col'] = np.where(((z_ >= .30) & (r_ < .74))[:, None], lin('#eda94a') * .95, C.col[BOUT] * .30 + np.array([.58, .58, .62])).astype(np.float32); o_ = (u_(np.arange(len(V)), 55) < .55) & (a == BOUT); I3 = lambda n: np.tile(np.eye(3)[None], (n, 1, 1)); E = I3(o_.sum()); S.copies(b, V[o_] + THORN, E[:, 0], E[:, 1], E[:, 2], np.full(o_.sum(), .0205), np.ones((o_.sum(), 3)), 21); dots(S, V[~o_], .0205, C.col[a[~o_]] * .30 + np.array([.54, .53, .56]), 21, 2)
+                b = ball(2); z_ = b.pos[:, 2]; b.pos = b.pos.copy(); b.pos[:, 2] = np.minimum(z_, .30); r_ = np.hypot(b.pos[:, 0], b.pos[:, 1]); b.at['col'] = np.where(((z_ >= .30) & (r_ < .74))[:, None], lin('#eda94a') * .95, C.col[BOUT] * .30 + np.array([.58, .58, .62])).astype(np.float32); o_ = (u_(np.arange(len(V)), 55) < .55) & (a == BOUT); I3 = lambda n: np.tile(np.eye(3)[None], (n, 1, 1)); E = I3(o_.sum()); S.copies(b, V[o_] + THORN, E[:, 0], E[:, 1], E[:, 2], np.full(o_.sum(), .0205), np.ones((o_.sum(), 3)), 21); dots(S, V[~o_], .0205, C.col[a[~o_]] * .8 + np.where((a[~o_] == BOUT)[:, None], np.array([.42, .42, .46]), np.array([.17, .15, .17])), 21, 2)
         if k in 'FG': rods(S, C, .0115 if k == 'G' else .013)
         net_of(C, S, k, dict(F=.004, G=.003, H=.0026)[k])
         if k == 'G':
@@ -269,6 +275,6 @@ def fine(k, px, ss=2, ao=16, keys=6):
     # (the light falls on the cut as if it were flat: its own rise and fall is told by its height alone, and throws no shadow)
     for i in range(n_face, len(S.V)): S.V[i] = (S.V[i] + VIEW * up_(S.V[i] - THORN)).astype(F)
     if k == 'H': among(S, C, BG)
-    S.done(); say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles'); R = render(S, pl, ss=ss, ao=ao, reach=dict(E=.8, F=.25, G=.06, H=.03)[k], keys=keys, thin=dict(E=.4, F=.1, G=.04, H=.02)[k]); X, Y = pl.xy(*np.meshgrid(np.arange(pl.px), np.arange(pl.py))); R[2] = R[2] + lie(X - THORN[0], Y - THORN[1]).astype(F); return R
+    S.done(); say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles'); R = render(S, pl, ss=ss, ao=ao, reach=dict(E=.8, F=.25, G=.06, H=.03)[k], keys=keys, thin=dict(E=.4, F=.1, G=.04, H=.02)[k]); X, Y = pl.xy(*np.meshgrid(np.arange(pl.px), np.arange(pl.py))); R[2] = R[2] + dip(X - THORN[0], Y - THORN[1]).astype(F); return R
 if __name__ == '__main__':
     if 'grow' in sys.argv or not os.path.exists(NPIL): grow()

@@ -4,7 +4,7 @@ light that reaches each of its corners worked out beforehand; the skins' and the
 from br_mol import *
 C0 = np.array([-37., 10.]); RX, RY, LOW, DEEP, GAP = 118., 92., 112., -23., -54.   # (the middle, how far to the sides, up and down, how deep; and in the gap itself)
 EYES = [(-35, 67, 149), (-35, 43, 81), (-35, 27, 32), (-35, 40, 72), (-65, 70, 140), (-5, 70, 140), (-35, 100, 135), (-35, 40, 150), (-70, 50, 75), (0, 50, 75), (-35, 110, 230), (-110, 60, 90), (40, 60, 90), (-35, 0, 110)]
-TRIS = {True: dict(ubiquitin=44, p1433=120, cdk5=150, actin=72, calpain=220, pkm=240, hsp90=300, camk=560, turbine=1000, ampa=2400, nmda=2600, ampa2=640, nmda2=700, s=44, l=92), False: dict(ubiquitin=44, p1433=110, cdk5=150, actin=60, calpain=180, pkm=200, hsp90=260, camk=640, turbine=700, ampa=1300, nmda=1400, ampa2=460, nmda2=500, s=42, l=80)}
+TRIS = {True: dict(ubiquitin=44, p1433=120, cdk5=134, actin=72, calpain=200, pkm=210, hsp90=270, camk=480, turbine=1000, ampa=2100, nmda=2300, ampa2=520, nmda2=560, s=44, l=92), False: dict(ubiquitin=44, p1433=110, cdk5=150, actin=60, calpain=180, pkm=200, hsp90=260, camk=640, turbine=700, ampa=1300, nmda=1400, ampa2=460, nmda2=500, s=42, l=80)}
 def outward(m):
     p = m.pos[m.idx]; v = float(np.einsum('ij,ij->', p[:, 0], np.cross(p[:, 1], p[:, 2]))); I = m.idx if v > 0 else m.idx[:, [0, 2, 1]]; p = m.pos[I]; f = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); n = np.zeros_like(m.pos)
     for c in range(3): np.add.at(n, I[:, c], f)
