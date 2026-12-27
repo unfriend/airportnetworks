@@ -3259,7 +3259,7 @@ yield;const LIVER=yield*(function*(){
  if(!told){told=true;D3.given(FORMS.table('shaders.list'),FORMS.table('shaders.of'));yield;}
  if(!DIVE.bg){const g=new THREE.SphereGeometry(DIVE.far,24,16);g.userData={box:[[0,0,0],[1,1,1]],thickMax:1};const m=new THREE.Mesh(g,D3.mat('haze',{geo:g}));yield;while(D3.lean&&D3.lean(m.material))yield;m.name='d3:back';m.frustumCulled=false;m.renderOrder=1000;m.visible=false;if(D3.hook)D3.hook(m);root.add(DIVE.bg=m);yield;}
  let group;{const s=sets[k],b=s.build&&s.build(K1,DIVE.F[k]);if(b&&b.next)yield*b;else if(b===true)while(s.build(K1,DIVE.F[k])===true)yield;s.stood=true;group=s.group;yield*diveLean(group,s.mats);}
- up[k]=true;if(k==='cell')worn();const uA={value:0};return{group,uA,labels:[],anchors:{},setAlpha(a){uA.value=a;group.visible=a>0;if(turned[k])group.quaternion.copy(turned[k]);},update(){}};
+ up[k]=true;if(k==='cell')worn();const uA={value:0};return{group,uA,prime:(sets[k]||{}).prime,labels:[],anchors:{},setAlpha(a){uA.value=a;group.visible=a>0;if(turned[k])group.quaternion.copy(turned[k]);},update(){}};
  },
  };
  }
