@@ -306,6 +306,19 @@ def sheet(ks, px=640):
     for k in ks: q = got(k, 'plate'); A.append(Image.fromarray((np.clip(film_(q['c'] * q['m'][..., None]), 0, 1) * 255).astype(np.uint8)).resize((px, px), Image.LANCZOS))
     w = min(3 if len(A) > 4 else 2, len(A)); S = Image.new('RGB', (w * px, -(-len(A) // w) * px)); [S.paste(a, (i % w * px, i // w * px)) for i, a in enumerate(A)]; S.save(f'{WORK}/sheet.jpg', quality=92); say('sheet', ks)
 NET = 161
+def seams():
+    """twelve borders of the giver's cut face, six on each side of the middle cell, every 3 um down, a tenth of a micrometre: SEAMS in sets/ns_cut.js, along which our wall is cut open"""
+    w = giver()['face'][..., 0] * 2; h, n = w.shape; xs = (np.arange(n) + .5) / n * 256 - 128; A = []
+    for x in (-32.6, -26.9, -19.2, -13.2, -9.4, -3.2, 5.6, 7.3, 11.7, 16.4, 20.3, 26.2):
+        q = []
+        for d in range(0, 49, 3):
+            for y in [max(2, int(d / 50 * h))] if d == 0 else range(int((d - 3) / 50 * h), min(int(d / 50 * h), h - 3) + 1, 3): i = np.where(np.abs(xs - x) < .9)[0]; x = float(xs[i[np.argmin(w[max(y, 2)][i] + .25 * np.abs(xs[i] - x))]])
+            q.append(round(x * 10))
+        A.append(q)
+    A = np.array(A); A[5] = np.minimum(A[5], A[6] - 20); A[6] = np.maximum(A[6], A[5] + 20)   # (the middle cell's foot: never quite shut)
+    for i in range(4, -1, -1): A[i] = np.minimum(A[i], A[i + 1] - 12)
+    for i in range(7, 12): A[i] = np.maximum(A[i], A[i - 1] + 12)
+    return A.T.flatten().tolist()
 def packed(q=(58, 48)):
     """data/ns_cut.bin: as models/lv_cut.py has it (packed); where a plate shows what belongs to the other stack its gleam is nought"""
     im = {}; arr = {}; meta = {'net': NET, 'plates': [], 'floor': FLOOR}
@@ -317,6 +330,7 @@ def packed(q=(58, 48)):
     film(data_file(__file__, 'ns_cut'), arrays=arr, images=im, meta=meta)
 if __name__ == '__main__' and len(sys.argv) > 1:
     a, ks = sys.argv[1], [int(q) for q in sys.argv[2:] if q.isdigit()]
+    if a == 'seams': print(json.dumps(seams(), separators=(',', ':')))
     if a == 'field': field()
     if a == 'cut': [(bare(k), quick(k)) for k in ks or range(LAST)]
     if a == 'paint': [paint(k) for k in ks or range(LAST)]; sheet(ks or range(LAST))
