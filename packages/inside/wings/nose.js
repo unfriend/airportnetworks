@@ -483,9 +483,10 @@ if (vT.y > 0.2 || vT.z < -3.0) { if (length(vec2(vT.x * 0.3, vT.z)) < uGive.x * 
 else if (uGive.y > 0.0) {
 highp float d = max(-vT.y, 0.0), x = vT.x, v = (d / 3.0 + 0.5) / 17.0; highp vec4 A = texture2D(uSeams, vec2(0.1667, v)), B = texture2D(uSeams, vec2(0.5, v)), C = texture2D(uSeams, vec2(0.8333, v)), a = step(A, vec4(x)), b = step(B, vec4(x)), c = step(C, vec4(x));
 highp vec4 l = max(max(mix(vec4(-40.0), A, a), mix(vec4(-40.0), B, b)), mix(vec4(-40.0), C, c)), r = min(min(mix(A, vec4(40.0), a), mix(B, vec4(40.0), b)), mix(C, vec4(40.0), c));
-highp float x0 = max(max(l.x, l.y), max(l.z, l.w)), x1 = min(min(r.x, r.y), min(r.z, r.w)), n = dot(a + b + c, vec4(1.0)) - 6.0, wide = 0.5 * (x1 - x0), s = (x - x0) / wide - 1.0, own = gone(abs(n)), low = own > 0.0 ? d - own + 0.6 * wide * s * s : 99.0;
+highp float x0 = max(max(l.x, l.y), max(l.z, l.w)), x1 = min(min(r.x, r.y), min(r.z, r.w)), n = dot(a + b + c, vec4(1.0)) - 6.0, wide = 0.5 * (x1 - x0), s = (x - x0) / wide - 1.0, own = gone(abs(n)), low = own > 0.0 ? d - own + 0.6 * wide * s * s : 99.0, under = d - 48.5;
+if (under > 0.0) { low = gone(6.0) > 48.5 ? d - gone(6.0) : 99.0; if (own > 48.5) low = min(low, under); }
 if (low < 0.0) discard;
-highp float oL = gone(abs(n - 1.0)), oR = gone(abs(n + 1.0)); float L = length(vec2(x - x0, max(d - oL + 2.4, 0.0))), R = length(vec2(x1 - x, max(d - oR + 2.4, 0.0))); lip = min(0.8 * low / thick(own), min(L / thick(oL), R / thick(oR))) / uGive.z; }`,
+highp float oL = gone(abs(n - 1.0)), oR = gone(abs(n + 1.0)); float L = length(vec2(x - x0, max(d - oL + 2.4, 0.0))), R = length(vec2(x1 - x, max(d - oR + 2.4, 0.0))); lip = min(0.8 * low / thick(own), under > 0.0 ? 99.0 : min(L / thick(oL), R / thick(oR))) / uGive.z; }`,
  last:`if (vT.y > 0.2 || vT.z < -3.0) c = mix(c, max(c, c.r * vec3(1.0, 0.51, 0.37)), 0.9 * uPale * smoothstep(0.08, 0.36, c.r));
 if (lip < 0.3) { float q = lip / 0.030; c = mix(c * (1.0 - 0.60 * exp(-(q - 1.3) * (q - 1.3) * 9.0)) * (1.0 - 0.28 * exp(-0.5 * q)), vec3(0.80, 0.40, 0.30) * (1.0 - 0.45 * q * q), 1.0 - smoothstep(0.85, 1.05, q)); }`,
 };
