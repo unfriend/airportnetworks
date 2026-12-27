@@ -28,6 +28,25 @@ FLESH.file = (() => {
     });
   };
 })();
+// a mesh with corners enough: every edge longer than far(x) (its middle's first number, in the mesh's own measure) is halved, on both sides of it alike, until none is left. What stands high is pressed down corner by corner (FLESH.LOWED):
+// a triangle far longer than the picture went down as a whole with its far corners, and what lies under it stood through it. A turn at a time, ms long; returned: the mesh once it is there, or null
+FLESH.finer = (g, far, ms = 1e9) => { const u = g.userData; if (u.finer) return u.finer; const t0 = performance.now(), job = u.job || (u.job = FLESH.halve(g, far)); do { const r = job.next(); if (r.done) { u.job = null; return u.finer = r.value; } } while (performance.now() - t0 < ms); return null; };
+FLESH.halve = function* (g, far) {
+  const at = g.attributes, names = Object.keys(at), [a, b] = g.userData.box, k = at.position.array instanceof Float32Array ? null : 1 / 65535, A = {}, have = new Map(); let I = Array.from(g.index.array), n = at.position.count, more = true; for (const q of names) A[q] = Array.from(at[q].array);
+  const to = (i, c) => { const v = A.position[3 * i + c]; return k ? a[c] + b[c] * v * k : v; };
+  const mid = (i, j) => { const key = i < j ? i * 4194304 + j : j * 4194304 + i, h = have.get(key); if (h !== undefined) return h; let m = -1; if (Math.hypot(to(i, 0) - to(j, 0), to(i, 1) - to(j, 1), to(i, 2) - to(j, 2)) > far((to(i, 0) + to(j, 0)) / 2)) { m = n++; for (const q of names) { const s = at[q].itemSize, whole = !(at[q].array instanceof Float32Array); for (let c = 0; c < s; c++) { const v = (A[q][s * i + c] + A[q][s * j + c]) / 2; A[q].push(whole ? Math.round(v) : v); } } } have.set(key, m); return m; };
+  for (let turn = 0; more && turn < 12; turn++) {
+    more = false; const O = [];
+    for (let i = 0; i < I.length; i += 3) {
+      if (i % 768 === 0) yield 0; let [u, v, w] = [I[i], I[i + 1], I[i + 2]], p = mid(u, v), q = mid(v, w), r = mid(w, u); const cut = (p >= 0) + (q >= 0) + (r >= 0); if (!cut) { O.push(u, v, w); continue; } more = true;
+      if (cut === 3) { O.push(u, p, r, p, v, q, r, q, w, p, q, r); continue; }
+      while (cut === 1 ? p < 0 : r >= 0) { [u, v, w] = [v, w, u]; [p, q, r] = [q, r, p]; }     // (turned until the one cut edge is the first, or the one whole edge the last)
+      if (cut === 1) O.push(u, p, w, p, v, w); else O.push(p, v, q, u, p, q, u, q, w);
+    }
+    I = O;
+  }
+  const f = new THREE.BufferGeometry(); f.name = g.name; f.userData = { box: g.userData.box, thickMax: g.userData.thickMax, tris: I.length / 3 }; f.boundingBox = g.boundingBox; f.boundingSphere = g.boundingSphere; for (const q of names) f.setAttribute(q, new THREE.BufferAttribute(new at[q].array.constructor(A[q]), at[q].itemSize, at[q].normalized)); f.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); return f;
+};
 // a pattern of ours, worked out by make (a generator that returns it): in the wing's twin, a Worker, where there is one (MODELS.away; src/wings/<name>.mjs, twin), else here, a turn at a time. Returned: ms => the pattern once it is there, or null
 FLESH.beside = (name, make) => { const away = MODELS.away(name, make); let got = null, job = null; return (ms = 1e9) => { const t0 = performance.now(); if (!got) job = job || away(); while (!got && performance.now() - t0 < ms) { const r = job.next(); if (r.done) got = r.value; } return got; }; };
 // the fine patterns, one tile 4 um wide that repeats: r the lace of the calcium store, g the folds of a power plant (spaced .08 um), b the threads along a rod, a soft lumps

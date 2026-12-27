@@ -361,6 +361,23 @@ FLESH.file=(()=>{
  });
  };
 })();
+FLESH.finer=(g,far,ms=1e9)=>{const u=g.userData;if(u.finer)return u.finer;const t0=performance.now(),job=u.job||(u.job=FLESH.halve(g,far));do{const r=job.next();if(r.done){u.job=null;return u.finer=r.value;}}while(performance.now()-t0<ms);return null;};
+FLESH.halve=function*(g,far){
+ const at=g.attributes,names=Object.keys(at),[a,b]=g.userData.box,k=at.position.array instanceof Float32Array?null:1/65535,A={},have=new Map();let I=Array.from(g.index.array),n=at.position.count,more=true;for(const q of names)A[q]=Array.from(at[q].array);
+ const to=(i,c)=>{const v=A.position[3*i+c];return k?a[c]+b[c]*v*k:v;};
+ const mid=(i,j)=>{const key=i<j?i*4194304+j:j*4194304+i,h=have.get(key);if(h!==undefined)return h;let m=-1;if(Math.hypot(to(i,0)-to(j,0),to(i,1)-to(j,1),to(i,2)-to(j,2))>far((to(i,0)+to(j,0))/2)){m=n++;for(const q of names){const s=at[q].itemSize,whole=!(at[q].array instanceof Float32Array);for(let c=0;c<s;c++){const v=(A[q][s*i+c]+A[q][s*j+c])/2;A[q].push(whole?Math.round(v):v);}}}have.set(key,m);return m;};
+ for(let turn=0;more&&turn<12;turn++){
+ more=false;const O=[];
+ for(let i=0;i<I.length;i+=3){
+ if(i%768===0)yield 0;let[u,v,w]=[I[i],I[i+1],I[i+2]],p=mid(u,v),q=mid(v,w),r=mid(w,u);const cut=(p>=0)+(q>=0)+(r>=0);if(!cut){O.push(u,v,w);continue;}more=true;
+ if(cut===3){O.push(u,p,r,p,v,q,r,q,w,p,q,r);continue;}
+ while(cut===1?p<0:r>=0){[u,v,w]=[v,w,u];[p,q,r]=[q,r,p];}
+ if(cut===1)O.push(u,p,w,p,v,w);else O.push(p,v,q,u,p,q,u,q,w);
+ }
+ I=O;
+ }
+ const f=new THREE.BufferGeometry();f.name=g.name;f.userData={box:g.userData.box,thickMax:g.userData.thickMax,tris:I.length/3};f.boundingBox=g.boundingBox;f.boundingSphere=g.boundingSphere;for(const q of names)f.setAttribute(q,new THREE.BufferAttribute(new at[q].array.constructor(A[q]),at[q].itemSize,at[q].normalized));f.setIndex(new THREE.BufferAttribute(n>65535?new Uint32Array(I):new Uint16Array(I),1));return f;
+};
 FLESH.beside=(name,make)=>{const away=MODELS.away(name,make);let got=null,job=null;return(ms=1e9)=>{const t0=performance.now();if(!got)job=job||away();while(!got&&performance.now()-t0<ms){const r=job.next();if(r.done)got=r.value;}return got;};};
 FLESH.tile=(()=>{
  let tex=null;
@@ -508,7 +525,7 @@ FLESH.cell=function(K,name,o){
  const{THREE}=K,INK=FLESH.INK,set=K.newSet(name),fx=FX.of(set),L=TRIP.level(set,SETS[name].world),G=FLESH.unit(o.model).G,val=v=>({value:v});
  set.mood=o.mood;
  const uBeat=val(new THREE.Vector4(1,1,0,0)),uSink=val(0),uEdge=val(o.soft?1:0),uFall=val(new THREE.Vector3(HT.mline,HT.fall[1],HT.fall[2])),uPress=val(new THREE.Vector4(1,1,2.4,3.8));
- const LIE='{ vec2 d9 = p.xy - uFall.xy; float y9 = clamp(d9.y, -11.0, 14.0), w9 = max(smoothstep(1.3, 4.5, abs(d9.y)), smoothstep(6.0, 12.0, abs(d9.x))); p.z += w9 * (0.05 + 0.2135 * y9 + 0.01746 * y9 * y9); n = normalize(n - vec3(0.0, w9 * (0.2135 + 0.0349 * y9) * n.z, 0.0)); if (aKind.x < 4.5 && w9 > 0.0) p.z -= 1.3 * w9 * smoothstep(-0.25, 0.9, htTear(vRest.xy, vec4(-21.0, -2.6, 27.0, 11.0))); } ';
+ const LIE='{ vec2 d9 = p.xy - uFall.xy; float y9 = clamp(d9.y, -11.0, 14.0), w9 = max(smoothstep(1.3, 4.5, abs(d9.y)), smoothstep(6.0, 12.0, abs(d9.x))); p.z += w9 * (0.05 + 0.2135 * y9 + 0.01746 * y9 * y9); n = normalize(n - vec3(0.0, w9 * (0.2135 + 0.0349 * y9) * n.z, 0.0)); if (aKind.x < 4.5 && w9 > 0.0) p.z -= 0.8 * w9 * smoothstep(-0.25, 0.9, htTear(vRest.xy, vec4(-21.0, -2.6, 27.0, 11.0))); } ';
  const m=FX.solid(set,{geo:G,uv:true,rough:.45,coat:.40,wrap:.18,thin:.5,grain:{tile:5,scale:6,bump:.22},uniforms:{uBeat,uFall,uSink,uEdge,uPress,uTile:val(FLESH.tile()),uFur:val(FLESH.fur()),uStore:val(FLESH.store(!!o.arm,1e9))},
  head:`#ifdef attribute
 attribute vec4 aKind;
@@ -765,10 +782,11 @@ float edge = smoothstep(0.55, 0.95, vKn.y); m.col = mix(m.col, vec3(0.600, 0.360
 });
 SETS.mu_cut.world={unit:1e-3,at:[0,0,0],q:[0,0,0,1],lw:[-.86,-1.0,-3.5,-3.65]};
 SETS.mu_cut.prep=ms=>FLESH.file('mu_cut').prep()&&!!FLESH.tile(ms||8)&&!!FLESH.meat(ms||8)&&!!FLESH.fur(ms||8);
+FLESH.FINE=x=>Math.max(8,.5*Math.abs(x));
 SETS.mu_fibre=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('mu_fibre');if(late())yield;const fx=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.mu_fibre.world);if(late())yield;const file=FLESH.file('mu_fibre');if(late())yield;const val=v=>({value:v});if(late())yield;const sm=FLESH.smooth;if(late())yield;
  set.mood=MU.mood;if(late())yield;const uPull=val(new THREE.Vector4(1,1,0,0));if(late())yield;const uPress=val(new THREE.Vector4(1,1,4.0,7.0));if(late())yield;
- const make=(name,hero)=>{const G=file.geo(name),m=FX.solid(set,{geo:G,uv:true,soft:hero||undefined,rough:.38,coat:.60,wrap:.16,thin:.5,uniforms:{uPull,uPress,uTile:val(FLESH.tile()),uFur:val(FLESH.fur())},head:`#ifdef attribute
+ const make=(name,hero)=>{const G=hero?FLESH.finer(file.geo(name),FLESH.FINE):file.geo(name),m=FX.solid(set,{geo:G,uv:true,soft:hero||undefined,rough:.38,coat:.60,wrap:.16,thin:.5,uniforms:{uPull,uPress,uTile:val(FLESH.tile()),uFur:val(FLESH.fur())},head:`#ifdef attribute
 attribute vec4 aKind;
 #endif
 ${FLESH.LOW}uniform vec4 uPull; varying vec4 vKn; varying vec3 vRest; flat varying vec3 vAx;
@@ -793,7 +811,7 @@ m.coat *= smoothstep(0.12, 0.65, m.open); m.col *= mix(1.0, ${hero?'1.18':'kd > 
  return set;
 });
 SETS.mu_fibre.world={unit:1e-6,at:MU.fall.map(x=>x*1e-3),q:MU.q,lw:[-3.2,-3.35,-5.2,-5.35]};
-SETS.mu_fibre.prep=ms=>FLESH.file('mu_fibre').prep()&&!!FLESH.tile(ms||8)&&!!FLESH.fur(ms||8);
+SETS.mu_fibre.prep=ms=>FLESH.file('mu_fibre').prep()&&!!FLESH.finer(FLESH.file('mu_fibre').geo('hero'),FLESH.FINE,ms||8)&&!!FLESH.tile(ms||8)&&!!FLESH.fur(ms||8);
 SETS.mu_cell=inSlices(function*(K){return FLESH.cell(K,'mu_cell',{model:'mu_cell',sar:2.6,beat:MU.beat,mood:MU.cave,soft:true,arm:true});});
 SETS.mu_cell.world={unit:1e-6,at:MU.place(0,0,0),q:MU.q,lw:[-3.2,-3.35,-6.58,-6.78]};
 SETS.mu_cell.prep=ms=>FLESH.file('mu_cell').prep()&&!!FLESH.unit('mu_cell',ms||8)&&!!FLESH.tile(ms||8)&&!!FLESH.fur(ms||8)&&!!FLESH.store(true,ms||8);
