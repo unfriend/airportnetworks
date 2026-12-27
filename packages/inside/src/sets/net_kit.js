@@ -10,7 +10,7 @@
 //   NETKIT.names(set, n, U, o)    n names beside their nodes, one drawing for all, never hidden by what stands before them. .say([[name, [x, y, z], radius, side (-1 left of it, 1 right, 2 above, -2 below), light, iMid's two], ...]) writes them.
 //                                 o.lines: so many fine lines, dots and rings in the same one drawing, under the names, each with a dark rim of its own (so that they read on porcelain as in the dark): .line(i, a, b, half width, colour, share),
 //                                 .dot(i, at, radius, colour (linear), share, half the width of its line: a ring; none: a full one), .none(from) no more of them; the names' own places in .at begin at .base
-//                                 o: ride, move (as the pearls'), high: how high a line is (NETKIT.degrees(1.5): letters of 1.5 degrees), cols: how many beside one another in its picture (4; 2: words of up to twenty letters), order
+//                                 o.ground: each on a dark ground of its own;  o: ride, move (as the pearls'), high: how high a line is (NETKIT.degrees(1.5): letters of 1.5 degrees), cols: how many beside one another in its picture (4; 2: words of up to twenty letters), order
 //   NETKIT.apart(y, gap)          heights in order, from the lowest: moved as little as it takes until each has its room (gap)
 //   NETKIT.lay(e, i, c)           writes one thread into pieces i ..: c: { pts, off, lift, w, col, light, when, seed, mid }; gives the next free piece
 const NETKIT = (() => {
@@ -176,6 +176,8 @@ gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
 `;
   // (how high a line must be, uName.x, for letters of so many degrees: in a headset's 1.26 m and on the page alike)
   const degrees = d => .0838 * d;
+  // (and on a page never smaller than so many of its pixels, for a name in the middle of the picture: a phone's whole width is a hand's)
+  const pixels = p => { const d = seat(); return p * d / (.75 * Math.max(.35, Math.min(1.2, d / 3.6)) * GL.camera.projectionMatrix.elements[5] * Math.max(200, innerHeight) / 2); };
   function names(set, n, U, o = {}) {
     const COLS = o.cols || 4, CW = 1024 / COLS, CH = 56, rowsN = Math.ceil(n / COLS), cv = document.createElement('canvas'), g = flat(0), c = cv.getContext('2d'), NL = o.lines || 0, all = NL + n; let told = ''; cv.width = 1024; cv.height = CH * rowsN; const tx = new THREE.CanvasTexture(cv); tx.premultiplyAlpha = true; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4;
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); put(g, 'iPos', 4, Float32Array, all, true); put(g, 'iAux', 4, Uint8Array, all, true); put(g, 'iNo', 1, Float32Array, all); if (NL) { put(g, 'iTo', 4, Float32Array, all, true); put(g, 'iCol', 4, Uint8Array, all, true).fill(255); }
@@ -191,7 +193,7 @@ gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
       // (written anew only when a word or its side changed: else only the places are)
       const now = L.map(q => q[3] + q[0]).join('|'), same = now === told; told = now; if (same) { for (let i = 0; i < Math.min(n, L.length); i++) { const [, p, r, side, light = 1, a = 0, b = 0] = L[i], j = 4 * (NL + i); e.at.iPos.set([p[0], p[1], p[2], r], j); e.at.iAux.set([side === 1 ? 85 : side === -1 ? 0 : side > 0 ? 170 : 255, b8(light), a, b], j); } e.visible = L.length > 0; e.sent('iPos', 'iAux'); return e; }
       c.clearRect(0, 0, cv.width, cv.height); c.font = '600 42px B612, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const m = Math.min(n, L.length);
-      for (let i = 0; i < m; i++) { const [s, p, r, side, light = 1, a = 0, b = 0] = L[i], x = CW * (i % COLS) + (side === 1 ? 8 : side === -1 ? CW - 8 : CW / 2), y = CH * Math.floor(i / COLS) + CH / 2 + 1; c.textAlign = side === 1 ? 'left' : side === -1 ? 'right' : 'center'; c.strokeStyle = 'rgba(0,0,0,.80)'; c.lineWidth = 11; c.strokeText(s, x, y, CW - 18); c.fillStyle = '#fff'; c.fillText(s, x, y, CW - 18); e.at.iPos.set([p[0], p[1], p[2], r], 4 * (NL + i)); e.at.iAux.set([side === 1 ? 85 : side === -1 ? 0 : side > 0 ? 170 : 255, b8(light), a, b], 4 * (NL + i)); }
+      for (let i = 0; i < m; i++) { const [s, p, r, side, light = 1, a = 0, b = 0] = L[i], in1 = o.ground ? 13 : 8, x = CW * (i % COLS) + (side === 1 ? in1 : side === -1 ? CW - in1 : CW / 2), y = CH * Math.floor(i / COLS) + CH / 2 + 1; c.textAlign = side === 1 ? 'left' : side === -1 ? 'right' : 'center'; if (o.ground) { const w = Math.min(CW - 4, c.measureText(s).width + 26), a = side === 1 ? 0 : side === -1 ? CW - w : (CW - w) / 2; c.fillStyle = 'rgba(6,12,22,.74)'; c.beginPath(); c.roundRect(CW * (i % COLS) + a, y - 27, w, 52, 17); c.fill(); } c.strokeStyle = 'rgba(0,0,0,.80)'; c.lineWidth = 11; c.strokeText(s, x, y, CW - 18); c.fillStyle = '#fff'; c.fillText(s, x, y, CW - 18); e.at.iPos.set([p[0], p[1], p[2], r], 4 * (NL + i)); e.at.iAux.set([side === 1 ? 85 : side === -1 ? 0 : side > 0 ? 170 : 255, b8(light), a, b], 4 * (NL + i)); }
       g.instanceCount = NL + m; e.visible = m > 0; tx.needsUpdate = true; e.sent('iPos', 'iAux'); return e;
     }; e.visible = false; return e;
   }
@@ -199,7 +201,7 @@ gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
   const AM = new Float64Array(64), AN = new Int32Array(64);
   function apart(y, gap) { let b = 0; for (let k = 0; k < y.length; k++) { AM[b] = y[k] - k * gap; AN[b] = 1; while (b && AM[b - 1] > AM[b]) { AM[b - 1] = (AM[b - 1] * AN[b - 1] + AM[b] * AN[b]) / (AN[b - 1] + AN[b]); AN[b - 1] += AN[b]; b--; } b++; } for (let c = 0, k = 0; c < b; c++) for (let i = 0; i < AN[c]; i++, k++) y[k] = AM[c] + k * gap; return y; }
   // (how far before the middle of the picture one sits, view units: src/SPEC.md, 5)
-  const seat = () => (TRIP.view.xr ? 2.8 : 3.6);
+  const seat = () => (TRIP.view.xr ? 2.8 : Math.max(3.6, GL.camera.position.length()));   // (a narrow page's camera stands farther off)
   // (how much room a name of uName.x asks for, from the middle of one line to the next, so far from the eye: the letters are three quarters of a line)
   const room = (high, far, air = 1.12) => air * high * Math.max(.35, Math.min(1.2, far / 3.6));
   // ---- threads into pieces
@@ -225,5 +227,5 @@ gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
   // what is chosen, handed to the card: ids of the pearls and of the threads' links that stay
   function choose(U, pe, th, nodes, links) { U.uNet.value.w = nodes ? 1 : 0; if (pe) { const a = pe.at.iAux; for (let i = 0; i < a.length / 4; i++) a[4 * i + 1] = !nodes || nodes(i) ? 255 : 0; pe.sent('iAux'); } if (th) { const a = th.at.iSee; for (let i = 0; i < a.length; i++) a[i] = !links || links(i) ? 255 : 0; th.sent('iSee'); } }
   const dice = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  return { uni, silk, pearls, names, degrees, apart, room, seat, lay, pearl, through, choose, dice, sq, b8 };
+  return { uni, silk, pearls, names, degrees, pixels, apart, room, seat, lay, pearl, through, choose, dice, sq, b8 };
 })();

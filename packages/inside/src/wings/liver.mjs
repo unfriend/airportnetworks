@@ -28,9 +28,9 @@ export default {
   organ: 'liver', giver: 'dive3', light: 'own', gives: 'LIVER',
   // (names the build takes for free ones: each is a loop's own, with an if and an else after it; require stands behind a test for node)
   allow: ['x', 'g', 'r', 'p', 'require'],
-  data: ['places', 'shaders', 'organs', 'tissue', 'cells', 'cell', 'around'],
+  data: ['places', 'shaders', 'cells', 'cell', 'around'],
   // where each level is wanted: lw
-  widths: { liver: { lw: [-1.42, -1.52, -2.6, -2.8] }, lv_cut: { lw: [-1.68, -1.78, -5.6, -5.75] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] },
+  widths: { lv_cut: { lw: [-.98, -1.08, -5.6, -5.75] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] },
     // (from inside the nucleus on: our own, src/wings/liver.js, GENE)
     mol_nuc: { lw: [-4.2, -4.4, -12, -12] }, mol_fibre: { lw: [-5.98, -6.06, -12, -12] }, mol_gene: { lw: [-6.7, -6.95, -12, -12] },
     // (the switch's networks here: src/wings/liver.js, NETS)
