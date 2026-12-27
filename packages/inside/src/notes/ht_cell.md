@@ -17,9 +17,9 @@ sections). The rest is from general textbook knowledge and was not looked up num
 
 ## Drawn
 
-- Everything's place. Rods and power plants are the cells of a crowd of points: each has a middle line and a size, and between two neighbours stands a wall where both are equally far off, less a gap of .13 um. So all fits.
+- Everything's place. Rods and power plants are the cells of a crowd of points: each has a middle line and a size, and between two neighbours stands a wall where both are equally far off, less a gap of .09 um (.13 until 27 December 2026: it looked like bricks with air between). So all fits.
 - The window in the skin, its curled lip (.25 um, ten times too thick, so that it can be seen), the break through what lies under it; no picture of a torn cell looks quite so.
-- One rod is opened from disc to disc (`ht_rods.md`): a clean window in its side, so that one whole pulling piece can be seen as a cylinder between two discs. Power plants stand back from it.
+- One rod is opened from disc to disc (`ht_rods.md`): a clean window in its side, so that one whole pulling piece can be seen as a cylinder between two discs. Power plants stand back from it. Between those discs the rod's skin is taken off (`sets/flesh_unit.js`): its outermost threads run whole, the thick from end to end of their own length, the thin from their disc inwards, over a dark core that stands for all the threads below them; the discs are plates .09 um thick with their lattice. The arm's the same.
 - The calcium store (sarcoplasmic reticulum): one picture for one stripe and 1.5 um round a rod (`FLESH.store`): tubes that run along the rod and join, over the middle of the stripe a collar with round holes, at the skin's own tubes flat sacs that lie against them. In the heart the tubes lie at the Z line, small sacs on them here and
   there (one tube a stripe); in the arm two a stripe, where the dark and the pale band meet, with a swollen sac on either side. After the drawings and deep-etched pictures of C. Franzini-Armstrong's papers, looked at for order; nothing traced. Here and there it is torn away so that the rod's bands can be seen.
 - The bands, the folds in a broken power plant (each two pale walls with a dark slit): patterns in the pixel (`FLESH.tile`), spaced as in micrographs (folds .08 um), no two alike.

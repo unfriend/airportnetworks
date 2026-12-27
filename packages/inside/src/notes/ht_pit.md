@@ -12,7 +12,7 @@ target). Now it is an oblong window cut cleanly into the wall, along the cells' 
   skin, over some 10 mm: in the outer 2.6 mm we go through it turns by a third of that. Ours is more, so that each face can be told from the next; the card says nothing of a number. The window itself does not turn: that made the whirl.
 - Every place of the cut is worked out from one block of solid muscle (`bundles`): crowded columns that sway, join and part, their walls pale; a floor shows them from above, a bevel shows their cut ends. The finest threads are drawn in the pixel.
 - Five small vessels, 0.08 to 0.22 mm, lie on the steps (drawn).
-- It opens as the giver's hole does (its `pit` matrix) and moves with the beat as the wall there does (the giver's field, as a straight map about the place we go in).
+- It opens as the giver's hole does (its `pit` matrix) and moves with the beat as the wall there does (the giver's field): at the bottom as a straight map about the place we go in, at the skin as a curved sheet through eight places of the giver's skin round the window (`uFit`; a straight map alone was up to .8 mm off there, and the window slid under its skin with every beat; now at most .05 mm).
 - Nearer than lw -2.55 the floor's bundles go over, from the middle outwards, into the picture of the net of cells (baked, on the floor itself: one body, so nothing stands before or behind it), and from -3.1 they part and the net itself lies there,
   whose strands run the same way.
 
