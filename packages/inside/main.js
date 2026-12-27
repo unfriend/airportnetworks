@@ -293,7 +293,7 @@ WAYS.muscle={
  keys:[[-.55,[0,0,0],2],[-.95,[0,0,0],2]],
  marks:[['biceps',.2]],stops:{},
 };
-const SEEN={"lungs":{"w":[-0.007,1.233,0.206,0.229],"m":[0.009,1.376,0.229,0.223]},"stomach":{"w":[0.008,1.112,0.19,0.263],"m":[0.029,1.249,0.201,0.251]},"spleen":{"w":[0.074,1.131,0.161,0.1],"m":[0.087,1.281,0.171,0.111]},"pancreas":{"w":[0.022,1.059,0.167,0.099],"m":[0.029,1.252,0.167,0.068]},"kidneys":{"w":[-0.011,1.014,0.163,0.149],"m":[0.017,1.193,0.172,0.14]},"gut":{"w":[-0.019,0.98,0.176,0.241],"m":[0.021,1.09,0.177,0.24]},"colon":{"w":[-0.024,0.99,0.221,0.259],"m":[0.029,1.179,0.236,0.402]},"bladder":{"w":[-0.036,0.919,0.156,0.046],"m":[0.019,1.027,0.162,0.04]},"uterus":{"w":[-0.036,0.936,0.164,0.099]},"prostate":{"m":[0.023,1.033,0.142,0.052]}};
+const SEEN={"lungs":{"w":[-0.007,1.233,0.206,0.229],"m":[0.009,1.376,0.229,0.223]},"stomach":{"w":[0.008,1.112,0.19,0.263],"m":[0.029,1.249,0.201,0.251]},"spleen":{"w":[0.074,1.131,0.161,0.1],"m":[0.087,1.281,0.171,0.111]},"pancreas":{"w":[0.022,1.059,0.167,0.099],"m":[0.029,1.252,0.167,0.068]},"kidneys":{"w":[-0.011,1.014,0.163,0.149],"m":[0.017,1.193,0.172,0.14]},"gut":{"w":[-0.016,0.983,0.176,0.248],"m":[0.01,1.089,0.18,0.236]},"colon":{"w":[-0.024,0.989,0.221,0.259],"m":[0.029,1.18,0.236,0.402]},"bladder":{"w":[-0.036,0.918,0.156,0.046],"m":[0.019,1.028,0.162,0.04]},"uterus":{"w":[-0.036,0.936,0.164,0.099]},"prostate":{"m":[0.023,1.034,0.142,0.052]}};
 for(const k in SEEN){
  const f=SEEN[k],figs=['w','m'].filter(w=>f[w]),size=Math.max(...figs.map(w=>f[w][3])),lw=Math.max(-1.2,Math.log10(size/1.35));
  for(const w of figs)FITS[w].site[k]=[f[w][0],f[w][1],f[w][2]];
@@ -1466,7 +1466,7 @@ LIT }`.replace('LIT',LIT).replace('WETS',ROOM).replace(/\bGL\b/g,'vGl')}));heart
  }
  const RISE={lungs:-45};if(late())yield;const UP={uterus:45,bladder:45,prostate:45};if(late())yield;const CLEAR=118;if(late())yield;const S01=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};if(late())yield;
  function comes(F,k,w,l,u){const up=RISE[k]||Math.max(0,F.M.low+16+(UP[k]||0)-w.lo[1]),dip=Math.min(0,F.M.top-12-w.hi[1]-up);u.set(0,up*S01(0,.35,l)+dip*S01(0,.35,l)*(1-S01(.72,1,l)),(CLEAR-w.lo[2])*S01(.18,1,l),1);}
- const arrive=lw=>{const x=Math.min(1,Math.max(0,(-.30-lw)/.28));return x*x*(3-2*x);};if(late())yield;const WITH={heart:{vessels:.45,veins:.45},liver:{gall:.7},stomach:{gullet:.4},lungs:{airway:.3},uterus:{ovaries:.001},gut:{fat:.8}};if(late())yield;
+ const arrive=lw=>{const x=Math.min(1,Math.max(0,(-.30-lw)/.28));return x*x*(3-2*x);};if(late())yield;const WITH={heart:{vessels:.45,veins:.45},liver:{gall:.7},stomach:{gullet:.4},lungs:{airway:.3},uterus:{ovaries:.001},gut:{fat:.8},colon:{fat:.5}};if(late())yield;
  const LIFTED={heart:.15,liver:.5,spleen:.6,kidneys:.3,lungs:.7,stomach:.4,uterus:.8};if(late())yield;
  const W_OUT=new Set(['lungs','stomach','spleen','pancreas','kidneys','gut','colon','bladder','uterus','prostate']);if(late())yield;
  const pulse=t=>{const q=(t*70/60)%1,up=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};return[up(.16,.40,q)*(1-up(.46,.72,q)),up(.0,.12,q)*(1-up(.16,.34,q))];};if(late())yield;

@@ -105,7 +105,7 @@ varying vec3 vQ; varying float vLone, vGl; flat varying float vCalm; flat varyin
   // (its way there, l from 0 to 1: first up or down till all of it stands before the opening, and only then out through it, so that nothing goes through the wall; CLEAR: how far before the body's middle its back stands then, mm)
   function comes(F, k, w, l, u) { const up = RISE[k] || Math.max(0, F.M.low + 16 + (UP[k] || 0) - w.lo[1]), dip = Math.min(0, F.M.top - 12 - w.hi[1] - up); u.set(0, up * S01(0, .35, l) + dip * S01(0, .35, l) * (1 - S01(.72, 1, l)), (CLEAR - w.lo[2]) * S01(.18, 1, l), 1); }
   // how far one has come to an organ, by the width of the view: none at 50 cm, all at 26 cm. WITH: what belongs to an organ stays half awake with it
-  const arrive = lw => { const x = Math.min(1, Math.max(0, (-.30 - lw) / .28)); return x * x * (3 - 2 * x); }, WITH = { heart: { vessels: .45, veins: .45 }, liver: { gall: .7 }, stomach: { gullet: .4 }, lungs: { airway: .3 }, uterus: { ovaries: .001 }, gut: { fat: .8 } };
+  const arrive = lw => { const x = Math.min(1, Math.max(0, (-.30 - lw) / .28)); return x * x * (3 - 2 * x); }, WITH = { heart: { vessels: .45, veins: .45 }, liver: { gall: .7 }, stomach: { gullet: .4 }, lungs: { airway: .3 }, uterus: { ovaries: .001 }, gut: { fat: .8 }, colon: { fat: .5 } };
   // how much of the lamp the organ one came for gets besides (the heart, red as it is, needs little; the liver, the deepest of all, the most)
   const LIFTED = { heart: .15, liver: .5, spleen: .6, kidneys: .3, lungs: .7, stomach: .4, uterus: .8 };
   const W_OUT = new Set(['lungs', 'stomach', 'spleen', 'pancreas', 'kidneys', 'gut', 'colon', 'bladder', 'uterus', 'prostate']);   // (the organs that come forward: data/organs_whole_<body>.bin)
