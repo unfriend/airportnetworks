@@ -186,6 +186,7 @@ export function knownTests(app) {
     // (its light and its laptop lens, each a page of its own in headless Chromium; test-places.mjs runs in Node, unnamed)
     'packages/dive3/src/test-look.mjs': { timeout: 590, browser: 'only' },
     'packages/dive3/src/test-lens.mjs': { timeout: 590, browser: 'only' },
+    'packages/inside/src/test-again.mjs': { timeout: 1500, browser: 'only' },
     'packages/inside/src/test-links.mjs': { timeout: 590, browser: 'only' },
     'packages/inside/src/test-long.mjs': { timeout: 1500, browser: 'only' },
     'packages/inside/src/test-ride.mjs': { timeout: 590, browser: 'only' },

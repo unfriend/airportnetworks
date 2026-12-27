@@ -372,7 +372,7 @@ void main() {
       const was = r.getRenderTarget(), wf = r.getActiveCubeFace(), wm = r.getActiveMipmapLevel(), xr = r.xr.enabled, ac = r.autoClear; r.xr.enabled = false; r.autoClear = true;
       try { r.setRenderTarget(room, k); r.render(G, c); } finally { r.setRenderTarget(was, wf, wm); r.xr.enabled = xr; r.autoClear = ac; for (const e of hide) e.visible = true; FX.u.uFin.value = fin; set.fx.uMelt.value = melt; FX.u.uAR.value = ar; U.uBack.value.copy(bk); U.uStep.value = st; U.uSheet.value = sh; U.uBare.value = 0; U.uGloss.value = gl; ru.value = room.texture; U.uCut.value.copy(cut); }
     }
-    return { all, put, mat, laid, plinths: plinthsN, floor: floorN, things, panes, shell, out, wood, birch, thrown, facade, look6, paint, painted, once, sides: floorN.material.uniforms.uSideE.value, free() { rtF.dispose(); rtG.dispose(); rtW.dispose(); room.dispose(); } };
+    return { all, put, mat, laid, plinths: plinthsN, floor: floorN, things, panes, shell, out, wood, birch, thrown, facade, look6, paint, painted, once, sides: floorN.material.uniforms.uSideE.value, free() { rtF.dispose(); rtG.dispose(); rtW.dispose(); room.dispose(); once.m.dispose(); once.q.geometry.dispose(); } };
   };
   const near = nearOf();
   // (in a real room there is no floor of ours, only the shade the plinths throw on the room's own: laid over it)
