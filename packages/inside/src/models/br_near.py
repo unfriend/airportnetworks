@@ -4,7 +4,7 @@ light that reaches each of its corners worked out beforehand; the skins' and the
 from br_mol import *
 C0 = np.array([-37., 10.]); RX, RY, LOW, DEEP, GAP = 118., 92., 112., -23., -54.   # (the middle, how far to the sides, up and down, how deep; and in the gap itself)
 EYES = [(-35, 67, 149), (-35, 43, 81), (-35, 27, 32), (-35, 40, 72), (-65, 70, 140), (-5, 70, 140), (-35, 100, 135), (-35, 40, 150), (-70, 50, 75), (0, 50, 75), (-35, 110, 230), (-110, 60, 90), (40, 60, 90), (-35, 0, 110)]
-TRIS = {True: dict(ubiquitin=60, p1433=180, cdk5=240, actin=100, calpain=320, pkm=340, hsp90=460, camk=900, turbine=1500, ampa=3198, nmda=3600, ampa2=1000, nmda2=1200, s=54, l=130), False: dict(ubiquitin=44, p1433=110, cdk5=150, actin=60, calpain=180, pkm=200, hsp90=260, camk=640, turbine=700, ampa=1300, nmda=1400, ampa2=460, nmda2=500, s=42, l=80)}
+TRIS = {True: dict(ubiquitin=44, p1433=120, cdk5=150, actin=72, calpain=220, pkm=240, hsp90=300, camk=560, turbine=1000, ampa=2400, nmda=2600, ampa2=640, nmda2=700, s=44, l=92), False: dict(ubiquitin=44, p1433=110, cdk5=150, actin=60, calpain=180, pkm=200, hsp90=260, camk=640, turbine=700, ampa=1300, nmda=1400, ampa2=460, nmda2=500, s=42, l=80)}
 def outward(m):
     p = m.pos[m.idx]; v = float(np.einsum('ij,ij->', p[:, 0], np.cross(p[:, 1], p[:, 2]))); I = m.idx if v > 0 else m.idx[:, [0, 2, 1]]; p = m.pos[I]; f = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); n = np.zeros_like(m.pos)
     for c in range(3): np.add.at(n, I[:, c], f)
@@ -32,7 +32,7 @@ def near():
         P = v[:, :3]; s, h = SH(P); w = within(P); k = w < 1 - .30 * r.random(len(P)); skin = n in ('ampa', 'nmda'); mid_ = np.abs(h) < H0 - .5; k &= P[:, 2] > (-80. if skin else np.where(mid_, GAP, DEEP - (.35 * mean[n] if mean[n] > 4 else 0))); far_ = (P[:, 1] - C0[1] < -78) & (P[:, 2] < -13); k &= skin | ~far_
         # (under the first receptor a hollow: there one sees what it lets through)
         if not skin: k &= ~((np.abs(s - 3) < 4.6) & (P[:, 2] > -13) & (h > -31) & (h < -14))
-        nm = np.where(P[:, 2] < -38, n + '2', n) if skin else np.full(len(P), n); v = v.copy(); t_ = 1 - .82 * S_(-7, -46, P[:, 2]); v[:, 7:10] *= np.where(mid_ & (not skin) & (P[:, 2] < -16), np.minimum(1.5 / t_, 4.6), 1)[:, None]; o += [(a, *q) for a, q in zip(nm[k], v[k])]   # (the thin stuff in the gap is pale all the way back)
+        nm = np.where(P[:, 2] < -20, n + '2', n) if skin else np.full(len(P), n); v = v.copy(); t_ = 1 - .82 * S_(-7, -46, P[:, 2]); v[:, 7:10] *= np.where(mid_ & (not skin) & (P[:, 2] < -16), np.minimum(1.5 / t_, 4.6), 1)[:, None]; o += [(a, *q) for a, q in zip(nm[k], v[k])]   # (the thin stuff in the gap is pale all the way back)
     B = bags(); s, h = SH(B); B = B[(within(B, 1.) < 1.0) & (B[:, 2] > -46)]; X = [q for q in L['lines'] if within(q[0][:1])[0] < .95 and q[0][:, 2].max() > DEEP - 3]
     # on the bag that opens: its pump, thin ones round it, and what holds it at the skin
     b = np.r_[P_(*POCKET, 0)[:2], 0.]; d = norm(np.array([[-.66, .74, -.12]])); own = [('turbine', *(b + d[0] * 20), *to_way(d, r)[0], *lin('#8fc4c6'))]
@@ -107,6 +107,6 @@ def behind(L):
         if n in ('lines', 'rec'): continue
         if n in ('ampa', 'nmda'): out[n] = v[(within(v[:, :3]) > 1)]; continue
         g = within(v[:, :3]) < 1; P = np.round(v[:, :3], 3); k = np.ones(len(v), bool); i = np.where(g & (v[:, 2] > DEEP - 12))[0]; k[i] = [tuple(P[j]) not in have and v[j, 2] < DEEP + 9 for j in i]; h_ = np.abs(SH(v[:, :3])[1]) < H0 - .5; k &= ~(g & h_); out[n] = v[k]
-    out['lines'] = [q for q in L['lines'] if within(q[0][:1])[0] > 1 or q[0][:, 2].max() < DEEP]; b = bags(); return out, b[(within(b) > 1) | (b[:, 2] < -46)]
+    out['lines'] = [q for q in L['lines'] if (within(q[0][:1])[0] > 1 or q[0][:, 2].max() < DEEP) and np.abs(SH(q[0])[1]).min() > H0]; b = bags(); return out, b[(within(b) > 1) | (b[:, 2] < -46)]
 if __name__ == '__main__':
     for fine in (True, False) if len(sys.argv) < 2 else (sys.argv[1] == 'page',): S, a, k = write(fine); os.environ.get('BR_LOOK') and np.savez(os.path.join(WORK, 'near.npz' if fine else 'near_s.npz'), V=S.V, N=S.N, C=S.C, I=S.I, O=S.O, a=a, k=k)

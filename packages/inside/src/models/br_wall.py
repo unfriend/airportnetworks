@@ -3,7 +3,7 @@ from br_ray import *
 from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('BR_WORK') or os.path.join(tempfile.gettempdir(), 'br-work'); os.makedirs(WORK, exist_ok=True)
 THICK = 2900.   # (the cortex here)
-LAYER = [0, .09, .16, .52, .55, .78, 1.]   # (I, II, III, IV hardly there, V, VI: shares of it)
+LAYER = [0, .095, .175, .50, .565, .77, 1.]   # (I, II, III, IV, V, VI: shares of it; IV is thin here, before the central groove, but there: Garcia-Cabezas and Barbas 2014)
 SOMA = np.array([0., -760., .2])
 S_ = smoothstep
 # ------------------------------------------------ the crown's own curve (its skin over the cut) --
@@ -23,14 +23,14 @@ def bands(d, vals):
     for i, b in enumerate(LAYER[1:]): w = S_(b - .022, b + .022, x)[:, None]; o = o * (1 - w) + v[i + 1] * w
     return o
 # cells a cubic millimetre (thousands) and their mean half width, micrometres, by layer; the last is the white matter (its cells are glia)
-DENS = [1.5, 26, 15, 17, 11, 14, 2.]; HALF = [5., 7.2, 9.4, 7.0, 10.8, 8.4, 5.]; GLIA = [16, 10, 10, 10, 12, 16, 46]; INTER = [.98, .22, .20, .30, .20, .16, .9]
+DENS = [1.2, 40, 19, 62, 10, 21, 1.5]; HALF = [4.6, 5.9, 8.6, 4.7, 11.0, 7.0, 4.6]; GLIA = [13, 10, 10, 10, 12, 14, 40]; INTER = [.98, .20, .18, .55, .18, .16, .9]
 
 def people(box, seed=11):
     """The cells of the whole wall, the same for every plate: place, kind (0 pyramidal, 1 Betz, 2 interneuron, 3 star glia, 4 small round glia), half width, up, how deep, a key each."""
-    r = rng(seed); x0, x1, y0, y1, z0, z1 = box; V = (x1 - x0) * (y1 - y0) * (z1 - z0) * 1e-9; n = int(V * 80e3); P = np.stack([r.uniform(x0, x1, n), r.uniform(y0, y1, n), r.uniform(z0, z1, n)], 1); d, up, s = down(P); u = r.random(n) * 80; dn = bands(d, DENS)[:, 0]; dg = bands(d, GLIA)[:, 0]
+    r = rng(seed); x0, x1, y0, y1, z0, z1 = box; V = (x1 - x0) * (y1 - y0) * (z1 - z0) * 1e-9; n = int(V * 100e3); P = np.stack([r.uniform(x0, x1, n), r.uniform(y0, y1, n), r.uniform(z0, z1, n)], 1); d, up, s = down(P); u = r.random(n) * 100; dn = bands(d, DENS)[:, 0]; dg = bands(d, GLIA)[:, 0]
     # columns: the cells stand in loose upright rows, about 45 micrometres apart
     col = .5 + .5 * np.cos(s * 2 * np.pi / 46 + 2.2 * np.sin(s / 170) + P[:, 2] / 40.); dn *= .45 + 1.1 * col; live = d > 14; ne = live & (u < dn); gl = live & (u >= dn) & (u < dn + dg); keep = np.where(ne | gl)[0]; P, d, up, s, ne, gl = (a[keep] for a in (P, d, up, s, ne, gl)); n = len(P); q = r.random(n); kind = np.where(gl, np.where(q < bands(d, [.8, .5, .45, .4, .3, .25, .12])[:, 0], 3, 4), np.where(q < bands(d, INTER)[:, 0], 2, 0)); half = bands(d, HALF)[:, 0] * np.exp(r.normal(0, .16, n))
-    x = d / THICK; half *= 1 + .35 * S_(.3, .5, x) * (x < .53) * (kind == 0); betz = (kind == 0) & (x > .64) & (x < .77) & (r.random(n) < .055); kind[betz] = 1; half[betz] = r.uniform(17, 27, betz.sum()); half = np.where(kind == 2, 5.6 * np.exp(r.normal(0, .15, n)), np.where(kind == 3, 4.4, np.where(kind == 4, 3.6, half)))
+    x = d / THICK; half *= 1 + .55 * S_(.22, .48, x) * (x < .53) * (kind == 0); betz = (kind == 0) & (x > .61) & (x < .74) & (r.random(n) < .075); kind[betz] = 1; half[betz] = r.uniform(17, 27, betz.sum()); half = np.where(kind == 2, 5.6 * np.exp(r.normal(0, .15, n)), np.where(kind == 3, 4.4, np.where(kind == 4, 3.6, half)))
     # (nobody stands in another: of two that overlap the later one goes; and none stands in the measured cell's body)
     t = cKDTree(P); pr = t.query_pairs(26., output_type='ndarray'); bad = np.linalg.norm(P[pr[:, 0]] - P[pr[:, 1]], axis=1) < .82 * (half[pr[:, 0]] + half[pr[:, 1]]); gone = np.zeros(n, bool); lose = np.where(half[pr[bad, 0]] < half[pr[bad, 1]], pr[bad, 0], pr[bad, 1]); gone[lose] = True; gone |= np.linalg.norm((P - SOMA) * [1, .8, 1], axis=1) < 20
     k = ~gone; return dict(P=P[k], kind=kind[k], half=half[k], up=up[k], d=d[k], key=mix_(keep[k], seed))
@@ -53,8 +53,8 @@ def crowd(S, C, tris=300, by=2, sides=5, spines=0., box=None, golgi=1., trunks=1
     others stand back; hush: how much more the small ones do, most of them, so that a few large cells carry the picture; by: every how manyth point of a branch is drawn; least: the thinnest radius, micrometres; spines: thorns a micrometre, in box."""
     PR = protos(tris); P, kind, half, up, d, key, low = (C[k] for k in ('P', 'kind', 'half', 'up', 'd', 'key', 'low')); n = len(P); g = lambda *k: u_(key, *k); nrm = lambda k: (way_(key, k) * (g(k, 3) ** .5)[:, None])
     tilt = nrm(1) * .19; tilt[kind >= 2] *= 14; Y = norm(up + tilt); X = norm(np.cross(Y, way_(key, 2))); Z = np.cross(X, Y); hue = g(5)
-    full = g(6) < np.where(kind == 1, max(golgi, .5), np.where(kind == 0, golgi, golgi * .5)) * np.where(np.linalg.norm(P - SOMA, axis=1) < 210, .25, 1); trunk = full | (g(7) < trunks); full_ = full; full = full & ~low
-    warm = np.where(hue[:, None] < .5, COL['ivory'], np.where(hue[:, None] < .78, COL['sand'], COL['rose'])) * (.85 + .22 * g(8))[:, None]
+    full = g(6) < np.where(kind == 1, max(golgi, .5), np.where(kind == 0, golgi, golgi * .5)) ; trunk = full | (g(7) < trunks); full_ = full; full = full & ~low
+    warm = lin('#ddd4cc') * (.86 + .16 * g(8))[:, None]
     lay = bands(d, [COL['b1'], COL['b2'], COL['b3'], COL['b4'], COL['b5'], COL['b6'], COL['bw']]) * np.exp((g(9) - .5) * .5)[:, None] * np.exp((np.stack([g(10), g(11), g(12)], 1) - .5) * .16) * dim * (1 - hush * (1 - np.clip((half - 6.5) / 7, 0, 1) * .7) * (1 - g(15) ** 3))[:, None]; c = np.where(full_[:, None], np.where((kind == 2)[:, None], COL['lilac'] * (.9 + .25 * g(8))[:, None], warm) * stain, lay); c = np.where((kind == 3)[:, None] & ~full_[:, None], COL['glia'] * (.7 + .3 * g(8))[:, None] * dim, c); c = np.where((kind == 4)[:, None], COL['oligo'] * (.7 + .3 * g(8))[:, None] * dim, c)
     st = {k: [] for k in ('S', 'D', 'R', 'C', 'H', 'U', 'K', 'G', 'T', 'k', 'low')}; b_ = ~low; S.hearts.append((P[b_] - Y[b_] * half[b_, None] * .02, half[b_] * np.where(kind[b_] < 2, .50, .62)))
     for fam, sel in ((0, kind <= 1), (1, kind == 2), (2, kind == 3), (3, kind == 4)):
@@ -83,6 +83,7 @@ def crowd(S, C, tris=300, by=2, sides=5, spines=0., box=None, golgi=1., trunks=1
     a = (K == 0) & ~st['T'] & (st['low'] == 0); rr = st['R'][a]; w = walks(st['S'][a], st['D'][a], (40 + 90 * Uk(1)[a]) * big[a] ** .5, rr, rr * .22, st['U'][a], .006, .035, 8., st['k'][a], .8); S.lines(under(thinned(w, 1 if by < 3 else 2)), max(3, sides - 1), st['C'][a], 1)
     if spines:
         for (T, c_, b_) in lines:
+            if S.onto: T = (S.onto(T[0], T[2]),) + tuple(T[1:])
             if len(T[1]) < 2: continue
             m, p, w, rt, k = points_on(T, np.add.reduceat(np.r_[np.linalg.norm(np.diff(T[0], axis=0), axis=1), 0] * (np.r_[np.diff(np.repeat(np.arange(len(T[1]) - 1), np.diff(T[1]))), 1] == 0), T[1][:-1]) * spines, .06, 1.)
             if box is not None: q = (p[:, 0] > box[0]) & (p[:, 0] < box[1]) & (p[:, 1] > box[2]) & (p[:, 1] < box[3]) & (p[:, 2] > box[4]); m, p, w, rt, k = m[q], p[q], w[q], rt[q], k[q]
@@ -146,7 +147,10 @@ PLATES = {'Z': (0, -7600, 28000, 20000), 'A': (0, -1650, 9000, 5400), 'B': (70, 
 def plate(k, px): x, y, w, h = PLATES[k]; return Plate(x, y, w, h, px, ZT)
 def keep(k, R, px):
     c, n, h, kind = R; np.savez(os.path.join(WORK, f'plate_{k}.npz'), c=c.astype(np.float16), n=n.astype(np.float16), h=h.astype(F), kind=kind, px=px); say(f'plate {k} kept')
-def take(k): z = np.load(os.path.join(WORK, f'plate_{k}.npz')); return {q: z[q].astype(F) if q != 'kind' else z[q] for q in ('c', 'n', 'h', 'kind')}
+def take(k):
+    z = np.load(os.path.join(WORK, f'plate_{k}.npz')); o = {q: z[q].astype(F) if q != 'kind' else z[q] for q in ('c', 'n', 'h', 'kind')}
+    if k in 'ABCD': from br_cut import FACE; o['h'] = o['h'] - F(FACE)   # (heights are told from the cut's own face: the set says where it stands)
+    return o
 def shrink(a, W, H):
     """a picture made smaller by the mean of what each new point covers"""
     im = [np.asarray(Image.fromarray(a[..., i].astype(F), 'F').resize((W, H), Image.BOX)) for i in range(a.shape[2])] if a.ndim == 3 else [np.asarray(Image.fromarray(a.astype(F), 'F').resize((W, H), Image.BOX))]; return np.stack(im, -1) if a.ndim == 3 else im[0]
@@ -166,15 +170,12 @@ def nest(P):
     """the finer picture set into the coarser one, so that one passes into the other unseen"""
     ks = [k for k in PLATES if k in P]
     for a, b in list(zip(ks, ks[1:]))[::-1]:
-        if b == 'F':   # (away from the synapse plate F is calmer, its small dots drawn into their cells; and plate E has the light plate F has at its rim: no dark hole in a lit clearing)
-            f = P['F']; h_, w_ = f['h'].shape; yy, xx = np.mgrid[:h_, :w_]; rr = np.hypot((xx / w_ - .5) * PLATES['F'][2], (yy / h_ - .5) * PLATES['F'][3]); m = (S_(2.9, 5.2, rr) * .50)[..., None].astype(F); s_ = .06 / PLATES['F'][2] * w_; f['c'] = f['c'] * (1 - m) + np.stack([ndimage.gaussian_filter(f['c'][..., i], s_) for i in range(3)], -1) * m
-            g = P['E']; H_, W_ = g['h'].shape; yy, xx = np.mgrid[:H_, :W_]; r2 = np.hypot((xx / W_ - .5) * PLATES['E'][2], (yy / H_ - .5) * PLATES['E'][3]); t_ = np.clip(f['c'][(rr > 7) & (rr < 10)].mean(0) / g['c'][(r2 > 13) & (r2 < 22)].mean(0), .45, 1.6); say('E takes the light of F', t_.round(2)); g['c'] = g['c'] * t_.astype(F)
         if b == 'J': continue   # (that one shows only what lies behind the bodies: models/br_near.py)
-        if b == 'E': continue   # (there the dark between the cells fills up as we come near: the set lets the finer one in over the coarser's own)
         A, B = P[a], P[b]; xa, ya, wa, ha = PLATES[a]; xb, yb, wb, hb = PLATES[b]; H, W = A['h'].shape; x0 = ((xb - wb / 2 - xa) / wa + .5) * W; x1 = ((xb + wb / 2 - xa) / wa + .5) * W; y0 = (.5 - (yb + hb / 2 - ya) / ha) * H; y1 = (.5 - (yb - hb / 2 - ya) / ha) * H; i0, i1, j0, j1 = [int(round(v)) for v in (x0, x1, y0, y1)]; w, h = i1 - i0, j1 - j0
         if a in 'ABC': even_tone(A, B, PLATES[a], PLATES[b], (i0, i1, j0, j1))
-        if a in 'FH': as_near(A, B, PLATES[a], (i0, i1, j0, j1), *dict(F=(4., 13.), H=(.22, .62))[a])
-        m = edge_of(((np.arange(w) + .5) / w - .5)[None], ((np.arange(h) + .5) / h - .5)[:, None])[..., None]; m = m if b != 'F' else S_(12.6, 9.2, np.hypot(((np.arange(w) + .5) / w - .5)[None] * wb, ((np.arange(h) + .5) / h - .5)[:, None] * hb) + .5 * np.sin(np.arange(w) / w * 31.)[None] * np.sin(np.arange(h) / h * 27.)[:, None])[..., None].astype(F); si, sj = slice(max(i0, 0), i1), slice(max(j0, 0), j1);   # (F lies in E by its smooth cut alone: round it both show the same strands)
+        elif a in 'DEFG': i_, j_ = slice(max(i0, 0), i1), slice(max(j0, 0), j1); r_ = np.clip(B['c'].mean((0, 1)) / A['c'][j_, i_].mean((0, 1)), .7, 1.4); say(a, 'takes the light of', b, r_.round(2)); A['c'] = A['c'] * r_.astype(F)   # (from the finest up: the light of one is the light of all)
+        elif a == 'H': as_near(A, B, PLATES[a], (i0, i1, j0, j1), .22, .62)
+        m = edge_of(((np.arange(w) + .5) / w - .5)[None], ((np.arange(h) + .5) / h - .5)[:, None])[..., None]; si, sj = slice(max(i0, 0), i1), slice(max(j0, 0), j1)
         m = m[max(-j0, 0):, max(-i0, 0):]
         for q in ('c', 'n', 'h'): z = shrink(B[q], w, h); z = z if z.ndim == 3 else z[..., None]; z = z[max(-j0, 0):, max(-i0, 0):]; t = A[q][sj, si]; t3 = t if t.ndim == 3 else t[..., None]; k = z.shape[0], z.shape[1]; t3 = t3[:k[0], :k[1]]; o = t3 * (1 - m[:t3.shape[0], :t3.shape[1]]) + z[:t3.shape[0], :t3.shape[1]] * m[:t3.shape[0], :t3.shape[1]]; A[q][sj.start:sj.start + o.shape[0], si.start:si.start + o.shape[1]] = o if t.ndim == 3 else o[..., 0]
     return P
@@ -205,33 +206,31 @@ def whole(q, w, h, tris, net=560, small=0, most=9e9, at=None):
     stands more than `most` out: seen from the side its flank would be a smear"""
     H = q['h'].astype(float); H = np.maximum(H, np.percentile(H, .6)); ny_, nx_ = H.shape; nx = net; ny = int(round(nx * h / w)); st = nx_ / nx
     if small: n_ = int(small / w * 300) | 1; S = np.asarray(Image.fromarray(H.astype(np.float32)).resize((300, int(300 * h / w)), Image.BILINEAR)).astype(float); S = ndimage.gaussian_filter(ndimage.median_filter(S, n_), n_ * .3); H = np.asarray(Image.fromarray(S.astype(np.float32)).resize((nx_, ny_), Image.BICUBIC)).astype(float)
-    mid = np.median(H); H = mid + most * np.tanh((H - mid) / most); H = ndimage.median_filter(H, 2 * int(st) + 1); H = ndimage.maximum_filter(H, 2 * int(round(st * .7)) + 1); H = ndimage.gaussian_filter(H, st * .45)
+    mid = ndimage.gaussian_filter(H, nx_ / 22); H = mid + most * np.tanh((H - mid) / most); H = ndimage.median_filter(H, 2 * int(st) + 1); H = ndimage.maximum_filter(H, 2 * int(round(st * .7)) + 1); H = ndimage.gaussian_filter(H, st * .45)
     jj = np.linspace(0, ny_ - 1, ny); ii = np.linspace(0, nx_ - 1, nx); G = ndimage.map_coordinates(H, np.meshgrid(jj, ii, indexing='ij'), order=1)
     if at:   # (the measured cell's branches lie on the tissue, never in it: the skin passes under each)
         from br_pil import _W, THORN; X, Y = np.meshgrid(at[0] - w / 2 + ii / (nx_ - 1) * w, at[1] + h / 2 - jj / (ny_ - 1) * h); q_ = np.stack([X.ravel(), Y.ravel()], 1) - THORN[:2]; t_ = cKDTree(_W[:, :2]); e_, i_ = t_.query(q_, k=6, distance_upper_bound=3.4); z_ = np.r_[_W[:, 2] + THORN[2], 9e9][i_] + np.where(np.isfinite(e_), 1.1 * np.clip(e_ - .8, 0, None) ** 1.3, 9e9) - .45; cap = z_.min(1) + 9 * S_(9.5, 7., np.hypot(*q_.T)); cap = cap.reshape(G.shape); say('  passes under a branch at', round(float((cap < G).mean()), 3)); G = np.minimum(G, cap); G = np.where(cap < 1e8, ndimage.gaussian_filter(G, 1.2), G)
     a = np.arange(nx * ny).reshape(ny, nx); A_, B_, C_, D_ = a[:-1, :-1].ravel(), a[:-1, 1:].ravel(), a[1:, :-1].ravel(), a[1:, 1:].ravel(); g = G.ravel(); d = np.abs(g[A_] - g[D_]) <= np.abs(g[B_] - g[C_])
-    T = np.concatenate([np.where(d[:, None], np.stack([A_, C_, D_], 1), np.stack([A_, C_, B_], 1)), np.where(d[:, None], np.stack([A_, D_, B_], 1), np.stack([B_, C_, D_], 1))]); X, Y = np.meshgrid(ii / (nx_ - 1) * w, jj / (ny_ - 1) * h); m = Mesh(np.stack([X.ravel(), -Y.ravel(), g], 1), T); n0 = m.tris; m = simplify(m, tris, 4., plain=True); s = ndimage.zoom(G, .25, order=1); f = ndimage.minimum_filter(s, 9); f = ndimage.gaussian_filter(f, 3) - .012 * w
+    T = np.concatenate([np.where(d[:, None], np.stack([A_, C_, D_], 1), np.stack([A_, C_, B_], 1)), np.where(d[:, None], np.stack([A_, D_, B_], 1), np.stack([B_, C_, D_], 1))]); X, Y = np.meshgrid(ii / (nx_ - 1) * w, jj / (ny_ - 1) * h); m = Mesh(np.stack([X.ravel(), -Y.ravel(), g], 1), T); n0 = m.tris; m = simplify(m, tris, 4., plain=True); s = ndimage.zoom(G, .25, order=1); f = ndimage.gaussian_filter(s, 3) - .0015 * w
     say('  a skin of', n0, '->', m.tris, 'triangles, heights', np.percentile(G, [1, 50, 99]).round(4)); return m, f, np.ones(H.shape, bool)
 def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000, wide={}, fnet=620):
     """data/<name>.bin: the plates' pictures (colour as its square root; the way of the skin and how far it stands out), and what they are"""
-    import io; ks = [k for k in PLATES if os.path.exists(os.path.join(WORK, f'plate_{k}.npz'))]; P = nest({k: take(k) for k in ks}); im = {}; arr = {}; meta = {'zt': ZT, 'pitch': PITCH, 'plates': []}
+    import io; ks = [k for k in PLATES if os.path.exists(os.path.join(WORK, f'plate_{k}.npz'))]; P = nest({k: take(k) for k in ks}); im = {}; arr = {}; from br_cut import FACE; meta = {'zt': ZT, 'pitch': PITCH, 'face': FACE, 'plates': []}
     for k in ks:
         q = P[k]; x, y, w, h = PLATES[k]; W = wide.get(k, px); H = int(round(W * h / w))
         if (q['kind'] == 255).any():
             i = ndimage.distance_transform_edt(q['kind'] == 255, return_distances=False, return_indices=True); q['c'] = q['c'][i[0], i[1]]; q['n'] = q['n'][i[0], i[1]]
             if k in 'EFGHIJ': q['h'] = q['h'][i[0], i[1]]; q['kind'][q['kind'] == 255] = 1   # (no black seam along the skin; and deep inside no hole)
-        if k in 'FGH': l_ = ndimage.gaussian_filter(q['c'].max(-1), .7); t_ = (S_(.040, .010, l_) * .95)[..., None].astype(F); q['c'] = q['c'] * (1 - t_) + (lin('#3e4458')).astype(F) * t_   # (the narrow room between the cells: grey-blue felt, never black)
         c = np.sqrt(np.clip(shrink(q['c'], W, H), 0, 1)); f = lambda a, **o: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, **o), b.getvalue())[1])(io.BytesIO()); im[f'c{k}'] = f((c * 255 + .5).astype(np.uint8), quality=qual[0])
         W2 = npx or px // 2; H2 = int(round(W2 * h / w)); hh = q['h']; none = q['kind'] == 255; far = on = None
-        if k in 'BCDEFGHIJ': m, far, on = whole(q, w, h, tris if tris > 20000 and k != 'J' else dict(E=30000, F=26000, G=30000, H=30000, I=30000, J=14000).get(k, 42000), small=dict(E=1.1, F=.5, G=.11).get(k, 0), most=w * dict(E=.026, F=.028, G=.0165, H=.03, I=.045, J=.09)[k], at=(x, y) if k in 'EF' else None) if k in 'EFGHIJ' else front(q, w, h, tris if fnet > 600 else 14000, fnet); far_ = np.asarray(Image.fromarray(far.astype(np.float32)).resize(hh.shape[::-1], Image.BILINEAR)); hh = np.where(on, hh, far_)
+        if k in 'BCDEFGHIJ': t_ = dict(B=26000, C=30000, D=30000, E=22000, F=18000, G=18000, H=16000, I=14000, J=12000)[k]; m, far, on = whole(q, w, h, t_ if tris > 20000 else min(t_, 18000), small=dict(E=.5, F=.12, G=.05, H=.012, I=.014, J=.008).get(k, 0), most=w * dict(B=.004, C=.009, D=.013, E=.008, F=.006, G=.004, H=.0045, I=.012, J=.05)[k], net=fnet); far_ = np.asarray(Image.fromarray(far.astype(np.float32)).resize(hh.shape[::-1], Image.BILINEAR)); hh = np.where(on, hh, far_)
         real = hh[~none]; lo, hi = np.percentile(real, .05), np.percentile(real, 99.95)
         if far is None: far = ndimage.gaussian_filter(np.where(none, np.median(real), hh), hh.shape[1] / 90); far = np.asarray(Image.fromarray(far.astype(np.float32)).resize((155, int(round(155 * h / w))), Image.BILINEAR)); hh = np.asarray(Image.fromarray(far).resize(hh.shape[::-1], Image.BILINEAR)); lo, hi = float(far.min()) - 1, float(far.max()) + 1; arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
         else: lo = min(lo, float(far.min())); hi = max(hi, float(m.pos[:, 2].max())); pos, arr['i' + k] = close_(cache_order(m)); arr['s' + k] = steep(pos, arr['i' + k]); c_ = np.clip((pos * [1 / w, -1 / h, 1 / (hi - lo)] - [0, 0, lo / (hi - lo)]) * 65535 + .5, 0, 65535).astype(np.int64); arr['q' + k] = (np.diff(c_, axis=0, prepend=0) & 65535).astype(np.uint16).T.ravel(); arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
-        if on is not None and k not in 'EFGHIJ': im[f'h{k}'] = f((np.clip((shrink(hh, W2, H2) - lo) / (hi - lo), 0, 1) * 255 + .5).astype(np.uint8), quality=72)
         n = norm(shrink(q['n'], W2, H2)); there = shrink((~none).astype(F), W2, H2)
         if k in 'ZAB': import br_open as O_; X_ = (x + ((np.arange(W2) + .5) / W2 - .5) * w) / 1000; Y_ = (y + (.5 - (np.arange(H2) + .5) / H2) * h) / 1000; there = np.clip((O_.chart_y(X_, X_ * 0)[0][None] + .010 - Y_[:, None]) / (h / H2 / 1000) + .5, 0, 1).astype(F)   # (the wall ends where the painted skin lies over it, in the grooves too)
         fore = shrink(((on if on is not None else none * False) & ~none).astype(F), W2, H2)
-        im[f'n{k}'] = f((np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, there * (.5 + .5 * fore)], -1) * 255 + .5).astype(np.uint8), quality=qual[1]); meta['plates'].append({'k': k, 'x': x, 'y': y, 'w': w, 'h': h, 'lo': float(lo), 'hi': float(hi), 'far': list(far.shape[::-1]), 'front': 0 if on is None else 2 if k in 'EFGHIJ' else 1})
+        im[f'n{k}'] = f((np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, there * (.5 + .5 * fore)], -1) * 255 + .5).astype(np.uint8), quality=qual[1]); meta['plates'].append({'k': k, 'x': x, 'y': y, 'w': w, 'h': h, 'lo': float(lo), 'hi': float(hi), 'far': list(far.shape[::-1]), 'front': 0 if on is None else 2})
     film(os.path.join(folder or os.path.join(HERE, '..', '..', 'data'), name + '.bin'), arrays=arr, images=im, meta=meta)
 
 # ------------------------------------------------------------------- what stands on each --
@@ -291,14 +290,13 @@ TILES = dict(A=(4, 2), B=(2, 2), C=(2, 1))
 def gyrus(px):
     """plate Z: the whole crown cut across, down to the grooves' floors, from the giver's folds (br_skin.py): grey rind, white core, its tones those of plate A by depth"""
     from br_skin import Left, to_g
-    A = take('A'); pa = PLATES['A']; h_, w_ = A['h'].shape; X, Y = np.meshgrid((np.arange(w_) + .5) / w_ - .5, .5 - (np.arange(h_) + .5) / h_); d = down(np.stack([(pa[0] + X * pa[2]).ravel(), (pa[1] + Y * pa[3]).ravel(), np.zeros(X.size)], 1))[0].reshape(X.shape); k = A['kind'] != 255; e = np.linspace(0, 4600, 70); pal = np.stack([[np.mean(A['c'][..., c][k & (abs(d - q) < 60)]) if (k & (abs(d - q) < 60)).sum() > 200 else np.nan for q in e] for c in range(3)], 1); ok = np.isfinite(pal[:, 0]); pal = np.stack([np.interp(e, e[ok], pal[ok, c]) for c in range(3)], 1); pal = ndimage.gaussian_filter1d(pal, 1, axis=0)
     H = Left(); x, y, w, h = PLATES['Z']; py = int(round(px * h / w)); X, Y = np.meshgrid(x + ((np.arange(px) + .5) / px - .5) * w, y + (.5 - (np.arange(py) + .5) / py) * h); lift_ = np.where(abs(X) < 5000, 0, 0); G = to_g(np.stack([X.ravel() / 1e3, (Y.ravel() - lift_.ravel()) / 1e3, np.zeros(X.size)], 1)); f = H.at(H.phi, G).reshape(X.shape); hu = H.at(H.hull, G).reshape(X.shape); near = S_(5200, 3800, abs(X)) * S_(-6000, -4000, Y); dd = down(np.stack([X.ravel(), Y.ravel(), np.zeros(X.size)], 1))[0].reshape(X.shape); q = (-f * 1e3) * (1 - near) + dd * near
     from br_open import tissue, bumps, groove
     q = ndimage.gaussian_filter(q, .10 / (w / px / 1e3)); P = np.stack([X, Y, 0 * X], -1) / 1e3; c, Hh = tissue(q, P, w / px / 1e3, 4); csf = q < 0; c = np.where(csf[..., None], groove(q, P, w / px / 1e3, 5), c); c *= (1 - .55 * np.exp(-np.abs(q) / 90) * (1 - near))[..., None]
-    kind = np.where((hu > -1.2) & csf | (dd < 0) & (abs(X) < 5000), 255, 1).astype(np.uint8); return [np.clip(c, 0, None).astype(F), bumps(Hh, .42).astype(F), np.where(csf, -260., -12).astype(F), kind]
+    kind = np.where((hu > -1.2) & csf | (dd < 0) & (abs(X) < 5000), 255, 1).astype(np.uint8); return [np.clip(c, 0, None).astype(F), bumps(Hh, .42).astype(F), np.where(csf, -250., 0).astype(F), kind]
 def make(k, px, ss=2, **o):
     if k == 'Z': return gyrus(px)
-    if k in 'FGH': from br_pil import fine; return fine(k, px, ss)
+    if k in 'EFGH': from br_pil import fine; return fine(k, px, ss)
     if k in 'IJ': from br_mol import cleft; return cleft(k, px, ss)
     pl = plate(k, px); nx, ny = TILES.get(k, (1, 1))
     if nx * ny == 1: return tile(k, pl, pl, ss, **o)
@@ -309,22 +307,26 @@ def make(k, px, ss=2, **o):
         for i in range(nx): w, h = ex[i + 1] - ex[i], ey[j + 1] - ey[j]; t = Plate(pl.x + ((ex[i] + ex[i + 1]) / 2 / pl.px - .5) * pl.w, pl.y + (.5 - (ey[j] + ey[j + 1]) / 2 / pl.py) * pl.h, pl.w * w / pl.px, pl.h * h / pl.py, int(w), ZT); t.py = int(h); row.append(tile(k, pl, t, ss, **o))
         rows.append([np.concatenate([r[q] for r in row], 1) for q in range(4)])
     return [np.concatenate([r[q] for r in rows], 0) for q in range(4)]
+def silver(C):
+    """the few cells of the whole wall that are stained: mostly large pyramids of layers III and V, none near the measured cell; far enough from one another that each stands alone"""
+    P, k = C['P'], C['key']; ok = (C['kind'] < 2) & (np.abs(P[:, 2] + 95) < 22) & (C['half'] > 7.5); far_ = (np.hypot(P[:, 0] - 20, P[:, 1] + 700) > 330) & ~((np.abs(P[:, 0] - 80) < 250) & (P[:, 1] < -350));   # (nor any whose trunk passes before it)
+    i = np.where(ok & far_)[0]; i = i[np.argsort(u_(k[i], 301) - .25 * (C['half'][i] > 11))]; out = []; Q = np.zeros((0, 2))
+    for j in i:
+        p = P[j, :2]
+        if len(Q) and (np.hypot(*(Q - p).T * np.array([[1.], [.55]])) < 300).any(): continue
+        out.append(j); Q = np.r_[Q, p[None]]
+        if len(out) >= 46: break
+    return np.array(out)
 def tile(k, pl, pt, ss=2, **o):
-    S = Soup(); m_ = dict(A=130, B=70, C=45, D=40, E=12)[k]; S.win = (pt.x - pt.w / 2 - m_, pt.x + pt.w / 2 + m_, pt.y - pt.h / 2 - m_, pt.y + pt.h / 2 + m_); r = rng(7); C, VS = crew(); side = lambda P, up, r: np.stack([up[:, 1], -up[:, 0] + .25, 0 * up[:, 0]], 1); rise = lambda P, up, r: up + .12 * r.normal(size=up.shape)
-    if k in 'ABCDE':
-        q = dict(A=dict(tris=80, by=3, sides=3, golgi=.016, trunks=.05, least=.9, hush=.75), B=dict(tris=300, by=2, sides=4, golgi=.020, trunks=.06, least=.6, hush=.75), C=dict(tris=1500, by=1, sides=7, golgi=.03, trunks=.10, spines=.6, hush=.5), D=dict(tris=4000, by=1, sides=10, golgi=.05, trunks=.12, spines=1.), E=dict(tris=4000, by=1, sides=16, golgi=.05, trunks=.12, spines=1.8))[k]
-        q['box'] = (pt.x - pt.w / 2 - 5, pt.x + pt.w / 2 + 5, pt.y - pt.h / 2 - 20, pt.y + pt.h / 2 + 5, -90.); q['dim'] = .78; crowd(S, near(C, pt), **q); lay_vessels(S, VS, pt, dict(A=5, B=7, C=12, D=20, E=28)[k], dict(A=3, B=2, C=1, D=1, E=1)[k], few=dict(A=.22, B=.5, C=.8)[k] if k in 'ABC' else 1., dull=dict(A=.5, B=.6, C=.8)[k] if k in 'ABC' else 1.)
-        sheaths(S, pt, _held['B'], dict(A=3, B=4, C=6, D=10, E=16)[k], dict(A=16, B=6, C=1.6, D=1.6, E=1.6)[k])
-        wm = lambda d: S_(THICK * .55, THICK * 1.02, d) * .5 + .5 * (d > THICK)
-        if k in 'AB': fibres(S, pl, -80, -6, dict(A=26e3, B=60e3)[k], (1.6, 3.6) if k == 'A' else (.8, 1.8), (300, 900), wm, COL['wm'], white, .012, 200, 3, dict(A=6, B=3)[k], 3)
-        if k in 'CDE':
-            fibres(S, pl, -90, dict(C=-60, D=-50, E=-50)[k], dict(C=.6e6, D=1.6e6, E=1.6e6)[k], (.3, .55) if k == 'C' else (.16, .42), (120, 420), None, COL['felt'], lambda P, up, r: r.normal(size=P.shape) + up * 1.2 * np.sign(r.normal(size=(len(P), 1))), .06, 60, 4, 1, 3 if k == 'C' else 5, .5)
-            if k != 'E': threads(S, pl, -48, -8, dict(C=170, D=60)[k], 31, COL['rose'] * .55, sides=4 if k == 'C' else 7); threads(S, pl, -48, -8, dict(C=110, D=40, E=12)[k], 33, COL['b6'] * .9, sides=4 if k == 'C' else 7)
-        if k == 'E': from br_pil import strands, dusk; strands(S, pl)
-        ground(S, pl, dict(A=70, B=74, C=78, D=84, E=84)[k], dict(A=18, B=20, C=20, D=16, E=16)[k], r); reach = dict(A=60, B=45, C=30, D=22, E=1.6)[k]; hz = dusk if k == 'E' else mist(*dict(A=(-30, 110, .5), B=(-16, 80, .8), C=(-12, 68, .88), D=(-10, 68, .9))[k]); hz = calm(hz, dict(A=.55, B=.40, C=.15)[k]) if k in 'ABC' else hz
-    if k in 'BCDE':
-        from br_cell import cell; H = cell('neuron_hi' if k in 'DE' else 'neuron')[0]; S.n_seen = sum(len(q) for q in S.I); S.add(H.pos, H.nrm, H.idx, np.tile(COL['sand'], (len(H.pos), 1)), 1)
-    S.done(); S.veil = getattr(S, 'n_seen', 0); S.tint = skins(S, k) if k in 'BCDE' else None; say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles'); R = render(S, pt, ss=ss, ao=o.get('ao', 16), reach=reach, back=pl.w * 2, far=pl.w * .4, keys=o.get('keys', 6), haze=hz, thin=o.get('thin', 4.)); return R
+    """a piece of plates A to D: the cut face (br_cut.py), and the silver cells that stand before it, in the round"""
+    from br_cut import face, lay_face, FACE, SILVER
+    S = Soup(); m_ = dict(A=130, B=70, C=45, D=40)[k]; S.win = (pt.x - pt.w / 2 - m_, pt.x + pt.w / 2 + m_, pt.y - pt.h / 2 - m_, pt.y + pt.h / 2 + m_); C, VS = crew(); pg = face(k, pt, dict(A=1, B=1, C=1, D=2)[k]); i = silver(C); q = {n: v[i] for n, v in C.items()}; q['low'] = np.zeros(len(i), bool); z0 = np.zeros(1)
+    # (they lie on the cut: what of a tree runs forwards or back is drawn in towards it, each branch stays round)
+    lift = dict(A=5., B=4., C=3., D=2.5)[k]; L0, C0 = S.lines, S.copies
+    def onto(P, R): h = FACE + lift + (np.max(R) if len(R) else 0) * .3 + 14 * np.tanh((P[:, 2] - FACE) / 60.) * (P[:, 2] > FACE) - 2.2 * np.tanh((FACE - P[:, 2]) / 30.) * (P[:, 2] < FACE); return np.stack([P[:, 0], P[:, 1], np.full(len(P), pt.z)], 1) - VIEW * h[:, None]
+    S.onto = onto; S.lines = lambda W, sides, col, kind=0: L0((onto(W[0], W[2]), W[1], W[2]), sides, col, kind); S.copies = lambda m, pos, X, Y, Z, size, col, kind=0: C0(m, onto(pos, np.array([4.])), X, Y, Z, size, col, kind) if len(pos) else S
+    q['P'] = q['P'].copy(); crowd(S, q, **dict(A=dict(tris=80, by=3, sides=4, least=2.3), B=dict(tris=300, by=2, sides=6, least=1.15), C=dict(tris=1500, by=1, sides=9, least=.5, spines=.7), D=dict(tris=4000, by=1, sides=14, spines=1.2))[k], golgi=2., trunks=1., box=(pt.x - pt.w / 2 - 5, pt.x + pt.w / 2 + 5, pt.y - pt.h / 2 - 20, pt.y + pt.h / 2 + 5, -999.)); S.lines, S.copies = L0, C0; S.hearts = []
+    lay_face(S, pt, pg); S.done(); say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles'); R = render(S, pt, ss=ss, ao=o.get('ao', 14), reach=dict(A=40, B=26, C=14, D=7)[k], back=pl.w * 2, far=pl.w * .4, keys=o.get('keys', 6), thin=3.); X, Y = pt.xy(*np.meshgrid(np.arange(pt.px), np.arange(pt.py))); R[3][down(np.stack([X.ravel(), Y.ravel(), 0 * X.ravel()], 1))[0].reshape(X.shape) < 0] = 255; return R   # (over the skin: nothing)
 if __name__ == '__main__':
     px = int(sys.argv[2]); ss = int(sys.argv[3]) if len(sys.argv) > 3 else 2
     for k in sys.argv[1]:

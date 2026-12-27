@@ -188,7 +188,7 @@ def paint(k, px):
     mix = lambda a, b, t: a * (1 - np.clip(t, 0, 1)[..., None]) + b * np.clip(t, 0, 1)[..., None]; L = lambda c: lin(c)[None, None]; deep = g * 2.1; fine = gb(8, .30, 3); near = k in 'QR'
     c = mix(L('#c79f8d'), L('#dcc0ae'), .5 + .9 * gb(5, .035, 3)); c = mix(c, L('#b5665a'), .12 + .50 * gb(8, .06, 3) - .25 * deep); c = c * (1 + .10 * fine)[..., None]
     if k != 'O': c = c * (1 + .06 * fb(1.7, 3, 9.) + (.05 * fb(6., 2, 29.) if near else 0))[..., None]; c = mix(c, L('#b5665a'), .16 * np.clip(.4 + fb(.9, 3, 31.) + .5 * fb(3.3, 2, 5.), 0, 1))   # (a blush where the finest vessels are too fine to see)
-    t = S_(.25, 1.9, deep); c = mix(c, mix(L('#8a5a56'), L('#62464e'), S_(.7, 1.9, deep)), .92 * t); milk = S_(-.05, .55, gb(5, .05, 2) + .35 * np.exp(-(np.abs(G3[:, 0].reshape(U.shape)) / 16) ** 2)) * S_(.15, .7, deep); c = mix(c, L('#c4aea6'), .42 * milk)
+    t = S_(.18, 1.7, deep); c = mix(c, mix(L('#7d4c4a'), L('#47303a'), S_(.6, 1.8, deep)), .95 * t); milk = S_(-.05, .55, gb(5, .05, 2) + .35 * np.exp(-(np.abs(G3[:, 0].reshape(U.shape)) / 16) ** 2)) * S_(.15, .7, deep); c = mix(c, L('#b39a94'), .24 * milk)
     rel = 0
     for ins, r, e, col, thin, dark, big in ((ib, rb, eb, '#4a1f2c', '#94565a', .38, BODY['vein']), (ia, ra, ea, '#a3241c', '#a8564a', .30, BODY['art'])):
         d = 1 + np.clip(e, -1, 9); body = S_(big * .8, big * 1.1, r); on_ = np.where(r > 0, 1., 0.); halo = np.exp(-(d * r / (1.7 * r + np.minimum(.25, 2.5 * r) + 1e-6)) ** 2) * on_; c = c * (1 - dark * halo * (.32 + .93 * body))[..., None]
