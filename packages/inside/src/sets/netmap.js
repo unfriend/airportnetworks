@@ -21,6 +21,7 @@ const NETMAP = (() => {
     rooms: 'The map of proteins needs every room of a cell. Only our liver cell and our airway cell have them all.',
     virus: 'Here one virus meets one cell. The nearest machine we know the parts of is the gate of the nucleus.',
     small: 'The next one is still too small to see from here.',
+    shut: 'This cell is still closed. Its proteins show once it is open.',
     molecule: 'Here you see the meeting itself: shapes that touch.',
     other: 'No network of our own here yet.',
   };
@@ -30,7 +31,7 @@ const NETMAP = (() => {
     routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 },
     body: { label: 'the body', best: .45 }, organ: { label: 'this organ\'s links', best: -.98 },
     cells: { label: 'the liver\'s cells', best: -3.82, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.6, from: -2.2 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
-    map: { label: 'the proteins of a cell', best: -4.6 },
+    map: { label: 'the proteins of a cell', best: -4.7 },
     gate: { label: 'the gate of the nucleus', best: -6.55, from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.3, from: -7.0 }, synapse: { label: 'the synapse', best: -6.65, from: -6.4 },
     ending: { label: 'the nerve\'s ending', best: -6.3, from: -6.0 }, arm: { label: 'the muscle\'s engine', best: -5.8, from: -5.55 }, heart: { label: 'the heart\'s engine', best: -5.78, from: -5.6 },
   };
@@ -43,7 +44,9 @@ const NETMAP = (() => {
     other: { organ: 'organ', tissue: '!other', cell: '!other', machine: '!other' },
   };
   // an edge that lies elsewhere in one place: the nerve cell is a millimetre tall and its touch points are followed down to one stretch of a branch; an engine is 2.6 thousandths of a millimetre long and is a network as soon as one is seen whole
-  const EDGE = { brain: { cell: -4.55 }, muscle: { machine: -5.2 }, heart: { machine: -5.2 }, nose: { cell: -4.4, machine: -5.85 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.6 } };
+  const EDGE = { brain: { cell: -4.55 }, muscle: { machine: -5.2, molecule: -6.45 }, heart: { machine: -5.2, molecule: -6.45 }, nose: { cell: -4.4, machine: -5.85 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.6 } };
+  // (the liver's cell opens on the way in: until it is open there is nothing of its proteins to see; sets/net_map.js)
+  const FROM = { liver: { map: ['!shut', -4.55] } };
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const has = (at, organ) => at !== 'other' || !!organ;
   // the sizes of one place, each with what it has: [[what, from, to], ...], joined where two sizes have the same
@@ -55,7 +58,7 @@ const NETMAP = (() => {
     for (const s of L) s.what = s.n === 'globe' ? 'routes' : s.n === 'country' ? 'vienna' : s.n === 'land' ? '!land' : s.n === 'body' ? 'body' : s.n === 'molecule' ? '!molecule' : (place.fork && R[s.n + '.' + place.fork]) || R[s.n] || 'body';
     // (in the hall, no organ chosen: the body's network however near one comes)
     if (!at) for (const s of L) if (s.b < -.7) s.what = 'body';
-    L = L.flatMap(s => { const n = NETS[s.what], a = n && n.from; return a !== undefined && a < s.a - 1e-9 ? [{ what: '!small', a: s.a, b: a }, { what: s.what, a, b: s.b }] : [s]; });
+    L = L.flatMap(s => { const n = NETS[s.what], own = FROM[at] && FROM[at][s.what], a = own ? own[1] : n && n.from; return a !== undefined && a < s.a - 1e-9 ? [{ what: own ? own[0] : '!small', a: s.a, b: a }, { what: s.what, a, b: s.b }] : [s]; });
     L = L.reduce((o, s) => { const p = o[o.length - 1]; if (p && p.what === s.what) p.b = s.b; else o.push({ what: s.what, a: s.a, b: s.b }); return o; }, []);
     kept.set(key, L); return L;
   }

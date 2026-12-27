@@ -14,8 +14,8 @@ YOU = {'nose/nose-hump-incr': .25, 'nose/nose-scale-vert-incr': .12, 'chin/chin-
 WHO = dict(
     w=dict(skin='f', tall=1.658, body=dict(sex=0, age=38, muscle=.56, weight=.70, height=.5, prop=.55, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-decr': .35, 'armslegs/*-upperarm-shoulder-muscle-decr': .3, 'stomach/stomach-navel-in': .3, 'armslegs/*-foot-scale-decr': .45, 'armslegs/*-hand-fingers-distance-decr': .6, 'armslegs/*-hand-fingers-length-incr': .35, 'armslegs/*-hand-fingers-diameter-decr': .3}), hipz=-.015, midx=-.006,
            scale=[.97, 1, .95], shift=[0, 0, .094], cover=(.013, .009, .007), head_at=[0, .014, -.010], head=dict(size=1., who=dict(sex=.12, age=31, muscle=.5, weight=.47, kin=[.08, .3, .62], more=YOU), tall=1.670, mood={})),
-    m=dict(skin='m', tall=1.824, body=dict(sex=1, age=36, muscle=.70, weight=.62, height=.5, prop=.55, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-decr': .7, 'armslegs/*-upperarm-shoulder-muscle-decr': .6, 'measure/measure-neck-circ-decr': .3, 'armslegs/*-foot-scale-decr': .45, 'armslegs/*-hand-fingers-distance-decr': .6, 'armslegs/*-hand-fingers-length-incr': .35, 'armslegs/*-hand-fingers-diameter-decr': .3}), hipz=-.015, midx=.002,
-           scale=[1, 1, .95], shift=[0, 0, .020], cover=(.013, .009, .007), head_at=[0, .006, -.006], head=dict(size=1.035, who=dict(sex=1, age=32, muscle=.6, weight=.5, kin=[.12, .16, .72], more={'nose/nose-scale-horiz-decr': .35, 'nose/nose-point-width-decr': .3, 'nose/nose-hump-incr': .1, 'nose/nose-volume-decr': .15, 'nose/nose-point-up': .2, 'mouth/mouth-angles-up': .35, 'chin/chin-prominent-incr': .3, 'chin/chin-height-incr': .2, 'head/head-oval': .55, 'head/head-back-scale-depth-incr': .2, 'mouth/mouth-scale-horiz-decr': .25, 'mouth/mouth-upperlip-height-incr': .25, 'eyes/*-eye-bag-decr': .6, 'eyes/*-eye-push1-in': .3, 'cheek/*-cheek-inner-incr': .25}), tall=1.80, mood={})))
+    m=dict(skin='m', tall=1.824, body=dict(sex=1, age=38, muscle=.74, weight=.62, height=.5, prop=.62, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-incr': .10, 'armslegs/*-upperarm-shoulder-muscle-decr': .15, 'measure/measure-neck-circ-incr': .45, 'torso/torso-muscle-pectoral-incr': .12, 'torso/torso-vshape-incr': .25, 'hip/hip-scale-horiz-decr': .30, 'armslegs/*-hand-scale-incr': .22, 'armslegs/*-lowerarm-muscle-incr': .25, 'armslegs/*-hand-fingers-distance-decr': .6, 'armslegs/*-hand-fingers-length-incr': .15}), hipz=-.015, midx=.002,
+           scale=[1, 1, .95], shift=[0, 0, .020], cover=(.013, .009, .007), head_at=[0, .006, -.006], head=dict(size=1.035, who=dict(sex=1, age=36, muscle=.7, weight=.5, kin=[.12, .16, .72], more={'forehead/forehead-trans-backward': .25, 'eyebrows/eyebrows-trans-forward': .34, 'eyebrows/eyebrows-trans-down': .15, 'eyes/*-eye-push1-in': .35, 'eyes/*-eye-bag-decr': .4, 'nose/nose-scale-vert-incr': .22, 'nose/nose-scale-horiz-incr': .16, 'nose/nose-hump-incr': .28, 'nose/nose-width1-incr': .25, 'nose/nose-point-down': .12, 'mouth/mouth-scale-horiz-incr': .06, 'mouth/mouth-lowerlip-volume-incr': .15, 'mouth/mouth-angles-up': .25, 'chin/chin-bones-incr': .42, 'chin/chin-width-incr': .20, 'chin/chin-prominent-incr': .30, 'chin/chin-height-incr': .18, 'head/head-square': .12, 'head/head-oval': .2, 'head/head-back-scale-depth-incr': .2, 'cheek/*-cheek-volume-decr': .15, 'cheek/*-cheek-bones-incr': .25}), tall=1.80, mood={})))
 
 
 @functools.lru_cache(None)
@@ -140,7 +140,7 @@ def held(k, v, f, most=8):   # the skin eased outwards, softly, until everything
         r = at(u(s)); act |= on & (r < 0); t = np.maximum(s - r, 0); w = act * 1. + ~act * (1.2e-3 + limb) + ~c * 1.; t = np.where(act, t, 0); s = splu((diags(w) + 26 * BB).tocsc()).solve(w * t); s = np.where(c, s, 0)
         if i > 1: s = np.maximum(s, 0)
     q = u(s); r = np.where(on, at(q), 9); i = np.argsort(r)[:6]; print(k, 'the skin gave way: most %.0f mm, at %d points; still short: %.1f mm' % (1000 * s.max(), act.sum(), 1000 * min(r.min(), 0)), np.c_[q[i], r[i]].round(3).tolist()); return u(s), s
-LEG = dict(w=1., m=1.)
+LEG = dict(w=1.016, m=1.013)   # (long enough that the leg that carries reaches the floor and its knee is not quite straight)
 @functools.lru_cache(None)
 def own(k):   # MakeHuman's mixture, arms out as it has them, straight; its skin round the organs
     a = WHO[k]; v = grown(a['body'], a['tall']); v[:, 2] += a['hipz'] - bone(v, 'upperleg01.L')[2]; f, _ = cage(); x, s = held(k, v, f); return x
@@ -186,5 +186,5 @@ def figure(k, pose=None):   # both soles flat on the plinth
     v = rest(k); P = pose or POSE[k]; f = np.unique(cage()[0]); lift = {s: 0. for s in 'LR'}
     for i in range(3):
         o, J = stand(v, dict(P, lift=lift)); 
-        for s in 'LR': lift[s] -= o[f][share('foot.' + s, 'toe')[f] * ((o[f][:, 0] > (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2) == (s == 'L')) > .5][:, 1].min()
+        for s in 'LR': lift[s] -= o[f][share('foot.' + s, 'toe')[f] * ((o[f][:, 0] > (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2) == (s == 'L')) > .5][:, 1].min() + .0012
     return o, J
