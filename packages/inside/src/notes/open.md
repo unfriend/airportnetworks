@@ -17,6 +17,8 @@ Two pieces were begun and are not in; both lie on branches of their own and the 
 - The figures: painted-on clothes, spikes of hair on the rim of his opened head, bright rings of the shorts in glass, no tight shadow under the feet.
 - The flight: the blocks a little like slabs from 2 to 4 km, a step in brightness at 5.9 where the globe's clouds take over.
 - The nucleus: one power station fades to a violet disc at about -6.0; on a page the masses stay coarse until -5.76.
+- One program of the brain (`fx-solid` of `br_syn`) is not in its list: it is made at -.98 on the first ride in, one stop of some 50 ms (`test-links.mjs --to w.brain`).
+- A level of the brain that throws while it moves, asked for again ten times by hand, leaves some 6 MB each time (`test-long.mjs --faults`, the three lines *moves*). Nothing of a normal visit does.
 - The package holds 63.3 of 64 MB: the next picture has to replace one.
 
 ## Not checked by anybody

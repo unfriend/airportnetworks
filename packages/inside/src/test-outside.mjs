@@ -1,6 +1,6 @@
 // The outdoors' own test: the way from the globe to the roof (wings/outside.js) and each level of the two outer wings with its own files and no others, as a view that comes straight there has it.
 // usage: node packages/inside/src/test-outside.mjs [--way | --alone]        exits 1 on a failure; the last line sums it up
-import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..'), { OUTSIDE: O } = createRequire(import.meta.url)('./wings/outside.js'), args = process.argv.slice(2); let bad = 0, n = 0;
 const ok = (c, what, got) => { n++; if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${what}${got === undefined ? '' : ': ' + got}`); }, deg = 180 / Math.PI;
 if (!args.includes('--alone')) {
