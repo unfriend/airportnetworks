@@ -29,16 +29,20 @@ The placenta of the female atlas body is left out. No photograph is in the files
 - The lungs' form is what is left of the chest between ribs, heart and diaphragm, in the atlas's size and place; the fissures between their lobes, the windpipe's rings and the net of
   small fields on them are drawn by us, where they lie in life. In the opened figure they are a little smaller and rounder at the edges, as in an opened chest; whole ones come forward.
 - An organ that comes forward has its ends, and these are ours: a piece of the gullet and the first bend of the bowel on the stomach, the womb's tubes with their fringes, its bands and
-  its fold of lining, the kidneys' cut stalks, the web of the small bowel.
+  its fold of lining, the web of the small bowel; with the kidneys a hand's breadth of the great artery and the great vein, their vessels running into them, and the two ureters; the large
+  bowel's appendix and the end of the small bowel that opens into it. Its last piece runs back into the pelvis, away from the eye: here it is cut across and hangs straight down. His bladder
+  and prostate, which come forward together with the seminal vesicles, are our own shapes in the measures of the textbooks (the atlas's are pressed flat between their neighbours).
 - Moved for the picture: the liver's front is a little rounder and its lower rim sharper; the stomach hangs lower than in the body it was taken from; her liver's left lobe is shorter.
 - The heart beats 70 times a minute, the upper chambers first. Nothing else moves.
-- The brain is the same average brain in both heads, set to each one's size and place: it is nobody's own. All its vessels, the falx and the pale tufts along the midline are ours.
+- The brain is the same average brain in both heads, set to each one's size and place: it is nobody's own. Laid on the atlas's brain first, it is then
+  seated by hand in the opened skull (`SEAT` in `organs_brain.py`: a little lower and further forward, his 5 per cent larger), so that it fills the head these figures have. All its vessels, the falx and the pale tufts along the midline are ours.
 
 ## How it is built
 
 - All in the trunk is made in one fixed frame, `organs_frame.json` (the figures' first fit), so that the numbers in the scripts keep their meaning. The last step takes it into
   the figures by `fit.json`; the opening is read from the skin's own data (`data/shell.bin`, the ring of the trunk) and taken back into that frame. After a new skin or fit:
-  `organs.py wm --fresh all`, then `organs_glass.py`; `organs_brain.py` reads only `fit.json`'s `brain`.
+  `organs.py wm --fresh all`, then `organs_glass.py`; `organs_brain.py`, which reads `fit.json`'s `brain` and the skull's rim. How each head
+  leans its brain against the way that goes down it (`FITS.<body>.lean`) `src/fit.mjs` reckons from `organs_brain.bin`: build after it.
 - Raw files lie outside the repository, under `~/insideraw` or where the environment says: `INSIDE_HRA` (the atlas's two `.glb`), `INSIDE_BP3D` (BodyParts3D's parts), `INSIDE_FOLDS` (the skin over
   the brain's folds and its larger vessels, written by the way down the brain), `INSIDE_WORK` (what is kept between runs), `INSIDE_LOOK` (pictures to look at).
 - The shapes of a body and its skins are made in two runs (`organs.py m --shapes --fresh all`, then `organs.py m --only`): together they take some 5 GB, apart under 4.
@@ -49,10 +53,11 @@ The placenta of the female atlas body is left out. No photograph is in the files
   sees from in front (`far`), and then has, a stretch for each, what one sees besides when an organ has come forward out of its place (`out`): that is what stands behind a lifted organ.
 - `organs_glass.bin`: the organs in glass, the vessel trees, the bones; triangles from the top down in bands of 20 mm (`meta.<body>.bands`), so that while the glass comes down only what is over
   its line is drawn. `organs_whole_w.bin`, `organs_whole_m.bin`: the organs that come forward whole (`meta.at.<organ>`: its triangles, `few`: the
-  coarser ones, drawn till the view is 25 cm wide and for the outline that stays behind, and its box). `src/build.mjs` reads from the boxes where one looks (`SEEN`).
+  coarser ones, drawn till the view is 25 cm wide and for the place it left, and its box). `src/build.mjs` reads from the boxes where one looks (`SEEN`).
 - `organs_brain.bin`: one brain for both, with a coarser set of triangles for the figure one does not look at, a round map of its upper side (colour, fine relief), and in `meta` its
   scale, turn and shift in each figure. It is fetched after the first picture stands.
 - Graphics programs: four for all of it, there from the set's birth (the organs' skin, opened and in glass, `uGL`; the heart; the vessels; the lines: bones in glass and the outline a lifted
   organ leaves). A new look is a new number, not a new program: one costs a Quest 3 a tenth of a second and more.
+- The place an organ left is one quiet dark hollow: its own inside wall, 8 mm before the bed behind it (`hollow of the organ`; `meta.at.<organ>.hole`); in glass a faint outline.
 - How an organ comes forward (`comes` in `sets/organs.js`): first up or down till all of it stands before the opening, then out through it, so that nothing goes through the wall. `RISE`, `UP` and
   `CLEAR` stand in `src/build.mjs` too: change both.
