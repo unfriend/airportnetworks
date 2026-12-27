@@ -88,7 +88,7 @@ const HT = (() => {
 // soft pull that runs through every level, about the fall's end: the whole muscle 3 % shorter, a fibre 14 % (2.6 um to 2.24). place: from the frame of the fibre's inside (um, x along it, the skin 1.75 over the fall) into the
 // branch's (m); q: how that frame is turned in it
 const MU = (() => {
-  const fall = [2.3065, -5.5193, -5.7498], axis = [-.0021, .9986, -.0527], out = [.0163, .0527, .9985], sarc = .0026, mood = { top: '#381611', low: '#2d100c', pool: '#602a1f', size: 1.5, up: .05 }, night = { top: '#290f0c', low: '#200b08', pool: '#4a2119', size: 1.4, up: .04 };
+  const fall = [2.3195, -4.6314, -5.9817], axis = [-.0024, .9989, -.0461], out = [.0175, .0462, .9988], sarc = .0026, mood = { top: '#381611', low: '#2d100c', pool: '#602a1f', size: 1.5, up: .05 }, night = { top: '#290f0c', low: '#200b08', pool: '#4a2119', size: 1.4, up: .04 };
   const beat = (t, lw = -9) => { const c = FLESH.arm(t), x = 1 - c * (.03 + .11 * FLESH.smooth((-2.2 - lw) / 1.0)) * (1 - .55 * FLESH.smooth((-5.9 - lw) / .8)); return [x, 1 / Math.sqrt(x)]; };
   const X = axis, Z = out, Y = [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]], w = Math.sqrt(Math.max(0, 1 + X[0] + Y[1] + Z[2])) / 2, q = [(Y[2] - Z[1]) / (4 * w), (Z[0] - X[2]) / (4 * w), (X[1] - Y[0]) / (4 * w), w];
   const place = (x, y, z) => { const a = x - HT.fall[0], b = y - HT.fall[1], c = z - HT.fall[2] - 1.75; return [0, 1, 2].map(i => fall[i] * 1e-3 + (X[i] * a + Y[i] * b + Z[i] * c) * 1e-6); };
