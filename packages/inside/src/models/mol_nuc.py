@@ -14,9 +14,12 @@ def hall(P):
     """> 0 where all is open: round the gene, and from there to where you stand, wide to the sides and high"""
     q = (P - np.array([30., 70., -20.])) / np.array([330., 300., 330.]); a = 1 - np.sqrt((q ** 2).sum(-1)); r = norm(seat(1.)); up = norm(np.array([0., 1., 0.]) - r * r[1]); si = np.cross(up, r); h = P @ r; v = P @ up; w = P @ si
     rad = np.sqrt((w / 1.15) ** 2 + (v / np.where(v > 0, 2.1, .80)) ** 2); b = np.where(h > 0, (120 + h * .80 - rad) / (330 + .30 * np.maximum(h, 0)), -9); return np.maximum(a, b)
+def seated(P):
+    """1 within a view unit (0.45 m) of a headset's seat at any width, 0 from 1.35 on: a lump of the noise can stand higher than the hall is deep (without this 0.40 m from the eye at the nearest, with it 0.54)"""
+    s = np.array([0, 1.556, 2.933]); l = np.linalg.norm(s); h = P @ (s / l); return np.where(h > 0, np.clip((1.35 - np.linalg.norm(P - h[:, None] * (s / l), axis=1) / np.maximum(h / l, 1e-6)) / .35, 0, 1), 0)
 def field(P, N):
     """> 0 in what is packed"""
-    return .85 * N[0](P) + .36 * N[1](P) + .16 * N[2](P) - .52 - np.clip(hall(P) * 2.4, -.45, 9)
+    return .85 * N[0](P) + .36 * N[1](P) + .16 * N[2](P) - .52 - np.clip(hall(P) * 2.4, -.45, 9) - 9 * seated(P)
 def mass(kind, N):
     """a piece of the skin"""
     half, inner, h, tris = KIND[kind]; n = int(2 * half / h) + 1; ax = (-half + h * np.arange(n)).astype(F); G = np.empty((n, n, n), F); yz = np.stack(np.meshgrid(ax, ax, indexing='ij'), -1).reshape(-1, 2)
