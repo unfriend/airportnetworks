@@ -121,7 +121,7 @@ def laid(lines, on):
     """Vessels laid on the skins as they are drawn (thinned, their flat faces a little off the shape): each place at the nearest one of the skin, up by a part of the vessel's half width, its ends dipping under."""
     t = {w: (*dense(m), cKDTree(dense(m)[0])) for w, m in on.items()}; out = []
     for p, r, kind, who in lines:
-        P, N_, tr = t[who]; d, i = tr.query(p, workers=3); n = N_[i]; end = np.clip(np.minimum(np.arange(len(p)), np.arange(len(p))[::-1]) / 3.0, 0, 1); q = P[i] + n * (r * (.18 - .9 * (1 - end)))[:, None]; near = np.where(d < 5, 1.0, 0.0)[:, None]; q = q * near + p * (1 - near); out.append((np.column_stack([ndi.gaussian_filter1d(q[:, a], .7, mode='nearest') for a in range(3)]).astype(F), r, kind, who))
+        P, N_, tr = t[who]; d, i = tr.query(p, workers=3); n = N_[i]; end = np.clip(np.minimum(np.arange(len(p)), np.arange(len(p))[::-1]) / 3.0, 0, 1); q = P[i] + n * (r * ((.45 if who == 'fat' else .18) - 1.1 * (1 - end)))[:, None]; near = np.where(d < 5, 1.0, 0.0)[:, None]; q = q * near + p * (1 - near); out.append((np.column_stack([ndi.gaussian_filter1d(q[:, a], .7, mode='nearest') for a in range(3)]).astype(F), r, kind, who))
     return out
 def round_(m):
     """A vessel's light the same all round it (its under side lies in the skin and would be black: from corner to corner that makes beads)."""

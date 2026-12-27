@@ -9,7 +9,7 @@ const NETCARD = (() => {
   const nf = NETMAP.nf, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end' };
   const net = () => { let best = '', most = .5; for (const k in NETMAP.NETS) { const a = NETSHOW.now['net_' + k]; if (a >= most) { most = a; best = k; } } return best; };
   // the set that draws it: the hall's own, or a wing's
-  const setOf = k => { if (k === 'body' || k === 'organ') return GL.sets.net_body; const w = WINGS.on.get(WINGS.PLACE[NETSHOW.at.at]); return w && w.up[HANG[k] || 'net_small']; };
+  const setOf = k => { if (k === 'body' || k === 'organ') return GL.sets.net_body; if (k === 'limb') return GL.sets.net_limb; const w = WINGS.on.get(WINGS.PLACE[NETSHOW.at.at]); return w && w.up[HANG[k] || 'net_small']; };
   const B = NETDATA.body, who = o => B.names[B.organs.indexOf(o)] || o, low = s => s.charAt(0).toLowerCase() + s.slice(1), of = o => B.links.filter(l => B.organs[l[0]] === o || B.organs[l[1]] === o).map(l => [B.organs[l[0]] === o ? B.organs[l[1]] : B.organs[l[0]], l[2]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const list = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1]);
   const globe = () => { const w = WINGS.on.get('globe'); return w && w.W; };
@@ -19,6 +19,7 @@ const NETCARD = (() => {
     cells: () => { const C = NETDATA.cells; let r = 0; for (let i = 0; i < C.links.length; i += 3) r = Math.max(r, Math.hypot(C.pts[2 * C.links[i]] - C.pts[2 * C.links[i + 1]], C.pts[2 * C.links[i] + 1] - C.pts[2 * C.links[i + 1] + 1])); return { cells: C.pts.length / 2, links: C.links.length / 3, side: C.tile, reach: Math.ceil(r) }; },
     routes: () => { const w = globe(); return w && w.net.facts(); }, vienna: () => { const w = globe(); return w && w.net.facts(); },
     map: () => NETPROT.facts(),
+    limb: () => { const N = NETDATA.limb.nodes, nerves = N.filter(q => q[3] === 'nerve').length; return { nerves, muscles: N.length - nerves }; },
     unit: () => (setOf('unit') || {}).facts, touch: () => (setOf('touch') || {}).facts,
   };
   for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart']) FACTS[k] = () => ({ [k]: { nodes: NETDATA.small[k].nodes.length, links: NETDATA.small[k].links.length } });
@@ -32,8 +33,13 @@ const NETCARD = (() => {
     if (k === 'air') { const w = globe(), i = w ? w.net.find(v) : -1; if (i < 0) return null; const [code, city, land, d] = w.net.name(i); return { name: `${city} (${code})`, tag: '', lines: [`${land}. Direct flights to ${nf(d)} other airport${d === 1 ? '' : 's'}.`], more: w.net.mates(i).slice(0, 12).map(j => { const n = w.net.name(j); return ['air:' + n[0], n[1]]; }), all: d, source: 'OpenFlights, ODbL.' }; }
     if (k === 'touch') { const s = setOf('touch'), i = +v; if (!s || !(i < s.n)) return null; return { name: 'One touch point', tag: '', lines: [`Another cell touches this one here. Which cell it comes from is not known.`, `Along the branches it is ${nf(s.far[i])} thousandths of a millimetre to the cell's body.`], more: [], all: 0, source: 'H01, Shapson-Coe and others, Science 2024, CC BY 4.0.' }; }
     if (k === 'body') { const L = of(v); if (!L.length) return null; return { name: upper(who(v)), tag: '', lines: ['When it takes up more sugar, these tend to change with it.'], keys: NETMAP.card('organ', FACTS.organ(), { organ: v }).keys, more: L.map(l => ['body:' + l[0], upper(who(l[0]))]), all: L.length, source: 'Geist and others, Med 2025, CC BY 4.0.' }; }
-    const D = NETDATA.small && NETDATA.small[k]; if (!D) return null; const i = D.nodes.findIndex(n => n[0] === v); if (i < 0) return null; const P = D.links.filter(l => l[0] === i || l[1] === i).map(l => D.nodes[l[0] === i ? l[1] : l[0]][0]);
-    return { name: v, tag: '', lines: [D.nodes[i][1], `Joined to ${nf(P.length)} of the others here.`], more: P.slice(0, 12).map(p => [k + ':' + p, p]), all: P.length, source: `Links: Menche and others, Science 2015. Place: ${D.nodes[i][2]}.` };
+    if (k === 'limb') {
+      const D = NETDATA.limb, name = c => D.nodes.find(q => q[0] === c), n = name(v); if (!n) return null; const mine = s => D.links.filter(l => l[2] === s && (l[0] === v || l[1] === v)).map(l => name(l[0] === v ? l[1] : l[0])), up = mine(1), against = mine(-1), nerve = n[3] === 'nerve';
+      return { name: upper(n[1]), tag: '', lines: [n[2], nerve ? `It drives the ${list(up.map(q => q[1]))}.` : `The ${list(up.map(q => q[1]))} drives it.`, ...(against.length ? [`It pulls against the ${list(against.map(q => q[1]))}.`] : [])], more: [...up, ...against].map(q => ['limb:' + q[0], q[3] === 'nerve' ? 'its nerve' : q[1]]), all: up.length + against.length, source: [...new Set([n[4], ...D.links.filter(l => l[0] === v || l[1] === v).flatMap(l => l[3].split(', ').map(s => (/^PubMed/.test(s) ? s : 'PubMed ' + s)))])].join(', ') + ' (StatPearls).' };
+    }
+    if (k === 'unit') { const f = FACTS.unit(); if (!f) return null; return { name: 'One muscle fibre', tag: '', lines: [`It pulls when its nerve cell fires, together with ${nf(f.fibres - 1)} others.`], more: [], all: 0, source: 'Gath and Stålberg, 1981.' }; }
+    const D = NETDATA.small && NETDATA.small[k]; if (!D) return null; const i = D.nodes.findIndex(n => n[0] === v); if (i < 0) return null; const Q = D.links.filter(l => l[0] === i || l[1] === i), P = Q.map(l => D.nodes[l[0] === i ? l[1] : l[0]][0]), by = [...new Set(Q.map(l => l[3]).filter(Boolean))];      // (by: where its links are read, if each has its own source)
+    return { name: v, tag: '', lines: [D.nodes[i][1], `Joined to ${nf(P.length)} of the others here.`], more: P.slice(0, 12).map(p => [k + ':' + p, p]), all: P.length, source: `Links: ${by.length ? by.join(', ') : 'Menche and others, Science 2015'}. Place: ${D.nodes[i][2]}.` };
   }
   // (what was chosen in one network says nothing in the next)
   const fits = (sel, k) => sel.split(':')[0] === (k === 'cells' ? 'cell' : k === 'organ' ? 'body' : k === 'routes' || k === 'vienna' ? 'air' : k);
@@ -44,7 +50,7 @@ const NETCARD = (() => {
   }
   function more(sel, go) {
     const k = net(); if (!k) return []; const n = chosen(sel, k), R = [];
-    if (n) { const L = n.more.slice(0, 9); if (L.length > 1 && k !== 'organ' && k !== 'body') { if (n.all > L.length) R.push({ words: `${L.length} of the ${nf(n.all)}:` }); R.push({ n: 3, h: 74, items: L.map(([s, l]) => ({ id: 'mate:' + s, label: l, act: () => go(s) })) }); } R.push({ items: [{ id: 'mate:all', label: 'The whole network', act: () => go('') }] }); return R; }
+    if (n) { const L = n.more.slice(0, 9); if (L.length > 1 && k !== 'organ' && k !== 'body') { if (n.all > L.length) R.push({ words: `${L.length} of the ${nf(n.all)}:` }); R.push({ n: L.some(q => q[1].length > 12) ? 2 : 3, h: 74, items: L.map(([s, l]) => ({ id: 'mate:' + s, label: l, act: () => go(s) })) }); } R.push({ items: [{ id: 'mate:all', label: 'The whole network', act: () => go('') }] }); return R; }
     const f = FACTS[k] && FACTS[k](); if (!f) return R;
     if (k === 'routes') R.push({ items: [{ id: 'towers', label: 'Airports as towers', on: sel === 'air:^', act: () => go(sel === 'air:^' ? '' : 'air:^') }] });
     if (k === 'map' && NETSHOW.at.at === 'nose') R.push({ items: [{ id: 'flu', label: 'What the flu holds on to', on: sel === 'flu', act: () => go(sel === 'flu' ? '' : 'flu') }] });

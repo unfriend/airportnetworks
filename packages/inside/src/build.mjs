@@ -58,6 +58,7 @@ const SETS = ['way', 'data', fit, { text: fs.readFileSync(path.join(here, 'wings
   'net_small',
   'net_card',
   'net_body',
+  'net_limb',
 ];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;

@@ -372,7 +372,7 @@ void main() {
       const was = r.getRenderTarget(), wf = r.getActiveCubeFace(), wm = r.getActiveMipmapLevel(), xr = r.xr.enabled, ac = r.autoClear; r.xr.enabled = false; r.autoClear = true;
       try { r.setRenderTarget(room, k); r.render(G, c); } finally { r.setRenderTarget(was, wf, wm); r.xr.enabled = xr; r.autoClear = ac; for (const e of hide) e.visible = true; FX.u.uFin.value = fin; set.fx.uMelt.value = melt; FX.u.uAR.value = ar; U.uBack.value.copy(bk); U.uStep.value = st; U.uSheet.value = sh; U.uBare.value = 0; U.uGloss.value = gl; ru.value = room.texture; U.uCut.value.copy(cut); }
     }
-    return { all, put, mat, laid, plinths: plinthsN, floor: floorN, things, panes, shell, out, wood, birch, thrown, facade, look6, paint, painted, once, sides: floorN.material.uniforms.uSideE.value, free() { rtF.dispose(); rtG.dispose(); rtW.dispose(); room.dispose(); } };
+    return { all, put, mat, laid, plinths: plinthsN, floor: floorN, things, panes, shell, out, wood, birch, thrown, facade, look6, paint, painted, once, again() { once.at = 0; U.uDone.value = U.uSeen.value = rise = 0; seen = last = [-9, -9, -9]; face = 5; }, sides: floorN.material.uniforms.uSideE.value, free() { rtF.dispose(); rtG.dispose(); rtW.dispose(); room.dispose(); once.m.dispose(); once.q.geometry.dispose(); } };
   };
   const near = nearOf();
   // (in a real room there is no floor of ours, only the shade the plinths throw on the room's own: laid over it)
@@ -385,6 +385,7 @@ void main() {
   // ================================================================ how it lives ==
   const EYE = [0, 0, 0], _e = new THREE.Vector3(), _i = new THREE.Matrix4();
   cg.addEventListener('dispose', () => near.free());
+  set.again = near.again;   // (the card lost and given back: what was painted on it is painted again, wings.js anew)
   near.floor.onBeforeRender = (r, sc, cam) => { _e.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(_i.copy(G.matrixWorld).invert()); const u = near.sides, t = U.uTurn.value, a = (x, d) => ((Math.atan2(x - _e.x, -_e.z) / (2 * PI) * 32 - d * 32 / 360) % 32 + 32) % 32; u.x = a(-.55, t.x); u.y = a(.55, t.y); };   // (from which side their picture in the floor is seen)
   // how far the roof has parted on the way through it: [from where to where a layer goes as the view comes down, lw], planting, slab, beams, ceiling; and how it closes again over one's head, the ceiling first
   const PART = [[1.34, .98], [1.24, .88], [1.14, .78], [1.12, .76]], SHUT = [.40, .10];

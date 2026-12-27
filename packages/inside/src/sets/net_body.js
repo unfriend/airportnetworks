@@ -5,13 +5,11 @@ SETS.net_body = function (K) {
   const { THREE } = K, set = K.newSet('net_body'), L = TRIP.level(set, SETS.net_body.world), D = NETDATA.body, U = NETKIT.uni(), N = 8, fig = {}, uOn = { value: new Float32Array(D.links.length) }, uLit = { value: new Float32Array(D.organs.length) };
   const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => Math.hypot(a[0], a[1], a[2]), mm = p => p.map(v => v / 1000);
   const BLUE = '#2a5eff', RED = '#ff2212', order = D.links.map((l, i) => i).sort((a, b) => Math.abs(D.links[b][2]) - Math.abs(D.links[a][2])), rank = []; order.forEach((l, i) => { rank[l] = i / (order.length - 1); });
-  const uLook = { value: new THREE.Vector2(0, 0) }, NEAR = 'uniform vec2 uLook; ', many = r => 1 + Math.round(8 * Math.abs(r));   // (uLook: x how far the bodies are of glass, y how far they stand open)
+  const uLook = { value: new THREE.Vector2(0, 0) }, LK = SETS.net_body.look, many = r => 1 + Math.round(8 * Math.abs(r));   // (uLook: x how far the bodies are of glass, y how far they stand open)
   const WIDE = { thyroid: .03, lungs: .075, heart: .065, liver: .085, spleen: .045, pancreas: .035, kidneys: .045, adrenal: .02, intestine: .10, marrow: .045, muscle: .07 };
   for (const w of ['w', 'm']) {
     const F = D[w], g = fig[w] = new THREE.Group(), all = D.links.reduce((s, l) => s + many(l[2]), 0), spots = []; D.organs.forEach((o, k) => F.at[o].forEach((p, c) => spots.push({ k, c, p: add(mm(p), F.out[o][c], .004), pull: 0 })));
-    const spot = (k, c) => spots.find(q => q.k === k && q.c === c), th = NETKIT.silk(set, all * N, U, { mid: true, sub: 5, dash: 4, sheen: .30, base: .5, lit: 1.0, uniforms: { uOn, uLook }, head: NEAR + 'uniform float uOn[' + D.links.length + '];',
-      // (what runs behind the glass is seen through it, a little fainter: it takes its depth from a hand's breadth nearer)
-      move: 'more = uOn[int(iMid.x * 255.0 + 0.5)]; { float fz = mix(A.z, B.z, k); more *= mix(0.40, 1.0, smoothstep(-0.10, 0.06, fz)); col *= mix(0.62, 1.12, smoothstep(-0.05, 0.13, fz)); }', last: 'D = P + V * ((0.16 * uLook.x + 0.05 * uLook.y) * sc);' });
+    const spot = (k, c) => spots.find(q => q.k === k && q.c === c), th = NETKIT.silk(set, all * N, U, { ...LK.silk, uniforms: { uOn, uLook } });
     let i = 0; F.links.forEach((l, k) => {
       const [ka, kb, r] = D.links[k], A = spot(ka, l.c[0]), B = spot(kb, l.c[1]), P = l.p.map(mm); A.pull += Math.abs(r); B.pull += Math.abs(r); P[0] = A.p; P[8] = B.p; const Q = NETKIT.through(P, N), long = Q.reduce((s, p, j) => (j ? s + len(sub(p, Q[j - 1])) : 0), 0), n = many(r);
       for (let h = 0; h < n; h++) {
@@ -24,7 +22,7 @@ SETS.net_body = function (K) {
     const gl = FX.glow(set, spots.length, { fall: 2.2, light: 1, order: 44, uniforms: { uLit, uNet: U.uNet }, head: 'uniform float uLit[' + D.organs.length + ']; uniform vec4 uNet;', move: 'light *= uLit[int(iPos.w)] * smoothstep(0.0, 1.0, uNet.x); r = fract(iPos.w) * 0.2;' });
     spots.forEach((q, j) => { gl.at.iPos.set([...add(q.p, F.out[D.organs[q.k]][q.c], -.024), q.k + WIDE[D.organs[q.k]] / .2], 4 * j); gl.at.iCol.set([255, 178, 132, 15], 4 * j); }); gl.material.depthTest = false;
     // the nodes, as large as the strength that meets in them
-    const top = Math.max(...spots.map(q => q.pull)), pe = NETKIT.pearls(set, spots.length, U, { key: .95, shine: .5, lit: .8, uniforms: { uLit, uLook }, head: NEAR + 'uniform float uLit[' + D.organs.length + '];', move: 'more = min(1.0, uLit[int(iAux.z * 255.0 + 0.5)]) * (1.0 - 0.2 * uLook.y); r *= uNetB.y;', last: 'D += F * ((0.165 * uLook.x + 0.055 * uLook.y) * length(W[0].xyz) + 0.6 * r);' });
+    const top = Math.max(...spots.map(q => q.pull)), pe = NETKIT.pearls(set, spots.length, U, { ...LK.pearls, uniforms: { uLit, uLook } });
     spots.forEach((q, j) => NETKIT.pearl(pe, j, q.p, q.pull ? .0044 + .0080 * Math.sqrt(q.pull / top) : .0036, FX.lin('#ffe3c2'), .6, .02 + .25 * (1 - q.pull / top), q.k, 0));
     g.add(gl, th, pe); L.g.add(g); set[w] = { th, gl, pe };
     // (close to one figure the other is out of sight: its drawings are left out)
@@ -88,3 +86,9 @@ SETS.net_body = function (K) {
   });
 };
 SETS.net_body.world = { unit: 1, at: [0, 0, 0], lw: [2.2, 1.6, -2.4, -2.6] };
+// how its threads and pearls are drawn: the arm's (net_limb.js) are drawn by the same two programs, so these are the same words. uOn: how much of each link, uLit: of each node; uLook: x, y how far before the body they take their depth
+// (what runs behind the glass is seen through it, a little fainter: it takes its depth from a hand's breadth nearer)
+SETS.net_body.look = {
+  silk: { mid: true, sub: 5, dash: 4, sheen: .30, base: .5, lit: 1.0, head: 'uniform vec2 uLook; uniform float uOn[' + NETDATA.body.links.length + '];', move: 'more = uOn[int(iMid.x * 255.0 + 0.5)]; { float fz = mix(A.z, B.z, k); more *= mix(0.40, 1.0, smoothstep(-0.10, 0.06, fz)); col *= mix(0.62, 1.12, smoothstep(-0.05, 0.13, fz)); }', last: 'D = P + V * ((0.16 * uLook.x + 0.05 * uLook.y) * sc);' },
+  pearls: { key: .95, shine: .5, lit: .8, head: 'uniform vec2 uLook; uniform float uLit[' + NETDATA.body.organs.length + '];', move: 'more = min(1.0, uLit[int(iAux.z * 255.0 + 0.5)]) * (1.0 - 0.2 * uLook.y); r *= uNetB.y;', last: 'D += F * ((0.165 * uLook.x + 0.055 * uLook.y) * length(W[0].xyz) + 0.6 * r);' },
+};

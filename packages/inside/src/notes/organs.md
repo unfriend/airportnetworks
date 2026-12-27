@@ -58,6 +58,6 @@ The placenta of the female atlas body is left out. No photograph is in the files
   scale, turn and shift in each figure. It is fetched after the first picture stands.
 - Graphics programs: four for all of it, there from the set's birth (the organs' skin, opened and in glass, `uGL`; the heart; the vessels; the lines: bones in glass and the outline a lifted
   organ leaves). A new look is a new number, not a new program: one costs a Quest 3 a tenth of a second and more.
-- The place an organ left is one quiet dark hollow: its own inside wall, 8 mm before the bed behind it (`hollow of the organ`; `meta.at.<organ>.hole`); in glass a faint outline.
+- The place an organ left is one quiet dark hollow: its own inside wall, 8 mm before the bed behind it, in a dark red-brown whatever the organ (`hollow of the organ`; `meta.at.<organ>.hole`); in glass a faint outline.
 - How an organ comes forward (`comes` in `sets/organs.js`): first up or down till all of it stands before the opening, then out through it, so that nothing goes through the wall. `RISE`, `UP` and
   `CLEAR` stand in `src/build.mjs` too: change both.

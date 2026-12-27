@@ -1177,7 +1177,7 @@ float d3Ball(vec3 d, vec3 N, float r, vec2 R) { vec3 a = d + N * r; d3Q = dot(a,
 void d3CapPost(float s, float isIn, vec3 P, inout vec3 L, inout Surf S) {
 
 
-float cutZ = uFarD - uNearD * gl_FragCoord.w / s; gl_FragDepth = max(gl_FragCoord.z, cutZ) + 2.6e-5 D3_YIELD;
+float cutZ = uFarD - uNearD * gl_FragCoord.w / s; gl_FragDepth = max(gl_FragCoord.z, cutZ) + 5.2e-4 * uNearD D3_YIELD;
 vec3 q = isIn > 0.0 ? P : vP; float r = dot(q, q);
 #ifdef D3_LEAVE
 float g = uGone * uGone, e = fwidth(dot(vP, vP)); if (isIn > 0.0) e = dot(abs(q.xz), d3Pw * 2.0);
@@ -1360,7 +1360,7 @@ gl_FragColor = vec4(c, 1.0);
  if(inside==='own')is('D3_OWNIN');
  if(cap&&(inside==='tube'||inside==='mixed'))is('D3_TAN');
  if(cap)d.D3_CUTK=inside==='own'||inside==='rod'||inside==='ring'?'1.0':'sc';
- if(cap)d.D3_YIELD=o.under?`+ ${(1.2e-5*o.under).toFixed(7)}`:'';
+ if(cap)d.D3_YIELD=o.under?`+ ${(2.4e-4*o.under).toFixed(7)} * uNearD`:'';
  const box=(g&&g.userData.box)||[[0,0,0],[1,1,1]],flat=[box[0].x!==undefined?box[0].toArray():box[0],box[1].x!==undefined?box[1].toArray():box[1]];
  const U=Object.assign({},u,{
  uBox0:v3(...flat[0]),uBox1:v3(...flat[1]),uThickMax:v1((g&&g.userData.thickMax)||1),uFoot:v3(flat[0][0]+flat[1][0]/2,flat[0][1],flat[0][2]+flat[1][2]/2),
@@ -2485,7 +2485,7 @@ float nucN(vec2 p) { float h = uH + uMid.y, s = dot(p, p) + h * h; return uLip.x
 float d3In(vec3 d, vec3 N) { vec2 p = vQ.xy + d.xz * uInv; float n = nucN(p); nucD = n * n; return clamp(1.0 + (4.2e-5 - nucD) / max(4.0 * uLip.y * abs(n) * dot(abs(p), d3Pw * uInv), 1e-12), 0.0, 1.0); }`;
 yield;const NUC_CUTBODY=`void d3Body(inout Surf s, vec3 L) {
 d3Cov *= d3Hz.y; d3Hz.y = 1.0;
-if (d3Cut > 0.5) { float k = clamp(nucD * vQ.z + vQ.w, 4e3 * nucD, 0.66); k -= vBake.z * max(0.0, 1.0 - 2.2e11 * (nucD - 2.6e-5) * (nucD - 2.6e-5)); s.alb = vec3(k * vec2(0.54, 0.40), k); s.wet = 0.0; s.glow = vec3(0.018, 0.013, 0.034); gl_FragDepth -= vBake.w; }
+if (d3Cut > 0.5) { float k = clamp(nucD * vQ.z + vQ.w, 4e3 * nucD, 0.66); k -= vBake.z * max(0.0, 1.0 - 2.2e11 * (nucD - 2.6e-5) * (nucD - 2.6e-5)); s.alb = vec3(k * vec2(0.54, 0.40), k); s.wet = 0.0; s.glow = vec3(0.018, 0.013, 0.034); gl_FragDepth -= 20.0 * uNearD * vBake.w; }
 else { if (uRoom > 0.5 && !gl_FrontFacing) discard;
 s.alb *= d3G.w; if (vKind.x > 1.5) { s.rough = 0.70; float h = uH + uMid.y, k = dot(vQ.xy, vQ.xy) + h * h; if (uLip.x + uLip.y * (k + k * vCol.a - 1.0) < -0.0066) discard; } }
 }`;
@@ -3138,9 +3138,9 @@ FX_HEAD
 void main() {
 highp vec3 q = vec3((position.x - 0.5) * uK.x, (0.5 - position.y) * uK.x, uHi.x + uHi.y * position.z), T = uBk * q; vUv = position.xy; vPit = 0.0;
 if (uOwn.z > 0.0) { highp vec2 o = (T.xz - uOwn.xy) / uOwn.zw; vPit = 1.0 - smoothstep(0.80, 1.10, dot(o, o)); T.y -= 34.0 * vPit; }
-CUT_MOVE
 vT = T;
 highp vec3 b = T * uBp; vUp = vec2(b.x / uK.y + 0.5, 0.5 - b.y / uK.y); b = T * uBc; vUc = vec2(b.x, b.y) / uWc;
+CUT_MOVE
 mat4 W = uSI * modelMatrix; highp vec3 P = (W * vec4(T, 1.0)).xyz; vV = fxEye() - P;
 vec4 c1 = fxClip(P); CUT_NIGH gl_Position = c1;
 }
@@ -3357,7 +3357,7 @@ highp vec3 P = vec3(${OWN} + (uOurT > 0.5 ? -m.y : m.x), 1.4 * smoothstep(0.0, 6
  root.position.set(F[0]-V.f[0],F[1]-V.f[1],F[2]-V.f[2]).multiplyScalar(1/w).applyQuaternion(q1);root.scale.setScalar(u);root.updateMatrixWorld(true);
  U.uRootW.value.copy(root.matrixWorld);U.uCI.value.copy(root.matrixWorld).invert();v.set(0,0,xr?2.8:3.6);if(root.parent)root.parent.localToWorld(v);v.applyMatrix4(U.uCI.value);e[0]=e.x=v.x;e[1]=e.y=v.y;e[2]=e.z=v.z;
  U.uPx.value=K.U.uPx.value*u;G.az=az;G.xr=xr;G.ar=DIVE.ar;G.linear=FX.u.uFin.value<.5;
- G.near=GL.camera.near/u;G.far=GL.camera.far/u;D3.apply(Z,V.t,G);
+ G.near=GL.camera.near;G.far=GL.camera.far;D3.apply(Z,V.t,G);
  if(up[CUT]&&V.lw<CUTS.FROM&&V.lw>CUTS.OFF){const h=CUTS.share(V.lw)*Math.min(1,(V.lw-CUTS.OFF)/.6),m=U.uMed.value,t=U.uTop.value;m.set(m.x+(.034-m.x)*h,m.y+(.0085-m.y)*h,m.z+(.0065-m.z)*h,m.w);t.set(t.x+(.030-t.x)*h,t.y+(.0075-t.y)*h,t.z+(.006-t.z)*h);}
  let any=false;DIVE_CHAIN.forEach((k,i)=>{const l=sets[k],x=up[k]&&k!=='lobule'&&!(k==='liver'&&V.lw<(DIVE.ar?CUTS.UNDER:CUTS.FULL)&&up[CUT])&&!(k==='cell'&&up[CUT]&&V.lw>CUTS.OWN)&&Z<LOG(2*u)+FROM&&diveOn(i,Z)&&!(V.lw<-6.39&&(k==='nucleus'||k==='cell')),c=Math.pow(10,l.L-Z);on[k]=x?1:0;l.group.scale.setScalar(c);l.f=c;if(l.mats)divePx(l,c*u);if(x){any=true;l.group.visible=true;l.update(P,V.t);(turned[k]=turned[k]||new THREE.Quaternion()).copy(l.group.quaternion);
  const p=l.group.position,y=Math.max(0,Math.min(1,(-6.24-V.lw)/.15));if(p.y!==l.sunk)l.flat=p.y;p.y=l.sunk=l.flat-y*y*3/u;}});

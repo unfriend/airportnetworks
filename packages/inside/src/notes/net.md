@@ -10,9 +10,10 @@
 | `sets/net_body.js` | the body: 11 organs, 25 links, in both figures: strings that run from organ to organ (their ways: `models/net_ways.mjs`; where on each organ they end: `models/net_body.py`), and every organ's name on the nearer figure |
 | `sets/net_cells.js` | the liver's tissue: 110 real cells on their slice, laid on our lobule like a glass slide |
 | `sets/net_map.js`, `net_nose.js` | the proteins of a cell, in the airway cell and in the liver's; `data/net_map.bin`: `models/net_map.mjs` |
-| `sets/net_small.js`, `net_heart.js`, `net_nose.js`, `net_syn.js`, `net_arm.js`, `net_end.js` | the machines: a few proteins with their names on the real thing (the synapse's follow the bent line of its gap; the arm's and the nerve ending's are written and hang once `mu_rods` and `mu_gap` are there; the gene's hangs in `wings/liver.js`) |
+| `sets/net_small.js`, `net_heart.js`, `net_nose.js`, `net_syn.js`, `net_arm.js`, `net_end.js` | the machines: a few proteins with their names on the real thing (the synapse's follow the bent line of its gap, the nerve ending's the skin as `mu_gap.js` bends it: `SETS.mu_gap.bend`; the gene's hangs in `wings/liver.js`). Names never meet, at rest nor when the muscle is shortest, and are fitted as one sees them (`eye`: the picture's right and up in the machine's frame) |
 | `sets/net_touch.js` | the nerve cell's touch points and the ways from them to its body |
-| `net_unit.js` | one motor nerve cell's fibres among its neighbours'; hangs once `mu_cut` is there and says where its fibres end |
+| `sets/net_limb.js` | the hall's: which nerve moves which muscle at the elbow, and which pull against each other, on the arm of the figure that stands there (`models/net_limb.json`) |
+| `sets/net_unit.js` | one motor nerve cell's fibres among its neighbours', on the cut across the muscle (`models/net_unit.py` reads where the fibres end in `data/mu_cut.bin` and writes `net_unit.json`) |
 | `test-net.mjs` | all of it that can be asked without a picture |
 
 ## Measured, and ours
@@ -22,7 +23,12 @@
   The picture of the slice is `topo3d`'s painting from the cells' places, no photograph. No type of cell is named (the classifier has a class "cancer cell", and errs).
 - **Proteins.** Links: Menche and others, Science 347, 1257601 (2015), those that are contacts (regulatory-only links are not asked). Addresses: Human Protein Atlas. 99,479 contacts between two proteins with an address, 2,211 of them
   of a protein with itself: 97,268 pairs. 900 are drawn: the best attested, nobody with more than nine. Ours: where in its room a protein stands. Held by the flu: IntAct, by way of `packages/infection`.
-- **Machines.** Who belongs to one, and where in it: `models/net_small.json`, a source for each. Every contact among them in the map is drawn, none is added (the test holds it). Ours: the spot in the room.
+- **Machines.** Who belongs to one, and where in it: `models/net_small.json`, a source for each. Heart, gate, gene and synapse: every contact among them in the map is drawn, none is added (the test holds it). Ours: the spot in the room.
+- **The arm's threads and the nerve's end.** The map knows only about half of these links, so each stands in `net_small.json` with its own source, read on 27 December 2026: UniProt (CC BY 4.0: what an entry says
+  its protein binds, with its papers), Complex Portal (CC0: who is a part of what) or one paper by its PubMed number. Left out where a source did not say it: agrin to MUSK itself (it goes through LRP4), pairs of the receptor's ring that do not touch.
+  None of it from the authors of the muscle stories; no patients, no variants, no word on a disease.
+- **The elbow.** 4 muscles, 2 nerves: six reviews in StatPearls, by PubMed number in `net_limb.json`. Ours: the ways. Left out: the small muscles at the elbow, and that the brachialis gets a little from the radial nerve too.
+- **One nerve cell's fibres.** 209: the mean in the biceps, Gath and Stålberg, 1981 (PubMed 7262230). Scattered as such units are, none beside another. Ours: which fibres, and the branches, lifted out over the cut to be seen.
 - **Nerve cell.** Cell, touch points, ways: H01, Shapson-Coe and others, Science 2024, CC BY 4.0 (`packages/cdk5live/data/neuron.bin`). Ours: that the ways are drawn as threads.
 
 ## How it is drawn

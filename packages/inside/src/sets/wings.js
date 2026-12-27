@@ -95,6 +95,13 @@ const WINGS = (() => {
       if (!fine && x) { S.bindTexture(T, x); gl.generateMipmap(T); yield 1e6; }
     } finally { for (const f of F) gl.deleteFramebuffer(f); if (via) { S.unbindTexture(); gl.deleteTexture(via); } }
   }
+  // a decoded picture that is on the card is let go of here: the browser keeps its points beside the card's (190 MB of them with two wings open) and only clears them up when it thinks of it, which on a headset is too late.
+  // What stands in its place still says how large it is (a level reads that for its smaller copies). The slopes' pictures (.nrm) stay: the nucleus of The way down is worked out from them where there is no Worker
+  const shut = t => { if (typeof ImageBitmap === 'undefined' || !t.image || /\.nrm$/.test(t.name || '')) return; const one = b => { if (!(b instanceof ImageBitmap)) return b; const o = { width: b.width, height: b.height, complete: false, sent: true }; b.close(); return o; }, im = t.image;
+    if (Array.isArray(im) ? im.some(b => b instanceof ImageBitmap) : im instanceof ImageBitmap) t.image = Array.isArray(im) ? im.map(one) : one(im); };
+  // (all that went to the card, by whatever way: looked over when something new has and nothing is on its way)
+  let looked = 0;
+  function shutSent(all) { const S = SEND.seen, P = GL.renderer.properties; if (!all && (S.size === looked || SEND.q.length)) return; looked = S.size; for (const t of S) if (t && t.isTexture && t.image && (all || (t.version > 0 && P.get(t).__version === t.version))) shut(t); }
   const picNow = (t, wing) => { if (!SEND.seen.has(t)) { SEND.seen.add(t); const g = sendPic(t); g.called = 'a picture a level asked for'; g.wing = wing; SEND.q.push(g); t.userData.sending = g; } if (SEND.q.includes(t.userData.sending)) return false; delete t.userData.sending; return true; };
   function picsOf(root) {
     const one = v => { if (!v || !v.isTexture || SEND.seen.has(v)) return; if (v.version > 0 && v.image && !v.isRenderTargetTexture) { SEND.seen.add(v); const im = [].concat(v.image)[0], g = sendPic(v); g.called = `a picture of ${im.width} x ${im.height}`; SEND.q.push(g); } };
@@ -163,20 +170,32 @@ const WINGS = (() => {
   const run = (w, q) => { if (!w.broke) try { w.W.drive(q); } catch (e) { w.broke = e; } };   // (what throws there would throw in every frame: seen to at the next step)
   // something of it went wrong: all of it is put away and said; the first time it is tried once more by itself, after that only when a person asks (again)
   function lose(w, e) { console.error(e); const m = String(e.message || e), n = (w.tries || 0) + 1; drop(w); w.tries = n; w.fail = m; clearTimeout(w.later); if (n < 2) w.later = setTimeout(() => { if (!LOAD.gone && w.fail === m) API.again(w.name); }, 2500); }
+  // (a picture on its way that is not wanted any more: what it had made for the copying goes too)
+  const quit = g => { if (g && g.return) try { g.return(); } catch (e) { /* in the middle of a strip */ } };
   function drop(w) {
-    if (w.apart) w.apart(); w.due = w.gifts = null; jobs.delete(w.name); for (const L of [SEND.q, SEND.ask, SEND.draw]) for (let i = L.length - 1; i >= 0; i--) if (L[i].wing === w.name) L.splice(i, 1);   // (nothing of it goes to the card any more)
+    if (w.apart) w.apart(); w.due = w.gifts = null; jobs.delete(w.name); for (const L of [SEND.q, SEND.ask, SEND.draw]) for (let i = L.length - 1; i >= 0; i--) if (L[i].wing === w.name) quit(L.splice(i, 1)[0]);   // (nothing of it goes to the card any more)
     w.broke = null; if (!w.W) { w.fail = ''; return; }
     // (userData.alt too: a second look that waits has its program already, and three.js keeps every material with a program, and all it hangs on, until it is disposed: 48 MB of the liver at every visit)
     const keep = new Set(), all = new Set(), eat = (root, into) => root.traverse(o => { if (o.geometry) into.add(o.geometry); for (const t of o.userData.pics || []) into.add(t); for (const m of [].concat(o.material || [], o.userData.alt || [])) { into.add(m); if (m.map) into.add(m.map); for (const k in m.uniforms || {}) { const v = (m.uniforms[k] || 0).value; if (v && v.isTexture) into.add(v); } } }), ids = w.parts.map(k => w.name + ':' + k);
     for (const k of w.parts) if (w.up[k]) { eat(w.up[k].group, all); eat(spares(w.up[k]), all); } for (const s of w.half) { eat(s.group, all); eat(spares(s), all); if (s.group.parent) s.group.parent.remove(s.group); } w.half.clear(); for (const id of ids) { const s = GL.sets[id], i = SET_ORDER.indexOf(id); if (i >= 0) SET_ORDER.splice(i, 1); if (s && !w.W.root) GL.world.remove(s.group); delete GL.sets[id]; } if (w.W.root) { eat(w.W.root, all); GL.world.remove(w.W.root); } wingLabels(w.name); eat(GL.scene, keep); for (const x of w.sent) all.add(x); w.sent.clear();
     // (and nothing of it stays in the list of what has been sent: the numbers themselves hang on it)
-    const had = new Set(), stay = new Set(); for (const g of keep) if (g.isBufferGeometry) buffersOf(g, stay); for (const x of all) if (!keep.has(x)) { if (x.isBufferGeometry) buffersOf(x, had); forget(x); } for (const a of stay) had.delete(a); shed(had); if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); w.W = null; w.up = {}; w.size = Math.max(w.size || 0, w.mb); w.mb = 0; w.fail = ''; jobs.delete(w.name);
+    const had = new Set(), stay = new Set(); for (const g of keep) if (g.isBufferGeometry) buffersOf(g, stay); for (const x of all) if (!keep.has(x)) { if (x.isBufferGeometry) buffersOf(x, had); if (x.isTexture) shut(x); forget(x); } for (const a of stay) had.delete(a); shed(had); if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); w.W = null; w.up = {}; w.size = Math.max(w.size || 0, w.mb); w.mb = 0; w.fail = ''; jobs.delete(w.name);
+  }
+  // (the graphics card lost and given back, as in a headset after a long sleep: three.js sends everything once more, but a picture let go of has no bytes. The wings are put away and come anew, behind the dark; the trunk's own are read out of their files again)
+  async function anew() {
+    for (const w of list) if (w.W) drop(w); looked = 0; BODY.unmet = true; for (const id in GL.sets) if (GL.sets[id].again) GL.sets[id].again(); const all = new Set(), pic = t => { if (t && t.isTexture && t.image && t.image.sent) all.add(t); };
+    GL.scene.traverse(o => { for (const m of [].concat(o.material || [], o.userData.alt || [])) { pic(m.map); for (const k in m.uniforms || {}) pic((m.uniforms[k] || 0).value); } for (const t of o.userData.pics || []) pic(t); });
+    for (const t of all) try {
+      const [n, k] = (t.name || '').split('/'), f = k ? MODELS.get(n) : null, at = f && f.head && f.head.images[k]; if (!at) { console.warn('inside: a picture that cannot be had again: ' + (t.name || t.uuid)); continue; }
+      const ab = f.ab || await fetch(HOST.pkgUrl('inside', 'data/' + n + '.bin')).then(r => r.arrayBuffer()), z = new Uint8Array(ab, 0, 2), raw = z[0] === 0x1f && z[1] === 0x8b ? await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : ab;
+      const b = await createImageBitmap(new Blob([new Uint8Array(raw, f.base + at[0], at[1])], { type: at[2] }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (LOAD.gone) { b.close(); return; } t.image = b; t.needsUpdate = true; looked = 0;
+    } catch (e) { console.warn('inside: a picture after the card was lost', e); }
   }
   const LINK = { now: null, soft: false, order: null, head: 0 }, eyes = new Float64Array(6);
   // how fast the head turns and moves (degrees a second; a hand's breadth a second counts as eight)
   function headOf(dt) { const e = GL.camera.matrixWorld.elements; let a = 0, b = 0; for (let i = 0; i < 3; i++) { a += (e[8 + i] - eyes[i]) ** 2; b += (e[12 + i] - eyes[3 + i]) ** 2; eyes[i] = e[8 + i]; eyes[3 + i] = e[12 + i]; } const v = (57.3 * Math.sqrt(a) + 80 * Math.sqrt(b)) / Math.max(dt, .004); return LINK.head += (Math.min(v, 200) - LINK.head) * (v > LINK.head ? .5 : .08); }
   const API = {
-    on, PLACE, OUT, view, BIG, get plan() { return plan; }, get work() { return !!plan && plan.rank < 10; },   // (work: something the view needs is still missing)
+    anew, on, PLACE, OUT, view, BIG, get plan() { return plan; }, get work() { return !!plan && plan.rank < 10; },   // (work: something the view needs is still missing)
     // an organ pointed at, or whose name is: its wing is begun, before anybody asks for it
     fore(organ) { if (PLACE[organ]) view.hint = organ; },
     step(dt, xr, waits, dark) {
@@ -189,7 +208,7 @@ const WINGS = (() => {
         headOf(dt); LINK.now = n; LINK.soft = rest > .35 && !waits && t0 - V.turned > 500 && V.lw > -1.05 && V.lw < .5; LINK.order = turnsOf(PLACE[V.hint || V.organ] || ''); if (LINKS.step(LINK)) return;
         const o = owed(); if (o && !n && (waits || LINK.soft)) { ownJob = ownJob || sendOwn(o); const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try { if (SEND.q.length) sendTurn(5e5); else if (ownJob.next().done) ownJob = null; } catch (e) { console.error(e); o.done = true; ownJob = null; } finally { TURN.end = Infinity; PACE.ms = was; } STALLS.did(API.at + (API.it ? ': ' + API.it : ''), t0); API.it = ''; return; }
       }
-      const w = plan && plan.w, old = ORDER.drop(list, V, w); if (old) { const t1 = performance.now(); drop(old); STALLS.did(old.name + ' put away', t1); } if (!w) { stuck = 0; return; }
+      shutSent(); const w = plan && plan.w, old = ORDER.drop(list, V, w); if (old) { const t1 = performance.now(); drop(old); STALLS.did(old.name + ' put away', t1); } if (!w) { stuck = 0; return; }
       // (in a headset nothing is made while the view moves, but what it needs within three tenfolds: ten seconds at the usual speed)
       if (xr && fast && !waits && !dark && plan.rank > 3) return;
       // (what nobody has asked for yet comes softly in a headset: every second frame, and one thing at a time)
@@ -232,7 +251,14 @@ const WINGS = (() => {
         q.lw = O.lw - Math.log10(M.k); q.who = w.who; q.organ = d.organ; q.fork = V.organ === d.organ ? V.fork : ''; q.look = V.look; q.net = V.net; q.nets = V.nets; q.tip = V.tip || 0; q.ar = !!V.ar; q.netOn = V.netOn; q.xr = V.xr; q.end = V.end; q.t = w.t; q.dt = dt; run(w, q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
       }
     },
-    dispose() { LINKS.dispose(); makes.clear(); ownJob = null; for (const w of on.values()) { clearTimeout(w.later); clearTimeout(w.watch); if (w.apart) w.apart(); } for (const w of on.values()) if (w.W) { if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); } on.clear(); list.length = 0; jobs.clear(); },
+    dispose() { LINKS.dispose(); makes.clear(); ownJob = null;
+      // (the files' numbers, 200 MB of them with two wings open, are garbage from now on, but the browser clears up when it likes: another story would open beside them. So they are handed to nobody, which gives their room back at once.
+      // Only what hangs in our own sets: the shell's things, a body or a hand in the same scene, live on)
+      const room = new Set(), give = a => { const b = a && a.buffer; if (b instanceof ArrayBuffer && b.byteLength > 65536 && b.transfer) room.add(b); }, shape = g => { for (const k in g.attributes) give((g.attributes[k].data || g.attributes[k]).array); if (g.index) give(g.index.array); }, pic = t => { if (t && t.isTexture && t.image) give(t.image.data); };
+      for (const id in GL.sets) { const s = GL.sets[id]; for (const g of s.prime || []) shape(g); s.group.traverse(o => { if (o.geometry) shape(o.geometry); for (const m of [].concat(o.material || [], o.userData.alt || [])) { pic(m.map); for (const k in m.uniforms || {}) pic((m.uniforms[k] || 0).value); } for (const t of o.userData.pics || []) pic(t); }); }
+      for (const w of on.values()) { clearTimeout(w.later); clearTimeout(w.watch); try { drop(w); } catch (e) { console.warn(e); } }
+      // (the story's dispose lets go what hangs in the scene. What went to the card by itself, ahead of its first drawing, three.js knows of no owner for: seven hundred lists of numbers, 20 MB, at every opening. All that is still in the list of what was sent goes here)
+      const own = new Set(), rest = new Set(); for (const x of SEND.seen) if (x && (x.isBufferAttribute || x.isInterleavedBuffer)) own.add(x); else if (x && x.isTexture) rest.add(x); for (const id in GL.sets) for (const g of GL.sets[id].prime || []) rest.add(g); GL.scene.traverse(o => { if (o.isInstancedMesh || o.isBatchedMesh) rest.add(o); }); SEND.q.splice(0).forEach(quit); shutSent(true); for (const x of rest) x.dispose(); try { shed(own); } catch (e) { console.warn(e); } for (const h of [SEND.put, SEND.put2]) if (h) h.geometry.dispose(); Promise.resolve().then(() => { for (const b of room) try { if (!b.detached) b.transfer(0); } catch (e) { /* somebody else's: the browser sees to it */ } }); on.clear(); list.length = 0; jobs.clear(); },
   }, _d = [0, 0, 0];
   // (a place stands in the world as it is: the view is told in the world's own metres)
   function outdoors(w, S, V, dt) {

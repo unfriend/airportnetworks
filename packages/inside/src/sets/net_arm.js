@@ -2,4 +2,4 @@
 SETS.net_small = function (K) { return netSmallSet(K, SETS.net_small.with()); };
 SETS.net_small.with = () => ({ TRIP, net: 'arm', front: 90, world: SETS.net_small.world, pull: (t, lw) => 1300 * (1 - MU.beat(t, lw)[0]) });
 SETS.net_small.bits = function* (K) { return yield* netSmallSet.bits(K, SETS.net_small.with()); };
-SETS.net_small.world = Object.assign({}, SETS.mu_rods.world, { lw: [-5.0, -5.2, -6.7, -6.95] });
+SETS.net_small.world = Object.assign({}, SETS.mu_rods.world, { lw: [-5.65, -5.72, -6.9, -7.0] });
