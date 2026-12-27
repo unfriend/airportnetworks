@@ -17,7 +17,6 @@
     { "t": 0.3, "on": "panel", "what": "line", "line": "hall.title" },
     { "t": 0.3, "on": "panel", "what": "line", "line": "hall.lede" },
     { "t": 0.8, "on": "panel", "what": "line", "line": "hall.two" },
-    { "t": 1.4, "on": "panel", "what": "line", "line": "hall.out" },
     { "t": 1.8, "on": "panel", "what": "line", "line": "hall.go" },
     { "t": 2, "on": "panel", "what": "line", "line": "hall.credits" }
   ]
