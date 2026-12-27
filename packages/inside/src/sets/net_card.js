@@ -50,7 +50,7 @@ const NETCARD = (() => {
   }
   function more(sel, go) {
     const k = net(); if (!k) return []; const n = chosen(sel, k), R = [];
-    if (n) { const L = n.more.slice(0, 9); if (L.length > 1 && k !== 'organ' && k !== 'body') { if (n.all > L.length) R.push({ words: `${L.length} of the ${nf(n.all)}:` }); R.push({ n: 3, h: 74, items: L.map(([s, l]) => ({ id: 'mate:' + s, label: l, act: () => go(s) })) }); } R.push({ items: [{ id: 'mate:all', label: 'The whole network', act: () => go('') }] }); return R; }
+    if (n) { const L = n.more.slice(0, 9); if (L.length > 1 && k !== 'organ' && k !== 'body') { if (n.all > L.length) R.push({ words: `${L.length} of the ${nf(n.all)}:` }); R.push({ n: L.some(q => q[1].length > 12) ? 2 : 3, h: 74, items: L.map(([s, l]) => ({ id: 'mate:' + s, label: l, act: () => go(s) })) }); } R.push({ items: [{ id: 'mate:all', label: 'The whole network', act: () => go('') }] }); return R; }
     const f = FACTS[k] && FACTS[k](); if (!f) return R;
     if (k === 'routes') R.push({ items: [{ id: 'towers', label: 'Airports as towers', on: sel === 'air:^', act: () => go(sel === 'air:^' ? '' : 'air:^') }] });
     if (k === 'map' && NETSHOW.at.at === 'nose') R.push({ items: [{ id: 'flu', label: 'What the flu holds on to', on: sel === 'flu', act: () => go(sel === 'flu' ? '' : 'flu') }] });

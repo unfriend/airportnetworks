@@ -4,6 +4,7 @@
 //     world: as every level's, unit 1e-9: the machine's frame (models/net_small.mjs).   pull(t, lw): how far the discs have come nearer to the middle line than they lie in the data, nm (heart, arm).
 //     bend(x, y, z): where a place of the machine's frame lies on the real thing, where that is not straight (the gap between two nerve cells)
 //     eye: the picture's right and up in the machine's frame, where one does not look at it straight on (or the machine's own: netdata.js): the names are fitted there
+//     big: how much larger its names are drawn than at the focus, since it lies behind that (names keep their size to the eye)
 //     front: nm by which the net is drawn before what covers it (a gate's rim, a rod's torn edge)
 //   net_sel '<net>:<name>'     one of them, with those it is joined to
 const NET_ROOMS = {
@@ -42,7 +43,7 @@ netSmallSet.bits = function* (K, o) {
     put[j] = l; put[j + 1] = r; put[j + 2] = lo; put[j + 3] = hi; put[j + 4] = mine; laid++; return true;
   }
   function fit(vu, free) {
-    fitted = vu; laid = 0; swing = 0; if (o.pull) { const lw = Math.log10(vu * (o.world.unit || 1e-9)); for (let t = 0; t < 12; t += .1) swing = Math.max(swing, o.pull(t, lw)); } const h = high * vu;
+    fitted = vu; laid = 0; swing = 0; if (o.pull) { const lw = Math.log10(vu * (o.world.unit || 1e-9)); for (let t = 0; t < 12; t += .1) swing = Math.max(swing, o.pull(t, lw)); } const h = high * vu * (o.big || 1);
     for (let o1 = first >= 0 ? -1 : 0; o1 < n; o1++) {
       const i = o1 < 0 ? first : order[o1]; if (o1 >= 0 && i === first) continue; const l = light(i), pref = flat[2 * i] < axis - (half || o.eye ? 0 : .25 * far) ? -1 : 1; want[i] = 0; if (free) side[i] = pref; if (l < .2) continue;
       if (fits(i, side[i], h)) want[i] = l; else if (free) for (const s of [-pref, 2, -2]) if (fits(i, s, h)) { side[i] = s; want[i] = l; break; }

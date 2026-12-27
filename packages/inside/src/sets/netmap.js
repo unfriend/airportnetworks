@@ -33,7 +33,7 @@ const NETMAP = (() => {
     limb: { label: 'what moves the elbow', best: -.6, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.82, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.1 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
     map: { label: 'the proteins of a cell', best: -4.7 },
     gate: { label: 'the gate of the nucleus', best: -6.55, from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.3, from: -7.0 }, synapse: { label: 'the synapse', best: -6.65, from: -6.4 },
-    ending: { label: 'the nerve\'s ending', best: -6.2, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.8, from: -5.55 }, heart: { label: 'the heart\'s engine', best: -5.78, from: -5.6 },
+    ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.8, from: -5.55 }, heart: { label: 'the heart\'s engine', best: -5.78, from: -5.6 },
   };
   const RULE = {
     liver: { organ: 'organ', tissue: 'cells', cell: 'map', machine: 'gene' },

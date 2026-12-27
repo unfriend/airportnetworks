@@ -1617,7 +1617,7 @@ const NETMAP=(()=>{
  limb:{label:'what moves the elbow',best:-.6,till:-1.05},cells:{label:'the liver\'s cells',best:-3.82,from:-3.15},unit:{label:'one nerve cell and its fibres',best:-2.1},touch:{label:'the nerve cell\'s touch points',best:-2.95,from:-2.55},
  map:{label:'the proteins of a cell',best:-4.7},
  gate:{label:'the gate of the nucleus',best:-6.55,from:-6.2},gene:{label:'the start of the albumin gene',best:-7.3,from:-7.0},synapse:{label:'the synapse',best:-6.65,from:-6.4},
- ending:{label:'the nerve\'s ending',best:-6.2,from:-5.85},arm:{label:'the muscle\'s engine',best:-5.8,from:-5.55},heart:{label:'the heart\'s engine',best:-5.78,from:-5.6},
+ ending:{label:'the nerve\'s ending',best:-6.35,from:-5.85},arm:{label:'the muscle\'s engine',best:-5.8,from:-5.55},heart:{label:'the heart\'s engine',best:-5.78,from:-5.6},
  };
  const RULE={
  liver:{organ:'organ',tissue:'cells',cell:'map',machine:'gene'},
@@ -2129,7 +2129,7 @@ netSmallSet.bits=function*(K,o){
  put[j]=l;put[j+1]=r;put[j+2]=lo;put[j+3]=hi;put[j+4]=mine;laid++;return true;
  }
  function fit(vu,free){
- fitted=vu;laid=0;swing=0;if(o.pull){const lw=Math.log10(vu*(o.world.unit||1e-9));for(let t=0;t<12;t+=.1)swing=Math.max(swing,o.pull(t,lw));}const h=high*vu;
+ fitted=vu;laid=0;swing=0;if(o.pull){const lw=Math.log10(vu*(o.world.unit||1e-9));for(let t=0;t<12;t+=.1)swing=Math.max(swing,o.pull(t,lw));}const h=high*vu*(o.big||1);
  for(let o1=first>=0?-1:0;o1<n;o1++){
  const i=o1<0?first:order[o1];if(o1>=0&&i===first)continue;const l=light(i),pref=flat[2*i]<axis-(half||o.eye?0:.25*far)?-1:1;want[i]=0;if(free)side[i]=pref;if(l<.2)continue;
  if(fits(i,side[i],h))want[i]=l;else if(free)for(const s of[-pref,2,-2])if(fits(i,s,h)){side[i]=s;want[i]=l;break;}
@@ -2192,7 +2192,7 @@ const NETCARD=(()=>{
  }
  function more(sel,go){
  const k=net();if(!k)return[];const n=chosen(sel,k),R=[];
- if(n){const L=n.more.slice(0,9);if(L.length>1&&k!=='organ'&&k!=='body'){if(n.all>L.length)R.push({words:`${L.length} of the ${nf(n.all)}:`});R.push({n:3,h:74,items:L.map(([s,l])=>({id:'mate:'+s,label:l,act:()=>go(s)}))});}R.push({items:[{id:'mate:all',label:'The whole network',act:()=>go('')}]});return R;}
+ if(n){const L=n.more.slice(0,9);if(L.length>1&&k!=='organ'&&k!=='body'){if(n.all>L.length)R.push({words:`${L.length} of the ${nf(n.all)}:`});R.push({n:L.some(q=>q[1].length>12)?2:3,h:74,items:L.map(([s,l])=>({id:'mate:'+s,label:l,act:()=>go(s)}))});}R.push({items:[{id:'mate:all',label:'The whole network',act:()=>go('')}]});return R;}
  const f=FACTS[k]&&FACTS[k]();if(!f)return R;
  if(k==='routes')R.push({items:[{id:'towers',label:'Airports as towers',on:sel==='air:^',act:()=>go(sel==='air:^'?'':'air:^')}]});
  if(k==='map'&&NETSHOW.at.at==='nose')R.push({items:[{id:'flu',label:'What the flu holds on to',on:sel==='flu',act:()=>go(sel==='flu'?'':'flu')}]});
@@ -2300,12 +2300,13 @@ SETS.net_limb=inSlices(function*(K){
  const pe=NETKIT.pearls(set,n,U,{...LK.pearls,uniforms:{uLit,uLook}});yield*inTurn(D.nodes,function*(q,j){NETKIT.pearl(pe,j,at[j],q[3]==='nerve'? .0062:.0098,FX.lin(TINT[q[3]]),.55,.05+.08*j,j,0)});
  g.add(th,pe);L.g.add(g);set[w]={th,pe,at};
  }if(late())yield;
- const say=NETKIT.names(set,NETDATA.body.organs.length,U,{cols:2,lines:NETDATA.body.organs.length});if(late())yield;const now=D.nodes.map((q,k)=>({k,c:[0,0,0],x:0,y:0,s:1}));if(late())yield;const ys=[];if(late())yield;const C=[[],[]];if(late())yield;set.group.add(say);if(late())yield;let key='';if(late())yield;
+ const say=NETKIT.names(set,NETDATA.body.organs.length,U,{cols:2,lines:NETDATA.body.organs.length});if(late())yield;const now=D.nodes.map((q,k)=>({k,c:[0,0,0],x:0,y:0,s:1}));if(late())yield;const ys=[];if(late())yield;const C=[[],[]];if(late())yield;const _e=new THREE.Vector3();if(late())yield;set.group.add(say);if(late())yield;let key='';if(late())yield;
  const seenAt=(r,p,o)=>{const a=r.turn*Math.PI/180,s=Math.sin(a),c=Math.cos(a);o[0]=r.x+p[0]*c+p[2]*s;o[1]=r.y+p[1];o[2]=r.z-p[0]*s+p[2]*c;return NAMES.seen(o,o);};if(late())yield;const lit=new Float32Array(n);if(late())yield;
  function tell(w,sel){
  const r=ROOT[w],at=set[w].at,zs=NETKIT.seat();let zn=-9;for(const q of now){seenAt(r,at[q.k],q.c);zn=Math.max(zn,q.c[2]);}zn=Math.min(zs-1.2,zn+.05);const mid=(now[2].c[0]+now[5].c[0])/2,is=w+sel+now.map(q=>+(q.c[0]>=mid)).join('');
  if(is!==key){key=is;C[0].length=C[1].length=0;for(const q of now){const j=+(D.nodes[q.k][0]==='mc'||D.nodes[q.k][0]==='bi'||(D.nodes[q.k][0]==='br'));q.s=j?1:-1;C[j].push(q);}for(const c of C)c.sort((a,b)=>a.c[1]-b.c[1]);say.say(now.map(q=>[D.nodes[q.k][1],q.c,0,q.s,1]));say.none(0);}
- const gap=NETKIT.room(say.uName.x,zs-zn,1.12);for(const q of now){const f=(zs-zn)/Math.max(.3,zs-q.c[2]);q.x=q.c[0]*f+q.s*((D.nodes[q.k][3]==='nerve'? .0075:.012)*U.uNetB.value.y/Math.pow(10,TRIP.own.lw)+.25*say.uName.x);q.y=q.c[1]*f;}
+ const gap=NETKIT.room(say.uName.x,zs-zn,1.12);for(const q of now){const f=(zs-zn)/Math.max(.3,zs-q.c[2]);q.x=q.c[0]*f+q.s*((D.nodes[q.k][3]==='nerve'? .0075:.012)*U.uNetB.value.y/Math.pow(10,TRIP.own.lw)+.25*say.uName.x);q.y=q.c[1]*f;
+ if(!TRIP.view.xr){const nx=x=>_e.set(x,q.y,zn).applyMatrix4(set.group.matrixWorld).project(GL.camera).x,e1=q.x+q.s*.50*D.nodes[q.k][1].length*say.uName.x*Math.max(.35,Math.min(1.2,(zs-zn)/3.6)),x0=nx(e1),k1=(nx(e1+.1)-x0)/.1,over=Math.abs(x0)-.97;if(over>0&&x0*q.s>0&&k1>0)q.x-=q.s*over/k1;}}
  C.forEach(c=>{c.forEach((q,i)=>{ys[i]=q.y;});ys.length=c.length;NETKIT.apart(ys,gap);c.forEach((q,i)=>{q.y=ys[i];});});
  now.forEach((q,i)=>{const j=4*(say.base+i),A=say.at.iPos,f=lit[q.k];A[j]=q.x;A[j+1]=q.y;A[j+2]=zn;say.at.iAux[j+1]=Math.round(255*(.35+.65*f));});say.visible=true;say.sent('iPos','iAux');
  }

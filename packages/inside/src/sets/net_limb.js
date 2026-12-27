@@ -19,12 +19,14 @@ SETS.net_limb = function (K) {
     g.add(th, pe); L.g.add(g); set[w] = { th, pe, at };
   }
   // the names, beside their nodes, in the picture's own plane: what lies on the arm's inner side to its left or right as one sees it, and none on another
-  const say = NETKIT.names(set, NETDATA.body.organs.length, U, { cols: 2, lines: NETDATA.body.organs.length }), now = D.nodes.map((q, k) => ({ k, c: [0, 0, 0], x: 0, y: 0, s: 1 })), ys = [], C = [[], []]; set.group.add(say); let key = '';
+  const say = NETKIT.names(set, NETDATA.body.organs.length, U, { cols: 2, lines: NETDATA.body.organs.length }), now = D.nodes.map((q, k) => ({ k, c: [0, 0, 0], x: 0, y: 0, s: 1 })), ys = [], C = [[], []], _e = new THREE.Vector3(); set.group.add(say); let key = '';
   const seenAt = (r, p, o) => { const a = r.turn * Math.PI / 180, s = Math.sin(a), c = Math.cos(a); o[0] = r.x + p[0] * c + p[2] * s; o[1] = r.y + p[1]; o[2] = r.z - p[0] * s + p[2] * c; return NAMES.seen(o, o); }, lit = new Float32Array(n);
   function tell(w, sel) {
     const r = ROOT[w], at = set[w].at, zs = NETKIT.seat(); let zn = -9; for (const q of now) { seenAt(r, at[q.k], q.c); zn = Math.max(zn, q.c[2]); } zn = Math.min(zs - 1.2, zn + .05); const mid = (now[2].c[0] + now[5].c[0]) / 2, is = w + sel + now.map(q => +(q.c[0] >= mid)).join('');
     if (is !== key) { key = is; C[0].length = C[1].length = 0; for (const q of now) { const j = +(D.nodes[q.k][0] === 'mc' || D.nodes[q.k][0] === 'bi' || (D.nodes[q.k][0] === 'br')); q.s = j ? 1 : -1; C[j].push(q); } for (const c of C) c.sort((a, b) => a.c[1] - b.c[1]); say.say(now.map(q => [D.nodes[q.k][1], q.c, 0, q.s, 1])); say.none(0); }
-    const gap = NETKIT.room(say.uName.x, zs - zn, 1.12); for (const q of now) { const f = (zs - zn) / Math.max(.3, zs - q.c[2]); q.x = q.c[0] * f + q.s * ((D.nodes[q.k][3] === 'nerve' ? .0075 : .012) * U.uNetB.value.y / Math.pow(10, TRIP.own.lw) + .25 * say.uName.x); q.y = q.c[1] * f; }
+    const gap = NETKIT.room(say.uName.x, zs - zn, 1.12); for (const q of now) { const f = (zs - zn) / Math.max(.3, zs - q.c[2]); q.x = q.c[0] * f + q.s * ((D.nodes[q.k][3] === 'nerve' ? .0075 : .012) * U.uNetB.value.y / Math.pow(10, TRIP.own.lw) + .25 * say.uName.x); q.y = q.c[1] * f;
+      // (on a narrow page a long name comes in as far as it must)
+      if (!TRIP.view.xr) { const nx = x => _e.set(x, q.y, zn).applyMatrix4(set.group.matrixWorld).project(GL.camera).x, e1 = q.x + q.s * .50 * D.nodes[q.k][1].length * say.uName.x * Math.max(.35, Math.min(1.2, (zs - zn) / 3.6)), x0 = nx(e1), k1 = (nx(e1 + .1) - x0) / .1, over = Math.abs(x0) - .97; if (over > 0 && x0 * q.s > 0 && k1 > 0) q.x -= q.s * over / k1; } }
     C.forEach(c => { c.forEach((q, i) => { ys[i] = q.y; }); ys.length = c.length; NETKIT.apart(ys, gap); c.forEach((q, i) => { q.y = ys[i]; }); });
     now.forEach((q, i) => { const j = 4 * (say.base + i), A = say.at.iPos, f = lit[q.k]; A[j] = q.x; A[j + 1] = q.y; A[j + 2] = zn; say.at.iAux[j + 1] = Math.round(255 * (.35 + .65 * f)); }); say.visible = true; say.sent('iPos', 'iAux');
   }
