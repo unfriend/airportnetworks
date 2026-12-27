@@ -3118,7 +3118,7 @@ m.col = mix(m.col * (0.9 + t.y), vec3(0.66, 0.55, 0.42) * uDim, smoothstep(0.15,
  skin('skin',ball,W);yield;const mass=[];for(const k of['mass','mid','far','all']){const e=skin(k,inn,U);e.name='packed '+k;mass.push(e);yield;}
  const many=(name,k,g,tint,w=7,l=0,from=0,to=1e9,o={})=>{const p=A(k).subarray(w*from,Math.min(A(k).length,w*to)),n=p.length/w,e=MOL.crowd(set,MOL.geo('mol_nuc',name,l),n,o);for(let i=0;i<n;i++){const o=w*i;e.at.iPos.set([p[o],p[o+1],p[o+2],w>7?p[o+7]:1],4*i);e.at.iQuat.set(p.subarray(o+3,o+7),4*i);e.at.iTint.set(tint(i),4*i);}e.sent(n);e.most=n;e.name=name;g.add(e);all.push(e);return e;};
  const tone=(i,a)=>{const v=Math.sin(i*78.233)*43758.5453,k=1-a*(v-Math.floor(v));return[255*k,250*k,255*k,40];},puck=i=>{const c=tone(i,.3);c[3]=60;return c;},plain=()=>[255,255,255,0];
- const loose=[many('puck','pucks',inn,puck,7,0,0,60),many('puck','pucks',inn,puck,7,1,60,330),many('puck','pucks',inn,puck,7,2,330),many('cord','cords',inn,()=>[255,255,255,70],8)];yield;
+ const loose=[many('puck','pucks',inn,puck,7,0,0,60),many('puck','pucks',inn,puck,7,1,60,330),many('puck','pucks',inn,puck,7,2,330),many('cord','cords',inn,()=>[255,255,255,70],8),many('puck','pucks',inn,puck,7,2)];yield;
  const gates=[many('gate','gates',ball,plain,7,0,0,56),many('gate','gates',ball,plain,7,1,56,M.stay),many('gate','gates',ball,plain,7,1)],when=A('when');yield;
  const air={uFogK:{value:new THREE.Vector4(0,9,1,0)}},dusk=i=>{const c=tone(i,.25),at=A('mito'),d=Math.hypot(at[7*i],at[7*i+1],at[7*i+2]);c[3]=235*sm(5e3,1.8e4,d);return c;},sky=[many('mito','mito',out,dusk,7,0,0,3,{uniforms:air}),many('mito','mito',out,i=>dusk(i+3),7,1,3,9,{uniforms:air}),many('mito','mito',out,i=>dusk(i+9),7,2,9,1e9,{uniforms:air})];yield;
  {const g=MOL.geo('mol_nuc','tubes',0),e=MOL.crowd(set,g,1,{uniforms:air});e.at.iPos.set([0,0,0,1]);e.at.iQuat.set([0,0,0,1]);e.at.iTint.set([255,255,255,130]);e.sent(1);e.name='tubes';out.add(e);all.push(e);}yield;
@@ -3127,7 +3127,7 @@ m.col = mix(m.col * (0.9 + t.y), vec3(0.66, 0.55, 0.42) * uDim, smoothstep(0.15,
  L.put(S);const lw=L.lw;set.mood=mood(lw);const w=M.win[3]*sm(-5.16,-5.62,lw);f.uMelt.value=1;uOpen.value=w;
  ball.visible=lw>-7.0;inn.visible=w>.02&&lw>-7.8;{const c=lw>(o.xr()?-5.9:-5.76);mass[0].visible=!c;mass[1].visible=!c&&lw>-7.42;mass[2].visible=!c&&lw>-7.05;mass[3].visible=c;}
  {let n=0;while(n<when.length&&when[n]>w+.028)n++;const near=lw<-5.76;gates[2].geometry.instanceCount=M.stay+n;gates.forEach((e,i)=>{e.visible=lw<-4.75&&lw>-6.42&&near===(i<2);});}
- for(const e of loose){const n=Math.round(e.most*sm(-6.04,-6.32,lw)*(1-.6*sm(-6.7,-6.95,lw))*(1-sm(-7.35,-7.75,lw)));e.geometry.instanceCount=n;e.visible=n>0;}
+ loose.forEach((e,i)=>{const n=Math.round(e.most*sm(-6.04,-6.32,lw)*(1-.6*sm(-6.7,-6.95,lw))*(1-sm(-7.35,-7.75,lw)));e.geometry.instanceCount=n;e.visible=n>0&&(i===3||(i>3)===(lw>-6.33));});
  const over=o.xr()?sm(-5.95,-6.11,lw)*(1-sm(-6.28,-6.46,lw)):0;out.visible=over>0;{const n=5*over;air.uFogK.value.set(n,.11*over+Math.pow(-Math.log2(Math.max(over,.001)),2/3)/(6.5-n),1,0);}
  uTurn.value.setFromMatrix4(M4.makeRotationFromQuaternion(o.turn));
  const k=sm(-6.2,-6.55,lw)*(1-sm(-7.0,-7.4,lw)),g=sm(-5.5,-6.0,lw)*(1-sm(-6.8,-7.25,lw));U.uDim.value=.92-.36*k-.22*g;U.uCream.value=1-.55*sm(-6.5,-5.9,lw);W.uDim.value=1-.45*sm(-6.2,-6.6,lw);uGlow.value.set(2.3*g,1.5*g,.7*g,1/Math.pow(300+230*ln(-6.5,-5.9,lw),2));
