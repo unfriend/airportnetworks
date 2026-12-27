@@ -8,7 +8,7 @@ FLESH.rods = function (K, name, o) {
   // uB: length of a sarcomere (nm), thickness, the thin threads' glide, how far the colours have gone from the painted rod's to their own. uG: motors: how far they have grown, how many hold, time, how dark it is round the one.
   // uH: half the gap round the fall (nm), F, how close we are (0: a thread's beads are read from a picture, 1: worked out in every pixel), -
   // uW: how much the threads wave, how deep (nm) one still draws, whether the springs are drawn (they are 4 nm thick), time
-  const HEAD = 'uniform vec4 uB, uG, uH, uW; varying vec4 vR, vI; varying vec3 vSide, vFace; varying float vPool;\n', HEAD_P = `float pool(vec3 q) { vec3 d = (q - vec3(uH.y + 4.0, -14.0, 3.0)) * vec3(0.6, 1.0, 1.0); return mix(1.0, 0.13 + 0.87 * exp2(-dot(d, d) / 260.0), uG.w); }
+  const HEAD = 'uniform vec4 uB, uG, uH, uW; varying vec4 vR, vI; varying vec3 vSide, vFace; varying float vPool;\n', HEAD_P = `float pool(vec3 q) { vec3 d = (q - vec3(uH.y + 4.0, -14.0, 3.0)) * vec3(0.6, 1.0, 1.0); return mix(1.0, ${(o.low || .13).toFixed(2)} + ${(1 - (o.low || .13)).toFixed(2)} * exp2(-dot(d, d) / 260.0), uG.w); }
 `, C = { thin: '#6c86ab', thick: '#7a3427', bare: '#8e4030', head: ['#a9573f', '#b86d50', '#96493c'], titin: '#7c5a40', knot: '#5a4450' };
   // ---- a thread: shapes, no pixel of it ever left out, so that what lies behind another costs nothing (as strips cut in the pixel these were 7 of 16 ms on a Quest 3). A strip that faces you, bent where the thread waves, and at
   // each end the broken end's round face. position: how far along (0 to 1), across (-1 to 1); normal: how far out of its end (in the end's own half width), 1: a broken end's face. Far from the fall, plain strips
@@ -26,11 +26,12 @@ varying vec2 vCap; varying vec4 vTu;
     move: `float kd = mod(iR.y, 4.0), S = uB.x, r = kd < 0.5 ? 11.0 : kd < 1.5 ? 4.1 : kd < 2.5 ? 6.5 : 2.0, A0x = iR.x * 0.5 * S, x0 = A0x + iR.z, x1 = A0x + iR.w, id = iS.w / 255.0; vec2 seam = vec2(iR.y > 7.5 ? 1.0 : 0.0, iR.y > 3.5 && iR.y < 7.5 ? 1.0 : 0.0);
 if (kd > 2.5) { float e = 0.5 * S; if (iR.z < 0.0) x0 = A0x - e; else x1 = A0x + e; seam = vec2(1.0); }
 bool hero = abs(iS.x) < 2.0 && abs(iS.y) < 2.0; bool stem = kd < 0.5 && abs(iS.x + 26.0) < 2.0 && abs(iS.y) < 2.0;
+if (uH.x > 0.0 && hero) { float a9 = uH.y - uH.x, b9 = uH.y + uH.x; if (!(x0 < a9 && x1 > b9) && x0 < b9 && x1 > a9) { if (x0 < a9) x1 = a9; else if (x1 > b9) x0 = b9; else x1 = x0; } }     // (the measured thread takes its place there: a piece that ends within the gap gives way too, the arm's thread is of two)
 if (x1 - x0 < 6.0 || iS.y < -uW.y - 14.0 * fract(iS.w * 0.37)) on = 0.0; if (kd > 2.5 && uW.z < 0.5) on = 0.0;
 float along = mix(x0, x1, p.x), X9 = along - A0x, wv = kd < 1.5 && !hero ? uW.x * sway(along, id) * (kd < 0.5 ? 4.6 : 4.3) : 0.0;
 vR = vec4(X9, p.y, r, kd); vI = vec4(iS.z, id, iS.y, along); vPool = iS.x; if (uH.x > 0.0 && (hero || stem) && x0 < uH.y && x1 > uH.y) { float j9 = floor(p.x * 5.0 + 0.5), g9 = uH.x * (stem ? 1.1 : 1.0); along = j9 < 0.5 ? x0 : j9 < 2.5 ? uH.y - g9 : j9 < 4.5 ? uH.y + g9 : x1; if (j9 > 1.5 && j9 < 3.5) vR.y *= stem ? 0.45 : 0.0; X9 = along - A0x; vR.x = X9; vI.w = along; } vEnd = vec4(p.x > 0.5 ? 1.0 : -1.0, (p.x > 0.5 ? seam.y : seam.x) > 0.5 ? 0.0 : n.x, n.y, wv); vCap = vec2(0.0);
 float fl = 110.0 * smoothstep(220.0, 560.0, abs(iS.x)), dp = clamp(min(iS.z, fl - iS.y), 0.0, 400.0), op = 0.15 + 0.85 * exp(-max(dp - 18.0, 0.0) / 60.0); if (kd > 0.5 && kd < 2.5) op = mix(op, 0.32 + 0.68 * exp(-dp / 150.0), 1.0 - smoothstep(-40.0, 10.0, abs(X9) - 0.5 * S + 800.0)); vBake = vec4(op, op * op, 0.0, 0.0);
-float own = uB.w; vCol.rgb = kd < 0.5 ? mix(vec3(0.300, 0.052, 0.040), ${c3(C.thick)}, own) * (0.86 + 0.28 * id) : kd < 1.5 ? mix(vec3(0.350, 0.235, 0.255), ${c3(C.thin)}, own) * (0.88 + 0.24 * id) : kd < 2.5 ? mix(vec3(0.070, 0.012, 0.020), ${c3(C.knot)}, own) : mix(vec3(0.300, 0.140, 0.120), ${c3(C.titin)}, own);
+float own = uB.w; vCol.rgb = kd < 0.5 ? mix(vec3(0.300, 0.052, 0.040), ${c3(C.thick)}, own) * (0.86 + 0.28 * id) : kd < 1.5 ? mix(vec3(0.350, 0.235, 0.255), ${c3(C.thin)}, own) * (0.88 + 0.24 * id) : kd < 2.5 ? mix(vec3(0.070, 0.012, 0.020), ${c3(C.knot)}, own) : mix(vec3(0.300, 0.140, 0.120), ${c3(C.titin)}, own); if (stem) vCol.rgb *= 1.0 - 0.72 * uG.w;     // (the thread the one motor stands on: its own, finer one lies over it)
 vTu = kd < 0.5 ? vec4(X9 / 171.6 + floor(id * 12.0) / 12.0, 0.125, 0.119, 1.0) : kd < 1.5 ? vec4((X9 - uB.z) / 145.08 + id * 11.3, 0.375, 0.119, 1.0) : vec4(0.0);
 { float e1 = vEnd.y == 0.0 && (p.x > 0.5 ? seam.y : seam.x) > 0.5 ? 23.0 : p.x > 0.5 ? 31.0 : 17.0; vec2 off = hero ? vec2(0.0) : 7.0 * (fract(vec2(iS.w * 0.1373, iS.w * 0.0719 + iS.x * 0.311) * e1) - 0.5); p = vec3(along, (iS.xy + off) * uB.y); }`,
     last: `vec3 ax = normalize(A[0]), te = normalize(eye - vP); vSide = normalize(cross(ax, te)); vFace = cross(vSide, ax); if (dot(vFace, te) < 0.0) vFace = -vFace; float k = length(A[0]), c = dot(ax, te) * vEnd.x, ac = min(abs(c), 0.9), r9 = max(vR.z, 0.85 * length(eye - vP) / (uPx * projectionMatrix[1][1] * k)), ext = r9 * ac / sqrt(1.0 - ac * ac);
@@ -53,7 +54,7 @@ if (uH.z > 0.0) {     // (close by: every bead worked out)
 }
 if (kd < 0.5) m.col *= 1.0 - 0.60 * exp2(-x * x / 900.0);
 if (vCap.x > 0.5) { m.n = normalize(ax * sign(dot(ax, V)) + n0 * 0.35 * abs(vCap.y)); float g9 = texture2D(uTile, vec2(v, vCap.y) * 0.21 + vI.y * 71.0).b; m.col = plain * (0.95 + 0.5 * (g9 - 0.5)); m.open = op * 0.95; }
-m.open *= 0.50 + 0.50 * clamp(m.n.z * 0.7 + 0.3, 0.0, 1.0); if (uG.w > 0.0) { float pl = pool(vec3(vI.w, vPool, vI.z)); m.col *= pl; m.open *= mix(0.6, 1.0, pl); m.emi += vBk * (1.0 - pl) * 0.8; }
+m.open *= 0.50 + 0.50 * clamp(m.n.z * 0.7 + 0.3, 0.0, 1.0); if (uG.w > 0.0) { float pl = pool(vec3(vI.w, vPool, vI.z)); m.col *= pl; m.open *= mix(0.6, 1.0, pl); m.emi += vBk * (1.0 - pl) * ${o.low ? '0.97' : '0.8'}; }
 ` });
   const rods = gRs.map(rodsOf);
   // ---- the motors: every crown of a thick thread (14.3 nm apart, each turned on by 20 degrees) has six heads; drawn are those that look towards you or to the side. Each stands on its neck, which comes out of its thread
@@ -86,7 +87,7 @@ else {
   float atom = 1.0 - smoothstep(0.012, 0.05, px); if (atom > 0.0) { vec2 u = vR.xy * vec2(1.6, 1.0) * 0.62 + vI.xy * 7.0; vec4 a = texture2D(uTile, u), b = texture2D(uTile, u + vec2(0.006, 0.0)), c = texture2D(uTile, u + vec2(0.0, 0.006)); m.n = normalize(m.n + atom * 0.16 * (al * (b.r - a.r) + vSide * (c.r - a.r))); col *= mix(1.0, 1.03 - 0.10 * a.r, atom); }
   m.col = mix(col, col * vec3(1.02, 1.30, 1.45), smoothstep(-0.15, -0.55, q.x) * 0.6) * (0.86 + 0.20 * hh + 0.05 * fine * (b1.x + b1.y)); m.open *= 0.45 + 0.55 * hh;
 }
-m.open *= 0.55 + 0.45 * clamp(m.n.z * 0.8 + 0.4, 0.0, 1.0); float pl = vPool; m.col *= pl; m.open *= mix(0.6, 1.0, pl); m.emi += vBk * (1.0 - pl) * 0.8;
+m.open *= 0.55 + 0.45 * clamp(m.n.z * 0.8 + 0.4, 0.0, 1.0); float pl = vPool; m.col *= pl; m.open *= mix(0.6, 1.0, pl); m.emi += vBk * (1.0 - pl) * ${o.low ? '0.97' : '0.8'};
 ` }, HEADS)), flats = FX.solid(set, Object.assign({ geo: gF, body: `
 m.col = (vI.x < 0.4 ? ${c3(C.head[0])} : vI.x < 0.75 ? ${c3(C.head[1])} : ${c3(C.head[2])}) * (0.78 + 0.44 * vI.y);
 if (vR.w < 0.5) { float v = clamp(vR.y, -1.0, 1.0); m.n = normalize(vSide * v + vFace * sqrt(max(1.0 - v * v, 0.02))); m.col *= mix(0.50, 0.95, vR.x); }
@@ -95,7 +96,7 @@ m.open *= 0.55 + 0.45 * clamp(m.n.z * 0.8 + 0.4, 0.0, 1.0);
 ` }, HEADS));
   const R1 = gRs.map((g, i) => new THREE.Mesh(g, rods[i])), B1 = new THREE.Mesh(gB, heads), F1 = new THREE.Mesh(gF, flats); for (const e of [...R1, F1, B1]) { e.frustumCulled = false; e.renderOrder = -2; } L.g.add(F1, B1, ...R1);     // (before all else, and the motors first: what they hide need not be worked out)
   set.update = (S, t) => {
-    if (!L.put(S)) return; set.mood = FLESH.air(o.mood); const lw = L.lw, b = o.beat(t, lw), nm = L.w * 1e9, sm = FLESH.smooth;     // (nm: nanometres a view unit)
+    if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const lw = L.lw, b = o.beat(t, lw), nm = L.w * 1e9, sm = FLESH.smooth;     // (nm: nanometres a view unit)
     uB.value.set(o.sar * b[0], 1, o.glide(t) % 145.08, sm((-5.75 - lw) / .75)); uW.value.set(.35 * (1 - sm((-6.45 - lw) / .35)), lw > -6.3 ? 1e4 : 60 + 60 * (1 - sm((-6.3 - lw) / .35)), lw < -6.2 ? 1 : 0, t); uPress.value.set(1, 1, 2.9, 5.0); uG.value.set(sm((-5.95 - lw) / .45), o.act(t), t, sm((-7.02 - lw) / .36)); uH.value.set(96 * sm((-7.02 - lw) / .05), F, sm((-6.55 - lw) / .2), 0);
     const nR = upTo(far, Math.max(5.2 * nm, 260)); gRs[0].instanceCount = Math.min(nR, n1); gRs[1].instanceCount = Math.max(0, nR - n1); R1[1].visible = nR > n1; F1.visible = lw < -5.95 && lw > -6.72; B1.visible = lw <= -6.72; gB.instanceCount = gF.instanceCount = upTo(farB, Math.max(3.6 * nm, 210)); fx.gain(1.25, 1.0, .8).fog(3.75, .42);
   };

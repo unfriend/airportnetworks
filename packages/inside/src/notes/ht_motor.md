@@ -1,6 +1,6 @@
 # One motor (`sets/ht_motor.js`, `mu_motor.js`, `flesh.js`: `FLESH.motor`)
 
-Widths lw -7.02 to the end; the way stops at -7.86, where the motor is a third of the picture high. packages/muscle's `head` as it is: the measured motor of heart muscle on its thin thread, in its own closest look. All its sources: packages/muscle/src/notes/head.md
+Widths lw -7.02 to the end; the way stops at -7.98, where the motor is nearly half of the picture high, a little to the right, clear of the headset's panel. packages/muscle's `head` as it is: the measured motor of heart muscle on its thin thread, in its own closest look. All its sources: packages/muscle/src/notes/head.md
 (PDB 6KN8, 8ACT, 8EFE, 8EFH, 8EFI, 8G4L, 9YKN, 37PY; all CC0).
 
 - Only the motor we watch, its neck, the thin thread it pulls and the thick one it stands on are its (both threads run some 95 nm to either side, past the edges of the view: three words of head.js are changed in the wing). The others round it are `ht_rods`' drawn ones, in the dusk. Real molecules all round were tried and thrown out: 296,000 triangles, a busy picture, a
