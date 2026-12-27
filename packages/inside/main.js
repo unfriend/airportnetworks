@@ -1313,7 +1313,7 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  const rim=band.clone();if(late())yield;{const I=band.index.array.slice();if(late())yield;for(let i=0;i<I.length;i+=3){if(late())yield;const a=I[i];I[i]=I[i+1];I[i+1]=a;}if(late())yield;rim.setIndex(new THREE.BufferAttribute(I,1));}if(late())yield;
  const LINE=.27;if(late())yield;const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};if(late())yield;const LIDS={0:{far:.12,up:.25},1:{far:.10,up:.5},3:{far:.07,up:.1}};if(late())yield;
  const GLEAM={value:new THREE.Vector4(10,90,60,0)};if(late())yield;
- const CLOTH={value:new THREE.Color('#d0c9be').convertSRGBToLinear()};if(late())yield;
+ const CLOTH={value:new THREE.Color('#7f8d96').convertSRGBToLinear()};if(late())yield;
  for(const w of['w','m']){if(late())yield;
  const g=fig[w]=new THREE.Group(),share={value:1},bare={value:1},go=v4(),inkY=v4(),ink=v4(),turn=v4(),turnM={value:new THREE.Matrix3()},open=v4(),calm={value:0},ball=v4(),x=X[w],col=w==='w'?'#ece2d6':'#e8dfd4';turn.value.y=1;
  for(const i of[0,1]){if(late8())yield;MODELS.geo('shell',w+['','_lining'][i]).setAttribute('aStage',new THREE.BufferAttribute(MODELS.arr('shell',w+'_stage'+i),4,true));}

@@ -142,7 +142,7 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
   // (an opening's course, its number 0 to 1: LINE of it the line, the rest the lid; a lid's way: how far, metres, along its own middle direction, and how much of that upwards)
   const LINE = .27, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, LIDS = { 0: { far: .12, up: .25 }, 1: { far: .10, up: .5 }, 3: { far: .07, up: .1 } };
   const GLEAM = { value: new THREE.Vector4(10, 90, 60, 0) };   // (the windows, the sun, how small it is, and how much of the hall's light there is)
-  const CLOTH = { value: new THREE.Color('#d0c9be').convertSRGBToLinear() };
+  const CLOTH = { value: new THREE.Color('#8f9fab').convertSRGBToLinear() };   // (the pale blue-grey of jasperware: beside warm porcelain it is read as cloth, and it lets the organs be the warmest thing)
   for (const w of ['w', 'm']) {
     const g = fig[w] = new THREE.Group(), share = { value: 1 }, bare = { value: 1 }, go = v4(), inkY = v4(), ink = v4(), turn = v4(), turnM = { value: new THREE.Matrix3() }, open = v4(), calm = { value: 0 }, ball = v4(), x = X[w], col = w === 'w' ? '#ece2d6' : '#e8dfd4'; turn.value.y = 1;
     for (const i of [0, 1]) MODELS.geo('shell', w + ['', '_lining'][i]).setAttribute('aStage', new THREE.BufferAttribute(MODELS.arr('shell', w + '_stage' + i), 4, true));
