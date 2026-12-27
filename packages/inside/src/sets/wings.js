@@ -96,9 +96,11 @@ const WINGS = (() => {
     const one = v => { if (!v || !v.isTexture || SEND.seen.has(v)) return; if (v.version > 0 && v.image && !v.isRenderTargetTexture) { SEND.seen.add(v); const im = [].concat(v.image)[0], g = sendPic(v); g.called = `a picture of ${im.width} x ${im.height}`; SEND.q.push(g); } };
     root.traverse(o => { for (const m of [].concat(o.material || [], o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [])) if (m && m.isMaterial) { one(m.map); for (const k in m.uniforms || {}) one(m.uniforms[k].value); } });
   }
+  // one program asked for, as the load's own sendSome does it; but here two jobs may take from the one list (two wings, or a wing and what the story itself makes late), and one may find it empty after its rest
+  function* askSome() { if (loadPaced() && TURN.end - performance.now() < PACE.ms - .8) { PACE.one = true; yield LOAD_REST; } const p = SEND.ask.shift(); if (p) { sendAsk(p); SEND.draw.push(p); } PACE.one = !!SEND.ask.length; return !!p; }
   // everything of it to the card, and each program's first drawing where nobody sees it, one a frame (the load's own sendFirst draws nothing ahead on a page; here the picture is running)
   function* sendAll(id) {
-    while (SEND.ask.length) { yield* sendSome(); yield LOAD_REST; } while (SEND.q.length) yield LOAD_REST; const seen = new Set(), t0 = performance.now();
+    while (SEND.ask.length) { yield* askSome(); yield LOAD_REST; } while (SEND.q.length) yield LOAD_REST; const seen = new Set(), t0 = performance.now();
     while (SEND.draw.length) {
       API.at = id + ' drawn'; let i = SEND.draw.findIndex(p => sendReady(p.m)); if (i < 0) { if (performance.now() - t0 < 12000) { yield LOAD_WAIT; continue; } i = 0; }
       const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = CARD.prog(GL.renderer, m); if (q && seen.has(q)) continue; if (q) { seen.add(q); if (id.includes(':')) LINKS.met(id, m, q); } API.it = m.name; if (q && q.getUniforms) { API.it = 'places of ' + m.name; sendPlaces(q); yield LOAD_REST; API.it = 'first drawing of ' + m.name; } if (BODY.test) continue;

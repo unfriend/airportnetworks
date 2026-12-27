@@ -530,7 +530,7 @@ const LADDER=(()=>{
  let told=null,line='';const signed=()=>{if(!o)return'';if(told!==o.stops){told=o.stops;line=o.stops.map(s=>s.name()+s.lw.toFixed(2)).join('|');}return o.end.toFixed(2)+'|'+o.now+'|'+line;};
  function onPage(){
  const el=document.createElement('div');el.id='ladder';el.setAttribute('aria-hidden','true');
- el.innerHTML='<style>body.exploring #explore .tabs{display:none}#explore .pane .grp{display:flex;align-items:center;gap:12px;margin:0 0 14px}#explore .pane .grp>span{color:var(--muted);font-size:14px;min-width:84px}@media (min-width:900px) and (min-height:461px){body.exploring:not(.arr-ed) #panel{bottom:auto;max-height:calc(100dvh - 150px)}}@media (max-width:899px){body.exploring:not(.arr-ed):not(.focus):not(.picking) #panel{height:auto;max-height:46%}}#ladder{position:fixed;right:10px;border-radius:14px;background:rgba(5,10,18,.46);backdrop-filter:blur(7px);top:50%;height:min(54vh,450px);aspect-ratio:'+W+'/'+H+';transform:translateY(-52%);z-index:4;opacity:0;transition:opacity .3s;pointer-events:none}#ladder.on{pointer-events:auto}#ladder canvas{width:100%;height:100%;display:block}#ladder i{position:absolute;left:'+(100*X0/W)+'%;top:0;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#46d9ff;box-shadow:0 0 0 3px rgba(3,8,16,.55),0 0 14px rgba(70,217,255,.7)}#ladder b{position:absolute;left:7.4%;top:5.6%;font:700 20px B612,system-ui,sans-serif;color:#eaf6ff;white-space:nowrap}#insidesay{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:5;font:14px B612,system-ui,sans-serif;color:#eaf6ff;background:rgba(6,12,22,.82);border-radius:18px;padding:8px 16px 8px 12px;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .25s;pointer-events:none}#insidesay svg{width:18px;height:18px}@media (max-width:760px),(max-height:460px){#ladder{display:none}}body:not(.exploring) #ladder,body:not(.exploring) #insidesay{display:none}</style><canvas width="'+W+'" height="'+H+'"></canvas><i></i><b></b>';
+ el.innerHTML='<style>body.exploring #explore .tabs{display:none}#explore .pane .grp{display:flex;align-items:center;gap:12px;margin:0 0 14px}#explore .pane .grp>span{color:var(--muted);font-size:14px;min-width:84px}@media (min-width:900px) and (min-height:461px){body.exploring:not(.arr-ed) #panel{bottom:auto;max-height:calc(100dvh - 150px)}}@media (max-width:899px){body.exploring:not(.arr-ed):not(.focus):not(.picking) #panel{height:auto;max-height:46%!important}}#ladder{position:fixed;right:10px;border-radius:14px;background:rgba(5,10,18,.46);backdrop-filter:blur(7px);top:50%;height:min(54vh,450px);aspect-ratio:'+W+'/'+H+';transform:translateY(-52%);z-index:4;opacity:0;transition:opacity .3s;pointer-events:none}#ladder.on{pointer-events:auto}#ladder canvas{width:100%;height:100%;display:block}#ladder i{position:absolute;left:'+(100*X0/W)+'%;top:0;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#46d9ff;box-shadow:0 0 0 3px rgba(3,8,16,.55),0 0 14px rgba(70,217,255,.7)}#ladder b{position:absolute;left:7.4%;top:5.6%;font:700 20px B612,system-ui,sans-serif;color:#eaf6ff;white-space:nowrap}#insidesay{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:5;font:14px B612,system-ui,sans-serif;color:#eaf6ff;background:rgba(6,12,22,.82);border-radius:18px;padding:8px 16px 8px 12px;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .25s;pointer-events:none}#insidesay svg{width:18px;height:18px}@media (max-width:760px),(max-height:460px){#ladder{display:none}}body:not(.exploring) #ladder,body:not(.exploring) #insidesay{display:none}</style><canvas width="'+W+'" height="'+H+'"></canvas><i></i><b></b>';
  const cv=el.querySelector('canvas'),P={w:W,h:H,regions:[],hover:null,ctx:null,el,bead:el.querySelector('i'),tag:el.querySelector('b')},at=ev=>{const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;return P.regions.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);};
  cv.addEventListener('pointermove',ev=>{const q=at(ev),h=q?q.id:null;if(h!==P.hover){P.hover=h;cv.style.cursor=q?'pointer':'default';paint(P);}});cv.addEventListener('pointerleave',()=>{if(P.hover){P.hover=null;paint(P);}});cv.addEventListener('click',ev=>{const q=at(ev);if(q)q.fn();});
  P.cv=cv;GL.canvas.parentNode.appendChild(el);sayEl=document.createElement('div');sayEl.id='insidesay';sayEl.setAttribute('role','status');sayEl.innerHTML='<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="rgba(149,166,189,.35)" stroke-width="3"/><circle cx="10" cy="10" r="8" fill="none" stroke="#46d9ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 60" transform="rotate(-90 10 10)"/></svg><span></span>';GL.canvas.parentNode.appendChild(sayEl);return P;
@@ -577,7 +577,7 @@ const LADDER=(()=>{
 })();
 const TAGS={want:'',lw:0,at:[],near(r){for(const c of TAGS.at){const x=c[0]-r.origin.x,y=c[1]-r.origin.y,z=c[2]-r.origin.z,d=Math.hypot(x,y,z);if(d>.1&&(x*r.direction.x+y*r.direction.y+z*r.direction.z)/d>.985)return true;}return false;}};
 TAGS.make=function(K,set){
- const{THREE}=K,MOST=3,U=NETKIT.uni(),say=NETKIT.names(set,4,U,{cols:2,order:52,lines:2*MOST}),_v=new THREE.Vector3(),_m=new THREE.Matrix4(),WHITE=[1,1,1];set.group.add(say);say.visible=false;say.material.uniforms.uA={value:1};U.uNet.value.set(1,1,1,0);
+ const{THREE}=K,MOST=3,U=NETKIT.uni(),say=NETKIT.names(set,4,U,{cols:2,order:52,lines:2*MOST}),_v=new THREE.Vector3(),_p=new THREE.Vector3(),_m=new THREE.Matrix4(),WHITE=[1,1,1];set.group.add(say);say.visible=false;say.material.uniforms.uA={value:1};U.uNet.value.set(1,1,1,0);
  let key='',L=[],on=0,size=0;
  const listOf=k=>{const[o,s]=k.split('.'),T1=WAYS[o]&&WAYS[o].tags;return(T1&&T1[s||o])||[];};
  return(S,dt)=>{
@@ -588,8 +588,9 @@ TAGS.make=function(K,set){
  L.forEach((q,i)=>{
  const s=wing&&wing.up[q[0]],g=s&&s.group;let there=q[0]?!!g&&g.visible:shows;
  if(there&&!q[0]){const k=Math.pow(10,size-TRIP.view.lw);_v.set(k*q[1][0],k*q[1][1],k*q[1][2]);}else if(there){g.updateWorldMatrix(true,false);if(typeof q[1]==='function'){const p=q[1](s,_v);there=!!p;if(p)_v.applyMatrix4(_m);}else _v.set(q[1][0],q[1][1],q[1][2]).applyMatrix4(g.matrixWorld).applyMatrix4(_m);}
- const c=[_v.x,_v.y,_v.z],side=q[3],zt=Math.max(c[2],-.7),f=(NETKIT.seat()-zt)/Math.max(.3,NETKIT.seat()-c[2]),to=[c[0]*f+side*.20,c[1]*f+(q[4]===undefined? .14:q[4]),zt],a=there?e:0;if(there)TAGS.at.push(c);
- say.line(i,c,to,.0025,WHITE,a);say.dot(MOST+i,c,.0115/Math.min(1,f),WHITE,a);const j=4*(say.base+i);say.at.iPos[j]=to[0];say.at.iPos[j+1]=to[1];say.at.iPos[j+2]=to[2];say.at.iAux[j+1]=Math.round(255*+there);
+ const c=[_v.x,_v.y,_v.z];let a=there?e:0;const side=q[3],zt=Math.max(c[2],-.7),f=(NETKIT.seat()-zt)/Math.max(.3,NETKIT.seat()-c[2]),to=[c[0]*f+side*.20,c[1]*f+(q[4]===undefined? .14:q[4]),zt];if(there)TAGS.at.push(c);
+ if(!xr&&there){const cam=GL.camera,end=side*.40*say.uName.x*Math.max(.35,Math.min(1.2,(NETKIT.seat()-zt)/3.6))*T('tag.'+q[2]).length,nx=x=>_p.set(x,to[1],to[2]).applyMatrix4(set.group.matrixWorld).project(cam).x,x0=nx(to[0]+end),k1=(nx(to[0]+end+.1)-x0)/.1,over=Math.abs(x0)-.95;if(over>0&&x0*side>0&&k1>0)to[0]-=side*over/k1;_p.set(c[0],c[1],c[2]).applyMatrix4(set.group.matrixWorld).project(cam);if(Math.abs(_p.x)>1)a=0;}
+ say.line(i,c,to,.0025,WHITE,a);say.dot(MOST+i,c,.0115/Math.min(1,f),WHITE,a);const j=4*(say.base+i);say.at.iPos[j]=to[0];say.at.iPos[j+1]=to[1];say.at.iPos[j+2]=to[2];say.at.iAux[j+1]=Math.round(255*+(there&&a>0));
  });
  for(let i=L.length;i<MOST;i++){say.line(i,WHITE,WHITE,.001,WHITE,0);say.dot(MOST+i,WHITE,.001,WHITE,0);}say.sent('iPos','iAux','iTo','iCol');
  };
@@ -674,8 +675,9 @@ const WINGS=(()=>{
  const one=v=>{if(!v||!v.isTexture||SEND.seen.has(v))return;if(v.version>0&&v.image&&!v.isRenderTargetTexture){SEND.seen.add(v);const im=[].concat(v.image)[0],g=sendPic(v);g.called=`a picture of ${im.width} x ${im.height}`;SEND.q.push(g);}};
  root.traverse(o=>{for(const m of[].concat(o.material||[],o.userData&&Array.isArray(o.userData.alt)?o.userData.alt:[]))if(m&&m.isMaterial){one(m.map);for(const k in m.uniforms||{})one(m.uniforms[k].value);}});
  }
+ function*askSome(){if(loadPaced()&&TURN.end-performance.now()<PACE.ms-.8){PACE.one=true;yield LOAD_REST;}const p=SEND.ask.shift();if(p){sendAsk(p);SEND.draw.push(p);}PACE.one=!!SEND.ask.length;return!!p;}
  function*sendAll(id){
- while(SEND.ask.length){yield*sendSome();yield LOAD_REST;}while(SEND.q.length)yield LOAD_REST;const seen=new Set(),t0=performance.now();
+ while(SEND.ask.length){yield*askSome();yield LOAD_REST;}while(SEND.q.length)yield LOAD_REST;const seen=new Set(),t0=performance.now();
  while(SEND.draw.length){
  API.at=id+' drawn';let i=SEND.draw.findIndex(p=>sendReady(p.m));if(i<0){if(performance.now()-t0<12000){yield LOAD_WAIT;continue;}i=0;}
  const{o,m}=SEND.draw.splice(i,1)[0],g=o.geometry,q=CARD.prog(GL.renderer,m);if(q&&seen.has(q))continue;if(q){seen.add(q);if(id.includes(':'))LINKS.met(id,m,q);}API.it=m.name;if(q&&q.getUniforms){API.it='places of '+m.name;sendPlaces(q);yield LOAD_REST;API.it='first drawing of '+m.name;}if(BODY.test)continue;
@@ -1759,19 +1761,22 @@ void main() {
 vec3 P = iPos.xyz, col = vec3(1.0); float r = iPos.w, lit = 1.0, more = 1.0;
 FX_MOVE
 mat4 W = uSI * modelMatrix; r *= length(W[0].xyz); P = (W * vec4(P, 1.0)).xyz;
+bool named = true;
 #ifdef NET_LINES
-vLn = vec4(0.0); vCl = iCol.rgb * iCol.rgb;
-if (iTo.w != 0.0) {
+vLn = vec4(0.0); vCl = iCol.rgb * iCol.rgb; named = iTo.w == 0.0;
+if (!named) {
 
 vec2 q1 = position.xy * 2.0 - 1.0; vec3 A = P, E1 = fxEye() - A; float px = fxWide(fxClip(A)), h1 = max(abs(iTo.w) * length(W[0].xyz), 0.55 * px) * 2.0 + 0.5 * px; vUv1 = q1;
 if (iTo.w > 0.0) { vec3 B = (W * vec4(iTo.xyz, 1.0)).xyz, T = B - A; P = mix(A, B, position.x) + normalize(cross(E1, T) + vec3(1e-7, 0.0, 0.0)) * (h1 * q1.y); vLn = vec4(1.0, h1 / px, 0.0, 0.0); }
 else { vec3 F1 = normalize(E1), X1 = normalize(cross(vec3(0.0, 1.0, 0.0), F1) + vec3(1e-5, 0.0, 0.0)); P = A + (X1 * q1.x + cross(F1, X1) * q1.y) * h1; vLn = vec4(2.0, h1 / px, iTo.x, 0.0); }
-vA1 = uA${share} * fxRoom(P) * iCol.a * smoothstep(0.55, 1.0, uNet.x) * uName.z; gl_Position = vA1 > 0.01 ? fxClip(P) : vec4(2.0, 2.0, 2.0, 1.0); return; }
+more = iCol.a; }
 #endif
+
+if (named) {
 vec3 E = fxEye() - P; float d = length(E), m4 = floor(iAux.x * 3.0 + 0.5), side = m4 < 0.5 ? -1.0 : m4 < 1.5 ? 1.0 : 0.0, up = m4 > 2.5 ? -1.0 : m4 > 1.5 ? 1.0 : 0.0; vec3 F = E / max(d, 1e-4), X = normalize(cross(vec3(0.0, 1.0, 0.0), F) + vec3(1e-5, 0.0, 0.0)), Y = cross(F, X);
 float h = uName.x * mix(0.72, 1.0, iAux.y) * clamp(d / 3.6, 0.35, 1.2), w = h * 18.2857 / uName.w; vec2 q = position.xy; vUv1 = vec2((mod(iNo, uName.w) + q.x) / uName.w, 1.0 - (floor(iNo / uName.w) + 1.0 - q.y) / uName.y);
-P += X * (side * (r + h * 0.20) + (q.x - 0.5 + 0.5 * side) * w) + Y * ((q.y - 0.5) * h + up * (r + h * 0.42));
-vA1 = uA${share} * fxRoom(P) * more * iAux.y * smoothstep(0.55, 1.0, uNet.x) * uName.z; gl_Position = vA1 > 0.01 ? fxClip(P) : vec4(2.0, 2.0, 2.0, 1.0);
+P += X * (side * (r + h * 0.20) + (q.x - 0.5 + 0.5 * side) * w) + Y * ((q.y - 0.5) * h + up * (r + h * 0.42)); more *= iAux.y; }
+vA1 = uA${share} * fxRoom(P) * more * smoothstep(0.55, 1.0, uNet.x) * uName.z; gl_Position = vA1 > 0.01 ? fxClip(P) : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
  const FNAME=`
@@ -1780,23 +1785,21 @@ varying vec2 vUv1; varying float vA1; uniform sampler2D uSay;
 varying vec4 vLn; varying vec3 vCl;
 #endif
 ${HEAD}FX_HEAD
-void main() { vec4 t = texture2D(uSay, vUv1);
+void main() { vec4 t = texture2D(uSay, vUv1); float a = t.a, k = t.r; vec3 c = vec3(1.0, 0.96, 0.89) * 1.25;
 #ifdef NET_LINES
 if (vLn.x > 0.5) {
 float e = vLn.x < 1.5 ? abs(vUv1.y) : length(vUv1), n = vLn.y, core, rim = clamp((1.0 - e) * n, 0.0, 1.0);
 if (vLn.z > 0.0) { float g = abs(e - 0.75); core = clamp((0.25 * vLn.z - g) * n + 0.5, 0.0, 1.0); rim = clamp((0.25 - g) * n + 0.5, 0.0, 1.0); } else core = clamp((0.5 - e) * n + 0.5, 0.0, 1.0);
-float a2 = vA1 * (core + (1.0 - core) * 0.62 * rim); if (a2 < 0.01) discard;
-#ifdef NET_CORE
-if (a2 < 0.35) discard;
+a = core + (1.0 - core) * 0.62 * rim; k = core; c = vCl * 1.25; }
 #endif
-gl_FragColor = vec4(fxFin(vCl * 1.25) * core * vA1, a2); return; }
-#endif
-float a = t.a * vA1; if (a < 0.01) discard; vec3 c = vec3(1.0, 0.96, 0.89) * 1.25;
+a *= vA1;
 #ifdef NET_CORE
 if (a < 0.35) discard;
+#else
+if (a < 0.01) discard;
 #endif
 FX_BODY
-gl_FragColor = vec4(fxFin(c) * t.r * vA1, a); }
+gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
 `;
  const degrees=d=>.0838*d;
  function names(set,n,U,o={}){

@@ -134,19 +134,22 @@ void main() {
 vec3 P = iPos.xyz, col = vec3(1.0); float r = iPos.w, lit = 1.0, more = 1.0;
 FX_MOVE
 mat4 W = uSI * modelMatrix; r *= length(W[0].xyz); P = (W * vec4(P, 1.0)).xyz;
+bool named = true;
 #ifdef NET_LINES
-vLn = vec4(0.0); vCl = iCol.rgb * iCol.rgb;
-if (iTo.w != 0.0) {
+vLn = vec4(0.0); vCl = iCol.rgb * iCol.rgb; named = iTo.w == 0.0;
+if (!named) {
 // (a line from iPos to iTo, or a round one facing you: the inner half of it is the light, the outer its dark rim)
 vec2 q1 = position.xy * 2.0 - 1.0; vec3 A = P, E1 = fxEye() - A; float px = fxWide(fxClip(A)), h1 = max(abs(iTo.w) * length(W[0].xyz), 0.55 * px) * 2.0 + 0.5 * px; vUv1 = q1;
 if (iTo.w > 0.0) { vec3 B = (W * vec4(iTo.xyz, 1.0)).xyz, T = B - A; P = mix(A, B, position.x) + normalize(cross(E1, T) + vec3(1e-7, 0.0, 0.0)) * (h1 * q1.y); vLn = vec4(1.0, h1 / px, 0.0, 0.0); }
 else { vec3 F1 = normalize(E1), X1 = normalize(cross(vec3(0.0, 1.0, 0.0), F1) + vec3(1e-5, 0.0, 0.0)); P = A + (X1 * q1.x + cross(F1, X1) * q1.y) * h1; vLn = vec4(2.0, h1 / px, iTo.x, 0.0); }
-vA1 = uA${share} * fxRoom(P) * iCol.a * smoothstep(0.55, 1.0, uNet.x) * uName.z; gl_Position = vA1 > 0.01 ? fxClip(P) : vec4(2.0, 2.0, 2.0, 1.0); return; }
+more = iCol.a; }
 #endif
+// (one way through, and one place at the end: a phone's or a headset's driver may stumble over a way out in the middle)
+if (named) {
 vec3 E = fxEye() - P; float d = length(E), m4 = floor(iAux.x * 3.0 + 0.5), side = m4 < 0.5 ? -1.0 : m4 < 1.5 ? 1.0 : 0.0, up = m4 > 2.5 ? -1.0 : m4 > 1.5 ? 1.0 : 0.0; vec3 F = E / max(d, 1e-4), X = normalize(cross(vec3(0.0, 1.0, 0.0), F) + vec3(1e-5, 0.0, 0.0)), Y = cross(F, X);
 float h = uName.x * mix(0.72, 1.0, iAux.y) * clamp(d / 3.6, 0.35, 1.2), w = h * 18.2857 / uName.w; vec2 q = position.xy; vUv1 = vec2((mod(iNo, uName.w) + q.x) / uName.w, 1.0 - (floor(iNo / uName.w) + 1.0 - q.y) / uName.y);
-P += X * (side * (r + h * 0.20) + (q.x - 0.5 + 0.5 * side) * w) + Y * ((q.y - 0.5) * h + up * (r + h * 0.42));
-vA1 = uA${share} * fxRoom(P) * more * iAux.y * smoothstep(0.55, 1.0, uNet.x) * uName.z; gl_Position = vA1 > 0.01 ? fxClip(P) : vec4(2.0, 2.0, 2.0, 1.0);
+P += X * (side * (r + h * 0.20) + (q.x - 0.5 + 0.5 * side) * w) + Y * ((q.y - 0.5) * h + up * (r + h * 0.42)); more *= iAux.y; }
+vA1 = uA${share} * fxRoom(P) * more * smoothstep(0.55, 1.0, uNet.x) * uName.z; gl_Position = vA1 > 0.01 ? fxClip(P) : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
   const FNAME = `
@@ -155,23 +158,21 @@ varying vec2 vUv1; varying float vA1; uniform sampler2D uSay;
 varying vec4 vLn; varying vec3 vCl;
 #endif
 ${HEAD}FX_HEAD
-void main() { vec4 t = texture2D(uSay, vUv1);
+void main() { vec4 t = texture2D(uSay, vUv1); float a = t.a, k = t.r; vec3 c = vec3(1.0, 0.96, 0.89) * 1.25;
 #ifdef NET_LINES
 if (vLn.x > 0.5) {
 float e = vLn.x < 1.5 ? abs(vUv1.y) : length(vUv1), n = vLn.y, core, rim = clamp((1.0 - e) * n, 0.0, 1.0);
 if (vLn.z > 0.0) { float g = abs(e - 0.75); core = clamp((0.25 * vLn.z - g) * n + 0.5, 0.0, 1.0); rim = clamp((0.25 - g) * n + 0.5, 0.0, 1.0); } else core = clamp((0.5 - e) * n + 0.5, 0.0, 1.0);
-float a2 = vA1 * (core + (1.0 - core) * 0.62 * rim); if (a2 < 0.01) discard;
-#ifdef NET_CORE
-if (a2 < 0.35) discard;
+a = core + (1.0 - core) * 0.62 * rim; k = core; c = vCl * 1.25; }
 #endif
-gl_FragColor = vec4(fxFin(vCl * 1.25) * core * vA1, a2); return; }
-#endif
-float a = t.a * vA1; if (a < 0.01) discard; vec3 c = vec3(1.0, 0.96, 0.89) * 1.25;
+a *= vA1;
 #ifdef NET_CORE
 if (a < 0.35) discard;
+#else
+if (a < 0.01) discard;
 #endif
 FX_BODY
-gl_FragColor = vec4(fxFin(c) * t.r * vA1, a); }
+gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
 `;
   // (how high a line must be, uName.x, for letters of so many degrees: in a headset's 1.26 m and on the page alike)
   const degrees = d => .0838 * d;

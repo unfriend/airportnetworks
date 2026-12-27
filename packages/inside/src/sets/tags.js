@@ -8,7 +8,7 @@
 // (what lies far behind has its name nearer than itself, in the same line of sight, so that all names are as large to the eye; its dot stays on the thing)
 const TAGS = { want: '', lw: 0, at: [], near(r) { for (const c of TAGS.at) { const x = c[0] - r.origin.x, y = c[1] - r.origin.y, z = c[2] - r.origin.z, d = Math.hypot(x, y, z); if (d > .1 && (x * r.direction.x + y * r.direction.y + z * r.direction.z) / d > .985) return true; } return false; } };
 TAGS.make = function (K, set) {
-  const { THREE } = K, MOST = 3, U = NETKIT.uni(), say = NETKIT.names(set, 4, U, { cols: 2, order: 52, lines: 2 * MOST }), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), WHITE = [1, 1, 1]; set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 }; U.uNet.value.set(1, 1, 1, 0);
+  const { THREE } = K, MOST = 3, U = NETKIT.uni(), say = NETKIT.names(set, 4, U, { cols: 2, order: 52, lines: 2 * MOST }), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), WHITE = [1, 1, 1]; set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 }; U.uNet.value.set(1, 1, 1, 0);
   let key = '', L = [], on = 0, size = 0;
   const listOf = k => { const [o, s] = k.split('.'), T1 = WAYS[o] && WAYS[o].tags; return (T1 && T1[s || o]) || []; };
   return (S, dt) => {
@@ -19,8 +19,10 @@ TAGS.make = function (K, set) {
     L.forEach((q, i) => {
       const s = wing && wing.up[q[0]], g = s && s.group; let there = q[0] ? !!g && g.visible : shows;
       if (there && !q[0]) { const k = Math.pow(10, size - TRIP.view.lw); _v.set(k * q[1][0], k * q[1][1], k * q[1][2]); } else if (there) { g.updateWorldMatrix(true, false); if (typeof q[1] === 'function') { const p = q[1](s, _v); there = !!p; if (p) _v.applyMatrix4(_m); } else _v.set(q[1][0], q[1][1], q[1][2]).applyMatrix4(g.matrixWorld).applyMatrix4(_m); }
-      const c = [_v.x, _v.y, _v.z], side = q[3], zt = Math.max(c[2], -.7), f = (NETKIT.seat() - zt) / Math.max(.3, NETKIT.seat() - c[2]), to = [c[0] * f + side * .20, c[1] * f + (q[4] === undefined ? .14 : q[4]), zt], a = there ? e : 0; if (there) TAGS.at.push(c);
-      say.line(i, c, to, .0025, WHITE, a); say.dot(MOST + i, c, .0115 / Math.min(1, f), WHITE, a); const j = 4 * (say.base + i); say.at.iPos[j] = to[0]; say.at.iPos[j + 1] = to[1]; say.at.iPos[j + 2] = to[2]; say.at.iAux[j + 1] = Math.round(255 * +there);
+      const c = [_v.x, _v.y, _v.z]; let a = there ? e : 0; const side = q[3], zt = Math.max(c[2], -.7), f = (NETKIT.seat() - zt) / Math.max(.3, NETKIT.seat() - c[2]), to = [c[0] * f + side * .20, c[1] * f + (q[4] === undefined ? .14 : q[4]), zt]; if (there) TAGS.at.push(c);
+      // (on a page a name that would run out of the picture comes in as far as it must; a thing outside it has none)
+      if (!xr && there) { const cam = GL.camera, end = side * .40 * say.uName.x * Math.max(.35, Math.min(1.2, (NETKIT.seat() - zt) / 3.6)) * T('tag.' + q[2]).length, nx = x => _p.set(x, to[1], to[2]).applyMatrix4(set.group.matrixWorld).project(cam).x, x0 = nx(to[0] + end), k1 = (nx(to[0] + end + .1) - x0) / .1, over = Math.abs(x0) - .95; if (over > 0 && x0 * side > 0 && k1 > 0) to[0] -= side * over / k1; _p.set(c[0], c[1], c[2]).applyMatrix4(set.group.matrixWorld).project(cam); if (Math.abs(_p.x) > 1) a = 0; }
+      say.line(i, c, to, .0025, WHITE, a); say.dot(MOST + i, c, .0115 / Math.min(1, f), WHITE, a); const j = 4 * (say.base + i); say.at.iPos[j] = to[0]; say.at.iPos[j + 1] = to[1]; say.at.iPos[j + 2] = to[2]; say.at.iAux[j + 1] = Math.round(255 * +(there && a > 0));
     });
     for (let i = L.length; i < MOST; i++) { say.line(i, WHITE, WHITE, .001, WHITE, 0); say.dot(MOST + i, WHITE, .001, WHITE, 0); } say.sent('iPos', 'iAux', 'iTo', 'iCol');
   };
