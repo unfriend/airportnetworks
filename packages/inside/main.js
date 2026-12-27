@@ -1239,21 +1239,22 @@ vec3 yl = mix(vec3(0.84, 0.58, 0.27), vec3(0.93, 0.70, 0.36), g.g); yl = mix(vec
 vec3 rd = mix(vec3(0.33, 0.055, 0.040), vec3(0.47, 0.10, 0.070), g.a); rd = mix(vec3(0.62, 0.34, 0.27), rd, smoothstep(0.02, 0.30, g.b)); float wv = u + 0.10 * sin(at.y * 61.0 + at.x * 47.0) * sin(at.y * 23.0 - at.x * 31.0) + 0.05 * (g.b - 0.5), sh = abs(fract(wv * 2.6 + 0.35) - 0.5) / 2.6 * mus;
 vec4 rb = texture2D(uRibs, (at.xy - uBox.xy) / uBox.zw); float rd0 = (rb.r * 255.0 - 128.0) / 127.0 * 0.008, deep = rb.g * 0.04, chest = rb.a; vec3 white = vec3(0.80, 0.70, 0.62);
 #if KIND == 0
-float tm = t - fat, belly = (1.0 - smoothstep(0.35, 0.65, chest)) * smoothstep(1.32, 1.26, at.y), mx = rb.b * 0.1, k0, ax = mix(at.x, at.y, up);
+float tm = t - fat, belly = (1.0 - smoothstep(0.35, 0.65, chest)) * smoothstep(1.32, 1.26, at.y), mx = rb.b * 0.1;
+#define WV(a, b) mix(sin(at.x * a + b), sin(at.y * a + b), up)
 if (belly > 0.0) {
-float st = 1.0 - smoothstep(0.054, 0.062, mx), wh = max(1.0 - smoothstep(0.0025, 0.0050, mx), exp(-pow((mx - 0.060) / 0.0045, 2.0)) * 0.9), lay = u * 3.0 + 0.16 * sin(ax * 83.0) + 0.10 * sin(ax * 211.0 + 1.0), li = floor(lay), lf = abs(lay - floor(lay + 0.5)) / 3.0 * mus;
-vec4 al = texture2D(uMeat, vec2(ax * 7.0, tm * 85.0)); vec3 mid = mix(vec3(0.40, 0.085, 0.060), vec3(0.58, 0.19, 0.145), al.g) * (0.80 + 0.35 * smoothstep(0.05, 0.4, al.b)), sheets = li == 1.0 ? mid : rd * (li < 1.0 ? 1.12 : 0.86);
-sheets = mix(vec3(0.86, 0.72, 0.60), sheets, smoothstep(0.0003, 0.0009, lf) + step(2.5, lay) + step(lay, 0.3)); vec3 straight = rd * vec3(1.10, 1.05, 1.05); vec3 bl = mix(sheets, straight, st); float sheath = 1.0 - smoothstep(0.0006, 0.0011, min(tm, mus - tm)); bl = mix(bl, white, max(sheath * 0.9 * max(st, 0.6), wh)); rd = mix(rd, bl, belly); }
+float st = 1.0 - smoothstep(0.054, 0.062, mx), wh = max(1.0 - smoothstep(0.0025, 0.0050, mx), exp(-pow((mx - 0.060) / 0.0045, 2.0)) * 0.9), lay = u * 3.0 + 0.16 * WV(83.0, 0.0) + 0.10 * WV(211.0, 1.0), li = floor(lay), lf = abs(lay - floor(lay + 0.5)) / 3.0 * mus;
+vec4 al = mix(texture2D(uMeat, vec2(at.x * 7.0, tm * 85.0)), texture2D(uMeat, vec2(at.y * 7.0, tm * 85.0)), up); vec3 mid = mix(vec3(0.40, 0.085, 0.060), vec3(0.58, 0.19, 0.145), al.g) * (0.80 + 0.35 * smoothstep(0.05, 0.4, al.b)), sheets = li == 1.0 ? mid : rd * (li < 1.0 ? 1.12 : 0.86);
+sheets = mix(vec3(0.86, 0.72, 0.60), sheets, min(1.0, smoothstep(0.0003, 0.0009, lf) + step(2.5, lay) + step(lay, 0.3))); vec3 straight = rd * vec3(1.10, 1.05, 1.05); vec3 bl = mix(sheets, straight, st); float sheath = 1.0 - smoothstep(0.0006, 0.0011, min(tm, mus - tm)); bl = mix(bl, white, max(sheath * 0.9 * max(st, 0.6), wh)); rd = mix(rd, bl, belly); }
 if (belly < 1.0) {
-vec4 sl = texture2D(uMeat, vec2((ax + tm * 0.8) * 60.0, (tm - ax * 0.5) * 14.0)); vec3 bt = mix(vec3(0.36, 0.075, 0.055), vec3(0.62, 0.23, 0.18), sl.g) * (0.82 + 0.3 * smoothstep(0.04, 0.35, sl.b)); float f1 = abs(u - 0.36 - 0.03 * sin(ax * 97.0)) * mus; vec3 ch = mix(rd * 1.05, bt, step(0.36 + 0.03 * sin(ax * 97.0), u)); ch = mix(white, ch, smoothstep(0.0003, 0.0009, f1)); rd = mix(ch, rd, belly); }
+vec4 sl = mix(texture2D(uMeat, vec2((at.x + tm * 0.8) * 60.0, (tm - at.x * 0.5) * 14.0)), texture2D(uMeat, vec2((at.y + tm * 0.8) * 60.0, (tm - at.y * 0.5) * 14.0)), up); vec3 bt = mix(vec3(0.36, 0.075, 0.055), vec3(0.62, 0.23, 0.18), sl.g) * (0.82 + 0.3 * smoothstep(0.04, 0.35, sl.b)); float f1 = abs(u - 0.36 - 0.03 * WV(97.0, 0.0)) * mus; vec3 ch = mix(rd * 1.05, bt, step(0.36 + 0.03 * WV(97.0, 0.0), u)); ch = mix(white, ch, smoothstep(0.0003, 0.0009, f1)); rd = mix(ch, rd, belly); }
 
-{ float fs = fat * (0.60 + 0.07 * sin(ax * 57.0) + 0.04 * sin(ax * 131.0)); yl = mix(yl, vec3(0.93, 0.80, 0.60), (1.0 - smoothstep(0.0002, 0.0007, abs(t - fs))) * smoothstep(0.009, 0.013, fat) * 0.85); }
+{ float fs = fat * (0.60 + 0.07 * WV(57.0, 0.0) + 0.04 * WV(131.0, 0.0)); yl = mix(yl, vec3(0.93, 0.80, 0.60), (1.0 - smoothstep(0.0002, 0.0007, abs(t - fs))) * smoothstep(0.009, 0.013, fat) * 0.85); }
 #endif
 vec3 c = mix(yl, rd, smoothstep(-0.0004, 0.0004, t - fat + 0.0015 * (g.r - 0.5))); float hm = sqrt(g.b) * 0.0006; hh = mix(hh, hm, smoothstep(-0.0008, 0.0008, t - fat)); float ro = t < fat ? 0.52 : 0.46; vec3 low = vec3(0.0);
 c = mix(c, white * vec3(0.95, 0.75, 0.70), smoothstep(mus - 0.0014, mus - 0.0008, t - fat));
 #if KIND == 0
 
-{ float br = 1.0 - smoothstep(0.018, 0.026, mx), vy = 0.5 + 0.5 * sin(floor(at.y * 36.0 + 0.5) * 2.4 + step(uMidF.x, at.x) * 1.3), half_ = min(0.44 * mus, mix(0.0030 + 0.0013 * vy, 0.0062, br)), mid = vS.z + mix(0.68, 0.56, br) * mus, dy = abs(t - mid + 0.0006 * sin(ax * 140.0)), e = min(rd0, 0.0085), r2 = half_ * sqrt(clamp(1.0 - pow(1.0 - clamp(e / mix(0.0066, 0.0045, br), 0.0, 1.0), 2.0), 0.0, 1.0)), q = r2 - dy, fw = max(fwidth(q), 1e-5);
+{ float br = 1.0 - smoothstep(0.018, 0.026, mx), vy = 0.5 + 0.5 * sin(floor(at.y * 36.0 + 0.5) * 2.4 + step(uMidF.x, at.x) * 1.3), half_ = min(0.44 * mus, mix(0.0030 + 0.0013 * vy, 0.0062, br)), mid = vS.z + mix(0.68, 0.56, br) * mus, dy = abs(t - mid + 0.0006 * WV(140.0, 0.0)), e = min(rd0, 0.0085), r2 = half_ * sqrt(clamp(1.0 - pow(1.0 - clamp(e / mix(0.0066, 0.0045, br), 0.0, 1.0), 2.0), 0.0, 1.0)), q = r2 - dy, fw = max(fwidth(q), 1e-5);
 float isB = clamp(q / fw + 0.5, 0.0, 1.0) * step(0.0001, rd0) * (1.0 - belly); vec4 g2 = mix(texture2D(uMeat, w2 * 2.7 + 0.3), texture2D(uMeat, w1 * 2.7 + 0.3), up); vec3 sp = mix(vec3(0.48, 0.16, 0.095), vec3(0.88, 0.69, 0.52), smoothstep(0.86, 0.34, g2.r)), bn = mix(vec3(0.90, 0.83, 0.70), sp, smoothstep(0.0007, 0.0011, q + 0.0003 * (g2.g - 0.5))); float gs = rb.b * (1.0 - belly); bn = mix(bn, mix(vec3(0.80, 0.76, 0.68), vec3(0.66, 0.68, 0.64), smoothstep(0.0, 0.0025, q)), gs);
 c = mix(c, bn, isB); hh = mix(hh, 0.0005 * smoothstep(0.0, 0.001, q) - 0.0007 * smoothstep(0.34, 0.86, g2.r) * smoothstep(0.0007, 0.0011, q) * (1.0 - gs), isB); ro = mix(ro, mix(0.55, 0.38, gs), isB); }
 #endif
