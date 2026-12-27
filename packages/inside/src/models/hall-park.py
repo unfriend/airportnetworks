@@ -24,6 +24,7 @@ W = 6144
 def warp(a): a = (np.asarray(a, float) + 72) % 360 - 72; s = np.abs(a); return np.where(a <= 72, 1536 + np.sign(a) * np.where(s < 45, s * 25, 1125 + (s - 45) * 15.2222), 3072 + (a - 72) * 14.2222)
 _f = np.linspace(-72, 72, 14401); _u = 1536 + np.sign(_f) * np.where(np.abs(_f) < 45, np.abs(_f) * 25, 1125 + (np.abs(_f) - 45) * 15.2222)
 az = lambda u: np.where(np.asarray(u) < 3072, np.interp(u, _u, _f), 72 + (np.asarray(u, float) - 3072) / 14.2222)
+WV = lambda f: np.where(np.asarray(f) < .2, .20 * (.62 / .20) ** (1 - np.asarray(f) / .2), .20 - .234 * (np.asarray(f) - .2) / .8)   # the nearer trees' layer, likewise
 FV = lambda f: np.where(np.asarray(f) < .28, .20 * (1.25 / .20) ** (1 - np.asarray(f) / .28), .20 - .214 * (np.asarray(f) - .28) / .72)   # far layer: f 0 its top .. 1 its foot -> slope (up over along)
 
 # ============================================================ how a tree grows ==
@@ -68,7 +69,7 @@ def plant(L, level):   # [{x, z, kind, s, tall, yaw, tone, red, seed}] -> one me
     V, F, C, Lf, no = [], [], [], [], 0
     for t in L:
         m = one(t['kind'], t['seed'], level); c, s = np.cos(t['yaw']), np.sin(t['yaw']); v = m['v'] * np.array([t['s'], t['s'] * t['tall'], t['s']], np.float32); V.append(np.stack([v[:, 0] * c + v[:, 2] * s + t['x'], v[:, 1] + FLOOR, v[:, 2] * c - v[:, 0] * s + t['z']], 1)); F.append(m['f'] + no); no += len(v)
-        g = lin('#8a5a4a') if t.get('red') else lin(LEAF[t['kind']]); w = t['tone'] - .5; col = np.where(m['leaf'][:, None], g * (.62 + .60 * m['tone'][:, None]) * (1 + .22 * w) * np.array([1 + .35 * w, 1, 1 - .3 * w]), lin(BARK[t['kind']])); C.append(col.astype(np.float32)); Lf.append(m['leaf'])
+        g = lin('#8a5a4a') if t.get('red') else lin(LEAF[t['kind']]); w = t['tone'] - .5; col = np.where(m['leaf'][:, None], g * np.array([1.36, 1.27, .98]) * (.62 + .60 * m['tone'][:, None]) * (1 + .22 * w) * np.array([1 + .35 * w, 1, 1 - .3 * w]), lin(BARK[t['kind']])); C.append(col.astype(np.float32)); Lf.append(m['leaf'])
     return np.concatenate(V).astype(np.float32), np.concatenate(F), np.concatenate(C), np.concatenate(Lf)
 
 # ============================================================ light, and looking ==
@@ -82,7 +83,7 @@ _c = np.concatenate([[0], np.geomspace(1e-5, 6, 6000)]); _y = curve(_c); uncurve
 SEEN = .375   # (through the glass the hall shows the evening at this share of its light: hall.js, hTint)
 def shot(n):   # a picture of the outdoors (hall-shots.mjs) as light
     from PIL import Image
-    return uncurve(np.asarray(Image.open(TMP + '../cap/' + n + '.png').convert('RGB')) / 255.) / SEEN
+    return (uncurve(np.arange(256) / 255.) / SEEN).astype(np.float32)[np.asarray(Image.open(TMP + '../cap/' + n + '.png').convert('RGB'))]
 class Dome:   # the outdoors' sky, from six pictures: as sharp as they are, or blurred to what it throws on things
     def __init__(s): s.F = [shot('S' + n) for n in ('px', 'nx', 'py', 'nz', 'pz')]; k = 24; s.f = [np.stack([gaussian_filter(q[..., c], 60, mode='nearest') for c in range(3)], -1)[::k, ::k] for q in s.F]
     def __call__(s, d, soft=False):
@@ -99,7 +100,7 @@ def sky(d, clouds=True):
     d = np.array(d, float); d[:, 1] = np.maximum(d[:, 1], .012) if clouds else np.abs(d[:, 1]) + .02; return _dome(d, not clouds)
 # (the air takes the colour of the sky's foot, each row of trees a little paler than the one before it)
 
-def haze(c, t, d): k = .85 * (1 - np.exp(-np.maximum(np.asarray(t) - 70, 0) / 620.))[:, None]; e = np.array(d); e[:, 1] = .05; return c * (1 - k) + .92 * sky(unit(e), False) * k
+def haze(c, t, d): k = .85 * (1 - np.exp(-np.maximum(np.asarray(t) - 70, 0) / 620.))[:, None]; e = np.array(d); e[:, 1] = .06; return c * (1 - k) + .80 * sky(unit(e)) * k
 class World:
     def __init__(s, *M):
         no = np.cumsum([0] + [len(m[0]) for m in M[:-1]]); s.v = np.concatenate([m[0] for m in M]); s.f = np.concatenate([m[1] + n for m, n in zip(M, no)]); s.col = np.concatenate([m[2] for m in M]); s.leaf = np.concatenate([m[3] for m in M]); s.own = len(M[0][1]); s.sc = rs.EmbreeScene(); s.m = mc.TriangleMesh(s.sc, s.v[s.f]); say(len(s.f), 'triangles in rays')
@@ -129,10 +130,10 @@ BIRCH = [dict(x=x, z=z, kind='birch', s=s, tall=h, yaw=y, tone=c, seed=q) for x,
 
 # what grows under and before the wood
 _r = np.random.default_rng(12); BUSH = [dict(x=t['x'] + a, z=t['z'] + b, kind='shrub', s=c, tall=h, yaw=y, tone=n, seed=1 + i % 3) for i, t in enumerate(TREES) if 80 < t['d'] < 205 for a, b, c, h, y, n in [(_r.normal() * 5, 2 + _r.normal() * 5, .55 + .6 * _r.random(), .8 + .5 * _r.random(), 6 * _r.random(), _r.random()) for _ in range(3)] if np.hypot(t['x'] + a + 30.6, t['z'] + b + 146) > 30 and abs(t['x'] + a + 14) > 6]
-def look(world, vtop, vlow, H, ss=4, seed=1):   # one layer round EYE; a row is a slope (up over along), from vtop down to vlow
+def look(world, rows, H, ss=4, seed=1):   # one layer round EYE; a row is a slope (up over along): rows, from 0 its top to 1 its foot
     w, h = W, H; r = np.random.default_rng(seed); C = np.zeros((h, w, 3), np.float32); A = np.zeros((h, w), np.float32); n = max(1, int(ss * ss * FAST))
     for k in range(n):
-        jx, jy = r.random(2) if n < ss * ss else ((k % ss + r.random()) / ss, (k // ss + r.random()) / ss); u = az(np.arange(w) + jx); y = vtop + (vlow - vtop) * (np.arange(h) + jy) / h; a, y = np.meshgrid(np.radians(u), y); d = unit(np.stack([np.sin(a), y, -np.cos(a)], -1).reshape(-1, 3)); o = np.repeat(EYE[None], len(d), 0)
+        jx, jy = r.random(2) if n < ss * ss else ((k % ss + r.random()) / ss, (k // ss + r.random()) / ss); u = az(np.arange(w) + jx); y = rows((np.arange(h) + jy) / h); a, y = np.meshgrid(np.radians(u), y); d = unit(np.stack([np.sin(a), y, -np.cos(a)], -1).reshape(-1, 3)); o = np.repeat(EYE[None], len(d), 0)
         for b in range(0, len(d), 400000): s = slice(b, b + 400000); c, t, i = world.shade(o[s], d[s], r); m = (i >= 0) & (i < world.own); yy, xx = np.divmod(np.arange(len(d))[s], w); C[yy[m], xx[m]] += c[m]; A[yy[m], xx[m]] += 1
     return C / n, A / n
 def fill(C, A):   # colour carried out under the edge, so that a softer copy of the picture has no dark rim
@@ -142,7 +143,7 @@ def fill(C, A):   # colour carried out under the edge, so that a softer copy of 
 def keep(name, C, A): C = fill(C, A); np.savez_compressed(TMP + name + '.npz', c=C.astype(np.float32), a=A.astype(np.float32)); view(name, C, A); say(name)
 
 def meadow(p, r, W1):   # the lawn's light at points on it: mown some weeks ago, worn where people walk, longer grass in drifts, a gravel path from the house to the wheel -> light, how long the grass is (0 none .. 1)
-    x, z = p[:, 0], p[:, 2]; a, b, c = fbm(x / 21, z / 21, 5), fbm(x / 5.5, z / 5.5, 6), fbm(x * .9, z * .9, 7, 3); k = np.clip(.5 + 1.7 * (a - .5) + 1.0 * (b - .5), 0, 1)[:, None]; g = lin('#64763a') * (1 - k) + lin('#98905a') * k; g = g * (.70 + .60 * c[:, None])
+    x, z = p[:, 0], p[:, 2]; a, b, c = fbm(x / 21, z / 21, 5), fbm(x / 5.5, z / 5.5, 6), fbm(x * .9, z * .9, 7, 3); k = np.clip(.42 + 2.6 * (a - .5) + 1.3 * (b - .5), 0, 1)[:, None]; g = lin('#586f35') * (1 - k) + lin('#938c55') * k; g = g * (.70 + .60 * c[:, None])
     s = np.clip(-(z + 16) / 112, 0, 1.2); px = 1.5 - 17 * s - 11 * np.sin(s * 3.3) * (1 - s * .4) + 1.2 * (a - .5); w = np.abs(x - px) - 1.25; e = sm(.30, -.20, w + .5 * (b - .5) + .3 * (c - .5))[:, None] * (z < -16)[:, None]; worn = sm(2.2, 0, w)[:, None] * .35; g = g * (1 - worn) + lin('#a0966a') * worn; alb = g * (1 - e) + lin('#c0b296') * (.72 + .56 * r.random((len(p), 1))) * (.9 + .2 * c[:, None]) * e
     q = p + np.array([0, .06, 0]); v = np.zeros(len(p)); n = 3
     for i in range(n): v += W1.sun(q, r, .008) / n
@@ -151,17 +152,17 @@ def meadow(p, r, W1):   # the lawn's light at points on it: mown some weeks ago,
 near = lambda a, b: [t for t in TREES if a <= t['d'] < b]
 WOODY = lambda: near(28, 128)
 def folk():   # the few who walk or lie on the meadow: the outdoors' own, seen twice, before black and before white, so that one knows what they cover
-    C, A = np.zeros((382, W, 3)), np.zeros((382, W)); u, v = np.meshgrid(np.radians(az(np.arange(W) + .5)), .245 - .279 * (np.arange(382) + .5) / 382); B = np.degrees(u) % 360; q = np.tan(np.radians(9.)); el = np.arctan(v)
+    C, A = np.zeros((382, W, 3)), np.zeros((382, W)); u, v = np.meshgrid(np.radians(az(np.arange(W) + .5)), WV((np.arange(382) + .5) / 382)); B = np.degrees(u) % 360; q = np.tan(np.radians(9.)); el = np.arctan(v)
     from PIL import Image
     from scipy.ndimage import map_coordinates
     for i in range(24):
         a, b = (np.asarray(Image.open(TMP + '../cap/%s%02d.png' % (n, i)).convert('RGB')).astype(float) / 255 for n in 'TU'); al = np.clip(1 - (b - a).mean(-1) / (1 - np.array([3, 6, 13]).mean() / 255), 0, 1)
         if al.max() < .1: continue
-        c = np.where(al[..., None] > .02, a / np.maximum(al, .02)[..., None], 0); off = np.radians((B - i * 15 + 180) % 360 - 180); m = np.abs(off) < np.radians(7.6); yy, xx = np.nonzero(m); d = np.stack([np.sin(off[m]) * np.cos(el[m]), np.sin(el[m]), np.cos(off[m]) * np.cos(el[m])]); t = 0.; y2, z2 = d[1] * np.cos(t) - d[2] * np.sin(t), d[2] * np.cos(t) + d[1] * np.sin(t); X, Y = (d[0] / z2 / q * .5 + .5) * 1000 - .5, (.5 - y2 / z2 / q * .5) * 1000 - .5; s = 1.3; al = gaussian_filter(al, s); cc = np.stack([gaussian_filter(np.where(al > 0, a[..., k], 0), s) for k in range(3)], -1); A[yy, xx] = map_coordinates(al, [Y, X], order=1); C[yy, xx] = np.stack([map_coordinates(cc[..., k], [Y, X], order=1) for k in range(3)], -1)
+        a = np.clip(a - np.array([3, 6, 13]) / 255 * (1 - al[..., None]), 0, 1); off = np.radians((B - i * 15 + 180) % 360 - 180); m = np.abs(off) < np.radians(7.6); yy, xx = np.nonzero(m); d = np.stack([np.sin(off[m]) * np.cos(el[m]), np.sin(el[m]), np.cos(off[m]) * np.cos(el[m])]); t = 0.; y2, z2 = d[1] * np.cos(t) - d[2] * np.sin(t), d[2] * np.cos(t) + d[1] * np.sin(t); X, Y = (d[0] / z2 / q * .5 + .5) * 1000 - .5, (.5 - y2 / z2 / q * .5) * 1000 - .5; s = 1.3; al = gaussian_filter(al, s); cc = np.stack([gaussian_filter(a[..., k], s) for k in range(3)], -1); A[yy, xx] = map_coordinates(al, [Y, X], order=1); C[yy, xx] = np.stack([map_coordinates(cc[..., k], [Y, X], order=1) for k in range(3)], -1)
     return uncurve(np.clip(C / np.maximum(A, 1e-3)[..., None], 0, 1)) / SEEN * A[..., None], A
-def wood(): w = World(plant(WOODY() + [b for b in BUSH if np.hypot(b['x'], b['z'] - 2) < 128], 1)); C, A = look(w, .245, -.034, 382); c, a = folk(); keep('wood', C * (1 - a[..., None]) + c, A + a - A * a)
+def wood(): w = World(plant(WOODY() + [b for b in BUSH if np.hypot(b['x'], b['z'] - 2) < 128], 1)); C, A = look(w, WV, 382); c, a = folk(); keep('wood', C * (1 - a[..., None]) + c, A + a - A * a)
 def far():   # all that is farther off, and the sky
-    w = World(plant(near(128, 230) + [b for b in BUSH if np.hypot(b['x'], b['z'] - 2) >= 128], 2), plant(near(230, 460), 3)); H = 426; r = np.random.default_rng(3); C = np.zeros((H, W, 3)); n = max(2, int(16 * FAST))
+    w = World(plant(near(128, 172) + [b for b in BUSH if 128 <= np.hypot(b['x'], b['z'] - 2) < 180], 2), plant(near(172, 460), 3)); H = 426; r = np.random.default_rng(3); C = np.zeros((H, W, 3)); n = max(2, int(16 * FAST))
     F = [shot('F%02d' % i) for i in range(24)]
     def behind(d):   # sky, and before it the small houses and what stands up from the fair
         a = np.degrees(np.arctan2(d[:, 0], -d[:, 2])) % 360; i = np.round(a / 15).astype(int) % 24; o = np.radians((a - i * 15 + 180) % 360 - 180); c, h = sky(d), np.hypot(d[:, 0], d[:, 2]); x, y, z = np.sin(o) * h, d[:, 1], np.cos(o) * h; t = np.radians(6.); y2, z2 = y * np.cos(t) - z * np.sin(t), z * np.cos(t) + y * np.sin(t); q = np.tan(np.radians(9.)); X, Y = (x / z2 / q * .5 + .5) * 1000, (.5 - y2 / z2 / q * .5) * 1000; g = np.flatnonzero((X >= 0) & (X < 1000) & (Y >= 0) & (Y < 1000) & (d[:, 1] > -.02))
@@ -177,7 +178,7 @@ def far():   # all that is farther off, and the sky
 GV = lambda f: -(np.sqrt(.0105) + (np.sqrt(.092) - np.sqrt(.0105)) * f) ** 2   # the lawn: f 0 far (150 m) .. 1 near (17 m)
 def _hash(i, j, k): h = (i * 73856093) ^ (j * 19349663) ^ (k * 83492791); h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) & 0xffff) / 65536.
 def ground():   # the same eye's picture of the lawn, blade by blade: a look walks down through the grass until it meets one
-    w = World(plant(WOODY() + BUSH, 1), plant(near(128, 190), 2)); H = 130; r = np.random.default_rng(4); C = np.zeros((H, W, 3)); n = max(2, int(16 * FAST)); N = 30
+    w = World(plant(WOODY() + [b for b in BUSH if np.hypot(b['x'], b['z'] - 2) < 128], 2), plant(near(128, 190), 3)); H = 130; r = np.random.default_rng(4); C = np.zeros((H, W, 3)); n = max(2, int(16 * FAST)); N = 30
     for k in range(n):
         u = az(np.arange(W) + r.random()); a, y = np.meshgrid(np.radians(u), GV((np.arange(H) + r.random()) / H)); d = unit(np.stack([np.sin(a), y, -np.cos(a)], -1).reshape(-1, 3)); L = (FLOOR - EYE[1]) / d[:, 1]; p = EYE + d * L[:, None]; c, long_, lie = meadow(p, r, w); top = .035 + .15 * long_
         z = np.zeros(len(p)); tone = np.full(len(p), .5); open_ = np.flatnonzero(long_ > .02); q = p[open_]; e = d[open_]; T = top[open_]; got = np.zeros(len(open_), bool); zz = np.zeros(len(open_)); tt = np.full(len(open_), .3)
