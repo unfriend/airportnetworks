@@ -13,6 +13,7 @@ One unbroken cut from the liver's own skin down to one cell, 6 mm deep, in place
 - The cells: middles sown in the plates, each cell the places nearest to its middle. The middle one has the outline of the giver's cell, and that cell's own skin wears our picture until it opens.
 - The channels' lining, its windows, the short hairs towards the blood, the fine channel for the bile between two cells: worked out from how far a place is from the plate's edge and from the next cell.
 - From far off the rows are not to look combed: past half a millimetre from our cell their edges fray and they sink into one another in patches.
+- And where one row would take up fewer than some ten points of a headset's picture it sinks into the mean colour round it (`uCalm` in plates.js: worked out from size and distance, never from the card's own sharpness, which foveation changes).
 - The haze and the wall behind are warm from -1.7 to -5.7: `src/wings/liver.js` sets that story's violet dark (`uMed`, `uTop`) to our own there.
 - Two plates hand over by the picture: at its border the finer one has the coarser one's colours, and it comes in over it.
 
