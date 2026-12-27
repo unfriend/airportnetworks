@@ -2021,8 +2021,8 @@ netMapSet.bits=function*(K,o){
  const pos=new Float32Array(3*n);for(let i=0;i<3*n;i++)pos[i]=P[i]*scale;const V=i=>[pos[3*i],pos[3*i+1],pos[3*i+2]];
  const taken=new Set(WAY),sit=(i,to)=>{let b=-1,s=1e9;for(let j=0;j<n;j++){if(D.home[j]!==D.home[i]||(taken.has(j)&&j!==i))continue;const e=(pos[3*j]-to[0])**2+(pos[3*j+1]-to[1])**2+(pos[3*j+2]-to[2])**2;if(e<s){s=e;b=j;}}taken.add(i);if(b<0||b===i)return;for(let c=0;c<3;c++){const t=pos[3*i+c];pos[3*i+c]=pos[3*b+c];pos[3*b+c]=t;}const t=slot[i];slot[i]=slot[b];slot[b]=t;};
  const at=(i,by,d)=>{taken.add(i);slot[i]=slot[by];for(let c=0;c<3;c++)pos[3*i+c]=pos[3*by+c]+d[c];};
- WAY.forEach((i,k)=>{taken.delete(i);sit(i,o.way[k]);});if(o.wall)at(WAY[0],WAY[1],o.wall);yield true;
- const SIDE=[];WAY.forEach((i,k)=>{const p=V(i),a=V(WAY[Math.max(0,k-1)]),b=V(WAY[Math.min(WAY.length-1,k+1)]),up=info.up[1]?2:1,dx=b[0]-a[0],dy=b[up]-a[up],l=Math.hypot(dx,dy)||1;let c=0;for(const[j]of D.partners(i,40).some){if(c>2)break;if(taken.has(j)||(o.wall&&k&&D.home[j]===9)||(D.home[j]!==D.home[i]&&!(D.home[i]===0&&(D.home[j]===9||D.home[j]===12))))continue;const f=(k%2?1:-1)*(c===1?-1:1),g=(c-1)*.55,r=1.35*(o.room||1),to=[...p];if(o.wall&&!k){at(j,i,[[-.2,.9,-.9],[.35,.2,.9],[-.5,1,.3]][c]);SIDE.push([i,j,k]);c++;continue;}to[0]+=r*(-dy/l*f+dx/l*g);to[up]+=r*(dx/l*f+dy/l*g);sit(j,to);SIDE.push([i,j,k]);c++;}});yield true;
+ WAY.forEach((i,k)=>{taken.delete(i);sit(i,o.way[k]);});for(const[i,by,d]of o.hang||[])at(WAY[i],WAY[by],d);yield true;
+ const SIDE=[];WAY.forEach((i,k)=>{const p=V(i),a=V(WAY[Math.max(0,k-1)]),b=V(WAY[Math.min(WAY.length-1,k+1)]),up=info.up[1]?2:1,dx=b[0]-a[0],dy=b[up]-a[up],l=Math.hypot(dx,dy)||1;let c=0;for(const[j]of D.partners(i,40).some){if(c>2)break;if(taken.has(j)||(o.hang&&D.home[j]===9)||(D.home[j]!==D.home[i]&&!(D.home[i]===0&&(D.home[j]===9||D.home[j]===12))))continue;const f=(k%2?1:-1)*(c===1?-1:1),g=(c-1)*.55,r=1.35*(o.room||1),to=[...p];to[0]+=r*(-dy/l*f+dx/l*g);to[up]+=r*(dx/l*f+dy/l*g);if((o.hang||[]).some(q=>q[0]===k&&q[1]!==k))at(j,i,to.map((v,e)=>.75*(v-p[e])));else sit(j,to);SIDE.push([i,j,k]);c++;}});yield true;
  const MANY=(WAY.length-1+SIDE.length)*2;
  const uBall={value:new THREE.Vector4(...ball)},uTint={value:new THREE.Vector4(1,.32,.26,0)},uMain={value:new THREE.Vector4(0,0,0,0)},uBig={value:1},uAhead={value:0},uFew={value:0},uWave={value:new THREE.Vector2(-9,0)},HEAD=(o.ride?o.ride.head:'')+`
 uniform vec4 uBall, uTint, uMain; uniform vec2 uWave; uniform float uBig, uAhead, uFew; vec2 nmMid(vec2 b) { return (b - 0.5) * ${(2*half).toFixed(3)}; }
@@ -2168,7 +2168,7 @@ netSmallSet.bits=function*(K,o){
  const glow=BAND.length?netBands(THREE,BAND):null;
  yield true;
  const say=NETKIT.names(set,n+BAND.length,U,{cols:2,ride,uniforms:more,head:HEAD,high:.047,move:'P.x += iAux.z * uPull;'}),named=i=>(PLAIN[D.nodes[i][0]]?1:0),text=i=>{const c=D.nodes[i][0],w=PLAIN[c];return!w?c:first<0?w:i===first&&!w.startsWith(c)?`${c}, ${w}`:i===first?w:c;};
- const rank=i=>(Object.keys(PLAIN).indexOf(D.nodes[i][0])+99)%99,m=BAND.length,all=n+m,side=new Int8Array(all).fill(1),want=new Float32Array(all),got=new Float32Array(all),order=[...pos.keys()].slice(0,n).sort((a,b)=>WAY.includes(b)-WAY.includes(a)||rank(a)-rank(b)||G.deg[b]-G.deg[a]),wide=new Float32Array(all),shown=new Uint8Array(n).fill(1),SAW=new Float32Array(9*all),OLD=new Float32Array(3*all),put=new Float32Array(12*all);let light=named,first=-1,high=.046,laid=0,looked=0,moving=1,seenAs='';
+ const rank=i=>{const k=Object.keys(PLAIN).indexOf(D.nodes[i][0]);return k<0?99:k;},m=BAND.length,all=n+m,side=new Int8Array(all).fill(1),want=new Float32Array(all),got=new Float32Array(all),order=[...pos.keys()].slice(0,n).sort((a,b)=>WAY.includes(b)-WAY.includes(a)||rank(a)-rank(b)||G.deg[b]-G.deg[a]),wide=new Float32Array(all),shown=new Uint8Array(n).fill(1),SAW=new Float32Array(9*all),OLD=new Float32Array(3*all),put=new Float32Array(12*all);let light=named,first=-1,high=.046,laid=0,looked=0,moving=1,seenAs='';
  const bandAt=BAND.map(b=>b.at||[(b.x[0]+b.x[1])/2,b.y[1],b.z||0]),ends=BAND.map(b=>(b.at?[[b.at,b.side||2]]:[[(b.x[0]+b.x[1])/2,b.y[1],b.z||0],[(b.x[0]+b.x[1])/2,b.y[0],b.z||0]].flatMap((p,k)=>[[p,k?-2:2],[p,1],[p,-1]]))),P3=i=>(i<n?V(i):bandAt[i-n]),pulled=i=>(i<n?D.nodes[i][6]:BAND[i-n].m?1:0),R0=i=>(i<n?size(i)*(i===first?1.5:1.2):one*.6),words=i=>(i<n?text(i):BAND[i-n].say);
  const see=(i,swing)=>{const p=P3(i);for(let st=0;st<3;st++){const x=p[0]+pulled(i)*swing*st/2,j=9*i+3*st;if(TAGS.seen)TAGS.seen(inn,x,p[1],p[2],SAW,j);else{const k=1/(15*far);SAW[j]=k*(x*E[0][0]+p[1]*E[0][1]+p[2]*E[0][2]);SAW[j+1]=k*(x*E[1][0]+p[1]*E[1][1]+p[2]*E[1][2]);SAW[j+2]=k;}}};
  function look(){
@@ -2179,13 +2179,13 @@ netSmallSet.bits=function*(K,o){
  if(moving||s!==seenAs){moving=0;seenAs=s;tell(light);}
  }
  const open=(i,s)=>{if(!TAGS.free)return true;const p=P3(i);return TAGS.free(inn,p[0]+pulled(i)*uPull.value,p[1],p[2],R0(i),s,words(i).length,high);};
- function fits(i,s,h,force){
+ function fits(i,s,h,force,tight=1){
  const beside=s===1||s===-1,j=12*laid;if(!force&&!open(i,s))return false;
  for(let st=0;st<3;st++){
- const q=9*i+3*st,R=R0(i)*SAW[q+2],w=wide[i]*h,l=SAW[q]+(s===1?R+.2*h:s===-1?-R-.2*h-w:-.5*w),r=l+w,lo=SAW[q+1]+(beside?0:Math.sign(s)*(R+.42*h))-.40*h,hi=lo+.80*h,a=4*st;
+ const q=9*i+3*st,R=R0(i)*SAW[q+2],w=wide[i]*h,l=SAW[q]+(s===1?R+.2*h:s===-1?-R-.2*h-w:-.5*w),r=l+w,lo=SAW[q+1]+(beside?0:Math.sign(s)*(R+.42*h))-.40*tight*h,hi=lo+.80*tight*h,a=4*st;
  if(!force){
  for(let k=0;k<j;k+=12)if(l<put[k+a+1]&&put[k+a]<r&&lo<put[k+a+3]&&put[k+a+2]<hi)return false;
- for(let k=0;k<n;k++){if(k===i||!shown[k])continue;const e=9*k+3*st,B=size(k)*.9*SAW[e+2];if(SAW[e]-B<r&&l<SAW[e]+B&&SAW[e+1]-B<hi&&lo<SAW[e+1]+B)return false;}
+ for(let k=0;k<n;k++){if(k===i||!shown[k])continue;const e=9*k+3*st,B=size(k)*.9*tight*SAW[e+2];if(SAW[e]-B<r&&l<SAW[e]+B&&SAW[e+1]-B<hi&&lo<SAW[e+1]+B)return false;}
  }
  put[j+a]=l;put[j+a+1]=r;put[j+a+2]=lo;put[j+a+3]=hi;
  }
@@ -2196,8 +2196,8 @@ netSmallSet.bits=function*(K,o){
  for(let b=0;b<m;b++){const i=n+b;want[i]=0;if(free){for(const[p,s]of ends[b]){bandAt[b]=p;see(i,0);if(fits(i,s,h)){side[i]=s;want[i]=.85;break;}}if(!want[i]){bandAt[b]=ends[b][0][0];side[i]=ends[b][0][1];see(i,0);}}else if(fits(i,side[i],h))want[i]=.85;}
  for(let o1=first>=0?-1:0;o1<n;o1++){
  const i=o1<0?first:order[o1];if(o1>=0&&i===first)continue;const l=light(i),pref=SAW[9*i]<axis?-1:1;want[i]=0;if(free)side[i]=pref;if(l<.2)continue;
- if(fits(i,side[i],h))want[i]=l;else if(free)for(const s of[-pref,2,-2])if(fits(i,s,h)){side[i]=s;want[i]=l;break;}
- if(!want[i]&&o1<=0&&fits(i,side[i],h,true))want[i]=l;
+ const hold=rank(i)<99&&light===named? .7:1;if(fits(i,side[i],h,false,free?1:hold))want[i]=l;else if(free)for(const[s,t]of[[-pref,1],[2,1],[-2,1],...(hold<1?[[pref,.7],[-pref,.7],[2,.7],[-2,.7]]:[])])if(fits(i,s,h,false,t)){side[i]=s;want[i]=l;break;}
+ if(!want[i]&&o1<0&&fits(i,side[i],h,true))want[i]=l;
  }
  }
  const tell=f=>{light=f;for(let i=0;i<all;i++)wide[i]=.20+.47*words(i).length;fit(true);const Z=[];for(let i=0;i<all;i++)Z.push([words(i),P3(i),R0(i),side[i],got[i],255*pulled(i),0]);say.say(Z);};tell(named);
