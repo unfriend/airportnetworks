@@ -3347,6 +3347,7 @@ highp vec3 P = vec3(${OWN} + (uOurT > 0.5 ? -m.y : m.x), 1.4 * smoothstep(0.0, 6
  U.uRootW.value.copy(root.matrixWorld);U.uCI.value.copy(root.matrixWorld).invert();v.set(0,0,xr?2.8:3.6);if(root.parent)root.parent.localToWorld(v);v.applyMatrix4(U.uCI.value);e[0]=e.x=v.x;e[1]=e.y=v.y;e[2]=e.z=v.z;
  U.uPx.value=K.U.uPx.value*u;G.az=az;G.xr=xr;G.ar=DIVE.ar;G.linear=FX.u.uFin.value<.5;
  G.near=GL.camera.near/u;G.far=GL.camera.far/u;D3.apply(Z,V.t,G);
+ if(up[CUT]&&V.lw<CUTS.FROM&&V.lw>CUTS.OFF){const h=CUTS.share(V.lw)*Math.min(1,(V.lw-CUTS.OFF)/.6),m=U.uMed.value,t=U.uTop.value;m.set(m.x+(.034-m.x)*h,m.y+(.0085-m.y)*h,m.z+(.0065-m.z)*h,m.w);t.set(t.x+(.030-t.x)*h,t.y+(.0075-t.y)*h,t.z+(.006-t.z)*h);}
  let any=false;DIVE_CHAIN.forEach((k,i)=>{const l=sets[k],x=up[k]&&k!=='lobule'&&!(k==='liver'&&V.lw<CUTS.UNDER&&up[CUT])&&!(k==='cell'&&up[CUT]&&V.lw>CUTS.OWN)&&Z<LOG(2*u)+FROM&&diveOn(i,Z),c=Math.pow(10,l.L-Z);on[k]=x?1:0;l.group.scale.setScalar(c);l.f=c;if(l.mats)divePx(l,c*u);if(x){any=true;l.group.visible=true;l.update(P,V.t);(turned[k]=turned[k]||new THREE.Quaternion()).copy(l.group.quaternion);}});
  nets(V,Z);tissue(V,Z);if(on[CUT]){any=any||V.lw<CUTS.UNDER;for(const m of sets.liver.mats)m.depthWrite=false;}
  if(DIVE.bg){DIVE.bg.visible=any&&!DIVE.ar;DIVE.bg.renderOrder=on[CUT]&&V.lw>=CUTS.UNDER?-1000:1000;}

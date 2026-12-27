@@ -3,7 +3,7 @@
 One unbroken cut from the liver's own skin down to one cell, 6 mm deep, in place of All the way in 3's lobules and rows of cells. Shown from 10^-1.7 to 10^-5.7 m a view unit.
 
 - `src/models/lv_cut.py`: grows and paints it: `cut`, `grow`, `ways`, `paint`, `pack` (numpy, scipy, numba, pillow, scikit-image; some 15 min; its work in `$LV_WORK`). Writes `data/lv_cut.bin`: eight plates,
-  6.4 cm to 0.1 mm wide, one inside the other, each a net of heights (193 x 193), a picture of colour and light and one of the way the skin faces with its wetness; and the rows of red cells.
+  6.4 cm to 0.1 mm wide, one inside the other, each a net of heights (193 x 193; the wider ones drawn with a half, a quarter and an eighth of its lines), a picture of colour and light and one of the way the skin faces with its wetness; and the rows of red cells.
 - `src/sets/plates.js` draws such plates (the nose's cut too), `src/sets/lv_cut.js` hangs the liver's and lets the red cells flow; `src/wings/liver.js` (CUT) lays it so that our cell is the giver's own cell.
 
 ## How it is made
@@ -12,6 +12,8 @@ One unbroken cut from the liver's own skin down to one cell, 6 mm deep, in place
   they go. The same pattern on every plate: grown where it shows best, handed out and in.
 - The cells: middles sown in the plates, each cell the places nearest to its middle. The middle one has the outline of the giver's cell, and that cell's own skin wears our picture until it opens.
 - The channels' lining, its windows, the short hairs towards the blood, the fine channel for the bile between two cells: worked out from how far a place is from the plate's edge and from the next cell.
+- From far off the rows are not to look combed: past half a millimetre from our cell their edges fray and they sink into one another in patches.
+- The haze and the wall behind are warm from -1.7 to -5.7: `src/wings/liver.js` sets that story's violet dark (`uMed`, `uTop`) to our own there.
 - Two plates hand over by the picture: at its border the finer one has the coarser one's colours, and it comes in over it.
 
 ## True to size

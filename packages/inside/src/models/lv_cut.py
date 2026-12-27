@@ -298,7 +298,7 @@ def paint(k):
     q = got(k); P = q['P'].astype(np.float64); N = q['G'].astype(np.float64); K = q['K']; n = P.shape[0]; B = basis(k); um = WIDE[k] / n; O = around(P); no = Noise(5); n2 = Noise(8); d1, d2, dt, Rt = O[..., 0], O[..., 1], O[..., 6], O[..., 7]; wide, which, deep, Rv = O[..., 11], O[..., 12].astype(int), O[..., 13], O[..., 14]
     solid_ = K == 0; lip = smoothstep(150, 20, deep) * solid_   # (lip: the liver's own skin)
     zone = d1 / (d1 + dt + 1.)   # (0 round the middle vein, 1 at the corners)
-    tone = O[..., 5]; slow = no(P / 1500.) * .5 + no(P / 640. + 5) * .3; alb = mixc(C_('#61281d'), C_('#8b4b3a'), smoothstep(.10, .95, zone + .14 * slow)); alb = alb * (1 + .20 * (tone - .5) + .16 * slow)[..., None]; gloss = np.full((n, n), .6); lift = np.zeros((n, n)); red = C_('#3d070a'); ch = np.zeros((n, n))
+    tone = O[..., 5]; slow = no(P / 1500.) * .5 + no(P / 640. + 5) * .3; alb = mixc(C_('#61281d'), C_('#8b4b3a'), smoothstep(.10, .95, zone + .14 * slow + (.30 * (.5 - zone) + .16 * no(P / 330. + 21) if k < 2 else 0))); alb = alb * (1 + .20 * (tone - .5) + .16 * slow)[..., None]; gloss = np.full((n, n), .6); lift = np.zeros((n, n)); red = C_('#3d070a'); ch = np.zeros((n, n))
     # ---- the plates and the blood between them
     f = channels(k, P) if k >= 2 else None
     if f is not None:
@@ -309,7 +309,7 @@ def paint(k):
         if k < 4:   # (from far the rows are not to look drawn with a comb: their edges fray, and they sink into one another here and there, more so further off)
             far_ = np.linalg.norm(P, axis=-1); rag = smoothstep(500, 2200, far_); s = s + rag * (3.4 * no(P / 19.) + 2.2 * n2(P / 11.)); v = smoothstep(-.45, .5, no(P / 190. + 9) + .6 * no(P / 70. + 4)); keep_ = 1 - rag * (1 - (.30 + .55 * v)) * (1. if k == 3 else .85 + .35 * smoothstep(3000, 9000, far_)); ch = smoothstep(.5 * um + .4, -.5 * um - .4, s) * shy * keep_ if m == n else ch * keep_; shy_ = shy; shy = shy * keep_
             e = np.clip(-s / 4.8, 0, 1); lift -= shy * 8. * np.sqrt(np.clip(1 - (1 - e) ** 2, 0, 1)) * smoothstep(.0, .25, e); lift += shy * (1 - ch) * 2.6 * (1 - (1 - np.clip(s / 9., 0, 1)) ** 2); bead_ = no(P / 13.) * .5 + n2(P / 9.) * .4; alb = alb * (1 + (1 - ch) * shy * .42 * bead_ * min(1, 9 / um))[..., None]; lift += shy * (1 - ch) * 1.5 * bead_
-            alb = mixc(alb, red * (1 + .5 * no(P / 7.))[..., None], ch * .90); gloss = np.where(ch > .5, .60, .42); shy = shy_
+            alb = mixc(alb, red * (1 + .5 * no(P / 7.))[..., None], ch * .90); gloss = np.where(ch > .5, .60, .42); shy = shy_; alb = mixc(alb, red, (1 - keep_) * shy * (1 - ch) * .20)   # (what sinks away still darkens it)
         else:
             lift, alb, gloss, s = tissue(k, P, N, s, shy, um, no, n2, alb, gloss)
             if k < 6: lift, alb = coins(k, P, N, s, shy, lift, alb, um, no)
@@ -327,7 +327,7 @@ def paint(k):
     # ---- inside the bores: their smooth lining, seen for a little way down
     inn = K > 0; lining = np.array([[.3, .1, .1], lin('#76302c'), lin('#5c1f28'), lin('#8a2f2a'), lin('#8d6b38'), lin('#6e2a2c'), lin('#5c2029'), lin('#8a2a22'), lin('#8f7238')])[K]; keep = np.where((K == 1) & (ch > 0), .35, 1.) * inn; alb = mixc(alb, lining * (1 + .14 * no(P * np.array([1 / 40., 1 / 160., 1 / 40.])) + .10 * no(P / 220.))[..., None], keep); gloss = np.where(inn, .95, gloss)
     # ---- the liver's own skin: thin, clear, wet; the lobules show through it, and its cut edge is a fine pale line
-    net_ = smoothstep(.62, .98, zone); sk = mixc(C_('#3e130c'), C_('#54211a'), .14 * net_ + .10 * tone + .5 + .5 * slow); hair = smoothstep(.10, .0, np.abs(no(P / 2600. + 3) + .3 * no(P / 900.))) * smoothstep(0, .5, no(P / 3000. + 40)); sk = mixc(sk, C_('#5f1212'), hair * .4); alb = mixc(alb, sk, lip); gloss = np.where(lip > .5, 1., gloss); edge = np.exp(-((deep - 95) / (30 + um * .5)) ** 2) * solid_; alb = mixc(alb, C_('#b48d78'), edge * min(1, 50 / um) * .7); lift = lift * (1 - lip)
+    net_ = smoothstep(.62, .98, zone); sk = mixc(C_('#4b261e'), C_('#5d2e26'), .16 * net_ + .10 * tone + .5 + .5 * slow); hair = smoothstep(.10, .0, np.abs(no(P / 2600. + 3) + .3 * no(P / 900.))) * smoothstep(0, .5, no(P / 3000. + 40)); sk = mixc(sk, C_('#5f1212'), hair * .4); alb = mixc(alb, sk, lip); gloss = np.where(lip > .5, 1., gloss); edge = np.exp(-((deep - 95) / (30 + um * .5)) ** 2) * solid_ * smoothstep(12, 60, deep); alb = mixc(alb, C_('#b48d78'), edge * min(1, 50 / um) * .7); lift = lift * (1 - lip)
     if k < 3: alb = alb * (1 + (1 - lip) * solid_ * .12 * no(P / (5 * um)))[..., None]
     # ---- how it stands, and the light on it
     lift += solid_ * (1 - lip) * (.5 * um * no(P / (9 * um)) * (um > 1) + 1.3 * no(P / 41.) * min(1, 8 / um) * (1 - ours(P))); H = P @ B[2]; H2 = H + lift / np.maximum((N * B[2]).sum(-1), .35); q = np.stack([P @ B[0], P @ B[1]], -1); P2 = q[..., :1] * B[0] + q[..., 1:] * B[1] + H2[..., None] * B[2]

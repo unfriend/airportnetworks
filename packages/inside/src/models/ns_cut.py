@@ -73,8 +73,8 @@ def skin(F, x, y, z):
     w = ss(520., 2100., r); return y * (1 - w) + d * w
 @jit
 def face(x, y, z):
-    """how far a place stands out of the cut: a flat face through our cell, its sides falling open towards who looks"""
-    q = np.sqrt((x / 1.2) ** 2 + (y + 2700.) ** 2) - 4300.; r = np.sqrt(x * x + y * y); s = ss(600., 3000., r) * 45. * np.sin(x / 1500. + 1.) * np.sin(y / 1300.); return (z - s) if q < 0 else (z - s - 1.9 * q * q / (q + 700.)) * .47
+    """how far a place stands out of the cut: a flat face through our cell, right down through the fold, its sides falling open towards who looks (a lip below it would stand on edge to the eye and be smeared)"""
+    d = y + 2700. if y > -2700. else 0.; q = np.sqrt((x / 1.2) ** 2 + d * d) - 4300.; r = np.sqrt(x * x + y * y); s = ss(600., 3000., r) * 45. * np.sin(x / 1500. + 1.) * np.sin(y / 1300.); return (z - s) if q < 0 else (z - s - 1.9 * q * q / (q + 700.)) * .47
 
 # ----------------------------------------------------------------- what the fold is made of --
 R_ = np.random.default_rng(41)
@@ -241,8 +241,8 @@ def paint(k):
     # ---- the lining from above: wet, rose, a fine net of vessels under it, here and there a mouth of a gland; close to, the lawn of hairs with its bald, domed slime cells
     vein = smoothstep(.13, .0, np.abs(no(P / 1500. + 13) + .35 * no(P / 420. + 5))) * smoothstep(-.1, .5, no(P / 2600. + 31)); vein2 = smoothstep(.10, .0, np.abs(no(P / 460. + 23) + .3 * no(P / 130.))) * .6
     skin_ = mixc(C_('#9c463f'), C_('#bd6c61'), .5 + .8 * slow); skin_ = mixc(skin_, C_('#7c1f22'), .55 * vein + .30 * vein2 * min(1, 30 / um)); skin_ = skin_ * (1 + .10 * mid + .08 * no(P / 46.) * min(1, 12 / um))[..., None]; gl_top = np.full((n, n), .95)
-    LAWN = np.array([.455, .142, .103]); skin_ = mixc(skin_, LAWN * (1 + .26 * slow + .10 * mid)[..., None], .85 * smoothstep(3000, 500, r) * (1 - .5 * vein)); f_ = smoothstep(1200, 8000, r) * (.95 if roof else .75)   # (told by the place alone, not by the plate, so that no plate's edge shows)
-    if f_.any(): wr = .5 + .5 * np.sin((x if roof else z) / 210. + 2.2 * no(P / 900.) + 1.2 * no(P / 340.)); skin_ = mixc(skin_, mixc(C_('#a8675c'), C_('#cb958a'), .5 + .5 * slow + .3 * (wr - .5)) * (1 + .10 * mid)[..., None], f_ * (1 - .55 * vein))
+    LAWN = np.array([.455, .142, .103]); skin_ = mixc(skin_, LAWN * (1 + .26 * slow + .10 * mid)[..., None], .85 * smoothstep(3000, 500, r) * (1 - .5 * vein)); f_ = smoothstep(1200, 5500 if roof else 8000, r) * (.97 if roof else .85)   # (told by the place alone, not by the plate, so that no plate's edge shows)
+    if f_.any(): wr = .5 + .5 * np.sin((x if roof else z) / 210. + 2.2 * no(P / 900.) + 1.2 * no(P / 340.)); skin_ = mixc(skin_, mixc(C_('#a8675c'), C_('#cb958a'), .5 + .5 * slow + .3 * (wr - .5)) * np.array([.84, .60, .66] if roof else [.74, .50, .56]) * (1 + .10 * mid)[..., None], f_ * (1 - .55 * vein))
     if um < 9 and top.any():
         near_ = smoothstep(9., 2.2, um); u, v = x / 256., -z / 256.; c = tile(H_['cells'], u, v, um * 2.); gb = smoothstep(.45, .75, c[..., 3]); wall = c[..., 2] * 3; dx, dz = (c[..., 0] - .5) * 16, (c[..., 1] - .5) * 16; fu = tile(H_['fur'], (x + .20 * z) / 24., -z / 24., um * 21.); a_ = 2 * np.pi * (x * .037 + z * .0165) + 2.6 * no(P / 70.) + 1.2 * no(P / 31.); wave = .5 + .5 * np.sin(a_); gust = smoothstep(-.35, .55, no(P / 190. + 11)); wave = 1 - gust * (1 - wave)
         h = fu[..., 2] * (.55 + .45 * wave); tuft = .5 + .5 * n2(P * np.array([1 / 3.4, 1, 1 / 1.7])); h = np.clip(h * .75 + .35 * tuft - .12, 0, 1); lawn = mixc(np.array([.23, .046, .038]), np.array([.64, .325, .245]), smoothstep(.12, .95, h)) * (.80 + .34 * fu[..., 3])[..., None]; lawn = lawn * (.80 + .24 * smoothstep(.2, .95, wave))[..., None]; dome_ = np.sqrt(np.clip(1 - (dx * dx + dz * dz) / 11., 0, 1)); gob = mixc(np.array([.40, .15, .11]), np.array([.62, .39, .28]), dome_)
