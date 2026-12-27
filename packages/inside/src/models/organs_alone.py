@@ -110,7 +110,7 @@ def bean(k, side):
     M = own(np.zeros((1, 3), F))[1]; out = lambda p: np.array([x, y, z]) + M @ (np.asarray(p, float) * [sg, 1, 1] * q); way = lambda p: M @ (np.asarray(p, float) * [sg, 1, 1]); return f, out, way
 def adrenal(k, side, f, out, way):
     """The gland on the kidney's head: on the right a cocked hat, on the left a half moon along its inner shoulder. Ochre, ridged, thin."""
-    sg = 1.0 if side == 'L' else -1.0; top = out((-9, 50, 2)); A, B, C = [out(p) for p in (((-30, 37, 5), (-21, 51, 5), (-5, 55, 3)) if side == 'L' else ((-25, 48, 4), (-13, 65, 1), (2, 52, 4)))]; hi = out((-9, 72, 2) if side == 'R' else (-16, 60, 4)); s0 = 5 if side == 'L' else 17
+    sg = 1.0 if side == 'L' else -1.0; top = out((-9, 50, 2)); A, B, C = [out(p) for p in (((-30, 37, 5), (-21, 51, 5), (-5, 55, 3)) if side == 'L' else ((-26, 42, 4), (-14, 59, 1), (2, 48, 4)))]; hi = out((-9, 72, 2) if side == 'R' else (-16, 60, 4)); s0 = 5 if side == 'L' else 17
     def g(X):
         def plate(p, q, r0, r1, th):   # (a ridge from p to q that falls off to a thin edge below)
             p, q = np.array(p, F), np.array(q, F); e = q - p; t = np.clip(((X - p) @ e) / (e @ e), 0, 1); return np.linalg.norm(X - p - t[..., None] * e, axis=-1) - (r0 * (1 - t) + r1 * t)
@@ -166,14 +166,14 @@ def segment(k):
     def f(X):
         Y = own(X); u, v, w = Y[..., 0], Y[..., 1], Y[..., 2]; b = v - 5.0 * (1 - (u / 56) ** 2); d = ell(np.stack([u, b, w], -1), (0, 0, 0), (57, 34, 23)); d = d + .8 * no.fbm(Y / 30, 1.0, 2) + .25 * no.fbm(Y / 9, 1.0, 1)
         g = np.linalg.norm((Y - np.array([4, 30, 46], F)) * np.array([.72, 1, 1], F), axis=-1) - 41; r = np.linalg.norm((Y - np.array([-10, -34, 38], F)) * np.array([.6, 1, 1], F), axis=-1) - 35; d = smax(smax(d, -g, 5.0), -r, 5.0)   # (the stomach's bed above, the kidney's below; a ridge stays between)
-        for a, l, s in ((-16, 7.5, 2.4), (6, 10.5, 2.8), (25, 7.0, 2.2)): e = 31 + 5.0 * (1 - (a / 56) ** 2); t = np.array([.16 if a > 0 else -.12, 1.0], F); du = u - a; dv = v - e; p = np.clip(du * t[0] + dv * t[1], -l, 30); d = smax(d, -(np.hypot(du - p * t[0], dv - p * t[1]) - s * (.55 + .45 * smoothstep(-l, 0, p))), 3.0)
+        for a, l, s in ((-19, 3.4, 5.0), (4, 5.0, 6.5), (24, 3.0, 4.6)): e = 33.5 * np.sqrt(1 - (a / 57) ** 2) + 5.0 * (1 - (a / 56) ** 2); d = smax(d, -(np.hypot((u - a) * (1 - .25 * np.sign(u - a)), v - (e - l + s)) - s), 3.5)   # (shallow bays in the edge)
         s = np.clip(u, -26, 27); return (smax(d, -(np.sqrt((u - s) ** 2 + (v - 3.5 - 2.5 * np.sin(s / 13)) ** 2 + ((w - 7.5) * .7) ** 2) - 4.6), 4.0) * q).astype(F)
     return f, own, at, way, c, q
 def spleen(k):
     f, own, at, way, c, q = segment(k); m = solid(f, c - 72, c + 72, 1.1, 7000); Y = own(m.pos); slit = np.exp(-((Y[:, 1] - 3.5 - 2.5 * np.sin(np.clip(Y[:, 0], -26, 27) / 13)) / 6.5) ** 2) * smoothstep(34, 24, np.abs(Y[:, 0])) * (Y[:, 2] > -2); dyed(m, '#8a6a52', .5 * slit); out = [('spleen', m)]; art, vein = [], []
     # the artery winds like a corkscrew, the vein runs straight under it; before the slit both part into five or six
-    P = lambda *r: np.array(r, float); t = np.linspace(0, 1, 26); L = np.column_stack([-58 + 52 * t, 12 - 4 * t + 5.5 * np.sin(t * 13) * (1 - .4 * t), 44 - 20 * t + 5.0 * np.cos(t * 13) * (1 - .4 * t)]); a = np.column_stack([[at(p) for p in L], np.full(26, 2.9 * q)]); art.append((a, 26, 0, 2)); vein.append((P([*at((-60, 0, 42)), 4.4 * q], [*at((-38, 1, 34)), 4.5 * q], [*at((-18, 0, 26)), 4.4 * q], [*at((-6, 1, 21)), 4.1 * q]), 26, 0, 4))
-    for i, s in enumerate((-22, -11, -1, 10, 21)): e = np.array([s, 3.5 + 2.5 * np.sin(s / 13), 5.0]); art.append((P([*at(L[-1] - [2, 0, 0]), 2.2 * q], [*at((s * .5 - 4, 11 + (i % 2) * 2.0, 20)), 1.9 * q], [*at(e + [0, 4.5, 8]), 1.6 * q], [*at(e + [0, 1.5, -1]), 1.5 * q]), 0, 0, 3)); vein.append((P([*at((-7, 1, 21)), 3.2 * q], [*at((s * .55 - 3, -1 - (i % 2) * 2, 16)), 2.6 * q], [*at(e + [1, -4, 7]), 2.2 * q], [*at(e + [1, -1.5, -1]), 1.9 * q]), 0, 0, 3))
+    P = lambda *r: np.array(r, float); t = np.linspace(0, 1, 26); L = np.column_stack([-58 + 52 * t, 12 - 4 * t + 5.5 * np.sin(t * 13) * (1 - .4 * t), 44 - 20 * t + 5.0 * np.cos(t * 13) * (1 - .4 * t)]); a = np.column_stack([[at(p) for p in L], np.full(26, 2.3 * q)]); art.append((a, 26, 0, 2)); vein.append((P([*at((-60, 0, 42)), 4.4 * q], [*at((-38, 1, 34)), 4.5 * q], [*at((-18, 0, 26)), 4.4 * q], [*at((-6, 1, 21)), 4.1 * q]), 26, 0, 4))
+    for i, s in enumerate((-22, -11, -1, 10, 21)): e = np.array([s, 3.5 + 2.5 * np.sin(s / 13), 5.0]); art.append((P([*at(L[-1] - [2, 0, 0]), 2.2 * q], [*at((s * .5 - 4, 11 + (i % 2) * 2.0, 20)), 1.6 * q], [*at(e + [0, 4.5, 8]), 1.35 * q], [*at(e + [0, 1.5, -1]), 1.25 * q]), 0, 0, 3)); vein.append((P([*at((-7, 1, 21)), 3.2 * q], [*at((s * .55 - 3, -1 - (i % 2) * 2, 16)), 2.6 * q], [*at(e + [1, -4, 7]), 2.2 * q], [*at(e + [1, -1.5, -1]), 1.9 * q]), 0, 0, 3))
     fat = lambda X: (lambda Y: (np.sqrt((Y[..., 0] - np.clip(Y[..., 0], -22, 22)) ** 2 + (Y[..., 1] - 3.5) ** 2 + ((Y[..., 2] - 6) * .9) ** 2) - 4.2 + 2.2 * no.fbm(Y / 6, 1.0, 2)) * q)(own(X)); out.append(('tags', solid(fat, c - 44, c + 44, 1.1, 900))); return out + [('art', trunks(art, 3600, 2.0, .8, .12)), ('vein', trunks(vein, 3200, 2.5, .9, .12))]
 
 def fields(k):

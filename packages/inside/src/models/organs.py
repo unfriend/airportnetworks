@@ -14,10 +14,10 @@ KEYS = ['brain', 'nose', 'heart', 'liver', 'muscle', 'fat', 'lungs', 'gall', 'st
 TILE = dict(liver=0, lung=1, bowel=2, fat=3, muscle=4, membrane=5, bone=6, gland=7)
 P_ = lambda k, t, c, p, d, rough=.42, thin=6: dict(k=KEYS.index(k), t=TILE[t], c=c, p=p, d=d, rough=rough, thin=thin)
 PAINT = {
-    'lung': P_('lungs', 'lung', '#d6a398', '#eed2c6', '#7d6a70', .46, 10), 'liver': P_('liver', 'liver', '#6c271e', '#8c4636', '#44150f', .44, 5), 'falx': P_('liver', 'membrane', '#c4887a', '#e6bcaa', '#8c4a40', .36, 14), 'cord': P_('liver', 'membrane', '#dcb292', '#f0d6b8', '#b07860', .38, 8), 'gall': P_('gall', 'membrane', '#66753f', '#969d68', '#36431f', .34, 7),
+    'lung': P_('lungs', 'lung', '#d6a398', '#eed2c6', '#7d6a70', .46, 10), 'liver': P_('liver', 'liver', '#6c271e', '#8c4636', '#44150f', .44, 5), 'falx': P_('liver', 'membrane', '#c4887a', '#e6bcaa', '#8c4a40', .36, 14), 'cord': P_('liver', 'membrane', '#dcb292', '#f0d6b8', '#b07860', .38, 8), 'gall': P_('gall', 'membrane', '#7f9152', '#b0b97e', '#4b5a2c', .34, 7),
     'spleen': P_('spleen', 'liver', '#4b333b', '#70565f', '#2a1a1f', .38, 5), 'pancreas': P_('pancreas', 'gland', '#d3a27c', '#e2ba94', '#bb8560', .42, 6), 'kidney': P_('kidneys', 'liver', '#6e2a22', '#8f4a38', '#401512', .36, 5),
-    'bladder': P_('bladder', 'membrane', '#cf9c88', '#e8c4ac', '#a06052', .42, 7), 'duo': P_('gut', 'membrane', '#d4877a', '#eab8a4', '#a24c44', .40, 8), 'colon': P_('colon', 'membrane', '#c28a7c', '#e8cdb8', '#8e5450', .42, 9), 'tags': P_('colon', 'fat', '#d9ad66', '#eed49c', '#b87e42', .42, 8), 'gut': P_('gut', 'bowel', '#d88b7d', '#efbfac', '#a64c46', .38, 9),
-    'adrenal': P_('kidneys', 'gland', '#c98d3e', '#e6b566', '#96601f', .42, 5), 'ureter': P_('kidneys', 'membrane', '#dcb692', '#f0d8bc', '#b07c64', .40, 7), 'cords': P_('uterus', 'membrane', '#dcae9a', '#f0d2c0', '#aa6c5c', .38, 6), 'fold': P_('uterus', 'membrane', '#c98476', '#e8b8a6', '#8e4a44', .36, 14), 'sacs': P_('prostate', 'gland', '#cfa07e', '#e6c4a4', '#96603e', .40, 5), 'sphincter': P_('prostate', 'muscle', '#93423a', '#b8685a', '#5c241e', .42, 5), 'floor': P_('prostate', 'muscle', '#8a3a30', '#b05c4c', '#54201a', .46, 7), 'uterus': P_('uterus', 'membrane', '#cf7f7c', '#e6aba0', '#96464a', .40, 7), 'tubes': P_('uterus', 'membrane', '#d58a80', '#e8b0a0', '#a04c4c', .42, 6), 'ovaries': P_('ovaries', 'gland', '#e2c3ac', '#f0dcc8', '#b88a74', .45, 6), 'prostate': P_('prostate', 'membrane', '#c08c78', '#dcb29c', '#8e5648', .40, 6),
+    'bladder': P_('bladder', 'membrane', '#cf9c88', '#e8c4ac', '#a06052', .42, 7), 'duo': P_('gut', 'membrane', '#d4877a', '#eab8a4', '#a24c44', .40, 8), 'colon': P_('colon', 'membrane', '#c28a7c', '#e8cdb8', '#8e5450', .42, 9), 'tags': P_('colon', 'fat', '#c0906e', '#d6aa88', '#94654c', .42, 8), 'gut': P_('gut', 'bowel', '#d88b7d', '#efbfac', '#a64c46', .38, 9),
+    'adrenal': P_('kidneys', 'gland', '#b98a50', '#d9b27a', '#84592c', .42, 5), 'ureter': P_('kidneys', 'membrane', '#dcb692', '#f0d8bc', '#b07c64', .40, 7), 'cords': P_('uterus', 'membrane', '#dcae9a', '#f0d2c0', '#aa6c5c', .38, 6), 'fold': P_('uterus', 'membrane', '#c98476', '#e8b8a6', '#8e4a44', .36, 14), 'sacs': P_('prostate', 'gland', '#cfa07e', '#e6c4a4', '#96603e', .40, 5), 'sphincter': P_('prostate', 'muscle', '#93423a', '#b8685a', '#5c241e', .42, 5), 'floor': P_('prostate', 'muscle', '#8a3a30', '#b05c4c', '#54201a', .46, 7), 'uterus': P_('uterus', 'membrane', '#cf7f7c', '#e6aba0', '#96464a', .40, 7), 'tubes': P_('uterus', 'membrane', '#d58a80', '#e8b0a0', '#a04c4c', .42, 6), 'ovaries': P_('ovaries', 'gland', '#e2c3ac', '#f0dcc8', '#b88a74', .45, 6), 'prostate': P_('prostate', 'membrane', '#c08c78', '#dcb29c', '#8e5648', .40, 6),
     'stomach': P_('stomach', 'membrane', '#d99a86', '#efc6ae', '#a85c4e', .40, 9), 'gullet': P_('gullet', 'muscle', '#b8705c', '#d89c84', '#84443a', .45, 7), 'aorta': P_('vessels', 'membrane', '#dba57e', '#f0d2ac', '#a85a48', .40, 6), 'cava': P_('veins', 'membrane', '#7a5872', '#a58aa0', '#4c3448', .40, 6), 'pulm': P_('veins', 'membrane', '#a8707c', '#d0a4a4', '#6a4152', .40, 6),
     'airway': P_('airway', 'bone', '#d8ccb8', '#ece4d4', '#a89080', .45, 6), 'appendix': P_('colon', 'membrane', '#d08c7a', '#e8b8a4', '#a05248', .42, 7), 'diaphragm': P_('diaphragm', 'muscle', '#a03a30', '#c4705a', '#6a201c', .40, 5), 'bed': P_('fat', 'fat', '#e3ba78', '#f5dfae', '#c0864e', .40, 8), 'lining': P_('fat', 'membrane', '#d9a592', '#f0d2c0', '#a8685c', .40, 6), 'tendon': P_('diaphragm', 'membrane', '#e6cfbe', '#f4e6d8', '#c09a8a', .34, 5), 'bone': P_('bones', 'bone', '#e8d6bc', '#f6ecda', '#b89878', .48, 4), 'ends': P_('bones', 'membrane', '#a04a3e', '#bc6a58', '#702820', .44, 4), 'rim': P_('bones', 'membrane', '#bd6f60', '#dca28e', '#8a4038', .36, 5), 'mesentery': P_('gut', 'fat', '#dfb48c', '#f2dcb8', '#b8745a', .42, 10), 'cage': P_('bones', 'membrane', '#dcc0a4', '#f2e4d0', '#a06a58', .44, 5), 'bag': P_('diaphragm', 'membrane', '#dfb4a2', '#f4dfd0', '#b06a5e', .38, 4), 'art': P_('vessels', 'membrane', '#b2453a', '#d07060', '#8a2c28', .40, 3), 'vein': P_('veins', 'membrane', '#7c4a5c', '#a07080', '#553040', .40, 3), 'thymus': P_('fat', 'fat', '#e2b566', '#f4dc9c', '#b8763c', .44, 8), 'cardiac': P_('fat', 'fat', '#dcb06a', '#f0d8a0', '#b47444', .42, 8), 'omentum': P_('fat', 'fat', '#e6bf76', '#f7e5b2', '#ca904c', .34, 9)}
 OTHER = {'bed': 'lining', 'diaphragm': 'tendon', 'cage': 'bone', 'ends': 'bone'}   # (parts of two kinds)
@@ -68,7 +68,8 @@ def tint(m, name, no, s):
     if name == 'diaphragm':   # (tendon, white and shining, over the height; its flesh in bundles below)
         t = smoothstep(64, 40, np.abs(X[:, 0] - s.I[:, 0].mean() - 6) + 9 * b + 4 * e) * smoothstep(-10, -26, X[:, 2] - np.interp(X[:, 0], s.crest[0], s.crest[2]) + 4 * b); col = col + (lin('#e6cfbe') - col) * (t * .85)[:, None]; m.other = t
     if name == 'stomach': t = np.clip(.5 + 1.2 * n(30, 40), 0, 1) * .35; col = col + (lin('#c4685c') - col) * t[:, None]
-    if name == 'liver': t = np.clip(n(60, 70) * 1.4, 0, 1) * .25; col = col + (lin('#6c3c3c') - col) * t[:, None]
+    if name == 'liver':   # (broad quiet fields, browner and paler; where the way goes down it keeps the colour the way takes over)
+        away = smoothstep(30, 75, np.linalg.norm(X - back(s.k, np.array([FIT[s.k]['site']['liver']['at']]) * 1000), axis=1)); t = np.clip(n(60, 70) * 1.4, 0, 1) * (.25 + .32 * away); col = col + (lin('#643437') - col) * t[:, None]; t = np.clip(n(36, 95) * 1.3, 0, 1) * .34 * away; col = col + (lin('#96583e') - col) * t[:, None]
     m.set(col=col, rough=np.clip(r + .10 * e, .2, .9)); return m
 
 def cage_colour(m, s, no, col, rim=False):
@@ -102,9 +103,14 @@ def seen(m, T, sc, s, ok):
         for el in (-18, 0, 20):
             z, e = np.radians(az), np.radians(el); D = np.array([np.sin(z) * np.cos(e), np.sin(e), np.cos(z) * np.cos(e)], F); t = np.where(~ok & (n @ D > -.02))[0]; w = r.dirichlet((1, 1, 1), len(t)); o = a[t] * w[:, :1] + b[t] * w[:, 1:2] + c[t] * w[:, 2:]; ok[t] = ~sc.hit((o + n[t] * .15 + D * .15).astype(F), np.broadcast_to(D, o.shape).copy(), 1e6)
     v = np.zeros(len(m.pos), bool); v[T[ok]] = True; return ok | v[T].any(1)
-def seen_first(m, T, wall, s, everything):
-    """The triangles one sees from in front before the others: (triangles, how many)."""
-    ok = seen(m, T, Scene(everything + [wall]), s, np.zeros(len(T), bool)); return np.concatenate([T[ok], T[~ok]]), int(ok.sum())
+def drawn_aside(m, he):
+    """Lungs and fat as they lie while one goes to the heart (uAside in sets/organs.js): drawn a finger or two away from it."""
+    k = m.at['kind']; on = np.isin(k[:, 0].round(), [KEYS.index('lungs'), KEYS.index('fat')]); c = ((he.pos.min(0) + he.pos.max(0)) / 2)[:2]; q = m.pos[:, :2] - c; l = np.linalg.norm(q, axis=1); P = m.pos.copy(); P[:, :2] += q * (on * 34 * k[:, 2] / 255 * np.exp(-(l / 78) ** 2) / np.maximum(l, 8))[:, None]; return Mesh(P, m.idx, m.nrm)
+def seen_first(m, T, wall, s, everything, he=None):
+    """The triangles one sees from in front before the others: (triangles, how many). With he (the heart) those too that one sees once the lungs are drawn aside from it."""
+    ok = seen(m, T, Scene(everything + [wall]), s, np.zeros(len(T), bool)); a = int(ok.sum())
+    if he is not None: q = drawn_aside(m, he); ok = seen(q, T, Scene([q, he, wall]), s, ok); print('seen in front', a, 'and with the lungs drawn aside', int(ok.sum()), flush=True)
+    return np.concatenate([T[ok], T[~ok]]), int(ok.sum())
 # what one sees besides when an organ has come forward out of its place: these by themselves, all the others (small and deep) together
 OUT = (('lungs',), ('stomach',), ('gut',), ('colon',), ('spleen', 'pancreas', 'kidneys', 'bladder', 'uterus', 'ovaries', 'prostate'))
 def seen_behind(o):
@@ -122,8 +128,12 @@ def laid(lines, on):
     """Vessels laid on the skins as they are drawn (thinned, their flat faces a little off the shape): each place at the nearest one of the skin, up by a part of the vessel's half width, its ends dipping under."""
     t = {w: (*dense(m), cKDTree(dense(m)[0])) for w, m in on.items()}; out = []
     for p, r, kind, who in lines:
-        P, N_, tr = t[who]; d, i = tr.query(p, workers=3); n = N_[i]; end = np.clip(np.minimum(np.arange(len(p)), np.arange(len(p))[::-1]) / 3.0, 0, 1); q = P[i] + n * (r * ((.45 if who == 'fat' else .18) - 1.1 * (1 - end)))[:, None]; near = np.where(d < 5, 1.0, 0.0)[:, None]; q = q * near + p * (1 - near); out.append((np.column_stack([ndi.gaussian_filter1d(q[:, a], .7, mode='nearest') for a in range(3)]).astype(F), r, kind, who))
+        P, N_, tr = t[who]; d, i = tr.query(p, workers=3); n = N_[i]; end = np.clip(np.minimum(np.arange(len(p)), np.arange(len(p))[::-1]) / 3.0, 0, 1); q = P[i] + n * (r * (.45 - 1.1 * (1 - end)))[:, None]; near = np.where(d < 5, 1.0, 0.0)[:, None]; q = q * near + p * (1 - near); out.append((np.column_stack([ndi.gaussian_filter1d(q[:, a], .7, mode='nearest') for a in range(3)]).astype(F), r, kind, who))
     return out
+def hemmed(s, m, Z, r, at=1.2):
+    """A sheet on the lattice whose edge is a step (r: how far out a place lies): the corners next to the edge are drawn onto its line, so that it runs smooth instead of in teeth."""
+    ij = lambda P: ((P[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T; o = lambda M, P: ndi.map_coordinates(M.astype(F), ij(P), order=1, mode='nearest'); gx, gy = np.gradient(ndi.gaussian_filter(r, .7), H); P = m.pos.astype(float); d = o(r, P); g = np.column_stack([o(gx, P), o(gy, P)]); l = np.maximum((g ** 2).sum(1), .2); on = np.abs(d - at) < .85 * np.sqrt(l) * H * .62; q = P.copy(); q[on, :2] += (g * ((at - d) / l)[:, None])[on]
+    e = q.copy(); e[:, :2] -= g / np.sqrt(l)[:, None] * 1.7; out = on & (d >= at); q[out, 2] = o(Z, e)[out]; return Mesh(q.astype(F), m.idx)
 def round_(m):
     """A vessel's light the same all round it (its under side lies in the skin and would be black: from corner to corner that makes beads)."""
     if hasattr(m, 'host'):
@@ -142,14 +152,14 @@ def body(k):
         if n == 'colon': C = s.cl['colon']; e1, e2 = S.turned(C); _, i = cKDTree(C[:, :3]).query(m.pos); v = m.pos - C[i, :3]; th = np.arctan2((v * e2[i]).sum(1), (v * e1[i]).sum(1)) - S.front_angle(C, e1, e2)[i]; m.set(band=np.exp(-(np.sin(1.5 * th) / .27) ** 4))
         if n == 'cage': tint(m, n, no, s); m = by_colour(m, share_of(n)[0] // 2)
         ms.append((n, m))
-    for n, Z, keep in [('bed', s.bed, (s.inside < 7) & (s.F2.Y < np.interp(s.F2.X, s.crest[0], s.crest[1]) + 3))] + [(n, Z, r < 5) for n, (Z, r) in s.sheets.items()]: m = pieces(drape(s, Z, keep), 300); ms.append((n, simplify(m, share_of(n)[0] // 2)))
+    for n, Z, keep in [('bed', s.bed, (s.inside < 7) & (s.F2.Y < np.interp(s.F2.X, s.crest[0], s.crest[1]) + 3))] + [(n, Z, r < 5) for n, (Z, r) in s.sheets.items()]: m = pieces(hemmed(s, drape(s, Z, keep), Z, s.sheets[n][1]) if n == 'omentum' else drape(s, Z, keep), 300); ms.append((n, simplify(m, share_of(n)[0] // 2)))
     # the lining that runs from the wall's inner edge back into the depth
     I = s.I; n_ = len(I); d_ = norm((I - s.C) * [1, 1, 0]); R = [I - d_ * o_ - [0, 0, z_] for z_, o_ in ((.4, .2), (4, -.6), (10, -2.6), (20, -6), (34, -8), (55, -6), (90, 0))]; i_ = np.arange(n_); T = np.concatenate([np.column_stack([a, b, c]) for r_ in range(len(R) - 1) for a, b, c in ((r_ * n_ + i_, r_ * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + i_), (r_ * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + i_))]); m = Mesh(np.concatenate(R).astype(F), T); inw = (m.nrm[:n_] * (I.mean(0) - I)).sum(1).mean() > 0; m = m if inw else Mesh(m.pos, m.idx[:, ::-1]); ms.append(('lining', simplify(m, 1400)))
     ms.append(('rim', S.CH.rim(s))); M_ = dict(ms); s.lines = laid(S.strands(s), {'stomach': M_['stomach'], 'fat': M_['omentum']})
     fa, cord = S.falx(s); ms += [('falx', fa), ('cord', cord)]
     for kind in ('art', 'vein'):
         for who in ('stomach', 'fat'):
-            q = [tube(along(np.column_stack([p, r]), 3.2)[:, :3], along(np.column_stack([p, r]), 3.2)[:, 3], sides=5, caps=False) for p, r, a, b in s.lines if a == kind and b == who and len(p) > 3]
+            q = [tube(e[:, :3], e[:, 3], sides=5, caps=False) for p, r, a, b in s.lines if a == kind and b == who and len(p) > 4 and np.mean(r) > .34 for e in [along(np.column_stack([p, r]), 2.1)]]
             if q: m = join(q); m.host = who; ms.append((kind, m))
     he, pics = heart_of(k); he = simplify_kept(he, 14000)
     skin = Mesh(*(lambda v, f: ((v * 3.0 + s.own.lo), f))(*measure.marching_cubes(s.own.g, 0)[:2])); q = skin.pos[skin.idx].mean(1); hole = (S.poly(q[:, 0], q[:, 1], s.cut[:, :2]) < 0) & (q[:, 2] > -30); skin.idx = skin.idx[~hole]; skin = tidy(skin)
@@ -170,7 +180,7 @@ def body(k):
     N_ = list(PAINT); parts = []; info = {}; free = lambda P: smoothstep(2, 42, -ndi.map_coordinates(s.out, ((P[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T, order=1, mode='nearest')) * 255
     for n, m in ms: j = max((i for i, a in enumerate(N_) if n.startswith(a)), key=lambda i: len(N_[i])); q = PAINT[N_[j]]; m.set(kind=np.column_stack([np.full(len(m.pos), KEYS.index(m.host) if hasattr(m, 'host') else q['k']), (np.where(m.other > .5, N_.index(OTHER[n]), j) if n in OTHER else np.full(len(m.pos), j)), free(m.pos), m.at['own'] * 255])); m.at.setdefault('uv', np.zeros((len(m.pos), 2), F)); parts.append(Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))
     for n, m in [q for q in ms if not hasattr(q[1], 'host')] + [('heart', he)]: K_ = KEYS[paint_of(n)['k']] if n != 'heart' else 'heart'; info.setdefault(K_, []).append(m.pos)
-    M = join(parts); M = cache_order(M); coarse = fewer(M, sum(share_of(n)[1] for n, _ in ms)); fine, nf = seen_first(M, M.idx, skin, s, every); coarse, nc = seen_first(M, coarse, skin, s, every); M.idx = fine
+    M = join(parts); M = cache_order(M); coarse = fewer(M, sum(share_of(n)[1] for n, _ in ms)); fine, nf = seen_first(M, M.idx, skin, s, every, he); coarse, nc = seen_first(M, coarse, skin, s, every); M.idx = fine
     he = cache_order(he); hc = fewer(he, 8000); hf, h0 = seen_first(he, he.idx, skin, s, every); he.idx = hf; hc, h1 = seen_first(he, hc, skin, s, every)
     q = M.pos; ij = ((q[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T; o_, w_ = (ndi.map_coordinates(a, ij, order=1, mode='nearest') for a in (s.out, s.wallz)); bad = (o_ > .5) & (q[:, 2] > w_); far = s.own(q) > -3; ps = M.at['kind'][:, 0].round()
     say('beyond the wall', {KEYS[int(p)]: [int((bad & (ps == p)).sum()), int((far & (ps == p)).sum())] for p in np.unique(ps[bad | far])})

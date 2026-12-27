@@ -36,6 +36,8 @@ The placenta of the female atlas body is left out. No photograph is in the files
   womb 7.5 by 5 by 2.5 cm, tubes 10 cm, ovary 3 by 1.5 by 1 cm; prostate 4 by 3 by 2 cm), seated at the atlas's places: the lungs with their clefts, notch and bronchi; the kidneys with adrenals,
   vessels and ureters; the spleen, which turns its hollow side to the eye as it comes (`TURN` in `organs_glass.py`); the womb with tubes, ovaries and folds of lining; the bladder; the prostate with
   bladder neck, seminal vesicles and pelvic floor; the pancreas in the bend of the duodenum. The atlas's own are pressed flat between their neighbours or differ in size from side to side.
+- What one sees from in front is drawn first (`seen_first` in `organs.py`), and with it what shows once lungs and fat are drawn aside from the heart (`drawn_aside`: the same rule as `uAside` in `sets/organs.js`,
+  change both). No lobe of the lungs in the opened chest has an edge sharper than a fingertip.
 - What runs on into the body (vessels, ureters, gullet, cords) fades at its end instead of ending in a cut: the generator writes how far gone a point is into `uv.y`, the skin's program fades it.
 - The stomach comes with a piece of the gullet and the first bend of the bowel, the small bowel with its web, the large bowel with its appendix and the end of the small bowel that opens into it.
   Its last piece runs back into the pelvis, away from the eye: here it hangs straight down.
