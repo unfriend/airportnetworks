@@ -21,6 +21,8 @@ TAGS.make = function (K, set) {
     for (const m of XR.panelMeshes || []) { const g = m.visible && m.geometry.parameters; if (!g || !g.width) continue; m.updateWorldMatrix(true, false); let x0 = 9, y0 = 9, x1 = -9, y1 = -9; for (let i = 0; i < 4; i++) { flat(_p.set((i & 1 ? .5 : -.5) * g.width, (i & 2 ? .5 : -.5) * g.height, 0).applyMatrix4(m.matrixWorld).applyMatrix4(_m), true); x0 = Math.min(x0, _p.x); x1 = Math.max(x1, _p.x); y0 = Math.min(y0, _p.y); y1 = Math.max(y1, _p.y); } board(x0, y0, x1, y1); }
   }
   const under = (x0, y0, x1, y1, more) => { for (let i = 0; i < 4 * boards; i += 4) if (x1 > RECT[i] - more && x0 < RECT[i + 2] + more && y1 > RECT[i + 1] - more && y0 < RECT[i + 3] + more) return true; return false; };
+  // (for the names of the body's network too, sets/net_body.js: is there one of a headset's boards in this box, as the seat sees it?)
+  TAGS.board = (x0, y0, x1, y1) => TRIP.view.xr && under(x0, y0, x1, y1, .008); TAGS.look = () => { if (!TRIP.view.xr) return; set.group.updateWorldMatrix(true, false); _m.copy(set.group.matrixWorld).invert(); boardsNow(true); };
   // where a name stands on that side of its point, and whether its words are clear of the boards there
   function place(q, c, side, xr, to) {
     const zt = Math.max(c[2], -.7), away = NETKIT.seat() - zt, f = away / Math.max(.3, NETKIT.seat() - c[2]); to[0] = c[0] * f + side * .20; to[1] = c[1] * f + (q[4] === undefined ? .14 : q[4]); to[2] = zt; const h = say.uName.x * Math.max(.35, Math.min(1.2, away / 3.6)), long = side * (.4 + .47 * T('tag.' + q[2]).length) * h;

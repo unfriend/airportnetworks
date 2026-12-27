@@ -601,6 +601,7 @@ TAGS.make=function(K,set){
  for(const m of XR.panelMeshes||[]){const g=m.visible&&m.geometry.parameters;if(!g||!g.width)continue;m.updateWorldMatrix(true,false);let x0=9,y0=9,x1=-9,y1=-9;for(let i=0;i<4;i++){flat(_p.set((i&1? .5:-.5)*g.width,(i&2? .5:-.5)*g.height,0).applyMatrix4(m.matrixWorld).applyMatrix4(_m),true);x0=Math.min(x0,_p.x);x1=Math.max(x1,_p.x);y0=Math.min(y0,_p.y);y1=Math.max(y1,_p.y);}board(x0,y0,x1,y1);}
  }
  const under=(x0,y0,x1,y1,more)=>{for(let i=0;i<4*boards;i+=4)if(x1>RECT[i]-more&&x0<RECT[i+2]+more&&y1>RECT[i+1]-more&&y0<RECT[i+3]+more)return true;return false;};
+ TAGS.board=(x0,y0,x1,y1)=>TRIP.view.xr&&under(x0,y0,x1,y1,.008);TAGS.look=()=>{if(!TRIP.view.xr)return;set.group.updateWorldMatrix(true,false);_m.copy(set.group.matrixWorld).invert();boardsNow(true);};
  function place(q,c,side,xr,to){
  const zt=Math.max(c[2],-.7),away=NETKIT.seat()-zt,f=away/Math.max(.3,NETKIT.seat()-c[2]);to[0]=c[0]*f+side*.20;to[1]=c[1]*f+(q[4]===undefined? .14:q[4]);to[2]=zt;const h=say.uName.x*Math.max(.35,Math.min(1.2,away/3.6)),long=side*(.4+.47*T('tag.'+q[2]).length)*h;
  if(!xr){
@@ -2210,8 +2211,8 @@ SETS.net_body=inSlices(function*(K){
  function roomFor(zn,zs,wide,dt,fresh,one){
  const t=performance.now(),d=zs-zn;if(fresh||boxes.length!==now.length){boxes=BOX(now);turns=now.map((_,i)=>i);looked=0;}
  if(t-looked>200){
- looked=t;now.forEach((q,i)=>{const B=boxes[i],r=Math.hypot(q.x,q.y,d),h=say.uName.x*Math.max(.35,Math.min(1.2,r/3.6)),more=HAS[q.k]?0:.12*h,x0=q.x+q.s*.2*h,x1=q.x+q.s*(.2+.48*D.names[q.k].length)*h,v=.40*h*r/d+more;B[0]=Math.min(x0,x1)/d-more/d;B[1]=Math.max(x0,x1)/d+more/d;B[2]=(q.y-v)/d;B[3]=(q.y+v)/d;B[4]=Math.hypot(q.x,q.y)-(HAS[q.k]? .08:0)-(q.k===one?9:0);});
- turns.sort((a,b)=>boxes[a][4]-boxes[b][4]);for(let a=0;a<turns.length;a++){const B=boxes[turns[a]];let ok=wide||Math.abs(now[turns[a]].y/d)<(HAS[now[turns[a]].k]? .62:.58);for(let b=0;ok&&b<a;b++){const C1=boxes[turns[b]];if(HAS[now[turns[b]].k]&&B[0]<C1[1]&&B[1]>C1[0]&&B[2]<C1[3]&&B[3]>C1[2])ok=false;}HAS[now[turns[a]].k]=+ok;}
+ looked=t;TAGS.look();now.forEach((q,i)=>{const B=boxes[i],r=Math.hypot(q.x,q.y,d),h=say.uName.x*Math.max(.35,Math.min(1.2,r/3.6)),more=HAS[q.k]?0:.12*h,x0=q.x+q.s*.2*h,x1=q.x+q.s*(.2+.48*D.names[q.k].length)*h,v=.40*h*r/d+more;B[0]=Math.min(x0,x1)/d-more/d;B[1]=Math.max(x0,x1)/d+more/d;B[2]=(q.y-v)/d;B[3]=(q.y+v)/d;B[4]=Math.hypot(q.x,q.y)-(HAS[q.k]? .08:0)-(q.k===one?9:0);});
+ turns.sort((a,b)=>boxes[a][4]-boxes[b][4]);for(let a=0;a<turns.length;a++){const B=boxes[turns[a]];let ok=wide||Math.abs(now[turns[a]].y/d)<(HAS[now[turns[a]].k]? .62:.58);if(ok&&TAGS.board(B[0],B[2],B[1],B[3]))ok=false;for(let b=0;ok&&b<a;b++){const C1=boxes[turns[b]];if(HAS[now[turns[b]].k]&&B[0]<C1[1]&&B[1]>C1[0]&&B[2]<C1[3]&&B[3]>C1[2])ok=false;}HAS[now[turns[a]].k]=+ok;}
  }
  for(const q of now){const k=q.k;KEEP[k]=fresh?HAS[k]:Math.max(0,Math.min(1,KEEP[k]+(HAS[k]?dt/.25:-dt/.2)));}
  }
