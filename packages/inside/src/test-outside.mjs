@@ -21,7 +21,7 @@ if (!args.includes('--alone')) {
   { const up = (a, o) => Math.asin(O.dir(a, o).reduce((s, v, i) => s + v * O.sun[i], 0)) * deg, say = (w, a, o, lo, hi) => ok(up(a, o) > lo && up(a, o) < hi, `the sun over ${w}, degrees`, up(a, o).toFixed(0)); say('Lisbon', 38.7, -9.1, 35, 60); say('the Black Sea', 43, 35, 0, 14); say('Tehran', 35.7, 51.4, -8, 6); say('Delhi', 28.6, 77.2, -40, -10); }
 }
 if (!args.includes('--way')) {
-  const tool = f => import(pathToFileURL(path.join(root, 'tools/lib', f)).href), { bundle } = await import('./wings/bundle.mjs'); await bundle();
+  const tool = f => import(pathToFileURL(path.join(root, 'tools/lib', f)).href), { bundle } = await import('./wings/bundle.mjs'), made = await bundle(); process.on('exit', () => fs.writeFileSync(made, ''));   // (emptied when done: what lies in the folder counts towards the package's 64 MB)
   const srv = await (await tool('serve.mjs')).serve(root), b = await (await (await tool('browser.mjs')).chromium()).launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const [w, k, Z] of [['vienna', 'globe', 5.9], ['vienna', 'region', 5.2], ['vienna', 'city', 3.6], ['vienna', 'park', 2.4], ['globe', 'world', 6.8]]) {
     const pg = await b.newPage({ viewport: { width: 320, height: 200 } }), errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/favicon|GL Driver|GPU stall/.test(m.text())) errs.push(m.text().slice(0, 300)); });
