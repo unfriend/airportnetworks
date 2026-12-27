@@ -165,7 +165,7 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
 - `SETS.<name> = function (K) { const set = K.newSet('<name>'), L = TRIP.level(set, SETS.<name>.world); ... return Object.assign(set, { mood, params, update(S) { if (!L.put(S)) return; ... } }); }` and
   `SETS.<name>.world = { unit: 1, at: [0, 0, 0], lw: [a, b, c, d] }`: it comes in as lw falls from a to b and goes from c to d. Hang things in `L.g`, in metres of the hall. `L.win(a, b, c, d)`: a part's own share, for `FX.solid({ part: { value } })`.
   Its model files: `SETS.<name>.prep = ms => MODELS.prep('<file>', ms)`, `MODELS.geo('<file>', '<mesh>')` (`data/<file>.bin`). `near: 1` in every maker's options.
-- The params of section 3 are written **every frame** into `S`; do not ease them again. `w_open`, `m_open` and the rest are 0 to 1, already eased.
+- The params of section 3 are written **every frame** into `S`; do not ease them again. `w_open`, `m_open` and the rest are 0 to 1; the openings run evenly in time (line, then lid: `notes/shell.md`).
 - **Where a figure stands now: `ROOT.w`, `ROOT.m`**: `{ x, y, z, turn, q, on }`: the middle under its feet, its base's turn (degrees, and as a quaternion), and `on`, 1 to 0: how much of it is there (one figure leaves as you go
   into the other: draw it with `part`, and `visible = on > 0`). `figureAt('w', group)` puts a group whose children stand in the figure's own frame (feet at 0, metres, +x its left, +z its front) there. The base's top is at `ROOT.w.y`: it rises in a headset's *As figurines*.
 - **`TRIP.view`**: `{ P, end, who, organ, fork, lw, xr, look, net, root }`: what the view goes to now (`who` and `organ` empty in the hall).

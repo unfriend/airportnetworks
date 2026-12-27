@@ -17,7 +17,7 @@ Reference for the stance: Muybridge, a plate of standing figures (Wellcome Colle
 ## How it is made
 
 1. `shell_body.py`: one mix of MakeHuman's targets a figure; stood on one straight leg, arms hanging; the skin eased outwards until every organ and rib has room (`held`).
-2. `shell_fine.py`, `shell_hair.py`, `shell.py`: the cage divided to about 4.5 million triangles; relief (bone, sinew, creases, nails), hair in carved locks, the clothes as a skin that pulls itself tight over the body (`drape`), folds, and every hem as a rolled band of its own.
+2. `shell_fine.py`, `shell_hair.py`, `shell.py`: the cage divided to about 4.5 million triangles; relief (bone, sinew, creases, nails), hair in carved locks, the clothes as a skin that pulls itself tight over the body (`drape`), folds, and every hem as a rolled band of its own. The mouth is made anew (`mouth()`): what surrounds the lips is carried across as one calm surface, and on it lie two lips drawn from curves (`MOUTH`: how high, how full); MakeHuman's own mouth, closed, is a pinched slit.
 3. `shell.py w` and `shell.py m`: from that a form of 58,000 triangles, a sheet of 2048 x 2048 (how the fine normal differs, open sky) and a small one (where cloth is; `tone()`: lips, elbows, knees and knuckles a little darker and rougher).
 4. `shell.py pack`: openings (`shell_open.py`), light and data file. It also writes what only the finished form can tell into `fit.json`: head, brain, skull, lifted forearm, true height, the way into the brain.
 
@@ -29,6 +29,9 @@ After new skins, in this order, each from the shared Python (`tools/forms/python
 
 ## The openings
 
+An opening has its whole outline from the first moment; it never grows out of a slit (that looked like a wound). `LINE` of its course a thin line draws itself on the figure, then the piece inside it, cloth, skin and wall, comes loose as a lid, goes a hand's breadth forward along its own direction (`LIDS`) and clears evenly by the light's own melting (`part`). A lid is a second drawing by the skin's own program over the few triangles that reach inside the line (`uLid`), with the wall's band turned over as its rim: no new form, no new program, and only while it moves. Trunk, skull and arm open so; the head goes by its plane. How long it takes and when: `LIDS` in `engine/e4_explore.js` (.95 s, by time, never by place, so no lid is left hanging).
+
+
 - **Trunk.** `trunk()` gives the closed lines, `layers()` how thick fat and flesh are there: over the chest the great muscle, ribs with the short slanting muscles between them, the breastbone; at the belly the two straight muscles in their sheath with the white line between them, then three flat ones, to the sides. The inner edge is evened out along the ring (the body's own wall is calm; the fat takes up what the skin does). The picture `<w|m>_ribs` says for each place of the front how far the next rib's edge is (R), how deep it lies (G), how far from the middle line (B: metres / .1; in the chest: how much gristle) and where the chest ends (A).
 - **The wall goes quiet** while one arrives at an organ of that figure: `uCalm`, the same formula and numbers as the organs' own (`sets/organs.js`).
 - **The cloth ends before the opening** in a hem of its own (`HEM` in the shader): `<w|m>_hem` holds how far each point of the skin lies from the last line, in micrometres.
@@ -37,22 +40,24 @@ After new skins, in this order, each from the shared Python (`tools/forms/python
 - **Arm.** The window goes down to the muscles as they lie there (`muscles()`: two-headed biceps, the muscle under it, a strip of the bare bone, the sinew's fan at the elbow, the forearm's bellies). While the forearm lifts, the shade it was baked with goes (`aLift`).
 - The trunk shuts on the way into head, brain or arm (`engine/e4_explore.js`, `bodyStep`).
 
-## Params (`w_` and `m_`, each 0 to 1, already eased)
+## Params (`w_` and `m_`, each 0 to 1; `open`, `skull` and `arm` run evenly in time, the set eases them)
 
 | Param | What it does |
 | --- | --- |
-| `open` | the trunk's front lets go inside a growing almond: cloth, skin, fat, muscle, ribs, lining |
+| `open` | the course of the trunk's opening: the line, then the lid; behind it cloth, skin, fat, muscle, ribs, lining |
 | `skull` | the cap from brow to nape, for the brain |
 | `head` | the head's left half; it straightens as it is cut |
 | `arm` | the right arm from under the shoulder to the middle of the forearm, which lifts |
-| `glass` | from the crown down the porcelain turns clear along a line: the far half solid night blue, skull and limb bones as an outline, one clear layer in front |
+| `glass` | the porcelain clears evenly before the glass that already stands there: the far half solid night blue, skull and limb bones as an outline, one clear layer in front |
 
-Every opening is a family of closed lines, one for each value, worked out beforehand (`ring`): the wall's band is laid along the line in the vertex shader, so each value is a finished state and not a frame of a film.
+Every opening is a family of closed lines worked out beforehand (`ring`), of which the head uses all and the others the last: the wall's band is laid along the line in the vertex shader.
 
 ## Traps
 
 - A triangle whose corners are folded away one by one is a spike across the room: leave it out of the index instead.
 - The lining is a surface of its own, a finger's breadth inside the skin. The skin's own form moved inwards pokes through every cleft.
 - The step where cloth ends lies under its band; the form's triangles would cut it into teeth.
-- The bands take their openness from a small ramp in the sheet (all share one height in it); that is how `lining` tells them from the skin.
+- The hems' bands share one point of the sheet, a patch that is cloth and toned at once, as nothing else is; that is how `lining` and the shader tell them from the skin. From a few steps away a hem is thinner than a pixel: there it takes the direction and the light of the cloth under it (`soft`, `aSoft`), or its thin sides break up into dark and bright dots.
+- A wall's ring must run so that its front is drawn (`sign` in `opened()`): the arm's once ran the other way and its wall was missing.
+- Rays that start two millimetres off a surface stand inside the next lip: narrow grooves come out black.
 - Paper that closes on itself (the knot) needs a seam: without one its last row is drawn across the whole strip.
