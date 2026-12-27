@@ -3,7 +3,7 @@
 // finest that fits the view, the one or two round it; the finer comes in over the coarser, whose picture it was drawn from. The wet gleam alone is worked out live.
 //   PLATES.file(name, say)     { prep(ms), F }: data/<name>.bin, fetched and opened by itself; F: its numbers (meta, arr(name)) and pictures; say: what to call it where it cannot be read
 //   PLATES.bits(K, set, L, F, o)   in pieces: { all, U, C, N, L3, update(unit, a) }. o: { name, ride: { uniforms, depth }, stacks: [[first, last, how many round it, 1 = never with all its corners], ..], clear: [..] (the plates that open softly), haze, mask: how little gleam says that a place is not this stack's, wall: true, a far wall of nothing but haze behind them, calm: how wide one row of a fine pattern is, micrometres: it sinks into its mean where it is too fine to stand still }; a stack's fifth number: closer than so many micrometres a view unit it is not drawn
-//                              open: { uniforms, head, first, last }: words of a stack's own for its shader (how it gives way to what stands behind it): before the pictures are read, and before the light
+//                              open: { uniforms, head, first, last, vhead, move }: words of a stack's own for its shader (how it gives way to what stands behind it): before the pictures are read, and before the light; for its corners
 //                              skin: { r, z, w }: the smooth skin round the outermost plate goes on, out of focus, w micrometres wide, as a ball of the radius r whose top lies at z: { all .. skin }, a mesh whose uSee is its own
 //   update(unit, glint, few)   unit: micrometres a view unit; glint: how strongly the lamp shines back, 0 to 1; few: at most so many of the coarser round the finest. (The finest plate is drawn with half its lines once one stands so near that most of it lies beside the picture: o.lean, 8 pictures wide.)
 //   U.uAir                     0 to 1: how far the haze is no even colour but the hollow the cut lies in, out of focus (air(), the nose's passage);  U.uOwn: a cell of ours (middle, half its size) that another set draws: the plate sinks away under it
@@ -23,6 +23,7 @@ FX_HEAD
 void main() {
 highp vec3 q = vec3((position.x - 0.5) * uK.x, (0.5 - position.y) * uK.x, uHi.x + uHi.y * position.z), T = uBk * q; vUv = position.xy; vPit = 0.0;
 if (uOwn.z > 0.0) { highp vec2 o = (T.xz - uOwn.xy) / uOwn.zw; vPit = 1.0 - smoothstep(0.80, 1.10, dot(o, o)); T.y -= 34.0 * vPit; }   // (our own cell, once that opens, is another set's: here is the hollow it stands in)
+CUT_MOVE
 vT = T;
 highp vec3 b = T * uBp; vUp = vec2(b.x / uK.y + 0.5, 0.5 - b.y / uK.y); b = T * uBc; vUc = vec2(b.x, b.y) / uWc;
 mat4 W = uSI * modelMatrix; highp vec3 P = (W * vec4(T, 1.0)).xyz; vV = fxEye() - P;
@@ -68,7 +69,7 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
 }
 `;
   const frag = o => { const e = o.open || {}; return FRAG.replace('CUT_MASK', o.mask ? `if (g < ${o.mask.toFixed(2)}) discard;` : '').replace('CUT_HEAD', () => e.head || '').replace('CUT_OPEN', () => e.first || '').replace('CUT_LIP', () => e.last || ''); };
-  const nigh = (t, o) => t.replace('CUT_NIGH', o.ride ? o.ride.depth : '').replace('FX_HEAD', () => 'FX_HEAD\n' + (o.ride ? 'uniform highp float uNigh;' : '')), sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const nigh = (t, o) => t.replace('CUT_NIGH', o.ride ? o.ride.depth : '').replace('CUT_MOVE', () => (o.open && o.open.move) || '').replace('FX_HEAD', () => 'FX_HEAD\n' + (o.ride ? 'uniform highp float uNigh;' : '') + ((o.open && o.open.vhead) || '')), sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   function* bits(K, set, L, F, o) {
     const { THREE } = K, M = F.meta, P = M.plates, NN = M.net, v1 = v => ({ value: v }), D = Math.PI / 180, stacks = o.stacks || [[0, P.length - 1, 3]], clear = new Set(o.clear || [0, 1]);
     const tex = k => { const t = new THREE.Texture(F.pics[k]); t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.name = o.name + '/' + k; if (set.own) set.own(t); return t; };
