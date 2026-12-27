@@ -119,6 +119,7 @@
     "card.park.src": {"en":"Ground: basemap.at. Trees and city: City of Vienna, data.wien.gv.at. Both CC BY 4.0, changed by us."},
     "card.hall.title": {"en":"Two of us"},
     "card.hall.text": {"en":"A woman and a man, as large as life. Everything inside them has its true size."},
+    "card.figurines.text": {"en":"A woman and a man, well under a metre tall. In the hall they are as large as life."},
     "card.hall.is": {"en":"Two model bodies; most organs are shaped after real ones."},
     "card.hall.src": {"en":"Bodies: MakeHuman (CC0).\nOrgans: Human Reference Atlas. Bones, stomach: BodyParts3D, © The Database Center for Life Science. Heart: Rodero et al. 2021. All CC BY 4.0, changed by us."},
     "card.close.text": {"en":"We have its shape and its place among the others."},
