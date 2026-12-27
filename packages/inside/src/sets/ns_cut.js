@@ -13,7 +13,7 @@ SETS.ns_cut.bits = function* (K) {
     update(S) {
       const a = sm(-NOSECUT.IN, -NOSECUT.FULL, -L.lw); HEAD_BITE.value.z = 0; if (!L.put(S)) return; const unit = L.w * 1e6;
       // (it opens from our cell outwards; at its rim it goes over into that story's own walls)
-      U.uSee.value.set(300 + 12700 * a, 200 + 1500 * a, -3000, 1); if (unit < 2300) U.uSee.value.set(4e6, 1e6, 0, 1); near.value = unit < 1500 ? 0 : .0006; Q.wall.visible = unit < 2300 && FX.u.uAR.value < .5; Q.update(unit, (1 - .6 * sm(1000, 1800, unit)) * (.12 + .88 * sm(110, 250, unit)));
+      U.uSee.value.set(300 + 12700 * a, 200 + 1500 * a, -3000, 1); if (unit < 2300) U.uSee.value.set(4e6, 1e6, 0, 1); near.value = unit < 1500 ? 0 : .0006; U.uAir.value = FX.u.uAR.value < .5 ? 1 - sm(170, 520, unit) : 0; Q.wall.visible = unit < 2300 && FX.u.uAR.value < .5; Q.update(unit, (1 - .6 * sm(1000, 1800, unit)) * (.12 + .88 * sm(110, 250, unit)));
       { const p = SETS.head.world.at, q = SETS.ns_cut.world.at; HEAD_BITE.value.set((q[0] - p[0]) * 100, (q[1] - p[1]) * 100 - .30, a > .02 ? (100 + 11200 * a) * .96e-4 : 0, 0); }
     } });
 };
