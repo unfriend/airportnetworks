@@ -2,7 +2,7 @@
 // (its gap.js, its head.js: as they are, but for the motor's points of light).
 export default {
   organ: 'muscle', giver: 'muscle',
-  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_cell', 'own:flesh_rods', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'gap', 'own:mu_gap'],
+  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_cell', 'own:flesh_rods', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'gap', 'own:mu_gap', 'own:net_unit', 'own:net_arm', 'own:net_end'],
   data: ['head', 'gap'], allow: ['k', 'j'],
   edits: [
     // (none of its points of light, 80,000 places to work out: mu_motor shows the one motor)
@@ -28,6 +28,9 @@ export default {
     mu_rods: { lw: [-5.3, -5.5, -99, -100] },
     mu_motor: { lw: [-7.02, -7.07, -99, -100] },
     mu_gap: { lw: [-3.3, -3.5, -99, -100], fork: 'nerve' },
+    net_unit: { lw: [-1.9, -2.0, -4.1, -4.25], net: true },
+    net_small: { lw: [-5.65, -5.72, -6.9, -7.0], net: true },
+    net_end: { lw: [-5.88, -6.0, -7.45, -7.6], fork: 'nerve', net: true },
   },
   twin: ['mu_cut', 'mu_fibre', 'mu_cell', 'mu_rods', 'mu_motor', 'mu_gap'],
   params(S, V, k) { if (k === 'mu_cut') S.who = V.who; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.4; },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)

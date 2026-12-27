@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/muscle.mjs and packages/muscle/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'muscle', make: (function* (O) {
 'use strict';
-const { FX, GL, HOST, KEY, T, TEXT, THREE, inSlices, inTurn, late, late8 } = O;
+const { FX, GL, HOST, KEY, NETDATA, NETKIT, T, TEXT, THREE, inSlices, inTurn, late, late8, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('muscle', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -1312,7 +1312,7 @@ SETS.gap.narrow={cut:1.2};
 SETS.mu_gap=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=SETS.gap(K);if(late())yield;const was=set.update;if(late())yield;const kids=[...set.group.children];if(late())yield;const root=kids.find(o=>o.isGroup||o.type==='Group')||kids[0];if(late())yield;const m=MODELS.meta('gap');if(late())yield;const sm=FLESH.smooth;if(late())yield;const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));if(late())yield;
  set.key='mu_gap';if(late())yield;set.params={trip_at:0};if(late())yield;set.labels=[];if(late())yield;set.controls=[];if(late())yield;set.anchors={origin:[0,0,0]};if(late())yield;set.explore=()=>({});if(late())yield;set.cam={default:[0,0,3.6,0,0,0]};if(late())yield;set.mood=MU.mood;if(late())yield;delete set.stop;if(late())yield;
- const L=TRIP.level(set,SETS.mu_gap.world);if(late())yield;const wrap=new THREE.Group();if(late())yield;const one=new THREE.Matrix4();if(late())yield;const inner=new THREE.Matrix4();if(late())yield;const lay=(yield*(function*(){const E=FLESH.file('mu_fibre').meta.ending;if(late())yield;const b=[-12,-8,-4,0,4,8,12];if(late())yield;const h=b.map((_,i)=>E.reduce((q,r)=>q+r[i]/E.length,0));if(late())yield;let c=0;if(late())yield;let l=0;if(late())yield;let s4=0;if(late())yield;let s2=0;if(late())yield;yield*inTurn(b,function*(y,i){const d=h[i]-h[3];c+=d*y*y;s4+=y**4;l+=d*y;s2+=y*y;});return{r:clamp(-s4/(2*c||1e-9),22,80),up:h[3],tilt:Math.atan(l/s2)};})());if(late())yield;const uGap={value:new THREE.Vector4(m.axis[0],m.axis[1],m.R,lay.r)};if(late())yield;const uLay={value:new THREE.Vector2(lay.up+.12,lay.tilt)};if(late())yield;const PR=[];if(late())yield;L.g.add(wrap);if(late())yield;yield*(function*(){for(const k of kids){if(late())yield;wrap.add(k);}})();if(late())yield;
+ const L=TRIP.level(set,SETS.mu_gap.world);if(late())yield;const wrap=new THREE.Group();if(late())yield;const one=new THREE.Matrix4();if(late())yield;const inner=new THREE.Matrix4();if(late())yield;const lay=SETS.mu_gap.lay();if(late())yield;const uGap={value:new THREE.Vector4(m.axis[0],m.axis[1],m.R,lay.r)};if(late())yield;const uLay={value:new THREE.Vector2(lay.up+.12,lay.tilt)};if(late())yield;const PR=[];if(late())yield;L.g.add(wrap);if(late())yield;yield*(function*(){for(const k of kids){if(late())yield;wrap.add(k);}})();if(late())yield;
  const uOurs={value:1};if(late())yield;const uTo={value:new THREE.Matrix4()};if(late())yield;const uFrom={value:new THREE.Matrix4()};if(late())yield;const BEND=`uniform highp vec4 uGap; uniform highp vec2 uLay; uniform highp mat4 uGapTo, uGapFrom;
 void flBend(inout vec3 P, inout vec3 n) { vec3 p = (uGapFrom * vec4(P, 1.0)).xyz; vec2 c9 = p.yz - uGap.xy; float r9 = length(c9), a9 = atan(c9.y, c9.x), s9 = a9 * uGap.z, h9 = r9 - uGap.z, b9 = s9 / uGap.w + uLay.y; float d9 = length(vec2(p.x * 0.85, s9)); if (h9 < 0.02 && h9 > -0.4) h9 -= 7.0 * smoothstep(9.5, 12.5, d9 + 1.2 * sin(a9 * 9.0 + p.x * 0.7));
 #ifdef FL_SKIN
@@ -1338,7 +1338,48 @@ p.yz = uGap.xy + vec2(uGap.z, 0.0) - uGap.w * vec2(cos(uLay.y), sin(uLay.y)) + (
 });
 SETS.mu_gap.world={unit:1e-6,at:MU.gapAt(),q:MU.gapQ,lw:[-3.3,-3.5,-12,-12.1]};
 SETS.mu_gap.prep=ms=>FLESH.file('mu_fibre').prep()&&SETS.gap.prep(ms);
-yield;const WING_D = { sets: {"mu_cut":{"lw":[-0.86,-1,-3.5,-3.65]},"mu_fibre":{"lw":[-3.2,-3.35,-5.2,-5.35]},"mu_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"mu_rods":{"lw":[-5.3,-5.5,-99,-100]},"mu_motor":{"lw":[-7.02,-7.07,-99,-100]},"mu_gap":{"lw":[-3.3,-3.5,-99,-100],"fork":"nerve"}}, tracks: {"head_all":[0,[172,1.8,0,1]],"head_turns":[0,[156.5,0.1,0.86,0.86],[158.6,0.85,0.86,1],[159.55,0.5,1,1.25],[160.05,0.6,1.25,1.42],[160.65,0.6,1.42,1.55],[161.25,0.5,1.55,1.67],[161.95,1.2,1.67,2],[163.6,3.3,2,3],[167.4,1.2,3,3.25],[169,1,3.25,3.45],[172,8.7,3.45,5.4]],"gap_open":[0,[80.6,3.9,0,1],[109.2,1.6,1,0]],"gap_let":[0,[95.9,8.6,0,1]],"gap_land":[0,[105.4,3,0,1]],"gap_wave":[0,[110.2,4,0,1]]}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) { if (k === 'mu_cut') S.who = V.who; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.4; } };
+SETS.mu_gap.lay=()=>{const E=FLESH.file('mu_fibre').meta.ending,b=[-12,-8,-4,0,4,8,12],h=b.map((_,i)=>E.reduce((q,r)=>q+r[i]/E.length,0));let c=0,l=0,s4=0,s2=0;b.forEach((y,i)=>{const d=h[i]-h[3];c+=d*y*y;s4+=y**4;l+=d*y;s2+=y*y;});return{r:Math.min(80,Math.max(22,-s4/(2*c||1e-9))),up:h[3],tilt:Math.atan(l/s2)};};
+SETS.mu_gap.bend=p=>{const m=MODELS.meta('gap'),l=SETS.mu_gap.lay(),y=p[1]-m.axis[0],z=p[2]-m.axis[1],h=Math.hypot(y,z)-m.R,b=Math.atan2(z,y)*m.R/l.r+l.tilt;return[p[0],m.axis[0]+m.R-l.r*Math.cos(l.tilt)+(l.r+h)*Math.cos(b)+l.up+.12,m.axis[1]-l.r*Math.sin(l.tilt)+(l.r+h)*Math.sin(b)];};
+SETS.net_unit=inSlices(function*(K){
+ const{THREE}=K;if(late())yield;const set=K.newSet('net_unit');if(late())yield;const L=TRIP.level(set,SETS.net_unit.world);if(late())yield;const D=NETDATA.unit;if(late())yield;const W=FLESH.file('mu_cut').meta.wound;if(late())yield;const U=NETKIT.uni();if(late())yield;const rnd=NETKIT.dice(41);if(late())yield;const n=D.at.length;if(late())yield;const pos=new Float32Array(3*n);if(late())yield;
+ const open=([a,b,c])=>{const x=a/1000,y=b/1000,z=c/1000,g=Math.pow(Math.max(0,1-x*x/(W[4]*W[4])),.8),s=Math.max(0,Math.min(1.2,(z+W[3])/W[3])),w=Math.exp(-Math.abs(y)/W[2]);return[x+.05*x*g*s*w,y-W[0]*g*Math.pow(s,1.15)*w,z+W[1]*g*Math.pow(s,1.5)*w];};if(late())yield;
+ const P=D.at.map(open);if(late())yield;const mid=open(D.mid);if(late())yield;const root=open(D.root);if(late())yield;const add=(a,b,k)=>a.map((v,i)=>v+b[i]*k);if(late())yield;const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);if(late())yield;yield*inTurn(P,function*(p,i){pos.set(p,3*i)});root[2]-=1.4;if(late())yield;
+ const own=P.slice(0,D.here);if(late())yield;const out=P.slice(D.here);if(late())yield;const mean=L=>L[0].map((_,c)=>L.reduce((s,p)=>s+p[c],0)/L.length);if(late())yield;const top=mean(own);if(late())yield;const low=mean(out)[1];if(late())yield;const hubs=[];if(late())yield;const mine=P.map(()=>0);if(late())yield;
+ {let far=out[0];if(late())yield;yield*(function*(){for(let h=0;h<13;h++){if(late())yield;hubs.push([...far]);let d=-1;for(const p of out){if(late8())yield;const q=Math.min(...hubs.map(o=>Math.hypot(o[0]-p[0],o[2]-p[2])));if(q>d){d=q;far=p;}}}})();}if(late())yield;
+ yield*(function*(){for(let go=0;go<12;go++){if(late())yield;yield*inTurn(out,function*(p,i){let d=1e9;yield*inTurn(hubs,function*(h,j){const q=Math.hypot(h[0]-p[0],h[2]-p[2]);if(q<d){d=q;mine[D.here+i]=j+1;}});});yield*inTurn(hubs,function*(h,j){const M=out.filter((_,i)=>mine[D.here+i]===j+1);if(M.length)h.splice(0,3,...mean(M));});}})();if(late())yield;
+ const RF=1.7;if(late())yield;const AF=-.45;if(late())yield;const polar=(r,a,y)=>[mid[0]+r*Math.cos(a),y,mid[2]+r*Math.sin(a)];if(late())yield;const fork=polar(RF,AF,low+.62);if(late())yield;const trunk=[root,add(root,[0,.5,.1],1),[mix(root,fork,.5)[0],low+.95,mix(root,fork,.5)[2]-.25],fork];if(late())yield;
+ const branch=hubs.map(h=>{const r=Math.hypot(h[0]-mid[0],h[2]-mid[2]),a=Math.atan2(h[2]-mid[2],h[0]-mid[0]);let d=a-AF;d-=2*Math.PI*Math.round(d/(2*Math.PI));const R=t=>Math.max(1.28,RF+(r-RF)*t),bow=.16*Math.min(2.6,Math.abs(d)*1.4+Math.abs(r-RF));return[.3,.6].map(t=>polar(R(t),AF+d*t,low+(h[1]-low)*t+.55+bow*Math.sin(Math.PI*t))).concat([[h[0],h[1]+.42,h[2]]]);});if(late())yield;
+ branch.unshift([polar(1.42,AF-.25,low+(top[1]-low)*.55),polar(1.0,AF-.3,top[1]+.62),[top[0]+.12,top[1]+.78,top[2]-.05]]);if(late())yield;
+ const uFall={value:new THREE.Vector3(...MU.fall)};if(late())yield;const uAxis={value:new THREE.Vector3(...MU.axis)};if(late())yield;const uPull={value:new THREE.Vector3(1,1,0)};if(late())yield;const more={uFall,uAxis,uPull};if(late())yield;
+ const HEAD='uniform vec3 uFall, uAxis, uPull; vec3 nuPull(vec3 p) { vec3 d = p - uFall; float a = dot(d, uAxis); return uFall + (d - uAxis * a) * uPull.y + uAxis * (a * uPull.x); }';if(late())yield;
+ const N=10;if(late())yield;const th=NETKIT.silk(set,n*N,U,{sub:4,sheen:.45,base:.42,lit:.6,uniforms:more,head:HEAD,move:'A = nuPull(A); B = nuPull(B); light = min(1.0, light + 0.55 * uPull.z);',last:'D = P + V * (0.10 * sc);'});if(late())yield;let at=0;if(late())yield;
+ yield*inTurn(P,function*(p,i){
+ const B=branch[mine[i]],hub=B[2],a=6.28*rnd(),lane=.050*Math.sqrt(rnd()),pts=[...trunk,...B,add(mix(hub,p,.62),[0,.16,0],1),p],Q=NETKIT.through(pts,N);
+ at=NETKIT.lay(th,at,{pts:Q,off:Q.map((_,j)=>{const r=lane*(1-.45*j/N)*Math.min(1,3*(1-j/N));return[r*Math.cos(a+.5*j),r*Math.sin(a+.5*j),r*Math.sin(a+.5*j+1)];}),w:[.013,.009],col:FX.lin(['#ffc67c','#f7b066','#ffd9a0'][i%3]),light:.22+.30*rnd(),when:.02+.30*(mine[i]/14)+.2*rnd(),seed:rnd()});
+ });
+ const pe=NETKIT.pearls(set,n,U,{uniforms:more,head:HEAD,key:1,shine:.5,lit:.8,move:'P = nuPull(P); lit = min(1.0, lit + 0.6 * uPull.z); r *= uNetB.y * (1.0 + 0.22 * uPull.z);',last:'D += F * (0.10 * length(W[0].xyz));'});if(late())yield;yield*(function*(){for(let i=0;i<n;i++){if(late())yield;NETKIT.pearl(pe,i,pos.subarray(3*i,3*i+3),.036,FX.lin('#ffcf8c'),.35,.16+.30*(mine[i]/14)+.2*rnd());}})();if(late())yield;
+ L.g.add(th,pe);if(late())yield;FX.of(set).fog(4.5,.03);if(late())yield;
+ return Object.assign(set,{
+ params:{net_unit:0,net_node:0,net_link:0,net_sel:''},U,pos,n,pe,th,facts:{fibres:n,here:D.here},nameOf:i=>'unit:'+i,
+ update(S,t){const a=S.net_unit||0;if(!L.put(S)||a<=0){L.g.visible=false;return;}FX.of(set).uMelt.value=a;const u=U.uNet.value,b=MU.beat(t,L.lw),w=Math.pow(10,L.lw+3.3)/8;u.x=S.net_node;u.y=S.net_link;uPull.value.set(b[0],b[1],MU.act(t));U.uNetB.value.x=Math.max(.30,Math.min(1.8,Math.pow(w,.85)));U.uNetB.value.y=Math.max(.50,Math.min(1.9,Math.pow(w,.55)));},
+ });
+});
+SETS.net_unit.world={unit:1e-3,at:[0,0,0],q:[0,0,0,1],lw:[-1.9,-2.0,-4.1,-4.25]};
+SETS.net_unit.prep=ms=>SETS.mu_cut.prep(ms);
+SETS.net_small=inSlices(function*(K){return netSmallSet(K,SETS.net_small.with());});
+SETS.net_small.with=()=>({TRIP,net:'arm',front:90,world:SETS.net_small.world,pull:(t,lw)=>1300*(1-MU.beat(t,lw)[0])});
+SETS.net_small.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_small.with());};
+SETS.net_small.world=Object.assign({},SETS.mu_rods.world,{lw:[-5.65,-5.72,-6.9,-7.0]});
+SETS.net_end=inSlices(function*(K){return netSmallSet(K,SETS.net_end.with());});
+SETS.net_end.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_end.with());};
+SETS.net_end.with=()=>{
+ const a=MODELS.arr('gap','sites'),hx=MODELS.meta('gap').hx,skin=(a instanceof Int16Array?a[1]/16000:a[1])-.036,bend=SETS.mu_gap.bend,p=bend([hx,skin,0]),q=bend([hx,skin+.1,0]),Q=new THREE.Quaternion(...MU.gapQ),at=MU.gapAt(),W=SETS.net_end.world;
+ const out=new THREE.Vector3(q[0]-p[0],q[1]-p[1],q[2]-p[2]).normalize(),up=new THREE.Vector3(1,0,0),right=out.clone().negate(),face=new THREE.Vector3().crossVectors(right,up),turn=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,face)),o=new THREE.Vector3(...p).multiplyScalar(1e-6).applyQuaternion(Q);
+ W.at=[at[0]+o.x,at[1]+o.y,at[2]+o.z];W.q=Q.multiply(turn).toArray();return{TRIP,name:'net_end',net:'ending',front:60,big:1.2,world:W,bend:(x,y,z)=>[-y,x+40,z-.12*y],eye:[[.59,0,.80],[0,1,0]]};
+};
+SETS.net_end.world={unit:1e-9,at:MU.gapAt(),q:MU.gapQ,lw:[-5.88,-6.0,-7.45,-7.6]};
+SETS.net_end.prep=ms=>SETS.mu_gap.prep(ms);
+yield;const WING_D = { sets: {"mu_cut":{"lw":[-0.86,-1,-3.5,-3.65]},"mu_fibre":{"lw":[-3.2,-3.35,-5.2,-5.35]},"mu_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"mu_rods":{"lw":[-5.3,-5.5,-99,-100]},"mu_motor":{"lw":[-7.02,-7.07,-99,-100]},"mu_gap":{"lw":[-3.3,-3.5,-99,-100],"fork":"nerve"},"net_unit":{"lw":[-1.9,-2,-4.1,-4.25],"net":true},"net_small":{"lw":[-5.65,-5.72,-6.9,-7],"net":true},"net_end":{"lw":[-5.88,-6,-7.45,-7.6],"fork":"nerve","net":true}}, tracks: {"head_all":[0,[172,1.8,0,1]],"head_turns":[0,[156.5,0.1,0.86,0.86],[158.6,0.85,0.86,1],[159.55,0.5,1,1.25],[160.05,0.6,1.25,1.42],[160.65,0.6,1.42,1.55],[161.25,0.5,1.55,1.67],[161.95,1.2,1.67,2],[163.6,3.3,2,3],[167.4,1.2,3,3.25],[169,1,3.25,3.45],[172,8.7,3.45,5.4]],"gap_open":[0,[80.6,3.9,0,1],[109.2,1.6,1,0]],"gap_let":[0,[95.9,8.6,0,1]],"gap_land":[0,[105.4,3,0,1]],"gap_wave":[0,[110.2,4,0,1]]}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) { if (k === 'mu_cut') S.who = V.who; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.4; } };
 yield;const WING=yield*(function*(){
  const{sets,tracks,site,turn,unit,params}=WING_D,order=Object.keys(sets),S={},on={},own=TRIP.own,un=Math.log10(unit),v=[0,0,0],d=[0,0,0],names=Object.keys(tracks),was={};
  for(const k of order){

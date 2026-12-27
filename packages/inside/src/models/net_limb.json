@@ -1,0 +1,11 @@
+{
+"about": "What moves the elbow (sets/net_limb.js): four muscles, the two nerves that drive them, and which pull against which. nodes: [id, name on the arm, what it is, kind (nerve, bends, stretches), source]; links: [one, other, 1 the nerve drives the muscle, -1 they pull against each other, source]. Sources: reviews in PubMed (StatPearls, Anatomy, Shoulder and Upper Limb), read on 27 December 2026. Not here: the small muscles at the elbow (anconeus, pronator teres) and the radial nerve's small share in the brachialis. Where each stands on the arm: sets/net_limb.js, by us.",
+"nodes": [
+ ["mc", "musculocutaneous nerve", "The nerve of the front of the upper arm.", "nerve", "PubMed 30480938"],
+ ["ra", "radial nerve", "The nerve of the back of the arm. It winds round the bone to the front of the elbow.", "nerve", "PubMed 30521261"],
+ ["bi", "biceps", "It bends the elbow, and turns the palm up.", "bends", "PubMed 30137823"],
+ ["br", "brachialis", "It lies under the biceps and does one thing only: it bends the elbow.", "bends", "PubMed 31869094"],
+ ["bd", "brachioradialis", "It helps to bend the elbow, though the nerve of the stretching side drives it.", "bends", "PubMed 30252366"],
+ ["tr", "triceps", "It stretches the elbow.", "stretches", "PubMed 30725681"]],
+"links": [["mc", "bi", 1, "PubMed 30480938"], ["mc", "br", 1, "PubMed 30480938"], ["ra", "tr", 1, "PubMed 30725681"], ["ra", "bd", 1, "PubMed 30252366"], ["bi", "tr", -1, "PubMed 30137823, 30725681"], ["br", "tr", -1, "PubMed 31869094, 30725681"], ["bd", "tr", -1, "PubMed 30252366, 30725681"]]
+}

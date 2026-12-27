@@ -27,6 +27,8 @@ export default {
     ['data', "const { NET, A } = AIRNET, ORD = A('ORD'), VIE = A('VIE');", 'const NET = { N: 0, E: 0 }, ORD = 0, VIE = 0;'],
     ['data', 'EPI.run(ORD, { days: 120 })', 'null'], ['data', 'EPI.run(ORD, { days: 160, cut: .9 })', 'null'], ['data', 'const r = outbreak(), fit = EPI.fit(r), c = fewer();', 'const r = { at: [0] }, fit = { km: 0, d: 0 }, c = r;'],
     // (its nucleus gives way to the set core's own as we come near, and the wall behind has room for that one: seen through its window, it stood in it)
+    // (the rails' other shape goes to the card ahead, and leaves with the level)
+    ['cell', 'g.setIndex(railGeo.J); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); return g; })();', 'g.setIndex(railGeo.J); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); set.prime = [rg, rgBand, g]; return g; })();'],
     ['cell', 'uNuc.value = sm(mix(2.5, .8, own), mix(4, 1.3, own), W0);', 'uNuc.value = V_CORE ? sm(4.7, 5.6, W0) : sm(.8, 1.3, W0);'], ['cell', 'SETS.cell = function (K) {', 'let V_CORE = false;\nSETS.cell = function (K) {'],
     ['cell', 'else if (vS.z < 2.5) {', 'else if (vS.z < 2.5) { { vec3 e = (vO - vec3(1.3, -17.0, -4.0)) / vec3(3.15, 4.14, 3.1); if (dot(e, e) < 1.0) discard; }'],
     // (the lawn is not drawn while it stands over the picture; the cells beside ours are cut faces of the same set, and stay)
