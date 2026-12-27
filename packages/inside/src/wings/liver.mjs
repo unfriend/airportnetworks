@@ -26,7 +26,7 @@ export default {
   organ: 'liver', giver: 'dive3', light: 'own', gives: 'LIVER',
   // (names the build takes for free ones: each is a loop's own, with an if and an else after it; require stands behind a test for node)
   allow: ['x', 'g', 'r', 'p', 'require'],
-  data: ['places', 'shaders', 'organs', 'tissue', 'cells', 'cell', 'nucleus', 'around'],
+  data: ['places', 'shaders', 'organs', 'tissue', 'cells', 'cell', 'around'],
   // where each level is wanted: lw
   widths: { liver: { lw: [-1.42, -1.52, -2.6, -2.8] }, lv_cut: { lw: [-1.68, -1.78, -5.6, -5.75] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] },
     // (from inside the nucleus on: our own, src/wings/liver.js, GENE)
