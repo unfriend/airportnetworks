@@ -1118,9 +1118,10 @@ else if (k < 10.5) { vec3 R = reflect(D, N); float up = clamp(R.y, 0.0, 1.0), f 
 else if (k < 11.5) {
 float u = vMet.z, y = vMet.y; vec2 i = vec2(floor((u + 41.0) * 0.5), step(2.72, y)); a = vec3(0.74, 0.735, 0.715) * (0.965 + 0.07 * fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453)); a *= 1.0 - 0.6 * max(hLine(mod(u + 1.0, 2.0) - 1.0, 0.020, px), hLine(y - 2.72, 0.020, px)); a *= 1.0 - 0.07 * smoothstep(0.35, 0.75, hNo(vec2(u * 2.3, 1.0))) * smoothstep(3.0, 6.7, y) - 0.10 * exp(-y * 1.6); a = mix(a, vec3(0.30, 0.295, 0.28), smoothstep(0.12 + px, 0.12 - px, y)); s *= smoothstep(6.4, 6.0, y); sky *= (1.0 - 0.45 * exp(-y * 1.9)) * mix(0.55, 1.0, smoothstep(6.9, 4.0, y)); }
 else {
-vec2 q = vMet.xz, j = abs(fract(q * vec2(0.5, 1.0)) - 0.5), i = floor(q * vec2(0.5, 1.0)); a = vec3(0.400, 0.388, 0.362) * (0.90 + 0.14 * fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453) + 0.10 * (hNo(q * 3.0) - 0.5)); if (k < 12.5) { a *= 1.0 - 0.55 * max(hLine((0.5 - j.x) * 2.0, 0.014, px), hLine(0.5 - j.y, 0.014, px)); float o = texture2D(uOnce, (q + vec2(20.0, 18.0)) / vec2(40.0, 48.0)).r; s = 0.42 * o * o * 1.25 * mix(0.0, 1.0, uDone); vec2 e = max(vec2(abs(q.x), abs(q.y - 2.0)) - 16.0, 0.0); float d = length(e); sky *= mix(0.30, 1.0, smoothstep(-0.2, 3.2, d)); lamp = 0.055 * exp(-d / 1.3); } else sky *= 0.5; }
+vec2 q = vMet.xz, j = abs(fract(q * vec2(0.5, 1.0)) - 0.5), i = floor(q * vec2(0.5, 1.0)); a = vec3(0.400, 0.388, 0.362) * (0.90 + 0.14 * fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453) + 0.10 * (hNo(q * 3.0) - 0.5)); if (k < 12.5) { a *= 1.0 - 0.55 * max(hLine((0.5 - j.x) * 2.0, 0.014, px), hLine(0.5 - j.y, 0.014, px)); float o = texture2D(uOnce, (q + vec2(20.0, 18.0)) / vec2(40.0, 48.0)).r; s = 0.42 * o * o * 1.25 * mix(0.0, 1.0, uDone); vec2 e = max(vec2(abs(q.x), abs(q.y - 2.0)) - 16.0, 0.0); float d = length(e); sky *= mix(0.62, 1.0, smoothstep(-0.2, 3.2, d)); lamp = 0.16 * exp(-d / 1.6); } else sky *= 0.5; }
 if (!indoor) c = a * (KEY * (s * mix(1.0, uDim.x, uSheet)) + sky * mix(1.0, uDim.y / 0.85, uSheet)) + a * vec3(1.0, 0.86, 0.64) * (lamp * 1.6 * uDim.z / 0.74);
-if (k > 11.5 && uSheet > 0.001) c = mix(c, hSee(c), uSheet); ${END}`}),5,'shell');if(late())yield;
+if (k > 11.5 && uSheet > 0.001) c = mix(c, hSee(c * vec3(2.5, 2.25, 1.9)), uSheet);
+${END}`}),5,'shell');if(late())yield;
  const ng=drum(72,1);if(late())yield;const plinthsN=put(ng,mat(ng,{uniforms:{uOnce:own(rtF.texture)},head:'flat varying vec2 vPl; varying vec3 vLit; varying float vSun;'+HEAD+VS+PIC0+VE,fhead:'uniform sampler2D uOnce;'+PIC0+FIGS+OWNS,move:PLMOVE,last:`${TOEYE} { vec3 N = vNo; float kd = vPl.y, side = smoothstep(0.75, 0.2, abs(N.y)); vec3 e = ${amb}; vLit = vec3(0.62, 0.62, 0.615) * e * (1.0 - side * (0.10 + 0.22 * smoothstep(0.045, 0.0, vMet.y - uUp + 0.06))) + e * 0.30 * smoothstep(0.35, 0.62, N.y) * smoothstep(0.98, 0.80, N.y);
 if (aUv.y > 9.5) { float w = aUv.y - 10.0; vPl.y = 1.0; vLit *= 0.66 + 0.40 * smoothstep(0.0, 0.7, w); } vSun = max(dot(N, H_SUN), 0.0) * (N.y > 0.5 && kd > 2.5 ? 2.2 : 1.0) * uDim.x; if (kd < 0.5 || kd > 1.5 && kd < 2.5) { vLit = vec3(0.045) * e + H_NIGHT * uDim.w * 1.2; vSun = 0.0; } }`,
  body:`vec2 o = vMet.xz - vec2(vPl.x < 0.5 ? -0.55 : 0.55, 0.0); vec3 c = vLit; float px = max(length(fwidth(vMet)), 1e-4), kd = vPl.y, up = step(0.75, vNo.y);
@@ -2430,12 +2431,12 @@ function bodyHand(){
  const end=HAND.end,home=end==='hall'&&Math.abs(HAND.goal-TREE.home)<.02,lw=HAND.goal,pace=HAND.speed,ride=HAND.riding&&!home,now=HAND.lw;BODY.xr=xr;BODY.eye=eye;TREE=TREES.of(xr,eye);HAND=handOn(TREE);HAND.speed=pace;HAND.jump(end,home?TREE.home:ride?now:lw);if(ride)HAND.go(end,lw);told(true);
 }
 const saidNow=go=>[go?go.join():HAND.end+' '+HAND.rail.id+nextNow().main?.id,BODY.stop,BODY.card,X.who,X.look,X.net?X.sel+(go?'':NETSHOW.off?NETSHOW.off.why:NETCARD.net()):'',atBodies(),netHere(),lookSeen(),WINGS.failed(endOf(HAND.end)[1])].join('|');
-function told(quiet){X.at=HAND.end;X.lw=Math.round(1000*HAND.goal)/1000;if(X.at!=='hall')X.who=X.at[0];if(!quiet)paneled();}
+function told(quiet){const n=BODY.next;X.at=n?n[0]:HAND.end;X.lw=Math.round(1000*(n?n[1]:HAND.goal))/1000;if(X.at!=='hall')X.who=X.at[0];if(!quiet)paneled();}
 function paneled(){WINGS.view.turned=performance.now()+1500;if(XR.on){BODY.unsaid=true;updateExtraLabels();return;}const t0=performance.now();BODY.unsaid=false;renderAll();STALLS.did('the panel told',t0);}
 function bodyGo(end,lw,sound='whoosh'){const t0=performance.now();HAND.go(end,lw);STALLS.did('the way to '+end,t0);told();if(sound)sfxAct(sound,'trip',null,{dur:.8});}
 function bodySkip(end,lw){BODY.next=[end,lw];}
 function bodyJump(end,lw){const t0=performance.now();HAND.jump(end,lw);BODY.unmet=true;STALLS.did('there at once, '+end,t0);for(const k in BODY.kind)BODY.kind[k]=0;const[w,o]=endOf(end);if(o)BODY.kind[w+(WAYS[o].opens||'open')]=1;told();}
-function bodyStand(end,lw,twist){bodyHand();HAND.twist=twist||0;bodyJump(end,lw);BODY.dark=0;BODY.next=null;}
+function bodyStand(end,lw,twist){bodyHand();HAND.twist=twist||0;BODY.next=null;bodyJump(end,lw);BODY.dark=0;}
 function goPress(o,w=X.who){
  const end=w+'.'+o,lw=restOf(o),here=endOf(HAND.end)[0]===w&&endOf(HAND.end)[1]===o;
  if(here&&HAND.riding){bodySkip(HAND.end,HAND.goal);return;}
@@ -2521,7 +2522,7 @@ function bodyStep(S,dt){
 }
 function bodyPick(S,r,lw,dt){const K=BODY.keys||(BODY.keys=MODELS.meta('organs').keys),o=r.organ&&r.W.short?r.organ:'',up=o?sm01((-.2-lw)/.3):0;if(up>0)BODY.pick=K.indexOf(o)+1;S.org_lift=up;S.org_pick=up>0?BODY.pick:0;}
 BODY.wait=()=>!!BODY.next||BODY.waits>0||(!WINGS.failed(endOf(HAND.end)[1])&&WINGS.busy(HAND.end,HAND.lw)>0);
-function bodyPut(at,lw){BODY.open=+(X.look==='open');BODY.glass=+(X.look==='glass');bodyJump(at,lw);BODY.next=null;if(WINGS.busy(at,lw)){bodyJump('hall',TREE.home);BODY.next=[at,lw];}}
+function bodyPut(at,lw){BODY.open=+(X.look==='open');BODY.glass=+(X.look==='glass');BODY.next=null;bodyJump(at,lw);if(WINGS.busy(at,lw)){bodyJump('hall',TREE.home);BODY.next=[at,lw];told(true);}}
 function bodyFirst(){
  orbit.cur=[0,0,3.6,0,0,0];
  const h=new URLSearchParams(location.hash.slice(1)),num1=(k,d)=>{const v=parseFloat(h.get(k));return Number.isFinite(v)?v:d;};
@@ -2534,10 +2535,10 @@ function bodyFirst(){
 let NEXT_OPEN=null;
 function collabState(){const o={v:COLLAB_V,who:X.who,at:X.at,lw:X.lw,look:X.look,net:X.net,sel:X.sel,tw:X.tw||0,tm:X.tm||0};if(X.ts)o.ts=X.ts;if(X.h)o.h=1;return o;}
 function collabApply(v){
- if(!v||typeof v!=='object'||v.v!==COLLAB_V)return;const at=typeof v.at==='string'&&(v.at==='hall'||TREE.ends().includes(v.at))?v.at:X.at,lw=Number.isFinite(v.lw)?v.lw:X.lw;
+ if(!v||typeof v!=='object'||v.v!==COLLAB_V)return;const at=typeof v.at==='string'&&(v.at==='hall'||TREE.ends().includes(v.at))?v.at:X.at,lw=Number.isFinite(v.lw)&&v.lw>=-12&&v.lw<=TREE.TOP+.001?v.lw:X.lw;
  if(v.who==='w'||v.who==='m')X.who=v.who;if(LOOKS.includes(v.look))X.look=v.look;if(typeof v.net==='boolean')X.net=v.net;if(typeof v.sel==='string')X.sel=v.sel;X.ts=Number.isFinite(v.ts)&&v.ts>0?Math.round(v.ts):0;X.h=v.h===1?1:0;
  if(at!==X.at||Math.abs(lw-X.lw)>5e-4){
- if(!BODY.put&&!(BODY.age>5))bodyPut(at,lw);else HAND.go(at,lw);X.at=at;X.lw=lw;}const t=at[0]==='m'?v.tm:v.tw;if(Number.isFinite(t)&&Math.abs(t)<=360&&Math.abs(t-HAND.user.azT)>=1){HAND.user.azT=t;X.tw=X.tm=Math.round(t);}BODY.put=true;paneled();
+ if(!BODY.put&&!(BODY.age>5))bodyPut(at,lw);else if(BODY.next)BODY.next=[at,lw];else HAND.go(at,lw);X.at=at;X.lw=lw;}const t=at[0]==='m'?v.tm:v.tw;if(Number.isFinite(t)&&Math.abs(t)<=360&&Math.abs(t-HAND.user.azT)>=1){HAND.user.azT=t;X.tw=X.tm=Math.round(t);}BODY.put=true;paneled();
 }
 const collabView=()=>null;function collabSetView(){}
 const _ray=new THREE.Ray(),_pm=new THREE.Matrix4(),_po=new THREE.Vector3(),_pd=new THREE.Vector3(),_pq=[0,0,0],_pt={at:[0,0,0],q:[0,0,0,1],k:1},SPOT={liver:.085,heart:.06,nose:.08,brain:.085,muscle:.07};

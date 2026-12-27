@@ -8956,6 +8956,15 @@ nerve cell at -3.6, the nose's cell and nucleus at -4.95 and -5.8. Nine without 
 **The new hall, the lid and the page's first view** (05:50 UTC, `2f30a057`, job `20261227-055031-bk3d`): eight places, 11.1 to 12.2 ms; six without a missed frame, the brain 3 of 96, the nose 6 of 83 (25 ms) on arrival. Opened from
 the bench and touched by nobody (job `20261227-054724-mr3j`, AR) the two stand upright: the lean of 12 degrees is gone. The liver's rows at -3.05 still make a fingerprint in the headset.
 
+**The second pass in AR** (27 December, 06:21 UTC, `210076e4`, 90 Hz; job `20261227-062126-7nhp`): thirteen places, 11.1 to 12.0 ms. Eight with at most one missed frame; right after an arrival her brain at -.7 missed 9 of 85
+(50 ms), his liver in glass with the network 6 of 92 (68 ms), the park at 1.9 6 of 85, the flu virus 5 of 94, the hall in glass 3 of 87. No cracks at the synapse any more, and the hall has its roof. 69,000 to 283,000 triangles an eye.
+
+**Down to the molecules** (06:16 UTC, `ab558a2d`, VR, thirteen places by their builder): no missed frame of 98 from -6.3 to -8.7 and at the virus; -6.1 5 of 87 (first use); -5.7 is the heaviest place of the story, 781,000 triangles for
+both eyes, with three sets on at once (being thinned).
+
+**The way out to the whole Earth and back** (06:01 UTC, `1f4147f2`, VR; job `20261227-060120-f4sd`): 34 s each way, 11.4 ms and 74 of 3,000 frames missed out (the longest 66 ms: the globe is made in one piece of 53 ms), 11.1 ms and 2 of
+3,063 back. Standing at seven heights from 1.9 to 7.05 no frame is missed.
+
 **In AR for the first time** (26 December, 23:54 UTC, `d3230142`, 90 Hz, eleven places; job `20261226-235229-w40b`): 0 to 3 missed of about 98, but 6 of 89 in glass (66 ms) and 11 of 89 at her heart (133 ms, its first drawing). The figures stand well
 in a real room. Two faults: seen from the park (2.0) the hall is an open pit without a roof, and at the synapse (-6.4) there are cracks between the cells through which the room would show (in VR they are dark red).
 

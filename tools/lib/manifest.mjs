@@ -189,6 +189,7 @@ export function knownTests(app) {
     'packages/inside/src/test-links.mjs': { timeout: 590, browser: 'only' },
     'packages/inside/src/test-long.mjs': { timeout: 1500, browser: 'only' },
     'packages/inside/src/test-ride.mjs': { timeout: 590, browser: 'only' },
+    'packages/inside/src/test-room.mjs': { timeout: 590, browser: 'only' },
     // (the model kit: Node alone, about 40 s)
     'tools/forms/test-forms.mjs': { timeout: 590 },
     // (reads the cut-out originals in packages/pass/src/gen/, not committed, which a plain build of pass writes: built first
