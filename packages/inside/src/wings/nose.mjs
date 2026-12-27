@@ -11,10 +11,10 @@ export default {
     ['head', '  { vec2 u0 = (vCm.xy - uPicB[0].xy)', '  if (uBite.z > 0.0 && vCm.z < -0.03 && length(vCm.xy - uBite.xy) < uBite.z) discard;\n  { vec2 u0 = (vCm.xy - uPicB[0].xy)'],
     ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'if (L.lw > -1.5) HEAD_BITE.value.z = 0; fine.value = 1;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.15, -1.5)'],
     // (its lawn's ground and cut face come in from the middle outwards, over ours, as one comes close to the cell; its hairs beat from further off. No pollen, no fluff: soot alone)
-    ['carpet', 'const U = { uW: v1(100),', 'const U = { uOurs: NS.OURS, uW: v1(100),'], ['carpet', 'uniform highp float uW, uBeat,', 'uniform highp float uOurs, uW, uBeat,'],
+    ['carpet', 'const U = { uW: v1(100),', 'const U = { uOurs: NOSECUT.OURS, uW: v1(100),'], ['carpet', 'uniform highp float uW, uBeat,', 'uniform highp float uOurs, uW, uBeat,'],
     ['carpet', '  { float d = vC.y, x = vC.x; vec2 px', '  if (uOurs < 1e5 && length(vec2(vC.x - 1.0, vC.y * 0.7)) > uOurs * (1.0 + 0.12 * sin(vC.x * 0.9) * sin(vC.y * 0.7))) discard;\n  { float d = vC.y, x = vC.x; vec2 px'],
     ['carpet', '  { vec2 p = vW.xz; vec4 cm', '  if (uOurs < 1e5 && length(vW.xz) > uOurs * (1.0 + 0.12 * sin(vW.x * 0.9) * sin(vW.z * 0.8))) discard;\n  { vec2 p = vW.xz; vec4 cm'],
-    ['carpet', 'U.uReach.value = w < 24', 'NS.OURS.value = w > 32 ? .01 : w < 11.5 ? 1e6 : 70 * Math.pow((32 - w) / 20.5, 2); U.uReach.value = w < 24'], ['carpet', '* (1 - sm(500, 1400, w)); slime.visible', '* (1 - sm(70, 190, w)); slime.visible'],
+    ['carpet', 'U.uReach.value = w < 24', 'NOSECUT.OURS.value = w > 32 ? .01 : w < 11.5 ? 1e6 : 70 * Math.pow((32 - w) / 20.5, 2); U.uReach.value = w < 24'], ['carpet', '* (1 - sm(500, 1400, w)); slime.visible', '* (1 - sm(70, 190, w)); slime.visible'],
     ['carpet', "stuck('hazel', 0, mk(3, 30, 95, .82, 1, 1)); stuck('alder', 1, mk(3, 60, 150, .8, .95, 1)); ", ''], ['carpet', "stuck('flake', 1, mk(6, 16, 110, .45, .9, .5).map(e => ({ ...e, a: .3 * Math.sin(e.a), c: .3 * Math.sin(e.c) }))); stuck('fibre', 1, mk(2, 40, 100, .75, 1, 1).map(e => ({ ...e, a: 0, b: .5 * Math.sin(e.b), c: .06 })));", ''],
     // (the figure's own cut head carries the same section, brought to its outline; round the palate it is left as it is (models/shell_open.py, STILL), so this one comes in there, inside four centimetres, and takes the rest once that fills the view)
     ['head', 'NOSE = [-7.5, .6, 0]', 'NOSE = [0, 0, 0]'], ['head', '34 * Math.pow(o, 1.25) * L.k', '(4.1 * Math.pow(o, .8) + 34 * Math.max(0, Math.min(1, (-1.2 - L.lw) / .3)) ** 2) * L.k'],
@@ -49,7 +49,7 @@ export default {
   // (what is long in one piece, in a headset beside a running picture; the calls inside a map() become loops, for only a call of the set's own is cut)
   cuts: { carpet: ['roots', 'front', 'rim', 'hairs', 'half', 'disc', 'lipped'], cell: ['copies', 'mk', 'rodGeo', 'hookGeo', 'walkGeo', 'tube'] },
   sets: {
-    head: { lw: [-.45, -.7, -3.2, -3.7], at: 150 },
+    head: { lw: [-.45, -.7, -2.95, -3.15], at: 150 },
     ns_cut: { lw: [-1.5, -1.54, -5.05, -5.2], at: 160 },
     carpet: { lw: [-3.3, -3.7, -12, -12], at: 160 },
     cell: { lw: [-4.6, -4.7, -12, -12], at: 203 },

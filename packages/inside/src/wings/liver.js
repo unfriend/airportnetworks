@@ -49,9 +49,9 @@ const LIVER = yield* (function* () {
   function worn() {
     if (dressed || !up.cell || !up[CUT]) return; const s = up[CUT].skin; OURS.uOurs.value = s.map; OURS.uOurB.value.copy(s.basis); OURS.uOurW.value = s.w; dressed = true;
     for (const m of sets.cell.mats) if (m.uniforms && m.uniforms.uLids && m.uniforms.uTone) {
-      const a = m.fragmentShader, b = a.replace(/(\n\s*d3Body\(s, L\);)/, `$1 if (uOurK > 0.0) { highp vec2 m = (vUv / vec2(0.25, 0.5) - vec2(0.4722, 0.4826)) * 34.0, b = m / vec2(12.37, 13.69); b *= b; float D = (1.0 - sqrt(sqrt(dot(b, b)))) * 13.0, t = 1.0 - clamp(D / 11.0, 0.0, 1.0), k = 1.0 - clamp(D / 4.5, 0.0, 1.0);
+      const a = m.fragmentShader, b = a.replace(/([;\n]\s*d3Body\(s, ?L\);)/, `$1\n if (uOurK > 0.0) { highp vec2 m = (vUv / vec2(0.25, 0.5) - vec2(0.4722, 0.4826)) * 34.0, b = m / vec2(12.37, 13.69); b *= b; float D = (1.0 - sqrt(sqrt(dot(b, b)))) * 13.0, t = 1.0 - clamp(D / 11.0, 0.0, 1.0), k = 1.0 - clamp(D / 4.5, 0.0, 1.0);
   highp vec3 P = vec3(${OWN} + (uOurT > 0.5 ? -m.y : m.x), 1.4 * smoothstep(0.0, 6.0, D) - 0.5 - 2.3 * t * t - 2.5 * (1.0 - sqrt(max(1.0 - k * k, 0.0))), uOurT > 0.5 ? m.x : m.y) * uOurB; vec3 c = texture(uOurs, vec2(P.x / uOurW + 0.5, 0.5 - P.y / uOurW)).rgb; s.glow = mix(s.glow, c * c * 1.55, uOurK); s.alb *= 1.0 - uOurK; s.wet *= 1.0 - 0.7 * uOurK; }`);
-      if (a === b) throw Error('the liver: the skin of the cell has moved its line'); m.fragmentShader = b.replace('void main() {', 'uniform sampler2D uOurs; uniform highp mat3 uOurB; uniform highp float uOurW; uniform float uOurK, uOurT;\nvoid main() {'); Object.assign(m.uniforms, OURS); m.needsUpdate = true;
+      if (a === b) throw Error('the liver: the skin of the cell has moved its line'); m.fragmentShader = b.replace(/void main\(\) ?\{/, 'uniform sampler2D uOurs; uniform highp mat3 uOurB; uniform highp float uOurW; uniform float uOurK, uOurT;\n$&'); Object.assign(m.uniforms, OURS); m.needsUpdate = true;
     }
   }
   function tissue(V, Z) {
@@ -98,7 +98,8 @@ const LIVER = yield* (function* () {
     G.near = GL.camera.near / u; G.far = GL.camera.far / u; D3.apply(Z, V.t, G);
     let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && k !== 'lobule' && !(k === 'liver' && V.lw < CUTS.UNDER && up[CUT]) && !(k === 'cell' && up[CUT] && V.lw > CUTS.OWN) && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion); } });
     nets(V, Z); tissue(V, Z); if (on[CUT]) { any = any || V.lw < CUTS.UNDER; for (const m of sets.liver.mats) m.depthWrite = false; }   // (that skin lies over our cut: nothing of ours is to be hidden by it)
-    if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar; if (up.around) { AROUND.apply(Z); on.around = AROUND.group.visible ? 1 : 0; }
+    if (DIVE.bg) { DIVE.bg.visible = any && !DIVE.ar; DIVE.bg.renderOrder = on[CUT] && V.lw >= CUTS.UNDER ? -1000 : 1000; }   // (behind all; first, while that skin, which leaves no depth, is still in sight)
+    if (up.around) { AROUND.apply(Z); on.around = AROUND.group.visible ? 1 : 0; }
   }
   const FROM = -1.52;   // (from there on the whole picture is liver: its own edge and the wall behind it stand outside)
   return { order: PARTS, S, on, SETS: give, models: null, root, drive, K: K1, D3, DIVE, FORMS, dispose() { if (DIVE.bg) { DIVE.bg.geometry.dispose(); DIVE.bg.material.dispose(); } if (FORMS.dispose) FORMS.dispose(); } };
