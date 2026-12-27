@@ -20,8 +20,10 @@ sections). The rest is from general textbook knowledge and was not looked up num
 - Everything's place. Rods and power plants are the cells of a crowd of points: each has a middle line and a size, and between two neighbours stands a wall where both are equally far off, less a gap of .13 um. So all fits.
 - The window in the skin, its curled lip (.25 um, ten times too thick, so that it can be seen), the break through what lies under it; no picture of a torn cell looks quite so.
 - One rod is opened from disc to disc (`ht_rods.md`): a clean window in its side, so that one whole pulling piece can be seen as a cylinder between two discs. Power plants stand back from it.
-- The lace of the calcium store, the bands, the folds in a broken power plant: patterns in the pixel (`FLESH.tile`), spaced as in micrographs (folds .08 um), no two alike.
-- Colours. Muscle brick, power plants dusky rose, the calcium store's lace slate, the nucleus and the joint violet grey.
+- The calcium store (sarcoplasmic reticulum): one picture for one stripe and 1.5 um round a rod (`FLESH.store`): tubes that run along the rod and join, over the middle of the stripe a collar with round holes, at the skin's own tubes flat sacs that lie against them. In the heart the tubes lie at the Z line, small sacs on them here and
+  there (one tube a stripe); in the arm two a stripe, where the dark and the pale band meet, with a swollen sac on either side. After the drawings and deep-etched pictures of C. Franzini-Armstrong's papers, looked at for order; nothing traced. Here and there it is torn away so that the rod's bands can be seen.
+- The bands, the folds in a broken power plant (each two pale walls with a dark slit): patterns in the pixel (`FLESH.tile`), spaced as in micrographs (folds .08 um), no two alike.
+- Colours (`FLESH.INK`, the same in the arm and at every width): dark band wine, pale band and thin threads ice blue, discs violet, the store blue-green, the skin's tubes ivory, power plants ochre, nuclei blue violet.
 
 ## The beat
 

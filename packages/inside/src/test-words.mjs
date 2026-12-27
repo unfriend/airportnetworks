@@ -25,6 +25,6 @@ for (const o in WAYS) {
   }
   // (a card's place lies no more than a tenfold and a bit below where the card begins: from farther off its thing is a speck)
   for (const [l, k, g] of C) { const s = Object.keys(stops).find(q => q.split('/').pop() === k.split('.')[1]); if (s) ok(stops[s] < l && l - stops[s] <= 1.35, `${k}: begins ${(l - stops[s]).toFixed(2)} above its place${g ? ' on ' + g : ''}`); }
-  for (const s in W.tags || {}) { ok(s === o || Object.keys(stops).some(q => q.split('/').pop() === s), `${o}: names at a place there is (${s})`); ok(W.tags[s].length <= 3, `${o}.${s}: at most three names`); for (const q of W.tags[s]) ok(t('tag.' + q[2]) && t('tag.' + q[2]).length <= 22 && (typeof q[1] === 'function' || (Array.isArray(q[1]) && q[1].length === 3)) && (q[3] === 1 || q[3] === -1), `${o}.${s}: ${q[2]}`); }
+  for (const s in W.tags || {}) { ok(s === o || Object.keys(stops).some(q => q.split('/').pop() === s), `${o}: names at a place there is (${s})`); ok(W.tags[s].length <= 4, `${o}.${s}: at most four names`); for (const q of W.tags[s]) ok(t('tag.' + q[2]) && t('tag.' + q[2]).length <= 22 && (typeof q[1] === 'function' || (Array.isArray(q[1]) && q[1].length === 3)) && (q[3] === 1 || q[3] === -1), `${o}.${s}: ${q[2]}`); }
 }
 console.log(bad ? `test-words: ${bad} of ${n} FAILED` : `test-words: ok (${n})`); process.exitCode = bad ? 1 : 0;

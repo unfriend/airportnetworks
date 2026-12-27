@@ -1,13 +1,9 @@
 // The threads of a rod of muscle, for both ways (ht_rods.js, mu_rods.js say what they show). A maker, not a set.
 // o: model (whose `rods` array), at (um: the fall's end from the M line), sar, rest: a sarcomere as the beat counts it and at rest (nm), beat(t, lw) -> its [length, thickness] against sar, glide(t) nm the thin threads have been drawn along, act(t) 0 to 1 how many motors hold, mood
 FLESH.rods = function (K, name, o) {
-  const { THREE } = K, set = K.newSet(name), fx = FX.of(set), L = TRIP.level(set, SETS[name].world), file = FLESH.file(o.model), arr = k => file.arr(k), val = v => ({ value: v }), F = o.at * 1000;     // (F: the fall's end, nm from the M line)
-  set.mood = o.mood; const farB = arr('moD'), upTo = (a, v) => { let i = 0, j = a.length; while (i < j) { const m = i + j >> 1; if (a[m] < v) i = m + 1; else j = m; } return i; };
-  // (in the middle of the open sarcomere the thick threads are tied to one another: a short stout knot on each, side by side the middle line. Put among the threads where their distance from the fall belongs)
-  const [thA, thB, far] = (() => {
-    const A = arr('thA'), B = arr('thB'), D9 = arr('thD'), Q = []; for (let i = 0; i < D9.length; i++) Q.push([D9[i], A.subarray(4 * i, 4 * i + 4), B.subarray(4 * i, 4 * i + 4)]); for (let i = 0, m = Q.length; i < m; i++) { const [, a, b] = Q[i]; if (a[0] === 0 && a[1] % 4 === 0 && a[2] < -40 && a[3] > 40) Q.push([Math.hypot(F, b[0], .6 * b[1]), [0, 2, -26, 26], b]); }
-    Q.sort((a, b) => a[0] - b[0]); const x = new Int16Array(4 * Q.length), y = new Int16Array(4 * Q.length); Q.forEach((q, i) => { x.set(q[1], 4 * i); y.set(q[2], 4 * i); }); return [x, y, Q.map(q => q[0])];
-  })(), n = far.length;
+  const { THREE } = K, set = K.newSet(name), fx = FX.of(set), L = TRIP.level(set, SETS[name].world), val = v => ({ value: v }), F = o.at * 1000;     // (F: the fall's end, nm from the M line)
+  set.mood = o.mood; const U9 = FLESH.unit(o.model), farB = U9.moD, upTo = (a, v) => { let i = 0, j = a.length; while (i < j) { const m = i + j >> 1; if (a[m] < v) i = m + 1; else j = m; } return i; };
+  const thA = U9.thA, thB = U9.thB, far = U9.thD, n = far.length;     // (every thread of the one opened unit: flesh_unit.js)
   const inst = (P, I, at, E) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(E || P.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setIndex(I); for (const k in at) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k], 4)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); return g; };
   const uB = val(new THREE.Vector4()), uG = val(new THREE.Vector4()), uH = val(new THREE.Vector4()), uW = val(new THREE.Vector4()), uPress = val(new THREE.Vector4()), uTile = val(FLESH.tile()), uRope = val(FLESH.ropes());
   // uB: length of a sarcomere (nm), thickness, the thin threads' glide, how far the colours have gone from the painted rod's to their own. uG: motors: how far they have grown, how many hold, time, how dark it is round the one.
@@ -28,7 +24,7 @@ float sway(float x, float id) { return 0.70 * sin(x * 0.0173 + id * 6.3 + uW.w *
 #endif
 varying vec2 vCap; varying vec4 vTu;
 `,
-    move: `float kd = mod(iR.y, 4.0); bool middle = kd > 1.5 && kd < 2.5 && mod(abs(iR.x), 2.0) < 0.5; float S = uB.x, r = kd < 0.5 ? 11.0 : kd < 1.5 ? 4.1 : kd < 2.5 ? (middle ? 16.0 : 6.5) : 2.0, A0x = iR.x * 0.5 * S, x0 = A0x + iR.z, x1 = A0x + iR.w, id = iS.w / 255.0; vec2 seam = vec2(iR.y > 7.5 ? 1.0 : 0.0, iR.y > 3.5 && iR.y < 7.5 ? 1.0 : 0.0);
+    move: `float kd = mod(iR.y, 4.0); bool middle = kd > 1.5 && kd < 2.5 && mod(abs(iR.x), 2.0) < 0.5; float S = uB.x, r = kd < 0.5 ? 11.0 : kd < 1.5 ? 4.1 : kd < 2.5 ? (middle ? 18.5 : 6.5) : 2.0, A0x = iR.x * 0.5 * S, x0 = A0x + iR.z, x1 = A0x + iR.w, id = iS.w / 255.0; vec2 seam = vec2(iR.y > 7.5 ? 1.0 : 0.0, iR.y > 3.5 && iR.y < 7.5 ? 1.0 : 0.0);
 if (kd > 2.5) { float e = 0.5 * S; if (iR.z < 0.0) x0 = A0x - e; else x1 = A0x + e; seam = vec2(1.0); }
 bool hero = abs(iS.x) < 2.0 && abs(iS.y) < 2.0;
 if (uH.x > 0.0 && hero) { float a9 = uH.y - uH.x, b9 = uH.y + uH.x; if (!(x0 < a9 && x1 > b9) && x0 < b9 && x1 > a9) { if (x0 < a9) x1 = a9; else if (x1 > b9) x0 = b9; else x1 = x0; } }     // (the measured thread takes its place there: a piece that ends within the gap gives way too, the arm's thread is of two)
@@ -36,7 +32,8 @@ if (x1 - x0 < 6.0 || iS.y < -uW.y - 14.0 * fract(iS.w * 0.37)) on = 0.0; if (kd 
 float along = mix(x0, x1, p.x), X9 = along - A0x, wv = kd < 1.5 && !hero ? uW.x * sway(along, id) * (kd < 0.5 ? 4.6 : 4.3) : 0.0;
 vR = vec4(X9, p.y, r, kd); vI = vec4(iS.z, id, iS.y, along); vPool = iS.x; if (uH.x > 0.0 && hero && x0 < uH.y && x1 > uH.y) { float j9 = floor(p.x * 5.0 + 0.5), g9 = uH.x; along = j9 < 0.5 ? x0 : j9 < 2.5 ? uH.y - g9 : j9 < 4.5 ? uH.y + g9 : x1; if (j9 > 1.5 && j9 < 3.5) vR.y = 0.0; X9 = along - A0x; vR.x = X9; vI.w = along; } vEnd = vec4(p.x > 0.5 ? 1.0 : -1.0, (p.x > 0.5 ? seam.y : seam.x) > 0.5 ? 0.0 : n.x, n.y, wv); vCap = vec2(0.0);
 float fl = 110.0 * smoothstep(220.0, 560.0, abs(iS.x)), dp = clamp(min(iS.z, fl - iS.y), 0.0, 400.0), op = 0.15 + 0.85 * exp(-max(dp - 18.0, 0.0) / 60.0); if (kd > 0.5 && kd < 2.5) op = mix(op, 0.32 + 0.68 * exp(-dp / 150.0), 1.0 - smoothstep(-40.0, 10.0, abs(X9) - 0.5 * S + 800.0)); vBake = vec4(op, op * op, 0.0, 0.0);
-vCol.rgb = kd < 0.5 ? ${C.thick} * (0.86 + 0.28 * id) : kd < 1.5 ? ${C.thin} * (0.88 + 0.24 * id) : kd < 2.5 ? (middle ? ${C.line} * 1.6 : ${C.disc}) : ${C.titin};
+vCol.rgb = kd < 0.5 ? ${C.thick} * (0.86 + 0.28 * id) : kd < 1.5 ? ${C.thin} * (0.88 + 0.24 * id) : kd < 2.5 ? (middle ? vec3(0.250, 0.075, 0.290) : ${C.disc}) : ${C.titin};
+if (kd > 0.5 && kd < 1.5) vCol.rgb *= mix(0.46, 1.0, max(uG.x, smoothstep(-20.0, 60.0, abs(along) - 800.0)));     // (from further off, where thin ones run between the thick these have the light: so the dark band is dark and the pale one pale)
 vTu = kd < 0.5 ? vec4(X9 / 171.6 + floor(id * 12.0) / 12.0, 0.125, 0.119, 1.0) : kd < 1.5 ? vec4((X9 - uB.z) / 145.08 + id * 11.3, 0.375, 0.119, 1.0) : vec4(0.0);
 { float e1 = vEnd.y == 0.0 && (p.x > 0.5 ? seam.y : seam.x) > 0.5 ? 23.0 : p.x > 0.5 ? 31.0 : 17.0; vec2 off = hero ? vec2(0.0) : 7.0 * (fract(vec2(iS.w * 0.1373, iS.w * 0.0719 + iS.x * 0.311) * e1) - 0.5); p = vec3(along, (iS.xy + off) * uB.y); }`,
     last: `vec3 ax = normalize(A[0]), te = normalize(eye - vP); vSide = normalize(cross(ax, te)); vFace = cross(vSide, ax); if (dot(vFace, te) < 0.0) vFace = -vFace; float k = length(A[0]), c = dot(ax, te) * vEnd.x, ac = min(abs(c), 0.9), r9 = max(vR.z, 0.85 * length(eye - vP) / (uPx * projectionMatrix[1][1] * k)), ext = r9 * ac / sqrt(1.0 - ac * ac);
@@ -59,13 +56,13 @@ if (uH.z > 0.0) {     // (close by: every bead worked out)
 }
 if (kd < 0.5) m.col *= 1.0 - 0.60 * exp2(-x * x / 900.0);
 if (vCap.x > 0.5) { m.n = normalize(ax * sign(dot(ax, V)) + n0 * 0.35 * abs(vCap.y)); float g9 = texture2D(uTile, vec2(v, vCap.y) * 0.21 + vI.y * 71.0).b; m.col = plain * (0.95 + 0.5 * (g9 - 0.5)); m.open = op * 0.95; }
-m.open *= 0.50 + 0.50 * clamp(m.n.z * 0.7 + 0.3, 0.0, 1.0); if (uG.w > 0.0) { float pl = pool(vec3(vI.w, vPool, vI.z)); m.col *= pl; m.open *= mix(0.6, 1.0, pl); air9 = max(air9, 1.0 - pl); } m.emi += vBk * (${o.low ? '0.96' : '0.78'} * air9);
+m.open *= 0.50 + 0.50 * clamp(m.n.z * 0.7 + 0.3, 0.0, 1.0); if (uG.w > 0.0) { float pl = pool(vec3(vI.w, vPool, vI.z)); m.col *= pl; m.open *= mix(0.6, 1.0, pl); air9 = max(air9, 1.0 - pl); } { float a9 = 1.0 - air9; m.open *= a9; m.sun *= a9; m.coat *= a9; m.rough = mix(m.rough, 1.0, air9); m.thin *= a9; } m.emi += vBk * (${o.low ? '0.97' : '0.85'} * air9);     // (gone means gone: no light of its own is left on it, or it stands before the dusk as a paler strip)
 ` });
   const rods = gRs.map(rodsOf);
   // ---- the motors: every crown of a thick thread (14.3 nm apart, each turned on by 20 degrees) has six heads; drawn are those that look towards you or to the side. Each stands on its neck, which comes out of its thread
   // nearer to the M line, and has a thin thread it can reach (or none, where that is broken off): `moA`, `moB` of the model
   // (from afar a head is a flat shape with its round lobes read from a picture; close by it is cut and worked out in every pixel: the second material. They change over where a head is as large as a letter)
-  const moA = arr('moA'), moB = arr('moB'), out = FLESH.lobes.edge(9), gF = (() => { const P = [0, -1, 0, 0, 1, 0, .5, -1, 0, .5, 1, 0, 1, -1, 0, 1, 1, 0], I = [0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5]; P.push(.04, .04, 1); out.forEach(([x, y], i) => { P.push(x, y, 1); I.push(6, 7 + i, 7 + (i + 1) % out.length); }); return inst(P, I, { iP: moA, iQ0: moB }); })();
+  const moA = U9.moA, moB = U9.moB, out = FLESH.lobes.edge(7), gF = (() => { const P = [0, -1, 0, 0, 1, 0, 1, -1, 0, 1, 1, 0], I = [0, 2, 1, 1, 2, 3]; out.forEach(([x, y], i) => { P.push(x, y, 1); if (i > 1) I.push(4, 3 + i, 4 + i); }); return inst(P, I, { iP: moA, iQ0: moB }); })();
   const gB = inst([0, -1, 0, 0, 1, 0, .34, -1, 0, .34, 1, 0, .68, -1, 0, .68, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 1, -1, 1, 1, 1, -1, 1, 1, 1, 1], [0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 4, 6, 5, 5, 6, 7, 8, 10, 9, 9, 10, 11], { iP: moA, iQ0: moB });
   const HEADS = { rough: .60, wrap: .40, side: THREE.DoubleSide, uniforms: { uB, uG, uH, uW, uPress, uTile, uRope }, head: '#ifdef attribute\nattribute vec4 iP, iQ0; vec3 hAx; float hR, hS;\n#endif\n' + FLESH.LOW + HEAD + HEAD_P, fhead: 'uniform sampler2D uTile, uRope;\n',
     move: `vec4 iQ = vec4(iQ0.xy / 255.0, exp(-max(iQ0.z - 16.0, 0.0) / 46.0), iQ0.w); float far9 = iP.x < -${(o.rest / 2).toFixed(1)} ? ${o.rest.toFixed(1)} - uB.x : 0.0, aw = iP.w * 0.0174533, sg = iP.x < 0.0 ? 1.0 : -1.0, grow = smoothstep(iQ.y * 0.5, iQ.y * 0.5 + 0.5, uG.x), ph = fract(uG.z * (0.6 + 0.5 * iQ.x) + iQ.y * 7.0), ever = 1.0 - step(0.24, fract(iQ.y * 5.3 + iQ.x)), hold = iQ.w * max(ever, smoothstep(iQ.x * 0.75, iQ.x * 0.75 + 0.25, uG.y)), stroke = hold * mix(smoothstep(0.15, 1.0, uG.y), iQ.y, ever);     // (one in four holds at any moment)

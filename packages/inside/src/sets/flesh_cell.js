@@ -2,7 +2,7 @@
 // and the folds in a broken power plant are painted in the pixel, so they are as sharp at any width. Its frame: thousandths of a millimetre, x along the cell, the fall's end at HT.fall in both.
 // o: model, sar: how long a sarcomere is in the mesh (um), beat(t, lw) -> [length, thickness] against that, mood
 FLESH.cell = function (K, name, o) {
-  const { THREE } = K, INK = FLESH.INK, set = K.newSet(name), fx = FX.of(set), L = TRIP.level(set, SETS[name].world), G = FLESH.file(o.model).geo('cell'), val = v => ({ value: v });
+  const { THREE } = K, INK = FLESH.INK, set = K.newSet(name), fx = FX.of(set), L = TRIP.level(set, SETS[name].world), G = FLESH.unit(o.model).G, val = v => ({ value: v });
   set.mood = o.mood;
   const uBeat = val(new THREE.Vector4(1, 1, 0, 0)), uSink = val(0), uEdge = val(o.soft ? 1 : 0), uFall = val(new THREE.Vector3(HT.mline, HT.fall[1], HT.fall[2])), uPress = val(new THREE.Vector4(1, 1, 2.4, 3.8));
   const m = FX.solid(set, { geo: G, uv: true, rough: .45, coat: .40, wrap: .18, thin: .5, grain: { tile: 5, scale: 6, bump: .22 }, uniforms: { uBeat, uFall, uSink, uEdge, uPress, uTile: val(FLESH.tile()), uFur: val(FLESH.fur()), uStore: val(FLESH.store(!!o.arm, 1e9)) },
@@ -28,7 +28,7 @@ if (vKn.x < 0.5) {
   if (skin9 > 0.01) {
     float nv = max(dot(N, V), 0.25); vec2 up9 = vec2(dot(V, vAx) / L, dot(V, T) / 1.5) / nv; q.y += chance * 7.0 + floor(q.x) * 0.37;
     float h9 = textureGrad(uStore, q, qx, qy).b; vec4 s9 = textureGrad(uStore, q - up9 * (1.0 - h9) * 0.030, qx, qy); float torn = smoothstep(${o.arm ? '0.60, 0.66' : '0.50, 0.57'}, t2.a + 0.16 * (t.a - 0.5) + 0.05 * s9.a);
-    store = s9.b * (1.0 - torn) * skin9; shade = mix(1.0, 0.30 + 0.70 * s9.a, (1.0 - torn) * skin9); lean = (s9.rg - 0.498) * (3.2 * smoothstep(0.02, 0.45, nv - 0.24)); tube9 = ${o.arm ? 'bandAt(abs(z - (0.5 * L - 0.80)), 0.030, a)' : 'bandAt(z, 0.075, a)'};
+    store = s9.b * (1.0 - torn) * skin9 * mix(1.0, 0.30, smoothstep(0.012, 0.034, px)); shade = mix(1.0, 0.30 + 0.70 * s9.a, (1.0 - torn) * skin9 * mix(1.0, 0.45, smoothstep(0.012, 0.034, px))); lean = (s9.rg - 0.498) * (3.2 * smoothstep(0.02, 0.45, nv - 0.24)); tube9 = ${o.arm ? 'bandAt(abs(z - (0.5 * L - 0.80)), 0.030, a)' : 'bandAt(z, 0.075, a)'};
   }
   vec3 e = mix(vec3(0.34, 0.075, 0.060), vec3(0.52, 0.170, 0.125), 0.5 + 0.5 * cos(vRest.y * 161.0) * cos(vRest.z * 140.0) * (1.0 - smoothstep(0.004, 0.012, px)));     // (its broken end: the ends of its threads)
   float face = cut * bandAt(z, 0.11, 0.04); e = mix(e, vec3(0.085, 0.011, 0.022) * (0.8 + 0.9 * smoothstep(0.35, 0.75, 0.5 + 0.5 * cos(vRest.y * 161.0) * cos(vRest.z * 161.0)) * (1.0 - smoothstep(0.006, 0.014, px))), face);     // (the inner face of a disc: dark, a fine lattice)
@@ -51,6 +51,10 @@ if (vKn.x < 0.5) {
 } else if (vKn.x < 3.5) {
   vec4 t = texture2D(uTile, vRest.yz * 0.8), t2 = texture2D(uTile, vRest.xz * 0.8); float side = smoothstep(0.55, 0.80, abs(dot(N, vAx)));
   m.col = mix(mix(vec3(0.17, 0.16, 0.22), vec3(0.30, 0.29, 0.37), t2.r), mix(vec3(0.30, 0.13, 0.13), vec3(0.44, 0.23, 0.21), t.b), side); m.rough = 0.55; m.coat *= 0.3;
+} else if (vKn.x > 5.5) {
+  // (our own rod, opened: its dark core, and the two discs, a square lattice of threads that go through them)
+  if (vKn.x < 6.5) { m.col = vec3(0.022, 0.008, 0.016); m.rough = 0.95; m.coat = 0.0; }
+  else { float fine = 1.0 - smoothstep(0.006, 0.016, px), g9 = cos(vRest.y * 161.0) * cos(vRest.z * 140.0), side9 = smoothstep(0.5, 0.8, abs(dot(N, vAx))); vec4 t = texture2D(uTile, vRest.yz * 0.31); m.col = mix(${INK.disc} * 1.25, mix(vec3(0.150, 0.052, 0.165), ${INK.disc} * 0.55, 0.5 + 0.5 * mix(0.0, g9, fine)), side9) * (0.80 + 0.40 * t.a); m.n = normalize(N + T * ((t.b - 0.5) * 0.4)); m.rough = 0.62; m.coat *= 0.4; }
 } else if (vKn.x > 4.5) {
   // (the torn skin's lip: its outside as the cell's, its broken edge pale)
   vec4 t = texture2D(uTile, vRest.xy * 0.35), t2 = texture2D(uTile, vRest.xy * 1.6); m.col = mix(vec3(0.360, 0.085, 0.066), vec3(0.560, 0.255, 0.205), smoothstep(0.25, 0.75, 0.5 * t.a + 0.5 * t2.b)); m.n = normalize(N + vec3(t2.a - 0.5, t2.b - 0.5, 0.0) * 0.5); m.rough = 0.60; m.coat *= 0.4;

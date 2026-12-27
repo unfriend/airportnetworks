@@ -17,7 +17,10 @@ Widths lw -5.4 to the end. Every thread is one flat piece that faces you and is 
 
 - How many motors hold at a time, and when: by chance numbers that go with the beat. Slowed down.
 - The waviness of the threads (.9 of their own thickness at most) between lw -5.3 and -6.8, the ragged broken ends, the break itself.
-- The heads' shape in the pixel: four lobes after packages/muscle's head. The one we end on is the measured one (`ht_motor.md`).
+- The middle line's knots (the proteins that tie the thick threads to each other in the middle of a unit): one short stout piece on each thread, 52 nm long, 32 thick (real ones are thin bridges in some five rows over about 75 nm, 22 nm apart: Knappeis and Carlsen 1968, from memory, not looked up again).
+- Colours: one for each kind of thing at every width of both ways (`FLESH.INK`): thick threads and the dark band they make wine red, thin threads and the pale band ice blue, disc and middle line violet, the motors amber. None of them has a colour of its own that an eye could see.
+- From lw -6.6 on the two threads we end on are the measured ones, in the very places of two of the crowd's; from -6.92 to -7.34 the others lose their light.
+- The heads' size: about 15 by 10 nm (the measured one is some 16 by 7; until 27 December 2026 they were a third too large). Their shape in the pixel: four lobes after packages/muscle's head. The one we end on is the measured one (`ht_motor.md`).
 
 ## Frame time
 

@@ -3,13 +3,13 @@
 Widths lw -1.5 to -3.3. The giver's wall opens in four flat sheets, one under the other: seen from a headset, a whirl of terraces. A bowl of 26 torn layers stood here next (straw round a button), then five rings whose layers turned with them (a
 target). Now it is an oblong window cut cleanly into the wall, along the cells' own way: steep on two sides, where one sees the cut ends of every layer, broad steps on the two others, and a floor as wide as the view when the floor becomes the net.
 
-- Three steps and the floor lie 0.46, 1.02, 1.90 and 2.58 mm under the skin, a narrow one, a broad one and a narrow one, their edges rounded (even terraces read as a quarry); their bundles are 0.50, 0.36, 0.24 and 0.10 mm broad (drawn: real sheetlets are some four to six cells thick, about 0.1 mm; nearer the skin ours are broader so that
-  they can be seen from further off). The window's edge is about 14 by 12 mm and
-  uneven (`WAVES`: another unevenness for every depth, so that no two rims run alike); the hole in the giver's skin is cut by the same outline (`HOLE` in sets/ht_pit.js), in place of its torn one.
-- The flap: what was cut out, its thin skin, fat and first muscle in one piece, hangs on at the window's lower edge and is laid over downwards, its raw side to us.
+- Three broad flat faces, as a knife leaves them, 0.50, 1.42 and 2.58 mm under the skin, the walls between them steep, their edges hardly rounded (five narrow terraces read as a quarry, then as picture frames laid in one another; 27 December 2026).
+  Their bundles are 0.46, 0.34 and 0.10 mm broad (drawn: real sheetlets are some four to six cells thick, about 0.1 mm; nearer the skin ours are broader so that they can be seen from further off). Where a wall crosses the fibres it shows their cut
+  ends, where it runs along them it shows their flank. The window's edge is about 14 by 12 mm and uneven (`WAVES`); the hole in the giver's skin is cut by the same outline (`HOLE` in sets/ht_pit.js), in place of its torn one.
+- What was cut out is gone (a flap hung there until 27 December 2026: out of focus, a pink smear before the one place one looks at).
 - The same twice: `pit`, and `afar` with a sixth of its triangles, drawn while the window is a small thing on the heart (farther than lw -1.95).
-- The turn: the muscle of each step runs another way: from the skin's own way there (the giver's focus: 101 degrees from the cells' at the bottom) by 84, 52 and 22 to 0. In a real wall it turns by about 120 degrees from the outer to the inner
-  skin, over some 10 mm; ours does it in 2.6. The card says nothing of it. The window itself does not turn: that made the whirl.
+- The turn: the muscle of each step runs another way: 84, 42 and 0 degrees from the cells' at the bottom (the skin's own way, the giver's, is 101). In a real wall it turns by about 120 degrees, +60 to -60, from the outer to the inner
+  skin, over some 10 mm: in the outer 2.6 mm we go through it turns by a third of that. Ours is more, so that each face can be told from the next; the card says nothing of a number. The window itself does not turn: that made the whirl.
 - Every place of the cut is worked out from one block of solid muscle (`bundles`): crowded columns that sway, join and part, their walls pale; a floor shows them from above, a bevel shows their cut ends. The finest threads are drawn in the pixel.
 - Five small vessels, 0.08 to 0.22 mm, lie on the steps (drawn).
 - It opens as the giver's hole does (its `pit` matrix) and moves with the beat as the wall there does (the giver's field, as a straight map about the place we go in).

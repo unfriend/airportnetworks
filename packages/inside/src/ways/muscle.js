@@ -13,20 +13,20 @@
   WAYS.muscle = {
     hand: -1.0, rest: -.75, opens: 'arm', turn: TURN,
     keys: [on(-.55, .45, [0, 0, 0], [2, 0]), on(-.95, .60, [0, 0, 0], [2, 0]), on(-1.3, .55, [0, -2e-3, -4e-3], [14, 0]), on(-1.8, .50, [1e-3, -8e-3, -8e-3], [30, -6]), on(-2.4, .45, end(0, .5e-3, -.8e-3), [34, -14]), on(-3, .45, end(0, .1e-3, 0), [4, -16]), on(-3.6, .45, um(0, 0, 0), from(4, 8)),
-      on(-4.4, .45, deep(0, 0, 0), from(8, 6)), on(-5, .45, deep(0, 0, .1), from(20, -8)), on(-5.6, .50, deep(.28, 0, 0), from(30, -10)), on(-6.02, .50, deep(.28, 0, .02), from(30, -10)), on(-6.35, .55, deep(.10, 0, .02), from(32, -10)), on(-6.8, .50, deep(.02, -.01, 0), from(30, -10)), on(-7.25, .45, deep(1e-3, -4e-3, 0), from(24, -8)),
-      on(-7.6, .45, deep(2.5e-3, -5e-3, 0), from(16, -5)), on(-7.95, .42, deep(3e-3, -5.5e-3, 0), from(12, -4)), on(-8.05, .42, deep(3e-3, -5.5e-3, 0), from(12, -4))],
+      on(-4.4, .45, deep(0, 0, 0), from(8, 6)), on(-5, .45, deep(0, 0, .1), from(20, -8)), on(-5.6, .50, deep(.28, 0, 0), from(30, -10)), on(-6.12, .50, deep(.28, 0, .02), from(30, -10)), on(-6.42, .55, deep(.10, 0, .02), from(32, -10)), on(-6.8, .50, deep(.02, -.01, 0), from(30, -10)), on(-7.25, .45, deep(1e-3, -4e-3, 0), from(24, -8)),
+      on(-7.6, .45, deep(2.5e-3, -5e-3, 0), from(16, -5)), on(-7.95, .46, deep(3e-3, -5e-3, 0), from(12, -4)), on(-8.05, .46, deep(3e-3, -5e-3, 0), from(12, -4))],
     forks: { nerve: { from: -3.6, keys: [on(-3.6, .45, um(0, 0, 0), from(4, 8)), [-4.15, um(52, 0, 2.5), ...from(-2, -16)], [-4.6, um(63.5, 0, .8), ...from(-4, -42)], [-5.7, um(64, 0, -.1), ...from(-3, -58)], [-6.6, um(64.05, 0, -.42), ...from(-2, -62)], [-7.1, um(...by(.16)), ...from(-2, -63)], [-7.5, um(...by(.030)), ...from(0, -64)], [-7.95, um(...by(.007)), ...from(2, -64)]] } },     // (from the right, where the ending is cut open)
     marks: [['biceps', .2], ['bundle', 2.6e-3], ['fibre', 5.3e-5], ['sarcomere', 2.6e-6], ['motor', 1.9e-8]],
-    stops: { cut: -1.75, bundle: -2.55, fibre: -3.5, inside: -4.6, rod: -6.02, motors: -6.75, motor: -7.97, 'nerve/nerve': -4.9, 'nerve/channel': -7.75 },
+    stops: { cut: -1.75, bundle: -2.55, fibre: -3.5, inside: -4.6, rod: -6.12, motors: -6.75, motor: -7.97, 'nerve/nerve': -4.9, 'nerve/channel': -7.75 },
     // (names on the things themselves: sets/tags.js; at the motor the heart's way has the place, whose set is the same)
     tags: {
       cut: [['', [.06, .24, .05], 'bundle', 1, .3], ['', [-.71, -.06, 0], 'fat', 1, -.5]],
       bundle: [['', [0, .02, .1], 'fibres', 1, .40], ['', [.22, -.62, .1], 'sleeve', 1, -.12]],
       fibre: [['', [.80, -.05, .05], 'fibre', 1, .25], ['', [.06, -.72, .05], 'vessel', 1, .1]],
       inside: [['', [-.15, .54, 0], 'nucleus', 1, .25], ['', [-.06, -.28, 0], 'rods', 1, -.25]],
-      rod: [['mu_rods', spot(1290, -200, 40), 'disc', 1, .16], ['mu_rods', spot(400, -200, 20), 'thick', 1, .1], ['mu_rods', spot(-1000, -240, 20), 'thin', 1, -.1]],
-      motors: [['', [-.06, -.27, .1], 'motor', 1, -.25], ['', [-.42, .59, .1], 'thin', -1, .15], ['', [.02, .57, .1], 'thick', 1, .1]],
-      motor: [['mu_motor', WAYS.heart.tags.motor[0][1], 'motor', 1, -.2], ['mu_rods', spot(-262, 0, 4), 'thin', -1, .2], ['mu_rods', spot(-275.8, 6.3, 1), 'swing', -1, .16]],
+      rod: [['mu_rods', spot(1290, -200, 40), 'disc', 1, .16], ['mu_rods', spot(400, -200, 20), 'thick', 1, .1], ['mu_rods', spot(-1000, -240, 20), 'thin', 1, -.1], ['mu_rods', spot(0, -330, 10), 'middle', 1, .06]],
+      motors: [['mu_rods', spot(-340, -14, 8), 'motor', 1, -.2], ['mu_rods', spot(-235, 0, 4), 'thin', 1, .22], ['mu_rods', spot(-270, -27, 11), 'thick', 1, .05]],
+      motor: [['mu_motor', WAYS.heart.tags.motor[0][1], 'motor', 1, -.2], ['mu_rods', spot(-290, 0, 4), 'thin', -1, -.12], ['mu_rods', spot(-275.8, 6.3, 1), 'swing', 1, .62]],
       nerve: [['', [-.42, -.71, .05], 'nerve', 1, -.12], ['', [-.2, .29, .05], 'ending', 1, .3]],
       channel: [['', [.12, -.04, 0], 'channel', 1, .42]],
     },

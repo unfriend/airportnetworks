@@ -9,6 +9,7 @@ Made by the heart's own program with the arm's numbers (`--arm`; every `pick(hea
 | Rods | 1.1 to 1.9 um, running together | 1.0 to 1.2, cleanly apart | electron micrographs, by eye |
 | Power plants | a third of the room, in rows | few and small, in pairs beside the Z lines | electron micrographs, by eye |
 | The skin's tubes | one a stripe, at the Z line | two a stripe, where the bands meet | textbook, true of mammals |
+| The calcium store's sacs | small, here and there, on the one tube | swollen, on either side of each tube | textbook (dyads and triads) |
 | Nucleus | in the middle | at the edge | textbook |
 | Stepped joint | yes | none | textbook |
 

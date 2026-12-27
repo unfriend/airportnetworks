@@ -2,7 +2,7 @@
 // (its gap.js, its head.js: as they are, but for the motor's points of light).
 export default {
   organ: 'muscle', giver: 'muscle',
-  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_cell', 'own:flesh_rods', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'gap', 'own:mu_gap', 'own:net_unit', 'own:net_arm', 'own:net_end'],
+  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_rods', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'gap', 'own:mu_gap', 'own:net_unit', 'own:net_arm', 'own:net_end'],
   data: ['head', 'gap'], allow: ['k', 'j'],
   edits: [
     // (none of its points of light, 80,000 places to work out: mu_motor shows the one motor)
