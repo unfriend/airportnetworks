@@ -98,7 +98,7 @@ def organs(k, s, SHARES):
             if n not in s.O or s.O[n][1].min() >= 0: continue
             b, d = s.O[n]; m = skinned(s, n, d, b, SHARES[n]); host = HOST.get(n) if near else None
         if n == 'gut': m = round_the_bowel(m, GUT, span, many, (-10, 985, 0) if s.w else (4, 1120, -40))
-        if n == 'colon' and near and fat is not None: dye_, w_ = '#dcb48c', .82 * smoothstep(.8, -.4, fat(m.pos)); m.set(dye=np.column_stack([np.tile(lin(dye_), (len(w_), 1)), w_]).astype(F))
+        if n == 'colon' and near and fat is not None: dye_, w_ = '#dfab78', .62 * smoothstep(.8, -.4, fat(m.pos)); m.set(dye=np.column_stack([np.tile(lin(dye_), (len(w_), 1)), w_]).astype(F))
         if n == 'colon': C = s.cl['colon']; e1, e2 = S.turned(C); _, i = cKDTree(C[:, :3]).query(m.pos); v = m.pos - C[i, :3]; th = np.arctan2((v * e2[i]).sum(1), (v * e1[i]).sum(1)) - S.front_angle(C, e1, e2)[i]; m.set(band=np.exp(-(np.sin(1.5 * th) / .27) ** 4))
         tint(m, n, no, s)
         if 'dark' in m.at: q = m.at.pop('dark')[:, None]; e = lin('#e8c8b4' if n != 'vein' else '#a890a4'); m.at['col'] = (m.at['col'] * (1 - np.abs(q)) + e * np.maximum(-q, 0) + lin('#2a0a0c') * np.maximum(q, 0)).astype(F)
