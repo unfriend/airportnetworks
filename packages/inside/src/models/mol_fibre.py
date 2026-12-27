@@ -116,7 +116,7 @@ def spools(NU, whole):
         o = join(ms); o.at = {k: o.at[k] for k in ('col', 'ao')}; o.at['ao'] = np.clip(o.at['ao'] * 1.25, 0, 1).astype(F); o.at['key'] = (.35 + .65 * smoothstep(.15, .7, o.at['ao'])).astype(F); o.at['rough'] = np.full(len(o.pos), .6, F); out.append(o); say('spool', o.tris)
     def thread(k, n, **o):
         x = np.linspace(0, len(fr) - 1, int(round((len(fr) - 1) / k)) + 1); w = max(.5, k / 2); sq = [tuple(np.mean([SQ[i][e] for i in range(len(SQ)) if abs(i - v) <= w], 0) for e in (0, 1)) for v in x]; return rope([mix_frame(fr, min(v, len(fr) - 1.001)) for v in x], n, seq=sq, **o)
-    done([thread(.5, 12, bump=.05, fat=.97), lobes(st, M, c, .10, .27, .43, 2.0, 5200)], 64, True); done([thread(1.2, 9, fat=.96), lobes(st, M, c, .14, .42, .40, 2.8, 1400)], 48, True); done([thread(3.1, 6, fat=.95), *balls8(st, M, c, 1)], 48, True); plain = []
+    done([thread(.5, 12, bump=.05, fat=.97), lobes(st, M, c, .10, .27, .43, 2.0, 5200)], 64, True); done([thread(1.2, 9, fat=.96), lobes(st, M, c, .14, .42, .42, 1.7, 2300)], 48, True); done([thread(3.1, 6, fat=.95), *balls8(st, M, c, 1)], 48, True); plain = []
     for x in np.linspace(0, len(fr) - 1.001, 23): R, t = mix_frame(fr, x); o = norm(np.array([t[0], t[1], 0])); z = R[:, 2]; o = norm(o - z * (o @ z)); plain.append((np.stack([o, np.cross(z, o), z], 1), t))
     done([rope(plain, 4, pale=1.), *balls8(st, M, c, 0)], 32, True); return out     # (from so far off its twist is less than a pixel)
 def mix_frame(fr, x): i = min(len(fr) - 2, int(x)); u = x - i; (Ra, ta), (Rb, tb) = fr[i], fr[i + 1]; return Slerp([0, 1], Rot.from_matrix(np.stack([Ra, Rb])))(u).as_matrix(), ta + (tb - ta) * u

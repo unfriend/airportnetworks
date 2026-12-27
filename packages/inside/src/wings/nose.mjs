@@ -1,11 +1,14 @@
 // The nose: the flu story's levels (packages/infection), from the cut head to the soft palate, one cell of its carpet, and there to a virus at its door or into its nucleus. Its files as they are; what
 // differs is said here: each level's widths, and which moment of that story it stands still at (its marks: packages/infection/src/sets/way.js). The hairs go on beating.
+const TINT = 'if (k == 6) s = vec3(min(s.r, 0.0) * 1.25 + max(s.r, 0.0) * 0.25, s.gb * 1.8); m.col *= k == 12 ? vec3(1.30, 1.38, 1.34) : k == 13 || k == 14 ? vec3(0.74, 0.66, 0.68) : k == 15 ? vec3(1.12, 1.16, 1.10) : k == 22 ? vec3(0.70, 0.60, 0.62) : k == 3 || k == 4 ? vec3(1.06) : k == 6 ? vec3(1.10, 0.98, 0.96) : vec3(1.0); if (k > 22 && k < 27) m.col *= mix(vec3(0.30, 0.17, 0.17), vec3(1.16, 1.10, 1.10), smoothstep(0.10, 0.72, m.open));';
 export default {
   organ: 'nose', giver: 'infection',
   files: ['way', 'world', 'data', 'head', 'carpet', 'own:mol_file', 'own:mol_flu', 'virus', 'cell', 'core', 'own:net_nose'],
   edits: [
     // (the figure's own cut head carries the same section, brought to its outline; round the palate it is left as it is (models/shell_open.py, STILL), so this one comes in there, inside four centimetres, and takes the rest once that fills the view)
     ['head', 'NOSE = [-7.5, .6, 0]', 'NOSE = [0, 0, 0]'], ['head', '34 * Math.pow(o, 1.25) * L.k', '(4.1 * Math.pow(o, .8) + 34 * Math.max(0, Math.min(1, (-1.2 - L.lw) / .3)) ** 2) * L.k'],
+    // (its tissues told apart from further off, as sets/shell.js CUTTINT has them for the figure's own: the same words)
+    ['head', 'm.col *= s.r > 0.0 ?', TINT + ' m.col *= s.r > 0.0 ?'],
     ['cell', 'rods = [0, 1, 2].map(l => { const g = rodGeo(l); return add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) })); });', 'rods = []; for (const l of [0, 1, 2]) { const g = rodGeo(l); rods.push(add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) }))); }'],
     ['cell', 'const heroes = [0, 1, 2].map(l => { const o = copies(walkGeo(l), 1, 2, { hero: 1 }); o.n = 1; return o; }), hero = heroes[0],', 'const heroes = []; for (const l of [0, 1, 2]) { const o = copies(walkGeo(l), 1, 2, { hero: 1 }); o.n = 1; heroes.push(o); } const hero = heroes[0],'],
     // (the numbers of the outbreak are not told here: the colours alone, and no map of airports)
@@ -25,7 +28,7 @@ export default {
     ['virus', 'const rope = merged(ropes);', "ropes.length = 0; ropes.push(...FLU.cortex(z => MODELS.geo('virus', 'actin', z > -50 ? 0 : 1), 36), ...FLU.slime(z => MOL.geo('mol_flu', 'mucin', z > -160 ? 0 : 1), 35)); const rope = merged(ropes);"],
     ['virus', 'aSky = 0.35 + 0.65 * smoothstep(-190.0, -10.0, p.z); aSun = aSky;', 'aSky = p.y > 4.0 ? 1.0 : 0.35 + 0.65 * smoothstep(-330.0, -10.0, p.z); aSun = aSky;'],
     ['virus', 'cr.sort((a, b) => b[2] - a[2]);', '{ const few = cr.filter((c, i) => c[1] > 0 || (i % 160 === 0 && c[1] < -26)); cr.length = 0; cr.push(...few); } cr.sort((a, b) => b[2] - a[2]);'],
-    ['cell', 'const N1 = 650, NA = 4200, NM = 2100,', 'const N1 = 24, NA = 130, NM = 300,'], ['virus', "low: '#0a2224', pool: '#5c3a58'", "low: '#1a5054', pool: '#5c3a58'"],
+    ['cell', 'const N1 = 650, NA = 4200, NM = 2100,', 'const N1 = 24, NA = 50, NM = 150,'], ['virus', "low: '#0a2224', pool: '#5c3a58'", "low: '#1a5054', pool: '#5c3a58'"],
     // (all its solid parts let a little light through, most of them none: one graphics program less)
     ['virus', 'near: 0, flat: true, head: HEAD,', 'near: 0, flat: true, thin: 1e-9, head: HEAD,'],
     // (its nucleus opens towards us as the view narrows, instead of being gone through by the gate: a round window in both its skins, the pores in it gone; core_open 0 to 1)

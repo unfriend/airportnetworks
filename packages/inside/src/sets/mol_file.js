@@ -25,5 +25,7 @@ const MOL = (() => {
     const g = FX.inst(geo, n); g.userData = geo.userData; const e = new THREE.Mesh(g, FX.solid(set, Object.assign({ geo: g, rough: .6, coat: .06, thin: .25, wrap: .25, near: .78, head: HEAD, move: MOVE, body: BODY }, o))); e.frustumCulled = false; e.at = { iPos: g.attributes.iPos.array, iQuat: g.attributes.iQuat.array, iTint: g.attributes.iTint.array };
     e.sent = n => { g.instanceCount = n; e.visible = n > 0; for (const k of ['iPos', 'iQuat', 'iTint']) g.attributes[k].needsUpdate = true; return e; }; return e;
   }
-  return { open, prep, arr, meta, geo, levels, crowd, NIGH, FACE };
+  // where a name hangs on them (src/ways/liver.js, sets/tags.js): spot(name, v) is its place in the world
+  const spots = (g, P) => (k, v) => { g.updateWorldMatrix(true, false); return v.set(P[k][0], P[k][1], P[k][2]).applyMatrix4(g.matrixWorld); };
+  return { open, prep, arr, meta, geo, levels, crowd, NIGH, FACE, spots };
 })();

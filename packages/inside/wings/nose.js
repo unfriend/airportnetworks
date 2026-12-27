@@ -384,7 +384,7 @@ s = mix(s, texture2D(uPic1, u1, soft).rgb, hIn(u1, uPicB[1].zw, 0.05, 0.9)); s =
 s = mix(vec3(0.5), s, smoothstep(0.02, 0.26, abs(m.n.z))); s = s * 2.0 - 1.0;
 if (uFine < 1.0) { vec2 b = vec2(vCm.x, vCm.y + 0.42 * vCm.x * vCm.x); float red = smoothstep(1.5, 2.6, m.col.r / max(m.col.g, 0.01)), f = 0.62 * texture(uGrain, vec3(b.x * 0.35, b.y * 0.9, 1.0)).z + 0.38 * texture(uGrain, vec3(b.x * 1.1 + 0.3, b.y * 3.1, 1.0)).z; s.r += (1.0 - uFine) * red * smoothstep(0.03, 0.01, abs(vCm.z)) * smoothstep(0.80, 0.95, m.n.z) * (f - 0.5) * 0.85; }
 int k = int(vK.x + 0.5); bool hair = k == HAIR; if (hair) s = vec3(0.0);
-m.col *= s.r > 0.0 ? mix(vec3(1.0), uPale[k], s.r) : mix(vec3(1.0), uDark[k], -s.r);
+if (k == 6) s = vec3(min(s.r, 0.0) * 1.25 + max(s.r, 0.0) * 0.25, s.gb * 1.8); m.col *= k == 12 ? vec3(1.30, 1.38, 1.34) : k == 13 || k == 14 ? vec3(0.74, 0.66, 0.68) : k == 15 ? vec3(1.12, 1.16, 1.10) : k == 22 ? vec3(0.70, 0.60, 0.62) : k == 3 || k == 4 ? vec3(1.06) : k == 6 ? vec3(1.10, 0.98, 0.96) : vec3(1.0); if (k > 22 && k < 27) m.col *= mix(vec3(0.30, 0.17, 0.17), vec3(1.16, 1.10, 1.10), smoothstep(0.10, 0.72, m.open)); m.col *= s.r > 0.0 ? mix(vec3(1.0), uPale[k], s.r) : mix(vec3(1.0), uDark[k], -s.r);
 vec3 g = vec3(s.gb * RELIEF, 0.0); m.n = normalize(m.n - (g - dot(g, m.n) * m.n)); m.coat *= vK.y * (1.0 / 255.0); m.rough = clamp(m.rough * (1.0 - 0.18 * s.r), 0.08, 1.0);
 if (k == PALATE) {
 float d = -vCm.y * 1.0e4, near = (1.0 - smoothstep(0.9, 2.1, abs(vCm.x))) * (1.0 - smoothstep(0.22, 0.45, -vCm.y)) * (1.0 - uFine);
@@ -757,12 +757,14 @@ yield;const MOL=(()=>{
  g.userData={box:l.box,thickMax:1,tris:l.tris};g.name=k;return g;
  }
  const NIGH='c1.z = uNigh * (c1.z + c1.w) - c1.w;';
- const HEAD='varying highp float vSink;',MOVE='vSink = tint.a; tint.a = 1.0; on = at.w > 0.0 ? 1.0 : 0.0;',BODY='m.open *= 1.0 - 0.55 * vSink; m.sun *= 1.0 - 0.80 * vSink; m.col *= 1.0 - 0.45 * vSink;';
+ const FACE='m.n = normalize(m.n + max(0.0, 0.25 - dot(m.n, V)) * V);';
+ const HEAD='varying highp float vSink;',MOVE='vSink = tint.a; tint.a = 1.0; on = at.w > 0.0 ? 1.0 : 0.0;',BODY=FACE+'m.open *= 1.0 - 0.55 * vSink; m.sun *= 1.0 - 0.80 * vSink; m.col *= 1.0 - 0.45 * vSink;';
  function crowd(set,geo,n,o={}){
  const g=FX.inst(geo,n);g.userData=geo.userData;const e=new THREE.Mesh(g,FX.solid(set,Object.assign({geo:g,rough:.6,coat:.06,thin:.25,wrap:.25,near:.78,head:HEAD,move:MOVE,body:BODY},o)));e.frustumCulled=false;e.at={iPos:g.attributes.iPos.array,iQuat:g.attributes.iQuat.array,iTint:g.attributes.iTint.array};
  e.sent=n=>{g.instanceCount=n;e.visible=n>0;for(const k of['iPos','iQuat','iTint'])g.attributes[k].needsUpdate=true;return e;};return e;
  }
- return{open,prep,arr,meta,geo,levels,crowd,NIGH};
+ const spots=(g,P)=>(k,v)=>{g.updateWorldMatrix(true,false);return v.set(P[k][0],P[k][1],P[k][2]).applyMatrix4(g.matrixWorld);};
+ return{open,prep,arr,meta,geo,levels,crowd,NIGH,FACE,spots};
 })();
 yield;const FLU=(()=>{
  const q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),d=new THREE.Vector3(),rnd=s=>()=>{s=Math.imul(s,48271)%2147483647;return(s&0xffffff)/16777216;};
@@ -770,7 +772,7 @@ yield;const FLU=(()=>{
  function cortex(geo,step){
  const r=rnd(911),out=[],go=(x,y,z,a,b,n,deep,id)=>{
  for(let k=0;k<n;k++){a+=(r()-.5)*.08;b+=(r()-.5)*.06+(y>-20?-.05:y<-58? .05:0);const e=[x+step*Math.cos(a)*Math.cos(b),y+step*Math.sin(b),z+step*Math.sin(a)*Math.cos(b)];if(e[2]>-7||e[1]>-11||e[2]<-420)break;const s=205-30*r();out.push(piece(geo(z),[x,y,z],e,[s,s,s*.94,255*((id*.37)%1)]));if(deep<2&&k&&r()<.3)go(x,y,z,a+(r()<.5?1.22:-1.22),b+(r()-.5)*.3,2+Math.floor(3*r()),deep+1,id+.5+k);[x,y,z]=e;}};
- for(let i=0;i<13;i++)go((r()-.5)*620,-14-34*r(),-10-300*Math.pow(r(),1.3),6.28*r(),(r()-.5)*.2,4+Math.floor(6*r()),0,i);return out;
+ for(let i=0;i<10;i++)go((r()-.5)*620,-14-34*r(),-10-300*Math.pow(r(),1.3),6.28*r(),(r()-.5)*.2,4+Math.floor(6*r()),0,i);return out;
  }
  function slime(geo,step){
  const r=rnd(77),out=[];for(let i=0;i<9;i++){
@@ -1349,7 +1351,7 @@ m.n = normalize(m.n + vec3(g1.rg - 0.5, 0.0) * 0.38 + vec3(g3.rg - 0.5, 0.0) * 0
  }
  const BOX=[[.24,.16,.13],[.70,.46,.32],[1.75,1.1,.60],[4.2,2.6,1.2],[8.8,5.6,2.6]];if(late())yield;const TS=MODELS.meta('virus').tiles;if(late())yield;const railTex=(yield*(function*(){const n=64;if(late())yield;const D=new Float32Array(4*n*RAILS.length);if(late())yield;const o=[0,0,0,0,0,0];if(late())yield;yield*inTurn(RAILS,function*(c,i){for(let k=0;k<n;k++){if(late8())yield;c.at(c.all*k/(n-1),o);D.set([o[0],o[1],o[2],c.all],4*(i*n+k));}});const t=new THREE.DataTexture(D,n,RAILS.length,THREE.RGBAFormat,THREE.FloatType);if(late())yield;t.minFilter=t.magFilter=THREE.NearestFilter;if(late())yield;t.needsUpdate=true;if(late())yield;return t;})());if(late())yield;
  const TRAF=[];if(late())yield;{const r=rnd(881);if(late())yield;yield*(function*(){for(let i=0;i<96;i++){if(late())yield;const long=r()<.62,k=long?1+Math.floor(r()*12):13+Math.floor(r()*6),dir=r()<.6?1:-1;TRAF.push({k,u:r(),v:dir*(.22+.34*r()),r:.034+.040*r(),side:r()<.5?1:-1,s:r()});}})();}if(late())yield;
- const N1=24;if(late())yield;const NA=130;if(late())yield;const NM=300;if(late())yield;const NB=2300;if(late())yield;const NC=330;if(late())yield;const RB=MODELS.arr('cell','ribo');if(late())yield;const ERS=LIE.filter(l=>l[0]==='er').slice(0,9);if(late())yield;const NR=ERS.length*RB.length/4;if(late())yield;const NN=N1+NA+NM+NB+NC+TRAF.length;if(late())yield;
+ const N1=24;if(late())yield;const NA=50;if(late())yield;const NM=150;if(late())yield;const NB=2300;if(late())yield;const NC=330;if(late())yield;const RB=MODELS.arr('cell','ribo');if(late())yield;const ERS=LIE.filter(l=>l[0]==='er').slice(0,9);if(late())yield;const NR=ERS.length*RB.length/4;if(late())yield;const NN=N1+NA+NM+NB+NC+TRAF.length;if(late())yield;
  const dust=n=>FX.beads(set,n,{rough:.68,wrap:.4,split:false,order:3,minPx:.7,glow:1.5,uniforms:Object.assign({},U,UA,{uTiles:u1(MODELS.tex('virus','tiles')),uRails:u1(railTex),uBx:{value:BOX.map(b=>V4(b[0],b[1],b[2],1))},uBub:u1(V4(0,0,0,.08))}),
  fhead:'uniform highp sampler2DArray uGrain;',head:`varying vec4 vTl; uniform sampler2D uTiles; ${DEEP}
 #ifdef attribute

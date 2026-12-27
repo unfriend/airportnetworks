@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/liver.mjs and packages/dive3/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'liver', make: (function* (O) {
 'use strict';
-const { FX, GL, HOST, K, NETPROT, NETSHOW, THREE, VIEW, makeKit, netCellsSet, netMapSet, netSmallSet, tagsOf } = O;
+const { FX, GL, HOST, K, NETPROT, NETSHOW, THREE, VIEW, makeKit, netCellsSet, netMapSet, netSmallSet } = O;
 const pkgUrl = f => HOST.pkgUrl('dive3', f);
 // The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3
 yield;const SETS = {};
@@ -3021,12 +3021,14 @@ yield;const MOL=(()=>{
  g.userData={box:l.box,thickMax:1,tris:l.tris};g.name=k;return g;
  }
  const NIGH='c1.z = uNigh * (c1.z + c1.w) - c1.w;';
- const HEAD='varying highp float vSink;',MOVE='vSink = tint.a; tint.a = 1.0; on = at.w > 0.0 ? 1.0 : 0.0;',BODY='m.open *= 1.0 - 0.55 * vSink; m.sun *= 1.0 - 0.80 * vSink; m.col *= 1.0 - 0.45 * vSink;';
+ const FACE='m.n = normalize(m.n + max(0.0, 0.25 - dot(m.n, V)) * V);';
+ const HEAD='varying highp float vSink;',MOVE='vSink = tint.a; tint.a = 1.0; on = at.w > 0.0 ? 1.0 : 0.0;',BODY=FACE+'m.open *= 1.0 - 0.55 * vSink; m.sun *= 1.0 - 0.80 * vSink; m.col *= 1.0 - 0.45 * vSink;';
  function crowd(set,geo,n,o={}){
  const g=FX.inst(geo,n);g.userData=geo.userData;const e=new THREE.Mesh(g,FX.solid(set,Object.assign({geo:g,rough:.6,coat:.06,thin:.25,wrap:.25,near:.78,head:HEAD,move:MOVE,body:BODY},o)));e.frustumCulled=false;e.at={iPos:g.attributes.iPos.array,iQuat:g.attributes.iQuat.array,iTint:g.attributes.iTint.array};
  e.sent=n=>{g.instanceCount=n;e.visible=n>0;for(const k of['iPos','iQuat','iTint'])g.attributes[k].needsUpdate=true;return e;};return e;
  }
- return{open,prep,arr,meta,geo,levels,crowd,NIGH};
+ const spots=(g,P)=>(k,v)=>{g.updateWorldMatrix(true,false);return v.set(P[k][0],P[k][1],P[k][2]).applyMatrix4(g.matrixWorld);};
+ return{open,prep,arr,meta,geo,levels,crowd,NIGH,FACE,spots};
 })();
 yield;const molGeneSet=(()=>{
  const SEQ='CTAGCTTTTCTCTTCTGTCAACCCCACACGCCTTTGGCACAATGAAGTGGGTAACCTTTATTTCCCTTCTTTTTCTCTTTAGCTCGGCTTATTCCAGGGGTGTGTTTCGTCGAGATGCACGTAAGAAATCCATTTTTCTATTGTTCAACTTTTATTCTATTTTCCCAGTAAAATAAAGTTTTAGTAAACTCTGCATCTTTAAAGAATTATTTTGGCATTTATTTCTAAAATGGCATAGTATTTTGTATTTGTGAAGTCTTACAAGGTTATCTTATTAATAAAATTCAAACATCCTAGGTAAAAAAAAAAAAAGGTCAGAATTGTTTAGTGACTGTAATTTTCTTTTGCGCACTAAGGAAAGTGCAAAGTAACTTAGAGTGACTGAAACTTCACAGAATAGGGTTGAAGATTGAATTCATAACTATCCCAAAGACCTATCCATTGCACTATGCTTTATTTAAAAACCACAAAACCTGTGCT';
@@ -3035,21 +3037,23 @@ yield;const molGeneSet=(()=>{
 #ifdef attribute
 uniform highp sampler2D uPath; uniform highp float uGo;
 #endif
+flat varying vec3 vBb; varying vec2 vPart;
 `,MOVE=`
 float wb0 = 1.0 - aBake.z, ph = vCol.a, wb = smoothstep(0.02, 0.5, wb0), wp = smoothstep(0.15, 0.8, ph) * (1.0 - wb), sz = at.w; int X = int(at.x + 0.5) * 2, Y = int(at.y + 0.5) * 3; vec3 P = vec3(0.0), N = vec3(0.0); vec2 li = vec2(0.0);
 vec3 w3 = vec3(wb, 1.0 - wb - wp, wp), mid = vec3(0.0, 0.75, 0.0); p = mid + (p - mid) * sz;
 for (int k = 0; k < 3; k++) { vec4 a0 = texelFetch(uPath, ivec2(X, Y + k), 0), b0 = texelFetch(uPath, ivec2(X + 1, Y + k), 0), a1 = texelFetch(uPath, ivec2(X + 2, Y + k), 0), b1 = texelFetch(uPath, ivec2(X + 3, Y + k), 0);
 a1 *= dot(a0, a1) < 0.0 ? -1.0 : 1.0; vec4 qq = normalize(mix(a0, a1, uGo)); float w = w3[k], s0 = floor(b0.w * 0.5), s1 = floor(b1.w * 0.5); P += w * (fxTurn(qq, p) + mix(b0.xyz, b1.xyz, uGo)); N += w * fxTurn(qq, n); li += w * mix(vec2(b0.w - 2.0 * s0, s0 * 0.01), vec2(b1.w - 2.0 * s1, s1 * 0.01), uGo); }
 p = P; n = normalize(N); float ao = mix(vBake.x, vBake.y, mix(q.x, q.y, uGo)); vBake.x = ao * li.x; vBake.y = li.y * mix(0.35, 1.0, ao); vBake.z = 0.5 * wb;
-vec3 bb = tint.a < 0.25 ? vec3(0.80, 0.64, 0.42) : tint.a < 0.75 ? vec3(0.58, 0.52, 0.50) : vec3(0.86, 0.23, 0.07); vCol.rgb = mix(bb * mix(vec3(1.0), vec3(0.86, 0.62, 0.42), smoothstep(0.35, 0.9, ph)), tint.rgb, wb); vCol.a = mix(0.42, 0.5, wb); tint = vec4(1.0); on = sz > 0.01 ? 1.0 : 0.0; at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0);`;
+vec3 bb = tint.a < 0.25 ? vec3(0.80, 0.64, 0.42) : tint.a < 0.75 ? vec3(0.58, 0.52, 0.50) : vec3(0.86, 0.23, 0.07); vCol.rgb = tint.rgb; vBb = bb; vPart = vec2(wb, ph); vCol.a = mix(0.42, 0.5, wb); tint = vec4(1.0); on = sz > 0.01 ? 1.0 : 0.0; at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0);`;
+ const BODY=MOL.FACE+'m.col = mix(vBb * mix(vec3(1.0), vec3(0.86, 0.62, 0.42), smoothstep(0.35, 0.9, vPart.y)), m.col, smoothstep(0.38, 0.62, vPart.x));';
  const BASE={A:'#58b094',T:'#d66b78',G:'#e0a63c',C:'#6f86d6',U:'#d66b78'},MATE={A:'T',T:'A',G:'C',C:'G'};
  function*bits(K,o){
  const set=K.newSet('mol_gene'),L=o.TRIP.level(set,o.world),M=MOL.meta('mol_gene'),W=M.w,T=MOL.arr('mol_gene','path'),D0=M.d0,D1=M.d1,R1=M.r1,v1=v=>({value:v});FX.of(set).gain(1.05,.85,.6).fog(3.4,.10);
  const tex=new THREE.DataTexture(new Float32Array(T),2*W,9,THREE.RGBAFormat,THREE.FloatType);tex.minFilter=tex.magFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true;tex.name='mol_gene/path';if(set.own)set.own(tex);yield;
  const uGo=v1(0),U={uPath:v1(tex),uGo},all=[],add=(e,name)=>{e.name=name;L.g.add(e);all.push(e);return e;};
  const E=[0,1,2].map(i=>{const e=add(MOL.crowd(set,MOL.geo('mol_gene','enzyme',i),1,{rough:.6}),'enzyme '+i);e.at.iPos.set([0,0,0,1]);e.at.iQuat.set([0,0,0,1]);e.at.iTint.set([255,255,255,0]);e.sent(1);return e;});yield;
- const KIND='ATGC',NL=[],most=2*(D1-D0+1)+R1-20;let mat=null;for(const l of[0,1,2])for(const k of KIND){const g0=MOL.geo('mol_gene','n'+k,l),g=FX.inst(g0,l?most:200);g.userData=g0.userData;mat=FX.solid(set,{geo:g,rough:.58,coat:.06,thin:.3,wrap:.25,near:.78,uniforms:U,head:HEAD,move:MOVE});const e=new THREE.Mesh(g,mat);e.frustumCulled=false;add(e,'letters '+k+l);NL.push({e,g,k,l,n:0});yield;}
- const C={},rgb=h=>FX.lin(h).map(v=>Math.round(255*Math.sqrt(v))),col=Object.fromEntries(Object.entries(BASE).map(([k,h])=>[k,rgb(h)])),lift=(p,y)=>[p[0],p[1]+y,p[2]],place=(s,r)=>{const i=4*(2*W*(3*s)+2*(r-D0)+1);return[T[i],T[i+1],T[i+2]];};
+ const KIND='ATGC',NL=[],most=2*(D1-D0+1)+R1-20;let mat=null;for(const l of[0,1,2])for(const k of KIND){const g0=MOL.geo('mol_gene','n'+k,l),g=FX.inst(g0,l?most:200);g.userData=g0.userData;mat=FX.solid(set,{geo:g,rough:.58,coat:.06,thin:.3,wrap:.25,near:.78,uniforms:U,head:HEAD,move:MOVE,body:BODY});const e=new THREE.Mesh(g,mat);e.frustumCulled=false;add(e,'letters '+k+l);NL.push({e,g,k,l,n:0});yield;}
+ const C={},rgb=h=>FX.lin(h).map(v=>Math.round(255*Math.sqrt(v))),col=Object.fromEntries(Object.entries(BASE).map(([k,h])=>[k,rgb(h)])),place=(s,r)=>{const i=4*(2*W*(3*s)+2*(r-D0)+1);return[T[i],T[i+1],T[i+2]];};
  for(let s=0;s<3;s++){C[s]=[];for(let r=s===2?19:D0;r<=(s===2?R1:D1);r++){const p=place(s,r);C[s].push([r,p]);}}
  const at=Object.fromEntries(NL.map(q=>[q.k+q.l,q])),alone=(s,r)=>(s===2?(r>29||r<21?1:.3):s===1?(r>19&&r<31?1:0):r>17&&r<21?1:r>20&&r<30? .25:0);let was=null;const eye=new THREE.Vector3();
  function deal(step,reach,next){
@@ -3061,8 +3065,7 @@ vec3 bb = tint.a < 0.25 ? vec3(0.80, 0.64, 0.42) : tint.a < 0.75 ? vec3(0.58, 0.
  for(const q of NL){q.g.instanceCount=q.n;q.e.visible=q.n>0;for(const k of['iPos','iQuat','iTint'])q.g.attributes[k].needsUpdate=true;}
  }
  yield;const ease=x=>(x<=0?0:x>=1?1:x*x*x*(x*(6*x-15)+10));
- const N=tagsOf(o.TRIP)(L,[['mol.dna',lift(place(1,-3),1.9),-7.7,-12],['mol.rna',lift(place(2,37),1.3),-7.9,-12],['mol.enzyme',M.name,-7.55,-12]]);
- return Object.assign(set,{mood:MOOD,params:{},anchors:N.anchors,labels:N.labels,all,
+ return Object.assign(set,{mood:MOOD,params:{},anchors:{},labels:[],spot:MOL.spots(L.g,{dna:place(1,37),rna:place(2,37),enzyme:M.name}),all,
  update(S){
  L.put(S);const lw=L.lw,t=FX.u.uT.value,step=Math.floor(t/PACE),unit=Math.pow(10,lw+9),reach=unit>4.5?0:Math.min(5*unit,12),next=unit>15?0:unit>4.5?3.9*unit:5.2*unit+9,key=step+'/'+Math.round(20*lw);uGo.value=ease((t/PACE-step)/GO);if(key!==was){was=key;o.eye(eye);deal(step,reach,next);}
  const k=unit<4.6?0:unit<26?1:2;E.forEach((e,i)=>{e.visible=i===k;});
@@ -3072,7 +3075,7 @@ vec3 bb = tint.a < 0.25 ? vec3(0.80, 0.64, 0.42) : tint.a < 0.75 ? vec3(0.58, 0.
  return{prep:()=>MOL.prep('mol_gene'),bits,mood:MOOD};
 })();
 yield;const molFibreSet=(()=>{
- const FROM={spool:[.26,.10,.042,.010],five:[.075,.034,.013,.0045]},MOST={spool:[2,8,24,260],five:[12,40,150,1700]},LAST={spool:[0,3,14,60],five:[6,20,60,500]},SIZE={spool:11,five:2};
+ const FROM={spool:[.26,.10,.042,.010],five:[.075,.034,.013,.0045]},MOST={spool:[1,8,20,260],five:[12,40,150,1700]},LAST={spool:[0,3,14,60],five:[6,20,60,500]},SIZE={spool:11,five:2};
  function*bits(K,o){
  const set=K.newSet('mol_fibre'),L=o.TRIP.level(set,o.world),eye=new THREE.Vector3(),all=[];FX.of(set).gain(1.05,.85,.6).fog(3.4,.10);
  const kind={};for(const k of['spool','five']){
@@ -3087,8 +3090,7 @@ yield;const molFibreSet=(()=>{
  e.forEach((x,l)=>x.sent(c[l]));
  }
  }
- const N=tagsOf(o.TRIP)(L,[['mol.spool',MOL.meta('mol_fibre').name,-6.85,-8.2]]);
- yield;return Object.assign(set,{mood:molGeneSet.mood,params:{},anchors:N.anchors,labels:N.labels,all,
+ yield;return Object.assign(set,{mood:molGeneSet.mood,params:{},anchors:{},labels:[],spot:MOL.spots(L.g,{spool:MOL.meta('mol_fibre').name}),all,
  update(S){L.put(S);const unit=Math.pow(10,L.lw+9);o.eye(eye);const x=eye.x/unit;if(Math.abs(L.lw-was)>.02||Math.abs(x-wx)>.05){was=L.lw;wx=x;deal(unit);}},
  });
  }
@@ -3098,7 +3100,7 @@ yield;const molNucSet=(()=>{
  const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
  const HEAD='varying highp vec3 vM; varying vec3 vL;',FHEAD='uniform sampler2D uTile; uniform highp float uWide, uDim; uniform mat3 uTurn;',MOVE='vM = p; vL = n;';
  const BODY=`
-m.col *= uDim; vec3 L = normalize(vL), a = L * L; a *= a; a /= a.x + a.y + a.z; highp vec3 s = vM * uWide;
+m.col *= uDim; vec3 L = normalize(vL), a = normalize(cross(dFdx(vM), dFdy(vM))); a = normalize(a * (dot(a, L) < 0.0 ? -1.0 : 1.0) + 0.35 * L); a *= a; a *= a; a /= a.x + a.y + a.z; highp vec3 s = vM * uWide;
 vec4 tx = texture2D(uTile, vec2(0.8 * s.y + 0.6 * s.z, 0.8 * s.z - 0.6 * s.y)), ty = texture2D(uTile, vec2(0.28 * s.x + 0.96 * s.z, 0.28 * s.z - 0.96 * s.x)), tz = texture2D(uTile, vec2(0.6 * s.x + 0.8 * s.y, 0.6 * s.y - 0.8 * s.x));
 vec2 x = (tx.xy - 0.5) * a.x, y = (ty.xy - 0.5) * a.y, z = (tz.xy - 0.5) * a.z, t = tx.zw * a.x + ty.zw * a.y + tz.zw * a.z;
 m.n = uTurn * normalize(L * 0.55 + 1.5 * (x.x * vec3(0.0, 0.8, 0.6) + x.y * vec3(0.0, -0.6, 0.8) + y.x * vec3(0.28, 0.0, 0.96) + y.y * vec3(-0.96, 0.0, 0.28) + z.x * vec3(0.6, 0.8, 0.0) + z.y * vec3(-0.8, 0.6, 0.0)));
@@ -3108,13 +3110,12 @@ m.col = mix(m.col * (0.9 + t.y), vec3(0.66, 0.55, 0.42) * uDim, smoothstep(0.15,
  const t=new THREE.DataTexture(new Uint8Array(A('tile')),M.side,M.side,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;t.name='mol_nuc/tile';if(set.own)set.own(t);yield;
  const U={uTile:{value:t},uWide:{value:1/M.width},uDim:{value:1},uTurn:{value:new THREE.Matrix3()}},M4=new THREE.Matrix4();
  for(const k of['mass','mid','far']){const geo=MOL.geo('mol_nuc',k,0),e=new THREE.Mesh(geo,FX.solid(set,{geo,rough:.7,coat:0,thin:0,wrap:.3,uniforms:U,head:HEAD,fhead:FHEAD,move:MOVE,body:BODY}));e.frustumCulled=false;e.name='packed '+k;inn.add(e);all.push(e);yield;}
- const many=(name,k,g,tint,w=7)=>{const p=A(k),n=p.length/w,e=MOL.crowd(set,MOL.geo('mol_nuc',name,0),n);for(let i=0;i<n;i++){const o=w*i;e.at.iPos.set([p[o],p[o+1],p[o+2],w>7?p[o+7]:1],4*i);e.at.iQuat.set(p.subarray(o+3,o+7),4*i);e.at.iTint.set(tint(i),4*i);}e.sent(n);e.most=n;e.name=name;g.add(e);all.push(e);return e;};
- const tone=(i,a)=>{const v=Math.sin(i*78.233)*43758.5453,k=1-a*(v-Math.floor(v));return[255*k,250*k,255*k,40];};const loose=[many('puck','pucks',inn,i=>{const[a,b,c]=tone(i,.3);return[a,b,c,60];}),many('cord','cords',inn,()=>[255,255,255,70],8)];yield;many('sacs','sacs',out,i=>tone(i,.3));yield;many('mito','mito',out,i=>tone(i,.35));yield;
- const N=tagsOf(o.TRIP)(L,[['mol.tight',M.tight,-6.4,-6.95],['mol.open',M.open,-6.5,-7.05]]);
- return Object.assign(set,{mood:molGeneSet.mood,params:{},anchors:N.anchors,labels:N.labels,all,
+ const many=(name,k,g,tint,w=7,l=0,from=0,to=1e9)=>{const p=A(k).subarray(w*from,Math.min(A(k).length,w*to)),n=p.length/w,e=MOL.crowd(set,MOL.geo('mol_nuc',name,l),n);for(let i=0;i<n;i++){const o=w*i;e.at.iPos.set([p[o],p[o+1],p[o+2],w>7?p[o+7]:1],4*i);e.at.iQuat.set(p.subarray(o+3,o+7),4*i);e.at.iTint.set(tint(i),4*i);}e.sent(n);e.most=n;e.name=name;g.add(e);all.push(e);return e;};
+ const tone=(i,a)=>{const v=Math.sin(i*78.233)*43758.5453,k=1-a*(v-Math.floor(v));return[255*k,250*k,255*k,40];};const loose=[many('puck','pucks',inn,i=>{const[a,b,c]=tone(i,.3);return[a,b,c,60];},7,0,0,110),many('puck','pucks',inn,i=>{const[a,b,c]=tone(i,.3);return[a,b,c,60];},7,1,110),many('cord','cords',inn,()=>[255,255,255,70],8)];yield;for(const[k,n,dim]of[['sacs',12,.3],['mito',60,.35]])for(const l of[0,1]){{const at=A(k),from=l?n:0;many(k,k,out,i=>{const o=7*(i+from),c=tone(i+from,dim);c[3]=20+200*sm(6e3,2.3e4,Math.hypot(at[o],at[o+1],at[o+2]));return c;},7,l,from,l?1e9:n);}yield;}
+ return Object.assign(set,{mood:molGeneSet.mood,params:{},anchors:{},labels:[],all,
  update(S){
- L.put(S);const lw=L.lw,inside=sm(-6.13,-6.38,lw),over=o.xr()?sm(-5.45,-5.75,lw)*(1-sm(-6.15,-6.3,lw)):0;inn.visible=inside>0&&lw>-7.95;for(const e of loose){const n=Math.round(e.most*(1-sm(-7.35,-7.75,lw)));e.geometry.instanceCount=n;e.visible=n>0;}out.visible=over>0;f.uMelt.value=Math.max(inside,over);
- U.uTurn.value.setFromMatrix4(M4.makeRotationFromQuaternion(o.turn));{const k=sm(-6.3,-6.6,lw)*(1-sm(-7.0,-7.4,lw));U.uDim.value=.92-.36*k;f.fog(3.0-.8*k,.13+.06*k);}
+ L.put(S);const lw=L.lw,inside=sm(-6.13,-6.38,lw),over=o.xr()?sm(-5.45,-5.75,lw)*(1-sm(-6.1,-6.25,lw)):0;inn.visible=inside>0&&lw>-7.95;for(const e of loose){const n=lw>-6.3?0:Math.round(e.most*(1-sm(-7.35,-7.75,lw)));e.geometry.instanceCount=n;e.visible=n>0;}out.visible=over>0;f.uMelt.value=Math.max(inside,over);
+ U.uTurn.value.setFromMatrix4(M4.makeRotationFromQuaternion(o.turn));{const k=sm(-6.3,-6.6,lw)*(1-sm(-7.0,-7.4,lw));U.uDim.value=.92-.36*k;const h=over>0?sm(-6.2,-6.05,lw):0;f.fog(3.0-.8*k+2*h,.13+.06*k-.075*h);}
  },
  });
  }

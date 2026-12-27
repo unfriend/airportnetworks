@@ -15,7 +15,7 @@ WHO = dict(
     w=dict(skin='f', tall=1.658, body=dict(sex=0, age=38, muscle=.56, weight=.70, height=.5, prop=.55, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-decr': .35, 'armslegs/*-upperarm-shoulder-muscle-decr': .3, 'stomach/stomach-navel-in': .3, 'armslegs/*-foot-scale-decr': .45, 'armslegs/*-hand-fingers-distance-decr': .6, 'armslegs/*-hand-fingers-length-incr': .35, 'armslegs/*-hand-fingers-diameter-decr': .3}), hipz=-.015, midx=-.006,
            scale=[.97, 1, .95], shift=[0, 0, .094], cover=(.013, .009, .007), head_at=[0, .014, -.010], head=dict(size=1., who=dict(sex=.12, age=31, muscle=.5, weight=.47, kin=[.08, .3, .62], more=YOU), tall=1.670, mood={})),
     m=dict(skin='m', tall=1.824, body=dict(sex=1, age=38, muscle=.74, weight=.62, height=.5, prop=.62, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-incr': .10, 'armslegs/*-upperarm-shoulder-muscle-decr': .15, 'measure/measure-neck-circ-incr': .45, 'torso/torso-muscle-pectoral-incr': .12, 'torso/torso-vshape-incr': .25, 'hip/hip-scale-horiz-decr': .30, 'armslegs/*-hand-scale-incr': .22, 'armslegs/*-lowerarm-muscle-incr': .25, 'armslegs/*-hand-fingers-distance-decr': .6, 'armslegs/*-hand-fingers-length-incr': .15}), hipz=-.015, midx=.002,
-           scale=[1, 1, .95], shift=[0, 0, .020], cover=(.013, .009, .007), head_at=[0, .006, -.006], head=dict(size=1.035, who=dict(sex=1, age=36, muscle=.7, weight=.5, kin=[.12, .16, .72], more={'forehead/forehead-trans-backward': .25, 'eyebrows/eyebrows-trans-forward': .34, 'eyebrows/eyebrows-trans-down': .15, 'eyes/*-eye-push1-in': .35, 'eyes/*-eye-bag-decr': .4, 'nose/nose-scale-vert-incr': .22, 'nose/nose-scale-horiz-incr': .16, 'nose/nose-hump-incr': .28, 'nose/nose-width1-incr': .25, 'nose/nose-point-down': .12, 'mouth/mouth-scale-horiz-incr': .06, 'mouth/mouth-lowerlip-volume-incr': .15, 'mouth/mouth-angles-up': .25, 'chin/chin-bones-incr': .42, 'chin/chin-width-incr': .20, 'chin/chin-prominent-incr': .30, 'chin/chin-height-incr': .18, 'head/head-square': .12, 'head/head-oval': .2, 'head/head-back-scale-depth-incr': .2, 'cheek/*-cheek-volume-decr': .15, 'cheek/*-cheek-bones-incr': .25}), tall=1.80, mood={})))
+           scale=[1, 1, .95], shift=[0, 0, .020], cover=(.013, .009, .007), head_at=[0, .006, -.006], head=dict(size=1.035, who=dict(sex=1, age=36, muscle=.7, weight=.5, kin=[.12, .16, .72], more={'forehead/forehead-trans-backward': .25, 'eyebrows/eyebrows-trans-forward': .24, 'eyebrows/eyebrows-trans-down': .15, 'eyes/*-eye-push1-in': .35, 'eyes/*-eye-bag-decr': .4, 'nose/nose-scale-vert-incr': .22, 'nose/nose-scale-horiz-incr': .16, 'nose/nose-hump-incr': .28, 'nose/nose-width1-incr': .25, 'nose/nose-point-down': .12, 'mouth/mouth-scale-horiz-incr': .06, 'mouth/mouth-lowerlip-volume-incr': .15, 'mouth/mouth-angles-up': .25, 'chin/chin-bones-incr': .42, 'chin/chin-width-incr': .20, 'chin/chin-prominent-incr': .30, 'chin/chin-height-incr': .18, 'head/head-square': .12, 'head/head-oval': .2, 'head/head-back-scale-depth-incr': .2, 'cheek/*-cheek-volume-decr': .15, 'cheek/*-cheek-bones-incr': .25}), tall=1.80, mood={})))
 
 
 @functools.lru_cache(None)
@@ -163,8 +163,8 @@ def placed(k, p, raw=True):
 
 ARM = dict(up=[.09, -1, -.07], fore=[.10, -1, .11], hand=[.05, -1, .13], palm=[1, .0, .22], curl=[0, 13, 18, 23, 27], clav=[0, 0, 4], thumb=10, spread=-4.5)
 POSE = dict(
-    w=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [0, 3, 1.6], 'head': [2, 6, 2.2]}, foot={'R': (-.060, -.050, 9), 'L': (.115, .035, 24)}, arm={'R': dict(ARM), 'L': dict(ARM, fore=[.08, -1, .20], hand=[.02, -1, .24])}),
-    m=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [0, 4, -1.4], 'head': [2, 8, -2.0]}, foot={'L': (.078, -.052, 10), 'R': (-.145, .035, 24)}, arm={'L': dict(ARM), 'R': dict(ARM, fore=[.10, -1, .19], hand=[.03, -1, .24])}))
+    w=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [0, 3, 1.6], 'head': [2, 6, 2.2]}, foot={'R': (-.055, -.050, 8), 'L': (.140, .078, 31)}, arm={'R': dict(ARM), 'L': dict(ARM, fore=[.02, -1, .36], hand=[-.06, -1, .34])}),
+    m=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [0, 4, -1.4], 'head': [2, 8, -2.0]}, foot={'L': (.072, -.052, 9), 'R': (-.172, .080, 31)}, arm={'L': dict(ARM), 'R': dict(ARM, fore=[.10, -1, .19], hand=[.03, -1, .24])}))
 def quiet(k):   # the head: its own mixture, eyes closed, the mouth at rest
     h = WHO[k]['head']; v = grown(h['who'], h['tall'] * h['size']); s = h['tall'] * h['size'] / np.ptp(M.morph(h['who'])[np.unique(cage()[0])][:, 1])
     for n, q in {'eye-left-closure': 1., 'eye-right-closure': 1., **h.get('mood', {})}.items(): v = v + q * M.unit(h['who'], n) * s
@@ -184,7 +184,11 @@ def rest(k):   # the body in the figure's measure, its own head joined on, bent,
     hp = bone(y, 'upperleg01.L')[1]; an = bone(y, 'foot.L')[1]; leg = lim < .5; y[:, 1] += np.where(leg, (LEG[k] - 1) * (np.clip(y[:, 1], an, hp) - hp), 0); return swung(k, y, lim)
 def figure(k, pose=None):   # both soles flat on the plinth
     v = rest(k); P = pose or POSE[k]; f = np.unique(cage()[0]); lift = {s: 0. for s in 'LR'}
-    for i in range(3):
+    for i in range(6):
         o, J = stand(v, dict(P, lift=lift)); 
+        for s in 'LR':   # (no hand sinks into a thigh: the forearm goes outwards until the fingers hang free of it, cloth and all)
+            g_ = o[f][:, 0] > (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2; hd = f[(share('finger', 'metacarpal', 'wrist')[f] > .6) & (g_ == (s == 'L'))]; bd = f[(share('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal', 'clavicle', 'shoulder')[f] < .02) & (o[f][:, 1] < o[hd][:, 1].max() + .05)]; N_ = normals(o, M.tris(cage()[0])); from scipy.spatial import cKDTree; i_ = cKDTree(o[bd]).query(o[hd], k=3)[1]; q_ = np.median(((o[hd][:, None] - o[bd][i_]) * N_[bd][i_]).sum(2), axis=1); near = float(np.quantile(q_, .01)); A_ = P['arm'][s]; go = max(0, .009 - near)
+            if go > .0005: P = dict(P, arm=dict(P['arm'], **{s: dict(A_, fore=[A_['fore'][0] + go / .27, *A_['fore'][1:]], hand=[A_['hand'][0] + .35 * go / .27, *A_['hand'][1:]])}))
+            if i == 5: print(k, s, 'hand free of the thigh by mm', round(1e3 * near, 1), 'forearm', np.round(P['arm'][s]['fore'], 3).tolist())
         for s in 'LR': lift[s] -= o[f][share('foot.' + s, 'toe')[f] * ((o[f][:, 0] > (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2) == (s == 'L')) > .5][:, 1].min() + .0012
     return o, J

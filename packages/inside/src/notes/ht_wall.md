@@ -9,3 +9,4 @@ What we change of it, by text put in its shaders' place when the set is made (ea
 - nothing near the face: what stands up from the place we look at is pressed back towards it, softly and in its order (`FLESH.LOWED`), so that nothing is nearer than some .9 m in a headset, and what lies far to the side goes
   into the dusk. The wall stood nearer than the panel there, a flat blurred flap;
 - the collagen hairs go at lw -4.05: closer they were thin pink lines across the picture.
+- what of the giver's heart never shows on this way (its chambers, valves, ghost, the bands round it, its sheets and round windows) is taken out of the set: no graphics program is made for it.

@@ -77,7 +77,16 @@ def world():
     P = pairs(at, [1, 43]); bl, br = SEE @ np.array(BEND[0]), SEE @ np.array(BEND[1])
     for r, f in onward(P, 1, -1, 1 - D0, lambda i: bl * min(1, i / 12)).items(): at['T'][r] = [f] * 3; at['N'][r] = [(f[0] @ FLIP, f[1])] * 3
     for r, f in onward(P, 43, 1, D1 - 43, lambda i: br * min(1, i / 12)).items(): at['T'][r] = [f] * 3; at['N'][r] = [(f[0] @ FLIP, f[1])] * 3
-    at['R'] = {r: f for r, f in at['R'].items() if r <= RM}; at['R'].update(tail(at, RM, R1 - RM, COPY)); arrive(at, X, A[1]); return at, NU, X, A[1], A[2], A[3]
+    at['R'] = {r: f for r, f in at['R'].items() if r <= RM}; at['R'].update(tail(at, RM, R1 - RM, COPY)); eased(at); arrive(at, X, A[1]); return at, NU, X, A[1], A[2], A[3]
+def eased(at, most=(60, 42)):
+    """a letter's skin hangs on three turns, its base's, its sugar's and its phosphate's, and tears where two of them differ too much: a turn goes no further from the last one than so many degrees, its atoms' own middle staying where it was measured"""
+    for s in at:
+        for r, f in at[s].items():
+            f = list(f)
+            for k, p in ((1, np.array([0, .72, 0.])), (2, PB)):
+                Ra, Rb = f[k - 1][0], f[k][0]; v = Rot.from_matrix(Ra.T @ Rb).as_rotvec(); a = np.linalg.norm(v); m = np.radians(most[k - 1])
+                if a > m: q = put(f[k], p); R = Ra @ Rot.from_rotvec(v * m / a).as_matrix(); f[k] = (R, q - R @ p)
+            at[s][r] = f
 def arrive(at, X, Ra):
     """the next letter: at 20 it lies on the letter that is read (as a straight pair), at 19 it is on its way there, through the enzyme's widest open way but those of the threads (its pore, below)"""
     R, t = at['T'][20][0]; at['R'][20] = [(R @ FLIP, t)] * 3; p = put((R @ FLIP, t), np.array([0, .5, 0.])); n = 900; k = np.arange(n) + .5; z = 1 - 2 * k / n; a = 2.399963 * k; H = np.stack([np.cos(a) * np.sqrt(1 - z * z), np.sin(a) * np.sqrt(1 - z * z), z], 1); near = X[np.linalg.norm(X - p, axis=1) < 6.5]; T = cKDTree(near)
