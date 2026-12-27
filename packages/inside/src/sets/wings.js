@@ -159,7 +159,7 @@ const WINGS = (() => {
   // how fast the head turns and moves (degrees a second; a hand's breadth a second counts as eight)
   function headOf(dt) { const e = GL.camera.matrixWorld.elements; let a = 0, b = 0; for (let i = 0; i < 3; i++) { a += (e[8 + i] - eyes[i]) ** 2; b += (e[12 + i] - eyes[3 + i]) ** 2; eyes[i] = e[8 + i]; eyes[3 + i] = e[12 + i]; } const v = (57.3 * Math.sqrt(a) + 80 * Math.sqrt(b)) / Math.max(dt, .004); return LINK.head += (Math.min(v, 200) - LINK.head) * (v > LINK.head ? .5 : .08); }
   const API = {
-    on, PLACE, view, BIG, get plan() { return plan; }, get work() { return !!plan && plan.rank < 10; },   // (work: something the view needs is still missing)
+    on, PLACE, OUT, view, BIG, get plan() { return plan; }, get work() { return !!plan && plan.rank < 10; },   // (work: something the view needs is still missing)
     // an organ pointed at, or whose name is: its wing is begun, before anybody asks for it
     fore(organ) { if (PLACE[organ]) view.hint = organ; },
     step(dt, xr, waits, dark) {

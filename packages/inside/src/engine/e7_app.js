@@ -6,7 +6,8 @@ function frameSets(at, S, t, dt, xr) {
   if (at === 'before') { bodyStep(S, dt); TRIP.drive(S); STALLS.part('the view'); }
   else { STALLS.part('the levels laid'); GL.scene.onBeforeRender = STALLS.drawn; NETSHOW.lay(GL.sets); if (HOST.bench && HOST.bench.ab) benchHide(HOST.bench.ab(KEY + '.hide', '')); }
 }
-// in a headset the ways' first levels have their graphics programs made behind the loading card, four seconds at most (sets/links.js); the page of a headset's browser is one that is about to be entered
-function loadMore(at, label) { return at === 'scenes' && (HOST.session || /Quest|OculusBrowser/.test(navigator.userAgent)) && [[label, () => LINKS.early([...new Set(DOWN.map(o => WINGS.PLACE[o]).filter(Boolean))], 8), true, 24]]; }
+// in a headset the graphics programs of the hall's surroundings and of all ways are made behind the loading card (sets/links.js), and the card says so where it is the first time; the page of a headset's browser is one that is about to be entered
+function loadMore(at, label) { return at === 'scenes' && (HOST.session || /Quest|OculusBrowser/.test(navigator.userAgent)) && linksStep([label, null, true, 24]); }
+function linksStep(s) { s[1] = () => LINKS.early(['own', ...new Set(DOWN.map(o => WINGS.PLACE[o]).filter(Boolean)), ...WINGS.OUT], () => { s[0] = T('load.first'); PACE.said = 0; }); return [s]; }
 // this story opens in explore mode, at the address's place if it names one (#inside&at=w.liver&lw=-4)
 function loadAlso(at) { if (at === 'explore') bodyFirst(); else if (at === 'gone') { STALLS.gone(); WINGS.dispose(); LADDER.gone(); } }

@@ -230,13 +230,15 @@ export default {
 - **How much a frame**: in a headset what is left of half a frame when the picture's own script is done, 1 to 4 ms, and less for a while after a frame that came late (`turn`, `sets/wings.js`); nothing while the view moves fast, but what it needs next.
 - **Long work beside the page**: `twin: ['<file>', ...]` runs the wing's program once more in a Worker and goes through those sets' preps there: what `MODELS.away('<name>', function* () { ... return what; })` makes (numbers, geometries, data textures, plain lists;
   no pictures, no functions) comes back to the page, whose own prep only hands it over.
-- **Its graphics programs come first** (a headset alone; `sets/links.js`): each stops the picture for 0.1 to 0.35 s the first time a browser meets it (a Quest 3: the link alone, in one block, whatever a page does; later visits have them from the
-  browser's store). So they are made on stand-ins, never while the picture moves: the first levels of all ways behind the loading card (eight seconds at most, one after another, the card moves on between two), then one a second while one stands in
-  the hall and holds one's head still, and what a way still misses when somebody goes there, the nearest level first. That wait has an end: after three seconds the view goes as far as the levels are up and stands again before the next that is not
-  (`WINGS.gate`). They stand in `data/links_<wing>.bin`. **After anything that changes a wing's materials** (a shader's text, a switch, a side, a set more): `node packages/inside/src/programs.mjs --only <wing>`; `--check`
-  says whether the file is right, `--list` what is in it. On the device: `LINKS.missed` (what a set asked for that was not among them: must be empty), `LINKS.log` (each program, ms from asking to there, ms of our own).
-  `node packages/inside/src/test-links.mjs --to w.heart@-6` rides there first thing and fails where one is made while the view moves. Few programs are kind to whoever stands in the hall: parts that differ by numbers share one text
-  (a uniform, not a word pasted in; the same switches on all).
+- **Its graphics programs come first** (a headset alone; `sets/links.js`): the very first time a headset's browser meets one, the link stops the picture for 35 to 200 ms (a Quest 3; in one block, whatever a page does, a Worker's as well), later
+  about three, from the browser's store. So **all** of them, the figures' late ones, the ways' and the outside's, are made on stand-ins behind the loading card: one a frame at a first visit, some six seconds, and the card says why
+  (`load.first`); many a frame at a later one, well under a second. After that nothing is linked in the hall or on a ride. What failed there comes softly while one stands in the hall, and a view that still misses some waits three seconds
+  at most (`WINGS.gate`): a net, not the way. The lists are `data/links_<wing>.bin` and `links_own.bin`. **After anything that changes a material** (a shader's text, a switch, a side, a set more):
+  `node packages/inside/src/programs.mjs --only <wing>` (`own`: the figures' late things, the names, the body's network); it goes every way itself and keeps what some way shows, and names what never does; `--check` says whether the file is
+  right, `--list` what is in it. On the device: `LINKS.missed` (what a set asked for that was not among them: must be empty), `LINKS.took` (how many the card made, ms), `LINKS.first` (whether it was a first visit).
+  `node packages/inside/src/test-links.mjs` rides every way first thing and fails where a program is made, or a picture sent whole, outside the card. Each program is 50 ms of everybody's first visit: parts that differ by numbers share one
+  text (a uniform, not a word pasted in; the same switches on all).
+- **Pictures a set swaps** (a finer one as the view narrows): name them all in `userData.pics` of one of its things (`br_block.js`), or each goes to the card whole at its first use, a halt of a quarter of a second.
 - **What a set at body size makes late** (when a file comes, or a switch is first used): `WINGS.send('<name>', group)` once it is made, and show it only when `WINGS.sent('<name>')`: it goes to the card in pieces and is drawn once unseen, not in
   the middle of a ride (the brain in the skull, the organs in glass).
 - **What held the picture up**: `WINGS.slow`, the ten longest frames of each wing with what ran in them, on any device (`sets/stalls.js`; `STALLS.clear()` before a ride); every step from 2 ms on is a `performance.measure`, *inside: ...*. On this machine:
