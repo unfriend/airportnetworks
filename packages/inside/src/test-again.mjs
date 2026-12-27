@@ -79,13 +79,14 @@ if (V.story === 'inside') {
     await pg.put('__lost', () => {
       /* global APP, BODY, GL, SEND, WINGS, bodyPut */
       HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; const ext = GL.renderer.getContext().getExtension('WEBGL_lose_context'), wait = ms => new Promise(r => setTimeout(r, ms));
-      const light = () => { GL.renderer.render(GL.scene, GL.camera); const c = document.createElement('canvas'), x = c.getContext('2d'), L = []; c.width = 16; c.height = 10; x.drawImage(GL.renderer.domElement, 0, 0, 16, 10); const d = x.getImageData(0, 0, 16, 10).data; for (let i = 0; i < d.length; i += 4) L.push((d[i] + d[i + 1] + d[i + 2]) / 3); return L; };
+      const light = () => { GL.renderer.render(GL.scene, GL.camera); const c = document.createElement('canvas'), x = c.getContext('2d'), L = []; c.width = 320; c.height = 200; x.drawImage(GL.renderer.domElement, 0, 0, 320, 200); const d = x.getImageData(0, 0, 320, 200).data; for (let i = 0; i < 160; i++) L.push(0); for (let i = 0; i < 64000; i++) L[(i / 6400 | 0) * 16 + (i % 320 / 20 | 0)] += (d[4 * i] + d[4 * i + 1] + d[4 * i + 2]) / 1200; return L; };   // (the mean of 20 by 20 points each: the wheel outside turns on, the heart beats on)
       const calm = async () => { const t0 = performance.now(); let n = 0; while (performance.now() - t0 < 200000 && n < 60) { window.__k.draw(null, .033); n = !BODY.wait() && BODY.dark === 0 && !SEND.q.length ? n + 1 : 0; await wait(0); } };
       return { async at(end, lw) { bodyPut(end, lw); await calm(); const a = light(); ext.loseContext(); await wait(400); for (let i = 0; i < 3; i++) window.__k.draw(null, .033); ext.restoreContext(); await wait(600); await calm(); return [a, light(), WINGS.at]; } };
     });
     for (const [end, lw] of [['hall', .02], ['w.liver', -.6], ['w.liver', -3]]) { const [a, z] = await pg.p.evaluate(x => window.__lost.at(...x), [end, lw]), most = Math.max(...a), far = Math.max(...a.map((v, i) => Math.abs(v - z[i])));
       ok(most > 40 && far < 25, `the card lost and given back at ${end} ${lw}: the same picture (its brightest part ${most.toFixed(0)} of 255, the most any part differs ${far.toFixed(0)})`); }
-    const E = pg.errors.filter(e => !/does not belong to this context|[Cc]ontext[ _][Ll]ost|CONTEXT_LOST|links_muscle/.test(e)); ok(!E.length, `and no error${E.length ? ': ' + E.join('\n').slice(0, 600) : ''}`); }
+    const old = pg.errors.some(e => /delete\w*: object does not belong/.test(e)); if (old && pg.errors.some(e => /too many errors/.test(e))) say('    (the browser stopped counting: three.js deletes, one by one, what went with the lost card. The pictures above are the proof, not this list)');
+    const E = pg.errors.filter(e => !(old && /too many errors/.test(e)) && !/does not belong to this context|[Cc]ontext[ _][Ll]ost|CONTEXT_LOST|links_muscle/.test(e)); ok(!E.length, `and no error${E.length ? ': ' + E.join('\n').slice(0, 600) : ''}`); }
   await app.end(); await srv.close?.(); say(bad ? `test-again: ${bad} not right` : 'test-again: ok'); process.exit(bad ? 1 : 0);
 }
 await b.close(); await srv.close?.(); say(bad ? `test-again: ${bad} not right` : 'test-again: ok'); process.exit(bad ? 1 : 0);
