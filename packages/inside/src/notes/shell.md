@@ -63,3 +63,9 @@ Every opening is a family of closed lines worked out beforehand (`ring`), of whi
 - A mix whose share goes past one runs on into the negative: that was the black line in the cut wall. A wave taken along a length mixed of x and y runs a metre within a corner: mix two waves (`WV`).
 - Rays that start two millimetres off a surface stand inside the next lip: narrow grooves come out black.
 - Paper that closes on itself (the knot) needs a seam: without one its last row is drawn across the whole strip.
+
+## Measured, and still to be measured
+
+- Quest 3, 27 December 2026, 06:24 UTC, glaze in, 14 places at 90 Hz: 11.1 to 11.5 ms a frame, the graphics chip at 79 to 87 %. His liver at -.95 closed: 91 %, over the 88 % a hot headset leaves. Not mended. The draws already go front to back (skin, wall, organs, hall), so nothing is won by their order; in the wall's shader four of the seven look-ups are done twice and mixed, needed only at the corners.
+- The blue-grey cloth and the last sheet were measured at three places only (06:52: 80 to 84 %). The run of 07:22 says nothing about time: that headset had run out of memory.
+- Nearest to the headset's own seat (`LOOKER`, `tools/story/near.mjs`, `seated`; seven places): her skin, .82 m, at the nose, -.95. A page's camera stands much farther off: do not measure it there.
