@@ -3,7 +3,7 @@
 export default {
   organ: 'brain',
   files: ['own:br', 'own:br_fold', 'own:br_block', 'own:br_cell', 'own:br_syn', 'own:net_touch', 'own:net_syn'],
-  data: ['br_cell', 'br_fold', 'br_syn'],
+  data: ['br_cell', 'br_syn'],
   sets: {
     br_fold: { lw: [-.92, -1.05, -4.05, -4.2] },
     br_block: { lw: [-.95, -1.08, -99, -100] },

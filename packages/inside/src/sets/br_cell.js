@@ -21,7 +21,7 @@ SETS.br_cell = function (K) {
       if (!L.put(S)) return; const lw = L.lw, i = lw > -3.15 ? 0 : lw > (BR.hi ? -3.75 : -4.15) ? 1 : 2, t = FX.u.uT.value % 9 / 9;
       lev.forEach((m, k) => { m.visible = k === i && lw > -5.0; }); body.visible = i > 0 && lw > -4.9; bough.visible = i === 2; arm[0].visible = i === 2 && lw < -4.35; arm[1].visible = i === 2 && lw >= -4.35;
       // its front opens over the touch, from there outwards, onto the cut that the wall shows in the same place
-      { const q = (-4.62 - lw) / .45; uBite.value = q <= 0 ? 0 : 1.1 * (Math.pow(10, Math.min(q, 1.6) * 1.05) - 1); } uWave.value = 1.1 - 2.2 * t;
+      { const q = (-4.80 - lw) / .36; uBite.value = q <= 0 ? 0 : 1.1 * (Math.pow(10, Math.min(q, 1.6) * 1.05) - 1); } uWave.value = 1.1 - 2.2 * t;
     },
   });
 };
