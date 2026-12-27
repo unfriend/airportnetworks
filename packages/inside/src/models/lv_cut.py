@@ -291,7 +291,7 @@ def lamp(H, L, um, soft, O):
                 if m < -1: break
                 t *= 1.16
             q = (max(min(m, 1.), -1.) + 1) * .5; O[y, x] = q * q * (3 - 2 * q)
-KEYS = [norm(np.array(a)) for a in [(-.31, .77, -.555), (-.31, .77, -.555), (-.38, .78, -.48), (-.46, .79, -.40), (-.50, .78, -.34), (-.55, .76, .08), (-.55, .72, .42), (-.55, .72, .42)]]; RIM = norm(np.array([.80, .30, .10])); C_ = lambda h: lin(h).astype(np.float32)
+KEYS = [norm(np.array(a)) for a in [(-.31, .77, -.555), (-.31, .77, -.555), (-.38, .78, -.48), (-.46, .79, -.40), (-.50, .78, -.34), (-.55, .76, .08), (-.55, .72, .42), (-.55, .72, .42)]]; KEY = KEYS[-1]; RIM = norm(np.array([.80, .30, .10])); C_ = lambda h: lin(h).astype(np.float32)
 def mixc(a, b, t): t = np.clip(t, 0, 1)[..., None]; return a * (1 - t) + b * t
 def fibres_(P, N, D, no, f, seed_=0):
     """a grain drawn out along D: collagen"""
@@ -389,12 +389,12 @@ def paint(k):
     # ---- how it stands, and the light on it
     lift += solid_ * (1 - lip) * (.5 * um * no(P / (9 * um)) * (um > 1) + 1.3 * no(P / 41.) * min(1, 8 / um) * (1 - ours(P))); H = P @ B[2]; H2 = H + lift / np.maximum((N * B[2]).sum(-1), .35); q = np.stack([P @ B[0], P @ B[1]], -1); P2 = q[..., :1] * B[0] + q[..., 1:] * B[1] + H2[..., None] * B[2]
     N2 = norm(np.cross(np.gradient(P2, axis=0), np.gradient(P2, axis=1))); N2 = np.where(((N2 * B[2]).sum(-1) < 0)[..., None], -N2, N2); ao = np.zeros((n, n)); sky(P2, N2, WIDE[k] / 9., ao); fine = np.zeros((n, n)); sky(P2, N2, 7. if k > 3 else 14., fine); ao = np.clip(ao, .04, 1) * np.clip(.35 + .65 * fine, 0, 1); L = B @ KEY; sun = np.zeros((n, n)); lamp(H2, L, um, .30, sun); sun = ndimage.gaussian_filter(sun, 1.1)
-    nk = np.clip((N2 @ KEY + .22) / 1.22, 0, 1) * sun; nr = np.clip(N2 @ RIM, 0, 1) * ao; up = .5 + .5 * N2[..., 1]; E = nk[..., None] * np.array([2.42, 2.16, 1.94]) + (ao * up)[..., None] * np.array([.50, .45, .45]) + nr[..., None] * np.array([.42, .38, .40]) + ((1 - ao) * .07)[..., None] * np.array([1., .2, .14])
+    nk = np.clip((N2 @ KEY + .22) / 1.22, 0, 1) * sun; nr = np.clip(N2 @ RIM, 0, 1) * ao; up = .5 + .5 * N2[..., 1]; E = nk[..., None] * np.array([2.42, 2.16, 1.94]) + (ao * up)[..., None] * np.array([.50, .45, .45]) + nr[..., None] * np.array([.42, .38, .40]) + ((1 - ao) * (.17 if k < 5 else .07))[..., None] * np.array([1., .2, .14])
     for c, s_ in enumerate((8., 3., 2.)):
         g = min(s_ / um, 26); E[..., c] = .62 * E[..., c] + .38 * ndimage.gaussian_filter(E[..., c], g) if g > .4 else E[..., c]
     deep_ = 1.
     if inn.any(): fall = np.exp(np.minimum(cutd(P), 0) / np.where(K == 1, 110., np.where(K < 5, 90., 1100.))); deep_ = np.where(inn, .10 + .90 * fall, 1.)[..., None]
-    c = np.clip(alb * E * deep_, 0, 4); c = c * (np.array([.86, .70, .66]) if k < 5 else np.array([.92, .82, .80]) if k == 5 else 1.) np.savez(f'{WORK}/plate{k}.npz', c=c.astype(np.float32), n=N2.astype(np.float32), h=H2.astype(np.float32), g=gloss.astype(np.float32), a=ao.astype(np.float32)); say('painted', k, 'mean', c.mean((0, 1)).round(3), 'lift', lift.min().round(1), lift.max().round(1))
+    c = np.clip(alb * E * deep_, 0, 4); c = c * (np.array([.66, .46, .52]) if k < 4 else np.array([.72, .53, .56]) if k == 4 else np.array([.82, .68, .70]) if k == 5 else 1.); np.savez(f'{WORK}/plate{k}.npz', c=c.astype(np.float32), n=N2.astype(np.float32), h=H2.astype(np.float32), g=gloss.astype(np.float32), a=ao.astype(np.float32)); say('painted', k, 'mean', c.mean((0, 1)).round(3), 'lift', lift.min().round(1), lift.max().round(1))
 @par
 def cutd_(P, O):
     for y in nb.prange(P.shape[0]):
