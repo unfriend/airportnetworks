@@ -17,11 +17,13 @@ const MOL = (() => {
   }
   // how a thing of theirs takes its depth from the giver's light: it hangs in that story's root
   const NIGH = 'c1.z = uNigh * (c1.z + c1.w) - c1.w;';
+  // (a corner's direction that already looks away from you, on a coarse skin's edge, would mirror the sky like glass)
+  const FACE = 'm.n = normalize(m.n + max(0.0, 0.25 - dot(m.n, V)) * V);';
   // copies of one model in the one stuff. iTint's fourth: how far it has sunk back into the dark (0 not at all)
-  const HEAD = 'varying highp float vSink;', MOVE = 'vSink = tint.a; tint.a = 1.0; on = at.w > 0.0 ? 1.0 : 0.0;', BODY = 'm.open *= 1.0 - 0.55 * vSink; m.sun *= 1.0 - 0.80 * vSink; m.col *= 1.0 - 0.45 * vSink;';
+  const HEAD = 'varying highp float vSink;', MOVE = 'vSink = tint.a; tint.a = 1.0; on = at.w > 0.0 ? 1.0 : 0.0;', BODY = FACE + 'm.open *= 1.0 - 0.55 * vSink; m.sun *= 1.0 - 0.80 * vSink; m.col *= 1.0 - 0.45 * vSink;';
   function crowd(set, geo, n, o = {}) {
     const g = FX.inst(geo, n); g.userData = geo.userData; const e = new THREE.Mesh(g, FX.solid(set, Object.assign({ geo: g, rough: .6, coat: .06, thin: .25, wrap: .25, near: .78, head: HEAD, move: MOVE, body: BODY }, o))); e.frustumCulled = false; e.at = { iPos: g.attributes.iPos.array, iQuat: g.attributes.iQuat.array, iTint: g.attributes.iTint.array };
     e.sent = n => { g.instanceCount = n; e.visible = n > 0; for (const k of ['iPos', 'iQuat', 'iTint']) g.attributes[k].needsUpdate = true; return e; }; return e;
   }
-  return { open, prep, arr, meta, geo, levels, crowd, NIGH };
+  return { open, prep, arr, meta, geo, levels, crowd, NIGH, FACE };
 })();

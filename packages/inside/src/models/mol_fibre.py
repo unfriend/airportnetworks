@@ -5,7 +5,10 @@ from mol_gene import *
 HIST = {'A': 'H3', 'E': 'H3', 'B': 'H4', 'F': 'H4', 'C': 'H2A', 'G': 'H2A', 'D': 'H2B', 'H': 'H2B'}; TONE = {'H3': '#6f86b8', 'H4': '#5f9aa6', 'H2A': '#b0788f', 'H2B': '#8d74a8'}; IVORY = '#dcc7a2'
 def around(NU):
     """the spool in its own frame, z its axis: its letters' frames on both strands, the frames of the first and the last pair, the turn and the middle that bring the measured atoms there"""
-    st = entry('1kx5'); Fr = Frames(NU); F0, F1 = ({n: (Fr.of(k, A), k) for n, k, A in residues(st, ch)} for ch in 'IJ'); P = {n: pair_frame(F0[n][0][0], F1[-n][0][0]) for n in F0 if -n in F1}; ks = sorted(P); C = np.array([P[n][1] for n in ks]); c = C.mean(0); ax = np.linalg.svd(C - c)[2][2]; e1 = norm(np.cross(ax, [.3, .5, .8])); M = np.stack([e1, np.cross(ax, e1), ax]); Q = (C - c) @ M.T; a = np.unwrap(np.arctan2(Q[:, 1], Q[:, 0])); s = np.polyfit(a, Q[:, 2], 1)[0]
+    st = entry('1kx5'); Fr = Frames(NU); F0, F1 = ({n: (Fr.of(k, A), k) for n, k, A in residues(st, ch)} for ch in 'IJ'); P = {n: pair_frame(F0[n][0][0], F1[-n][0][0]) for n in F0 if -n in F1}; ks = sorted(P); C = np.array([P[n][1] for n in ks]); c = C.mean(0); ax = np.linalg.svd(C - c)[2][2]
+    # (the axis and the middle on it from which every letter is equally far: the mean of 1.65 turns is not their middle)
+    from scipy.optimize import least_squares; b0, b1 = np.linalg.svd(C - c)[2][:2]; ring = lambda v: (lambda a, m: np.linalg.norm(np.cross(C - m, a), axis=1))(norm(ax + b0 * v[0] + b1 * v[1]), c + b0 * v[2] + b1 * v[3]); v = least_squares(lambda v: (lambda r: r - r.mean())(ring(v)), np.zeros(4)).x; c = c + b0 * v[2] + b1 * v[3]; ax = norm(ax + b0 * v[0] + b1 * v[1]); c = c + ax * ((C - c) @ ax).mean()
+    e1 = norm(np.cross(ax, [.3, .5, .8])); M = np.stack([e1, np.cross(ax, e1), ax]); Q = (C - c) @ M.T; a = np.unwrap(np.arctan2(Q[:, 1], Q[:, 0])); s = np.polyfit(a, Q[:, 2], 1)[0]
     say('spool: letters', len(ks), 'turns', round(abs(a[-1] - a[0]) / 2 / np.pi, 2), 'left-handed' if s < 0 else 'RIGHT-handed', 'radius', round(float(np.hypot(Q[:, 0], Q[:, 1]).mean()), 2), 'pitch', round(abs(s) * 2 * np.pi, 2)); mv = lambda f: (M @ f[0], M @ (f[1] - c)); return st, [{n: ([mv(x) for x in f], k) for n, (f, k) in S.items()} for S in (F0, F1)], mv(P[ks[0]]), mv(P[ks[-1]]), M, c
 TAIL = {'H3': [(-9, 38)], 'H4': [(-9, 21)], 'H2A': [(-9, 13), (119, 140)], 'H2B': [(-9, 26)]}
 def lobes(st, M, c, h, s, iso, tail, tris):
@@ -113,7 +116,7 @@ def spools(NU, whole):
         o = join(ms); o.at = {k: o.at[k] for k in ('col', 'ao')}; o.at['ao'] = np.clip(o.at['ao'] * 1.25, 0, 1).astype(F); o.at['key'] = (.35 + .65 * smoothstep(.15, .7, o.at['ao'])).astype(F); o.at['rough'] = np.full(len(o.pos), .6, F); out.append(o); say('spool', o.tris)
     def thread(k, n, **o):
         x = np.linspace(0, len(fr) - 1, int(round((len(fr) - 1) / k)) + 1); w = max(.5, k / 2); sq = [tuple(np.mean([SQ[i][e] for i in range(len(SQ)) if abs(i - v) <= w], 0) for e in (0, 1)) for v in x]; return rope([mix_frame(fr, min(v, len(fr) - 1.001)) for v in x], n, seq=sq, **o)
-    done([thread(.5, 12, bump=.05, fat=.97), lobes(st, M, c, .09, .19, .44, 1.7, 5200)], 64, True); done([thread(1.2, 9, fat=.96), lobes(st, M, c, .13, .34, .42, 2.4, 1500)], 48, True); done([thread(3.1, 6, fat=.95), *balls8(st, M, c, 1)], 48, True); plain = []
+    done([thread(.5, 12, bump=.05, fat=.97), lobes(st, M, c, .10, .27, .43, 2.0, 5200)], 64, True); done([thread(1.2, 9, fat=.96), lobes(st, M, c, .14, .42, .40, 2.8, 1400)], 48, True); done([thread(3.1, 6, fat=.95), *balls8(st, M, c, 1)], 48, True); plain = []
     for x in np.linspace(0, len(fr) - 1.001, 23): R, t = mix_frame(fr, x); o = norm(np.array([t[0], t[1], 0])); z = R[:, 2]; o = norm(o - z * (o @ z)); plain.append((np.stack([o, np.cross(z, o), z], 1), t))
     done([rope(plain, 4, pale=1.), *balls8(st, M, c, 0)], 32, True); return out     # (from so far off its twist is less than a pixel)
 def mix_frame(fr, x): i = min(len(fr) - 2, int(x)); u = x - i; (Ra, ta), (Rb, tb) = fr[i], fr[i + 1]; return Slerp([0, 1], Rot.from_matrix(np.stack([Ra, Rb])))(u).as_matrix(), ta + (tb - ta) * u

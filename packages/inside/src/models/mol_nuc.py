@@ -4,7 +4,7 @@ The masses are one skin in three nested pieces, finer nearer to the gene; what l
 And what lies over the opened nucleus: the cell's own body in layers. Lengths nm, the frame of mol_gene.py: the gene that is copied lies at 0."""
 from mol_fibre import *
 # the pieces: how far out, from where on (nearer than that the finer one stands), the grid, triangles
-KIND = {'near': (640., 0., 13., 34000), 'mid': (1750., 580., 36., 28000), 'far': (4300., 1600., 90., 20000)}
+KIND = {'near': (640., 0., 13., 34000), 'mid': (1750., 580., 36., 28000), 'far': (4300., 1600., 90., 42000)}
 UNITS = [10 ** (l + 9) for l in (-6.2, -6.4, -6.6, -6.8, -7., -7.25, -7.6)]
 class Noise:
     """a soft field that repeats, its lumps about 2.5 sig wide"""
@@ -26,8 +26,8 @@ def met(m, sc):
     """what of it an eye on the way sees at all, wherever it looks"""
     a = m.pos[m.idx]; ok = np.zeros(len(a), bool); fn = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); W = ((1 / 3,) * 3, (.8, .1, .1), (.1, .8, .1), (.1, .1, .8))
     for u in UNITS:
-        for o in ((0, 0, 0), (-.5, .15, 0), (.5, .15, -.1), (0, .45, .1), (0, 0, -.5)):
-            q = seat(u) + np.array(o) * u
+        x = np.clip((9 - np.log10(u) - 6.4) / 1.3, 0, 1); E = np.radians(55 - 27 * x * x * (3 - 2 * x)); page = np.array([0, np.sin(E), np.cos(E)]) * 3.6 * u     # (a page looks down on it from as high as that: wings/liver.js)
+        for q in [seat(u) + np.array(o) * u for o in ((0, 0, 0), (-.5, .15, 0), (.5, .15, -.1), (0, .45, .1), (0, 0, -.5))] + [page]:
             for k in W: t = (a * np.array(k)[None, :, None]).sum(1) - q; d = np.linalg.norm(t, axis=1); f = (t * fn).sum(1) < 0; e = sc.e.run(np.broadcast_to(q.astype(F), t.shape).copy(), (t / d[:, None]).astype(F), query='DISTANCE'); ok |= f & (e > d * .996 - 2) & (d < 30 * u)
     e = np.concatenate([m.idx[ok]]); near = np.zeros(len(m.pos), bool); near[e.ravel()] = True; ok |= near[m.idx].all(1); r = Mesh(m.pos, m.idx[ok], m.nrm); r.at = dict(m.at); return tidy(r)
 def sun(m, sc, reach, eps):
@@ -38,8 +38,43 @@ def sun(m, sc, reach, eps):
 HUES = [lin(c) for c in ('#6a69bc', '#8b6cb6', '#b67c92', '#4d8f9a', '#b2947c')]
 def tint(P, seed=21):
     """each chromosome's own ground has its own tone (they lie side by side, hardly mixed)"""
-    r = rng(seed); C = r.random((60, 3)) * 7000 - 3500; k = r.integers(0, len(HUES), 60); C[0], k[0] = (100, 100, -300), 1; C[1], k[1] = (-1500, 100, -900), 0; C[2], k[2] = (1500, 300, -1200), 3; C[3], k[3] = (0, -1300, 200), 2; D, i = cKDTree(C).query(P * 1.0, k=2); a = smoothstep(0, 260, D[:, 1] - D[:, 0])[:, None] * .5 + .5; H = np.array(HUES); return H[k[i[:, 0]]] * a + H[k[i[:, 1]]] * (1 - a)
+    r = rng(seed); C = r.random((60, 3)) * 7000 - 3500; k = r.integers(0, len(HUES), 60); C[0], k[0] = (100, 100, -300), 0; C[1], k[1] = (-1500, 100, -900), 1; C[2], k[2] = (1500, 300, -1200), 3; C[3], k[3] = (0, -1300, 200), 2; D, i = cKDTree(C).query(P * 1.0, k=2); a = smoothstep(0, 260, D[:, 1] - D[:, 0])[:, None] * .5 + .5; H = np.array(HUES); return H[k[i[:, 0]]] * a + H[k[i[:, 1]]] * (1 - a)
 
+# ----------------------------------------------------- what lies open --
+def strings(N, most=700):
+    """the open stretches: threads of spools hanging loose from mass to mass, never where you stand or come through: [place, turn] of each spool, [place, turn, size] of each piece between two"""
+    r = rng(12); B = np.zeros((0, 3)); Q, L = [], []; f = lambda P: field(np.atleast_2d(P).astype(F), N); G = (r.random((60000, 3)) * 2 - 1) * 1100; d = np.linalg.norm(G, axis=1); G = G[(d > 230) & (d < 1100)]; v = f(G); h = hall(G); G = G[(v > -.10) & (v < .06) & (h < .30) & (h > -.55)]; tried = 0
+    for s in G:
+        if len(Q) >= most or tried > 2500: break
+        if len(B) and np.linalg.norm(B - s, axis=1).min() < 70: continue
+        tried += 1; e = 12.; g = -norm(np.array([f(s + e * a)[0] - f(s - e * a)[0] for a in np.eye(3)])); dr = norm(g + .5 * r.standard_normal(3)); P = [s - g * 6]
+        for k in range(44):
+            for _ in range(12):
+                t = norm(dr + .62 * r.standard_normal(3)); p = P[-1] + t * (16.5 + 7 * r.random()); near = np.array(P[:-1])
+                if (len(near) and np.linalg.norm(near - p, axis=1).min() < 12.5) or (len(B) and np.linalg.norm(B - p, axis=1).min() < 13) or np.linalg.norm(p) < 170 or hall(p[None])[0] > .42: continue
+                break
+            else: break
+            P.append(p); dr = norm(.8 * dr + .2 * t)
+            if k > 9: g = np.array([f(p + 30 * a)[0] - f(p - 30 * a)[0] for a in np.eye(3)]); dr = norm(dr + .06 * min(k - 9, 9) * g / max(np.linalg.norm(g), 1e-6))      # (then it makes for the nearest mass)
+            if k > 4 and f(p)[0] > .05: break
+        if len(P) < 6 or f(P[-1])[0] < .02: continue
+        P = np.array(P); D = norm(np.gradient(P, axis=0)); ax = norm(np.cross(D, r.standard_normal(3) + 0 * D)); ax = norm(ax + .5 * r.standard_normal(ax.shape)); ax = norm(ax - D * (ax * D).sum(1, keepdims=True)); B = np.r_[B, P]
+        for i in range(len(P)): Q.append(np.r_[P[i], quat(np.stack([D[i], np.cross(ax[i], D[i]), ax[i]], 1))])
+        for i in range(len(P) - 1): a = P[i] + D[i] * 4.6; b = P[i + 1] - D[i + 1] * 4.6; w = b - a; l = np.linalg.norm(w); L.append(np.r_[a, Rot.align_vectors([w / l], [[0, 0, 1]])[0].as_quat(), l / 14])
+    say('hanging loose:', len(Q), 'spools'); o = np.argsort(np.linalg.norm(np.array(Q)[:, :3], axis=1)); oL = np.argsort(np.linalg.norm(np.array(L)[:, :3], axis=1)); return np.array(Q, F)[o], np.array(L, F)[oL]
+def puck(n=9, R=((0, -2.5, .30), (3.9, -2.7, .30), (5.4, -1.35, 1.), (4.75, 0, .42), (5.4, 1.35, 1.), (3.9, 2.7, .30), (0, 2.5, .30))):
+    """a spool from far off: a drum, its DNA two pale rounds, or one from farther still, its ends the proteins'"""
+    P, C = [], []; h = len(R) - 2; a = 2 * np.pi * np.arange(n) / n; pr = lerp(lin(TONE['H2A']), lin(TONE['H3']), .5); I = []
+    for q, z, w in R[1:-1]: P += [[q * np.cos(x), q * np.sin(x), z] for x in a]; C += [lerp(pr, lin(CREAM) * .8, max(0, w * 1.4 - .4))] * n
+    P += [[0, 0, -2.5], [0, 0, 2.5]]; C += [pr, pr]
+    for j in range(h - 1):
+        for i in range(n): A, B_, c, d = j * n + i, j * n + (i + 1) % n, (j + 1) * n + i, (j + 1) * n + (i + 1) % n; I += [[A, B_, c], [B_, d, c]]
+    for i in range(n): I += [[h * n, (i + 1) % n, i], [h * n + 1, (h - 1) * n + i, (h - 1) * n + (i + 1) % n]]
+    m = Mesh(np.array(P, F), np.array(I), np.zeros((len(P), 3), F)); m.normals(); m.set(col=np.array(C, F)); return m
+def cord():
+    n = 3; a = 2 * np.pi * np.arange(n) / n; P = [[1.0 * np.cos(x), 1.0 * np.sin(x), z] for z in (0, 14) for x in a]; I = []
+    for i in range(n): I += [[i, (i + 1) % n, n + i], [(i + 1) % n, n + (i + 1) % n, n + i]]
+    m = Mesh(np.array(P, F), np.array(I), norm(np.array([[p[0], p[1], 0] for p in P], F))); m.set(col=np.broadcast_to(lin(CREAM) * .72, (6, 3)).astype(F).copy()); return m
 # ------------------------------------------------- what lies in the skin --
 TILE, SIDE = 180., 512
 @numba.njit(cache=True)
@@ -85,10 +120,10 @@ def mito():
     def f(P):
         x, y, z = P.T; y = y - 90 * (x / 700) ** 2; t = np.clip(x, -680, 680); w = 1 + .05 * np.sin(x * .013 + 1) * np.cos(np.arctan2(z, y) * 2 + x * .004); return (np.sqrt((x - t) ** 2 + y * y + z * z) - 340 * w + 7 * np.sin(x * .075 + 1.4 * np.sin(np.arctan2(z, y) * 1.5 + x * .003))).astype(F)
     return solid(f, (-1120, -460, -420), (1120, 520, 420), 42, 1500, least=0)
-def sacs(nu, nv, seed=2):
+def sacs(nu, nv, seed=2, many=6):
     """a stack of flat sacs, their two skins and the narrow room between"""
     ms = []; r = rng(seed)
-    for k in range(6):
+    for k in (range(6) if many == 6 else (0, 1.7, 3.3, 5)):
         P, I = [], []; a0, b0, ph = 1250 * (1 - .1 * abs(k - 2.5) * r.random()), 780 * (1 - .12 * abs(k - 2.5) * r.random()), r.random(3) * 6.28
         for s in (1, -1):
             o = len(P)
@@ -102,25 +137,21 @@ def sacs(nu, nv, seed=2):
 def sky():
     """where they hang: over and round the opened nucleus, in layers, 6 to 24 micrometres off"""
     r = rng(17); out = {'mito': [], 'sacs': []}; T = []
-    for k, n in (('sacs', 26), ('mito', 78)):
+    for k, n in (('sacs', 52), ('mito', 420)):
         while len(out[k]) < n:
-            d = norm(r.standard_normal(3) * [1, .8, 1]); D = 6200 + 17000 * r.random() ** 1.2; p = d * D
-            if d[1] < .10 - .25 * r.random() * (D > 12000) or (d @ np.array([0, .2, .98]) > .93) or any(np.linalg.norm(p - q) < 1450 + 700 * (k == 'sacs') for q in T): continue
+            d = norm(r.standard_normal(3) * [1, .8, 1]); D = 5600 + 20000 * r.random() ** (1.15 if len(out[k]) < n / 4 else .8); p = d * D
+            if d[1] < .10 - .25 * r.random() * (D > 12000) or (d @ np.array([0, .2, .98]) > .93) or any(np.linalg.norm(p - q) < 1250 + 800 * (k == 'sacs') for q in T): continue
             T.append(p); R = Rot.random(random_state=int(r.integers(1 << 30))).as_matrix(); out[k].append(np.r_[p, quat(R)])
-    B = []; rr = rng(18)
-    for _ in range(1500):
-        c = rr.random() < .82; p = T[rr.integers(len(T))] + rr.standard_normal(3) * 1500 if c else norm(rr.standard_normal(3)) * (6000 + 14000 * rr.random())
-        if p[1] < 500 or np.linalg.norm(p) < 5200: continue
-        B.append([*p, 55 + 45 * rr.random() if c else 150 + 170 * rr.random() ** 2, 0 if c else 1 + (rr.random() < .4)])
-    return {k: np.array(v, F) for k, v in out.items()}, np.array(B, F)
+    return {k: np.array(sorted(v, key=lambda q: np.linalg.norm(q[:3])), F) for k, v in out.items()}
 if __name__ == '__main__':
     args = sys.argv[1:]; LOOK = os.environ.get('MOL_LOOK', WORK); T = tile(nucleotide(), os.path.join(LOOK, 'n_tile.jpg') if 'look' in args else None); say('tile')
     N = [Noise(90, 48., 105., 1), Noise(120, 20., 42., 2), Noise(120, 9., 17., 3)]; m = {k: mass(k, N) for k in KIND}; sc = Scene(list(m.values()))
     for k in m:
-        q = met(m[k], sc); bake(q, sc, (0, 1, 0), rays=110, reach={'near': 240, 'mid': 420, 'far': 1100}[k], eps={'near': 3, 'mid': 8, 'far': 22}[k], key_rays=1); q.at['key'] = sun(q, sc, {'near': 330, 'mid': 600, 'far': 1500}[k], {'near': 3, 'mid': 8, 'far': 22}[k]); even(q, 'ao'); even(q, 'key'); ao = np.clip(q.at['ao'] * 1.35, 0, 1); q.set(col=tint(q.pos)); q.at = {'col': (q.at['col'] * (.72 + .5 * ao)[:, None]).astype(F), 'ao': ao.astype(F), 'key': (.12 + .88 * q.at['key']).astype(F), 'thin': np.zeros(len(q.pos), F), 'rough': np.full(len(q.pos), .7, F)}; m[k] = q; say(k, 'seen', q.tris)
+        q = met(m[k], sc); bake(q, sc, (0, 1, 0), rays=110, reach={'near': 240, 'mid': 420, 'far': 1100}[k], eps={'near': 3, 'mid': 8, 'far': 22}[k], key_rays=1); q.at['key'] = sun(q, sc, {'near': 520, 'mid': 900, 'far': 2200}[k], {'near': 3, 'mid': 8, 'far': 22}[k]); even(q, 'ao'); even(q, 'key'); ao = np.clip(q.at['ao'] * 1.35, 0, 1); q.set(col=tint(q.pos)); q.at = {'col': (q.at['col'] * (.72 + .5 * ao)[:, None]).astype(F), 'ao': ao.astype(F), 'key': (.12 + .88 * q.at['key']).astype(F), 'thin': np.zeros(len(q.pos), F), 'rough': np.full(len(q.pos), .7, F)}; m[k] = q; say(k, 'seen', q.tris)
     if 'look' in args:
         for l in (-6.4, -6.8, -7.3): u = 10 ** (l + 9); e = seat(u); picture(os.path.join(LOOK, f'n{l}.jpg'), list(m.values()), e, at=e - np.array([0, .35, 1]), fov=62, size=(960, 600), back=(.010, .016, .036), haze=(3.2 * u, 13 * u))
-    S, B = sky(); mi = mito(); a, b = sacs(18, 5), sacs(11, 3)
-    for q in (mi, a, b): bake(q, Scene([q]), (0, 1, 0), rays=64, reach=420, eps=6, key_rays=1); even(q, 'ao'); q.at['ao'] = np.clip(q.at['ao'] * 1.2, 0, 1).astype(F); q.at['key'] = (.3 + .7 * smoothstep(.2, .8, q.at['ao'])).astype(F); q.at['thin'] = np.zeros(len(q.pos), F); q.at['rough'] = np.full(len(q.pos), .6, F)
-    for q, c in ((mi, '#d98a4e'), (a, '#7f86b8'), (b, '#7f86b8')): q.at['col'] = np.broadcast_to(lin(c), q.pos.shape).astype(F).copy()
-    P = np.concatenate([m['near'].pos, m['mid'].pos]); film(data_file(__file__, 'mol_nuc'), meshes={'mass': [m['near']], 'mid': [m['mid']], 'far': [m['far']], 'mito': [fewer(mi, 400, err=30)], 'sacs': [b]}, arrays={'tile': T.reshape(-1), 'mito': S['mito'], 'sacs': S['sacs']}, meta={'tight': named(P, 300, (4, 30), (-6, 22)), 'open': [40., 130., -40.], 'side': SIDE, 'width': TILE}); say('done')
+    S = sky(); mi = mito(); b, b2 = sacs(20, 5), sacs(10, 2, 2, 4); hang, cords = strings(N); pu, co = puck(), cord(); p2 = puck(7, ((0, -2.5, .3), (4.5, -2.7, .55), (5.4, 0, .8), (4.5, 2.7, .55), (0, 2.5, .3)))
+    for q in (pu, co, p2): q.at = {'col': q.at['col'], 'ao': np.full(len(q.pos), .8, F), 'key': np.ones(len(q.pos), F), 'thin': np.zeros(len(q.pos), F), 'rough': np.full(len(q.pos), .6, F)}
+    for q in (mi, b, b2): bake(q, Scene([q]), (0, 1, 0), rays=64, reach=420, eps=6, key_rays=1); even(q, 'ao'); q.at['ao'] = np.clip(q.at['ao'] * 1.2, 0, 1).astype(F); q.at['key'] = (.3 + .7 * smoothstep(.2, .8, q.at['ao'])).astype(F); q.at['thin'] = np.zeros(len(q.pos), F); q.at['rough'] = np.full(len(q.pos), .6, F)
+    for q, c in ((mi, '#cf8350'), (b, '#9184cf'), (b2, '#9184cf')): q.at['col'] = np.broadcast_to(lin(c), q.pos.shape).astype(F).copy()
+    P = np.concatenate([m['near'].pos, m['mid'].pos]); film(data_file(__file__, 'mol_nuc'), meshes={'mass': [m['near']], 'mid': [m['mid']], 'far': [m['far']], 'mito': [fewer(mi, 280, err=30), fewer(mi, 90, err=90)], 'sacs': [b, b2], 'puck': [pu, p2], 'cord': [co]}, arrays={'pucks': hang, 'cords': cords, 'tile': T.reshape(-1), 'mito': S['mito'], 'sacs': S['sacs']}, meta={'tight': named(P, 300, (4, 30), (-6, 22)), 'open': [40., 130., -40.], 'side': SIDE, 'width': TILE}); say('done')

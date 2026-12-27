@@ -21,7 +21,7 @@ def scissors():
     for c in 'ABCD':
         A = ca(st, c); f = (A[83] - mid) @ M.T + [0, 8.6 - h0, 0]; a = np.arctan2(f[0], f[2]); x, r = rod([.42 * np.sin(a + 1.2), 0, .42 * np.cos(a + 1.2)], [f[0] * .8, 9., f[2] * .8]); ps.append(x); rs.append(r); ws.append(np.full(len(x), 2.2)); site.append(((np.mean([A[i] for i in (118, 151, 292, 371)], 0) - mid) @ M.T + [0, 9.2 - h0, 0]).round(3).tolist())
     return np.concatenate(ps), np.concatenate(rs), np.concatenate(ws), site
-def body(X, R, w, paint, tris, soft=((.10, .20, .42), (.14, .34, .40), (.2, .5, .38), (.25, .7, .36), (.3, .85, .34))):
+def body(X, R, w, paint, tris, soft=((.10, .27, .42), (.14, .38, .40), (.2, .5, .38), (.25, .7, .36), (.3, .85, .34))):
     """from its atoms to a few finenesses: the finest shows its folds, the coarsest only its form"""
     out = []
     for t, (h, s, iso) in zip(tris, soft):
@@ -42,19 +42,19 @@ def stand():
     for i in range(n): lean = abs(r.normal()) * .055 + (.12 if r.random() < .06 else 0); u, v = onb(N[i:i + 1].astype(F)); b = r.random() * 6.28; t = norm(N[i] + np.sin(lean) * (np.cos(b) * u[0] + np.sin(b) * v[0])); M = Rot.align_vectors([t], [[0, 1, 0]])[0] * Rot.from_rotvec([0, r.random() * 6.28, 0]); rows.append([*(P[i] - .5 * D[i]), *M.as_quat(), kind[i], r.random(), r.random()])
     A = np.array(rows, F); A = A[np.argsort(A[:, 7], kind='stable')]; l = np.sort(np.linalg.norm(A[:, None, :3] - A[None, :, :3], axis=2) + 1e3 * np.eye(n), 1)[:, 0]; say('hooks', int((A[:, 7] == 0).sum()), 'scissors', int((A[:, 7] == 1).sum()), 'feet apart', l.min().round(1), l.mean().round(1)); return A
 def mucin(seed=4):
-    """a piece of slime's own thread, 36 nm: a backbone in a loose brush of sugar chains, some 5 nm across (Kesimer and others, Mucosal Immunol 2013: 5 to 10), from outside an uneven soft cord; ends fit on ends"""
+    """a piece of slime's own thread, 36 nm: a backbone in a loose brush of sugar chains, drawn as its core, 2.5 nm across, without the brush (with it 5 to 10: Kesimer and others, Mucosal Immunol 2013), from outside an uneven soft cord; ends fit on ends"""
     r = rng(seed); L = 36.; out = []; K = [(r.integers(1, 5), r.integers(-3, 4), r.random() * 6.28, r.normal()) for _ in range(16)]
-    for n, m in ((7, 13), (5, 6)):
+    for n, m in ((6, 11), (4, 4)):
         P, C = [], []
         for j in range(m + 1):
-            for i in range(n): a, y = 2 * np.pi * (i + .5 * (j % 2)) / n, j / m; w = sum(k * np.sin(6.2832 * u * y + v * a + f) for u, v, f, k in K) / 4; q = 2.1 + .55 * np.tanh(w); P.append([q * np.cos(a), y * L, q * np.sin(a)]); C.append(.72 + .28 * np.tanh(w))
+            for i in range(n): a, y = 2 * np.pi * (i + .5 * (j % 2)) / n, j / m; w = sum(k * np.sin(6.2832 * u * y + v * a + f) for u, v, f, k in K) / 4; q = 1.25 + .16 * np.tanh(w); P.append([q * np.cos(a), y * L, q * np.sin(a)]); C.append(.88 + .12 * np.tanh(w))
         I = []
         for j in range(m):
             for i in range(n): a, b = j * n + i, j * n + (i + 1) % n; I += [[a, a + n, b], [b, a + n, b + n]]
-        q = Mesh(np.array(P, F), np.array(I), np.zeros((len(P), 3), F)); q.normals(); c = np.array(C, F); q.set(col=lin('#c9c6dd') * c[:, None]); q.at = {'col': q.at['col'].astype(F), 'ao': np.clip(c, 0, 1), 'key': np.ones(len(c), F), 'rough': np.full(len(c), .5, F), 'thin': np.zeros(len(c), F)}; out.append(q); say('   mucin', q.tris)
+        q = Mesh(np.array(P, F), np.array(I), np.zeros((len(P), 3), F)); q.normals(); c = np.array(C, F); q.set(col=lin('#ece2e8') * c[:, None]); q.at = {'col': q.at['col'].astype(F), 'ao': np.clip(c, 0, 1), 'key': np.ones(len(c), F), 'rough': np.full(len(c), .5, F), 'thin': np.zeros(len(c), F)}; out.append(q); say('   mucin', q.tris)
     return out
 if __name__ == '__main__':
-    X, R, pk = hook(); say('hook', X.min(0).round(1), X.max(0).round(1)); H = body(X, R, np.ones(len(X)), red, (1100, 420, 160, 60, 20)); X, R, w, si = scissors(); say('scissors', X.min(0).round(1), X.max(0).round(1)); S = body(X, R, w, amber, (1000, 400, 130)); A = stand(); Mu = mucin()
+    X, R, pk = hook(); say('hook', X.min(0).round(1), X.max(0).round(1)); H = body(X, R, np.ones(len(X)), red, (840, 320, 150, 60, 20)); X, R, w, si = scissors(); say('scissors', X.min(0).round(1), X.max(0).round(1)); S = body(X, R, w, amber, (840, 360, 130)); A = stand(); Mu = mucin()
     film(data_file(__file__, 'mol_flu'), meshes={'ha': H[:4], 'hafar': [H[4]], 'na': S, 'mucin': Mu}, arrays={'spikes': A}, meta={'pockets': pk, 'sites': si, 'axes': AX.tolist(), 'from': 'PDB 3LZG, 4B7R (CC0)'}); say('done')
     if 'look' in sys.argv:
         T = [m.moved(np.eye(3), (14 * i, 0, 0)) for i, m in enumerate(H + S)] + [m.moved(Rot.from_euler('z', -90, degrees=True).as_matrix(), (0 + 0 * i, -5 - 7 * i, 0)) for i, m in enumerate(Mu)]; picture(os.path.join(os.environ.get('MOL_LOOK', WORK), 'flu_lods.jpg'), T, (49, 3, 75), at=(49, 3, 0), fov=40, size=(1600, 700), ss=2)
