@@ -31,7 +31,7 @@ const PLOTS = FILL.map(([k, red, light, P], i) => ({ k, red, light, green: 3, P:
 // (P: its outline, counter-clockwise, east and north; the yard's floor and the eaves are read from the block as it was made)
 const TILED = ['#8f5f4b', '#865645', '#7b5a49'].map(lin), GREYED = ['#7d776d', '#6f6d69', '#8a8377'].map(lin), PLASTER = ['#b2a58c', '#a89a80', '#b5ad9c'].map(lin), CROWN = [[.058, .092, .030], [.070, .100, .034], [.048, .078, .030], [.084, .098, .036]];
 function yard(B, P, b, seed) {
-  const r = rng(seed), some = L => L[floor(r() * L.length)], vary = (c, k) => { const f = 1 + k * (2 * r() - 1); return c.map(v => v * f); }; let low = 99, up = 0; for (let i = 0; i < B.k.length / 4; i++) if (B.k[4 * i] === ROOF) { low = min(low, B.p[3 * i + 1]); up = max(up, B.p[3 * i + 1]); } const H = low / .52;
+  const r = rng(seed), some = L => L[floor(r() * L.length)], vary = (c, k) => { const f = 1 + k * (2 * r() - 1); return c.map(v => v * f); }; let low = 99; for (let i = 0; i < B.k.length / 4; i++) if (B.k[4 * i] === ROOF) low = min(low, B.p[3 * i + 1]); const H = low / .52;
   for (const W of whole(P)) {
     const n = W.length, E = W.map((p, i) => { const q = W[(i + 1) % n], l = hypot(q[0] - p[0], q[1] - p[1]); return { p, l, u: [(q[0] - p[0]) / l, (q[1] - p[1]) / l] }; }), deep = (e, x) => (x[1] - e.p[1]) * e.u[0] - (x[0] - e.p[0]) * e.u[1], free = (x, not) => { let m = 1e9; for (const e of E) if (e !== not) m = min(m, deep(e, x)); return m; }, full = [];
     for (const e of E) for (let t = 15 + 8 * r(); t < e.l - 14; t += 19 + 11 * r()) {
@@ -49,7 +49,8 @@ function yard(B, P, b, seed) {
       for (let i = 0; i < 5; i++) B.face([ring(i, .8, low + .22 * (h - low)), ring(i + 1, .8, low + .22 * (h - low)), ring(i + 1, .92, low + .62 * (h - low)), ring(i, .92, low + .62 * (h - low))], [c.map(v => v * .55), c.map(v => v * .55), c, c], LEAF, { nrm: [N(i, .05), N(i + 1, .05), N(i + 1, .6), N(i, .6)] }).face([ring(i, .92, low + .62 * (h - low)), ring(i + 1, .92, low + .62 * (h - low)), [x[0], h, -x[1]]], [c, c, c.map(v => v * 1.15)], LEAF, { nrm: [N(i, .6), N(i + 1, .6), [0, 1, 0]] });
     }
   }
-  void up;
+  // (its floor lies in the shade all evening: paler, warmer paving, or from three kilometres up the yards are dark blue holes)
+  for (let i = 0; i < B.k.length / 4; i++) if (B.k[4 * i] === ROOF && B.p[3 * i + 1] < low + .4) [1.55, 1.30, .86].forEach((f, q) => { B.c[3 * i + q] = min(1, B.c[3 * i + q] * f); });
 }
 // (far: as the painter takes them, their yards a shallow bowl like the rest of the town's: painted at the bottom of a yard the same roofs and trees were nearly black)
 function made(b, far) {
@@ -89,11 +90,11 @@ const picture = (F, C, k, q) => { const T = town(F), p = paint(T.S, T.tree, C, k
 export default {
   file: 'town', unit: 'metre', sun: [0, 1, 0],
   models: {
-    'town.fill': { mat: 'dry', src: SRC, build(F) { const T = town(F), H = new Heights(); for (const o of T.H.out) H.add(o.B); for (const B of [...T.fill, ...T.H.flat]) H.add(B); T.fill.forEach(B => shade(B, H)); const m = kept(joined(T.fill)); console.log('  blocks', m.idx.length / 3); return { meshes: { 'town.fill': m } }; } },
-    'town.near': { closed: false, src: SRC, build: F => ({ maps: { 'town.near': picture(F, NEAR, 1536, .58) } }) },
-    'town.park': { closed: false, src: SRC, build: F => ({ maps: { 'town.park': picture(F, PARK, 1024, .62) } }) },
+    'town.fill': { mat: 'dry', src: SRC, build(F) { const T = town(F), H = new Heights(); for (const o of T.H.out) H.add(o.B); for (const B of [...T.fill, ...T.H.flat]) H.add(B); T.fill.forEach(B => { shade(B, H); B.ao = B.ao.map((v, i) => (B.k[4 * i] === WALL ? v : 1 - .65 * (1 - v))); }); const m = kept(joined(T.fill)); console.log('  blocks', m.idx.length / 3); return { meshes: { 'town.fill': m } }; } },
+    'town.near': { closed: false, src: SRC, build: F => ({ maps: { 'town.near': picture(F, NEAR, 1536, .54) } }) },
+    'town.park': { closed: false, src: SRC, build: F => ({ maps: { 'town.park': picture(F, PARK, 1024, .58) } }) },
     // (the strip of town every block wears behind its fronts: dive3's, its colours calmed)
     'town.roofs': { closed: false, build(F) { const R = roofscape(); return { maps: { 'town.roofs': { col: F.image(R.w, R.h, (u, v, x, y) => { const o = 3 * (y * R.w + x); return calm([R.C[o], R.C[o + 1], R.C[o + 2]], (y + .5) / R.h * 4 * STRIP % STRIP); }), q: .72 } } }; } },
-    'park.real': { closed: false, src: SRC, build(F) { const T = town(F), { w, h, e: e0, n: n0, wide, high } = REAL, S = { ...T.S, lit: (c, e, n) => [...c, smooth(1, 13, outside(e, n) + 5 * N3(e / 14, n / 14, .61))] }, p = paint(S, T.tree, [e0 + wide / 2, n0 - wide / 2, wide / 2], w, 2, PALE); void high; const P = F.image(w, h, (u, v, x, y) => p(u, (y + .5) / w, x, y)); P.repeat = false; return { maps: { 'park.real': { col: P, q: .74 } } }; } },
+    'park.real': { closed: false, src: SRC, build(F) { const T = town(F), { w, h, e: e0, n: n0, wide, high } = REAL, S = { ...T.S, lit: (c, e, n) => [...c, smooth(1, 13, outside(e, n) + 5 * N3(e / 14, n / 14, .61))] }, p = paint(S, T.tree, [e0 + wide / 2, n0 - wide / 2, wide / 2], w, 2, PALE); void high; const P = F.image(w, h, (u, v, x, y) => p(u, (y + .5) / w, x, y)); P.repeat = false; return { maps: { 'park.real': { col: P, q: .66 } } }; } },
   },
 };
