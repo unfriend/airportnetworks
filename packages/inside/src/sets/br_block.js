@@ -40,7 +40,8 @@ m.emi = c0 * c0; vec2 t = n0.xy * 2.0 - 1.0; float tz = sqrt(max(1.0 - dot(t, t)
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex(new THREE.BufferAttribute(ix, 1));
   const wall = new THREE.Mesh(geo, FX.solid(set, { col: '#000000', rough: .42, near: 1, uniforms: U, head: HEAD,
     move: `vG = vec3(p.xy, 0.0); { vec2 ua = at_(uAa, p.xy), ub = at_(uAb, p.xy), um = at_(uAm, p.xy); float wa = max(torn(ua, uFill.x), uLd.x), wb = torn(ub, uFill.y) * uMix; vG.z = mix(mix(mix(uRl.x + uRl.y * textureLod(uFl, at_(uAl, p.xy), 0.0).r, uRm.x + uRm.y * textureLod(uFm, um, 0.0).r, torn(um, 0.0)), uRa.x + uRa.y * textureLod(uFa, ua, 0.0).r, wa), uRb.x + uRb.y * textureLod(uFb, ub, 0.0).r, wb); } ${OUT}`, body: LOOK(true) }));
-  wall.frustumCulled = false; wall.name = 'the depths'; wall.renderOrder = 1; L.g.add(wall);
+  wall.frustumCulled = false; wall.name = 'the depths'; wall.userData.pics = [...C, ...H, ...Q, ...Z.filter(Boolean)];   // (all plates go to the card while the wing is made: each came whole at its first use, a halt of 250 ms on a Quest 3)
+  wall.renderOrder = 1; L.g.add(wall);
   // what stands before them
   const mats = [0, 1].map(i => FX.solid(set, { col: '#000000', rough: .42, near: 1, uniforms: Object.assign({ uSl: { value: i } }, U), head: HEAD + ' varying highp float vZ, vS; uniform highp float uSl; uniform highp sampler2D uZa, uZb;', move: `{ vec4 A = uSl < 0.5 ? uAa : uAb, R = uSl < 0.5 ? uRa : uRb; vG = vec3((p.x - A.x) / A.z, -(p.y - A.y) / A.w, R.x + R.y * p.z); vZ = vG.z; vS = n.x;
       // (it comes down to what lies behind it towards its rim: no edge stands off)
