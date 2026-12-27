@@ -23,9 +23,11 @@ const done = async code => { await app.end(); if (pg.errors.length) console.log(
 if (pg.dead) await done(1);
 // (in the story: a place stood at, drawn until nothing is on its way, and its picture; ahead: seconds that pass)
 await pg.put('__b', (k, given) => {
-  /* global APP, BODY, X, HAND, TREE, bodyJump, bodyStand, renderAll, GL, XR, XS, frame, ROOT, LOOKS, TRIP */
+  /* global XR, xrLifeHome, xrPanelPose, panelTick, APP, BODY, X, HAND, TREE, bodyJump, bodyStand, renderAll, GL, XS, frame, ROOT, LOOKS, TRIP */
   // (a build during a long film would be taken for a new version, and the story swapped under the film: the old one's pictures shut while they are on show)
   HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; if (given.look) { X.look = given.look; BODY.open = +(given.look === 'open'); BODY.glass = +(given.look === 'glass'); } X.net = !!given.net; BODY.net = +X.net; HAND.speed = given.pace; BODY.test = true;
+  // (in a headset the panel hangs at the story's own place, xrLifeHome, and the scale of sizes to the right: page.mjs hangs the panel at the engine's default, which stood before the woman in every picture until 27 December)
+  if (given.headset && XR.panelGroup) { xrLifeHome(); xrPanelPose(XR.panelHome.p, XR.panelHome.yaw); const M = XR.main.mesh; let was = M.visible; Object.defineProperty(M, 'visible', { get: () => was, set(v) { was = v; if (v) for (const P of XR.panels) if (P !== XR.main && P !== XR.foot) { P.want = true; for (const c of P.mesh.parent.children) c.visible = true; P.last = ''; panelTick(P, performance.now(), true); } } }); }
   const keep = [], c = document.createElement('canvas'); c.width = 320; c.height = 200; const x = c.getContext('2d', { willReadFrequently: true }), TX = 32, TY = 20;
   const o = {
     end: e => TREE.rail(e).bottom, home: () => TREE.home, busy: () => k.busy() || (BODY.wait && BODY.wait()),
@@ -39,7 +41,7 @@ await pg.put('__b', (k, given) => {
       if (jpg) { k.draw(null, .0001); const bl = await new Promise(f => gl.toBlob(f, 'image/jpeg', .93)), u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); r.jpg = btoa(s); } return r;
     },
   }; if (given.eval) eval(given.eval); return o;
-}, { look: V.look, net: V.net, pace: V.pace, twist: V.twist, turn: V.turn, tilt: V.tilt, eval: V.eval, parts: V.parts });
+}, { headset: !!(V.headset || V.ar), look: V.look, net: V.net, pace: V.pace, twist: V.twist, turn: V.turn, tilt: V.tilt, eval: V.eval, parts: V.parts });
 const settle = async () => { let calm = 0; for (let i = 0; i < 3000; i++) { const b = await pg.p.evaluate(() => { window.__k.draw(null, .03); return window.__b.busy(); }); calm = b ? 0 : calm + 1; if (calm > 5) return; await pg.p.evaluate(() => new Promise(r => setTimeout(r, 15))); } console.log('something of this place was still on its way after 3000 frames'); };
 const stand = (e, lw) => pg.p.evaluate(([e, lw]) => window.__b.stand(e, lw), [e, lw]), frame = async (dt, file) => { const r = await pg.p.evaluate(([dt, j]) => window.__b.shot(dt, j), [dt, !V.panel]); if (V.panel) await pg.p.screenshot({ path: file, type: 'jpeg', quality: 93 }); else fs.writeFileSync(file, Buffer.from(r.jpg, 'base64')); delete r.jpg; return r; };
 const R = [], tiles = [], name = i => path.join(out, `f${String(i).padStart(5, '0')}.jpg`);
