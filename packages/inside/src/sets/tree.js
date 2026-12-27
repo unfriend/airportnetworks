@@ -18,7 +18,7 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
   // ------------------------------------------------------------------- the trunk --
   // [lw, what is looked at, pitch, yaw]: the living globe about its middle; it turns until Vienna is on top and only then the picture narrows; the meadow, the hall. (the hall looks to bearing 47: with yaw 47 north is up; it comes round at 8 degrees a tenfold, as in
   // All the way in 3; round a headset's wearer the ground never turns)
-  const yaw = lw => (xr ? 0 : cl(8 * (lw - 1.1), 0, 47)), HALL = xr ? [[0, eye / .45, 0], 0, 0] : [[0, .97, 0], .04, 3.5], HOME = xr ? [[0, eye, .74], -.35, 0] : null;
+  const yaw = lw => (xr ? 0 : cl(8 * (lw - 1.1), 0, 47)), HALL = xr ? [[0, eye / .45, 0], 0, 0] : [[0, .97, 0], .04, 3.5], NEAR = 1.45, HOME = xr ? [[0, eye, NEAR], -.35, 0] : null;   // (NEAR: what one looks at in the hall lies 1.25 m ahead, the two 2.70 m: her arm and his then clear the panel and the scale, by 6 and 4 degrees)
   // (in a headset the hall's floor is the real floor at both its stops. As figurines, a view unit a metre: the two stand 75 and 82 cm tall, their bases risen until her head is at your eyes)
   const RISE = xr ? eye / .45 - 1.6 : 0, rise = lw => RISE * sm((lw + .33) / .33) * sm((.55 - lw) / .5);
   const TRUNK = trunk ? trunk({ xr, eye }) : [[6.95, [0, -R, 0], 42], [6.7, [0, -R, 0], 90], [6.0, [0, 0, 0], 90], [5.7, [0, 0, 0], 90], [3.7, [0, 0, 0], 55], [2.6, [0, 0, 0], 52], [1.5, [0, .4, 0], 42], [.75, [0, xr ? 2 : 1, 0], 29], [.3, [0, xr ? 2.6 : .97, 0], xr ? 8 : 12], [HALL[1], HALL[0], HALL[2]]];
@@ -39,7 +39,7 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
     const home = keys[keys.length - 1].lw, hand = W ? W.hand : 0, t0 = min(home, .02) - .02, turn = W ? W.turn || 0 : 0, t1 = max(hand + .04, min(t0 - .3, hand + .25, t0 - abs(turn) / 160)), T0 = t0;   // (the base turns from the hall on, and is still before the organ takes over)
     if (one) {
       const F = fig(who), at = (q, a) => ({ lw: q[0], l: intoFig(who, W, organ, q[1], [0, 0, 0]), p: q[2], y: q[3] || 0, a });
-      if (!W) keys.push({ lw: xr ? -.36 : -.12, l: xr ? [0, eye - fit.plinth, .74] : [0, .56 * F.tall, 0], p: xr ? 0 : 3, y: 0, a: 1 });
+      if (!W) keys.push({ lw: xr ? -.36 : -.12, l: xr ? [0, eye - fit.plinth, NEAR] : [0, .56 * F.tall, 0], p: xr ? 0 : 3, y: 0, a: 1 });
       else {
         const f = fork && W.forks && W.forks[fork]; if (fork && !f) throw Error('no way to ' + id);
         for (const q of W.keys) if (!f || q[0] > f.from) keys.push(at(q, 1)); if (f) for (const q of f.keys) keys.push(at(q, 1));

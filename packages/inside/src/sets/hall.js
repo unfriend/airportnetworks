@@ -3,11 +3,10 @@
 const HALL = {
   // whoever stands on the plinths: their feet, [x, z, half as wide, half as long, turned outwards (degrees)], measured from the shell's skins (their outlines: models/hall-figures.py)
   feet: { w: [[-.070, .011, .040, .099, 1], [.178, .128, .040, .099, 22]], m: [[-.219, .141, .049, .135, -25], [.092, .023, .049, .134, 3]] },
-  aside: [.60, 1.64, -24],   // in a headset one stands nearer, and he would stand before the board: it stands so much further right, nearer and turned to the seat (metres, degrees)
+  aside: [1.25, 0, -20],   // in a headset he would stand before the board: it stands so much further right and turned to the seat (metres: x, z; degrees). Seen from there it hangs whole over the scale of sizes, at life size and with the two as figurines
   board: .9,   // how large it stands, against models/hall-place.py
-  // what the board shows, until the story gives its own (SETS.hall.board = rows): [group, name, real size, how deep the way goes]
-  title: 'Arrivals', groups: ['All the way down', 'Part of the way', 'Seen close'],
-  rows: [[0, 'Liver', '25 cm'], [0, 'Nose', '5 cm', ''], [0, 'Brain', '17 cm', ''], [0, 'Heart', '12 cm', ''], [0, 'Muscle and nerve', '30 cm', ''], [1, 'Ovary', '3 cm', ''], [1, 'Bowel', '1.5 m', ''], [1, 'Lung', '25 cm', ''], [1, 'Blood', '5 l', ''], [1, 'Skin', '2 m²', ''], [2, 'Kidneys', '11 cm'], [2, 'Stomach', '25 cm'], [2, 'Pancreas', '15 cm'], [2, 'Spleen', '11 cm'], [2, 'Bladder', '10 cm'], [2, 'Eyes', '24 mm']],
+  // what the board shows (another list: SETS.hall.board = rows): [organ (its word: organ.<key>), true size]
+  title: 'Arrivals', rows: [['brain', '17 cm'], ['nose', '5 cm'], ['heart', '12 cm'], ['liver', '25 cm'], ['muscle', '30 cm']],
 };
 SETS.hall = function (K) {
   const { THREE } = K, set = K.newSet('hall'), f = FX.of(set), L = TRIP.level(set, SETS.hall.world), G = L.g; f.fog(1e6, 1e-6);
@@ -23,14 +22,9 @@ SETS.hall = function (K) {
     const box = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); }, leaf = (x, y, w, h) => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#34353a'); g.addColorStop(.49, '#28292d'); g.addColorStop(.5, '#393a3f'); g.addColorStop(1, '#2b2c30'); box(x - 1.5, y - 1.5, w + 3, h + 8, '#060607'); box(x + 2, y + h + 1.5, w - 4, 1.5, '#3a3b3f'); box(x + 4, y + h + 4, w - 8, 1.5, '#2b2c2f'); c.fillStyle = g; c.fillRect(x, y, w, h); };
     const hinge = (x, y, w, h) => { const m = y + h / 2; box(x, m - 1.6, w, 3.2, 'rgba(6,6,7,.85)'); box(x, m + 1.6, w, 1.2, 'rgba(255,255,255,.10)'); box(x, m - 6, 4, 12, '#060607'); box(x + w - 4, m - 6, 4, 12, '#060607'); };
     const say = (s, x, y, px, b, col, al, wide) => { c.font = F(px, b); c.fillStyle = col; c.textAlign = al || 'left'; if (wide > 0) c.fillText(s, x, y, wide); else c.fillText(s, x, y); }, cell = (s, x, y, w, h, px, al, col, b) => { leaf(x, y, w, h); if (s) say(s, al === 'left' ? x + px * .30 : x + w / 2, y + h / 2 + px * .365, px, b, col || ink, al || 'center', w - px * (al === 'left' ? .45 : .1)); hinge(x, y, w, h); };
-    // (how far a way goes, as a sign: an arrow to the ground, a shorter one, a ring for what is only seen close)
-    const sign = (g, x, y, h) => { leaf(x, y, h * .78, h); x += h * .39; y += h / 2; c.strokeStyle = c.fillStyle = gold; c.lineWidth = h * .10; c.beginPath(); if (g === 2) { c.arc(x, y, h * .19, 0, 7); c.stroke(); } else { const a = h * (g ? .20 : .31); c.moveTo(x, y - a); c.lineTo(x, y + a * .5); c.stroke(); c.beginPath(); c.moveTo(x - h * .17, y + a - h * .21); c.lineTo(x + h * .17, y + a - h * .21); c.lineTo(x, y + a); c.fill(); if (!g) c.fillRect(x - h * .21, y + a + h * .035, h * .42, h * .07); } hinge(x - h * .39, y - h / 2, h * .78, h); };
-    const put = (r, x, y, w, h, px, few) => {   // the sign, the name on one wide leaf, the figures each on its own, the measure
-      const m = /^([\d.,]+)\s*(.*)$/.exec(r[2]) || [0, '', r[2]], n = few, cw = px * .74, uw = px * 1.55, g = 5, x1 = x + h * .78 + g, x2 = x + w - uw - n * (cw + g); sign(r[0], x, y, h); cell(r[1], x1, y, x2 - x1 - g, h, px, 'left'); if (r[3]) say(r[3], x2 - g - px * .3, y + h / 2 + px * .22, px * .55, 0, dim, 'right');
-      const d = m[1].match(/\d[.,]?/g) || []; while (d.length < n) d.unshift(''); for (let i = 0; i < n; i++) cell(d[i], x2 + i * (cw + g), y, cw, h, px); cell(m[2], x + w - uw, y, uw, h, px * .92); };
-    const by = g => rows.filter(r => r[0] === g), head = (g, x, y) => { say(HALL.groups[g], x, y, 36, 1, gold); };
-    say(HALL.title, 32, 100, 78, 1, ink); for (const [i, d] of [[0, '1'], [1, '8'], [2, ''], [3, '']]) cell(d, CLOCK.x[i], CLOCK.y, CLOCK.w, CLOCK.h, 56, 'center', ink, 1); box(CLOCK.x[2] - 14, 60, 8, 8, ink); box(CLOCK.x[2] - 14, 82, 8, 8, ink); box(32, 126, 960, 2, '#4a4538');
-    const n0 = max(1, by(0).length), n1 = max(1, by(1).length, by(2).length), free = BH - 188 - 74 - 26, u = min(96, free / (n0 * 1.06 + n1)), a0 = 188; head(0, 32, a0 - 14); by(0).forEach((r, i) => put(r, 32, a0 + u * 1.06 * i, 960, u * 1.06 - 13, min(62, u * .64), 3)); const a1 = a0 + u * 1.06 * n0 + 74; for (const g of [1, 2]) { const x = g === 1 ? 32 : 522; head(g, x, a1 - 14); by(g).forEach((r, i) => put(r, x, a1 + u * i, 470, u - 13, min(48, u * .52), 3)); }
+    // (the five one can go all the way into, by the names the panel's buttons have, a row each with its true size: large enough to read from the seat, some .9 of a degree)
+    say(HALL.title, 32, 108, 104, 1, ink); for (const [i, d] of [[0, '1'], [1, '8'], [2, ''], [3, '']]) cell(d, CLOCK.x[i], CLOCK.y, CLOCK.w, CLOCK.h, 56, 'center', ink, 1); box(CLOCK.x[2] - 14, 60, 8, 8, ink); box(CLOCK.x[2] - 14, 82, 8, 8, ink); box(32, 142, 960, 3, '#6a6048');
+    const h0 = (BH - 174 - 14) / rows.length, h = h0 - 26, px = min(108, h * .60), cw = px * .80, uw = px * 1.55, g = 7; rows.forEach((r, i) => { const y = 174 + h0 * i, m = /^([\d.,]+)\s*(.*)$/.exec(r[1]) || [0, '', r[1]], x2 = 992 - uw - 2 * (cw + g); cell(T('organ.' + r[0]), 32, y, x2 - 32 - g, h, px, 'left', ink, 1); const d = m[1].padStart(2, ' '); for (let k = 0; k < 2; k++) cell(d[k].trim(), x2 + k * (cw + g), y, cw, h, px, 'center', gold); cell(m[2], 992 - uw, y, uw, h, px * .86, 'center', gold); });
     for (let i = 0; i < 10; i++) cell(String(i), 8 + 56 * i, BH + 2, CLOCK.w, CLOCK.h - 2, 56, 'center', ink, 1);   // (the clock's figures, for its last two flaps)
     bt.needsUpdate = true;
   };
