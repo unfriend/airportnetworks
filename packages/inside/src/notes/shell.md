@@ -18,12 +18,24 @@ Reference for the stance: Muybridge, a plate of standing figures (Wellcome Colle
 
 1. `shell_body.py`: one mix of MakeHuman's targets a figure; stood on one straight leg, arms hanging; the skin eased outwards until every organ and rib has room (`held`).
 2. `shell_fine.py`, `shell_hair.py`, `shell.py`: the cage divided to about 4.5 million triangles; relief (bone, sinew, creases, nails), hair in carved locks, the clothes as a skin that pulls itself tight over the body (`drape`), folds, and every hem as a rolled band of its own.
-3. `shell.py w` and `shell.py m`: from that a form of 56,000 triangles and a sheet of 2048 x 2048 (how the fine normal differs, open sky, and where cloth is).
+3. `shell.py w` and `shell.py m`: from that a form of 58,000 triangles, a sheet of 2048 x 2048 (how the fine normal differs, open sky) and a small one (where cloth is; `tone()`: lips, elbows, knees and knuckles a little darker and rougher).
 4. `shell.py pack`: openings (`shell_open.py`), light and data file. It also writes what only the finished form can tell into `fit.json`: head, brain, skull, lifted forearm, true height, the way into the brain.
 
 Run: `HRA=<atlas> HALL_SRC=<makehuman> SHELL_TMP=<scratch> node tools/forms/python.mjs packages/inside/src/models/shell.py w m pack`.
 
 `fit.json`'s atlas, bend, bones and cut are settled: organs, ribs and the zoom stand on them. `shell_fit.py` writes them; `shell_fit.py brain` only the height and the way into the brain.
+
+After new skins, in this order, each from the shared Python (`tools/forms/python.mjs`): `organs.py` (they are fitted to the skin and the opening), `organs_glass.py` (its vessels lie along the bones), then `hall-figures.py` and `hall-place.py` (the people's shade and the plinths: `notes/hall.md`), and `programs.mjs --only nose` if the head's words changed.
+
+## The openings
+
+- **Trunk.** `trunk()` gives the closed lines, `layers()` how thick fat and flesh are there: over the chest the great muscle, ribs with the short slanting muscles between them, the breastbone; at the belly the two straight muscles in their sheath with the white line between them, then three flat ones, to the sides. The inner edge is evened out along the ring (the body's own wall is calm; the fat takes up what the skin does). The picture `<w|m>_ribs` says for each place of the front how far the next rib's edge is (R), how deep it lies (G), how far from the middle line (B: metres / .1; in the chest: how much gristle) and where the chest ends (A).
+- **The wall goes quiet** while one arrives at an organ of that figure: `uCalm`, the same formula and numbers as the organs' own (`sets/organs.js`).
+- **The cloth ends before the opening** in a hem of its own (`HEM` in the shader): `<w|m>_hem` holds how far each point of the skin lies from the last line, in micrometres.
+- **Head.** It opens as a cone from the cheek that flattens until it is the head's own middle plane (`middle()`). So the last line is the true outline of forehead, nose, lips and chin, with no wall and no second rim. In that plane lies the flu story's section, brought to this head's outline (`plate()`); round the palate (42 mm) it keeps its own size. Hair is cut through as clay (its kind: `X.cut.hair`).
+- **On to the nose** the flu story's own head comes in as a ball round the palate (`wings/nose.mjs`), and the same ball is cut out of ours (`noseBall`, FX's `hole`): one face, never two. `CUTTINT` (here) and `TINT` (there) are the same words: change both.
+- **Arm.** The window goes down to the muscles as they lie there (`muscles()`: two-headed biceps, the muscle under it, a strip of the bare bone, the sinew's fan at the elbow, the forearm's bellies). While the forearm lifts, the shade it was baked with goes (`aLift`).
+- The trunk shuts on the way into head, brain or arm (`engine/e4_explore.js`, `bodyStep`).
 
 ## Params (`w_` and `m_`, each 0 to 1, already eased)
 
