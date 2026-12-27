@@ -2466,7 +2466,7 @@ function pageSeat(dt){
  const n=performance.now(),w=v.fullWidth,h=v.fullHeight,to=Q.to,fresh=!Q.now||w!==Q.w||h!==Q.h;if(fresh||n-Q.at>250){
  Q.at=n;Q.w=w;Q.h=h;const el=id=>{const e=document.getElementById(id),r=e&&e.getBoundingClientRect();return r&&r.height>8&&r.width>8?r:null;},r=el('panel'),l=el('ladder'),on=l&&APP.mode==='explore',wide=GL.wide;
  const x0=wide?(r?r.right:0)+.015*w:.015*w,x1=wide&&on?l.left-.005*w:.985*w,y1=wide? .92*h:(r?Math.min(r.top,h):.58*h),y0=wide?Math.max(.08*h,64):56+.035*(y1-56),y2=wide?y1:y1-.035*(y1-56);
- const P=Q.P;TREES.page.rail('hall').at(TREES.page.home,P);const u=Math.pow(10,P[3]),sa=Math.sin(P[4]*D2R),ca=Math.cos(P[4]*D2R),D=c.position.length(),t=Math.tan(c.fov*D2R/2);let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
+ const P=Q.P;TREES.page.rail('hall').at(TREES.page.home,P);const u=Math.pow(10,P[3]),sa=Math.sin(P[4]*D2R),ca=Math.cos(P[4]*D2R),D=c.position.length()||orbit.cur[2],t=Math.tan(c.fov*D2R/2);let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
  const see=(x,y,z)=>{x=(x-P[0])/u;y=(y-P[1])/u;z=(z-P[2])/u;const Y=y*ca-z*sa,d=(D-y*sa-z*ca)*t,X=w/2*(1+x/(d*c.aspect)),Y1=h/2*(1-Y/d);a0=Math.min(a0,X);a1=Math.max(a1,X);b0=Math.min(b0,Y1);b1=Math.max(b1,Y1);};
  for(const k of['w','m']){const F=FITS[k];see(F.x,FITS.plinth+F.tall,0);see(F.x-.45,0,0);see(F.x+.45,0,0);see(F.x,0,.45);}
  const Z=clamp(Math.max((a1-a0)/Math.max(80,x1-x0),(b1-b0)/Math.max(80,y2-y0)),.8,2);to[0]=(a0+a1)/2-Z*(x0+x1)/2;to[1]=(b0+b1)/2-Z*(y0+y2)/2;to[2]=Z;to[3]=wide?0:APP.mode==='explore'?clamp(.5-(52+y1)/(2*h),0,.3)*h:.21*h;
