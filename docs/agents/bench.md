@@ -7,10 +7,10 @@
 - 88: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
 - 121: The shorter loop (0.5 KB)
 - 129: After a push (6.3 KB)
-- 184: Reading a measurement (19 December 2026) (4.5 KB)
-- 230: Pushes and measurements (1.3 KB)
-- 244: A headset picture hunt (0.5 KB)
-- 251: Charts for the logbook (0.3 KB)
+- 184: Reading a measurement (19 December 2026) (5.1 KB)
+- 235: Pushes and measurements (1.3 KB)
+- 249: A headset picture hunt (0.5 KB)
+- 256: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -214,6 +214,11 @@ command's 590 s).
   responding* (before it, a black browser window). Three `send open --to adb` came back *done* and changed nothing, a `sleep`
   of 20 s (it slept and woke) neither: only a hand on it helps (*Close app*, or a restart). Before it: some thirty fresh openings
   of a story of 38 MB in two hours, the last one but one throwing in every frame.
+  The cause, found the next morning: memory. Each opening of that story left 70 to 90 MB behind in the page.
+- **Read the free memory with every run** (`show <id> --json`, `adb.vrapi.all.freeMB`): about 1,200 MB with a large story up is
+  healthy; under about 330 MB the headset's system works at its memory, the processor stands over 85 % (`cpuPct`), our own frame
+  code (`js`) stays at 3 to 5 ms and any place misses frames; under 200 MB the system may hang. Then `send reload --hs <id>
+  --need any` before measuring on (35 s; the helper presses Enter AR). It is not heat: heat lowers `gpuLvl`.
 - Builders' timed headless tests take the lock files in the scratchpad's `locks` folder: read one before writing it (it
   was overwritten three times on 19 December by agents that did not), and measure headless timing only while you hold it.
 - Three improvements to the bench, noted on 19 December 2026 and not built; the owner decides:
