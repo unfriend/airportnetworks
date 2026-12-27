@@ -18,6 +18,8 @@ async function open() {
     /* global APP, BODY, X, XR, TREE, WAYS, bodyStand, WINGS, WING_LIST, LINKS, SEND, sendTurn, sendAsk, LOAD_WAIT, GL, CARD, THREE */
     HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; BODY.test = true; WINGS.BIG.page = WINGS.BIG.xr = 5000; let job = null, to = null, room = false; Object.defineProperty(XR, 'clear', { get: () => !room, set() {}, configurable: true });   // (room: before one's own; the page's tool sets it for each picture)
     const shown = new Set(), late = new Map(), base = new Set(GL.renderer.info.programs); { const gl = GL.renderer.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[k] = () => {}; }
+    // (shown: what three.js itself draws of the scene, asked there: which of a set's things are on show is known only while it draws)
+    { const r = GL.renderer, draw = r.renderBufferDirect; r.renderBufferDirect = function (c, s, g, m, o, p) { if (s === GL.scene && g.instanceCount !== 0 && g.drawRange.count !== 0) shown.add(m); return draw.call(r, c, s, g, m, o, p); }; }
     const KIND = a => ({ Uint8Array: 'u1', Uint8ClampedArray: 'u1', Int8Array: 'i1', Uint16Array: 'u2', Int16Array: 'i2', Uint32Array: 'u4', Int32Array: 'i4' })[a.constructor.name] || 'f4';
     // (switches of a material that change its program, or how the card is set as it is first drawn; only what is not as a new one has it)
     const FLAGS = ['side', 'transparent', 'blending', 'blendEquation', 'blendSrc', 'blendDst', 'blendSrcAlpha', 'blendDstAlpha', 'alphaToCoverage', 'depthWrite', 'depthTest', 'premultipliedAlpha', 'dithering', 'toneMapped', 'fog', 'lights', 'clipping', 'vertexColors', 'flatShading', 'glslVersion', 'index0AttributeName', 'precision', 'alphaTest'];
@@ -37,9 +39,8 @@ async function open() {
       go(n, ms) {
         const org = WING_LIST[n].organ, S = WING_LIST[n].sets, tops = Object.values(S).map(s => s.lw[0]), lows = Object.values(S).map(s => s.lw[3]);
         if (!to) { to = []; const hi = Math.min(TREE.TOP, Math.max(...tops) + .1), lo = Math.min(...lows) - .1; for (const e of org ? TREE.ends().filter(e => e.split('.')[1] === org) : ['hall']) for (const [net, room] of [[false, false], [true, false], [false, true]]) { if (net && !Object.values(S).some(s => s.net)) continue; for (let l = hi; l >= Math.max(lo, org ? TREE.rail(e).bottom : TREE.home); l -= room ? .1 : .02) to.push([e, l, net, room]); if (org) to.push([e, TREE.rail(e).bottom, net, room]); } to.reverse(); }
-        const t = performance.now(), ids = Object.keys(GL.sets).filter(id => id.startsWith(n + ':')); while (to.length && performance.now() - t < ms) {
+        const t = performance.now(); while (to.length && performance.now() - t < ms) {
           const [e, l, net, r] = to.pop(); room = r; X.net = net; BODY.net = net ? 1 : 0; bodyStand(e, l); for (let i = 0; i < 2; i++) window.__k.draw(null, .17);
-          for (const id of ids) GL.sets[id].group.traverseVisible(o => { if (o.geometry && o.material && o.geometry.instanceCount !== 0 && o.geometry.drawRange.count !== 0) { let g = o; while (g && g !== GL.scene) g = g.parent; if (g) for (const m of [].concat(o.material)) shown.add(m); } });
         }
         return to.length;
       },
