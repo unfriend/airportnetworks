@@ -42,7 +42,7 @@ float x = max(d - uHaze.w, 0.0); c = mix(c, uHaze.rgb, 1.0 - exp2(-x * x * 0.020
         // (it opens in the liver's skin from the middle outwards; its own skin gives way to that softly, two centimetres off)
         U.uSee.value.set(a < 1 ? 400 + 23000 * a : 23000, a < 1 ? 1200 + 7000 * a : 8200, 0, 0); if (unit < 5000) U.uSee.value.set(4e6, 1e6, 0, 0);
         { const own = S.cut_own || 0; U.uOwn.value.z = own ? M.own[2] * .975 : 0; U.uOwn.value.w = own ? M.own[3] * .975 : 0; }
-        const [k, mix] = Q.update(unit), near = k >= LAST - 1 ? (k === LAST - 1 ? mix : 1) : 0; red.visible = near > .02; R.uGrow.value = near; { const T = (t === undefined ? K.U.uTime.value : t) / 1.9; R.uFlow.value = T - Math.floor(T); }
+        const [k, mix] = Q.update(unit, 1 - .6 * sm(2100, 3200, unit)), near = k >= LAST - 1 ? (k === LAST - 1 ? mix : 1) : 0; red.visible = near > .02; R.uGrow.value = near; { const T = (t === undefined ? K.U.uTime.value : t) / 1.9; R.uFlow.value = T - Math.floor(T); }
       },
     });
   }

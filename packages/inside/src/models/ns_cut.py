@@ -74,12 +74,13 @@ def skin(F, x, y, z):
 @jit
 def face(x, y, z):
     """how far a place stands out of the cut: a flat face through our cell, right down through the fold, its sides falling open towards who looks (a lip below it would stand on edge to the eye and be smeared)"""
-    d = y + 2700. if y > -2700. else 0.; q = np.sqrt((x / 1.2) ** 2 + d * d) - 4300.; r = np.sqrt(x * x + y * y); s = ss(600., 3000., r) * 45. * np.sin(x / 1500. + 1.) * np.sin(y / 1300.); return (z - s) if q < 0 else (z - s - 1.9 * q * q / (q + 700.)) * .47
+    d = y + 2700. if y > -2700. else 0.; q = np.sqrt((x / 1.72) ** 2 + d * d) - 4300.; r = np.sqrt(x * x + y * y); s = ss(600., 3000., r) * 45. * np.sin(x / 1500. + 1.) * np.sin(y / 1300.); return (z - s) if q < 0 else (z - s - 5. * q * q / (q + 700.)) * .3
 
 # ----------------------------------------------------------------- what the fold is made of --
 R_ = np.random.default_rng(41)
 # the glands' ducts, each to its own mouth in the lining: where (um along the cut), lean, how wide, how far before or behind the cut it runs, how deep its gland lies, how large that is
 DUCT = np.array([[x, R_.uniform(-.45, .45), R_.uniform(12, 25), R_.uniform(-6, 6), d, R_.uniform(120, 260), R_.uniform(-.5, .5) * w, R_.uniform(60, 130)] for x, d, w in ((-6700, 520, 1), (-5850, 860, 1), (-5420, 380, .2), (-4300, 640, .3), (-3080, 910, 1), (-2660, 430, .15), (-1890, 720, .1), (-960, 540, .6), (-430, 470, 0), (330, 660, .1), (1180, 390, .8), (1420, 830, .1), (2650, 560, .1), (3900, 760, .5), (4210, 420, .1), (5900, 640, .3))], float); DUCT[8, 1:6] = [.25, 19, 3, 470, 175]; DUCT[9, 1:6] = [-.22, 17, -4, 660, 205]
+_r = np.random.default_rng(43); DUCT = np.vstack([DUCT, [[x, _r.uniform(-.4, .4), _r.uniform(13, 22), _r.uniform(-6, 6), d, _r.uniform(130, 240), 0., _r.uniform(60, 130)] for x, d in ((-7350, 640), (6550, 450), (7150, 800))]])
 # the small arteries: a place each goes through, its way, its bore, its wall
 ART = np.array([[-300, -960, 0, .3, .2, 1, 26, 21], [620, -1240, 0, -.2, .5, 1, 34, 26], [-1500, -1500, 0, .6, .1, 1, 42, 30], [1900, -800, 0, .1, -.4, 1, 24, 19], [-3100, -1100, 0, .5, .4, 1, 36, 27], [3300, -1750, 0, -.7, .2, 1, 44, 32], [-4700, -1800, 0, .2, .3, 1, 38, 28], [-700, -3950, 0, .4, -.2, 1, 40, 30], [2300, -4300, 0, -.3, .3, 1, 30, 24], [150, -700, 0, .5, .3, 1, 19, 16]], float); ART[:, 3:6] = norm(ART[:, 3:6])
 @jit
@@ -294,6 +295,7 @@ def paint(k):
     for c, s_ in enumerate((8., 3., 2.)):
         g = min(s_ / um, 26); E[..., c] = .62 * E[..., c] + .38 * ndimage.gaussian_filter(E[..., c], g) if g > .4 else E[..., c]
     if not roof and inn.any(): c0 = np.zeros((n, n)); faced(P, c0); fall = np.exp(np.minimum(c0, 0) / np.select([K == 2, K == 3], [230., 46.], 60.)); E = np.where(inn[..., None], E * (.20 + .80 * fall)[..., None], E)
+    if k < 2 and not roof: j = ndimage.maximum_filter(H2, 7) - ndimage.minimum_filter(H2, 7); j = ndimage.gaussian_filter(smoothstep(1500, 3200, j), 1.5) * (1 - cutf if 'cutf' in locals() else 1.); E = E * (1 - .88 * j)[..., None]; gloss = gloss * (1 - .8 * j)   # (where the fold ends and one looks past its edge at what lies behind: the picture is drawn out there, so it is dark)
     c = np.clip(alb * E, 0, 4); mask = K != 6; np.savez(f'{WORK}/plate{k}.npz', c=c.astype(np.float32), n=N2.astype(np.float32), h=H2.astype(np.float32), g=gloss.astype(np.float32), a=ao.astype(np.float32), m=mask); say('painted', k, 'mean', c[mask].mean(0).round(3), 'lift', lift.min().round(1), lift.max().round(1))
 @par
 def faced(P, O):
