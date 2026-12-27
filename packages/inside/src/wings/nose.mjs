@@ -5,7 +5,7 @@ export default {
   files: ['way', 'world', 'data', 'own:plates', 'own:ns_cut', 'head', 'carpet', 'virus', 'cell', 'core', 'own:net_nose'],
   edits: [
     // (the way goes to the upper side of the lower fold, under the middle one, not to the soft palate: 2.6 cm further forward, 1.1 up, 9 mm towards the side wall, which is where our cut lies (models/ns_cut.py, field). The head stays where it is)
-    ['world', 'SITE: [0.2500, 1.5230, 0]', 'SITE: [0.2240, 1.53370, -0.0090]'], ['head', 'SETS.head.world = { unit: .01, at: WORLD.SITE,', 'SETS.head.world = { unit: .01, at: [0.2500, 1.5230, 0],'],
+    ['world', 'SITE: [0.2500, 1.5230, 0]', 'SITE: [0.2240, 1.533718881, -0.0090]'], ['head', 'SETS.head.world = { unit: .01, at: WORLD.SITE,', 'SETS.head.world = { unit: .01, at: [0.2500, 1.5230, 0],'],
     // (its walls are open where our cut lies; its pictures hold, for what is near is ours; what drifts in the air goes before one comes near)
     ['head', 'const U = { uPale:', 'const U = { uBite: HEAD_BITE, uPale:'], ['head', 'uPic0, uPic1, uPic2; uniform float uFine;', 'uPic0, uPic1, uPic2; uniform float uFine; uniform vec4 uBite;'],
     ['head', '  { vec2 u0 = (vCm.xy - uPicB[0].xy)', '  if (uBite.z > 0.0 && vCm.z < -0.03 && length(vCm.xy - uBite.xy) < uBite.z) discard;\n  { vec2 u0 = (vCm.xy - uPicB[0].xy)'],

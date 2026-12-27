@@ -41,7 +41,7 @@ to. The whole plan, for people: `PLAN.md` beside this file; where the two differ
 | Branch | SITE (atlas metres, soles at 0; the build writes the final one) | Hands over from the figure at lw | Ends |
 | --- | --- | --- | --- |
 | liver | front of the right lobe: woman (-.063, 1.12, front), man (-.063, 1.28, front) | -1.5 | the helix, 4 nm wide |
-| nose | the soft palate, seen from the person's left side (profile) | -.6 (the cut head itself is the flu story's) | virus at the door; the nucleus |
+| nose | the upper side of the lower fold (its rear third), seen from the person's left side (profile) | -.6 (the cut head itself is the flu story's) | virus at the door; the nucleus |
 | heart | front wall of the left ventricle | -1.2 | the motor protein |
 | muscle | right biceps (forearm lifted, the arm opened) | -1.0 | nerve ending; the motor protein |
 | brain | the hand and arm area of the left motor cortex | -1.0 | the synapse's receptors |
