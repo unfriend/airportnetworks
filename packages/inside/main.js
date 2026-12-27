@@ -2019,7 +2019,7 @@ netMapSet.bits=function*(K,o){
  const pos=new Float32Array(3*n),V=i=>[pos[3*i],pos[3*i+1],pos[3*i+2]];
  const taken=new Set(WAY),sit=(i,to)=>{let b=-1,s=1e9;for(let j=0;j<n;j++){if(D.home[j]!==D.home[i]||(taken.has(j)&&j!==i))continue;const e=(pos[3*j]-to[0])**2+(pos[3*j+1]-to[1])**2+(pos[3*j+2]-to[2])**2;if(e<s){s=e;b=j;}}taken.add(i);if(b<0||b===i)return;for(let c=0;c<3;c++){const t=pos[3*i+c];pos[3*i+c]=pos[3*b+c];pos[3*b+c]=t;}const t=slot[i];slot[i]=slot[b];slot[b]=t;};
  const at=(i,by,d)=>{taken.add(i);slot[i]=slot[by];for(let c=0;c<3;c++)pos[3*i+c]=pos[3*by+c]+d[c];};
- const SIDE=[],bent=!!o.hang,place=xr=>(o.page&&!xr?o.page:o);let now=place((o.TRIP||TRIP).view.xr);
+ const SIDE=[],bent=!!o.hang,place=xr=>(o.page&&!xr?o.page:o);let now=place(TRIP.view.xr);
  function*stand(Q){
  now=Q;for(let i=0;i<3*n;i++)pos[i]=P[i]*scale;for(let i=0;i<n;i++)slot[i]=i;taken.clear();for(const i of WAY)taken.add(i);SIDE.length=0;yield true;
  WAY.forEach((i,k)=>{taken.delete(i);sit(i,Q.way[k]);});for(const[i,by,d]of Q.hang||[])at(WAY[i],WAY[by],d);yield true;

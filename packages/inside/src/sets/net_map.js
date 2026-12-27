@@ -44,7 +44,7 @@ netMapSet.bits = function* (K, o) {
   // (o.hang: [[which of the nine, by which, [x, y, z]], ...]: where the cell is drawn bent its wall and what lies near it have gone under: one whose place is there stands so far from another instead, moved as that one is, where one sees it)
   const at = (i, by, d) => { taken.add(i); slot[i] = slot[by]; for (let c = 0; c < 3; c++) pos[3 * i + c] = pos[3 * by + c] + d[c]; };
   // (Q: { way, hang, sides }. On a page the liver's cell is drawn another way, a window in its top, and the nine have other places there: o.page)
-  const SIDE = [], bent = !!o.hang, place = xr => (o.page && !xr ? o.page : o); let now = place((o.TRIP || TRIP).view.xr);
+  const SIDE = [], bent = !!o.hang, place = xr => (o.page && !xr ? o.page : o); let now = place(TRIP.view.xr);      // (the story's own TRIP: a wing's has no view)
   function* stand(Q) {
     now = Q; for (let i = 0; i < 3 * n; i++) pos[i] = P[i] * scale; for (let i = 0; i < n; i++) slot[i] = i; taken.clear(); for (const i of WAY) taken.add(i); SIDE.length = 0; yield true;
     WAY.forEach((i, k) => { taken.delete(i); sit(i, Q.way[k]); }); for (const [i, by, d] of Q.hang || []) at(WAY[i], WAY[by], d); yield true;
