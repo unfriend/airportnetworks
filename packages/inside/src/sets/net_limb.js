@@ -12,8 +12,8 @@ SETS.net_limb = function (K) {
     // (over the arm, each by a place or two of its own, so that no two lie on one another)
     const to = { bi: [on(.32, -.010, .028)], br: [on(.40, -.008, .016), on(.62, .002, .020)], tr: [on(.38, .004, -.034)], bd: [on(.44, .002, -.004), on(.66, .010, .010), on(.86, .022, .018)] }, ends = [];
     const rows = D.links.map(([a, b, k]) => { const A = at[id(a)], B = at[id(b)]; if (k > 0) return { P: [A, ...to[b], B], col: TINT[D.nodes[id(b)][3]], w: .0026, seed: .2, from: .10 }; const c = add(A, B).map(v => v / 2), o = on(.72, .066, .004); return { P: [A, c.map((v, i) => v + (o[i] - v) * .45), B], col: AGAINST, w: .0020, seed: .5 + 11 / 64, from: .50 }; });
-    const th = NETKIT.silk(set, 2 * rows.length * N, U, { ...LK.silk, uniforms: { uOn, uLook } }); let i = 0;
-    rows.forEach((r, l) => { const Q = NETKIT.through(r.P, N); for (const e of [1.8, 1]) i = NETKIT.lay(th, i, { pts: Q, w: [r.w * e, r.w * e, r.w * e], col: FX.lin(e > 1 ? '#ffffff' : r.col), light: 1, when: r.from + .02 * l, seed: r.seed, mid: [l, 0, 0, 0] }); if (D.links[l][2] > 0) ends.push([Q[N], Q[N - 2], r.col, l]); });
+    const th = NETKIT.silk(set, 2 * rows.length * N, U, { ...LK.silk, sheen: .06, base: .8, lit: .12, uniforms: { uOn, uLook } }); let i = 0;
+    rows.forEach((r, l) => { const Q = NETKIT.through(r.P, N); for (const e of [1.5, 1]) i = NETKIT.lay(th, i, { pts: Q, w: [r.w * e, r.w * e, r.w * e], col: FX.lin(e > 1 ? '#ffffff' : r.col), light: 1, when: r.from + .02 * l, seed: r.seed, mid: [l, 0, 0, 0] }); if (D.links[l][2] > 0) ends.push([Q[N], Q[N - 2], r.col, l]); });
     const pe = NETKIT.pearls(set, n, U, { ...LK.pearls, uniforms: { uLit, uLook } }); D.nodes.forEach((q, j) => NETKIT.pearl(pe, j, at[j], R, FX.lin(TINT[q[3]]), .55, .05 + .08 * j, j, 0));
     g.add(th, pe); L.g.add(g); set[w] = { th, pe, at, ends: ends.map(e => [e[0], e[1], FX.lin(e[2]), e[3]]) };
   }

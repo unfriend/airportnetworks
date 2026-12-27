@@ -6,7 +6,7 @@
 //     eye: the picture's right and up in the machine's frame, where one does not look at it straight on (or the machine's own: netdata.js): the names are fitted there
 //     big: how much larger its names are drawn than at the focus, since it lies behind that (names keep their size to the eye)
 //     front: nm by which the net is drawn before what covers it (a gate's rim, a rod's torn edge)
-//     grow: a width, nm: seen from farther the net stands before its place larger than it is, as if one were that near
+//     grow: [a width, nm, in a headset; on a page, which shows less of its height]: seen from farther the net stands before its place larger than it is, as if one were that near
 //     bands: [{ x: [a, b], y: [c, d], z, col, a: how thick, say, m: 1 it goes with the disc }]  a soft tinted band behind the net where the place itself has a line or a gap, with its name over it, or on the side `side` of `at` (all in the picture's frame, nm)
 //   One line for a link and one size for a ball: neither says how much. Who has a name at rest, in plain words, is NETMAP.PLAIN's; the others say theirs (their codes) when pointed at or chosen, with those they are joined to.
 //   A net with a path (NETMAP.PATH: who hands the message to whom) shows it bright, with a light that runs along it, and the rest faint.
@@ -51,7 +51,7 @@ netSmallSet.bits = function* (K, o) {
       const q = 9 * i + 3 * st, R = R0(i) * SAW[q + 2], w = wide[i] * h, l = SAW[q] + (s === 1 ? R + .2 * h : s === -1 ? -R - .2 * h - w : -.5 * w), r = l + w, lo = SAW[q + 1] + (beside ? 0 : Math.sign(s) * (R + .42 * h)) - .40 * tight * h, hi = lo + .80 * tight * h, a = 4 * st;
       if (!force) {
         for (let k = 0; k < j; k += 12) if (l < put[k + a + 1] && put[k + a] < r && lo < put[k + a + 3] && put[k + a + 2] < hi) return false;
-        for (let k = 0; k < n; k++) { if (k === i || !shown[k]) continue; const e = 9 * k + 3 * st, B = size(k) * .9 * tight * SAW[e + 2], X1 = B + .7 * tight * h; if (SAW[e] - X1 < r && l < SAW[e] + X1 && SAW[e + 1] - B < hi && lo < SAW[e + 1] + B) return false; }
+        for (let k = 0; k < n; k++) { if (k === i || !shown[k]) continue; const e = 9 * k + 3 * st, B = size(k) * SAW[e + 2], X1 = B + .7 * tight * h; if (SAW[e] - X1 < r && l < SAW[e] + X1 && SAW[e + 1] - B < hi && lo < SAW[e + 1] + B) return false; }
       }
       put[j + a] = l; put[j + a + 1] = r; put[j + a + 2] = lo; put[j + a + 3] = hi;
     }
@@ -80,7 +80,7 @@ netSmallSet.bits = function* (K, o) {
     update(S, t, dt) {
       const a = S['net_' + o.net] || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; choose(S.net_sel || ''); if (o.pull) uPull.value = o.pull(t, L.lw);
       const u = U.uNet.value, h = Math.min(.1, dt || .016); u.x = S.net_node; u.y = S.net_link; u.z = first < 0 ? .42 : .14; if (glow) glow.show(a * Math.min(1, 2 * S.net_node) * .9, uPull.value);
-      if (PATH) { wave = S.net_link < 1 || first >= 0 ? -1 : (wave + h / .8) % (WAY.length + 2.5); uWave.value.set(wave, first < 0 ? 1 : 0); if (first < 0) { const r = Math.round(wave), f = r >= 0 && r < WAY.length ? Math.exp(-9 * (wave - r) ** 2) : 0; if (f > .02) uMain.value.set(...V(WAY[r]), .6 * f); else uMain.value.w = 0; } } u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); const W0 = Math.pow(10, L.lw + .30) / (o.world.unit || 1e-9), more1 = o.grow ? Math.max(1, W0 / o.grow) : 1, W = W0 / more1, big = Math.pow(W / (4.4 * far), .58); if (inn.scale.x !== more1) inn.scale.setScalar(more1); U.uNetB.value.x = big;
+      if (PATH) { wave = S.net_link < 1 || first >= 0 ? -1 : (wave + h / .8) % (WAY.length + 2.5); uWave.value.set(wave, first < 0 ? 1 : 0); if (first < 0) { const r = Math.round(wave), f = r >= 0 && r < WAY.length ? Math.exp(-9 * (wave - r) ** 2) : 0; if (f > .02) uMain.value.set(...V(WAY[r]), .6 * f); else uMain.value.w = 0; } } u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); const W0 = Math.pow(10, L.lw + .30) / (o.world.unit || 1e-9), more1 = o.grow ? Math.max(1, W0 / o.grow[S.net_xr ? 0 : 1]) : 1, W = W0 / more1, big = Math.pow(W / (4.4 * far), .58); if (inn.scale.x !== more1) inn.scale.setScalar(more1); U.uNetB.value.x = big;
       const hi1 = NETKIT.degrees(S.net_xr ? 1.2 : .62); if (hi1 !== high) { high = say.uName.x = hi1; moving = 1; } if ((due -= h) < 0) { due = .5; look(); }
       { let m = 0; for (let i = 0; i < all; i++) { const d = want[i] - got[i]; if (d) { got[i] = Math.abs(d) < .02 ? want[i] : got[i] + d * Math.min(1, 7 * h); say.at.iAux[4 * i + 1] = NETKIT.b8(got[i]); m = 1; } } if (m) say.sent('iAux'); }
     },

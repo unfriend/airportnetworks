@@ -211,6 +211,8 @@ function bodyAim(at) {
 // what the page leaves free: under its bar of buttons, beside the card or above it, left of the ruler. In the hall the two people stand whole in the middle of that, with air round them; further in, what a stop is about stands
 // in its middle above the card of a narrow page (a wide one has room enough, as the shell sets it). A page only. Measured four times a second, followed softly; how much of the hall's seat counts goes by the width of the view
 const SEAT = { at: 0, w: 0, h: 0, to: [0, 0, 1, 0], now: null, P: new Float64Array(11), z: 1 };
+// (while the body's network is on, its middle is the trunk's and not the organ's one stands at)
+function netLean(w, h) { const on = NETSHOW.now.net_body, B = GL.sets.net_body, c = GL.camera; if (!(on > 0) || !B || !B.axis) return 0; const x = h / 2 * B.axis[0] / (Math.max(1, (c.position.length() || 3.6) - B.axis[1]) * Math.tan(c.fov * D2R / 2)); return clamp(x + .02 * w, -.09 * w, .11 * w) * on; }
 function pageSeat(dt) {
   const c = GL.camera, v = c.view, Q = SEAT; if (GL.bare || !v || !v.enabled) { Q.now = null; Q.z = 1; return; }
   const n = performance.now(), w = v.fullWidth, h = v.fullHeight, to = Q.to, fresh = !Q.now || w !== Q.w || h !== Q.h; if (fresh || n - Q.at > 250) {
@@ -223,7 +225,7 @@ function pageSeat(dt) {
     const Z = clamp(Math.max((a1 - a0) / Math.max(80, x1 - x0), (b1 - b0) / Math.max(80, y2 - y0)), .8, 2); to[0] = (a0 + a1) / 2 - Z * (x0 + x1) / 2; to[1] = (b0 + b1) / 2 - Z * (y0 + y2) / 2; to[2] = Z; to[3] = wide ? 0 : APP.mode === 'explore' ? clamp(.5 - (52 + y1) / (2 * h), 0, .3) * h : .21 * h;
   }
   if (fresh || BODY.test) Q.now = to.slice(); else { const e = 1 - Math.exp(-Math.min(dt, .1) / .22); for (let i = 0; i < 4; i++) Q.now[i] += (to[i] - Q.now[i]) * e; }
-  const k = sm01((HAND.lw + .55) / .38) * (1 - sm01((HAND.lw - .12) / .4)), N = Q.now, xn = GL.wide ? -.14 * w : 0, x = xn + (N[0] - xn) * k, y = N[3] + (N[1] - N[3]) * k, Z = Q.z = 1 + (N[2] - 1) * k;
+  const k = sm01((HAND.lw + .55) / .38) * (1 - sm01((HAND.lw - .12) / .4)), N = Q.now, xn = GL.wide ? -.14 * w + netLean(w, h) : 0, x = xn + (N[0] - xn) * k, y = N[3] + (N[1] - N[3]) * k, Z = Q.z = 1 + (N[2] - 1) * k;
   if (Math.abs(v.offsetX - x) > .3 || Math.abs(v.offsetY - y) > .3 || Math.abs(v.width - Z * w) > .3) { c.setViewOffset(w, h, x, y, Z * w, Z * h); c.updateProjectionMatrix(); }
 }
 // each frame, after the sticks and buttons have moved the view (orbit, as in every story) and before the camera is set
