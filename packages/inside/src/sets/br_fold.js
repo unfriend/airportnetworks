@@ -26,7 +26,7 @@ if (o_ > 0.0) { N_ = normalize(mix(N_, ${n0}, o_)); S_ = normalize(mix(S_, ${n0}
   const body = `if (vR > uCut.z || dot(vG, vG) > 8100.0 || vG.y > 0.0 && uCut.x > 0.02 && vY > 0.0 && rim_(vG / uCut.x) < 0.0) discard;
 ${skin('vG')}`;
   // a net before the cut's line (z 0 and more), one behind it; finer near the line, as far to the sides as a headset sees or as the skin goes (uNet)
-  const V = BR.hi ? [300, 180] : [164, 100], WX = 11, WZ = sg => (sg < 0 ? 13 : 8), bow = (u, w, b = .24) => w * (b * u + (1 - b) * u * u * u), nets = [-1, 1].map(sg => {
+  const V = BR.hi ? [300, 180] : [164, 100], WX = 11, WZ = sg => (sg < 0 ? 13 : 9.5), bow = (u, w, b = .24) => w * (b * u + (1 - b) * u * u * u), nets = [-1, 1].map(sg => {
     const [nx, nz] = V, pos = new Float32Array((nx + 1) * (nz + 1) * 3), nor = new Float32Array(pos.length), ix = new Uint32Array(nx * nz * 6); for (let j = 0, i = 0; j <= nz; j++) for (let k = 0; k <= nx; k++, i += 3) { pos[i] = bow(k / nx * 2 - 1, WX); pos[i + 1] = 1; pos[i + 2] = sg * bow(j / nz, WZ(sg), .12); nor[i + 1] = 1; }
     for (let j = 0, i = 0; j < nz; j++) for (let k = 0; k < nx; k++) { const a = j * (nx + 1) + k, b = a + 1, d = a + nx + 1, e = d + 1; const t = sg > 0 ? [a, d, b, b, d, e] : [a, b, d, b, e, d]; for (const v of t) ix[i++] = v; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex(new THREE.BufferAttribute(ix, 1));
@@ -61,7 +61,7 @@ else { bool f_ = vW.x > 1.5; vec3 c = f_ ? texture2D(uFl, vW.yz).rgb : texture2D
       BR.lean(L, S.brain_who > .5 ? 'm' : 'w'); L.focus(e); wayPath.back(BR.q, e, f); const lw = L.lw, k = L.k, mm = 1 / k / 1000, open = TRIP.own.n - (SETS.br_block.at || -99) < 9 ? smooth(-1.12, -1.5, lw) : 0;   // (no notch before the wall at its back stands)
       VIEW.foldsAt = TRIP.own.n;
       { const q = TRIP.last.q, w = smooth(-1.2, -1.9, lw); sky.quaternion.set(q[0], q[1], q[2], q[3]); uBack.value.set(1 - .52 * smooth(-1.1, -1.55, lw) - .34 * smooth(-1.6, -2.25, lw) - .11 * smooth(-2.25, -2.8, lw), .75 * w); sky.visible = !VIEW.ar; sky.scale.setScalar(GL.camera.far * .0225); }
-      U.uAt.value.set(f[0] / 1000, 0, mm, 0); U.uCut.value.set(open, Math.min(1, .12 * Math.pow(mm, 1.2)) * smooth(0, .3, open), 1.045 * (lw < -1.4 ? 66 : VIEW.brim || 0), 0); U.uNet.value = Math.min(1, 74 / (11 * mm)); { const n = nets[0].geometry, k = lw < -3.2 ? Math.round(V[1] * .3) : V[1]; n.setDrawRange(0, k * V[0] * 6); }   // (under the skin's level only its edge is seen)
+      U.uAt.value.set(f[0] / 1000, 0, mm, 0); U.uCut.value.set(open, Math.min(1, .12 * Math.pow(mm, 1.2)) * smooth(0, .3, open), 1.045 * (lw < -1.4 ? 66 : VIEW.brim || 0), 0); U.uNet.value = Math.min(1, 85 / (11 * mm)); { const n = nets[0].geometry, k = lw < -3.2 ? Math.round(V[1] * .3) : V[1]; n.setDrawRange(0, k * V[0] * 6); }   // (under the skin's level only its edge is seen)
       { const w = smooth(-1.25, -1.8, lw); U.uTint.value.set(1 - .06 * w, 1 - .17 * w, 1 - .23 * w); }   // (out of the hall's day into the lamp's light: the flesh keeps its warmth)
       U.uEye.value.set(f[0] / 1000, f[1] / 1000, f[2] / 1000, 1 / mm); { const l = i => Math.max(0, Math.log2(.03 * mm * 256 / P[i].w)); U.uLd.value.set(l(0), l(1), l(2), l(3)); } U.uFr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion)); notch.visible = open > .02; nets[1].visible = lw > -3.35;
     },
