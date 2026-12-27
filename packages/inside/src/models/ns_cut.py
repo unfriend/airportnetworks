@@ -5,7 +5,7 @@ Frame: micrometres, 0 the skin of the cell the way goes to, on the fold's upper 
   python ns_cut.py field            the large shape about the place, kept in $NS_WORK
   python ns_cut.py cut <k ..>       each plate's bare cut;   paint <k ..>: colour, height, light;   sheet: one picture of them;   pack: data/ns_cut.bin"""
 import os, sys, tempfile, io, json, gzip, struct
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', '..', '..', 'tools', 'forms')); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms')); sys.path.insert(0, HERE)
 from kit import *
 import numba as nb
 from scipy import ndimage
