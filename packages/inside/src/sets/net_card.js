@@ -14,7 +14,7 @@ const NETCARD = (() => {
   const globe = () => { const w = WINGS.on.get('globe'); return w && w.W; };
   const FACTS = {
     body: () => ({ scans: B.scans, cancer: B.cancer, male: B.male, organs: B.organs.length, links: B.links.length, less: B.links.filter(l => l[2] < 0).length }),
-    organ: () => ({ name: o => upper(who(o)), of, links: B.links.length, say: o => { const L = of(o), a = L.filter(l => l[1] > 0).map(l => low(who(l[0]))), b = L.filter(l => l[1] < 0).map(l => low(who(l[0]))); return [...(a.length ? [`Together with it (blue): ${list(a)}.`] : []), ...(b.length ? [`The other way (rose, broken): ${list(b)}.`] : [])]; } }),
+    organ: () => ({ name: o => upper(who(o)), of, links: B.links.length, say: o => { const L = of(o), a = L.filter(l => l[1] > 0).map(l => low(who(l[0]))), b = L.filter(l => l[1] < 0).map(l => low(who(l[0]))); return [...(a.length ? [`Together with it (blue): ${list(a)}.`] : []), ...(b.length ? [`The other way (red, dashed): ${list(b)}.`] : [])]; } }),
     cells: () => { const C = NETDATA.cells; let r = 0; for (let i = 0; i < C.links.length; i += 3) r = Math.max(r, Math.hypot(C.pts[2 * C.links[i]] - C.pts[2 * C.links[i + 1]], C.pts[2 * C.links[i] + 1] - C.pts[2 * C.links[i + 1] + 1])); return { cells: C.pts.length / 2, links: C.links.length / 3, side: C.tile, reach: Math.ceil(r) }; },
     routes: () => { const w = globe(); return w && w.net.facts(); }, vienna: () => { const w = globe(); return w && w.net.facts(); },
     map: () => NETPROT.facts(),

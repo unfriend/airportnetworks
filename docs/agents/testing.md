@@ -558,7 +558,7 @@ The docs' tools (`tools/docs/`, Node, no packages):
 a line each as it ends (`ok` or `FAIL` or `TIME`, its seconds, its last line, and for a failure its first error lines),
 then one table (test, result, seconds, last line) and the failures again; exit 1 when any failed or timed out. Flags:
 `--no-browser` (no Playwright: test-draw's, nets' `test.mjs` and `test-convert.mjs`'s browser parts skipped by their own
-`--no-browser`, test-bake and spatial's `layout.mjs --check` left out, said in the table), `--only a,b` (tests whose
+`--no-browser`, test-bake, spatial's `layout.mjs --check`, dive3's test-look and test-lens and inside's test-links and test-ride left out, said in the table), `--only a,b` (tests whose
 path holds a word: `--only packages/hello/`), `-j k` (k at a time, default 1), `--timeout s` (in place of each test's
 own: 300 s, 590 for the long ones), `--logs <dir>` (each test's whole output there), `--app <dir>` (test-bake's app:
 this checkout by default; hello needs release 350), `--list` (what runs and what is left out, and why; nothing runs),

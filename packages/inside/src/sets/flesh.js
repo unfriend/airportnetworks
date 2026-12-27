@@ -21,14 +21,15 @@ const FLESH = (() => {
     // (its things in the order it makes them, known by what they carry: iQ0 the other heads; iN0 the necks, the first is ours; iR2 its own rods; the threads of the others share one shape of 14)
     let necks = 0, back = 0; root.traverse(m => {
       const u = m.material && m.material.uniforms, g = m.geometry && m.geometry.attributes; if (!u) return; for (const k of ['uHaze', 'uSpot', 'uSpotR', 'uGlowH', 'uTone', 'uHero']) if (u[k]) U[k] = u[k]; if (u.uPt) pts.add(u.uPt);
-      if (m.isPoints || u.uLt || (u.uLine && !g.iB) || g.iQ0 || g.iR2 || (g.iN0 && necks++)) hide.push(m); if (m.at && m.max && !g.iN0 && !(g.iB2 && back++ < 2)) hide.push(m);
+      if (m.isPoints || u.uLt || (u.uLine && !g.iB) || g.iQ0 || g.iR2 || g.iS2 || (g.iA && g.aKind) || (g.iN0 && necks++)) hide.push(m); if (m.at && m.max && !g.iN0 && !(g.iB2 && back++ < 2)) hide.push(m);
       if (u.uPal) for (const c of u.uPal.value) if (c.x > 2.6 * c.z && c.y > .45 * c.x && c.x > c.y * 1.2) c.set(...FX.lin('#6b4a36').map(x => 2 * x));
       if (g.iB2 && u.uPal) ['#8a4433', '#94614a', '#7d5040'].forEach((h, i) => u.uPal.value[i].set(...FX.lin(h).map(x => 6.5 * x)));     // (the thick thread our motor stands on, whose light the giver keeps low)
     });
+    for (const m of hide) if (m.parent) m.parent.remove(m);     // (taken out, not only unseen: so no graphics program is made for them)
     const haze = U.uHaze || { value: new THREE.Vector4() }, spot = U.uSpot || { value: new THREE.Vector4() };
     set.update = (S, t) => {
       if (!L.put(S)) return; set.mood = air(mood); const near = smooth((-7.15 - L.lw) / .4), n9 = turns(t); S0.head_turns = n9; S0.head_mark = smooth((-7.3 - L.lw) / .25) * smooth((n9 - Math.floor(n9)) / .12); was(S0, t); { const k = smooth((-7.10 - L.lw) / .25); if (U.uTone) U.uTone.value.w = k; if (U.uHero) U.uHero.value = .6 + 1.3 * k; }     // (it comes as one of the many, in their colours, and only then has the light. The marks: where one bead of the thin thread stood before the pull, and where it stands now)
-      if (U.uGlowH) U.uGlowH.value = 0; haze.value.z = 60; haze.value.w = 61; haze.value.x = 9; spot.value.w = .60 - .45 * near; for (const m of hide) m.visible = false;
+      if (U.uGlowH) U.uGlowH.value = 0; haze.value.z = 60; haze.value.w = 61; haze.value.x = 9; spot.value.w = .60 - .45 * near;
       root.updateMatrix(); inner.copy(root.matrix); fitTo(wrap, _one, inner); const k1 = 1e-9 / L.w / U1;     // (k1: how much larger or smaller than it thinks it stands)
       for (const u of pts) for (const p of u.value) { v.set(p.x, p.y, p.z).applyMatrix4(wrap.matrix); v.multiplyScalar(L.k).applyQuaternion(L.g.quaternion).add(L.g.position); p.x = v.x; p.y = v.y; p.z = v.z; p.w /= k1 * k1; }
     };
@@ -44,7 +45,7 @@ const FLESH = (() => {
   // the air we ask for lies as far to the other side
   const PLAIN = { top: '#0e121b', low: '#090a0f', pool: '#2b3448' }, AIR = new Map(); let _bk = null;
   function air(m) {
-    const T = typeof GL !== 'undefined' && GL.sets && GL.sets.trip; if (!T || T.mood) return m; let n = 0; for (const k in GL.sets) { const s = GL.sets[k]; if (s.mood && s.group.visible) n += s.uA.value; }
+    const T = typeof GL !== 'undefined' && GL.sets && GL.sets.trip; if (!T || T.mood || T.uA.value < .01) return m; let n = 0; for (const k in GL.sets) { const s = GL.sets[k]; if (s.mood && s.group.visible) n += s.uA.value; }
     n = Math.max(.3, Math.round(n * 20) / 20); let a = AIR.get(m); if (!a) AIR.set(m, a = {}); if (a[n]) return a[n];
     const back = _bk || (_bk = (() => { const u = v => { v = Math.min(v, .985); const a = 6.2 * (1 - v), b = .5 - 1.7 * v; return (-b + Math.sqrt(b * b + .24 * a * v)) / (2 * a); }; return h => [1, 3, 5].map(i => u(parseInt(h.slice(i, i + 2), 16) / 255)); })()), show = c => { c = Math.max(c, 0); const q = 6.2 * c; return c * (q + .5) / (c * (q + 1.7) + .06); };
     const of = q => { const t = back(q.top), l = back(q.low), p = back(q.pool); return [t, l, p.map((v, i) => Math.max(0, v - .5 * (t[i] + l[i])))]; }, A = of(m), B = of(PLAIN), X = A.map((c, j) => c.map((v, i) => Math.max(0, v + (v - B[j][i]) / n)));

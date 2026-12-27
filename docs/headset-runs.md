@@ -8846,6 +8846,45 @@ is as small as a stamp from the seat.
 
 Up to about 390k an eye glass holds 90; both figures at 700k do not. The skin is drawn twice (248k), the organs (272k) and the brains (150k) in their full forms: each needs its lighter form in glass.
 
+**Lighter glass, the way out of the hall, and what the first ride really waits for** (`894af7c2`, 26 December, 21:27 to 21:34 UTC, 90 Hz; jobs `20261226-212719-ih4c` first rides, `20261226-212722-vtxa` whole rides, `20261226-212723-7wns` glass,
+`20261226-212725-43am` outdoors, `20261226-213133-2bd6` the way back; triangles for one eye):
+
+| place | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: |
+| both in glass, just switched; with the network | 11.11, 11.67 | 1 of 272, 14 of 261 (before: 105 of 170, 87 of 183) | 388k, 400k |
+| his liver, her brain, her chest with the network, in glass | 11.11, 11.11, 11.91 | 0 of 272, 0 of 271, 21 of 255 (longest 90 ms, just arrived) | 480k, 294k, 299k |
+| above the hall, the roof, the park, Vienna, Austria | 11.49, 11.11 each | 9 of 265 (just arrived), then 0 or 1 of 270 | 67k to 239k |
+
+The park stands above the roof now. **First rides with nothing in the browser's memory** still halt: in their first nine seconds 280 of 532 frames missed towards the nose (longest 308 ms), 211 of 594 towards the liver (208 ms), 186 of 613
+towards the heart (163 ms). The story's own work is 4 to 6 ms in every one of those frames; each halt follows a part's first drawing. It is the first link of its graphics program, 35 to 152 ms each on this headset (part 141), which a page
+cannot do beside the picture. The proof is the next job: with the programs known, whole rides miss 0 to 5 frames of 135 a slice (hall to synapse 32 s, back 22 s, hall to virus 35 s, virus to DNA through the hall 62 s; once 11, at -4.0). So the
+programs are to be linked while the view stands still in the hall, never during a ride.
+
+A fault no measurement had shown: from a place entered at once, *The hall* did nothing, because the way back up was the one the view stood on already and its new goal was forgotten. Mended with a test (`4f9b30e1`; 36 cases failed before).
+
+**Every way step by step, and pictures whose smaller copies were empty** (26 December, 21:45 to 22:32 UTC, 90 Hz; jobs `20261226-214527-2hkw`, `-214531-we4e`, `-214533-gdnk`, `-214535-dw53` the bodies, nose, brain and heart; `-220923-tvp1`
+the laboratory; `-221150-ymnl` the liver mended; `-221928-fa87` outdoors; `-222400-bfzl`, `-222401-8r00` first rides and bodies on `35bd1040`):
+
+- Standing still, 71 of 75 places (nose 13, brain 13, heart 14, liver 11, outdoors 12, bodies 12) missed at most 1 frame of about 140. The four others: the heart at -2.6 (3 of 127) and -3.6 (3 of 114, mean 13.2 ms, 280k triangles an eye), her
+  nose at -0.9 (2 of 132) and the globe entered at once (38 of 106, its first drawing).
+- **A fault only the headset has**: the nucleus was a black hole, the walls behind the DNA were flat facets with rectangles in them, and every surface of the liver lost its grain further off. Read back from the graphics card, the array pictures
+  (`TEXTURE_2D_ARRAY`: `d3 grain`, `nucleus grain`) had zeros in their smaller copies. The story makes these copies itself, a piece at a time, to spare the ride a halt of 26 ms. **`blitFramebuffer` into a layer of an array picture leaves zeros on
+  the Quest 3's driver, without an error**; flush, finish, new framebuffers and level limits change nothing. Plain pictures are right. What works: draw the copy into a plain picture and copy it over (`copyTexSubImage3D`), level for level the same
+  as `generateMipmap`. Mended in `sets/wings.js` (`sendPic`, `2b1dc8dc`). The rectangles were the headset's foveation: another resolution reads another copy.
+- Two wrong guesses on the way: half precision (the shader has none), and a script whose replacement matched nothing. Such a script must say how many places it changed.
+- First rides after a fresh copy, nine seconds each: nose 22 of 794 missed (47 ms), liver 148 of 649 (206 ms), heart 50 of 744 (126 ms), brain 75 of 741 (122 ms). Before: 280 of 532, 211 of 594, 186 of 613; the brain not measured.
+  Whether the headset had kept the nose's programs from earlier runs is not known.
+
+**First rides with the programs made ahead** (`ad00348a`, 26 December, 22:37 UTC, 90 Hz, straight after a fresh copy; job `20261226-223650-5f46`, eleven seconds each): the graphics programs of the wings are made one by one while one stands in the
+hall, and a ride waits where it is until those of its way are there.
+
+| first ride to | missed before | longest | missed now | longest on the way |
+| --- | ---: | ---: | ---: | ---: |
+| the liver | 148 of 649 | 206 ms | 23 of 957 | 29 ms |
+| the heart | 50 of 744 | 126 ms | 31 of 925 | 39 ms (115 while it still stood in the hall) |
+| the nose | 22 of 794 | 47 ms | 31 of 957 | 31 ms |
+| the brain | 75 of 741 | 122 ms | 16 of 979 | 89 ms (one frame, something drawn without having been sent) |
+
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
 
