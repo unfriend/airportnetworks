@@ -93,7 +93,7 @@ def arrive(at, X, Ra):
     L = np.array([put(at[s][r][j], np.array([0, .5, 0.])) for s in 'TNR' for r in at[s] if 0 < r < 45 and not (s == 'R' and r == 20) for j in (0, 2)]); TL = cKDTree(L); w = np.arange(1.2, 5.6, .3); D = np.array([T.query(p + h * w[:, None])[0].min() for h in H]); E = np.array([TL.query(p + h * w[:, None])[0].min() for h in H]); ok = np.where(E > 1.1, D, -1); i = int(np.argmax(ok)); say('pore', H[i].round(2), 'clear', D[i].round(2)); at['R'][19] = [(Rot.from_rotvec(np.array([.9, 1.3, -.5])).as_matrix() @ R @ FLIP, t + H[i] * 4.4)] * 3
 BEND = ((0., 0., -.006), (0., 0., .006)); RM = 38; COPY = ((5.2, -2.6, 3.0), (7.6, -4.0, 2.2), (9.6, -6.2, .4), (9.2, -9.4, -1.6), (12.0, -12.4, -3.4), (17.0, -13.0, -5.0), (21., -16., -8.))
 PAL = dict(zip('ABCDEFGHIJKL', ['#2f6d86', '#3b8397', '#3f8a84', '#4c6fa3', '#3a8f8b', '#35798f', '#5a72a6', '#4a8c9a', '#3f7a9a', '#4a8f94', '#5680ab', '#3f8086'])); CUTC = '#8fb6bd'
-SHIFT = .5      # (view units: how far right of the middle all of it stands in a headset, clear of the text)
+SHIFT = .5      # (view units: how far right of the middle all of it stood in a headset when its places were laid; since the scale hangs at the right it is .22, src/wings/liver.js SIDE, and the enzyme is laid open for that)
 def seat(unit): return np.array([-SHIFT, 1.556, 2.933]) * unit
 def named(P, unit, ax, ay):
     """of these places the one nearest to your eyes within a piece of the view (degrees to the right, up), when a unit is so many nm: where a name hangs"""
@@ -102,7 +102,7 @@ def opened(X, at, half=21., deep=.6):
     """which atoms are left out so that one sees in: a cone from every letter to where your eyes are, at the last stop and on the way there, and all that would hang over your head"""
     pts = np.array([put(at[s][r][k], np.array([0, y, 0.])) for s in 'TNR' for r in at[s] if -8 < r < (44 if s == 'R' else 52) for k, y in ((0, .35), (2, .95))]); t = np.tan(np.radians(half)); off = np.zeros(len(X), bool); S = X @ SEE; off |= (S[:, 2] > 5.2) | (np.linalg.norm(X - seat(2.), axis=1) < 2.7)
     for u, tt in ((2., t), (4.5, t * .8), (9., t * .7)):
-        e = seat(u); d = e - pts; l = np.linalg.norm(d, axis=1); d /= l[:, None]
+        e = seat(u) + np.array([.28, 0, 0]) * u; d = e - pts; l = np.linalg.norm(d, axis=1); d /= l[:, None]
         for q, a, L in zip(pts, d, l): v = X - q; h = v @ a; rad = np.linalg.norm(v - h[:, None] * a, axis=1); off |= (h > -deep) & (h < L + 3) & (rad < (h + deep) * tt + .32)
     return off
 def enzyme(X, R, C, A, at, h=.08, B=1.05):

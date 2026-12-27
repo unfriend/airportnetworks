@@ -19,7 +19,7 @@ const LIVER = yield* (function* () {
         if (!told) { told = true; D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of')); yield; }
         if (!DIVE.bg) { const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 }; const m = new THREE.Mesh(g, D3.mat('haze', { geo: g })); yield; while (D3.lean && D3.lean(m.material)) yield; m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; m.visible = false; if (D3.hook) D3.hook(m); root.add(DIVE.bg = m); yield; }
         let group; { const s = sets[k], b = s.build && s.build(K1, DIVE.F[k]); if (b && b.next) yield* b; else if (b === true) while (s.build(K1, DIVE.F[k]) === true) yield; s.stood = true; group = s.group; yield* diveLean(group, s.mats); }
-        up[k] = true; if (k === 'cell') worn(); if (k === 'liver') group.traverse(m => { m.renderOrder = 60; }); const uA = { value: 0 }; return { group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; if (turned[k]) group.quaternion.copy(turned[k]); }, update() {} };
+        up[k] = true; if (k === 'cell') worn(); if (k === 'liver') group.traverse(m => { m.renderOrder = 60; }); const uA = { value: 0 }; return { group, uA, prime: (sets[k] || {}).prime, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; if (turned[k]) group.quaternion.copy(turned[k]); }, update() {} };
       },
     };
   }
@@ -81,8 +81,8 @@ const LIVER = yield* (function* () {
     for (const k in NETS) if (lies[k]) lies[k].matrixWorldNeedsUpdate = true; light(N);
   }
   // the end of the way, from inside the nucleus on: ours (sets/mol_gene.js), in place of that story's thread, its helix and what stood round them. It hangs in the view itself, not in the turned root: level
-  // before a headset's wearer (and a little to the right there, SIDE, clear of the text), on a page tipped towards you, less and less, till you look on it from as high as there
-  const GENE = { mol_nuc: molNucSet, mol_fibre: molFibreSet, mol_gene: molGeneSet }, FROM_G = { mol_nuc: -5.4, mol_fibre: -6.2, mol_gene: -6.7 }, SIDE = .5, qg = new THREE.Quaternion(), pg = new THREE.Vector3();
+  // before a headset's wearer (and a little to the right there, SIDE, between the text and the scale), on a page tipped towards you, less and less, till you look on it from as high as there
+  const GENE = { mol_nuc: molNucSet, mol_fibre: molFibreSet, mol_gene: molGeneSet }, FROM_G = { mol_nuc: -5.4, mol_fibre: -6.2, mol_gene: -6.7 }, SIDE = .22, qg = new THREE.Quaternion(), pg = new THREE.Vector3();
   for (const k in GENE) { PARTS.push(k); S[k] = {}; on[k] = 0; um[k] = new THREE.Group(); um[k].matrixAutoUpdate = false; root.add(um[k]); give[k] = { prep: ms => GENE[k].prep(ms), bits: function* () { const s = yield* GENE[k].bits(K, Object.assign(hung(k, 1e-9), { xr: () => xrNow, turn: qg, eye: v => v.set(0, 0, xrNow ? 2.8 : 3.6).applyMatrix4(M.copy(lies[k].matrix).invert()) })); um[k].add(s.group); up[k] = s; return s; } }; }
   let xrNow = false;
   function gene(V) {
