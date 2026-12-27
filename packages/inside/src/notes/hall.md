@@ -88,3 +88,10 @@ view reads a few pictures and reckons little:
 - A house that was a pavilion inside and a white box outside, seen into through a window: a grey tray with two pegs.
 - A park of its own colour through the glass (pale, hazy, 19 dots a degree): the outdoors' own evening now, 25 dots a degree.
 - Ray-traced glass and floor for the page alone.
+
+## Still weak
+
+- The leaves' shade on the etched panes comes again every 9.6 m, and the trees behind the house are paler than those before it (they stand against the sun's side in the haze).
+- The birches and the lawn's sheet are lit once, for one evening: with `hall_glass` they only darken.
+- The outdoors' own shadow of the house on its meadow is that of a solid box; the house lets the sun through under its roof.
+- What the front glass gives back of the room is laid on the evening in a headset (no pane lies over the view), so posts have none of it.
