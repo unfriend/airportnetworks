@@ -170,8 +170,10 @@ const WINGS = (() => {
   const run = (w, q) => { if (!w.broke) try { w.W.drive(q); } catch (e) { w.broke = e; } };   // (what throws there would throw in every frame: seen to at the next step)
   // something of it went wrong: all of it is put away and said; the first time it is tried once more by itself, after that only when a person asks (again)
   function lose(w, e) { console.error(e); const m = String(e.message || e), n = (w.tries || 0) + 1; drop(w); w.tries = n; w.fail = m; clearTimeout(w.later); if (n < 2) w.later = setTimeout(() => { if (!LOAD.gone && w.fail === m) API.again(w.name); }, 2500); }
+  // (a picture on its way that is not wanted any more: what it had made for the copying goes too)
+  const quit = g => { if (g && g.return) try { g.return(); } catch (e) { /* in the middle of a strip */ } };
   function drop(w) {
-    if (w.apart) w.apart(); w.due = w.gifts = null; jobs.delete(w.name); for (const L of [SEND.q, SEND.ask, SEND.draw]) for (let i = L.length - 1; i >= 0; i--) if (L[i].wing === w.name) L.splice(i, 1);   // (nothing of it goes to the card any more)
+    if (w.apart) w.apart(); w.due = w.gifts = null; jobs.delete(w.name); for (const L of [SEND.q, SEND.ask, SEND.draw]) for (let i = L.length - 1; i >= 0; i--) if (L[i].wing === w.name) quit(L.splice(i, 1)[0]);   // (nothing of it goes to the card any more)
     w.broke = null; if (!w.W) { w.fail = ''; return; }
     // (userData.alt too: a second look that waits has its program already, and three.js keeps every material with a program, and all it hangs on, until it is disposed: 48 MB of the liver at every visit)
     const keep = new Set(), all = new Set(), eat = (root, into) => root.traverse(o => { if (o.geometry) into.add(o.geometry); for (const t of o.userData.pics || []) into.add(t); for (const m of [].concat(o.material || [], o.userData.alt || [])) { into.add(m); if (m.map) into.add(m.map); for (const k in m.uniforms || {}) { const v = (m.uniforms[k] || 0).value; if (v && v.isTexture) into.add(v); } } }), ids = w.parts.map(k => w.name + ':' + k);
@@ -241,7 +243,7 @@ const WINGS = (() => {
     },
     dispose() { LINKS.dispose(); makes.clear(); ownJob = null; for (const w of on.values()) { clearTimeout(w.later); clearTimeout(w.watch); try { drop(w); } catch (e) { console.warn(e); } }
       // (the story's dispose lets go what hangs in the scene. What went to the card by itself, ahead of its first drawing, three.js knows of no owner for: seven hundred lists of numbers, 20 MB, at every opening. All that is still in the list of what was sent goes here)
-      const own = new Set(), rest = new Set(); for (const x of SEND.seen) if (x && (x.isBufferAttribute || x.isInterleavedBuffer)) own.add(x); else if (x && x.isTexture) rest.add(x); for (const id in GL.sets) for (const g of GL.sets[id].prime || []) rest.add(g); GL.scene.traverse(o => { if (o.isInstancedMesh || o.isBatchedMesh) rest.add(o); }); shutSent(true); for (const x of rest) x.dispose(); try { shed(own); } catch (e) { console.warn(e); } on.clear(); list.length = 0; jobs.clear(); },
+      const own = new Set(), rest = new Set(); for (const x of SEND.seen) if (x && (x.isBufferAttribute || x.isInterleavedBuffer)) own.add(x); else if (x && x.isTexture) rest.add(x); for (const id in GL.sets) for (const g of GL.sets[id].prime || []) rest.add(g); GL.scene.traverse(o => { if (o.isInstancedMesh || o.isBatchedMesh) rest.add(o); }); SEND.q.splice(0).forEach(quit); shutSent(true); for (const x of rest) x.dispose(); try { shed(own); } catch (e) { console.warn(e); } for (const h of [SEND.put, SEND.put2]) if (h) h.geometry.dispose(); on.clear(); list.length = 0; jobs.clear(); },
   }, _d = [0, 0, 0];
   // (a place stands in the world as it is: the view is told in the world's own metres)
   function outdoors(w, S, V, dt) {
