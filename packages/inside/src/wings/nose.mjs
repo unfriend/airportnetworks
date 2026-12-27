@@ -2,8 +2,20 @@
 // differs is said here: each level's widths, and which moment of that story it stands still at (its marks: packages/infection/src/sets/way.js). The hairs go on beating.
 export default {
   organ: 'nose', giver: 'infection',
-  files: ['way', 'world', 'data', 'head', 'carpet', 'virus', 'cell', 'core', 'own:net_nose'],
+  files: ['way', 'world', 'data', 'own:plates', 'own:ns_cut', 'head', 'carpet', 'virus', 'cell', 'core', 'own:net_nose'],
   edits: [
+    // (the way goes to the upper side of the lower fold, under the middle one, not to the soft palate: 2.6 cm further forward, 1.1 up, 9 mm towards the side wall, which is where our cut lies (models/ns_cut.py, field). The head stays where it is)
+    ['world', 'SITE: [0.2500, 1.5230, 0]', 'SITE: [0.2240, 1.53370, -0.0090]'], ['head', 'SETS.head.world = { unit: .01, at: WORLD.SITE,', 'SETS.head.world = { unit: .01, at: [0.2500, 1.5230, 0],'],
+    // (its walls are open where our cut lies; its pictures hold, for what is near is ours; what drifts in the air goes before one comes near)
+    ['head', 'const U = { uPale:', 'const U = { uBite: HEAD_BITE, uPale:'], ['head', 'uPic0, uPic1, uPic2; uniform float uFine;', 'uPic0, uPic1, uPic2; uniform float uFine; uniform vec4 uBite;'],
+    ['head', '  { vec2 u0 = (vCm.xy - uPicB[0].xy)', '  if (uBite.z > 0.0 && vCm.z < -0.03 && length(vCm.xy - uBite.xy) < uBite.z) discard;\n  { vec2 u0 = (vCm.xy - uPicB[0].xy)'],
+    ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'if (L.lw > -1.5) HEAD_BITE.value.z = 0; fine.value = 1;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.15, -1.5)'],
+    // (its lawn's ground and cut face come in from the middle outwards, over ours, as one comes close to the cell; its hairs beat from further off. No pollen, no fluff: soot alone)
+    ['carpet', 'const U = { uW: v1(100),', 'const U = { uOurs: NS.OURS, uW: v1(100),'], ['carpet', 'uniform highp float uW, uBeat,', 'uniform highp float uOurs, uW, uBeat,'],
+    ['carpet', '  { float d = vC.y, x = vC.x; vec2 px', '  if (uOurs < 1e5 && length(vec2(vC.x - 1.0, vC.y * 0.7)) > uOurs * (1.0 + 0.12 * sin(vC.x * 0.9) * sin(vC.y * 0.7))) discard;\n  { float d = vC.y, x = vC.x; vec2 px'],
+    ['carpet', '  { vec2 p = vW.xz; vec4 cm', '  if (uOurs < 1e5 && length(vW.xz) > uOurs * (1.0 + 0.12 * sin(vW.x * 0.9) * sin(vW.z * 0.8))) discard;\n  { vec2 p = vW.xz; vec4 cm'],
+    ['carpet', 'U.uReach.value = w < 24', 'NS.OURS.value = w > 32 ? .01 : w < 11.5 ? 1e6 : 70 * Math.pow((32 - w) / 20.5, 2); U.uReach.value = w < 24'], ['carpet', '* (1 - sm(500, 1400, w)); slime.visible', '* (1 - sm(70, 190, w)); slime.visible'],
+    ['carpet', "stuck('hazel', 0, mk(3, 30, 95, .82, 1, 1)); stuck('alder', 1, mk(3, 60, 150, .8, .95, 1)); ", ''], ['carpet', "stuck('flake', 1, mk(6, 16, 110, .45, .9, .5).map(e => ({ ...e, a: .3 * Math.sin(e.a), c: .3 * Math.sin(e.c) }))); stuck('fibre', 1, mk(2, 40, 100, .75, 1, 1).map(e => ({ ...e, a: 0, b: .5 * Math.sin(e.b), c: .06 })));", ''],
     // (the figure's own cut head carries the same section, brought to its outline; round the palate it is left as it is (models/shell_open.py, STILL), so this one comes in there, inside four centimetres, and takes the rest once that fills the view)
     ['head', 'NOSE = [-7.5, .6, 0]', 'NOSE = [0, 0, 0]'], ['head', '34 * Math.pow(o, 1.25) * L.k', '(4.1 * Math.pow(o, .8) + 34 * Math.max(0, Math.min(1, (-1.2 - L.lw) / .3)) ** 2) * L.k'],
     ['cell', 'rods = [0, 1, 2].map(l => { const g = rodGeo(l); return add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) })); });', 'rods = []; for (const l of [0, 1, 2]) { const g = rodGeo(l); rods.push(add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) }))); }'],
@@ -38,14 +50,15 @@ export default {
   cuts: { carpet: ['roots', 'front', 'rim', 'hairs', 'half', 'disc', 'lipped'], cell: ['copies', 'mk', 'rodGeo', 'hookGeo', 'walkGeo', 'tube'] },
   sets: {
     head: { lw: [-.45, -.7, -3.2, -3.7], at: 150 },
-    carpet: { lw: [-2.2, -2.6, -12, -12], at: 160 },
+    ns_cut: { lw: [-1.5, -1.54, -5.05, -5.2], at: 160 },
+    carpet: { lw: [-3.3, -3.7, -12, -12], at: 160 },
     cell: { lw: [-4.6, -4.7, -12, -12], at: 203 },
     virus: { lw: [-5.72, -5.95, -12, -12], at: 202.95, fork: 'virus' },
     core: { lw: [-5.02, -5.22, -12, -12], at: 299.54, fork: 'nucleus' },
     net_map: { lw: [-4.3, -4.55, -6.3, -6.5], net: true, at: 203 },
     net_small: { lw: [-6.1, -6.35, -12, -12], net: true, at: 203, fork: 'nucleus' },
   },
-  site: 'WORLD.SITE',
+  site: '[0.2500, 1.5230, 0]',
   params(S, V, k) {
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
