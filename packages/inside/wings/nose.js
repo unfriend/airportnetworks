@@ -345,7 +345,7 @@ yield;const WORLD=(()=>{
  return q;
  }
  const face=(la,lo)=>{const F=frame(la,lo);return rows(into(F.E),into(F.N),into(F.U));};
- return{R,LAT,LON,HEADING,D,dir,face,rows,X,Y,Z,C:[0,-R,0],CHI:dir(41.98,-87.90).map((v,i)=>v*R-(i===1?R:0)),SITE:[0.2240,1.53370,-0.0090]};
+ return{R,LAT,LON,HEADING,D,dir,face,rows,X,Y,Z,C:[0,-R,0],CHI:dir(41.98,-87.90).map((v,i)=>v*R-(i===1?R:0)),SITE:[0.2240,1.533718881,-0.0090]};
 })();
 yield;const TRIP=(()=>{
  const S0=WORLD.SITE,at=(x,y,z=0)=>[S0[0]+x,S0[1]+y,S0[2]+z],UM=1e-6,NM=1e-9,{face,C,CHI}=WORLD;
@@ -410,7 +410,7 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
  const{THREE}=K,M=F.meta,P=M.plates,NN=M.net,v1=v=>({value:v}),D=Math.PI/180,stacks=o.stacks||[[0,P.length-1,2]],clear=new Set(o.clear||[0,1]);
  const tex=k=>{const t=new THREE.Texture(F.pics[k]);t.flipY=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;t.name=o.name+'/'+k;if(set.own)set.own(t);return t;};
  const net=step=>{const m=(NN-1)/step,I=new Uint32Array(m*m*6);let i=0;for(let y=0;y<m;y++)for(let x=0;x<m;x++){const a=(y*NN+x)*step,b=a+step,c=a+NN*step,d=c+step;I[i++]=a;I[i++]=c;I[i++]=b;I[i++]=b;I[i++]=c;I[i++]=d;}return new THREE.BufferAttribute(I,1);};
- const full=net(1);yield;const half=net(2);yield;const L3=P.map(p=>{const e=p.tilt*D,c=Math.cos(e),s=Math.sin(e);return new THREE.Matrix3().set(1,0,0,0,c,s,0,-s,c);}),U={uTurn:v1(new THREE.Matrix3()),uHaze:v1(new THREE.Vector4(...(o.haze||[.034,.0085,.0065,3.3]))),uSee:v1(new THREE.Vector4(1e9,1,0,0)),uOwn:v1(new THREE.Vector4(0,0,0,0))};
+ const full=net(1);yield;const half=net(2);yield;const wide=net(4);yield;const L3=P.map(p=>{const e=p.tilt*D,c=Math.cos(e),s=Math.sin(e);return new THREE.Matrix3().set(1,0,0,0,c,s,0,-s,c);}),U={uTurn:v1(new THREE.Matrix3()),uHaze:v1(new THREE.Vector4(...(o.haze||[.034,.0085,.0065,3.3]))),uSee:v1(new THREE.Vector4(1e9,1,0,0)),uOwn:v1(new THREE.Vector4(0,0,0,0))};
  const C=[],N=[];for(const p of P){C.push(tex('c'+p.k));yield;N.push(tex('n'+p.k));yield;}
  const all=[];for(const[first,last]of stacks)for(let i=first;i<=last;i++){
  const p=P[i],j=Math.max(i-1,first),kid=Math.min(i+1,last),g=new THREE.BufferGeometry(),h=F.arr('h'+p.k),pos=new Uint16Array(NN*NN*4);yield;
@@ -423,10 +423,10 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
  const m4=new THREE.Matrix4(),on=[];let at=0,mixed=1;
  return{all,U,C,N,L3,on,
  update(unit){
- for(const[first,last,round]of stacks){
+ for(const[first,last,round,calm]of stacks){
  let k=first;while(k<last&&P[k+1].w>unit*1.15)k++;
  const mix=k>first?sm(1.15,1.75,P[k].w/unit):1;if(first===0){at=k;mixed=mix;}
- for(let i=first;i<=last;i++){const e=all[i];e.visible=i<=k&&i>=k-round;if(!e.visible)continue;const u=e.material.uniforms;u.uK.value.z=i===k?mix:1;u.uLv.value.x=i<k?1:0;u.uLv.value.y=i===k&&k>first&&clear.has(i)&&unit>=5000?1:0;e.geometry.setIndex(i===k||(i===k-1&&mix<1)?full:half);}
+ for(let i=first;i<=last;i++){const e=all[i];e.visible=i<=k&&i>=k-round;if(!e.visible)continue;const u=e.material.uniforms;u.uK.value.z=i===k?mix:1;u.uLv.value.x=i<k?1:0;u.uLv.value.y=i===k&&k>first&&clear.has(i)&&unit>=5000?1:0;e.geometry.setIndex(calm?half:i===k||(i===k-1&&mix<1)?full:i<k-2?wide:half);}
  }
  L.g.updateMatrixWorld(true);m4.copy(set.group.matrixWorld).invert().multiply(L.g.matrixWorld);U.uTurn.value.setFromMatrix4(m4);{const t=U.uTurn.value.elements,s=Math.hypot(t[0],t[1],t[2])||1;for(let i=0;i<9;i++)t[i]/=s;}
  return[at,mixed];
@@ -440,7 +440,7 @@ yield;const NS={FILE:PLATES.file('ns_cut',"the nose's cut"),IN:-1.52,FULL:-1.86,
 SETS.ns_cut=inSlices(function*(K){const g=SETS.ns_cut.bits(K);if(late())yield;let r=g.next();if(late())yield;yield*(function*(){while(!r.done){if(late())yield;r=g.next();}})();if(late())yield;return r.value;});
 SETS.ns_cut.prep=()=>NS.FILE.prep();
 SETS.ns_cut.bits=function*(K){
- const near={value:0},set=K.newSet('ns_cut'),L=TRIP.level(set,SETS.ns_cut.world),F=NS.FILE.F,M=F.meta,last=M.plates.length-1,stack=[0,M.floor-1,2],Q=yield*PLATES.bits(K,set,L,F,{name:'ns_cut',ride:{uniforms:{uNigh:near},depth:'c1.z -= uNigh * c1.w;'},stacks:[stack,[M.floor,last,1]],clear:[0,M.floor],haze:[.105,.036,.030,3.6]}),U=Q.U,sm=PLATES.sm;
+ const near={value:0},set=K.newSet('ns_cut'),L=TRIP.level(set,SETS.ns_cut.world),F=NS.FILE.F,M=F.meta,last=M.plates.length-1,stack=[0,M.floor-1,2],Q=yield*PLATES.bits(K,set,L,F,{name:'ns_cut',ride:{uniforms:{uNigh:near},depth:'c1.z -= uNigh * c1.w;'},stacks:[stack,[M.floor,last,1,1]],clear:[0,M.floor],haze:[.105,.036,.030,3.6]}),U=Q.U,sm=PLATES.sm;
  set.prime=Q.all.map(e=>e.geometry);
  return Object.assign(set,{all:Q.all,anchors:{origin:[0,0,0]},labels:[],params:{trip_at:0},mood:NS.MOOD,U,
  update(S){

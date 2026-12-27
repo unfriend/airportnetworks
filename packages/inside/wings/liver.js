@@ -3202,7 +3202,7 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
  const{THREE}=K,M=F.meta,P=M.plates,NN=M.net,v1=v=>({value:v}),D=Math.PI/180,stacks=o.stacks||[[0,P.length-1,2]],clear=new Set(o.clear||[0,1]);
  const tex=k=>{const t=new THREE.Texture(F.pics[k]);t.flipY=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;t.name=o.name+'/'+k;if(set.own)set.own(t);return t;};
  const net=step=>{const m=(NN-1)/step,I=new Uint32Array(m*m*6);let i=0;for(let y=0;y<m;y++)for(let x=0;x<m;x++){const a=(y*NN+x)*step,b=a+step,c=a+NN*step,d=c+step;I[i++]=a;I[i++]=c;I[i++]=b;I[i++]=b;I[i++]=c;I[i++]=d;}return new THREE.BufferAttribute(I,1);};
- const full=net(1);yield;const half=net(2);yield;const L3=P.map(p=>{const e=p.tilt*D,c=Math.cos(e),s=Math.sin(e);return new THREE.Matrix3().set(1,0,0,0,c,s,0,-s,c);}),U={uTurn:v1(new THREE.Matrix3()),uHaze:v1(new THREE.Vector4(...(o.haze||[.034,.0085,.0065,3.3]))),uSee:v1(new THREE.Vector4(1e9,1,0,0)),uOwn:v1(new THREE.Vector4(0,0,0,0))};
+ const full=net(1);yield;const half=net(2);yield;const wide=net(4);yield;const L3=P.map(p=>{const e=p.tilt*D,c=Math.cos(e),s=Math.sin(e);return new THREE.Matrix3().set(1,0,0,0,c,s,0,-s,c);}),U={uTurn:v1(new THREE.Matrix3()),uHaze:v1(new THREE.Vector4(...(o.haze||[.034,.0085,.0065,3.3]))),uSee:v1(new THREE.Vector4(1e9,1,0,0)),uOwn:v1(new THREE.Vector4(0,0,0,0))};
  const C=[],N=[];for(const p of P){C.push(tex('c'+p.k));yield;N.push(tex('n'+p.k));yield;}
  const all=[];for(const[first,last]of stacks)for(let i=first;i<=last;i++){
  const p=P[i],j=Math.max(i-1,first),kid=Math.min(i+1,last),g=new THREE.BufferGeometry(),h=F.arr('h'+p.k),pos=new Uint16Array(NN*NN*4);yield;
@@ -3215,10 +3215,10 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
  const m4=new THREE.Matrix4(),on=[];let at=0,mixed=1;
  return{all,U,C,N,L3,on,
  update(unit){
- for(const[first,last,round]of stacks){
+ for(const[first,last,round,calm]of stacks){
  let k=first;while(k<last&&P[k+1].w>unit*1.15)k++;
  const mix=k>first?sm(1.15,1.75,P[k].w/unit):1;if(first===0){at=k;mixed=mix;}
- for(let i=first;i<=last;i++){const e=all[i];e.visible=i<=k&&i>=k-round;if(!e.visible)continue;const u=e.material.uniforms;u.uK.value.z=i===k?mix:1;u.uLv.value.x=i<k?1:0;u.uLv.value.y=i===k&&k>first&&clear.has(i)&&unit>=5000?1:0;e.geometry.setIndex(i===k||(i===k-1&&mix<1)?full:half);}
+ for(let i=first;i<=last;i++){const e=all[i];e.visible=i<=k&&i>=k-round;if(!e.visible)continue;const u=e.material.uniforms;u.uK.value.z=i===k?mix:1;u.uLv.value.x=i<k?1:0;u.uLv.value.y=i===k&&k>first&&clear.has(i)&&unit>=5000?1:0;e.geometry.setIndex(calm?half:i===k||(i===k-1&&mix<1)?full:i<k-2?wide:half);}
  }
  L.g.updateMatrixWorld(true);m4.copy(set.group.matrixWorld).invert().multiply(L.g.matrixWorld);U.uTurn.value.setFromMatrix4(m4);{const t=U.uTurn.value.elements,s=Math.hypot(t[0],t[1],t[2])||1;for(let i=0;i<9;i++)t[i]/=s;}
  return[at,mixed];
@@ -3308,9 +3308,9 @@ yield;const LIVER=yield*(function*(){
  function worn(){
  if(dressed||!up.cell||!up[CUT])return;const s=up[CUT].skin;OURS.uOurs.value=s.map;OURS.uOurB.value.copy(s.basis);OURS.uOurW.value=s.w;dressed=true;
  for(const m of sets.cell.mats)if(m.uniforms&&m.uniforms.uLids&&m.uniforms.uTone){
- const a=m.fragmentShader,b=a.replace(/(\n\s*d3Body\(s, L\);)/,`$1 if (uOurK > 0.0) { highp vec2 m = (vUv / vec2(0.25, 0.5) - vec2(0.4722, 0.4826)) * 34.0, b = m / vec2(12.37, 13.69); b *= b; float D = (1.0 - sqrt(sqrt(dot(b, b)))) * 13.0, t = 1.0 - clamp(D / 11.0, 0.0, 1.0), k = 1.0 - clamp(D / 4.5, 0.0, 1.0);
+ const a=m.fragmentShader,b=a.replace(/([;\n]\s*d3Body\(s, ?L\);)/,`$1\n if (uOurK > 0.0) { highp vec2 m = (vUv / vec2(0.25, 0.5) - vec2(0.4722, 0.4826)) * 34.0, b = m / vec2(12.37, 13.69); b *= b; float D = (1.0 - sqrt(sqrt(dot(b, b)))) * 13.0, t = 1.0 - clamp(D / 11.0, 0.0, 1.0), k = 1.0 - clamp(D / 4.5, 0.0, 1.0);
 highp vec3 P = vec3(${OWN} + (uOurT > 0.5 ? -m.y : m.x), 1.4 * smoothstep(0.0, 6.0, D) - 0.5 - 2.3 * t * t - 2.5 * (1.0 - sqrt(max(1.0 - k * k, 0.0))), uOurT > 0.5 ? m.x : m.y) * uOurB; vec3 c = texture(uOurs, vec2(P.x / uOurW + 0.5, 0.5 - P.y / uOurW)).rgb; s.glow = mix(s.glow, c * c * 1.55, uOurK); s.alb *= 1.0 - uOurK; s.wet *= 1.0 - 0.7 * uOurK; }`);
- if(a===b)throw Error('the liver: the skin of the cell has moved its line');m.fragmentShader=b.replace('void main() {','uniform sampler2D uOurs; uniform highp mat3 uOurB; uniform highp float uOurW; uniform float uOurK, uOurT;\nvoid main() {');Object.assign(m.uniforms,OURS);m.needsUpdate=true;
+ if(a===b)throw Error('the liver: the skin of the cell has moved its line');m.fragmentShader=b.replace(/void main\(\) ?\{/,'uniform sampler2D uOurs; uniform highp mat3 uOurB; uniform highp float uOurW; uniform float uOurK, uOurT;\n$&');Object.assign(m.uniforms,OURS);m.needsUpdate=true;
  }
  }
  function tissue(V,Z){
@@ -3348,7 +3348,7 @@ highp vec3 P = vec3(${OWN} + (uOurT > 0.5 ? -m.y : m.x), 1.4 * smoothstep(0.0, 6
  U.uPx.value=K.U.uPx.value*u;G.az=az;G.xr=xr;G.ar=DIVE.ar;G.linear=FX.u.uFin.value<.5;
  G.near=GL.camera.near/u;G.far=GL.camera.far/u;D3.apply(Z,V.t,G);
  let any=false;DIVE_CHAIN.forEach((k,i)=>{const l=sets[k],x=up[k]&&k!=='lobule'&&!(k==='liver'&&V.lw<CUTS.UNDER&&up[CUT])&&!(k==='cell'&&up[CUT]&&V.lw>CUTS.OWN)&&Z<LOG(2*u)+FROM&&diveOn(i,Z),c=Math.pow(10,l.L-Z);on[k]=x?1:0;l.group.scale.setScalar(c);l.f=c;if(l.mats)divePx(l,c*u);if(x){any=true;l.group.visible=true;l.update(P,V.t);(turned[k]=turned[k]||new THREE.Quaternion()).copy(l.group.quaternion);}});
- nets(V,Z);tissue(V,Z);if(on[CUT]){any=true;for(const m of sets.liver.mats)m.depthWrite=false;}
+ nets(V,Z);tissue(V,Z);if(on[CUT]){any=any||V.lw<CUTS.UNDER;for(const m of sets.liver.mats)m.depthWrite=false;}
  if(DIVE.bg)DIVE.bg.visible=any&&!DIVE.ar;if(up.around){AROUND.apply(Z);on.around=AROUND.group.visible?1:0;}
  }
  const FROM=-1.52;
