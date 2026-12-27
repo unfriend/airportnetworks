@@ -1,0 +1,12 @@
+// The hall as it stands behind the brain: six views from where one looks at it (lw -1.1), for the soft picture that goes on behind the folds once the hall itself is gone
+// (sets/br_fold.js, "the hall behind"). Again after the hall has changed:   node br_hall.mjs <folder> && python br_hall.py <folder>
+import fs from 'node:fs'; import { start } from '../../../../tools/story/page.mjs';
+const dir = process.argv[2], N = 512, app = await start(), pg = await app.page('inside', { w: N, h: N, scale: 1, bare: true, lens: 0, headset: '' }); fs.mkdirSync(dir, { recursive: true });
+await pg.put('__b', k => ({
+  go: () => { if (APP.mode !== 'explore') APP.enterExplore(); X.look = 'open'; BODY.open = 1; BODY.glass = 0; bodyStand('w.brain', -1.1); return 1; }, step: () => { k.draw(null, .03); return WINGS.busy('w.brain', -1.1); },
+  view: async i => { k.draw(null, .001); const D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][i], c = new THREE.PerspectiveCamera(90, 1, .05, 4000), G = GL.camera; for (const n in GL.sets) if (n !== 'hall') GL.sets[n].group.visible = false; if (GL.sets.trip) GL.sets.trip.group.visible = false;
+    c.position.setFromMatrixPosition(G.matrixWorld); c.up.set(0, i === 2 ? 0 : i === 3 ? 0 : 1, i === 2 ? 1 : i === 3 ? -1 : 0); c.lookAt(c.position.x + D[0], c.position.y + D[1], c.position.z + D[2]); c.updateMatrixWorld(); HOST.renderer.setRenderTarget(null); HOST.renderer.render(GL.scene, c);
+    const bl = await new Promise(f => HOST.renderer.domElement.toBlob(f, 'image/png')), u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let j = 0; j < u.length; j += 32768) s += String.fromCharCode.apply(null, u.subarray(j, j + 32768)); return { png: btoa(s), q: Array.from(TRIP.last.q), m: Array.from(c.matrixWorld.elements) }; } }));
+await pg.p.evaluate(() => window.__b.go()); const t0 = Date.now(); let calm = 0; while (Date.now() - t0 < 120000 && calm < 8) { calm = await pg.p.evaluate(() => window.__b.step()) ? 0 : calm + 1; await new Promise(r => setTimeout(r, 20)); }
+const o = []; for (let i = 0; i < 6; i++) { const r = await pg.p.evaluate(i => window.__b.view(i), i); fs.writeFileSync(`${dir}/${i}.png`, Buffer.from(r.png, 'base64')); o.push({ q: r.q, m: r.m }); } fs.writeFileSync(`${dir}/views.json`, JSON.stringify(o));
+if (pg.errors.length) console.log('ERRORS', pg.errors.slice(0, 3).map(String).join('\n')); await app.end(); process.exit(0);
