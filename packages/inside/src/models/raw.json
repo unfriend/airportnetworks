@@ -1,0 +1,8 @@
+{
+  "about": "The raw files our model scripts fetch by themselves (tools/forms/kit.py, fetch): each address, in small letters and without .gz, with the sha256 of the file unzipped.",
+  "files": {
+    "https://files.rcsb.org/download/5oik.cif": "2bcc1d12505004ab2119d0d2de68bcf9e08eb5a1b604728ae7eaab3bb342a5b6",
+    "https://files.rcsb.org/download/355d.cif": "3ece94f6336cca257dad896539980b1582425dc0f8d05c65fef7c678fe12696d",
+    "https://files.rcsb.org/download/5c4j.cif": "5b9825d1ee8a3fed77c320247228eebd2d79d0ac1fd87a7fd7c972f738d3409a"
+  }
+}
