@@ -158,7 +158,15 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     // (it is made while a picture runs: a part a turn, not all of it in one)
     ['SETS.world = K => {', 'SETS.world = function* (K) {'],
     ["W = ARCS.make(LG.make(K, set)),", "W = ARCS.make(yield* rest(LG.make(K, set))),"],
-    ['const earth = EARTH(W), ports = PORTS(W), routes = ROUTES(W), planes = PLANES(W), life = LIFE(W),', 'const earth = EARTH(yield* rest(W)), ports = PORTS(yield* rest(W)), routes = ROUTES(yield* rest(W)), planes = PLANES(yield* rest(W)), life = LIFE(yield* rest(W)),'],
+    ['const earth = EARTH(W), ports = PORTS(W), routes = ROUTES(W), planes = PLANES(W), life = LIFE(W),', 'const earth = EARTH(yield* balls(W)), ports = PORTS(yield* rest(W)), routes = ROUTES(yield* rest(W)), planes = PLANES(yield* rest(W)), life = LIFE(yield* rest(W)),'],
+    // (each part's turn to prepare by itself, and the longest of their pieces in two; which airports a closure cuts off, worked out a step a turn before the airports are made)
+    ['SETS.world.prep = ms => LG.prep(ms) && ARCS.prep(Math.min(ms || 10, 12)) && [PORTS, ROUTES, PLANES, LIFE].every(p => p.prep(Math.min(ms || 10, 12)));',
+      'let shutsOf = null; const PARTS = [LG, ARCS, PORTS, ROUTES, PLANES, LIFE, { prep: () => (shutsOf = shutsOf || NETGL.shuts()).next().done }]; SETS.world.prep = ms => { if (PARTS.length && PARTS[0].prep(Math.min(ms || 10, 12))) PARTS.shift(); return !PARTS.length; };'],
+    ['ms => { D.jets = JETS.make(PAGE); D.hero = JETS.hero(PAGE); D.air', 'ms => { D.jets = JETS.make(PAGE); return true; }, ms => { D.hero = JETS.hero(PAGE); D.air'],
+    ['const a = cuts(rnd), b = cuts(tgt); for (let i = 0; i < N; i++) { d[at(i) + 2]', 'yield; const a = cuts(rnd); yield; const b = cuts(tgt); yield; for (let i = 0; i < N; i++) { d[at(i) + 2]'],
+    ['LOST.tgt[q + 1] = lost(m); }', 'LOST.tgt[q + 1] = lost(m); yield; }'],
+    ['  function prep() {\n    const { N, rndFlag } = NET, rnd', '  function prep() { for (const _ of shuts()); }\n  function* shuts() {\n    if (base) return; const { N, rndFlag } = NET, rnd'],
+    ['closed, prep, cuts, rows,', 'closed, prep, shuts, cuts, rows,'],
     ['W.xr = !!(r.xr && r.xr.isPresenting);', 'W.xr = WING.xr;'],
     ['opens(cam);', ''],
     // (in a headset its planes and ships had one size, made for a ball one holds; ours grows till it fills the room, and they were debris three hundred kilometres long: points of light on fine arcs, a few
@@ -168,7 +176,8 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     ['X.uSmall.value = W.xr ? 0.75 :', 'X.uSmall.value = W.xr ? Math.min(.75, Math.max(.05, .22 * near)) :'],
     // (the thinned ground, src/models/globe.mjs, comes zipped; a headset's sheet of clouds with half the triangles)
     ["take('ground.bin', r => r.arrayBuffer().then(b => { L.ground = b; }));", "take('ground.bin', r => r.arrayBuffer().then(async b => { L.ground = new Uint8Array(b)[0] === 0x1f ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }));"],
-    ['sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);', 'sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 16);'],
+    ['sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);', 'sg = W.balls[0];'],
+    ['new THREE.Mesh(new THREE.IcosahedronGeometry(1, PAGE ? 20 : 14), air)', 'new THREE.Mesh(W.balls[1], air)'],
     // (the mountains sink on the way down)
     ['attribute float aH; varying vec3 vP, vV; varying float vH;', 'attribute float aH; uniform float uRelief; varying vec3 vP, vV; varying float vH;'],
     ['vec3 p = position; float h = aH;', 'vec3 p = position; float h = aH * uRelief;'],
@@ -202,7 +211,16 @@ export function viennaProgram(slim, pick) {
   return `// The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3\n${slim(read('outside.js'))}${MINE('meadow|grove|weather|clear|around|outside_sh')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
 }
 // ---- the wing `globe`: the airports' living Earth and its network
-const WING = `const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };\nfunction* rest(x) { yield; return x; }\n`;
+const WING = `const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };\nfunction* rest(x) { yield; return x; }
+// the sheet of clouds and the shell of air (IcosahedronGeometry, as three.js makes it), a face of its twenty a turn: whole, the two held a headset's picture up for fifty milliseconds
+function* balls(W) {
+  const t = (1 + Math.sqrt(5)) / 2, V = [-1, t, 0, 1, t, 0, -1, -t, 0, 1, -t, 0, 0, -1, t, 0, 1, t, 0, -1, -t, 0, 1, -t, t, 0, -1, t, 0, 1, -t, 0, -1, -t, 0, 1], I = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]; W.balls = [];
+  for (const n of LG.PAGE ? [40, 20] : [16, 14]) {
+    const g = new THREE.BufferGeometry(), P = new Float32Array(180 * (n + 1) * (n + 1)); for (let f = 0; f < 20; f++) { const o = new THREE.PolyhedronGeometry(V, I.slice(3 * f, 3 * f + 3), 1, n); P.set(o.attributes.position.array, f * P.length / 20); yield; }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); W.balls.push(g);
+  }
+  return W;
+}\n`;
 export function globeProgram(slim, pick) {
   let t = own('airports3d', '--sets'); t = edit(t, EDITS.globe).replace(/^[\s\S]*?HOST\.register\('airports3d', function \(HOST\) \{\n'use strict';\n/, '').replace(/\/\/ what the harness asks of the program[\s\S]*$/, '');
   t = without(t, /^function makeKit\(/m, '}').replace(/^const GL = \{\};$/m, ''); t = t.replace(/^const pkgUrl = .*$/m, "const fileUrl = f => HOST.pkgUrl(/(^|\\/)data\\/ground\\.bin$/.test(f) ? 'inside' : KEY, f.replace(/ground\\.bin$/, 'globe.bin'));").replace(/(?<![.\w])pkgUrl\b/g, 'fileUrl').replace(/^const K = makeKit\(THREE\);$/m, 'const K = makeKit(THREE);');

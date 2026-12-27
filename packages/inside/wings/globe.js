@@ -76,6 +76,15 @@ yield;const OUTSIDE=(()=>{
 })();
 yield;const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };
 function* rest(x) { yield; return x; }
+// the sheet of clouds and the shell of air (IcosahedronGeometry, as three.js makes it), a face of its twenty a turn: whole, the two held a headset's picture up for fifty milliseconds
+function* balls(W) {
+  const t = (1 + Math.sqrt(5)) / 2, V = [-1, t, 0, 1, t, 0, -1, -t, 0, 1, -t, 0, 0, -1, t, 0, 1, t, 0, -1, -t, 0, 1, -t, t, 0, -1, t, 0, 1, -t, 0, -1, -t, 0, 1], I = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]; W.balls = [];
+  for (const n of LG.PAGE ? [40, 20] : [16, 14]) {
+    const g = new THREE.BufferGeometry(), P = new Float32Array(180 * (n + 1) * (n + 1)); for (let f = 0; f < 20; f++) { const o = new THREE.PolyhedronGeometry(V, I.slice(3 * f, 3 * f + 3), 1, n); P.set(o.attributes.position.array, f * P.length / 20); yield; }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); W.balls.push(g);
+  }
+  return W;
+}
 yield;const D2R=Math.PI/180;
 const $=s=>document.querySelector(s);
 const fmt=n=>Math.round(n).toLocaleString('en-US');
@@ -1113,7 +1122,7 @@ gl_FragColor = vec4(finish(c), uA);
  const surf=PAGE?surfPage(0):surfLean();
  const ground=new THREE.Mesh(L.mesh||new THREE.SphereGeometry(1,128,64),surf);ground.name='ground';ground.renderOrder=0;group.add(ground);
  if(near){group.add(near.mesh(surfPage(1)));W.near=near;}
- const ST=LG.SMALL?10:24,C0=1.0068,CT=0.0092,sg=new THREE.IcosahedronGeometry(1,PAGE?40:16);
+ const ST=LG.SMALL?10:24,C0=1.0068,CT=0.0092,sg=W.balls[0];
  const cloudPage=()=>mat('clouds',{
  defines:{FACE:LG.F.toFixed(1),FAR:(Math.log2(LG.F)-5.6).toFixed(2),STEPS:ST,C0:C0.toFixed(6),CT:CT.toFixed(6)},
  more:{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor},
@@ -1228,7 +1237,7 @@ vec3 L = col * day * a * (1.0 + 2.6 * pow(s, 6.0)) + vec3(0.010, 0.022, 0.050) *
 float al = clamp(a * day * 0.55, 0.0, 1.0);
 gl_FragColor = vec4(film(dimmed(L * 1.15) * (vec3(1.0) - uGain * vec3(0.55, 0.45, 0.0) * (1.0 - smoothstep(-0.12, 0.30, mu)))), al) * uA;
 }`});
- const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(1,PAGE?20:14),air);shell.name='air';shell.renderOrder=5;group.add(shell);
+ const shell=new THREE.Mesh(W.balls[1],air);shell.name='air';shell.renderOrder=5;group.add(shell);
  const moon=()=>{const s=U.uSun.value;MOON.value.set(-0.77*s.x-0.64*s.z,0.15-1.5*s.y,0.64*s.x-0.77*s.z).normalize();};
  return{group,ground,clouds,shell,surf,near,look(r,cam){if(near)near.look(r,cam);},update(S){UM.value=S.world_wcomm;moon();clouds.visible=S.world_cloud>0.003;shell.visible=W.dist>1.0;}};
 };
@@ -1282,11 +1291,12 @@ yield;const NETGL=(()=>{
  const rows=()=>two||(two={rnd:NET.rnd.slice().sort((a,b)=>h1(a)-h1(b)),tgt:[0,25,50,75].reduce((o,q)=>o.concat(apart(NET.btwOrd.slice(q,q+25))),[])});
  const lost=shut=>{let n=0;for(let e=0;e<NET.E;e++)if(shut[NET.eu[e]]||shut[NET.ev[e]])n++;return n/NET.E;};
  const LOST={rnd:0,tgt:[0,0,0,0,0]};
- function prep(){
- const{N,rndFlag}=NET,rnd=rows().rnd,d=base=new Uint8Array(4*4*WIDE*Math.ceil(N/WIDE)),tgt=rows().tgt,at=i=>16*i,m=new Uint8Array(N);
+ function prep(){for(const _ of shuts());}
+ function*shuts(){
+ if(base)return;const{N,rndFlag}=NET,rnd=rows().rnd,d=base=new Uint8Array(4*4*WIDE*Math.ceil(N/WIDE)),tgt=rows().tgt,at=i=>16*i,m=new Uint8Array(N);
  rnd.forEach((i,k)=>{d[at(i)]=k+1;});tgt.forEach((i,k)=>{d[at(i)+1]=k+1;});
- const a=cuts(rnd),b=cuts(tgt);for(let i=0;i<N;i++){d[at(i)+2]=a[i];d[at(i)+3]=b[i];d[at(i)+10]=d[at(i)+14]=255;}
- for(let q=0;q<4;q++){for(let k=25*q;k<25*q+25;k++)m[tgt[k]]=1;shares(m,(i,v)=>{d[at(i)+4+q]=v;});LOST.tgt[q+1]=lost(m);}
+ yield;const a=cuts(rnd);yield;const b=cuts(tgt);yield;for(let i=0;i<N;i++){d[at(i)+2]=a[i];d[at(i)+3]=b[i];d[at(i)+10]=d[at(i)+14]=255;}
+ for(let q=0;q<4;q++){for(let k=25*q;k<25*q+25;k++)m[tgt[k]]=1;shares(m,(i,v)=>{d[at(i)+4+q]=v;});LOST.tgt[q+1]=lost(m);yield;}
  shares(rndFlag,(i,v)=>{d[at(i)+15]=v;});LOST.rnd=lost(rndFlag);
  }
  function stateOf(W){
@@ -1372,7 +1382,7 @@ vec3 g = p - v * (b - sqrt(q)), k = cloudAt(g); float l = dot(textureLod(tCol, g
 return mix(mix(l, 0.30, smoothstep(0.49, 0.53, textureLod(tDat, g, 2.0).b)), 0.95, smoothstep(0.08, 0.60, cloudy(textureLod(tSky, k, 2.0).b, k)));
 }
 `;
- return{make,update,look,closed,prep,cuts,rows,ROW,COLD,GLSL,h1};
+ return{make,update,look,closed,prep,shuts,cuts,rows,ROW,COLD,GLSL,h1};
 })();
 const ROUTES=W=>{
  const{NET}=AIRNET,{COLD}=NETGL,{PAGE,mat}=W,D=ROUTES.D,NU=NETGL.make(W),group=new THREE.Group();
@@ -2268,7 +2278,7 @@ yield;const PLANES=(()=>{
  return true;
  }
  const STEPS=[
- ms=>{D.jets=JETS.make(PAGE);D.hero=JETS.hero(PAGE);D.air=ARCS.make({});return true;},
+ ms=>{D.jets=JETS.make(PAGE);return true;},ms=>{D.hero=JETS.hero(PAGE);D.air=ARCS.make({});return true;},
  ms=>{
  const fan=FANS.reduce((n,[c])=>n+NET.deg[NET.index.get(c)],0);D.rows=COUNT+fan+3;
  D.data=new Float32Array(D.rows*COLS*4);D.calc=new Float32Array(D.rows*6);D.cell=new Float32Array(6*G*G);D.took=new Uint8Array(NET.E);D.got=[0,0,0];return true;
@@ -3508,7 +3518,7 @@ gl_FragColor = vec4(c * uA * (1.0 - 0.6 * uDim), 0.0);
 SETS.world=function*(K){
  const set=K.newSet('world'),W=ARCS.make(yield*rest(LG.make(K,set))),{NET}=AIRNET,{clamp}=K;
  W.H={deg:0,btw:0};
- const earth=EARTH(yield*rest(W)),ports=PORTS(yield*rest(W)),routes=ROUTES(yield*rest(W)),planes=PLANES(yield*rest(W)),life=LIFE(yield*rest(W)),parts=[earth,ports,routes,planes,life];
+ const earth=EARTH(yield*balls(W)),ports=PORTS(yield*rest(W)),routes=ROUTES(yield*rest(W)),planes=PLANES(yield*rest(W)),life=LIFE(yield*rest(W)),parts=[earth,ports,routes,planes,life];
  for(const p of parts)set.group.add(p.group);
  W.eye=new THREE.Vector3(3,0,0);W.dist=3;W.xr=false;W.lean=2;const _seat=new THREE.Vector3();
  const _m=new THREE.Matrix4(),_m3=new THREE.Matrix3(),probe=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3)),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));
@@ -3553,7 +3563,6 @@ SETS.world=function*(K){
  controls:[],
  });
 };
-SETS.world.prep=ms=>LG.prep(ms)&&ARCS.prep(Math.min(ms||10,12))&&[PORTS,ROUTES,PLANES,LIFE].every(p=>p.prep(Math.min(ms||10,12)));
 function globeShows(p,c,r){
  r=r||1;
  const dx=p[0]-c.x,dy=p[1]-c.y,dz=p[2]-c.z,d=Math.hypot(dx,dy,dz);
