@@ -1,6 +1,6 @@
 """What only the glass figures show of the insides, both bodies: the organs whole and light (the opened body's are held behind its wall, its lungs have fallen back: right to look into, wrong to look
 through), the vessels of the trunk as fine trees, the bones of the trunk as an outline. -> data/organs_glass.bin
-And of the opened figures the organs that come forward whole when one goes up to them, finer (lungs, stomach, spleen, womb). -> data/organs_whole.bin
+And of the opened figures the organs that come forward whole when one goes up to them, finer and with their ends. -> data/organs_whole_w.bin, organs_whole_m.bin
   node tools/forms/python.mjs packages/inside/src/models/organs_glass.py [w | m]     (after organs.py has kept the bowels' shapes; with one letter only that body is made anew; --lines: vessels and bones alone)
 Organs, the trunk's vessels, pelvis: Human Reference Atlas, united female and male v1.10 (CC BY 4.0, HuBMAP). Stomach, gullet, ribs, spine, breastbone, collar and shoulder bones: BodyParts3D 4.0 (CC BY 4.0,
 (c) The Database Center for Life Science), fitted to both by fit.json. The bowels' course and the vessels of neck, arms and legs: ours, along the bones the skin's set stands on (data/shell.bin). A place of the frame all the organs are made in goes into the figure as organs.py's do."""
@@ -34,37 +34,79 @@ def whole(k):
     s = S.Body(k); w, A, L = s.w, s.A, s.L; bp = lambda n: [(q[0], boned(k, q[1]), q[2]) for q in s.B.parts(n)]
     def add(name, L_, grow, close=0, blur=1.0, kind='soft'):
         G = grid(L_, S.H, 6, close, False, blur); b = L.box(G.lo - 9, G.hi + 9); s.put(name, b, G(L.xyz(b)) - grow, kind)
-    for q, side, lobe in (('RU', 'R', 'upper'), ('RM', 'R', 'middle'), ('RL', 'R', 'lower'), ('LU', 'L', 'upper'), ('LL', 'L', 'lower')): add('lung' + q, A.parts(f'_lungs/.*({side}_lung|lungs_{side})_{lobe}_lobe/', 'hilum'), 1.5, 4.0, 1.4)
+    [s.put(n, b, d.copy()) for n, (b, d) in S.kept(k, 'lungs', lambda: S.LU.lungs(s)).items()]
     add('liver', A.parts('_liver/', 'ligament'), 2.0, 2.5, 1.4); add('gall', A.parts('gallbladder', 'duct'), 2.6, 1.5); add('spleen', A.parts('_spleen/', 'artery|vein'), 1.5, 2.0); add('pancreas', A.parts('_pancreas/', 'duct'), 1.0, 1.5)
     add('airway', A.parts('_trachea$|carina|main_bronchus|lobar_bronchus'), .3, 2.5, 1.0, 'hard'); add('airwaytop', A.parts('cricoid|thyroid_cartilage'), .9, 0, .8, 'hard')
     for n in ('kidneyL', 'kidneyR', 'bladder', 'duo', 'uterus', 'tubes', 'ovaries', 'prostate', 'gullet', 'heart', 'stomach'):
         q = f'{WORK}/g_{n}_{k}.pkl'
         if os.path.exists(q): b, d = pickle.load(open(q, 'rb')); s.put(n, b, d - dict(kidneyL=.5, kidneyR=.5, bladder=2.0, duo=2.0, uterus=3.0, tubes=1.2, ovaries=.8, prostate=1.0, gullet=1.0, heart=.6, stomach=5.0)[n], 'hard' if n == 'heart' else 'soft')
-    b, d, C, r = pickle.load(open(f'{WORK}/colon_{k}.pkl', 'rb')); s.put('colon', b, d); s.cl = {'colon': np.column_stack([C[:, :3], r])}; b, d = pickle.load(open(f'{WORK}/loops_{k}.pkl', 'rb')); s.put('gut', b, d); s.cl['gut'] = np.column_stack([along(pickle.load(open(f'{WORK}/gut_{k}.pkl', 'rb')), 1.0)[:, :3]])
-    s.full = {'stomach': lone(s), **{n: s.O[n] for n in ('uterus', 'tubes', 'ovaries') if n in s.O}}; soft = [n for n in s.O if s.at[n] == 'soft']; hard = s.union([n for n in s.O if s.at[n] == 'hard']); d1 = np.full(L.n, 60, F); d2 = d1.copy(); own = np.full(L.n, -1, np.int16)
+    b, d, C, r = pickle.load(open(f'{WORK}/colon_{k}.pkl', 'rb')); s.put('colon', b, d); s.cl = {'colon': np.column_stack([C[:, :3], r])}; b, d = pickle.load(open(f'{WORK}/loops_{k}.pkl', 'rb')); s.put('gut', b, d); s.cl['gut'] = np.column_stack([along(pickle.load(open(f'{WORK}/gut_{k}.pkl', 'rb')), 1.0)[:, :3]]); s.gutr = 9.4 if w else 10.4
+    s.full = {**{n: s.O[n] for n in s.O if s.at[n] == 'soft' and n not in ('duo', 'gullet', 'liver', 'gall')}, 'stomach': lone(s), 'tags': pickle.load(open(f'{WORK}/tags_{k}.pkl', 'rb'))}; soft = [n for n in s.O if s.at[n] == 'soft']; hard = s.union([n for n in s.O if s.at[n] == 'hard']); d1 = np.full(L.n, 60, F); d2 = d1.copy(); own = np.full(L.n, -1, np.int16)
     for i, n in enumerate(soft): b, d = s.O[n]; e = d1[b]; f = d2[b]; o = own[b]; c = d < e; f[c] = e[c]; o[c] = i; e[c] = d[c]; c2 = ~c & (d < f); f[c2] = d[c2]; d1[b] = e; d2[b] = f; own[b] = o
     X = L.xyz(); cave = s.skin(X) + 9.0 + 5.0 * smoothstep(*((1110, 1170) if w else (1240, 1310)), X[..., 1])   # (skin, fat and the ribs' cage)
     for i, n in enumerate(soft): b, d = s.O[n]; other = np.where(own[b] == i, d2[b], d1[b]); f = smax(d, (d - other) / 2 + .4, 2.5); f = smax(f, -hard[b] + .8, 1.5); s.O[n] = (b, smax(f, cave[b], 8.0).astype(F))
     return s
-CLOSE = dict(lungRU=2400, lungRM=1500, lungRL=2400, lungLU=3000, lungLL=2400, airway=1100, airwaytop=700, stomach=6000, spleen=2800, uterus=2600, tubes=2200, ovaries=900)   # (those that come forward and that their neighbours had pressed or torn: finer; the lungs on their windpipe, the womb with its tubes and ovaries)
+CLOSE = dict(lungRU=3000, lungRM=2200, lungRL=2600, lungLU=3800, lungLL=2800, airway=4200, stomach=14000, spleen=2600, pancreas=2800, kidneyL=2200, kidneyR=2200, gut=26000, colon=15000, tags=4000, bladder=1800, uterus=3000, ovaries=900, prostate=1300)   # (those that come forward, where their neighbours had pressed or torn them: finer, and with their ends: the lungs on their windpipe, the stomach with gullet and duodenum, the womb with tubes and ligaments)
+HOST = {'airway': 'lungs', 'ovaries': 'uterus', 'tags': 'colon'}
+def swept(X, L_, near=40.0):
+    """Distances to a soft tube along a line (rows x y z radius), joined smoothly; the line comes 1 mm apart."""
+    d, i = cKDTree(L_[:, :3]).query(X.reshape(-1, 3), distance_upper_bound=near, workers=3); i = np.minimum(i, len(L_) - 1); return np.where(np.isfinite(d), d - L_[i, 3], near).reshape(X.shape[:-1]).astype(F)
+def bend(P, sm=9): q = along(np.asarray(P, float), 1.0); q = np.column_stack([ndi.gaussian_filter1d(q[:, i], sm, mode='nearest') for i in range(4)]); return along(q, 1.0)
+def with_ends(s, b, d):
+    """The stomach with a piece of the gullet and the first bend of the bowel, both cut clean across: one looks into them. s.ends: how far a place lies from either (to colour them)."""
+    (short, long), z, mid = S.curves(s); L = s.L; X = L.xyz(b); sd = lambda p: (lambda m: float(X[..., 2][m].mean()) if m.any() else 0.0)((d < 0) & (np.hypot(X[..., 0] - p[0], X[..., 1] - p[1]) < 9)); a, p = short[0], short[-1]; ina, inp = a + norm(mid - a) * 13, p + norm(mid - p) * 16; za, zp = sd(ina), sd(inp)
+    lo = np.minimum(X.reshape(-1, 3).min(0), [p[0] - 62, p[1] - 118, zp - 50]); hi = np.maximum(X.reshape(-1, 3).max(0), [a[0] + 10, a[1] + 92, za + 20]); g = L.grid(b, d); b2 = L.box(lo, hi); Y = L.xyz(b2); d2 = g(Y); inside = np.ones(d2.shape, bool)
+    for q, sl in enumerate(b2): c = np.arange(sl.start, sl.stop); m = (c >= b[q].start + 1) & (c < b[q].stop - 1); inside &= m.reshape([-1 if i == q else 1 for i in range(3)])
+    d2 = np.where(inside, d2, 30.0).astype(F); g_ = bend([(ina[0], ina[1], za, 13), (a[0] - 4, a[1] + 14, za - 3, 11), (a[0] - 12, a[1] + 42, za - 9, 9.6), (a[0] - 17, a[1] + 78, za - 14, 9.6)]); u_ = bend([(inp[0], inp[1], zp, 14), (p[0] - 6, p[1] + 3, zp - 3, 10.5), (p[0] - 26, p[1] + 9, zp - 10, 14), (p[0] - 44, p[1] - 8, zp - 18, 13.5), (p[0] - 47, p[1] - 48, zp - 24, 13), (p[0] - 34, p[1] - 84, zp - 24, 12.5), (p[0] + 2, p[1] - 98, zp - 20, 12.5), (p[0] + 34, p[1] - 96, zp - 14, 12)]); no = Noise(29); f = np.full(d2.shape, 60.0, F)
+    for q, tuck in ((g_, .9), (u_, 1.1)):
+        i = np.arange(len(q)); q = q.copy(); q[:, 3] += tuck * no.fbm(np.column_stack([i / 9.0, 0 * i, 0 * i + tuck]).astype(F), 1.0, 2) - (1.3 * np.abs(np.sin(i / 5.2)) ** 3 if q is not g_ and tuck > 1 else 0); t = norm(q[-1, :3] - q[-6, :3]); e = swept(Y, q); cut = ((Y - q[-1, :3].astype(F)) @ t.astype(F)); e = smax(e, cut + 1.0, .8); th = np.arctan2(*[((Y - q[-1, :3].astype(F)) @ v.astype(F)) for v in (lambda u: (u, np.cross(t, u)))(norm(np.cross(t, [.3, .2, 1.0])))]); bore = swept(Y, np.column_stack([q[-26:, :3], np.maximum(q[-26:, 3] - 3.6, 2)])) + 1.5 * np.sin(5 * th + 1) * smoothstep(3, 8, np.linalg.norm(Y - q[-1, :3].astype(F), axis=-1) + 3); f = np.minimum(f, e); d2 = smin(d2, e, 8.0); d2 = np.maximum(d2, np.where(cut > -24, -bore, -30))
+    s.ends = L.grid(b2, f.astype(F)), g_, u_; return b2, d2.astype(F)
+def adnexa(s, tris=5200):
+    """What hangs on the womb: its two tubes, thin at the womb and wide at the far end, where a crown of fringes opens over the ovary; the ovary's cord, the round cord cut short in front, and the thin fold of lining in which all of it hangs. -> [(paint's name, skin)]"""
+    V = lambda n: (lambda b, d: s.L.xyz(b)[d < 0])(*s.O[n]); U, O_ = V('uterus'), V('ovaries'); no = Noise(83); R = rng(31); out = []; yb, yt = U[:, 1].min(), U[:, 1].max(); mx = np.median(U[:, 0]); top = U[U[:, 1] > yt - .5 * (yt - yb)]
+    for sg in (1, -1):
+        c = top[np.argsort(-sg * top[:, 0])[:30]].mean(0) - [sg * 2.5, 0, 0]; o = O_[(O_[:, 0] - mx) * sg > 0]; oc = o.mean(0); r_ = np.ptp(o, axis=0).max() / 2; A_ = np.array([sg, 1.0, 1.0])
+        q = np.array([[*c, 2.4], [*(c + A_ * [10, 3, 2]), 2.0], [*(c * .55 + oc * .45 + A_ * [0, 13, 4]), 2.4], [*(oc + A_ * [-2, r_ + 11, 5]), 3.8], [*(oc + A_ * [r_ + 9, r_ * .7 + 6, 7]), 4.9], [*(oc + A_ * [r_ + 12, -4, 11]), 5.0], [*(oc + A_ * [r_ + 4, -r_ * .55 - 3, 14]), 5.6]]); L_ = bend(q, 7); i = np.arange(len(L_)); wig = smoothstep(.12, .4, i / len(L_)) * smoothstep(1.0, .86, i / len(L_)); L_[:, 1] += 2.6 * np.sin(i / 5.6) * wig; L_[:, 2] += 1.8 * np.cos(i / 6.7) * wig; L_[:, 3] += .5 * np.sin(i / 3.1) * wig
+        tb = tube(L_[::2, :3], L_[::2, 3], sides=12, caps=False); fr = [tb]; e, t = L_[-1, :3], norm(L_[-1, :3] - L_[-7, :3]); u = norm(np.cross(t, [0, 0, 1.0])); v = np.cross(t, u)
+        for ring, (n, l0, l1, open_) in enumerate(((11, 11, 19, 1.25), (8, 7, 12, .6))):
+            for a in range(n):
+                th = 2 * np.pi * (a + .5 * ring + R.normal() * .12) / n; o_ = np.cos(th) * u + np.sin(th) * v; l = R.uniform(l0, l1) * (1.5 if ring == 0 and a == 0 else 1); w = np.linspace(0, 1, 9)[:, None]; curl = R.normal(size=3) * 2.4; P = e - t * 2.5 + o_ * (4.6 - 1.6 * ring) + (t * (l * .75) * w + o_ * l * open_ * .62 * w ** 1.6 + curl * w ** 2 - t * l * .30 * w ** 3); rr = np.interp(w[:, 0], [0, .25, .7, 1], [1.9, 2.1, 1.5, .5]); f_ = tube(P, rr, sides=6, caps=True); fr.append(f_)
+        out.append(('tubes', join(fr)))
+        n = len(L_); k = np.linspace(0, .90 * n, 34).astype(int); T_ = L_[k, :3] - [0, 1, 0] * 1; side = U[np.abs(U[:, 1] - (yb + .42 * (yt - yb))) < 4]; low = np.array([np.max(side[:, 0] * sg) * sg - sg * 3, yb + .42 * (yt - yb), side[:, 2].mean()]); far_ = oc + A_ * [r_ + 3, -r_ - 5, -4]; w = np.linspace(0, 1, 34)[:, None]; B_ = low * (1 - w) + far_ * w + np.array([0, -9.0, 0]) * np.sin(np.pi * w ** .8); m = 13; g = np.linspace(0, 1, m)[:, None, None]; P = T_[None] * (1 - g) + B_[None] * g; P[..., 2] += (-5.0 * smoothstep(0, .25, g[..., 0]) - 7.0 * np.sin(np.pi * g[..., 0] * .9) + 1.5 * np.sin(k / 6.0)[None] * g[..., 0]); nz = np.zeros_like(P); nz[..., 2] = 1; th = .55; F_ = np.concatenate([P + nz * th, P - nz * th]).reshape(-1, 3); T = []
+        for q_, f_ in ((0, 1), (1, -1)):
+            for a in range(m - 1): x = (q_ * m + a) * 34 + np.arange(33); T += [np.column_stack([x, x + 34, x + 1])[:, ::f_], np.column_stack([x + 1, x + 34, x + 35])[:, ::f_]]
+        T = np.concatenate(T); z_ = np.cross(F_[T[:33, 1]] - F_[T[:33, 0]], F_[T[:33, 2]] - F_[T[:33, 0]])[:, 2].mean(); out.append(('lining', Mesh(F_.astype(F), T if z_ > 0 else T[:, ::-1])))
+        med = oc - A_ * [r_ * .8, 0, 0]; C_ = lambda P, sm=5, sides=8: (lambda q: tube(q[::2, :3], q[::2, 3], sides=sides, caps=True))(bend(P, sm)); out.append(('tubes', join([C_([(*(c + A_ * [-3, -11, -2]), 2.2), (*(c * .5 + med * .5 + [0, -8, -3]), 1.6), (*med, 2.0)]), C_([(*(c + A_ * [-4, -5, 5]), 2.4), (*(c + A_ * [10, -11, 13]), 1.9), (*(c + A_ * [22, -23, 18]), 1.4), (*(c + A_ * [30, -38, 17]), .7)]), C_([(*(oc + A_ * [r_ * .8, 2, 0]), 2.2), (*(oc + A_ * [r_ + 9, 7, -5]), 1.7), (*(oc + A_ * [r_ + 16, 17, -10]), .8)])])))
+    return out
+def roots(s, n):
+    """A kidney's stalk, cut short: vein, artery and the ureter on its way down. -> [(paint's name, skin)]"""
+    b, d = s.O[n]; X = s.L.xyz(b)[d < 0]; sg = 1 if n[-1] == 'L' else -1; c = X.mean(0); w = X[np.abs(X[:, 1] - c[1]) < 12]; h = w[np.argsort(sg * w[:, 0])[:40]].mean(0) + [sg * 5, 0, 0]; A_ = np.array([sg, 1, 1]); C_ = lambda P: (lambda q: tube(q[::2, :3], q[::2, 3], sides=9, caps=True))(bend(P, 5)); q = lambda *a: [(*(h + A_ * p[:3]), p[3]) for p in a]
+    return [('cava', C_(q((6, 2, 4, 4), (-10, 5, 7, 5), (-32, 9, 9, 5.4)))), ('aorta', C_(q((6, 5, -2, 2.6), (-10, 9, -3, 3.2), (-33, 14, -4, 3.6)))), ('lining', C_(q((8, -4, -1, 6), (-4, -9, 0, 4), (-9, -26, 1, 2.6), (-7, -58, 3, 2.3), (-12, -92, 3, 2.3))))]
 def organs(k, s, SHARES):
-    if SHARES is CLOSE: s.O.update(s.full)   # (the stomach is another body's, and its neighbours here have carved it hollow; the bowel lies on the womb: alone each has its own whole shape)
+    near = SHARES is CLOSE; extra = []
+    if near:   # (the stomach is another body's, and its neighbours here have carved it hollow; the bowel lies on the womb: alone each has its own whole shape)
+        s.O.update(s.full); b, d = s.O['stomach']; S.curves(s); s.O['stomach'] = with_ends(s, b, S.folded(s, b, d)); extra = [('uterus', *q) for q in (adnexa(s) if s.w else [])] + [('kidneys', *q) for n in ('kidneyL', 'kidneyR') for q in roots(s, n)] + [('gut', 'mesentery', simplify(S.mesentery(s), 6000))]
     no = Noise(61); GUT = s.cl['gut']; span = 72.0; many = np.ceil(len(GUT) / span) + 1; out = []; N_ = list(PAINT)
-    for n in SHARES:
-        if n not in s.O or s.O[n][1].min() >= 0: continue
-        b, d = s.O[n]; m = skinned(s, n, d, b, SHARES[n]); host = ({'airway': 'lungs', 'airwaytop': 'lungs', 'tubes': 'uterus', 'ovaries': 'uterus'} if SHARES is CLOSE else {}).get(n)
-        if n == 'gut': m = round_the_bowel(m, GUT, span, many, (-10, 985, 0) if s.w else (4, 1120, 10))
+    lobes = Scene([skinned(s, n, d, b, 2500) for n, (b, d) in s.full.items() if n.startswith('lung')]) if near else None   # (lobes shade each other: that is what draws a fissure)
+    for n, host, m in [(n, None, None) for n in SHARES] + [(n, h, m) for h, n, m in extra]:
+        if m is None:
+            if n not in s.O or s.O[n][1].min() >= 0: continue
+            b, d = s.O[n]; m = S.LU.windpipe(s, SHARES[n]) if near and n == 'airway' else skinned(s, n, d, b, SHARES[n]); host = HOST.get(n) if near else None
+        if n == 'gut': m = round_the_bowel(m, GUT, span, many, (-10, 985, 0) if s.w else (4, 1120, -40))
         if n == 'colon': C = s.cl['colon']; e1, e2 = S.turned(C); _, i = cKDTree(C[:, :3]).query(m.pos); v = m.pos - C[i, :3]; th = np.arctan2((v * e2[i]).sum(1), (v * e1[i]).sum(1)) - S.front_angle(C, e1, e2)[i]; m.set(band=np.exp(-(np.sin(1.5 * th) / .16) ** 2))
-        tint(m, n, no, s); bake(m, Scene([m]), SOFTBOX, rays=48, reach=45, soft=.14, thick=paint_of(n)['thin'], eps=.35, key_rays=12); [even(m, a, 1) for a in ('ao', 'key', 'thin')]
-        q = paint_of(n); j = max((i for i, a in enumerate(N_) if n.startswith(a)), key=lambda i: len(N_[i])); m.set(kind=np.column_stack([np.full(len(m.pos), KEYS.index(host) if host else q['k']), np.full(len(m.pos), j), np.full(len(m.pos), 255), m.at['ao'] * 255])); m.at.setdefault('uv', np.zeros((len(m.pos), 2), F)); out.append(Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))
+        tint(m, n, no, s)
+        if hasattr(m, 'ring'): m.at['col'] = (np.where(m.ring[:, None] < -.5, lin('#6e2a2a'), lin('#b4685a') + (lin('#e4dcce') - lin('#b4685a')) * smoothstep(-.3, .6, m.ring)[:, None]) * (.85 + .15 * m.at['col'] / m.at['col'].mean(0))).astype(F)
+        if near and n == 'stomach': f, g_, u_ = s.ends; w = smoothstep(9, -1, f(m.pos))[:, None] * .55; up = smoothstep(g_[14, 1] - 4, g_[14, 1] + 10, m.pos[:, 1])[:, None]; m.at['col'] = (m.at['col'] * (1 - w) + (lin('#b4665a') * up + lin('#d58c82') * (1 - up)) * w).astype(F)
+        bake(m, lobes if near and n.startswith('lung') else Scene([m]), SOFTBOX, rays=48, reach=45, soft=.14, thick=paint_of(n)['thin'], eps=.35, key_rays=12); [even(m, a, 1) for a in ('ao', 'key', 'thin')]
+        q = paint_of(n); j = max((i for i, a in enumerate(N_) if n.startswith(a)), key=lambda i: len(N_[i])); m.set(kind=np.column_stack([np.full(len(m.pos), KEYS.index(host) if host else q['k']), np.full(len(m.pos), j), np.full(len(m.pos), 255), m.at['ao'] * 255])); m.at.setdefault('uv', np.zeros((len(m.pos), 2), F)); stomach = m if n == 'stomach' else stomach if out else None; out.append(Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))
     if SHARES is CLOSE: out = [cache_order(placed(k, m)) for m in out]
     if SHARES is CLOSE:   # (the stomach's vessels; then where each organ's triangles begin)
-        M = S.front_of(s.L, s.union(['stomach'], 9.0)); q = S.arcades(s, M, lambda p: np.ones(len(p), bool), rng(12)); L_ = []
+        q = laid(S.arcades(s, lambda p: np.ones(len(p), bool), rng(12)), {'stomach': stomach}); L_ = []
         for kind in ('art', 'vein'):
-            t = [tube(e[:, :3], e[:, 3], sides=5 if r[0] > .7 else 3, caps=False) for p, r, a, b in q if a == kind and len(p) > 4 for e in [along(np.column_stack([p, r]), 4.0 if r[0] > .7 else 6.5)] if len(e) > 1]; m = join(t); tint(m, kind, no, s); m.at['col'] = (m.at['col'] * .6 + lin('#c9786a') * .4).astype(F); one = np.ones(len(m.pos), F); m.set(ao=one, key=one * .9, thin=one * .3, uv=np.zeros((len(m.pos), 2), F), kind=np.column_stack([np.full(len(m.pos), KEYS.index('stomach')), np.full(len(m.pos), N_.index(kind)), one * 255, one * 255])); L_.append(cache_order(placed(k, Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))))
-        out += L_; at, n0 = {}, 0; out.sort(key=lambda m: int(m.at['kind'][0, 0]))
-        for m in out: a = at.setdefault(KEYS[int(m.at['kind'][0, 0])], [n0 * 3, 0]); a[1] += len(m.idx) * 3; n0 += len(m.idx)
-        m = join(out); print(k, 'close', at, 'corners', len(m.pos), flush=True); return m, at
+            t = [tube(e[:, :3], e[:, 3], sides=6 if r[0] > .7 else 4, caps=False) for p, r, a, b in q if a == kind and len(p) > 4 for e in [along(np.column_stack([p, r]), 2.6)] if len(e) > 1]; m = join(t); tint(m, kind, no, s); m.at['col'] = (m.at['col'] * .8 + lin('#c9786a') * .2).astype(F); one = np.ones(len(m.pos), F); m.set(ao=one, key=one * .9, thin=one * .3, uv=np.zeros((len(m.pos), 2), F), kind=np.column_stack([np.full(len(m.pos), KEYS.index('stomach')), np.full(len(m.pos), N_.index(kind)), one * 255, one * 255])); L_.append(cache_order(placed(k, Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))))
+        out += L_; at, box, n0 = {}, {}, 0; out.sort(key=lambda m: int(m.at['kind'][0, 0]))
+        for m in out: a = at.setdefault(KEYS[int(m.at['kind'][0, 0])], [n0 * 3, 0]); a[1] += len(m.idx) * 3; n0 += len(m.idx); y = np.array([m.pos.min(0), m.pos.max(0)]); w_ = box.setdefault(KEYS[int(m.at['kind'][0, 0])], y); w_[0] = np.minimum(w_[0], y[0]); w_[1] = np.maximum(w_[1], y[1])
+        m = join(out); print(k, 'close', at, 'corners', len(m.pos), flush=True); return m, {q: dict(at=a, lo=box[q][0].round(1).tolist(), hi=box[q][1].round(1).tolist()) for q, a in at.items()}, float(many)
     m = placed(k, join(out)); print(k, 'organs', len(m.idx), 'corners', len(m.pos), flush=True); return cache_order(m), float(many)
 class Long:
     """The long bones of a figure's arms and legs (data/shell.bin), and its skull: at(name, side, share of its height) -> its middle there, mm in the figure."""
@@ -132,6 +174,9 @@ def limbs(k, B, end):
         # two veins that lie under the skin: up the inner side of the leg from the ankle to the groin; up the outer side of the arm
         X = lambda x, y=0, z=0: V(s * x, y, z); c = lambda n, f: B.at(n, s, f); line([c('tibia', .04) + X(-26, 0, 10), c('tibia', .4) + X(-34, 0, -2), c('tibia', .85) + X(-42, 0, -18), c('femur', .1) + X(-48, 0, -12), c('femur', .45) + X(-46, 0, 14), c('femur', .74) + X(-30, 0, 34), c('femur', .88) + X(-24, 0, 30)], 1.6, 2.6, 1, 8); line([c('radius', .1) + X(12, 0, 0), c('radius', .55) + X(16, 0, 10), c('humerus', .06) + X(18, 0, 16), c('humerus', .5) + X(18, 0, 20), c('humerus', .85) + X(4, 0, 30), end[1]['arm', s][-1] * .35 + (c('humerus', .93) + X(-20, 0, 18)) * .65], 1.4, 2.2, 1, 6)
     return out
+def banded(m, step=20.0):
+    """Its triangles from the top down, in bands: while the glass comes down a figure only the bands over its line are drawn (all the rest pressed flat into the line would lie round head and neck as a disc of red threads). -> the skin, [height of the first band's top, a band's height, triangles' corners down to each band's end]"""
+    y = m.pos[:, 1][m.idx].max(1); y0 = float(y.max()); b = np.floor((y0 - y) / step).astype(int); o = np.argsort(b, kind='stable'); t = m.idx[o]; _, first = np.unique(t.ravel(), return_index=True); seq = t.ravel()[np.sort(first)]; to = np.zeros(len(m.pos), int); to[seq] = np.arange(len(seq)); q = Mesh(m.pos[seq], to[t], m.nrm[seq]); q.at = {a: v[seq] for a, v in m.at.items()}; return q, [round(y0, 1), step, (np.cumsum(np.bincount(b)) * 3).tolist()]
 def build(k):
     A, P3 = Atlas(k), Parts3D(); B = Long(k); out = {}; T = []; end = []; mx = home(k, np.array([[0, 1200., 0]]))[0, 0]
     for i, (rx, n) in enumerate(((ART, 3400), (VEIN, 2700))):
@@ -157,6 +202,6 @@ if __name__ == '__main__':
     for k in 'wm':   # (each body's parts are kept: one letter alone is quick)
         p = f'{WORK}/clear_{k}.pkl'
         if k in who or not os.path.exists(p[:-4] + '_all.pkl'): o, many, close = pickle.load(open(p, 'rb')) if '--lines' in sys.argv else (lambda s: organs(k, s, SHARES) + (organs(k, s, CLOSE),))(whole(k)); pickle.dump((o, many, close), open(p, 'wb'), 4); q = build(k); q['organs_' + k] = o; pickle.dump((q, many), open(p[:-4] + '_all.pkl', 'wb'), 4)
-        q, meta[k] = (lambda a: (a[0], dict(many=a[1])))(pickle.load(open(p[:-4] + '_all.pkl', 'rb'))); M.update(q); near[k] = pickle.load(open(p, 'rb'))[2]
-    film(data_file(__file__, 'organs_whole'), meshes={'close_' + k: near[k][0] for k in 'wm'}, meta={'from': meta['from'], **{k: near[k][1] for k in 'wm'}}, order=lambda m: m)
+        q, meta[k] = (lambda a: (a[0], dict(many=a[1])))(pickle.load(open(p[:-4] + '_all.pkl', 'rb'))); q = {a: banded(m) for a, m in q.items()}; meta[k]['bands'] = [q[a + k][1] for a in ('organs_', 'tree_', 'bones_')]; M.update({a: m for a, (m, _) in q.items()}); near[k] = pickle.load(open(p, 'rb'))[2]
+    for k in 'wm': film(data_file(__file__, 'organs_whole_' + k), meshes={'close': near[k][0]}, meta={'from': meta['from'], 'many': near[k][2], 'at': near[k][1]}, order=lambda m: m)   # (a file a body: one goes up to one of them)
     film(data_file(__file__, 'organs_glass'), meshes=M, meta=meta, order=lambda m: m)
