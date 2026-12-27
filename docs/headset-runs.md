@@ -8945,6 +8945,10 @@ arrival: the hall in glass 8 of 84 (longest 38.9 ms), her heart at -.8 7 of 85 (
 closed: 153,000 an eye, 0 missed. Seen only there: the whole liver out of focus behind the cut piece has torn edges; the heart's net of cells ends at a flat board; a tag's words lie under the scale board. The liver's rows at -3.05
 make a fingerprint (mended in fb94f4ca, not yet seen there).
 
+**The very first visit, every graphics program new to the headset** (27 December, 05:44 UTC, `ded242d8`, VR, 90 Hz; job `20261227-054425-joa0`): the story stands after about 20 s, 10.4 s of them the 130 programs behind the
+loading card, no halt over 0.3 s in it, no error. Then straight into the nose and the liver (14 s each): 11.3 ms on average, 23 of 1,238 and 24 of 1,239 frames missed, the longest 78 and 77 ms, both one program of the new
+tissue whose list was not made again yet (`fb94f4ca`); without them the longest is 28 and 43 ms.
+
 **In AR for the first time** (26 December, 23:54 UTC, `d3230142`, 90 Hz, eleven places; job `20261226-235229-w40b`): 0 to 3 missed of about 98, but 6 of 89 in glass (66 ms) and 11 of 89 at her heart (133 ms, its first drawing). The figures stand well
 in a real room. Two faults: seen from the park (2.0) the hall is an open pit without a roof, and at the synapse (-6.4) there are cracks between the cells through which the room would show (in VR they are dark red).
 
