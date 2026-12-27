@@ -71,7 +71,7 @@ def hers(p, seed=4):
         for i in range(n):
             m = -np.pi + 2 * np.pi * (i + .5 + rg.uniform(-.38, .38)) / n; a = at(m) + rg.uniform(*first); b = a + rg.uniform(*long) if long else end + rg.uniform(*last); w = W * rg.uniform(.65, 1.45); wav = .085 * np.cos(m) ** 2 + .030
             L.append([m, a, b, w, H * rg.uniform(.7, 1.3), wav * rg.uniform(.7, 1.3), rg.uniform(3.0, 3.6), m * 1.5 + rg.normal(0, .35), rg.choice([-1, 1]) * rg.uniform(.2, .6), rg.integers(*gr), G * rg.uniform(.6, 1.4), rg.uniform(0, 6.283), rg.uniform(.35, 1.1), .5, rg.uniform(-.04, .04), sit + rg.uniform(0, .0014)])
-    add(22, .30, .0062, .0013, .0, (-.10, .16), (-.4, .2), None, (3, 6)); add(20, .15, .0056, .0011, .0014, (.0, .8), (-.4, .2), None, (2, 5)); add(26, .060, .0032, .0007, .0030, (-.02, 1.4), (0, 0), (.9, 2.4), (1, 3))
+    add(22, .30, .0072, .0020, .0, (-.10, .16), (-.4, .2), None, (3, 6)); add(20, .15, .0064, .0017, .0014, (.0, .8), (-.4, .2), None, (2, 5)); add(26, .060, .0036, .0010, .0030, (-.02, 1.4), (0, 0), (.9, 2.4), (1, 3))
     # a few that left the comb's lines, at the temples and over the nape: they lie across the others and find their own way to the knot
     for side in (-1, 1):
         for lo, hi, n in ((1.05, 1.95, 6), (2.45, 3.05, 4)):

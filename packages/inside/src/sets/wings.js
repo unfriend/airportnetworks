@@ -131,7 +131,7 @@ const WINGS = (() => {
   // which wing's programs the way there still waits for (sets/links.js): [wing, fork, networks too], or null
   const NEED = ['', '', false, ''], need = (n, fork, net, set) => { NEED[0] = n; NEED[1] = fork; NEED[2] = net; NEED[3] = set || ''; return NEED; };
   function unmade(organ, fork, net, goal) {
-    if (!LINKS.on) return null; const n = PLACE[organ]; if (n && !LINKS.ready(n, fork || '', net)) { const w = wing(n); for (const k in w.D.sets) { const s = w.D.sets[k]; if (goal < s.lw[0] && (!s.net || net) && (!s.fork || s.fork === fork)) return need(n, fork || '', net); } }
+    if (!LINKS.on) return null; if (organ && goal < -.2 && !LINKS.ready('own')) return need('own', '', false); const n = PLACE[organ]; if (n && !LINKS.ready(n, fork || '', net)) { const w = wing(n); for (const k in w.D.sets) { const s = w.D.sets[k]; if (goal < s.lw[0] && (!s.net || net) && (!s.fork || s.fork === fork)) return need(n, fork || '', net); } }
     if (goal > .25) for (const o of OUT) if (!LINKS.ready(o, '', net)) { const w = wing(o); for (const k in w.D.sets) if (goal > w.D.sets[k].lw[3] && (!w.D.sets[k].net || net)) return need(o, '', net); }
     return null;
   }
