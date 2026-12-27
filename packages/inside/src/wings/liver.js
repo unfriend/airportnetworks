@@ -63,9 +63,15 @@ const LIVER = yield* (function* () {
   }
   // where they hang: the slice by the view's own width (root's unit is ten to the Z metres), the map by the matrix of the giver's own cell
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(), I = new THREE.Matrix4(); let room = null;
+  // (the far tissue goes on writing its depth until the last of it has faded, and goes over the open cell: what is drawn after it would be hidden behind next to nothing)
+  let field = null, clear = false;
+  function farther(map) {
+    if (!map && !clear) return; if (!field) { field = []; root.traverse(m => { if (m.isMesh && /^lob\.field/.test(m.name)) field.push(m.material); }); if (!field.length) { field = null; return; } }
+    clear = map; for (const m of field) if (m.transparent || !map) m.depthWrite = !map;
+  }
   function nets(V, Z) {
     lwNow = V.lw; const N = V.nets || {}; for (const k in NETS) { Object.assign(S[k], N); on[k] = up[k] && N[k === 'net_small' ? 'net_gene' : k] > 0 ? 1 : 0; }
-    if (!on.net_cells && !on.net_map && !on.net_small) return light(N);
+    farther(on.net_map > 0); if (!on.net_cells && !on.net_map && !on.net_small) return light(N);
     I.copy(root.matrix).invert(); for (const k in NETS) if (on[k]) { um[k].matrix.copy(I); um[k].matrixWorldNeedsUpdate = true; }
     // (whatever is on show, its upper face lies at one height over the middle of the picture: uPlane; there the slice comes to rest)
     // (forty micrometres nearer than the middle, so that it lies in the middle of what one sees when it fills the picture)

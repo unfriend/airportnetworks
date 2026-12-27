@@ -27,6 +27,8 @@ SETS.net_body = function (K) {
     const top = Math.max(...spots.map(q => q.pull)), pe = NETKIT.pearls(set, spots.length, U, { key: .95, shine: .5, lit: .8, uniforms: { uLit, uLook }, head: NEAR + 'uniform float uLit[' + D.organs.length + '];', move: 'more = min(1.0, uLit[int(iAux.z * 255.0 + 0.5)]) * (1.0 - 0.2 * uLook.y); r *= uNetB.y;', last: 'D += F * ((0.165 * uLook.x + 0.055 * uLook.y) * length(W[0].xyz) + 0.6 * r);' });
     spots.forEach((q, j) => NETKIT.pearl(pe, j, q.p, q.pull ? .0044 + .0080 * Math.sqrt(q.pull / top) : .0036, FX.lin('#ffe3c2'), .6, .02 + .25 * (1 - q.pull / top), q.k, 0));
     const say = NETKIT.names(set, D.organs.length, U, { high: .052 }); g.add(gl, th, pe, say); L.g.add(g); set[w] = { th, gl, pe, say };
+    // (close to one figure the other is out of sight: its drawings are left out. The names stand up to a hand's breadth beside it)
+    { const P = spots.map(q => q.p), c = [0, 1, 2].map(k => (Math.min(...P.map(p => p[k])) + Math.max(...P.map(p => p[k]))) / 2), R = Math.max(...P.map(p => len(sub(p, c)))) + .20, S1 = new THREE.Sphere(new THREE.Vector3(...c), R); g.traverse(e => { if (e.isMesh) { e.geometry.boundingSphere = S1; e.frustumCulled = true; } }); }
   }
   const id = o => D.organs.indexOf(o), touch = (o, l) => D.links[l][0] === o || D.links[l][1] === o;
   // the names of an organ and of those it is linked to, beside them: read on either figure from the side where there is room

@@ -12,4 +12,4 @@ What it shows, after scanning electron micrographs of the heart's working muscle
 
 Our own cell (tone 66) lies as `models/ht_cell.py` has its inside: 21.8 wide, 20 high, its disc at x = -40, its nucleus at x = 2.
 
-The body is 1.6 by 1.2 mm; beyond it, to 4 mm across, the net is a picture (`deep`): in the middle the body itself seen from above, further out the same chains as numbers, lit with the giver's light. So the picture and the body have the same cells in the same places, and one takes the other's place unseen.
+The body is 1.6 by 1.2 mm (151,000 triangles, those near our own cell first, so that close by only they are drawn: `HT.net.within`); beyond it, to 4 mm across, the net is a picture (`deep`): in the middle the body itself seen from above, further out the same chains as numbers, lit with the giver's light. From afar, and far from our own cell at any height, the body wears the picture's light too: so the picture and the body have the same cells in the same places, and one takes the other's place unseen.
