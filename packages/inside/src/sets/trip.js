@@ -8,7 +8,7 @@ const SKIN = { wnose: [.0155, .030, .115], mnose: [.019, .026, .127] };
 SETS.trip = function (K) {
   const set = K.newSet('trip'), L = NAMES.list, n = L.length, anchors = { origin: [0, 0, 0] }, labels = [], M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 }, c = L.map(() => [0, 0, 0]), ax = [0, 0, 0], y = [], order = L.map((_, i) => i), col = [1, 1, 1], to = [0, 0, 0], q1 = [0, 0, 0];
   // (the words: 1.5 degrees in a headset, however far or near the figures are; hers stand right of her, his left of him, and only one figure has them at a time. A line and a dot an organ, and the ring, in the same drawing)
-  const U = NETKIT.uni(), say = NETKIT.names(set, n, U, { cols: 2, order: 50, lines: 2 * n + 1 }), tags = TAGS.make(K, set); let said = ''; U.uNet.value.set(1, 1, 1, 0); set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 };   // (the set's own number stands at nought, see update)
+  const U = NETKIT.uni(), say = NETKIT.names(set, n, U, { cols: 2, order: 50, lines: 2 * n + 1 }), tags = TAGS.make(K, set); let said = '', longest = 10; U.uNet.value.set(1, 1, 1, 0); set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 };   // (the set's own number stands at nought, see update)
   for (const w of ['w', 'm']) for (const o of L) { const id = w + o; NAMES.at[id] = [0, 0, 0]; }
   return Object.assign(set, {
     params: { names_w: 0, names_m: 0, names_go: 0, names_lit: 0, names_ring: 0, tags_on: 0 }, anchors, labels, controls: [], explore: () => ({}), cam: { default: [0, 0, 3.6, 0, 0, 0] },
@@ -16,9 +16,11 @@ SETS.trip = function (K) {
       set.uA.value = 0;   // (it is no place: it has no part in the air behind the others, nor stands beside them as a second one, FX.mix)
       tags(S, dt);
       const go = Math.abs(S.names_go || 0) - 1, lit = go >= 0 ? S.names_lit || 0 : 0, ring = lit * (S.names_ring || 0), a = Math.max(S.names_w || 0, S.names_m || 0), w = lit > .01 ? (S.names_go < 0 ? 'm' : 'w') : (S.names_w || 0) >= (S.names_m || 0) ? 'w' : 'm', on = S['names_' + w] || 0; NAMES.on.w = S.names_w || 0; NAMES.on.m = S.names_m || 0; NAMES.go = go >= 0 ? w + L[go] : ''; NAMES.lit = lit; say.visible = a > .01 || lit > .01; if (!say.visible) return;
-      if (said !== w) { said = w; say.say(L.map(o => [T('organ.' + o), [0, 0, 0], 0, w === 'w' ? 1 : -1, 1])); } say.uName.x = NETKIT.degrees(TRIP.view.xr ? 1.5 : .66); say.uName.z = 1;
+      if (said !== w) { said = w; longest = Math.max(...L.map(o => T('organ.' + o).length)); say.say(L.map(o => [T('organ.' + o), [0, 0, 0], 0, w === 'w' ? 1 : -1, 1])); } say.uName.x = NETKIT.degrees(TRIP.view.xr ? 1.5 : (GL.wide ? .66 : .86) * SEAT.z);   // (as large on a page however far off the hall's seat stands)
+      say.uName.z = 1;
       // the names stand in the gap: hers right of her, his left of him; from the top, each at its organ's height as one sees it from the seat, as far as the others leave room
-      const r = ROOT[w], u = Math.pow(10, TRIP.own.lw), side = w === 'w' ? 1 : -1, zs = NETKIT.seat(); ax[0] = r.x; ax[1] = r.y + 1; ax[2] = r.z; NAMES.seen(ax, ax); const x = ax[0] + side * (w === 'w' ? .36 : .40) / u, zn = ax[2] + .12;
+      const r = ROOT[w], u = Math.pow(10, TRIP.own.lw), side = w === 'w' ? 1 : -1, zs = NETKIT.seat(); ax[0] = r.x; ax[1] = r.y + 1; ax[2] = r.z; NAMES.seen(ax, ax); // (in the gap between the two: clear of this one's arm, and the longest name ends before the other's; where the two stand close to the eye there is room for a longer lead)
+      const arm = w === 'w' ? .27 : .31, gap = (Math.abs(ROOT.m.x - ROOT.w.x) - (w === 'w' ? .36 : .32)) / u - (.55 + .47 * longest) * say.uName.x * Math.max(.35, Math.min(1.2, (zs - ax[2]) / 3.6)), x = ax[0] + side * Math.max(arm / u, Math.min((arm + .09) / u, gap)), zn = ax[2] + .12;
       for (let i = 0; i < n; i++) { mountOf(w, L[i], M); const k = SKIN[w + L[i]]; if (k) { const b = r.turn * Math.PI / 180, cb = Math.cos(b), sb = Math.sin(b); M.at[0] += k[0] * cb + k[2] * sb; M.at[1] += k[1]; M.at[2] += k[2] * cb - k[0] * sb; } NAMES.seen(M.at, c[i]); } order.sort((p, q) => c[p][1] - c[q][1]);
       for (let j = 0; j < n; j++) { const p = c[order[j]]; y[j] = p[1] * (zs - zn) / (zs - p[2]); } NETKIT.apart(y, NETKIT.room(say.uName.x, zs - zn, 1.22));
       for (let j = 0; j < n; j++) {

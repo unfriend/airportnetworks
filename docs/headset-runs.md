@@ -8939,6 +8939,23 @@ the womb is too small to be found, and his lungs do not stand out from the heart
 **Builders photograph their own versions now** (from 02:05 UTC): one tool sends a builder's worktree to the q3x, takes twelve places in about three minutes and gives frame times, triangles, what did not load and the page's errors; one at a time.
 Its first run found an unfinished nose that threw an error in every frame and stood still for 1.5 s.
 
+**The second pass, joined, for the first time in the headset** (27 December, 05:36 to 05:40 UTC, `5d1c1f84`, VR, 90 Hz, one second a place; jobs `20261227-053622-xknl` and `20261227-053739-lvxs`): seventeen places,
+all at 11.1 to 12.0 ms on average, thirteen of them with at most one missed frame of about 98 (liver -2, -3.05, -4.95; nose -2, -2.9, -3.9, -4.65; brain -1.2, -1.9, -2.4; heart -2.9; the park; the hall closed). Missed right after an
+arrival: the hall in glass 8 of 84 (longest 38.9 ms), her heart at -.8 7 of 85 (39.7 ms), his lungs 2 of 89 (32.3 ms), the hall opened 2 of 97. 100,000 to 272,000 triangles an eye, 16 to 68 draws both eyes counted. The new hall
+closed: 153,000 an eye, 0 missed. Seen only there: the whole liver out of focus behind the cut piece has torn edges; the heart's net of cells ends at a flat board; a tag's words lie under the scale board. The liver's rows at -3.05
+make a fingerprint (mended in fb94f4ca, not yet seen there).
+
+**The very first visit, every graphics program new to the headset** (27 December, 05:44 UTC, `ded242d8`, VR, 90 Hz; job `20261227-054425-joa0`): the story stands after about 20 s, 10.4 s of them the 130 programs behind the
+loading card, no halt over 0.3 s in it, no error. Then straight into the nose and the liver (14 s each): 11.3 ms on average, 23 of 1,238 and 24 of 1,239 frames missed, the longest 78 and 77 ms, both one program of the new
+tissue whose list was not made again yet (`fb94f4ca`); without them the longest is 28 and 43 ms.
+
+**The networks at every size** (27 December, 05:57 UTC, `2f30a057`, VR, 90 Hz; job `20261227-055718-26ik`): ten places with the network on, the hall, liver, brain and heart in glass, the liver at -2.6 and its cell at -4.95, the
+nerve cell at -3.6, the nose's cell and nucleus at -4.95 and -5.8. Nine without a missed frame or with two at most, 11.1 to 11.4 ms; the nose's cell missed 8 of 86 on arrival (46 ms, the map of the proteins). 172,000 to
+262,000 triangles an eye. Beside her head the organs' names lie on top of one another (with its builder).
+
+**The new hall, the lid and the page's first view** (05:50 UTC, `2f30a057`, job `20261227-055031-bk3d`): eight places, 11.1 to 12.2 ms; six without a missed frame, the brain 3 of 96, the nose 6 of 83 (25 ms) on arrival. Opened from
+the bench and touched by nobody (job `20261227-054724-mr3j`, AR) the two stand upright: the lean of 12 degrees is gone. The liver's rows at -3.05 still make a fingerprint in the headset.
+
 **In AR for the first time** (26 December, 23:54 UTC, `d3230142`, 90 Hz, eleven places; job `20261226-235229-w40b`): 0 to 3 missed of about 98, but 6 of 89 in glass (66 ms) and 11 of 89 at her heart (133 ms, its first drawing). The figures stand well
 in a real room. Two faults: seen from the park (2.0) the hall is an open pit without a roof, and at the synapse (-6.4) there are cracks between the cells through which the room would show (in VR they are dark red).
 
