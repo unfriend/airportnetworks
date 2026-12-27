@@ -59,7 +59,7 @@ else { bool f_ = vW.x > 1.5; vec3 c = f_ ? texture2D(uFl, vW.yz).rgb : texture2D
     update(S) {
       if (!L.put(S)) return; if (L.lw < -1.12) FX.hide(false);   // (the hall, left with a leap, never puts the backdrop back)
       BR.lean(L, S.brain_who > .5 ? 'm' : 'w'); L.focus(e); wayPath.back(BR.q, e, f); const lw = L.lw, k = L.k, mm = 1 / k / 1000, open = TRIP.own.n - (SETS.br_block.at || -99) < 9 ? smooth(-1.12, -1.5, lw) : 0;   // (no notch before the wall at its back stands)
-      VIEW.foldsAt = TRIP.own.n;
+      VIEW.foldsAt = VIEW.ticks || 0;   // (the whole brain's count of frames: a wing's own TRIP counts for itself)
       { const q = TRIP.last.q, w = smooth(-1.2, -1.9, lw); sky.quaternion.set(q[0], q[1], q[2], q[3]); uBack.value.set(1 - .52 * smooth(-1.1, -1.55, lw) - .34 * smooth(-1.6, -2.25, lw) - .11 * smooth(-2.25, -2.8, lw), .75 * w); sky.visible = !VIEW.ar; sky.scale.setScalar(GL.camera.far * .0225); }
       U.uAt.value.set(f[0] / 1000, 0, mm, 0); U.uCut.value.set(open, Math.min(1, .12 * Math.pow(mm, 1.2)) * smooth(0, .3, open), 1.045 * (lw < -1.4 ? 66 : VIEW.brim || 0), 0); U.uNet.value = Math.min(1, 85 / (11 * mm)); { const n = nets[0].geometry, k = lw < -3.2 ? Math.round(V[1] * .3) : V[1]; n.setDrawRange(0, k * V[0] * 6); }   // (under the skin's level only its edge is seen)
       { const w = smooth(-1.25, -1.8, lw); U.uTint.value.set(1 - .06 * w, 1 - .17 * w, 1 - .23 * w); }   // (out of the hall's day into the lamp's light: the flesh keeps its warmth)
