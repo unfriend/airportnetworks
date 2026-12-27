@@ -7,10 +7,10 @@
 //   LINKS.on           false on a page and while pictures are taken: then all of them count as there
 //   LINKS.missed       ['liver:cell d3-dry', ...]: what a set asked for that was not among them, for a file behind its wing (programs.mjs --check says so too);  LINKS.log: [what, ms from asking to there, ms of the page's own]
 const LINKS = (() => {
-  const files = new Map(), known = new Set(); let cur = null, last = 1, ses = null;
+  const files = new Map(), known = new Set(); let cur = null, last = 1, ses = null, side = 0;
   function file(n) {
     let L = files.get(n); if (L) return L; files.set(n, L = { name: n, list: null, texts: null });
-    fetch(HOST.pkgUrl(KEY, `data/links_${n}.bin`)).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json(); }).then(j => { L.texts = j.texts; L.list = j.list; }).catch(e => { L.list = []; console.warn(`${KEY}: the programs of ${n} are not made ahead (${e.message || e})`); });
+    fetch(HOST.pkgUrl(KEY, `data/links_${n}.bin`)).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json(); }).then(j => { L.texts = j.texts; const D = WING_LIST[n], S = D.sets, first = p => Math.min(...p.s.map(k => (S[k] ? (D.place ? S[k].lw[3] : -S[k].lw[0]) + (S[k].net ? 20 : 0) : 99))); L.list = j.list.sort((a, b) => first(a) - first(b)); }).catch(e => { L.list = []; console.warn(`${KEY}: the programs of ${n} are not made ahead (${e.message || e})`); });
     return L;
   }
   const wants = (n, p, fork, net) => p.s.some(k => { const s = WING_LIST[n].sets[k]; return !!s && (!s.net || net) && (!s.fork || !fork || s.fork === fork); });
@@ -47,9 +47,9 @@ const LINKS = (() => {
     *early(names, s) {
       const t0 = performance.now(), over = () => performance.now() - t0 > 1000 * s, todo = []; names.forEach(file); while (names.some(n => !file(n).list)) { if (over()) return; yield LOAD_WAIT; }
       for (const n of names) { const S = WING_LIST[n].sets, order = Object.keys(S).filter(k => !S[k].net).sort((a, b) => S[b].lw[0] - S[a].lw[0]); for (const p of file(n).list) { const r = Math.min(...p.s.map(k => (order.includes(k) ? order.indexOf(k) : 99))); if (r < 99 && !p.o) todo.push({ L: file(n), p, r }); } }
-      // (four asked for at a time: the driver makes them in its own time, and so none is left on its way when the time is over)
-      todo.sort((a, b) => a.r - b.r); const all = todo.length; while (todo.length && !over()) {
-        const some = todo.splice(0, 4).map(q => ({ L: q.L, p: q.p, o: stand(q.L, q.p), at: 0, t: 0, own: 0 })); for (const c of some) { cur = c; on(); yield LOAD_REST; } for (const c of some) { cur = c; while (cur) yield on() ? LOAD_REST : LOAD_WAIT; } PACE.part = Math.max(1 - todo.length / all, (performance.now() - t0) / 1000 / s);
+      // (where the driver makes them side by side, four are asked for at a time; else one alone, so that the card moves on between two)
+      if (!side) side = GL.renderer.getContext().getExtension('KHR_parallel_shader_compile') ? 4 : 1; todo.sort((a, b) => a.r - b.r); const all = todo.length; while (todo.length && !over()) {
+        const some = todo.splice(0, side).map(q => ({ L: q.L, p: q.p, o: stand(q.L, q.p), at: 0, t: 0, own: 0 })); for (const c of some) { cur = c; on(); yield LOAD_REST; } for (const c of some) { cur = c; while (cur) yield on() ? LOAD_REST : LOAD_WAIT; } PACE.part = Math.max(1 - todo.length / all, (performance.now() - t0) / 1000 / s);
       }
     },
     ready(n, fork, net) { if (!API.on) return true; const L = file(n); return !!L.list && !L.list.some(p => !p.o && wants(n, p, fork, net)); },
