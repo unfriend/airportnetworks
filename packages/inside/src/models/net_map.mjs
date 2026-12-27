@@ -18,7 +18,7 @@ E.sort((x, y) => x[0] - y[0] || x[1] - y[1]); const deg = new Uint32Array(N); fo
 const flu = J('../../../infection/src/models/flu-partners.json').genes, held = Uint8Array.from(who, p => +(P.sym[p] in flu));
 console.log(`${N} proteins with an address, ${E.length} links between two of them (and ${self} of a protein with itself, kept as a mark; ${gone} between rooms that do not meet, never drawn unasked); held by the flu ${Object.keys(flu).length}, with an address ${held.reduce((s, v) => s + v, 0)}`);
 
-// ---- the 900 that are drawn: the best attested (three kinds of evidence or more), one connected net that reaches every room, no protein with more than nine of them
+// ---- the 900 by which the places are found (none of them is drawn as such: sets/net_map.js draws one path): the best attested (three kinds of evidence or more), one connected net that reaches every room, no protein with more than nine of them
 const DRAWN = 900, MOST = 9, good = E.map((e, i) => i).filter(i => E[i][3] >= 3), has = new Uint8Array(N), used = new Uint8Array(N), take = [], per = new Map(), key = i => { const a = home[E[i][0]], b = home[E[i][1]]; return min(a, b) * 13 + max(a, b); };
 {
   const at = Array.from({ length: N }, () => []); for (const i of good) { at[E[i][0]].push(i); at[E[i][1]].push(i); }
@@ -111,30 +111,14 @@ async function airway() {
   const g = spread(64, .9, () => { const a = 2 * PI * R(), h = .10 + .88 * R(), q = sqrt(1 - h * h); return [C[0] + e3[0] * q * cos(a), C[1] + e3[1] * q * sin(a), C[2] + e3[2] * h]; });
   return { seat: seat('airway cell', rooms, 9, 1.4), ball: [...C, NUC.a], tall: NUC.b / NUC.a, gates: g };
 }
-// ---- the drawn links' ways: a link gathers with those that run its way into a cord, and leaves it again: the middles of like links (the same way, near each other, about as long) draw together. Links between the
-// nucleus and the rest meet in a few of its gates. Ours: a real contact has no way, the two simply touch. Gives for each a place it passes and the way it runs there
-function ways(cell, c, up, lid) {
-  const V = i => [c.seat.pos[3 * i], c.seat.pos[3 * i + 1], c.seat.pos[3 * i + 2]], sub = (a, b) => a.map((v, k) => v - b[k]), len = a => hypot(...a), unit = a => { const l = len(a) || 1; return a.map(v => v / l); }, C = c.ball, inn = i => home[i] === NPL || home[i] === NOL, tall = c.tall, out = p => [p[0] - C[0], (p[1] - C[1]) / tall, p[2] - C[2]], L = take.map(e => { const a = V(E[e][0]), b = V(E[e][1]); return { a, b, d: unit(sub(b, a)), l: len(sub(b, a)), ia: inn(E[e][0]), ib: inn(E[e][1]) }; });
-  // the gates used: of all of them the fourteen that serve the crossing links best, one after the other
-  const X = L.filter(q => q.ia !== q.ib), cost = (q, g) => len(sub(q.a, g)) + len(sub(q.b, g)), best = X.map(() => 1e9), open = []; for (let n = 0; n < 14; n++) { let g = null, s = 1e18; for (const x of c.gates) { let t = 0; X.forEach((q, i) => { t += min(best[i], cost(q, x)); }); if (t < s) { s = t; g = x; } } open.push(g); X.forEach((q, i) => { best[i] = min(best[i], cost(q, g)); }); }
-  for (const q of L) {
-    if (q.ia !== q.ib) { q.g = open.reduce((a, g) => (cost(q, g) < cost(q, a) ? g : a)); q.m = q.g; q.w = unit(out(q.g)).map(v => (q.ia ? v : -v)); continue; }
-    const m = q.a.map((v, k) => (v + q.b[k]) / 2), o = out(m), h = up[0] * m[0] + up[1] * m[1] + up[2] * m[2]; let rise = q.ia ? 0 : max(.05, min(.16 * q.l + .05, lid - h)); q.m = m.map((v, k) => v + rise * up[k]); if (q.ia) q.m = q.m.map((v, k) => v - .10 * q.l * unit(o)[k]); q.w = q.d;
-  }
-  const H = c.reach, near = L.filter(q => !q.g); for (const q of near) q.m0 = q.m;
-  for (let r = 0; r < 14; r++) { const N = near.map(q => { let W = 0; const m = [0, 0, 0], w = [0, 0, 0]; for (const p of near) { if (p.ia !== q.ia) continue; const dx = p.m[0] - q.m[0], dy = p.m[1] - q.m[1], dz = p.m[2] - q.m[2], d2 = dx * dx + dy * dy + dz * dz; if (d2 > 9 * H * H) continue; const u = p.d[0] * q.d[0] + p.d[1] * q.d[1] + p.d[2] * q.d[2], l = Math.log(p.l / q.l), k = u ** 4 * Math.exp(-d2 / (2 * H * H) - l * l / .5) * p.l; W += k; for (let c = 0; c < 3; c++) { m[c] += k * p.m[c]; w[c] += k * p.d[c] * Math.sign(u); } } return [m.map(v => v / W), unit(w)]; }); near.forEach((q, i) => { const pull = .75 * min(1, max(0, (q.l - .8) / 1.6)); { let e = q.m.map((v, k) => v + pull * (N[i][0][k] - v) - q.m0[k]), r = len(e), far = .22 * q.l; if (r > far) e = e.map(v => v * far / r); q.m = e.map((v, k) => v + q.m0[k]); } q.w = unit(q.d.map((v, k) => v * (1.02 - pull) + pull * N[i][1][k])); }); }
-  const R = RNG(77); let cords = 0; for (const q of L) { const j = q.g ? .05 : .035 + .03 * q.l; q.m = q.m.map(v => v + j * (R() + R() - 1)); if (!q.ia && !q.ib) { const o = out(q.m), r = len(o), need = C[3] + .3; if (r < need) { const u = unit(o); q.m = q.m.map((v, k) => v + (need - r) * u[k] * (k === 1 ? tall : 1)); } } }
-  { const seen = []; for (const q of near) if (!seen.some(p => len(sub(p, q.m)) < .3)) { seen.push(q.m); cords++; } } console.log(`${cell}: ${near.length} links gather in ${cords} places, ${X.length} go through ${open.length} gates`);
-  return { m: L.flatMap(q => q.m), w: L.flatMap(q => q.w) };
-}
 const L = await liver();
 { // (the gates: places on the ball, the real pores' own where the file gives them)
-  const [x, y, z, r] = L.ball, R = RNG(5), g = spread(64, 1.0, () => { const a = 2 * PI * R(), h = .12 + .86 * R(), q = sqrt(1 - h * h); return [x + r * q * cos(a), y + r * h, z + r * q * sin(a)]; }); L.gates = g; L.tall = 1; L.reach = .9;
+  const [x, y, z, r] = L.ball, R = RNG(5), g = spread(64, 1.0, () => { const a = 2 * PI * R(), h = .12 + .86 * R(), q = sqrt(1 - h * h); return [x + r * q * cos(a), y + r * h, z + r * q * sin(a)]; }); L.gates = g; L.tall = 1;
 }
-const A = await airway(); A.reach = .7;
+const A = await airway();
 const i16 = (a, k) => Int16Array.from(a, v => { const q = Math.round(v * k); if (abs(q) > 32767) throw Error('too far out: ' + v); return q; });
-// ---- the file: names by '|', home place, all places, held; links as the step from one partner to the next (a varint a link), their kinds; the drawn ones first by their number
+// ---- the file: names by '|', home place, all places, held; links as the step from one partner to the next (a varint a link), their kinds; in each cell where everybody stands, and the gates of its nucleus
 const steps = []; let k = 0; for (let a = 0; a < N; a++) { let last = a; while (k < E.length && E[k][0] === a) { let d = E[k][1] - last; last = E[k][1]; k++; while (d > 127) { steps.push(d & 127 | 128); d >>= 7; } steps.push(d); } steps.push(0); }
-const names = Buffer.from(who.map(p => P.sym[p]).join('|')), K = 1000, seats = (n, c, up, lid) => { const W = ways(n, c, up, lid); return { [n]: i16(c.seat.pos, K), [n + 'Via']: i16(W.m, K), [n + 'Run']: Int8Array.from(W.w, v => Math.round(127 * v)), [n + 'Gates']: i16(c.gates.flat(), K) }; };
-S.write('net_map', { arrays: { names: new Uint8Array(names), home, own, all: Uint16Array.from(who, p => P.pl[p] & 8191), held, links: Uint8Array.from(steps), kinds: Uint8Array.from(E, e => e[2]), drawn: Uint32Array.from(take), ...seats('liver', L, [0, 1, 0], 1.7), liverMid: i16(L.seat.mid, K), ...seats('airway', A, [0, 0, 1], .9) },
+const names = Buffer.from(who.map(p => P.sym[p]).join('|')), K = 1000, seats = (n, c) => ({ [n]: i16(c.seat.pos, K), [n + 'Gates']: i16(c.gates.flat(), K) });
+S.write('net_map', { arrays: { names: new Uint8Array(names), home, own, all: Uint16Array.from(who, p => P.pl[p] & 8191), held, links: Uint8Array.from(steps), kinds: Uint8Array.from(E, e => e[2]), ...seats('liver', L), liverMid: i16(L.seat.mid, K), ...seats('airway', A) },
   meta: { n: N, links: E.length + self, held: held.reduce((s, v) => s + v, 0), places: P.places, kinds: P.D.kinds, scale: 1 / K, liver: { ball: L.ball, tall: 1, up: [0, 1, 0], lid: 1.9 }, airway: { ball: A.ball, tall: A.tall, up: [0, 0, 1], lid: 1.4 } } });
