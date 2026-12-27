@@ -264,7 +264,7 @@ function bodyStep(S, dt) {
 }
 
 // an organ seen close comes a little forward out of its neighbours, and goes back as one leaves
-function bodyPick(S, r, lw, dt) { const K = BODY.keys || (BODY.keys = MODELS.meta('organs').keys), o = r.organ && r.W.short ? r.organ : '', up = o ? sm01((-.35 - lw) / .3) : 0; if (up > 0) BODY.pick = K.indexOf(o) + 1; S.org_lift = up; S.org_pick = up > 0 ? BODY.pick : 0; }
+function bodyPick(S, r, lw, dt) { const K = BODY.keys || (BODY.keys = MODELS.meta('organs').keys), o = r.organ && r.W.short ? r.organ : '', up = o ? sm01((-.2 - lw) / .3) : 0; if (up > 0) BODY.pick = K.indexOf(o) + 1; S.org_lift = up; S.org_pick = up > 0 ? BODY.pick : 0; }
 
 // the address: #inside&at=w.liver&lw=-4&look=open&turn=20; a name alone (at=liver) is the woman's; nothing: the hall
 // (whether what shows here is still on its way: for look.mjs and the measurements; what holds a visitor's hand is BODY.waits, for the levels of the way itself, never for those below)
