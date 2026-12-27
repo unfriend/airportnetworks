@@ -41,6 +41,8 @@ for (const xr of [false, true]) {
     const dir = s => { const u = T.pose(), v = T.pose(); W.at(s - .03, u); W.at(s + .03, v); const w = Math.pow(10, (u[3] + v[3]) / 2); return [(v[3] - u[3]) * 2.3 / .06, (v[0] - u[0]) / w / .06, (v[1] - u[1]) / w / .06, (v[2] - u[2]) / w / .06]; };
     const go = Math.sign(W.goal - W.start) || 1; for (let s = Math.min(W.start, W.goal) + .1; s < Math.max(W.start, W.goal) - .1; s += .05) { const x = dir(s - .05), y = dir(s + .05), k = Math.hypot(...x.map((v, i) => y[i] - v)); if (k > worst[0]) worst = [k, `${a} to ${b} at ${f2(s)} of ${f2(W.goal)} (${go > 0 ? 'down' : 'up'})`]; }
   }
+  // (and to places on the way in, where the ways join and their corners are rounded: one still stands where one was sent)
+  { let off = [0, ''], m = 0; for (const [a, la] of places) for (const l0 of [la, -.5]) for (const b of ends) { if (a === b || (a.length + b.length + m) % 3 === 0) { m++; continue; } m++; const ra = T.rail(a === 'globe' ? 'hall' : a), rb = T.rail(b); for (const l of [-.3, -.95]) { const W = T.path(ra.at(Math.max(l0, ra.bottom), T.pose()), ra, rb, l), d = T.apart(W.at(W.goal, T.pose()), rb.at(l, T.pose())); if (d > off[0]) off = [d, `${a} ${l0} to ${b} ${l}`]; } } ok(off[0] < 5e-3, `a ride ends where it was sent: at most ${off[0].toFixed(4)} beside it (${off[1]})`); }
   ok(worst[0] < 2.9, `${n} ways between places: the sharpest bend ${f2(worst[0])} (${worst[1]})`);
 }
 if (hand) { const m = await import('./test-hand.mjs').catch(e => { throw e; }); m.walk(box, fit, ok, V); }
