@@ -184,7 +184,7 @@ const WINGS = (() => {
       // (first the graphics programs, in a headset: at once where the view waits for them, else one by one while one stands and looks)
       LINKS.on = xr && (!BODY.test || LINKS.force); if (LINKS.on) {
         wayOf(V, t0, waits); let n = waits && !V.skip && !V.moves && !GO.free ? unmade(V.organ, V.fork, V.net, V.goes) : null; if (!n && plan && plan.rank < 10 && (!V.moves || dark)) { const h = plan.w.hangs; if (h && !LINKS.has(plan.w.name, h)) n = need(plan.w.name, '', false, h); else if (!LINKS.has(plan.w.name, plan.set)) n = need(plan.w.name, '', false, plan.set); }
-        headOf(dt); LINK.now = n; LINK.soft = rest > .35 && !waits && t0 - V.turned > 500 && V.lw > -1.05 && V.lw < .5; if (LINK.soft && rest > 4 && !V.organ) V.early = true; LINK.order = turnsOf(PLACE[V.hint || V.organ] || ''); if (LINKS.step(LINK)) return;
+        headOf(dt); LINK.now = n; LINK.soft = rest > .35 && !waits && t0 - V.turned > 500 && V.lw > -1.05 && V.lw < .5; LINK.order = turnsOf(PLACE[V.hint || V.organ] || ''); if (LINKS.step(LINK)) return;
         const o = owed(); if (o && !n && (waits || LINK.soft)) { ownJob = ownJob || sendOwn(o); const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try { if (SEND.q.length) sendTurn(5e5); else if (ownJob.next().done) ownJob = null; } catch (e) { console.error(e); o.done = true; ownJob = null; } finally { TURN.end = Infinity; PACE.ms = was; } STALLS.did(API.at + (API.it ? ': ' + API.it : ''), t0); API.it = ''; return; }
       }
       const w = plan && plan.w, old = ORDER.drop(list, V, w); if (old) { const t1 = performance.now(); drop(old); STALLS.did(old.name + ' put away', t1); } if (!w) { stuck = 0; return; }
