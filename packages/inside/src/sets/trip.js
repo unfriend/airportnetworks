@@ -3,6 +3,8 @@
 // the one pressed lights up at once and stays on the way there while the others go: names_go (its place in the list, from 1; his: minus), names_lit (0 to 1), names_ring (0 to 1: a ring breathes round it while its inside is still on its way).
 //   NAMES.at.<w><organ>  [x, y, z] where its name begins, view units;   NAMES.seen(p, o)  a place of the world, metres, in view units
 const NAMES = { list: Object.keys(WAYS).filter(o => !WAYS[o].short), at: {}, on: {}, go: '', lit: 0, seen(p, o) { const Q = TRIP.own, w = Math.pow(10, Q.lw), q = NAMES.q; q[0] = (p[0] - Q.f[0]) / w; q[1] = (p[1] - Q.f[1]) / w; q[2] = (p[2] - Q.f[2]) / w; return TRIP.turn(Q.q, q, o); }, q: [0, 0, 0] };
+// (the way into the nose starts deep in the head, and seen from the height of the chest that lies behind the mouth: its name stands on the nose's tip, so far from there in metres, in the figure's own frame, as measured on the two)
+const SKIN = { wnose: [.0155, .030, .115], mnose: [.019, .026, .127] };
 SETS.trip = function (K) {
   const set = K.newSet('trip'), L = NAMES.list, n = L.length, anchors = { origin: [0, 0, 0] }, labels = [], M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 }, c = L.map(() => [0, 0, 0]), ax = [0, 0, 0], y = [], order = L.map((_, i) => i), col = [1, 1, 1], to = [0, 0, 0], q1 = [0, 0, 0];
   // (the words: 1.5 degrees in a headset, however far or near the figures are; hers stand right of her, his left of him, and only one figure has them at a time. A line and a dot an organ, and the ring, in the same drawing)
@@ -17,7 +19,7 @@ SETS.trip = function (K) {
       if (said !== w) { said = w; say.say(L.map(o => [T('organ.' + o), [0, 0, 0], 0, w === 'w' ? 1 : -1, 1])); } say.uName.x = NETKIT.degrees(TRIP.view.xr ? 1.5 : .66); say.uName.z = 1;
       // the names stand in the gap: hers right of her, his left of him; from the top, each at its organ's height as one sees it from the seat, as far as the others leave room
       const r = ROOT[w], u = Math.pow(10, TRIP.own.lw), side = w === 'w' ? 1 : -1, zs = NETKIT.seat(); ax[0] = r.x; ax[1] = r.y + 1; ax[2] = r.z; NAMES.seen(ax, ax); const x = ax[0] + side * (w === 'w' ? .36 : .40) / u, zn = ax[2] + .12;
-      for (let i = 0; i < n; i++) { mountOf(w, L[i], M); NAMES.seen(M.at, c[i]); } order.sort((p, q) => c[p][1] - c[q][1]);
+      for (let i = 0; i < n; i++) { mountOf(w, L[i], M); const k = SKIN[w + L[i]]; if (k) { const b = r.turn * Math.PI / 180, cb = Math.cos(b), sb = Math.sin(b); M.at[0] += k[0] * cb + k[2] * sb; M.at[1] += k[1]; M.at[2] += k[2] * cb - k[0] * sb; } NAMES.seen(M.at, c[i]); } order.sort((p, q) => c[p][1] - c[q][1]);
       for (let j = 0; j < n; j++) { const p = c[order[j]]; y[j] = p[1] * (zs - zn) / (zs - p[2]); } NETKIT.apart(y, NETKIT.room(say.uName.x, zs - zn, 1.22));
       for (let j = 0; j < n; j++) {
         const i = order[j], p = NAMES.at[w + L[i]], one = i === go, z = one ? Math.max(zn, c[i][2] + .04) : zn, x1 = one ? c[i][0] + side * Math.min(Math.abs(x - c[i][0]), .48) : x, l = one ? lit : 0, h = 1 + 1.1 * l, al = one ? Math.max(.9 * on, lit) : .9 * on * (1 - .7 * lit);

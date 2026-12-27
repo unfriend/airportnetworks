@@ -7,10 +7,10 @@
 - 88: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
 - 121: The shorter loop (0.5 KB)
 - 129: After a push (6.3 KB)
-- 184: Reading a measurement (19 December 2026) (3.9 KB)
-- 225: Pushes and measurements (1.3 KB)
-- 239: A headset picture hunt (0.5 KB)
-- 246: Charts for the logbook (0.3 KB)
+- 184: Reading a measurement (19 December 2026) (4.5 KB)
+- 230: Pushes and measurements (1.3 KB)
+- 244: A headset picture hunt (0.5 KB)
+- 251: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -209,6 +209,11 @@ command's 590 s).
   may need a second try). One stop is a hiccup, not a finding (q3x, 19 December, v394: the bench's own code ran the real
   plan headless on both releases alike); a second stop of the same kind ends the measuring and the release is taken back
   (part 114).
+- A headset whose own system hangs (q3x, 27 December 2026, 02:08 UTC): `status` loses its page, the fleet line says *NOT in
+  front: only the system shell*, and `devshot` shows the headset's home with the dialog *Oculus Core Mobile Services isn't
+  responding* (before it, a black browser window). Three `send open --to adb` came back *done* and changed nothing, a `sleep`
+  of 20 s (it slept and woke) neither: only a hand on it helps (*Close app*, or a restart). Before it: some thirty fresh openings
+  of a story of 38 MB in two hours, the last one but one throwing in every frame.
 - Builders' timed headless tests take the lock files in the scratchpad's `locks` folder: read one before writing it (it
   was overwritten three times on 19 December by agents that did not), and measure headless timing only while you hold it.
 - Three improvements to the bench, noted on 19 December 2026 and not built; the owner decides:
