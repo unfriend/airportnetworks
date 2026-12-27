@@ -112,6 +112,7 @@ varying vec3 vQ; varying float vLone, vGl; flat varying float vCalm; flat varyin
   // how much of the lamp the organ one came for gets besides (the heart, red as it is, needs little; the liver, the deepest of all, the most)
   const LIFTED = { heart: .15, liver: .5, spleen: .6, kidneys: .3, lungs: .7, stomach: .4, uterus: .8 };
   const W_OUT = new Set(['lungs', 'stomach', 'spleen', 'pancreas', 'kidneys', 'gut', 'colon', 'bladder', 'uterus', 'prostate']);   // (the organs that come forward: data/organs_whole_<body>.bin)
+  const W_FULL = new Set(['gut', 'lungs']);   // (never the coarser ones: a coil of tubes and thin lobes fall to splinters by them)
   // the beat, 70 a minute: the atria first, then the chambers, a third of the time
   const pulse = t => { const q = (t * 70 / 60) % 1, up = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; return [up(.16, .40, q) * (1 - up(.46, .72, q)), up(.0, .12, q) * (1 - up(.16, .34, q))]; };
   return Object.assign(set, {
@@ -121,7 +122,7 @@ varying vec3 vQ; varying float vLone, vGl; flat varying float vCalm; flat varyin
       if (!L.put(S)) return; thin.value = Math.min(2.2, .38 * Math.pow(10, TRIP.view.lw)); const pick = Math.round(S.org_pick || 0) - 1, lift = S.org_lift || 0, [sq, at] = pulse(t);
       for (const F of figs) {
         const open = S[F.k + '_open'] || 0, glass = S[F.k + '_glass'] || 0, r = ROOT[F.k]; F.g.visible = r.on > 0 && (open > .001 || glass > .001); if (!F.g.visible) continue;
-        figureAt(F.k, F.g); F.share.value = r.on; r.top = r.top || FITS[F.k].tall; if (glass > .001 || WINGS.view.early) glassy(); F.line.value = 1000 * (glass > .001 ? r.top + .05 - glass * (r.top + .12) : 9); if (F.clear) F.clear.forEach((m, i) => { const n = glass > .001 && WINGS.sent('organs_glass') ? glass > .999 ? Infinity : down(F.bands[i], F.line.value) : 0; m.visible = n > 0; m.geometry.setDrawRange(0, n); }); F.U.uState.value.set(open, glass, pick, 0); F.beat.value.set(sq, at, 0, 0);
+        figureAt(F.k, F.g); F.share.value = r.on; r.top = r.top || FITS[F.k].tall; if (glass > .001 || WINGS.view.early) glassy(); F.line.value = 1000 * (glass > .001 ? -1 : 9);   /* (glass stands there whole; the clay before it clears evenly, sets/shell.js) */ if (F.clear) F.clear.forEach((m, i) => { const n = glass > .001 && WINGS.sent('organs_glass') ? glass > .999 ? Infinity : down(F.bands[i], F.line.value) : 0; m.visible = n > 0; m.geometry.setDrawRange(0, n); }); F.U.uState.value.set(open, glass, pick, 0); F.beat.value.set(sq, at, 0, 0);
         const V = TRIP.view, W = F.M.where, P = pick >= 0 && lift > 0 && (!V.who || V.who === F.k) && W[D.keys[pick]];   // (the other figure's organs stay where they are)
 
         // the organ one comes for keeps its colour, the others go quiet while one arrives; off the heart the lungs' edges are drawn aside
@@ -133,7 +134,7 @@ varying vec3 vQ; varying float vLone, vGl; flat varying float vCalm; flat varyin
           if (P && q && lift) { if (i === pick) { if (out) comes(F, k, out, lift, u); else u.set(0, 0, 80 + .5 * P.size[2], 1).multiplyScalar(lift); } else if (!out && k !== 'fat' && k !== 'colon' && k !== 'diaphragm' && k !== 'vessels' && k !== 'veins') { const dx = q.mid[0] - P.mid[0], dy = q.mid[1] - P.mid[1], l = Math.hypot(dx, dy) || 1, a = lift * 14 * Math.exp(-l / 110); u.set(dx / l * a, dy / l * a, 0, 0); } }
           F.lift[1].value[i].copy(u); F.lift[2].value[i].copy(u); if (out && i === pick) u.w = F.lift[1].value[i].w = -1;
         });
-        if (F.near) { F.near.visible = !!out; F.ghost.visible = !!out && glass > .5; F.hole.visible = !!out && glass <= .5; if (out) { const few = V.lw > -.9, m = F.near; m.geometry = m.userData.forms[few ? 1 : 0]; m.userData.forms[0].setDrawRange(out.at[0], out.at[1]); m.userData.forms[1].setDrawRange(out.few[0], out.few[1]); F.hole.geometry.setDrawRange(out.hole[0], out.hole[1]); inGlass.value = glass > .5 ? 1 : 0; ghost.x = lift * .3; } }
+        if (F.near) { F.near.visible = !!out; F.ghost.visible = !!out && glass > .5; F.hole.visible = !!out && glass <= .5; if (out) { const few = V.lw > -.9 && !W_FULL.has(D.keys[pick]), m = F.near; m.geometry = m.userData.forms[few ? 1 : 0]; m.userData.forms[0].setDrawRange(out.at[0], out.at[1]); m.userData.forms[1].setDrawRange(out.few[0], out.few[1]); F.hole.geometry.setDrawRange(out.hole[0], out.hole[1]); inGlass.value = glass > .5 ? 1 : 0; ghost.x = lift * .3; } }
         // which form: from afar and with nothing moved the far front does (all else lies behind the wall); near by the fine front; turning to glass the whole of it; with an organ out the coarser one, as far as it shows then: what stands behind is quiet and dark
         const inside = V.organ && V.who === F.k && !W_OUT.has(V.organ) && V.lw < (F.fine ? -.22 : -.28), still = glass < .01 && !P; F.fine = inside; const seen = open > .001 && glass < .999 && F.line.value > F.M.low - 30, far = !all || (still && !inside);
         F.far.body.visible = seen && far; F.far.heart.visible = far;

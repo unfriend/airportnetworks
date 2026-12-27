@@ -53,7 +53,7 @@ The placenta of the female atlas body is left out. No photograph is in the files
   sees from in front (`far`), and then has, a stretch for each, what one sees besides when an organ has come forward out of its place (`out`): that is what stands behind a lifted organ.
 - `organs_glass.bin`: the organs in glass, the vessel trees, the bones; triangles from the top down in bands of 20 mm (`meta.<body>.bands`), so that while the glass comes down only what is over
   its line is drawn. `organs_whole_w.bin`, `organs_whole_m.bin`: the organs that come forward whole (`meta.at.<organ>`: its triangles, `few`: the
-  coarser ones, drawn till the view is 25 cm wide and for the place it left, and its box). `src/build.mjs` reads from the boxes where one looks (`SEEN`).
+  coarser ones, drawn till the view is 25 cm wide (not the small bowel and the lungs, which fall to splinters by them: `W_FULL`) and for the place it left, and its box). `src/build.mjs` reads from the boxes where one looks (`SEEN`).
 - `organs_brain.bin`: one brain for both, with a coarser set of triangles for the figure one does not look at, a round map of its upper side (colour, fine relief), and in `meta` its
   scale, turn and shift in each figure. It is fetched after the first picture stands.
 - Graphics programs: four for all of it, there from the set's birth (the organs' skin, opened and in glass, `uGL`; the heart; the vessels; the lines: bones in glass and the outline a lifted

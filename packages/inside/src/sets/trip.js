@@ -16,7 +16,8 @@ SETS.trip = function (K) {
       set.uA.value = 0;   // (it is no place: it has no part in the air behind the others, nor stands beside them as a second one, FX.mix)
       tags(S, dt);
       const go = Math.abs(S.names_go || 0) - 1, lit = go >= 0 ? S.names_lit || 0 : 0, ring = lit * (S.names_ring || 0), a = Math.max(S.names_w || 0, S.names_m || 0), w = lit > .01 ? (S.names_go < 0 ? 'm' : 'w') : (S.names_w || 0) >= (S.names_m || 0) ? 'w' : 'm', on = S['names_' + w] || 0; NAMES.on.w = S.names_w || 0; NAMES.on.m = S.names_m || 0; NAMES.go = go >= 0 ? w + L[go] : ''; NAMES.lit = lit; say.visible = a > .01 || lit > .01; if (!say.visible) return;
-      if (said !== w) { said = w; say.say(L.map(o => [T('organ.' + o), [0, 0, 0], 0, w === 'w' ? 1 : -1, 1])); } say.uName.x = NETKIT.degrees(TRIP.view.xr ? 1.5 : .66); say.uName.z = 1;
+      if (said !== w) { said = w; say.say(L.map(o => [T('organ.' + o), [0, 0, 0], 0, w === 'w' ? 1 : -1, 1])); } say.uName.x = NETKIT.degrees(TRIP.view.xr ? 1.5 : (GL.wide ? .66 : .86) * SEAT.z);   // (as large on a page however far off the hall's seat stands)
+      say.uName.z = 1;
       // the names stand in the gap: hers right of her, his left of him; from the top, each at its organ's height as one sees it from the seat, as far as the others leave room
       const r = ROOT[w], u = Math.pow(10, TRIP.own.lw), side = w === 'w' ? 1 : -1, zs = NETKIT.seat(); ax[0] = r.x; ax[1] = r.y + 1; ax[2] = r.z; NAMES.seen(ax, ax); const x = ax[0] + side * (w === 'w' ? .36 : .40) / u, zn = ax[2] + .12;
       for (let i = 0; i < n; i++) { mountOf(w, L[i], M); const k = SKIN[w + L[i]]; if (k) { const b = r.turn * Math.PI / 180, cb = Math.cos(b), sb = Math.sin(b); M.at[0] += k[0] * cb + k[2] * sb; M.at[1] += k[1]; M.at[2] += k[2] * cb - k[0] * sb; } NAMES.seen(M.at, c[i]); } order.sort((p, q) => c[p][1] - c[q][1]);
