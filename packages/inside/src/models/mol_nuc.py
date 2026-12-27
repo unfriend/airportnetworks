@@ -4,7 +4,7 @@ The masses are one skin in three nested pieces, finer nearer to the gene; what l
 And what lies over the opened nucleus: the cell's own body in layers. Lengths nm, the frame of mol_gene.py: the gene that is copied lies at 0."""
 from mol_fibre import *
 # the pieces: how far out, from where on (nearer than that the finer one stands), the grid, triangles
-KIND = {'near': (640., 0., 13., 34000), 'mid': (1750., 580., 36., 28000), 'far': (4300., 1600., 90., 42000)}
+KIND = {'near': (640., 0., 13., 34000), 'mid': (1750., 580., 36., 44000), 'far': (4300., 1600., 90., 62000)}
 UNITS = [10 ** (l + 9) for l in (-6.2, -6.4, -6.6, -6.8, -7., -7.25, -7.6)]
 class Noise:
     """a soft field that repeats, its lumps about 2.5 sig wide"""
@@ -14,9 +14,12 @@ def hall(P):
     """> 0 where all is open: round the gene, and from there to where you stand, wide to the sides and high"""
     q = (P - np.array([30., 70., -20.])) / np.array([330., 300., 330.]); a = 1 - np.sqrt((q ** 2).sum(-1)); r = norm(seat(1.)); up = norm(np.array([0., 1., 0.]) - r * r[1]); si = np.cross(up, r); h = P @ r; v = P @ up; w = P @ si
     rad = np.sqrt((w / 1.15) ** 2 + (v / np.where(v > 0, 2.1, .80)) ** 2); b = np.where(h > 0, (120 + h * .80 - rad) / (330 + .30 * np.maximum(h, 0)), -9); return np.maximum(a, b)
+def seated(P):
+    """1 within a view unit (0.45 m) of a headset's seat at any width, 0 from 1.35 on: a lump of the noise can stand higher than the hall is deep (without this 0.40 m from the eye at the nearest, with it 0.54)"""
+    s = np.array([0, 1.556, 2.933]); l = np.linalg.norm(s); h = P @ (s / l); return np.where(h > 0, np.clip((1.35 - np.linalg.norm(P - h[:, None] * (s / l), axis=1) / np.maximum(h / l, 1e-6)) / .35, 0, 1), 0)
 def field(P, N):
     """> 0 in what is packed"""
-    return .85 * N[0](P) + .36 * N[1](P) + .16 * N[2](P) - .52 - np.clip(hall(P) * 2.4, -.45, 9)
+    return .85 * N[0](P) + .36 * N[1](P) + .16 * N[2](P) - .52 - np.clip(hall(P) * 2.4, -.45, 9) - 9 * seated(P)
 def mass(kind, N):
     """a piece of the skin"""
     half, inner, h, tris = KIND[kind]; n = int(2 * half / h) + 1; ax = (-half + h * np.arange(n)).astype(F); G = np.empty((n, n, n), F); yz = np.stack(np.meshgrid(ax, ax, indexing='ij'), -1).reshape(-1, 2)
@@ -150,8 +153,8 @@ if __name__ == '__main__':
         q = met(m[k], sc); bake(q, sc, (0, 1, 0), rays=110, reach={'near': 240, 'mid': 420, 'far': 1100}[k], eps={'near': 3, 'mid': 8, 'far': 22}[k], key_rays=1); q.at['key'] = sun(q, sc, {'near': 520, 'mid': 900, 'far': 2200}[k], {'near': 3, 'mid': 8, 'far': 22}[k]); even(q, 'ao'); even(q, 'key'); ao = np.clip(q.at['ao'] * 1.35, 0, 1); q.set(col=tint(q.pos)); q.at = {'col': (q.at['col'] * (.72 + .5 * ao)[:, None]).astype(F), 'ao': ao.astype(F), 'key': (.12 + .88 * q.at['key']).astype(F), 'thin': np.zeros(len(q.pos), F), 'rough': np.full(len(q.pos), .7, F)}; m[k] = q; say(k, 'seen', q.tris)
     if 'look' in args:
         for l in (-6.4, -6.8, -7.3): u = 10 ** (l + 9); e = seat(u); picture(os.path.join(LOOK, f'n{l}.jpg'), list(m.values()), e, at=e - np.array([0, .35, 1]), fov=62, size=(960, 600), back=(.010, .016, .036), haze=(3.2 * u, 13 * u))
-    S = sky(); mi = mito(); b = sacs(14, 3, 2, 4); mi2, mi3 = mito(1350, 50, 270, 2.2, 1500), mito(330, 40, 380, 4.1, 900); hang, cords = strings(N); pu, co = puck(), cord(); p2 = puck(7, ((0, -2.5, .3), (4.5, -2.7, .55), (5.4, 0, .8), (4.5, 2.7, .55), (0, 2.5, .3)))
+    S = sky(); mi = mito(); b = sacs(14, 3, 2, 4); mi2 = mito(1350, 50, 270, 2.2, 1500); hang, cords = strings(N); pu, co = puck(), cord(); p2 = puck(7, ((0, -2.5, .3), (4.5, -2.7, .55), (5.4, 0, .8), (4.5, 2.7, .55), (0, 2.5, .3)))
     for q in (pu, co, p2): q.at = {'col': q.at['col'], 'ao': np.full(len(q.pos), .8, F), 'key': np.ones(len(q.pos), F), 'thin': np.zeros(len(q.pos), F), 'rough': np.full(len(q.pos), .6, F)}
-    for q in (mi, mi2, mi3, b): bake(q, Scene([q]), (0, 1, 0), rays=64, reach=420, eps=6, key_rays=1); even(q, 'ao'); q.at['ao'] = np.clip(q.at['ao'] * 1.2, 0, 1).astype(F); q.at['key'] = (.3 + .7 * smoothstep(.2, .8, q.at['ao'])).astype(F); q.at['thin'] = np.zeros(len(q.pos), F); q.at['rough'] = np.full(len(q.pos), .6, F)
-    for q, c in ((mi, '#cf8350'), (mi2, '#d08a5a'), (mi3, '#c97a4c'), (b, '#9184cf')): q.at['col'] = np.broadcast_to(lin(c), q.pos.shape).astype(F).copy()
-    P = np.concatenate([m['near'].pos, m['mid'].pos]); film(data_file(__file__, 'mol_nuc'), meshes={'mass': [m['near']], 'mid': [m['mid']], 'far': [m['far']], 'mito': [fewer(mi, 280, err=30), fewer(mi, 90, err=90)], 'mito2': [fewer(mi2, 330, err=30)], 'mito3': [fewer(mi3, 130, err=40)], 'sacs': [b], 'puck': [pu, p2], 'cord': [co]}, arrays={'pucks': hang, 'cords': cords, 'tile': T.reshape(-1), 'mito': S['mito'], 'sacs': S['sacs']}, meta={'tight': named(P, 300, (4, 30), (-6, 22)), 'open': [40., 130., -40.], 'side': SIDE, 'width': TILE}); say('done')
+    for q in (mi, mi2, b): bake(q, Scene([q]), (0, 1, 0), rays=64, reach=420, eps=6, key_rays=1); even(q, 'ao'); q.at['ao'] = np.clip(q.at['ao'] * 1.2, 0, 1).astype(F); q.at['key'] = (.3 + .7 * smoothstep(.2, .8, q.at['ao'])).astype(F); q.at['thin'] = np.zeros(len(q.pos), F); q.at['rough'] = np.full(len(q.pos), .6, F)
+    for q, c in ((mi, '#cf8350'), (mi2, '#d08a5a'), (b, '#9184cf')): q.at['col'] = np.broadcast_to(lin(c), q.pos.shape).astype(F).copy()
+    P = np.concatenate([m['near'].pos, m['mid'].pos]); film(data_file(__file__, 'mol_nuc'), meshes={'mass': [m['near']], 'mid': [m['mid']], 'far': [m['far']], 'mito': [fewer(mi, 280, err=30), fewer(mi, 90, err=90)], 'mito2': [fewer(mi2, 330, err=30)], 'sacs': [b], 'puck': [pu, p2], 'cord': [co]}, arrays={'pucks': hang, 'cords': cords, 'tile': T.reshape(-1), 'mito': S['mito'], 'sacs': S['sacs']}, meta={'tight': named(P, 300, (4, 30), (-6, 22)), 'open': [40., 130., -40.], 'side': SIDE, 'width': TILE}); say('done')

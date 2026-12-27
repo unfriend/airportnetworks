@@ -2,7 +2,7 @@
 // text runs at the end of that story's own set program, in its scope (globe.mjs, outer.mjs). What is ours: its size and turn from the trunk's pose, the one
 // evening's sun, the clouds that come to stand as they stand in the other Earth, the mountains that sink.
 //   LIVING.root, .set              the group it hangs in; the giver's set
-//   LIVING.prep(ms) -> true        its files and models, a slice a call; LIVING.make() once they are in
+//   LIVING.SETS                    { flights, world }, each .prep(ms) (its files and models, a slice a call, till true) and .bits() (the level, a part a turn)
 //   LIVING.put(P, t, o)            this frame: P the trunk's pose (outside.js), o: { net: 0 to 1 the network switch }
 //   LIVING.net                     what the network lets one do: .pick(ray) -> an airport or -1; .follow(sel): what is chosen, a word, the story's X.sel (the same on every device of a room): 'air:VIE' an
 //                                  airport, 'air:VIE-SYD' the shortest way between two, 'air:^' each airport a tower, as tall as it has routes; .next(sel, i): the word once i is pressed; .between(sel): that
@@ -23,8 +23,8 @@ const LIVING = (() => {
   // (each thing by its own place in the row, between the other Earth's last, 8.7, and the names, 10. Not by its group's: that would put it after all there is, the panel and the pointer's ray too)
   const lift = () => set.group.traverse(o => { if (o.isGroup || o.userData.lifted) return; o.userData.lifted = true; if (o.renderOrder >= 0) o.renderOrder = 8.8 + .1 * o.renderOrder; });
   let night = null;
-  function make() {
-    set = SETS.world(K); root.add(set.group); { const s = set.group.getObjectByName('sky'); night = s && s.parent; } Object.assign(S.world, set.params, { world_a: 1 }); set.uA.value = 1;
+  function* bits() {
+    set = yield* SETS.world(K); yield; root.add(set.group); { const s = set.group.getObjectByName('sky'); night = s && s.parent; } Object.assign(S.world, set.params, { world_a: 1 }); set.uA.value = 1;
     lift(); set.group.traverse(o => { if (/^(clouds|air)$/.test(o.name)) o.material.uniforms.uA = over; if (o.material) { o.material.polygonOffset = true; o.material.polygonOffsetFactor = 0; o.material.polygonOffsetUnits = -9000; plain(o.material); } }); return set;
   }
   // (a page's lens finishes the whole picture, by the film layer's own curve: what is drawn here is finished already, so there it is given as the light that will show as it is meant)
@@ -89,7 +89,7 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
   const thing = (k, what) => { const uA = { value: 0 }, group = new THREE.Group(); group.add(what); all.add(group); up[k] = true; return { group, uA, labels: [], anchors: {}, mood: { top: '#04060b', low: '#04060b', pool: '#070a12', size: 1.2 }, scene: 'world', stop: .001, setAlpha(a) { uA.value = a; group.visible = a > 0; }, update() {} }; };
   const give = {
     flights: { prep: () => true, bits: function* () { VIA.make(); VIA.root.traverse(o => { if (o.material) plain(o.material); }); yield; return thing('flights', VIA.root); } },
-    world: { prep: ms => SETS.world.prep(ms), bits: function* () { make(); yield; const w = thing('world', root); w.group.add(sky); return w; } },
+    world: { prep: ms => SETS.world.prep(ms), bits: function* () { yield* bits(); yield; const w = thing('world', root); w.group.add(sky); return w; } },
   };
   const seat = new THREE.Vector3(), _z = new THREE.Vector2(), o = { net: 0 };
   function drive(V) {
