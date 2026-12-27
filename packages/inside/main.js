@@ -716,7 +716,8 @@ const WINGS=(()=>{
  root.traverse(o=>{const g=o.geometry;if(!g||SEND.seen.has(g))return;for(const k in g.attributes)one(g.attributes[k],false);if(g.index)one(g.index,true);});
  }
  function*sendPic(t){
- const im=t.isCubeTexture?t.image[0]:t.image,w=im.width,h=im.height,deep=t.isCubeTexture?6:im.depth||1;if(!t.generateMipmaps||t.isData3DTexture||w*h*deep<2.6e5)return yield*sendPicture(t);
+ const im=t.isCubeTexture?t.image[0]:t.image,w=im.width,h=im.height,deep=t.isCubeTexture?6:im.depth||1;if(typeof ImageBitmap!=='undefined'&&im instanceof ImageBitmap&&!w)throw new Error(`the picture ${t.name||''} was gone before it was on the card`);
+ if(!t.generateMipmaps||t.isData3DTexture||w*h*deep<2.6e5)return yield*sendPicture(t);
  const g=sendPicture(t),r=GL.renderer,gl=r.getContext(),S=r.state;try{for(let q,k=0;!(q=g.next()).done;k++){t.generateMipmaps=false;yield q.value;}}finally{t.generateMipmaps=true;}
  const x=CARD.pic(r,t),T=t.isCubeTexture?gl.TEXTURE_CUBE_MAP:t.isDataArrayTexture?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D,F=[gl.createFramebuffer(),gl.createFramebuffer()],many=T===gl.TEXTURE_2D_ARRAY;let fine=!!x&&!(many&&(t.format!==THREE.RGBAFormat||t.type!==THREE.UnsignedByteType)),n=0,via=null;
  if(many&&fine){via=gl.createTexture();S.activeTexture(gl.TEXTURE0);S.bindTexture(gl.TEXTURE_2D,via);gl.texStorage2D(gl.TEXTURE_2D,Math.floor(Math.log2(Math.max(w,h)))+1,t.colorSpace===THREE.SRGBColorSpace?gl.SRGB8_ALPHA8:gl.RGBA8,w,h);}
@@ -793,11 +794,11 @@ const WINGS=(()=>{
  const S=SEND.seen;if(x.isBufferGeometry){for(const k in x.attributes){S.delete(x.attributes[k].data||x.attributes[k]);S.delete(x.attributes[k]);}if(x.index)S.delete(x.index);}else if(x.isMaterial){S.delete(CARD.prog(GL.renderer,x));for(const t of['','i','s','is'])S.delete(x.uuid+t);}S.delete(x);x.dispose();
  }
  const run=(w,q)=>{if(!w.broke)try{w.W.drive(q);}catch(e){w.broke=e;}};
- function lose(w,e){console.error(e);const m=String(e.message||e),n=(w.tries||0)+1;drop(w);w.tries=n;w.fail=m;clearTimeout(w.later);if(n<2)w.later=setTimeout(()=>{if(!LOAD.gone&&w.fail===m)API.again(w.name);},2500);}
+ function lose(w,e){console.error(e);const m=String(e.message||e),n=(w.tries||0)+1;drop(w);w.tries=n;w.fail=m;w.soon=n<2;clearTimeout(w.later);if(n<2)w.later=setTimeout(()=>{if(!LOAD.gone&&w.fail===m)API.again(w.name);},2500);}
  const quit=g=>{if(g&&g.return)try{g.return();}catch(e){}};
  function drop(w){
  if(w.apart)w.apart();w.due=w.gifts=null;jobs.delete(w.name);for(const L of[SEND.q,SEND.ask,SEND.draw])for(let i=L.length-1;i>=0;i--)if(L[i].wing===w.name)quit(L.splice(i,1)[0]);
- w.broke=null;if(!w.W){w.fail='';return;}
+ w.broke=null;w.soon=false;if(!w.W){w.fail='';return;}
  const keep=new Set(),all=new Set(),eat=(root,into)=>root.traverse(o=>{if(o.geometry)into.add(o.geometry);for(const t of o.userData.pics||[])into.add(t);for(const m of[].concat(o.material||[],o.userData.alt||[])){into.add(m);if(m.map)into.add(m.map);for(const k in m.uniforms||{}){const v=(m.uniforms[k]||0).value;if(v&&v.isTexture)into.add(v);}}}),ids=w.parts.map(k=>w.name+':'+k);
  for(const k of w.parts)if(w.up[k]){eat(w.up[k].group,all);eat(spares(w.up[k]),all);}for(const s of w.half){eat(s.group,all);eat(spares(s),all);if(s.group.parent)s.group.parent.remove(s.group);}w.half.clear();for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root){eat(w.W.root,all);GL.world.remove(w.W.root);}wingLabels(w.name);eat(GL.scene,keep);for(const x of w.sent)all.add(x);w.sent.clear();
  const had=new Set(),stay=new Set();for(const g of keep)if(g.isBufferGeometry)buffersOf(g,stay);for(const x of all)if(!keep.has(x)){if(x.isBufferGeometry)buffersOf(x,had);if(x.isTexture)shut(x);forget(x);}for(const a of stay)had.delete(a);shed(had);if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();w.W=null;w.up={};w.size=Math.max(w.size||0,w.mb);w.mb=0;w.fail='';jobs.delete(w.name);
@@ -830,7 +831,7 @@ const WINGS=(()=>{
  const soft=xr&&!waits&&!dark&&plan.rank>=25;if(soft&&(idle=!idle))return;
  let job=jobs.get(w.name),r=null;if(!job)jobs.set(w.name,job=bring(w));
  let whose=null;const was=PACE.ms;PACE.ms=ms;TURN.end=t0+ms;try{
- if(SEND.q.length){whose=on.get(SEND.q[0].wing);const n0=SEND.q[0].called||(SEND.q[0].bytes?'numbers':'a picture');sendTurn(soft?1:xr&&!dark?5e5:waits?2e6:1e6);whose=null;STALLS.did(w.name+' to the card: '+n0,t0);if(soft){TURN.end=0;if(SEND.q.length){own=performance.now()-t0;return;}}}do{const t1=performance.now();API.it='';r=job.next();STALLS.did(API.it?API.at+': '+API.it:API.at,t1);}while(!r.done&&r.value===true&&performance.now()<TURN.end);if(r.done)jobs.delete(w.name);
+ if(SEND.q.length){whose=on.get(SEND.q[0].wing);const n0=SEND.q[0].called||(SEND.q[0].bytes?'numbers':'a picture');sendTurn(soft?1:xr&&!dark?5e5:waits?2e6:1e6);whose=null;STALLS.did(w.name+' to the card: '+n0,t0);if(soft){TURN.end=0;if(SEND.q.length){own=performance.now()-t0;return;}}}do{const t1=performance.now();API.it='';r=job.next();for(const g of SEND.q)if(!g.wing)g.wing=w.name;STALLS.did(API.it?API.at+': '+API.it:API.at,t1);}while(!r.done&&r.value===true&&performance.now()<TURN.end);if(r.done)jobs.delete(w.name);
  const at=API.at+'|'+SEND.q.length+'|'+SEND.ask.length+'|'+SEND.draw.length;stuck=r.value===LOAD_WAIT&&at===stood&&!/programs/.test(at)?stuck+Math.min((t0-ago)/1000,.1):0;stood=at;ago=t0;if(stuck>(/files|fetched/.test(API.at)?30:10)){stuck=0;throw new Error('it waits for ever at '+API.at);}
  }catch(e){lose(whose||w,e);}finally{TURN.end=Infinity;PACE.ms=was;}
  const d=own=performance.now()-t0;if(d>API.worst)API.worst=d;if(API.log){API.log.push([d,API.at,r&&(r.done?'done':String(r.value)),API.it]);API.it='';}
@@ -850,7 +851,7 @@ const WINGS=(()=>{
  wide(now){let c=99;for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now<=s.lw[3]+.001)c=Math.min(c,s.lw[3]);}}return unmade('','',view.net,view.goes)&&stay(now,c)?now:c;},
  making(end,lw){const[,o,f]=end.split('.'),n=unmade(o||'',f||'',view.net,lw);return n?Math.max(.01,Math.min(.99,LINKS.share(n[0],n[1],n[2]))):0;},
  busy(end,lw){const[,o,f]=end.split('.'),n=PLACE[o];if(!n||lw>.3)return miss(lw);const w=wing(n),L=wants(w,f||'').filter(k=>lw<w.D.sets[k].lw[0]&&lw>w.D.sets[k].lw[3]),up=L.filter(k=>w.up[k]).length;return up===L.length?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/L.length));},
- failed(organ){if(organ){const w=on.get(PLACE[organ]);return w&&w.fail?w.name:'';}for(const o of OUT){const w=on.get(o);if(w&&w.fail)return w.name;}return'';},again(n){const w=on.get(n);if(w){w.fail='';w.asked=w.make?1:0;}},
+ failed(organ){if(organ){const w=on.get(PLACE[organ]);return w&&w.fail&&!w.soon?w.name:'';}for(const o of OUT){const w=on.get(o);if(w&&w.fail&&!w.soon)return w.name;}return'';},again(n){const w=on.get(n);if(w){w.fail='';w.soon=false;w.asked=w.make?1:0;}},
  drive(S,V,dt){
  for(const w of on.values()){
  if(!w.W)continue;const d=w.D;let any=false;if(d.place){outdoors(w,S,V,dt);continue;}if(V.organ===d.organ)w.who=V.who;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=d.sets[k].lw;if(V.lw<l[0]&&V.lw>l[3])any=true;}
