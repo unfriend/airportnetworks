@@ -15,7 +15,7 @@ const WINGS = (() => {
   const shell = { pkgUrl: (k, f) => HOST.pkgUrl(k, f), get session() { return HOST.session; }, get bench() { return HOST.bench; } };
   const gives = () => give || (give = { K, FX, FXK, THREE, HOST: shell, GL, XR, APP, KEY, T, TEXT, FITS, ROOT, VIEW: TRIP.view, TURN, late, late8, inSlices, bitsOf, inTurn, LENS, LOOK, D2R, clamp, smooth, makeKit, tagsOf, NETMAP, NETKIT, NETPROT, NETSHOW, NETDATA, netMapSet, netCellsSet, netSmallSet });
   // a wing: what is known of it, what has come of it (make: its program; W: that program's own things; at: how far each set has got), and when it was last wanted
-  const wing = n => { let w = on.get(n); if (!w) { on.set(n, w = { name: n, D: WING_LIST[n], make: null, W: null, up: {}, half: new Set(), used: 0, mb: 0, t: 0, asked: 0, fail: '', parts: Object.keys(WING_LIST[n].sets) }); list.push(w); } return w; };
+  const wing = n => { let w = on.get(n); if (!w) { on.set(n, w = { name: n, D: WING_LIST[n], make: null, W: null, up: {}, half: new Set(), sent: new Set(), broke: null, used: 0, mb: 0, t: 0, asked: 0, fail: '', parts: Object.keys(WING_LIST[n].sets) }); list.push(w); } return w; };
   function fetchIt(w) {
     if (w.asked) return; w.asked = 1; if (!heard) { heard = true; document.addEventListener('inside-wing', e => { const w = on.get(e.detail.name); if (w) w.make = e.detail.make; }); }
     const s = document.createElement('script'); s.src = HOST.pkgUrl(KEY, `wings/${w.name}.js`); s.onload = () => { s.remove(); if (!w.make) w.fail = 'it said nothing'; }; s.onerror = () => { s.remove(); w.asked = 0; w.fail = 'it could not be fetched'; }; document.head.appendChild(s);
@@ -25,10 +25,10 @@ const WINGS = (() => {
   function twinOf(w) {
     if (!w.D.twin || w.due || typeof Worker === 'undefined' || typeof Blob === 'undefined') return; w.due = new Set(w.D.twin); const whole = u => new URL(u, document.baseURI).href, at = {}, all = (pkgMeta() || {}).files || {};
     for (const f of w.D.files) at[`${w.D.giver}/data/${f}.bin`] = whole(HOST.pkgUrl(w.D.giver, `data/${f}.bin`)); for (const f in all) if (f.startsWith('data/')) at[`${KEY}/${f}`] = whole(HOST.pkgUrl(KEY, f));
-    let W = null, url = '', quiet = 0; const end = why => { clearTimeout(w.watch); if (W) W.terminate(); W = null; if (url) URL.revokeObjectURL(url); url = ''; w.due.clear(); w.apart = null; if (why) console.warn(`${KEY}: the twin of ${w.name} was lost (${why}); its work is done on the page`); }, look = () => { if (++quiet > 3) end('it went silent'); else w.watch = setTimeout(look, 5000); };
+    let W = null, url = '', quiet = 0; const end = why => { clearTimeout(w.watch); if (W) W.terminate(); W = null; if (url) URL.revokeObjectURL(url); url = ''; w.due.clear(); w.apart = null; if (why) console.warn(`${KEY}: the twin of ${w.name} was lost (${why}); its work is done on the page`); }; const hush = () => { if (LOAD.gone) return; if (++quiet > 3) end('it went silent'); else w.watch = setTimeout(hush, 5000); };
     const arg = { three: [...document.scripts].map(s => s.src).filter(s => /\/three[\w.-]*\.js/.test(s)), wing: whole(HOST.pkgUrl(KEY, `wings/${w.name}.js`)), at, sets: w.D.twin, key: KEY };
     try { url = URL.createObjectURL(new Blob([`postMessage(0); setInterval(() => postMessage(0), 2000);\nPromise.resolve().then(() => (${apart})(${JSON.stringify(arg)}, (v, own) => postMessage(v, own || []))).catch(e => postMessage({ lost: String(e && e.message || e) }));`], { type: 'text/javascript' })); W = new Worker(url); } catch (e) { end(e.message); return; }
-    w.apart = end; w.watch = setTimeout(look, 5000); W.onerror = e => { if (e && e.preventDefault) e.preventDefault(); end(e && e.message || 'an error'); }; W.onmessageerror = () => end('a message it could not read');
+    w.apart = end; w.watch = setTimeout(hush, 5000); W.onerror = e => { if (e && e.preventDefault) e.preventDefault(); end(e && e.message || 'an error'); }; W.onmessageerror = () => end('a message it could not read');
     W.onmessage = e => { const m = e.data; quiet = 0; if (m === 0 || !w.apart) return; if (m.lost) end(m.lost); else if (m.name) { if (m.no) console.warn(`${KEY}: ${m.name} of ${w.name} cannot be sent from its twin: ${m.no}`); else if (w.W && w.W.models) w.W.models.hand(m.name, m.v); else (w.gifts = w.gifts || []).push([m.name, m.v]); } else if (m.done) { if (m.no) console.warn(`${KEY}: ${m.done} in the twin of ${w.name}: ${m.no}`); w.due.delete(m.done); if (!w.due.size) end(); } };
   }
   // (in the Worker: its text names nothing outside itself. What the program is handed there: three.js, the addresses of the files, and for all else a thing that answers to everything and does nothing)
@@ -36,7 +36,7 @@ const WINGS = (() => {
     const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : any), apply: () => any, construct: () => any, set: () => true }); let make = null;
     self.window = self; self.document = { dispatchEvent(e) { make = e.detail.make; }, createElement: t => (t === 'canvas' ? new OffscreenCanvas(1, 1) : {}), documentElement: {}, addEventListener() {} }; importScripts(...A.three, A.wing);
     const base = Object.values(A.at)[0], clamp = (x, a, b) => Math.max(a, Math.min(b, x)), f = g => g, no = () => false, O = { THREE: self.THREE, HOST: { pkgUrl: (k, n) => A.at[k + '/' + n] || base.replace(/[^/]+\/data\/[^/]*$/, k + '/' + n), session: null, bench: null }, KEY: A.key, D2R: Math.PI / 180, clamp, late: no, late8: no, inSlices: f, bitsOf: f, TURN: { end: Infinity }, T: () => '' };
-    const g = make(new Proxy(O, { get: (t, k) => (k in t ? t[k] : any) })); let r; do r = g.next(); while (!r.done); const { SETS, models } = r.value, rest = ms => new Promise(q => setTimeout(q, ms));
+    const g = make(new Proxy(O, { get: (t, k) => (k in t ? t[k] : any) })); let r; do r = g.next(); while (!r.done); const { SETS, models } = r.value, LOAD = { gone: false }, rest = ms => new Promise(q => setTimeout(() => { if (!LOAD.gone) q(); }, ms));   // (LOAD: the page's own is not here; the Worker ends with the wing)
     models.beTwin([], (name, v) => { const own = []; let p = null, no = ''; try { p = models.pack(v, own); } catch (e) { no = String(e.message || e); } give(no ? { name, no } : { name, v: p }, no ? [] : own); });
     for (const k of A.sets) { let no = ''; try { while (!SETS[k].prep(40)) await rest(2); } catch (e) { no = String(e && e.message || e); } give({ done: k, no }); }
   }
@@ -47,13 +47,15 @@ const WINGS = (() => {
     while (d.prep && !d.prep(ms())) { yield LOAD_WAIT; API.at = id + ' files'; }
     API.at = id + ' made'; const g = d.bits ? d.bits(K) : null; let s; if (g) { let r; while (!(r = g.next()).done) { yield true; API.at = id + ' made'; } s = r.value; } else s = d(K);
     s.group.visible = false; w.half.add(s); if (s.params) for (const p in s.params) if (W.S[k][p] === undefined) W.S[k][p] = s.params[p]; if (W.made) W.made(k, s);
-    const up = s.update, X = W.S[k]; s.update = (S, t, dt) => up.call(s, X, t, dt); s.setAlpha(0); s.wing = w.name; return s;
+    const up = s.update, X = W.S[k]; s.update = (S, t, dt) => { if (!w.broke) try { up.call(s, X, t, dt); } catch (e) { w.broke = e; } }; s.setAlpha(0); s.wing = w.name; return s;
   }
   function* hang(w, k, s) {
     const W = w.W, id = w.name + ':' + k; w.hangs = k; while (!LINKS.has(w.name, k)) { API.at = id + ' programs'; yield LOAD_WAIT; } w.hangs = ''; if (!W.root) GL.world.add(s.group); else if (!W.root.parent) GL.world.add(W.root); yield LOAD_REST;
-    API.at = id + ' sent'; sendLarge(s.group); picsOf(s.group); sendFind(s.group); for (const g of SEND.q) { g.wing = g.wing || w.name; if (!g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + id; } for (const p of SEND.ask) p.wing = p.wing || w.name; yield* sendAll(id); yield LOAD_REST;
-    GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.used = performance.now(); yield LOAD_REST; w.mb += weigh(s.group);
+    API.at = id + ' sent'; sound(s.group, id); sendLarge(s.group); picsOf(s.group); sendFind(s.group); for (const g of SEND.q) { g.wing = g.wing || w.name; if (!g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + id; } for (const p of SEND.ask) p.wing = p.wing || w.name; if (LINKS.on) for (let i = SEND.ask.length - 1; i >= 0; i--) if (SEND.ask[i].wing === w.name && LINKS.spare(w.name, SEND.ask[i].m)) SEND.ask.splice(i, 1); yield* sendAll(id); yield LOAD_REST;
+    GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.used = view.now; yield LOAD_REST; w.mb += weigh(s.group);
   }
+  // (a material whose uniforms name one that is not there, { uX: undefined }: three.js would throw at it in every frame. Said once, and left out: the program reads nought)
+  const SAID = new Set(); function sound(root, id) { root.traverse(o => { for (const m of [].concat(o.material || [], o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [])) if (m) for (const k in m.uniforms || {}) if (!m.uniforms[k]) { const t = `${id}: ${m.name || 'a material'} has nothing under ${k}`; if (!SAID.has(t)) { SAID.add(t); console.error(`${KEY}: ${t} (left out)`); } delete m.uniforms[k]; } }); }
   // its large lists of numbers go to the card in pieces of a quarter of a megabyte, since a picture is running beside them (the shared sendFind, which skips what is found here, sends each whole): its room first, by
   // three.js's own first sending with the numbers held back, then a part a time by its own updates of a range
   function sendLarge(root) {
@@ -94,7 +96,7 @@ const WINGS = (() => {
   const picNow = (t, wing) => { if (!SEND.seen.has(t)) { SEND.seen.add(t); const g = sendPic(t); g.called = 'a picture a level asked for'; g.wing = wing; SEND.q.push(g); t.userData.sending = g; } if (SEND.q.includes(t.userData.sending)) return false; delete t.userData.sending; return true; };
   function picsOf(root) {
     const one = v => { if (!v || !v.isTexture || SEND.seen.has(v)) return; if (v.version > 0 && v.image && !v.isRenderTargetTexture) { SEND.seen.add(v); const im = [].concat(v.image)[0], g = sendPic(v); g.called = `a picture of ${im.width} x ${im.height}`; SEND.q.push(g); } };
-    root.traverse(o => { for (const m of [].concat(o.material || [], o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [])) if (m && m.isMaterial) { one(m.map); for (const k in m.uniforms || {}) one(m.uniforms[k].value); } });
+    root.traverse(o => { for (const m of [].concat(o.material || [], o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [])) if (m && m.isMaterial) { one(m.map); for (const k in m.uniforms || {}) one((m.uniforms[k] || 0).value); } for (const t of o.userData.pics || []) one(t); });   // (userData.pics: pictures a set puts into its numbers later, a finer one as the view narrows)
   }
   // one program asked for, as the load's own sendSome does it; but here two jobs may take from the one list (two wings, or a wing and what the story itself makes late), and one may find it empty after its rest
   function* askSome() { if (loadPaced() && TURN.end - performance.now() < PACE.ms - .8) { PACE.one = true; yield LOAD_REST; } const p = SEND.ask.shift(); if (p) { sendAsk(p); SEND.draw.push(p); } PACE.one = !!SEND.ask.length; return !!p; }
@@ -109,11 +111,11 @@ const WINGS = (() => {
     }
   }
   // what a set holds of the card, in megabytes, about
-  function weigh(root) { let b = 0; const seen = new Set(), one = t => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); const im = Array.isArray(t.image) ? t.image[0] : t.image; if (im) b += (im.width || 1) * (im.height || 1) * (im.depth || 1) * (t.format === THREE.RedFormat ? 1 : 4) * 1.33; } }; root.traverse(o => { const g = o.geometry; if (g && !seen.has(g)) { seen.add(g); for (const k in g.attributes) { const a = g.attributes[k].data || g.attributes[k]; if (!seen.has(a)) { seen.add(a); b += a.array.byteLength; } } if (g.index) b += g.index.array.byteLength; } for (const m of [].concat(o.material || [])) { one(m.map); for (const k in m.uniforms || {}) one(m.uniforms[k].value); } }); return b / 1e6; }
+  function weigh(root) { let b = 0; const seen = new Set(), one = t => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); const im = Array.isArray(t.image) ? t.image[0] : t.image; if (im) b += (im.width || 1) * (im.height || 1) * (im.depth || 1) * (t.format === THREE.RedFormat ? 1 : 4) * 1.33; } }; root.traverse(o => { const g = o.geometry; if (g && !seen.has(g)) { seen.add(g); for (const k in g.attributes) { const a = g.attributes[k].data || g.attributes[k]; if (!seen.has(a)) { seen.add(a); b += a.array.byteLength; } } if (g.index) b += g.index.array.byteLength; } for (const m of [].concat(o.material || [])) { one(m.map); for (const k in m.uniforms || {}) one((m.uniforms[k] || 0).value); } for (const t of o.userData.pics || []) one(t); }); return b / 1e6; }
   // its program fetched and run, its files asked for
   function* begin(w) {
     API.at = w.name + ' fetched'; while (!w.make) { fetchIt(w); if (w.fail) return; yield LOAD_WAIT; }
-    if (!w.W) { twinOf(w); yield LOAD_REST; API.at = w.name + ' program'; { const g = w.make(gives()); let r; while (!(r = g.next()).done) { yield true; API.at = w.name + ' program'; } w.W = r.value; } yield true; API.at = w.name + ' files asked'; if (w.gifts) { for (const [n, v] of w.gifts) w.W.models.hand(n, v); w.gifts = null; } if (w.W.models) { w.W.models.sender = t => picNow(t, w.name); w.W.models.asker = askNow; w.W.models.lazyFX(true); w.W.models.open(w.D.files); } yield LOAD_REST; }
+    if (!w.W) { twinOf(w); yield LOAD_REST; API.at = w.name + ' program'; { const g = w.make(gives()); let r; while (!(r = g.next()).done) { yield true; API.at = w.name + ' program'; } w.W = r.value; } yield true; API.at = w.name + ' files asked'; if (w.gifts) { for (const [n, v] of w.gifts) w.W.models.hand(n, v); w.gifts = null; } if (w.W.models) { w.W.models.sender = t => { w.sent.add(t); return picNow(t, w.name); }; w.W.models.asker = (o, m) => { w.sent.add(m); return askNow(o, m); }; w.W.models.lazyFX(true); w.W.models.open(w.D.files); } yield LOAD_REST; }
   }
   function* bring(w) {
     yield* begin(w); if (!w.W) return;
@@ -131,6 +133,11 @@ const WINGS = (() => {
     const S = STALLS; other += (Math.min(9, Math.max(0, S.js - own)) - other) * .1; own = 0; ease = S.late ? Math.max(.35, ease * .6) : Math.min(1, ease + .015); if (!xr) return dark ? 30 : waits ? 14 : 6; return dark ? 6 : Math.max(1, Math.min(4, (waits ? .6 : .5) * S.ms - other) * ease);
   }
   // which wing's programs the way there still waits for (sets/links.js): [wing, fork, networks too], or null
+  // The wait for them has an end. The view stands till those of the whole way are there, but PATIENCE seconds at most; then it goes as far as the levels are up, and before the next one that is not it stands again, as long at
+  // most (none is ever made while it moves: that would be seen). GO: which way, where it last stood, how long, and whether it may go
+  const PATIENCE = 3, GO = { organ: '', fork: '', out: false, at: 0, t: 0, last: 0, free: false }, standAt = at => { GO.at = at; GO.t = 0; GO.free = false; };
+  function wayOf(V, t, waits) { const out = V.goes > .25, d = Math.min(1, (t - GO.last) / 1000); GO.last = t; if (V.organ !== GO.organ || V.fork !== GO.fork || out !== GO.out || rest > .35) { GO.organ = V.organ; GO.fork = V.fork; GO.out = out; standAt(V.lw); } else if (waits && (GO.t += d) > PATIENCE && !LINKS.busy) GO.free = true; }   // (by the clock: a frame a program held up counts whole; and never in the middle of one)
+  const stay = (now, g) => { if (GO.free && Math.abs(now - g) < .02 && Math.abs(GO.at - now) > .3) standAt(now); return !GO.free; };
   const NEED = ['', '', false, ''], need = (n, fork, net, set) => { NEED[0] = n; NEED[1] = fork; NEED[2] = net; NEED[3] = set || ''; return NEED; };
   function unmade(organ, fork, net, goal) {
     if (!LINKS.on) return null; const n = PLACE[organ]; if (n && !LINKS.ready(n, fork || '', net)) { const w = wing(n); for (const k in w.D.sets) { const s = w.D.sets[k]; if (goal < s.lw[0] && (!s.net || net) && (!s.fork || s.fork === fork)) return need(n, fork || '', net); } }
@@ -139,33 +146,44 @@ const WINGS = (() => {
   }
   // what a set of the story itself makes late, once its file is there (the brain in the skull, the organs in glass): sent to the card and drawn once unseen as a wing's sets are, and shown only then (API.send, API.sent). HOLDS: whose way waits for it
   const makes = new Map(), HOLDS = { brain: 'organs_brain' }; let ownJob = null; const owed = () => { for (const o of makes.values()) if (!o.done) return o; return null; };
-  function* sendOwn(o) { API.at = o.name + ' sent'; sendLarge(o.root); picsOf(o.root); sendFind(o.root); for (const L of [SEND.q, SEND.ask]) for (const g of L) { g.wing = g.wing || 'own'; if (L === SEND.q && !g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + o.name; } yield* sendAll(o.name); o.done = true; }
+  function* sendOwn(o) { API.at = o.name + ' sent'; sound(o.root, o.name); sendLarge(o.root); picsOf(o.root); sendFind(o.root); for (const L of [SEND.q, SEND.ask]) for (const g of L) { g.wing = g.wing || 'own'; if (L === SEND.q && !g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + o.name; } yield* sendAll(o.name); o.done = true; }
   // of whose wing they are made while one looks: the organ pointed at or gone to last, then as the names stand
   let ahead = [], aheadOf = null; function turnsOf(first) { if (first === aheadOf) return ahead; aheadOf = first; const L = Object.keys(PLACE).sort((a, b) => NAMES.list.indexOf(a) - NAMES.list.indexOf(b)).map(o => PLACE[o]).concat(OUT.slice().reverse()); return ahead = first ? [first].concat(L.filter(n => n !== first)) : L; }
   // where the view is and where it goes (sets/order.js)
-  const view = { lw: 0, goal: 0, organ: '', fork: '', from: '', fromFork: '', skip: false, net: false, hint: '', still: false, big: 0, now: 0, goes: 0, turned: 0 };   // (goes: where the ride ends, whatever holds it now; turned: when a hand last turned the figure)
+  const view = { lw: 0, goal: 0, organ: '', fork: '', from: '', fromFork: '', skip: false, net: false, hint: '', still: false, big: 0, now: 0, goes: 0, moves: false, turned: 0 };   // (now: milliseconds of frames, no one longer than a tenth of a second: by the wall's clock a wing on show would count as long unused after one long frame, or a headset put down for a minute; goes: where the ride ends, whatever holds it now; moves: the picture is under way, across or in; turned: when a hand last turned the figure)
   const miss = lw => { let n = 0, up = 0; for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (s.net || lw >= s.lw[0] || lw <= s.lw[3]) continue; n++; if (w.up[k]) up++; } } return up === n ? 0 : Math.max(.01, Math.min(.99, (up + .5 * PACE.part) / n)); };
+  // three.js lets a thing's numbers go only once it has drawn the thing: what was sent ahead and never shown would stay on the card for good. So all of them hang once more on a thing it knows, and go with that
+  const buffersOf = (g, into) => { for (const k in g.attributes) into.add(g.attributes[k]); if (g.index) into.add(g.index); };
+  function shed(all) { if (!all.size) return; const g = new THREE.BufferGeometry(), m = new THREE.MeshBasicMaterial({ visible: false }), o = Object.assign(new THREE.Mesh(g, m), { frustumCulled: false }); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); all.add(g.attributes.position); sendDraw(o); let i = 0; for (const a of all) g.attributes['a' + i++] = a; g.dispose(); m.dispose(); }
+  function forget(x) {
+    const S = SEND.seen; if (x.isBufferGeometry) { for (const k in x.attributes) { S.delete(x.attributes[k].data || x.attributes[k]); S.delete(x.attributes[k]); } if (x.index) S.delete(x.index); } else if (x.isMaterial) { S.delete(CARD.prog(GL.renderer, x)); for (const t of ['', 'i', 's', 'is']) S.delete(x.uuid + t); } S.delete(x); x.dispose();
+  }
+  const run = (w, q) => { if (!w.broke) try { w.W.drive(q); } catch (e) { w.broke = e; } };   // (what throws there would throw in every frame: seen to at the next step)
+  // something of it went wrong: all of it is put away and said; the first time it is tried once more by itself, after that only when a person asks (again)
+  function lose(w, e) { console.error(e); const m = String(e.message || e), n = (w.tries || 0) + 1; drop(w); w.tries = n; w.fail = m; clearTimeout(w.later); if (n < 2) w.later = setTimeout(() => { if (!LOAD.gone && w.fail === m) API.again(w.name); }, 2500); }
   function drop(w) {
     if (w.apart) w.apart(); w.due = w.gifts = null; jobs.delete(w.name); for (const L of [SEND.q, SEND.ask, SEND.draw]) for (let i = L.length - 1; i >= 0; i--) if (L[i].wing === w.name) L.splice(i, 1);   // (nothing of it goes to the card any more)
-    if (!w.W) { w.fail = ''; return; }
-    const keep = new Set(), all = new Set(), eat = (root, into) => root.traverse(o => { if (o.geometry) into.add(o.geometry); for (const m of [].concat(o.material || [])) { into.add(m); if (m.map) into.add(m.map); for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (v && v.isTexture) into.add(v); } } }), ids = w.parts.map(k => w.name + ':' + k);
-    for (const k of w.parts) if (w.up[k]) eat(w.up[k].group, all); for (const s of w.half) { eat(s.group, all); if (s.group.parent) s.group.parent.remove(s.group); } w.half.clear(); for (const id of ids) { const s = GL.sets[id], i = SET_ORDER.indexOf(id); if (i >= 0) SET_ORDER.splice(i, 1); if (s && !w.W.root) GL.world.remove(s.group); delete GL.sets[id]; } if (w.W.root) GL.world.remove(w.W.root); wingLabels(w.name); eat(GL.scene, keep);
-    for (const x of all) if (!keep.has(x)) { x.dispose(); SEND.seen.delete(x); } if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); w.W = null; w.up = {}; w.size = Math.max(w.size || 0, w.mb); w.mb = 0; w.fail = ''; jobs.delete(w.name);
+    w.broke = null; if (!w.W) { w.fail = ''; return; }
+    // (userData.alt too: a second look that waits has its program already, and three.js keeps every material with a program, and all it hangs on, until it is disposed: 48 MB of the liver at every visit)
+    const keep = new Set(), all = new Set(), eat = (root, into) => root.traverse(o => { if (o.geometry) into.add(o.geometry); for (const t of o.userData.pics || []) into.add(t); for (const m of [].concat(o.material || [], o.userData.alt || [])) { into.add(m); if (m.map) into.add(m.map); for (const k in m.uniforms || {}) { const v = (m.uniforms[k] || 0).value; if (v && v.isTexture) into.add(v); } } }), ids = w.parts.map(k => w.name + ':' + k);
+    for (const k of w.parts) if (w.up[k]) eat(w.up[k].group, all); for (const s of w.half) { eat(s.group, all); if (s.group.parent) s.group.parent.remove(s.group); } w.half.clear(); for (const id of ids) { const s = GL.sets[id], i = SET_ORDER.indexOf(id); if (i >= 0) SET_ORDER.splice(i, 1); if (s && !w.W.root) GL.world.remove(s.group); delete GL.sets[id]; } if (w.W.root) { eat(w.W.root, all); GL.world.remove(w.W.root); } wingLabels(w.name); eat(GL.scene, keep); for (const x of w.sent) all.add(x); w.sent.clear();
+    // (and nothing of it stays in the list of what has been sent: the numbers themselves hang on it)
+    const had = new Set(), stay = new Set(); for (const g of keep) if (g.isBufferGeometry) buffersOf(g, stay); for (const x of all) if (!keep.has(x)) { if (x.isBufferGeometry) buffersOf(x, had); forget(x); } for (const a of stay) had.delete(a); shed(had); if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); w.W = null; w.up = {}; w.size = Math.max(w.size || 0, w.mb); w.mb = 0; w.fail = ''; jobs.delete(w.name);
   }
   const LINK = { now: null, soft: false, order: null, head: 0 }, eyes = new Float64Array(6);
   // how fast the head turns and moves (degrees a second; a hand's breadth a second counts as eight)
   function headOf(dt) { const e = GL.camera.matrixWorld.elements; let a = 0, b = 0; for (let i = 0; i < 3; i++) { a += (e[8 + i] - eyes[i]) ** 2; b += (e[12 + i] - eyes[3 + i]) ** 2; eyes[i] = e[8 + i]; eyes[3 + i] = e[12 + i]; } const v = (57.3 * Math.sqrt(a) + 80 * Math.sqrt(b)) / Math.max(dt, .004); return LINK.head += (Math.min(v, 200) - LINK.head) * (v > LINK.head ? .5 : .08); }
   const API = {
-    on, PLACE, view, BIG, get plan() { return plan; }, get work() { return !!plan && plan.rank < 10; },   // (work: something the view needs is still missing)
+    on, PLACE, OUT, view, BIG, get plan() { return plan; }, get work() { return !!plan && plan.rank < 10; },   // (work: something the view needs is still missing)
     // an organ pointed at, or whose name is: its wing is begun, before anybody asks for it
     fore(organ) { if (PLACE[organ]) view.hint = organ; },
     step(dt, xr, waits, dark) {
-      const t0 = performance.now(), V = view, ms = turn(xr, waits, dark), fast = Math.abs(V.lw - lwas) > .05 * dt; lwas = V.lw; for (const n in WING_LIST) wing(n); for (const w of list) if (w.W) w.t += dt;
-      rest = Math.abs(V.goal - V.lw) < 1e-3 && !V.skip ? rest + dt : 0; V.now = t0; V.big = BIG[xr ? 'xr' : 'page']; V.still = rest > 1.2 && !BODY.test && !(navigator.connection && navigator.connection.saveData); if (V.organ) V.hint = ''; if (V.lw > -.6) for (const o of OUT) for (const k of wing(o).parts) if (ORDER.rank(wing(o), k, V) < 1.5) { wing(o).used = t0; break; }
+      const t0 = performance.now(), V = view, ms = turn(xr, waits, dark), fast = Math.abs(V.lw - lwas) > .05 * dt; lwas = V.lw; for (const n in WING_LIST) wing(n); for (const w of list) if (w.W) { w.t += dt; if (w.broke) lose(w, w.broke); }
+      rest = Math.abs(V.goal - V.lw) < 1e-3 && !V.skip ? rest + dt : 0; V.now += Math.min(dt, .1) * 1000; V.big = BIG[xr ? 'xr' : 'page']; V.still = rest > 1.2 && !BODY.test && !(navigator.connection && navigator.connection.saveData); if (V.organ) V.hint = ''; if (V.lw > -.6) for (const o of OUT) for (const k of wing(o).parts) if (ORDER.rank(wing(o), k, V) < 1.5) { wing(o).used = V.now; break; }
       plan = ORDER.next(list, V);
       // (first the graphics programs, in a headset: at once where the view waits for them, else one by one while one stands and looks)
       LINKS.on = xr && (!BODY.test || LINKS.force); if (LINKS.on) {
-        let n = waits && !V.skip ? unmade(V.organ, V.fork, V.net, V.goes) : null; if (!n && plan && plan.rank < 10) { const h = plan.w.hangs; if (h && !LINKS.has(plan.w.name, h)) n = need(plan.w.name, '', false, h); else if (!LINKS.has(plan.w.name, plan.set)) n = need(plan.w.name, '', false, plan.set); }
+        wayOf(V, t0, waits); let n = waits && !V.skip && !V.moves && !GO.free ? unmade(V.organ, V.fork, V.net, V.goes) : null; if (!n && plan && plan.rank < 10 && (!V.moves || dark)) { const h = plan.w.hangs; if (h && !LINKS.has(plan.w.name, h)) n = need(plan.w.name, '', false, h); else if (!LINKS.has(plan.w.name, plan.set)) n = need(plan.w.name, '', false, plan.set); }
         headOf(dt); LINK.now = n; LINK.soft = rest > .35 && !waits && t0 - V.turned > 500 && V.lw > -1.05 && V.lw < .5; if (LINK.soft && rest > 4 && !V.organ) V.early = true; LINK.order = turnsOf(PLACE[V.hint || V.organ] || ''); if (LINKS.step(LINK)) return;
         const o = owed(); if (o && !n && (waits || LINK.soft)) { ownJob = ownJob || sendOwn(o); const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try { if (SEND.q.length) sendTurn(5e5); else if (ownJob.next().done) ownJob = null; } catch (e) { console.error(e); o.done = true; ownJob = null; } finally { TURN.end = Infinity; PACE.ms = was; } STALLS.did(API.at + (API.it ? ': ' + API.it : ''), t0); API.it = ''; return; }
       }
@@ -176,11 +194,11 @@ const WINGS = (() => {
       const soft = xr && !waits && !dark && plan.rank >= 25; if (soft && (idle = !idle)) return;
       let job = jobs.get(w.name), r = null; if (!job) jobs.set(w.name, job = bring(w));
       // (something to the card first; then a piece of work, as long as the turn lasts)
-      const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try {
-        if (SEND.q.length) { const n0 = SEND.q[0].called || (SEND.q[0].bytes ? 'numbers' : 'a picture'); sendTurn(soft ? 1 : xr && !dark ? 5e5 : waits ? 2e6 : 1e6); STALLS.did(w.name + ' to the card: ' + n0, t0); if (soft) { TURN.end = 0; if (SEND.q.length) { own = performance.now() - t0; return; } } } do { const t1 = performance.now(); API.it = ''; r = job.next(); STALLS.did(API.it ? API.at + ': ' + API.it : API.at, t1); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) jobs.delete(w.name);
+      let whose = null; const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try {
+        if (SEND.q.length) { whose = on.get(SEND.q[0].wing); const n0 = SEND.q[0].called || (SEND.q[0].bytes ? 'numbers' : 'a picture'); sendTurn(soft ? 1 : xr && !dark ? 5e5 : waits ? 2e6 : 1e6); whose = null; STALLS.did(w.name + ' to the card: ' + n0, t0); if (soft) { TURN.end = 0; if (SEND.q.length) { own = performance.now() - t0; return; } } } do { const t1 = performance.now(); API.it = ''; r = job.next(); STALLS.did(API.it ? API.at + ': ' + API.it : API.at, t1); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) jobs.delete(w.name);
         // (no step forward for long is a fault, and said: a file that does not come in half a minute, anything else in ten seconds; a second try of its own, then a person's: again)
         const at = API.at + '|' + SEND.q.length + '|' + SEND.ask.length + '|' + SEND.draw.length; stuck = r.value === LOAD_WAIT && at === stood && !/programs/.test(at) ? stuck + Math.min((t0 - ago) / 1000, .1) : 0; stood = at; ago = t0; if (stuck > (/files|fetched/.test(API.at) ? 30 : 10)) { stuck = 0; throw new Error('it waits for ever at ' + API.at); }
-      } catch (e) { console.error(e); const m = String(e.message || e), n = (w.tries || 0) + 1; drop(w); w.tries = n; w.fail = m; if (n < 2) { clearTimeout(w.later); w.later = setTimeout(() => { if (w.fail === m) API.again(w.name); }, 2500); } } finally { TURN.end = Infinity; PACE.ms = was; }
+      } catch (e) { lose(whose || w, e); } finally { TURN.end = Infinity; PACE.ms = was; }
       const d = own = performance.now() - t0; if (d > API.worst) API.worst = d; if (API.log) { API.log.push([d, API.at, r && (r.done ? 'done' : String(r.value)), API.it]); API.it = ''; }
     },
     // (log = [] first: what the turns since were spent on, by level and by stage: how many, their milliseconds, the longest)
@@ -189,11 +207,15 @@ const WINGS = (() => {
     picture: sendPic,   // (for test-wings.mjs)
     send(name, root) { if (!makes.has(name)) makes.set(name, { name, root, done: false }); }, sent(name) { const o = makes.get(name); return !LINKS.on || LATE_BAD.has(name) || !!(o && o.done); },
     *whole(n) { const w = wing(n); yield* begin(w); if (w.W) for (const k of w.parts) if (!w.up[k]) yield* hang(w, k, yield* make(w, k)); },   // (all of a wing, wherever the view is: for programs.mjs)
+    drop(n) { const w = on.get(n); if (w) drop(w); },   // (put away as if for room: for the tests)
     worst: 0, log: null, at: '',   // (what a test reads: the longest turn, ms; with log a list, each turn: ms, what, how it ended)
     ready(organ, fork) { const n = PLACE[organ]; if (!n) return true; const w = on.get(n); return !!(w && w.W && wants(w, fork).every(k => w.up[k])); },
-    // (Infinity: not a step before the programs of the whole way are made)
-    gate(r, lw, now) { if (HOLDS[r.organ] && lw < -.2 && !API.sent(HOLDS[r.organ])) return Infinity; if (unmade(r.organ, r.fork, view.net, lw)) return Infinity; if (now > .25) for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (!s.net && !w.up[k] && now >= s.lw[0]) lw = Math.max(lw, s.lw[0]); } } const n = PLACE[r.organ]; if (!n) return lw; const w = wing(n); let g = lw; for (const k of wants(w, r.fork)) if (!w.up[k]) g = Math.max(g, w.D.sets[k].lw[0]); return g; },
-    wide(now) { let c = 99; if (unmade('', '', view.net, view.goes)) return now; for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (!s.net && !w.up[k] && now <= s.lw[3] + .001) c = Math.min(c, s.lw[3]); } } return c; },
+    // (Infinity: not a step yet, the programs of the way are still made)
+    gate(r, lw, now) {
+      if (HOLDS[r.organ] && lw < -.2 && !API.sent(HOLDS[r.organ])) return Infinity; let g = lw; if (now > .25) for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (!s.net && !w.up[k] && now >= s.lw[0]) g = Math.max(g, s.lw[0]); } }
+      const n = PLACE[r.organ]; if (n) { const w = wing(n); for (const k of wants(w, r.fork)) if (!w.up[k]) g = Math.max(g, w.D.sets[k].lw[0]); } return unmade(r.organ, r.fork, view.net, lw) && stay(now, g) ? Infinity : g;
+    },
+    wide(now) { let c = 99; for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (!s.net && !w.up[k] && now <= s.lw[3] + .001) c = Math.min(c, s.lw[3]); } } return unmade('', '', view.net, view.goes) && stay(now, c) ? now : c; },
     // of the programs the way there waits for, how many are made: 0 where it waits for none, else .01 to .99
     making(end, lw) { const [, o, f] = end.split('.'), n = unmade(o || '', f || '', view.net, lw); return n ? Math.max(.01, Math.min(.99, LINKS.share(n[0], n[1], n[2]))) : 0; },
     busy(end, lw) { const [, o, f] = end.split('.'), n = PLACE[o]; if (!n || lw > .3) return miss(lw); const w = wing(n), L = wants(w, f || '').filter(k => lw < w.D.sets[k].lw[0] && lw > w.D.sets[k].lw[3]), up = L.filter(k => w.up[k]).length; return up === L.length ? 0 : Math.max(.01, Math.min(.99, (up + .5 * PACE.part) / L.length)); },
@@ -204,8 +226,8 @@ const WINGS = (() => {
         if (!w.W) continue; const d = w.D; let any = false; if (d.place) { outdoors(w, S, V, dt); continue; } if (V.organ === d.organ) w.who = V.who; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = d.sets[k].lw; if (V.lw < l[0] && V.lw > l[3]) any = true; }
         if (!any || !w.who) continue; const M = mountOf(w.who, d.organ, w.M || (w.M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 })), O = TRIP.own, q = w.V || (w.V = { f: [0, 0, 0], q: [0, 0, 0, 1], lw: 0, t: 0, dt: 0, netOn: 0 });
         // (the view in the branch's own frame: metres from its SITE. On the way to another organ what is left behind goes on standing there while the body closes over it, as long as it is near)
-        for (let c = 0; c < 3; c++) _d[c] = (O.f[c] - M.at[c]) / M.k; if (V.organ !== d.organ && (!BODY.kind[w.who + (WAYS[d.organ].opens || 'open')] || Math.hypot(_d[0], _d[1], _d[2]) > 5 * Math.pow(10, O.lw))) continue; w.used = performance.now(); wayPath.back(M.q, _d, q.f); const [ax, ay, az, aw] = O.q, [bx, by, bz, bw] = M.q; q.q[0] = aw * bx + ax * bw + ay * bz - az * by; q.q[1] = aw * by - ax * bz + ay * bw + az * bx; q.q[2] = aw * bz + ax * by - ay * bx + az * bw; q.q[3] = aw * bw - ax * bx - ay * by - az * bz;
-        q.lw = O.lw - Math.log10(M.k); q.who = w.who; q.organ = d.organ; q.fork = V.organ === d.organ ? V.fork : ''; q.look = V.look; q.net = V.net; q.nets = V.nets; q.tip = V.tip || 0; q.ar = !!V.ar; q.netOn = V.netOn; q.xr = V.xr; q.end = V.end; q.t = w.t; q.dt = dt; w.W.drive(q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
+        for (let c = 0; c < 3; c++) _d[c] = (O.f[c] - M.at[c]) / M.k; if (V.organ !== d.organ && (!BODY.kind[w.who + (WAYS[d.organ].opens || 'open')] || Math.hypot(_d[0], _d[1], _d[2]) > 5 * Math.pow(10, O.lw))) continue; w.used = view.now; wayPath.back(M.q, _d, q.f); const [ax, ay, az, aw] = O.q, [bx, by, bz, bw] = M.q; q.q[0] = aw * bx + ax * bw + ay * bz - az * by; q.q[1] = aw * by - ax * bz + ay * bw + az * bx; q.q[2] = aw * bz + ax * by - ay * bx + az * bw; q.q[3] = aw * bw - ax * bx - ay * by - az * bz;
+        q.lw = O.lw - Math.log10(M.k); q.who = w.who; q.organ = d.organ; q.fork = V.organ === d.organ ? V.fork : ''; q.look = V.look; q.net = V.net; q.nets = V.nets; q.tip = V.tip || 0; q.ar = !!V.ar; q.netOn = V.netOn; q.xr = V.xr; q.end = V.end; q.t = w.t; q.dt = dt; run(w, q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
       }
     },
     dispose() { LINKS.dispose(); makes.clear(); ownJob = null; for (const w of on.values()) { clearTimeout(w.later); clearTimeout(w.watch); if (w.apart) w.apart(); } for (const w of on.values()) if (w.W) { if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); } on.clear(); list.length = 0; jobs.clear(); },
@@ -213,7 +235,7 @@ const WINGS = (() => {
   // (a place stands in the world as it is: the view is told in the world's own metres)
   function outdoors(w, S, V, dt) {
     const O = TRIP.own, q = w.V || (w.V = { f: O.f, q: O.q, lw: 0, t: 0, dt: 0, netOn: 0 }); let any = false; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = w.D.sets[k].lw; if (O.lw < l[0] && O.lw > l[3]) any = true; }
-    if (w.W.root) w.W.root.visible = any; if (!any) return; w.used = performance.now(); q.f = O.f; q.q = O.q; q.lw = O.lw; q.look = V.look; q.net = V.net; q.nets = V.nets; q.netOn = V.netOn; q.xr = V.xr; q.ar = !!LOOK.o.ar; q.end = V.end; q.t = w.t; q.dt = dt; w.W.drive(q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
+    if (w.W.root) w.W.root.visible = any; if (!any) return; w.used = view.now; q.f = O.f; q.q = O.q; q.lw = O.lw; q.look = V.look; q.net = V.net; q.nets = V.nets; q.netOn = V.netOn; q.xr = V.xr; q.ar = !!LOOK.o.ar; q.end = V.end; q.t = w.t; q.dt = dt; run(w, q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
   }
   return API;
 })();

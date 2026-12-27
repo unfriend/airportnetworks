@@ -3,8 +3,20 @@
 const TINT = 'if (k == 6) s = vec3(min(s.r, 0.0) * 1.25 + max(s.r, 0.0) * 0.25, s.gb * 1.8); m.col *= k == 12 ? vec3(1.30, 1.38, 1.34) : k == 13 || k == 14 ? vec3(0.74, 0.66, 0.68) : k == 15 ? vec3(1.12, 1.16, 1.10) : k == 22 ? vec3(0.70, 0.60, 0.62) : k == 3 || k == 4 ? vec3(1.06) : k == 6 ? vec3(1.10, 0.98, 0.96) : vec3(1.0); if (k > 22 && k < 27) m.col *= mix(vec3(0.30, 0.17, 0.17), vec3(1.16, 1.10, 1.10), smoothstep(0.10, 0.72, m.open));';
 export default {
   organ: 'nose', giver: 'infection',
-  files: ['way', 'world', 'data', 'head', 'carpet', 'own:mol_file', 'own:mol_flu', 'virus', 'cell', 'core', 'own:net_nose'],
+  files: ['way', 'world', 'data', 'own:plates', 'own:ns_cut', 'head', 'carpet', 'own:mol_file', 'own:mol_flu', 'virus', 'cell', 'core', 'own:net_nose'],
   edits: [
+    // (the way goes to the upper side of the lower fold, under the middle one, not to the soft palate: 2.6 cm further forward, 1.1 up, 9 mm towards the side wall, which is where our cut lies (models/ns_cut.py, field). The head stays where it is)
+    ['world', 'SITE: [0.2500, 1.5230, 0]', 'SITE: [0.2240, 1.533718881, -0.0090]'], ['head', 'SETS.head.world = { unit: .01, at: WORLD.SITE,', 'SETS.head.world = { unit: .01, at: [0.2500, 1.5230, 0],'],
+    // (its walls are open where our cut lies; its pictures hold, for what is near is ours; what drifts in the air goes before one comes near)
+    ['head', 'const U = { uPale:', 'const U = { uBite: HEAD_BITE, uPale:'], ['head', 'uPic0, uPic1, uPic2; uniform float uFine;', 'uPic0, uPic1, uPic2; uniform float uFine; uniform vec4 uBite;'],
+    ['head', '  { vec2 u0 = (vCm.xy - uPicB[0].xy)', '  if (uBite.z > 0.0 && vCm.z < -0.03 && length(vCm.xy - uBite.xy) < uBite.z) discard;\n  { vec2 u0 = (vCm.xy - uPicB[0].xy)'],
+    ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'if (L.lw > -1.5) HEAD_BITE.value.z = 0; fine.value = 1;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.15, -1.5)'],
+    // (its lawn's ground and cut face come in from the middle outwards, over ours, as one comes close to the cell; its hairs beat from further off. No pollen, no fluff, no soot: nothing lies on it)
+    ['carpet', 'const U = { uW: v1(100),', 'const U = { uOurs: NOSECUT.OURS, uW: v1(100),'], ['carpet', 'uniform highp float uW, uBeat,', 'uniform highp float uOurs, uW, uBeat,'],
+    ['carpet', '  { float d = vC.y, x = vC.x; vec2 px', '  if (uOurs < 1e5 && length(vec2(vC.x - 1.0, vC.y * 0.7)) > uOurs * (1.0 + 0.12 * sin(vC.x * 0.9) * sin(vC.y * 0.7))) discard;\n  { float d = vC.y, x = vC.x; vec2 px'],
+    ['carpet', '  { vec2 p = vW.xz; vec4 cm', '  if (uOurs < 1e5 && length(vW.xz) > uOurs * (1.0 + 0.12 * sin(vW.x * 0.9) * sin(vW.z * 0.8))) discard;\n  { vec2 p = vW.xz; vec4 cm'],
+    ['carpet', 'U.uReach.value = w < 24', 'NOSECUT.OURS.value = w > 32 ? .01 : w < 11.5 ? 1e6 : 70 * Math.pow((32 - w) / 20.5, 2); U.uReach.value = w < 24'], ['carpet', 'm.emi = (vec3(1.0, 0.92, 0.84) * (wide * (0.95', 'm.emi = 0.13 * (vec3(1.0, 0.92, 0.84) * (wide * (0.95'], ['carpet', "col: '#ffd2a0', rough: .16, cover: .09, edge: .42, shine: 1.0,", "col: '#ffc49a', rough: .30, cover: .07, edge: .30, shine: .30,"], ['carpet', '* (1 - sm(500, 1400, w)); slime.visible', '* (1 - sm(70, 190, w)); slime.visible'],
+    ['carpet', "stuck('hazel', 0, mk(3, 30, 95, .82, 1, 1)); stuck('alder', 1, mk(3, 60, 150, .8, .95, 1)); ", ''], ['carpet', "stuck('soot', 0, mk(4, 7, 60, .55, 1, .6)); stuck('soot', 2, mk(26, 1, 80, .10, .34, .4)); stuck('flake', 1, mk(6, 16, 110, .45, .9, .5).map(e => ({ ...e, a: .3 * Math.sin(e.a), c: .3 * Math.sin(e.c) }))); stuck('fibre', 1, mk(2, 40, 100, .75, 1, 1).map(e => ({ ...e, a: 0, b: .5 * Math.sin(e.b), c: .06 })));", ''],
     // (the figure's own cut head carries the same section, brought to its outline; round the palate it is left as it is (models/shell_open.py, STILL), so this one comes in there, inside four centimetres, and takes the rest once that fills the view)
     ['head', 'NOSE = [-7.5, .6, 0]', 'NOSE = [0, 0, 0]'], ['head', '34 * Math.pow(o, 1.25) * L.k', '(4.1 * Math.pow(o, .8) + 34 * Math.max(0, Math.min(1, (-1.2 - L.lw) / .3)) ** 2) * L.k'],
     // (its tissues told apart from further off, as sets/shell.js CUTTINT has them for the figure's own: the same words)
@@ -29,16 +41,19 @@ export default {
     ['virus', 'aSky = 0.35 + 0.65 * smoothstep(-190.0, -10.0, p.z); aSun = aSky;', 'aSky = p.y > 4.0 ? 1.0 : 0.35 + 0.65 * smoothstep(-330.0, -10.0, p.z); aSun = aSky;'],
     ['virus', 'cr.sort((a, b) => b[2] - a[2]);', '{ const few = cr.filter((c, i) => c[1] > 0 || (i % 160 === 0 && c[1] < -26)); cr.length = 0; cr.push(...few); } cr.sort((a, b) => b[2] - a[2]);'],
     ['cell', 'const N1 = 650, NA = 4200, NM = 2100,', 'const N1 = 24, NA = 50, NM = 150,'], ['virus', "low: '#0a2224', pool: '#5c3a58'", "low: '#1a5054', pool: '#5c3a58'"],
-    // (all its solid parts let a little light through, most of them none: one graphics program less)
-    ['virus', 'near: 0, flat: true, head: HEAD,', 'near: 0, flat: true, thin: 1e-9, head: HEAD,'],
+    // (all its solid parts let a little light through and carry the skin's grain, most of them none of either: two graphics programs less, each a third of a second to a Quest 3 at a first visit)
+    ['virus', 'near: 0, flat: true, head: HEAD,', 'near: 0, flat: true, thin: 1e-9, grain: { tile: 4, scale: .034, bump: 0, col: 0 }, head: HEAD,'],
+    // (of the eight things its one program places, five are ever seen here: the buds, the antibodies, the basket and the threads round it belong to later minutes of that story. The program is a third shorter without them)
+    ['virus', 'else if (uKind < 2.5) {   // spikes', '#ifdef NEVER\nelse if (uKind < 2.5) {   // spikes'], ['virus', 'else if (uKind < 5.5) {', '#endif\nelse if (uKind < 5.5) {'],
+    ['virus', 'else if (uKind < 6.5) { float k', '#ifdef NEVER\nelse if (uKind < 6.5) { float k'], ['virus', 'n = fxTurn(qq, n); aSky = 0.8; }\nelse {', 'n = fxTurn(qq, n); aSky = 0.8; }\n#endif\nelse {'],
     // (its nucleus opens towards us as the view narrows, instead of being gone through by the gate: a round window in both its skins, the pores in it gone; core_open 0 to 1)
     ['core', "const NEAR = 1.05, sheet = (n, o) => add(geo(n), FX.solid(set, Object.assign({", "const uOpen = v1(new THREE.Vector4(0, 0, 1, 2)), openD = new THREE.Vector3(), SIDE = new THREE.Vector3(0, -.2, .98).normalize(), CUT = 'float cutAt = dot(normalize(vO3), uOpen.xyz) - uOpen.w; if (cutAt > 0.0) discard; m.col = mix(m.col, vec3(0.62, 0.5, 0.86), 0.75 * smoothstep(-0.012, -0.004, cutAt)); ';\n  const NEAR = 1.05, sheet = (n, o) => add(geo(n), FX.solid(set, Object.assign({ uniforms: { uOpen }, head: 'uniform highp vec4 uOpen; varying vec3 vO3;', move: 'vO3 = p;', "],
     ['core', "body: 'm.col *= 0.88 + 0.24 * sin(vP.x", "body: CUT + 'm.col *= 0.88 + 0.24 * sin(vP.x"],
     ['core', "uniforms: { uFrom: own }, head: 'uniform float uFrom;', move: 'if (float(gl_InstanceID) < uFrom) on = 0.0;'", "uniforms: { uFrom: own, uOpen }, head: 'uniform float uFrom; uniform highp vec4 uOpen;', move: 'if (float(gl_InstanceID) < uFrom || dot(normalize(at.xyz), uOpen.xyz) > uOpen.w - 0.01) on = 0.0;'"],
     // (core_side: by the gate the way ends at, the window's edge runs 70 nanometres before it, so that one sees it from the side, the cell above it and the nucleus under it)
-    // (its 900 pores as rings of 36 triangles, not 112: they are ten pixels wide where they are seen)
+    // (its 900 pores as rings of 36 triangles, not 112: they are ten pixels wide where they are seen; their numbers of the kinds the models have, so that one program serves both)
     ['core', "[0, 1, 2].map(l => crowd(geo('gate', l), gp, gq, [3, 13, gn][l], uG[l]))", "[0, 1, 2].map(l => crowd(l < 2 ? geo('gate', l) : ringOf(), gp, gq, [3, 13, gn][l], uG[l]))"],
-    ['core', 'const crowd = (g, p, q, n, own) =>', "const ringOf = () => { const g = new THREE.BufferGeometry(), P = [], N = [], C = [], I = [], n = 9; for (let i = 0; i <= n; i++) { const a = i / n * 6.28319, c = Math.cos(a), s = Math.sin(a); for (const [r, y, nr, ny] of [[34, 6, -.8, .6], [52, 40, 0, 1], [70, 2, .8, .6]]) { P.push(r * c, y, r * s); N.push(nr * c, ny, nr * s); C.push(.80, .74, .47); } if (i < n) for (const k of [0, 1]) { const a = 3 * i + k; I.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; }, crowd = (g, p, q, n, own) =>"],
+    ['core', 'const crowd = (g, p, q, n, own) =>', "const ringOf = () => { const g = new THREE.BufferGeometry(), P = [], N = [], C = [], B = [], I = [], n = 9; for (let i = 0; i <= n; i++) { const a = i / n * 6.28319, c = Math.cos(a), s = Math.sin(a); for (const [r, y, nr, ny] of [[34, 6, -.8, .6], [52, 40, 0, 1], [70, 2, .8, .6]]) { P.push(r * c, y, r * s); { const l = Math.abs(nr * c) + ny + Math.abs(nr * s); const x = nr * c / l, y = ny / l; if (nr * s < 0) N.push((1 - y) * (x < 0 ? -1 : 1), 1 - Math.abs(x)); else N.push(x, y); } C.push(.894, .860, .686, .58); B.push(1, 1, 1, 1); } if (i < n) for (const k of [0, 1]) { const a = 3 * i + k; I.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(N, 2)); g.setAttribute('aCol', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('aBake', new THREE.Float32BufferAttribute(B, 4)); g.setIndex(I); return g; }, crowd = (g, p, q, n, own) =>"],
     ['core', "inside = deep > .02 || sec > 8.4 || copy > .02,", "inside = deep > .02, open = S.core_open, side = S.core_side || 0, roomy = Math.max(inside ? 1 : 0, open),"],
     ['core', 'seen = inside || deep > -.24;', 'seen = inside || deep > -.24 || open > 0; openD.copy(eye).normalize().lerp(SIDE, side).normalize(); uOpen.value.set(openD.x, openD.y, openD.z, open > 0 ? (1 - .62 * open) * (1 - side) + .169 * side : 2);'],
     ['core', 'inside || deep > -.012 ? 0 : .062', 'inside || open > 0 || deep > -.012 ? 0 : .062'],
@@ -49,15 +64,16 @@ export default {
   // (what is long in one piece, in a headset beside a running picture; the calls inside a map() become loops, for only a call of the set's own is cut)
   cuts: { carpet: ['roots', 'front', 'rim', 'hairs', 'half', 'disc', 'lipped'], cell: ['copies', 'mk', 'rodGeo', 'hookGeo', 'walkGeo', 'tube'] },
   sets: {
-    head: { lw: [-.45, -.7, -3.2, -3.7], at: 150 },
-    carpet: { lw: [-2.2, -2.6, -12, -12], at: 160 },
+    head: { lw: [-.45, -.7, -2.62, -2.8], at: 150 },
+    ns_cut: { lw: [-1.5, -1.54, -5.05, -5.2], at: 160 },
+    carpet: { lw: [-3.3, -3.7, -12, -12], at: 160 },
     cell: { lw: [-4.6, -4.7, -12, -12], at: 203 },
     virus: { lw: [-5.72, -5.95, -12, -12], at: 202.95, fork: 'virus' },
     core: { lw: [-5.02, -5.22, -12, -12], at: 299.54, fork: 'nucleus' },
     net_map: { lw: [-4.3, -4.55, -6.3, -6.5], net: true, at: 203 },
     net_small: { lw: [-6.1, -6.35, -12, -12], net: true, at: 203, fork: 'nucleus' },
   },
-  site: 'WORLD.SITE',
+  site: '[0.2500, 1.5230, 0]',
   params(S, V, k) {
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way

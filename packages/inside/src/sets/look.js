@@ -6,7 +6,7 @@ function lookMore(o, xr) { if (!xr) o.back *= GL.fit; }   // (a small page stand
 // belongs to the hall: it turns with the view, goes down with the lamps (hall_glass), and gives way to the studio's as the view goes into a body (set.lit, sets/hall.js).
 const hallLight = (() => {
   // key, keyC: where the sun stands and its light; r, g, b: the soft light all round, how it leans (x right, y up, z to you) and its middle
-  const HL = { key: [-.87, .36, .33], keyC: [1.46, 1.13, .80], r: [-.175, .10, .09, .325], g: [-.150, .14, .09, .325], b: [-.12, .185, .09, .335] };
+  const HL = { key: [-.87, .36, .33], keyC: [2.05, 1.52, 1.04], r: [-.14, .08, .01, .285], g: [-.11, .11, -.01, .295], b: [-.07, .15, -.03, .318] };
   const u = FX.u, base = { key: u.uKey.value.clone(), keyC: u.uKeyC.value.clone(), r: u.uShR.value.clone(), g: u.uShG.value.clone(), b: u.uShB.value.clone() }, v = [0, 0, 0], mix = (a, b, k) => a + (b - a) * k; let was = 0;
   const round = (to, from, l, q, k) => { wayPath.turn(q, l, v); to.set(mix(from.x, v[0], k), mix(from.y, v[1], k), mix(from.z, v[2], k), mix(from.w, l[3], k)); };
   return Object.assign(hall => {

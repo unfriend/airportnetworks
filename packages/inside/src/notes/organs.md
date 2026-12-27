@@ -44,9 +44,15 @@ The placenta of the female atlas body is left out. No photograph is in the files
 - The shapes of a body and its skins are made in two runs (`organs.py m --shapes --fresh all`, then `organs.py m --only`): together they take some 5 GB, apart under 4.
 - `organs.py` says, organ by organ, how many corners lie beyond the wall of the opening or outside the closed skin: both counts have to be nought.
 - `organs.bin` (the first load): of each body what one sees from afar (`w`, `m`, `heart_w`, `heart_m`), the pictures, and in `meta` `keys` (the organs' numbers), `paint`, and for each body
-  `where` (middle and size, mm of the figure's own frame), `balls` (to point at an organ by) and `low` (where the opening ends). `organs_fine.bin` (read once the story stands): the whole
-  skins, a coarser set of triangles for each (`<body>_1`), those one can see from the opening first (`meta.<body>.front`).
+  `where` (middle and size, mm of the figure's own frame), `balls` (to point at an organ by) and `low` and `top` (where the opening ends). `organs_fine.bin` (read once the story stands): the whole
+  skins, a coarser set of triangles for each (`<body>_1`), those one can see from the opening first (`meta.<body>.front`). The coarser set begins with what one
+  sees from in front (`far`), and then has, a stretch for each, what one sees besides when an organ has come forward out of its place (`out`): that is what stands behind a lifted organ.
 - `organs_glass.bin`: the organs in glass, the vessel trees, the bones; triangles from the top down in bands of 20 mm (`meta.<body>.bands`), so that while the glass comes down only what is over
-  its line is drawn. `organs_whole_w.bin`, `organs_whole_m.bin`: the organs that come forward whole (`meta.at.<organ>`: its triangles, its box). `src/build.mjs` reads from the boxes where one looks (`SEEN`).
+  its line is drawn. `organs_whole_w.bin`, `organs_whole_m.bin`: the organs that come forward whole (`meta.at.<organ>`: its triangles, `few`: the
+  coarser ones, drawn till the view is 25 cm wide and for the outline that stays behind, and its box). `src/build.mjs` reads from the boxes where one looks (`SEEN`).
 - `organs_brain.bin`: one brain for both, with a coarser set of triangles for the figure one does not look at, a round map of its upper side (colour, fine relief), and in `meta` its
   scale, turn and shift in each figure. It is fetched after the first picture stands.
+- Graphics programs: four for all of it, there from the set's birth (the organs' skin, opened and in glass, `uGL`; the heart; the vessels; the lines: bones in glass and the outline a lifted
+  organ leaves). A new look is a new number, not a new program: one costs a Quest 3 a tenth of a second and more.
+- How an organ comes forward (`comes` in `sets/organs.js`): first up or down till all of it stands before the opening, then out through it, so that nothing goes through the wall. `RISE`, `UP` and
+  `CLEAR` stand in `src/build.mjs` too: change both.

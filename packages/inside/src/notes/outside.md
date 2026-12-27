@@ -24,8 +24,14 @@ West of Vienna it is day, over the Black Sea the sun is setting, east of it is n
 - Outdoors all of a headset's view stands further off than its seat says and is larger by as much (`OUTSIDE.stands`, read by `xrPlaceLife`: about 3 times from the park up, 2.2 round the ball, 1 at the roof
   and in the hall): every angle stays, and nothing comes nearer than 2.3 m, so all of it is behind the panel. The globe's things take their place in the row one by one (8.8 to 9.7): a group's order would
   put them after everything, the panel and the pointer too.
-- One air lies over the land, the river and the town (three texts, one formula: how far, times how much of that way is thick air at the eye's height). The painted town comes in by height, Z 4.5 to 3.7;
-  above that the land's own picture (`around.bin`) has it.
+- One air lies over the land, the river and the town (three texts, one formula: how far, times how much of that way is thick air at the eye's height). The painted town comes in by height, Z 4.42 to 3.95;
+  above that the land's own picture (`around.bin`) has it, and the ring of land under it stays whole. From three kilometres up its roofs take the smaller copies of their pictures, its walls are lighter, and
+  Saint Stephen's stands half as large again as it is.
+- The evening is one table by height (`viennaMood`, wings/vienna.js) and a rim of air on the skyline (`uLimb`: forty kilometres of it, however far off): black, blue, then warm from the horizon up. The sun
+  never moves. From 220 km down the heaped clouds stand with their shadows; above that the small ones are painted on the land.
+- Four kinds of tree are bent in the vertex program by where each stands (crown, lean, height, breadth, green), so no two are alike, at no cost in data or draws. A tree of `grove.bin` stands round the giver's
+  own, which is a fifth smaller for it (`viennaCopper`).
+- Three groups who walk in dive3's park, and a bicycle, have been moved to the ways to the house (`VIENNA_WALK`); nobody within 18 m of its roof's edge.
 - `globe` and `region` show as a pair, `city` and `park` as a pair. Until the second pair stands the region is drawn whole, so there is never a hole where the city will be.
 - The levels share one set of uniforms (`EARTH.shared`). The giver made it anew as its globe was built; here that line is changed, since from the hall the park is made first.
 - The story turns a set's group back to 0 each frame and sets its alpha: what a wing turns itself hangs in a group of its own inside.
@@ -40,7 +46,7 @@ West of Vienna it is day, over the Black Sea the sun is setting, east of it is n
 | `data/clear.bin` | the land from 50 to 1,400 km round Vienna without a cloud | `dive3`'s own program and sources: NASA Blue Marble and Black Marble (public domain), Sentinel-2 cloudless 2016 by EOX (modified Copernicus data, CC BY 4.0), basemap.at (CC BY 4.0), Terrain Tiles |
 | `data/weather.bin` | the small clouds between about 1,300 and 100 km; the sky over the town, a dome: real evening clouds, and the hills on its skyline | the small ones our own drawing, after no one day; the sky's from two photographed skies of Poly Haven's, *Rocky Ridge* and *Drackenstein Quarry* (pure sky; CC0); the hills from Terrain Tiles' heights |
 | `data/around.bin` | the land 24 km to every side of the town from an aeroplane, finest where a headset's seat hangs at 1 to 10 km; a tile of wood from above | basemap.at's orthophoto (CC BY 4.0, "Datenquelle: basemap.at"), in the colours of the giver's land |
-| `data/grove.bin` | three trees in the round, some 1,000 triangles each, and where they stand: the ones next to a headset's seat | our own (`dive3`'s tree model); the places are the city's (Stadt Wien, CC BY 4.0) |
+| `data/grove.bin` | three trees in the round, some 1,000 triangles each, a shrub, a finer tree for the five near the house, and where they stand: the ones next to a headset's seat, undergrowth where they stand together | our own (`dive3`'s tree model); the places are the city's (Stadt Wien, CC BY 4.0) |
 | `data/meadow.bin` | the meadow's picture, 212 m, with its paths, wear and shadows; the whole park from the air; a finer square south-west of it, painted | the meadow and the square our own; the park basemap.at's orthophoto (CC BY 4.0; `models/air-fetch.mjs` fetches it); the trees' places farther off are the city's (Stadt Wien, data.wien.gv.at, CC BY 4.0) |
 | `data/outside_sh.bin` | the programs' texts | `wings/shaders.mjs` |
 
@@ -49,3 +55,12 @@ depths: NOAA; heights: JAXA, Terrain Tiles).
 
 What the panel must say: *Clouds of one real day, 22 September 2024. Heights, ships and planes are drawn far too large.* over the globe; *Drawn after Vienna: outlines from the city's open data, simplified and
 moved a little near the park. Houses, roofs and windows are ours.* over the city; *The meadow is real. The hall is ours.* at the roof.
+
+## For whoever goes on here (27 December 2026)
+
+- `wings/outer.mjs` changes the givers' text by exact words: under `vienna` they are *All the way in 3*'s slimmed text, under `globe` *Airports 3D*'s own; each must be found exactly once, or the build says so.
+- After any shader change, in this order: `build.mjs`, `node tools/packages/scan.mjs`, `wings/shaders.mjs`, then `programs.mjs --only vienna,globe`.
+- `DOWN[1] = 1.50` in `models/grove.mjs` (when the near trees come) hangs on where the two figures stop being drawn (`lw` 1.20 to 1.23): if the figures stay longer, about 325,000 triangles an eye come back.
+- The house's shade is painted into `data/meadow.bin`: a changed outline of the hall means changing `HOUSE` in `wings/outside.js` and in `models/meadow.mjs`, and painting again (about 15 minutes). The meadow's source picture is not in the repository; `models/air-fetch.mjs` fetches it again.
+- `GONE` stays at 4.8 (`REGION_CITY.hand` minus `slow`): the finest land has a hole of 8 km under the town.
+- Weak still, worst first: the painted clouds at `lw` 5.2 to 5.5 seen aslant (small flat white scraps); the meadow close up (a painted picture, no blades); the pale trees in the south-west at about 2 (silver clumps); the cloud cover's quick change from thin to thick at 5.86 to 5.98. The way needs up to 32 draws and about 263,000 triangles an eye.
