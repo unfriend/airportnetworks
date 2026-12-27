@@ -231,6 +231,8 @@ export default {
   shape that a thing takes in turn in the set's `prime` (a list; they are sent ahead with the rest), a picture that a uniform gets later in the thing's `userData.pics`, a render target and its painter's material and square in
   the set's own `dispose`. A decoded picture is let go of in the page as soon as it is on the card: its `image.width` and `image.height` can still be read, its points not (draw it into a canvas while the set is built). Test:
   `node packages/inside/src/test-again.mjs` opens the story six times with another between, goes into two wings each time, and names every shape, material, buffer and picture that is still there afterwards (`--who`: who made it).
+  A picture kept by a module that outlives the wing (`sets/net_cells.js`) listens for its own `dispose` and is fetched again
+  with the next one: its bytes went when it got to the card, so it cannot be sent twice (it would be black).
 - **The view waits**: it never goes narrower than a set's `lw[0]` before that set is built and sent to the card. So give each set its own true `lw`, and keep neighbours' `lw` overlapping by .2 to .3.
 - **Building**: a set function is cut into slices at its loops by the build. A function inside it that takes long is cut too where the description names it (`cuts: { cell: ['copies', 'tube'] }`, or the mark `/*cut*/` before it in a file of ours), but
   only where the set calls it itself, not from inside a `map(..)`. Work that cannot be cut and takes over 5 ms on a page (a big sort, one long array function) is written as a `prep(ms)` that gives up when its milliseconds are over, done in a
