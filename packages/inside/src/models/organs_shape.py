@@ -165,8 +165,10 @@ def sheets(s):
     L, w = s.L, s.w; f = s.F2; X, Y = f.X, f.Y; no = Noise(23); cut = s.I; every = s.union([n for n in s.O if n not in ('cage', 'diaphragm')], 60.0); Zf = front_of(L, every); m = Zf > -900; s.Zf = Zf
     inside = s.out; s.inside = inside
     # the bed
-    Zh = healed(Zf, m, 5.0); far = ndi.distance_transform_edt(~m, return_indices=True)[1]; Zh = np.where(np.isfinite(Zh), Zh, Zf[far[0], far[1]]); Zh = np.where(m, np.minimum(Zh, Zf), Zh); Zh = ndi.gaussian_filter(Zh, 2.0)
+    Zf_ = front_of(L, s.union([n for n in s.O if n not in ('cage', 'diaphragm', 'kidneyL', 'kidneyR')], 60.0)); m_ = Zf_ > -900   # (a kidney lies behind its own fat: where nothing else is in front of it the bed goes over it)
+    Zh = healed(Zf_, m_, 5.0); far = ndi.distance_transform_edt(~m_, return_indices=True)[1]; Zh = np.where(np.isfinite(Zh), Zh, Zf_[far[0], far[1]]); Zh = np.where(m_, np.minimum(Zh, Zf_), Zh); Zh = ndi.gaussian_filter(Zh, 2.0)
     fat = lumps(X, Y, 15, 3) * 4.6 + lumps(X, Y, 7, 4) * 1.3 + 2.0 * no.fbm(np.column_stack([X.ravel() / 30, Y.ravel() / 30, 0 * X.ravel()]).astype(F), 1.0, 3).reshape(X.shape); chest = smoothstep(*((1092, 1116) if w else (1226, 1256)), Y); depth = 7.5 + 4 * chest; col_ = front_of(L, s.union(['colon'], 9.0)) > -900; dc = ndi.distance_transform_edt(~col_) * H; s.fatty = np.clip(smoothstep(22, 7, dc) + smoothstep(.12, .5, no.fbm(np.column_stack([X.ravel() / 34, Y.ravel() / 34, 0 * X.ravel() + 3]).astype(F), 1.0, 2).reshape(X.shape)) * .9, 0, 1); Zb = Zh - depth + fat * (.22 + .78 * s.fatty)
+    lo_ = s.wallz - 56 + .8 * fat - 300 * smoothstep(.02, .5, chest); Zb = np.maximum(Zb, lo_) + 5 * np.exp(-np.abs(Zb - lo_) / 5) * (chest < .3)   # (nowhere in the belly a hole deeper than this: fat fills it)
     k = smoothstep(30, 0, -inside); k2 = smoothstep(11, 0, -inside); Zb = Zb * (1 - k) + np.maximum(Zb, np.minimum(s.rimz - 3, Zh - 3)) * k; Zb = Zb * (1 - k2) + np.maximum(Zb, s.rimz - 3) * k2; Zb = np.where(inside > 0, np.minimum(Zb, s.wallz - 1.5), Zb); s.bed = Zb.astype(F); s.chesty = chest
     s.Zh = Zh
     s.sheets = {}; apron(s, Zf, m)
