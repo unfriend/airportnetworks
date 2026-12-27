@@ -20,6 +20,8 @@ Looked at for look alone, nothing traced or shipped: scanning electron micrograp
 
 - Everything's place. Bundles, larger bundles and fibres are cells of crowded points (Voronoi), rounded, set apart by the tissue between them and drawn along the muscle as prisms.
 - One bundle stands out of the cut, its sleeve let down: so that one can go down its flank to one fibre. No surgeon leaves one so.
+- Our muscle is broader than the slimmer figure's flesh there: from the middle outwards it is drawn in to what her skin covers (`edge_w`, `edge_m`; `aside` in the set), so nothing of it stands past her arm.
+- The cut's triangles are written in rings round the fall (`upto` in the meta): close by only the near ones are drawn.
 - Every corner keeps its way back (`cutGo` ..., in 16 mm / 32767): the wound opens as one comes nearer, and shuts.
 - The small ends of fibres on the other bundles are a pattern in the pixel (`FLESH.meat`, a tile of 24 by 24 cells); on the one bundle they are shapes. The two change over at lw -2.15 to -2.45.
 - Colours: wet red meat, cream tissue, yellow fat, arteries paler than veins.

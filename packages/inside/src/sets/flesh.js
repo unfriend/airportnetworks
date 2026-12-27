@@ -33,7 +33,7 @@ const FLESH = (() => {
       const u = m.material && m.material.uniforms, g = m.geometry && m.geometry.attributes; if (!u) return; for (const k of ['uHaze', 'uSpot', 'uSpotR', 'uGlowH', 'uTone', 'uHero']) if (u[k]) U[k] = u[k]; if (u.uPt) pts.add(u.uPt);
       if (m.isPoints || u.uLt || (u.uLine && !g.iB) || g.iQ0 || g.iR2 || g.iS2 || (g.iA && g.aKind) || (g.iN0 && necks++)) hide.push(m); if (m.at && m.max && !g.iN0 && !(g.iB2 && back++ < 2)) hide.push(m);
       if (u.uPal) for (const c of u.uPal.value) if (c.x > 2.6 * c.z && c.y > .45 * c.x && c.x > c.y * 1.2) c.set(...FX.lin('#6b4a36').map(x => 2 * x));
-      if (g.iB2 && u.uPal) ['#7a352b', '#74352a', '#6c2f25'].forEach((h, i) => u.uPal.value[i].set(...FX.lin(h).map(x => 3.4 * x)));     // (the thick thread our motor stands on, whose light the giver keeps low)
+      if (g.iB2 && u.uPal) u.uPal.value.forEach((c, i) => c.set(...FX.lin(['#7a352b', '#74352a', '#6c2f25'][i % 3]).map(x => 3.4 * x)));     // (the thick thread our motor stands on, whose light the giver keeps low)
     });
     for (const m of hide) if (m.parent) m.parent.remove(m);     // (taken out, not only unseen: so no graphics program is made for them)
     { const P = []; root.traverse(m => { if (m.material && m.material.uniforms && m.material.uniforms.uPal && !P.includes(m)) P.push(m); }); oneText(P); }
@@ -96,12 +96,14 @@ const MU = (() => {
   const turns = t => { const x = t / 3.2 + 400, n = Math.floor(x), f = x - n; return n + .27 + .55 * f + .45 * FLESH.smooth(f / .30); }, glide = t => 12.0 * turns(t), act = t => FLESH.arm(t);
   // a fibre's skin: its bands come through it, its nuclei lie flat under it (nuc: how much of one is here). at: round it and along it, mm; px: a pixel, mm
   const SKIN = `
-void muFibre(vec2 at, float px, float chance, float nuc, vec3 N, vec3 T, vec3 ax, inout vec3 col, inout vec3 n, inout float rough) {
-  vec4 t = texture2D(uTile, at * 3.0 + chance), t2 = texture2D(uTile, vec2(at.y * 1.1 + chance, at.x * 9.0)), t3 = texture2D(uTile, at * 31.0 + chance); float k2 = 1.0 - smoothstep(0.0004, 0.0020, px);
-  vec3 c = mix(vec3(0.250, 0.018, 0.017), vec3(0.440, 0.066, 0.048), chance * 0.6 + 0.4 * t.a) * (0.82 + 0.36 * smoothstep(0.3, 0.7, t2.b));
-  float s = at.y / ${sarc.toFixed(4)} + 1.4 * (t2.b - 0.5) + 0.8 * (t.a - 0.5), on9 = 1.0 - smoothstep(0.0007, 0.0014, px), f = abs(fract(s) - 0.5) * 2.0, a9 = clamp(px / ${sarc.toFixed(4)} * 2.0, 0.05, 0.5), dark = smoothstep(0.38 - a9, 0.38 + a9, 1.0 - f), z = smoothstep(0.06 + a9, 0.0, 1.0 - f);
-  col = mix(c, mix(c * vec3(1.45, 2.4, 2.4), c * 0.72, dark) * (1.0 - 0.40 * z), on9 * 0.85); n = normalize(N + T * ((t2.b - 0.5) * 0.55 + (t3.b - 0.5) * 0.40 * k2) + ax * ((dark - 0.5) * 0.18 * on9 + (t3.a - 0.5) * 0.25 * k2)); rough = 0.36;
-  { vec4 s2 = texture2D(uTile, vec2(at.y * 2.3 + chance * 3.0, at.x * 21.0)); col = mix(col, vec3(0.62, 0.38, 0.32), 0.22 * smoothstep(0.50, 0.78, t2.r) + 0.20 * k2 * smoothstep(0.50, 0.80, s2.r)); } col = mix(col, mix(vec3(0.120, 0.060, 0.170), vec3(0.230, 0.130, 0.290), t3.a), 0.78 * smoothstep(0.35, 0.75, nuc));
+void muFibre(vec2 at, float px, float chance, float nuc, vec3 N, vec3 T, vec3 ax, vec3 V, inout vec3 col, inout vec3 n, inout float rough) {
+  vec4 t = texture2D(uTile, at * 3.0 + chance), t2 = texture2D(uTile, vec2(at.y * 1.1 + chance, at.x * 9.0)), t3 = texture2D(uTile, vec2(at.y * 13.0 + chance, at.x * 37.0)); float k2 = 1.0 - smoothstep(0.0004, 0.0020, px), k1 = 1.0 - smoothstep(0.0012, 0.0060, px);
+  vec3 c = mix(vec3(0.225, 0.014, 0.014), vec3(0.420, 0.056, 0.042), clamp(chance * 0.7 + 0.5 * t.a - 0.05, 0.0, 1.0)) * (0.80 + 0.40 * smoothstep(0.3, 0.7, t2.b)) * (1.0 + 0.30 * k2 * (t3.b - 0.5));
+  // (its bands: each rod a little out of step with the next, some of them faint)
+  float lane = at.x * 900.0 + 1.3 * (t.a - 0.5), l0 = floor(lane), step9 = fract(sin(l0 * 12.99 + chance * 40.0) * 437.5) - 0.5; float s = at.y / ${sarc.toFixed(4)} + 1.1 * (t.a - 0.5) + 0.26 * step9 * k2, on9 = (1.0 - smoothstep(0.0007, 0.0014, px)) * (0.55 + 0.55 * t.a), f = abs(fract(s) - 0.5) * 2.0, a9 = clamp(px / ${sarc.toFixed(4)} * 2.0, 0.10, 0.5), dark = smoothstep(0.38 - a9, 0.38 + a9, 1.0 - f), z = smoothstep(0.06 + a9, 0.0, 1.0 - f);
+  col = mix(c, mix(c * vec3(1.30, 1.9, 1.9), c * 0.74, dark) * (1.0 - 0.35 * z), on9 * 0.85); n = N + T * ((t2.b - 0.5) * 0.45 * k1 + (t3.b - 0.5) * 0.45 * k2) + ax * ((dark - 0.5) * 0.14 * on9 + (t3.a - 0.5) * 0.12 * k2); rough = 0.38;
+  col = mix(col, vec3(0.52, 0.29, 0.24), 0.07 * k2 * smoothstep(0.45, 0.80, t3.r) + 0.10 * smoothstep(0.55, 0.80, t2.a)); col = mix(col, mix(vec3(0.150, 0.060, 0.075), vec3(0.300, 0.150, 0.165), t3.a), 0.66 * smoothstep(0.35, 0.75, nuc));
+  n = normalize(mix(n, N, 0.85 * (1.0 - smoothstep(0.10, 0.50, dot(N, V)))));     // (seen from the side it is smooth: no glints between two fibres)
 }
 `;
   // where the nerve ends on the same fibre, in its frame (um along it, across it, out of it, from the fall's end on its skin; how round the fibre is there), and how packages/muscle's ending is turned: its x along the fibre,
