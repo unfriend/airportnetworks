@@ -8,7 +8,7 @@ const { values: V } = args({ tool: 'packages/inside/src/test-ride.mjs', usage: [
 const app = await start(), pg = await app.page('inside', { w: 200, h: 200, scale: 1, bare: true, lens: 0, headset: V.page ? '' : 'vr' }); if (pg.dead) { console.log(pg.errors.join('\n')); await app.end(); process.exit(1); }
 await pg.put('__m', pace => {
   /* global APP, BODY, HAND, WINGS, STALLS, SEND, TREE, bodyStand, bodyGo */
-  if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; HAND.speed = pace; STALLS.all = []; bodyStand('hall', TREE.home);
+  HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; HAND.speed = pace; STALLS.all = []; bodyStand('hall', TREE.home);
   return { go(e, l) { STALLS.all.length = 0; STALLS.clear(); bodyGo(e, l === null ? TREE.rail(e).bottom : l); }, home() { bodyStand('hall', TREE.home); },
     async run(ms) { const t = performance.now(); let n = 0; while (performance.now() - t < ms) { window.__k.draw(null, .011); n++; await new Promise(r => setTimeout(r, 0)); if (!HAND.riding && HAND.left < 1e-3 && !BODY.next && !(WINGS.plan && WINGS.plan.w)) return [n, 1, HAND.lw]; } return [n, 0, HAND.lw]; },
     told() { const by = new Map(); for (const [d, k] of STALLS.all) { const o = by.get(k) || [0, 0, 0]; o[0]++; o[1] += d; o[2] = Math.max(o[2], d); by.set(k, o); } return { by: [...by].sort((a, b) => b[1][2] - a[1][2]), slow: WINGS.slow }; } };
