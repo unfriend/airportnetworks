@@ -5,11 +5,12 @@
 // A file of helpers, not a set: they hang in the set trip, in the picture's own units (view units), as the names beside a figure do: the lines and the words keep their size. Its param: tags_on (0 to 1).
 //   TAGS.make(K, set)   once, in SETS.trip: its step, called with (S, dt) each frame
 //   TAGS.want     '<organ>.<stop>' wanted now, or '' (engine/e4_explore.js); TAGS.lw its size;   TAGS.near(ray)  true when a ray (THREE.Ray, the picture's units) passes near one of them
+// Beside them one quiet mark without a word: where the hall is, as soon as it is too small to be seen and up to the whole Earth (a dot in a thin ring, as small as a name's own dot; not where the Earth hides it).
 // (what lies far behind has its name nearer than itself, in the same line of sight, so that all names are as large to the eye; its dot stays on the thing)
 const TAGS = { want: '', lw: 0, at: [], near(r) { for (const c of TAGS.at) { const x = c[0] - r.origin.x, y = c[1] - r.origin.y, z = c[2] - r.origin.z, d = Math.hypot(x, y, z); if (d > .1 && (x * r.direction.x + y * r.direction.y + z * r.direction.z) / d > .985) return true; } return false; } };
 TAGS.make = function (K, set) {
-  const { THREE } = K, MOST = 4, U = NETKIT.uni(), say = NETKIT.names(set, 4, U, { cols: 2, order: 52, lines: 2 * MOST, ground: true }), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), WHITE = [1, 1, 1]; set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 }; U.uNet.value.set(1, 1, 1, 0);
-  let key = '', L = [], on = 0, size = 0;
+  const { THREE } = K, MOST = 4, U = NETKIT.uni(), say = NETKIT.names(set, 4, U, { cols: 2, order: 52, lines: 2 * MOST + 2, ground: true }), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), WHITE = [1, 1, 1]; set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 }; U.uNet.value.set(1, 1, 1, 0);
+  let key = '', L = [], on = 0, size = 0, said = false;
   // No name lies on one of our own boards (the panel, its foot, the scale; on a page the card, the scale and the two bars of buttons): its words stand on the other side of their point then, and where there is no room either, or the point itself lies behind a board, it waits.
   // Seen from the seat, never from a head that moves, and looked at five times a second. SIDE: where each name stands now, SEEN: how much of it is there
   const RECT = new Float64Array(16), SIDE = [1, 1, 1, 1], WANT = [1, 1, 1, 1], SEEN = [0, 0, 0, 0], _to = [0, 0, 0]; let boards = 0, looked = 0;
@@ -41,13 +42,20 @@ TAGS.make = function (K, set) {
     }
     flat(_p.set(to[0], to[1] - .4 * h, zt), xr); const ax = _p.x, ay = _p.y; flat(_p.set(to[0] + long, to[1] + .4 * h, zt), xr); return !under(Math.min(ax, _p.x), Math.min(ay, _p.y), Math.max(ax, _p.x), Math.max(ay, _p.y), .012);
   }
+  // the hall's place, all the way out: comes where its roof is a few pixels wide and stays
+  const HOME = [0, 0, 0], _h = [0, 0, 0], _u = [0, 0, 0];
+  function home(S) {
+    const lw = TRIP.own.lw, s = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }; let a = .85 * s((lw - 2.75) / .3) * (1 - (TRIP.view.netOn || 0)); if (a <= 0) return 0;
+    NAMES.seen(HOME, _h); _u[1] = Math.pow(10, lw); NAMES.seen(_u, _u); const x = _u[0] - _h[0], y = _u[1] - _h[1], z = _u[2] - _h[2], ez = NETKIT.seat() - _h[2], up = (ez * z - _h[0] * x - _h[1] * y) / Math.hypot(_h[0], _h[1], ez); _u[0] = _u[2] = 0;
+    if (lw > 5) a *= s((up - .05) / .2); const d = Math.max(.3, ez) / 3.6; say.dot(2 * MOST, _h, .0085 * d, WHITE, a); say.dot(2 * MOST + 1, _h, .030 * d, WHITE, .8 * a, .0017 * d); return a;
+  }
   const listOf = k => { const [o, s] = k.split('.'), T1 = WAYS[o] && WAYS[o].tags; return (T1 && T1[s || o]) || []; };
-  const words = () => say.say(L.map((q, i) => [T('tag.' + q[2]), [0, 0, 0], 0, SIDE[i], 1]));
+  const words = () => say.say(L.length ? L.map((q, i) => [T('tag.' + q[2]), [0, 0, 0], 0, SIDE[i], 1]) : [['', [0, 0, 0], 0, 1, 0]]);   // (an empty word, unseen, keeps the lines and dots in the drawing)
   return (S, dt) => {
     const want = (S.tags_on || 0) > .01 ? TAGS.want : key, h = Math.min(.1, dt || .016); on = Math.max(0, Math.min(1, on + (want === key && (S.tags_on || 0) > .5 ? h / .5 : -h / .3)));
     if (on <= 0 && want !== key) { key = want; size = TAGS.lw; L = listOf(key).slice(0, MOST); L.forEach((q, i) => { SIDE[i] = WANT[i] = q[3]; SEEN[i] = 0; }); looked = 0; words(); }
-    const show = on > 0 && L.length > 0; say.visible = show; TAGS.at.length = 0; if (!show && !L.length) return;
-    const xr = TRIP.view.xr, wing = WINGS.on.get(WINGS.PLACE[key.split('.')[0]]), e = on * on * (3 - 2 * on); say.uName.x = xr ? NETKIT.degrees(1.6) : Math.max(NETKIT.degrees(.74), NETKIT.pixels(15)); say.uName.z = e; set.group.updateWorldMatrix(true, false); _m.copy(set.group.matrixWorld).invert(); let shows = false; if (wing) for (const k in wing.up) if (wing.up[k].group.visible) { shows = true; break; }      // (nothing is named in the dark, while the place is still being fetched)
+    const show = on > 0 && L.length > 0, spot = home(S); if (spot > 0 && key === '' && !said) { said = true; words(); } say.visible = show || spot > 0; TAGS.at.length = 0; if (!show && !L.length && !spot) return;
+    const xr = TRIP.view.xr, wing = WINGS.on.get(WINGS.PLACE[key.split('.')[0]]), e = on * on * (3 - 2 * on); say.uName.x = xr ? NETKIT.degrees(1.6) : Math.max(NETKIT.degrees(.74), NETKIT.pixels(15)); say.uName.z = show ? e : 1; set.group.updateWorldMatrix(true, false); _m.copy(set.group.matrixWorld).invert(); let shows = false; if (wing) for (const k in wing.up) if (wing.up[k].group.visible) { shows = true; break; }      // (nothing is named in the dark, while the place is still being fetched)
     const now = performance.now(), look = now - looked > 200; if (look) { looked = now; boardsNow(xr); } let turned = false;
     L.forEach((q, i) => {
       const s = wing && wing.up[q[0]], g = s && s.group; let there = q[0] ? !!g && g.visible : shows;

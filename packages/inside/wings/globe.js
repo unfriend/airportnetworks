@@ -12,7 +12,7 @@ yield;const OUTSIDE=(()=>{
  relief:[6.72,6.36],
  like:[6.70,6.34],
  life:[6.40,6.33],
- swap:[6.30,6.21],swapc:[6.23,6.15],
+ swap:[6.30,6.21],swapc:[6.26,6.11],
  roof:3.4,lid:[1.5,1.1],
  park:.68,
  stop:.32,stopXR:.30,
@@ -1037,12 +1037,12 @@ if (night > 0.0 && s.r + mass > 0.01) {
 
 
 float web = 0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(n2.a - 0.5))), glow = li * web * min(1.0, 0.35 + vz), heart = mass * mass; glow = glow / (1.0 + 0.8 * glow);
-vec3 far1 = mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, glow)) * glow * 1.35, soft = vec3(1.0, 0.42, 0.13) * (li * 0.09 + heart * 0.06);
-vec3 lamps = (mix(vec3(1.0, 0.46, 0.15), vec3(1.0, 0.74, 0.44), heart) * road + mix(vec3(1.0, 0.54, 0.20), vec3(1.0, 0.88, 0.68), heart) * lamp) * (0.10 + li * (0.55 + 2.3 * heart));
+float grain = smoothstep(0.50, 0.66, texture(tVol, up * 67.0).a) * (0.35 + 1.3 * smoothstep(0.46, 0.62, n2.b)); vec3 far1 = mix(vec3(1.0, 0.72, 0.44), vec3(1.0, 0.88, 0.70), smoothstep(0.10, 0.60, glow)) * (glow * (0.10 + 1.15 * grain)), soft = vec3(1.0, 0.70, 0.42) * (li * 0.09 + heart * 0.06);
+vec3 lamps = (mix(vec3(1.0, 0.74, 0.48), vec3(1.0, 0.86, 0.66), heart) * road + mix(vec3(1.0, 0.80, 0.56), vec3(1.0, 0.92, 0.78), heart) * lamp) * (0.10 + li * (0.55 + 2.3 * heart));
 vec3 made1 = mix(far1, soft, v1) + lamps;
 
 
-if (real > 0.0) { vec3 m = mix(vec3(1.0, 0.40, 0.11), vec3(1.0, 0.60, 0.25), smoothstep(0.04, 0.70, li)); m = mix(m, vec3(1.0, 0.86, 0.64), hot) * (li * (0.16 + 0.44 * li) + 1.9 * hot * sqrt(hot)) * mix(1.0, 0.50 + 1.1 * min(road, 0.5) + 0.45 * min(lamp, 1.5) + (n5.a - 0.5) * 0.8, v1 * 0.8); made1 = mix(made1, m + soft * 0.5, real); }
+if (real > 0.0) { vec3 m = mix(vec3(1.0, 0.70, 0.42), vec3(1.0, 0.86, 0.66), smoothstep(0.04, 0.70, li)); m = mix(m, vec3(1.0, 0.94, 0.84), hot) * ((0.12 + 0.88 * grain) * 0.85) * (li * (0.16 + 0.44 * li) + 1.9 * hot * sqrt(hot)) * mix(1.0, 0.50 + 1.1 * min(road, 0.5) + 0.45 * min(lamp, 1.5) + (n5.a - 0.5) * 0.8, v1 * 0.8); made1 = mix(made1, m + soft * 0.5, real); }
 c += made1 * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, cloudy(textureLod(tSky, cloudAt(p), max(log2(wide / 0.0008), 0.0)).b, cloudAt(p))));
 }
 c = dimmed(haze(c, p, v, mu, vH));
@@ -1109,7 +1109,7 @@ vec3 c = mix(land, seaC, sea);
 float li = s.r * s.r * night;
 if (li > 0.0004) {
 li *= (0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(n2.a - 0.5)))) * min(1.0, 0.35 + max(dot(P, v), 0.0)); li = li / (1.0 + 0.8 * li);
-c += mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, li)) * (li * 1.35);
+c += mix(vec3(1.0, 0.72, 0.44), vec3(1.0, 0.88, 0.70), smoothstep(0.10, 0.60, li)) * (li * (0.12 + 1.3 * smoothstep(0.44, 0.64, n2.b)));
 }
 c = dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb);
 if (uComm > 0.003) {
@@ -2652,7 +2652,7 @@ gl_FragColor = vec4(vC.rgb * (exp(-r * 9.0) + 0.22 * exp(-r * 3.0)) * max(1.0 - 
 uniform float uPx; varying vec4 vQ; varying vec3 vP; varying vec4 vC;
 void main() {
 int i = listed(gl_InstanceID); fly(i); vQ = vec4(position.xy, 1.0, 9.0); vP = vec3(0.0); vC = vec4(0.0);
-float th, s, a, len, far = 0.75, full = mix(0.62, 0.34, far); vec3 A, B; vec4 g; vec3 tint;
+float th, s, a, len, far = uK < 0.999 ? sm((uK - 0.25) / 0.40) : 0.6, full = mix(0.62, 0.34, far); vec3 A, B; vec4 g; vec3 tint;
 if (gMode > 2) {
 
 vec4 a4 = uBA[gMode - 3], b4 = uBB[gMode - 3], q4 = uBG[gMode - 3]; th = q4.x; len = gL; A = a4.xyz; B = b4.xyz; g = vec4(a4.w, b4.w, th, q4.y); tint = vec3(1.0);
@@ -2770,7 +2770,7 @@ gl_FragColor = vec4(vC.rgb * a, a);
  const v=at(i);size[i]=0;if(v===0)continue;
  const r=_c.length(),co=_c.dot(e)/(r*De),ang=Math.acos(Math.max(-1,Math.min(1,co))),hid=ang-aH-Math.acos(1/Math.max(1,r));if(hid>0.32)continue;
  const w=M4[3]*_c.x+M4[7]*_c.y+M4[11]*_c.z+M4[15],x=M4[0]*_c.x+M4[4]*_c.y+M4[8]*_c.z+M4[12],y=M4[1]*_c.x+M4[5]*_c.y+M4[9]*_c.z+M4[13],out=!view?0:w<=0?99:Math.max(Math.abs(x),Math.abs(y))/Math.max(w,1e-6);
- if((d[32*i+23]||i>=D.big)&&out<2.4)trailed[nt++]=i;
+ if((d[32*i+23]||i>=D.big)&&out<2.4)trailed[nt]=i;
  if(v<0||hid>0.04||out>(i<D.big?1.25:1.7))continue;
  sx[i]=w>0?x/w*fx:1e5+200*i;sy[i]=w>0?y/w*fy:0;
  const dist=_c.distanceTo(e),L=d[32*i+19]>2?v:Math.max(v*k,m0*v*dist),px=L/dist/F.uPx.value*(isNear[i]?1.18:1);
@@ -2791,7 +2791,7 @@ gl_FragColor = vec4(vC.rgb * a, a);
  function look(r,cam){
  F.uEye.value.copy(W.eye);const fr=r.info.render.frame;if(W.xr&&last.fr===fr)return;last.fr=fr;drawn=true;
  const px=2/(cam.projectionMatrix.elements[5]*Math.max(1,r.getSize(_s).y));F.uPx.value=W.xr?0.0007:px;
- F.uK.value=W.xr?Math.min(.8,Math.max(.03,.21*(W.dist-1))):Math.max(.06,.62*Math.pow(Math.max(.04,W.dist-1)/2.6,.7));F.uMin.value=W.xr?0:6.4*px/0.0202;F.uRim.value=W.xr?0:sm((W.dist-1.35)/0.8);F.uDark.value=W.xr?0.55:0.50;
+ F.uK.value=W.xr?Math.min(.8,Math.max(.03,.21*(W.dist-1))):Math.max(.06,.62*Math.pow(Math.max(.04,W.dist-1)/2.6,.7));F.uMin.value=W.xr?0:2.6*px/0.0202;F.uRim.value=W.xr?0:sm((W.dist-1.35)/0.8);F.uDark.value=W.xr?0.55:0.50;
  P.seen=F.uShare.value=P.share*(W.xr?1:1-0.40*sm((W.dist-1.5)/1.8));
  const E=cam.matrixWorld.elements,h=Math.max(0.05,W.dist-1);_d.set(-E[8],-E[9],-E[10]).normalize();const moved=last.eye.distanceTo(W.eye)/h,turned=_d.distanceTo(last.dir),jump=Math.abs(clock-last.t)>0.6||moved>0.2||turned>0.15;last.n++;
  const sig=P.seen*7+P.fan[0]*31+P.fan[1]*57+F.uBN.value[0].w*101+F.uBN.value[1].w*211+F.uBN.value[2].w*307;
