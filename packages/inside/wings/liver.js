@@ -3075,12 +3075,12 @@ vec3 bb = tint.a < 0.25 ? vec3(0.80, 0.64, 0.42) : tint.a < 0.75 ? vec3(0.58, 0.
  return{prep:()=>MOL.prep('mol_gene'),bits,mood:MOOD};
 })();
 yield;const molFibreSet=(()=>{
- const FROM={spool:[.26,.10,.042,.010],five:[.075,.034,.013,.0045]},MOST={spool:[1,8,20,260],five:[12,40,150,1700]},LAST={spool:[0,3,14,60],five:[6,20,60,500]},SIZE={spool:11,five:2};
+ const FROM={spool:[.26,.10,.042,.0125,.0035],five:[.075,.034,.013,.0045]},MOST={spool:[1,8,20,260,260],five:[12,40,150,1700]},LAST={spool:[0,3,14,60,0],five:[6,20,60,500]},SIZE={spool:11,five:2};
  function*bits(K,o){
  const set=K.newSet('mol_fibre'),L=o.TRIP.level(set,o.world),eye=new THREE.Vector3(),all=[];FX.of(set).gain(1.05,.85,.6).fog(3.4,.10);
  const kind={};for(const k of['spool','five']){
  const A=MOL.arr('mol_fibre',k+'s'),n=A.length/8,q={A,n,d:new Float32Array(n),order:Array.from({length:n},(_,i)=>i),e:[]};kind[k]=q;yield;
- for(let l=0;l<FROM[k].length;l++){const e=MOL.crowd(set,MOL.geo('mol_fibre',k,l),Math.min(n,MOST[k][l]),{});e.name=k+' '+l;e.sent(0);L.g.add(e);all.push(e);q.e.push(e);yield;}
+ for(let l=0;l<FROM[k].length;l++){const e=MOL.crowd(set,k==='spool'&&l===4?MOL.geo('mol_nuc','puck',0):MOL.geo('mol_fibre',k,l),Math.min(n,MOST[k][l]),{});e.name=k+' '+l;e.sent(0);L.g.add(e);all.push(e);q.e.push(e);yield;}
  }
  let was=9,wx=9;const tone=i=>{const v=Math.sin(i*12.9898)*43758.5453;return v-Math.floor(v);};
  function deal(unit){
@@ -3091,10 +3091,10 @@ yield;const molFibreSet=(()=>{
  }
  }
  yield;return Object.assign(set,{mood:molGeneSet.mood,params:{},anchors:{},labels:[],spot:MOL.spots(L.g,{spool:MOL.meta('mol_fibre').name}),all,
- update(S){L.put(S);const unit=Math.pow(10,L.lw+9);o.eye(eye);const x=eye.x/unit;if(Math.abs(L.lw-was)>.02||Math.abs(x-wx)>.05){was=L.lw;wx=x;deal(unit);}},
+ update(S){L.put(S);set.mood=molNucSet.mood(L.lw);const unit=Math.pow(10,L.lw+9);o.eye(eye);const x=eye.x/unit;if(Math.abs(L.lw-was)>.02||Math.abs(x-wx)>.05){was=L.lw;wx=x;deal(unit);}},
  });
  }
- return{prep:()=>MOL.prep('mol_fibre'),bits};
+ return{prep:()=>MOL.prep('mol_fibre')&MOL.prep('mol_nuc')?true:false,bits};
 })();
 yield;const molNucSet=(()=>{
  const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},ln=(a,b,x)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
@@ -3108,6 +3108,7 @@ vec2 x = (tx.xy - 0.5) * a.x, y = (ty.xy - 0.5) * a.y, z = (tz.xy - 0.5) * a.z, 
 m.n = uTurn * normalize(L * 0.55 + (0.3 + 1.2 * uCream) * (x.x * vec3(0.0, 0.8, 0.6) + x.y * vec3(0.0, -0.6, 0.8) + y.x * vec3(0.28, 0.0, 0.96) + y.y * vec3(-0.96, 0.0, 0.28) + z.x * vec3(0.6, 0.8, 0.0) + z.y * vec3(-0.8, 0.6, 0.0)));
 m.col = mix(m.col * (0.9 + t.y), vec3(0.66, 0.55, 0.42) * uDim, smoothstep(0.15, 0.75, t.y) * 0.75 * uCream); t.x = mix(1.0, t.x, 0.35 + 0.65 * uCream); m.open *= t.x; m.sun *= smoothstep(0.10, 0.65, t.x);`;
  const MOODS=Array.from({length:21},(_,i)=>{const a={top:'#020208',low:'#583682',pool:'#4c2f6c',size:1,up:-.08},b=molGeneSet.mood,x=i/20,h=(p,q)=>'#'+[1,3,5].map(j=>Math.round(parseInt(p.slice(j,j+2),16)*(1-x)+parseInt(q.slice(j,j+2),16)*x).toString(16).padStart(2,'0')).join('');return{top:h(a.top,b.top),low:h(a.low,b.low),pool:h(a.pool,b.pool),size:a.size+(b.size-a.size)*x,up:a.up+(b.up-a.up)*x};});
+ const mood=lw=>MOODS[Math.round(20*sm(-6.3,-6.8,lw))];
  function*bits(K,o){
  const set=K.newSet('mol_nuc'),L=o.TRIP.level(set,o.world),A=k=>MOL.arr('mol_nuc',k),f=FX.of(set).gain(1.15,1.0,.5),inn=new THREE.Group(),ball=new THREE.Group(),out=new THREE.Group(),all=[],M=MOL.meta('mol_nuc');L.g.add(inn,ball,out);
  const t=new THREE.DataTexture(new Uint8Array(A('tile')),M.side,M.side,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;t.name='mol_nuc/tile';if(set.own)set.own(t);yield;
@@ -3117,17 +3118,17 @@ m.col = mix(m.col * (0.9 + t.y), vec3(0.66, 0.55, 0.42) * uDim, smoothstep(0.15,
  skin('skin',ball,W);yield;const mass=[];for(const k of['mass','mid','far','all']){const e=skin(k,inn,U);e.name='packed '+k;mass.push(e);yield;}
  const many=(name,k,g,tint,w=7,l=0,from=0,to=1e9,o={})=>{const p=A(k).subarray(w*from,Math.min(A(k).length,w*to)),n=p.length/w,e=MOL.crowd(set,MOL.geo('mol_nuc',name,l),n,o);for(let i=0;i<n;i++){const o=w*i;e.at.iPos.set([p[o],p[o+1],p[o+2],w>7?p[o+7]:1],4*i);e.at.iQuat.set(p.subarray(o+3,o+7),4*i);e.at.iTint.set(tint(i),4*i);}e.sent(n);e.most=n;e.name=name;g.add(e);all.push(e);return e;};
  const tone=(i,a)=>{const v=Math.sin(i*78.233)*43758.5453,k=1-a*(v-Math.floor(v));return[255*k,250*k,255*k,40];},puck=i=>{const c=tone(i,.3);c[3]=60;return c;},plain=()=>[255,255,255,0];
- const loose=[many('puck','pucks',inn,puck,7,0,0,110),many('puck','pucks',inn,puck,7,1,110),many('cord','cords',inn,()=>[255,255,255,70],8)];yield;
- const gates=[many('gate','gates',ball,plain,7,0,0,60),many('gate','gates',ball,plain,7,1,60,260),many('gate','gates',ball,plain,7,2,260,M.stay),many('gate','gates',ball,plain,7,2)],when=A('when');yield;
+ const loose=[many('puck','pucks',inn,puck,7,0,0,60),many('puck','pucks',inn,puck,7,1,60,330),many('puck','pucks',inn,puck,7,2,330),many('cord','cords',inn,()=>[255,255,255,70],8)];yield;
+ const gates=[many('gate','gates',ball,plain,7,0,0,56),many('gate','gates',ball,plain,7,1,56,M.stay),many('gate','gates',ball,plain,7,1)],when=A('when');yield;
  const air={uFogK:{value:new THREE.Vector4(0,9,1,0)}},dusk=i=>{const c=tone(i,.25),at=A('mito'),d=Math.hypot(at[7*i],at[7*i+1],at[7*i+2]);c[3]=235*sm(5e3,1.8e4,d);return c;},sky=[many('mito','mito',out,dusk,7,0,0,3,{uniforms:air}),many('mito','mito',out,i=>dusk(i+3),7,1,3,9,{uniforms:air}),many('mito','mito',out,i=>dusk(i+9),7,2,9,1e9,{uniforms:air})];yield;
  {const g=MOL.geo('mol_nuc','tubes',0),e=MOL.crowd(set,g,1,{uniforms:air});e.at.iPos.set([0,0,0,1]);e.at.iQuat.set([0,0,0,1]);e.at.iTint.set([255,255,255,130]);e.sent(1);e.name='tubes';out.add(e);all.push(e);}yield;
  return Object.assign(set,{mood:MOODS[0],params:{},anchors:{},labels:[],all,spot:MOL.spots(L.g,{chr4:M.chr4,skin:M.skin}),
  update(S){
- L.put(S);const lw=L.lw;set.mood=MOODS[Math.round(20*sm(-6.3,-6.8,lw))];const w=M.win[3]*sm(-5.16,-5.62,lw);f.uMelt.value=1;uOpen.value=w;
- ball.visible=lw>-7.0;inn.visible=w>.02&&lw>-7.95;{const c=lw>(o.xr()?-5.9:-5.76);mass[0].visible=!c;mass[1].visible=!c&&lw>-7.55;mass[2].visible=!c&&lw>-7.05;mass[3].visible=c;}
- {let n=0;while(n<when.length&&when[n]>w+.028)n++;const near=lw<-5.76;gates[3].geometry.instanceCount=M.stay+n;gates.forEach((e,i)=>{e.visible=lw<-4.75&&lw>-6.42&&near===(i<3);});}
- for(const e of loose){const n=Math.round(e.most*sm(-6.04,-6.32,lw)*(1-.6*sm(-6.8,-7.05,lw))*(1-sm(-7.35,-7.75,lw)));e.geometry.instanceCount=n;e.visible=n>0;}
- const over=o.xr()?sm(-5.95,-6.11,lw)*(1-sm(-6.3,-6.5,lw)):0;out.visible=over>0;{const n=5*over;air.uFogK.value.set(n,.11*over+Math.pow(-Math.log2(Math.max(over,.001)),2/3)/(6.5-n),1,0);}
+ L.put(S);const lw=L.lw;set.mood=mood(lw);const w=M.win[3]*sm(-5.16,-5.62,lw);f.uMelt.value=1;uOpen.value=w;
+ ball.visible=lw>-7.0;inn.visible=w>.02&&lw>-7.8;{const c=lw>(o.xr()?-5.9:-5.76);mass[0].visible=!c;mass[1].visible=!c&&lw>-7.46;mass[2].visible=!c&&lw>-7.05;mass[3].visible=c;}
+ {let n=0;while(n<when.length&&when[n]>w+.028)n++;const near=lw<-5.76;gates[2].geometry.instanceCount=M.stay+n;gates.forEach((e,i)=>{e.visible=lw<-4.75&&lw>-6.42&&near===(i<2);});}
+ for(const e of loose){const n=Math.round(e.most*sm(-6.04,-6.32,lw)*(1-.6*sm(-6.7,-6.95,lw))*(1-sm(-7.35,-7.75,lw)));e.geometry.instanceCount=n;e.visible=n>0;}
+ const over=o.xr()?sm(-5.95,-6.11,lw)*(1-sm(-6.28,-6.46,lw)):0;out.visible=over>0;{const n=5*over;air.uFogK.value.set(n,.11*over+Math.pow(-Math.log2(Math.max(over,.001)),2/3)/(6.5-n),1,0);}
  uTurn.value.setFromMatrix4(M4.makeRotationFromQuaternion(o.turn));
  const k=sm(-6.2,-6.55,lw)*(1-sm(-7.0,-7.4,lw)),g=sm(-5.5,-6.0,lw)*(1-sm(-6.8,-7.25,lw));U.uDim.value=.92-.36*k-.22*g;U.uCream.value=1-.55*sm(-6.5,-5.9,lw);W.uDim.value=1-.45*sm(-6.2,-6.6,lw);uGlow.value.set(2.3*g,1.5*g,.7*g,1/Math.pow(300+230*ln(-6.5,-5.9,lw),2));
  {const o=1-sm(-6.55,-7.0,lw);f.gain(1.15+.25*o,1-.45*o,.5);}
@@ -3135,7 +3136,7 @@ m.col = mix(m.col * (0.9 + t.y), vec3(0.66, 0.55, 0.42) * uDim, smoothstep(0.15,
  },
  });
  }
- return{prep:()=>MOL.prep('mol_nuc'),bits,BALL:[-1900,-2400,0]};
+ return{prep:()=>MOL.prep('mol_nuc'),bits,mood,BALL:[-1900,-2400,0]};
 })();
 yield;const PLATES=(()=>{
  const TYPE={u8:Uint8Array,s16:Int16Array,i16:Int16Array,u16:Uint16Array};
@@ -3346,18 +3347,18 @@ highp vec3 P = vec3(${OWN} + (uOurT > 0.5 ? -m.y : m.x), 1.4 * smoothstep(0.0, 6
  if(on.net_small){const s=Math.pow(10,-9-Z),e=DIVE.light.eye;ex.set(1,0,0);ez.set(e.x,e.y,e.z).addScaledVector(ex,-(e.x*ex.x+e.y*ex.y+e.z*ex.z)).normalize();ey.crossVectors(ez,ex);lies.net_small.matrix.copy(root.matrix).multiply(M2.makeBasis(ex,ey,ez).multiply(M.makeScale(s,s,s)));}
  for(const k in NETS)if(lies[k])lies[k].matrixWorldNeedsUpdate=true;light(N);
  }
- const GENE={mol_nuc:molNucSet,mol_fibre:molFibreSet,mol_gene:molGeneSet},FROM_G={mol_nuc:-4.4,mol_fibre:-6.2,mol_gene:-6.7},SIDE=.22,qg=new THREE.Quaternion(),pg=new THREE.Vector3();
+ const GENE={mol_nuc:molNucSet,mol_fibre:molFibreSet,mol_gene:molGeneSet},FROM_G={mol_nuc:-4.4,mol_fibre:-5.98,mol_gene:-6.7},SIDE=.22,qg=new THREE.Quaternion(),pg=new THREE.Vector3();
  for(const k in GENE){PARTS.push(k);S[k]={};on[k]=0;um[k]=new THREE.Group();um[k].matrixAutoUpdate=false;root.add(um[k]);give[k]={prep:ms=>GENE[k].prep(ms),bits:function*(){const s=yield*GENE[k].bits(K,Object.assign(hung(k,1e-9),{xr:()=>xrNow,turn:qg,eye:v=>v.set(0,0,xrNow?2.8:3.6).applyMatrix4(M.copy(lies[k].matrix).invert())}));um[k].add(s.group);up[k]=s;return s;}};}
  const C0=[-2880,-2480,0],base=new THREE.Vector3(),held=new THREE.Vector3(),c1=new THREE.Vector3(),CELL_END=-6.6,tipped=(lw,xr)=>{const x=Math.max(0,Math.min(1,(-6.4-lw)/1.3));return xr?0:(55-27*x*x*(3-2*x))*D;};
  function lead(V){
- base.copy(root.position);held.set(0,0,0);if(V.lw>-3.9||V.lw<CELL_END)return;const n=Math.pow(10,-9-V.lw),x=Math.min(1,(-3.9-V.lw)/.7),e=x*x*(3-2*x);v.set(C0[0],C0[1],C0[2]);if(turned.cell)v.applyQuaternion(turned.cell);v.applyQuaternion(root.quaternion);
+ base.copy(root.position);held.set(0,0,0);if(V.lw>-3.9||V.lw<CELL_END)return;const n=Math.pow(10,-9-V.lw),x=Math.max(0,Math.min(1,V.xr?(-3.9-V.lw)/.7:(-4.9-V.lw)/1.25)),e=x*x*(3-2*x);v.set(C0[0],C0[1],C0[2]);if(turned.cell)v.applyQuaternion(turned.cell);v.applyQuaternion(root.quaternion);
  c1.set(...molNucSet.BALL).applyQuaternion(qg.setFromAxisAngle(X,tipped(V.lw,!!V.xr))).sub(v).multiplyScalar(n);root.position.addScaledVector(c1,e);held.copy(c1).multiplyScalar(e-1);
  }
  let xrNow=false;
  function gene(V){
  lwNow=V.lw;xrNow=!!V.xr;for(const k in GENE){
  on[k]=up[k]&&V.lw<FROM_G[k]?1:0;if(!on[k]){if(its[k])its[k].on=false;continue;}if(V.lw<-5.9)FX.hide(false);const x=Math.max(0,Math.min(1,(-6.4-V.lw)/1.3)),s=Math.pow(10,-9-V.lw);
- um[k].matrix.copy(root.matrix).invert();um[k].matrixWorldNeedsUpdate=true;qg.setFromAxisAngle(X,tipped(V.lw,V.xr));pg.copy(base);if(k==='mol_nuc')pg.add(held);if(V.xr)pg.x+=SIDE*x*x*(3-2*x);{const g=lies[k];g.position.copy(pg);g.quaternion.copy(qg);g.scale.set(s,s,s);g.updateMatrix();}lies[k].matrixWorldNeedsUpdate=true;
+ um[k].matrix.copy(root.matrix).invert();um[k].matrixWorldNeedsUpdate=true;qg.setFromAxisAngle(X,tipped(V.lw,V.xr));pg.copy(base).add(held);if(V.xr)pg.x+=SIDE*x*x*(3-2*x);{const g=lies[k];g.position.copy(pg);g.quaternion.copy(qg);g.scale.set(s,s,s);g.updateMatrix();}lies[k].matrixWorldNeedsUpdate=true;
  }
  }
  function light(N){

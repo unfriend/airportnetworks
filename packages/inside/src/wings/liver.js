@@ -82,20 +82,20 @@ const LIVER = yield* (function* () {
   }
   // the end of the way, from inside the nucleus on: ours (sets/mol_gene.js), in place of that story's thread, its helix and what stood round them. It hangs in the view itself, not in the turned root: level
   // before a headset's wearer (and a little to the right there, SIDE, between the text and the scale), on a page tipped towards you, less and less, till you look on it from as high as there
-  const GENE = { mol_nuc: molNucSet, mol_fibre: molFibreSet, mol_gene: molGeneSet }, FROM_G = { mol_nuc: -4.4, mol_fibre: -6.2, mol_gene: -6.7 }, SIDE = .22, qg = new THREE.Quaternion(), pg = new THREE.Vector3();
+  const GENE = { mol_nuc: molNucSet, mol_fibre: molFibreSet, mol_gene: molGeneSet }, FROM_G = { mol_nuc: -4.4, mol_fibre: -5.98, mol_gene: -6.7 }, SIDE = .22, qg = new THREE.Quaternion(), pg = new THREE.Vector3();
   for (const k in GENE) { PARTS.push(k); S[k] = {}; on[k] = 0; um[k] = new THREE.Group(); um[k].matrixAutoUpdate = false; root.add(um[k]); give[k] = { prep: ms => GENE[k].prep(ms), bits: function* () { const s = yield* GENE[k].bits(K, Object.assign(hung(k, 1e-9), { xr: () => xrNow, turn: qg, eye: v => v.set(0, 0, xrNow ? 2.8 : 3.6).applyMatrix4(M.copy(lies[k].matrix).invert()) })); um[k].add(s.group); up[k] = s; return s; } }; }
   // that story's gene lies a fifth of a micrometre under the nucleus's skin; ours lies deeper, so that one comes in by the window well before one is at it: the way leads there, and all of theirs (the cell, our cut, its
-  // networks) gives way by as much, from where that is nothing to see to where the cell is gone. C0: the ball's middle in their cell, as their nucleus has it; base: where the gene stands in the view; held: what is still to go
+  // networks) gives way by as much, from where that is nothing to see to where the cell is gone. C0: the ball's middle in their cell, as their nucleus has it; base: where the gene stands in the view; held: what is still to go. (A page, which has turned by a quarter till there and shows of the cell's floor only what lies round that story's gene, goes over late and slowly)
   const C0 = [-2880, -2480, 0], base = new THREE.Vector3(), held = new THREE.Vector3(), c1 = new THREE.Vector3(), CELL_END = -6.6, tipped = (lw, xr) => { const x = Math.max(0, Math.min(1, (-6.4 - lw) / 1.3)); return xr ? 0 : (55 - 27 * x * x * (3 - 2 * x)) * D; };
   function lead(V) {
-    base.copy(root.position); held.set(0, 0, 0); if (V.lw > -3.9 || V.lw < CELL_END) return; const n = Math.pow(10, -9 - V.lw), x = Math.min(1, (-3.9 - V.lw) / .7), e = x * x * (3 - 2 * x); v.set(C0[0], C0[1], C0[2]); if (turned.cell) v.applyQuaternion(turned.cell); v.applyQuaternion(root.quaternion);
+    base.copy(root.position); held.set(0, 0, 0); if (V.lw > -3.9 || V.lw < CELL_END) return; const n = Math.pow(10, -9 - V.lw), x = Math.max(0, Math.min(1, V.xr ? (-3.9 - V.lw) / .7 : (-4.9 - V.lw) / 1.25)), e = x * x * (3 - 2 * x); v.set(C0[0], C0[1], C0[2]); if (turned.cell) v.applyQuaternion(turned.cell); v.applyQuaternion(root.quaternion);
     c1.set(...molNucSet.BALL).applyQuaternion(qg.setFromAxisAngle(X, tipped(V.lw, !!V.xr))).sub(v).multiplyScalar(n); root.position.addScaledVector(c1, e); held.copy(c1).multiplyScalar(e - 1);
   }
   let xrNow = false;
   function gene(V) {
     lwNow = V.lw; xrNow = !!V.xr; for (const k in GENE) {
       on[k] = up[k] && V.lw < FROM_G[k] ? 1 : 0; if (!on[k]) { if (its[k]) its[k].on = false; continue; } if (V.lw < -5.9) FX.hide(false); const x = Math.max(0, Math.min(1, (-6.4 - V.lw) / 1.3)), s = Math.pow(10, -9 - V.lw);
-      um[k].matrix.copy(root.matrix).invert(); um[k].matrixWorldNeedsUpdate = true; qg.setFromAxisAngle(X, tipped(V.lw, V.xr)); pg.copy(base); if (k === 'mol_nuc') pg.add(held); if (V.xr) pg.x += SIDE * x * x * (3 - 2 * x); { const g = lies[k]; g.position.copy(pg); g.quaternion.copy(qg); g.scale.set(s, s, s); g.updateMatrix(); } lies[k].matrixWorldNeedsUpdate = true;
+      um[k].matrix.copy(root.matrix).invert(); um[k].matrixWorldNeedsUpdate = true; qg.setFromAxisAngle(X, tipped(V.lw, V.xr)); pg.copy(base).add(held); if (V.xr) pg.x += SIDE * x * x * (3 - 2 * x); { const g = lies[k]; g.position.copy(pg); g.quaternion.copy(qg); g.scale.set(s, s, s); g.updateMatrix(); } lies[k].matrixWorldNeedsUpdate = true;
     }
   }
   function light(N) {

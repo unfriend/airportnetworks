@@ -6,7 +6,7 @@ from mol_fibre import *
 from scipy import sparse
 from scipy.sparse import csgraph
 # the pieces: how far out, from where on (nearer than that the finer one stands), the grid, triangles
-KIND = {'near': (640., 0., 13., 34000), 'mid': (1750., 580., 30., 108000), 'far': (4300., 1600., 58., 116000), 'all': (4300., 0., 72., 66000)}      # (all: the whole of it as it is seen from far off, without its small lumps)
+KIND = {'near': (640., 0., 13., 34000), 'mid': (1750., 580., 30., 94000), 'far': (4300., 1600., 58., 102000), 'all': (4300., 0., 60., 100000)}      # (all: the whole of it as it is seen from far off, without its smallest lumps)
 UNITS = [10 ** (l + 9) for l in (-5.35, -5.6, -5.85, -6.05, -6.2, -6.3, -6.4, -6.6, -6.8, -7., -7.25, -7.6)]
 # the nucleus: a ball of 8 micrometres (as in packages/dive3, whose cell has its hollow), its middle from the gene, which lies .9 micrometres under its skin; WIN: where in that skin the window is that you come in by, OPEN: how wide
 R0, BALL, WIN, OPEN = 4000., np.array([-1900., -2400., 0.]), norm(np.array([.380, .899, .219])), np.radians(31)
@@ -21,13 +21,13 @@ def hall(P):
     t = -h - 120; x = w - 130 * np.sin(np.maximum(t, 0) / 300); y = v - 60 * np.sin(np.maximum(t, 0) / 210 + .6); c = np.where(t > 0, np.minimum((205 + .10 * t - np.sqrt(x * x + y * y)) / 210, (1500 - t) / 210), -9)     # (and behind the gene the passage goes on, winding: the gap the eye goes to)
     return np.maximum(np.maximum(a, b), c)
 def seated(P):
-    """1 within a view unit (0.45 m) of a headset's seat at any width, 0 from 1.35 on: a lump of the noise can stand higher than the hall is deep (without this 0.40 m from the eye at the nearest, with it 0.54)"""
-    s = np.array([0, 1.556, 2.933]); l = np.linalg.norm(s); h = P @ (s / l); return np.where(h > 0, np.clip((1.35 - np.linalg.norm(P - h[:, None] * (s / l), axis=1) / np.maximum(h / l, 1e-6)) / .35, 0, 1), 0)
+    """1 within 1.35 view units (0.6 m) of a headset's seat at any width, 0 from 1.75 on: a lump of the noise can stand higher than the hall is deep"""
+    s = np.array([0, 1.556, 2.933]); l = np.linalg.norm(s); h = P @ (s / l); return np.where(h > 0, np.clip((1.75 - np.linalg.norm(P - h[:, None] * (s / l), axis=1) / np.maximum(h / l, 1e-6)) / .4, 0, 1), 0)
 def field(P, N, plain=False):
-    """> 0 in what is packed. All of it lies in the ball, a hand's breadth off its skin, and lies closest along that skin (as in life); under the window it lies lower and loose, so that one sees its rim stand over it"""
+    """> 0 in what is packed. All of it lies in the ball, a hand's breadth off its skin, and lies closest along that skin (as in life); under the window it lies lower and loose, so that one sees its rim stand over it (by hand: one lump is taken out, which stood beside the way like a fish's head, and one hole of two is closed, which looked at you like a skull)"""
     d = P - BALL; r = np.linalg.norm(d, axis=1); w = np.arccos(np.clip(d @ WIN / np.maximum(r, 1), -1, 1)); lies = np.clip((r - (R0 - 520)) / 300, 0, 1) * np.clip((w - OPEN) / .12, 0, 1)
     under = smoothstep(0, .13, OPEN - w); top = (.55 * under + .45 * (1 - np.clip((w - OPEN) / .12, 0, 1))) * np.clip((r - (R0 - 430)) / 260, 0, 2); fine = 1 + .45 * smoothstep(560, 900, np.linalg.norm(P, axis=1))
-    return np.minimum(.85 * N[0](P) + (.2 * N[1](P) if plain else .36 * fine * N[1](P) + .16 * N[2](P)) - .52 + .9 * lies - 1.5 * top - np.clip(hall(P) * 2.4, -.45, 9) - 9 * seated(P), (R0 - 85 - 60 * under - r) / 60)
+    return np.minimum(.85 * N[0](P) + .36 * fine * N[1](P) + (0 if plain else .16 * N[2](P)) - .52 + .9 * lies - 1.5 * top - np.clip(hall(P) * 2.4, -.45, 9) - 9 * seated(P) - 2.2 * np.clip((240 - np.linalg.norm(P - np.array([470., 360., 440.]), axis=1)) / 130, 0, 1) + 1.5 * np.clip((230 - np.linalg.norm(P - np.array([-615., 800., 380.]), axis=1)) / 120, 0, 1), (R0 - 85 - 60 * under - r) / 60)
 def mass(kind, N):
     """a piece of the skin"""
     half, inner, h, tris = KIND[kind]; n = int(2 * half / h) + 1; ax = (-half + h * np.arange(n)).astype(F); G = np.empty((n, n, n), F); yz = np.stack(np.meshgrid(ax, ax, indexing='ij'), -1).reshape(-1, 2)
@@ -80,6 +80,7 @@ def strings(N, most=700):
             if k > 4 and f(p)[0] > .05: break
         if len(P) < 6 or f(P[-1])[0] < .02: continue
         P = np.array(P); D = norm(np.gradient(P, axis=0)); ax = norm(np.cross(D, r.standard_normal(3) + 0 * D)); ax = norm(ax + .5 * r.standard_normal(ax.shape)); ax = norm(ax - D * (ax * D).sum(1, keepdims=True)); B = np.r_[B, P]
+        if any((~np.any([f(P + (30. + 45 * j) * norm(P - seat(10 ** (z + 9)))) > .02 for j in range(40)], axis=0)).sum() > 2 for z in (-6.5, -6.65, -6.8)): continue      # (none stands up against the dark overhead, like an aerial: behind each there is a mass)
         for i in range(len(P)): Q.append(np.r_[P[i], quat(np.stack([D[i], np.cross(ax[i], D[i]), ax[i]], 1))])
         for i in range(len(P) - 1): a = P[i] + D[i] * 4.6; b = P[i + 1] - D[i + 1] * 4.6; w = b - a; l = np.linalg.norm(w); L.append(np.r_[a, Rot.align_vectors([w / l], [[0, 0, 1]])[0].as_quat(), l / 14])
     n0 = len(Q); d0 = -norm(seat(1.))
@@ -222,7 +223,8 @@ if __name__ == '__main__':
     P = np.concatenate([m['near'].pos, m['mid'].pos]); own = np.argmin(np.linalg.norm(P[:, None] - np.array([[-230., -120., -330.]])[None], axis=2)[:, 0])
     skins = [cutoff(q, i) for i, q in enumerate(skins)]; say('skins', [q.tris for q in skins])
     S = sky(); mi, far = mito(), mito(cut=False, seed=3, h=34.); hang, cords = strings(N); pu, co = puck(), cord(); p2 = puck(7, ((0, -2.5, .3), (4.5, -2.7, .55), (5.4, 0, .8), (4.5, 2.7, .55), (0, 2.5, .3)))
-    for q in (pu, co, p2): flat(q)
+    p3 = puck(5, ((0, -2.5, .3), (5.2, -2.3, .6), (5.2, 2.3, .6), (0, 2.5, .3)))
+    for q in (pu, co, p2, p3): flat(q)
     for q in (mi, far): bake(q, Scene([q]), (0, 1, 0), rays=90, reach=300, eps=5, key_rays=1); even(q, 'ao'); q.at = {'col': q.at['col'], 'ao': np.clip(q.at['ao'] * 1.25, 0, 1).astype(F), 'key': (.15 + .85 * smoothstep(.15, .7, q.at['ao'])).astype(F), 'thin': np.zeros(len(q.pos), F), 'rough': np.full(len(q.pos), .5, F)}
-    stay, lid, when = gates(); g1 = pore(32, ((30, 3, 0, '#1a1236'), (39, 15, 8, '#a596ea'), (54, 15, 6, '#c2b6f6'), (66, 0, 0, '#5b4bb0'))); g2 = pore(9, ((30, 4, 0, '#1a1236'), (45, 18, 0, '#a596ea'), (64, 0, 0, '#5b4bb0'))); g3 = pore(6, ((31, 8, 0, '#241a48'), (62, 1, 0, '#8d7edb'))); say('gates', len(stay), len(lid))
-    film(data_file(__file__, 'mol_nuc'), meshes={'mass': [m['near']], 'mid': [m['mid']], 'far': [m['far']], 'all': [m['all']], 'skin': [join(skins + [lip])], 'gate': [g1, g2, g3], 'mito': [fewer(mi, 5600, err=30), fewer(mi, 1200, err=90), fewer(far, 90, err=120)], 'tubes': [flat(tubes(), 1.)], 'puck': [pu, p2], 'cord': [co]}, arrays={'pucks': hang, 'cords': cords, 'tile': T.reshape(-1), 'mito': S, 'gates': np.concatenate([stay, lid]), 'when': when}, meta={'stay': len(stay), 'tight': named(P, 300, (4, 30), (-6, 22)), 'open': [40., 130., -40.], 'side': SIDE, 'width': TILE, 'ball': [*map(float, BALL), R0], 'win': [*map(float, WIN), float(OPEN)], 'chr4': [*map(float, P[own])], 'skin': [*map(float, BALL + (np.cos(OPEN + .03) * WIN + np.sin(OPEN + .03) * norm(np.array([.85, 0, -.45]) - WIN * (np.array([.85, 0, -.45]) @ WIN))) * (R0 + 22))]}); say('done')
+    stay, lid, when = gates(); g1 = pore(32, ((30, 3, 0, '#1a1236'), (39, 15, 8, '#a596ea'), (54, 15, 6, '#c2b6f6'), (66, 0, 0, '#5b4bb0'))); g2 = pore(7, ((31, 8, 0, '#241a48'), (62, 1, 0, '#8d7edb'))); say('gates', len(stay), len(lid))
+    film(data_file(__file__, 'mol_nuc'), meshes={'mass': [m['near']], 'mid': [m['mid']], 'far': [m['far']], 'all': [m['all']], 'skin': [join(skins + [lip])], 'gate': [g1, g2], 'mito': [fewer(mi, 5600, err=30), fewer(mi, 1200, err=90), fewer(far, 90, err=120)], 'tubes': [flat(tubes(), 1.)], 'puck': [pu, p2, p3], 'cord': [co]}, arrays={'pucks': hang, 'cords': cords, 'tile': T.reshape(-1), 'mito': S, 'gates': np.concatenate([stay, lid]), 'when': when}, meta={'stay': len(stay), 'tight': named(P, 300, (4, 30), (-6, 22)), 'open': [40., 130., -40.], 'side': SIDE, 'width': TILE, 'ball': [*map(float, BALL), R0], 'win': [*map(float, WIN), float(OPEN)], 'chr4': [*map(float, P[own])], 'skin': [*map(float, BALL + (np.cos(OPEN + .03) * WIN + np.sin(OPEN + .03) * norm(np.array([.85, 0, -.45]) - WIN * (np.array([.85, 0, -.45]) @ WIN))) * (R0 + 22))]}); say('done')

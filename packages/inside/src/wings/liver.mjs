@@ -32,7 +32,7 @@ export default {
   // where each level is wanted: lw
   widths: { liver: { lw: [-1.42, -1.52, -2.6, -2.8] }, lv_cut: { lw: [-1.68, -1.78, -5.6, -5.75] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] },
     // (from inside the nucleus on: our own, src/wings/liver.js, GENE)
-    mol_nuc: { lw: [-4.2, -4.4, -12, -12] }, mol_fibre: { lw: [-6.2, -6.5, -12, -12] }, mol_gene: { lw: [-6.7, -6.95, -12, -12] },
+    mol_nuc: { lw: [-4.2, -4.4, -12, -12] }, mol_fibre: { lw: [-5.98, -6.06, -12, -12] }, mol_gene: { lw: [-6.7, -6.95, -12, -12] },
     // (the switch's networks here: src/wings/liver.js, NETS)
     net_cells: { lw: [-3.1, -3.3, -4.6, -4.8], net: true }, net_map: { lw: [-4.1, -4.3, -6.35, -6.55], net: true, after: 'cell' }, net_small: { lw: [-6.95, -7.15, -8.05, -8.25], net: true, after: 'mol_gene' } },
   program({ root, read }) {
