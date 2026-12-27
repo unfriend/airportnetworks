@@ -3641,7 +3641,8 @@ yield;const LIVING=(()=>{
  const GAIN=[1.25,.92,.62],VEIL=[0,0,.010];
  const lift=()=>set.group.traverse(o=>{if(o.isGroup||o.userData.lifted)return;o.userData.lifted=true;if(o.renderOrder>=0)o.renderOrder=8.8+.1*o.renderOrder;});
  function make(){
- set=SETS.world(K);root.add(set.group);Object.assign(S.world,set.params,{world_a:1});set.uA.value=1;
+ set=SETS.world(K);root.add(set.group);set.group.traverse(o=>{if(o.name==='sky')o.parent.visible=false;});
+ Object.assign(S.world,set.params,{world_a:1});set.uA.value=1;
  lift();set.group.traverse(o=>{if(/^(clouds|air)$/.test(o.name))o.material.uniforms.uA=over;if(o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=0;o.material.polygonOffsetUnits=-9000;plain(o.material);}});return set;
  }
  const uPlain={value:0},BACK=`

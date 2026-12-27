@@ -23,7 +23,8 @@ const LIVING = (() => {
   // (each thing by its own place in the row, between the other Earth's last, 8.7, and the names, 10. Not by its group's: that would put it after all there is, the panel and the pointer's ray too)
   const lift = () => set.group.traverse(o => { if (o.isGroup || o.userData.lifted) return; o.userData.lifted = true; if (o.renderOrder >= 0) o.renderOrder = 8.8 + .1 * o.renderOrder; });
   function make() {
-    set = SETS.world(K); root.add(set.group); Object.assign(S.world, set.params, { world_a: 1 }); set.uA.value = 1;
+    set = SETS.world(K); root.add(set.group); set.group.traverse(o => { if (o.name === 'sky') o.parent.visible = false; });   // (its own black sky with stars is put out by a hook of its first drawing: a frame too late, a headset saw it flash up)
+    Object.assign(S.world, set.params, { world_a: 1 }); set.uA.value = 1;
     lift(); set.group.traverse(o => { if (/^(clouds|air)$/.test(o.name)) o.material.uniforms.uA = over; if (o.material) { o.material.polygonOffset = true; o.material.polygonOffsetFactor = 0; o.material.polygonOffsetUnits = -9000; plain(o.material); } }); return set;
   }
   // (a page's lens finishes the whole picture, by the film layer's own curve: what is drawn here is finished already, so there it is given as the light that will show as it is meant)

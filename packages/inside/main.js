@@ -679,6 +679,8 @@ const WINGS=(()=>{
  let ahead=[],aheadOf=null;function turnsOf(first){if(first===aheadOf)return ahead;aheadOf=first;const L=Object.keys(PLACE).sort((a,b)=>NAMES.list.indexOf(a)-NAMES.list.indexOf(b)).map(o=>PLACE[o]).concat(OUT.slice().reverse());return ahead=first?[first].concat(L.filter(n=>n!==first)):L;}
  const view={lw:0,goal:0,organ:'',fork:'',from:'',fromFork:'',skip:false,net:false,hint:'',still:false,big:0,now:0,goes:0,moves:false,turned:0};
  const miss=lw=>{let n=0,up=0;for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(s.net||lw>=s.lw[0]||lw<=s.lw[3])continue;n++;if(w.up[k])up++;}}return up===n?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/n));};
+ const buffersOf=(g,into)=>{for(const k in g.attributes)into.add(g.attributes[k]);if(g.index)into.add(g.index);};
+ function shed(all){if(!all.size)return;const g=new THREE.BufferGeometry(),m=new THREE.MeshBasicMaterial({visible:false}),o=Object.assign(new THREE.Mesh(g,m),{frustumCulled:false});g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));all.add(g.attributes.position);sendDraw(o);let i=0;for(const a of all)g.attributes['a'+i++]=a;g.dispose();m.dispose();}
  function forget(x){
  const S=SEND.seen;if(x.isBufferGeometry){for(const k in x.attributes){S.delete(x.attributes[k].data||x.attributes[k]);S.delete(x.attributes[k]);}if(x.index)S.delete(x.index);}else if(x.isMaterial){S.delete(CARD.prog(GL.renderer,x));for(const t of['','i','s','is'])S.delete(x.uuid+t);}S.delete(x);x.dispose();
  }
@@ -689,7 +691,7 @@ const WINGS=(()=>{
  w.broke=null;if(!w.W){w.fail='';return;}
  const keep=new Set(),all=new Set(),eat=(root,into)=>root.traverse(o=>{if(o.geometry)into.add(o.geometry);for(const t of o.userData.pics||[])into.add(t);for(const m of[].concat(o.material||[])){into.add(m);if(m.map)into.add(m.map);for(const k in m.uniforms||{}){const v=(m.uniforms[k]||0).value;if(v&&v.isTexture)into.add(v);}}}),ids=w.parts.map(k=>w.name+':'+k);
  for(const k of w.parts)if(w.up[k])eat(w.up[k].group,all);for(const s of w.half){eat(s.group,all);if(s.group.parent)s.group.parent.remove(s.group);}w.half.clear();for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root)GL.world.remove(w.W.root);wingLabels(w.name);eat(GL.scene,keep);for(const x of w.sent)all.add(x);w.sent.clear();
- for(const x of all)if(!keep.has(x))forget(x);if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();w.W=null;w.up={};w.size=Math.max(w.size||0,w.mb);w.mb=0;w.fail='';jobs.delete(w.name);
+ const had=new Set(),stay=new Set();for(const g of keep)if(g.isBufferGeometry)buffersOf(g,stay);for(const x of all)if(!keep.has(x)){if(x.isBufferGeometry)buffersOf(x,had);forget(x);}for(const a of stay)had.delete(a);shed(had);if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();w.W=null;w.up={};w.size=Math.max(w.size||0,w.mb);w.mb=0;w.fail='';jobs.delete(w.name);
  }
  const LINK={now:null,soft:false,order:null,head:0},eyes=new Float64Array(6);
  function headOf(dt){const e=GL.camera.matrixWorld.elements;let a=0,b=0;for(let i=0;i<3;i++){a+=(e[8+i]-eyes[i])**2;b+=(e[12+i]-eyes[3+i])**2;eyes[i]=e[8+i];eyes[3+i]=e[12+i];}const v=(57.3*Math.sqrt(a)+80*Math.sqrt(b))/Math.max(dt,.004);return LINK.head+=(Math.min(v,200)-LINK.head)*(v>LINK.head? .5:.08);}
