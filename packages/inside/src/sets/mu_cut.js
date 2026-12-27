@@ -25,7 +25,8 @@ vec4 muForm(vec2 p) { return texture2D(uForm, vec2((p.x - ${n1(fx0)}) / ${n1(fdx
 attribute vec4 aKind;
 ${WOUND}#endif
 ${FLESH.LOW}uniform vec3 uFall, uAxis; uniform vec4 uPull; uniform vec2 uOwn; uniform float uSkin; varying vec4 vKn; varying vec3 vRest; flat varying vec3 vAx;
-`, fhead: 'uniform sampler2D uTile, uMeat, uFur;\n' + FLESH.FUR + MU.SKIN, move: `vKn = aKind; p.x += muForm(p.xy).w; vec4 fm = muForm(p.xy); p.z -= (0.7 * smoothstep(1.5, 7.0, abs(p.y)) + 7.0 * smoothstep(8.0, 16.0, abs(p.y)) + 2.5 * smoothstep(15.0, 20.0, abs(p.x)) * smoothstep(1.0, 4.0, abs(p.y))) * (1.0 - step(128.0, aKind.y)); p += muWound(p, mod(aKind.y, 2.0) > 0.5 ? 1.0 : -1.0) * uPull.x; vRest = p; p -= n * uSkin * uOwn.y; p.z += fm.x - 0.9 * (1.0 - uPull.x); n = normalize(n - vec3(fm.yz * n.z, 0.0)); ${PULLED}`,
+`, fhead: 'uniform sampler2D uTile, uMeat, uFur;\n' + FLESH.FUR + MU.SKIN, move: `vKn = aKind; p.x += muForm(p.xy).w; vec4 fm = muForm(p.xy); if (aKind.x < 6.5) p.z -= (0.7 * smoothstep(1.5, 7.0, abs(p.y)) + 7.0 * smoothstep(8.0, 16.0, abs(p.y))) * (1.0 - step(128.0, aKind.y)) + 3.5 * smoothstep(17.0, 19.5, abs(p.x));     // (what still lies under the skin sinks away from it, so that nothing comes through; not the fibres that stand out)
+ p += muWound(p, mod(aKind.y, 2.0) > 0.5 ? 1.0 : -1.0) * uPull.x; vRest = p; p -= n * uSkin * uOwn.y; p.z += fm.x - 0.9 * (1.0 - uPull.x); n = normalize(n - vec3(fm.yz * n.z, 0.0)); ${PULLED}`,
       last: 'vAx = normalize(A[0] * uAxis.x + A[1] * uAxis.y + A[2] * uAxis.z); ' + FLESH.LOWED,
       body: `
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(vAx, N) + 1e-4), Bn = cross(N, T); float px = length(fwidth(vRest)) * 0.6, kd = vKn.x, cut = vKn.y / 255.0, chance = vKn.z / 255.0; vec2 q = (vUv - 0.5) * uOwn.x;     // (one text for all three, with their own measure of a picture: one graphics program)
@@ -59,7 +60,7 @@ if (kd < 0.5 || (kd > 7.5 && kd < 8.5)) {
   }
 } else if (kd < 9.5) { vec4 t = texture2D(uTile, q * vec2(0.35, 0.60)), f1 = flFur(uFur, vec2(q.y * 0.8 + q.x * 0.45, q.x), px * 1.2), f2 = flFur(uFur, vec2(q.y * 0.6 - q.x * 0.8, q.x * 0.7) + 0.4, px * 1.2); float hi = max(f1.b, f2.b * 0.96 + 0.3 * (t.b - 0.5)); m.col = mix(vec3(0.360, 0.110, 0.085), vec3(0.700, 0.470, 0.370), smoothstep(0.35, 0.85, hi + 0.3 * (t.a - 0.5))); m.n = normalize(N + T * ((f1.g - 0.5) * 0.7 + (f2.r - 0.5) * 0.4) + Bn * ((f1.r - 0.5) * 0.3 + (f2.g - 0.5) * 0.6)); m.rough = 0.44; m.coat *= 0.6;     // (its sleeve: a felt of threads)
 } else { m.col = mix(vec3(0.560, 0.330, 0.260), vec3(0.800, 0.640, 0.500), chance); m.rough = 0.36; }
-if (kd > 6.5 && kd < 8.5 && !face) { float e9 = smoothstep(0.10, 0.75, dot(N, V)); m.coat *= 0.75 * e9 * e9; m.rough = mix(0.62, m.rough, e9); }     // (a fibre seen from its side is soft: no white edges between them)
+if (!face && (kd < 0.5 || (kd > 6.5 && kd < 8.5))) { float e9 = smoothstep(0.12, 0.85, dot(N, V)); m.coat *= (kd < 0.5 ? 0.40 : 0.75) * e9 * e9; m.rough = mix(0.98, max(m.rough, kd < 0.5 ? 0.44 : 0.0), e9); }     // (what is seen from its side mirrors no sky: no white edges between fibres or bundles)
 m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.12, 0.65, m.open);
 ` });
     const e = new THREE.Mesh(G, m); e.frustumCulled = false; L.g.add(e); return e;
@@ -76,13 +77,15 @@ ${PULLED}`, last: FLESH.LOWED,
       body: `
 { vec4 a = texture2D(uArm, vec2(vUv.x * 5.0, vUv.y * 0.9)), b = texture2D(uArm, vec2(vUv.x * 13.0 + 0.3, vUv.y * 2.1)); float red = smoothstep(0.42, 0.75, 1.0 - m.col.g / max(m.col.r, 1e-3)), f = 0.6 * a.b + 0.4 * b.b;
   m.col *= mix(1.0, 0.72 + 0.5 * f, red); m.col = mix(m.col, vec3(0.58, 0.36, 0.30), 0.28 * red * (1.0 - smoothstep(0.02, 0.22, a.b))); m.rough += 0.12 * (0.5 - f);
-  float px = length(fwidth(vRest)) * 0.6, near9 = 1.0 - smoothstep(0.020, 0.075, px); vec2 q = vRest.xy;
+  float px = length(fwidth(vRest)) * 0.6, near9 = 1.0 - smoothstep(0.050, 0.200, px); vec2 q = vRest.xy; vec3 N9 = normalize(vN);
   if (near9 > 0.0) {
-    vec4 g = texture2D(uTile, vec2(q.y * 0.011, q.x * 0.105)), g2 = texture2D(uTile, vec2(q.y * 0.030, q.x * 0.37)), t = texture2D(uTile, q * 0.13), t2 = texture2D(uTile, q.yx * 0.47 + 0.3); float film = smoothstep(0.30, 0.70, t.a + 0.3 * (g2.b - 0.5));
-    vec3 c = mix(vec3(0.200, 0.016, 0.016), vec3(0.400, 0.052, 0.042), smoothstep(0.25, 0.75, 0.6 * g.b + 0.4 * g2.b)); c = mix(c, vec3(0.560, 0.330, 0.285), film * (0.20 + 0.34 * smoothstep(0.35, 0.70, t2.r))); m.col = mix(m.col, c, 0.85 * near9 * mix(0.4, 1.0, red));
-    m.n = normalize(m.n + near9 * vec3((g.b - 0.5) * 0.7 + (g2.b - 0.5) * 0.5, (t2.g - 0.5) * 0.35, 0.0)); m.coat = mix(m.coat, 0.6, near9); m.rough = mix(m.rough, 0.34, near9);
+    vec4 g = texture2D(uTile, vec2(q.y * 0.011, q.x * 0.105)), g2 = texture2D(uTile, vec2(q.y * 0.030, q.x * 0.37)), t = texture2D(uTile, q * 0.13), t2 = texture2D(uTile, q.yx * 0.47 + 0.3), g0 = texture2D(uTile, vec2(q.y * 0.0045 + 0.2, q.x * 0.046)); float film = smoothstep(0.30, 0.70, t.a + 0.3 * (g2.b - 0.5));
+    vec3 c = mix(vec3(0.200, 0.016, 0.016), vec3(0.400, 0.052, 0.042), smoothstep(0.25, 0.75, 0.6 * g.b + 0.4 * g2.b)) * (0.74 + 0.52 * g0.b); c = mix(c, vec3(0.500, 0.240, 0.200), film * (0.10 + 0.26 * smoothstep(0.35, 0.70, t2.r)) + 0.34 * smoothstep(0.40, 0.26, g.b) + 0.20 * smoothstep(0.42, 0.28, g0.b));     // (its bundles show through as ridges, with a pale line between two)
+     m.col = mix(m.col, c, 0.85 * near9 * mix(0.4, 1.0, red));
+    m.n = normalize(m.n + near9 * vec3((g0.b - 0.5) * 0.9 + (g.b - 0.5) * 1.1 + (g2.b - 0.5) * 0.6, (t2.g - 0.5) * 0.35, 0.0)); m.coat = mix(m.coat, 0.42, near9); m.rough = mix(m.rough, 0.38, near9);
   }
-  m.coat *= 1.0 - 0.8 * uPull.x * (1.0 - smoothstep(0.15, 0.75, dot(normalize(vN), V))); float edge = smoothstep(0.55, 0.95, vKn.y); m.col = mix(m.col, vec3(0.600, 0.360, 0.300), 0.55 * edge); if (vKn.x > 0.5) { m.col = vec3(0.620, 0.400, 0.330) * (0.75 + 0.5 * texture2D(uTile, q * 0.9).a); m.rough = 0.40; }
+  { float e9 = smoothstep(0.12, 0.85, dot(N9, V)), k9 = max(near9, uPull.x); m.coat *= mix(1.0, e9 * e9, k9); m.rough = mix(m.rough, 0.98, k9 * (1.0 - e9)); }     // (seen from its side it mirrors no sky)
+  float edge = smoothstep(0.55, 0.95, vKn.y); m.col = mix(m.col, vec3(0.600, 0.360, 0.300), 0.55 * edge); if (vKn.x > 0.5) { m.col = vec3(0.620, 0.400, 0.330) * (0.75 + 0.5 * texture2D(uTile, q * 0.9).a); m.rough = 0.40; }
 }
 ` });
     const e = new THREE.Mesh(G, m); e.frustumCulled = false; e.renderOrder = -1; L.g.add(e); return e;

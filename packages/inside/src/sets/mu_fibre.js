@@ -21,7 +21,7 @@ if (kd > 6.5 && kd < 8.5) {
   float s9 = q.y * 116.0 + chance * 7.0 - uPull.w, i9 = floor(s9), h9 = fract(i9 * 0.618 + 0.3), aa = fwidth(s9), c9 = dot(N, V), lat = sqrt(max(1.0 - c9 * c9, 0.0)), u9 = (s9 - i9 - 0.5) * 2.0 + 0.55 * lat * lat, w9 = 0.80 + 0.26 * fract(i9 * 0.41), R9 = h9 < 0.10 ? 9.0 : u9 * u9 / (w9 * w9) + lat * lat * 1.45, on9 = 1.0 - smoothstep(0.78 - 2.0 * aa, 1.0 + 2.0 * aa, R9); vec4 t2 = texture2D(uTile, vRest.xy * 0.17);
   m.col = mix(vec3(0.300, 0.075, 0.060), vec3(0.440, 0.190, 0.150), smoothstep(0.60, 1.0, lat)) * (0.8 + 0.4 * t2.a); m.col = mix(m.col, vec3(0.360, 0.018, 0.017) * (0.62 + 0.45 * min(R9, 1.0)), on9 * 0.94); m.col = mix(m.col, vec3(0.260, 0.120, 0.200), 0.75 * smoothstep(0.35, 0.8, more)); m.n = normalize(N + 0.25 * vec3(t2.a - 0.5, t2.b - 0.5, 0.0) + vAx * (0.22 * u9 * on9)); m.rough = 0.30;
 } else { vec4 t2 = texture2D(uTile, vec2(q.y * 9.0 + chance, vRest.z * 0.5 + vRest.y * 0.3)); m.col = mix(vec3(0.440, 0.230, 0.180), vec3(0.660, 0.470, 0.370), 0.6 * chance + 0.4 * t2.b); m.n = normalize(N + 0.6 * T * (t2.b - 0.5)); m.rough = 0.50; m.coat *= 0.5; }
-if (kd > 6.5 && kd < 8.5) { float e9 = smoothstep(0.10, 0.75, dot(N, V)); m.coat *= 0.75 * e9 * e9; m.rough = mix(0.62, m.rough, e9); }     // (as in the cut: no white edges)
+if (kd > 6.5 && kd < 8.5) { float e9 = smoothstep(0.12, 0.85, dot(N, V)); m.coat *= 0.75 * e9 * e9; m.rough = mix(0.98, m.rough, e9); }     // (as in the cut: no white edges)
 m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.12, 0.65, m.open);
 ` }), e = new THREE.Mesh(G, m); e.frustumCulled = false; if (hero) e.renderOrder = -1; L.g.add(e); };
   make('hero', true); make('fibres', false);

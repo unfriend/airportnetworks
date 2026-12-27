@@ -48,14 +48,14 @@ def opened(P, side): Q = body(P); return Q + wound(Q, side)
 # --------------------------------------------------------------------- prisms --
 def prism(c, rad, th, rows, side, cap, bend=None, swell=None, wavy=0., crimp=None):
     """One bundle or fibre. c: its middle (x, z); rad: how far it reaches in each direction th; rows: how far under its top, what share of its breadth, whether of the cut face; cap: the height of its cut, how it domes, how rough
-    (how much, how fine), how it waves. Its mantle's uv: round it and along it, mm; its cut's: x, z. crimp (mm): a fibre, which waves by itself, and whose end is one skin with its mantle, so that thinning cannot tear a lid off it."""
+    (how much, how fine), how it waves. Its mantle's uv: round it and along it, mm; its cut's: x, z. crimp (mm): a fibre let go of: it waves, and its neighbours with it; and its end is one skin with its mantle, so that thinning cannot tear a lid off it."""
     top, dome, rough, wave = cap; n = len(th); S, f, cut = (np.array([r[k] for r in rows], float) for k in range(3)); cs, sn = np.cos(th), np.sin(th)
     fr = 1 + wave * N3(P1(np.repeat(S, n) * .55, np.tile(th * 1.4, len(S)), c[0] * 3 + c[1])).reshape(len(S), n) * (1 - cut[:, None]); X = c[0] + rad[None] * cs[None] * f[:, None] * fr; Z = c[1] + rad[None] * sn[None] * f[:, None] * fr
     if swell is not None: up9, mask = swell(S, th); fr = fr + up9 * (1 - cut[:, None]) / rad[None]; mask = mask * (1 - cut[:, None]); X = c[0] + rad[None] * cs[None] * f[:, None] * fr; Z = c[1] + rad[None] * sn[None] * f[:, None] * fr
     grain = lambda k, h, N: h * N(P1(X * rough[1] * k, Z * rough[1] * k, c[0])).reshape(X.shape)
     up = -S[:, None] + cut[:, None] * (dome * (1 - f[:, None] ** 2) + grain(1, rough[0], N1) + grain(2.6, .5 * rough[0], N2))
     if bend is not None: e = np.exp(-np.maximum(S, 0) / bend[2])[:, None]; X = X + bend[0] * e; Z = Z + bend[1] * e; w9 = wavy * np.exp(-np.maximum(S, 0) / 2.2); X = X + (w9 * N1(P1(S * .75, c[0] * 1.1, c[1] * 1.1)))[:, None]; Z = Z + (w9 * N2(P1(S * .75, c[0] * 1.1, c[1] * 1.1)))[:, None]
-    if crimp: e9 = crimp * smoothstep(.0, .25, S); X = X + (e9 * N1(P1(S * 1.7, c[0] * 5, c[1] * 5)))[:, None]; Z = Z + (e9 * N2(P1(S * 1.7, c[0] * 5, c[1] * 5)))[:, None]
+    if crimp: y9 = top - S; X = X + (crimp * (N1(P1(y9 * 1.35, c[0] * 1.9, c[1] * 1.9)) + .16 * N3(P1(y9 * 3.1, c[0] * 11, c[1] * 11))))[:, None]; Z = Z + (crimp * (N2(P1(y9 * 1.35, c[0] * 1.9, c[1] * 1.9 + 4)) + .16 * N3(P1(y9 * 3.1, c[0] * 11 + 5, c[1] * 11))))[:, None]
     Y = top - side * up; P = np.stack([X, Y, Z], -1).astype(F); B = body(P.reshape(-1, 3)); G = (B + wound(B, side)).reshape(P.shape); go = G - B.reshape(P.shape)
     da = np.roll(G, -1, 1) - np.roll(G, 1, 1); dk = np.empty_like(G); dk[1:-1] = G[2:] - G[:-2]; dk[0] = G[1] - G[0]; dk[-1] = G[-1] - G[-2]; N = np.cross(da, dk)
     if (N[:2] * (G - G.mean(1, keepdims=True))[:2]).sum() < 0: N = -N
@@ -143,11 +143,11 @@ def fwalls(i, gap=.0022):
     for t, (l, j) in zip(*FE[i]): a.append(t); d.append(l - gap)
     a.append(np.arctan2(FP[i][1], FP[i][0])); d.append(max(float(reach(FP[i][None])[0]) - float(np.hypot(*FP[i])), .006)); return np.array(a), np.array(d)
 far = np.hypot(FP[:, 0] - FP[hero, 0], FP[:, 1] - FP[hero, 1]); out_ = R.random(NB); FH = H[HERO] + .07 * R.normal(0, 1, NB).clip(-2, 2) + .16 * N1(P1(FP[:, 0] * 2.2, FP[:, 1] * 2.2)); FH += np.where((out_ < .05) & (far > .05), R.uniform(.1, .5, NB), 0) - np.where((out_ > .95) & (far > .05), R.uniform(.1, .35, NB), 0); FH[hero] = H[HERO] + .06
-lean = R.normal(0, .010, (NB, 2)) * np.where(out_ < .05, 5, 1)[:, None]; lean += np.stack([N1(P1(FP[:, 0] * 2.1, FP[:, 1] * 2.1, 5.)), N2(P1(FP[:, 0] * 2.1, FP[:, 1] * 2.1, 8.))], 1) * .16 * smoothstep(.10, .42, far)[:, None]; lean[hero] = 0; edge = np.hypot(FP[:, 0], FP[:, 1]) > reach(FP) - .09; FC = R.random(NB); FIBR = []
+lean = R.normal(0, .010, (NB, 2)) * np.where(out_ < .05, 5, 1)[:, None]; lean += np.stack([N1(P1(FP[:, 0] * 2.1, FP[:, 1] * 2.1, 5.)), N2(P1(FP[:, 0] * 2.1, FP[:, 1] * 2.1, 8.))], 1) * .16 * smoothstep(.10, .42, far)[:, None]; lean[hero] = 0; edge = np.hypot(FP[:, 0], FP[:, 1]) > reach(FP) - .16; FC = R.random(NB); FIBR = []
 for i in range(NB):
     a, dd = fwalls(i); lod = 0 if far[i] < .30 else 1 if far[i] < .75 else 2; th = np.linspace(0, 2 * np.pi, (20, 12, 7)[lod], endpoint=False) + R.random(); rad = shape(th, a, dd, 5); r = float(rad.mean())
-    rows = [(s, 1, 0) for s in ([3.2, 2.2, 1.5, 1.1, .8, .6, .45, .33, .22, .13, .06] if lod == 0 else [3.2, 1.6, .8, .4, .15, .05] if edge[i] else [.35, .12, .04])] + ([(.016, 1, 0), (.006, .95, 0), (.001, .84, 1), (0, .60, 1), (0, .30, 1), (0, 0, 1)], [(.012, .98, 0), (.002, .82, 1), (0, .42, 1), (0, 0, 1)], [(.010, .96, 0), (.001, .72, 1), (0, 0, 1)])[lod]
-    FIBR.append(tag(prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .10 * r, (.0045, 38.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.16 * float(smoothstep(.06, .45, far[i])), crimp=.016 * float(smoothstep(.02, .12, far[i]))), 7, FC[i]))
+    rows = [(s, 1, 0) for s in ([3.2, 2.75, 2.3, 1.9, 1.55, 1.25, 1., .8, .62, .47, .34, .22, .13, .06] if lod == 0 else [3.2, 2.6, 2.1, 1.7, 1.35, 1.05, .8, .58, .4, .24, .11, .04] if edge[i] else [.6, .35, .12, .04])] + ([(.016, 1, 0), (.006, .95, 0), (.001, .84, 1), (0, .60, 1), (0, .30, 1), (0, 0, 1)], [(.012, .98, 0), (.002, .82, 1), (0, .42, 1), (0, 0, 1)], [(.010, .96, 0), (.001, .72, 1), (0, 0, 1)])[lod]
+    FIBR.append(tag(prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .10 * r, (.0045, 38.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.16 * float(smoothstep(.06, .45, far[i])), crimp=.085 * float(smoothstep(.05, .32, far[i]))), 7, FC[i]))
 say('its fibres', sum(m.tris for m in FIBR))
 # its sleeve, let down: the tissue that held it together, torn off round its top, lowest in front
 th = np.linspace(0, 2 * np.pi, 120, endpoint=False); cs, sn = np.cos(th), np.sin(th); rag = 1.15 + .42 * N1(P1(cs * 1.7, sn * 1.7)) + .22 * N2(P1(cs * 6, sn * 6)) + .9 * np.exp(-(((th - np.pi / 2 + np.pi) % (2 * np.pi) - np.pi) / .5) ** 2); rs = shape(th, a_, d_, 12)
@@ -217,10 +217,10 @@ def skin_of(w):
     for side in (-1, 1):
         J = I[(mid > 0) == (side > 0)]; e = np.stack([J, np.roll(J, -1, 1)], -1).reshape(-1, 2); on = (V[e][:, :, 1] == 0).all(1) & (np.abs(V[e][:, :, 0]) < HALF).all(1); e = e[on]; e = e[np.argsort(V[e][:, :, 0].mean(1))]
         A, B9 = V[e[:, 0]].copy(), V[e[:, 1]].copy(); rows = []
-        for dn, back in ((0, 0), (.26, 0), (.30, 1.6)):
+        for dn, back in ((0, 0), (.26, 0), (.60, 5.5)):
             for q in (A, B9): r = q.copy(); r[:, :3] -= q[:, 3:6] * dn; r[:, 1] += side * back; r[:, 3:6] = norm(np.array([0, -side, .4])[None] + .3 * q[:, 3:6]) if back == 0 else -q[:, 3:6]; rows.append(r)
         k = len(e); L = np.concatenate(rows); i = np.arange(k); Q = np.concatenate([np.concatenate([np.stack([i + 2 * r * k, i + (2 * r + 1) * k, i + (2 * r + 3) * k], 1), np.stack([i + 2 * r * k, i + (2 * r + 3) * k, i + (2 * r + 2) * k], 1)]) for r in (0, 1)])
-        t = np.cross(L[Q[:, 1], :3] - L[Q[:, 0], :3], L[Q[:, 2], :3] - L[Q[:, 0], :3]); flip = (t * L[Q, 3:6].mean(1)).sum(1) < 0; Q[flip] = Q[flip][:, ::-1]
+        t = np.cross(L[Q[:, 1], :3] - L[Q[:, 0], :3], L[Q[:, 2], :3] - L[Q[:, 0], :3]); ref = np.where((Q.max(1) >= 4 * k)[:, None], L[Q.max(1), 3:6], L[Q, 3:6].mean(1)); flip = (t * ref).sum(1) < 0; Q[flip] = Q[flip][:, ::-1]
         for U, K9, c_ in ((V, J, 0.), (L, Q, 1.)):
             m = Mesh(U[:, :3], K9, U[:, 3:6], uv=U[:, 6:8], col=U[:, 8:11], rough=U[:, 11], ao=U[:, 12], key=U[:, 13], cut=np.full(len(U), c_)); rag = RAGS(U[:, 0], side); m.pos[:, 2] -= under(T, m.pos[:, 0], m.pos[:, 1]); out.append(tidy(tag(m, 2, .5, rag / 10, side)))
     say(w, 'its skin', sum(m.tris for m in out), 'triangles, under it from', T.min().round(1), 'to', T.max().round(1)); return out, T, np.stack(EDGE)
@@ -241,7 +241,7 @@ FB = []; view = (FP[:, 1] > FP[hero, 1] - .16) | (far < .10); sel = [i for i in 
 for i in sel:
     a, dd = fwalls(i); mid = FH[i] - (FH[hero] - FALLS); k = 0 if far[i] < .030 else 1 if far[i] < .13 else 2 if far[i] < .28 else 3; na = (110, 52, 28, 16)[k]; th = np.linspace(0, 2 * np.pi, na, endpoint=False) + .3; rad = shape(th, a, dd, 5); r = float(rad.mean())
     S = stations(mid, (.0022, .0042, .0090, .0200)[k], .012, 1.25); rows = [(q, 1, 0) for q in S[::-1]] + [(.012, 1, 0), (.006, .975, 0), (.002, .92, 0), (.0005, .83, 1), (0, .72, 1), (0, .56, 1), (0, .38, 1), (0, .18, 1), (0, 0, 1)]
-    m = prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .10 * r, (.0045, 38.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.16 * float(smoothstep(.06, .45, far[i])), swell=nuclei(i, r), crimp=.016 * float(smoothstep(.02, .12, far[i]))); FB.append(tag(m, 8 if i == hero else 7, FC[i], m.at.pop('mask'))); m.go9 = 1
+    m = prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .10 * r, (.0045, 38.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.16 * float(smoothstep(.06, .45, far[i])), swell=nuclei(i, r), crimp=.085 * float(smoothstep(.05, .32, far[i]))); FB.append(tag(m, 8 if i == hero else 7, FC[i], m.at.pop('mask'))); m.go9 = 1
 for m in FB: m.pos = close(m.pos); m.nrm = m.nrm @ A3.T; m.at.pop('go')
 say(len(FB), 'fibres close up', sum(m.tris for m in FB))
 # what runs over them lies on them: how high they stand, from in front
@@ -279,7 +279,7 @@ def fewer(m, at, A, tol, count):     # (fewer triangles the further they lie fro
 def light(ms, scene, reach_, eps, few=None):
     al = tidy(join(ms)); al = seen(al, scene, 40 if QUICK else 90); n9 = al.tris; al = fewer(al, *few) if few else al; say('seen', n9, 'left', al.tris); bake(al, scene, KEYL, rays=rays, reach=reach_, soft=.22, thick=reach_ * .25, eps=eps); even(al, 'ao', 1); even(al, 'key', 1); return al
 rest = [m for m in MESH if m.k != 8] + STR; one = [m for m in MESH if m.k == 8]
-cut = light(rest, Scene(rest + FIBR + OVER), 2.2, .004, (FALL, 1.6, .0075, 60000)); whole = light(one, Scene(MESH + OVER), 2.2, .004); fib = light(FIBR, Scene(rest + FIBR), .30, .0006, (FALL, .22, .0011, 46000))
+cut = light(rest, Scene(rest + FIBR + OVER), 2.2, .004, (FALL, 1.6, .0075, 60000)); whole = light(one, Scene(MESH + OVER), 2.2, .004); fib = light(FIBR, Scene(rest + FIBR), .30, .0006, (FALL, .22, .0011, 60000))
 say('seen', cut.tris, 'the bundle whole', whole.tris, 'its fibres', fib.tris)
 def packed(m, scale, order=cache_order):     # (in the order the graphics chip likes, the wound shut)
     m.set(uv=np.clip(m.at['uv'] / scale + .5, 0, 1)); m = order(m); m.pos = (m.pos - m.at.pop('go')).astype(F); return m
