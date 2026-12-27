@@ -619,7 +619,7 @@ TAGS.make=function(K,set){
  const flat=(v,xr)=>{if(!xr){v.applyMatrix4(set.group.matrixWorld).project(GL.camera);return v;}const d=Math.max(.05,NETKIT.seat()-v.z);return v.set(v.x/d,v.y/d,0);};
  const board=(x0,y0,x1,y1)=>{if(boards<4)RECT.set([x0,y0,x1,y1],4*boards++);};
  function boardsNow(xr){
- boards=0;if(!xr){for(const id of['panel','ladder']){const e=document.getElementById(id),r=e&&e.getBoundingClientRect();if(r&&r.width>8&&r.height>8)board(2*r.left/innerWidth-1,1-2*r.bottom/innerHeight,2*r.right/innerWidth-1,1-2*r.top/innerHeight);}return;}
+ boards=0;if(!xr){for(const id of['panel','ladder','viewctl','top']){const e=document.getElementById(id),r=e&&e.getBoundingClientRect(),to=r&&id==='viewctl'&&e.lastElementChild?e.lastElementChild.getBoundingClientRect().right:r&&r.right;if(r&&r.width>8&&r.height>8)board(2*r.left/innerWidth-1,1-2*r.bottom/innerHeight,2*to/innerWidth-1,1-2*r.top/innerHeight);}return;}
  for(const m of XR.panelMeshes||[]){const g=m.visible&&m.geometry.parameters;if(!g||!g.width)continue;m.updateWorldMatrix(true,false);let x0=9,y0=9,x1=-9,y1=-9;for(let i=0;i<4;i++){flat(_p.set((i&1? .5:-.5)*g.width,(i&2? .5:-.5)*g.height,0).applyMatrix4(m.matrixWorld).applyMatrix4(_m),true);x0=Math.min(x0,_p.x);x1=Math.max(x1,_p.x);y0=Math.min(y0,_p.y);y1=Math.max(y1,_p.y);}board(x0,y0,x1,y1);}
  }
  const under=(x0,y0,x1,y1,more)=>{for(let i=0;i<4*boards;i+=4)if(x1>RECT[i]-more&&x0<RECT[i+2]+more&&y1>RECT[i+1]-more&&y0<RECT[i+3]+more)return true;return false;};
@@ -2214,7 +2214,7 @@ netSmallSet.bits=function*(K,o){
  for(let o1=first>=0?-1:0;o1<n;o1++){
  const i=o1<0?first:order[o1];if(o1>=0&&i===first)continue;const l=light(i),pref=SAW[9*i]<axis?-1:1;want[i]=0;if(free)side[i]=pref;if(l<.2)continue;
  const hold=rank(i)<99&&light===named? .7:1;if(!free){if(fits(i,side[i],h,false,hold))want[i]=l;}
- else{let best=null,least=1e9;for(const[s,t]of[[pref,1],[-pref,1],[2,1],[-2,1],...(hold<1?[[pref,.7],[-pref,.7],[2,.7],[-2,.7]]:[])])if(fits(i,s,h,false,t)){const c=runs()+(t<1?1.5:0)+(s===pref?0:.5);laid--;if(c<least){least=c;best=[s,t];}if(!c)break;}if(best&&(least<(rank(i)<2||WAY.includes(i)?99:5)||o1<0)){fits(i,best[0],h,false,best[1]);side[i]=best[0];want[i]=l;}}
+ else{let best=null,least=1e9;for(const[s,t]of[[pref,1],[-pref,1],[2,1],[-2,1],...(hold<1?[[pref,.7],[-pref,.7],[2,.7],[-2,.7]]:[])])if(fits(i,s,h,false,t)){const c=runs()+(t<1?1.5:0)+(s===pref?0:.5);laid--;if(c<least){least=c;best=[s,t];}if(!c)break;}if(best&&(least<(rank(i)<2||WAY.includes(i)?99:3.5+LINK.length/25)||o1<0)){fits(i,best[0],h,false,best[1]);side[i]=best[0];want[i]=l;}}
  if(!want[i]&&o1<0&&fits(i,side[i],h,true))want[i]=l;
  }
  }
@@ -2626,7 +2626,7 @@ function bodyAim(at){
  if(best&&!HAND.end.startsWith(best)){HAND.aim(best);X.who=best[0];}
 }
 const SEAT={at:0,w:0,h:0,to:[0,0,1,0],now:null,P:new Float64Array(11),z:1};
-function netLean(w,h){const on=NETSHOW.now.net_body,B=GL.sets.net_body,c=GL.camera;if(!(on>0)||!B||!B.axis)return 0;const x=h/2*B.axis[0]/(Math.max(1,(c.position.length()||3.6)-B.axis[1])*Math.tan(c.fov*D2R/2));return clamp(x+.055*w,-.09*w,.15*w)*on;}
+function netLean(w,h){const on=NETSHOW.now.net_body,B=GL.sets.net_body,c=GL.camera;if(!(on>0)||!B||!B.axis)return 0;const x=h/2*B.axis[0]/(Math.max(1,(c.position.length()||3.6)-B.axis[1])*Math.tan(c.fov*D2R/2));return(GL.wide?clamp(x+.055*w,-.09*w,.15*w):clamp(.7*x,-.25*w,.25*w))*on;}
 function pageSeat(dt){
  const c=GL.camera,v=c.view,Q=SEAT;if(GL.bare||!v||!v.enabled){Q.now=null;Q.z=1;return;}
  const n=performance.now(),w=v.fullWidth,h=v.fullHeight,to=Q.to,fresh=!Q.now||w!==Q.w||h!==Q.h;if(fresh||n-Q.at>250){
@@ -2639,7 +2639,7 @@ function pageSeat(dt){
  const Z=clamp(Math.max((a1-a0)/Math.max(80,x1-x0),(b1-b0)/Math.max(80,y2-y0)),.8,2);to[0]=(a0+a1)/2-Z*(x0+x1)/2;to[1]=(b0+b1)/2-Z*(y0+y2)/2;to[2]=Z;to[3]=wide?0:APP.mode==='explore'?clamp(.5-(52+y1)/(2*h),0,.3)*h:.21*h;
  }
  if(fresh||BODY.test)Q.now=to.slice();else{const e=1-Math.exp(-Math.min(dt,.1)/.22);for(let i=0;i<4;i++)Q.now[i]+=(to[i]-Q.now[i])*e;}
- const k=sm01((HAND.lw+.55)/.38)*(1-sm01((HAND.lw-.12)/.4)),N=Q.now,xn=GL.wide?-.14*w+netLean(w,h):0,x=xn+(N[0]-xn)*k,y=N[3]+(N[1]-N[3])*k,Z=Q.z=1+(N[2]-1)*k;
+ const k=sm01((HAND.lw+.55)/.38)*(1-sm01((HAND.lw-.12)/.4)),N=Q.now,xn=(GL.wide?-.14*w:0)+netLean(w,h),x=xn+(N[0]-xn)*k,y=N[3]+(N[1]-N[3])*k,Z=Q.z=1+(N[2]-1)*k;
  if(Math.abs(v.offsetX-x)>.3||Math.abs(v.offsetY-y)>.3||Math.abs(v.width-Z*w)>.3){c.setViewOffset(w,h,x,y,Z*w,Z*h);c.updateProjectionMatrix();}
 }
 function bodyMove(dt){

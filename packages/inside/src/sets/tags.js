@@ -10,14 +10,14 @@ const TAGS = { want: '', lw: 0, at: [], near(r) { for (const c of TAGS.at) { con
 TAGS.make = function (K, set) {
   const { THREE } = K, MOST = 3, U = NETKIT.uni(), say = NETKIT.names(set, 4, U, { cols: 2, order: 52, lines: 2 * MOST, ground: true }), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), WHITE = [1, 1, 1]; set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 }; U.uNet.value.set(1, 1, 1, 0);
   let key = '', L = [], on = 0, size = 0;
-  // No name lies on one of our own boards (the panel, its foot, the scale; on a page the card and the scale): its words stand on the other side of their point then, and where there is no room either, or the point itself lies behind a board, it waits.
+  // No name lies on one of our own boards (the panel, its foot, the scale; on a page the card, the scale and the two bars of buttons): its words stand on the other side of their point then, and where there is no room either, or the point itself lies behind a board, it waits.
   // Seen from the seat, never from a head that moves, and looked at five times a second. SIDE: where each name stands now, SEEN: how much of it is there
   const RECT = new Float64Array(16), SIDE = [1, 1, 1], WANT = [1, 1, 1], SEEN = [0, 0, 0], _to = [0, 0, 0]; let boards = 0, looked = 0;
   TAGS.now = { RECT, SIDE, WANT, SEEN, get boards() { return boards; } };   // (for the checks)
   const flat = (v, xr) => { if (!xr) { v.applyMatrix4(set.group.matrixWorld).project(GL.camera); return v; } const d = Math.max(.05, NETKIT.seat() - v.z); return v.set(v.x / d, v.y / d, 0); };
   const board = (x0, y0, x1, y1) => { if (boards < 4) RECT.set([x0, y0, x1, y1], 4 * boards++); };
   function boardsNow(xr) {
-    boards = 0; if (!xr) { for (const id of ['panel', 'ladder']) { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); if (r && r.width > 8 && r.height > 8) board(2 * r.left / innerWidth - 1, 1 - 2 * r.bottom / innerHeight, 2 * r.right / innerWidth - 1, 1 - 2 * r.top / innerHeight); } return; }
+    boards = 0; if (!xr) { for (const id of ['panel', 'ladder', 'viewctl', 'top']) { const e = document.getElementById(id), r = e && e.getBoundingClientRect(), to = r && id === 'viewctl' && e.lastElementChild ? e.lastElementChild.getBoundingClientRect().right : r && r.right; if (r && r.width > 8 && r.height > 8) board(2 * r.left / innerWidth - 1, 1 - 2 * r.bottom / innerHeight, 2 * to / innerWidth - 1, 1 - 2 * r.top / innerHeight); } return; }
     for (const m of XR.panelMeshes || []) { const g = m.visible && m.geometry.parameters; if (!g || !g.width) continue; m.updateWorldMatrix(true, false); let x0 = 9, y0 = 9, x1 = -9, y1 = -9; for (let i = 0; i < 4; i++) { flat(_p.set((i & 1 ? .5 : -.5) * g.width, (i & 2 ? .5 : -.5) * g.height, 0).applyMatrix4(m.matrixWorld).applyMatrix4(_m), true); x0 = Math.min(x0, _p.x); x1 = Math.max(x1, _p.x); y0 = Math.min(y0, _p.y); y1 = Math.max(y1, _p.y); } board(x0, y0, x1, y1); }
   }
   const under = (x0, y0, x1, y1, more) => { for (let i = 0; i < 4 * boards; i += 4) if (x1 > RECT[i] - more && x0 < RECT[i + 2] + more && y1 > RECT[i + 1] - more && y0 < RECT[i + 3] + more) return true; return false; };
