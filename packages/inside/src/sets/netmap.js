@@ -86,7 +86,7 @@ const NETMAP = (() => {
   // the two colours of a link: none that an organ, a vessel or a nerve has. STRONG: from this strength on a link of the body's network is bright before anything is chosen
   const WITH = '#1fd67a', AGAINST = '#ff3cc8', STRONG = .3;
   // the arm's: a muscle that bends the elbow, the one that stretches it, a nerve
-  const BENDS = '#ff7d24', STRETCHES = '#3f8bff', NERVE = '#fff0c8';
+  const BENDS = '#ff6410', STRETCHES = '#3f8bff', NERVE = '#fff0c8';
 
   // the one path drawn in the cell's map of proteins: how insulin's message comes from the cell's wall to a gene. [the protein, its word beside it in the picture, a sentence for its card]. Textbook; every step a link of the map (test-net.mjs)
   const WAY = { source: 'The path: textbook; Skolnik and others, 1993 (PubMed 8491186), and Lavoie and others, 2020 (PubMed 32576977).', who: [

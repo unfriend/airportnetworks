@@ -30,34 +30,43 @@ netSmallSet.bits = function* (K, o) {
   // ---- the bands: the disc, the middle line, the gap: a soft tint over the place itself, under the net
   const glow = BAND.length ? netBands(THREE, BAND) : null;
   yield true;
-  const say = NETKIT.names(set, n + BAND.length, U, { cols: 2, ride, uniforms: more, head: HEAD, high: .047, move: 'P.x += iAux.z * uPull;' }), flat = new Float32Array(2 * n), named = i => (PLAIN[D.nodes[i][0]] ? 1 : 0), text = i => { const c = D.nodes[i][0], w = PLAIN[c]; return !w ? c : first < 0 ? w : i === first && !w.startsWith(c) ? `${c}, ${w}` : i === first ? w : c; };
-  // which names find room at a width: the best joined first, each beside its pearl and never on another name or pearl; the others wait until one comes nearer. vu: lengths of the machine in a view unit; free: a name may change its side
-  const side = new Int8Array(n), want = new Float32Array(n), got = new Float32Array(n), order = [...pos.keys()].slice(0, n).sort((a, b) => WAY.includes(b) - WAY.includes(a) || G.deg[b] - G.deg[a]), wide = new Float32Array(n), shown = new Uint8Array(n).fill(1); let fitted = 0, light = named, first = -1, high = .046;      // (high: a name's line, view units; larger in a headset, which draws fewer dots to a degree)
-  for (let i = 0; i < n; i++) for (let d = 0; d < 2; d++) flat[2 * i + d] = pos[3 * i] * E[d][0] + pos[3 * i + 1] * E[d][1] + pos[3 * i + 2] * E[d][2]; const axis = o.eye || D.eye ? D.nodes.reduce((s, _, i) => s + flat[2 * i] / n, 0) : mid[0];
-  const put = new Float32Array(5 * n); let laid = 0, swing = 0;      // (the names laid so far: left, right, below, above, how far it goes with the disc; swing: how far the muscle pulls the discs at this width, nm: no two names or pearls may meet at rest nor at its shortest)
-  // (nor under a board of ours, nor cut by the picture's edge: sets/tags.js. Looked at twice a second; what changed there lays the names anew)
-  const open = (i, s) => !TAGS.free || !looked || TAGS.free(inn, pos[3 * i] + D.nodes[i][6] * uPull.value, pos[3 * i + 1], pos[3 * i + 2], size(i) * 1.2, s, text(i).length, high); let looked = 0, seenAs = '';
-  function look() { TAGS.look(true); looked = 1; let s = ''; for (let i = 0; i < n; i++) if (light(i) >= .2) s += open(i, 1) ? (open(i, -1) ? 3 : 1) : open(i, -1) ? 2 : 0; if (s === seenAs) return; seenAs = s; tell(light); }
-  function fits(i, s, h, force) {
-    const R0 = size(i) * (i === first ? 1.5 : 1.2), w = wide[i] * h, beside = s === 1 || s === -1, l = flat[2 * i] + (s === 1 ? R0 + .2 * h : s === -1 ? -R0 - .2 * h - w : -.5 * w), r = l + w, lo = flat[2 * i + 1] + (beside ? 0 : Math.sign(s) * (R0 + .42 * h)) - .34 * h, hi = lo + .68 * h, j = 5 * laid, mine = D.nodes[i][6];
-    if (!force) {
-    if (!open(i, s)) return false;
-    for (let st = 0; st < (swing > 5 ? 2 : 1); st++) {
-      for (let k = 0; k < j; k += 5) { const s1 = st * swing * (put[k + 4] - mine), x = s1 * E[0][0], y = s1 * E[1][0]; if (l < put[k + 1] + x && put[k] + x < r && lo < put[k + 3] + y && put[k + 2] + y < hi) return false; }
-      for (let k = 0; k < n; k++) { if (k === i || !shown[k]) continue; const s1 = st * swing * (D.nodes[k][6] - mine), R = size(k) * .8, u = flat[2 * k] + s1 * E[0][0], v = flat[2 * k + 1] + s1 * E[1][0]; if (u - R < r && l < u + R && v - R < hi && lo < v + R) return false; }
-    }
-    }
-    put[j] = l; put[j + 1] = r; put[j + 2] = lo; put[j + 3] = hi; put[j + 4] = mine; laid++; return true;
+  const say = NETKIT.names(set, n + BAND.length, U, { cols: 2, ride, uniforms: more, head: HEAD, high: .047, move: 'P.x += iAux.z * uPull;' }), named = i => (PLAIN[D.nodes[i][0]] ? 1 : 0), text = i => { const c = D.nodes[i][0], w = PLAIN[c]; return !w ? c : first < 0 ? w : i === first && !w.startsWith(c) ? `${c}, ${w}` : i === first ? w : c; };
+  // which names find room: the bands' first, then those of the plain names in their order, then the best joined, each beside its pearl and never on another name or pearl, nor under a board of ours, nor cut by the picture's edge (sets/tags.js); the others wait until one comes nearer.
+  // Reckoned as the seat sees them now (SAW: right, up, a nanometre's length, each as a tangent; at rest, half pulled in and as far as the discs come at this width: no two may meet then either), looked at twice a second.
+  // While the picture moves a name only goes or comes back; once it stands, names may change their side.
+  const rank = i => (Object.keys(PLAIN).indexOf(D.nodes[i][0]) + 99) % 99, m = BAND.length, all = n + m, side = new Int8Array(all).fill(1), want = new Float32Array(all), got = new Float32Array(all), order = [...pos.keys()].slice(0, n).sort((a, b) => WAY.includes(b) - WAY.includes(a) || rank(a) - rank(b) || G.deg[b] - G.deg[a]), wide = new Float32Array(all), shown = new Uint8Array(n).fill(1), SAW = new Float32Array(9 * all), OLD = new Float32Array(3 * all), put = new Float32Array(12 * all); let light = named, first = -1, high = .046, laid = 0, looked = 0, moving = 1, seenAs = '';      // (high: a name's line, view units; larger in a headset, which draws fewer dots to a degree)
+  const bandAt = BAND.map(b => b.at || [(b.x[0] + b.x[1]) / 2, b.y[1], b.z || 0]), ends = BAND.map(b => (b.at ? [[b.at, b.side || 2]] : [[(b.x[0] + b.x[1]) / 2, b.y[1], b.z || 0], [(b.x[0] + b.x[1]) / 2, b.y[0], b.z || 0]].flatMap((p, k) => [[p, k ? -2 : 2], [p, 1], [p, -1]]))), P3 = i => (i < n ? V(i) : bandAt[i - n]), pulled = i => (i < n ? D.nodes[i][6] : BAND[i - n].m ? 1 : 0), R0 = i => (i < n ? size(i) * (i === first ? 1.5 : 1.2) : one * .6), words = i => (i < n ? text(i) : BAND[i - n].say);
+  const see = (i, swing) => { const p = P3(i); for (let st = 0; st < 3; st++) { const x = p[0] + pulled(i) * swing * st / 2, j = 9 * i + 3 * st; if (TAGS.seen) TAGS.seen(inn, x, p[1], p[2], SAW, j); else { const k = 1 / (15 * far); SAW[j] = k * (x * E[0][0] + p[1] * E[0][1] + p[2] * E[0][2]); SAW[j + 1] = k * (x * E[1][0] + p[1] * E[1][1] + p[2] * E[1][2]); SAW[j + 2] = k; } } };
+  function look() {
+    if (TAGS.look) TAGS.look(true); looked = 1; let swing = 0; if (o.pull) for (let t = 0; t < 12; t += .1) swing = Math.max(swing, o.pull(t, L.lw)); const h = high / 3.6; let off = 0, s = '';
+    for (let i = 0; i < all; i++) { see(i, swing); for (let c = 0; c < 2; c++) off = Math.max(off, Math.abs(SAW[9 * i + c] - OLD[3 * i + c])); for (let c = 0; c < 3; c++) OLD[3 * i + c] = SAW[9 * i + c]; }
+    if (off > .3 * h) { moving = 1; fit(false); return; }
+    if (TAGS.free) for (let i = 0; i < n; i++) if (light(i) >= .2) s += open(i, 1) ? (open(i, -1) ? 3 : 1) : open(i, -1) ? 2 : 0;
+    if (moving || s !== seenAs) { moving = 0; seenAs = s; tell(light); }
   }
-  function fit(vu, free) {
-    fitted = vu; laid = 0; swing = 0; if (o.pull) { const lw = Math.log10(vu * (o.world.unit || 1e-9)); for (let t = 0; t < 12; t += .1) swing = Math.max(swing, o.pull(t, lw)); } const h = high * vu * (o.big || 1);
+  const open = (i, s) => { if (!TAGS.free) return true; const p = P3(i); return TAGS.free(inn, p[0] + pulled(i) * uPull.value, p[1], p[2], R0(i), s, words(i).length, high); };
+  function fits(i, s, h, force) {
+    const beside = s === 1 || s === -1, j = 12 * laid; if (!force && !open(i, s)) return false;
+    for (let st = 0; st < 3; st++) {
+      const q = 9 * i + 3 * st, R = R0(i) * SAW[q + 2], w = wide[i] * h, l = SAW[q] + (s === 1 ? R + .2 * h : s === -1 ? -R - .2 * h - w : -.5 * w), r = l + w, lo = SAW[q + 1] + (beside ? 0 : Math.sign(s) * (R + .42 * h)) - .40 * h, hi = lo + .80 * h, a = 4 * st;
+      if (!force) {
+        for (let k = 0; k < j; k += 12) if (l < put[k + a + 1] && put[k + a] < r && lo < put[k + a + 3] && put[k + a + 2] < hi) return false;
+        for (let k = 0; k < n; k++) { if (k === i || !shown[k]) continue; const e = 9 * k + 3 * st, B = size(k) * .9 * SAW[e + 2]; if (SAW[e] - B < r && l < SAW[e] + B && SAW[e + 1] - B < hi && lo < SAW[e + 1] + B) return false; }
+      }
+      put[j + a] = l; put[j + a + 1] = r; put[j + a + 2] = lo; put[j + a + 3] = hi;
+    }
+    laid++; return true;
+  }
+  function fit(free) {
+    laid = 0; if (!looked) { want.fill(0); return; } const h = high / 3.6; let axis = 0; for (let i = 0; i < n; i++) axis += SAW[9 * i] / n;
+    for (let b = 0; b < m; b++) { const i = n + b; want[i] = 0; if (free) { for (const [p, s] of ends[b]) { bandAt[b] = p; see(i, 0); if (fits(i, s, h)) { side[i] = s; want[i] = .85; break; } } if (!want[i]) { bandAt[b] = ends[b][0][0]; side[i] = ends[b][0][1]; see(i, 0); } } else if (fits(i, side[i], h)) want[i] = .85; }
     for (let o1 = first >= 0 ? -1 : 0; o1 < n; o1++) {
-      const i = o1 < 0 ? first : order[o1]; if (o1 >= 0 && i === first) continue; const l = light(i), pref = flat[2 * i] < axis - (half || o.eye ? 0 : .25 * far) ? -1 : 1; want[i] = 0; if (free) side[i] = pref; if (l < .2) continue;
+      const i = o1 < 0 ? first : order[o1]; if (o1 >= 0 && i === first) continue; const l = light(i), pref = SAW[9 * i] < axis ? -1 : 1; want[i] = 0; if (free) side[i] = pref; if (l < .2) continue;
       if (fits(i, side[i], h)) want[i] = l; else if (free) for (const s of [-pref, 2, -2]) if (fits(i, s, h)) { side[i] = s; want[i] = l; break; }
       if (!want[i] && o1 <= 0 && fits(i, side[i], h, true)) want[i] = l;      // (the chosen one, and the best joined of all, have their names in any case)
     }
   }
-  const tell = f => { light = f; for (let i = 0; i < n; i++) wide[i] = .20 + .45 * text(i).length; fit(fitted || 2.2 * far, true); say.say(D.nodes.map((q, i) => [text(i), V(i), size(i) * (i === first ? 1.5 : 1.2), side[i], got[i], 255 * q[6], 0]).concat(BAND.map(b => [b.say, b.at || [(b.x[0] + b.x[1]) / 2, b.y[1], b.z || 0], one * .6, b.side || 2, .85, b.m ? 255 : 0, 0]))); }; tell(named);
+  const tell = f => { light = f; for (let i = 0; i < all; i++) wide[i] = .20 + .47 * words(i).length; fit(true); const Z = []; for (let i = 0; i < all; i++) Z.push([words(i), P3(i), R0(i), side[i], got[i], 255 * pulled(i), 0]); say.say(Z); }; tell(named);
   yield true; const inn = new THREE.Group(); if (glow) inn.add(glow); inn.add(th, pe, say); L.g.add(inn); let was = null, kept = 0, wave = 0, due = .3;
   function choose(sel) {
     if (sel === was) return; was = sel; const i = sel.startsWith(o.net + ':') ? D.nodes.findIndex(q => q[0] === sel.slice(o.net.length + 1)) : -1, w = U.uNet.value.w; first = i; uMain.value.w = 0; uWave.value.y = 0; kept = i >= 0 || PATH ? 1 : 0; if (!kept) { shown.fill(1); tell(named); return; }
@@ -72,8 +81,8 @@ netSmallSet.bits = function* (K, o) {
       const a = S['net_' + o.net] || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; choose(S.net_sel || ''); if (o.pull) uPull.value = o.pull(t, L.lw);
       const u = U.uNet.value, h = Math.min(.1, dt || .016); u.x = S.net_node; u.y = S.net_link; u.z = first < 0 ? .42 : .14; if (glow) glow.show(a * Math.min(1, 2 * S.net_node) * .9, uPull.value);
       if (PATH) { wave = S.net_link < 1 || first >= 0 ? -1 : (wave + h / .8) % (WAY.length + 2.5); uWave.value.set(wave, first < 0 ? 1 : 0); if (first < 0) { const r = Math.round(wave), f = r >= 0 && r < WAY.length ? Math.exp(-9 * (wave - r) ** 2) : 0; if (f > .02) uMain.value.set(...V(WAY[r]), .6 * f); else uMain.value.w = 0; } } u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); const W0 = Math.pow(10, L.lw + .30) / (o.world.unit || 1e-9), more1 = o.grow ? Math.max(1, W0 / o.grow) : 1, W = W0 / more1, big = Math.pow(W / (4.4 * far), .58); if (inn.scale.x !== more1) inn.scale.setScalar(more1); U.uNetB.value.x = big;
-      const vu = W / 2; const hi1 = NETKIT.degrees(S.net_xr ? 1.2 : .62); if (hi1 !== high) { high = say.uName.x = hi1; fitted = 1e-9; } if (Math.abs(Math.log(vu / fitted)) > .12) fit(vu, false); if (TAGS.look && (due -= h) < 0) { due = .5; look(); }
-      { let m = 0; for (let i = 0; i < n; i++) { const d = want[i] - got[i]; if (d) { got[i] = Math.abs(d) < .02 ? want[i] : got[i] + d * Math.min(1, 7 * h); say.at.iAux[4 * i + 1] = NETKIT.b8(got[i]); m = 1; } } if (m) say.sent('iAux'); }
+      const hi1 = NETKIT.degrees(S.net_xr ? 1.2 : .62); if (hi1 !== high) { high = say.uName.x = hi1; moving = 1; } if ((due -= h) < 0) { due = .5; look(); }
+      { let m = 0; for (let i = 0; i < all; i++) { const d = want[i] - got[i]; if (d) { got[i] = Math.abs(d) < .02 ? want[i] : got[i] + d * Math.min(1, 7 * h); say.at.iAux[4 * i + 1] = NETKIT.b8(got[i]); m = 1; } } if (m) say.sent('iAux'); }
     },
   });
 };

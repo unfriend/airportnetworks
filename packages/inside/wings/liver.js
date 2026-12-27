@@ -3292,7 +3292,7 @@ yield;const LIVER=yield*(function*(){
  return{uniforms:own,depth:NIGH,head:CELL_NUM(PL.cell,CELL_RIDE).replace('float vMelt;','').replace(/highp vec3 ceEye\(\)[^\n]*\n/,'')+' uniform highp float uNigh;',
  call:(P,mc)=>`{ CeR R = ceRide(${mc} / 12.5); ${P} = ${P} * R.g + vec3(0.0, (R.y + uRide) * 12.5, 0.0); highp float fd = length(vec3(${mc}.x * R.g, ${P}.y, ${mc}.y * R.g)) / 12.5 * uFold.x, fo = max(fd - 0.62, 0.0) * 2.5; ${P}.y -= fo * fo * uFold.y * 12.5; }`};
  }
- const NETS={net_cells:function*(){return yield*netCellsSet.bits(K,Object.assign(hung('net_cells'),{ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));},net_map:()=>netMapSet.bits(K,Object.assign(hung('net_map'),{cell:'liver',ride:bend(),free:false,ahead:3,sides:[1,1,1,1,-1,-1,-1,-1,1],way:[[9.3,5,2],[7.6,4.5,-1.6],[5.6,4.5,-5],[2.4,4.5,-7.6],[-1.4,4.5,-8.8],[-4.4,4,-6.6],[-5,3.5,-3],[-4.4,0,.4],[-1.2,-.5,1.2]]})),
+ const NETS={net_cells:function*(){return yield*netCellsSet.bits(K,Object.assign(hung('net_cells'),{ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));},net_map:()=>netMapSet.bits(K,Object.assign(hung('net_map'),{cell:'liver',ride:bend(),free:false,ahead:3,sides:[1,1,1,1,-1,-1,-1,-1,1],way:[[9.6,6.8,-6],[7.8,4,.6],[5.4,2.5,1],[3.6,3,-3],[.2,4.5,-8],[-4.4,4,-6.6],[-5,3.5,-3],[-4.4,0,.4],[-1.2,-.5,1.2]]})),
  net_small:function*(){return yield*netSmallSet.bits(K,Object.assign(hung('net_small',1e-9),{net:'gene',fat:1.35,front:9,ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));}};
  for(const k in NETS){
  PARTS.push(k);S[k]={};on[k]=0;const g=um[k]=new THREE.Group();g.matrixAutoUpdate=false;root.add(g);

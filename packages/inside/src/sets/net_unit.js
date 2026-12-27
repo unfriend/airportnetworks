@@ -25,7 +25,7 @@ SETS.net_unit = function (K) {
   });
   const pe = NETKIT.pearls(set, n, U, { uniforms: more, head: HEAD, key: 1, shine: .5, lit: .8, move: 'P = nuPull(P); lit = min(1.0, lit + 0.6 * uPull.z); r *= uNetB.y * (1.0 + 0.22 * uPull.z);', last: 'D += F * (0.10 * length(W[0].xyz));' }); for (let i = 0; i < n; i++) NETKIT.pearl(pe, i, pos.subarray(3 * i, 3 * i + 3), .036, FX.lin('#ffcf8c'), .35, .16 + .30 * (mine[i] / 14) + .2 * rnd());
   // what is what: the bundle that stands out, one of its fibres, and where the branch comes from
-  const high = own.reduce((b, p) => (p[1] > b[1] ? p : b), own[0]), edge = own.reduce((b, p) => (p[0] < b[0] ? p : b), own[0]), say = NETKIT.names(set, 3, U, { cols: 2, uniforms: more, head: HEAD, move: 'P = nuPull(P);' }); say.say([['one bundle', [edge[0] - .25, edge[1], edge[2]], .05, -1, .9], ['one fibre of this cell', high, .06, 1, .9], ['the cell\'s long branch', trunk[1], .10, 1, .9]]);
+  const near = out.reduce((b, p) => (p[2] > b[2] ? p : b), out[0]), edge = own.reduce((b, p) => (p[0] < b[0] ? p : b), own[0]), say = NETKIT.names(set, 3, U, { cols: 2, uniforms: more, head: HEAD, move: 'P = nuPull(P);' }); say.say([['one bundle', [edge[0] - .25, edge[1], edge[2]], .05, -1, .9], ['one fibre of this cell', near, .06, 1, .95], ['the cell\'s long branch', trunk[1], .10, 1, .9]]);
   L.g.add(th, pe, say); FX.of(set).fog(4.5, .03);
   return Object.assign(set, {
     params: { net_unit: 0, net_node: 0, net_link: 0, net_sel: '', net_xr: 0 }, U, pos, n, pe, th, facts: { fibres: n, here: D.here }, nameOf: i => 'unit:' + i,

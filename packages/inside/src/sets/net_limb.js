@@ -1,5 +1,5 @@
 // What moves the elbow: the arm's network at the size of the arm. Four muscles, a node on each; the two nerves that drive them; and between the muscles that bend and the one that stretches a broken
-// line, since they pull against each other. One line a link, in colours that no part of an arm has: orange, with an arrow, to a muscle that bends, blue to the one that stretches, so that one sees the one nerve that serves both
+// line, since they pull against each other. One line a link, in colours that no part of an arm has: orange, with a white edge and an arrow, to a muscle that bends, blue to the one that stretches, so that one sees the one nerve that serves both
 // sides; magenta where two pull against each other. By turns the one side pulls and lights up, and the other fades. Who is joined to whom: models/net_limb.json (reviews); the places and ways on both figures' arms: ours, by the
 // arm's own three points (FITS.*.arm), so that all of it goes with either figure. Drawn with the body's network's own programs (SETS.net_body.look). Params: net_limb (its share), net_node, net_link, net_sel
 SETS.net_limb = function (K) {
@@ -10,10 +10,10 @@ SETS.net_limb = function (K) {
   for (const w of ['w', 'm']) {
     const F = FITS[w].arm, thick = w === 'w' ? 1 : 1.18, on = (s, x, z) => { const a = F.shoulder, b = F.elbow; return [a[0] + (b[0] - a[0]) * s - x * thick, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s + z * thick]; }, at = D.nodes.map(q => on(...SPOT[q[0]])), g = fig[w] = new THREE.Group();
     // (over the arm, each by a place or two of its own, so that no two lie on one another)
-    const to = { bi: [on(.32, -.010, .028)], br: [on(.40, -.008, .016), on(.62, .002, .020)], tr: [on(.38, .004, -.034)], bd: [on(.45, .020, -.030), on(.70, .036, -.010), on(.88, .038, .008)] }, ends = [];
+    const to = { bi: [on(.32, -.010, .028)], br: [on(.40, -.008, .016), on(.62, .002, .020)], tr: [on(.38, .004, -.034)], bd: [on(.44, .002, -.004), on(.66, .010, .010), on(.86, .022, .018)] }, ends = [];
     const rows = D.links.map(([a, b, k]) => { const A = at[id(a)], B = at[id(b)]; if (k > 0) return { P: [A, ...to[b], B], col: TINT[D.nodes[id(b)][3]], w: .0026, seed: .2, from: .10 }; const c = add(A, B).map(v => v / 2), o = on(.72, .066, .004); return { P: [A, c.map((v, i) => v + (o[i] - v) * .45), B], col: AGAINST, w: .0020, seed: .5 + 11 / 64, from: .50 }; });
-    const th = NETKIT.silk(set, rows.length * N, U, { ...LK.silk, uniforms: { uOn, uLook } }); let i = 0;
-    rows.forEach((r, l) => { const Q = NETKIT.through(r.P, N); i = NETKIT.lay(th, i, { pts: Q, w: [r.w, r.w, r.w], col: FX.lin(r.col), light: .8, when: r.from + .02 * l, seed: r.seed, mid: [l, 0, 0, 0] }); if (D.links[l][2] > 0) ends.push([Q[N], Q[N - 2], r.col, l]); });
+    const th = NETKIT.silk(set, 2 * rows.length * N, U, { ...LK.silk, uniforms: { uOn, uLook } }); let i = 0;
+    rows.forEach((r, l) => { const Q = NETKIT.through(r.P, N); for (const e of [1.8, 1]) i = NETKIT.lay(th, i, { pts: Q, w: [r.w * e, r.w * e, r.w * e], col: FX.lin(e > 1 ? '#ffffff' : r.col), light: 1, when: r.from + .02 * l, seed: r.seed, mid: [l, 0, 0, 0] }); if (D.links[l][2] > 0) ends.push([Q[N], Q[N - 2], r.col, l]); });
     const pe = NETKIT.pearls(set, n, U, { ...LK.pearls, uniforms: { uLit, uLook } }); D.nodes.forEach((q, j) => NETKIT.pearl(pe, j, at[j], R, FX.lin(TINT[q[3]]), .55, .05 + .08 * j, j, 0));
     g.add(th, pe); L.g.add(g); set[w] = { th, pe, at, ends: ends.map(e => [e[0], e[1], FX.lin(e[2]), e[3]]) };
   }
