@@ -52,7 +52,7 @@
     "out": [0.085, 0.033, 0.996]
    },
    "muscle": {
-    "at": [-0.1731, 1.1738, 0.0157],
+    "at": [-0.1791, 1.1738, 0.0170],
     "out": [0, 0, 1],
     "note": "about: the arm lifts; the final one follows the muscle"
    },
@@ -158,7 +158,7 @@
     "out": [-0.134, 0.157, 0.979]
    },
    "muscle": {
-    "at": [-0.1912, 1.3203, 0.0285],
+    "at": [-0.2182, 1.3203, 0.0428],
     "out": [0, 0, 1],
     "note": "about: the arm lifts; the final one follows the muscle"
    },
