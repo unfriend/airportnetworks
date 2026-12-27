@@ -23,6 +23,9 @@ function viennaMood(rows) {
     return r;
   });
 }
+// whether a place of the park, metres east and north of the spot, lies in one of the blocks that stand between it and the town (src/models/town-plan.mjs, put into this text by outer.mjs), or five metres from one
+function viennaFill(e, n) { if (e > -60 || n < -420 || n > 570) return false;
+  for (const P of VIENNA_FILL) { let s = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const p = P[a], q = P[b], x = q[0] - p[0], y = q[1] - p[1], t = Math.max(0, Math.min(1, ((e - p[0]) * x + (n - p[1]) * y) / (x * x + y * y))); if (Math.hypot(e - p[0] - t * x, n - p[1] - t * y) < 5) return true; if ((p[1] > n) !== (q[1] > n) && e < x * (n - p[1]) / y + p[0]) s = !s; } if (s) return true; } return false; }
 // the red trees of a crowd, their red taken down (once)
 // (and a tree that has one of ours in the round about it, grove.mjs, is a fifth smaller than that: two of one size in one place shone through one another)
 let viennaOurs = null;
@@ -63,9 +66,9 @@ const VIENNA = (() => {
   // (every level of the chain has its place, for where the spot lies in each is worked out through them all; only ours are made)
   for (const k of DIVE_CHAIN) { const s = sets[k] = LEVELS.includes(k) ? SETS[k](K) : { L: ZL(DIVE_LKEY[k]), child: diveChild(k), group: new THREE.Group(), uA: { value: 1 } }; s.uA.value = 1; s.group.visible = false; if (LEVELS.includes(k)) root.add(s.group); }
   diveSetup(K, sets, root);
-  const files = [...new Set(['places', 'outside_sh', 'meadow', 'grove', 'weather', 'clear', 'around'].concat(LEVELS.flatMap(k => sets[k].files || [])))];
+  const files = [...new Set(['places', 'outside_sh', 'meadow', 'town', 'grove', 'weather', 'clear', 'clouds', 'around'].concat(LEVELS.flatMap(k => sets[k].files || [])))];
   // ---- as the story has a wing (SPEC 9.3): each level's files, then the level a piece at a time
-  const on = {}, up = {}, got = {}, give = {}, things = {}, FILES = Object.fromEntries(LEVELS.map(k => [k, [...new Set(['places', 'outside_sh', ...(k === 'park' ? ['meadow', 'grove', 'weather'] : k === 'city' ? ['earth', 'weather', 'clear', 'around'] : k === 'region' ? ['weather', 'clear', 'around'] : ['weather', 'clear']), ...(sets[k].files || [])])]]));
+  const on = {}, up = {}, got = {}, give = {}, things = {}, FILES = Object.fromEntries(LEVELS.map(k => [k, [...new Set(['places', 'outside_sh', ...(k === 'park' ? ['meadow', 'town', 'grove', 'weather'] : k === 'city' ? ['earth', 'town', 'weather', 'clear', 'around'] : k === 'region' ? ['weather', 'clear', 'clouds', 'around'] : ['weather', 'clear']), ...(sets[k].files || [])])]]));
   for (const k of LEVELS) {
     S[k] = {}; on[k] = 0;
     give[k] = {
