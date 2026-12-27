@@ -42,7 +42,7 @@ to. The whole plan, for people: `PLAN.md` beside this file; where the two differ
 | Branch | SITE (atlas metres, soles at 0; the build writes the final one) | Hands over from the figure at lw | Ends |
 | --- | --- | --- | --- |
 | liver | front of the right lobe: woman (-.063, 1.12, front), man (-.063, 1.28, front) | -1.5 | the helix, 4 nm wide |
-| nose | the soft palate, seen from the person's left side (profile) | -.6 (the cut head itself is the flu story's) | virus at the door; the nucleus |
+| nose | the upper side of the lower fold (its rear third), seen from the person's left side (profile) | -.6 (the cut head itself is the flu story's) | virus at the door; the nucleus |
 | heart | front wall of the left ventricle | -1.2 | the motor protein |
 | muscle | right biceps (forearm lifted, the arm opened) | -1.0 | nerve ending; the motor protein |
 | brain | the hand and arm area of the left motor cortex | -1.0 | the synapse's receptors |
@@ -223,6 +223,10 @@ export default {
 - **Which level comes first** is `sets/order.js` (pure; `test-order.mjs` plays visits with it): what shows where the view stands, then what lies on its way, the nearest first, then the rest of that organ, then an organ pointed at, then, while
   somebody stands and looks, the first levels of the others. A wing is let go only for room (420 MB on a page, 260 in a headset), never while it shows, is wanted, or was in the last six seconds. A level that fails is tried once
   more by itself, then the panel says so and offers *Try again*. What the loading was spent on: `WINGS.log = []`, a visit, `WINGS.sum()` (turns, milliseconds and the longest turn, by level and stage).
+- **A level that throws** as it is made, as it goes to the card or as it moves (its `update`, its wing's `drive`) takes its whole wing with it: put away, said on the console, tried once more after two and a half seconds, and then left alone until
+  a person presses *Try again*. A uniform with nothing in it (`{ uX: undefined }`) is said by name and left out. `node packages/inside/src/test-long.mjs --faults` spoils a level four ways and counts what stays behind; without `--faults` it makes
+  the long visit (all ways down and back, both bodies, opened and of glass, with the networks) and fails where the card's pictures, numbers or programs grow, or pass 700 MB. What a level makes outside its set and its files (a texture of its
+  prep's, a render target) is let go only if it hangs in the set, stands in `o.userData.pics`, or went through `MODELS.send`: else let it go in the wing's `dispose()`.
 - **The view waits**: it never goes narrower than a set's `lw[0]` before that set is built and sent to the card. So give each set its own true `lw`, and keep neighbours' `lw` overlapping by .2 to .3.
 - **Building**: a set function is cut into slices at its loops by the build. A function inside it that takes long is cut too where the description names it (`cuts: { cell: ['copies', 'tube'] }`, or the mark `/*cut*/` before it in a file of ours), but
   only where the set calls it itself, not from inside a `map(..)`. Work that cannot be cut and takes over 5 ms on a page (a big sort, one long array function) is written as a `prep(ms)` that gives up when its milliseconds are over, done in a
@@ -230,11 +234,15 @@ export default {
 - **How much a frame**: in a headset what is left of half a frame when the picture's own script is done, 1 to 4 ms, and less for a while after a frame that came late (`turn`, `sets/wings.js`); nothing while the view moves fast, but what it needs next.
 - **Long work beside the page**: `twin: ['<file>', ...]` runs the wing's program once more in a Worker and goes through those sets' preps there: what `MODELS.away('<name>', function* () { ... return what; })` makes (numbers, geometries, data textures, plain lists;
   no pictures, no functions) comes back to the page, whose own prep only hands it over.
-- **Its graphics programs come first** (a headset alone; `sets/links.js`): each stops the picture for 35 to 150 ms the first time it is made, so while one stands in the hall they are made one by one on stand-ins, and a ride waits in the hall
-  till those of its way are there. They stand in `data/links_<wing>.bin`. **After anything that changes a wing's materials** (a shader's text, a switch, a side, a set more): `node packages/inside/src/programs.mjs --only <wing>`; `--check`
-  says whether the file is right, `--list` what is in it. On the device: `LINKS.missed` (what a set asked for that was not among them: must be empty), `LINKS.log` (each program, ms from asking to there, ms of our own).
-  `node packages/inside/src/test-links.mjs --to w.heart@-6` rides there first thing and fails where one is made while the view moves. Few programs are kind to whoever stands in the hall: parts that differ by numbers share one text
-  (a uniform, not a word pasted in; the same switches on all).
+- **Its graphics programs come first** (a headset alone; `sets/links.js`): the very first time a headset's browser meets one, the link stops the picture for 35 to 200 ms (a Quest 3; in one block, whatever a page does, a Worker's as well), later
+  about three, from the browser's store. So **all** of them, the figures' late ones, the ways' and the outside's, are made on stand-ins behind the loading card: one a frame at a first visit, some six seconds, and the card says why
+  (`load.first`); many a frame at a later one, well under a second. After that nothing is linked in the hall or on a ride. What failed there comes softly while one stands in the hall, and a view that still misses some waits three seconds
+  at most (`WINGS.gate`): a net, not the way. The lists are `data/links_<wing>.bin` and `links_own.bin`. **After anything that changes a material** (a shader's text, a switch, a side, a set more):
+  `node packages/inside/src/programs.mjs --only <wing>` (`own`: the figures' late things, the names, the body's network); it goes every way itself and keeps what some way shows, and names what never does; `--check` says whether the file is
+  right, `--list` what is in it. On the device: `LINKS.missed` (what a set asked for that was not among them: must be empty), `LINKS.took` (how many the card made, ms), `LINKS.first` (whether it was a first visit).
+  `node packages/inside/src/test-links.mjs` rides every way first thing and fails where a program is made, or a picture sent whole, outside the card. Each program is 50 ms of everybody's first visit: parts that differ by numbers share one
+  text (a uniform, not a word pasted in; the same switches on all).
+- **Pictures a set swaps** (a finer one as the view narrows): name them all in `userData.pics` of one of its things (`br_block.js`), or each goes to the card whole at its first use, a halt of a quarter of a second.
 - **What a set at body size makes late** (when a file comes, or a switch is first used): `WINGS.send('<name>', group)` once it is made, and show it only when `WINGS.sent('<name>')`: it goes to the card in pieces and is drawn once unseen, not in
   the middle of a ride (the brain in the skull, the organs in glass).
 - **What held the picture up**: `WINGS.slow`, the ten longest frames of each wing with what ran in them, on any device (`sets/stalls.js`; `STALLS.clear()` before a ride); every step from 2 ms on is a `performance.measure`, *inside: ...*. On this machine:
