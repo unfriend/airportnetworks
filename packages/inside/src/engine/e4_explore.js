@@ -136,7 +136,7 @@ function troubles() {
   return R;
 }
 // (until the first press: how one presses, first of all and large, with the hand's ray and its trigger drawn beside it)
-const aimRow = { only: 'xr', gap: 14, when: () => !BODY.knows, draw(ctx, P, x, y, W) {
+const aimRow = { only: 'xr', gap: 26, when: () => !BODY.knows, draw(ctx, P, x, y, W) {
   const h = 84, m = y + h / 2; rr(ctx, x - 4, y, W + 8, h, 18); ctx.fillStyle = 'rgba(70,217,255,0.15)'; ctx.fill(); ctx.lineWidth = 5; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = VC.cyan;
   ctx.beginPath(); ctx.ellipse(x + 48, m - 9, 23, 13, -.25, 0, 7); ctx.moveTo(x + 38, m + 4); ctx.lineTo(x + 29, m + 28); ctx.moveTo(x + 56, m + 2); ctx.lineTo(x + 46, m + 27); ctx.stroke(); ctx.setLineDash([1, 12]); ctx.beginPath(); ctx.moveTo(x + 84, m - 17); ctx.lineTo(x + 122, m - 26); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = VC.cyan; ctx.beginPath(); ctx.moveTo(x + 57, m + 6); ctx.lineTo(x + 74, m + 10); ctx.lineTo(x + 62, m + 21); ctx.fill();
@@ -345,7 +345,7 @@ function pickWith(rc) {
   for (const w of ['w', 'm']) if (ROOT[w].on > .5) {
     // (the figure one points at shows its names)
     const r = ROOT[w]; _pt.at[0] = r.x; _pt.at[1] = r.y + 1; _pt.at[2] = r.z; seen(_pt.at, c); const t = (c[2] - _po.z) / (_pd.z || -1), dx = Math.abs(_po.x + t * _pd.x - c[0]) * w0; if (dx < by && dx < .5 && Math.abs(_po.y + t * _pd.y - c[1]) * w0 < 1.1) { by = dx; if (dx < .3) BODY.near = w; }
-    for (const o of DEEP5) { mountOf(w, o, _pt); seen(_pt.at, c); let e = off(c, Math.max(SPOT[o] / w0, .05)); if (NAMES.on[w] > .5) { const p = NAMES.at[w + o]; c[0] = p[0] + .16; c[1] = p[1]; c[2] = p[2]; for (let k = 0; k < 3; k++) { e = Math.min(e, off(c, .055)); c[0] += k ? -.2 : .1; } } if (e < least) { least = e; seen(_pt.at, c); best = { who: w, organ: o, at: c.slice() }; } }
+    for (const o of DEEP5) { mountOf(w, o, _pt); seen(_pt.at, c); let e = off(c, Math.max(SPOT[o] / w0, .05)); if (NAMES.on[w] > .5) { const p = NAMES.at[w + o], x0 = p[0] + (w === 'm' ? .30 : 0), x1 = NAMES.to[w + o], t = (p[2] - _po.z) / (_pd.z || -1), x = _po.x + t * _pd.x; if (t > 0 && x > Math.min(x0, x1) - .05 && x < Math.max(x0, x1) + .05) e = Math.min(e, Math.abs(_po.y + t * _pd.y - p[1]) / NAMES.half); } if (e < least) { least = e; seen(_pt.at, c); best = { who: w, organ: o, at: c.slice() }; } }
   }
   return best;
 }

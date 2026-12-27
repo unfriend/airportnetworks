@@ -3,7 +3,7 @@
 const HALL = {
   // whoever stands on the plinths: their feet, [x, z, half as wide, half as long, turned outwards (degrees)], measured from the shell's skins (their outlines: models/hall-figures.py)
   feet: { w: [[-.070, .011, .040, .099, 1], [.178, .128, .040, .099, 22]], m: [[-.219, .141, .049, .135, -25], [.092, .023, .049, .134, 3]] },
-  aside: [.60, 1.64, -24],   // in a headset one stands nearer, and he would stand before the board: it stands so much further right, nearer and turned to the seat (metres, degrees)
+  aside: [1.25, 0, -20],   // in a headset he would stand before the board: it stands so much further right and turned to the seat (metres: x, z; degrees). Seen from there it hangs whole over the scale of sizes, at life size and with the two as figurines
   board: .9,   // how large it stands, against models/hall-place.py
   // what the board shows (another list: SETS.hall.board = rows): [organ (its word: organ.<key>), true size]
   title: 'Arrivals', rows: [['brain', '17 cm'], ['nose', '5 cm'], ['heart', '12 cm'], ['liver', '25 cm'], ['muscle', '30 cm']],
