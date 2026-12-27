@@ -81,7 +81,7 @@ CHEST = ('lungRU', 'lungRM', 'lungRL', 'lungLU', 'lungLL', 'heart', 'bag', 'cage
 def pear(s):
     """The gall bladder in its bed under the liver: its round end a finger's tip past the lower edge, its body up and back along the under side, a neck that turns on itself and the duct. (The atlas's stands before the liver on him and is a plain bag on her.)"""
     L = s.L; f = s.F2 if hasattr(s, 'F2') else Field2(L); Z = front_of(L, s.union(['liver'], 9.0)); x = -64.0 if s.w else -56.0; i = int(round((x - L.lo[0]) / H)); on = np.where(Z[i - 2:i + 3].max(0) > -900)[0]; y = L.lo[1] + H * on.min(); q = Z[i, on.min():on.min() + 12]; z = float(np.median(q[q > -900])); k = .95 if s.w else 1.05; print('gall bladder under the edge at', round(y), round(z), flush=True)
-    c = np.array([x, y, z]); P = c + k * np.array([[-1, -3, -13], [1, 6, -18], [5, 18, -26], [10, 30, -36], [14, 39, -45], [19, 44, -50], [23, 40, -53], [27, 36, -52], [32, 33, -48], [38, 26, -44], [42, 14, -42]]); r = k * np.array([10.5, 13.0, 13.5, 11.0, 7.5, 4.6, 4.2, 3.0, 2.4, 2.3, 2.3]); C = along(np.column_stack([P, r]), 1.0); C = np.column_stack([ndi.gaussian_filter1d(C[:, a], 3, mode='nearest') for a in range(4)]); b = L.box(C[:, :3].min(0) - 24, C[:, :3].max(0) + 24); X = L.xyz(b); d, n = cKDTree(C[:, :3]).query(X.reshape(-1, 3), distance_upper_bound=30, workers=3); n = np.minimum(n, len(C) - 1); d = np.where(np.isfinite(d), d - C[n, 3], 20).reshape(X.shape[:3]); no = Noise(67); s.put('gall', b, (d + .5 * no.fbm(X / 14, 1.0, 2)).astype(F))
+    c = np.array([x, y, z]); P = c + k * np.array([[-2, -10, -8], [0, 3, -15], [5, 18, -26], [10, 30, -36], [14, 39, -45], [19, 44, -50], [23, 40, -53], [27, 36, -52], [32, 33, -48], [38, 26, -44], [42, 14, -42]]); r = k * np.array([11.5, 13.5, 13.5, 11.0, 7.5, 4.6, 4.2, 3.0, 2.4, 2.3, 2.3]); C = along(np.column_stack([P, r]), 1.0); C = np.column_stack([ndi.gaussian_filter1d(C[:, a], 3, mode='nearest') for a in range(4)]); b = L.box(C[:, :3].min(0) - 24, C[:, :3].max(0) + 24); X = L.xyz(b); d, n = cKDTree(C[:, :3]).query(X.reshape(-1, 3), distance_upper_bound=30, workers=3); n = np.minimum(n, len(C) - 1); d = np.where(np.isfinite(d), d - C[n, 3], 20).reshape(X.shape[:3]); no = Noise(67); s.put('gall', b, (d + .5 * no.fbm(X / 14, 1.0, 2)).astype(F))
 def ours(s):
     """Kidneys and spleen in our own forms (organs_alone.py): the atlas's left kidney of hers is a third too long, both spleens are plain lumps."""
     for n, (f, lo, hi) in AL.fields(s.k).items(): b = s.L.box(lo, hi); s.put(n, b, f(s.L.xyz(b)))
@@ -116,10 +116,10 @@ def shape(k):
         i = 60   # (fat tags: little tassels that hang by a neck from two of the three bands, in uneven rows)
         while i < len(C) - 50:
             for h in (0, 1, 2):
-                if r_.random() > (.80, .62, .30)[h]: continue
-                j0 = min(i + int(r_.integers(-3, 4)), len(C) - 1); th = fa[j0] + (h + r_.choice([-1, 1]) * r_.uniform(.03, .10)) * 2 * np.pi / 3; o = np.cos(th) * e1[j0] + np.sin(th) * e2[j0]; p = C[j0, :3] + o * (C[j0, 3] * .84); t = norm(np.cross(o, e1[j0] + e2[j0])); m_ = int(r_.integers(4, 9)); a = r_.uniform(2.7, 4.3); v = norm(o * .75 + t * r_.normal() * .7 + r_.normal(size=3) * .25)
-                for z in range(m_): u = z / (m_ - 1); q.append((p, a * (.55 + .75 * np.sin(np.pi * min(u * .8 + .12, 1))) * r_.uniform(.8, 1.15))); v = norm(v + np.array([0, -.55, 0]) + r_.normal(size=3) * .22 + o * .06); p = p + v * a * .95
-            i += int(r_.integers(8, 14))
+                if r_.random() > (.72, .45, .12)[h]: continue
+                j0 = min(i + int(r_.integers(-3, 4)), len(C) - 1); th = fa[j0] + (h + r_.choice([-1, 1]) * r_.uniform(.03, .10)) * 2 * np.pi / 3; o = np.cos(th) * e1[j0] + np.sin(th) * e2[j0]; p = C[j0, :3] + o * (C[j0, 3] * .84); t = norm(np.cross(o, e1[j0] + e2[j0])); m_ = int(r_.integers(4, 9)); a = r_.uniform(2.2, 3.5); v = norm(o * .75 + t * r_.normal() * .7 + r_.normal(size=3) * .25)
+                for z in range(m_): u = z / (m_ - 1); q.append((p, a * (.62 + .62 * np.sin(np.pi * (.08 + .62 * u))) * r_.uniform(.85, 1.12))); v = norm(v + np.array([0, -.55, 0]) + r_.normal(size=3) * .22 + o * .06); p = p + v * a * .95
+            i += int(r_.integers(12, 23))
         q = np.array([[*p, a] for p, a in q]); b = L.box(q[:, :3].min(0) - 9, q[:, :3].max(0) + 9); Y = L.xyz(b); d = np.full(Y.shape[:3], 30.0, F); o0 = np.array([z.start for z in b])
         for x, y, z, a in q: c = np.round((np.array([x, y, z]) - L.lo) / H).astype(int) - o0; R = int(a / H) + 4; z_ = tuple(slice(max(j - R, 0), j + R + 1) for j in c); d[z_] = smin(d[z_], np.linalg.norm(Y[z_] - np.array([x, y, z], F), axis=-1) - a, 1.7)
         return b, d + .55 * no.fbm(Y / 4.6, 1.0, 2)
@@ -279,7 +279,7 @@ def strands(s):
     Zv = np.maximum(ndi.gaussian_filter(Zs, .7), .5 * ndi.gaussian_filter(Zs, 1.0) + .5 * ndi.gaussian_filter(ndi.grey_dilation(Zs, size=(3, 3)), 1.0))
     for t in s.apron_tree:
         for P, W in t:
-            for kinds, dx, k in ((('vein', 0, 1.0), ('art', 1.0, .62)) if W[0] > .50 else ((('vein', 0, .9),) if len(P) % 2 else (('art', 0, .9),))):
+            for kinds, dx, k in ((('vein', 0, .8),) if len(P) % 2 else (('art', 0, .7),)):   # (one line each: in so short a frill a pair reads as a stitch)
                 g = np.gradient(P, axis=0); g = norm(np.column_stack([-g[:, 1], g[:, 0]])); p = P + g * dx * (1.35 * W[:, None] + .35); W_ = W * k; h = ndi.gaussian_filter1d(z(Zv, p), 1.6, mode='nearest') + W_ * .22 - 1.0 * smoothstep(.75, 1, np.linspace(0, 1, len(p))); out.append((np.column_stack([p, h]), W_, kinds, 'fat'))
     return out
 
@@ -288,7 +288,7 @@ def falx(s):
     f, L, w = s.F2, s.L, s.w; Z = front_of(L, s.union(['liver'], 9.0)); Zo = np.maximum(front_of(L, s.union(list(s.O), 9.0)), np.where(s.sheets['omentum'][1] < 0, s.sheets['omentum'][0], -900)); no = Noise(77); x0 = 2.0 if w else 6.0; sam = lambda M, x, y: ndi.map_coordinates(M, np.array([(np.asarray(x, float).ravel() - f.x[0]) / H, (np.asarray(y, float).ravel() - f.y[0]) / H]), order=1, mode='nearest').reshape(np.shape(x)); one = lambda M, x, y: float(sam(M, np.array([x]), np.array([y]))[0])
     ok = [y for y in np.arange(f.y[0] + 5, f.y[-1] - 5, 2.0) if one(Z, x0 - .03 * (y - 1150), y) > -300]; y1, y0 = max(ok) - 3, min(ok) + 2; n = int((y1 - y0) / 1.6); t = np.linspace(0, 1, n); y = y1 + (y0 - y1) * t; Zs = ndi.gaussian_filter(np.where(Zo > -900, Zo, -60), 1.4); x = x0 - 6 * t + 3.0 * np.sin(t * 5 + 1) * t; wob = no.fbm(np.column_stack([y / 21, 0 * y, 0 * y + 3]).astype(F), 1.0, 2); w2 = no.fbm(np.column_stack([y / 8, 0 * y, 0 * y + 9]).astype(F), 1.0, 1)
     wide = np.interp(t, [0, .10, .35, .70, .93, 1], [.3, 2.2, 5.0, 8.5, 10.5, 8.0]) * (1 + .22 * wob); a = np.linspace(0, 1, 11)[:, None]; sx = x[None] + wide[None] * (a - .16 * np.sin(np.pi * a) * (1 + wob[None])); sy = y[None] + (1.6 * w2[None] - 3.0 * smoothstep(.6, 1, t)[None]) * a; arch = (.30 * wide[None] * np.sin(np.pi * np.clip(a / .75, 0, 1)) ** 1.0 * (1 + .5 * wob[None])) + .9 * np.sin(y[None] / 4.2 + 3 * wob[None]) * a * (1 - .4 * a); sz = np.maximum(sam(Zs, sx, sy), sam(Zo, sx, sy) - .3) + .7 * smoothstep(0, .12, a) + np.maximum(arch, 0) - 1.6 * (1 - smoothstep(0, .08, a)); P = np.stack([sx, sy, sz], -1)
-    m = AL.sheet(P, .9 - .45 * a); q = np.tile(np.repeat(a[:, 0], n), 2); AL.dyed(m, '#8a4032', .88 - .58 * smoothstep(.05, .95, q))   # (at its foot the liver shows through it)
+    m = AL.sheet(P, .9 - .45 * a); m.set(gone=np.tile(np.tile(smoothstep(.20, .02, t), len(a)), 2).astype(F)); q = np.tile(np.repeat(a[:, 0], n), 2); AL.dyed(m, '#8a4032', .88 - .58 * smoothstep(.05, .95, q))   # (at its foot the liver shows through it)
     e = P[-1]; i0 = int(.30 * n); r = np.interp(t[i0:], [.30, .5, .9, 1], [.4, 1.2, 1.7, 1.8]); down = e[-1] + np.array([[-1.5, -5, 0], [-3.5, -11, 0], [-4.0, -17, 0], [-2.5, -23, 0]]); down[:, 2] = [max(one(Zo, a_, b_), -20) + 2.0 for a_, b_ in down[:, :2]]; q = np.column_stack([np.concatenate([e[i0:], down]), np.concatenate([r, [1.8, 1.8, 1.6, 1.3]])]); return m, AL.cord(q, 3, b=11, sides=10, step=1.8)
 
 def drape(s, Z, keep): return drape_on(s.F2.X, s.F2.Y, Z, keep)

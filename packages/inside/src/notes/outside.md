@@ -17,13 +17,17 @@ West of Vienna it is day, over the Black Sea the sun is setting, east of it is n
 ## How it hangs together
 
 - The view narrows from Z 7.2 (a headset 7.05) to the hall. The ball turns until Vienna faces you, the middle of what is looked at goes from the Earth's middle to the ground at Vienna, the
-  mountains (twenty times too high on the living globe) sink, its light eases to the other Earth's, and between Z 6.30 and 6.15 one gives way to the other: first the ground, under its clouds, then the clouds,
+  mountains (twenty times too high on the living globe) sink, its light eases to the other Earth's, and between Z 6.30 and 6.11 one gives way to the other: first the ground, under its clouds, then the clouds,
   which are the same day's in both and are open over the same two ellipses.
 - A headset's globe is a ball of about a metre at the height of your eyes, north up, its near side a metre off. It rolls towards you as it grows, and its surface never comes nearer than .7 m until it lies
   under you as land. From there on the ground stays level and never turns; only the seat over it moves.
 - Outdoors all of a headset's view stands further off than its seat says and is larger by as much (`OUTSIDE.stands`, read by `xrPlaceLife`: about 3 times from the park up, 2.2 round the ball, 1 at the roof
   and in the hall): every angle stays, and nothing comes nearer than 2.3 m, so all of it is behind the panel. The globe's things take their place in the row one by one (8.8 to 9.7): a group's order would
   put them after everything, the panel and the pointer too.
+- One town from its edge to the park's middle (`models/town.mjs`). `dive3`'s town leaves a round hole for its park with a ring of wood round it; here closed blocks stand where Vienna has them (`town-plan.mjs`), and
+  the park is painted by the town's own painter, on two scales, until its trees stand up (`LAND` in `wings/outer.mjs`, Z 3.05). No picture from the air lies in it any more. Those blocks have yards with wings and trees (`yard`); the painter gets them with shallow yards (`far`), or their colours from above are nearly black.
+- One mark stays on the hall's place from `lw` 2.75 to the globe: a dot in a ring (`sets/tags.js`, `home`); not while the network is on.
+- The clouds in the round (Z 5.35 to 3.98) stand where the painted ones of `weather.bin` lie (`models/clouds.mjs`), none within 50 km of Vienna. The land under them is the one without clouds (`uWe.z`) up to where the living globe takes over: the giver's own painted clouds came back for a moment there. The painted ones lie on the ground's own colour: whatever is drawn over that ground, the river too, must ask for them itself (`weAt`).
 - One air lies over the land, the river and the town (three texts, one formula: how far, times how much of that way is thick air at the eye's height). The painted town comes in by height, Z 4.42 to 3.95;
   above that the land's own picture (`around.bin`) has it, and the ring of land under it stays whole. From three kilometres up its roofs take the smaller copies of their pictures, its walls are lighter, and
   Saint Stephen's stands half as large again as it is.
@@ -45,9 +49,11 @@ West of Vienna it is day, over the Black Sea the sun is setting, east of it is n
 | `data/globe.bin` | the living globe's ground, thinned to 44,000 triangles, all of them kept within 9 degrees of Vienna | `airports3d/data/ground.bin` (its README: Terrain Tiles, Natural Earth) |
 | `data/clear.bin` | the land from 50 to 1,400 km round Vienna without a cloud | `dive3`'s own program and sources: NASA Blue Marble and Black Marble (public domain), Sentinel-2 cloudless 2016 by EOX (modified Copernicus data, CC BY 4.0), basemap.at (CC BY 4.0), Terrain Tiles |
 | `data/weather.bin` | the small clouds between about 1,300 and 100 km; the sky over the town, a dome: real evening clouds, and the hills on its skyline | the small ones our own drawing, after no one day; the sky's from two photographed skies of Poly Haven's, *Rocky Ridge* and *Drackenstein Quarry* (pure sky; CC0); the hills from Terrain Tiles' heights |
+| `data/clouds.bin` | the clouds in the round, 50 to 300 km off | our own: their places read from `weather.bin` and `clear.bin`, built by `dive3`'s cloud maker |
+| `data/town.bin` | the blocks round the park, the painted ground of the town's middle and of the park, the strip of roofs | our own painting after Stadt Wien's plans (data.wien.gv.at, CC BY 4.0); whether an open place is green: basemap.at (CC BY 4.0) |
 | `data/around.bin` | the land 24 km to every side of the town from an aeroplane, finest where a headset's seat hangs at 1 to 10 km; a tile of wood from above | basemap.at's orthophoto (CC BY 4.0, "Datenquelle: basemap.at"), in the colours of the giver's land |
 | `data/grove.bin` | three trees in the round, some 1,000 triangles each, a shrub, a finer tree for the five near the house, and where they stand: the ones next to a headset's seat, undergrowth where they stand together | our own (`dive3`'s tree model); the places are the city's (Stadt Wien, CC BY 4.0) |
-| `data/meadow.bin` | the meadow's picture, 212 m, with its paths, wear and shadows; the whole park from the air; a finer square south-west of it, painted | the meadow and the square our own; the park basemap.at's orthophoto (CC BY 4.0; `models/air-fetch.mjs` fetches it); the trees' places farther off are the city's (Stadt Wien, data.wien.gv.at, CC BY 4.0) |
+| `data/meadow.bin` | the meadow's picture, 212 m, with its paths, wear and shadows; a finer square south-west of it, painted | our own; the trees' places farther off are the city's (Stadt Wien, data.wien.gv.at, CC BY 4.0) |
 | `data/outside_sh.bin` | the programs' texts | `wings/shaders.mjs` |
 
 Read from the givers' folders and not copied: `dive3/data` (places, earth, city, park), `airports3d/data` (airports and routes: OpenFlights, ODbL; clouds of 22 September 2024 and lights: NASA; sea ice and
@@ -61,6 +67,6 @@ moved a little near the park. Houses, roofs and windows are ours.* over the city
 - `wings/outer.mjs` changes the givers' text by exact words: under `vienna` they are *All the way in 3*'s slimmed text, under `globe` *Airports 3D*'s own; each must be found exactly once, or the build says so.
 - After any shader change, in this order: `build.mjs`, `node tools/packages/scan.mjs`, `wings/shaders.mjs`, then `programs.mjs --only vienna,globe`.
 - `DOWN[1] = 1.50` in `models/grove.mjs` (when the near trees come) hangs on where the two figures stop being drawn (`lw` 1.20 to 1.23): if the figures stay longer, about 325,000 triangles an eye come back.
-- The house's shade is painted into `data/meadow.bin`: a changed outline of the hall means changing `HOUSE` in `wings/outside.js` and in `models/meadow.mjs`, and painting again (about 15 minutes). The meadow's source picture is not in the repository; `models/air-fetch.mjs` fetches it again.
+- The house's shade is painted into `data/meadow.bin`: a changed outline of the hall means changing `HOUSE` in `wings/outside.js` and in `models/meadow.mjs`, and painting again (about 15 minutes).
 - `GONE` stays at 4.8 (`REGION_CITY.hand` minus `slow`): the finest land has a hole of 8 km under the town.
-- Weak still, worst first: the painted clouds at `lw` 5.2 to 5.5 seen aslant (small flat white scraps); the meadow close up (a painted picture, no blades); the pale trees in the south-west at about 2 (silver clumps); the cloud cover's quick change from thin to thick at 5.86 to 5.98. The way needs up to 32 draws and about 263,000 triangles an eye.
+- Weak still, worst first: the town's blocks away from the park are the giver's (a sloped rim round a painted yard: from 2 to 4 km up a little like slabs); the meadow close up (a painted picture, no blades); the pale trees in the south-west at about 2 (silver clumps); from the headset's seat the finest roofs at 3 were never measured or seen in a headset. The way needs up to 35 draws; its heaviest places are `lw` 1.1, about 263,000 triangles an eye on a page (121,000 of them the two figures in the hall), and 1.6 in a headset, 256,000.

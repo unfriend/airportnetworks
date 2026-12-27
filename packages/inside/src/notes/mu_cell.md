@@ -9,6 +9,7 @@ Made by the heart's own program with the arm's numbers (`--arm`; every `pick(hea
 | Rods | 1.1 to 1.9 um, running together | 1.0 to 1.2, cleanly apart | electron micrographs, by eye |
 | Power plants | a third of the room, in rows | few and small, in pairs beside the Z lines | electron micrographs, by eye |
 | The skin's tubes | one a stripe, at the Z line | two a stripe, where the bands meet | textbook, true of mammals |
+| The calcium store's sacs | small, here and there, on the one tube | swollen, on either side of each tube | textbook (dyads and triads) |
 | Nucleus | in the middle | at the edge | textbook |
 | Stepped joint | yes | none | textbook |
 
@@ -16,3 +17,5 @@ The motor protein at the end is packages/muscle's `head`: measured in the **hear
 
 - **Measured in the Quest 3** (27 December 2026, sixteen places from the opened arm to the motor and to the channel): 90 Hz everywhere, at most three frames missed (at lw -1.75). The most triangles stand at lw -6.4, the crowd of motors: 355,000 an eye then; since then a motor far off has nine corners instead of twelve and those past 3.3 view units are left out: about 297,000.
 - On the way to the nerve's end the fibre's inside, its rods and the motor are not drawn (`aside`, wings/muscle.mjs): they lie 64 thousandths of a millimetre off.
+- **It lies in its fibre's true skin** (`LIE`, sets/flesh_cell.js): the model takes the fibre for a half-round about the fall, but the fibre of `mu_fibre` lies aslant there (one side .6 um lower, the other up to 4 higher). The vertex shader lays all but the rod of the fall and its neighbours to that skin, and what lies past the torn edge .8 um under it: before, rods stood through the whole skin like a dark comb. Who changes the fibre's section (models/mu_cut.py) fits the two numbers there again.
+- From further off (a pixel over .014 um) the bands run together into flesh with fine stripes, as they do under a lens: at full strength they were a tartan.

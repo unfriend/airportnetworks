@@ -2,19 +2,20 @@
 // pictures of the park's ground. Its colour is dive3's lawn (its models' park-ground.mjs, our own work), without the path that ran where the house stands now and the litter under the two
 // trees that had to go; new: the gravel along the walls, the slabs before the door, the paths to them. Its alpha is dive3's still evening sun (due west, 22 degrees up): the shadow of every
 // tree that is left, each its own leaves', and of the house. All of it our own; the trees' places farther off are Vienna's ("Datenquelle: Stadt Wien - data.wien.gv.at", CC BY 4.0).
-// And a finer picture of the park south-west of it, where a headset's seat hangs on the way down; and the whole park from an aeroplane (basemap.at, CC BY 4.0).
-//   node packages/inside/src/models/air-fetch.mjs <folder>;  node tools/forms/run.mjs packages/inside/src/models/meadow.mjs --src <folder> --limit 500      -> packages/inside/data/meadow.bin
-import path from 'node:path';
+// And a finer picture of the park south-west of it, where a headset's seat hangs on the way down. (The whole park as it lies in the town: town.mjs.)
+//   node tools/forms/run.mjs packages/inside/src/models/meadow.mjs --limit 1600      -> packages/inside/data/meadow.bin
 import { clamp, mix, mix3, smooth, noise3, fbm, mul } from '../../../../tools/forms/math.mjs';
 import { mesh } from '../../../../tools/forms/mesh.mjs';
 import { D3_SUN } from '../../../dive3/src/models/park-sun.mjs';
-import { ground, Shade, high, fromAbove } from '../../../dive3/src/models/park-ground.mjs';
+import { ground, Shade, high } from '../../../dive3/src/models/park-ground.mjs';
 import { coded } from '../../../dive3/src/models/park-meadow.mjs';
 import { cloverAt } from '../../../dive3/src/models/park-ground.mjs';
 import { trees, shrubs, outside, SOLO, WHEEL, WIDE } from '../../../dive3/src/models/park-place.mjs';
 import { tree, plan, LEVELS } from '../../../dive3/src/models/park-tree.mjs';
 import { wheel } from '../../../dive3/src/models/park-wheel.mjs';
 import { houses } from '../../../dive3/src/models/park-fair.mjs';
+import { FILL, inFill, area } from './town-plan.mjs';
+import { Bag, rows, middle } from '../../../dive3/src/models/city-kit.mjs';
 
 export const WIDTH = 212, E0 = -78, N1 = 134, N = 2048;   // (metres east of the spot at its left, north at its top; the shader has them too: src/wings/bundle.mjs)
 const HALF = 136;
@@ -93,23 +94,17 @@ function sun(k) {
   // the house: its roof lies in the light like a table's top, seven metres up, and its shade a good way off to the east; under it the low sun comes through from side to side, past the one wall
   for (const [[x0, x1, z0, z1], H] of [[HOUSE, ROOF], [WALL, [0, ROOF[0]]]]) { const C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(p => toPark(...p)), pos = [], idx = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]; for (const y of H) for (const [e, n] of C) pos.push(e, y, -n);
     for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(i, j, 4 + j, i, 4 + j, 4 + i); } S.cast(mesh(pos, idx), { e: 0, n: 0, s: 1 }); }
-  S.soft(1); return S;
+  // (and that shade is no slab: its edge is as soft as the sun is wide, eighteen metres on; the sky stands open over it on three sides, and the bright walls throw light into it, most near by, so the grass can be seen in it as under a tree)
+  S.soft(2); for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const o = y * k + x; if (S.T[o] > .55) continue; const e = (x + .5) * m - HALF, n = HALF - (y + .5) * m, d = box(...toHall(e, n), HOUSE); if (d < -1 || d > 24) continue; S.T[o] += (1 - S.T[o]) * (.13 + .15 * Math.exp(-Math.max(0, d) / 5) + .07 * c3(e / .55, n / .38, 6.4) + .06 * c3(e / 3.1, n / 2.6, 2.2)); }
+  return S;
 }
 // the same light on another square of the park, about c
 export const WEST = { e: -640, n: 380, w: 800 };
 function sunOver([ce, cn], half, k, long = 1) {   // (long: how much of a shadow's length)
   const S = new Shade(half, k), P = {}; for (const q in KINDS) P[q] = tree(plan(...KINDS[q]), LEVELS.t2 || LEVELS.t1); S.sx *= long; S.sz *= long;
-  for (const t of trees()) { const e = t.e - ce, n = t.n - cn, h = 24 * t.s; if (e + 2.6 * h < -half || e > half + 9 || Math.abs(n) > half + 9 || !AS[t.kind]) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, e, n, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(e, n, .40 * t.wide, .56); }
-  S.cast(houses().mesh, { e: -ce, n: -cn, s: 1 }); S.soft(1); return S;
-}
-// the whole park as it is, from an aeroplane (air-fetch.mjs; basemap.at, CC BY 4.0), over the giver's painted one: woods with no way through, the fair's roofs and streets, each path where it runs. Not
-// on the lawn of ours, which is nowhere (alpha: how much of the picture there is). Light and dark over eighty metres are a third the painted park's, the colours almost all its own
-const REAL = { w: 1024, h: 854, e: -632, n: 688, wide: 1640, high: 1366.667 };
-async function fromAir(name, { w, h, e: e0, n: n0, wide, high }, painted, fine) {
-  const { sources, blur } = await import('../../../dive3/src/models/earth-bake.mjs'), { real } = await import('./air-fetch.mjs'), p = sources(path.resolve(process.argv[process.argv.indexOf('--src') + 1])).p(name), A = [0, 1, 2].map(() => new Float32Array(w * h)), G = [0, 1, 2].map(() => new Float32Array(w * h)), v = [0, 0, 0], R = Math.round(43 * w / wide), K = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x, e = e0 + wide * (x + .5) / w, n = n0 - high * (y + .5) / h, g = real(e, n); p.at(g[0], g[1], fine / 111195, v); const q = painted((x + .5) / w, (y + .5) / h, e, n); for (let c = 0; c < 3; c++) { A[c][k] = v[c]; G[c][k] = q[c]; } K[k] = T(1, 13, outside(e, n) + 5 * f(e, n, 14)); } const on = blur(G[0].map((v, k) => +(v + G[1][k] > .004)), R, w, h), b = G.map(c => blur(c, R, w, h).map((v, k) => v / Math.max(on[k], .02))), Y = A[0].map((_, k) => .3 * A[0][k] + .6 * A[1][k] + .1 * A[2][k]), m = blur(Y, R, w, h); let s = [0, 0, 0, 0, 0, 0]; for (let k = 0; k < w * h; k++) for (let c = 0; c < 3; c++) { s[c] += A[c][k] / (w * h); s[c + 3] += G[c][k] / (w * h); } console.log('  from the air, mean', s.map(v => v.toFixed(4)).join(' '));
-  const C = [0, 1, 2].map(c => A[c].map((v, k) => { const t = clamp(Y[k] / (m[k] + 1e-4), .25, 3.2), own = A[c][k] / (Y[k] + .002) / (s[c] / (.3 * s[0] + .6 * s[1] + .1 * s[2])), lit = .3 * b[0][k] + .6 * b[1][k] + .1 * b[2][k], tone = Math.pow(lit + 1e-4, .3) * Math.pow(.95 * m[k] + 1e-4, .7) * Math.pow(t, .9); return Math.min(.5, tone * (.15 * b[c][k] / (lit + 1e-4) + .85 * own * [.98, 1.03, .80][c])); }));
-  return { C, K };
+  for (const t of trees()) { const e = t.e - ce, n = t.n - cn, h = 24 * t.s; if (e + 2.6 * h < -half || e > half + 9 || Math.abs(n) > half + 9 || !AS[t.kind] || inFill(t.e, t.n, 5)) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, e, n, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(e, n, .40 * t.wide, .56); }
+  S.cast(houses().mesh, { e: -ce, n: -cn, s: 1 }); FILL.forEach(([k1, red, light, Q], q1) => { if (k1 === 'M') { const B = new Bag(); rows(B, { k: k1, red, light, green: 3, P: area(Q) < 0 ? Q.slice().reverse() : Q, seed: 9011 + 7 * q1, at: middle(Q), old: false, ring: false }, { H: [11, 15], gap: 30, most: 4, l: [40, 70], w: 12 }); S.cast(mesh(B.p, B.i), { e: -ce, n: -cn, s: 1 }); return; } /* (rows: each house its own shade, as town.mjs builds them) */ const h = 17, pos = [], idx = [], c = Q.length; for (const y of [h, 0]) for (const [e, n] of Q) pos.push(e, y, -n); for (let i = 0; i < c; i++) { const j = (i + 1) % c; if (i > 1) idx.push(0, i - 1, i); idx.push(i, j, c + j, i, c + j, c + i); } S.cast(mesh(pos, idx), { e: -ce, n: -cn, s: 1 }); });
+  S.soft(1); return S;
 }
 export default {
   file: 'meadow', unit: 1, uses: [], sun: D3_SUN,
@@ -124,7 +119,6 @@ export default {
       });
       P.repeat = false; return { maps: { 'park.hall': { col: P, q: .62 } } };
     } },
-    'park.real': { closed: false, async build(F) { const above = fromAbove(() => [1, 1]), { C, K } = await fromAir('air-park', REAL, (u, v) => above.at(u, v), 1.3), { w, h } = REAL, P = F.image(w, h, (u, v, x, y) => { const k = y * w + x; return [C[0][k], C[1][k], C[2][k], K[k]]; }); P.repeat = false; return { maps: { 'park.real': { col: P, q: .74 } } }; } },
     // the park west and south of the meadow, 800 m of it: somebody in a headset hangs over it, 300 m up, and looks straight down on it. The giver has two metres a texel there and crowns painted on the ground;
     // here is the ground alone, its ways and squares as the giver has them, and between them grass where it has litter, with every tree's own shadow, soft and not half as long as the sun would have it (laid
     // over one another at full length they were a smear, and so was the picture from the air, whose roofs lay flat among trees that stood)
