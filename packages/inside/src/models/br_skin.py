@@ -113,21 +113,21 @@ def grow():
     os.makedirs(os.path.join(WORK, '..', 'share'), exist_ok=True); np.savez(os.path.join(WORK, '..', 'share', 'skin.npz'), **out); say('kept')
 
 # ------------------------------------------------------------------- the pictures: what the skin looks like, in the chart --
-PL = dict(P=(0., 0., 96.), Q=(0., -1.5, 28.), R=(0., -2.0, 8.4)); EDGE = 45.; MASKW = 60.; SDMAX = 12.; GRID = .3
+PL = dict(O=(0., 0., 176.), P=(0., 0., 72.), Q=(0., -1.5, 28.), R=(0., -2.0, 8.4)); EDGE = 66.; MASKW = 176.; GRID = .3
 class Left:
     lo = hull = phi = skin = None; at = Half.at
     def __init__(s): z = np.load(os.path.join(WORK, 'skin_l.npz')); s.lo = z['lo']; s.phi, s.hull, s.skin = [z[k].astype(F) for k in ('phi', 'hull', 'skin')]
 @functools.lru_cache(None)
 def ground():
     """heights over the ball on an even net of the chart, and how deep in a groove; along the cut's line the wall's own upper edge (br_site.json, crown)"""
-    H = Left(); k = np.load(os.path.join(WORK, '..', 'share', 'skin.npz')); m = Mesh(to_s(k['l_pos']), k['l_idx'].astype(np.int64)); e = Scene([m]).e; w = PL['P'][2] * .54; x = np.arange(-w, w + .01, GRID); U, V = np.meshgrid(x, x); O = lift(U, V, 34.); D = norm(CEN - O); d = e.run(O.reshape(-1, 3).astype(F), D.reshape(-1, 3).astype(F).copy(), query='DISTANCE').reshape(U.shape); h = 34. - np.where(d > 1e3, 40, d).astype(float)
-    for _ in range(3): P = lift(U, V, h); f = H.at(H.skin, to_g(P.reshape(-1, 3))).reshape(U.shape); h -= np.clip(f, -.4, .4) * .9
+    H = Left(); k = np.load(os.path.join(WORK, '..', 'share', 'skin.npz')); w = PL['O'][2] * .52; x = np.arange(-w, w + .01, GRID); U, V = np.meshgrid(x, x); O = lift(U, V, 34.); D = norm(CEN - O); d = []
+    for s in 'lr': e = Scene([Mesh(to_s(k[s + '_pos']), k[s + '_idx'].astype(np.int64))]).e; d.append(e.run(O.reshape(-1, 3).astype(F), D.reshape(-1, 3).astype(F).copy(), query='DISTANCE').reshape(U.shape))
+    ours = d[0] <= d[1]; d = np.minimum(*d); h = 34. - np.where(d > 1e3, 60, d).astype(float)
+    for _ in range(3): P = lift(U, V, h); f = H.at(H.skin, to_g(P.reshape(-1, 3))).reshape(U.shape); h -= np.clip(f, -.4, .4) * .9 * ours
+    wide = ndimage.gaussian_filter(np.maximum(h, ndimage.gaussian_filter(h, 6 / GRID) - 3), 5 / GRID); split = S_(2.5, 6., wide - h); h = np.maximum(h, wide - 6.5)   # (between the two halves a cleft without a floor: closed, and dark)
     h = ndimage.gaussian_filter(h, .55 / GRID); P = lift(U, V, h); cx = J['x0'] + np.arange(len(J['crown'])) * J['dx']; dy = np.interp(P[..., 0], cx, J['crown']) - P[..., 1]; line = np.argmin(abs(x)); d0 = np.interp(U, x, dy[line]); w_ = np.exp(-(V / 3.5) ** 2) * S_(6.6, 4.6, abs(U)); say('the wall edge against the skin', np.abs(d0[line][abs(x) < 5]).max().round(3), 'mm'); h += w_ * np.clip(d0, -1.2, 1.2)
-    g = np.clip(-H.at(H.hull, to_g(lift(U, V, h).reshape(-1, 3))) / SAG, 0, 1).reshape(U.shape); return x, h, ndimage.gaussian_filter(g, .6)
+    P = lift(U, V, h).reshape(-1, 3); g = np.clip(-H.at(H.hull, to_g(P)) / SAG, 0, 1).reshape(U.shape); q = ~ours.ravel(); g[~ours] = k['r_groove'][cKDTree(to_s(k['r_pos'])).query(P[q])[1]]; g = np.maximum(g, split); return x, h, ndimage.gaussian_filter(g, .6)
 def on(a, u, v): x = ground()[0]; return ndimage.map_coordinates(a, np.stack([(v - x[0]) / GRID, (u - x[0]) / GRID]), order=3, mode='nearest')
-def crown():
-    """how far a place of the crown lies from the grooves round it (millimetres), and how deep in a groove"""
-    x, h, g = ground(); n = 256; q = ((np.arange(n) + .5) / n - .5) * MASKW; U, V = np.meshgrid(q, q); G = on(g, U, V); lab, _ = ndimage.label(G < .42); me = lab == lab[n // 2, n // 2]; me = ndimage.binary_opening(me, iterations=4) & me; lab, _ = ndimage.label(me); me = lab == lab[n // 2, n // 2]; sd = ndimage.distance_transform_edt(me) * MASKW / n; say('the crown', me.sum() * (MASKW / n) ** 2, 'mm2; from the cut to its sides', sd[n // 2, n // 2].round(1)); return sd, np.clip(G, 0, 1)
 def fine_end(q, r, L): return .38 + .62 * S_(0, min(26 * r, .7 * L), q)   # (a vessel's last stretch thins out: it goes down into the brain)
 def flat_tree(rgn, step, gap, roots, tip, most, seed, power=2.6, wild=.7):
     """finer vessels in the chart's own plane: from the ones already there into the field between them"""
@@ -146,16 +146,18 @@ def flat_tree(rgn, step, gap, roots, tip, most, seed, power=2.6, wild=.7):
         if len(L) > 3 and np.all(np.diff(L) > 1e-7): z = CubicSpline(L, z)(s_)
         else: z = np.stack([np.interp(s_, L, z[:, i_]) for i_ in (0, 1)], 1)
         e = np.c_[z, np.zeros(len(z))]; z = z + step * .40 * np.stack([nz.fbm(e + 9, .45 / step, 2), nz.fbm(e + 77, .45 / step, 2)], 1) * np.minimum(1, np.minimum(s_, L[-1] - s_) / (step * 3))[:, None]; out.append(np.c_[z, np.interp(s_, L, rr) * fine_end(L[-1] - s_, rr[-1], L[-1])])
-    say('  finer vessels', len(out), 'of', gap, 'mm'); T = np.concatenate(out); T[:, 2] *= .12 + .88 * S_(.50, .30, np.hypot(T[:, 0] - u0, T[:, 1] - v0) / w) if w < 60 else 1.; return T   # (thinner towards the picture's rim: no patch shows in the coarser one)
+    say('  finer vessels', len(out), 'of', gap, 'mm'); T = np.concatenate(out); T[:, 2] *= .12 + .88 * S_(.50, .30, np.hypot(T[:, 0] - u0, T[:, 1] - v0) / w) if w < 100 else 1.; return T   # (thinner towards the picture's rim: no patch shows in the coarser one)
 @functools.lru_cache(None)
 def pial():
     """every vessel of the skin: rows of u, v, radius; arteries and veins, first the great ones, then what is grown for each picture"""
     k = np.load(os.path.join(WORK, '..', 'share', 'skin.npz')); o = []
     for n in ('art', 'vein'):
-        P = to_s(k[f'l_{n}_P']); R = k[f'l_{n}_R']; off = k[f'l_{n}_off']; T = []
-        for a, b in zip(off[:-1], off[1:]): u, v, _ = lay(P[a:b]); L = np.r_[0, np.cumsum(np.hypot(np.diff(u), np.diff(v)))]; m = max(b - a, int(L[-1] / max(.06, .3 * R[a:b].min()))); t = np.linspace(0, L[-1], m); T.append(np.stack([np.interp(t, L, u), np.interp(t, L, v), np.interp(t, L, R[a:b]) * fine_end(L[-1] - t, R[b - 1], L[-1])], 1))
-        T = np.concatenate(T); o.append(T[(abs(T[:, 0]) < 56) & (abs(T[:, 1]) < 56)])
-    a, v = o; more = {}; ex = lambda T, p, s: np.concatenate([T, p]); P, Q, R = [(PL[k][0], PL[k][1], PL[k][2] * 1.06) for k in 'PQR']; more['P'] = (a, v)
+        T = []
+        for s in 'lr':
+            P = to_s(k[f'{s}_{n}_P']); R = k[f'{s}_{n}_R']; off = k[f'{s}_{n}_off']
+            for a, b in zip(off[:-1], off[1:]): u, v, w = lay(P[a:b]); L = np.r_[0, np.cumsum(np.hypot(np.diff(u), np.diff(v)))]; m = max(b - a, int(L[-1] / max(.02, .25 * R[a:b].min()))); t = np.linspace(0, L[-1], m); T.append(np.stack([np.interp(t, L, u), np.interp(t, L, v), (VK if n == 'vein' else AK) * np.interp(t, L, R[a:b]) * fine_end(L[-1] - t, R[b - 1], L[-1]), np.interp(t, L, w)], 1))
+        T = np.concatenate(T); T = T[(abs(T[:, 0]) < 92) & (abs(T[:, 1]) < 92)]; o.append(T[T[:, 3] > on(ground()[1], T[:, 0], T[:, 1]) - 1.8][:, :3])   # (none of those that run down between the halves)
+    a, v = o; more = {}; ex = lambda T, p, s: np.concatenate([T, p]); P, Q, R = [(PL[k][0], PL[k][1], PL[k][2] * 1.06) for k in 'PQR']; more['O'] = (a, v)
     a1 = ex(a, flat_tree(P, .42, 1.9, a, .034, .09, 3), 0); v1 = ex(v, flat_tree(P, .5, 3.0, v, .05, .14, 4), 0); more['P'] = (a1, v1)
     a2 = ex(a1, flat_tree(Q, .13, .62, a1, .013, .035, 5), 0); v2 = ex(v1, flat_tree(Q, .16, .95, v1, .019, .05, 6), 0); more['Q'] = (a2, v2)
     a3 = ex(a2, flat_tree(R, .042, .17, a2, .0045, .012, 7), 0); v3 = ex(v2, flat_tree(R, .05, .28, v2, .006, .017, 8), 0); more['R'] = (a3, v3); return more
@@ -168,28 +170,47 @@ def stamp(T, u, v, px):
         t = cKDTree(T[k, :2]); r = T[k, 2]; far = b * 2.4 + px * 2
         for c in range(0, len(q), 1 << 20): d, i = t.query(q[c:c + (1 << 20)], distance_upper_bound=far); ok = np.isfinite(d); j = np.where(ok)[0]; e = d[ok] - r[i[ok]]; z = np.clip(1 - (d[ok] / np.maximum(r[i[ok]], px * .6)) ** 2, 0, 1); j += c; w = z * r[i[ok]] >= inside[j] * rad[j]; g = j[w]; inside[g] = z[w]; rad[g] = r[i[ok]][w]; edge[j] = np.minimum(edge[j], e / r[i[ok]])
     return inside.reshape(shape), rad.reshape(shape), edge.reshape(shape)
-VEIN, ART = lin('#41202e'), lin('#8e1f18')
+# The whole brain (organs_brain.py) wears a picture of its own; ours is painted by the same rule on the same places, so that the one passes into the other: its noises, its colours, its radii.
+AK, VK = .82, 1.35; BODY = dict(art=.26, vein=.40)
+@functools.lru_cache(None)
+def shade():
+    """how open each place lies, how much of the key light reaches it, and how much comes through: as the whole brain has it"""
+    x, h, _ = ground(); q = slice(0, None, 2); U, V = np.meshgrid(x[q], x[q]); P = lift(U, V, h[q, q]); n = len(U); i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1), indexing='ij'); a = (i * n + j).ravel(); m = Mesh(to_g(P.reshape(-1, 3)), np.concatenate([np.stack([a, a + n, a + 1], 1), np.stack([a + 1, a + n, a + n + 1], 1)])); m.pos = m.pos.astype(F); m.normals()
+    if ((m.nrm * (m.pos - to_g(CEN[None]))).sum(1)).mean() < 0: m.idx = m.idx[:, ::-1].copy(); m.normals()
+    bake(m, Scene([m]), np.array([-.30, .80, .52]), rays=96, reach=22, soft=.2, thick=2.5, eps=.12, key_rays=16)
+    for k in ('ao', 'key', 'thin'): even(m, k, 2)
+    say('  shade: open', np.percentile(m.at['ao'], [5, 50, 95]).round(2), 'key', np.percentile(m.at['key'], [5, 50, 95]).round(2)); return x[q], [m.at[k].reshape(n, n) for k in ('ao', 'key', 'thin')]
+def mask():
+    n = 512; q = ((np.arange(n) + .5) / n - .5) * MASKW; x, A = shade(); g = x[1] - x[0]; u, v = np.meshgrid(q, q); return np.stack([np.clip(ndimage.map_coordinates(a, np.stack([(v - x[0]) / g, (u - x[0]) / g]), order=1, mode='nearest'), 0, 1) for a in A], -1)
 def paint(k, px):
-    u0, v0, w = PL[k]; q = ((np.arange(px) + .5) / px - .5) * w; U, V = np.meshgrid(q + u0, q + v0); x, h0, g0 = ground(); h = on(h0, U, V); g = np.clip(on(g0, U, V), 0, 1).astype(F); A, B = pial()[k]; s = w / px; P3 = np.stack([U, V, 0 * U], -1).reshape(-1, 3); nz = Noise(41); fb = lambda f, n=3, o=0.: nz.fbm(P3 + o, f, n).reshape(U.shape).astype(F)
+    u0, v0, w = PL[k]; q = ((np.arange(px) + .5) / px - .5) * w; U, V = np.meshgrid(q + u0, q + v0); x, h0, g0 = ground(); h = on(h0, U, V); g = np.clip(on(g0, U, V), 0, 1).astype(F); A, B = pial()[k]; s = w / px; G3 = to_g(lift(U, V, h).reshape(-1, 3)).astype(F); nz = Noise(41); P3 = np.stack([U, V, 0 * U], -1).reshape(-1, 3); fb = lambda f, n=3, o=0.: nz.fbm(P3 + o, f, n).reshape(U.shape).astype(F); gb = lambda sd, f, n: Noise(sd).fbm(G3, f, n).reshape(U.shape).astype(F)
     ia, ra, ea = stamp(A, U, V, s); ib, rb, eb = stamp(B, U, V, s); say(k, 'vessels laid')
-    # the pia: rose beige, never even; a blush where the finest vessels are too fine to see; the grooves deeper, under the thin milky skin that bridges them
-    base = lin('#cf9d86') * (1 + .13 * fb(.16, 3))[..., None] * (1 + .07 * fb(1.7, 3, 9.))[..., None]; bl = np.clip(.42 + .55 * fb(.35, 3, 31.) + .25 * fb(2.3, 2, 5.), 0, 1)[..., None]; c = base * (1 - .30 * bl) + lin('#b04f45') * .30 * bl; deep = lin('#7c4647') * (1 + .2 * fb(.5, 3, 17.))[..., None]; t = S_(.12, .85, g)[..., None]; c = c * (1 - .82 * t) + deep * .82 * t; milk = np.clip(.10 + .5 * t[..., 0] * (.5 + .5 * fb(.8, 3, 53.)), 0, .5)[..., None]
-    for ins, r, e, col, dark in ((ib, rb, eb, VEIN, .42), (ia, ra, ea, ART, .40)):
-        halo = (np.exp(-np.clip(e, 0, 9) * 1.7) * dark * np.clip(r_of(e, r, s), 0, 1))[..., None]; c = c * (1 - halo); cov = np.clip(ins * 3.2, 0, 1) * np.clip(r * 2 / s, .12, 1); q_ = (col * (.72 + .55 * np.sqrt(ins))[..., None] * (1 + .25 * fb(1.1, 2, 70.))[..., None]); thin = np.clip(1 - r / .12, 0, 1)[..., None] * .45; q_ = q_ * (1 - thin) + c * lin('#d98a78') / lin('#cf9d86') * thin; c = c * (1 - cov[..., None]) + q_ * cov[..., None]
-    c = c * (1 - .28 * milk) + lin('#b79a97') * .28 * milk
-    rel = np.maximum(ia * 0 + np.sqrt(ia) * ra * 1.05, np.sqrt(ib) * rb * .85) * (1 - .35 * g); mic = .010 * fb(1.1, 3, 90.) + (.0016 * fb(7., 2, 95.) if k != 'P' else 0) + (.0005 * fb(26., 2, 99.) if k == 'R' else 0); H_ = h + rel + mic; Q = lift(U, V, H_); du = np.gradient(Q, axis=1); dv = np.gradient(Q, axis=0); n = np.cross(dv, du); n = norm(n); n = n * np.sign(n[..., 1:2] + 1e-9)
+    mix = lambda a, b, t: a * (1 - np.clip(t, 0, 1)[..., None]) + b * np.clip(t, 0, 1)[..., None]; L = lambda c: lin(c)[None, None]; deep = g * 2.1; fine = gb(8, .30, 3); near = k in 'QR'
+    c = mix(L('#c79f8d'), L('#dcc0ae'), .5 + .9 * gb(5, .035, 3)); c = mix(c, L('#b5665a'), .12 + .50 * gb(8, .06, 3) - .25 * deep); c = c * (1 + .10 * fine)[..., None]
+    if k != 'O': c = c * (1 + .06 * fb(1.7, 3, 9.) + (.05 * fb(6., 2, 29.) if near else 0))[..., None]; c = mix(c, L('#b5665a'), .16 * np.clip(.4 + fb(.9, 3, 31.) + .5 * fb(3.3, 2, 5.), 0, 1))   # (a blush where the finest vessels are too fine to see)
+    t = S_(.25, 1.9, deep); c = mix(c, mix(L('#8a5a56'), L('#62464e'), S_(.7, 1.9, deep)), .92 * t); milk = S_(-.05, .55, gb(5, .05, 2) + .35 * np.exp(-(np.abs(G3[:, 0].reshape(U.shape)) / 16) ** 2)) * S_(.15, .7, deep); c = mix(c, L('#c4aea6'), .42 * milk)
+    rel = 0
+    for ins, r, e, col, thin, dark, big in ((ib, rb, eb, '#4a1f2c', '#94565a', .38, BODY['vein']), (ia, ra, ea, '#a3241c', '#a8564a', .30, BODY['art'])):
+        d = 1 + np.clip(e, -1, 9); body = S_(big * .8, big * 1.1, r); on_ = np.where(r > 0, 1., 0.); halo = np.exp(-(d * r / (1.7 * r + np.minimum(.25, 2.5 * r) + 1e-6)) ** 2) * on_; c = c * (1 - dark * halo * (.32 + .93 * body))[..., None]
+        cov = np.clip(ins * 3.2, 0, 1) * np.clip(r * 2 / s, .12, 1); full = np.clip(.35 + 1.6 * r + (.35 * S_(.5, 3., r / s) if k != 'O' else 0), 0, .92); c = mix(c, mix(L(thin), L(col), S_(.08, .40, r)) * (.80 + .30 * np.sqrt(ins))[..., None], cov * (full * (1 - body) + body)); rel = np.maximum(rel, np.sqrt(ins) * r * .74 + .30 * r * np.clip(ins * 6, 0, 1) * body)
+    mic = .035 * fine + .016 * gb(9, .85, 2) + (.006 * fb(2.6, 2, 90.) if k != 'O' else 0) + (.0016 * fb(7., 2, 95.) if near else 0) + (.0005 * fb(26., 2, 99.) if k == 'R' else 0); H_ = h + rel + mic; Q = lift(U, V, H_); du = np.gradient(Q, axis=1); dv = np.gradient(Q, axis=0); n = np.cross(dv, du); n = norm(n); n = n * np.sign(n[..., 1:2] + 1e-9)
     return np.clip(c, 0, 1).astype(F), n.astype(F), H_.astype(F)
 def r_of(e, r, s): return np.where(e < 8, 1., 0.)
 def pack(px, npx, name='br_fold'):
-    import io; im = {}; arr = {}; meta = dict(r0=R0, maskW=MASKW, sd=SDMAX, edge=EDGE, plates=[]); web = lambda a, q: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, quality=q), b.getvalue())[1])(io.BytesIO()); D = {k: paint(k, px) for k in 'RQP'}; small = lambda a, n: np.stack([np.asarray(Image.fromarray(a[..., i]).resize((n, n), Image.BOX)) for i in range(a.shape[-1])], -1) if a.ndim == 3 else np.asarray(Image.fromarray(a).resize((n, n), Image.BOX))
-    # the finer picture lies in the coarser, and the coarser takes its tone, so that nothing changes where one passes into the other
-    for a, b in (('Q', 'R'), ('P', 'Q')):
-        (u0, v0, w0), (u1, v1, w1) = PL[a], PL[b]; n = int(round(px * w1 / w0)); i = int(round((v1 - v0 - w1 / 2 + w0 / 2) / w0 * px)); j = int(round((u1 - u0 - w1 / 2 + w0 / 2) / w0 * px)); e = np.abs((np.arange(n) + .5) / n - .5) * 2; m = (S_(1., .8, (e[None] ** 4 + e[:, None] ** 4) ** .25))[..., None].astype(F); z = (slice(i, i + n), slice(j, j + n)); C = small(D[b][0], n); D[a][0][:] *= np.clip(C.mean((0, 1)) / D[a][0][z].mean((0, 1)), .7, 1.3); D[a][0][z] = D[a][0][z] * (1 - m) + C * m; D[a][1][z] = norm(D[a][1][z] * (1 - m) + small(D[b][1], n) * m); D[a][2][z] = D[a][2][z] * (1 - m[..., 0]) + small(D[b][2], n) * m[..., 0]
-    for k in 'PQR':
-        c, n, h = D[k]; im['c' + k] = web((np.sqrt(np.clip(c, 0, 1)) * 255 + .5).astype(np.uint8), 82); n = norm(small(n, npx)); lo, hi = float(h.min()), float(h.max()); h = small(h, 256); lev = [h]
+    import io; im = {}; arr = {}; meta = dict(r0=R0, maskW=MASKW, edge=EDGE, x0=J['x0'], dx=J['dx'], crown=[round(float(q), 4) for q in J['crown']], plates=[]); web = lambda a, q: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, quality=q), b.getvalue())[1])(io.BytesIO()); D = {k: paint(k, px) for k in 'RQPO'}; small = lambda a, n: np.stack([np.asarray(Image.fromarray(a[..., i]).resize((n, n), Image.BOX)) for i in range(a.shape[-1])], -1) if a.ndim == 3 else np.asarray(Image.fromarray(a).resize((n, n), Image.BOX))
+    # the finer picture takes the coarser one's tone and lies in it, so that nothing changes where one passes into the other
+    def where(a, b): (u0, v0, w0), (u1, v1, w1) = PL[a], PL[b]; n = int(round(px * w1 / w0)); i = int(round((v1 - v0 - w1 / 2 + w0 / 2) / w0 * px)); j = int(round((u1 - u0 - w1 / 2 + w0 / 2) / w0 * px)); return n, (slice(i, i + n), slice(j, j + n))
+    for a, b in ('OP', 'PQ', 'QR'): n, z = where(a, b); D[b][0][:] *= np.clip(D[a][0][z].mean((0, 1)) / D[b][0].mean((0, 1)), .7, 1.4)
+    for a, b in ('QR', 'PQ', 'OP'): n, z = where(a, b); e = np.abs((np.arange(n) + .5) / n - .5) * 2; m = (S_(1., .8, (e[None] ** 4 + e[:, None] ** 4) ** .25))[..., None].astype(F); D[a][0][z] = D[a][0][z] * (1 - m) + small(D[b][0], n) * m; D[a][1][z] = norm(D[a][1][z] * (1 - m) + small(D[b][1], n) * m); D[a][2][z] = D[a][2][z] * (1 - m[..., 0]) + small(D[b][2], n) * m[..., 0]
+    for k in 'OPQR':
+        c, n, h = D[k]; im['c' + k] = web((np.sqrt(np.clip(c, 0, 1)) * 255 + .5).astype(np.uint8), 82); n = norm(small(n, npx)); lo, hi = float(h.min()), float(h.max()); h = small(ndimage.gaussian_filter(h, 1.2 * px / 256), 256); lev = [h]
         while len(lev[-1]) > 1: q = lev[-1]; lev.append((q[::2, ::2] + q[1::2, ::2] + q[::2, 1::2] + q[1::2, 1::2]) / 4)
         arr['h' + k] = np.concatenate([q.astype(np.float16).view(np.uint16).ravel() for q in lev]); im['n' + k] = web((np.stack([n[..., 0] * .5 + .5, n[..., 2] * .5 + .5, 0 * n[..., 0] + .5], -1) * 255 + .5).astype(np.uint8), 88); meta['plates'].append(dict(k=k, u=PL[k][0], v=PL[k][1], w=PL[k][2], lo=lo, hi=hi)); Image.fromarray((np.sqrt(np.clip(c, 0, 1)) * 255).astype(np.uint8)).save(os.path.join(os.environ.get('BR_LOOK', '.'), f's{k}.png'))
-    sd, g = crown(); im['mask'] = web((np.stack([np.clip(sd / SDMAX, 0, 1), g, 0 * g], -1) * 255 + .5).astype(np.uint8), 92); film(os.path.join(HERE, '..', '..', 'data', name + '.bin'), arrays=arr, images=im, meta=meta)
+    # the opening in the fold (br_open.py)
+    from br_open import FY, FZ, CX, CZ, FL; O = np.load(os.path.join(WORK, 'open.npz')); half = lambda a: np.asarray(a, np.float16).view(np.uint16).ravel(); pic = lambda a, w, q: web((np.sqrt(np.clip(np.stack([np.asarray(Image.fromarray(a[..., i].astype(F)).resize((w, int(round(w * a.shape[0] / a.shape[1]))), Image.LANCZOS)) for i in range(3)], -1), 0, 1)) * 255 + .5).astype(np.uint8), q); w_ = 1150 if px >= 1000 else 800
+    im['floor'] = pic(O['fl'], w_, 82); im['bank'] = pic(O['bk'], w_, 80); n = O['fn']; n = norm(np.stack([np.asarray(Image.fromarray(n[..., i].astype(F)).resize((w_ // 2, int(round(w_ / 2 * n.shape[0] / n.shape[1]))), Image.BOX)) for i in range(3)], -1)); im['floorn'] = web(((n * .5 + .5) * 255 + .5).astype(np.uint8), 84); arr['tab'] = half(O['tab']); arr['bank'] = np.concatenate([O['bank'], O['bn']], -1).astype(np.float32).ravel(); arr['top'] = np.stack([O['tu'], O['tv'], O['top']], 1).astype(np.float32).ravel(); meta['open'] = dict(y=FY, z=FZ, cx=CX, cz=CZ, fl=list(FL), n=len(O['top']), m=len(O['tt']), tt=[round(float(v), 4) for v in O['tt']])
+    im['hall'] = open(os.path.join(HERE, 'br_hall.webp'), 'rb').read()   # (the hall behind the brain, soft: br_hall.mjs)
+    im['mask'] = web((mask() * 255 + .5).astype(np.uint8), 92); film(os.path.join(HERE, '..', '..', 'data', name + '.bin'), arrays=arr, images=im, meta=meta)
 if __name__ == '__main__':
     if sys.argv[1] == 'grow': grow()
     if sys.argv[1] == 'paint': pack(int(sys.argv[2]), int(sys.argv[3]), *(sys.argv[4:5]))
