@@ -54,7 +54,7 @@ def mucin(seed=4):
         q = Mesh(np.array(P, F), np.array(I), np.zeros((len(P), 3), F)); q.normals(); c = np.array(C, F); q.set(col=lin('#ece2e8') * c[:, None]); q.at = {'col': q.at['col'].astype(F), 'ao': np.clip(c, 0, 1), 'key': np.ones(len(c), F), 'rough': np.full(len(c), .5, F), 'thin': np.zeros(len(c), F)}; out.append(q); say('   mucin', q.tris)
     return out
 if __name__ == '__main__':
-    X, R, pk = hook(); say('hook', X.min(0).round(1), X.max(0).round(1)); H = body(X, R, np.ones(len(X)), red, (840, 320, 150, 60, 20)); X, R, w, si = scissors(); say('scissors', X.min(0).round(1), X.max(0).round(1)); S = body(X, R, w, amber, (840, 360, 130)); A = stand(); Mu = mucin()
+    X, R, pk = hook(); say('hook', X.min(0).round(1), X.max(0).round(1)); H = body(X, R, np.ones(len(X)), red, (740, 270, 150, 60, 20)); X, R, w, si = scissors(); say('scissors', X.min(0).round(1), X.max(0).round(1)); S = body(X, R, w, amber, (740, 320, 130)); A = stand(); Mu = mucin()
     film(data_file(__file__, 'mol_flu'), meshes={'ha': H[:4], 'hafar': [H[4]], 'na': S, 'mucin': Mu}, arrays={'spikes': A}, meta={'pockets': pk, 'sites': si, 'axes': AX.tolist(), 'from': 'PDB 3LZG, 4B7R (CC0)'}); say('done')
     if 'look' in sys.argv:
         T = [m.moved(np.eye(3), (14 * i, 0, 0)) for i, m in enumerate(H + S)] + [m.moved(Rot.from_euler('z', -90, degrees=True).as_matrix(), (0 + 0 * i, -5 - 7 * i, 0)) for i, m in enumerate(Mu)]; picture(os.path.join(os.environ.get('MOL_LOOK', WORK), 'flu_lods.jpg'), T, (49, 3, 75), at=(49, 3, 0), fov=40, size=(1600, 700), ss=2)

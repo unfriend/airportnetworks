@@ -81,8 +81,8 @@ const LIVER = yield* (function* () {
     for (const k in NETS) if (lies[k]) lies[k].matrixWorldNeedsUpdate = true; light(N);
   }
   // the end of the way, from inside the nucleus on: ours (sets/mol_gene.js), in place of that story's thread, its helix and what stood round them. It hangs in the view itself, not in the turned root: level
-  // before a headset's wearer (and a little to the right there, SIDE, clear of the text), on a page tipped towards you, less and less, till you look on it from as high as there
-  const GENE = { mol_nuc: molNucSet, mol_fibre: molFibreSet, mol_gene: molGeneSet }, FROM_G = { mol_nuc: -5.4, mol_fibre: -6.2, mol_gene: -6.7 }, SIDE = .5, qg = new THREE.Quaternion(), pg = new THREE.Vector3();
+  // before a headset's wearer (and a little to the right there, SIDE, between the text and the scale), on a page tipped towards you, less and less, till you look on it from as high as there
+  const GENE = { mol_nuc: molNucSet, mol_fibre: molFibreSet, mol_gene: molGeneSet }, FROM_G = { mol_nuc: -5.4, mol_fibre: -6.2, mol_gene: -6.7 }, SIDE = .22, qg = new THREE.Quaternion(), pg = new THREE.Vector3();
   for (const k in GENE) { PARTS.push(k); S[k] = {}; on[k] = 0; um[k] = new THREE.Group(); um[k].matrixAutoUpdate = false; root.add(um[k]); give[k] = { prep: ms => GENE[k].prep(ms), bits: function* () { const s = yield* GENE[k].bits(K, Object.assign(hung(k, 1e-9), { xr: () => xrNow, turn: qg, eye: v => v.set(0, 0, xrNow ? 2.8 : 3.6).applyMatrix4(M.copy(lies[k].matrix).invert()) })); um[k].add(s.group); up[k] = s; return s; } }; }
   let xrNow = false;
   function gene(V) {
