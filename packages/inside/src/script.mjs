@@ -11,7 +11,7 @@ export default {
         lede @ begin+.3 = A woman and a man, and everything inside them at its true size
         two @ begin+.8 = Choose an organ and go in, down to a single molecule. Or go out, to the whole Earth.
         go @ begin+1.8 = Start
-        credits @ begin+2 = Made from open data. Whose it is stands behind the button Sources, on every card.
+        credits @ begin+2 = Made from open data. The Sources button on every card says whose.
       `,
       on: { begin: [[0, 'view', 'trip.default']], go: [[4, 'mark', 'rest', 'all is said']] }, tail: 7,
     },
