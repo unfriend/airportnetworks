@@ -2214,7 +2214,7 @@ netSmallSet.bits=function*(K,o){
  for(let o1=first>=0?-1:0;o1<n;o1++){
  const i=o1<0?first:order[o1];if(o1>=0&&i===first)continue;const l=light(i),pref=SAW[9*i]<axis?-1:1;want[i]=0;if(free)side[i]=pref;if(l<.2)continue;
  const hold=rank(i)<99&&light===named? .7:1;if(!free){if(fits(i,side[i],h,false,hold))want[i]=l;}
- else{let best=null,least=1e9;for(const[s,t]of[[pref,1],[-pref,1],[2,1],[-2,1],...(hold<1?[[pref,.7],[-pref,.7],[2,.7],[-2,.7]]:[])])if(fits(i,s,h,false,t)){const c=runs()+(t<1?1.5:0)+(s===pref?0:.5);laid--;if(c<least){least=c;best=[s,t];}if(!c)break;}if(best&&(least<4||o1<0)){fits(i,best[0],h,false,best[1]);side[i]=best[0];want[i]=l;}}
+ else{let best=null,least=1e9;for(const[s,t]of[[pref,1],[-pref,1],[2,1],[-2,1],...(hold<1?[[pref,.7],[-pref,.7],[2,.7],[-2,.7]]:[])])if(fits(i,s,h,false,t)){const c=runs()+(t<1?1.5:0)+(s===pref?0:.5);laid--;if(c<least){least=c;best=[s,t];}if(!c)break;}if(best&&(least<(rank(i)<2||WAY.includes(i)?99:5)||o1<0)){fits(i,best[0],h,false,best[1]);side[i]=best[0];want[i]=l;}}
  if(!want[i]&&o1<0&&fits(i,side[i],h,true))want[i]=l;
  }
  }
