@@ -20,10 +20,10 @@
     stops: { cut: -1.75, bundle: -2.55, fibre: -3.5, inside: -4.6, rod: -6.12, motors: -6.75, motor: -7.97, 'nerve/nerve': -4.9, 'nerve/channel': -7.75 },
     // (names on the things themselves: sets/tags.js; at the motor the heart's way has the place, whose set is the same)
     tags: {
-      cut: [['', [.06, .24, .05], 'bundle', 1, .3], ['', [-.71, -.06, 0], 'fat', 1, -.5]],
-      bundle: [['', [0, .02, .1], 'fibres', 1, .40], ['', [.22, -.62, .1], 'sleeve', 1, -.12]],
-      fibre: [['', [.80, -.05, .05], 'fibre', 1, .25], ['', [.06, -.72, .05], 'vessel', 1, .1]],
-      inside: [['', [-.15, .54, 0], 'nucleus', 1, .25], ['', [-.06, -.28, 0], 'rods', 1, -.25]],
+      cut: [['', [.61, .196, .05], 'bundle', 1, .36], ['', [.347, -.237, 0], 'fat', 1, -.5]],
+      bundle: [['', [.347, .306, .1], 'fibres', 1, .40], ['', [.28, -.86, .1], 'sleeve', 1, .12]],
+      fibre: [['', [.41, .07, .05], 'fibre', 1, .25], ['', [.498, -.62, .05], 'vessel', 1, .1]],
+      inside: [['', [.34, .515, 0], 'nucleus', 1, .25], ['', [.55, -.41, 0], 'rods', 1, -.25]],
       rod: [['mu_rods', spot(1290, -200, 40), 'disc', 1, .16], ['mu_rods', spot(400, -200, 20), 'thick', 1, .1], ['mu_rods', spot(-1000, -240, 20), 'thin', 1, -.1], ['mu_rods', spot(0, -330, 10), 'middle', 1, .06]],
       motors: [['mu_rods', spot(-340, -14, 8), 'motor', 1, -.2], ['mu_rods', spot(-235, 0, 4), 'thin', 1, .22], ['mu_rods', spot(-270, -27, 11), 'thick', 1, .05]],
       motor: [['mu_motor', WAYS.heart.tags.motor[0][1], 'motor', 1, -.2], ['mu_rods', spot(-290, 0, 4), 'thin', -1, -.12], ['mu_rods', spot(-275.8, 6.3, 1), 'swing', 1, .62]],

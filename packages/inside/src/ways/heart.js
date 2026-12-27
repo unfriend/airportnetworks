@@ -17,9 +17,9 @@
     marks: [['heart', .12], ['heartcell', 1.1e-4], ['sarcomere', 2.2e-6], ['motor', 1.9e-8]],
     // (names on the things themselves, in the picture as it stands at the stop: sets/tags.js)
     tags: {
-      wall: [['', [.449, .770, .019], 'fat', 1], ['', [.960, .470, -.283], 'vessel', 1, -.12], ['', [-.067, -.5, -.119], 'muscle', 1, -.14]],
-      net: [['', [-.01, .01, .03], 'one', 1, .2]],
-      cell: [['', [.125, .372, .126], 'vessel', 1, .19], ['', [.098, .098, -.029], 'powers', 1, -.3]],
+      wall: [['', [.449, .770, .019], 'fat', 1], ['', [-.347, .45, .02], 'vessel', 1, .30], ['', [.065, -.29, -.15], 'muscle', -1, -.24]],
+      net: [['', [.55, .035, .03], 'one', 1, .22]],
+      cell: [['', [.275, .26, .126], 'vessel', 1, .26], ['', [.275, -.20, -.029], 'powers', 1, -.34]],
       rod: [['ht_rods', on(1090, 250, 40), 'disc', 1, .30], ['ht_rods', on(260, 60, 20), 'thick', 1, .62], ['ht_rods', on(-930, -210, 20), 'thin', 1, -.42], ['ht_rods', on(0, -330, 10), 'middle', 1, -.36]],
       motors: [['ht_rods', on(-215, -14, 8), 'motor', 1, -.34], ['ht_rods', on(-250, 0, 4), 'thin', 1, .42], ['ht_rods', on(-345, 27, 11), 'thick', 1, .30]],
       motor: [['ht_motor', motorAt, 'motor', -1, -.2], ['ht_rods', on(-268, 0, 4), 'thin', 1, -.55], ['ht_rods', on(-275.8, 6.3, 1), 'swing', 1, .34]],
