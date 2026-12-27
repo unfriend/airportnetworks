@@ -120,7 +120,9 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
 - **2026-12-26 22:45 UTC** **Six fresh critics judge the full body explorer's first draft: 5 of 10 each; the second pass has begun** (plan row FB: what they praise and fault). Their worst fault outdoors, Vienna as a brown stain from 20 km, is
-  mended and seen in the Quest 3. First rides no longer halt for 0.2 s: the graphics programs are made one by one while one stands in the hall (liver 148 of 649 missed before, 23 of 957 now, the longest 206 and 29 ms).
+  mended and seen in the Quest 3. First rides run nearly clean on the way itself; the graphics programs are made one by one while one stands
+  in the hall, where the picture still sticks for up to 0.22 s (a fresh copy, all parts joined, 23:16 UTC: brain 12 of 976 missed, liver 86 of 890, heart 64 of 890, nose 26 of 969). The push checks ran out of time twice: two of our tests
+  open a browser and were not listed as such (they are now), and nine builders share the processors.
 - **2026-12-26 22:35 UTC** **Every way of the full body explorer photographed step by step in a Quest 3; a fault only the headset has is mended** (plan row FB; headset runs part 160). The smaller copies of array pictures were empty on
   the headset: the nucleus was a black hole, far walls were flat. Mended, and the rule is in `docs/agents/stories.md`. Joined: the finished arrivals hall, both opened bodies made anew, the opened head, the evening sky over Vienna, the networks'
   names, the brain's own cards. 71 of 75 places hold 90; first rides into liver, heart and brain still halt (up to 206 ms).

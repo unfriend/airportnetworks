@@ -68,7 +68,7 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
   const pi = silk(PICK * 2, U2, { lit: 1, order: 46.5 }); pi.name = 'net-chosen'; pi.visible = false; pi.geometry.instanceCount = 0;
   yield true;
   // the chosen one's name and its best known partners', beside them
-  const say = NETKIT.names(set, 16, U2, { ride: RIDE, high: .054, move: `r *= uBig; { vec2 mc = nmMid(iAux.zw); ${ride('P', 'mc')} }` });
+  const say = NETKIT.names(set, 16, U2, { ride: RIDE, move: `r *= uBig; { vec2 mc = nmMid(iAux.zw); ${ride('P', 'mc')} }` });
   L.g.add(th, pi, pe, say); let was = '', grow = 0, tint = 0, kept = 0;
   function choose(sel) {
     if (sel === was) return; was = sel; const i = /^map:/.test(sel) ? D.find(sel.slice(4)) : -1, flu = sel === 'flu'; tint = flu ? .7 : 0; kept = i >= 0 || flu ? 1 : 0; uMain.value.w = 0; pi.visible = say.visible = false;
@@ -77,12 +77,19 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
       const c = V(i), put = [[...c]], L1 = [[D.name(i), c, size(i) * 2.6, 1, 1, ...mid(i)]], up = UP[1] ? 2 : 1; for (const [j] of D.partners(i, 12).some) { const p = V(j); if (put.some(o => Math.abs(o[up] - p[up]) < .5 && Math.abs(o[0] - p[0]) < 1.9)) continue; put.push(p); L1.push([D.name(j), p, size(j) * 1.5, p[0] < c[0] ? -1 : 1, .8, ...mid(j)]); } say.say(L1); }
     else if (flu) NETKIT.choose(U, pe, th, k => D.held[k], k => { const l = D.drawn[k >> 1]; return D.held[D.a[l]] || D.held[D.b[l]]; });
   }
+  // while nobody is chosen, five of the best known in sight have their names: well apart, near the middle of what one looks at; looked for anew once the view has come to rest somewhere else
+  const best = [...Array(n).keys()].sort((i, j) => D.G.deg[j] - D.G.deg[i]).slice(0, 260), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), HUBS = 5; let hubs = [], from = 9, rest = 0; yield true;
+  function hubsNow(lw, dt) {
+    rest = Math.abs(lw - hubsNow.at) < 1e-4 ? rest + dt : 0; hubsNow.at = lw; if (rest < .25 || (hubs.length && Math.abs(lw - from) < .06)) return; from = lw; th.updateWorldMatrix(true, false); _m.copy(GL.world.matrixWorld).invert().multiply(th.matrixWorld); const L1 = [], at = [];
+    for (const i of best) { _v.set(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]).applyMatrix4(_m); const d = (TRIP.view.xr ? 2.8 : 3.6) - _v.z; if (d < 1.4 || d > 6.5) continue; const x = _v.x / d, y = _v.y / d; if (Math.abs(x) > .34 || Math.abs(y) > .24 || at.some(q => Math.abs(q[0] - x) < .13 && Math.abs(q[1] - y) < .06)) continue; at.push([x, y]); L1.push([D.name(i), V(i), size(i) * 1.5, x < 0 ? -1 : 1, 1, ...mid(i)]); if (L1.length === HUBS) break; }
+    hubs = L1; say.say(L1);
+  } hubsNow.at = 9;
   yield true; const balls = NETMAP.balls(pos, n, 2.5);
   return Object.assign(set, {
     balls, most: PICK, params: { net_map: 0, net_node: 0, net_link: 0, net_sel: '', net_xr: 0 }, U, pos, pe, th, pi, trip: o.TRIP, world0: o.world,
     update(S, t, dt) {
-      const a = S.net_map || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; const W = Math.pow(10, L.lw + .30) / (o.world.unit || 1); say.uName.x = S.net_xr ? .074 : .054;
-      choose(S.net_sel || ''); const u = U.uNet.value, h = Math.min(.1, dt || .016); u.x = S.net_node; u.y = S.net_link; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); if (kept) uTint.value.w = tint; grow = Math.min(1, grow + h / .7); U2.uNet.value.y = grow; U2.uNet.value.x = u.w * grow; say.uName.z = uMain.value.w * u.w; pi.visible = pi.geometry.instanceCount > 0 && u.w > 0 && uMain.value.w > 0;
+      const a = S.net_map || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; const W = Math.pow(10, L.lw + .30) / (o.world.unit || 1); say.uName.x = NETKIT.degrees(S.net_xr ? 1.3 : .62);
+      choose(S.net_sel || ''); const u = U.uNet.value, h = Math.min(.1, dt || .016); u.x = S.net_node; u.y = S.net_link; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); if (kept) uTint.value.w = tint; grow = Math.min(1, grow + h / .7); U2.uNet.value.y = grow; U2.uNet.value.x = u.w * grow; if (!kept && u.w <= 0) { hubsNow(L.lw, h); say.visible = hubs.length > 0; U2.uNet.value.x = u.x; say.uName.z = a * Math.min(1, rest * 4); } else { from = 9; hubs = []; say.uName.z = uMain.value.w * u.w; } pi.visible = pi.geometry.instanceCount > 0 && u.w > 0 && uMain.value.w > 0;
       // (nearer, things grow on the picture less than the place does)
       uBig.value = Math.pow(W / 14, W > 14 ? .75 : .55); { const x = Math.max(0, Math.min(1, (W - 8) / 12)); uFew.value = x * x * (3 - 2 * x); }   // (from farther the little known are dust and the well joined stars)
       if (o.cell === 'airway') { const x = Math.max(0, Math.min(1, (L.lw + 5.32) / .22)); uAhead.value = 6 * x * x * (3 - 2 * x); }   // (from farther the cell is a picture on its cut face: what lies in it is seen before that)
