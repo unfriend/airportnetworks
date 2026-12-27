@@ -12,4 +12,6 @@ Widths lw -3.2 to -5.35. Thousandths of a millimetre from the fall's end on the 
 
 Drawn: the window torn into the foremost fibre (54 by 22 um, slant .05: `HOLE` in the model), the felt of strands (threads a quarter to a half um thick, in loose small bundles; none over the window or before the nerve's end), where vessels and nuclei lie. The table `ending` in the file's meta says how high the skin stands round the nerve's end (`mu_gap` lays the giver's ending on it).
 
+A fibre's cut end is one skin with its side (`prism(crimp=)`): with a lid of its own the thinning tore that off, and the fibres looked like nails. Each waves a little by itself (.016 mm, .6 mm and more long), as fibres let go of do. Seen from its side a fibre is soft: its clear coat is held down there, or each had a white edge.
+
 Two meshes: `hero`, the fibre with the window (its edge is cut in the pixel: costly, so nothing else is), and `fibres`, all the rest.
