@@ -10,22 +10,47 @@ const TAGS = { want: '', lw: 0, at: [], near(r) { for (const c of TAGS.at) { con
 TAGS.make = function (K, set) {
   const { THREE } = K, MOST = 3, U = NETKIT.uni(), say = NETKIT.names(set, 4, U, { cols: 2, order: 52, lines: 2 * MOST }), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), WHITE = [1, 1, 1]; set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 }; U.uNet.value.set(1, 1, 1, 0);
   let key = '', L = [], on = 0, size = 0;
+  // No name lies on one of our own boards (the panel, its foot, the scale; on a page the card and the scale): its words stand on the other side of their point then, and where there is no room either, or the point itself lies behind a board, it waits.
+  // Seen from the seat, never from a head that moves, and looked at five times a second. SIDE: where each name stands now, SEEN: how much of it is there
+  const RECT = new Float64Array(16), SIDE = [1, 1, 1], WANT = [1, 1, 1], SEEN = [0, 0, 0], _to = [0, 0, 0]; let boards = 0, looked = 0;
+  TAGS.now = { RECT, SIDE, WANT, SEEN, get boards() { return boards; } };   // (for the checks)
+  const flat = (v, xr) => { if (!xr) { v.applyMatrix4(set.group.matrixWorld).project(GL.camera); return v; } const d = Math.max(.05, NETKIT.seat() - v.z); return v.set(v.x / d, v.y / d, 0); };
+  const board = (x0, y0, x1, y1) => { if (boards < 4) RECT.set([x0, y0, x1, y1], 4 * boards++); };
+  function boardsNow(xr) {
+    boards = 0; if (!xr) { for (const id of ['panel', 'ladder']) { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); if (r && r.width > 8 && r.height > 8) board(2 * r.left / innerWidth - 1, 1 - 2 * r.bottom / innerHeight, 2 * r.right / innerWidth - 1, 1 - 2 * r.top / innerHeight); } return; }
+    for (const m of XR.panelMeshes || []) { const g = m.visible && m.geometry.parameters; if (!g || !g.width) continue; m.updateWorldMatrix(true, false); let x0 = 9, y0 = 9, x1 = -9, y1 = -9; for (let i = 0; i < 4; i++) { flat(_p.set((i & 1 ? .5 : -.5) * g.width, (i & 2 ? .5 : -.5) * g.height, 0).applyMatrix4(m.matrixWorld).applyMatrix4(_m), true); x0 = Math.min(x0, _p.x); x1 = Math.max(x1, _p.x); y0 = Math.min(y0, _p.y); y1 = Math.max(y1, _p.y); } board(x0, y0, x1, y1); }
+  }
+  const under = (x0, y0, x1, y1, more) => { for (let i = 0; i < 4 * boards; i += 4) if (x1 > RECT[i] - more && x0 < RECT[i + 2] + more && y1 > RECT[i + 1] - more && y0 < RECT[i + 3] + more) return true; return false; };
+  // (for the names of the body's network too, sets/net_body.js: is there one of a headset's boards in this box, as the seat sees it?)
+  TAGS.board = (x0, y0, x1, y1) => TRIP.view.xr && under(x0, y0, x1, y1, .008); TAGS.look = () => { if (!TRIP.view.xr) return; set.group.updateWorldMatrix(true, false); _m.copy(set.group.matrixWorld).invert(); boardsNow(true); };
+  // where a name stands on that side of its point, and whether its words are clear of the boards there
+  function place(q, c, side, xr, to) {
+    const zt = Math.max(c[2], -.7), away = NETKIT.seat() - zt, f = away / Math.max(.3, NETKIT.seat() - c[2]); to[0] = c[0] * f + side * .20; to[1] = c[1] * f + (q[4] === undefined ? .14 : q[4]); to[2] = zt; const h = say.uName.x * Math.max(.35, Math.min(1.2, away / 3.6)), long = side * (.4 + .47 * T('tag.' + q[2]).length) * h;
+    if (!xr) {
+      // (on a page a name that would run out of the picture comes in as far as it must; nor does it lie under the bar of buttons along the page's top: 62 pixels and half a line)
+      const cam = GL.camera, nx = x => _p.set(x, to[1], to[2]).applyMatrix4(set.group.matrixWorld).project(cam).x, x0 = nx(to[0] + long), k1 = (nx(to[0] + long + .1) - x0) / .1, over = Math.abs(x0) - .95; if (over > 0 && x0 * side > 0 && k1 > 0) to[0] -= side * over / k1;
+      const top = 1 - 2 * 74 / Math.max(300, innerHeight), ny = y => _p.set(to[0], y, to[2]).applyMatrix4(set.group.matrixWorld).project(cam).y, y0 = ny(to[1]), up = (ny(to[1] + .1) - y0) / .1; if (y0 > top && up > 0) to[1] -= (y0 - top) / up;
+    }
+    flat(_p.set(to[0], to[1] - .4 * h, zt), xr); const ax = _p.x, ay = _p.y; flat(_p.set(to[0] + long, to[1] + .4 * h, zt), xr); return !under(Math.min(ax, _p.x), Math.min(ay, _p.y), Math.max(ax, _p.x), Math.max(ay, _p.y), .012);
+  }
   const listOf = k => { const [o, s] = k.split('.'), T1 = WAYS[o] && WAYS[o].tags; return (T1 && T1[s || o]) || []; };
+  const words = () => say.say(L.map((q, i) => [T('tag.' + q[2]), [0, 0, 0], 0, SIDE[i], 1]));
   return (S, dt) => {
     const want = (S.tags_on || 0) > .01 ? TAGS.want : key, h = Math.min(.1, dt || .016); on = Math.max(0, Math.min(1, on + (want === key && (S.tags_on || 0) > .5 ? h / .5 : -h / .3)));
-    if (on <= 0 && want !== key) { key = want; size = TAGS.lw; L = listOf(key).slice(0, MOST); say.say(L.map(q => [T('tag.' + q[2]), [0, 0, 0], 0, q[3], 1])); }
+    if (on <= 0 && want !== key) { key = want; size = TAGS.lw; L = listOf(key).slice(0, MOST); L.forEach((q, i) => { SIDE[i] = WANT[i] = q[3]; SEEN[i] = 0; }); looked = 0; words(); }
     const show = on > 0 && L.length > 0; say.visible = show; TAGS.at.length = 0; if (!show && !L.length) return;
     const xr = TRIP.view.xr, wing = WINGS.on.get(WINGS.PLACE[key.split('.')[0]]), e = on * on * (3 - 2 * on); say.uName.x = NETKIT.degrees(xr ? 1.6 : .74); say.uName.z = e; set.group.updateWorldMatrix(true, false); _m.copy(set.group.matrixWorld).invert(); let shows = false; if (wing) for (const k in wing.up) if (wing.up[k].group.visible) { shows = true; break; }      // (nothing is named in the dark, while the place is still being fetched)
+    const now = performance.now(), look = now - looked > 200; if (look) { looked = now; boardsNow(xr); } let turned = false;
     L.forEach((q, i) => {
       const s = wing && wing.up[q[0]], g = s && s.group; let there = q[0] ? !!g && g.visible : shows;
       if (there && !q[0]) { const k = Math.pow(10, size - TRIP.view.lw); _v.set(k * q[1][0], k * q[1][1], k * q[1][2]); } else if (there) { g.updateWorldMatrix(true, false); if (typeof q[1] === 'function') { const p = q[1](s, _v); there = !!p; if (p) _v.applyMatrix4(_m); } else _v.set(q[1][0], q[1][1], q[1][2]).applyMatrix4(g.matrixWorld).applyMatrix4(_m); }
-      const c = [_v.x, _v.y, _v.z]; let a = there ? e : 0; const side = q[3], zt = Math.max(c[2], -.7), f = (NETKIT.seat() - zt) / Math.max(.3, NETKIT.seat() - c[2]), to = [c[0] * f + side * .20, c[1] * f + (q[4] === undefined ? .14 : q[4]), zt]; if (there) TAGS.at.push(c);
-      // (on a page a name that would run out of the picture comes in as far as it must; a thing outside it has none)
-      if (!xr && there) { const cam = GL.camera, end = side * (.4 + .47 * T('tag.' + q[2]).length) * say.uName.x * Math.max(.35, Math.min(1.2, (NETKIT.seat() - zt) / 3.6)), nx = x => _p.set(x, to[1], to[2]).applyMatrix4(set.group.matrixWorld).project(cam).x, x0 = nx(to[0] + end), k1 = (nx(to[0] + end + .1) - x0) / .1, over = Math.abs(x0) - .95; if (over > 0 && x0 * side > 0 && k1 > 0) to[0] -= side * over / k1; 
-        // (nor does it lie under the bar of buttons along the page's top: 62 pixels and half a line)
-        { const top = 1 - 2 * 74 / Math.max(300, innerHeight), ny = y => _p.set(to[0], y, to[2]).applyMatrix4(set.group.matrixWorld).project(cam).y, y0 = ny(to[1]), up = (ny(to[1] + .1) - y0) / .1; if (y0 > top && up > 0) to[1] -= (y0 - top) / up; _p.set(c[0], c[1], c[2]).applyMatrix4(set.group.matrixWorld).project(cam); if (Math.abs(_p.x) > 1 || _p.y > top + .02) a = 0; } }
+      const c = [_v.x, _v.y, _v.z], f = (NETKIT.seat() - Math.max(c[2], -.7)) / Math.max(.3, NETKIT.seat() - c[2]); if (there) TAGS.at.push(c);
+      if (there && look) { flat(_p.set(c[0], c[1], c[2]), xr); const lost = under(_p.x, _p.y, _p.x, _p.y, -.006) || !xr && (Math.abs(_p.x) > 1 || _p.y > 1.02 - 2 * 74 / Math.max(300, innerHeight)); WANT[i] = lost ? 0 : place(q, c, SIDE[i], xr, _to) ? SIDE[i] : place(q, c, -SIDE[i], xr, _to) ? -SIDE[i] : 0; }
+      SEEN[i] = Math.max(0, Math.min(1, SEEN[i] + (WANT[i] === SIDE[i] ? h / .25 : -h / .2))); if (WANT[i] === -SIDE[i] && SEEN[i] <= 0) { SIDE[i] = WANT[i]; turned = true; }
+      const to = [0, 0, 0], a = there ? e * SEEN[i] : 0; place(q, c, SIDE[i], xr, to);
       say.line(i, c, to, .0025, WHITE, a); say.dot(MOST + i, c, .0115 / Math.min(1, f), WHITE, a); const j = 4 * (say.base + i); say.at.iPos[j] = to[0]; say.at.iPos[j + 1] = to[1]; say.at.iPos[j + 2] = to[2]; say.at.iAux[j + 1] = Math.round(255 * +(there && a > 0));
     });
+    if (turned) words();
     for (let i = L.length; i < MOST; i++) { say.line(i, WHITE, WHITE, .001, WHITE, 0); say.dot(MOST + i, WHITE, .001, WHITE, 0); } say.sent('iPos', 'iAux', 'iTo', 'iCol');
   };
 };

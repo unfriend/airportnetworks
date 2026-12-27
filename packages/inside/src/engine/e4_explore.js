@@ -57,7 +57,9 @@ function nextNow() {
   // (at the place itself, though a little wide of it: what comes after it; from farther off, nearer to it first)
   const F0 = s => s.key !== 'austria' && s.key !== 'figurines', here = L[BODY.stop], close = here && here.lw < at - .35 && F0(here), down = L.find(s => s.lw < at - .06 && F0(s) && (s !== here || close)), up = L.filter(s => s.lw > at + .06 && s.key !== 'austria' && s.key !== 'figurines').pop(), to = s => ({ id: 'next:' + s.key, label: s === here ? T('go.closer') : goName(s), act: () => stopGo(s) }), hall = { id: 'hall', label: T('go.back.hall'), act: () => bodyGo('hall', TREE.home) };
   const back = !up ? null : up.end === 'hall' && o ? hall : { id: 'back', label: T('x.back'), act: () => stopGo(up) };
-  if (!o) return down ? { kind: 'out', main: to(down), side: back || { id: 'straight', label: T('go.straight'), act: () => bodySkip('hall', TREE.home) } } : { kind: 'hall', side: { id: 'earth', label: T('go.earth'), act: () => bodyGo('hall', TREE.TOP) } };
+  // (wherever the two stand whole before one, one chooses an organ: in the hall, a little back from it, and as figurines; there a step into the hall is one button more, and nothing lies behind one)
+  if (!o && at < CARDS[4][0]) return { kind: 'hall', main: down && to(down), side: { id: 'earth', label: T('go.earth'), act: () => bodyGo('hall', TREE.TOP) } };
+  if (!o && down) return { kind: 'out', main: to(down), side: back || { id: 'straight', label: T('go.straight'), act: () => bodySkip('hall', TREE.home) } };
   if (down) return { kind: 'way', main: to(down), side: back };
   const F = !f && !WAYS[o].building ? Object.keys(WAYS[o].forks || {}) : []; if (F.length) { const B = F.map(k => { const e = w + '.' + o + '.' + k, s = stopsOf(e).find(s => s.end === e && s.lw < at - .06); return s && { id: 'next:' + s.key, label: goName(s), act: () => bodyGo(e, s.lw) }; }).filter(Boolean); if (B.length) return { kind: 'way', main: B[0], alt: B[1], side: back }; }
   return { kind: 'end', main: hall, side: back === hall ? null : back };
@@ -69,6 +71,7 @@ function wordsNow() {
   const N = X.net && !NETSHOW.off && !go && NETCARD.words(X.sel); if (N) return { kick, ...N };      // (a network on show, or one of its nodes: sets/net_card.js)
   const k = BODY.card || 'hall', c = 'card.' + k, t = (...K) => { for (const x of K) if (hasT(x)) return T(x); return ''; };
   if (k === 'close') { const x = 'card.close.' + o; return { kick, title: bodyOf(X.who, o), text: t(x + '.text', 'card.close.text'), fact: t(x + '.fact'), is: t(x + '.is', 'card.close.is'), src: t(x + '.src', 'card.close.src') }; }
+  if (k === 'hall' && stopsOf(id)[BODY.stop].key === 'figurines') return { kick: go ? kick : T('stop.figurines'), title: T(c + '.title'), text: T('card.figurines.text'), fact: '', is: T(c + '.is'), src: T(c + '.src') };
   return { kick, title: t(c + '.title', 'stop.' + k) || (WAYS[k] ? bodyOf(X.who, k) : ''), text: t(c + '.text'), fact: t(c + '.fact'), is: t(c + '.is'), src: t(c + '.src') };
 }
 // ---- its rows, each twice: for the page (html, acts) and for the headset (draw: 1,024 wide, a pixel is a 37th of a degree there, so the words are over a degree and a button nearly three)
@@ -132,7 +135,7 @@ const PANES = {
   body: () => {
     if (SHEETS[BODY.sheet]) return SHEETS[BODY.sheet]();
     const N = nextNow(), o = endOf(HAND.end)[1], R = [wordsRow, ...(X.net && !NETSHOW.off && !goingTo() ? NETCARD.more(X.sel, netPress).map(r => (r.words ? says(() => r.words, { px: 32, lh: 44, col: LIGHT }) : buttons(() => r.items.map(b => press(b.id, b.label, b.act, { on: b.on })), { n: r.n, h: r.h || 84, px: 30 }))) : [])];
-    if (N.kind === 'hall') R.push(says(() => T('x.choose'), { px: 40, lh: 54, weight: 700, size: 16 }), buttons(() => [...goes(DEEP5).map(big), press('more', T('x.more'), sheet('more'))], { n: 3, h: 112, px: 40, under: 14 }), buttons(() => [press(N.side.id, N.side.label, N.side.act)], { h: 84, gap: 20 }));
+    if (N.kind === 'hall') R.push(says(() => T('x.choose'), { px: 40, lh: 54, weight: 700, size: 16 }), buttons(() => [...goes(DEEP5).map(big), press('more', T('x.more'), sheet('more'))], { n: 3, h: 112, px: 40, under: 14 }), buttons(() => [N.main, N.side].filter(Boolean).map(b => press(b.id, b.label, b.act)), { h: 84, gap: 20 }));
     else {
       R.push(settle); const B = [N.main, N.alt].filter(Boolean).map(b => ({ ...big(press(b.id, b.label, b.act)), big: N.kind !== 'ride', part: 2 })), S = N.side && press(N.side.id, N.side.label, N.side.act, { part: 1 });
       if (N.alt) R.push(buttons(() => B, { h: 130 }), ...(S ? [buttons(() => [S], { h: 96 })] : [])); else R.push(buttons(() => (S ? [...B, S] : B), { h: 130, gap: 22 }));
@@ -204,16 +207,27 @@ function bodyAim(at) {
   if (best && !HAND.end.startsWith(best)) { HAND.aim(best); X.who = best[0]; }
 }
 
-// on a narrow page the card lies over the foot of the picture and is as high as its words: what a stop is about stands in the middle of what is left free above it (measured four times a second, followed softly)
-const FREE = { at: 0, to: null, y: null };
-function freeMiddle(dt) {
-  const c = GL.camera, v = c.view; if (GL.wide || GL.bare || APP.mode !== 'explore' || !v || !v.enabled) { FREE.y = null; return; }
-  const n = performance.now(), h = v.fullHeight; if (n - FREE.at > 250 || FREE.to === null) { FREE.at = n; const p = document.getElementById('panel'), r = p && p.getBoundingClientRect(); FREE.to = r && r.height > 8 ? clamp(.5 - (52 + Math.min(r.top, h)) / (2 * h), 0, .3) : .21; }
-  FREE.y = FREE.y === null || BODY.test ? FREE.to : FREE.y + (FREE.to - FREE.y) * (1 - Math.exp(-Math.min(dt, .1) / .22)); if (Math.abs(v.offsetY - FREE.y * h) > .3) { c.setViewOffset(v.fullWidth, h, 0, FREE.y * h, v.fullWidth, h); c.updateProjectionMatrix(); }
+// what the page leaves free: under its bar of buttons, beside the card or above it, left of the ruler. In the hall the two people stand whole in the middle of that, with air round them; further in, what a stop is about stands
+// in its middle above the card of a narrow page (a wide one has room enough, as the shell sets it). A page only. Measured four times a second, followed softly; how much of the hall's seat counts goes by the width of the view
+const SEAT = { at: 0, w: 0, h: 0, to: [0, 0, 1, 0], now: null, P: new Float64Array(11), z: 1 };
+function pageSeat(dt) {
+  const c = GL.camera, v = c.view, Q = SEAT; if (GL.bare || !v || !v.enabled) { Q.now = null; Q.z = 1; return; }
+  const n = performance.now(), w = v.fullWidth, h = v.fullHeight, to = Q.to, fresh = !Q.now || w !== Q.w || h !== Q.h; if (fresh || n - Q.at > 250) {
+    Q.at = n; Q.w = w; Q.h = h; const el = id => { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); return r && r.height > 8 && r.width > 8 ? r : null; }, r = el('panel'), l = el('ladder'), on = l && APP.mode === 'explore', wide = GL.wide;
+    const x0 = wide ? (r ? r.right : 0) + .015 * w : .015 * w, x1 = wide && on ? l.left - .005 * w : .985 * w, y1 = wide ? .92 * h : (r ? Math.min(r.top, h) : .58 * h), y0 = wide ? Math.max(.08 * h, 64) : 56 + .035 * (y1 - 56), y2 = wide ? y1 : y1 - .035 * (y1 - 56);
+    // (the box round both, as the camera would see them at the hall's own place with the whole canvas for it)
+    const P = Q.P; TREES.page.rail('hall').at(TREES.page.home, P); const u = Math.pow(10, P[3]), sa = Math.sin(P[4] * D2R), ca = Math.cos(P[4] * D2R), D = c.position.length(), t = Math.tan(c.fov * D2R / 2); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    const see = (x, y, z) => { x = (x - P[0]) / u; y = (y - P[1]) / u; z = (z - P[2]) / u; const Y = y * ca - z * sa, d = (D - y * sa - z * ca) * t, X = w / 2 * (1 + x / (d * c.aspect)), Y1 = h / 2 * (1 - Y / d); a0 = Math.min(a0, X); a1 = Math.max(a1, X); b0 = Math.min(b0, Y1); b1 = Math.max(b1, Y1); };
+    for (const k of ['w', 'm']) { const F = FITS[k]; see(F.x, FITS.plinth + F.tall, 0); see(F.x - .45, 0, 0); see(F.x + .45, 0, 0); see(F.x, 0, .45); }
+    const Z = clamp(Math.max((a1 - a0) / Math.max(80, x1 - x0), (b1 - b0) / Math.max(80, y2 - y0)), .8, 2); to[0] = (a0 + a1) / 2 - Z * (x0 + x1) / 2; to[1] = (b0 + b1) / 2 - Z * (y0 + y2) / 2; to[2] = Z; to[3] = wide ? 0 : APP.mode === 'explore' ? clamp(.5 - (52 + y1) / (2 * h), 0, .3) * h : .21 * h;
+  }
+  if (fresh || BODY.test) Q.now = to.slice(); else { const e = 1 - Math.exp(-Math.min(dt, .1) / .22); for (let i = 0; i < 4; i++) Q.now[i] += (to[i] - Q.now[i]) * e; }
+  const k = sm01((HAND.lw + .55) / .38) * (1 - sm01((HAND.lw - .12) / .4)), N = Q.now, xn = GL.wide ? -.14 * w : 0, x = xn + (N[0] - xn) * k, y = N[3] + (N[1] - N[3]) * k, Z = Q.z = 1 + (N[2] - 1) * k;
+  if (Math.abs(v.offsetX - x) > .3 || Math.abs(v.offsetY - y) > .3 || Math.abs(v.width - Z * w) > .3) { c.setViewOffset(w, h, x, y, Z * w, Z * h); c.updateProjectionMatrix(); }
 }
 // each frame, after the sticks and buttons have moved the view (orbit, as in every story) and before the camera is set
 function bodyMove(dt) {
-  if (!XR.on) freeMiddle(dt);
+  if (!XR.on) pageSeat(dt);
   BODY.age = (BODY.age || 0) + dt; STALLS.frame(BODY.xr, HAND.lw, WINGS.plan && WINGS.plan.w ? WINGS.plan.w.name : '');
   BODY.opened = openedNow();
   bodyHand(); if (BODY.unsaid && !XR.on) paneled(); const c = orbit.cur; orbit.to = null;
@@ -240,23 +254,24 @@ function bodyMove(dt) {
   // (the short chapter again: from the hall, both closed)
   if (APP.mode !== BODY.mode) { if (APP.mode === 'story' && BODY.mode) { X.look = 'closed'; X.net = false; X.sel = ''; if (HAND.end !== 'hall' || Math.abs(HAND.lw - TREE.home) > .02) bodySkip('hall', TREE.home); } BODY.mode = APP.mode; if (APP.mode === 'explore') $('#btnMode').textContent = T('x.again'); }
 }
-// ... and before the world is laid: the pose for every level, and what is open, by the place alone where one zooms, by time where the switch moves it
-const MELT = [-1.35, -1.6];
+// ... and before the world is laid: the pose for every level, and what is open, by time (a lid is never left hanging half way)
+const MELT = [-1.35, -1.6], LIDS = .95;   // (LIDS: seconds of an opening, its line and its lid, sets/shell.js)
 function bodyStep(S, dt) {
   const P = HAND.pose, lw = P[3], O = TRIP.own, V = TRIP.view, r = HAND.rail, a = P[4] * D2R / 2, b = P[5] * D2R / 2, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
   O.u = 1; O.n++; O.f[0] = P[0]; O.f[1] = P[1]; O.f[2] = P[2]; O.lw = lw; O.q[0] = sa * cb; O.q[1] = ca * sb; O.q[2] = sa * sb; O.q[3] = ca * cb;
   V.P = P; V.end = HAND.end; V.who = r.who; V.organ = r.organ; V.fork = r.fork; V.lw = lw; V.xr = BODY.xr; V.ar = !!LOOK.o.ar; V.tip = r.tip(lw); V.look = X.look; V.net = X.net;
-  BODY.open = toward(BODY.open, X.look === 'open' ? 1 : 0, dt / (X.look === 'open' ? 2.4 : 1.8)); BODY.glass = toward(BODY.glass, X.look === 'glass' || (X.net && X.look === 'closed') ? 1 : 0, BODY.glass < .02 || X.look === 'open' || (X.look === 'closed' && !X.net) || WINGS.sent('organs_glass') ? dt / 1.8 : 0);   // (once begun it waits, in a headset, till the organs in glass are on the card)
+  const clear = X.look === 'glass' || (X.net && X.look === 'closed'); BODY.open = toward(BODY.open, X.look === 'open' && BODY.glass < .02 ? 1 : 0, dt / LIDS); BODY.glass = clear && BODY.open > .02 ? BODY.glass : toward(BODY.glass, clear ? 1 : 0, BODY.glass < .02 || X.look === 'open' || (X.look === 'closed' && !X.net) || WINGS.sent('organs_glass') ? dt / 1.4 : 0);   // (once begun it waits, in a headset, till the organs in glass are on the card; the lid is back before the clay clears, and the clay before a lid comes off)
     // (the network shines through glass: on porcelain it would be a smear)
   BODY.net = toward(BODY.net, X.net ? 1 : 0, dt / 2.2); V.netOn = sm01(BODY.net);
   // (the body goes where the way inside begins to fill the picture: melt, src/ways/<organ>)
   { const m = r.organ && r.W.melt || MELT; for (const k of ['shell', 'organs']) { const l = SETS[k].world.lw; l[2] = m[0]; l[3] = m[1]; } }
-  const kind = r.organ ? r.who + (r.W.opens || 'open') : '', deep = sm01((-.15 - lw) / .4), leave = sm01((-.5 - lw) / .15), glass = sm01(BODY.glass), open = sm01(BODY.open);
+  // (a body opens at once on a press that leads into it, and by hand as one comes within two metres; it shuts on the way out, further off than one metre)
+  const near = lw < -.5 || (HAND.riding ? HAND.goal < -.3 : lw < -.22), kind = r.organ ? r.who + (r.W.opens || 'open') : '', leave = sm01((-.5 - lw) / .15), glass = sm01(BODY.glass);
   ['w', 'm'].forEach((w, i) => {
     const R = ROOT[w], on = P[8 + i], other = P[9 - i]; R.turn = P[6 + i]; R.y = FITS.plinth + P[10]; R.q[1] = Math.sin(R.turn * D2R / 2); R.q[3] = Math.cos(R.turn * D2R / 2); R.on = lw > 1.21 ? 0 : 1 - leave * sm01(other * 1.2);   // (over the shut roof nobody sees them, and they are a third of what a headset draws there)
     // (opened is the part one goes to: on the way into the head or the arm the trunk shuts as that opens, whatever the switch says)
-    let shut = 0; for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind ? 1 : 0, dt / 1.2); const by = S[w + '_' + k] = sm01(BODY.kind[n]) * deep * sm01(on * 1.25); if (k !== 'open') shut = Math.max(shut, by); }
-    S[w + '_open'] = Math.max(open * (1 - shut), S[w + '_open']);
+    let shut = 0; for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind && near ? 1 : 0, dt / LIDS); const by = S[w + '_' + k] = BODY.kind[n]; if (k !== 'open') shut = Math.max(shut, by); }
+    S[w + '_open'] = Math.max(BODY.open * (1 - shut), S[w + '_open']);
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });
   NETSHOW.glass = glass; V.nets = NETSHOW.step(V, X.net, X.net ? X.sel || (BODY.over && (!BODY.xr || performance.now() - BODY.overAt < 250) ? BODY.over : '') : '', dt); Object.assign(S, V.nets);
@@ -281,6 +296,7 @@ BODY.wait = () => !!BODY.next || BODY.waits > 0 || (!WINGS.failed(endOf(HAND.end
 // (there at once; what is not made yet is waited for in the hall)
 function bodyPut(at, lw) { BODY.open = +(X.look === 'open'); BODY.glass = +(X.look === 'glass'); bodyJump(at, lw); BODY.next = null; if (WINGS.busy(at, lw)) { bodyJump('hall', TREE.home); BODY.next = [at, lw]; } }
 function bodyFirst() {
+  orbit.cur = [0, 0, 3.6, 0, 0, 0];   // (the engine's own orbit begins 12 degrees up, and our first frame would take that for a hand's turning: the hall seen from above, or leaning in a headset)
   const h = new URLSearchParams(location.hash.slice(1)), num1 = (k, d) => { const v = parseFloat(h.get(k)); return Number.isFinite(v) ? v : d; };
   let at = h.get('at') || 'hall'; if (WAYS[at.split('.')[0]]) at = 'w.' + at; try { TREES.page.rail(at); } catch (e) { at = 'hall'; }
   const o = endOf(at)[1]; if (LOOKS.includes(h.get('look'))) { X.look = h.get('look'); BODY.open = +(X.look === 'open'); BODY.glass = +(X.look === 'glass'); }
