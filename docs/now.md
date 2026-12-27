@@ -121,6 +121,7 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-27 02:10 UTC** **The full body explorer's heart is made anew and its organs are whole** (plan row FB; headset runs part 160). The heart: a window cut in steps, forked cells, one pulling piece opened, rows of motors, 17 graphics programs in place of 39. The organs: lungs of five lobes, stomach, womb, bowel; the first load is 1.4 MB of them in place of 4.8. Builders photograph their own versions in the q3x now. Open: the lifted organs draw up to 420,000 triangles an eye, first arrivals halt once.
 - **2026-12-27 01:05 UTC** **The full body explorer's outdoors and its new panel are joined; the push waits for a machine that can pass the opening test** (plan row FB; headset runs part 160). One evening from orbit to the hall, 90 frames a
   second at eleven of twelve stops; a panel with one next step, Closed, Opened and Glass at its foot. Found: only linking a graphics program costs on the Quest 3, 91 to 366 ms in one block, mostly by its vertex text. Seen in AR for the first time.
 - **2026-12-26 22:45 UTC** **Six fresh critics judge the full body explorer's first draft: 5 of 10 each; the second pass has begun** (plan row FB: what they praise and fault). Their worst fault outdoors, Vienna as a brown stain from 20 km, is
