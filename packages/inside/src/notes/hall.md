@@ -32,7 +32,7 @@ The floor plan's rules: nothing coloured but the evening outside, the oak and th
   as bright as inside and a little warmer: a lit house in the evening. `set.lit` (0 to 1) says how much of the light on the figures is the hall's; it is gone at `lw` -1.
 - The arrivals board on a page is whole in the picture or not there (`stand`: farther back where the picture is narrow; `beside`: out of it once one is close to a figure);
   in a headset it stands a little aside (`HALL.aside`). When it is dark a small pool of light lies round each plinth (`hPool`) and the far floor stays nearly black.
-- With the real room behind it (AR) the house stands whole on its meadow as long as one is outside; the roof goes from `lw` 1.02 to .64, walls and floor from .84 to .48, and at home the two
+- With the real room behind it (AR) the house stands whole on its meadow as long as one is outside; the roof goes from `lw` .95 to .56, walls and floor from .56 to .34, with the park, and at home the two
   stand on their plinths in the room one is in, with only the plinths' shade on its floor (`uHouse`, `uRoomy`, `shade`).
 - `set.stop`: the page's lens is closed down in the hall (figures and board both sharp) and opens as one comes close.
 

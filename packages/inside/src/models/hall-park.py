@@ -24,7 +24,7 @@ W = 6144
 def warp(a): a = (np.asarray(a, float) + 72) % 360 - 72; s = np.abs(a); return np.where(a <= 72, 1536 + np.sign(a) * np.where(s < 45, s * 25, 1125 + (s - 45) * 15.2222), 3072 + (a - 72) * 14.2222)
 _f = np.linspace(-72, 72, 14401); _u = 1536 + np.sign(_f) * np.where(np.abs(_f) < 45, np.abs(_f) * 25, 1125 + (np.abs(_f) - 45) * 15.2222)
 az = lambda u: np.where(np.asarray(u) < 3072, np.interp(u, _u, _f), 72 + (np.asarray(u, float) - 3072) / 14.2222)
-WV = lambda f: np.where(np.asarray(f) < .2, .20 * (.62 / .20) ** (1 - np.asarray(f) / .2), .20 - .234 * (np.asarray(f) - .2) / .8)   # the nearer trees' layer, likewise
+WV = lambda f: .215 - .249 * np.asarray(f)   # the nearer trees' layer
 FV = lambda f: np.where(np.asarray(f) < .28, .20 * (1.25 / .20) ** (1 - np.asarray(f) / .28), .20 - .214 * (np.asarray(f) - .28) / .72)   # far layer: f 0 its top .. 1 its foot -> slope (up over along)
 
 # ============================================================ how a tree grows ==
@@ -68,7 +68,8 @@ def one(kind, seed, level):
 def plant(L, level):   # [{x, z, kind, s, tall, yaw, tone, red, seed}] -> one mesh: v, f, colour, leaf
     V, F, C, Lf, no = [], [], [], [], 0
     for t in L:
-        m = one(t['kind'], t['seed'], level); c, s = np.cos(t['yaw']), np.sin(t['yaw']); v = m['v'] * np.array([t['s'], t['s'] * t['tall'], t['s']], np.float32); V.append(np.stack([v[:, 0] * c + v[:, 2] * s + t['x'], v[:, 1] + FLOOR, v[:, 2] * c - v[:, 0] * s + t['z']], 1)); F.append(m['f'] + no); no += len(v)
+        m = one(t['kind'], t['seed'], level); c, s = np.cos(t['yaw']), np.sin(t['yaw']); v = m['v'] * np.array([t['s'], t['s'] * t['tall'], t['s']], np.float32); v = v * min(1, (.205 * t.get('d', 1e9) - FLOOR + EYE[1]) / v[:, 1].max());   # (one that would stand taller in the picture than its layer is a younger tree)
+        V.append(np.stack([v[:, 0] * c + v[:, 2] * s + t['x'], v[:, 1] + FLOOR, v[:, 2] * c - v[:, 0] * s + t['z']], 1)); F.append(m['f'] + no); no += len(v)
         g = lin('#8a5a4a') if t.get('red') else lin(LEAF[t['kind']]); w = t['tone'] - .5; col = np.where(m['leaf'][:, None], g * np.array([1.36, 1.27, .98]) * (.62 + .60 * m['tone'][:, None]) * (1 + .22 * w) * np.array([1 + .35 * w, 1, 1 - .3 * w]), lin(BARK[t['kind']])); C.append(col.astype(np.float32)); Lf.append(m['leaf'])
     return np.concatenate(V).astype(np.float32), np.concatenate(F), np.concatenate(C), np.concatenate(Lf)
 
@@ -144,7 +145,7 @@ def keep(name, C, A): C = fill(C, A); np.savez_compressed(TMP + name + '.npz', c
 
 def meadow(p, r, W1):   # the lawn's light at points on it: mown some weeks ago, worn where people walk, longer grass in drifts, a gravel path from the house to the wheel -> light, how long the grass is (0 none .. 1)
     x, z = p[:, 0], p[:, 2]; a, b, c = fbm(x / 21, z / 21, 5), fbm(x / 5.5, z / 5.5, 6), fbm(x * .9, z * .9, 7, 3); k = np.clip(.42 + 2.6 * (a - .5) + 1.3 * (b - .5), 0, 1)[:, None]; g = lin('#586f35') * (1 - k) + lin('#938c55') * k; g = g * (.70 + .60 * c[:, None])
-    s = np.clip(-(z + 16) / 112, 0, 1.2); px = 1.5 - 17 * s - 11 * np.sin(s * 3.3) * (1 - s * .4) + 1.2 * (a - .5); w = np.abs(x - px) - 1.25; e = sm(.30, -.20, w + .5 * (b - .5) + .3 * (c - .5))[:, None] * (z < -16)[:, None]; worn = sm(2.2, 0, w)[:, None] * .35; g = g * (1 - worn) + lin('#a0966a') * worn; alb = g * (1 - e) + lin('#c0b296') * (.72 + .56 * r.random((len(p), 1))) * (.9 + .2 * c[:, None]) * e
+    s = np.clip(-(z + 16) / 112, 0, 1.2); px = 1.5 - 17 * s - 11 * np.sin(s * 3.3) * (1 - s * .4) + 1.2 * (a - .5); w = np.abs(x - px) - 1.25; e = sm(.30, -.20, w + .5 * (b - .5) + .3 * (c - .5))[:, None] * (z < -16)[:, None]; worn = (sm(2.2, 0, w) * (z < 0))[:, None] * .35; g = g * (1 - worn) + lin('#a0966a') * worn; alb = g * (1 - e) + lin('#c0b296') * (.72 + .56 * r.random((len(p), 1))) * (.9 + .2 * c[:, None]) * e
     q = p + np.array([0, .06, 0]); v = np.zeros(len(p)); n = 3
     for i in range(n): v += W1.sun(q, r, .008) / n
     d = unit(np.array([0, 1, 0]) + unit(r.normal(size=(len(p), 3)))); f = W1.hit(q, d); free = (f['primID'] < 0)[:, None]; amb = np.where(free, sky(d, False), np.array([.05, .06, .018])); up = .30 * e + .58 * (1 - e)
