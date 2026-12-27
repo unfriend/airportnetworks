@@ -1726,7 +1726,7 @@ const NETMAP=(()=>{
  gate:['The gate of the nucleus',['Cargo carriers, and the gate they pass through.'],[['cargo','carriers'],['out','ring and outer threads'],['mesh','the mesh'],['in','the basket'],['home','on the DNA']]],
  gene:['Where the albumin gene starts',['What holds the start of the gene, and what reads it.'],[['far','opens the DNA'],['near','switches'],['bridge','bridges'],['start','the start'],['read','the reader']]],
  synapse:['The synapse',['Above the gap what sends, under it what listens.'],[['zone','sends'],['to','listens'],['mat','holds the listeners']]],
- ending:['The proteins where nerve meets muscle',['The nerve on the left lets its messenger out; the muscle on the right feels it. The bright path keeps them face to face: agrin crosses the gap, LRP4 and MuSK hear it, and rapsyn packs the receptors there.'],[['nerve','lets the messenger out'],['felt','in the gap'],['skin','feels it']],[['#ffd9c4',false,'they hold on to each other'],['#ffd9c4',true,'and on, over others not drawn']],'Found to bind in the lab; our choice of proteins, the gap drawn wide.'],
+ ending:['The proteins where nerve meets muscle',['The nerve on the left lets its messenger out; the muscle on the right feels it. The bright path keeps them face to face: agrin crosses the gap, LRP4 and MuSK hear it, and rapsyn packs the receptors there.'],[['nerve','lets the messenger out'],['felt','in the gap'],['skin','feels it']],[['#f0835f',false,'they hold on to each other'],['#f0835f',true,'and on, over others not drawn']],'Found to bind in the lab; our choice of proteins, the gap drawn wide.'],
  arm:['What holds the threads',['Half of one engine: from the disc that the thin threads hang on to the middle line that ties the thick ones. When the motors pull, the disc comes nearer.'],[['disc','the disc'],['spring','the spring'],['thin','thin threads'],['thick','thick threads'],['mid','the middle line']],null,'Found to bind in lab experiments. The choice of proteins is ours.'],
  heart:['The heart\'s engine',['Built like the arm\'s, of partly different proteins: from the disc on the left to the middle line.'],[['disc','the disc'],['spring','the spring'],['thin','thin threads'],['thick','thick threads'],['mid','the middle line']]]};
  const READ={ending:1,arm:1};
@@ -2171,25 +2171,36 @@ netSmallSet.bits=function*(K,o){
  yield true;
  const LINK=D.links.map((l,i)=>{const st=stepOf(l[0],l[1]);return st&&WAY[st-1]!==l[0]?[l[1],l[0],st,i]:[l[0],l[1],st,i];});for(let k=1;k<WAY.length;k++)if(!LINK.some(l=>l[2]===k))LINK.push([WAY[k-1],WAY[k],k,-1]);
  const th=NETKIT.silk(set,LINK.length,U,{sub:14,mid:true,dash:9,ride,base:.46,sheen:.7,lit:.8,uniforms:more,head:HEAD,move:'A = iA.xyz; B = iB.xyz; A.x += iMid.x * uPull; B.x += iMid.y * uPull; col = mix(iOa.xyz, iOb.xyz, k); { float ch = uNet.w * iSee * (1.0 - uWave.y); wa *= 1.0 + 0.5 * ch; wb *= 1.0 + 0.5 * ch; light = min(1.0, light + 0.45 * ch); float st = iMid.z * 16.0, wq = st - 1.0 + k - uWave.x, wv = st > 0.5 ? uWave.y * exp(-9.0 * wq * wq) : 0.0; light += 1.4 * wv; col = mix(col, vec3(1.0), 0.75 * wv); wa *= 1.0 + 0.5 * wv; wb *= 1.0 + 0.5 * wv; }',last:'D = P + V * (uFront * sc);'});
+ const RUN=new Float32Array(15*LINK.length),RAN=new Float32Array(10*LINK.length);
  yield true;LINK.forEach(([a,b,st,by],k)=>{
  const p=V(a),q=V(b),d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],s=Math.hypot(...d)||1,t=d.map(v=>v/s);let up=[0,0,1];if(round){const x=p[0]+q[0],z=p[2]+q[2]+30,r=Math.hypot(x,z)||1;up=[x/r,0,z/r];}
  const e=up[0]*t[0]+up[1]*t[1]+up[2]*t[2];up=up.map((v,i)=>v-t[i]*e);const ul=Math.hypot(...up)||1;up=up.map(v=>v/ul);const x=[t[1]*up[2]-t[2]*up[1],t[2]*up[0]-t[0]*up[2],t[0]*up[1]-t[1]*up[0]],y=(rnd()-.5)*(st? .3:.7),z=1.05/(1+.8*s/far),T=f=>[0,1,2].map(i=>t[i]+f*(up[i]*z+x[i]*y)),ca=tint(a).map(v=>v*.85),cb=tint(b).map(v=>v*.85);
  const j=4*k,E=th.at,w=one*(st? .36:.21);E.iA.set([...p,w],j);E.iB.set([...q,w],j);E.iTa.set([...T(1),0],j);E.iTb.set([...T(-1),0],j);E.iOa.set([...ca,0],j);E.iOb.set([...cb,0],j);E.iCol.set([255,255,255,NETKIT.b8(st? .75:.42)],j);E.iAux.set([0,255,255*Math.min(.6,when([(p[0]+q[0])/2,(p[1]+q[1])/2])),by<0?255:0],j);E.iSee[k]=255;E.iMid.set([255*D.nodes[a][6],255*D.nodes[b][6],Math.round(255*st/16),0],j);
+ const ta=T(1),tb=T(-1);for(let g=0;g<5;g++){const c=g/4,c2=c*c,c3=c2*c;for(let i=0;i<3;i++)RUN[15*k+3*g+i]=(2*c3-3*c2+1)*p[i]+(c3-2*c2+c)*s*ta[i]+(3*c2-2*c3)*q[i]+(c3-c2)*s*tb[i];}
  });
  const glow=BAND.length?netBands(THREE,BAND):null;
  yield true;
  const say=NETKIT.names(set,n+BAND.length,U,{cols:2,ride,uniforms:more,head:HEAD,high:.047,move:'P.x += iAux.z * uPull;'}),named=i=>(PLAIN[D.nodes[i][0]]?1:0),text=i=>{const c=D.nodes[i][0],w=PLAIN[c];return!w?c:first<0?w:i===first&&!w.startsWith(c)?`${c}, ${w}`:i===first?w:c;};
- const rank=i=>{const k=Object.keys(PLAIN).indexOf(D.nodes[i][0]);return k<0?99:k;},m=BAND.length,all=n+m,side=new Int8Array(all).fill(1),want=new Float32Array(all),got=new Float32Array(all),order=[...pos.keys()].slice(0,n).sort((a,b)=>WAY.includes(b)-WAY.includes(a)||rank(a)-rank(b)||G.deg[b]-G.deg[a]),wide=new Float32Array(all),shown=new Uint8Array(n).fill(1),SAW=new Float32Array(9*all),OLD=new Float32Array(3*all),put=new Float32Array(12*all);let light=named,first=-1,high=.046,laid=0,looked=0,moving=1,seenAs='';
+ const rank=i=>{const k=Object.keys(PLAIN).indexOf(D.nodes[i][0]);return k<0?99:k;},m=BAND.length,all=n+m,side=new Int8Array(all).fill(1),want=new Float32Array(all),got=new Float32Array(all),order=[...pos.keys()].slice(0,n).sort((a,b)=>WAY.includes(b)-WAY.includes(a)||rank(a)-rank(b)||G.deg[b]-G.deg[a]),wide=new Float32Array(all),shown=new Uint8Array(n).fill(1),SAW=new Float32Array(9*all),OLD=new Float32Array(3*all),put=new Float32Array(12*all);let light=named,first=-1,high=.046,laid=0,looked=0,moving=1,seenAs='',pullMost=0;
  const bandAt=BAND.map(b=>b.at||[(b.x[0]+b.x[1])/2,b.y[1],b.z||0]),ends=BAND.map(b=>(b.at?[[b.at,b.side||2]]:[[(b.x[0]+b.x[1])/2,b.y[1],b.z||0],[(b.x[0]+b.x[1])/2,b.y[0],b.z||0]].flatMap((p,k)=>[[p,k?-2:2],[p,1],[p,-1]]))),P3=i=>(i<n?V(i):bandAt[i-n]),pulled=i=>(i<n?D.nodes[i][6]:BAND[i-n].m?1:0),R0=i=>(i<n?size(i)*(i===first?1.5:1.2):one*.6),words=i=>(i<n?text(i):BAND[i-n].say);
  const see=(i,swing)=>{const p=P3(i);for(let st=0;st<3;st++){const x=p[0]+pulled(i)*swing*st/2,j=9*i+3*st;if(TAGS.seen)TAGS.seen(inn,x,p[1],p[2],SAW,j);else{const k=1/(15*far);SAW[j]=k*(x*E[0][0]+p[1]*E[0][1]+p[2]*E[0][2]);SAW[j+1]=k*(x*E[1][0]+p[1]*E[1][1]+p[2]*E[1][2]);SAW[j+2]=k;}}};
+ const seenAt=new Float32Array(3),ran=()=>{for(let j=0;j<5*LINK.length;j++){const x=RUN[3*j],y=RUN[3*j+1],z=RUN[3*j+2];if(TAGS.seen){TAGS.seen(inn,x,y,z,seenAt,0);RAN[2*j]=seenAt[0];RAN[2*j+1]=seenAt[1];}else{const k=1/(15*far);RAN[2*j]=k*(x*E[0][0]+y*E[0][1]+z*E[0][2]);RAN[2*j+1]=k*(x*E[1][0]+y*E[1][1]+z*E[1][2]);}}};
+ const runs=()=>{
+ const j=12*(laid-1),l=put[j],r=put[j+1],lo=put[j+2],hi=put[j+3];let c=0;
+ for(let k=0;k<LINK.length;k++)for(let g=0;g<4;g++){
+ const q=10*k+2*g,x=RAN[q],y=RAN[q+1],dx=RAN[q+2]-x,dy=RAN[q+3]-y;let a=0,b=1;
+ if(dx){const u=(l-x)/dx,v=(r-x)/dx;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v));}else if(x<l||x>r)continue;
+ if(dy){const u=(lo-y)/dy,v=(hi-y)/dy;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v));}else if(y<lo||y>hi)continue;
+ if(a<b){c++;break;}
+ }return c;};
  function look(){
- if(TAGS.look)TAGS.look(true);looked=1;let swing=0;if(o.pull)for(let t=0;t<12;t+=.1)swing=Math.max(swing,o.pull(t,L.lw));const h=high/3.6;let off=0,s='';
+ if(TAGS.look)TAGS.look(true);looked=1;let swing=0;if(o.pull)for(let t=0;t<12;t+=.1)swing=Math.max(swing,o.pull(t,L.lw));pullMost=swing;const h=high/3.6;let off=0,s='';
  for(let i=0;i<all;i++){see(i,swing);for(let c=0;c<2;c++)off=Math.max(off,Math.abs(SAW[9*i+c]-OLD[3*i+c]));for(let c=0;c<3;c++)OLD[3*i+c]=SAW[9*i+c];}
  if(off>.3*h){moving=1;fit(false);return;}
  if(TAGS.free)for(let i=0;i<n;i++)if(light(i)>=.2)s+=open(i,1)?(open(i,-1)?3:1):open(i,-1)?2:0;
  if(moving||s!==seenAs){moving=0;seenAs=s;tell(light);}
  }
- const open=(i,s)=>{if(!TAGS.free)return true;const p=P3(i);return TAGS.free(inn,p[0]+pulled(i)*uPull.value,p[1],p[2],R0(i),s,words(i).length,high);};
+ const open=(i,s)=>{if(!TAGS.free)return true;const p=P3(i),at=x=>TAGS.free(inn,x,p[1],p[2],R0(i),s,words(i).length,high),go=pulled(i)*pullMost;return at(p[0])&&(!go||at(p[0]+go));};
  function fits(i,s,h,force,tight=1){
  const beside=s===1||s===-1,j=12*laid;if(!force&&!open(i,s))return false;
  for(let st=0;st<3;st++){
@@ -2203,11 +2214,12 @@ netSmallSet.bits=function*(K,o){
  laid++;return true;
  }
  function fit(free){
- laid=0;if(!looked){want.fill(0);return;}const h=high/3.6;let axis=0;for(let i=0;i<n;i++)axis+=SAW[9*i]/n;
+ laid=0;if(!looked){want.fill(0);return;}if(free)ran();const h=high/3.6;let axis=0;for(let i=0;i<n;i++)axis+=SAW[9*i]/n;
  for(let b=0;b<m;b++){const i=n+b;want[i]=0;if(free){for(const[p,s]of ends[b]){bandAt[b]=p;see(i,0);if(fits(i,s,h)){side[i]=s;want[i]=.85;break;}}if(!want[i]){bandAt[b]=ends[b][0][0];side[i]=ends[b][0][1];see(i,0);}}else if(fits(i,side[i],h))want[i]=.85;}
  for(let o1=first>=0?-1:0;o1<n;o1++){
  const i=o1<0?first:order[o1];if(o1>=0&&i===first)continue;const l=light(i),pref=SAW[9*i]<axis?-1:1;want[i]=0;if(free)side[i]=pref;if(l<.2)continue;
- const hold=rank(i)<99&&light===named? .7:1;if(fits(i,side[i],h,false,free?1:hold))want[i]=l;else if(free)for(const[s,t]of[[-pref,1],[2,1],[-2,1],...(hold<1?[[pref,.7],[-pref,.7],[2,.7],[-2,.7]]:[])])if(fits(i,s,h,false,t)){side[i]=s;want[i]=l;break;}
+ const hold=rank(i)<99&&light===named? .7:1;if(!free){if(fits(i,side[i],h,false,hold))want[i]=l;}
+ else{let best=null,least=1e9;for(const[s,t]of[[pref,1],[-pref,1],[2,1],[-2,1],...(hold<1?[[pref,.7],[-pref,.7],[2,.7],[-2,.7]]:[])])if(fits(i,s,h,false,t)){const c=runs()+(t<1?1.5:0)+(s===pref?0:.5);laid--;if(c<least){least=c;best=[s,t];}if(!c)break;}if(best&&(least<4||o1<0)){fits(i,best[0],h,false,best[1]);side[i]=best[0];want[i]=l;}}
  if(!want[i]&&o1<0&&fits(i,side[i],h,true))want[i]=l;
  }
  }
@@ -2338,10 +2350,10 @@ SETS.net_body=inSlices(function*(K){
  const t=performance.now(),long=q=>(.2+.50*D.names[q.k].length)*h,free=(q,e,s=q.s)=>{const a=x0*f0+s*half*e,b=a+s*long(q);return TAGS.clear(Math.min(a,b),q.y-.42*h,Math.max(a,b),q.y+.42*h,zn);};
  if(t-looked>200){
  TAGS.look(true);if(!wide){
- const there=q=>TAGS.clear(q.bx-.01,q.by-.01,q.bx+.01,q.by+.01,zn),ok=(q,e,s)=>e>0&&s*(x0*f0+s*half*e-q.bx)>.02&&free(q,e,s),on=now.filter(there),far=s=>{for(let e=1;e>.15;e-=.07)if(on.some(q=>ok(q,e,s)))return e;return 0;},E=[far(-1),far(1)];let some=false;
+ const there=q=>TAGS.clear(q.bx-.01,q.by-.01,q.bx+.01,q.by+.01,zn),ok=(q,e,s)=>e>0&&s*(x0*f0+s*half*e-q.bx)>.02&&free(q,e,s),on=now.filter(there),far=s=>{let to=0,most=0;for(let e=1;e>.15;e-=.07){let m=0;for(const q of on)m+=+ok(q,e,s);if(m>most){most=m;to=e;}}return to;},E=[far(-1),far(1)];let some=false;
  for(const q of now){const k=q.k,own=q.went?-q.s:q.s,e=E[+(own>0)],to=+(on.includes(q)&&!ok(q,e,own)&&!ok(q,e-.14,own)&&ok(q,E[+(own<0)],-own));if(to===OVER[k])TILL[k]=0;else if(!looked||++TILL[k]>3){OVER[k]=to;TILL[k]=0;some=true;}}if(some)overs='|'+OVER.join('');
  }
- C.forEach((c,j)=>{const seen=c.filter(q=>{q.in=TAGS.clear(q.bx-.01,q.by-.01,q.bx+.01,q.by+.01,zn);return q.in;});let best=1,bad=1e9;if(!wide)for(let e=1;e>.15;e-=.07){let n=0;for(const q of seen)n+=+!free(q,e);if(n<bad-.5){bad=n;best=e;}if(!n)break;}if(Math.abs(best-EDGE[j])>.10||best>.99||!looked)EDGE[j]=best;});
+ C.forEach((c,j)=>{const seen=c.filter(q=>{q.in=TAGS.clear(q.bx-.01,q.by-.01,q.bx+.01,q.by+.01,zn);return q.in;});let best=1,bad=1e9;if(!wide)for(let e=1;e>.15;e-=.07){let n=0;for(const q of seen)n+=free(q,e)?(q.s*(x0*f0+q.s*half*e-q.bx)>.02?0:.6):1;if(n<bad-.3){bad=n;best=e;}if(!n)break;}if(Math.abs(best-EDGE[j])>.10||best>.99||!looked)EDGE[j]=best;});
  for(const q of now)HAS[q.k]=+(q.in&&free(q,EDGE[+(q.s>0)]));if(!looked){IN[0]=EDGE[0];IN[1]=EDGE[1];}looked=t;
  }
  for(let j=0;j<2;j++)IN[j]+=(EDGE[j]-IN[j])*soft;for(const q of now){const k=q.k;KEEP[k]=anew?HAS[k]:Math.max(0,Math.min(1,KEEP[k]+(HAS[k]?dt/.25:-dt/.2)));q.x=x0*f0+q.s*half*IN[+(q.s>0)];}
@@ -2379,7 +2391,7 @@ SETS.net_limb=inSlices(function*(K){
  const F=FITS[w].arm,thick=w==='w'?1:1.18,on=(s,x,z)=>{const a=F.shoulder,b=F.elbow;return[a[0]+(b[0]-a[0])*s-x*thick,a[1]+(b[1]-a[1])*s,a[2]+(b[2]-a[2])*s+z*thick];},at=D.nodes.map(q=>on(...SPOT[q[0]])),g=fig[w]=new THREE.Group();
  const to={bi:[on(.32,-.010,.028)],br:[on(.40,-.008,.016),on(.62,.002,.020)],tr:[on(.38,.004,-.034)],bd:[on(.44,.002,-.004),on(.66,.010,.010),on(.86,.022,.018)]},ends=[];
  const rows=D.links.map(([a,b,k])=>{const A=at[id(a)],B=at[id(b)];if(k>0)return{P:[A,...to[b],B],col:TINT[D.nodes[id(b)][3]],w:.0026,seed:.2,from:.10};const c=add(A,B).map(v=>v/2),o=on(.72,.066,.004);return{P:[A,c.map((v,i)=>v+(o[i]-v)*.45),B],col:AGAINST,w:.0020,seed:.5+11/64,from:.50};});
- const th=NETKIT.silk(set,2*rows.length*N,U,{...LK.silk,sheen:.06,base:.8,lit:.12,uniforms:{uOn,uLook}});let i=0;
+ const th=NETKIT.silk(set,2*rows.length*N,U,{...LK.silk,move:'{ float u = uOn[int(iMid.x * 255.0 + 0.5)]; more = smoothstep(0.0, 0.5, u); col *= mix(0.60, 1.0, smoothstep(0.5, 1.0, u)); }',sheen:.06,base:.8,lit:.12,uniforms:{uOn,uLook}});let i=0;
  yield*inTurn(rows,function*(r,l){const Q=NETKIT.through(r.P,N);for(const e of[1.5,1]){if(late8())yield;i=NETKIT.lay(th,i,{pts:Q,w:[r.w*e,r.w*e,r.w*e],col:FX.lin(e>1?'#ffffff':r.col),light:1,when:r.from+.02*l,seed:r.seed,mid:[l,0,0,0]});}if(D.links[l][2]>0)ends.push([Q[N],Q[N-2],r.col,l]);});
  const pe=NETKIT.pearls(set,n,U,{...LK.pearls,uniforms:{uLit,uLook}});yield*inTurn(D.nodes,function*(q,j){NETKIT.pearl(pe,j,at[j],R,FX.lin(TINT[q[3]]),.55,.05+.08*j,j,0)});
  g.add(th,pe);L.g.add(g);set[w]={th,pe,at,ends:ends.map(e=>[e[0],e[1],FX.lin(e[2]),e[3]])};
@@ -2612,7 +2624,7 @@ function bodyAim(at){
  if(best&&!HAND.end.startsWith(best)){HAND.aim(best);X.who=best[0];}
 }
 const SEAT={at:0,w:0,h:0,to:[0,0,1,0],now:null,P:new Float64Array(11),z:1};
-function netLean(w,h){const on=NETSHOW.now.net_body,B=GL.sets.net_body,c=GL.camera;if(!(on>0)||!B||!B.axis)return 0;const x=h/2*B.axis[0]/(Math.max(1,(c.position.length()||3.6)-B.axis[1])*Math.tan(c.fov*D2R/2));return clamp(x+.02*w,-.09*w,.11*w)*on;}
+function netLean(w,h){const on=NETSHOW.now.net_body,B=GL.sets.net_body,c=GL.camera;if(!(on>0)||!B||!B.axis)return 0;const x=h/2*B.axis[0]/(Math.max(1,(c.position.length()||3.6)-B.axis[1])*Math.tan(c.fov*D2R/2));return clamp(x+.055*w,-.09*w,.15*w)*on;}
 function pageSeat(dt){
  const c=GL.camera,v=c.view,Q=SEAT;if(GL.bare||!v||!v.enabled){Q.now=null;Q.z=1;return;}
  const n=performance.now(),w=v.fullWidth,h=v.fullHeight,to=Q.to,fresh=!Q.now||w!==Q.w||h!==Q.h;if(fresh||n-Q.at>250){

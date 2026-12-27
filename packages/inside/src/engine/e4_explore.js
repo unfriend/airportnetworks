@@ -212,7 +212,7 @@ function bodyAim(at) {
 // in its middle above the card of a narrow page (a wide one has room enough, as the shell sets it). A page only. Measured four times a second, followed softly; how much of the hall's seat counts goes by the width of the view
 const SEAT = { at: 0, w: 0, h: 0, to: [0, 0, 1, 0], now: null, P: new Float64Array(11), z: 1 };
 // (while the body's network is on, its middle is the trunk's and not the organ's one stands at)
-function netLean(w, h) { const on = NETSHOW.now.net_body, B = GL.sets.net_body, c = GL.camera; if (!(on > 0) || !B || !B.axis) return 0; const x = h / 2 * B.axis[0] / (Math.max(1, (c.position.length() || 3.6) - B.axis[1]) * Math.tan(c.fov * D2R / 2)); return clamp(x + .02 * w, -.09 * w, .11 * w) * on; }
+function netLean(w, h) { const on = NETSHOW.now.net_body, B = GL.sets.net_body, c = GL.camera; if (!(on > 0) || !B || !B.axis) return 0; const x = h / 2 * B.axis[0] / (Math.max(1, (c.position.length() || 3.6) - B.axis[1]) * Math.tan(c.fov * D2R / 2)); return clamp(x + .055 * w, -.09 * w, .15 * w) * on; }
 function pageSeat(dt) {
   const c = GL.camera, v = c.view, Q = SEAT; if (GL.bare || !v || !v.enabled) { Q.now = null; Q.z = 1; return; }
   const n = performance.now(), w = v.fullWidth, h = v.fullHeight, to = Q.to, fresh = !Q.now || w !== Q.w || h !== Q.h; if (fresh || n - Q.at > 250) {
