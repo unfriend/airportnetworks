@@ -1477,8 +1477,8 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "aba30e1ad6cc7c31",
-      "bytes": 58598690,
+      "fp": "7f2500c4e2d127f1",
+      "bytes": 58179937,
       "files": {
         "NOTICE.txt": "b076c9efcd31afa6",
         "data/around.bin": "807f6eb73f331dbd",
@@ -1502,7 +1502,7 @@
         "data/links_nose.bin": "6e5d6117ead3df1c",
         "data/links_own.bin": "5896ff6b4fb6e14e",
         "data/links_vienna.bin": "9c0f545e9606c816",
-        "data/lv_cut.bin": "8516663c9cc25231",
+        "data/lv_cut.bin": "e66b6c359c12d00e",
         "data/meadow.bin": "9e0c93222fd0cd5e",
         "data/mol_fibre.bin": "ba14f425317c176c",
         "data/mol_flu.bin": "4a604200a1028a4a",
@@ -1524,15 +1524,15 @@
         "data/weather.bin": "0ef3b9e3d044776e",
         "licences/freesurfer.txt": "77c2dad2abdd5219",
         "licences/mni.txt": "8e3ac4c50310effb",
-        "main.js": "6688b5ae50fcb385",
+        "main.js": "4cef241bb424910e",
         "story.json": "df534b2146023bea",
-        "wings/brain.js": "0b8c9808371edc14",
-        "wings/globe.js": "d87faad78b0bb0ed",
-        "wings/heart.js": "44e17fef7a364826",
-        "wings/liver.js": "8ffed2935dba759d",
+        "wings/brain.js": "b828eda4d5673f37",
+        "wings/globe.js": "73dfad46fec93be3",
+        "wings/heart.js": "4fdb5b2ad5f0a9e3",
+        "wings/liver.js": "d46fa07dcab48105",
         "wings/muscle.js": "e768ed4495c51737",
-        "wings/nose.js": "3188dec0005fc712",
-        "wings/vienna.js": "873e38bce6e43993"
+        "wings/nose.js": "9693efd5691520b0",
+        "wings/vienna.js": "61adbb602921abac"
       }
     },
     {

@@ -26,12 +26,13 @@ if (o_ > 0.0) { N_ = normalize(mix(N_, ${n0}, o_)); S_ = normalize(mix(S_, ${n0}
   const body = `if (vR > uCut.z || dot(vG, vG) > 8100.0 || vG.y > 0.0 && uCut.x > 0.02 && vY > 0.0 && rim_(vG / uCut.x) < 0.0) discard;
 ${skin('vG')}`;
   // a net before the cut's line (z 0 and more), one behind it; finer near the line, as far to the sides as a headset sees or as the skin goes (uNet)
-  const V = BR.hi ? [300, 180] : [164, 100], WX = 11, WZ = sg => (sg < 0 ? 13 : 9.5), bow = (u, w, b = .24) => w * (b * u + (1 - b) * u * u * u), nets = [-1, 1].map(sg => {
+  const V = BR.hi ? [300, 180] : [164, 100], WX = 11, WZ = sg => (sg < 0 ? 13 : 9.5), bow = (u, w, b = .24) => w * (b * u + (1 - b) * u * u * u), netOf = /*cut*/ (sg) => {
     const [nx, nz] = V, pos = new Float32Array((nx + 1) * (nz + 1) * 3), nor = new Float32Array(pos.length), ix = new Uint32Array(nx * nz * 6); for (let j = 0, i = 0; j <= nz; j++) for (let k = 0; k <= nx; k++, i += 3) { pos[i] = bow(k / nx * 2 - 1, WX); pos[i + 1] = 1; pos[i + 2] = sg * bow(j / nz, WZ(sg), .12); nor[i + 1] = 1; }
     for (let j = 0, i = 0; j < nz; j++) for (let k = 0; k < nx; k++) { const a = j * (nx + 1) + k, b = a + 1, d = a + nx + 1, e = d + 1; const t = sg > 0 ? [a, d, b, b, d, e] : [a, b, d, b, e, d]; for (const v of t) ix[i++] = v; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex(new THREE.BufferAttribute(ix, 1));
     const m = new THREE.Mesh(geo, FX.solid(set, { col: '#ffffff', rough: .45, wrap: .30, thin: .7, near: 1, uniforms: U, head, fhead, move, body })); m.frustumCulled = false; m.name = sg < 0 ? 'folds behind' : 'folds before'; L.g.add(m); return m;
-  });
+  };
+  const nets = [netOf(-1), netOf(1)];
   // the opening's own mesh: the thin skin curled back along the cut's line; the neighbour's bank in the groove; the floor, cut through the fold's stem
   const notch = (() => {
     const pos = [], nor = [], aW = [], aV = [], ix = [], LIP = [[1.7, -.06], [1.25, .02], [.92, .12], [.66, .26], [.42, .36], [.18, .37], [.0, .26], [-.09, .11], [-.08, -.03], [-.01, -.16]], put = (p, n, w, v) => { pos.push(...p); nor.push(...n); aW.push(...w); aV.push(...v); }, net = (o, n, m, flip) => { for (let i = 1; i < n; i++) for (let j = 1; j < m; j++) { const a = o + (i - 1) * m + j - 1, b = a + m; flip ? ix.push(a, a + 1, b, b, a + 1, b + 1) : ix.push(a, b, a + 1, a + 1, b, b + 1); } };
