@@ -2,7 +2,7 @@
 light that reaches each of its corners worked out beforehand; the skins' and the bags' light as well. Only what an eye at the seat can see is kept. Nanometres, from the thorn. Behind these bodies lies plate J
 (br_mol.py, cleft), which leaves them out. Writes data/br_near.bin (a computer's) and br_near_s.bin (a headset's), read by sets/br_syn.js. Shapes and their sources: br_mol.py."""
 from br_mol import *
-C0 = np.array([-37., 10.]); RX, RY, DEEP = 118., 92., -23.   # (the middle, how far to the sides and up and down, how deep)
+C0 = np.array([-37., 10.]); RX, RY, LOW, DEEP, GAP = 118., 92., 112., -23., -54.   # (the middle, how far to the sides, up and down, how deep; and in the gap itself)
 EYES = [(-35, 67, 149), (-35, 43, 81), (-35, 27, 32), (-35, 40, 72), (-65, 70, 140), (-5, 70, 140), (-35, 100, 135), (-35, 40, 150), (-70, 50, 75), (0, 50, 75), (-35, 110, 230), (-110, 60, 90), (40, 60, 90), (-35, 0, 110)]
 TRIS = {True: dict(ubiquitin=60, p1433=180, cdk5=240, actin=100, calpain=320, pkm=340, hsp90=460, camk=900, turbine=1500, ampa=3198, nmda=3600, ampa2=1000, nmda2=1200, s=54, l=130), False: dict(ubiquitin=44, p1433=110, cdk5=150, actin=60, calpain=180, pkm=200, hsp90=260, camk=640, turbine=700, ampa=1300, nmda=1400, ampa2=460, nmda2=500, s=42, l=80)}
 def outward(m):
@@ -23,16 +23,16 @@ def kinds(fine=True):
             if n[0] in 'su' : b = ball(0); g = rng(int(n[1]) + 7 if n[1].isdigit() else 3); b = Mesh(np.asarray(b.pos) * np.sqrt((m.pos ** 2).mean(0) * 3) * 1.2 * (1 + .14 * g.normal(size=(len(b.pos), 1))), b.idx); o[n + '3'] = outward(b)
             else: o[n + '3'] = outward(cut_(m, max(36, int(t * .5))))
     return o
-def within(P, far=1.): return ((P[:, 0] - C0[0]) / (RX * far)) ** 2 + ((P[:, 1] - C0[1]) / (RY * far)) ** 2
+def within(P, far=1.): y = P[:, 1] - C0[1]; return ((P[:, 0] - C0[0]) / (RX * far)) ** 2 + (y / (np.where(y < 0, LOW, RY) * far)) ** 2
 def near():
     """the bodies: name, place, turn, colour; the threads; the bags: all that is no longer in plate J"""
     r = rng(71); L = folk(); T = shapes('I'); o = []; mean = {n: v[2] for n, v in T.items()}
     for n, v in L.items():
         if n in ('lines', 'rec'): continue
-        P = v[:, :3]; s, h = SH(P); w = within(P); k = w < 1 - .30 * r.random(len(P)); skin = n in ('ampa', 'nmda'); k &= P[:, 2] > (-80. if skin else DEEP - (.35 * mean[n] if mean[n] > 4 else 0))
+        P = v[:, :3]; s, h = SH(P); w = within(P); k = w < 1 - .30 * r.random(len(P)); skin = n in ('ampa', 'nmda'); mid_ = np.abs(h) < H0 - .5; k &= P[:, 2] > (-80. if skin else np.where(mid_, GAP, DEEP - (.35 * mean[n] if mean[n] > 4 else 0))); far_ = (P[:, 1] - C0[1] < -78) & (P[:, 2] < -13); k &= skin | ~far_
         # (under the first receptor a hollow: there one sees what it lets through)
         if not skin: k &= ~((np.abs(s - 3) < 4.6) & (P[:, 2] > -13) & (h > -31) & (h < -14))
-        nm = np.where(P[:, 2] < -38, n + '2', n) if skin else np.full(len(P), n); o += [(a, *q) for a, q in zip(nm[k], v[k])]
+        nm = np.where(P[:, 2] < -38, n + '2', n) if skin else np.full(len(P), n); v = v.copy(); t_ = 1 - .82 * S_(-7, -46, P[:, 2]); v[:, 7:10] *= np.where(mid_ & (not skin) & (P[:, 2] < -16), np.minimum(1.5 / t_, 4.6), 1)[:, None]; o += [(a, *q) for a, q in zip(nm[k], v[k])]   # (the thin stuff in the gap is pale all the way back)
     B = bags(); s, h = SH(B); B = B[(within(B, 1.) < 1.0) & (B[:, 2] > -46)]; X = [q for q in L['lines'] if within(q[0][:1])[0] < .95 and q[0][:, 2].max() > DEEP - 3]
     # on the bag that opens: its pump, thin ones round it, and what holds it at the skin
     b = np.r_[P_(*POCKET, 0)[:2], 0.]; d = norm(np.array([[-.66, .74, -.12]])); own = [('turbine', *(b + d[0] * 20), *to_way(d, r)[0], *lin('#8fc4c6'))]
@@ -88,7 +88,7 @@ def light(S, ao=56, keys=14, reach=11.):
     for k in range(keys): h_ = KH[k * 8 + pick]; G = norm(KEY + (kt[0] * h_[:, :1] + kb[0] * h_[:, 1:2]) * .3); k_ += S.e.run(A.astype(F), G.astype(F), query='DISTANCE') > 150
     return a / ao, k_ / keys
 def make_near(fine=True):
-    K = kinds(fine); o, X, B = near(); o.sort(key=lambda w: -w[3]); o = o if fine else [(w[0] + '3', *w[1:]) if w[3] < -12.5 and w[0] + '3' in K else w for w in o]; S = scene(o, X, B, K); c = seen(S, len(o)); small = np.array([len(K[w[0]][1]) < 100 for w in o]); keep_ = c > np.where(small, *((9, 9) if fine else (110, 50)))
+    K = kinds(fine); o, X, B = near(); o.sort(key=lambda w: -w[3]); o = o if fine else [(w[0] + '3', *w[1:]) if (w[3] < -12.5 or w[2] < C0[1] - 78) and w[0] + '3' in K else w for w in o]; S = scene(o, X, B, K); c = seen(S, len(o)); small = np.array([len(K[w[0]][1]) < 100 for w in o]); keep_ = c > np.where(small, *((9, 9) if fine else (110, 50)))
     o = [w for w, k in zip(o, keep_) if k]; S = scene(o, X, B, K); a, k = light(S); say('bodies', len(keep_), 'seen', len(o), 'triangles', sum(len(K[w[0]][1]) for w in o), 'corners', sum(len(K[w[0]][0]) for w in o), 'threads', len(X)); return K, o, X, B, S, a, k
 def pack_light(a, k): return (np.clip(np.round(np.sqrt(a) * 15), 0, 15).astype(np.uint8) << 4 | np.clip(np.round(k * 15), 0, 15).astype(np.uint8))
 def bytes_(c): return np.clip(np.round(np.sqrt(np.clip(c, 0, 1)) * 255), 0, 255).astype(np.uint8)
@@ -106,7 +106,7 @@ def behind(L):
     for n, v in L.items():
         if n in ('lines', 'rec'): continue
         if n in ('ampa', 'nmda'): out[n] = v[(within(v[:, :3]) > 1)]; continue
-        g = within(v[:, :3]) < 1; P = np.round(v[:, :3], 3); k = np.ones(len(v), bool); i = np.where(g & (v[:, 2] > DEEP - 12))[0]; k[i] = [tuple(P[j]) not in have and v[j, 2] < DEEP + 9 for j in i]; out[n] = v[k]
+        g = within(v[:, :3]) < 1; P = np.round(v[:, :3], 3); k = np.ones(len(v), bool); i = np.where(g & (v[:, 2] > DEEP - 12))[0]; k[i] = [tuple(P[j]) not in have and v[j, 2] < DEEP + 9 for j in i]; h_ = np.abs(SH(v[:, :3])[1]) < H0 - .5; k &= ~(g & h_); out[n] = v[k]
     out['lines'] = [q for q in L['lines'] if within(q[0][:1])[0] > 1 or q[0][:, 2].max() < DEEP]; b = bags(); return out, b[(within(b) > 1) | (b[:, 2] < -46)]
 if __name__ == '__main__':
     for fine in (True, False) if len(sys.argv) < 2 else (sys.argv[1] == 'page',): S, a, k = write(fine); os.environ.get('BR_LOOK') and np.savez(os.path.join(WORK, 'near.npz' if fine else 'near_s.npz'), V=S.V, N=S.N, C=S.C, I=S.I, O=S.O, a=a, k=k)
