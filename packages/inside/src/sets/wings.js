@@ -181,11 +181,21 @@ const WINGS = (() => {
     // (and nothing of it stays in the list of what has been sent: the numbers themselves hang on it)
     const had = new Set(), stay = new Set(); for (const g of keep) if (g.isBufferGeometry) buffersOf(g, stay); for (const x of all) if (!keep.has(x)) { if (x.isBufferGeometry) buffersOf(x, had); if (x.isTexture) shut(x); forget(x); } for (const a of stay) had.delete(a); shed(had); if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); w.W = null; w.up = {}; w.size = Math.max(w.size || 0, w.mb); w.mb = 0; w.fail = ''; jobs.delete(w.name);
   }
+  // (the graphics card lost and given back, as in a headset after a long sleep: three.js sends everything once more, but a picture let go of has no bytes. The wings are put away and come anew, behind the dark; the trunk's own are read out of their files again)
+  async function anew() {
+    for (const w of list) if (w.W) drop(w); looked = 0; BODY.unmet = true; for (const id in GL.sets) if (GL.sets[id].again) GL.sets[id].again(); const all = new Set(), pic = t => { if (t && t.isTexture && t.image && t.image.sent) all.add(t); };
+    GL.scene.traverse(o => { for (const m of [].concat(o.material || [], o.userData.alt || [])) { pic(m.map); for (const k in m.uniforms || {}) pic((m.uniforms[k] || 0).value); } for (const t of o.userData.pics || []) pic(t); });
+    for (const t of all) try {
+      const [n, k] = (t.name || '').split('/'), f = k ? MODELS.get(n) : null, at = f && f.head && f.head.images[k]; if (!at) { console.warn('inside: a picture that cannot be had again: ' + (t.name || t.uuid)); continue; }
+      const ab = f.ab || await fetch(HOST.pkgUrl('inside', 'data/' + n + '.bin')).then(r => r.arrayBuffer()), z = new Uint8Array(ab, 0, 2), raw = z[0] === 0x1f && z[1] === 0x8b ? await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : ab;
+      const b = await createImageBitmap(new Blob([new Uint8Array(raw, f.base + at[0], at[1])], { type: at[2] }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (LOAD.gone) { b.close(); return; } t.image = b; t.needsUpdate = true; looked = 0;
+    } catch (e) { console.warn('inside: a picture after the card was lost', e); }
+  }
   const LINK = { now: null, soft: false, order: null, head: 0 }, eyes = new Float64Array(6);
   // how fast the head turns and moves (degrees a second; a hand's breadth a second counts as eight)
   function headOf(dt) { const e = GL.camera.matrixWorld.elements; let a = 0, b = 0; for (let i = 0; i < 3; i++) { a += (e[8 + i] - eyes[i]) ** 2; b += (e[12 + i] - eyes[3 + i]) ** 2; eyes[i] = e[8 + i]; eyes[3 + i] = e[12 + i]; } const v = (57.3 * Math.sqrt(a) + 80 * Math.sqrt(b)) / Math.max(dt, .004); return LINK.head += (Math.min(v, 200) - LINK.head) * (v > LINK.head ? .5 : .08); }
   const API = {
-    on, PLACE, OUT, view, BIG, get plan() { return plan; }, get work() { return !!plan && plan.rank < 10; },   // (work: something the view needs is still missing)
+    anew, on, PLACE, OUT, view, BIG, get plan() { return plan; }, get work() { return !!plan && plan.rank < 10; },   // (work: something the view needs is still missing)
     // an organ pointed at, or whose name is: its wing is begun, before anybody asks for it
     fore(organ) { if (PLACE[organ]) view.hint = organ; },
     step(dt, xr, waits, dark) {
