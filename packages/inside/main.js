@@ -2181,11 +2181,11 @@ SETS.net_body=inSlices(function*(K){
  {const P=spots.map(q=>q.p),c=[0,1,2].map(k=>(Math.min(...P.map(p=>p[k]))+Math.max(...P.map(p=>p[k])))/2),R=Math.max(...P.map(p=>len(sub(p,c))))+.06,S1=new THREE.Sphere(new THREE.Vector3(...c),R);g.traverse(e=>{if(e.isMesh){e.geometry.boundingSphere=S1;e.frustumCulled=true;}});}
  }if(late())yield;
  const id=o=>D.organs.indexOf(o);if(late())yield;const touch=(o,l)=>D.links[l][0]===o||D.links[l][1]===o;if(late())yield;
- const say=NETKIT.names(set,D.organs.length,U,{cols:2,lines:D.organs.length});if(late())yield;const WHITE=FX.lin('#fff1dc');if(late())yield;const off=new Float64Array(D.organs.length);if(late())yield;const _m=new THREE.Matrix4();if(late())yield;const _r=new THREE.Ray();if(late())yield;const _v=new THREE.Vector3();if(late())yield;const C=[[],[]];if(late())yield;const ys=[];if(late())yield;set.group.add(say);if(late())yield;let key='';if(late())yield;let now=[];if(late())yield;let side='';if(late())yield;let zAt=0;if(late())yield;
+ const say=NETKIT.names(set,D.organs.length,U,{cols:2,lines:D.organs.length});if(late())yield;const WHITE=FX.lin('#fff1dc');if(late())yield;const off=new Float64Array(D.organs.length);if(late())yield;const _m=new THREE.Matrix4();if(late())yield;const _r=new THREE.Ray();if(late())yield;const _v=new THREE.Vector3();if(late())yield;const C=[[],[]];if(late())yield;const ys=[];if(late())yield;set.group.add(say);if(late())yield;let key='';if(late())yield;let now=[];if(late())yield;let side='';if(late())yield;let was='';if(late())yield;let zAt=0;if(late())yield;
  const seenAt=(r,p,o)=>{const a=r.turn*Math.PI/180,s=Math.sin(a),c=Math.cos(a);o[0]=r.x+p[0]*c+p[2]*s;o[1]=r.y+p[1];o[2]=r.z-p[0]*s+p[2]*c;return NAMES.seen(o,o);};if(late())yield;
  function tell(i,near,W,dt){
  const V=TRIP.view,w=V.organ?V.who||'w':side||V.who||'w',r=ROOT[w],u=Math.pow(10,TRIP.own.lw),zs=NETKIT.seat(),wide=W>(key.endsWith('wide')? .7:.78),one=i>=0?i:near,is=w+one+' '+Math.round((r.turn||0)/15)+(wide?'wide':''),ax=seenAt(r,[0,1,0],_x);if(r.on<=.01){say.visible=false;return;}const x0=ax[0],z0=ax[2];
- if(is!==key){
+ const anew=!key||side!==was;was=side;if(is!==key){
  const first=!key;key=is;const all=D.organs.map((o,k)=>({k,P:D[w].at[o].map(mm),c:[0,0,0],x:0,y:0,s:1})).filter(({k})=>one<0||k===one||D.links.some(l=>(l[0]===one&&l[1]===k)||(l[1]===one&&l[0]===k))),T1=[[],[]],half=p=>+(seenAt(r,p,_x)[0]>=x0),mid=q=>Math.abs(seenAt(r,q.P[0],_x)[0]-x0);
  if(wide&&(w==='w'||!V.xr))T1[+(w==='w')].push(...all);else{
  for(const q of all)if(q.P.length<2)T1[half(q.P[0])].push(q);for(const q of all)if(q.P.length>1)T1[+(T1[1].length<T1[0].length)].push(q);
@@ -2199,14 +2199,24 @@ SETS.net_body=inSlices(function*(K){
  c.forEach((q,j)=>{const f=(zs-zn)/Math.max(.3,zs-q.c[2]);q.x=q.c[0]*f;ys[j]=q.y=q.c[1]*f;});ys.length=c.length;NETKIT.apart(ys,gap);
  c.forEach((q,j)=>{const d=ys[j]-q.y;off[q.k]=off[q.k]===off[q.k]?off[q.k]+(d-off[q.k])*soft:d;const x1=wide?x0*(zs-zn)/(zs-z0)+q.s*(w==='w'? .275:.315)/u:q.x+q.s*(.5*WIDE[D.organs[q.k]]/u+.02);q.x=x1;q.y+=off[q.k];});
  }
- now.forEach((q,i)=>{const j=4*(say.base+i),A=say.at.iPos;A[j]=q.x;A[j+1]=q.y;A[j+2]=zn;_x[0]=q.x;_x[1]=q.y;_x[2]=zn;const far=Math.hypot(q.x-q.c[0],q.y-q.c[1])/gap;say.line(i,q.c,_x,.0021,WHITE,.85*Math.max(0,Math.min(1,2.5*far-1)));});say.visible=true;say.sent('iPos','iTo','iCol');
+ roomFor(zn,zs,wide,dt,anew,one);
+ now.forEach((q,i)=>{const j=4*(say.base+i),A=say.at.iPos;A[j]=q.x;A[j+1]=q.y;A[j+2]=zn;_x[0]=q.x;_x[1]=q.y;_x[2]=zn;const far=Math.hypot(q.x-q.c[0],q.y-q.c[1])/gap;say.line(i,q.c,_x,.0021,WHITE,.85*KEEP[q.k]*Math.max(0,Math.min(1,2.5*far-1)));say.at.iAux[j+1]=Math.round(255*KEEP[q.k]*(one<0||q.k===one?1:.86));});say.visible=true;say.sent('iPos','iTo','iCol','iAux');
  }
  const _x=[0,0,0];if(late())yield;
+ const KEEP=new Float64Array(D.organs.length);if(late())yield;const HAS=new Uint8Array(D.organs.length);if(late())yield;const BOX=now=>now.map(()=>new Float64Array(5));if(late())yield;let boxes=[];if(late())yield;let turns=[];if(late())yield;let looked=0;if(late())yield;
+ function roomFor(zn,zs,wide,dt,fresh,one){
+ const t=performance.now(),d=zs-zn;if(fresh||boxes.length!==now.length){boxes=BOX(now);turns=now.map((_,i)=>i);looked=0;}
+ if(t-looked>200){
+ looked=t;now.forEach((q,i)=>{const B=boxes[i],r=Math.hypot(q.x,q.y,d),h=say.uName.x*Math.max(.35,Math.min(1.2,r/3.6)),more=HAS[q.k]?0:.12*h,x0=q.x+q.s*.2*h,x1=q.x+q.s*(.2+.48*D.names[q.k].length)*h,v=.40*h*r/d+more;B[0]=Math.min(x0,x1)/d-more/d;B[1]=Math.max(x0,x1)/d+more/d;B[2]=(q.y-v)/d;B[3]=(q.y+v)/d;B[4]=Math.hypot(q.x,q.y)-(HAS[q.k]? .08:0)-(q.k===one?9:0);});
+ turns.sort((a,b)=>boxes[a][4]-boxes[b][4]);for(let a=0;a<turns.length;a++){const B=boxes[turns[a]];let ok=wide||Math.abs(now[turns[a]].y/d)<(HAS[now[turns[a]].k]? .62:.58);for(let b=0;ok&&b<a;b++){const C1=boxes[turns[b]];if(HAS[now[turns[b]].k]&&B[0]<C1[1]&&B[1]>C1[0]&&B[2]<C1[3]&&B[3]>C1[2])ok=false;}HAS[now[turns[a]].k]=+ok;}
+ }
+ for(const q of now){const k=q.k;KEEP[k]=fresh?HAS[k]:Math.max(0,Math.min(1,KEEP[k]+(HAS[k]?dt/.25:-dt/.2)));}
+ }
  return Object.assign(set,{
  params:{net_body:0,net_organ:0,net_node:0,net_link:0,net_sel:''},U,uOn,
  hit(ray){
  let best=null,least=1.15;for(const w of['w','m']){const g=fig[w];if(!g.visible)continue;g.updateWorldMatrix(true,false);const sc=g.matrixWorld.getMaxScaleOnAxis();D.organs.forEach(o=>{for(const p of D[w].at[o]){const v=new THREE.Vector3(...mm(p)).applyMatrix4(g.matrixWorld),d=Math.sqrt(ray.distanceSqToPoint(v))/(sc*WIDE[o]);if(d<least){least=d;best={sel:'body:'+o,at:v};side=w;}}});}
- if(say.visible){_m.copy(set.group.matrixWorld).invert();_r.copy(ray).applyMatrix4(_m);for(const q of now){for(let i=0;i<3;i++){const d=Math.sqrt(_r.distanceSqToPoint(_v.set(q.x+q.s*(.05+.11*i),q.y,zAt)))/.055;if(d<least){least=d;best={sel:'body:'+D.organs[q.k],at:new THREE.Vector3(...q.c).applyMatrix4(set.group.matrixWorld)};}}}}
+ if(say.visible){_m.copy(set.group.matrixWorld).invert();_r.copy(ray).applyMatrix4(_m);for(const q of now){if(KEEP[q.k]<.5)continue;for(let i=0;i<3;i++){const d=Math.sqrt(_r.distanceSqToPoint(_v.set(q.x+q.s*(.05+.11*i),q.y,zAt)))/.055;if(d<least){least=d;best={sel:'body:'+D.organs[q.k],at:new THREE.Vector3(...q.c).applyMatrix4(set.group.matrixWorld)};}}}}
  return best;
  },
  update(S,t,dt){
