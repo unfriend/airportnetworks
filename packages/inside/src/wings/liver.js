@@ -1,13 +1,13 @@
 // The end of the liver's wing (src/wings/liver.mjs): All the way in 3's levels from the liver's skin to the double helix, in that story's own scope, driven by our view. What it is for the story: what src/wing.js is for a
 // wing of the film layer's sets (order, S, on, SETS, drive, dispose), and one group, root, in which all of it hangs, for its light is worked out in that group's frame.
-//   The levels hold one point still, a base pair 6 mm under the skin (F). They lie flat on the figure's liver at first, their up out of the body; then they tip (V.tip, degrees: sets/tree.js), till a page looks down
+//   The levels hold one point still, a base pair 9 mm under the skin (F). Our cut lies at first as the figure's own liver lies about it, and turns out of that once nothing of that liver is to be seen (LIES); the levels tip (V.tip, degrees: sets/tree.js), till a page looks down
 //   on them at 55 degrees and a headset's wearer stands over them, level, as that story has it on each.
 const LIVER = yield* (function* () {
-  const PARTS = DIVE_CHAIN.filter(k => k !== 'chromatin' && k !== 'helix'), K1 = diveKit(makeKit(THREE)), root = new THREE.Group(), sets = {}, S = {}, on = {}, P = { dz: -1 }, D = Math.PI / 180, LOG = Math.log10;
+  const PARTS = DIVE_CHAIN.filter(k => k !== 'liver' && k !== 'lobule' && k !== 'chromatin' && k !== 'helix'), K1 = diveKit(makeKit(THREE)), root = new THREE.Group(), sets = {}, S = {}, on = {}, P = { dz: -1 }, D = Math.PI / 180, LOG = Math.log10;
   root.name = 'liver'; for (const k of DIVE_CHAIN) { yield; const s = sets[k] = SETS[k](K1); s.uA.value = 1; s.group.visible = false; root.add(s.group); }
   yield; diveSetup(K1, sets, root); yield; const FILES = Object.fromEntries(DIVE_CHAIN.map(k => [k, ['places', 'shaders', ...(sets[k].files || [])]])); FILES.cell.push('cells');   // (one's lids are the tissue's: whoever comes straight to one cell has not seen the tissue)
   // (a unit of theirs: as large in a headset's room as it is there, .36 m; on a page so that their eye stands where ours does)
-  const UNIT = xr => (xr ? .36 / .45 : 3.6 / DIVE.seat.page), F = [0, 0, -.006], give = {}, got = {}, up = {};
+  const UNIT = xr => (xr ? .36 / .45 : 3.6 / DIVE.seat.page), F = [.0009, .0134, -.0032], give = {}, got = {}, up = {};
   let told = false;
   for (const k of PARTS) {
     S[k] = {}; on[k] = 0;
@@ -19,7 +19,7 @@ const LIVER = yield* (function* () {
         if (!told) { told = true; D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of')); yield; }
         if (!DIVE.bg) { const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 }; const m = new THREE.Mesh(g, D3.mat('haze', { geo: g })); yield; while (D3.lean && D3.lean(m.material)) yield; m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; m.visible = false; if (D3.hook) D3.hook(m); root.add(DIVE.bg = m); yield; }
         let group; { const s = sets[k], b = s.build && s.build(K1, DIVE.F[k]); if (b && b.next) yield* b; else if (b === true) while (s.build(K1, DIVE.F[k]) === true) yield; s.stood = true; group = s.group; yield* diveLean(group, s.mats); }
-        up[k] = true; if (k === 'cell') worn(); if (k === 'liver') group.traverse(m => { m.renderOrder = 60; }); const uA = { value: 0 }; return { group, uA, prime: (sets[k] || {}).prime, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; if (turned[k]) group.quaternion.copy(turned[k]); }, update() {} };
+        up[k] = true; if (k === 'cell') worn(); const uA = { value: 0 }; return { group, uA, prime: (sets[k] || {}).prime, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; if (turned[k]) group.quaternion.copy(turned[k]); }, update() {} };
       },
     };
   }
@@ -32,7 +32,7 @@ const LIVER = yield* (function* () {
     return { uniforms: own, depth: NIGH, head: CELL_NUM(PL.cell, CELL_RIDE).replace('float vMelt;', '').replace(/highp vec3 ceEye\(\)[^\n]*\n/, '') + ' uniform highp float uNigh;',
       call: (P, mc) => `{ CeR R = ceRide(${mc} / 12.5); ${P} = ${P} * R.g + vec3(0.0, (R.y + uRide) * 12.5, 0.0); highp float fd = length(vec3(${mc}.x * R.g, ${P}.y, ${mc}.y * R.g)) / 12.5 * uFold.x, fo = max(fd - 0.62, 0.0) * 2.5; ${P}.y -= fo * fo * uFold.y * 12.5; }` };
   }
-  const NETS = { net_cells: function* () { return yield* netCellsSet.bits(K, Object.assign(hung('net_cells'), { ride: { head: 'uniform highp float uNigh;', uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); }, net_map: () => netMapSet.bits(K, Object.assign(hung('net_map'), { cell: 'liver', ride: bend() })),
+  const NETS = { net_cells: function* () { return yield* netCellsSet.bits(K, Object.assign(hung('net_cells'), { ride: { head: 'uniform highp float uNigh;', uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); }, net_map: () => netMapSet.bits(K, Object.assign(hung('net_map'), { cell: 'liver', ride: bend(), free: false, ahead: 3, page: { sides: [1, -1, -1, 1, 1, -1, -1, 1, 1], hang: [[0, 1, [0, 4, -2.9]]], way: [[-2, 8, 2.3], [-2, 4, 5.2], [-4.95, 4, 5.2], [-8.6, 4, 2.7], [-9.85, 4, -.4], [-8.7, 4, -3.7], [-5.3, 4, -4.2], [-3, 1, -1.3], [-6, 1, 0]] }, hang: [[0, 4, [8.5, 4.2, 0]], [1, 4, [5.9, 1.6, 0]], [2, 2, [-1.6, 0, 0]], [3, 3, [-.9, 0, 0]], [5, 5, [.7, 0, 0]], [6, 6, [.8, 0, 0]]], sides: [1, -1, 1, 1, -1, -1, -1, -1, 1], way: [[9.6, 6.8, -6], [7.8, 4, .6], [4.7, 4.2, -3.4], [3.4, 2.6, -1], [.2, 4.5, -8], [-4.4, 4, -6.6], [-5, 3.5, -3], [-4.4, 0, .4], [-1.2, -.5, 1.2]] })),
     net_small: function* () { return yield* netSmallSet.bits(K, Object.assign(hung('net_small', 1e-9), { net: 'gene', fat: 1.35, front: 9, ride: { head: 'uniform highp float uNigh;', uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); } };
   for (const k in NETS) {
     PARTS.push(k); S[k] = {}; on[k] = 0; const g = um[k] = new THREE.Group(); g.matrixAutoUpdate = false; root.add(g);
@@ -41,8 +41,11 @@ const LIVER = yield* (function* () {
   // the cut through the liver, ours (sets/lv_cut.js): it lies where that story's lobules lay, its middle our cell, and grows with that cell (CELL_WIN.wide). On a page it is turned so far that both see it from the same side
   const CUT = 'lv_cut', OWN = -2.88; PARTS.push(CUT); S[CUT] = {}; on[CUT] = 0; um[CUT] = new THREE.Group(); um[CUT].matrixAutoUpdate = false; root.add(um[CUT]);
   give[CUT] = { prep: ms => lvCutSet.prep(ms), bits: function* () { const s = yield* lvCutSet.bits(K, Object.assign(hung(CUT), { ride: { uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); um[CUT].add(s.group); up[CUT] = s; worn(); return s; } };
-  // (FROM, FULL: where it opens in the liver's skin; UNDER: where that skin is no longer needed round it; OWN: from where on our own cell is that story's, which wears our picture until it stands open; OFF: where that cell has closed round us)
-  const CUTS = { FROM: -1.66, FULL: -1.98, UNDER: -2.34, OWN: -4.05, OFF: -5.75, share(lw) { const x = Math.min(1, Math.max(0, (this.FROM - lw) / (this.FROM - this.FULL))); return x * x * (3 - 2 * x); } };
+  // (FROM, FULL: where its window opens in the liver of the organs' set; GOES: where that liver goes, out of sight behind us, src/ways/liver.js has the same; OWN: from where on our own cell is that story's, which
+  // wears our picture until it stands open; OFF: where that cell has closed round us)
+  const CUTS = { FROM: -1.02, FULL: -1.44, GOES: [-2.18, -2.42], OWN: -4.05, OFF: -5.75, share(lw) { return Math.min(1, Math.max(0, (this.FROM - lw) / (this.FROM - this.FULL))); } }, soft = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  // how the liver's skin lies over our cell, in the figure's frame: its up is that skin's (models/lv_cut.py, OUTW). AIM: at its stop the block our cell is in stands in the middle, not the cell (micrometres)
+  const LIES = (() => { const o = new THREE.Vector3(-.277, .060, .959).normalize(), z = new THREE.Vector3(0, -1, 0).addScaledVector(o, o.y).normalize(), x = new THREE.Vector3().crossVectors(o, z); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, o, z)); })(), AIM = [225, 40, -10], pc = new THREE.Vector3(), qc = new THREE.Quaternion(), sc = new THREE.Vector3(), qv = new THREE.Quaternion();
   // the skin of the cell that opens wears our picture of it (uOurK: how much), a place on it found from where its own picture is laid
   const OURS = { uOurs: { value: null }, uOurB: { value: new THREE.Matrix3() }, uOurW: { value: 1 }, uOurK: { value: 0 }, uOurT: { value: 0 } }; let dressed = false;
   function worn() {
@@ -54,11 +57,14 @@ const LIVER = yield* (function* () {
     }
   }
   function tissue(V, Z) {
-    const s = S[CUT], a = CUTS.share(V.lw), wide = CELL_WIN.wide(Z), u1 = 2 * Math.pow(10, -6 - Z), k = u1 * wide; s.cut_in = a; s.cut_wide = wide; s.cut_own = on.cell; OURS.uOurK.value = 1 - CELL_WIN.ease(-4.45, -4.8, Z); OURS.uOurT.value = V.xr ? 0 : 1;
+    const s = S[CUT], a = CUTS.share(V.lw), m = lies[CUT] && lies[CUT].matrix, wide = CELL_WIN.wide(Z), u1 = 2 * Math.pow(10, -6 - Z), k = u1 * wide; s.cut_in = a; s.cut_out = soft(...CUTS.GOES, V.lw); s.cut_lid = V.lw > CUTS.GOES[1] - .03; s.cut_his = V.who === 'm' ? 1 : 0; s.cut_xr = !!V.xr; s.cut_wide = wide; s.cut_own = on.cell; OURS.uOurK.value = 1 - CELL_WIN.ease(-4.45, -4.8, Z); OURS.uOurT.value = V.xr ? 0 : 1;
     on[CUT] = up[CUT] && a > 0 && V.lw > CUTS.OFF ? 1 : 0; if (!on[CUT]) return; lwNow = V.lw;
     // (as high as that cell's own skin stands; on a page turned a quarter about that cell)
     um[CUT].matrix.copy(root.matrix).invert(); um[CUT].matrixWorldNeedsUpdate = true; lies[CUT].matrix.copy(root.matrix).multiply(M.makeTranslation(0, (Math.max(D3.u.uPlane.value / u1, 2.27) - CELL_WIN.down(Z)) * u1, 0)).multiply(M2.makeScale(k, k, k));
-    if (!V.xr) lies[CUT].matrix.multiply(M.makeTranslation(OWN, 0, 0)).multiply(M2.makeRotationY(-Math.PI / 2)).multiply(M.makeTranslation(-OWN, 0, 0)); lies[CUT].matrixWorldNeedsUpdate = true;
+    if (!V.xr) lies[CUT].matrix.multiply(M.makeTranslation(OWN, 0, 0)).multiply(M2.makeRotationY(-Math.PI / 2)).multiply(M.makeTranslation(-OWN, 0, 0));
+    // (from the way it lies in the figure over to that)
+    const e = 1 - soft(-2.25, -3.0, V.lw), g = soft(-2.3, -2.75, V.lw) * (1 - soft(-3.2, -3.75, V.lw)); if (e > 0) { m.decompose(pc, qc, sc); qv.set(V.q[0], V.q[1], V.q[2], V.q[3]).multiply(LIES); m.compose(pc.lerp(root.position, e), qc.slerp(qv, e), sc); }
+    if (g > 0) m.multiply(M.makeTranslation(-AIM[0] * g, -AIM[1] * g, -AIM[2] * g)); lies[CUT].matrixWorldNeedsUpdate = true;
   }
   // where they hang: the slice by the view's own width (root's unit is ten to the Z metres), the map by the matrix of the giver's own cell
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(), I = new THREE.Matrix4(); let room = null;
@@ -106,12 +112,12 @@ const LIVER = yield* (function* () {
     U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert(); v.set(0, 0, xr ? 2.8 : 3.6); if (root.parent) root.parent.localToWorld(v); v.applyMatrix4(U.uCI.value); e[0] = e.x = v.x; e[1] = e.y = v.y; e[2] = e.z = v.z;
     U.uPx.value = K.U.uPx.value * u; G.az = az; G.xr = xr; G.ar = DIVE.ar; G.linear = FX.u.uFin.value < .5;   // (a page's lens finishes the whole picture)
     G.near = GL.camera.near; G.far = GL.camera.far; D3.apply(Z, V.t, G);   // (as the camera has them, whatever the root's size: a cut writes its depth by them, and all that lies just under it was drawn into one depth, in rags)
-    if (up[CUT] && V.lw < CUTS.FROM && V.lw > CUTS.OFF) { const h = CUTS.share(V.lw) * Math.min(1, (V.lw - CUTS.OFF) / .6), m = U.uMed.value, t = U.uTop.value; m.set(m.x + (.034 - m.x) * h, m.y + (.0085 - m.y) * h, m.z + (.0065 - m.z) * h, m.w); t.set(t.x + (.030 - t.x) * h, t.y + (.0075 - t.y) * h, t.z + (.006 - t.z) * h); }   // (inside the tissue all that is far off and all that shines back is the warm dark between the cells, not that story's violet)
-    let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && k !== 'lobule' && !(k === 'liver' && V.lw < (DIVE.ar ? CUTS.UNDER : CUTS.FULL) && up[CUT]) && !(k === 'cell' && up[CUT] && V.lw > CUTS.OWN) && Z < LOG(2 * u) + FROM && diveOn(i, Z) && !(V.lw < -6.39 && (k === 'nucleus' || k === 'cell')), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion);
+    if (up[CUT] && V.lw < CUTS.GOES[0] && V.lw > CUTS.OFF) { const h = soft(...CUTS.GOES, V.lw) * Math.min(1, (V.lw - CUTS.OFF) / .6), m = U.uMed.value, t = U.uTop.value; m.set(m.x + (.034 - m.x) * h, m.y + (.0085 - m.y) * h, m.z + (.0065 - m.z) * h, m.w); t.set(t.x + (.030 - t.x) * h, t.y + (.0075 - t.y) * h, t.z + (.006 - t.z) * h); }   // (inside the tissue all that is far off and all that shines back is the warm dark between the cells, not that story's violet)
+    let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && !(k === 'cell' && up[CUT] && V.lw > CUTS.OWN) && Z < LOG(2 * u) + FROM && diveOn(i, Z) && !(V.lw < -6.39 && (k === 'nucleus' || k === 'cell')), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion);
       // (as our own inside of the nucleus closes round you, what is left of the cell sinks under its floor)
       const p = l.group.position, y = Math.max(0, Math.min(1, (-6.24 - V.lw) / .15)); if (p.y !== l.sunk) l.flat = p.y; p.y = l.sunk = l.flat - y * y * 3 / u; } });
-    nets(V, Z); tissue(V, Z); if (on[CUT]) { any = true; for (const m of sets.liver.mats) m.depthWrite = false; }   // (that skin lies over our cut: nothing of ours is to be hidden by it)
-    if (DIVE.bg) { DIVE.bg.visible = any && !DIVE.ar; DIVE.bg.renderOrder = on[CUT] && on.liver ? 51 : 1000; }   // (behind all, over the story's own backdrop (50); before that story's liver (60) while that leaves no depth)
+    nets(V, Z); tissue(V, Z); if (on[CUT]) any = true;
+    if (DIVE.bg) { DIVE.bg.visible = any && !DIVE.ar && V.lw < CUTS.GOES[1]; }   // (behind all, over the story's own backdrop (50), once the body is gone)
     gene(V);
   }
   const FROM = -1.52;   // (from there on the whole picture is liver: its own edge and the wall behind it stand outside)
