@@ -96,7 +96,7 @@ m.open *= 0.55 + 0.45 * clamp(m.n.z * 0.8 + 0.4, 0.0, 1.0);
 ` }, HEADS));
   const R1 = gRs.map((g, i) => new THREE.Mesh(g, rods[i])), B1 = new THREE.Mesh(gB, heads), F1 = new THREE.Mesh(gF, flats); for (const e of [...R1, F1, B1]) { e.frustumCulled = false; e.renderOrder = -2; } L.g.add(F1, B1, ...R1);     // (before all else, and the motors first: what they hide need not be worked out)
   set.update = (S, t) => {
-    if (!L.put(S)) return; set.mood = FLESH.air(o.mood); const lw = L.lw, b = o.beat(t, lw), nm = L.w * 1e9, sm = FLESH.smooth;     // (nm: nanometres a view unit)
+    if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const lw = L.lw, b = o.beat(t, lw), nm = L.w * 1e9, sm = FLESH.smooth;     // (nm: nanometres a view unit)
     uB.value.set(o.sar * b[0], 1, o.glide(t) % 145.08, sm((-5.75 - lw) / .75)); uW.value.set(.35 * (1 - sm((-6.45 - lw) / .35)), lw > -6.3 ? 1e4 : 60 + 60 * (1 - sm((-6.3 - lw) / .35)), lw < -6.2 ? 1 : 0, t); uPress.value.set(1, 1, 2.9, 5.0); uG.value.set(sm((-5.95 - lw) / .45), o.act(t), t, sm((-7.02 - lw) / .36)); uH.value.set(96 * sm((-7.02 - lw) / .05), F, sm((-6.55 - lw) / .2), 0);
     const nR = upTo(far, Math.max(5.2 * nm, 260)); gRs[0].instanceCount = Math.min(nR, n1); gRs[1].instanceCount = Math.max(0, nR - n1); R1[1].visible = nR > n1; F1.visible = lw < -5.95 && lw > -6.72; B1.visible = lw <= -6.72; gB.instanceCount = gF.instanceCount = upTo(farB, Math.max(3.6 * nm, 210)); fx.gain(1.25, 1.0, .8).fog(3.75, .42);
   };

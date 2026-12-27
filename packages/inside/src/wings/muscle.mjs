@@ -30,5 +30,5 @@ export default {
     mu_gap: { lw: [-3.3, -3.5, -99, -100], fork: 'nerve' },
   },
   twin: ['mu_cut', 'mu_fibre', 'mu_cell', 'mu_rods', 'mu_motor', 'mu_gap'],
-  params(S, V, k) { if (k === 'mu_cut') S.who = V.who; },
+  params(S, V, k) { if (k === 'mu_cut') S.who = V.who; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.4; },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
 };

@@ -56,7 +56,7 @@ if (close > 0.0) { vec4 f = flFur(uFur, on, px); vec3 lean = an.z > max(an.x, an
 ` });
   const e = new THREE.Mesh(G, m); e.frustumCulled = false; L.g.add(e);
   set.update = (S, t) => {
-    if (!L.put(S)) return; set.mood = FLESH.air(o.mood); const b = o.beat(t, L.lw); uBeat.value.set(b[0], b[1], o.sar * b[0], 0); { const f = FLESH.smooth((-5.75 - L.lw) / .5); uPress.value.set(1, 1, 3.0 - .9 * f, 5.4 - 1.2 * f); } uSink.value = FLESH.smooth((-5.5 - L.lw) / .25); const far = FLESH.smooth((L.lw + 5.0) / .7); fx.gain(1.12 + .45 * far, 1.05 + .15 * far, .8 - .35 * far).fog(3.75, .42 * FLESH.smooth((-4.6 - L.lw) / .7));
+    if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const b = o.beat(t, L.lw); uBeat.value.set(b[0], b[1], o.sar * b[0], 0); { const f = FLESH.smooth((-5.75 - L.lw) / .5); uPress.value.set(1, 1, 3.0 - .9 * f, 5.4 - 1.2 * f); } uSink.value = FLESH.smooth((-5.5 - L.lw) / .25); const far = FLESH.smooth((L.lw + 5.0) / .7); fx.gain(1.12 + .45 * far, 1.05 + .15 * far, .8 - .35 * far).fog(3.75, .42 * FLESH.smooth((-4.6 - L.lw) / .7));
   };
   return set;
 };

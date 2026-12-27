@@ -240,7 +240,7 @@ def nuclei(i, r):     # (flat ovals under the skin, 12 by 4 um and 1 high, about
 FB = []; view = (FP[:, 1] > FP[hero, 1] - .16) | (far < .10); sel = [i for i in np.argsort(far) if far[i] < .52 and view[i]]
 for i in sel:
     a, dd = fwalls(i); mid = FH[i] - (FH[hero] - FALLS); k = 0 if far[i] < .030 else 1 if far[i] < .13 else 2 if far[i] < .28 else 3; na = (110, 52, 28, 16)[k]; th = np.linspace(0, 2 * np.pi, na, endpoint=False) + .3; rad = shape(th, a, dd, 5); r = float(rad.mean())
-    S = stations(mid, (.0022, .0042, .0090, .0200)[k], .012, mid + .72); rows = [(q, 1, 0) for q in S[::-1]] + [(.012, 1, 0), (.006, .975, 0), (.002, .92, 0), (.0005, .83, 1), (0, .72, 1), (0, .56, 1), (0, .38, 1), (0, .18, 1), (0, 0, 1)]
+    S = stations(mid, (.0022, .0042, .0090, .0200)[k], .012, mid + 1.25); rows = [(q, 1, 0) for q in S[::-1]] + [(.012, 1, 0), (.006, .975, 0), (.002, .92, 0), (.0005, .83, 1), (0, .72, 1), (0, .56, 1), (0, .38, 1), (0, .18, 1), (0, 0, 1)]
     m = prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .10 * r, (.0045, 38.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.16 * float(smoothstep(.06, .45, far[i])), swell=nuclei(i, r), crimp=.085 * float(smoothstep(.05, .32, far[i]))); FB.append(tag(m, 8 if i == hero else 7, FC[i], m.at.pop('mask'))); m.go9 = 1
 for m in FB: m.pos = close(m.pos); m.nrm = m.nrm @ A3.T; m.at.pop('go')
 say(len(FB), 'fibres close up', sum(m.tris for m in FB), 'they end at', round(float(max(m.pos[:, 0].min() for m in FB)), 1))
