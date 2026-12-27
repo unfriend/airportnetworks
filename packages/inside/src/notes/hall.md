@@ -26,7 +26,7 @@ The floor plan's rules: nothing coloured but the evening outside, the oak and th
   layer, the planting, the slab, the beams, the oak, each a hand further than the one under it, so that its cut edge reads as an architect's section (`uCut`,
   `hHole`, `PART`); it closes again over one's head, the oak first (`lw` .40 to .10, `SHUT`). Which layer is where follows the place (`lw`), not the clock: seeking works.
 - `plinth_w`, `plinth_m` degrees; the plinths stand as high as the figures' feet (`ROOT.w.y`, or `plinth_up`): raised, they are fluted drums.
-- `SETS.hall.board` = rows `[group 0 to 2, name, size, note]` replaces what the board shows (`HALL.rows`).
+- The board has a row for each of the five organs one can go all the way into, by the word on the panel's button (`organ.<key>`) and its true size: letters of some .9 of a degree from a headset's seat. `SETS.hall.board` = rows `[organ, size]` replaces them (`HALL.rows`). Until 27 December 2026 it had sixteen in three groups, which nobody could read.
 - Not a parameter, but the place: below `lw` -.42 the hall steps back as in a photograph (`uStep`): the same white, a quarter darker, a little cooler, and out of
   focus (the page's lens; in a headset the pictures' smaller copies). It was dimmed warmly at first, and looked brown and closed. From outside it is
   as bright as inside and a little warmer: a lit house in the evening. `set.lit` (0 to 1) says how much of the light on the figures is the hall's; it is gone at `lw` -1.

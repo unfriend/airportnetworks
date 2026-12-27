@@ -2,7 +2,7 @@
 
 What one sees when a figure or its skull is opened, and in glass. The sets are `src/sets/organs.js` and `src/sets/organs_brain.js`; the models
 `src/models/organs.py` with its parts (`organs_base.py` the frame and the sources, `organs_shape.py` the solids, `organs_way.py` the bowel's way,
-`organs_heart.py`, `organs_lung.py` the five lobes and the windpipe, `organs_chest.py` ribs, diaphragm, the chest wall's inner rim and the heart's bag, `organs_tiles.py` the skins), `organs_glass.py` what only glass shows,
+`organs_heart.py`, `organs_lung.py` the five lobes and the windpipe, `organs_chest.py` ribs, diaphragm, the chest wall's inner rim and the heart's bag, `organs_tiles.py` the skins, `organs_alone.py` the organs that come forward whole and are our own shapes), `organs_glass.py` what only glass shows,
 `organs_brain.py` the whole brain.
 
 ## Where it is from
@@ -28,10 +28,17 @@ The placenta of the female atlas body is left out. No photograph is in the files
   vessels, the lining, the vessels on the stomach, the diaphragm (three millimetres over liver, stomach and spleen), the heart's bag, the fold and the cord on the liver, every colour.
 - The lungs' form is what is left of the chest between ribs, heart and diaphragm, in the atlas's size and place; the fissures between their lobes, the windpipe's rings and the net of
   small fields on them are drawn by us, where they lie in life. In the opened figure they are a little smaller and rounder at the edges, as in an opened chest; whole ones come forward.
-- An organ that comes forward has its ends, and these are ours: a piece of the gullet and the first bend of the bowel on the stomach, the womb's tubes with their fringes, its bands and
-  its fold of lining, the web of the small bowel; with the kidneys a hand's breadth of the great artery and the great vein, their vessels running into them, and the two ureters; the large
-  bowel's appendix and the end of the small bowel that opens into it. Its last piece runs back into the pelvis, away from the eye: here it is cut across and hangs straight down. His bladder
-  and prostate, which come forward together with the seminal vesicles, are our own shapes in the measures of the textbooks (the atlas's are pressed flat between their neighbours).
+- The apron of fat (the great omentum) is folded up under the stomach, so that the large bowel shows as the frame it is round the small one: a ragged frill along the stomach's long
+  curve with its fat along the vessels. In life it hangs down before the bowels; a surgeon turns it up to see them.
+- The gall bladder lies in its bed under the liver with its round end just past the edge, a neck and the beginning of its duct. The fold on the liver's front (the falciform ligament) is a thin
+  sheet with the round cord in its free edge; both fade where they would go on to the navel.
+- Shapes of our own that come forward, in the measures of the textbooks (Gray's Anatomy, 41st edition: kidney 11 by 6 by 3 cm, the right one a little lower; spleen about 12 by 7 by 3 to 4 cm;
+  womb 7.5 by 5 by 2.5 cm, tubes 10 cm, ovary 3 by 1.5 by 1 cm; prostate 4 by 3 by 2 cm), seated at the atlas's places: the lungs with their clefts, notch and bronchi; the kidneys with adrenals,
+  vessels and ureters; the spleen, which turns its hollow side to the eye as it comes (`TURN` in `organs_glass.py`); the womb with tubes, ovaries and folds of lining; the bladder; the prostate with
+  bladder neck, seminal vesicles and pelvic floor; the pancreas in the bend of the duodenum. The atlas's own are pressed flat between their neighbours or differ in size from side to side.
+- What runs on into the body (vessels, ureters, gullet, cords) fades at its end instead of ending in a cut: the generator writes how far gone a point is into `uv.y`, the skin's program fades it.
+- The stomach comes with a piece of the gullet and the first bend of the bowel, the small bowel with its web, the large bowel with its appendix and the end of the small bowel that opens into it.
+  Its last piece runs back into the pelvis, away from the eye: here it hangs straight down.
 - Moved for the picture: the liver's front is a little rounder and its lower rim sharper; the stomach hangs lower than in the body it was taken from; her liver's left lobe is shorter.
 - The heart beats 70 times a minute, the upper chambers first. Nothing else moves.
 - The brain is the same average brain in both heads, set to each one's size and place: it is nobody's own. Laid on the atlas's brain first, it is then
@@ -53,11 +60,11 @@ The placenta of the female atlas body is left out. No photograph is in the files
   sees from in front (`far`), and then has, a stretch for each, what one sees besides when an organ has come forward out of its place (`out`): that is what stands behind a lifted organ.
 - `organs_glass.bin`: the organs in glass, the vessel trees, the bones; triangles from the top down in bands of 20 mm (`meta.<body>.bands`), so that while the glass comes down only what is over
   its line is drawn. `organs_whole_w.bin`, `organs_whole_m.bin`: the organs that come forward whole (`meta.at.<organ>`: its triangles, `few`: the
-  coarser ones, drawn till the view is 25 cm wide (not the small bowel and the lungs, which fall to splinters by them: `W_FULL`) and for the place it left, and its box). `src/build.mjs` reads from the boxes where one looks (`SEEN`).
+  coarser ones, drawn till the view is 25 cm wide (not the small bowel, which falls to splinters by them: `W_FULL`) and for the place it left, and its box). `src/build.mjs` reads from the boxes where one looks (`SEEN`).
 - `organs_brain.bin`: one brain for both, with a coarser set of triangles for the figure one does not look at, a round map of its upper side (colour, fine relief), and in `meta` its
   scale, turn and shift in each figure. It is fetched after the first picture stands.
 - Graphics programs: four for all of it, there from the set's birth (the organs' skin, opened and in glass, `uGL`; the heart; the vessels; the lines: bones in glass and the outline a lifted
   organ leaves). A new look is a new number, not a new program: one costs a Quest 3 a tenth of a second and more.
 - The place an organ left is one quiet dark hollow: its own inside wall, 8 mm before the bed behind it, in a dark red-brown whatever the organ (`hollow of the organ`; `meta.at.<organ>.hole`); in glass a faint outline.
-- How an organ comes forward (`comes` in `sets/organs.js`): first up or down till all of it stands before the opening, then out through it, so that nothing goes through the wall. `RISE`, `UP` and
-  `CLEAR` stand in `src/build.mjs` too: change both.
+- How an organ comes forward (`comes` in `sets/organs.js`): first up or down till all of it stands before the opening, then out through it, so that nothing goes through the wall. `RISE`, `UP`,
+  `CLEAR` and `INTO` stand in `src/build.mjs` too: change both.

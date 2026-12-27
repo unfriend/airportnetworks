@@ -14,9 +14,9 @@ def front(p, f, x, y):   # where a line from the front meets a surface first: th
     u = ((x - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (y - a[:, 1])) / d; v = ((b[:, 0] - a[:, 0]) * (y - a[:, 1]) - (x - a[:, 0]) * (b[:, 1] - a[:, 1])) / d; i = np.where((u >= 0) & (v >= 0) & (u + v <= 1))[0]
     if not len(i): return None
     z = a[i, 2] + u[i] * (b[i, 2] - a[i, 2]) + v[i] * (c[i, 2] - a[i, 2]); q = np.array([x, y, z.max()]); n = np.cross(b - a, c - a); m = (a + b + c) / 3; w = np.exp(-((np.linalg.norm(m - q, axis=1) / .010) ** 2)) * (n[:, 2] > 0); return q, B.nz((n * w[:, None]).sum(0))
-CUT = dict(   # the open front's line: how high, and how far out as a share of the trunk's half width there (the arms left out); from the middle under the collarbones round to the pubic bone, one side
-    w=[(1.326, 0), (1.327, .22), (1.323, .42), (1.302, .60), (1.262, .72), (1.20, .78), (1.10, .81), (1.00, .80), (.935, .77), (.888, .67), (.852, .48), (.829, .25), (.822, 0)],
-    m=[(1.476, 0), (1.477, .22), (1.471, .42), (1.448, .60), (1.402, .72), (1.33, .78), (1.22, .81), (1.11, .81), (1.035, .78), (.985, .68), (.947, .48), (.922, .25), (.914, 0)])
+CUT = dict(   # the open front's line: how high, and how far out as a share of the trunk's half width there (the arms left out); from the notch over the breastbone up under the collarbone, down the flank where the chest is widest, in at the waist, along the groin to the pubic bone, one side
+    w=[(1.324, 0), (1.332, .16), (1.342, .36), (1.340, .56), (1.314, .75), (1.265, .86), (1.20, .90), (1.12, .90), (1.05, .87), (.985, .84), (.930, .79), (.886, .57), (.850, .33), (.828, .15), (.822, 0)],
+    m=[(1.472, 0), (1.482, .16), (1.494, .36), (1.492, .56), (1.464, .75), (1.405, .85), (1.33, .89), (1.24, .88), (1.15, .85), (1.08, .83), (1.022, .79), (.976, .57), (.940, .33), (.920, .15), (.914, 0)])
 PATH = os.path.join(HERE, 'fit.json')
 def write(out): import re; s = json.dumps(out, indent=1); s = re.sub(r'\[\s+([^\[\]{}]*?)\s+\]', lambda m: '[' + re.sub(r'\s*\n\s*', ' ', m[1]) + ']', s); open(PATH, 'w').write(s + '\n'); return len(s)
 def cortex(k, b):   # the hand and arm's part of the left motor cortex on the brain as it was placed (b: fit.json's 'brain'): 38 mm from the middle, 50 over and 5 behind the brain's own middle, where a line that way leaves the brain; and that way itself

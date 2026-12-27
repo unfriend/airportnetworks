@@ -110,8 +110,9 @@ builder owns it.
 
 ## 6. The headset
 
-- One to one first: the start in a headset is the hall at life size (lw -.35), the focus .74 m before the figures and at the height
-  that puts the hall's floor on the real floor; a second stop, *As figurines*, has the two some 80 cm tall with their bases risen until their heads are at eye height; on a page the start is both figures whole (lw .02).
+- One to one first: the start in a headset is the hall at life size (lw -.35), the focus 1.45 m before the figures (`NEAR`, sets/tree.js), so that one stands 2.70 m
+  from them, and at the height that puts the hall's floor on the real floor. From there the panel (its right edge 24 degrees left) and the scale of sizes (from 19 degrees right) leave both figures and their names free, with some 6 and 4
+  degrees to spare; at 1.99 m it was 2 and 0; a second stop, *As figurines*, has the two some 80 cm tall with their bases risen until their heads are at eye height; on a page the start is both figures whole (lw .02).
 - Seat rule: nothing nearer than 0.35 m to the seat (`near: 1` cuts). Never by the live head.
 - **Budget, measured on a Quest 3 on 26 December 2026** (q3x, at 90 Hz, eye 1680 x 1760, nothing over the room; the owner: "i think we can do more triangles"): 90 pictures
   a second in every place, never under 72. Triangles cost .75 ms for 100,000 an eye; the pixels cost more. With the hall as it was (10 ms with two closed figures of 40,000), 250,000
@@ -122,6 +123,15 @@ builder owns it.
   may cost 2.5 ms.** A new material that covers more than a fifth of the view is measured on the headset before it is kept.
 - The second figure leaves between lw -.5 and -.65; the hall goes coarse below lw -.5 and is gone by -1.35.
 - Over a real room (AR) there is no hall: the figures stand on their plinths on your own floor.
+
+## 6a. The first ten seconds
+
+- **On a page** the first card (the story's one chapter) has one button, *Start*, and waits for it: its clock stops at 2.4 s, and the shell's player, slideshow and second way in are not shown until then (the style in `sets/ladder.js`).
+  A phone is in the shell's focus view, which shows the picture alone: `bodyFrame` opens the card there (`HOST.focus.text`) and, once begun, the panel (`.drawer`). In a headset there is no first card: one stands in the hall.
+- **A phone's sheet** ends where the bar begins and rests at place, title, number and buttons; *Read on* opens the words (`BODY.long`, `.rest`). What is under its edge fades out (`#panel.below`).
+- **One step out** (`ABOVE`, lw .28, to 1) the two are too small to choose an organ on: no names, no pointing, no Closed, Opened, Glass, no network; the card `above`, *Into the hall* and *Out, to the whole Earth*.
+- **Names in the picture** are 15 pixels high at least on a page (`NETKIT.pixels`), 1.5 degrees in a headset, on a dark ground of their own (`ground: true`).
+- **In a headset** how to press (`aimRow`) stands first and large until the first press.
 
 ## 7. Networks
 

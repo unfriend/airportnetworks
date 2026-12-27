@@ -8,11 +8,10 @@ export default {
       key: 'hall', name: 'The hall',
       words: `
         title @ begin+.3 = Inside us
-        lede @ begin+.3 = Two people, and everything inside them at its true size
-        two @ begin+.8 = A woman and a man, both closed. Choose an organ, and we go in.
-        out @ begin+1.4 = Or go the other way: out through the roof, over Vienna, to the whole Earth.
-        go @ begin+1.8 = Look for yourself
-        credits @ begin+2 = Bodies: MakeHuman (CC0). Organs: Human Reference Atlas, HuBMAP. Bones, stomach: BodyParts3D, © The Database Center for Life Science. Heart: Rodero et al. 2021. All three CC BY 4.0, changed by us. More on each card.
+        lede @ begin+.3 = A woman and a man, and everything inside them at its true size
+        two @ begin+.8 = Choose an organ and go in, down to a single molecule. Or go out, to the whole Earth.
+        go @ begin+1.8 = Start
+        credits @ begin+2 = Made from open data. Whose it is stands behind the button Sources, on every card.
       `,
       on: { begin: [[0, 'view', 'trip.default']], go: [[4, 'mark', 'rest', 'all is said']] }, tail: 7,
     },
