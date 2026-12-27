@@ -20,7 +20,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), ri = args.indexOf('--root');
 const fail = m => { console.log(m); process.exit(1); };
 // What both figures share (models/fit.json; fit.mjs), as FITS.  Of its long lists only what the page reads: the rest is the model files' own
-const fit = (() => { const o = fitOf(); for (const w of ['w', 'm']) o[w] = { x: o[w].x, tall: o[w].tall, site: o[w].site, arm: o[w].arm }; return { text: `const FITS = ${JSON.stringify(o)};\n` }; })();
+const fit = (() => { const o = fitOf(); for (const w of ['w', 'm']) o[w] = { x: o[w].x, tall: o[w].tall, site: o[w].site, arm: o[w].arm, lean: o[w].lean }; return { text: `const FITS = ${JSON.stringify(o)};\n` }; })();
 // The organs one can go up to and no further: where each stands when it has come forward (its box's middle, a little before its middle in depth, and what decides how wide the view is: its height, or a good half of its width; metres of the figure's own frame), read from the organs' own models
 // (data/organs_whole_<body>.bin: the whole ones; organs.bin: how low the opening reaches), so that a new model moves the ways with it. RISE, UP and CLEAR are sets/organs.js's (comes). As SEEN: { <organ>: { w: [x, y, z, size], m: ... } }
 const seen = (() => {
