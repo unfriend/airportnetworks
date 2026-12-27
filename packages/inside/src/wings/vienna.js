@@ -26,17 +26,27 @@ function viennaMood(rows) {
 // the red trees of a crowd, their red taken down (once)
 function viennaCopper(c) { const t = c.tint; if (!t || c.plum) return c; c.plum = true; for (let i = 0; i < c.n; i++) { const r = t[4 * i], g = t[4 * i + 1]; if (r > 1.3 * g) { t[4 * i] = r * .56; t[4 * i + 1] = g * .84; t[4 * i + 2] *= .72; }
   // (and no two trees are of one green: lighter and darker, warmer and cooler, by where each stands, so that a tree in the round and its picture are of the same)
-    else { const x = c.pos[4 * i], z = c.pos[4 * i + 2], k = .80 + .42 * (.5 + .5 * Math.sin(1.7 * x + 2.3 * Math.sin(1.1 * z))), w = .5 * Math.sin(1.3 * z + 1.9 * Math.sin(.9 * x + 2)), most = t instanceof Float32Array ? 9 : 255; t[4 * i] = Math.min(most, r * k * (1 + .26 * w)); t[4 * i + 1] = Math.min(most, g * k); t[4 * i + 2] = Math.min(most, t[4 * i + 2] * k * (1 - .34 * w)); } } return c; }
+    else { const x = c.pos[4 * i], z = c.pos[4 * i + 2], k = .78 + .38 * (.5 + .5 * Math.sin(1.7 * x + 2.3 * Math.sin(1.1 * z))), w = .5 * Math.sin(1.3 * z + 1.9 * Math.sin(.9 * x + 2)), most = t instanceof Float32Array ? 9 : 255; t[4 * i] = Math.min(most, r * k * (1 + .26 * Math.min(.18, w))); t[4 * i + 1] = Math.min(most, g * k); t[4 * i + 2] = Math.min(most, t[4 * i + 2] * k * (1 - .34 * w)); } } return c; }
 // a mesh of the park's people without the groups that lay where the house is and round it: each group whole (its corners are its own, so a group is what hangs together). from: where its
 // index begins another part, kept right in userData.whole
+// Who walks on dive3's paths walks on ours: [where they are there, metres east and north; how far they turn, degrees; where they go to, in the hall's frame]. Two and two, one alone, and the bicycle
+const VIENNA_WALK = [[27.5, -15.2, -24, 38, -1.5], [47, -27.5, -4, 50.5, -13.4], [104, 96, 7, -39, 32.4], [3.45, 2.25, 0, -37.4, 28.6]];
+function* viennaWalk(A, b) {
+  const P = new THREE.BufferAttribute(A.array.slice(), A.itemSize, A.normalized), a = P.array, w = A.itemSize, q = A.normalized ? 65535 : 1, H = OUTSIDE.HEAD * Math.PI / 180, c = Math.cos(H), s = Math.sin(H), to = (v, k) => (b ? Math.round((v - b[0][k]) * q / b[1][k]) : v), at = (i, k) => (b ? b[0][k] + a[w * i + k] / q * b[1][k] : a[w * i + k]);
+  for (let i = 0; i < A.count; i++) { if (i % 4096 === 4095) yield;
+    for (const [e, n, turn, x, z] of VIENNA_WALK) { const u = at(i, 0) - e, v = at(i, 2) + n; if (u < -1.4 || u > 5.6 || Math.abs(v) > 1.6) continue;
+      // (their shadows, flat on the grass, stay as the sun has them)
+      const t = at(i, 1) > .035 ? turn * Math.PI / 180 : 0, C = Math.cos(t), S = Math.sin(t); a[w * i] = to(x * c - z * s + u * C - v * S, 0); a[w * i + 2] = to(x * s + z * c + u * S + v * C, 2); break; } }
+  return P;
+}
 function* viennaClear(geo, from = 0) {   // (a piece at a time)
-  const I = geo.index.array, A = geo.attributes.position, b = geo.userData.box, n = A.count, at = (i, k) => (b ? b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k] : A.array[A.itemSize * i + k]);
+  const I = geo.index.array, b = geo.userData.box, A = yield* viennaWalk(geo.attributes.position, b), n = A.count, at = (i, k) => (b ? b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k] : A.array[A.itemSize * i + k]);
   // (corners in one place are one: a body is made of patches; the squares of a metre and a half they stand in, joined where they touch, are a group)
   const Q = 1.5, G = new Map(), key = i => Math.floor(at(i, 0) / Q) * 4096 + Math.floor(at(i, 2) / Q), near = i => { const d = OUTSIDE.clear(at(i, 0), at(i, 2)); return d < OUTSIDE.CLEAR + 9 && d > OUTSIDE.CLEAR - 9; };
   for (let i = 0; i < n; i++) { if (i % 4096 === 4095) yield; if (near(i)) { const k = key(i), d = OUTSIDE.clear(at(i, 0), at(i, 2)), g = G.get(k); if (g === undefined || d < g) G.set(k, d); } }
   for (let r = 0; r < 4; r++, yield) for (const [k, d] of [...G]) for (const o of [-4097, -4096, -4095, -1, 1, 4095, 4096, 4097]) { const g = G.get(k + o); if (g !== undefined && g > d) G.set(k + o, d); }
   const J = []; let whole = 0; for (let i = 0; i < I.length; i += 3) { if (i % 3072 === 3069) yield; if (i === from) whole = J.length; const g = near(I[i]) ? G.get(key(I[i])) : OUTSIDE.clear(at(I[i], 0), at(I[i], 2)); if (g >= OUTSIDE.CLEAR) J.push(I[i], I[i + 1], I[i + 2]); }
-  const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(J), 1)); g.userData = Object.assign({}, geo.userData, { tris: J.length / 3, whole }); g.boundingSphere = geo.boundingSphere; g.name = geo.name; return g;
+  const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, k === 'position' ? A : geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(J), 1)); g.userData = Object.assign({}, geo.userData, { tris: J.length / 3, whole }); g.boundingSphere = geo.boundingSphere; g.name = geo.name; return g;
 }
 const STORY_PX = K.U.uPx;
 const VIENNA = (() => {
