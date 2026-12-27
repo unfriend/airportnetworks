@@ -22,11 +22,11 @@ const fail = m => { console.log(m); process.exit(1); };
 // What both figures share (models/fit.json; fit.mjs), as FITS.  Of its long lists only what the page reads: the rest is the model files' own
 const fit = (() => { const o = fitOf(); for (const w of ['w', 'm']) o[w] = { x: o[w].x, tall: o[w].tall, site: o[w].site, arm: o[w].arm }; return { text: `const FITS = ${JSON.stringify(o)};\n` }; })();
 // The organs one can go up to and no further: where each stands when it has come forward (its box's middle, the front of its place, its size, metres of the figure's own frame), read from the organs' own models
-// (data/organs_whole.bin: the whole ones; organs.bin: how low the opening reaches), so that a new model moves the ways with it. RISE is sets/organs.js's. As SEEN: { <organ>: { w: [x, y, front, size], m: ... } }
+// (data/organs_whole_<body>.bin: the whole ones; organs.bin: how low the opening reaches), so that a new model moves the ways with it. RISE is sets/organs.js's. As SEEN: { <organ>: { w: [x, y, front, size], m: ... } }
 const seen = (() => {
   const S = ['lungs', 'stomach', 'spleen', 'pancreas', 'kidneys', 'gut', 'colon', 'bladder', 'uterus', 'prostate'], O = {}, RISE = { lungs: -45 };
   const meta = name => { const file = zlib.gunzipSync(fs.readFileSync(path.join(here, '..', 'data', name + '.bin'))); let d = 0, q = false, e = false, n = 8; for (; n < file.length; n++) { const c = file[n]; if (q) { if (e) e = false; else if (c === 92) e = true; else if (c === 34) q = false; } else if (c === 34) q = true; else if (c === 123 || c === 91) d++; else if ((c === 125 || c === 93) && !--d) break; } return JSON.parse(file.toString('utf8', 8, n + 1)).meta; };
-  const W = meta('organs_whole'), M = meta('organs'), r = x => Math.round(x) / 1000;
+  const W = { w: meta('organs_whole_w').at, m: meta('organs_whole_m').at }, M = meta('organs'), r = x => Math.round(x) / 1000;
   for (const w of ['w', 'm']) for (const k of S) { const b = W[w][k]; if (!b) continue; const up = RISE[k] || Math.max(0, M[w].low + 16 - b.lo[1]); (O[k] = O[k] || {})[w] = [r((b.lo[0] + b.hi[0]) / 2), r((b.lo[1] + b.hi[1]) / 2 + up), r(b.hi[2]), r(Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1]))]; }
   return { text: `const SEEN = ${JSON.stringify(Object.fromEntries(S.filter(k => O[k]).map(k => [k, O[k]])))};\n` };
 })();

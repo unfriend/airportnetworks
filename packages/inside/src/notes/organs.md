@@ -2,7 +2,7 @@
 
 What one sees when a figure or its skull is opened, and in glass. The sets are `src/sets/organs.js` and `src/sets/organs_brain.js`; the models
 `src/models/organs.py` with its parts (`organs_base.py` the frame and the sources, `organs_shape.py` the solids, `organs_way.py` the bowel's way,
-`organs_heart.py`, `organs_chest.py` ribs, diaphragm and the heart's bag, `organs_tiles.py` the skins), `organs_glass.py` what only glass shows,
+`organs_heart.py`, `organs_lung.py` the five lobes and the windpipe, `organs_chest.py` ribs, diaphragm, the chest wall's inner rim and the heart's bag, `organs_tiles.py` the skins), `organs_glass.py` what only glass shows,
 `organs_brain.py` the whole brain.
 
 ## Where it is from
@@ -26,8 +26,11 @@ The placenta of the female atlas body is left out. No photograph is in the files
   meet, the border lies half way.
 - Drawn by us, measured nowhere: the small bowel's loops (a line that fills the room left, 7.6 m in her, 9.6 m in him), the fat, the apron of fat (the great omentum) with its
   vessels, the lining, the vessels on the stomach, the diaphragm (three millimetres over liver, stomach and spleen), the heart's bag, the fold and the cord on the liver, every colour.
-- Moved for the picture: the lungs are a little smaller than in life, as in an opened chest; the level fissure of the right lung stands a finger higher, so that the middle lobe
-  shows; the liver's front is a little rounder and its lower rim sharper; the stomach hangs lower than in the body it was taken from; her liver's left lobe is shorter.
+- The lungs' form is what is left of the chest between ribs, heart and diaphragm, in the atlas's size and place; the fissures between their lobes, the windpipe's rings and the net of
+  small fields on them are drawn by us, where they lie in life. In the opened figure they are a little smaller and rounder at the edges, as in an opened chest; whole ones come forward.
+- An organ that comes forward has its ends, and these are ours: a piece of the gullet and the first bend of the bowel on the stomach, the womb's tubes with their fringes, its bands and
+  its fold of lining, the kidneys' cut stalks, the web of the small bowel.
+- Moved for the picture: the liver's front is a little rounder and its lower rim sharper; the stomach hangs lower than in the body it was taken from; her liver's left lobe is shorter.
 - The heart beats 70 times a minute, the upper chambers first. Nothing else moves.
 - The brain is the same average brain in both heads, set to each one's size and place: it is nobody's own. All its vessels, the falx and the pale tufts along the midline are ours.
 
@@ -40,7 +43,10 @@ The placenta of the female atlas body is left out. No photograph is in the files
   the brain's folds and its larger vessels, written by the way down the brain), `INSIDE_WORK` (what is kept between runs), `INSIDE_LOOK` (pictures to look at).
 - The shapes of a body and its skins are made in two runs (`organs.py m --shapes --fresh all`, then `organs.py m --only`): together they take some 5 GB, apart under 4.
 - `organs.py` says, organ by organ, how many corners lie beyond the wall of the opening or outside the closed skin: both counts have to be nought.
-- `organs.bin`: a skin a body (`w`, `m`), the heart (`heart_w`, `heart_m`), a coarser set of triangles for each, those one can see from the opening first (`front`);
-  `meta`: `keys` (the organs' numbers), and for each body `where` (middle and size, mm of the figure's own frame) and `balls` (to point at an organ by).
+- `organs.bin` (the first load): of each body what one sees from afar (`w`, `m`, `heart_w`, `heart_m`), the pictures, and in `meta` `keys` (the organs' numbers), `paint`, and for each body
+  `where` (middle and size, mm of the figure's own frame), `balls` (to point at an organ by) and `low` (where the opening ends). `organs_fine.bin` (read once the story stands): the whole
+  skins, a coarser set of triangles for each (`<body>_1`), those one can see from the opening first (`meta.<body>.front`).
+- `organs_glass.bin`: the organs in glass, the vessel trees, the bones; triangles from the top down in bands of 20 mm (`meta.<body>.bands`), so that while the glass comes down only what is over
+  its line is drawn. `organs_whole_w.bin`, `organs_whole_m.bin`: the organs that come forward whole (`meta.at.<organ>`: its triangles, its box). `src/build.mjs` reads from the boxes where one looks (`SEEN`).
 - `organs_brain.bin`: one brain for both, with a coarser set of triangles for the figure one does not look at, a round map of its upper side (colour, fine relief), and in `meta` its
   scale, turn and shift in each figure. It is fetched after the first picture stands.
