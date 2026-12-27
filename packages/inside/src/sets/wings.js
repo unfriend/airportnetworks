@@ -51,7 +51,7 @@ const WINGS = (() => {
   }
   function* hang(w, k, s) {
     const W = w.W, id = w.name + ':' + k; w.hangs = k; while (!LINKS.has(w.name, k)) { API.at = id + ' programs'; yield LOAD_WAIT; } w.hangs = ''; if (!W.root) GL.world.add(s.group); else if (!W.root.parent) GL.world.add(W.root); yield LOAD_REST;
-    API.at = id + ' sent'; sendLarge(s.group); picsOf(s.group); sendFind(s.group); for (const g of SEND.q) { g.wing = g.wing || w.name; if (!g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + id; } for (const p of SEND.ask) p.wing = p.wing || w.name; yield* sendAll(id); yield LOAD_REST;
+    API.at = id + ' sent'; sendLarge(s.group); picsOf(s.group); sendFind(s.group); for (const g of SEND.q) { g.wing = g.wing || w.name; if (!g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + id; } for (const p of SEND.ask) p.wing = p.wing || w.name; if (LINKS.on) for (let i = SEND.ask.length - 1; i >= 0; i--) if (SEND.ask[i].wing === w.name && LINKS.spare(w.name, SEND.ask[i].m)) SEND.ask.splice(i, 1); yield* sendAll(id); yield LOAD_REST;
     GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.used = performance.now(); yield LOAD_REST; w.mb += weigh(s.group);
   }
   // its large lists of numbers go to the card in pieces of a quarter of a megabyte, since a picture is running beside them (the shared sendFind, which skips what is found here, sends each whole): its room first, by
@@ -131,8 +131,8 @@ const WINGS = (() => {
   // which wing's programs the way there still waits for (sets/links.js): [wing, fork, networks too], or null
   // The wait for them has an end. The view stands till those of the whole way are there, but PATIENCE seconds at most; then it goes as far as the levels are up, and before the next one that is not it stands again, as long at
   // most (none is ever made while it moves: that would be seen). GO: which way, where it last stood, how long, and whether it may go
-  const PATIENCE = 3, GO = { organ: '', fork: '', out: false, at: 0, t: 0, free: false }, standAt = at => { GO.at = at; GO.t = 0; GO.free = false; };
-  function wayOf(V, dt, waits) { const out = V.goes > .25; if (V.organ !== GO.organ || V.fork !== GO.fork || out !== GO.out || rest > .35) { GO.organ = V.organ; GO.fork = V.fork; GO.out = out; standAt(V.lw); } else if (waits && (GO.t += dt) > PATIENCE) GO.free = true; }
+  const PATIENCE = 3, GO = { organ: '', fork: '', out: false, at: 0, t: 0, last: 0, free: false }, standAt = at => { GO.at = at; GO.t = 0; GO.free = false; };
+  function wayOf(V, t, waits) { const out = V.goes > .25, d = Math.min(1, (t - GO.last) / 1000); GO.last = t; if (V.organ !== GO.organ || V.fork !== GO.fork || out !== GO.out || rest > .35) { GO.organ = V.organ; GO.fork = V.fork; GO.out = out; standAt(V.lw); } else if (waits && (GO.t += d) > PATIENCE && !LINKS.busy) GO.free = true; }   // (by the clock: a frame a program held up counts whole; and never in the middle of one)
   const stay = (now, g) => { if (GO.free && Math.abs(now - g) < .02 && Math.abs(GO.at - now) > .3) standAt(now); return !GO.free; };
   const NEED = ['', '', false, ''], need = (n, fork, net, set) => { NEED[0] = n; NEED[1] = fork; NEED[2] = net; NEED[3] = set || ''; return NEED; };
   function unmade(organ, fork, net, goal) {
@@ -168,7 +168,7 @@ const WINGS = (() => {
       plan = ORDER.next(list, V);
       // (first the graphics programs, in a headset: at once where the view waits for them, else one by one while one stands and looks)
       LINKS.on = xr && (!BODY.test || LINKS.force); if (LINKS.on) {
-        wayOf(V, dt, waits); let n = waits && !V.skip && !V.moves ? unmade(V.organ, V.fork, V.net, V.goes) : null; if (!n && plan && plan.rank < 10 && (!V.moves || dark)) { const h = plan.w.hangs; if (h && !LINKS.has(plan.w.name, h)) n = need(plan.w.name, '', false, h); else if (!LINKS.has(plan.w.name, plan.set)) n = need(plan.w.name, '', false, plan.set); }
+        wayOf(V, t0, waits); let n = waits && !V.skip && !V.moves && !GO.free ? unmade(V.organ, V.fork, V.net, V.goes) : null; if (!n && plan && plan.rank < 10 && (!V.moves || dark)) { const h = plan.w.hangs; if (h && !LINKS.has(plan.w.name, h)) n = need(plan.w.name, '', false, h); else if (!LINKS.has(plan.w.name, plan.set)) n = need(plan.w.name, '', false, plan.set); }
         headOf(dt); LINK.now = n; LINK.soft = rest > .35 && !waits && t0 - V.turned > 500 && V.lw > -1.05 && V.lw < .5; LINK.order = turnsOf(PLACE[V.hint || V.organ] || ''); if (LINKS.step(LINK)) return;
         const o = owed(); if (o && !n && (waits || LINK.soft)) { ownJob = ownJob || sendOwn(o); const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try { if (SEND.q.length) sendTurn(5e5); else if (ownJob.next().done) ownJob = null; } catch (e) { console.error(e); o.done = true; ownJob = null; } finally { TURN.end = Infinity; PACE.ms = was; } STALLS.did(API.at + (API.it ? ': ' + API.it : ''), t0); API.it = ''; return; }
       }

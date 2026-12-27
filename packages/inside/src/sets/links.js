@@ -4,6 +4,7 @@
 //   LINKS.early(wings, s)    a step of the load (a generator): of these wings the levels met first, as many as s seconds hold
 //   LINKS.step(o)      a frame: o.now: [wing, fork, networks too, or one set], made at once, one after the other; else o.soft: one a second, of o.order's wings in turn, while the head is still (o.head: degrees a second). True: it did something that takes the frame
 //   LINKS.ready(wing, fork, net)   all of its way's are there;   LINKS.share(..) how many of them are, 0 to 1;   LINKS.has(wing, set) those of one set
+//   LINKS.spare(wing, material)    nothing that shows on our ways has it
 //   LINKS.on           false on a page and while pictures are taken: then all of them count as there
 //   LINKS.missed       ['liver:cell d3-dry', ...]: what a set asked for that was not among them, for a file behind its wing (programs.mjs --check says so too);  LINKS.log: [what, ms from asking to there, ms of the page's own]
 const LINKS = (() => {
@@ -39,7 +40,7 @@ const LINKS = (() => {
   function again() { let p = null; for (const L of files.values()) p = p || (L.list || []).find(q => q.o); if (!p) return; const m = p.o.material, q = CARD.prog(GL.renderer, m); sendAsk({ o: p.o, m }); if (CARD.prog(GL.renderer, m) !== q) free(); }
   function free() { for (const L of files.values()) for (const p of L.list || []) if (p.o) { p.o.geometry.dispose(); p.o.material.dispose(); p.o = null; } known.clear(); }
   const API = {
-    on: false, force: false, missed: [], log: [], file, stand,
+    on: false, force: false, missed: [], log: [], file, stand, get busy() { return !!cur; },
     step(o) {
       const now = performance.now(); if (STALLS.late) last = now; if (!API.on) return false; if (HOST.session !== ses) { ses = HOST.session; again(); } if (cur) return on();
       if (o.now) { const [n, fork, net, set] = o.now; if (!pick(n, p => (set ? p.s.includes(set) : wants(n, p, fork, net)))) return false; } else if (!o.soft || now - last < 1000 || (o.head > 4 && now - last < 6000) || !(o.order.some(n => pick(n, p => wants(n, p, '', false))) || o.order.some(n => pick(n, () => true)))) return false; last = now; return on();
@@ -55,6 +56,8 @@ const LINKS = (() => {
     ready(n, fork, net) { if (!API.on) return true; const L = file(n); return !!L.list && !L.list.some(p => !p.o && wants(n, p, fork, net)); },
     share(n, fork, net) { const L = file(n); let a = 0, b = 0; if (L.list) for (const p of L.list) if (wants(n, p, fork, net)) { b++; if (p.o) a++; } return b ? a / b : L.list ? 1 : 0; },
     has(n, k) { if (!API.on) return true; const L = file(n); return !!L.list && !L.list.some(p => !p.o && p.s.includes(k)); },
+    // a thing that never shows on our ways (programs.mjs found none that does with this text): its program is not asked for
+    spare(n, m) { const L = file(n); return !!L.list && L.list.length > 0 && m.isShaderMaterial && !L.list.some(p => L.texts[p.v] === m.vertexShader && L.texts[p.f] === m.fragmentShader); },
     // a set's own thing as it comes: was its program among them
     met(id, m, q) { if (API.on && q && !known.has(q) && m.isShaderMaterial && m.name !== 'fx-threads-depth') { known.add(q); if (API.missed.length < 60) API.missed.push(id + ' ' + m.name); } },
     dispose() { cur = null; API.on = false; free(); for (const t in DOT) if (DOT[t]) DOT[t].dispose(); files.clear(); known.clear(); },

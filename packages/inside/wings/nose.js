@@ -860,6 +860,7 @@ if (tip && iTo.w < 0.0) { float k = max(uGo.z + iTo.w, 0.0); p += k * vec3(iTo.x
 aSky = vBake.x; vBake.x = 1.0; vBake.z = tip ? 1.0 : 0.35; if (tip) vCol.a = 0.42; if (hold > 0.0) { aSky = mix(aSky, 1.0, hold); vCol.rgb *= 1.0 + (tip ? 0.32 : 0.22) * hold; }
 }
 }
+#ifdef NEVER
 else if (uKind < 2.5) {
 float h = p.y / 13.6; aSky = mix(0.22, 1.0, smoothstep(0.05, 0.85, h)); aSun = mix(0.15, 1.0, smoothstep(0.3, 0.9, h)); vec3 Fo, up; float big = iPos.w * uSize.y;
 if (iPos.z < -0.5) { Fo = vec3(iPos.x, 2.0, iPos.y); vec3 wv = skWave(Fo.xz); for (int i = 0; i < ${MAXB}; i++) if (float(i) < uSk.z && uF[i].y < 0.5) { vec2 e = Fo.xz - uB[i].xy; float hole = 2.0 * uG[i].x; big *= smoothstep(hole, hole + 6.0, length(e)); } Fo.y += wv.x; up = normalize(vec3(-wv.y, 1.0, -wv.z)); }
@@ -874,8 +875,11 @@ else if (uKind < 4.5) {
 vec3 c = iTo.xyz, o = normalize(c); float a = acos(clamp(-o.y, -1.0, 1.0)), seed = iTo.w, k = clamp((uB[0].z - a * 0.92 - 0.02 - 0.12 * seed) / 0.42, 0.0, 1.0); if (uF[0].y > 0.5) k = 1.0; float off = clamp((uGo.z - ${sec(HAND-1.35)} - 0.75 * seed) / 0.55, 0.0, 1.0) * step(${sec(HAND-1.7)}, uGo.z), e = 1.0 - k; if (uGo.x > 0.999 && uGo.z < ${sec(HAND-1.7)}) off = 0.0; e = e * e; vec3 q3 = p - c; vec4 tq = normalize(vec4(sin(seed * 40.0), cos(seed * 70.0), sin(seed * 90.0), 0.35)); tq = normalize(mix(vec4(0.0, 0.0, 0.0, 1.0), tq, 0.8 * e + 0.8 * off));
 float sz = smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.35, 1.0, off)); q3 = fxTurn(tq, q3) * sz; n = fxTurn(tq, n); p = uVP + c + q3 + normalize(o + vec3(0.0, -0.9, 0.0)) * (52.0 * e) + o * (26.0 * off * off) + 0.35 * vTrem(seed) * (1.0 + 4.0 * e); aSky = vBake.x * mix(1.0, 0.7, e); vBake.x = 1.0; if (sz < 0.02) on = 0.0; p.y = min(p.y, -5.0 - uF[0].z * exp(-dot(p.xz, p.xz) / 110.0) + 0.04 * p.y);
 }
+#endif
 else if (uKind < 5.5) { p = iPos.xyz + fxTurn(iQuat, p * iPos.w * smoothstep(0.0, 0.7, uSize.z)) + 0.5 * vTrem(floor(tint.a * 200.0) * 0.005); n = fxTurn(iQuat, n); aSky = 0.35 + 0.65 * smoothstep(-190.0, -10.0, p.z); aSun = aSky; }
+#ifdef NEVER
 else if (uKind < 6.5) { float k = smoothstep(iTo.w, iTo.w + 0.55, uGo.w), e = 1.0 - k; vec4 b = uB[0], g = uF[0]; vec4 qq = normalize(mix(normalize(vec4(0.5, 0.2, 0.6, 0.6)), iQuat, k)); vec3 at0 = vec3(b.x, (uG[0].x + b.w) * (-cos(b.z)) + b.w, b.y); p = at0 + iPos.xyz + iTo.xyz * e + fxTurn(qq, p) + 0.4 * vTrem(iTo.w); n = fxTurn(qq, n); aSky = 0.8; }
+#endif
 else {
 int i = int((uKind < 7.5 ? iPos.x : iPos.z) + 0.5); vec4 o = uO[i], l = uOl[i], G4 = vec4(o.w, l.x, 0.0, 0.0); vec3 d = uKind < 7.5 ? normalize(p) : vec3(sqrt(1.0 - iPos.x * iPos.x) * cos(iPos.y), iPos.x, sqrt(1.0 - iPos.x * iPos.x) * sin(iPos.y)); vec2 lg = skLong(G4, 3.14159, d.y); vec3 c = vec3(d.x * o.w, d.y * o.w + lg.x - 0.5 * l.x, d.z * o.w), u = normalize(vec3(d.x * lg.y, d.y, d.z * lg.y)); c.x += l.z * c.y * c.y / 100.0;
 if (uKind < 7.5) { p = c; n = u; aSky = 0.62; aSun = 0.42; }
