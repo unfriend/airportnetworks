@@ -253,6 +253,10 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
 {
  const roll=17.797*Math.PI/180,c=Math.cos(roll),s=Math.sin(roll),at=(x,y,z)=>[(x*c-y*s)*1e-6,(x*s+y*c)*1e-6,z*1e-6-2.6e-3];
  const end=(x,y,z)=>at(-20.28+x,-2.9+y,5.6+z);
+ let body=null;const motorAt=(set,v)=>{
+ if(!body||body.of!==set){body={of:set,m:null};set.group.traverse(o=>{const u=o.material&&o.material.uniforms;if(u&&u.uHero&&u.uBone&&!o.geometry.attributes.iN0)body.m=o;});}
+ const m=body.m;if(!m)return null;const[q,p]=m.material.uniforms.uBone.value;m.updateWorldMatrix(true,false);return v.set(-2,-6.5,-.4).applyQuaternion(q).add(p).applyMatrix4(m.matrixWorld);
+ };
  WAYS.heart={
  hand:-1.2,rest:-.75,turn:0,
  keys:[[-.7,[0,0,0],2,0],[-1.1,[0,0,0],2,0],[-2,[0,0,-.5e-3],0,0],[-3,at(0,0,0),0,0],[-4,at(-19,-2.4,6),4,8],[-5,end(0,0,.1),8,20],[-5.9,end(.16,0,.04),10,30],[-6.2,end(.10,0,.03),10,32],[-6.7,end(.02,-.01,0),10,32],[-7.25,end(0,-5e-3,0),8,26],
@@ -264,7 +268,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  cell:[['',[.125,.372,.126],'vessel',1,.19],['',[.098,.098,-.029],'powers',1,-.3]],
  rod:[['',[-.174,.303,-.29],'threads',1,.3],['',[1.631,.049,-.95],'power',-1,-.2]],
  motors:[['',[-.523,.016,.265],'motor',-1],['',[0,.352,.1],'thin',1,.17],['',[-.266,.388,.1],'thick',-1,.15]],
- motor:[['',[-.261,-.04,.054],'motor',-1,-.2],['',[.777,.695,-.028],'thin',1,-.2]],
+ motor:[['ht_motor',motorAt,'motor',-1,-.2],['',[.777,.695,-.028],'thin',1,-.2]],
  },
  stops:{wall:-1.9,net:-3.35,cell:-4.45,rod:-5.9,motors:-6.85,motor:-7.86},
  cards:[[-1.6,'heart.wall'],[-2.75,'heart.net'],[-4.1,'heart.cell'],[-5.55,'heart.rod'],[-6.4,'heart.motors'],[-7.15,'heart.motor']],
@@ -277,7 +281,7 @@ WAYS.liver={
  tip:{page:[-1.6,-2.8,35],xr:[-1.6,-3.4,90]},sink:[-1.6,-3.15,1.556,.133],
  cards:[[-1.9,'liver.lobule'],[-4.25,'liver.cell'],[-5.6,'liver.nucleus'],[-6.85,'liver.spools'],[-7.9,'liver.helix']],
  tags:{
- lobule:[['lobule',[-.609,.737,-.145],'vein',1],['lobule',[.395,1.152,.497],'corner',1]],
+ lobule:[['lobule',[-.6659,.6533,-.0363],'vein',1],['lobule',[.2104,.8142,.5352],'corner',1]],
  cell:[['cell',[-.2915,.1127,-.0013],'nucleus',-1],['cell',[-.0804,.0276,.4514],'power',1]],
  nucleus:[['nucleus',[.01315,-.06652,.0324],'chr4',1],['nucleus',[.0553,.0314,-.0838],'skin',-1]],
  spools:[['chromatin',[.0061,.0192,-.1757],'enzyme',1]],
