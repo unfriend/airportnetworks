@@ -20,7 +20,7 @@ const LIVER = yield* (function* () {
         if (!told) { told = true; D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of')); yield; }
         if (!DIVE.bg) { const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 }; const m = new THREE.Mesh(g, D3.mat('haze', { geo: g })); yield; while (D3.lean && D3.lean(m.material)) yield; m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; m.visible = false; if (D3.hook) D3.hook(m); root.add(DIVE.bg = m); yield; }
         let group; if (k === 'around') { while (AROUND.build()) yield; group = AROUND.group; yield* diveLean(group); } else { const s = sets[k], b = s.build && s.build(K1, DIVE.F[k]); if (b && b.next) yield* b; else if (b === true) while (s.build(K1, DIVE.F[k]) === true) yield; s.stood = true; group = s.group; yield* diveLean(group, s.mats); }
-        up[k] = true; const uA = { value: 0 }; return { group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; if (turned[k]) group.quaternion.copy(turned[k]); }, update() {} };
+        up[k] = true; if (k === 'cell') worn(); const uA = { value: 0 }; return { group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; if (turned[k]) group.quaternion.copy(turned[k]); }, update() {} };
       },
     };
   }
@@ -40,14 +40,27 @@ const LIVER = yield* (function* () {
     give[k] = { prep: ms => (k === 'net_map' ? NETPROT.load(ms) && !!up.cell : k === 'net_small' ? !!up.chromatin : netCellsSet.prep(ms)), bits: function* () { const s = yield* NETS[k](); g.add(s.group); up[k] = s; return s; } };
   }
   // the cut through the liver, ours (sets/lv_cut.js): it lies where that story's lobules lay, its middle our cell, and grows with that cell (CELL_WIN.wide). On a page it is turned so far that both see it from the same side
-  const CUT = 'lv_cut', TURNED = 84 * D; PARTS.push(CUT); S[CUT] = {}; on[CUT] = 0; um[CUT] = new THREE.Group(); um[CUT].matrixAutoUpdate = false; root.add(um[CUT]);
-  give[CUT] = { prep: ms => lvCutSet.prep(ms), bits: function* () { const s = yield* lvCutSet.bits(K, Object.assign(hung(CUT), { ride: { uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); um[CUT].add(s.group); up[CUT] = s; return s; } };
-  function tissue(V, Z) {
-    const s = S[CUT], a = CUTS.share(V.lw); s.cut_in = a; s.cut_wide = Z < -4 ? CELL_WIN.wide(Z) : 1; on[CUT] = up[CUT] && a > 0 && V.lw > CUTS.OFF ? 1 : 0; if (!on[CUT]) return; lwNow = V.lw;
-    um[CUT].matrix.copy(root.matrix).invert(); um[CUT].matrixWorldNeedsUpdate = true; const k = 2 * Math.pow(10, -6 - Z) * s.cut_wide; lies[CUT].matrix.copy(root.matrix).multiply(M.makeRotationY(V.xr ? 0 : -TURNED)).multiply(M2.makeScale(k, k, k)); lies[CUT].matrix.multiply(M.makeTranslation(0, D3.u.uPlane.value / k, 0)); lies[CUT].matrixWorldNeedsUpdate = true;
+  const CUT = 'lv_cut', OWN = -2.88; PARTS.push(CUT); S[CUT] = {}; on[CUT] = 0; um[CUT] = new THREE.Group(); um[CUT].matrixAutoUpdate = false; root.add(um[CUT]);
+  give[CUT] = { prep: ms => lvCutSet.prep(ms), bits: function* () { const s = yield* lvCutSet.bits(K, Object.assign(hung(CUT), { ride: { uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); um[CUT].add(s.group); up[CUT] = s; worn(); return s; } };
+  // (FROM, FULL: where it opens in the liver's skin; UNDER: where that skin is no longer needed round it; OWN: from where on our own cell is that story's, which wears our picture until it stands open; OFF: where that cell has closed round us)
+  const CUTS = { FROM: -1.66, FULL: -1.98, UNDER: -2.34, OWN: -4.05, OFF: -5.75, share(lw) { const x = Math.min(1, Math.max(0, (this.FROM - lw) / (this.FROM - this.FULL))); return x * x * (3 - 2 * x); } };
+  // the skin of the cell that opens wears our picture of it (uOurK: how much), a place on it found from where its own picture is laid
+  const OURS = { uOurs: { value: null }, uOurB: { value: new THREE.Matrix3() }, uOurW: { value: 1 }, uOurK: { value: 0 }, uOurT: { value: 0 } }; let dressed = false;
+  function worn() {
+    if (dressed || !up.cell || !up[CUT]) return; const s = up[CUT].skin; OURS.uOurs.value = s.map; OURS.uOurB.value.copy(s.basis); OURS.uOurW.value = s.w; dressed = true;
+    for (const m of sets.cell.mats) if (m.uniforms && m.uniforms.uLids && m.uniforms.uTone) {
+      const a = m.fragmentShader, b = a.replace(/(\n\s*d3Body\(s, L\);)/, `$1 if (uOurK > 0.0) { highp vec2 m = (vUv / vec2(0.25, 0.5) - vec2(0.4722, 0.4826)) * 34.0, b = m / vec2(12.37, 13.69); b *= b; float D = (1.0 - sqrt(sqrt(dot(b, b)))) * 13.0, t = 1.0 - clamp(D / 11.0, 0.0, 1.0), k = 1.0 - clamp(D / 4.5, 0.0, 1.0);
+  highp vec3 P = vec3(${OWN} + (uOurT > 0.5 ? -m.y : m.x), 1.4 * smoothstep(0.0, 6.0, D) - 0.5 - 2.3 * t * t - 2.5 * (1.0 - sqrt(max(1.0 - k * k, 0.0))), uOurT > 0.5 ? m.x : m.y) * uOurB; vec3 c = texture(uOurs, vec2(P.x / uOurW + 0.5, 0.5 - P.y / uOurW)).rgb; s.glow = mix(s.glow, c * c * 1.55, uOurK); s.alb *= 1.0 - uOurK; s.wet *= 1.0 - 0.7 * uOurK; }`);
+      if (a === b) throw Error('the liver: the skin of the cell has moved its line'); m.fragmentShader = b.replace('void main() {', 'uniform sampler2D uOurs; uniform highp mat3 uOurB; uniform highp float uOurW; uniform float uOurK, uOurT;\nvoid main() {'); Object.assign(m.uniforms, OURS); m.needsUpdate = true;
+    }
   }
-  // (FROM, FULL: where it comes in over the liver's skin; OFF: where the cell's own skin has closed round us)
-  const CUTS = { FROM: -1.72, FULL: -1.92, OFF: -5.75, share(lw) { const x = Math.min(1, Math.max(0, (this.FROM - lw) / (this.FROM - this.FULL))); return x * x * (3 - 2 * x); } };
+  function tissue(V, Z) {
+    const s = S[CUT], a = CUTS.share(V.lw), wide = CELL_WIN.wide(Z), u1 = 2 * Math.pow(10, -6 - Z), k = u1 * wide; s.cut_in = a; s.cut_wide = wide; s.cut_own = on.cell; OURS.uOurK.value = 1 - CELL_WIN.ease(-4.45, -4.8, Z); OURS.uOurT.value = V.xr ? 0 : 1;
+    on[CUT] = up[CUT] && a > 0 && V.lw > CUTS.OFF ? 1 : 0; if (!on[CUT]) return; lwNow = V.lw;
+    // (as high as that cell's own skin stands; on a page turned a quarter about that cell)
+    um[CUT].matrix.copy(root.matrix).invert(); um[CUT].matrixWorldNeedsUpdate = true; lies[CUT].matrix.copy(root.matrix).multiply(M.makeTranslation(0, (Math.max(D3.u.uPlane.value / u1, 2.27) - CELL_WIN.down(Z)) * u1, 0)).multiply(M2.makeScale(k, k, k));
+    if (!V.xr) lies[CUT].matrix.multiply(M.makeTranslation(OWN, 0, 0)).multiply(M2.makeRotationY(-Math.PI / 2)).multiply(M.makeTranslation(-OWN, 0, 0)); lies[CUT].matrixWorldNeedsUpdate = true;
+  }
   // where they hang: the slice by the view's own width (root's unit is ten to the Z metres), the map by the matrix of the giver's own cell
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(), I = new THREE.Matrix4(); let room = null;
   function nets(V, Z) {
@@ -77,8 +90,8 @@ const LIVER = yield* (function* () {
     U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert(); v.set(0, 0, xr ? 2.8 : 3.6); if (root.parent) root.parent.localToWorld(v); v.applyMatrix4(U.uCI.value); e[0] = e.x = v.x; e[1] = e.y = v.y; e[2] = e.z = v.z;
     U.uPx.value = K.U.uPx.value * u; G.az = az; G.xr = xr; G.ar = DIVE.ar; G.linear = FX.u.uFin.value < .5;   // (a page's lens finishes the whole picture)
     G.near = GL.camera.near / u; G.far = GL.camera.far / u; D3.apply(Z, V.t, G);
-    let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && k !== 'lobule' && !(k === 'liver' && V.lw < CUTS.FULL && up[CUT]) && !(k === 'cell' && Z > -4.0) && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion); } });
-    nets(V, Z); tissue(V, Z);
+    let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && k !== 'lobule' && !(k === 'liver' && V.lw < CUTS.UNDER && up[CUT]) && !(k === 'cell' && up[CUT] && V.lw > CUTS.OWN) && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion); } });
+    nets(V, Z); tissue(V, Z); if (on[CUT]) { any = true; for (const m of sets.liver.mats) m.depthWrite = false; }   // (that skin lies over our cut: nothing of ours is to be hidden by it)
     if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar; if (up.around) { AROUND.apply(Z); on.around = AROUND.group.visible ? 1 : 0; }
   }
   const FROM = -1.52;   // (from there on the whole picture is liver: its own edge and the wall behind it stand outside)
