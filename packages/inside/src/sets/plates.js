@@ -4,7 +4,7 @@
 //   PLATES.file(name, say)     { prep(ms), F }: data/<name>.bin, fetched and opened by itself; F: its numbers (meta, arr(name)) and pictures; say: what to call it where it cannot be read
 //   PLATES.bits(K, set, L, F, o)   in pieces: { all, U, C, N, L3, update(unit, a) }. o: { name, ride: { uniforms, depth }, stacks: [[first, last, how many round it, 1 = never with all its corners], ..], clear: [..] (the plates that open softly), haze, mask: how little gleam says that a place is not this stack's, wall: true, a far wall of nothing but haze behind them, calm: how wide one row of a fine pattern is, micrometres: it sinks into its mean where it is too fine to stand still }; a stack's fifth number: closer than so many micrometres a view unit it is not drawn
 //                              skin: { r, z, w }: the smooth skin round the outermost plate goes on, out of focus, w micrometres wide, as a ball of the radius r whose top lies at z: { all .. skin }, a mesh whose uSee is its own
-//   update(unit, glint)        unit: micrometres a view unit; glint: how strongly the lamp shines back, 0 to 1
+//   update(unit, glint)        unit: micrometres a view unit; glint: how strongly the lamp shines back, 0 to 1. (The finest plate is drawn with half its lines once one stands so near that most of it lies beside the picture.)
 //   U.uAir                     0 to 1: how far the haze is no even colour but the hollow the cut lies in, out of focus (air(), the nose's passage);  U.uOwn: a cell of ours (middle, half its size) that another set draws: the plate sinks away under it
 const PLATES = (() => {
   const TYPE = { u8: Uint8Array, s16: Int16Array, i16: Int16Array, u16: Uint16Array };
@@ -103,7 +103,7 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
         for (const [first, last, round, calm, least] of stacks) {
           let k = first; while (k < last && P[k + 1].w > unit * 1.15) k++;   // (the finest that is wide enough)
           const mix = k > first ? sm(1.15, 1.75, P[k].w / unit) : 1; if (first === 0) { at = k; mixed = mix; }
-          for (let i = first; i <= last; i++) { const e = all[i]; e.visible = i <= k && i >= k - round && !(unit < least); if (!e.visible) continue; const u = e.material.uniforms; u.uLv.value.w = glint; if (o.calm) u.uCalm.value.z = 1092 * o.calm / unit; u.uK.value.z = i === k ? mix : 1; u.uLv.value.x = i < k ? 1 : 0; u.uLv.value.y = i === k && k > first && clear.has(i) && unit >= 5000 ? 1 : 0; e.geometry.setIndex(calm ? half : i === k || (i === k - 1 && mix < 1) ? full : i < k - 2 ? wide : half); }
+          for (let i = first; i <= last; i++) { const e = all[i]; e.visible = i <= k && i >= k - round && !(unit < least); if (!e.visible) continue; const u = e.material.uniforms; u.uLv.value.w = glint; if (o.calm) u.uCalm.value.z = 1092 * o.calm / unit; u.uK.value.z = i === k ? mix : 1; u.uLv.value.x = i < k ? 1 : 0; u.uLv.value.y = i === k && k > first && clear.has(i) && unit >= 5000 ? 1 : 0; e.geometry.setIndex(calm || (i === k && P[k].w > 8 * unit) ? half : i === k || (i === k - 1 && mix < 1) ? full : i < k - 2 ? wide : half); }
         }
         L.g.updateMatrixWorld(true); m4.copy(set.group.matrixWorld).invert().multiply(L.g.matrixWorld); U.uTurn.value.setFromMatrix4(m4); { const t = U.uTurn.value.elements, s = Math.hypot(t[0], t[1], t[2]) || 1; for (let i = 0; i < 9; i++) t[i] /= s; }
         return [at, mixed];

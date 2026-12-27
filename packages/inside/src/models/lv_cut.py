@@ -310,7 +310,7 @@ def paint(k):
             else:
                 lift, alb, gloss, s = tissue(k, P, N, s, shy, um, no, n2, alb, gloss)
                 if k < 6: lift, alb = coins(k, P, N, s, shy, lift, alb, um, no)
-            if k < 6: far_ = np.linalg.norm(P, axis=-1); c = 1 - .42 * smoothstep(150, 700, far_) - .13 * smoothstep(700, 1700, far_); alb = eased_(alb, shy, um, c); lift = lift * np.where(shy > .5, c, 1)   # (from far one sees the houses' tone, and of the cells a grain)
+            if k < 6: far_ = np.linalg.norm(P, axis=-1); c = 1 - .42 * smoothstep(150, 700, far_) - (.36 if k == 3 else .13) * smoothstep(680, 1500, far_); alb = eased_(alb, shy, um, c) * (1 + (1 - c) * shy * (.26 * n2(P / 10. + 5) + .12 * no(P / 23. + 8)) * (k == 3))[..., None]; lift = lift * np.where(shy > .5, c, 1)   # (from far one sees the houses' tone, and of the cells a grain)
         if (K == 1).any(): alb = mixc(alb, red, (K == 1) * .4)
     # ---- the corner tracts: a pale sleeve, in it a wide thin vein, a small thick artery, a duct or two
     ang = np.arctan2(O[..., 10], O[..., 9]); star = 1 + .16 * np.cos(3 * ang + O[..., 8]) + .07 * np.sin(5 * ang + 9 * tone) + .16 * no(P / 55.); T = smoothstep(4 + um, -4 - um, dt - Rt * star) * (Rt > 40) * solid_ * (1 - lip) * smoothstep(300, 900, deep); D = np.stack([-(O[..., 10] * np.cos(O[..., 8]) + O[..., 9] * np.sin(O[..., 8])), np.zeros((n, n)), O[..., 9] * np.cos(O[..., 8]) - O[..., 10] * np.sin(O[..., 8])], -1); D = norm(D + 1e-9)
