@@ -20,7 +20,8 @@ export const WIDTH = 212, E0 = -78, N1 = 134, N = 2048;   // (metres east of the
 const HALF = 136;
 // ---- the hall's frame: x right, z towards you, looking to bearing 47; the house's outside (hall-place.py), a clearing round it
 const B = 47 * Math.PI / 180, c = Math.cos(B), s = Math.sin(B), toHall = (e, n) => [e * c - n * s, -(e * s + n * c)], toPark = (x, z) => [x * c - z * s, -x * s - z * c];
-export const HOUSE = [-16.4, 16.4, -16.4, 18.4], ROOF = 7.72, CLEAR = 20;
+// (the house as sets/hall.js draws it: a roof on glass, 36.8 m square, its one white wall on the right, the paving round it)
+export const HOUSE = [-18.4, 18.4, -16.4, 20.4], ROOF = [6.9, 7.62], WALL = [15.8, 16.2, -14, 10], PAVED = [-19, 19, -17, 21], CLEAR = 18;
 const box = (x, z, [a, b, d, f] = HOUSE) => { const u = Math.max(a - x, x - b), v = Math.max(d - z, z - f); return u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v); };
 export const gone = t => box(...toHall(t.e, t.n)) < CLEAR;
 // five old trees of ours on the open meadow, west of what one sees from over the house: at six in the evening each lays its shadow forty metres across the grass. (They stand up in the round, grove.mjs)
@@ -65,7 +66,7 @@ function paint(e, n) {   // [red, green, blue], and how much of the turf's own l
   { const near = T(16, 14.5, d + .8 * a), wave = .5 * f(x, z, 18, 2, 4), l = near * .085 * lane(x + wave * .3, 2.1, 2) + (1 - near) * .055 * lane(e * .62 + n * .78 + 2 * wave, 4.2, 8), dry = T(.10, .62, f(x, z, 21, 3, 9) + .25 * f(x, z, 4.5, 2, 2)), lush = T(.05, .55, f(x, z, 30, 2, 17)); if (g[1] > 1.15 * g[0]) { g = mix3(g, [g[1] * 1.02, g[1] * .92, g[1] * .40], .52 * dry * inside); g = mul(g, (1 + l * inside) * (1 - .16 * lush * inside)); } }
   // the long grass: straw over green, lying in the wind's way, a few flowers
   { const [h1, i1] = clump(e, n, 1.25, 11), [h2, i2] = clump(e, n, .46, 21), k = .94 * longAt(e, n, h1, h2); if (k > 0) {
-    const s0 = clamp(.34 + .60 * f(x, z, 7, 2, 8) + .62 * (i1 - .5) + .42 * (i2 - .5) + .18 * h2); let c = mul(mix3([.112, .158, .042], [.315, .286, .112], s0), (.70 + .20 * h1 + .32 * h2) * (1 + .16 * r));
+    const s0 = clamp(.34 + .60 * f(x, z, 7, 2, 8) + .62 * (i1 - .5) + .42 * (i2 - .5) + .18 * h2); let c = mul(mix3([.106, .162, .040], [.232, .252, .086], s0), (.70 + .20 * h1 + .32 * h2) * (1 + .16 * r));
     const h = n3(e / .19, n / .19, 9.4), m = f(x, z, 6, 2, 21); if (h > .60 && m > .02) c = mix3(c, m > .30 ? [.42, .055, .030] : h > .7 ? [.46, .45, .40] : [.40, .31, .05], .75); g = mix3(g, c, k); }
     // (the mown part: tussocks the mower leaves darker, thin dry places between them, clover in flower)
     else { const [h3, i3] = clump(e, n, .85, 31); g = mul(g, 1 + .16 * (h2 - .45) + .22 * (i2 - .5)); if (i3 > .72) g = mix3(g, mul([.070, .142, .032], 1 + .2 * r), .62 * T(0, .5, h3)); else if (i3 < .12) g = mix3(g, [.205, .205, .080], .40 * T(0, .6, h3)); if (d > 1.2 && f(x, z, 8, 2, 71) > .16 && n3(e / .23, n / .23, 4.4) > .66) g = mix3(g, [.40, .41, .35], .55); } }
@@ -89,9 +90,10 @@ function sun(k) {
   { const b = 215 * Math.PI / 180; S.cast(wheel(0), { e: WHEEL[0], n: WHEEL[1], yaw: -b }); S.under(WHEEL[0], WHEEL[1], 7, .4); } S.soft(1);
   // (in a wood's shade the coins of sun between the leaves, as dive3 has them)
   const c3 = noise3(515), m = 2 * HALF / k; for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const o = y * k + x, t = S.T[o]; if (t > .75) continue; const e = (x + .5) * m - HALF, n = HALF - (y + .5) * m; if (outside(e, n) > 6) continue; S.T[o] = t + (.86 - t) * T(.20, .40, .62 * c3(e / .62, n / .40, 3.3) + .38 * c3(e / 1.5, n / 1.1, 8.1) + .30 * c3(e / 5.2, n / 4.1, 1.7)); }
-  // the house, a box to the top of its rim
-  const [x0, x1, z0, z1] = HOUSE, C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(p => toPark(...p)), pos = []; for (const y of [0, ROOF]) for (const [e, n] of C) pos.push(e, y, -n);
-  const idx = [4, 5, 6, 4, 6, 7]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(i, j, 4 + j, i, 4 + j, 4 + i); } S.cast(mesh(pos, idx), { e: 0, n: 0, s: 1 }); S.soft(1); return S;
+  // the house: its roof lies in the light like a table's top, seven metres up, and its shade a good way off to the east; under it the low sun comes through from side to side, past the one wall
+  for (const [[x0, x1, z0, z1], H] of [[HOUSE, ROOF], [WALL, [0, ROOF[0]]]]) { const C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(p => toPark(...p)), pos = [], idx = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]; for (const y of H) for (const [e, n] of C) pos.push(e, y, -n);
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(i, j, 4 + j, i, 4 + j, 4 + i); } S.cast(mesh(pos, idx), { e: 0, n: 0, s: 1 }); }
+  S.soft(1); return S;
 }
 // the same light on another square of the park, about c
 export const WEST = { e: -640, n: 380, w: 800 };
@@ -116,11 +118,11 @@ export default {
       const S = sun(1700), P = F.image(N, N, (u, v) => {
         const e = E0 + WIDTH * u, n = N1 - WIDTH * v, t = .041, g = [0, 0, 0]; let q = 0, a = 0;
         { const p = paint(e, n); for (let j = 0; j < 3; j++) g[j] = p[j]; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e + i * t, n + j * t); q += w[0] / 4; a += w[1] / 4; }
-        // the sky a wall takes from the ground at its foot, half of it at the wall
-        const d = Math.max(0, box(...toHall(e, n))), here = T(-.5, .7, wildAt(e, n)), o = (1 - .46 * Math.exp(-d / 2.6)) * (1 - .34 * Math.max(0, T(-.5, .7, wildAt(e - .6, n)) - here)) * (1 + .14 * Math.max(0, here - T(-.5, .7, wildAt(e - .8, n)))), h = high(e, n) - high(e - .7, n), up = d > 1 && g[1] > .75 * g[0] ? clamp(1.5 * (bumps(e + .05, n) - bumps(e - .11, n)), -.42, .34) : 0, l = a * o * (1 + .30 * Math.max(0, h) + .45 * Math.min(0, h)) * (1 + up), green = d > 1 && g[1] > 1.2 * g[0];
+        // the sky the house takes from the ground beside it
+        const d = Math.max(0, box(...toHall(e, n), PAVED)), here = T(-.5, .7, wildAt(e, n)), o = (1 - .26 * Math.exp(-d / 1.6)) * (1 - .34 * Math.max(0, T(-.5, .7, wildAt(e - .6, n)) - here)) * (1 + .14 * Math.max(0, here - T(-.5, .7, wildAt(e - .8, n)))), h = high(e, n) - high(e - .7, n), up = d > 1 && g[1] > .75 * g[0] ? clamp(1.5 * (bumps(e + .05, n) - bumps(e - .11, n)), -.42, .34) : 0, l = a * o * (1 + .30 * Math.max(0, h) + .45 * Math.min(0, h)) * (1 + up), green = d > 1 && g[1] > 1.2 * g[0];
         return (green ? coded(g, cloverAt(e, n)) : g).map(v => v * l).concat(q);
       });
-      P.repeat = false; return { maps: { 'park.hall': { col: P, q: .70 } } };
+      P.repeat = false; return { maps: { 'park.hall': { col: P, q: .62 } } };
     } },
     'park.real': { closed: false, async build(F) { const above = fromAbove(() => [1, 1]), { C, K } = await fromAir('air-park', REAL, (u, v) => above.at(u, v), 1.3), { w, h } = REAL, P = F.image(w, h, (u, v, x, y) => { const k = y * w + x; return [C[0][k], C[1][k], C[2][k], K[k]]; }); P.repeat = false; return { maps: { 'park.real': { col: P, q: .74 } } }; } },
     // the park west and south of the meadow, 800 m of it: somebody in a headset hangs over it, 300 m up, and looks straight down on it. The giver has two metres a texel there and crowns painted on the ground;

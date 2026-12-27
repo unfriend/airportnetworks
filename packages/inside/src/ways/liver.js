@@ -7,6 +7,6 @@ WAYS.liver = {
   // (the levels turn to face you: a page looks down on them at 55 degrees, round a headset's wearer they come to lie level, 70 cm under the eyes: sink, how far what is held still goes down and out from where it is
   // looked at, view units)
   tip: { page: [-1.6, -2.8, 35], xr: [-1.6, -3.4, 90] }, sink: [-1.6, -3.15, 1.556, .133],
-  cards: [[-1.9, 'liver.lobule'], [-4.05, 'liver.cell'], [-5.45, 'liver.nucleus'], [-6.7, 'liver.spools'], [-8.2, 'liver.helix']],
-  stops: { lobule: -3.05, cell: -4.95, nucleus: -5.6, spools: -7.5, helix: -8.7 },
+  cards: [[-1.9, 'liver.lobule'], [-4.25, 'liver.cell'], [-5.25, 'liver.nucleus'], [-5.62, 'liver.inside'], [-6.85, 'liver.spools'], [-7.9, 'liver.helix']],
+  stops: { lobule: -3.05, cell: -4.95, nucleus: -5.4, inside: -6.1, spools: -7.5, helix: -8.7 },
 };

@@ -8,7 +8,7 @@
     keys: [[-.7, [0, 0, 0], 2, 0], [-1.1, [0, 0, 0], 2, 0], [-2, [0, 0, -.5e-3], 0, 0], [-3, at(0, 0, 0), 0, 0], [-4, at(-19, -2.4, 6), 4, 8], [-5, end(0, 0, .1), 8, 20], [-6, end(.05, 0, .06), 10, 32], [-6.7, end(.02, -.01, 0), 10, 32], [-7.25, end(0, -5e-3, 0), 8, 26],
       [-7.62, end(0, -6.7e-3, 0), 5, 16], [-7.9, end(-1e-3, -5e-3, 2e-3), 4, 12]],
     marks: [['heart', .12], ['heartcell', 1.1e-4], ['sarcomere', 2.2e-6], ['motor', 1.9e-8]],
-    stops: { net: -3.35, cell: -4.45, rod: -5.95, motors: -6.85, motor: -7.8 },
-    cards: [[-1.2, 'heart.wall'], [-3, 'heart.net'], [-4.1, 'heart.cell'], [-5.5, 'heart.rod'], [-6.4, 'heart.motors'], [-7.4, 'heart.motor']],
+    stops: { wall: -1.9, net: -3.35, cell: -4.45, rod: -5.95, motors: -6.85, motor: -7.8 },
+    cards: [[-1.6, 'heart.wall'], [-2.75, 'heart.net'], [-4.1, 'heart.cell'], [-5.55, 'heart.rod'], [-6.4, 'heart.motors'], [-7.15, 'heart.motor']],
   };
 }
