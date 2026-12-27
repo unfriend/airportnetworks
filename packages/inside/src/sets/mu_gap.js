@@ -1,0 +1,29 @@
+// Where the nerve ends on the fibre (lw -3.4 to -7.3, the way's fork `nerve`): packages/muscle's `gap` as it is, at its true size: an ending of twelve small swellings under a thin cap; one is cut through, bubbles open at its
+// edge, the messenger drifts over the gap and opens the channels on the other side; one of them is a measured protein. The giver grows its model by its own zoom; here its steps go by the width, so that both sizes are the
+// same all the way, and the wrapper takes up what is left. Its fibre is 8 um thick, a mouse's at best: we bend what lies on it on to ours (sets/mu_fibre.js; MU.gap: where, and how round the fibre is there), and of its
+// fibre's skin only the patch round the ending is seen.
+SETS.mu_gap = function (K) {
+  const { THREE } = K, set = /*cut*/ SETS.gap(K), was = set.update, kids = [...set.group.children], root = kids.find(o => o.isGroup || o.type === 'Group') || kids[0], m = MODELS.meta('gap'), sm = FLESH.smooth, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  set.key = 'mu_gap'; set.params = { trip_at: 0 }; set.labels = []; set.controls = []; set.anchors = { origin: [0, 0, 0] }; set.explore = () => ({}); set.cam = { default: [0, 0, 3.6, 0, 0, 0] }; set.mood = MU.mood; delete set.stop;
+  const L = TRIP.level(set, SETS.mu_gap.world), wrap = new THREE.Group(), one = new THREE.Matrix4(), inner = new THREE.Matrix4(), uGap = { value: new THREE.Vector4(m.axis[0], m.axis[1], m.R, MU.gap.r) }, PR = []; L.g.add(wrap); for (const k of kids) wrap.add(k);
+  // (its own fibre bent on to ours, at the very end of every shader, in the giver's own frame: a place keeps its height over the skin and its way round it. And of the giver's skin only the patch round the ending is left)
+  const uTo = { value: new THREE.Matrix4() }, uFrom = { value: new THREE.Matrix4() }, BEND = `uniform highp vec4 uGap; uniform highp mat4 uGapTo, uGapFrom;
+void flBend(inout vec3 P, inout vec3 n) { vec3 p = (uGapFrom * vec4(P, 1.0)).xyz; vec2 c9 = p.yz - uGap.xy; float r9 = length(c9), a9 = atan(c9.y, c9.x), s9 = a9 * uGap.z, h9 = r9 - uGap.z, b9 = s9 / uGap.w; if (h9 < 0.02 && h9 > -0.4) h9 -= 7.0 * smoothstep(10.0, 17.0, length(vec2(p.x * 0.85, s9)) + 1.6 * sin(a9 * 9.0 + p.x * 0.7));
+p.yz = uGap.xy + vec2(uGap.z - uGap.w, 0.0) + (uGap.w + h9) * vec2(cos(b9), sin(b9)); P = (uGapTo * vec4(p, 1.0)).xyz; vec3 m = n * mat3(uGapTo); float t9 = b9 - a9; m.yz = mat2(cos(t9), sin(t9), -sin(t9), cos(t9)) * m.yz; n = normalize(mat3(uGapTo) * m); }
+`, END = 'gl_Position = on > 0.5 ? fxClip(vP)';
+  let bent = 0; const done = new Set(); root.traverse(o => { const s = o.material; if (!s || !s.vertexShader || done.has(s)) return; done.add(s); if (s.uniforms.uPR && !PR.includes(s.uniforms.uPR)) PR.push(s.uniforms.uPR); Object.assign(s.uniforms, { uGap, uGapTo: uTo, uGapFrom: uFrom });
+    if (s.vertexShader.includes(END)) s.vertexShader = s.vertexShader.replace('void main() {', BEND + 'void main() {').replace(END, 'flBend(vP, vN); vV = fxEye() - vP; ' + END);
+    else s.vertexShader = s.vertexShader.replace('void main() {', BEND + 'vec4 flClip(vec3 P) { vec3 n = vec3(0.0, 1.0, 0.0); flBend(P, n); return fxClip(P); }\n#define fxClip flClip\nvoid main() {'); bent++; });
+  if (!bent) throw new Error('mu_gap: the nerve ending\'s shaders have changed: nothing to bend'); set.bent = bent;
+  // (the giver's sizes: a micrometre is .0126 view units at its widest, .33 at the cut, 2 at the bubbles, 9.6 at the one channel; so it is these widths, and its steps go evenly between them)
+  const K0 = MUSCLE_DATA.join.fibre.r / m.R, W0 = [K0, .33, 2, 9.6].map(k => Math.log10(1e-6 / k)), inv = y => .5 - Math.sin(Math.asin(1 - 2 * clamp(y, 0, 1)) / 3), v = new THREE.Vector3(), S0 = { gap_open: 0, gap_cleft: 0, gap_sig: 0, gap_near: 0, gap_let: 0, gap_land: 0, gap_wave: 0, gap_go: 0 }, chan = MODELS.arr('gap', 'stand');
+  const C = chan instanceof Int16Array ? [chan[0] / 16000, chan[1] / 16000] : [chan[0], chan[1]];
+  set.update = (S, t) => {
+    if (!L.put(S)) return; const lw = L.lw, part = i => clamp((lw - W0[i]) / (W0[i + 1] - W0[i]), 0, 1), e1 = part(0), p = t % 6.4 / 6.4, up = (a, d) => sm((p - a) / d), down = 1 - sm((p - .90) / .10);
+    S0.gap_open = e1 <= 0 ? .12 * sm((-3.75 - lw) / .35) : .12 + .88 * inv(e1); S0.gap_near = part(1) + part(2); S0.gap_cleft = .8 * sm((-5.0 - lw) / .4) * (1 - .6 * part(1)); S0.gap_sig = up(0, .24); S0.gap_let = up(.15, .62) * down; S0.gap_land = up(.30, .28) * down;
+    was(S0, t); root.updateMatrix(); inner.copy(root.matrix); FLESH.fitTo(wrap, one, inner); uTo.value.compose(L.g.position, L.g.quaternion, v.setScalar(L.k)).multiply(wrap.matrix).multiply(root.matrix); uFrom.value.copy(uTo.value).invert(); v.set(C[0], C[1], 0).multiplyScalar(L.k).applyQuaternion(L.g.quaternion).add(L.g.position); for (const u of PR) u.value.copy(v);
+  };
+  return set;
+};
+SETS.mu_gap.world = { unit: 1e-6, at: MU.gapAt(), q: MU.gapQ, lw: [-3.3, -3.5, -12, -12.1] };
+SETS.mu_gap.prep = ms => SETS.gap.prep(ms);

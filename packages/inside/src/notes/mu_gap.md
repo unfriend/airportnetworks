@@ -1,0 +1,9 @@
+# Where the nerve ends on the fibre (`sets/mu_gap.js`, the fork `nerve`)
+
+packages/muscle's `gap` as it stands (its shapes, light, bubbles, channel; its notes: `packages/muscle/src/notes`), hung on our fibre 64 um along from the window. Three things are ours:
+
+- **Its size.** The giver draws a fibre of 8 um radius. In the vertex shader we bend what lies on it to our fibre's 30 um: a place keeps its height over the skin and its way round it in micrometres, only the roundness changes.
+- **Its zoom.** The giver's steps (`gap_open`, `gap_near`, `gap_cleft`) go by our width, so that its own scale and the true one never part; what is left is taken up outside (`FLESH.fitTo`).
+- **Its fibre's skin** is seen only as a patch round the ending, with a ragged edge; past it lies ours (`mu_fibre`).
+
+A human ending is small, some 30 um across, with swellings of 1 to 5 um: the giver's twelve swellings are of that kind. In truth one fibre has one ending, near its middle; ours stands beside the window so that both are seen.

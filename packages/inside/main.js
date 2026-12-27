@@ -236,9 +236,9 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  WAYS.heart={
  hand:-1.2,rest:-.75,turn:0,
  keys:[[-.7,[0,0,0],2,0],[-1.1,[0,0,0],2,0],[-2,[0,0,-.5e-3],0,0],[-3,at(0,0,0),0,0],[-4,at(-19,-2.4,6),4,8],[-5,end(0,0,.1),8,20],[-5.9,end(.16,0,.04),10,30],[-6.2,end(.10,0,.03),10,32],[-6.7,end(.02,-.01,0),10,32],[-7.25,end(0,-5e-3,0),8,26],
- [-7.62,end(3e-3,-5.4e-3,1e-3),5,16],[-7.95,end(4e-3,-5.2e-3,2e-3),4,12]],
+ [-7.62,end(-6.1e-3,-2.0e-3,1e-3),5,16],[-7.98,end(-2.3e-3,-2.6e-3,2e-3),4,12],[-8.15,end(-.3e-3,-3.4e-3,2e-3),4,12]],
  marks:[['heart',.12],['heartcell',1.1e-4],['sarcomere',2.2e-6],['motor',1.9e-8]],
- stops:{wall:-1.9,net:-3.35,cell:-4.45,rod:-5.9,motors:-6.85,motor:-7.86},
+ stops:{wall:-1.9,net:-3.35,cell:-4.45,rod:-5.9,motors:-6.85,motor:-7.98},
  cards:[[-1.6,'heart.wall'],[-2.75,'heart.net'],[-4.1,'heart.cell'],[-5.55,'heart.rod'],[-6.4,'heart.motors'],[-7.15,'heart.motor']],
  };
 }
@@ -250,11 +250,20 @@ WAYS.liver={
  cards:[[-1.9,'liver.lobule'],[-4.25,'liver.cell'],[-5.25,'liver.nucleus'],[-5.62,'liver.inside'],[-6.85,'liver.spools'],[-7.9,'liver.helix']],
  stops:{lobule:-3.05,cell:-4.95,nucleus:-5.4,inside:-6.1,spools:-7.5,helix:-8.7},
 };
-WAYS.muscle={
- hand:-1.0,opens:'arm',turn:28,building:true,
- keys:[[-.55,[0,0,0],2],[-.95,[0,0,0],2]],
- marks:[['biceps',.2]],stops:{},
-};
+{
+ const F=[2.3195e-3,-4.6314e-3,-5.9817e-3],X=[-.0024,.9989,-.0461],Z=[.0175,.0462,.9988],Y=[Z[1]*X[2]-Z[2]*X[1],Z[2]*X[0]-Z[0]*X[2],Z[0]*X[1]-Z[1]*X[0]],mix=(a,b,c)=>[0,1,2].map(i=>X[i]*a+Y[i]*b+Z[i]*c);
+ const end=(x,y,z)=>[F[0]+x,F[1]+y,F[2]+z],um=(x,y,z)=>mix(x,y,z+1.75).map((v,i)=>F[i]+v*1e-6-Z[i]*1.75e-6);
+ const D=Math.PI/180,from=(up,over=0)=>{const n=mix(Math.sin(up*D)*Math.cos(over*D),Math.sin(over*D),Math.cos(up*D)*Math.cos(over*D));return[Math.atan2(n[1],Math.hypot(n[0],n[2]))/D,-Math.atan2(n[0],n[2])/D];};
+ WAYS.muscle={
+ hand:-1.0,rest:-.75,opens:'arm',turn:28,
+ keys:[[-.55,[0,0,0],2,0],[-.95,[0,0,0],2,0],[-1.3,[0,-2e-3,-4e-3],14,0],[-1.8,[1e-3,-8e-3,-8e-3],30,-6],[-2.4,end(0,.5e-3,-.8e-3),34,-14],[-3,end(0,.1e-3,0),4,-16],[-3.6,um(0,0,0),...from(4,8)],
+ [-4.4,um(0,0,0),...from(8,6)],[-5,um(0,0,.1),...from(20,-8)],[-5.9,um(.16,0,.05),...from(32,-10)],[-6.7,um(.02,-.01,0),...from(32,-10)],[-7.25,um(0,-5e-3,0),...from(26,-8)],[-7.62,um(-6.1e-3,-2.0e-3,1e-3),...from(16,-5)],[-7.98,um(-2.3e-3,-2.6e-3,2e-3),...from(12,-4)],[-8.15,um(-.3e-3,-3.4e-3,2e-3),...from(12,-4)]],
+ forks:{nerve:{from:-3.5,keys:[[-4,um(50,0,3),...from(-6,14)],[-4.6,um(63,0,4),...from(-10,26)],[-5.7,um(64,0,2),...from(-8,24)],[-6.6,um(64,0,1),...from(-6,22)],[-7,um(64,0,.6),...from(-4,22)]]}},
+ marks:[['biceps',.2],['bundle',2.6e-3],['fibre',5.3e-5],['sarcomere',2.6e-6],['motor',1.9e-8]],
+ stops:{cut:-1.75,bundle:-2.55,fibre:-3.5,inside:-4.6,motors:-6.4,motor:-7.98,'nerve/nerve':-4.9,'nerve/channel':-6.9},
+ cards:[[-1.0,'muscle.whole'],[-1.5,'muscle.cut'],[-2.2,'muscle.bundle'],[-3.0,'muscle.fibre'],[-4.1,'muscle.inside'],[-5.7,'muscle.motors'],[-7.15,'muscle.motor'],[-4.0,'muscle.nerve','nerve'],[-6.2,'muscle.channel','nerve']],
+ };
+}
 const SEEN={"lungs":{"w":[-0.007,1.268,0.088,0.244],"m":[0.009,1.42,0.108,0.26]},"stomach":{"w":[0.034,1.131,0.089,0.175],"m":[0.059,1.264,0.108,0.169]},"spleen":{"w":[0.07,1.13,0.005,0.106],"m":[0.092,1.281,0.024,0.119]},"pancreas":{"w":[0.019,1.059,0.067,0.161],"m":[0.029,1.252,0.07,0.111]},"kidneys":{"w":[-0.01,1.03,0.036,0.217],"m":[0.016,1.204,0.044,0.208]},"gut":{"w":[-0.017,0.96,0.105,0.257],"m":[0.018,1.116,0.123,0.322]},"colon":{"w":[-0.022,0.919,0.13,0.261],"m":[0.029,1.116,0.128,0.38]},"bladder":{"w":[-0.036,0.808,0.06,0.055],"m":[0.019,0.943,0.074,0.069]},"uterus":{"w":[-0.032,0.838,0.071,0.121]},"prostate":{"m":[0.023,0.936,0.021,0.054]}};
 for(const k in SEEN){
  const f=SEEN[k],figs=['w','m'].filter(w=>f[w]),size=Math.max(...figs.map(w=>f[w][3])),lw=Math.max(-1.2,Math.log10(size/1.35));
@@ -549,7 +558,7 @@ TAGS.make=function(K,set){
  tint(2*L.length*(1+DOT),Q-2*L.length*(1+DOT),0,0);geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true;say.sent('iPos','iAux');
  };
 };
-const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell","br_fold","br_syn"],"sets":{"br_fold":{"lw":[-0.92,-1.05,-3.2,-3.35]},"br_block":{"lw":[-0.95,-1.08,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]},"br_syn":{"lw":[-6.35,-6.6,-99,-100]},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.35,-6.57,-7.45,-7.6],"net":true}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.85,-6]},"ht_cell":{"lw":[-3.5,-3.65,-6.85,-7.05]},"ht_rods":{"lw":[-5.5,-5.75,-99,-100]},"ht_motor":{"lw":[-7.02,-7.07,-99,-100]},"net_small":{"lw":[-5.55,-5.75,-7.45,-7.6],"net":true}},"twin":["ht_wall","ht_cell","ht_rods","ht_motor"]},"liver":{"organ":"liver","place":"","giver":"dive3","files":["places","shaders","organs","tissue","cells","cell","nucleus","dna","around"],"sets":{"liver":{"lw":[-1.42,-1.52,-2.6,-2.8]},"lobule":{"lw":[-1.7,-1.8,-5.3,-5.6]},"cell":{"lw":[-3.6,-3.8,-6.3,-6.6]},"nucleus":{"lw":[-4.3,-4.5,-7.6,-7.9]},"chromatin":{"lw":[-6.2,-6.5,-12,-12]},"helix":{"lw":[-7.1,-7.4,-12,-12]},"around":{"lw":[-5.6,-5.8,-12,-12],"after":"nucleus"},"net_cells":{"lw":[-3.1,-3.3,-4.6,-4.8],"net":true},"net_map":{"lw":[-4.1,-4.3,-6.35,-6.55],"net":true,"after":"cell"},"net_small":{"lw":[-6.95,-7.15,-8.05,-8.25],"net":true,"after":"chromatin"}},"whole":true},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6.3,-6.5],"net":true},"net_small":{"lw":[-6.1,-6.35,-12,-12],"fork":"nucleus","net":true}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,3.1,3]},"region":{"lw":[6,5.95,1.4,1.3]},"city":{"lw":[4.85,4.8,0.5,0.4]},"park":{"lw":[4.85,4.8,0.35,0.3]}},"whole":true}};
+const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell","br_fold","br_syn"],"sets":{"br_fold":{"lw":[-0.92,-1.05,-3.2,-3.35]},"br_block":{"lw":[-0.95,-1.08,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]},"br_syn":{"lw":[-6.35,-6.6,-99,-100]},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.35,-6.57,-7.45,-7.6],"net":true}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.85,-6]},"ht_cell":{"lw":[-3.5,-3.65,-6.85,-7.05]},"ht_rods":{"lw":[-5.5,-5.75,-99,-100]},"ht_motor":{"lw":[-7.02,-7.07,-99,-100]},"net_small":{"lw":[-5.55,-5.75,-7.45,-7.6],"net":true}},"twin":["ht_wall","ht_cell","ht_rods","ht_motor"]},"liver":{"organ":"liver","place":"","giver":"dive3","files":["places","shaders","organs","tissue","cells","cell","nucleus","dna","around"],"sets":{"liver":{"lw":[-1.42,-1.52,-2.6,-2.8]},"lobule":{"lw":[-1.7,-1.8,-5.3,-5.6]},"cell":{"lw":[-3.6,-3.8,-6.3,-6.6]},"nucleus":{"lw":[-4.3,-4.5,-7.6,-7.9]},"chromatin":{"lw":[-6.2,-6.5,-12,-12]},"helix":{"lw":[-7.1,-7.4,-12,-12]},"around":{"lw":[-5.6,-5.8,-12,-12],"after":"nucleus"},"net_cells":{"lw":[-3.1,-3.3,-4.6,-4.8],"net":true},"net_map":{"lw":[-4.1,-4.3,-6.35,-6.55],"net":true,"after":"cell"},"net_small":{"lw":[-6.95,-7.15,-8.05,-8.25],"net":true,"after":"chromatin"}},"whole":true},"muscle":{"organ":"muscle","place":"","giver":"muscle","files":["head","gap"],"sets":{"mu_cut":{"lw":[-0.86,-1,-3.5,-3.65]},"mu_fibre":{"lw":[-3.2,-3.35,-5.2,-5.35]},"mu_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"mu_rods":{"lw":[-5.3,-5.5,-99,-100]},"mu_motor":{"lw":[-7.02,-7.07,-99,-100]},"mu_gap":{"lw":[-3.3,-3.5,-99,-100],"fork":"nerve"}},"twin":["mu_cut","mu_fibre","mu_cell","mu_rods","mu_motor","mu_gap"]},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6.3,-6.5],"net":true},"net_small":{"lw":[-6.1,-6.35,-12,-12],"fork":"nucleus","net":true}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,3.1,3]},"region":{"lw":[6,5.95,1.4,1.3]},"city":{"lw":[4.85,4.8,0.5,0.4]},"park":{"lw":[4.85,4.8,0.35,0.3]}},"whole":true}};
 const WINGS=(()=>{
  const on=new Map(),PLACE={},S0={},BIG={page:420,xr:260},list=[];
  for(const n in WING_LIST)if(WING_LIST[n].organ)PLACE[WING_LIST[n].organ]=n;
