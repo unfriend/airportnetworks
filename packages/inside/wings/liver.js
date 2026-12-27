@@ -3212,13 +3212,19 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
  const m=FX.shader(set,'cut',nigh(VERT,o),FRAG.replace('CUT_MASK',o.mask?`if (g < ${o.mask.toFixed(2)}) discard;`:''),{},u);m.side=THREE.DoubleSide;m.blending=THREE.NormalBlending;m.transparent=clear.has(i);m.depthWrite=true;
  const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.visible=false;e.name=o.name+' '+p.k;e.renderOrder=clear.has(i)?1-i*.1:-i*.1;L.g.add(e);all[i]=e;yield;
  }
+ let wall=null;if(o.wall){
+ const t=new THREE.DataTexture(new Uint8Array([90,60,55,255]),1,1),q=new THREE.DataTexture(new Uint8Array([128,128,255,255]),1,1);for(const e of[t,q]){e.needsUpdate=true;if(set.own)set.own(e);}const g=new THREE.BufferGeometry(),I3=new THREE.Matrix3();g.setAttribute('position',new THREE.BufferAttribute(new Uint16Array([0,0,0,0,65535,0,0,0,0,65535,0,0,65535,65535,0,0]),4,true));g.setIndex([0,2,1,1,2,3]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e9);
+ const u=Object.assign({uCk:v1(t),uNk:v1(q),uCp:v1(t),uNp:v1(q),uBk:v1(I3),uBp:v1(I3),uBc:v1(I3),uWc:v1(1),uK:v1(new THREE.Vector4(1,1,1,0)),uHi:v1(new THREE.Vector2(0,0)),uLv:v1(new THREE.Vector4(0,0,0,0))},U,o.ride&&o.ride.uniforms),m=FX.shader(set,'cut',nigh(VERT,o),FRAG.replace('CUT_MASK',o.mask?`if (g < ${o.mask.toFixed(2)}) discard;`:''),{},u);m.side=THREE.DoubleSide;m.blending=THREE.NormalBlending;m.transparent=false;m.depthWrite=true;
+ wall=new THREE.Mesh(g,m);wall.frustumCulled=false;wall.visible=false;wall.name=o.name+' wall';wall.renderOrder=6;L.g.add(wall);yield;
+ }
  const m4=new THREE.Matrix4(),on=[];let at=0,mixed=1;
  return{all,U,C,N,L3,on,
- update(unit){
- for(const[first,last,round,calm]of stacks){
+ wall,update(unit,glint=1){
+ if(wall){const w=wall.material.uniforms;w.uK.value.x=300*unit;w.uHi.value.x=-26*unit;}
+ for(const[first,last,round,calm,least]of stacks){
  let k=first;while(k<last&&P[k+1].w>unit*1.15)k++;
  const mix=k>first?sm(1.15,1.75,P[k].w/unit):1;if(first===0){at=k;mixed=mix;}
- for(let i=first;i<=last;i++){const e=all[i];e.visible=i<=k&&i>=k-round;if(!e.visible)continue;const u=e.material.uniforms;u.uK.value.z=i===k?mix:1;u.uLv.value.x=i<k?1:0;u.uLv.value.y=i===k&&k>first&&clear.has(i)&&unit>=5000?1:0;e.geometry.setIndex(calm?half:i===k||(i===k-1&&mix<1)?full:i<k-2?wide:half);}
+ for(let i=first;i<=last;i++){const e=all[i];e.visible=i<=k&&i>=k-round&&!(unit<least);if(!e.visible)continue;const u=e.material.uniforms;u.uLv.value.w=glint;u.uK.value.z=i===k?mix:1;u.uLv.value.x=i<k?1:0;u.uLv.value.y=i===k&&k>first&&clear.has(i)&&unit>=5000?1:0;e.geometry.setIndex(calm?half:i===k||(i===k-1&&mix<1)?full:i<k-2?wide:half);}
  }
  L.g.updateMatrixWorld(true);m4.copy(set.group.matrixWorld).invert().multiply(L.g.matrixWorld);U.uTurn.value.setFromMatrix4(m4);{const t=U.uTurn.value.elements,s=Math.hypot(t[0],t[1],t[2])||1;for(let i=0;i<9;i++)t[i]/=s;}
  return[at,mixed];
@@ -3256,13 +3262,13 @@ float x = max(d - uHaze.w, 0.0); c = mix(c, uHaze.rgb, 1.0 - exp2(-x * x * 0.020
  {const A=[['iA',0,4,[.01,.01,.01,.001]],['iB',4,4,[.01,.01,.01,.001]],['iT',8,3,.001],['iU',11,3,.001],['iN',14,3,1e-4],['iM',17,3,1e-4]];for(const[name,at,n,k]of A){const a=new Float32Array(nW*n);for(let i=0;i<nW;i++)for(let q=0;q<n;q++)a[i*n+q]=W[i*20+at+q]*(k.length?k[q]:k);G.setAttribute(name,new THREE.InstancedBufferAttribute(a,n));yield;}}
  const R={uFlow:v1(0),uGrow:v1(1)},red=new THREE.Mesh(G,FX.shader(set,'lv-red',nigh(REDV,o),REDF,{},Object.assign({},R,U,o.ride&&o.ride.uniforms)));red.frustumCulled=false;red.visible=false;red.name='lv red';red.renderOrder=-2;L.g.add(red);yield;
  set.prime=[...Q.all.map(e=>e.geometry),G];
- return Object.assign(set,{all:Q.all,anchors:{},labels:[],U,
+ return Object.assign(set,{all:Q.all,anchors:{},labels:[],U,place:(x,y,z,v)=>v.set(x,y,z).applyMatrix4(L.g.matrixWorld),
  skin:{map:Q.C[LAST],basis:Q.L3[LAST],w:M.plates[LAST].w},
  update(S,t){
  L.put(S);const a=S.cut_in===undefined?1:S.cut_in;L.g.visible=a>0;if(a<=0)return;const unit=Math.pow(10,L.lw+6)/(S.cut_wide||1);
  U.uSee.value.set(a<1?400+23000*a:23000,a<1?1200+7000*a:8200,0,0);if(unit<5000)U.uSee.value.set(4e6,1e6,0,0);
  {const own=S.cut_own||0;U.uOwn.value.z=own?M.own[2]*.975:0;U.uOwn.value.w=own?M.own[3]*.975:0;}
- const[k,mix]=Q.update(unit),near=k>=LAST-1?(k===LAST-1?mix:1):0;red.visible=near>.02;R.uGrow.value=near;{const T=(t===undefined?K.U.uTime.value:t)/1.9;R.uFlow.value=T-Math.floor(T);}
+ const[k,mix]=Q.update(unit,1-.6*sm(2100,3200,unit)),near=k>=LAST-1?(k===LAST-1?mix:1):0;red.visible=near>.02;R.uGrow.value=near;{const T=(t===undefined?K.U.uTime.value:t)/1.9;R.uFlow.value=T-Math.floor(T);}
  },
  });
  }

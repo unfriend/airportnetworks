@@ -34,7 +34,8 @@ float x = max(d - uHaze.w, 0.0); c = mix(c, uHaze.rgb, 1.0 - exp2(-x * x * 0.020
     { const A = [['iA', 0, 4, [.01, .01, .01, .001]], ['iB', 4, 4, [.01, .01, .01, .001]], ['iT', 8, 3, .001], ['iU', 11, 3, .001], ['iN', 14, 3, 1e-4], ['iM', 17, 3, 1e-4]]; for (const [name, at, n, k] of A) { const a = new Float32Array(nW * n); for (let i = 0; i < nW; i++) for (let q = 0; q < n; q++) a[i * n + q] = W[i * 20 + at + q] * (k.length ? k[q] : k); G.setAttribute(name, new THREE.InstancedBufferAttribute(a, n)); yield; } }
     const R = { uFlow: v1(0), uGrow: v1(1) }, red = new THREE.Mesh(G, FX.shader(set, 'lv-red', nigh(REDV, o), REDF, {}, Object.assign({}, R, U, o.ride && o.ride.uniforms))); red.frustumCulled = false; red.visible = false; red.name = 'lv red'; red.renderOrder = -2; L.g.add(red); yield;
     set.prime = [...Q.all.map(e => e.geometry), G];
-    return Object.assign(set, { all: Q.all, anchors: {}, labels: [], U,
+    return Object.assign(set, { all: Q.all, anchors: {}, labels: [], U, place: (x, y, z, v) => v.set(x, y, z).applyMatrix4(L.g.matrixWorld),   // (a place of the cut in the world: for its names)
+     
       // (its finest picture, for the skin of the cell that opens: src/wings/liver.js)
       skin: { map: Q.C[LAST], basis: Q.L3[LAST], w: M.plates[LAST].w },
       update(S, t) {

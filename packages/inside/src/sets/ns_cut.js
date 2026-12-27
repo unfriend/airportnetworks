@@ -8,7 +8,8 @@ SETS.ns_cut.prep = () => NOSECUT.FILE.prep();
 SETS.ns_cut.bits = function* (K) {
   const near = { value: 0 }, set = K.newSet('ns_cut'), L = TRIP.level(set, SETS.ns_cut.world), F = NOSECUT.FILE.F, M = F.meta, last = M.plates.length - 1, Q = yield* PLATES.bits(K, set, L, F, { name: 'ns_cut', ride: { uniforms: { uNigh: near }, depth: 'c1.z -= uNigh * c1.w;' }, stacks: [[0, M.floor - 1, 4], [M.floor, last, 1, 1, 80]], mask: .16, wall: true, clear: [0, M.floor], haze: [.105, .036, .030, 3.6] }), U = Q.U, sm = PLATES.sm;
   set.prime = Q.all.map(e => e.geometry);
-  return Object.assign(set, { all: Q.all, anchors: { origin: [0, 0, 0] }, labels: [], params: { trip_at: 0 }, mood: NOSECUT.MOOD, U,
+  return Object.assign(set, { all: Q.all, anchors: { origin: [0, 0, 0] }, labels: [], params: { trip_at: 0 }, mood: NOSECUT.MOOD, U, place: (x, y, z, v) => v.set(x, y, z).applyMatrix4(L.g.matrixWorld),   // (a place of the cut in the world: for its names)
+     
     update(S) {
       const a = sm(-NOSECUT.IN, -NOSECUT.FULL, -L.lw); HEAD_BITE.value.z = 0; if (!L.put(S)) return; const unit = L.w * 1e6;
       // (it opens from our cell outwards; at its rim it goes over into that story's own walls)
