@@ -21,17 +21,13 @@ const args = process.argv.slice(2), ri = args.indexOf('--root');
 const fail = m => { console.log(m); process.exit(1); };
 // What both figures share (models/fit.json; fit.mjs), as FITS.  Of its long lists only what the page reads: the rest is the model files' own
 const fit = (() => { const o = fitOf(); for (const w of ['w', 'm']) o[w] = { x: o[w].x, tall: o[w].tall, site: o[w].site, arm: o[w].arm }; return { text: `const FITS = ${JSON.stringify(o)};\n` }; })();
-// The organs one can go up to and no further: where each lies in either figure (its box's middle, its front, its size, metres of the figure's own frame), read from the organs' own model (data/organs.bin), so that
-// a new model moves the ways with it. As SEEN: { <organ>: { w: [x, y, front, size], m: ... } }
+// The organs one can go up to and no further: where each stands when it has come forward (its box's middle, the front of its place, its size, metres of the figure's own frame), read from the organs' own models
+// (data/organs_whole_<body>.bin: the whole ones; organs.bin: how low the opening reaches), so that a new model moves the ways with it. RISE is sets/organs.js's. As SEEN: { <organ>: { w: [x, y, front, size], m: ... } }
 const seen = (() => {
-  const S = ['lungs', 'stomach', 'spleen', 'pancreas', 'kidneys', 'gut', 'colon', 'bladder', 'uterus', 'prostate'], file = zlib.gunzipSync(fs.readFileSync(path.join(here, '..', 'data', 'organs.bin'))), O = {};
-  let d = 0, q = false, e = false, n = 8; for (; n < file.length; n++) { const c = file[n]; if (q) { if (e) e = false; else if (c === 92) e = true; else if (c === 34) q = false; } else if (c === 34) q = true; else if (c === 123 || c === 91) d++; else if ((c === 125 || c === 93) && !--d) break; }
-  const J = JSON.parse(file.toString('utf8', 8, n + 1)), base = Math.ceil((n + 1) / 4) * 4;
-  for (const w of ['w', 'm']) {
-    const M = J.meshes[w][0], P = M.arrays.position, k = M.arrays.aKind, B = {}, at = i => file.readUInt16LE(base + P[0] + 2 * i) / 65535; if (P[2] !== 'u16' || M.box[1].length !== 3) fail('build: the organs of data/organs.bin are written another way: seen() in src/build.mjs');
-    for (let v = 0; v < P[1] / 3; v++) { const key = J.meta.keys[file[base + k[0] + 4 * v]]; if (!S.includes(key)) continue; const b = B[key] || (B[key] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]); for (let c = 0; c < 3; c++) { const x = M.box[0][c] + at(3 * v + c) * M.box[1][c]; if (x < b[0][c]) b[0][c] = x; if (x > b[1][c]) b[1][c] = x; } }
-    for (const key in B) { const [a, z] = B[key], r = x => Math.round(x) / 1000; (O[key] = O[key] || {})[w] = [r((a[0] + z[0]) / 2), r((a[1] + z[1]) / 2), r(z[2]), r(Math.max(z[0] - a[0], z[1] - a[1]))]; }
-  }
+  const S = ['lungs', 'stomach', 'spleen', 'pancreas', 'kidneys', 'gut', 'colon', 'bladder', 'uterus', 'prostate'], O = {}, RISE = { lungs: -45 };
+  const meta = name => { const file = zlib.gunzipSync(fs.readFileSync(path.join(here, '..', 'data', name + '.bin'))); let d = 0, q = false, e = false, n = 8; for (; n < file.length; n++) { const c = file[n]; if (q) { if (e) e = false; else if (c === 92) e = true; else if (c === 34) q = false; } else if (c === 34) q = true; else if (c === 123 || c === 91) d++; else if ((c === 125 || c === 93) && !--d) break; } return JSON.parse(file.toString('utf8', 8, n + 1)).meta; };
+  const W = { w: meta('organs_whole_w').at, m: meta('organs_whole_m').at }, M = meta('organs'), r = x => Math.round(x) / 1000;
+  for (const w of ['w', 'm']) for (const k of S) { const b = W[w][k]; if (!b) continue; const up = RISE[k] || Math.max(0, M[w].low + 16 - b.lo[1]); (O[k] = O[k] || {})[w] = [r((b.lo[0] + b.hi[0]) / 2), r((b.lo[1] + b.hi[1]) / 2 + up), r(b.hi[2]), r(Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1]))]; }
   return { text: `const SEEN = ${JSON.stringify(Object.fromEntries(S.filter(k => O[k]).map(k => [k, O[k]])))};\n` };
 })();
 // the ways into the organs, a file each (ways/<organ>.js: SPEC.md, section 9), in the order the board lists them
@@ -47,6 +43,7 @@ const SETS = ['way', 'data', fit, { text: fs.readFileSync(path.join(here, 'wings
   'stalls',
   'links',
   'ladder',
+  'tags',
   'trip',
   'hall',
   'shell',

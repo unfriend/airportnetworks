@@ -11,7 +11,8 @@
 function viennaMood(rows) {
   const T = [[7.3, '#ffe9d0', '#3a5a9c', '#1a2440'], [6.4, '#ffe2bf', '#5c7fb8', '#3c4450'], [6.0, '#ffdcb2', '#6688bc', '#4a5250'], [5.0, '#ffd6a8', '#6d8fc4', '#54584c'], [4.0, '#ffd09c', '#7492c8', '#5e5c46']];
   // (what lies behind: seen from 1,000 km up it is black, from 100 km nearly; blue only once one is in the air. [Z, low, overhead])
-  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070d1c', '#03060d'], [5.2, '#1b2d4e', '#070d1f'], [4.8, '#5f7690', '#102448'], [4.6, '#8799ae', '#1d3b70'], [4.15, '#b9b4a8', '#345d95'], [3.7, '#cfc0a6', '#477199'], [2.6, '#d8c4a5', '#5088b6'], [.4, '#ddc8a7', '#588eb8']];
+  // (and it is evening all the way: the rim over the skyline is warm from the first, and only grows wider and lighter as one comes down; never a noon's blue)
+  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070c17', '#03060d'], [5.2, '#111b30', '#060d1e'], [4.8, '#3a4c6c', '#0f2243'], [4.6, '#66748f', '#1a3664'], [4.15, '#a9a5a4', '#325a8d'], [3.7, '#cbbba1', '#457097'], [2.6, '#d8c4a5', '#5088b6'], [.4, '#ddc8a7', '#588eb8']];
   // (rows of its own where the sky changes faster than the giver's have it)
   { const mid = (a, b, Z) => { const k = (a.Z - Z) / (a.Z - b.Z), n = (p, q) => p + (q - p) * k, c = (p, q) => '#' + new THREE.Color(p).lerp(new THREE.Color(q), k).getHexString(), two = (p, q) => p.map((v, i) => (typeof v === 'number' ? n(v, q[i]) : c(v, q[i]))), o = { Z }; for (const j in a) if (j !== 'Z') o[j] = typeof a[j] === 'number' ? n(a[j], b[j]) : typeof a[j] === 'string' ? c(a[j], b[j]) : two(a[j], b[j]); return o; };
     rows = rows.slice(); for (const Z of [5.1, 4.85, 4.2]) { const i = rows.findIndex(m => m.Z < Z); rows.splice(i, 0, mid(rows[i - 1], rows[i], Z)); } }
@@ -23,17 +24,29 @@ function viennaMood(rows) {
   });
 }
 // the red trees of a crowd, their red taken down (once)
-function viennaCopper(c) { const t = c.tint; if (!t || c.plum) return c; c.plum = true; for (let i = 0; i < c.n; i++) { const r = t[4 * i], g = t[4 * i + 1]; if (r > 1.3 * g) { t[4 * i] = r * .56; t[4 * i + 1] = g * .84; t[4 * i + 2] *= .72; } } return c; }
+function viennaCopper(c) { const t = c.tint; if (!t || c.plum) return c; c.plum = true; for (let i = 0; i < c.n; i++) { const r = t[4 * i], g = t[4 * i + 1]; if (r > 1.3 * g) { t[4 * i] = r * .56; t[4 * i + 1] = g * .84; t[4 * i + 2] *= .72; }
+  // (and no two trees are of one green: lighter and darker, warmer and cooler, by where each stands, so that a tree in the round and its picture are of the same)
+    else { const x = c.pos[4 * i], z = c.pos[4 * i + 2], k = .78 + .38 * (.5 + .5 * Math.sin(1.7 * x + 2.3 * Math.sin(1.1 * z))), w = .5 * Math.sin(1.3 * z + 1.9 * Math.sin(.9 * x + 2)), most = t instanceof Float32Array ? 9 : 255; t[4 * i] = Math.min(most, r * k * (1 + .26 * Math.min(.18, w))); t[4 * i + 1] = Math.min(most, g * k); t[4 * i + 2] = Math.min(most, t[4 * i + 2] * k * (1 - .34 * w)); } } return c; }
 // a mesh of the park's people without the groups that lay where the house is and round it: each group whole (its corners are its own, so a group is what hangs together). from: where its
 // index begins another part, kept right in userData.whole
+// Who walks on dive3's paths walks on ours: [where they are there, metres east and north; how far they turn, degrees; where they go to, in the hall's frame]. Two and two, one alone, and the bicycle
+const VIENNA_WALK = [[27.5, -15.2, -24, 38, -1.5], [47, -27.5, -4, 50.5, -13.4], [104, 96, 7, -39, 32.4], [3.45, 2.25, 0, -37.4, 28.6]];
+function* viennaWalk(A, b) {
+  const P = new THREE.BufferAttribute(A.array.slice(), A.itemSize, A.normalized), a = P.array, w = A.itemSize, q = A.normalized ? 65535 : 1, H = OUTSIDE.HEAD * Math.PI / 180, c = Math.cos(H), s = Math.sin(H), to = (v, k) => (b ? Math.round((v - b[0][k]) * q / b[1][k]) : v), at = (i, k) => (b ? b[0][k] + a[w * i + k] / q * b[1][k] : a[w * i + k]);
+  for (let i = 0; i < A.count; i++) { if (i % 4096 === 4095) yield;
+    for (const [e, n, turn, x, z] of VIENNA_WALK) { const u = at(i, 0) - e, v = at(i, 2) + n; if (u < -1.4 || u > 5.6 || Math.abs(v) > 1.6) continue;
+      // (their shadows, flat on the grass, stay as the sun has them)
+      const t = at(i, 1) > .035 ? turn * Math.PI / 180 : 0, C = Math.cos(t), S = Math.sin(t); a[w * i] = to(x * c - z * s + u * C - v * S, 0); a[w * i + 2] = to(x * s + z * c + u * S + v * C, 2); break; } }
+  return P;
+}
 function* viennaClear(geo, from = 0) {   // (a piece at a time)
-  const I = geo.index.array, A = geo.attributes.position, b = geo.userData.box, n = A.count, at = (i, k) => (b ? b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k] : A.array[A.itemSize * i + k]);
+  const I = geo.index.array, b = geo.userData.box, A = yield* viennaWalk(geo.attributes.position, b), n = A.count, at = (i, k) => (b ? b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k] : A.array[A.itemSize * i + k]);
   // (corners in one place are one: a body is made of patches; the squares of a metre and a half they stand in, joined where they touch, are a group)
   const Q = 1.5, G = new Map(), key = i => Math.floor(at(i, 0) / Q) * 4096 + Math.floor(at(i, 2) / Q), near = i => { const d = OUTSIDE.clear(at(i, 0), at(i, 2)); return d < OUTSIDE.CLEAR + 9 && d > OUTSIDE.CLEAR - 9; };
   for (let i = 0; i < n; i++) { if (i % 4096 === 4095) yield; if (near(i)) { const k = key(i), d = OUTSIDE.clear(at(i, 0), at(i, 2)), g = G.get(k); if (g === undefined || d < g) G.set(k, d); } }
   for (let r = 0; r < 4; r++, yield) for (const [k, d] of [...G]) for (const o of [-4097, -4096, -4095, -1, 1, 4095, 4096, 4097]) { const g = G.get(k + o); if (g !== undefined && g > d) G.set(k + o, d); }
   const J = []; let whole = 0; for (let i = 0; i < I.length; i += 3) { if (i % 3072 === 3069) yield; if (i === from) whole = J.length; const g = near(I[i]) ? G.get(key(I[i])) : OUTSIDE.clear(at(I[i], 0), at(I[i], 2)); if (g >= OUTSIDE.CLEAR) J.push(I[i], I[i + 1], I[i + 2]); }
-  const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(J), 1)); g.userData = Object.assign({}, geo.userData, { tris: J.length / 3, whole }); g.boundingSphere = geo.boundingSphere; g.name = geo.name; return g;
+  const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, k === 'position' ? A : geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(J), 1)); g.userData = Object.assign({}, geo.userData, { tris: J.length / 3, whole }); g.boundingSphere = geo.boundingSphere; g.name = geo.name; return g;
 }
 const STORY_PX = K.U.uPx;
 const VIENNA = (() => {
@@ -73,7 +86,9 @@ const VIENNA = (() => {
     U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert();
     v0.set(o.cam[0], o.cam[1], o.cam[2]); if (root.parent) root.parent.localToWorld(v0); v0.applyMatrix4(U.uCI.value); e[0] = e.x = v0.x; e[1] = e.y = v0.y; e[2] = e.z = v0.z;
     DIVE.az = G.az = xr ? 0 : P.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear; G.near = (o.near || .05) / s; G.far = (o.far || 50) / s;
-    U.uRise.value = Math.min(1, Math.max(.28, 1 - e.y * unit / 11000)); D3.apply(Z, t, G);
+    U.uRise.value = Math.min(1, Math.max(.28, 1 - e.y * unit / 11000));
+    { const q = OUTSIDE.R / (OUTSIDE.R + Math.max(1, e.y * unit)), dip = Math.sqrt(1 - q * q), k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(dip, .0071 / Math.max(.03, dip), k * k * (3 - 2 * k), 0); }
+    D3.apply(Z, t, G);
     // (what belongs together shows together: the Earth with the region, the city with its park, which leave room for each other; till those two stand the region is whole. But only what is asked for at this
     // height, vienna.mjs `widths`: low over the hall nobody has made the region and the Earth yet, and the park must not wait for them)
     const land = !API.ahead || (up.region && (up.globe || P.lw < 3)), town = !API.ahead || (up.park && (up.city || P.lw < .4)); REGION_CITY.alone(!town);
@@ -85,7 +100,7 @@ const VIENNA = (() => {
   }
   // (inside the hall its glass front has its own picture of the meadow)
   const AWAY = .30, CAM = [0, 0, 0], opt = { cam: CAM };
-  function drive(V) { CAM[2] = V.xr ? 2.8 : 3.6; const P = OUTSIDE.seen(V); D3.u.uPx.value = STORY_PX.value; opt.ar = V.ar; opt.linear = FX.u.uFin.value < .5; opt.near = GL.camera.near; opt.far = GL.camera.far; if (P.swap <= 0) { for (const k of LEVELS) { on[k] = 0; sets[k].group.visible = false; } if (DIVE.bg) DIVE.bg.visible = false; return; } put(P, V.t, opt); }
+  function drive(V) { CAM[2] = V.xr ? 2.8 : 3.6; const P = OUTSIDE.seen(V); D3.u.uPx.value = STORY_PX.value; opt.ar = V.ar; opt.linear = FX.u.uFin.value < .5; opt.near = GL.camera.near; opt.far = GL.camera.far / Math.max(1, GL.world.scale.x); if (P.swap <= 0) { for (const k of LEVELS) { on[k] = 0; sets[k].group.visible = false; } if (DIVE.bg) DIVE.bg.visible = false; return; } put(P, V.t, opt); }
   const counts = Z => Object.fromEntries(LEVELS.filter(k => sets[k].group.visible && sets[k].counts).map(k => { const c = sets[k].counts(Z); return [k, [c.draws, Math.round(c.tris)]]; }));
   return Object.assign(API, { order: LEVELS, S, on, up, SETS: give, models: null, root, drive, put, counts, K, D3, DIVE, PL, FORMS, EARTH, sets, dispose() { if (DIVE.bg) { DIVE.bg.geometry.dispose(); DIVE.bg.material.dispose(); } if (FORMS.dispose) FORMS.dispose(); } });
 })();

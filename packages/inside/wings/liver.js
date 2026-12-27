@@ -3187,7 +3187,7 @@ float e = max(u.x, u.y) + 0.018 * sin(vUv.x * 61.0 + 2.0 * sin(vUv.y * 37.0)) * 
 vec3 c = vec3(0.0), n = vec3(0.0); float g = 0.0;
 if (w > 0.002) { vec3 a = texture2D(uCk, vUv).rgb, t = texture2D(uNk, vUv).rgb; c = a * w; n = (uBk * nor(t)) * w; g = t.b * w; }
 if (w < 0.998) { vec3 a = texture2D(uCp, vUp).rgb, t = texture2D(uNp, vUp).rgb; c += a * (1.0 - w); n += (uBp * nor(t)) * (1.0 - w); g += t.b * (1.0 - w); }
-if (g < 0.06) discard;
+CUT_MASK
 highp float d = length(vV); vec3 V = vV / d, N = normalize(uTurn * n); c *= c * 1.55;
 float nv = clamp(dot(N, V), 0.0, 1.0), f = 0.03 + 0.5 * exp2(-9.28 * nv); vec3 H = normalize(uKey + V), R = 2.0 * dot(N, V) * N - V; float s = clamp(dot(N, H), 0.0, 1.0), wet = g * g;
 
@@ -3199,17 +3199,17 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
 `;
  const nigh=(t,o)=>t.replace('CUT_NIGH',o.ride?o.ride.depth:'').replace('FX_HEAD',()=>'FX_HEAD\n'+(o.ride?'uniform highp float uNigh;':'')),sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
  function*bits(K,set,L,F,o){
- const{THREE}=K,M=F.meta,P=M.plates,NN=M.net,v1=v=>({value:v}),D=Math.PI/180,stacks=o.stacks||[[0,P.length-1,2]],clear=new Set(o.clear||[0,1]);
+ const{THREE}=K,M=F.meta,P=M.plates,NN=M.net,v1=v=>({value:v}),D=Math.PI/180,stacks=o.stacks||[[0,P.length-1,3]],clear=new Set(o.clear||[0,1]);
  const tex=k=>{const t=new THREE.Texture(F.pics[k]);t.flipY=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;t.name=o.name+'/'+k;if(set.own)set.own(t);return t;};
  const net=step=>{const m=(NN-1)/step,I=new Uint32Array(m*m*6);let i=0;for(let y=0;y<m;y++)for(let x=0;x<m;x++){const a=(y*NN+x)*step,b=a+step,c=a+NN*step,d=c+step;I[i++]=a;I[i++]=c;I[i++]=b;I[i++]=b;I[i++]=c;I[i++]=d;}return new THREE.BufferAttribute(I,1);};
- const full=net(1);yield;const half=net(2);yield;const wide=net(4);yield;const L3=P.map(p=>{const e=p.tilt*D,c=Math.cos(e),s=Math.sin(e);return new THREE.Matrix3().set(1,0,0,0,c,s,0,-s,c);}),U={uTurn:v1(new THREE.Matrix3()),uHaze:v1(new THREE.Vector4(...(o.haze||[.034,.0085,.0065,3.3]))),uSee:v1(new THREE.Vector4(1e9,1,0,0)),uOwn:v1(new THREE.Vector4(0,0,0,0))};
+ const full=net(1);yield;const half=net(2);yield;const wide=net(4);yield;const L3=P.map(p=>{const e=p.tilt*D,c=Math.cos(e),s=Math.sin(e);return new THREE.Matrix3().set(1,0,0,0,c,s,0,-s,c);}),U={uTurn:v1(new THREE.Matrix3()),uHaze:v1(new THREE.Vector4(...(o.haze||[.034,.0085,.0065,3.3]))),uSee:v1(new THREE.Vector4(4e6,1e6,0,0)),uOwn:v1(new THREE.Vector4(0,0,0,0))};
  const C=[],N=[];for(const p of P){C.push(tex('c'+p.k));yield;N.push(tex('n'+p.k));yield;}
  const all=[];for(const[first,last]of stacks)for(let i=first;i<=last;i++){
  const p=P[i],j=Math.max(i-1,first),kid=Math.min(i+1,last),g=new THREE.BufferGeometry(),h=F.arr('h'+p.k),pos=new Uint16Array(NN*NN*4);yield;
  for(let y=0,j=0;y<NN;y++){let run=0;for(let x=0;x<NN;x++,j++){run=(run+h[j])&65535;const up=y?pos[4*(j-NN)+2]:0,v=(run+up)&65535;pos[4*j]=Math.round(65535*x/(NN-1));pos[4*j+1]=Math.round(65535*y/(NN-1));pos[4*j+2]=v;}}yield;
  g.setAttribute('position',new THREE.BufferAttribute(pos,4,true));g.setIndex(i&1?half:full);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e9);
  const u=Object.assign({uCk:v1(C[i]),uNk:v1(N[i]),uCp:v1(C[j]),uNp:v1(N[j]),uBk:v1(L3[i]),uBp:v1(L3[j]),uBc:v1(L3[kid]),uWc:v1(P[kid].w),uK:v1(new THREE.Vector4(p.w,P[j].w,1,0)),uHi:v1(new THREE.Vector2(p.lo,p.hi-p.lo)),uLv:v1(new THREE.Vector4(0,0,0,1))},U,o.ride&&o.ride.uniforms);
- const m=FX.shader(set,'cut',nigh(VERT,o),FRAG,{},u);m.side=THREE.DoubleSide;m.blending=THREE.NormalBlending;m.transparent=clear.has(i);m.depthWrite=true;
+ const m=FX.shader(set,'cut',nigh(VERT,o),FRAG.replace('CUT_MASK',o.mask?`if (g < ${o.mask.toFixed(2)}) discard;`:''),{},u);m.side=THREE.DoubleSide;m.blending=THREE.NormalBlending;m.transparent=clear.has(i);m.depthWrite=true;
  const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.visible=false;e.name=o.name+' '+p.k;e.renderOrder=clear.has(i)?1-i*.1:-i*.1;L.g.add(e);all[i]=e;yield;
  }
  const m4=new THREE.Matrix4(),on=[];let at=0,mixed=1;
@@ -3260,7 +3260,7 @@ float x = max(d - uHaze.w, 0.0); c = mix(c, uHaze.rgb, 1.0 - exp2(-x * x * 0.020
  skin:{map:Q.C[LAST],basis:Q.L3[LAST],w:M.plates[LAST].w},
  update(S,t){
  L.put(S);const a=S.cut_in===undefined?1:S.cut_in;L.g.visible=a>0;if(a<=0)return;const unit=Math.pow(10,L.lw+6)/(S.cut_wide||1);
- U.uSee.value.set(a<1?400+23000*a:23000,a<1?1200+7000*a:8200,0,0);if(unit<5000)U.uSee.value.set(1e9,1,0,0);
+ U.uSee.value.set(a<1?400+23000*a:23000,a<1?1200+7000*a:8200,0,0);if(unit<5000)U.uSee.value.set(4e6,1e6,0,0);
  {const own=S.cut_own||0;U.uOwn.value.z=own?M.own[2]*.975:0;U.uOwn.value.w=own?M.own[3]*.975:0;}
  const[k,mix]=Q.update(unit),near=k>=LAST-1?(k===LAST-1?mix:1):0;red.visible=near>.02;R.uGrow.value=near;{const T=(t===undefined?K.U.uTime.value:t)/1.9;R.uFlow.value=T-Math.floor(T);}
  },
@@ -3349,7 +3349,8 @@ highp vec3 P = vec3(${OWN} + (uOurT > 0.5 ? -m.y : m.x), 1.4 * smoothstep(0.0, 6
  G.near=GL.camera.near/u;G.far=GL.camera.far/u;D3.apply(Z,V.t,G);
  let any=false;DIVE_CHAIN.forEach((k,i)=>{const l=sets[k],x=up[k]&&k!=='lobule'&&!(k==='liver'&&V.lw<CUTS.UNDER&&up[CUT])&&!(k==='cell'&&up[CUT]&&V.lw>CUTS.OWN)&&Z<LOG(2*u)+FROM&&diveOn(i,Z),c=Math.pow(10,l.L-Z);on[k]=x?1:0;l.group.scale.setScalar(c);l.f=c;if(l.mats)divePx(l,c*u);if(x){any=true;l.group.visible=true;l.update(P,V.t);(turned[k]=turned[k]||new THREE.Quaternion()).copy(l.group.quaternion);}});
  nets(V,Z);tissue(V,Z);if(on[CUT]){any=any||V.lw<CUTS.UNDER;for(const m of sets.liver.mats)m.depthWrite=false;}
- if(DIVE.bg)DIVE.bg.visible=any&&!DIVE.ar;if(up.around){AROUND.apply(Z);on.around=AROUND.group.visible?1:0;}
+ if(DIVE.bg){DIVE.bg.visible=any&&!DIVE.ar;DIVE.bg.renderOrder=on[CUT]&&V.lw>=CUTS.UNDER?-1000:1000;}
+ if(up.around){AROUND.apply(Z);on.around=AROUND.group.visible?1:0;}
  }
  const FROM=-1.52;
  return{order:PARTS,S,on,SETS:give,models:null,root,drive,K:K1,D3,DIVE,FORMS,dispose(){if(DIVE.bg){DIVE.bg.geometry.dispose();DIVE.bg.material.dispose();}if(FORMS.dispose)FORMS.dispose();}};

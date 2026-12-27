@@ -8885,6 +8885,48 @@ hall, and a ride waits where it is until those of its way are there.
 | the nose | 22 of 794 | 47 ms | 31 of 957 | 31 ms |
 | the brain | 75 of 741 | 122 ms | 16 of 979 | 89 ms (one frame, something drawn without having been sent) |
 
+**The same on `28631f97`** (23:16 UTC, with the reworked man, one organ a step and the heart joined; job `20261226-231559-zs4f`): brain 12 of 976 missed (one frame of 66 ms at -.46), liver 86 of 890, heart 64 of 890, nose 26 of 969, arm 110 of
+902. On the way nothing is longer than 30 ms but that one frame; the misses come while the view still stands and programs are linked, single frames of 100 to 222 ms with 3 to 5 ms of our own script in them. Aim: most of them behind the loading card.
+
+**What a graphics program costs, step by step** (27 December, 00:15 and 00:16 UTC, twice, 90 Hz; jobs `20261227-001502-lzfo`, `-001559-n1wj`; twelve of the story's programs with a number changed in their text, so that no store knows them): the vertex
+text, the fragment text, the numbers' places and the first and second drawing take 4 to 17 ms each. **Only the link costs, 91 to 366 ms, and it is one block in which no picture comes.** The browser does not offer `KHR_parallel_shader_compile`. Eight
+links asked for at once: one halt of 1.4 to 1.5 s. The cost follows the length of the vertex text more than the fragment's:
+
+| program | letters, vertex and fragment | link |
+| --- | ---: | ---: |
+| the nose's virus | 17,870 and 9,176 | 300 to 366 ms |
+| the liver's cell | 11,677 and 2,223 | 199 to 212 ms |
+| the liver's lobule | 10,983 and 1,708 | 213 to 223 ms |
+| the heart's motors | 10,532 and 11,499 | 132 to 143 ms |
+| the brain's block | 6,629 and 8,748 | 91 to 113 ms |
+
+So spreading them out does not help: fewer programs, shorter vertex texts, or a moment at which nobody looks.
+
+**All 174 programs of the story, one by one** (27 December, 01:27 UTC, `b2647751`, job `20261227-012709-xbtf`): 9.1 s together, once. The nose 47 programs and 2.7 s, the heart 39 and 2.0 s, the liver 30 and 1.6 s, the globe 29 and 1.5 s, the brain 19 and 0.8 s, Vienna 10 and 0.5 s;
+the longest 197 ms (the numbers are smaller than in the table above: there eight or twelve new texts came close behind each other). **A second link of the same text takes 2 to 4 ms**: the browser keeps them, by the translated text, so a changed remark is not a new
+program. A program linked in a Worker's own context halts the page just as long (121 to 354 ms), and is then in the store too. So the price is paid once per headset, not once per visit: the story will do it behind the loading card on the first visit.
+
+**First rides on `ec2b14a8`, all lists current** (00:27 UTC, job `20261227-002631-se3c`, twenty seconds each): all four leave the hall and ride. Heart 119 of 1,627 missed, liver 73 of 1,722, nose 79 of 1,718, all while standing in the hall (134 to 310 ms); on the way at most 21 ms.
+The brain 146 of 1,668, two halts of them on the way: 250 ms at -1.19 and 213 ms at -1.51, programs that stand on no list.
+
+**First rides on `fe601c9a` and `8ae89f80`** (26 December, 23:43 UTC, job `20261226-234325-lrly`; 27 December, 00:17 UTC, job `20261227-001601-abu2`; eleven seconds each):
+
+| first ride to | `fe601c9a` missed | longest (all standing in the hall) | `8ae89f80` missed | longest |
+| --- | ---: | ---: | ---: | ---: |
+| the brain | 8 of 989 | 99 ms | 13 of 980 | 38 ms |
+| the liver | 82 of 907 | 188 ms | 3 of 981 | 19 ms, but **it had not left the hall after eleven seconds** |
+| the heart | 70 of 909 | 129 ms | 69 of 897 | 142 to 160 ms on the way, at -1.53 |
+| the nose | 116 of 876 | 310 ms | 41 of 941 | 66 ms, but **it had not left the hall after eleven seconds** |
+
+The second row of numbers is flattered: another script had opened the story just before, so the browser's store knew its programs. The lists of programs to make ahead (`data/links_<wing>.bin`) stood behind their wings for the globe, the heart, the liver
+and the nose after the joins (`programs.mjs --check`); they are made again after every join from now on.
+
+**In AR for the first time** (26 December, 23:54 UTC, `d3230142`, 90 Hz, eleven places; job `20261226-235229-w40b`): 0 to 3 missed of about 98, but 6 of 89 in glass (66 ms) and 11 of 89 at her heart (133 ms, its first drawing). The figures stand well
+in a real room. Two faults: seen from the park (2.0) the hall is an open pit without a roof, and at the synapse (-6.4) there are cracks between the cells through which the room would show (in VR they are dark red).
+
+**The liver's new tissue** (26 December, 23:50 UTC, `57240b07` out of its builder's worktree; job `20261226-234830-i22m`): from -2.3 down to -5.2 eight places without a missed frame, 197,000 to 296,000 triangles an eye; -1.9 missed 28 of 69 at its first
+drawing (123 ms).
+
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
 
