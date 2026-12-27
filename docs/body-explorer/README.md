@@ -31,9 +31,9 @@ judged it since.
 
 1. **Mend the memory an opening leaves behind. Before `dev`.** `node packages/inside/src/test-again.mjs --times 4` (9 min; `--times 2 --who` about
    100 s) opens the story, visits nose and liver, and leaves. After 1, 2, 3, 4 openings the page's arrays hold 21, 37, 52, 67 MB (some 15 MB more
-   each) and the page itself 20, 26, 32, 38 MB (some 6 more). The graphics card gives everything back. Last measured good: e1bb7dc3 (27
-   December, 09:06 UTC, without the brain), 1.4 MB over six openings. First seen bad: b8df3313. Nothing between was measured. Cheapest way: run it at
-   the joins between (`git log --first-parent e1bb7dc3..b8df3313`), halving each time. `--who` names what stays on the card, `--snap` takes the page's own memory.
+   each) and the page itself 20, 26, 32, 38 MB (some 6 more). The graphics card gives everything back. Last measured good: 5e2b6139 (27
+   December, 09:04 UTC, before the brain was joined): arrays 6 MB, the same after six openings. First seen bad: b8df3313. For the joins between no result is written down. Cheapest way: run it at
+   the joins between (`git log --first-parent 5e2b6139..b8df3313`), halving each time. `--who` names what stays on the card, `--snap` takes the page's own memory.
    Two causes of this kind were mended before: numbers sent to the card ahead of their first drawing (ed434743), shapes swapped while drawing (3168773d).
 2. **Measure on the Quest 3** when it is back: `notes/headset-list.md`, places and what each should hold. How: `docs/agents/bench.md`. Name the headset
    (`--hs q3x`), and never cancel its own automatic jobs.
