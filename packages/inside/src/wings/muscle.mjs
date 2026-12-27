@@ -1,0 +1,34 @@
+// The arm's muscle: the cut through the biceps down to single fibres and into one (ours: sets/mu_*.js, on the makers the heart's way has too: flesh*.js), and packages/muscle's nerve ending and motor protein at its two ends
+// (its gap.js, its head.js: as they are, but for the motor's points of light).
+export default {
+  organ: 'muscle', giver: 'muscle',
+  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_cell', 'own:flesh_rods', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'gap', 'own:mu_gap'],
+  data: ['head', 'gap'], allow: ['k', 'j'],
+  edits: [
+    // (none of its points of light, 80,000 places to work out: mu_motor shows the one motor)
+    ['head', "!!made('lights', litJob, Math.max(4, ms || 8)) && ", ''],
+    // (our motor's two threads run on past the edges of the view: five lengths of each in place of three)
+    ['head', 'i = c0 - 14 * L0; i < c0 + 14 + 14 * L0', 'i = c0 - 28 * L0; i < c0 + 14 + 28 * L0'],
+    ['head', 'fine && Math.abs(n) < 2) for (let j', 'fine && Math.abs(n) < 3) for (let j'],
+    ['head', "rigid('back', 1, 9, PT", "rigid('back', 1, 14, PT"],
+    // (the two marks: both stand there from the start, a swing apart, thicker, and an arrow grows from the one to the other as the thread is pulled)
+    ['head', 'TICK = [4.6, 6.8]', 'TICK = [4.5, 8.3]'],
+    ['head', 'NLINE, { minPx: .9, maxPx: 5,', 'NLINE, { minPx: 1.8, maxPx: 9,'],
+    ['head', "wide = s01(3 * mark - 1.4) * m * step(.5, .9, s), y = TICK[1] - .55;", "wide = m * step(.04, .22, s), y = TICK[1] - 1.5;"],
+    ['head', 'line(0, x0, TICK[0], x0, TICK[1], .16, .85 * m); line(1, far, TICK[0], far, TICK[1], .16, m * step(.02, .2, s)); line(2, x0 + .3, y, lerp(x0 + .3, far - .3, s01(wide * 1.2)), y, .11, wide); line(3, far - .3, y, far - 1.0, y + .5, .11, wide * step(.7, 1, wide)); line(4, far - .3, y, far - 1.0, y - .5, .11, wide * step(.7, 1, wide));',
+      'line(0, x0, TICK[0], x0, TICK[1], .30, m); line(1, x0 + SWING, TICK[0], x0 + SWING, TICK[1], .30, m * (.42 + .58 * step(.80, 1, s))); { const e = Math.max(far, x0 + 1.4) - .35; line(2, x0 + .4, y, e, y, .24, wide); line(3, e, y, e - 1.0, y + .75, .24, wide); line(4, e, y, e - 1.0, y - .75, .24, wide); }'],
+    // (what the motor holds stays a thing: less glow in it and on it)
+    ['head', 'vHot = 0.30 * uHold.y', 'vHot = 0.04 * uHold.y'],
+    ['head', '4.6 * grip, 2.7 * grip, 1.4 * grip', '1.5 * grip, .85 * grip, .45 * grip'],
+  ],
+  sets: {
+    mu_cut: { lw: [-.86, -1.0, -3.5, -3.65] },
+    mu_fibre: { lw: [-3.2, -3.35, -5.2, -5.35] },
+    mu_cell: { lw: [-3.2, -3.35, -6.58, -6.78] },
+    mu_rods: { lw: [-5.3, -5.5, -99, -100] },
+    mu_motor: { lw: [-7.02, -7.07, -99, -100] },
+    mu_gap: { lw: [-3.3, -3.5, -99, -100], fork: 'nerve' },
+  },
+  twin: ['mu_cut', 'mu_fibre', 'mu_cell', 'mu_rods', 'mu_motor', 'mu_gap'],
+  params(S, V, k) { if (k === 'mu_cut') S.who = V.who; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.4; },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
+};
