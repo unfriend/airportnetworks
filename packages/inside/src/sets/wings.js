@@ -232,7 +232,9 @@ const WINGS = (() => {
         q.lw = O.lw - Math.log10(M.k); q.who = w.who; q.organ = d.organ; q.fork = V.organ === d.organ ? V.fork : ''; q.look = V.look; q.net = V.net; q.nets = V.nets; q.tip = V.tip || 0; q.ar = !!V.ar; q.netOn = V.netOn; q.xr = V.xr; q.end = V.end; q.t = w.t; q.dt = dt; run(w, q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
       }
     },
-    dispose() { LINKS.dispose(); makes.clear(); ownJob = null; for (const w of on.values()) { clearTimeout(w.later); clearTimeout(w.watch); if (w.apart) w.apart(); } for (const w of on.values()) if (w.W) { if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); } on.clear(); list.length = 0; jobs.clear(); },
+    dispose() { LINKS.dispose(); makes.clear(); ownJob = null; for (const w of on.values()) { clearTimeout(w.later); clearTimeout(w.watch); try { drop(w); } catch (e) { console.warn(e); } }
+      // (the story's dispose lets go what hangs in the scene. What went to the card by itself, ahead of its first drawing, three.js knows of no owner for: seven hundred lists of numbers, 20 MB, at every opening. All that is still in the list of what was sent goes here)
+      const own = new Set(), rest = new Set(); for (const x of SEND.seen) if (x && (x.isBufferAttribute || x.isInterleavedBuffer)) own.add(x); else if (x && x.isTexture) rest.add(x); for (const id in GL.sets) for (const g of GL.sets[id].prime || []) rest.add(g); GL.scene.traverse(o => { if (o.isInstancedMesh || o.isBatchedMesh) rest.add(o); }); for (const x of rest) x.dispose(); try { shed(own); } catch (e) { console.warn(e); } on.clear(); list.length = 0; jobs.clear(); },
   }, _d = [0, 0, 0];
   // (a place stands in the world as it is: the view is told in the world's own metres)
   function outdoors(w, S, V, dt) {
