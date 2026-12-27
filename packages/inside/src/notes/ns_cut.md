@@ -8,6 +8,9 @@ palate: in the wing (`src/wings/nose.mjs`) that story's SITE lies here, and its 
   (`carpet.bin`, picture `face`), so that its cell opens among the same neighbours. Both are named in `src/ties.json`.
 - The cut (`face`) is flat through our cell and runs down through the whole fold, so that one sees the scroll and the passage in it; only its two sides fall open towards the eye. (It had a lower lip: seen on edge, its picture was
   smeared.) What belongs to the fold overhead and what to ours is told by a sheet in the middle of the slit (`between`), and the colours by how far a place is from our cell, never by the plate: else each plate's edge shows.
+- Its flat face is 15 mm wide: narrower, its side walls stood beside the eye from -2.6 to -2.9 and were smeared. That story's head is open round it (`HEAD_BITE`, 11 mm) and gone from -2.8 on; then one far square of haze stands
+  behind all (`wall`), so that no gap shows black. The fold overhead is not drawn below -4.1: it is haze alone by then.
+- Of that story's lawn we leave out what sticks in the slime (pollen, fluff, soot), and its slime shines an eighth as strongly: its lamp was set for a view from another side.
 - `src/sets/plates.js` draws them; `src/sets/ns_cut.js` says from where to where, and opens that story's head.
 
 ## What it follows
