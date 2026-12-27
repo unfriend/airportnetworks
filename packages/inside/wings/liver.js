@@ -3376,7 +3376,7 @@ highp vec3 P = vec3(${OWN} + (uOurT > 0.5 ? -m.y : m.x), 1.4 * smoothstep(0.0, 6
  if(on.net_small){const s=Math.pow(10,-9-Z),e=DIVE.light.eye;ex.set(1,0,0);ez.set(e.x,e.y,e.z).addScaledVector(ex,-(e.x*ex.x+e.y*ex.y+e.z*ex.z)).normalize();ey.crossVectors(ez,ex);lies.net_small.matrix.copy(root.matrix).multiply(M2.makeBasis(ex,ey,ez).multiply(M.makeScale(s,s,s)));}
  for(const k in NETS)if(lies[k])lies[k].matrixWorldNeedsUpdate=true;light(N);
  }
- const GENE={mol_nuc:molNucSet,mol_fibre:molFibreSet,mol_gene:molGeneSet},FROM_G={mol_nuc:-4.4,mol_fibre:-5.98,mol_gene:-6.7},SIDE=.22,qg=new THREE.Quaternion(),pg=new THREE.Vector3();
+ const GENE={mol_nuc:molNucSet,mol_fibre:molFibreSet,mol_gene:molGeneSet},FROM_G={mol_nuc:-4.4,mol_fibre:-5.98,mol_gene:-6.7},SIDE=-.05,qg=new THREE.Quaternion(),pg=new THREE.Vector3();
  for(const k in GENE){PARTS.push(k);S[k]={};on[k]=0;um[k]=new THREE.Group();um[k].matrixAutoUpdate=false;root.add(um[k]);give[k]={prep:ms=>GENE[k].prep(ms),bits:function*(){const s=yield*GENE[k].bits(K,Object.assign(hung(k,1e-9),{xr:()=>xrNow,turn:qg,eye:v=>v.set(0,0,xrNow?2.8:3.6).applyMatrix4(M.copy(lies[k].matrix).invert())}));um[k].add(s.group);up[k]=s;return s;}};}
  const C0=[-2880,-2480,0],base=new THREE.Vector3(),held=new THREE.Vector3(),c1=new THREE.Vector3(),CELL_END=-6.6,tipped=(lw,xr)=>{const x=Math.max(0,Math.min(1,(-6.4-lw)/1.3));return xr?0:(55-27*x*x*(3-2*x))*D;};
  function lead(V){
