@@ -2,7 +2,7 @@
 // cut lies (its heights along the way your eyes look at it), with a picture of its colour and light and one of the way its skin faces (models/lv_cut.py, packed). Of a stack of them some are on show: the
 // finest that fits the view, the one or two round it; the finer comes in over the coarser, whose picture it was drawn from. The wet gleam alone is worked out live.
 //   PLATES.file(name, say)     { prep(ms), F }: data/<name>.bin, fetched and opened by itself; F: its numbers (meta, arr(name)) and pictures; say: what to call it where it cannot be read
-//   PLATES.bits(K, set, L, F, o)   in pieces: { all, U, C, N, L3, update(unit, a) }. o: { name, ride: { uniforms, depth }, stacks: [[first, last, how many round it], ..], clear: [..] (the plates that open softly), haze }
+//   PLATES.bits(K, set, L, F, o)   in pieces: { all, U, C, N, L3, update(unit, a) }. o: { name, ride: { uniforms, depth }, stacks: [[first, last, how many round it, 1 = never with all its corners], ..], clear: [..] (the plates that open softly), haze }
 //   update(unit)               unit: micrometres a view unit
 const PLATES = (() => {
   const TYPE = { u8: Uint8Array, s16: Int16Array, i16: Int16Array, u16: Uint16Array };
@@ -50,9 +50,9 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
   function* bits(K, set, L, F, o) {
     const { THREE } = K, M = F.meta, P = M.plates, NN = M.net, v1 = v => ({ value: v }), D = Math.PI / 180, stacks = o.stacks || [[0, P.length - 1, 2]], clear = new Set(o.clear || [0, 1]);
     const tex = k => { const t = new THREE.Texture(F.pics[k]); t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.name = o.name + '/' + k; if (set.own) set.own(t); return t; };
-    // (which corners make the net: all of them, and every second one)
+    // (which corners make the net: all of them, every second one, every fourth)
     const net = step => { const m = (NN - 1) / step, I = new Uint32Array(m * m * 6); let i = 0; for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { const a = (y * NN + x) * step, b = a + step, c = a + NN * step, d = c + step; I[i++] = a; I[i++] = c; I[i++] = b; I[i++] = b; I[i++] = c; I[i++] = d; } return new THREE.BufferAttribute(I, 1); };
-    const full = net(1); yield; const half = net(2); yield; const L3 = P.map(p => { const e = p.tilt * D, c = Math.cos(e), s = Math.sin(e); return new THREE.Matrix3().set(1, 0, 0, 0, c, s, 0, -s, c); }), U = { uTurn: v1(new THREE.Matrix3()), uHaze: v1(new THREE.Vector4(...(o.haze || [.034, .0085, .0065, 3.3]))), uSee: v1(new THREE.Vector4(1e9, 1, 0, 0)), uOwn: v1(new THREE.Vector4(0, 0, 0, 0)) };
+    const full = net(1); yield; const half = net(2); yield; const wide = net(4); yield; const L3 = P.map(p => { const e = p.tilt * D, c = Math.cos(e), s = Math.sin(e); return new THREE.Matrix3().set(1, 0, 0, 0, c, s, 0, -s, c); }), U = { uTurn: v1(new THREE.Matrix3()), uHaze: v1(new THREE.Vector4(...(o.haze || [.034, .0085, .0065, 3.3]))), uSee: v1(new THREE.Vector4(1e9, 1, 0, 0)), uOwn: v1(new THREE.Vector4(0, 0, 0, 0)) };
     const C = [], N = []; for (const p of P) { C.push(tex('c' + p.k)); yield; N.push(tex('n' + p.k)); yield; }
     const all = []; for (const [first, last] of stacks) for (let i = first; i <= last; i++) {
       const p = P[i], j = Math.max(i - 1, first), kid = Math.min(i + 1, last), g = new THREE.BufferGeometry(), h = F.arr('h' + p.k), pos = new Uint16Array(NN * NN * 4); yield;
@@ -66,10 +66,10 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
     const m4 = new THREE.Matrix4(), on = []; let at = 0, mixed = 1;
     return { all, U, C, N, L3, on,
       update(unit) {
-        for (const [first, last, round] of stacks) {
+        for (const [first, last, round, calm] of stacks) {
           let k = first; while (k < last && P[k + 1].w > unit * 1.15) k++;   // (the finest that is wide enough)
           const mix = k > first ? sm(1.15, 1.75, P[k].w / unit) : 1; if (first === 0) { at = k; mixed = mix; }
-          for (let i = first; i <= last; i++) { const e = all[i]; e.visible = i <= k && i >= k - round; if (!e.visible) continue; const u = e.material.uniforms; u.uK.value.z = i === k ? mix : 1; u.uLv.value.x = i < k ? 1 : 0; u.uLv.value.y = i === k && k > first && clear.has(i) && unit >= 5000 ? 1 : 0; e.geometry.setIndex(i === k || (i === k - 1 && mix < 1) ? full : half); }
+          for (let i = first; i <= last; i++) { const e = all[i]; e.visible = i <= k && i >= k - round; if (!e.visible) continue; const u = e.material.uniforms; u.uK.value.z = i === k ? mix : 1; u.uLv.value.x = i < k ? 1 : 0; u.uLv.value.y = i === k && k > first && clear.has(i) && unit >= 5000 ? 1 : 0; e.geometry.setIndex(calm ? half : i === k || (i === k - 1 && mix < 1) ? full : i < k - 2 ? wide : half); }
         }
         L.g.updateMatrixWorld(true); m4.copy(set.group.matrixWorld).invert().multiply(L.g.matrixWorld); U.uTurn.value.setFromMatrix4(m4); { const t = U.uTurn.value.elements, s = Math.hypot(t[0], t[1], t[2]) || 1; for (let i = 0; i < 9; i++) t[i] /= s; }
         return [at, mixed];

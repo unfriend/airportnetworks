@@ -97,7 +97,7 @@ const LIVER = yield* (function* () {
     U.uPx.value = K.U.uPx.value * u; G.az = az; G.xr = xr; G.ar = DIVE.ar; G.linear = FX.u.uFin.value < .5;   // (a page's lens finishes the whole picture)
     G.near = GL.camera.near / u; G.far = GL.camera.far / u; D3.apply(Z, V.t, G);
     let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && k !== 'lobule' && !(k === 'liver' && V.lw < CUTS.UNDER && up[CUT]) && !(k === 'cell' && up[CUT] && V.lw > CUTS.OWN) && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion); } });
-    nets(V, Z); tissue(V, Z); if (on[CUT]) { any = true; for (const m of sets.liver.mats) m.depthWrite = false; }   // (that skin lies over our cut: nothing of ours is to be hidden by it)
+    nets(V, Z); tissue(V, Z); if (on[CUT]) { any = any || V.lw < CUTS.UNDER; for (const m of sets.liver.mats) m.depthWrite = false; }   // (that skin lies over our cut: nothing of ours is to be hidden by it)
     if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar; if (up.around) { AROUND.apply(Z); on.around = AROUND.group.visible ? 1 : 0; }
   }
   const FROM = -1.52;   // (from there on the whole picture is liver: its own edge and the wall behind it stand outside)

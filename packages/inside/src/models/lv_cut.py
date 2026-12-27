@@ -68,9 +68,9 @@ def steep(x, z, r):
     c = -z / (np.sqrt(x * x + z * z) + 1e-6); a = np.arctan2(x, -z); L = np.log(r + 60.)
     far = 26. * ss(44., 130., r) + 22. * ss(130., 560., r) + 13. * ss(560., 2400., r) + 8. * ss(2400., 6000., r)
     side = 15. * ss(44., 170., r) + 17. * ss(170., 800., r) + 15. * ss(800., 3000., r) + 7. * ss(3000., 7000., r)
-    near = 5. * ss(44., 260., r) + 7. * ss(260., 1200., r) + 13. * ss(1200., 4200., r) + 9. * ss(4200., 9000., r)
+    near = 3. * ss(44., 260., r) + 5. * ss(260., 1200., r) + 5. * ss(1200., 4200., r) + 5. * ss(4200., 9000., r)
     w = abs(c); w = w * w * (3 - 2 * w); e = side + ((far if c > 0 else near) - side) * w
-    return DEG * (e + ss(60., 500., r) * (1.4 - .9 * w * (1. if c > 0 else .4)) * (3.6 * np.sin(2 * a + .8 * L + 1.) + 2.2 * np.sin(3 * a - 1.1 * L) + .8 * np.sin(7 * a + 1.6 * L + 2.)))
+    return DEG * (e + ss(60., 500., r) * (1.4 - .9 * w * (1. if c > 0 else 1.15)) * (3.6 * np.sin(2 * a + .8 * L + 1.) + 2.2 * np.sin(3 * a - 1.1 * L) + .8 * np.sin(7 * a + 1.6 * L + 2.)))
 @jit
 def cut(x, y, z):
     """how far a place stands out of the liver (um, below nought inside it): a cleft that narrows down to our cell, open through the skin over it"""
@@ -298,7 +298,7 @@ def paint(k):
     q = got(k); P = q['P'].astype(np.float64); N = q['G'].astype(np.float64); K = q['K']; n = P.shape[0]; B = basis(k); um = WIDE[k] / n; O = around(P); no = Noise(5); n2 = Noise(8); d1, d2, dt, Rt = O[..., 0], O[..., 1], O[..., 6], O[..., 7]; wide, which, deep, Rv = O[..., 11], O[..., 12].astype(int), O[..., 13], O[..., 14]
     solid_ = K == 0; lip = smoothstep(150, 20, deep) * solid_   # (lip: the liver's own skin)
     zone = d1 / (d1 + dt + 1.)   # (0 round the middle vein, 1 at the corners)
-    tone = O[..., 5]; slow = no(P / 1500.) * .5 + no(P / 640. + 5) * .3; alb = mixc(C_('#6a3026'), C_('#905748'), smoothstep(.10, .95, zone + .14 * slow)); alb = alb * (1 + .20 * (tone - .5) + .16 * slow)[..., None]; gloss = np.full((n, n), .6); lift = np.zeros((n, n)); red = C_('#3d070a'); ch = np.zeros((n, n))
+    tone = O[..., 5]; slow = no(P / 1500.) * .5 + no(P / 640. + 5) * .3; alb = mixc(C_('#61281d'), C_('#8b4b3a'), smoothstep(.10, .95, zone + .14 * slow)); alb = alb * (1 + .20 * (tone - .5) + .16 * slow)[..., None]; gloss = np.full((n, n), .6); lift = np.zeros((n, n)); red = C_('#3d070a'); ch = np.zeros((n, n))
     # ---- the plates and the blood between them
     f = channels(k, P) if k >= 2 else None
     if f is not None:
@@ -331,7 +331,7 @@ def paint(k):
     # ---- how it stands, and the light on it
     lift += solid_ * (1 - lip) * (.5 * um * no(P / (9 * um)) * (um > 1) + 1.3 * no(P / 41.) * min(1, 8 / um) * (1 - ours(P))); H = P @ B[2]; H2 = H + lift / np.maximum((N * B[2]).sum(-1), .35); q = np.stack([P @ B[0], P @ B[1]], -1); P2 = q[..., :1] * B[0] + q[..., 1:] * B[1] + H2[..., None] * B[2]
     N2 = norm(np.cross(np.gradient(P2, axis=0), np.gradient(P2, axis=1))); N2 = np.where(((N2 * B[2]).sum(-1) < 0)[..., None], -N2, N2); ao = np.zeros((n, n)); sky(P2, N2, WIDE[k] / 9., ao); fine = np.zeros((n, n)); sky(P2, N2, 7. if k > 3 else 14., fine); ao = np.clip(ao, .04, 1) * np.clip(.35 + .65 * fine, 0, 1); L = B @ KEY; sun = np.zeros((n, n)); lamp(H2, L, um, .30, sun)
-    nk = np.clip((N2 @ KEY + .22) / 1.22, 0, 1) * sun; nr = np.clip(N2 @ RIM, 0, 1) * ao; up = .5 + .5 * N2[..., 1]; E = nk[..., None] * np.array([2.75, 2.48, 2.25]) + (ao * up)[..., None] * np.array([.50, .45, .45]) + nr[..., None] * np.array([.42, .38, .40]) + ((1 - ao) * .07)[..., None] * np.array([1., .2, .14])
+    nk = np.clip((N2 @ KEY + .22) / 1.22, 0, 1) * sun; nr = np.clip(N2 @ RIM, 0, 1) * ao; up = .5 + .5 * N2[..., 1]; E = nk[..., None] * np.array([2.42, 2.16, 1.94]) + (ao * up)[..., None] * np.array([.50, .45, .45]) + nr[..., None] * np.array([.42, .38, .40]) + ((1 - ao) * .07)[..., None] * np.array([1., .2, .14])
     for c, s_ in enumerate((8., 3., 2.)):
         g = min(s_ / um, 26); E[..., c] = .62 * E[..., c] + .38 * ndimage.gaussian_filter(E[..., c], g) if g > .4 else E[..., c]
     deep_ = 1.
@@ -390,7 +390,7 @@ def eased(H, step):
         for y in range(n - 1, -1, -1):
             for x in range(n - 1, -1, -1):
                 if x < n - 1: H[y, x] = max(H[y, x], H[y, x + 1] - step)
-                if y < n - 1: H[y, x] = max(H[y, x], H[y + 1, x] - step)
+                if y < n - 1: H[y, x] = max(H[y, x], H[y + 1, x] - 2.2 * step)   # (towards who looks the floor itself is steep, seen so)
     return H
 def packed(ks=None, q=(60, 50)):
     """data/lv_cut.bin: each plate's picture (the root of its light: the shader squares it), the way its skin faces with how wet it is, its heights at the net's corners (steps from corner to corner), and the red cells' rows"""

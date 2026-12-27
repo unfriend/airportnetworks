@@ -6,7 +6,7 @@ const NS = { FILE: PLATES.file('ns_cut', "the nose's cut"), IN: -1.52, FULL: -1.
 SETS.ns_cut = function (K) { const g = SETS.ns_cut.bits(K); let r = g.next(); while (!r.done) r = g.next(); return r.value; };
 SETS.ns_cut.prep = () => NS.FILE.prep();
 SETS.ns_cut.bits = function* (K) {
-  const near = { value: 0 }, set = K.newSet('ns_cut'), L = TRIP.level(set, SETS.ns_cut.world), F = NS.FILE.F, M = F.meta, last = M.plates.length - 1, stack = [0, M.floor - 1, 2], Q = yield* PLATES.bits(K, set, L, F, { name: 'ns_cut', ride: { uniforms: { uNigh: near }, depth: 'c1.z -= uNigh * c1.w;' }, stacks: [stack, [M.floor, last, 1]], clear: [0, M.floor], haze: [.105, .036, .030, 3.6] }), U = Q.U, sm = PLATES.sm;
+  const near = { value: 0 }, set = K.newSet('ns_cut'), L = TRIP.level(set, SETS.ns_cut.world), F = NS.FILE.F, M = F.meta, last = M.plates.length - 1, stack = [0, M.floor - 1, 2], Q = yield* PLATES.bits(K, set, L, F, { name: 'ns_cut', ride: { uniforms: { uNigh: near }, depth: 'c1.z -= uNigh * c1.w;' }, stacks: [stack, [M.floor, last, 1, 1]], clear: [0, M.floor], haze: [.105, .036, .030, 3.6] }), U = Q.U, sm = PLATES.sm;
   set.prime = Q.all.map(e => e.geometry);
   return Object.assign(set, { all: Q.all, anchors: { origin: [0, 0, 0] }, labels: [], params: { trip_at: 0 }, mood: NS.MOOD, U,
     update(S) {

@@ -125,19 +125,19 @@ def artery(x, y, z):
 def lake(x, y, z, dl, bo, gl, ar):
     """how far inside a pool of blood a place is (um): the wide, thin-walled veins that can swell; irregular, many run into one another"""
     if dl < 300. or bo > -60.: return -1e9
-    px = x + 95. * np.sin(y / 190. + z / 260. + 1.) + 60. * np.sin(z / 170. + x / 420.); py = y + 62. * np.sin(x / 270. + 1.7 * np.sin(z / 300.)) + 25. * np.sin(x / 95. + 1.); pz = z + 80. * np.sin(x / 310. + y / 200.); A, B, C = 780., 420., 700.; i0 = int(np.floor(px / A)); j0 = int(np.floor(py / B)); k0 = int(np.floor(pz / C)); m = 1e18; bi = bj = bk = 0; bx = by = bz = 0.; low = y < -2700.
+    px = x + 95. * np.sin(y / 190. + z / 260. + 1.) + 60. * np.sin(z / 170. + x / 420.); py = -dl + 62. * np.sin(x / 270. + 1.7 * np.sin(z / 300.)) + 25. * np.sin(x / 95. + 1.); pz = z + .9 * y + 80. * np.sin(x / 310. + y / 200.); A, B, C = 780., 420., 700.; i0 = int(np.floor(px / A)); j0 = int(np.floor(py / B)); k0 = int(np.floor(pz / C)); m = 1e18; bi = bj = bk = 0; bx = by = bz = 0.; low = y < -2700.
     for i in range(i0 - 1, i0 + 2):
         for j in range(j0 - 1, j0 + 2):
             for k in range(k0 - 1, k0 + 2):
                 sx = (i + .1 + .8 * hs(i, j, k)) * A; sy = (j + .1 + .8 * hs(i + 91, j, k)) * B; sz = (k + .1 + .8 * hs(i, j + 91, k)) * C; d = ((px - sx) / A) ** 2 + ((py - sy) / B) ** 2 + ((pz - sz) / C) ** 2
                 if d < m: m = d; bi = i; bj = j; bk = k; bx = sx; by = sy; bz = sz
-    if hs(bi, bj + 7, bk) > (.46 if low else .74): return -1e9
+    if hs(bi, bj + 7, bk) > (.60 if low else .74): return -1e9
     D = 1e9
     for i in range(bi - 1, bi + 2):
         for j in range(bj - 1, bj + 2):
             for k in range(bk - 1, bk + 2):
                 if i == bi and j == bj and k == bk: continue
-                if hs(i, j + 7, k) <= (.46 if low else .74) and hs(i + bi, j + bj + 13, k + bk) < .42: continue
+                if hs(i, j + 7, k) <= (.60 if low else .74) and hs(i + bi, j + bj + 13, k + bk) < .50: continue
                 sx = (i + .1 + .8 * hs(i, j, k)) * A; sy = (j + .1 + .8 * hs(i + 91, j, k)) * B; sz = (k + .1 + .8 * hs(i, j + 91, k)) * C; ux = (bx - sx) / A; uy = (by - sy) / B; uz = (bz - sz) / C; l = np.sqrt(ux * ux + uy * uy + uz * uz) + 1e-9; e = (((px - .5 * (bx + sx)) / A) * ux + ((py - .5 * (by + sy)) / B) * uy + ((pz - .5 * (bz + sz)) / C) * uz) / l * 500. - 11. - 30. * hs(i * 3 + bi * 3, j + bj, k + bk + 5)
                 h = max(210. - abs(D - e), 0.) / 210. if D < 1e8 else 0.; D = min(D, e) - h * h * 52.
     D += 16. * np.sin(x / 47. + 1.4 * np.sin(y / 61.)) * np.sin(y / 39. + 1.3 * np.sin(z / 55.)) + 14.
@@ -246,23 +246,24 @@ def paint(k):
         h = fu[..., 2] * (.55 + .45 * wave); tuft = .5 + .5 * n2(P * np.array([1 / 3.4, 1, 1 / 1.7])); h = np.clip(h * .75 + .35 * tuft - .12, 0, 1); lawn = mixc(np.array([.23, .046, .038]), np.array([.64, .325, .245]), smoothstep(.12, .95, h)) * (.80 + .34 * fu[..., 3])[..., None]; lawn = lawn * (.80 + .24 * smoothstep(.2, .95, wave))[..., None]; dome_ = np.sqrt(np.clip(1 - (dx * dx + dz * dz) / 11., 0, 1)); gob = mixc(np.array([.40, .15, .11]), np.array([.62, .39, .28]), dome_)
         lawn = mixc(lawn, gob, gb * min(1, 4 / um)); skin_ = mixc(skin_, lawn, near_ * (.35 + .65 * smoothstep(1.9, .45, um))); lift += top * near_ * 5. * smoothstep(-5, -20, z) * smoothstep(2.6, 1.2, um) + top * near_ * (gb * dome_ * 2.4 + (1 - gb) * (h * 4.2 + wave * 1.6)) * min(1, 3 / um) * smoothstep(0, 6, r - 2); gl_top = np.where(gb > .5, .9, .95 - .55 * near_)
         for D in DUCT: m = np.hypot(x - D[0], z - D[3]); skin_ = mixc(skin_, np.array([.30, .05, .05]), smoothstep(1.9, 1.1, m / D[2]) * .8)
+    if um > 5: f_ = smoothstep(3.5, 16, um) * (.95 if roof else .75); wr = .5 + .5 * np.sin((x if roof else z) / 210. + 2.2 * no(P / 900.) + 1.2 * no(P / 340.)); skin_ = mixc(skin_, mixc(C_('#a8675c'), C_('#cb958a'), .5 + .5 * slow + .3 * (wr - .5)) * (1 + .10 * mid)[..., None], f_ * (1 - .55 * vein))
     alb = skin_.copy(); gloss = np.where(top, gl_top, gloss)
     if not roof:
         # ---- the loose tissue: pale threads that run along the lining, small dark cells between them, many right under the lining, and the finest vessels
-        W = np.array([1 / 46., 1 / 7., 1 / 46.]); w_ = P + np.stack([0 * x, 26 * no(P / 210. + 3) + 9 * no(P / 62.), 0 * x], -1); co = (.6 * no(w_ * W) + .4 * n2(w_ * W * 2.3 + 7)) * min(1, 6 / um); lp = mixc(C_('#86392f'), C_('#b57463'), .5 + .55 * co + .6 * slow + .35 * mid); lp = mixc(lp, C_('#c98f78'), smoothstep(.25, .7, no(w_ * np.array([1 / 150., 1 / 26., 1 / 150.]) + 19)) * .5); lp = lp * (1 - .22 * smoothstep(260, 40, dl))[..., None]; lift += cutf * co * 1.5 * min(1, 5 / um)
+        W = np.array([1 / 46., 1 / 7., 1 / 46.]); w_ = P + np.stack([0 * x, 26 * no(P / 210. + 3) + 9 * no(P / 62.), 0 * x], -1); co = (.6 * no(w_ * W) + .4 * n2(w_ * W * 2.3 + 7)) * min(1, 6 / um); lp = mixc(C_('#86392f'), C_('#b57463'), .5 + .55 * co + .6 * slow + .35 * mid); lp = mixc(lp, C_('#c98f78'), smoothstep(.25, .7, no(w_ * np.array([1 / 150., 1 / 26., 1 / 150.]) + 19)) * .5); lp = lp * (1 - .22 * smoothstep(260, 40, dl))[..., None]; lp = mixc(lp, C_('#96382f') * (1 + .5 * slow + .35 * mid)[..., None], .62 * smoothstep(3., 16., um)); lift += cutf * co * 1.5 * min(1, 5 / um)
         if um < 5: d = spots(P * np.array([.8, 1.25, .8]), 15.); crowd = np.clip(.25 + .75 * smoothstep(240, 50, dl) + .5 * no(P / 90. + 2), 0, 1); hit = smoothstep(.20 + .13 * um / 4, .12, d - .10 * crowd) * smoothstep(-.35, .1, no(P / 24. + 40) + crowd - .55); lp = mixc(lp, C_('#4c2a45'), hit * .80 * min(1, 2.6 / um)); lift += cutf * hit * .9
         c_ = spots2((x * .40 + 9 * no(P / 60.)) / 44., (dl + 7 * no(P / 45. + 9)) / 44.); near_v = smoothstep(56, 62, dl) * smoothstep(420, 150, dl); cap = smoothstep(.115 + .4 * um / 44, .085, c_) * near_v; rim_ = smoothstep(.165 + .4 * um / 44, .135, c_) * near_v; lp = mixc(lp, C_('#cf9a86'), rim_ * .7 * min(1, 5 / um)); lp = mixc(lp, C_('#640f10'), cap * .92 * min(1, 7 / um)); lift += cutf * (rim_ * .8 - cap * 2.4)
         alb = np.where(cutf[..., None], lp, alb)
         # ---- the bone: ivory, in fine layers, its cells as dark specks; a pale skin round it; its hollows full of red marrow and fat
         bn = T(bo) * cutf; lay = no(np.stack([x / 260., (y + 26 * no(P / 120.)) / 13., z / 260.], -1)); ivory = mixc(C_('#a87f68'), C_('#caa389'), .5 + .7 * lay * min(1, 9 / um) + .4 * no(P / 210.)); ivory = mixc(ivory, C_('#6f4334'), smoothstep(.16, .09, spots(P * np.array([.6, 1.6, .8]), 26.)) * min(1, 5 / um) * .75); alb = mixc(alb, ivory, bn); lift += bn * 5; peri = np.exp(-((bo + 20) / (22 + .5 * um)) ** 2) * cutf; alb = mixc(alb, C_('#cfa18c'), peri * .7)
-        mr = (K == 5); fat = spots(P, 58.); fd = smoothstep(.52, .40, fat); marrow_ = mixc(C_('#6f1916') * (1 + .5 * n2(P / 8.) * min(1, 8 / um))[..., None], C_('#d6a45c'), fd * .8); alb = np.where(mr[..., None], marrow_, alb); lift += mr * fd * 6; gloss = np.where(mr, .8, gloss)
+        mr = (K == 5); fat = spots(P, 58.); fd = smoothstep(.52, .40, fat); marrow_ = mixc(C_('#7a1f1a') * (1 + .5 * n2(P / 8.) * min(1, 8 / um))[..., None], C_('#cf9f72'), fd * .75 * min(1, 14 / um)); alb = np.where(mr[..., None], marrow_, alb); lift += mr * fd * 6; gloss = np.where(mr, .8, gloss)
         # ---- the glands: bags of wedge-shaped cells about a fine bore, the watery ones darker, the slimy ones pale; a thin sleeve round a cluster
         g_ = T(gl) * cutf * (1 - bn)
         if g_.any() and um < 14:
             A = np.zeros((n, n, 3)); berries(P + 5 * np.stack([no(P / 30.), no(P / 30. + 5), 0 * x], -1), 47., A); r1, rb, h = A[..., 0], A[..., 1], A[..., 2]; slimy = h < .42; bag = mixc(C_('#a85c4a'), C_('#c98468'), .5 + .5 * n2(P / 3.) * min(1, 3 / um)); bag = np.where(slimy[..., None], mixc(C_('#d0a07c'), C_('#e8c9a0'), .5 + .8 * n2(P / 2.6 + 4) * min(1, 3 / um)), bag)
             if um < 4: ang = spots(P, 10.5); nu = smoothstep(.36, .26, ang) * smoothstep(1.6, 3.4, rb) * smoothstep(10.5, 7.5, rb); bag = mixc(bag, C_('#55304c'), nu * .85 * min(1, 2.2 / um)); rays = spots(P + 40, 9.5); bag = bag * (1 - .20 * smoothstep(.42, .60, rays) * min(1, 1.6 / um))[..., None]
             bore = smoothstep(6.5 + .4 * um, 3.5 - .4 * um, r1 + 1.5 * no(P / 4.)); bag = mixc(bag, C_('#5a1d18'), bore * .85 * min(1, 5 / um)); gap = smoothstep(2.6 + .4 * um, .6, rb); bag = mixc(bag, C_('#7c352c'), gap * .75 * min(1, 5 / um)); alb = mixc(alb, bag, g_); lift += g_ * (3.2 * np.sqrt(np.clip(rb / 14, 0, 1)) - 3.4 * bore - 1.) * min(1, 9 / um)
-        elif g_.any(): alb = mixc(alb, mixc(C_('#b9785e'), C_('#d6a583'), .5 + .6 * no(P / 45.)), g_ * .9)
+        elif g_.any(): alb = mixc(alb, mixc(C_('#a9614f'), C_('#cb927b'), .5 + .6 * no(P / 45.)), g_ * .8)
         rim = np.exp(-((gl + 9) / (9 + .5 * um)) ** 2) * cutf * (gl > -40) * (1 - bn); alb = mixc(alb, C_('#d3a58a'), rim * .45)
         # ---- what is round the bores: a duct's two rows of cells, an artery's rings of muscle, the thin lining of the pools
         du, wh = O[..., 3], O[..., 4].astype(int); w = 15.; db = smoothstep(-w - .5 * um, -w + .5 * um, du) * cutf * (dl < DUCT[wh, 4] + 20); dc = mixc(C_('#c08062'), C_('#dba684'), .5 + .5 * n2(P / 4.) * min(1, 4 / um))
@@ -285,9 +286,9 @@ def paint(k):
     # ---- how it stands, and the light on it: as in models/lv_cut.py
     H = P @ B[2]; lift += (.45 * um * no(P / (8 * um)) * (um > 1)) * (cutf | top) + cutf * 1.6 * no(P / 38.) * min(1, 8 / um) * smoothstep(30, 90, r); H2 = H + lift / np.maximum((N * B[2]).sum(-1), .35); q = np.stack([P @ B[0], P @ B[1]], -1); P2 = q[..., :1] * B[0] + q[..., 1:] * B[1] + H2[..., None] * B[2]
     N2 = norm(np.cross(np.gradient(P2, axis=0), np.gradient(P2, axis=1))); N2 = np.where(((N2 * B[2]).sum(-1) < 0)[..., None], -N2, N2); ao = np.zeros((n, n)); sky(P2, N2, WIDE[k] / 9., ao); near_ = np.zeros((n, n)); sky(P2, N2, 7. if um < .5 else 18. if um < 3 else 70., near_); ao = np.clip(ao, .05, 1) * np.clip(.35 + .65 * near_, 0, 1); L = B @ KEY; sun = np.zeros((n, n)); lamp(H2, L, um, .30, sun)
-    if roof: sun = np.clip(sun * .55 + .25, 0, 1); front = smoothstep(-5200, 2600, z); warm = (.10 + .75 * front)[..., None] * np.array([1.05, .92, .88])
+    if roof: sun = np.clip(sun * .55 + .25, 0, 1); front = smoothstep(-5200, 2600, z); warm = (.16 + .84 * front)[..., None] * np.array([1.05, .92, .88])
     nk = np.clip((N2 @ KEY + .25) / 1.25, 0, 1) * sun; nr = np.clip(N2 @ RIM, 0, 1) * ao; up = .5 + .5 * N2[..., 1]; E = nk[..., None] * np.array([1.95, 1.76, 1.60]) + (ao * up)[..., None] * np.array([.44, .38, .37]) + nr[..., None] * np.array([.40, .36, .38]) + ((1 - ao) * .07)[..., None] * np.array([1., .2, .14])
-    if roof: E = (np.clip(N2 @ norm(np.array([-.35, -.45, .8])), 0, 1) * ao)[..., None] * np.array([1.5, 1.25, 1.18]) * warm + (ao[..., None] * np.array([.34, .24, .22])) * warm
+    if roof: E = (np.clip(N2 @ norm(np.array([-.35, -.45, .8])), 0, 1) * ao)[..., None] * np.array([1.42, 1.30, 1.22]) * warm + (ao[..., None] * np.array([.36, .30, .28])) * warm
     else: E = E * (1 - .72 * smoothstep(-1500, -4200, z) * top)[..., None]   # (in under the fold above it is dark)
     for c, s_ in enumerate((8., 3., 2.)):
         g = min(s_ / um, 26); E[..., c] = .62 * E[..., c] + .38 * ndimage.gaussian_filter(E[..., c], g) if g > .4 else E[..., c]
