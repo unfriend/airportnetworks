@@ -9,7 +9,7 @@ const pkgMeta=()=>(HOST.packages&&HOST.packages.get(KEY))||(HOST.meta&&HOST.meta
 const SETS={};
 const MARK={"rest":5.8};
 const FACTS=(()=>({tall:[167,182]}))();
-const FITS={"plinth":0.06,"w":{"x":-0.55,"tall":1.7,"site":{"liver":[-0.0727,1.1192,0.0863],"heart":[0.0431,1.2269,0.0871],"muscle":[-0.1791,1.1738,0.017],"brain":[0.01474,1.67135,-0.00024],"nose":[-0.0089,1.4884,0.0449]},"arm":{"shoulder":[-0.1557,1.3041,-0.0058],"elbow":[-0.1874,1.0672,-0.0213],"wrist":[-0.2093,0.848,0.0028]},"lean":[0.01899,0.00241,0.03928,0.99905]},"m":{"x":0.55,"tall":1.849,"site":{"liver":[-0.054,1.271,0.1128],"heart":[0.0583,1.3634,0.1008],"muscle":[-0.2182,1.3203,0.0428],"brain":[0.05257,1.82074,0.02705],"nose":[0.0102,1.6401,0.0795]},"arm":{"shoulder":[-0.1736,1.4632,0.008],"elbow":[-0.2056,1.2034,-0.0092],"wrist":[-0.2319,0.9402,0.0408]},"lean":[0.01839,0.02898,-0.02807,0.99902]}};
+const FITS={"plinth":0.06,"w":{"x":-0.55,"tall":1.7,"site":{"liver":[-0.0727,1.1192,0.0863],"heart":[0.0431,1.2269,0.0871],"muscle":[-0.1791,1.1738,0.017],"brain":[0.01474,1.67135,-0.00024],"nose":[-0.0089,1.4884,0.0449]},"arm":{"shoulder":[-0.1557,1.3041,-0.0058],"elbow":[-0.1874,1.0672,-0.0213],"wrist":[-0.2093,0.848,0.0028]},"lean":[0.01899,0.00241,0.03928,0.99905]},"m":{"x":0.55,"tall":1.85,"site":{"liver":[-0.054,1.271,0.1128],"heart":[0.0583,1.3634,0.1008],"muscle":[-0.2182,1.3203,0.0428],"brain":[0.05257,1.82074,0.02705],"nose":[0.0102,1.6401,0.0795]},"arm":{"shoulder":[-0.1736,1.4632,0.008],"elbow":[-0.2056,1.2034,-0.0092],"wrist":[-0.2319,0.9402,0.0408]},"lean":[0.01839,0.02898,-0.02807,0.99902]}};
 const OUTSIDE=(()=>{
  const D=Math.PI/180,R=6371000,LAT=48.2155,LON=16.39464,HEAD=47;
  const AT={
@@ -284,7 +284,7 @@ WAYS.liver={
  cell:[['cell',[-.2915,.1127,-.0013],'nucleus',-1],['cell',[-.0804,.0276,.4514],'power',1]],
  nucleus:[['nucleus',[.01315,-.06652,.0324],'chr4',1],['nucleus',[.0553,.0314,-.0838],'skin',-1]],
  spools:[['mol_fibre',(s,v)=>s.spot('spool',v),'spool',1,.2],['mol_gene',(s,v)=>s.spot('enzyme',v),'enzyme',1,-.16]],
- helix:[['mol_gene',(s,v)=>s.spot('dna',v),'dna',1,.24],['mol_gene',(s,v)=>s.spot('rna',v),'rna',1,-.12],['mol_gene',(s,v)=>s.spot('enzyme',v),'enzyme',1,-.3]],
+ helix:[['mol_gene',(s,v)=>s.spot('dna',v),'dna',1,.24],['mol_gene',(s,v)=>s.spot('rna',v),'rna',1,-.12],['mol_gene',(s,v)=>s.spot('enzyme',v),'enzyme',-1,-.2]],
  },
  stops:{lobule:-3.05,cell:-4.95,nucleus:-6.1,spools:-7.5,helix:-8.7},
 };
@@ -419,11 +419,11 @@ const TREES={page:treeOf({fit:FITS,ways:WAYS,trunk:OUTSIDE.keys}),xr:null,of(xr,
 const FX=fxLight({cuts:FXMELT,tone(W,sets){hallLight(sets.hall);const g=sets['globe:world'];if(g&&g.group.visible)for(let i=0;i<9;i++)W[i]*=.1;}});
 function lookMore(o,xr){if(!xr)o.back*=GL.fit;}
 const hallLight=(()=>{
- const HL={key:[-.87,.36,.33],keyC:[2.05,1.52,1.04],r:[-.14,.08,.01,.285],g:[-.11,.11,-.01,.295],b:[-.07,.15,-.03,.318]};
+ const HL={key:[-.87,.36,.33],keyC:[2.25,1.52,.94],r:[-.14,.08,.01,.200],g:[-.11,.11,-.01,.210],b:[-.07,.15,-.03,.240]};
  const u=FX.u,base={key:u.uKey.value.clone(),keyC:u.uKeyC.value.clone(),r:u.uShR.value.clone(),g:u.uShG.value.clone(),b:u.uShB.value.clone()},v=[0,0,0],mix=(a,b,k)=>a+(b-a)*k;let was=0;
  const round=(to,from,l,q,k)=>{wayPath.turn(q,l,v);to.set(mix(from.x,v[0],k),mix(from.y,v[1],k),mix(from.z,v[2],k),mix(from.w,l[3],k));};
  return Object.assign(hall=>{
- const k=hall&&hall.group.visible?hall.lit||0:0;if(!k&&!was)return;was=k;const q=TRIP.last.q;
+ const k=hallLight.now=hall&&hall.group.visible?hall.lit||0:0;if(!k&&!was)return;was=k;const q=TRIP.last.q;
  wayPath.turn(q,HL.key,v);u.uKey.value.set(mix(base.key.x,v[0],k),mix(base.key.y,v[1],k),mix(base.key.z,v[2],k)).normalize();u.uKeyC.value.set(mix(base.keyC.x,HL.keyC[0],k),mix(base.keyC.y,HL.keyC[1],k),mix(base.keyC.z,HL.keyC[2],k));
  round(u.uShR.value,base.r,HL.r,q,k);round(u.uShG.value,base.g,HL.g,q,k);round(u.uShB.value,base.b,HL.b,q,k);
  },{of:HL});
@@ -1260,7 +1260,9 @@ sway(p, n, aBake.y);
 float in_ = clamp(he / fw + 0.5, 0.0, 1.0), up = exp(-max(he, 0.0) / wu) * in_, seam = exp(-pow((he - 0.0062) / 0.0007, 2.0)); m.n = normalize(m.n - hd * near * (1.1 * up - 0.5 * seam * sign(he - 0.0062))); float sh = he < 0.0 ? 0.72 * 0.0026 / ws * exp(he / ws) : 0.0; m.open *= (1.0 - sh) * (1.0 - 0.30 * seam * near); m.sun *= 1.0 - sh; cl *= in_; }`;if(late())yield;
  const BODY=`
 { vec4 t = texture2D(uSheet, vUv); vec3 e = t.rgb * 2.0 - 1.0; e *= abs(e); m.n = normalize(m.n + uTurnM * e * uTurn.y); t.a = min(1.0, t.a * vFree); vec2 ct = texture2D(uCloth, vUv).rg; t.a = mix(t.a, clamp(vBake.x, 0.0, 1.0), step(0.5, ct.r * ct.g)); float ao = t.a / (1.0 - 0.56 * (1.0 - t.a)); m.open = min(1.0, ao * 1.04);
-float k = 1.0 - ao, tn; float cl = smoothstep(0.44, 0.56, ct.r); ${HEM} tn = ct.g * (1.0 - cl); vec3 bare = m.col; m.col = mix(m.col * mix(vec3(1.0), vec3(0.90, 0.74, 0.67), tn), uClothC, cl); m.rough = mix(m.rough + 0.14 * tn, 0.86, cl); float ed = 1.0 - max(dot(m.n, V), 0.0); m.emi += bare * vec3(1.0, 0.96, 0.92) * (ed * ed * ed * ed * 0.20 * m.open * (1.0 - 0.6 * cl)); m.col *= mix(vec3(1.0), vec3(0.93, 0.83, 0.74), k * 0.5); m.wrap = 0.10 + 0.5 * vBake.z * (1.0 - 0.9 * cl); m.thin = vBake.z * uMore.y * (1.0 - cl); m.coat *= (1.0 - cl) * (1.0 - 0.7 * tn); }
+float k = 1.0 - ao, tn; float cl = smoothstep(0.44, 0.56, ct.r); ${HEM} tn = ct.g * (1.0 - cl); vec3 bare = m.col; m.col = mix(m.col * mix(vec3(1.0), vec3(0.90, 0.74, 0.67), tn), uClothC, cl); m.rough = mix(m.rough + 0.14 * tn, 0.86, cl); float ed = 1.0 - max(dot(m.n, V), 0.0); m.emi += bare * vec3(1.0, 0.96, 0.92) * (ed * ed * ed * ed * 0.20 * m.open * (1.0 - 0.6 * cl)); m.col *= mix(vec3(1.0), vec3(0.93, 0.83, 0.74), k * 0.5); m.wrap = 0.10 + 0.5 * min(vBake.z, 0.3) * (1.0 - 0.9 * cl); m.thin = vBake.z * uMore.y * (1.0 - cl); m.coat *= (1.0 - cl) * (1.0 - 0.7 * tn);
+
+if (uGleam.w > 0.0) { vec3 r_ = reflect(-V, m.n); float s_ = max(dot(r_, uKey), 0.0), w_ = smoothstep(0.35, 0.80, dot(r_.xz, normalize(uKey.xz))) * smoothstep(-0.05, 0.10, r_.y) * (1.0 - smoothstep(0.70, 0.95, r_.y)); float f_ = 0.04 + 0.96 * ed * ed * ed * ed * ed; m.emi += uKeyC * (m.coat * uGleam.w * (min(f_, 0.35) * w_ * uGleam.x * min(1.0, m.open * 1.3) + min(f_, 0.06) * pow(s_, uGleam.z) * uGleam.y * m.sun)); } }
 ${INK} ${CUT}
 `;if(late())yield;
  const QUIET='m.col = mix(m.col, vec3(dot(m.col, vec3(0.35, 0.45, 0.20))) * vec3(1.06, 0.98, 0.96), 0.46 * uCalm) * (1.0 - 0.40 * uCalm);';if(late())yield;
@@ -1356,12 +1358,13 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  })());if(late())yield;
  const rim=band.clone();if(late())yield;{const I=band.index.array.slice();if(late())yield;for(let i=0;i<I.length;i+=3){if(late())yield;const a=I[i];I[i]=I[i+1];I[i+1]=a;}if(late())yield;rim.setIndex(new THREE.BufferAttribute(I,1));}if(late())yield;
  const LINE=.27;if(late())yield;const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};if(late())yield;const LIDS={0:{far:.12,up:.25},1:{far:.10,up:.5},3:{far:.07,up:.1}};if(late())yield;
- const CLOTH={value:new THREE.Color('#c9cbcd').convertSRGBToLinear()};if(late())yield;
+ const GLEAM={value:new THREE.Vector4(10,90,60,0)};if(late())yield;
+ const CLOTH={value:new THREE.Color('#8f9fab').convertSRGBToLinear()};if(late())yield;
  for(const w of['w','m']){if(late())yield;
  const g=fig[w]=new THREE.Group(),share={value:1},bare={value:1},go=v4(),inkY=v4(),ink=v4(),turn=v4(),turnM={value:new THREE.Matrix3()},open=v4(),calm={value:0},ball=v4(),x=X[w],col=w==='w'?'#ece2d6':'#e8dfd4';turn.value.y=1;
  for(const i of[0,1]){if(late8())yield;MODELS.geo('shell',w+['','_lining'][i]).setAttribute('aStage',new THREE.BufferAttribute(MODELS.arr('shell',w+'_stage'+i),4,true));}
  const near=MODELS.geo('shell',w),hollow=MODELS.geo('shell',w+'_lining'),V=a=>({value:new THREE.Vector3(...a)}),hm=x.move.head,am=x.move.arm,move={value:new THREE.Vector2()},M={uEl:V(am.slice(0,3)),uHinge:V(am.slice(3,6)),uFore:V(am.slice(6,9)),uHeadC:V(hm.slice(0,3)),uHeadV:V(hm.slice(3,6)),uHeadY:{value:new THREE.Vector2(hm[6],hm[7])},uMove:move},U={uTurn:turn,uTurnM:turnM,uOpen:open,uGo:go,uInkY:inkY,uInk:ink,uLid:{value:new THREE.Vector4(0,0,0,0)},...M},VS='#ifdef attribute\n'+SWAY+'#endif\n';
- const clay=(part,uLid)=>FX.solid(set,{geo:near,hole:ball,col,rough:.58,coat:.30,thin:.35,wrap:.25,uv:true,near:1,soft:true,part,grain:{tile:2,scale:62,bump:.34,col:.07,rough:.16},uniforms:Object.assign({uSheet:{value:MODELS.tex('shell',w)},uCloth:{value:MODELS.tex('shell',w+'_cloth')},uClothC:CLOTH},U,{uLid}),head:HEAD+VS,fhead:'uniform sampler2D uSheet, uCloth; uniform mat3 uTurnM; uniform vec3 uClothC; ',move:KEYED+CUTAT,body:BODY}),skin=clay(bare,U.uLid);
+ const clay=(part,uLid)=>FX.solid(set,{geo:near,hole:ball,col,rough:.58,coat:.30,thin:.35,wrap:.25,uv:true,near:1,soft:true,part,grain:{tile:2,scale:62,bump:.34,col:.07,rough:.16},uniforms:Object.assign({uSheet:{value:MODELS.tex('shell',w)},uCloth:{value:MODELS.tex('shell',w+'_cloth')},uClothC:CLOTH,uGleam:GLEAM},U,{uLid}),head:HEAD+VS,fhead:'uniform sampler2D uSheet, uCloth; uniform mat3 uTurnM; uniform vec3 uClothC; uniform vec4 uGleam; ',move:KEYED+CUTAT,body:BODY}),skin=clay(bare,U.uLid);
  const lined=FX.solid(set,{geo:hollow,hole:ball,col:'#a8564c',rough:.6,wrap:.3,near:1,soft:true,part:bare,side:THREE.BackSide,uniforms:{...U,uCalm:calm},head:HEAD+VS,fhead:'uniform float uCalm; ',move:LINED,body:LINING});
  const mesh=new THREE.Mesh(near,(late()?(yield):0,skin)),inner=new THREE.Mesh(hollow,(late()?(yield):0,lined));g.add(mesh);inner.visible=false;g.add(inner);
  const part=(name,hid)=>{const g0=MODELS.geo('shell',w+name),q=new THREE.BufferGeometry();if(hid!==undefined&&!g0.attributes.aHid)g0.setAttribute('aHid',new THREE.BufferAttribute(MODELS.arr('shell',w+'_hid'+hid),1,true));for(const n in g0.attributes)q.setAttribute(n,g0.attributes[n]);q.setIndex(g0.index);q.userData=g0.userData;q.boundingBox=g0.boundingBox;q.boundingSphere=g0.boundingSphere;return q;};
@@ -1400,7 +1403,7 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  return Object.assign(set,{
  mood:{top:'#2a2d33',low:'#1c1e22',pool:'#5b6068',size:1.4},params:Object.fromEntries(['w','m'].flatMap(w=>['open','glass','head','skull','arm'].map(k=>[w+'_'+k,0])).concat([['shell_a',1]])),
  update(S){
- if(!L.put(S))return;
+ if(!L.put(S))return;GLEAM.value.w=hallLight.now||0;
  for(const w of['w','m']){
  const g=fig[w],u=g.userData,r=ROOT[w],on=r.on;g.visible=on>0;if(!g.visible)continue;
  figureAt(w,g);u.share.value=on;u.turn.value.x=(((r.turn/360)%1)+1)%1;g.updateMatrixWorld();u.turnM.value.setFromMatrix4(g.matrix);
