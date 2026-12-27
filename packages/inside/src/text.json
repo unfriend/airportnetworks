@@ -149,7 +149,7 @@
     "card.liver.is": {"en":"Its shape follows a real one; the colours are ours."},
     "card.liver.lobule.title": {"en":"Tiny six-sided blocks"},
     "card.liver.lobule.text": {"en":"The liver is built from about a million of these, all alike. Blood seeps in at the corners and leaves through the vein in the middle."},
-    "card.liver.lobule.is": {"en":"Drawn after textbook anatomy, at true size."},
+    "card.liver.lobule.is": {"en":"True size. In a person the borders between them are much fainter."},
     "card.liver.lobule.fact": {"en":"One of them: about 1 mm across"},
     "card.liver.cell.title": {"en":"One liver cell"},
     "card.liver.cell.text": {"en":"A chemical works with more than a thousand power stations: the orange beans. The violet ball in the middle keeps the plans."},
