@@ -24,10 +24,12 @@ SETS.net_unit = function (K) {
     at = NETKIT.lay(th, at, { pts: Q, off: Q.map((_, j) => { const r = lane * (1 - .45 * j / N) * Math.min(1, 3 * (1 - j / N)); return [r * Math.cos(a + .5 * j), r * Math.sin(a + .5 * j), r * Math.sin(a + .5 * j + 1)]; }), w: [.013, .009], col: FX.lin(['#ffc67c', '#f7b066', '#ffd9a0'][i % 3]), light: .22 + .30 * rnd(), when: .02 + .30 * (mine[i] / 14) + .2 * rnd(), seed: rnd() });
   });
   const pe = NETKIT.pearls(set, n, U, { uniforms: more, head: HEAD, key: 1, shine: .5, lit: .8, move: 'P = nuPull(P); lit = min(1.0, lit + 0.6 * uPull.z); r *= uNetB.y * (1.0 + 0.22 * uPull.z);', last: 'D += F * (0.10 * length(W[0].xyz));' }); for (let i = 0; i < n; i++) NETKIT.pearl(pe, i, pos.subarray(3 * i, 3 * i + 3), .036, FX.lin('#ffcf8c'), .35, .16 + .30 * (mine[i] / 14) + .2 * rnd());
-  L.g.add(th, pe); FX.of(set).fog(4.5, .03);
+  // what is what: the bundle that stands out, one of its fibres, and where the branch comes from
+  const high = own.reduce((b, p) => (p[1] > b[1] ? p : b), own[0]), edge = own.reduce((b, p) => (p[0] < b[0] ? p : b), own[0]), say = NETKIT.names(set, 3, U, { cols: 2, uniforms: more, head: HEAD, move: 'P = nuPull(P);' }); say.say([['one bundle', [edge[0] - .25, edge[1], edge[2]], .05, -1, .9], ['one fibre of this cell', high, .06, 1, .9], ['the cell\'s long branch', trunk[1], .10, 1, .9]]);
+  L.g.add(th, pe, say); FX.of(set).fog(4.5, .03);
   return Object.assign(set, {
-    params: { net_unit: 0, net_node: 0, net_link: 0, net_sel: '' }, U, pos, n, pe, th, facts: { fibres: n, here: D.here }, nameOf: i => 'unit:' + i,
-    update(S, t) { const a = S.net_unit || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; const u = U.uNet.value, b = MU.beat(t, L.lw), w = Math.pow(10, L.lw + 3.3) / 8; u.x = S.net_node; u.y = S.net_link; uPull.value.set(b[0], b[1], MU.act(t)); U.uNetB.value.x = Math.max(.30, Math.min(1.8, Math.pow(w, .85))); U.uNetB.value.y = Math.max(.50, Math.min(1.9, Math.pow(w, .55))); },
+    params: { net_unit: 0, net_node: 0, net_link: 0, net_sel: '', net_xr: 0 }, U, pos, n, pe, th, facts: { fibres: n, here: D.here }, nameOf: i => 'unit:' + i,
+    update(S, t) { const a = S.net_unit || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; const u = U.uNet.value, b = MU.beat(t, L.lw), w = Math.pow(10, L.lw + 3.3) / 8; u.x = S.net_node; u.y = S.net_link; uPull.value.set(b[0], b[1], MU.act(t)); U.uNetB.value.x = Math.max(.30, Math.min(1.8, Math.pow(w, .85))); U.uNetB.value.y = Math.max(.50, Math.min(1.9, Math.pow(w, .55))); say.uName.x = NETKIT.degrees(S.net_xr ? 1.1 : .62); say.uName.z = a * S.net_link; say.visible = w > .25 && w < 3; },
   });
 };
 SETS.net_unit.world = { unit: 1e-3, at: [0, 0, 0], q: [0, 0, 0, 1], lw: [-1.9, -2.0, -4.1, -4.25] };

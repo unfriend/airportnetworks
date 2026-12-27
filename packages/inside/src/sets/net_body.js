@@ -1,86 +1,78 @@
-// The body's network: eleven organs, a node on each (one on each lung, kidney, adrenal gland, seat), and 25 links before both figures; the organ one is close to keeps its own alone, and one pointed at lights its own.
-// The data: netdata.js (Geist and others, Med 2025); the ways: models/net_ways.mjs, round the middle and with few crossings. A link is a ribbon of strings that part a little and meet again in the node at each end, as many as it is strong
-// (one, and eight times its strength): blue and whole where two organs take up more together, red and broken into dashes where the one takes up less. Drawn by us, not measured: the way a link takes. Params: net_body, net_organ (their shares), net_node, net_link, net_sel
+// The body's network: eleven organs, a ball for each, and 25 links, in one shallow layer a finger's breadth before both figures, so that nothing of them runs through it (models/net_ways.mjs). While it is on, organs and vessels
+// go grey (net_show.js, SETS.organs.grey), and the links have two colours no body has: green and whole where two organs take up more together, magenta and broken into dashes where the one takes up less. One line a link, as
+// thick as it is strong; at first the strongest (STRONG and over) are bright and the rest faint. The organ one is close to keeps its own links alone, and one pointed at lights its own: its organ glows, and so do its partners'.
+// The data: netdata.js (Geist and others, Med 2025). Drawn by us, not measured: the way a link takes. Params: net_body, net_organ (their shares), net_node, net_link, net_sel
 SETS.net_body = function (K) {
-  const { THREE } = K, set = K.newSet('net_body'), L = TRIP.level(set, SETS.net_body.world), D = NETDATA.body, U = NETKIT.uni(), N = 8, fig = {}, uOn = { value: new Float32Array(D.links.length) }, uLit = { value: new Float32Array(D.organs.length) };
-  const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => Math.hypot(a[0], a[1], a[2]), mm = p => p.map(v => v / 1000);
-  const BLUE = '#2a5eff', RED = '#ff2212', order = D.links.map((l, i) => i).sort((a, b) => Math.abs(D.links[b][2]) - Math.abs(D.links[a][2])), rank = []; order.forEach((l, i) => { rank[l] = i / (order.length - 1); });
-  const uLook = { value: new THREE.Vector2(0, 0) }, LK = SETS.net_body.look, many = r => 1 + Math.round(8 * Math.abs(r));   // (uLook: x how far the bodies are of glass, y how far they stand open)
-  const WIDE = { thyroid: .03, lungs: .075, heart: .065, liver: .085, spleen: .045, pancreas: .035, kidneys: .045, adrenal: .02, intestine: .10, marrow: .045, muscle: .07 };
+  const { THREE } = K, set = K.newSet('net_body'), L = TRIP.level(set, SETS.net_body.world), D = NETDATA.body, U = NETKIT.uni(), N = 8, fig = {}, no = D.organs.length, uOn = { value: new Float32Array(D.links.length) }, uLit = { value: new Float32Array(no) }, uGlow = { value: new Float32Array(no) };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => Math.hypot(a[0], a[1], a[2]), mm = p => p.map(v => v / 1000);
+  const order = D.links.map((l, i) => i).sort((a, b) => Math.abs(D.links[b][2]) - Math.abs(D.links[a][2])), rank = []; order.forEach((l, i) => { rank[l] = i / (order.length - 1); });
+  const uLook = { value: new THREE.Vector2(0, 0) }, LK = SETS.net_body.look, bold = l => Math.abs(D.links[l][2]) >= NETMAP.STRONG;   // (uLook: what the arm's network needs, which runs in the body; this one lies before it)
+  const WIDE = { thyroid: .03, lungs: .075, heart: .065, liver: .085, spleen: .045, pancreas: .035, kidneys: .045, adrenal: .02, intestine: .10, marrow: .045, muscle: .07 }, OWN = { lungs: ['lungs'], heart: ['heart'], liver: ['liver'], spleen: ['spleen'], pancreas: ['pancreas'], kidneys: ['kidneys'], intestine: ['gut', 'colon'] }, R = .0078;
   for (const w of ['w', 'm']) {
-    const F = D[w], g = fig[w] = new THREE.Group(), all = D.links.reduce((s, l) => s + many(l[2]), 0), spots = []; D.organs.forEach((o, k) => F.at[o].forEach((p, c) => spots.push({ k, c, p: add(mm(p), F.out[o][c], .004), pull: 0 })));
-    const spot = (k, c) => spots.find(q => q.k === k && q.c === c), th = NETKIT.silk(set, all * N, U, { ...LK.silk, uniforms: { uOn, uLook } });
-    let i = 0; F.links.forEach((l, k) => {
-      const [ka, kb, r] = D.links[k], A = spot(ka, l.c[0]), B = spot(kb, l.c[1]), P = l.p.map(mm); A.pull += Math.abs(r); B.pull += Math.abs(r); P[0] = A.p; P[8] = B.p; const Q = NETKIT.through(P, N), long = Q.reduce((s, p, j) => (j ? s + len(sub(p, Q[j - 1])) : 0), 0), n = many(r);
-      for (let h = 0; h < n; h++) {
-        // (its strings lie side by side across the way as one sees it from the front, the outer ones a little behind the inner)
-        const at = h - (n - 1) / 2, off = Q.map((_, j) => { const a = Q[Math.max(0, j - 1)], b = Q[Math.min(N, j + 1)], x = b[0] - a[0], y = b[1] - a[1], e = Math.hypot(x, y) || 1, s = Math.pow(Math.sin(Math.PI * j / N), .7) * .0031 * at; return [-y / e * s, x / e * s, -Math.abs(s) * .45]; });
-        i = NETKIT.lay(th, i, { pts: Q, off, w: [.00055, .00055, .00095], col: FX.lin(r > 0 ? BLUE : RED), light: .75, when: .60 * rank[k] + .015 * h, seed: r < 0 ? .5 + Math.max(2, Math.round(long / .021)) / 64 : .2, mid: [k, 0, 0, 0] });
-      }
-    });
-    // the organs themselves light up a little, from inside
-    const gl = FX.glow(set, spots.length, { fall: 2.2, light: 1, order: 44, uniforms: { uLit, uNet: U.uNet }, head: 'uniform float uLit[' + D.organs.length + ']; uniform vec4 uNet;', move: 'light *= uLit[int(iPos.w)] * smoothstep(0.0, 1.0, uNet.x); r = fract(iPos.w) * 0.2;' });
-    spots.forEach((q, j) => { gl.at.iPos.set([...add(q.p, F.out[D.organs[q.k]][q.c], -.024), q.k + WIDE[D.organs[q.k]] / .2], 4 * j); gl.at.iCol.set([255, 178, 132, 15], 4 * j); }); gl.material.depthTest = false;
-    // the nodes, as large as the strength that meets in them
-    const top = Math.max(...spots.map(q => q.pull)), pe = NETKIT.pearls(set, spots.length, U, { ...LK.pearls, uniforms: { uLit, uLook } });
-    spots.forEach((q, j) => NETKIT.pearl(pe, j, q.p, q.pull ? .0044 + .0080 * Math.sqrt(q.pull / top) : .0036, FX.lin('#ffe3c2'), .6, .02 + .25 * (1 - q.pull / top), q.k, 0));
-    g.add(gl, th, pe); L.g.add(g); set[w] = { th, gl, pe };
+    const F = D[w], g = fig[w] = new THREE.Group(), at = D.organs.map(o => mm(F.at[o])), th = NETKIT.silk(set, D.links.length * N, U, { ...LK.silk, uniforms: { uOn, uLook } });
+    let i = 0; for (const k of order.slice().reverse()) {      // (the strongest last: it lies over the rest)
+      const r = D.links[k][2], P = F.links[k].map(mm); P[0] = at[D.links[k][0]]; P[P.length - 1] = at[D.links[k][1]]; const Q = NETKIT.through(P, N), long = Q.reduce((s, p, j) => (j ? s + len(sub(p, Q[j - 1])) : 0), 0), h = .0010 + .0052 * Math.abs(r);
+      i = NETKIT.lay(th, i, { pts: Q, w: [h, h, h], col: FX.lin(r > 0 ? NETMAP.WITH : NETMAP.AGAINST), light: .85, when: .60 * rank[k], seed: r < 0 ? .5 + Math.min(31, Math.max(2, Math.round(long / .019))) / 64 : .2, mid: [k, 0, 0, 0] });
+    }
+    // what is no organ of its own in the figure (marrow, muscle, and the small glands glass does not hold) glows from inside when it is meant; every other gets its colour back (SETS.organs.keep)
+    const spots = D.organs.flatMap((o, k) => (OWN[o] ? [] : F.light[o].map(p => ({ k, p: mm(p) })))), gl = FX.glow(set, spots.length, { fall: 2.2, light: 1, order: 28, uniforms: { uGlow, uNet: U.uNet }, head: 'uniform float uGlow[' + no + ']; uniform vec4 uNet;', move: 'light *= uGlow[int(iPos.w)] * smoothstep(0.0, 1.0, uNet.x); r = fract(iPos.w) * 0.2;' });
+    spots.forEach((q, j) => { gl.at.iPos.set([...q.p, q.k + WIDE[D.organs[q.k]] / .2], 4 * j); gl.at.iCol.set([255, 170, 110, 52], 4 * j); }); gl.material.depthTest = false;
+    const pe = NETKIT.pearls(set, no, U, { ...LK.pearls, uniforms: { uLit, uLook } }); D.organs.forEach((o, k) => NETKIT.pearl(pe, k, at[k], R, FX.lin('#fff0d8'), .7, .02 + .2 * k / no, k, 0));
+    g.add(gl, th, pe); L.g.add(g); set[w] = { th, gl, pe, at };
     // (close to one figure the other is out of sight: its drawings are left out)
-    { const P = spots.map(q => q.p), c = [0, 1, 2].map(k => (Math.min(...P.map(p => p[k])) + Math.max(...P.map(p => p[k]))) / 2), R = Math.max(...P.map(p => len(sub(p, c)))) + .06, S1 = new THREE.Sphere(new THREE.Vector3(...c), R); g.traverse(e => { if (e.isMesh) { e.geometry.boundingSphere = S1; e.frustumCulled = true; } }); }
+    { const c = [0, 1, 2].map(k => (Math.min(...at.map(p => p[k])) + Math.max(...at.map(p => p[k]))) / 2), rr = Math.max(...at.map(p => len(sub(p, c)))) + .12, S1 = new THREE.Sphere(new THREE.Vector3(...c), rr); g.traverse(e => { if (e.isMesh) { e.geometry.boundingSphere = S1; e.frustumCulled = true; } }); }
   }
-  const id = o => D.organs.indexOf(o), touch = (o, l) => D.links[l][0] === o || D.links[l][1] === o;
-  // the names, a fine line from each to its node: every organ's while none is chosen, else its own and those it is linked to. On one figure only: the one whose body it is, or the one pointed at last. From the hall they
-  // stand in two columns left and right of the body; nearer than that each beside its node. In the picture's own units, all on one plane before the body, each at its node's height as one sees it from the seat, as far
-  // as the others in its column leave it room: so no name lies on another, however one stands to them
-  const say = NETKIT.names(set, D.organs.length, U, { cols: 2, lines: D.organs.length }), WHITE = FX.lin('#fff1dc'), off = new Float64Array(D.organs.length), _m = new THREE.Matrix4(), _r = new THREE.Ray(), _v = new THREE.Vector3(), C = [[], []], ys = []; set.group.add(say); let key = '', now = [], side = '', was = '', zAt = 0;
-  const seenAt = (r, p, o) => { const a = r.turn * Math.PI / 180, s = Math.sin(a), c = Math.cos(a); o[0] = r.x + p[0] * c + p[2] * s; o[1] = r.y + p[1]; o[2] = r.z - p[0] * s + p[2] * c; return NAMES.seen(o, o); };
+  const id = o => D.organs.indexOf(o), touch = (o, l) => D.links[l][0] === o || D.links[l][1] === o, MATE = new Uint8Array(no * no); for (const [a, b] of D.links) MATE[a * no + b] = MATE[b * no + a] = 1; let own = null;   // (own: the numbers of an organ's skins in sets/organs.js)
+  // the names, a fine line from each to its ball: every organ's while none is chosen, else its own and those it is linked to. On one figure only: the one whose body it is, or the one pointed at last. Seen from the hall they
+  // stand in one column beside the body, in the gap between the two; nearer than that in two, left and right of the trunk. All on one plane, each at its ball's height as one sees it from the seat, as far as the others in its
+  // column leave it room; a column comes in where one of a headset's boards or the picture's edge would cut it, and a name whose ball is not to be seen waits
+  const say = NETKIT.names(set, no, U, { cols: 2, lines: no }), WHITE = FX.lin('#fff1dc'), off = new Float64Array(no), _m = new THREE.Matrix4(), _r = new THREE.Ray(), _v = new THREE.Vector3(), C = [[], []], ys = []; set.group.add(say); let key = '', now = [], side = '', was = '', zAt = 0;
+  const seenAt = (r, p, o) => { const a = r.turn * Math.PI / 180, s = Math.sin(a), c = Math.cos(a); o[0] = r.x + p[0] * c + p[2] * s; o[1] = r.y + p[1]; o[2] = r.z - p[0] * s + p[2] * c; return NAMES.seen(o, o); }, _x = [0, 0, 0];
+  const KEEP = new Float64Array(no), HAS = new Uint8Array(no), IN = [0, 0], EDGE = [0, 0]; let looked = 0;      // (KEEP: how much of a name is there; IN: how far out its column stands, as a share of the trunk's half; EDGE: where that is going)
   function tell(i, near, W, dt) {
-    const V = TRIP.view, w = V.organ ? V.who || 'w' : side || V.who || 'w', r = ROOT[w], u = Math.pow(10, TRIP.own.lw), zs = NETKIT.seat(), wide = W > (key.endsWith('wide') ? .7 : .78), one = i >= 0 ? i : near, is = w + one + ' ' + Math.round((r.turn || 0) / 15) + (wide ? 'wide' : ''), ax = seenAt(r, [0, 1, 0], _x); if (r.on <= .01) { say.visible = false; return; } const x0 = ax[0], z0 = ax[2];
+    const V = TRIP.view, w = V.organ ? V.who || 'w' : side || V.who || 'w', r = ROOT[w], at = set[w].at, u = Math.pow(10, TRIP.own.lw), zs = NETKIT.seat(), wide = W > (key.endsWith('wide') ? .7 : .78), one = i >= 0 ? i : near, is = w + one + ' ' + Math.round((r.turn || 0) / 15) + (wide ? 'wide' : ''), ax = seenAt(r, [0, 1, .1], _x); if (r.on <= .01) { say.visible = false; return; } const x0 = ax[0], z0 = ax[2];
     const anew = !key || side !== was; was = side; if (is !== key) {
-      // (which names, and on which side: told anew only then. Each on its own side; an organ of which there are two fills the shorter column, and one near the middle moves over where the other is two names longer)
-      const first = !key; key = is; const all = D.organs.map((o, k) => ({ k, P: D[w].at[o].map(mm), c: [0, 0, 0], x: 0, y: 0, s: 1 })).filter(({ k }) => one < 0 || k === one || D.links.some(l => (l[0] === one && l[1] === k) || (l[1] === one && l[0] === k))), T1 = [[], []], half = p => +(seenAt(r, p, _x)[0] >= x0), mid = q => Math.abs(seenAt(r, q.P[0], _x)[0] - x0);
-      // (the panel stands left of them: hers, and on a page his too, all in the gap between the two, as the hall's own)
+      // (which names, and on which side: told anew only then. Each on its own side, and one near the middle moves over where the other has two more)
+      const first = !key; key = is; const all = D.organs.map((o, k) => ({ k, P: at[k], c: [0, 0, 0], x: 0, y: 0, s: 1 })).filter(({ k }) => one < 0 || k === one || MATE[one * no + k]), T1 = [[], []], xOf = q => seenAt(r, q.P, _x)[0] - x0;
       if (wide && (w === 'w' || !V.xr)) T1[+(w === 'w')].push(...all); else {
-        for (const q of all) if (q.P.length < 2) T1[half(q.P[0])].push(q); for (const q of all) if (q.P.length > 1) T1[+(T1[1].length < T1[0].length)].push(q);
-        for (let n = 0; n < 9; n++) { const a = T1[0].length > T1[1].length + 1 ? 0 : T1[1].length > T1[0].length + 1 ? 1 : -1; if (a < 0) break; const q = T1[a].reduce((x, y) => (mid(y) < mid(x) ? y : x)); T1[a].splice(T1[a].indexOf(q), 1); T1[1 - a].push(q); }
+        for (const q of all) T1[+(xOf(q) >= 0)].push(q);
+        for (let n = 0; n < 9; n++) { const a = T1[0].length > T1[1].length + 1 ? 0 : T1[1].length > T1[0].length + 1 ? 1 : -1; if (a < 0) break; const q = T1[a].reduce((x, y) => (Math.abs(xOf(y)) < Math.abs(xOf(x)) ? y : x)); T1[a].splice(T1[a].indexOf(q), 1); T1[1 - a].push(q); }
       }
-      now = []; T1.forEach((c, j) => { C[j] = c; for (const q of c) { q.s = j ? 1 : -1; if (q.P.length > 1) q.P.sort((a, b) => (half(b) === j) - (half(a) === j)); now.push(q); } c.sort((a, b) => a.P[0][1] - b.P[0][1]); });
-      say.say(now.map(q => [D.names[q.k], q.c, 0, q.s, one < 0 || q.k === one ? 1 : .86])); say.none(now.length); if (first) off.fill(NaN);
+      now = []; T1.forEach((c, j) => { C[j] = c; for (const q of c) { q.s = j ? 1 : -1; now.push(q); } c.sort((a, b) => a.P[1] - b.P[1]); });
+      say.say(now.map(q => [D.names[q.k], q.c, 0, q.s, one < 0 || q.k === one ? 1 : .86])); say.none(now.length); if (first) off.fill(NaN); looked = 0;
     }
-    let zn = z0; for (const q of now) { seenAt(r, q.P[0], q.c); zn = Math.max(zn, q.c[2]); } zn = zAt = Math.min(zs - 1.2, zn + .05); const gap = NETKIT.room(say.uName.x, zs - zn, 1.12), soft = Math.min(1, dt * 7);
+    let zn = -9; for (const q of now) { seenAt(r, q.P, q.c); zn = Math.max(zn, q.c[2]); } zn = zAt = Math.min(zs - 1.2, zn + .02); const h = say.uName.x * Math.max(.35, Math.min(1.2, (zs - zn) / 3.6)), gap = NETKIT.room(say.uName.x, zs - zn, 1.12), soft = Math.min(1, dt * 7), f0 = (zs - zn) / Math.max(.3, zs - z0), half = (wide ? (w === 'w' ? .275 : .315) : w === 'w' ? .178 : .20) / u * f0;
     for (const c of C) {
-      c.forEach((q, j) => { const f = (zs - zn) / Math.max(.3, zs - q.c[2]); q.x = q.c[0] * f; ys[j] = q.y = q.c[1] * f; }); ys.length = c.length; NETKIT.apart(ys, gap);
-      c.forEach((q, j) => { const d = ys[j] - q.y; off[q.k] = off[q.k] === off[q.k] ? off[q.k] + (d - off[q.k]) * soft : d; const x1 = wide ? x0 * (zs - zn) / (zs - z0) + q.s * (w === 'w' ? .275 : .315) / u : q.x + q.s * (.5 * WIDE[D.organs[q.k]] / u + .02); q.x = x1; q.y += off[q.k]; });
+      c.forEach((q, j) => { const f = (zs - zn) / Math.max(.3, zs - q.c[2]); q.bx = q.c[0] * f; ys[j] = q.by = q.c[1] * f; }); ys.length = c.length; NETKIT.apart(ys, gap);
+      c.forEach((q, j) => { const d = ys[j] - q.by; off[q.k] = off[q.k] === off[q.k] ? off[q.k] + (d - off[q.k]) * soft : d; q.y = q.by + off[q.k]; });
     }
-    roomFor(zn, zs, wide, dt, anew, one);
-    now.forEach((q, i) => { const j = 4 * (say.base + i), A = say.at.iPos; A[j] = q.x; A[j + 1] = q.y; A[j + 2] = zn; _x[0] = q.x; _x[1] = q.y; _x[2] = zn; const far = Math.hypot(q.x - q.c[0], q.y - q.c[1]) / gap; say.line(i, q.c, _x, .0021, WHITE, .85 * KEEP[q.k] * Math.max(0, Math.min(1, 2.5 * far - 1))); say.at.iAux[j + 1] = Math.round(255 * KEEP[q.k] * (one < 0 || q.k === one ? 1 : .86)); }); say.visible = true; say.sent('iPos', 'iTo', 'iCol', 'iAux');
-  }
-  const _x = [0, 0, 0];
-  // which names have room: from the middle of the picture outwards, each that lies on none already there; close to a body none that hangs far below or above one's eyes either. The others wait. (seen from the seat, five times a second)
-  const KEEP = new Float64Array(D.organs.length), HAS = new Uint8Array(D.organs.length), BOX = now => now.map(() => new Float64Array(5)); let boxes = [], turns = [], looked = 0;
-  function roomFor(zn, zs, wide, dt, fresh, one) {
-    const t = performance.now(), d = zs - zn; if (fresh || boxes.length !== now.length) { boxes = BOX(now); turns = now.map((_, i) => i); looked = 0; }
+    // (five times a second: how far out each column may stand, and which names have to wait)
+    const t = performance.now(), long = q => (.2 + .50 * D.names[q.k].length) * h, free = (q, e) => { const a = x0 * f0 + q.s * half * e, b = a + q.s * long(q); return TAGS.clear(Math.min(a, b), q.y - .42 * h, Math.max(a, b), q.y + .42 * h, zn); };
     if (t - looked > 200) {
-      looked = t; TAGS.look(); now.forEach((q, i) => { const B = boxes[i], r = Math.hypot(q.x, q.y, d), h = say.uName.x * Math.max(.35, Math.min(1.2, r / 3.6)), more = HAS[q.k] ? 0 : .12 * h, x0 = q.x + q.s * .2 * h, x1 = q.x + q.s * (.2 + .48 * D.names[q.k].length) * h, v = .40 * h * r / d + more; B[0] = Math.min(x0, x1) / d - more / d; B[1] = Math.max(x0, x1) / d + more / d; B[2] = (q.y - v) / d; B[3] = (q.y + v) / d; B[4] = Math.hypot(q.x, q.y) - (HAS[q.k] ? .08 : 0) - (q.k === one ? 9 : 0); });
-      turns.sort((a, b) => boxes[a][4] - boxes[b][4]); for (let a = 0; a < turns.length; a++) { const B = boxes[turns[a]]; let ok = wide || Math.abs(now[turns[a]].y / d) < (HAS[now[turns[a]].k] ? .62 : .58); if (ok && TAGS.board(B[0], B[2], B[1], B[3])) ok = false; for (let b = 0; ok && b < a; b++) { const C1 = boxes[turns[b]]; if (HAS[now[turns[b]].k] && B[0] < C1[1] && B[1] > C1[0] && B[2] < C1[3] && B[3] > C1[2]) ok = false; } HAS[now[turns[a]].k] = +ok; }
+      TAGS.look(true); C.forEach((c, j) => { const seen = c.filter(q => { q.in = TAGS.clear(q.bx - .01, q.by - .01, q.bx + .01, q.by + .01, zn); return q.in; }); let best = 1, bad = 1e9; if (!wide) for (let e = 1; e > .15; e -= .07) { let n = 0; for (const q of seen) n += +!free(q, e); if (n < bad - .5) { bad = n; best = e; } if (!n) break; } if (Math.abs(best - EDGE[j]) > .10 || best > .99 || !looked) EDGE[j] = best; });
+      for (const q of now) HAS[q.k] = +(q.in && free(q, EDGE[+(q.s > 0)])); if (!looked) { IN[0] = EDGE[0]; IN[1] = EDGE[1]; } looked = t;
     }
-    for (const q of now) { const k = q.k; KEEP[k] = fresh ? HAS[k] : Math.max(0, Math.min(1, KEEP[k] + (HAS[k] ? dt / .25 : -dt / .2))); }
+    for (let j = 0; j < 2; j++) IN[j] += (EDGE[j] - IN[j]) * soft; for (const q of now) { const k = q.k; KEEP[k] = anew ? HAS[k] : Math.max(0, Math.min(1, KEEP[k] + (HAS[k] ? dt / .25 : -dt / .2))); q.x = x0 * f0 + q.s * half * IN[+(q.s > 0)]; }
+    now.forEach((q, i) => { const j = 4 * (say.base + i), A = say.at.iPos; A[j] = q.x; A[j + 1] = q.y; A[j + 2] = zn; _x[0] = q.x; _x[1] = q.y; _x[2] = zn; const d = Math.hypot(q.x - q.bx, q.y - q.by) || 1, b = Math.min(.8, R * U.uNetB.value.y / u * 1.2 / d); q.c[0] = q.bx + (q.x - q.bx) * b; q.c[1] = q.by + (q.y - q.by) * b; q.c[2] = zn; say.line(i, q.c, _x, .0024, WHITE, (wide ? .45 : .8) * KEEP[q.k]); say.at.iAux[j + 1] = Math.round(255 * KEEP[q.k] * (one < 0 || q.k === one ? 1 : .86)); }); say.visible = true; say.sent('iPos', 'iTo', 'iCol', 'iAux');
   }
   return Object.assign(set, {
     params: { net_body: 0, net_organ: 0, net_node: 0, net_link: 0, net_sel: '' }, U, uOn,
-    // the organ a ray meets, on either figure: the one whose middle it passes nearest to, for its size
+    // the organ a ray meets, on either figure: its ball, or the organ itself, whose middle it passes nearest to, for its size
     hit(ray) {
-      let best = null, least = 1.15; for (const w of ['w', 'm']) { const g = fig[w]; if (!g.visible) continue; g.updateWorldMatrix(true, false); const sc = g.matrixWorld.getMaxScaleOnAxis(); D.organs.forEach(o => { for (const p of D[w].at[o]) { const v = new THREE.Vector3(...mm(p)).applyMatrix4(g.matrixWorld), d = Math.sqrt(ray.distanceSqToPoint(v)) / (sc * WIDE[o]); if (d < least) { least = d; best = { sel: 'body:' + o, at: v }; side = w; } } }); }
+      let best = null, least = 1.15; for (const w of ['w', 'm']) { const g = fig[w]; if (!g.visible) continue; g.updateWorldMatrix(true, false); const sc = g.matrixWorld.getMaxScaleOnAxis(); D.organs.forEach((o, k) => { [set[w].at[k], ...D[w].light[o].map(mm)].forEach((p, i) => { const v = new THREE.Vector3(...p).applyMatrix4(g.matrixWorld), d = Math.sqrt(ray.distanceSqToPoint(v)) / (sc * (i ? WIDE[o] : .024)) + (i ? .25 : 0); if (d < least) { least = d; best = { sel: 'body:' + o, at: new THREE.Vector3(...set[w].at[k]).applyMatrix4(g.matrixWorld) }; side = w; } }); }); }
       // (or a name)
-      if (say.visible) { _m.copy(set.group.matrixWorld).invert(); _r.copy(ray).applyMatrix4(_m); for (const q of now) { if (KEEP[q.k] < .5) continue; for (let i = 0; i < 3; i++) { const d = Math.sqrt(_r.distanceSqToPoint(_v.set(q.x + q.s * (.05 + .11 * i), q.y, zAt))) / .055; if (d < least) { least = d; best = { sel: 'body:' + D.organs[q.k], at: new THREE.Vector3(...q.c).applyMatrix4(set.group.matrixWorld) }; } } } }
+      if (say.visible) { _m.copy(set.group.matrixWorld).invert(); _r.copy(ray).applyMatrix4(_m); for (const q of now) { if (KEEP[q.k] < .5) continue; for (let i = 0; i < 3; i++) { const d = Math.sqrt(_r.distanceSqToPoint(_v.set(q.x + q.s * (.05 + .11 * i), q.y, zAt))) / .055; if (d < least) { least = d; best = { sel: 'body:' + D.organs[q.k], at: new THREE.Vector3(q.bx, q.by, zAt).applyMatrix4(set.group.matrixWorld) }; } } } }
       return best;
     },
     update(S, t, dt) {
       const a = S.net_body || 0, o = S.net_organ || 0; if (!L.put(S) || a + o <= 0) { L.g.visible = say.visible = false; key = ''; return; }
-      const V = TRIP.view, near = id(V.organ), sel = /^body:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30); uLit.value.fill(0); const soft = Math.min(1, (dt || .016) * 9);
-      for (let l = 0; l < D.links.length; l++) { const x = uOn.value[l] += ((a + o * +touch(near, l)) * (sel < 0 || touch(sel, l) ? 1 : .10) - uOn.value[l]) * soft; for (let c = 0; c < 2; c++) { const k = D.links[l][c]; uLit.value[k] = Math.max(uLit.value[k], x); } }
-      uLook.value.set(S.hall_glass || 0, Math.max(S.w_open || 0, S.m_open || 0) * (1 - (S.hall_glass || 0))); u.x = S.net_node; u.y = S.net_link; b.x = Math.max(.5, Math.min(2.6, Math.pow(W / .9, .62))); b.y = Math.max(.5, Math.min(1.5, Math.pow(W / .9, .4))); b.z = V.xr ? 1.35 : 1; b.w = 1.15 + .45 * Math.min(1, W / 1.6);
-      say.uName.x = NETKIT.degrees(V.xr ? 1.25 : (GL.wide ? .62 : .80) * SEAT.z); say.uName.z = Math.min(1, a + o); tell(sel, o > .5 ? near : -1, W, dt || .016);
+      const V = TRIP.view, near = id(V.organ), sel = /^body:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30), soft = Math.min(1, (dt || .016) * 9), one = sel >= 0 ? sel : o > .5 ? near : -1;
+      // (as figurines: no names but of what is pointed at, and the lines stouter)
+      for (let l = 0; l < D.links.length; l++) uOn.value[l] += ((a * (sel >= 0 || bold(l) ? 1 : .24) + o * +touch(near, l)) * (sel < 0 || touch(sel, l) ? 1 : .07) - uOn.value[l]) * soft;
+      if (!own) own = D.organs.map(o => OWN[o] && OWN[o].map(q => SETS.organs.keys().indexOf(q)).filter(q => q >= 0));
+      for (let k = 0; k < no; k++) { const mate = one >= 0 && MATE[one * no + k], lit = one < 0 ? a + o : k === one || mate ? a + o : .12 * a; uLit.value[k] += (lit - uLit.value[k]) * soft; uGlow.value[k] += ((one < 0 ? 0 : k === one ? 1 : mate ? .5 : 0) * (a + o) - uGlow.value[k]) * soft; if (own[k] && SETS.organs.keep.value) for (let i = 0; i < own[k].length; i++) SETS.organs.keep.value[own[k][i]] = uGlow.value[k]; }
+      u.x = S.net_node; u.y = S.net_link; b.x = Math.max(.45, Math.min(2.6, Math.pow(W / .8, .80))); b.y = Math.max(.5, Math.min(1.7, Math.pow(W / .8, .55))); b.z = V.xr ? 1.35 : 1; b.w = 1.15 + .35 * Math.min(1, W / 1.6);
+      say.uName.x = NETKIT.degrees(V.xr ? 1.25 : (GL.wide ? .62 : .80) * SEAT.z); say.uName.z = Math.min(1, a + o) * (sel >= 0 ? 1 : Math.max(0, Math.min(1, (1.6 - W) / .3))); tell(sel, o > .5 ? near : -1, W, dt || .016);  if (say.uName.z < .01) say.visible = false;
       for (const w of ['w', 'm']) { const g = fig[w], r = ROOT[w]; g.visible = r.on > .01; if (g.visible) figureAt(w, g); }
     },
   });

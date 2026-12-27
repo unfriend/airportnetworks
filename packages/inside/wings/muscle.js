@@ -1358,24 +1358,26 @@ SETS.net_unit=inSlices(function*(K){
  at=NETKIT.lay(th,at,{pts:Q,off:Q.map((_,j)=>{const r=lane*(1-.45*j/N)*Math.min(1,3*(1-j/N));return[r*Math.cos(a+.5*j),r*Math.sin(a+.5*j),r*Math.sin(a+.5*j+1)];}),w:[.013,.009],col:FX.lin(['#ffc67c','#f7b066','#ffd9a0'][i%3]),light:.22+.30*rnd(),when:.02+.30*(mine[i]/14)+.2*rnd(),seed:rnd()});
  });
  const pe=NETKIT.pearls(set,n,U,{uniforms:more,head:HEAD,key:1,shine:.5,lit:.8,move:'P = nuPull(P); lit = min(1.0, lit + 0.6 * uPull.z); r *= uNetB.y * (1.0 + 0.22 * uPull.z);',last:'D += F * (0.10 * length(W[0].xyz));'});if(late())yield;yield*(function*(){for(let i=0;i<n;i++){if(late())yield;NETKIT.pearl(pe,i,pos.subarray(3*i,3*i+3),.036,FX.lin('#ffcf8c'),.35,.16+.30*(mine[i]/14)+.2*rnd());}})();if(late())yield;
- L.g.add(th,pe);if(late())yield;FX.of(set).fog(4.5,.03);if(late())yield;
+ const high=own.reduce((b,p)=>(p[1]>b[1]?p:b),own[0]);if(late())yield;const edge=own.reduce((b,p)=>(p[0]<b[0]?p:b),own[0]);if(late())yield;const say=NETKIT.names(set,3,U,{cols:2,uniforms:more,head:HEAD,move:'P = nuPull(P);'});if(late())yield;say.say([['one bundle',[edge[0]-.25,edge[1],edge[2]],.05,-1,.9],['one fibre of this cell',high,.06,1,.9],['the cell\'s long branch',trunk[1],.10,1,.9]]);if(late())yield;
+ L.g.add(th,pe,say);if(late())yield;FX.of(set).fog(4.5,.03);if(late())yield;
  return Object.assign(set,{
- params:{net_unit:0,net_node:0,net_link:0,net_sel:''},U,pos,n,pe,th,facts:{fibres:n,here:D.here},nameOf:i=>'unit:'+i,
- update(S,t){const a=S.net_unit||0;if(!L.put(S)||a<=0){L.g.visible=false;return;}FX.of(set).uMelt.value=a;const u=U.uNet.value,b=MU.beat(t,L.lw),w=Math.pow(10,L.lw+3.3)/8;u.x=S.net_node;u.y=S.net_link;uPull.value.set(b[0],b[1],MU.act(t));U.uNetB.value.x=Math.max(.30,Math.min(1.8,Math.pow(w,.85)));U.uNetB.value.y=Math.max(.50,Math.min(1.9,Math.pow(w,.55)));},
+ params:{net_unit:0,net_node:0,net_link:0,net_sel:'',net_xr:0},U,pos,n,pe,th,facts:{fibres:n,here:D.here},nameOf:i=>'unit:'+i,
+ update(S,t){const a=S.net_unit||0;if(!L.put(S)||a<=0){L.g.visible=false;return;}FX.of(set).uMelt.value=a;const u=U.uNet.value,b=MU.beat(t,L.lw),w=Math.pow(10,L.lw+3.3)/8;u.x=S.net_node;u.y=S.net_link;uPull.value.set(b[0],b[1],MU.act(t));U.uNetB.value.x=Math.max(.30,Math.min(1.8,Math.pow(w,.85)));U.uNetB.value.y=Math.max(.50,Math.min(1.9,Math.pow(w,.55)));say.uName.x=NETKIT.degrees(S.net_xr?1.1:.62);say.uName.z=a*S.net_link;say.visible=w>.25&&w<3;},
  });
 });
 SETS.net_unit.world={unit:1e-3,at:[0,0,0],q:[0,0,0,1],lw:[-1.9,-2.0,-4.1,-4.25]};
 SETS.net_unit.prep=ms=>SETS.mu_cut.prep(ms);
 SETS.net_small=inSlices(function*(K){return netSmallSet(K,SETS.net_small.with());});
-SETS.net_small.with=()=>({TRIP,net:'arm',front:90,world:SETS.net_small.world,pull:(t,lw)=>1300*(1-MU.beat(t,lw)[0])});
+SETS.net_small.with=()=>({TRIP,net:'arm',front:90,world:SETS.net_small.world,bands:[{x:[-1355,-1245],y:[-480,480],z:100,col:'#c3b8ff',a:.38,say:'the disc',m:1,at:[-1300,-500,100],side:1},{x:[-45,45],y:[-480,480],z:100,col:'#7fe0b4',a:.34,say:'the middle line',at:[0,-500,100],side:1}],pull:(t,lw)=>1300*(1-MU.beat(t,lw)[0])});
 SETS.net_small.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_small.with());};
 SETS.net_small.world=Object.assign({},SETS.mu_rods.world,{lw:[-5.65,-5.72,-6.9,-7.0]});
 SETS.net_end=inSlices(function*(K){return netSmallSet(K,SETS.net_end.with());});
 SETS.net_end.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_end.with());};
 SETS.net_end.with=()=>{
- const a=MODELS.arr('gap','sites'),hx=MODELS.meta('gap').hx,skin=(a instanceof Int16Array?a[1]/16000:a[1])-.036,bend=SETS.mu_gap.bend,p=bend([hx,skin,0]),q=bend([hx,skin+.1,0]),Q=new THREE.Quaternion(...MU.gapQ),at=MU.gapAt(),W=SETS.net_end.world;
+ const a=MODELS.arr('gap','sites'),hx=MODELS.meta('gap').hx,skin=(a instanceof Int16Array?a[1]/16000:a[1])-.036-MODELS.meta('gap').cleft,bend=SETS.mu_gap.bend,p=bend([hx,skin,0]),q=bend([hx,skin+.1,0]),Q=new THREE.Quaternion(...MU.gapQ),at=MU.gapAt(),W=SETS.net_end.world,C=140;
  const out=new THREE.Vector3(q[0]-p[0],q[1]-p[1],q[2]-p[2]).normalize(),up=new THREE.Vector3(1,0,0),right=out.clone().negate(),face=new THREE.Vector3().crossVectors(right,up),turn=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,face)),o=new THREE.Vector3(...p).multiplyScalar(1e-6).applyQuaternion(Q);
- W.at=[at[0]+o.x,at[1]+o.y,at[2]+o.z];W.q=Q.multiply(turn).toArray();return{TRIP,name:'net_end',net:'ending',front:60,big:1.2,world:W,bend:(x,y,z)=>[-y,x+40,z-.12*y],eye:[[.59,0,.80],[0,1,0]]};
+ W.at=[at[0]+o.x,at[1]+o.y,at[2]+o.z];W.q=Q.multiply(turn).toArray();return{TRIP,name:'net_end',net:'ending',front:60,big:1.2,world:W,bend:(x,y,z)=>[-y,x+40,z-.12*y],grow:450,eye:[[.59,0,.80],[0,1,0]],
+ bands:[{x:[-C,0],y:[-270,320],col:'#79dfb6',a:.30,say:'gap'},{x:[-C-260,-C],y:[-270,320],col:'#ffd27a',a:0,say:'nerve'},{x:[0,240],y:[-270,320],col:'#ff9b7a',a:0,say:'muscle'}]};
 };
 SETS.net_end.world={unit:1e-9,at:MU.gapAt(),q:MU.gapQ,lw:[-5.88,-6.0,-7.45,-7.6]};
 SETS.net_end.prep=ms=>SETS.mu_gap.prep(ms);

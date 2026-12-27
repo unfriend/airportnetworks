@@ -22,7 +22,11 @@ TAGS.make = function (K, set) {
   }
   const under = (x0, y0, x1, y1, more) => { for (let i = 0; i < 4 * boards; i += 4) if (x1 > RECT[i] - more && x0 < RECT[i + 2] + more && y1 > RECT[i + 1] - more && y0 < RECT[i + 3] + more) return true; return false; };
   // (for the names of the body's network too, sets/net_body.js: is there one of a headset's boards in this box, as the seat sees it?)
-  TAGS.board = (x0, y0, x1, y1) => TRIP.view.xr && under(x0, y0, x1, y1, .008); TAGS.look = () => { if (!TRIP.view.xr) return; set.group.updateWorldMatrix(true, false); _m.copy(set.group.matrixWorld).invert(); boardsNow(true); };
+  TAGS.board = (x0, y0, x1, y1) => TRIP.view.xr && under(x0, y0, x1, y1, .008); TAGS.look = page => { const xr = TRIP.view.xr; if (!xr && !page) return; set.group.updateWorldMatrix(true, false); _m.copy(set.group.matrixWorld).invert(); boardsNow(xr); };
+  // (and after TAGS.look(true), on a page too: is a box at that depth clear of every board, and on a page inside the picture?)
+  TAGS.clear = (x0, y0, x1, y1, z) => { const xr = TRIP.view.xr; flat(_p.set(x0, y0, z), xr); const a = _p.x, b = _p.y; flat(_p.set(x1, y1, z), xr); return !under(Math.min(a, _p.x), Math.min(b, _p.y), Math.max(a, _p.x), Math.max(b, _p.y), .008) && (xr ? Math.max(Math.abs(b), Math.abs(_p.y)) < .62 : Math.max(Math.abs(a), Math.abs(_p.x)) < .985 && Math.max(Math.abs(b), Math.abs(_p.y)) < .97); };
+  // (the same for a name of NETKIT.names: `letters` letters, on one side (1, -1, 2 over, -2 under) of a ball of radius r at a place of obj's own frame)
+  TAGS.free = (obj, x, y, z, r, side, letters, high) => { const k = obj.matrixWorld.getMaxScaleOnAxis() * _m.getMaxScaleOnAxis(); _v.set(x, y, z).applyMatrix4(obj.matrixWorld).applyMatrix4(_m); const h = high * Math.max(.35, Math.min(1.2, (NETKIT.seat() - _v.z) / 3.6)), w = .47 * letters * h, X = _v.x, Y = _v.y, Z = _v.z, R = r * k + .2 * h, l = side === 1 ? X + R : side === -1 ? X - R - w : X - w / 2, y0 = Math.abs(side) === 2 ? Y + Math.sign(side) * (R + .22 * h) : Y; return TAGS.clear(l, y0 - .36 * h, l + w, y0 + .36 * h, Z); };
   // where a name stands on that side of its point, and whether its words are clear of the boards there
   function place(q, c, side, xr, to) {
     const zt = Math.max(c[2], -.7), away = NETKIT.seat() - zt, f = away / Math.max(.3, NETKIT.seat() - c[2]); to[0] = c[0] * f + side * .20; to[1] = c[1] * f + (q[4] === undefined ? .14 : q[4]); to[2] = zt; const h = say.uName.x * Math.max(.35, Math.min(1.2, away / 3.6)), long = side * (.4 + .50 * T('tag.' + q[2]).length) * h;
