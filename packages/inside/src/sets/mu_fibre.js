@@ -1,11 +1,12 @@
 // A few fibres of the arm's muscle, close up (lw -3.3 to -5.3): each some fifty thousandths of a millimetre thick, its bands coming through its skin, its nuclei flat under it, capillaries in the furrows between them, a felt of
 // fine strands over all; into the foremost a window is torn, and in it lies its inside (mu_cell.js). One mesh (models/mu_cut.py, the same fibres as in the cut). Its frame: thousandths of a millimetre from the fall's end on
 // the fibre's skin, x along the fibre, z out of it. (Every number: notes/mu_fibre.md)
+FLESH.FINE = x => Math.max(8, .5 * Math.abs(x));     // (how long an edge of the fibre with the window may be, by how far along it from the fall it lies)
 SETS.mu_fibre = function (K) {
   const { THREE } = K, set = K.newSet('mu_fibre'), fx = FX.of(set), L = TRIP.level(set, SETS.mu_fibre.world), file = FLESH.file('mu_fibre'), val = v => ({ value: v }), sm = FLESH.smooth;
   set.mood = MU.mood; const uPull = val(new THREE.Vector4(1, 1, 0, 0)), uPress = val(new THREE.Vector4(1, 1, 4.0, 7.0));
   // (two meshes: the fibre with the window, whose torn edge is cut in the pixel, and all else, of which no pixel is left out: so what it hides costs nothing)
-  const make = (name, hero) => { const G = file.geo(name), m = FX.solid(set, { geo: G, uv: true, soft: hero || undefined, rough: .38, coat: .60, wrap: .16, thin: .5, uniforms: { uPull, uPress, uTile: val(FLESH.tile()), uFur: val(FLESH.fur()) }, head: `#ifdef attribute
+  const make = (name, hero) => { const G = hero ? FLESH.finer(file.geo(name), FLESH.FINE) : file.geo(name), m = FX.solid(set, { geo: G, uv: true, soft: hero || undefined, rough: .38, coat: .60, wrap: .16, thin: .5, uniforms: { uPull, uPress, uTile: val(FLESH.tile()), uFur: val(FLESH.fur()) }, head: `#ifdef attribute
 attribute vec4 aKind;
 #endif
 ${FLESH.LOW}uniform vec4 uPull; varying vec4 vKn; varying vec3 vRest; flat varying vec3 vAx;
@@ -22,11 +23,12 @@ if (kd > 6.5 && kd < 8.5) {
   m.col = mix(vec3(0.300, 0.075, 0.060), vec3(0.440, 0.190, 0.150), smoothstep(0.60, 1.0, lat)) * (0.8 + 0.4 * t2.a); m.col = mix(m.col, vec3(0.360, 0.018, 0.017) * (0.62 + 0.45 * min(R9, 1.0)), on9 * 0.94); m.col = mix(m.col, vec3(0.260, 0.120, 0.200), 0.75 * smoothstep(0.35, 0.8, more)); m.n = normalize(N + 0.25 * vec3(t2.a - 0.5, t2.b - 0.5, 0.0) + vAx * (0.22 * u9 * on9)); m.rough = 0.30;
 } else { vec4 t2 = texture2D(uTile, vec2(q.y * 9.0 + chance, vRest.z * 0.5 + vRest.y * 0.3)); m.col = mix(vec3(0.440, 0.230, 0.180), vec3(0.660, 0.470, 0.370), 0.6 * chance + 0.4 * t2.b); m.n = normalize(N + 0.6 * T * (t2.b - 0.5)); m.rough = 0.50; m.coat *= 0.5; }
 if (kd > 6.5 && kd < 8.5) { float e9 = smoothstep(0.25, 0.95, dot(N, V)); m.coat *= 0.42 * e9 * e9; m.rough = mix(0.98, max(m.rough, 0.46), e9); }     // (as in the cut: no white edges)
-m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.12, 0.65, m.open);
+m.n = normalize(m.n + Ng); if (kd > 6.5) m.sun = mix(m.sun, 0.72, 0.88);     // (the shadow is worked out at the corners, and a fibre's triangles are long: at full strength it lay on them in sharp dark patches)
+m.coat *= smoothstep(0.12, 0.65, m.open); m.col *= mix(1.0, ${hero ? '1.18' : 'kd > 6.5 ? 0.50 : 0.72'}, uPull.z);     // (the one we go into has the light)
 ` }), e = new THREE.Mesh(G, m); e.frustumCulled = false; if (hero) e.renderOrder = -1; L.g.add(e); };
   make('hero', true); make('fibres', false);
-  set.update = (S, t) => { if (!L.put(S)) return; set.mood = FLESH.air(MU.mood); const b = MU.beat(t, L.lw); uPull.value.set(b[0], b[1], 0, t * .7); fx.gain(1.30, 1.10, .7).fog(4.2, .30); };
+  set.update = (S, t) => { if (!L.put(S)) return; set.mood = FLESH.air(MU.mood); const b = MU.beat(t, L.lw); uPull.value.set(b[0], b[1], sm((-3.22 - L.lw) / .3), t * .7); fx.gain(1.30, 1.10, .7).fog(4.2, .30); };
   return set;
 };
 SETS.mu_fibre.world = { unit: 1e-6, at: MU.fall.map(x => x * 1e-3), q: MU.q, lw: [-3.2, -3.35, -5.2, -5.35] };
-SETS.mu_fibre.prep = ms => FLESH.file('mu_fibre').prep() && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8);
+SETS.mu_fibre.prep = ms => FLESH.file('mu_fibre').prep() && !!FLESH.finer(FLESH.file('mu_fibre').geo('hero'), FLESH.FINE, ms || 8) && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8);

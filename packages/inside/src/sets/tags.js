@@ -8,11 +8,11 @@
 // (what lies far behind has its name nearer than itself, in the same line of sight, so that all names are as large to the eye; its dot stays on the thing)
 const TAGS = { want: '', lw: 0, at: [], near(r) { for (const c of TAGS.at) { const x = c[0] - r.origin.x, y = c[1] - r.origin.y, z = c[2] - r.origin.z, d = Math.hypot(x, y, z); if (d > .1 && (x * r.direction.x + y * r.direction.y + z * r.direction.z) / d > .985) return true; } return false; } };
 TAGS.make = function (K, set) {
-  const { THREE } = K, MOST = 3, U = NETKIT.uni(), say = NETKIT.names(set, 4, U, { cols: 2, order: 52, lines: 2 * MOST, ground: true }), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), WHITE = [1, 1, 1]; set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 }; U.uNet.value.set(1, 1, 1, 0);
+  const { THREE } = K, MOST = 4, U = NETKIT.uni(), say = NETKIT.names(set, 4, U, { cols: 2, order: 52, lines: 2 * MOST, ground: true }), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), WHITE = [1, 1, 1]; set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 }; U.uNet.value.set(1, 1, 1, 0);
   let key = '', L = [], on = 0, size = 0;
   // No name lies on one of our own boards (the panel, its foot, the scale; on a page the card, the scale and the two bars of buttons): its words stand on the other side of their point then, and where there is no room either, or the point itself lies behind a board, it waits.
   // Seen from the seat, never from a head that moves, and looked at five times a second. SIDE: where each name stands now, SEEN: how much of it is there
-  const RECT = new Float64Array(16), SIDE = [1, 1, 1], WANT = [1, 1, 1], SEEN = [0, 0, 0], _to = [0, 0, 0]; let boards = 0, looked = 0;
+  const RECT = new Float64Array(16), SIDE = [1, 1, 1, 1], WANT = [1, 1, 1, 1], SEEN = [0, 0, 0, 0], _to = [0, 0, 0]; let boards = 0, looked = 0;
   TAGS.now = { RECT, SIDE, WANT, SEEN, get boards() { return boards; } };   // (for the checks)
   const flat = (v, xr) => { if (!xr) { v.applyMatrix4(set.group.matrixWorld).project(GL.camera); return v; } const d = Math.max(.05, NETKIT.seat() - v.z); return v.set(v.x / d, v.y / d, 0); };
   const board = (x0, y0, x1, y1) => { if (boards < 4) RECT.set([x0, y0, x1, y1], 4 * boards++); };
