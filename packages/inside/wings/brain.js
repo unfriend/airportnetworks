@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/brain.mjs: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'brain', make: (function* (O) {
 'use strict';
-const { FX, GL, HOST, KEY, NETKIT, T, TEXT, THREE, VIEW, inSlices, inTurn, late, late8, netSmallSet } = O;
+const { FITS, FX, GL, HOST, KEY, NETKIT, T, TEXT, THREE, VIEW, inSlices, inTurn, late, late8, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('inside', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -230,7 +230,7 @@ yield;const BR=(()=>{
  F.mesh=n=>{const m=F.head.meshes[n],A=(T,o)=>new T(F.b,F.at+o,m.n*4),ix=new Uint32Array(m.i),b=new Uint8Array(F.b,F.at+m.ix,m.ib);for(let i=0,p=0,h=0;i<m.i;i++){let v=b[p++],c=v&127,s=7;while(v>127){v=b[p++];c|=(v&127)<<s;s+=7;}const x=h-(c&1?-(c+1)/2:c/2);ix[i]=x;if(x>=h)h=x+1;}return{n:m.n,s:m.s,c:m.c,p:A(Int16Array,m.p),nr:A(Int8Array,m.nr),col:A(Uint8Array,m.co),lit:A(Uint8Array,m.l),ix};};
  return F;
  }
- const LEAN={w:[-0.02799,-0.00182,-0.06655,0.99739],m:[0.03488,0.02858,-0.01691,0.99884]},back=[-q[0],0,0,q[3]],a=[0,0,0,1],times=(g,b)=>{const x=g.x,y=g.y,z=g.z,w=g.w;g.set(w*b[0]+x*b[3]+y*b[2]-z*b[1],w*b[1]-x*b[2]+y*b[3]+z*b[0],w*b[2]+x*b[1]-y*b[0]+z*b[3],w*b[3]-x*b[0]-y*b[1]-z*b[2]);};
+ const C105=Math.cos(105*D),S105=Math.sin(105*D),LEAN=Object.fromEntries(['w','m'].map(k=>{const l=FITS[k].lean;return[k,[l[0]*C105-l[2]*S105,l[1],l[0]*S105+l[2]*C105,l[3]]];})),back=[-q[0],0,0,q[3]],a=[0,0,0,1],times=(g,b)=>{const x=g.x,y=g.y,z=g.z,w=g.w;g.set(w*b[0]+x*b[3]+y*b[2]-z*b[1],w*b[1]-x*b[2]+y*b[3]+z*b[0],w*b[2]+x*b[1]-y*b[0]+z*b[3],w*b[3]-x*b[0]-y*b[1]-z*b[2]);};
  function lean(L,who){let e=Math.max(0,Math.min(1,(-1.15-L.lw)/.95));e=e*e*(3-2*e);if(e>=1)return;const l=LEAN[who==='m'?'m':'w'],h=Math.acos(l[3]),n=Math.sin(h),k=Math.sin(h*(1-e))/n,g=L.g.quaternion;a[0]=l[0]*k;a[1]=l[1]*k;a[2]=l[2]*k;a[3]=Math.cos(h*(1-e));times(g,back);times(g,a);times(g,q);}
  return{UM,q,of,T,hi,cel,lean};
 })();

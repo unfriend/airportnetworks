@@ -7,7 +7,7 @@
 SETS.organs = function (K) {
   const { THREE } = K, set = K.newSet('organs'), L = TRIP.level(set, SETS.organs.world), D = MODELS.meta('organs'), f = FX.of(set).gain(1, 1, .32, 1).fog(9, .05), NK = D.keys.length, HEART = D.keys.indexOf('heart');
   const flat = a => a.map(p => new THREE.Vector4(p.tile[0], p.tile[1], 0, 0)), v3 = k => D.paint.map(p => new THREE.Vector3(...p[k]));
-  const RELIEF = [.22, .20, .28, .50, .42, .24, .30, .50], WET = [.52, 1.0, 1.4, 1.0, 1.1, 1.3, .4, 1.2], RED = [[.30, .03, .02], [.45, .10, .11], [.42, .035, .03], [.50, .06, .03], [.35, .04, .03], [.42, .04, .035], [.5, .3, .2], [.45, .07, .05]], VEIN = [0, .35, .72, .55, 0, .62, 0, 0], GRAIN = [.55, .60, .66, .72, .62, .68, .3, .66];   // (how far the shine follows the fine relief: it breaks up into specks, as on a wet capsule)
+  const RELIEF = [.22, .20, .28, .50, .42, .24, .30, .50], WET = [.52, 1.0, 1.4, 1.5, 1.1, 1.3, .4, 1.2], RED = [[.30, .03, .02], [.45, .10, .11], [.42, .035, .03], [.50, .06, .03], [.35, .04, .03], [.42, .04, .035], [.5, .3, .2], [.45, .07, .05]], VEIN = [0, .35, .72, .55, 0, .62, 0, 0], GRAIN = [.55, .60, .66, .72, .62, .68, .3, .66];   // (how far the shine follows the fine relief: it breaks up into specks, as on a wet capsule)
   const SK = { uSkin: { value: skins() }, uTile: { value: flat(D.paint) }, uPale: { value: v3('pale') }, uDark: { value: v3('dark') }, uRelief: { value: RELIEF.map((r, i) => new THREE.Vector4(r, WET[i], VEIN[i], GRAIN[i])) }, uRed: { value: RED.map(c => new THREE.Vector3(...c)) } };
   // eight skins of organs, one over the other in one picture: each its red, green, blue and beside it its vessels
   function skins() {
@@ -91,24 +91,28 @@ varying vec3 vQ; varying float vLone, vGl; flat varying float vCalm; flat varyin
     }
     WINGS.send('organs_glass', set.group); return clear;
   }
-  // the organs that come forward whole, with their ends (between their neighbours they are pressed flat or open at the back), read when one goes up to one of them; and a faint outline that stays where the organ belongs
+  // the organs that come forward whole, with their ends (between their neighbours they are pressed flat or open at the back), read when one goes up to one of them. The place it left is one quiet dark hollow: its own inside wall, the same corners
+  // with a list of its own, turned round (so no program of its own), a little before the bed behind it; in glass a faint outline instead
   const ghost = new THREE.Vector4(0, .35, 1, .5), deepest = { value: -9000 }, inGlass = { value: 0 };
   function wholes(F) {
     const name = F.k === 'w' ? 'organs_whole_w' : 'organs_whole_m'; if (F.whole) return WINGS.sent(name) ? F.whole : null; if (!lateFile(name)) return null; F.whole = MODELS.meta(name).at;
     const geo = MODELS.geo(name, 'close'), U = Object.assign({}, SK, F.U, { uLift: F.lift[2], uMany: { value: MODELS.meta(name).many } }), m = F.near = new THREE.Mesh(geo, skin(geo, F.share, U, inGlass)); m.name = 'organ ' + F.k; m.frustumCulled = m.visible = false;
     const like = new THREE.BufferGeometry(); for (const q in geo.attributes) like.setAttribute(q, geo.attributes[q]); like.setIndex(new THREE.BufferAttribute(MODELS.arr(name, 'close_1'), 1)); like.userData = geo.userData; like.boundingSphere = geo.boundingSphere; m.userData.forms = [geo, like];   // (as finely as it is, and fewer triangles over the same corners)
     const o = F.ghost = new THREE.Mesh(like, lines(like, F.share, { uLine: deepest }, ghost, { col: '#e8d9cc', edge: .30, emi: [.62, .50, .42] })); o.renderOrder = 28; o.name = 'place of the organ ' + F.k; o.frustumCulled = o.visible = false;
-    const both = new THREE.Group(); both.add(m, o); F.inn.add(both); WINGS.send(name, both); return null;
+    const turned = new THREE.BufferGeometry(); for (const q in geo.attributes) turned.setAttribute(q, geo.attributes[q]); turned.setIndex(new THREE.BufferAttribute(MODELS.arr(name, 'hole_1'), 1)); turned.userData = geo.userData; turned.boundingSphere = geo.boundingSphere;
+    const h = F.hole = new THREE.Mesh(turned, skin(turned, F.share, Object.assign({}, U, { uLift: { value: D.keys.map(() => new THREE.Vector4(0, 0, 8, .01)) }, uCalm: { value: D.keys.map(() => 1.1) } }), 0)); h.name = 'hollow of the organ ' + F.k; h.frustumCulled = h.visible = false;
+    const both = new THREE.Group(); both.add(m, o, h); F.inn.add(both); WINGS.send(name, both); return null;
   }
   // how an organ comes forward: up where it would hang below the opening, what lies deep in the pelvis well up before the bowel, the lungs down before it (else their windpipe lies over the throat). src/build.mjs (SEEN) keeps the same numbers for where one looks
   const RISE = { lungs: -45 }, UP = { uterus: 45, bladder: 45, prostate: 45 }, CLEAR = 118, S01 = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   // (its way there, l from 0 to 1: first up or down till all of it stands before the opening, and only then out through it, so that nothing goes through the wall; CLEAR: how far before the body's middle its back stands then, mm)
   function comes(F, k, w, l, u) { const up = RISE[k] || Math.max(0, F.M.low + 16 + (UP[k] || 0) - w.lo[1]), dip = Math.min(0, F.M.top - 12 - w.hi[1] - up); u.set(0, up * S01(0, .35, l) + dip * S01(0, .35, l) * (1 - S01(.72, 1, l)), (CLEAR - w.lo[2]) * S01(.18, 1, l), 1); }
   // how far one has come to an organ, by the width of the view: none at 50 cm, all at 26 cm. WITH: what belongs to an organ stays half awake with it
-  const arrive = lw => { const x = Math.min(1, Math.max(0, (-.30 - lw) / .28)); return x * x * (3 - 2 * x); }, WITH = { heart: { vessels: .45, veins: .45 }, liver: { gall: .7 }, stomach: { gullet: .4 }, lungs: { airway: .3 }, uterus: { ovaries: .001 }, gut: { fat: .8 }, colon: { fat: .5 } };
+  const arrive = lw => { const x = Math.min(1, Math.max(0, (-.30 - lw) / .28)); return x * x * (3 - 2 * x); }, WITH = { heart: { vessels: .45, veins: .45 }, liver: { gall: .7 }, stomach: { gullet: .4 }, lungs: { airway: .3 }, uterus: { ovaries: .001 }, gut: { fat: .8 }, colon: { fat: .8 } };
   // how much of the lamp the organ one came for gets besides (the heart, red as it is, needs little; the liver, the deepest of all, the most)
   const LIFTED = { heart: .15, liver: .5, spleen: .6, kidneys: .3, lungs: .7, stomach: .4, uterus: .8 };
   const W_OUT = new Set(['lungs', 'stomach', 'spleen', 'pancreas', 'kidneys', 'gut', 'colon', 'bladder', 'uterus', 'prostate']);   // (the organs that come forward: data/organs_whole_<body>.bin)
+  const W_FULL = new Set(['gut', 'lungs']);   // (never the coarser ones: a coil of tubes and thin lobes fall to splinters by them)
   // the beat, 70 a minute: the atria first, then the chambers, a third of the time
   const pulse = t => { const q = (t * 70 / 60) % 1, up = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; return [up(.16, .40, q) * (1 - up(.46, .72, q)), up(.0, .12, q) * (1 - up(.16, .34, q))]; };
   return Object.assign(set, {
@@ -118,19 +122,19 @@ varying vec3 vQ; varying float vLone, vGl; flat varying float vCalm; flat varyin
       if (!L.put(S)) return; thin.value = Math.min(2.2, .38 * Math.pow(10, TRIP.view.lw)); const pick = Math.round(S.org_pick || 0) - 1, lift = S.org_lift || 0, [sq, at] = pulse(t);
       for (const F of figs) {
         const open = S[F.k + '_open'] || 0, glass = S[F.k + '_glass'] || 0, r = ROOT[F.k]; F.g.visible = r.on > 0 && (open > .001 || glass > .001); if (!F.g.visible) continue;
-        figureAt(F.k, F.g); F.share.value = r.on; r.top = r.top || FITS[F.k].tall; if (glass > .001 || WINGS.view.early) glassy(); F.line.value = 1000 * (glass > .001 ? -1 : 9);   /* (glass stands there whole; the clay before it clears evenly, sets/shell.js) */ if (F.clear) F.clear.forEach((m, i) => { const n = glass > .001 && WINGS.sent('organs_glass') ? glass > .999 ? Infinity : down(F.bands[i], F.line.value) : 0; m.visible = n > 0; m.geometry.setDrawRange(0, n); }); F.U.uState.value.set(open, glass, pick, 0); F.beat.value.set(sq, at, 0, 0);
+        figureAt(F.k, F.g); F.share.value = r.on; r.top = r.top || FITS[F.k].tall; if (glass > .001) glassy(); F.line.value = 1000 * (glass > .001 ? -1 : 9);   /* (glass stands there whole; the clay before it clears evenly, sets/shell.js) */ if (F.clear) F.clear.forEach((m, i) => { const n = glass > .001 && WINGS.sent('organs_glass') ? glass > .999 ? Infinity : down(F.bands[i], F.line.value) : 0; m.visible = n > 0; m.geometry.setDrawRange(0, n); }); F.U.uState.value.set(open, glass, pick, 0); F.beat.value.set(sq, at, 0, 0);
         const V = TRIP.view, W = F.M.where, P = pick >= 0 && lift > 0 && (!V.who || V.who === F.k) && W[D.keys[pick]];   // (the other figure's organs stay where they are)
 
         // the organ one comes for keeps its colour, the others go quiet while one arrives; off the heart the lungs' edges are drawn aside
-        const own = V.who === F.k ? D.keys.indexOf(V.organ) : -1, near = own < 0 ? 0 : arrive(V.lw), calm = F.U.uCalm.value; for (let i = 0; i < NK; i++) calm[i] = near * (i === own ? -(LIFTED[V.organ] || .6) : (WITH[V.organ] || {})[D.keys[i]] || 1);
+        const own = V.who === F.k ? D.keys.indexOf(V.organ) : -1, near = own < 0 ? 0 : arrive(V.lw), calm = F.U.uCalm.value; for (let i = 0; i < NK; i++) calm[i] = near * (i === own ? -(LIFTED[V.organ] || .6) : (WITH[V.organ] || {})[D.keys[i]] || (D.keys[i] === 'fat' ? .62 : 1));   // (fat keeps some of its yellow: gone grey it is a beige sheet)
         F.U.uAside.value.set(W.heart.mid[0], W.heart.mid[1], own === HEART ? 34 * near : 0, 1 / (78 * 78));
         const one = P && (wholes(F) || {})[D.keys[pick]], out = one && lift > .02 ? one : null, all = fines(); if (all && open > .99) wholes(F);   // (read ahead, once a figure stands open)
         D.keys.forEach((k, i) => {
           const u = F.lift[0].value[i], q = W[k]; u.set(0, 0, 0, 0);
-          if (P && q && lift) { if (i === pick) { if (out) comes(F, k, out, lift, u); else u.set(0, 0, 80 + .5 * P.size[2], 1).multiplyScalar(lift); } else if (k !== 'fat' && k !== 'colon' && k !== 'diaphragm' && k !== 'vessels' && k !== 'veins') { const dx = q.mid[0] - P.mid[0], dy = q.mid[1] - P.mid[1], l = Math.hypot(dx, dy) || 1, a = lift * 14 * Math.exp(-l / 110); u.set(dx / l * a, dy / l * a, 0, 0); } }
+          if (P && q && lift) { if (i === pick) { if (out) comes(F, k, out, lift, u); else u.set(0, 0, 80 + .5 * P.size[2], 1).multiplyScalar(lift); } else if (!out && k !== 'fat' && k !== 'colon' && k !== 'diaphragm' && k !== 'vessels' && k !== 'veins') { const dx = q.mid[0] - P.mid[0], dy = q.mid[1] - P.mid[1], l = Math.hypot(dx, dy) || 1, a = lift * 14 * Math.exp(-l / 110); u.set(dx / l * a, dy / l * a, 0, 0); } }
           F.lift[1].value[i].copy(u); F.lift[2].value[i].copy(u); if (out && i === pick) u.w = F.lift[1].value[i].w = -1;
         });
-        if (F.near) { F.near.visible = F.ghost.visible = !!out; if (out) { const few = V.lw > -.9, m = F.near; m.geometry = m.userData.forms[few ? 1 : 0]; m.userData.forms[0].setDrawRange(out.at[0], out.at[1]); m.userData.forms[1].setDrawRange(out.few[0], out.few[1]); inGlass.value = glass > .5 ? 1 : 0; ghost.x = lift * (glass > .5 ? .3 : .55); } }
+        if (F.near) { F.near.visible = !!out; F.ghost.visible = !!out && glass > .5; F.hole.visible = !!out && glass <= .5; if (out) { const few = V.lw > -.9 && !W_FULL.has(D.keys[pick]), m = F.near; m.geometry = m.userData.forms[few ? 1 : 0]; m.userData.forms[0].setDrawRange(out.at[0], out.at[1]); m.userData.forms[1].setDrawRange(out.few[0], out.few[1]); F.hole.geometry.setDrawRange(out.hole[0], out.hole[1]); inGlass.value = glass > .5 ? 1 : 0; ghost.x = lift * .3; } }
         // which form: from afar and with nothing moved the far front does (all else lies behind the wall); near by the fine front; turning to glass the whole of it; with an organ out the coarser one, as far as it shows then: what stands behind is quiet and dark
         const inside = V.organ && V.who === F.k && !W_OUT.has(V.organ) && V.lw < (F.fine ? -.22 : -.28), still = glass < .01 && !P; F.fine = inside; const seen = open > .001 && glass < .999 && F.line.value > F.M.low - 30, far = !all || (still && !inside);
         F.far.body.visible = seen && far; F.far.heart.visible = far;

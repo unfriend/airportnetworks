@@ -12,7 +12,7 @@ from kit import *
 import pickle
 QUICK = '--quick' in sys.argv; ARM = '--arm' in sys.argv; NAME = 'mu_cell' if ARM else 'ht_cell'; pick = lambda heart, arm: arm if ARM else heart
 MLINE = -20.; FALL = np.array([MLINE - .28, -2.9, 5.6], F)      # where the fall ends (sets/flesh.js, HT.fall): the top of a rod
-WIN = pick((-20.5, -2.25, 27.0, 7.9, .11), (-21.0, -2.6, 19.0, 6.6, .05))       # the window in the skin: middle x, y, half axes, how it slants (HT.open)
+WIN = pick((-20.5, -2.25, 27.0, 7.9, .11), (-21.0, -2.6, 27.0, 11.0, .05))       # the window in the skin: middle x, y, half axes, how it slants (HT.open)
 NUC = np.array(pick([2.2, .1, 3.6], [-6.5, .6, 5.55]), F); NR = np.array(pick([6.4, 2.7, 2.9], [6.2, 2.1, 1.05]), F)
 GAP = pick(.13, .075); SAR = pick(2.0, 2.6); DISC = pick(-40., -4000.); THIN = pick(1.0, 1.25); REST = pick(2200., 2600.)     # (THIN: a thin thread, um; REST: a sarcomere at rest, nm)
 ZPH = pick(1., MLINE + 1.3)     # (where an even Z line stands)
@@ -25,7 +25,7 @@ Y0, Y1, Z0, Z1 = -12.5, 12.5, -3.5, 11.
 P = []
 for j in range(int((Z1 - Z0) / 1.62) + 2):
     for i in range(int((Y1 - Y0) / 1.88) + 2): P.append((Y0 + (i + .5 * (j % 2)) * 1.88, Z0 + j * 1.62))
-if ARM: Y0, Y1, Z0, Z1 = -12., 7., .5, 9.; P = [(Y0 + (i + .5 * (j % 2)) * 1.22, Z0 + j * 1.06) for j in range(int((Z1 - Z0) / 1.06) + 2) for i in range(int((Y1 - Y0) / 1.22) + 2)]
+if ARM: Y0, Y1, Z0, Z1 = -16., 11., .5, 9.; P = [(Y0 + (i + .5 * (j % 2)) * 1.22, Z0 + j * 1.06) for j in range(int((Z1 - Z0) / 1.06) + 2) for i in range(int((Y1 - Y0) / 1.22) + 2)]
 P = np.array(P) + R.normal(0, pick(.30, .17), (len(P), 2)); NF = len(P)
 r_ = np.clip(R.lognormal(np.log(.80), .20, NF), .55, 1.15) * pick(1, .68)
 G2 = np.stack(np.meshgrid(np.arange(Y0 - 1, Y1 + 1, .12), np.arange(Z0 - 1, Z1 + 1, .12), indexing='ij'), -1).reshape(-1, 2)
@@ -119,6 +119,7 @@ for i in range(NC):
         if over < .30: NEXT[i] = [(a, b, None)]
         elif over < .85 and CH[i] < .17: NEXT[i] = [(a, b, z + RAD[i] * R.uniform(-.10, .30))]
 def seen_(i, a, b):     # nothing deep under the others, and nothing under the whole skin
+    if min(b, 14) - max(a, -54) < .3: return False     # (it lies beyond the ends of what is made)
     x = np.linspace(max(a, -54), min(b, 14), 12); y, z = at(i, x); f_ = floor(x, y); return bool(((z + RAD[i] > f_ - 2.3) & (tear(x, y) < .30)).any())
 NEXT = {i: [p for p in v if seen_(i, p[0], p[1])] for i, v in NEXT.items()}
 say('left standing', sum(len(v) for v in NEXT.values()))

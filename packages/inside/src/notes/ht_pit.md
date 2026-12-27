@@ -3,8 +3,11 @@
 Widths lw -1.5 to -3.3. The giver's wall opens in four flat sheets, one under the other: seen from a headset, a whirl of terraces. A bowl of 26 torn layers stood here next (straw round a button), then five rings whose layers turned with them (a
 target). Now it is an oblong window cut cleanly into the wall, along the cells' own way: steep on two sides, where one sees the cut ends of every layer, broad steps on the two others, and a floor as wide as the view when the floor becomes the net.
 
-- Three steps and the floor lie 0.50, 1.16, 1.86 and 2.58 mm under the skin; their bundles are 0.50, 0.36, 0.24 and 0.10 mm broad (drawn: real sheetlets are some four to six cells thick, about 0.1 mm; nearer the skin ours are broader so that
-  they can be seen from further off). The window's edge is 13.3 by 10.7 mm; the hole in the giver's skin is cut by the same outline (`HOLE` in sets/ht_pit.js), in place of its torn one.
+- Three steps and the floor lie 0.46, 1.02, 1.90 and 2.58 mm under the skin, a narrow one, a broad one and a narrow one, their edges rounded (even terraces read as a quarry); their bundles are 0.50, 0.36, 0.24 and 0.10 mm broad (drawn: real sheetlets are some four to six cells thick, about 0.1 mm; nearer the skin ours are broader so that
+  they can be seen from further off). The window's edge is about 14 by 12 mm and
+  uneven (`WAVES`: another unevenness for every depth, so that no two rims run alike); the hole in the giver's skin is cut by the same outline (`HOLE` in sets/ht_pit.js), in place of its torn one.
+- The flap: what was cut out, its thin skin, fat and first muscle in one piece, hangs on at the window's lower edge and is laid over downwards, its raw side to us.
+- The same twice: `pit`, and `afar` with a sixth of its triangles, drawn while the window is a small thing on the heart (farther than lw -1.95).
 - The turn: the muscle of each step runs another way: from the skin's own way there (the giver's focus: 101 degrees from the cells' at the bottom) by 84, 52 and 22 to 0. In a real wall it turns by about 120 degrees from the outer to the inner
   skin, over some 10 mm; ours does it in 2.6. The card says nothing of it. The window itself does not turn: that made the whirl.
 - Every place of the cut is worked out from one block of solid muscle (`bundles`): crowded columns that sway, join and part, their walls pale; a floor shows them from above, a bevel shows their cut ends. The finest threads are drawn in the pixel.
