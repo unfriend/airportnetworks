@@ -48,6 +48,41 @@ FLESH.tile = (() => {
   }
   return FLESH.beside('flesh/ht_cell tile', make);
 })();
+// the calcium store round a rod, one sarcomere of it (across: 1.5 um of the rod's round; after deep-etched and cut muscle in the electron microscope: Franzini-Armstrong; notes/ht_cell.md, notes/mu_cell.md). Tubes that run along the
+// rod and join; over its middle a collar, a sheet with round holes; towards the skin's own tubes (heart: one, on the Z line; arm: two, where the bands meet) sacs that lie against them. r, g how it leans (along, across), b where there is
+// something, a how open it lies. arm: true for the arm's
+FLESH.store = (() => {
+  const all = {};
+  function* make(arm) {
+    const N = 512, S = arm ? 2.6 : 2.0, H = 1.5, px = S / N, py = H / N, h = new Float32Array(N * N), d = new Uint8Array(4 * N * N); let seed = arm ? 77 : 31; const rnd = () => { seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 40503 | 0; return ((seed ^ seed >>> 13) >>> 0) / 4294967296; }, w = i => ((i % N) + N) % N;
+    const ball = (x, y, r, z = 0, flat = 1) => { const i0 = Math.ceil((x - r) / px), i1 = Math.floor((x + r) / px), j0 = Math.ceil((y - r) / py), j1 = Math.floor((y + r) / py); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const a = i * px - x, b = j * py - y, q = r * r - a * a - b * b; if (q > 0) { const k = w(j) * N + w(i), v = z + flat * Math.sqrt(q); if (v > h[k]) h[k] = v; } } };
+    const way = (P, r0, r1, wob = 0, z = 0) => { for (let n = 0; n + 1 < P.length; n++) { const [a, b] = P[n], [c, e] = P[n + 1], l = Math.hypot(c - a, e - b), m = Math.max(1, Math.ceil(l / (.3 * Math.min(r0, r1)))); for (let i = 0; i <= m; i++) { const s = i / m, u = (n + s) / (P.length - 1); ball(a + (c - a) * s, b + (e - b) * s, (r0 + (r1 - r0) * u) * (1 + wob * Math.sin(u * 23 + b * 40)), z); } } };
+    // (one tube along the rod: from x0 to x1, it wanders with its neighbours, not across them)
+    const lines = Math.round(H / (arm ? .100 : .125)), at = (n, x) => { const k = ((n % lines) + lines) % lines; return (n + .5 + .34 * Math.sin(x * 5.1 + k * 2.4) + .22 * Math.sin(x * 11.0 + k * 4.1) + .30 * (((k * 7919) % 13) / 13 - .5)) * H / lines; }, half = S / 2, tub = arm ? .021 : .026, cuff = arm ? .17 : .15, T = arm ? [half - .80, half + .80] : [0];
+    const run = (n, x0, x1, r) => { const P = [], m = Math.max(3, Math.ceil((x1 - x0) / .035)); for (let i = 0; i <= m; i++) { const x = x0 + (x1 - x0) * i / m; P.push([x, at(n, x)]); } way(P, r, r, .14); };
+    for (let n = 0; n < lines; n++) {
+      yield 0; const r = tub * (.85 + .35 * rnd());
+      if (arm) { run(n, T[0] + .09, half - cuff + .03, r); run(n, half + cuff - .03, T[1] - .09, r); run(n, -(S - T[1]) + .09, T[0] - .09, r * .95); }
+      else { if (rnd() < .86) run(n, .10, half - cuff + .03, r); if (rnd() < .86) run(n, half + cuff - .03, S - .10, r); if (rnd() < .35) run(n, -.12, .12, r); }
+      // (where it joins the next)
+      for (const [a, b] of arm ? [[T[0] + .12, half - cuff], [half + cuff, T[1] - .12], [-.42, .42]] : [[.14, half - cuff], [half + cuff, S - .14]]) for (let q = 0; q < (arm ? 1 : 2); q++) if (rnd() < .62) { const x = a + (b - a) * rnd(), e = x + (rnd() < .5 ? -1 : 1) * (.05 + .07 * rnd()), u = e - x, y0 = at(n, x), y1 = at(n + 1, e); way([[x - .3 * u, at(n, x - .3 * u)], [x + .12 * u, y0 + .16 * (y1 - y0)], [x + .5 * u, (y0 + y1) / 2], [x + .88 * u, y1 - .16 * (y1 - y0)], [e + .3 * u, at(n + 1, e + .3 * u)]], tub * .85, tub * .85); }
+    }
+    // the collar: a sheet, its two edges rolled, and holes in it (some 40 to 60 nm wide)
+    { const R = 5, C = Math.round(H / .088), hole = []; for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) hole.push([half + ((i + .5) / R - .5) * 2 * cuff + .016 * (rnd() - .5), (j + (i % 2) * .5 + .30 * (rnd() - .5)) * H / C, .017 + .014 * rnd()]);
+      const e0 = y => .020 * Math.sin(y / H * 6 * Math.PI) + .014 * Math.sin(y / H * 22 * Math.PI + 1);
+      for (let j = 0; j < N; j++) { if (j % 8 === 0) yield 0; const y = j * py, a = half - cuff + e0(y), b = half + cuff + e0(H - y); for (let i = Math.floor((half - cuff - .05) / px); i < (half + cuff + .05) / px; i++) { const x = i * px; let e = Math.min(x - a, b - x); if (e <= 0) continue; for (const q of hole) { let dy = Math.abs(y - q[1]); dy = Math.min(dy, H - dy); if (dy < .06) e = Math.min(e, Math.hypot(x - q[0], dy) - q[2]); } if (e > 0) { const s = Math.min(1, e / .016), v = .026 * Math.sqrt(s * (2 - s)), k = j * N + w(i); if (v > h[k]) h[k] = v; } } } }
+    // the skin's tubes, and the store's sacs against them
+    for (const t of T) {
+      yield 0; const rT = arm ? .026 : .062, off = rT + (arm ? .046 : .040), wig = y => .012 * Math.sin(y / H * 4 * Math.PI) + .008 * Math.sin(y / H * 14 * Math.PI + 2); for (let y = 0; y < H; y += .006) ball(t + wig(y), y, rT * (1 + .16 * Math.sin(y / H * 26 * Math.PI)), .012);
+      for (const e of [-1, 1]) { let y = rnd() * .1; const end = y + H; while (y < end - .05) { const l = Math.min((arm ? .20 : .26) * (.6 + .8 * rnd()), end - y), r = arm ? .046 : .040, on = arm ? rnd() < .96 : rnd() < .60; if (on) for (let s = r * .8; s < l - r * .8; s += .008) ball(t + e * off + wig(y + s), y + s, r * (.94 + .10 * Math.sin(s * 60)), .004); y += l + (arm ? .006 : .05 * rnd()); } }
+    }
+    const m = new Float32Array(N * N), f = new Float32Array(N * N); for (let k = 0; k < N * N; k++) m[k] = h[k] > 0 ? 1 : 0; const blur = (a, b, st, n) => { for (let j = 0; j < N; j++) { let s = 0; const q = (i) => (st === 1 ? j * N + w(i) : w(i) * N + j); for (let i = -n; i <= n; i++) s += a[q(i)]; for (let i = 0; i < N; i++) { b[q(i)] = s / (2 * n + 1); s += a[q(i + n + 1)] - a[q(i - n)]; } } };
+    blur(m, f, 1, 7); yield 0; blur(f, m, 2, 9); yield 0; const by = v => Math.max(0, Math.min(255, v));
+    for (let j = 0; j < N; j++) { if (j % 16 === 0) yield 0; for (let i = 0; i < N; i++) { const k = j * N + i, v = h[k], a = (h[j * N + w(i - 1)] - h[j * N + w(i + 1)]) / (2 * px), b = (h[w(j - 1) * N + i] - h[w(j + 1) * N + i]) / (2 * py); d[4 * k] = by(127.5 + 80 * a); d[4 * k + 1] = by(127.5 + 80 * b); d[4 * k + 2] = v > 0 ? by(255 * v / .010) : 0; d[4 * k + 3] = by(v > 0 ? 170 + 85 * Math.min(1, v / .045) : 255 * (1 - .95 * m[k])); } }
+    const tex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true; tex.name = 'calcium store ' + (arm ? 'arm' : 'heart'); return tex;
+  }
+  const get = arm => all[arm ? 1 : 0] || (all[arm ? 1 : 0] = FLESH.beside('flesh/calcium store ' + (arm ? 'arm' : 'heart'), () => make(arm))); return (arm, ms) => get(arm)(ms);
+})();
 // the bed of small round things every skin is set with, one tile that repeats (some 34 by 34 of them, large and small, crowded): r, g how it leans, b how high, a soft lumps. Read by FLESH.FUR, as fine as the picture
 FLESH.fur = (() => {
   let tex = null;

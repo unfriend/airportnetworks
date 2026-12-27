@@ -24,22 +24,31 @@ const FLESH = (() => {
     const one = `${t0.a}#ifdef attribute\nattribute vec4 aKind; uniform vec3 uPal[${most}]; uniform float uOne;\n${heads}\n#endif${t0.up}int pal = int(aKind.x + 0.5);${t0.on}vec3 bd = vec3(0.0); ` + T.map((t, i) => `${i ? 'else ' : ''}if (uOne < ${i}.5) { ${own(t.place)} }`).join(' ') + t0.mid + T.map((t, i) => [i, t.tail.slice(0, t.tail.length - e).trim()]).filter(x => x[1]).map(([i, s]) => ` if (uOne > ${(i - .5).toFixed(1)} && uOne < ${i}.5) { ${s} }`).join('') + '\n' + t0.tail.slice(t0.tail.length - e), f = cut(mats[0].fragmentShader), g = f ? f.a + f.b : mats[0].fragmentShader;
     mats.forEach((m, i) => { m.vertexShader = one; m.fragmentShader = g; for (const k in all) if (!m.uniforms[k]) m.uniforms[k] = all[k]; m.uniforms.uOne = { value: i }; const p = m.uniforms.uPal.value; while (p.length < most) p.push(p[0].clone()); m.needsUpdate = true; }); return mats.length;
   }
-  function motor(K, set, name, mood, turns = t => t * .16) {
-    // (of the giver's scene only the motor we watch, the thin thread it pulls and the thick one it stands on: all the others are FLESH.rods's, before, round and behind it. So it is always its closest look, and light)
+  // our motor's one pull, again and again: it swings, holds on, lets go; then the muscle eases, the thread slides back to where it was, and the motor takes hold of the same bead again. x: 0 to 1 of a turn, 0: it begins to swing. Gives the
+  // giver's own turn (1 to 2: the middle one of its three, straight before us): .25 to .55 the swing and the hold, to .66 it lets go, to 1 it reaches back. slide(x): how far the thread has come, nm (the giver's swing: 8.4)
+  const pull = x => { x -= Math.floor(x); const p = x < .10 ? .25 + .27 * x / .10 : x < .54 ? .52 + .03 * (x - .10) / .44 : x < .88 ? .55 + .45 * (x - .54) / .34 : (x - .88) / .12 * .25; return 1 + Math.min(p, .9999); }, PULL = 8.4;
+  const spring = x => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-5.2 * x) * (Math.cos(6.2 * x) + .55 * Math.sin(6.2 * x)) * (1 - smooth(3 * x - 2))), slide = n => { const p = n - Math.floor(n); return PULL * spring((p - .25) / .3) * (1 - smooth((p - .68) / .26)); };
+  function motor(K, set, name, mood, turns) {
+    // (of the giver's scene only the motor we watch and the thin thread it pulls: all the others, and the thick thread it stands on, are FLESH.rods's, before, round and behind it. So it is always its closest look, and light)
     const { THREE } = K, was = set.update, kids = [...set.group.children], root = kids[0]; set.key = name; set.params = { trip_at: 0 }; set.labels = []; set.controls = []; set.anchors = { origin: [0, 0, 0] }; set.explore = () => ({}); set.cam = { default: [0, 0, 3.6, 0, 0, 0] }; set.mood = mood; delete set.stop;
     const L = TRIP.level(set, SETS[name].world), wrap = new THREE.Group(), inner = new THREE.Matrix4(), v = new THREE.Vector3(), S0 = { head_a: 1, head_turns: .1, head_all: 0, head_far: 0, head_mark: 0, head_near: 0, head_round: 0 }, hide = [], pts = new Set(), U = {}; L.g.add(wrap); for (const k of kids) wrap.add(k);
     // (its things in the order it makes them, known by what they carry: iQ0 the other heads; iN0 the necks, the first is ours; iR2 its own rods; the threads of the others share one shape of 14)
-    let necks = 0, back = 0; root.traverse(m => {
+    let necks = 0, hero = null; root.traverse(m => {
       const u = m.material && m.material.uniforms, g = m.geometry && m.geometry.attributes; if (!u) return; for (const k of ['uHaze', 'uSpot', 'uSpotR', 'uGlowH', 'uTone', 'uHero']) if (u[k]) U[k] = u[k]; if (u.uPt) pts.add(u.uPt);
-      if (m.isPoints || u.uLt || (u.uLine && !g.iB) || g.iQ0 || g.iR2 || g.iS2 || (g.iA && g.aKind) || (g.iN0 && necks++)) hide.push(m); if (m.at && m.max && !g.iN0 && !(g.iB2 && back++ < 2)) hide.push(m);
+      if (m.isPoints || u.uLt || (u.uLine && !g.iB) || g.iQ0 || g.iR2 || g.iS2 || (g.iA && g.aKind) || (g.iN0 && necks++)) hide.push(m); if (m.at && m.max && !g.iN0) hide.push(m); if (u.uHero && u.uBone && !g.iN0) hero = m;
       if (u.uPal) for (const c of u.uPal.value) if (c.x > 2.6 * c.z && c.y > .45 * c.x && c.x > c.y * 1.2) c.set(...FX.lin('#6b4a36').map(x => 2 * x));
-      if (g.iB2 && u.uPal) u.uPal.value.forEach((c, i) => c.set(...FX.lin(['#7a352b', '#74352a', '#6c2f25'][i % 3]).map(x => 3.4 * x)));     // (the thick thread our motor stands on, whose light the giver keeps low)
+      // (the thin thread in the colour thin threads have in every picture before; the two cords round it, whose place on the thread decides whether a motor may take hold, pale gold)
+      if (u.uFil && u.uPal) { const two = u.uPal.value.length < 3; u.uPal.value.forEach((c, i) => (two ? c.set(.60 * (i ? .90 : 1.08), .86 * (i ? .90 : 1.08), 1.28 * (i ? .90 : 1.08)) : i < 2 ? c.set(1.20, .88, .40) : c.set(.62, .50, .66))); }
     });
     for (const m of hide) if (m.parent) m.parent.remove(m);     // (taken out, not only unseen: so no graphics program is made for them)
     { const P = []; root.traverse(m => { if (m.material && m.material.uniforms && m.material.uniforms.uPal && !P.includes(m)) P.push(m); }); oneText(P); }
+    // the motor as it stood before the pull, a pale shell of light: its own shape once more, held where it was as the swing began
+    const uShade = { value: 0 }, bones = hero.material.uniforms.uBone, was0 = bones.value.map(v => v.clone()); let shell = null;
+    { const m = hero.material, n = new THREE.ShaderMaterial({ name: m.name + ' shell', defines: m.defines, uniforms: Object.assign({}, m.uniforms, { uBone: { value: was0 }, uShade }), vertexShader: m.vertexShader, fragmentShader: m.fragmentShader.replace('vec3 c = fxLight(m, V);', 'vec3 c = m.n; { float e9 = 1.0 - abs(dot(normalize(vN), V)); gl_FragColor = vec4(vec3(0.62, 0.80, 1.0) * (uShade * (0.05 + 0.75 * e9 * e9 * e9)), 0.0); return; }').replace('void main() {', 'uniform float uShade;\nvoid main() {'), side: THREE.FrontSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+      shell = new THREE.Mesh(hero.geometry, n); shell.frustumCulled = false; shell.renderOrder = 40; shell.matrixAutoUpdate = false; hero.parent.add(shell); if (set.mats) set.mats.push(n); }
     const haze = U.uHaze || { value: new THREE.Vector4() }, spot = U.uSpot || { value: new THREE.Vector4() };
     set.update = (S, t) => {
-      if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = air(mood); const near = smooth((-7.15 - L.lw) / .4), n9 = turns(t); S0.head_turns = n9; S0.head_mark = smooth((-7.3 - L.lw) / .25) * smooth((n9 - Math.floor(n9)) / .12); was(S0, t); { const k = smooth((-7.10 - L.lw) / .25); if (U.uTone) U.uTone.value.w = k; if (U.uHero) U.uHero.value = .6 + 1.3 * k; }     // (it comes as one of the many, in their colours, and only then has the light. The marks: where one bead of the thin thread stood before the pull, and where it stands now)
+      if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = air(mood); const near = smooth((-7.15 - L.lw) / .4), n9 = turns(t); S0.head_turns = n9; S0.head_mark = smooth((-7.3 - L.lw) / .25); if (!was0.on) { S0.head_turns = 1.249; was(S0, 0); bones.value.forEach((v, i) => was0[i].copy(v)); was0.on = true; S0.head_turns = n9; } was(S0, t); { const p = n9 - Math.floor(n9); uShade.value = smooth((-7.25 - L.lw) / .25) * smooth((p - .27) / .10) * (1 - smooth((p - .90) / .09)); shell.visible = uShade.value > .004; } { const k = smooth((-7.10 - L.lw) / .25); if (U.uTone) U.uTone.value.w = k; if (U.uHero) U.uHero.value = .6 + 1.3 * k; }     // (it comes as one of the many, in their colours, and only then has the light. The marks: where one bead of the thin thread stood before the pull, and where it stands now)
       if (U.uGlowH) U.uGlowH.value = 0; haze.value.z = 60; haze.value.w = 61; haze.value.x = 9; spot.value.w = .60 - .45 * near;
       root.updateMatrix(); inner.copy(root.matrix); fitTo(wrap, _one, inner); const k1 = 1e-9 / L.w / U1;     // (k1: how much larger or smaller than it thinks it stands)
       for (const u of pts) for (const p of u.value) { v.set(p.x, p.y, p.z).applyMatrix4(wrap.matrix); v.multiplyScalar(L.k).applyQuaternion(L.g.quaternion).add(L.g.position); p.x = v.x; p.y = v.y; p.z = v.z; p.w /= k1 * k1; }
@@ -73,7 +82,10 @@ const FLESH = (() => {
   };
   // the same corners with a part of the triangles: from, many (in triangles)
   const part = (g, index, from, many) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(index); h.setDrawRange(3 * from, 3 * many); h.boundingSphere = g.boundingSphere; h.name = g.name; h.userData = g.userData; return h; };
-  return { FUR, D, smooth, heart, arm, quat, about, times, fitTo, motor, dark, air, whole, part, LOW, LOWED };
+  // one colour for each kind of thing, whatever the width and whichever of the two ways (light as the card reckons it): the dark band and the thick threads it is made of; the pale band and the thin ones; the disc and the middle line; the calcium
+  // store; the skin's own tubes; the power plants, their folds; the motors. (Our colours: none of these has one of its own that an eye could see, but the power plants, which are brownish)
+  const rgb = (...v) => `vec3(${v.map(x => x.toFixed(3)).join(', ')})`, INK = { dark: rgb(.215, .026, .034), mid: rgb(.300, .062, .070), pale: rgb(.275, .275, .375), disc: rgb(.085, .026, .095), line: rgb(.095, .014, .040), thick: rgb(.200, .024, .032), thin: rgb(.300, .430, .640), titin: rgb(.300, .220, .120), store: rgb(.092, .255, .245), tube: rgb(.560, .455, .290), power: [rgb(.205, .098, .036), rgb(.375, .215, .092)], fold: rgb(.560, .345, .140), head: [rgb(.440, .160, .058), rgb(.530, .215, .080), rgb(.355, .118, .046)] };
+  return { pull, slide, INK, FUR, D, smooth, heart, arm, quat, about, times, fitTo, motor, dark, air, whole, part, LOW, LOWED };
 })();
 // the heart's way. roll: how far the wall's fibres are turned from the branch's x (degrees; reckoned from the giver's focus and its turn in the chest). deep: how far under the skin the last sheet's cells lie (m).
 // open: the window torn into our own cell, in its own frame (x along it, z out of the wall, um, the giver's `tis`): middle, half axes; at: where the fall ends, on one rod of its muscle
@@ -84,25 +96,25 @@ const HT = (() => {
   const TEAR = `float htTear(vec2 p, vec4 o) { vec2 q = p - o.xy; q.y -= ${slant.toFixed(3)} * q.x; float a = atan(q.y / o.w, q.x / o.z), r = length(q / o.zw), e = 1.0 + 0.07 * sin(a * 5.0 + 1.3) + 0.05 * sin(a * 11.0 + 0.4) + 0.025 * sin(a * 23.0 + 2.0); return (r - e) * o.w; }
 `;
   // the squeeze of a cell with the beat: along it and across it, about the fall's end: a sarcomere 2.2 um long at rest and 1.8 drawn together (its bulk kept)
-  const beat = (t, lw = -9) => { const c = FLESH.heart(t).c, g = FLESH.smooth((-3.5 - lw) / .7), c2 = c * (1 - .9 * FLESH.smooth((-5.9 - lw) / .8)), x = (1 - .07 * c) * (1 - g) + (1.1 - .2 * c2) * g; return [x, 1 / Math.sqrt(x)]; }, mood = { top: '#34140f', low: '#2b0f0b', pool: '#5a271c', size: 1.5, up: .04 };
-  // among the motors time runs slower: one pull every fourth beat (packages/muscle's turn: it pulls from .25 to .55 of one), and it begins with that beat; the thin threads go with it, 12 nm a stroke. act: how many of the motors hold
+  const beat = (t, lw = -9) => { const c = FLESH.heart(t).c, g = FLESH.smooth((-3.5 - lw) / .7), c2 = c * (1 - .9 * FLESH.smooth((-5.9 - lw) / .8)), x = (1 - .07 * c) * (1 - g) + (1.1 - .2 * c2) * g; return [x, 1 / Math.sqrt(x)]; }, mood = { top: '#241012', low: '#1a0a0d', pool: '#46221f', size: 1.5, up: .04 };
+  // among the motors time runs slower: one pull every fourth beat, and it begins with that beat; the thin threads go with it and, as the muscle eases, back again (FLESH.pull). act: how many of the motors hold
   let t0 = null; const T0 = 60 / 62, start = () => { if (t0 !== null) return t0; let b = 0, was = FLESH.heart(0).c; t0 = 0; for (let i = 1; i <= 200; i++) { const c = FLESH.heart(i / 200 * T0).c; if (c - was > b) { b = c - was; t0 = i / 200 * T0; } was = c; } t0 -= .06; return t0; };
-  const turns = t => { const x = (t - start()) / (4 * T0) + 400, n = Math.floor(x), f = x - n; return n + .27 + .55 * f + .45 * FLESH.smooth(f / .46); }, glide = t => 12.0 * turns(t), act = t => FLESH.heart(t).c;
+  const turns = t => FLESH.pull((t - start()) / (4 * T0) + 400), glide = t => FLESH.slide(turns(t)), act = t => FLESH.heart(t).c;
   // (among the threads the dusk is darker: there the one motor glows)
-  const night = { top: '#270e0b', low: '#1e0a08', pool: '#45201a', size: 1.4, up: .04 };
-  const cave = { top: '#2b0f0b', low: '#260c09', pool: '#35130e', size: 1.5, up: .04 };     // (between the cells and in one: a warm dark red, never black: one stands inside a wall of muscle)
+  const night = { top: '#140a13', low: '#0e070e', pool: '#2c1626', size: 1.4, up: .04 };
+  const cave = { top: '#1d0b10', low: '#160810', pool: '#2e111b', size: 1.5, up: .04 };     // (between the cells and in one: a dark plum, never black, and cooler than the meat, so that this stands out from it)
   return { cave, roll, deep, open, fall, mline, place, TEAR, beat, mood, night, turns, glide, act };
 })();
-// the arm's way: its own dusk, red and wet; where the fall ends in the cut (mm: models/mu_cut.py says it, prep checks it), which way the fibre lies there and which way is out of it; a sarcomere at rest (mm); the
+// the arm's way: its own dusk; where the fall ends in the cut (mm: models/mu_cut.py says it, prep checks it), which way the fibre lies there and which way is out of it; a sarcomere at rest (mm); the
 // soft pull that runs through every level, about the fall's end: the whole muscle 3 % shorter, a fibre 14 % (2.6 um to 2.24). place: from the frame of the fibre's inside (um, x along it, the skin 1.75 over the fall) into the
 // branch's (m); q: how that frame is turned in it
 const MU = (() => {
-  const fall = [2.3195, -4.6314, -5.9817], axis = [-.0024, .9989, -.0461], out = [.0175, .0462, .9988], sarc = .0026, mood = { top: '#381611', low: '#2d100c', pool: '#602a1f', size: 1.5, up: .05 }, night = { top: '#290f0c', low: '#200b08', pool: '#4a2119', size: 1.4, up: .04 };
+  const fall = [2.3195, -4.6314, -5.9817], axis = [-.0024, .9989, -.0461], out = [.0175, .0462, .9988], sarc = .0026, mood = { top: '#1d1a1f', low: '#141216', pool: '#443840', size: 1.5, up: .05 }, cave = { top: '#12161b', low: '#0c0f13', pool: '#28323a', size: 1.5, up: .04 }, night = { top: '#0c1217', low: '#080c10', pool: '#1d2b34', size: 1.4, up: .04 };     // (cooler than the heart's: slate, then petrol)
   const beat = (t, lw = -9) => { const c = FLESH.arm(t), x = 1 - c * (.03 + .11 * FLESH.smooth((-2.2 - lw) / 1.0)) * (1 - .55 * FLESH.smooth((-5.9 - lw) / .8)); return [x, 1 / Math.sqrt(x)]; };
   const X = axis, Z = out, Y = [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]], w = Math.sqrt(Math.max(0, 1 + X[0] + Y[1] + Z[2])) / 2, q = [(Y[2] - Z[1]) / (4 * w), (Z[0] - X[2]) / (4 * w), (X[1] - Y[0]) / (4 * w), w];
   const place = (x, y, z) => { const a = x - HT.fall[0], b = y - HT.fall[1], c = z - HT.fall[2] - 1.75; return [0, 1, 2].map(i => fall[i] * 1e-3 + (X[i] * a + Y[i] * b + Z[i] * c) * 1e-6); };
-  // one stroke a pull, and the thin threads go with it, 12 nm a stroke
-  const turns = t => { const x = t / 3.2 + 400, n = Math.floor(x), f = x - n; return n + .27 + .55 * f + .45 * FLESH.smooth(f / .30); }, glide = t => 12.0 * turns(t), act = t => FLESH.arm(t);
+  // one stroke a pull, and the thin threads go with it and back again (FLESH.pull)
+  const turns = t => FLESH.pull(t / 3.2 + 400), glide = t => FLESH.slide(turns(t)), act = t => FLESH.arm(t);
   // a fibre's skin: its bands come through it, its nuclei lie flat under it (nuc: how much of one is here). at: round it and along it, mm; px: a pixel, mm
   const SKIN = `
 void muFibre(vec2 at, float px, float chance, float nuc, vec3 N, vec3 T, vec3 ax, vec3 V, inout vec3 col, inout vec3 n, inout float rough) {
@@ -112,12 +124,12 @@ void muFibre(vec2 at, float px, float chance, float nuc, vec3 N, vec3 T, vec3 ax
   // (its bands: each rod a little out of step with the next, some of them faint)
   float lane = at.x * 900.0 + 1.3 * (t.a - 0.5), l0 = floor(lane), step9 = fract(sin(l0 * 12.99 + chance * 40.0) * 437.5) - 0.5; float s = at.y / ${sarc.toFixed(4)} + 1.1 * (t.a - 0.5) + 0.26 * step9 * k2, on9 = (1.0 - smoothstep(0.0007, 0.0014, px)) * (0.55 + 0.55 * t.a), f = abs(fract(s) - 0.5) * 2.0, a9 = clamp(px / ${sarc.toFixed(4)} * 2.0, 0.10, 0.5), dark = smoothstep(0.38 - a9, 0.38 + a9, 1.0 - f), z = smoothstep(0.06 + a9, 0.0, 1.0 - f);
   col = mix(c, mix(c * vec3(1.30, 1.9, 1.9), c * 0.74, dark) * (1.0 - 0.35 * z), on9 * 0.85); n = N + T * ((t2.b - 0.5) * 0.45 * k1 + (t3.b - 0.5) * 0.45 * k2) + ax * ((dark - 0.5) * 0.14 * on9 + (t3.a - 0.5) * 0.12 * k2); rough = 0.38;
-  col = mix(col, vec3(0.52, 0.29, 0.24), 0.07 * k2 * smoothstep(0.45, 0.80, t3.r) + 0.10 * smoothstep(0.55, 0.80, t2.a)); col = mix(col, mix(vec3(0.150, 0.060, 0.075), vec3(0.300, 0.150, 0.165), t3.a), 0.66 * smoothstep(0.35, 0.75, nuc));
+  col = mix(col, vec3(0.52, 0.29, 0.24), 0.07 * k2 * smoothstep(0.45, 0.80, t3.r) + 0.10 * smoothstep(0.55, 0.80, t2.a)); col = mix(col, mix(vec3(0.085, 0.066, 0.175), vec3(0.190, 0.150, 0.310), t3.a), 0.82 * smoothstep(0.35, 0.75, nuc));
   n = normalize(mix(n, N, 0.85 * (1.0 - smoothstep(0.10, 0.50, dot(N, V)))));     // (seen from the side it is smooth: no glints between two fibres)
 }
 `;
   // where the nerve ends on the same fibre, in its frame (um along it, across it, out of it, from the fall's end on its skin; how round the fibre is there), and how packages/muscle's ending is turned: its x along the fibre,
   // its y out of it, so that its cut looks to the right
   const gap = { at: [64, 0, 0], r: 30 }, gapAt = () => { const [a, b, c] = gap.at; return place(HT.fall[0] + a, HT.fall[1] + b, HT.fall[2] + 1.75 + c); }, h = Math.SQRT1_2, gapQ = FLESH.times(q, [h, 0, 0, h]);
-  return { fall, axis, out, sarc, mood, night, beat, q, place, turns, glide, act, gap, gapAt, gapQ, SKIN };
+  return { fall, axis, out, sarc, mood, cave, night, beat, q, place, turns, glide, act, gap, gapAt, gapQ, SKIN };
 })();
