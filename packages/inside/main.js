@@ -9,7 +9,7 @@ const pkgMeta=()=>(HOST.packages&&HOST.packages.get(KEY))||(HOST.meta&&HOST.meta
 const SETS={};
 const MARK={"rest":5.8};
 const FACTS=(()=>({tall:[167,182]}))();
-const FITS={"plinth":0.06,"w":{"x":-0.55,"tall":1.698,"site":{"liver":[-0.0727,1.1192,0.0863],"heart":[0.0431,1.2269,0.0871],"muscle":[-0.1791,1.1738,0.017],"brain":[0.01457,1.67299,-0.00994],"nose":[-0.009,1.4885,0.0449]},"arm":{"shoulder":[-0.1557,1.3041,-0.0058],"elbow":[-0.1874,1.0672,-0.0213],"wrist":[-0.2093,0.848,0.0028]}},"m":{"x":0.55,"tall":1.849,"site":{"liver":[-0.054,1.271,0.1128],"heart":[0.0583,1.3634,0.1008],"muscle":[-0.2182,1.3203,0.0428],"brain":[0.05281,1.8214,0.00801],"nose":[0.0102,1.6401,0.0795]},"arm":{"shoulder":[-0.1736,1.4632,0.008],"elbow":[-0.2056,1.2034,-0.0092],"wrist":[-0.2319,0.9402,0.0408]}}};
+const FITS={"plinth":0.06,"w":{"x":-0.55,"tall":1.7,"site":{"liver":[-0.0727,1.1192,0.0863],"heart":[0.0431,1.2269,0.0871],"muscle":[-0.1791,1.1738,0.017],"brain":[0.01457,1.67299,-0.00994],"nose":[-0.0089,1.4884,0.0449]},"arm":{"shoulder":[-0.1557,1.3041,-0.0058],"elbow":[-0.1874,1.0672,-0.0213],"wrist":[-0.2093,0.848,0.0028]}},"m":{"x":0.55,"tall":1.849,"site":{"liver":[-0.054,1.271,0.1128],"heart":[0.0583,1.3634,0.1008],"muscle":[-0.2182,1.3203,0.0428],"brain":[0.05281,1.8214,0.00801],"nose":[0.0102,1.6401,0.0795]},"arm":{"shoulder":[-0.1736,1.4632,0.008],"elbow":[-0.2056,1.2034,-0.0092],"wrist":[-0.2319,0.9402,0.0408]}}};
 const OUTSIDE=(()=>{
  const D=Math.PI/180,R=6371000,LAT=48.2155,LON=16.39464,HEAD=47;
  const AT={
@@ -1188,43 +1188,44 @@ SETS.shell=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('shell');if(late())yield;const L=TRIP.level(set,SETS.shell.world);if(late())yield;const fig={};if(late())yield;const v4=()=>({value:new THREE.Vector4()});if(late())yield;const v3=new THREE.Vector3();if(late())yield;
  FX.of(set).gain(.92,.84,.6);if(late())yield;
  const OPS=['open','skull','head','arm'];if(late())yield;const NU=192;if(late())yield;const NO=17;if(late())yield;
- const HEAD=`uniform vec4 uTurn, uOpen;
+ const HEAD=`uniform vec4 uTurn, uOpen, uGo, uLid, uInkY, uInk;
 #ifdef attribute
-attribute vec4 aKind, aStage; attribute vec2 aLift; attribute float aHem;
+attribute vec4 aKind, aStage; attribute vec2 aLift, aSoft; attribute float aHem;
 #endif
-varying vec4 vCut; varying float vFree, vHem;
-
-uniform float uLine; varying float vLine;
+varying vec4 vCut; varying float vFree, vHem, vLine;
 `;if(late())yield;const SWAY=`uniform vec3 uEl, uHinge, uFore, uHeadC, uHeadV; uniform vec2 uHeadY, uMove;
 vec3 fxRot(vec3 v, vec3 w) { float a = length(w); if (a < 1e-5) return v; vec3 k = w / a; return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
 void sway(inout vec3 p, inout vec3 n, float arm) {
 if (uMove.y > 0.0 && arm > 0.0) { vec3 r = uHinge * (arm * uMove.y * smoothstep(-0.04, 0.04, dot(p - uEl, uFore))); p = uEl + fxRot(p - uEl, r); n = fxRot(n, r); }
 if (uMove.x > 0.0) { vec3 r = uHeadV * (uMove.x * smoothstep(uHeadY.x, uHeadY.y, p.y)); p = uHeadC + fxRot(p - uHeadC, r); n = fxRot(n, r); } }
-`;if(late())yield;const CUTAT='vHem = uOpen.x < 0.0 ? 1.0 : mix((aStage.x * 2.0 - uOpen.x) * 0.11, aHem * 0.065535, smoothstep(0.55, 1.0, uOpen.x)) - smoothstep(0.0, 0.25, uOpen.x) * (0.0165 + 0.0045 * sin(p.y * 13.0 + 1.0) + 0.0025 * sin(p.x * 31.0)); vCut = uOpen - aStage * 2.0 - 0.006; vLine = p.y + 0.010 * sin(p.x * 23.0 + p.z * 11.0); ';if(late())yield;const CUT='{ float e = -max(max(vCut.x, vCut.y), max(vCut.z, vCut.w)); fxCov *= clamp(e / clamp(fwidth(e), 1e-6, 0.05) + 0.5, 0.0, 1.0); fxCov *= fxEdge(uLine - vLine); }';if(late())yield;
+`;if(late())yield;const CUTAT='vHem = aHem * 0.065535 - (0.0165 + 0.0045 * sin(p.y * 13.0 + 1.0) + 0.0025 * sin(p.x * 31.0)); vCut = uOpen - aStage * 2.0 - 0.006; vLine = p.y; p += uLid.xyz; ';if(late())yield;const CUT='{ vec4 q = mix(vec4(-1.0), vCut, uGo); float e = -max(max(q.x, q.y), max(q.z, q.w)); if (uLid.w > 0.5) e = uLid.w < 1.5 ? -vHem : uLid.w < 2.5 ? vCut.y : vCut.w; fxCov *= clamp(e / clamp(fwidth(e), 1e-6, 0.05) + 0.5, 0.0, 1.0); }';if(late())yield;const
+ INK=`if (dot(uInk, vec4(1.0)) > 0.0) { vec4 a = vec4(vHem, vCut.y, 1.0, vCut.w), f = max(fwidth(a), vec4(1e-6)); a = clamp((max(vec4(0.0008, 0.0, 0.0, 0.0), 0.8 * f) - abs(a)) / f + 0.5, 0.0, 1.0) * step(uInkY, vec4(vLine)) * uInk; float ink = max(max(a.x, a.y), a.w); m.col *= 1.0 - 0.80 * ink; m.sun *= 1.0 - 0.5 * ink; }`;if(late())yield;
  const KEYED=`{ float a = uTurn.x * 8.0, i = floor(a), f = a - i; vec4 k0 = aCol, k1 = aKind / 255.0; int q = int(i); float s0 = q < 4 ? k0[q] : k1[q - 4]; int r = q == 7 ? 0 : q + 1; float s1 = r < 4 ? k0[r] : k1[r - 4]; vBake.y = mix(mix(s0, s1, f), aLift.y, uMove.y); vFree = mix(1.0, max(1.0, aLift.x * 3.0), uMove.y); vCol = vec4(uCol, uRM.x); }
+
+if (aSoft.x > 0.0) { float px = length((modelViewMatrix * vec4(p, 1.0)).xyz) / (length(modelViewMatrix[0].xyz) * uPx * projectionMatrix[1][1]), f = smoothstep(0.0006, 0.0018, px); n = normalize(mix(n, fxOct((aSoft * 255.0 - 1.0) / 127.0 - 1.0), f)); vBake.x = mix(vBake.x, 0.97, f); }
 sway(p, n, aBake.y);
 `;if(late())yield;
- const HEM=`if (vHem < 0.03 && cl > 0.0) { float he = vHem, fw = max(fwidth(he), 1e-5); vec3 hx = dFdx(vP), hy = dFdy(vP), hg = cross(hy, m.n) * dFdx(he) + cross(m.n, hx) * dFdy(he); hg *= sign(dot(hx, cross(hy, m.n))); float hl = length(hg), near = clamp(0.0007 / fw, 0.0, 1.0), wu = max(0.0007, fw), ws = max(0.0026, 1.5 * fw); vec3 hd = hl > 1e-12 ? hg / hl : vec3(0.0);
+ const HEM=`if (uGo.x > 0.5 && uLid.w < 0.5 && vHem < 0.03 && cl > 0.0) { float he = vHem, fw = max(fwidth(he), 1e-5); vec3 hx = dFdx(vP), hy = dFdy(vP), hg = cross(hy, m.n) * dFdx(he) + cross(m.n, hx) * dFdy(he); hg *= sign(dot(hx, cross(hy, m.n))); float hl = length(hg), near = clamp(0.0007 / fw, 0.0, 1.0), wu = max(0.0007, fw), ws = max(0.0026, 1.5 * fw); vec3 hd = hl > 1e-12 ? hg / hl : vec3(0.0);
 float in_ = clamp(he / fw + 0.5, 0.0, 1.0), up = exp(-max(he, 0.0) / wu) * in_, seam = exp(-pow((he - 0.0062) / 0.0007, 2.0)); m.n = normalize(m.n - hd * near * (1.1 * up - 0.5 * seam * sign(he - 0.0062))); float sh = he < 0.0 ? 0.72 * 0.0026 / ws * exp(he / ws) : 0.0; m.open *= (1.0 - sh) * (1.0 - 0.30 * seam * near); m.sun *= 1.0 - sh; cl *= in_; }`;if(late())yield;
  const BODY=`
-{ vec4 t = texture2D(uSheet, vUv); vec3 e = t.rgb * 2.0 - 1.0; e *= abs(e); m.n = normalize(m.n + uTurnM * e * uTurn.y); t.a = min(1.0, t.a * vFree); float ao = t.a / (1.0 - 0.56 * (1.0 - t.a)); m.open = min(1.0, ao * 1.04);
-float k = 1.0 - ao, tn; vec2 ct = texture2D(uCloth, vUv).rg; float cl = smoothstep(0.44, 0.56, ct.r); ${HEM} tn = ct.g * (1.0 - cl); vec3 bare = m.col; m.col = mix(m.col * mix(vec3(1.0), vec3(0.90, 0.74, 0.67), tn), uClothC, cl); m.rough = mix(m.rough + 0.14 * tn, 0.86, cl); float ed = 1.0 - max(dot(m.n, V), 0.0); m.emi += bare * vec3(1.0, 0.96, 0.92) * (ed * ed * ed * ed * 0.20 * m.open * (1.0 - 0.6 * cl)); m.col *= mix(vec3(1.0), vec3(0.93, 0.83, 0.74), k * 0.5); m.wrap = 0.10 + 0.5 * vBake.z * (1.0 - 0.9 * cl); m.thin = vBake.z * uMore.y * (1.0 - cl); m.coat *= (1.0 - cl) * (1.0 - 0.7 * tn); }
-${CUT}
+{ vec4 t = texture2D(uSheet, vUv); vec3 e = t.rgb * 2.0 - 1.0; e *= abs(e); m.n = normalize(m.n + uTurnM * e * uTurn.y); t.a = min(1.0, t.a * vFree); vec2 ct = texture2D(uCloth, vUv).rg; t.a = mix(t.a, clamp(vBake.x, 0.0, 1.0), step(0.5, ct.r * ct.g)); float ao = t.a / (1.0 - 0.56 * (1.0 - t.a)); m.open = min(1.0, ao * 1.04);
+float k = 1.0 - ao, tn; float cl = smoothstep(0.44, 0.56, ct.r); ${HEM} tn = ct.g * (1.0 - cl); vec3 bare = m.col; m.col = mix(m.col * mix(vec3(1.0), vec3(0.90, 0.74, 0.67), tn), uClothC, cl); m.rough = mix(m.rough + 0.14 * tn, 0.86, cl); float ed = 1.0 - max(dot(m.n, V), 0.0); m.emi += bare * vec3(1.0, 0.96, 0.92) * (ed * ed * ed * ed * 0.20 * m.open * (1.0 - 0.6 * cl)); m.col *= mix(vec3(1.0), vec3(0.93, 0.83, 0.74), k * 0.5); m.wrap = 0.10 + 0.5 * vBake.z * (1.0 - 0.9 * cl); m.thin = vBake.z * uMore.y * (1.0 - cl); m.coat *= (1.0 - cl) * (1.0 - 0.7 * tn); }
+${INK} ${CUT}
 `;if(late())yield;
  const QUIET='m.col = mix(m.col, vec3(dot(m.col, vec3(0.35, 0.45, 0.20))) * vec3(1.06, 0.98, 0.96), 0.46 * uCalm) * (1.0 - 0.40 * uCalm);';if(late())yield;
- const LINED=`vCut = uOpen - aStage * 2.0; vLine = p.y; float mask = aBake.y; sway(p, n, mask); vCol = vec4(uCol, 0.35); vBake.y = 0.0; n = -n;  `;if(late())yield;const LINING=`m.open *= 0.5; ${QUIET} ${CUT}`;if(late())yield;
- const GLASSHEAD='uniform float uLine; varying float vLine;\n';if(late())yield;const DARK=`vLine = p.y + 0.010 * sin(p.x * 23.0 + p.z * 11.0); vCol = vec4(uCol, uRM.x); vBake = vec4(0.7, 0.0, 0.0, 0.0); n = -n;`;if(late())yield;const CLEAR=`vLine = p.y + 0.010 * sin(p.x * 23.0 + p.z * 11.0); vCol = vec4(uCol, uRM.x); vBake = vec4(1.0, 1.0 - aHid, 0.0, 0.0);`;if(late())yield;
- const DARKBODY=`fxCov *= fxEdge(vLine - uLine); { float e = 1.0 - clamp(dot(m.n, V), 0.0, 1.0); m.emi += vec3(0.020, 0.048, 0.090) * e * e * e; m.emi += vec3(0.75, 0.80, 0.82) * exp(-max(vLine - uLine, 0.0) * 260.0); }`;if(late())yield;const CLEARHEAD=GLASSHEAD+'#ifdef attribute\nattribute float aHid;\n#endif\n';if(late())yield;const CLEARBODY=`fxCov *= fxEdge(vLine - uLine) * m.sun; m.sun = 1.0; { float e = 1.0 - abs(dot(m.n, V)); m.emi *= e * e; } m.emi += vec3(0.55, 0.62, 0.66) * exp(-max(vLine - uLine, 0.0) * 180.0) * step(uLine, 2.4);`;if(late())yield;
+ const LINED=`vCut = uOpen - aStage * 2.0; vHem = 1.0; vLine = p.y; float mask = aBake.y; sway(p, n, mask); vCol = vec4(uCol, 0.35); vBake.y = 0.0; n = -n;  `;if(late())yield;const LINING=`m.open *= 0.5; ${QUIET} ${CUT}`;if(late())yield;
+ const DARK=`vCol = vec4(uCol, uRM.x); vBake = vec4(0.7, 0.0, 0.0, 0.0); n = -n;`;if(late())yield;const CLEAR=`vCol = vec4(uCol, uRM.x); vBake = vec4(1.0, 1.0 - aHid, 0.0, 0.0);`;if(late())yield;
+ const DARKBODY=`{ float e = 1.0 - clamp(dot(m.n, V), 0.0, 1.0); m.emi += vec3(0.020, 0.048, 0.090) * e * e * e; }`;if(late())yield;const CLEARHEAD='#ifdef attribute\nattribute float aHid;\n#endif\n';if(late())yield;const CLEARBODY=`fxCov *= m.sun; m.sun = 1.0; { float e = 1.0 - abs(dot(m.n, V)); m.emi *= e * e; }`;if(late())yield;
  const X=MODELS.meta('shell');if(late())yield;
  const WALL=`
-attribute vec4 aW; attribute vec3 aS; uniform highp sampler2D uRing; uniform vec4 uAt, uTurn; uniform vec3 uMid; varying vec4 vS; varying vec3 vF, vT; varying float vL0;
+attribute vec4 aW; attribute vec3 aS; uniform highp sampler2D uRing; uniform vec4 uAt, uTurn, uLid; uniform vec3 uMid; varying vec4 vS; varying vec3 vF, vT; varying float vL0;
 vec4 rg(float i, float j, int q) { return texelFetch(uRing, ivec2(3 * int(mod(i, ${NU}.0)) + q, int(j)), 0); }
 vec4 rat(float i, int q) { float a = uAt.x * ${NO-1}.0, j = min(floor(a), ${NO-2}.0); return mix(rg(i, j + uAt.y, q), rg(i, j + 1.0 + uAt.y, q), a - j); }
 `;if(late())yield;const WALLED=`
 { float iu = p.x; vec4 c = rat(iu, 0), e = rat(iu, 1); vec3 tn = normalize(rat(iu + 1.0, 0).xyz - rat(iu - 1.0, 0).xyz), E = vec3(c.w, e.xy); float L = length(E); vec3 h = E / L, f = normalize(cross(tn, h)) * uAt.z, sk = -e.z * h + sqrt(max(0.0, 1.0 - e.z * e.z)) * f, tg = normalize(h - sk * dot(h, sk));
 float in0 = min(1.0, L / 0.012), rest = max(L - 0.0046 * in0, 0.0), fat = rest * e.w, mus = rest - fat, s = aW.x * in0 + aW.y * fat + aW.z * mus, big = min(1.0, L / 0.02);
-float mv = 1.0 - smoothstep(0.90, 0.995, uAt.x); p = aW.x < 0.0 && aW.y + aW.z == 0.0 ? c.xyz + (tg * aW.x * (0.3 + 0.7 * mv) + sk * mix(0.00015, aW.w, mv)) * in0 : c.xyz + h * s + f * aW.w * big;
-n = aS.x < -1.5 ? sk : aS.x < -0.5 ? normalize(sk + f * 0.8) : normalize(f + h * aS.y); vF = p; vT = tn; vS = vec4(s / in0, s - 0.0046 * in0, fat, mus); vL0 = aS.z; vec4 k4 = rat(iu, 2); float tk = clamp((uTurn.x > 0.5 ? uTurn.x - 1.0 : uTurn.x) * 8.0 - uAt.w, 0.0, 3.0), lit = tk < 1.0 ? mix(k4.x, k4.y, tk) : tk < 2.0 ? mix(k4.y, k4.z, tk - 1.0) : mix(k4.z, k4.w, tk - 2.0); vBake = vec4(aS.z, aW.x < 0.0 ? mix(lit, 1.0, 0.4) : lit, 0.0, 0.0); p += uMid; sway(p, n, KIND == 3 ? 1.0 : 0.0); vCol = vec4(uCol, 0.5); }
+float mv = 1.0 - smoothstep(0.90, 0.995, uAt.x); p = aW.x < 0.0 && aW.y + aW.z == 0.0 ? c.xyz + (tg * aW.x * (0.3 + 0.7 * mv) + sk * mix(0.00015, aW.w, mv)) * in0 * step(uLid.w, 0.5) : c.xyz + h * s + f * aW.w * big;
+n = aS.x < -1.5 ? sk : aS.x < -0.5 ? normalize(sk + f * 0.8) : normalize(f + h * aS.y); vF = p; vT = tn; vS = vec4(s / in0, s - 0.0046 * in0, fat, mus); vL0 = aS.z; vec4 k4 = rat(iu, 2); float tk = clamp((uTurn.x > 0.5 ? uTurn.x - 1.0 : uTurn.x) * 8.0 - uAt.w, 0.0, 3.0), lit = tk < 1.0 ? mix(k4.x, k4.y, tk) : tk < 2.0 ? mix(k4.y, k4.z, tk - 1.0) : mix(k4.z, k4.w, tk - 2.0); vBake = vec4(aS.z, aW.x < 0.0 ? mix(lit, 1.0, 0.4) : lit, 0.0, 0.0); p += uMid; sway(p, n, KIND == 3 ? 1.0 : 0.0); if (uLid.w > 0.5) { n = -n; p += uLid.xyz; vBake.x = 0.8; } vCol = vec4(uCol, 0.5); }
 `;if(late())yield;
  const NECK=`uniform mat3 uHead; uniform vec4 uNeck; uniform vec2 uPipe;
 #define NKIN(d) clamp(0.5 - (d) / pw, 0.0, 1.0)
@@ -1238,21 +1239,22 @@ vec3 yl = mix(vec3(0.84, 0.58, 0.27), vec3(0.93, 0.70, 0.36), g.g); yl = mix(vec
 vec3 rd = mix(vec3(0.33, 0.055, 0.040), vec3(0.47, 0.10, 0.070), g.a); rd = mix(vec3(0.62, 0.34, 0.27), rd, smoothstep(0.02, 0.30, g.b)); float wv = u + 0.10 * sin(at.y * 61.0 + at.x * 47.0) * sin(at.y * 23.0 - at.x * 31.0) + 0.05 * (g.b - 0.5), sh = abs(fract(wv * 2.6 + 0.35) - 0.5) / 2.6 * mus;
 vec4 rb = texture2D(uRibs, (at.xy - uBox.xy) / uBox.zw); float rd0 = (rb.r * 255.0 - 128.0) / 127.0 * 0.008, deep = rb.g * 0.04, chest = rb.a; vec3 white = vec3(0.80, 0.70, 0.62);
 #if KIND == 0
-float tm = t - fat, belly = (1.0 - smoothstep(0.35, 0.65, chest)) * smoothstep(1.32, 1.26, at.y), mx = rb.b * 0.1, k0, ax = mix(at.x, at.y, up);
+float tm = t - fat, belly = (1.0 - smoothstep(0.35, 0.65, chest)) * smoothstep(1.32, 1.26, at.y), mx = rb.b * 0.1;
+#define WV(a, b) mix(sin(at.x * a + b), sin(at.y * a + b), up)
 if (belly > 0.0) {
-float st = 1.0 - smoothstep(0.054, 0.062, mx), wh = max(1.0 - smoothstep(0.0025, 0.0050, mx), exp(-pow((mx - 0.060) / 0.0045, 2.0)) * 0.9), lay = u * 3.0 + 0.16 * sin(ax * 83.0) + 0.10 * sin(ax * 211.0 + 1.0), li = floor(lay), lf = abs(lay - floor(lay + 0.5)) / 3.0 * mus;
-vec4 al = texture2D(uMeat, vec2(ax * 7.0, tm * 85.0)); vec3 mid = mix(vec3(0.40, 0.085, 0.060), vec3(0.58, 0.19, 0.145), al.g) * (0.80 + 0.35 * smoothstep(0.05, 0.4, al.b)), sheets = li == 1.0 ? mid : rd * (li < 1.0 ? 1.12 : 0.86);
-sheets = mix(vec3(0.86, 0.72, 0.60), sheets, smoothstep(0.0003, 0.0009, lf) + step(2.5, lay) + step(lay, 0.3)); vec3 straight = rd * vec3(1.10, 1.05, 1.05); vec3 bl = mix(sheets, straight, st); float sheath = 1.0 - smoothstep(0.0006, 0.0011, min(tm, mus - tm)); bl = mix(bl, white, max(sheath * 0.9 * max(st, 0.6), wh)); rd = mix(rd, bl, belly); }
+float st = 1.0 - smoothstep(0.054, 0.062, mx), wh = max(1.0 - smoothstep(0.0025, 0.0050, mx), exp(-pow((mx - 0.060) / 0.0045, 2.0)) * 0.9), lay = u * 3.0 + 0.16 * WV(83.0, 0.0) + 0.10 * WV(211.0, 1.0), li = floor(lay), lf = abs(lay - floor(lay + 0.5)) / 3.0 * mus;
+vec4 al = mix(texture2D(uMeat, vec2(at.x * 7.0, tm * 85.0)), texture2D(uMeat, vec2(at.y * 7.0, tm * 85.0)), up); vec3 mid = mix(vec3(0.40, 0.085, 0.060), vec3(0.58, 0.19, 0.145), al.g) * (0.80 + 0.35 * smoothstep(0.05, 0.4, al.b)), sheets = li == 1.0 ? mid : rd * (li < 1.0 ? 1.12 : 0.86);
+sheets = mix(vec3(0.86, 0.72, 0.60), sheets, min(1.0, smoothstep(0.0003, 0.0009, lf) + step(2.5, lay) + step(lay, 0.3))); vec3 straight = rd * vec3(1.10, 1.05, 1.05); vec3 bl = mix(sheets, straight, st); float sheath = 1.0 - smoothstep(0.0006, 0.0011, min(tm, mus - tm)); bl = mix(bl, white, max(sheath * 0.9 * max(st, 0.6), wh)); rd = mix(rd, bl, belly); }
 if (belly < 1.0) {
-vec4 sl = texture2D(uMeat, vec2((ax + tm * 0.8) * 60.0, (tm - ax * 0.5) * 14.0)); vec3 bt = mix(vec3(0.36, 0.075, 0.055), vec3(0.62, 0.23, 0.18), sl.g) * (0.82 + 0.3 * smoothstep(0.04, 0.35, sl.b)); float f1 = abs(u - 0.36 - 0.03 * sin(ax * 97.0)) * mus; vec3 ch = mix(rd * 1.05, bt, step(0.36 + 0.03 * sin(ax * 97.0), u)); ch = mix(white, ch, smoothstep(0.0003, 0.0009, f1)); rd = mix(ch, rd, belly); }
+vec4 sl = mix(texture2D(uMeat, vec2((at.x + tm * 0.8) * 60.0, (tm - at.x * 0.5) * 14.0)), texture2D(uMeat, vec2((at.y + tm * 0.8) * 60.0, (tm - at.y * 0.5) * 14.0)), up); vec3 bt = mix(vec3(0.36, 0.075, 0.055), vec3(0.62, 0.23, 0.18), sl.g) * (0.82 + 0.3 * smoothstep(0.04, 0.35, sl.b)); float f1 = abs(u - 0.36 - 0.03 * WV(97.0, 0.0)) * mus; vec3 ch = mix(rd * 1.05, bt, step(0.36 + 0.03 * WV(97.0, 0.0), u)); ch = mix(white, ch, smoothstep(0.0003, 0.0009, f1)); rd = mix(ch, rd, belly); }
 
-{ float fs = fat * (0.60 + 0.07 * sin(ax * 57.0) + 0.04 * sin(ax * 131.0)); yl = mix(yl, vec3(0.93, 0.80, 0.60), (1.0 - smoothstep(0.0002, 0.0007, abs(t - fs))) * smoothstep(0.009, 0.013, fat) * 0.85); }
+{ float fs = fat * (0.60 + 0.07 * WV(57.0, 0.0) + 0.04 * WV(131.0, 0.0)); yl = mix(yl, vec3(0.93, 0.80, 0.60), (1.0 - smoothstep(0.0002, 0.0007, abs(t - fs))) * smoothstep(0.009, 0.013, fat) * 0.85); }
 #endif
 vec3 c = mix(yl, rd, smoothstep(-0.0004, 0.0004, t - fat + 0.0015 * (g.r - 0.5))); float hm = sqrt(g.b) * 0.0006; hh = mix(hh, hm, smoothstep(-0.0008, 0.0008, t - fat)); float ro = t < fat ? 0.52 : 0.46; vec3 low = vec3(0.0);
 c = mix(c, white * vec3(0.95, 0.75, 0.70), smoothstep(mus - 0.0014, mus - 0.0008, t - fat));
 #if KIND == 0
 
-{ float br = 1.0 - smoothstep(0.018, 0.026, mx), vy = 0.5 + 0.5 * sin(floor(at.y * 36.0 + 0.5) * 2.4 + step(uMidF.x, at.x) * 1.3), half_ = min(0.44 * mus, mix(0.0030 + 0.0013 * vy, 0.0062, br)), mid = vS.z + mix(0.68, 0.56, br) * mus, dy = abs(t - mid + 0.0006 * sin(ax * 140.0)), e = min(rd0, 0.0085), r2 = half_ * sqrt(clamp(1.0 - pow(1.0 - clamp(e / mix(0.0066, 0.0045, br), 0.0, 1.0), 2.0), 0.0, 1.0)), q = r2 - dy, fw = max(fwidth(q), 1e-5);
+{ float br = 1.0 - smoothstep(0.018, 0.026, mx), vy = 0.5 + 0.5 * sin(floor(at.y * 36.0 + 0.5) * 2.4 + step(uMidF.x, at.x) * 1.3), half_ = min(0.44 * mus, mix(0.0030 + 0.0013 * vy, 0.0062, br)), mid = vS.z + mix(0.68, 0.56, br) * mus, dy = abs(t - mid + 0.0006 * WV(140.0, 0.0)), e = min(rd0, 0.0085), r2 = half_ * sqrt(clamp(1.0 - pow(1.0 - clamp(e / mix(0.0066, 0.0045, br), 0.0, 1.0), 2.0), 0.0, 1.0)), q = r2 - dy, fw = max(fwidth(q), 1e-5);
 float isB = clamp(q / fw + 0.5, 0.0, 1.0) * step(0.0001, rd0) * (1.0 - belly); vec4 g2 = mix(texture2D(uMeat, w2 * 2.7 + 0.3), texture2D(uMeat, w1 * 2.7 + 0.3), up); vec3 sp = mix(vec3(0.48, 0.16, 0.095), vec3(0.88, 0.69, 0.52), smoothstep(0.86, 0.34, g2.r)), bn = mix(vec3(0.90, 0.83, 0.70), sp, smoothstep(0.0007, 0.0011, q + 0.0003 * (g2.g - 0.5))); float gs = rb.b * (1.0 - belly); bn = mix(bn, mix(vec3(0.80, 0.76, 0.68), vec3(0.66, 0.68, 0.64), smoothstep(0.0, 0.0025, q)), gs);
 c = mix(c, bn, isB); hh = mix(hh, 0.0005 * smoothstep(0.0, 0.001, q) - 0.0007 * smoothstep(0.34, 0.86, g2.r) * smoothstep(0.0007, 0.0011, q) * (1.0 - gs), isB); ro = mix(ro, mix(0.55, 0.38, gs), isB); }
 #endif
@@ -1278,11 +1280,11 @@ k = smoothstep(fat, fat + 0.0010, t); c = mix(c, nk, k); hh = mix(hh, 0.0003 * g
 c = mix(yl, vec3(0.80, 0.66, 0.60), smoothstep(-0.0002, 0.0003, t - fat));
 #endif
 vec3 skn = mix(vec3(0.82, 0.55, 0.44), vec3(0.90, 0.70, 0.60), smoothstep(0.0027, 0.0036, s)); k = 1.0 - smoothstep(0.0042, 0.0048, s + 0.0010 * (g.r - 0.5)); c = mix(c, skn, k); hh = mix(hh, 0.0, k); ro = mix(ro, 0.5, k);
-k = 1.0 - smoothstep(0.0025, 0.0027, s);
+k = uLid.w > 0.5 ? 1.0 : 1.0 - smoothstep(0.0025, 0.0027, s);
 c = mix(c, uCol0, k); ro = mix(ro, 0.62, k);
 hh *= 1.0 - k;
 { vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, m.n), r2 = cross(m.n, dx); float dt = dot(dx, r1); float px = length(fwidth(vP)), hx = clamp(dFdx(hh) * uScale, -px, px), hy = clamp(dFdy(hh) * uScale, -px, px); vec3 gd = sign(dt) * (hx * r1 + hy * r2); m.n = normalize(abs(dt) * m.n - gd * 0.45 * (1.0 - smoothstep(0.0004, 0.0016, px / uScale))); }
-m.col = c; m.rough = ro; m.metal = 0.0; m.wrap = 0.35; m.coat = 0.0 * (1.0 - k); m.thin = 0.25 * (1.0 - k); m.open = vBake.x; m.sun = vBake.y; ${QUIET} fxCov *= fxEdge(uLine - at.y); }
+m.col = c; m.rough = ro; m.metal = 0.0; m.wrap = 0.35; m.coat = 0.0 * (1.0 - k); m.thin = 0.25 * (1.0 - k); m.open = vBake.x; m.sun = vBake.y; ${QUIET} }
 `;if(late())yield;
  const FIBRES=`
 { vec4 a = texture2D(uMeat, vec2(vUv.x * 7.1, vUv.y * 0.9)), b = texture2D(uMeat, vec2(vUv.x * 18.6 + 0.3, vUv.y * 2.1)); float red = smoothstep(0.42, 0.75, 1.0 - m.col.g / max(m.col.r, 1e-3)), f = 0.6 * a.b + 0.4 * b.b;
@@ -1301,17 +1303,18 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  for(let i=0;i<=NU;i++){if(late())yield;for(let r=0;r<R;r++){if(late8())yield;const q=PROF[r],a=PROF[Math.max(0,r-1)],b=PROF[Math.min(R-1,r+1)],k=i*R+r,d=Math.max(at(b)-at(a),2e-4);P[3*k]=i;N[3*k+2]=1;W.set(q.slice(0,4),4*k);A.set([q[4],r>R-4?(r-R+4)*1.2:Math.max(-1.6,Math.min(1.6,-(b[3]-a[3])/d)),q[5]],3*k);if(i<NU&&r<R-1)I.push(k,k+1,k+R,k+1,k+R+1,k+R);}}if(late())yield;
  const g=new THREE.BufferGeometry();if(late())yield;g.setAttribute('position',new THREE.BufferAttribute(P,3));if(late())yield;g.setAttribute('normal',new THREE.BufferAttribute(N,3));if(late())yield;g.setAttribute('aW',new THREE.BufferAttribute(W,4));if(late())yield;g.setAttribute('aS',new THREE.BufferAttribute(A,3));if(late())yield;g.setIndex(I);if(late())yield;return g;
  })());if(late())yield;
- const below=(g,y)=>{const R=g.userData.rows;let i=0;while(i<R.length-1&&R[i][1]>y+.03)i++;g.setDrawRange(3*R[i][2],Infinity);};if(late())yield;const above=(g,y)=>{const R=g.userData.rows;let i=R.length;while(i>1&&R[i-1][0]<y-.03)i--;g.setDrawRange(0,i<R.length?3*R[i][2]:Infinity);};if(late())yield;
+ const rim=band.clone();if(late())yield;{const I=band.index.array.slice();if(late())yield;for(let i=0;i<I.length;i+=3){if(late())yield;const a=I[i];I[i]=I[i+1];I[i+1]=a;}if(late())yield;rim.setIndex(new THREE.BufferAttribute(I,1));}if(late())yield;
+ const LINE=.27;if(late())yield;const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};if(late())yield;const LIDS={0:{far:.12,up:.25},1:{far:.10,up:.5},3:{far:.07,up:.1}};if(late())yield;
  const CLOTH={value:new THREE.Color('#c9cbcd').convertSRGBToLinear()};if(late())yield;
  for(const w of['w','m']){if(late())yield;
- const g=fig[w]=new THREE.Group(),share={value:1},turn=v4(),turnM={value:new THREE.Matrix3()},open=v4(),line={value:9},calm={value:0},ball=v4(),x=X[w],col=w==='w'?'#ece2d6':'#e8dfd4';turn.value.y=1;
+ const g=fig[w]=new THREE.Group(),share={value:1},bare={value:1},go=v4(),inkY=v4(),ink=v4(),turn=v4(),turnM={value:new THREE.Matrix3()},open=v4(),calm={value:0},ball=v4(),x=X[w],col=w==='w'?'#ece2d6':'#e8dfd4';turn.value.y=1;
  for(const i of[0,1]){if(late8())yield;MODELS.geo('shell',w+['','_lining'][i]).setAttribute('aStage',new THREE.BufferAttribute(MODELS.arr('shell',w+'_stage'+i),4,true));}
- const near=MODELS.geo('shell',w),hollow=MODELS.geo('shell',w+'_lining'),V=a=>({value:new THREE.Vector3(...a)}),hm=x.move.head,am=x.move.arm,move={value:new THREE.Vector2()},M={uEl:V(am.slice(0,3)),uHinge:V(am.slice(3,6)),uFore:V(am.slice(6,9)),uHeadC:V(hm.slice(0,3)),uHeadV:V(hm.slice(3,6)),uHeadY:{value:new THREE.Vector2(hm[6],hm[7])},uMove:move},U={uTurn:turn,uTurnM:turnM,uOpen:open,uLine:line,...M},VS='#ifdef attribute\n'+SWAY+'#endif\n';
- const skin=FX.solid(set,{geo:near,hole:ball,col,rough:.58,coat:.30,thin:.35,wrap:.25,uv:true,near:1,soft:true,part:share,grain:{tile:2,scale:62,bump:.34,col:.07,rough:.16},uniforms:Object.assign({uSheet:{value:MODELS.tex('shell',w)},uCloth:{value:MODELS.tex('shell',w+'_cloth')},uClothC:CLOTH},U),head:HEAD+VS,fhead:'uniform sampler2D uSheet, uCloth; uniform mat3 uTurnM; uniform vec3 uClothC; ',move:KEYED+CUTAT,body:BODY});
- const lined=FX.solid(set,{geo:hollow,hole:ball,col:'#a8564c',rough:.6,wrap:.3,near:1,soft:true,part:share,side:THREE.BackSide,uniforms:{...U,uCalm:calm},head:HEAD+VS,fhead:'uniform float uCalm; ',move:LINED,body:LINING});
+ const near=MODELS.geo('shell',w),hollow=MODELS.geo('shell',w+'_lining'),V=a=>({value:new THREE.Vector3(...a)}),hm=x.move.head,am=x.move.arm,move={value:new THREE.Vector2()},M={uEl:V(am.slice(0,3)),uHinge:V(am.slice(3,6)),uFore:V(am.slice(6,9)),uHeadC:V(hm.slice(0,3)),uHeadV:V(hm.slice(3,6)),uHeadY:{value:new THREE.Vector2(hm[6],hm[7])},uMove:move},U={uTurn:turn,uTurnM:turnM,uOpen:open,uGo:go,uInkY:inkY,uInk:ink,uLid:{value:new THREE.Vector4(0,0,0,0)},...M},VS='#ifdef attribute\n'+SWAY+'#endif\n';
+ const clay=(part,uLid)=>FX.solid(set,{geo:near,hole:ball,col,rough:.58,coat:.30,thin:.35,wrap:.25,uv:true,near:1,soft:true,part,grain:{tile:2,scale:62,bump:.34,col:.07,rough:.16},uniforms:Object.assign({uSheet:{value:MODELS.tex('shell',w)},uCloth:{value:MODELS.tex('shell',w+'_cloth')},uClothC:CLOTH},U,{uLid}),head:HEAD+VS,fhead:'uniform sampler2D uSheet, uCloth; uniform mat3 uTurnM; uniform vec3 uClothC; ',move:KEYED+CUTAT,body:BODY}),skin=clay(bare,U.uLid);
+ const lined=FX.solid(set,{geo:hollow,hole:ball,col:'#a8564c',rough:.6,wrap:.3,near:1,soft:true,part:bare,side:THREE.BackSide,uniforms:{...U,uCalm:calm},head:HEAD+VS,fhead:'uniform float uCalm; ',move:LINED,body:LINING});
  const mesh=new THREE.Mesh(near,(late()?(yield):0,skin)),inner=new THREE.Mesh(hollow,(late()?(yield):0,lined));g.add(mesh);inner.visible=false;g.add(inner);
- const part=(name,hid)=>{const g0=MODELS.geo('shell',w+name),q=new THREE.BufferGeometry();if(hid!==undefined&&!g0.attributes.aHid)g0.setAttribute('aHid',new THREE.BufferAttribute(MODELS.arr('shell',w+'_hid'+hid),1,true));for(const n in g0.attributes)q.setAttribute(n,g0.attributes[n]);q.setIndex(g0.index);q.userData=Object.assign({rows:x.rows[name.slice(1)]},g0.userData);q.boundingBox=g0.boundingBox;q.boundingSphere=g0.boundingSphere;return q;};
- const G={near:1,part:share,uniforms:{uLine:line}},back=part('_night'),dark=new THREE.Mesh(back,(late()?(yield):0,FX.solid(set,{...G,geo:back,col:'#080e1a',rough:.95,wrap:.2,soft:true,side:THREE.BackSide,head:GLASSHEAD,move:DARK,body:DARKBODY}))),forms=[dark];dark.userData.form=-1;mesh.geometry=part('');mesh.geometry.setAttribute('aStage',near.attributes.aStage);mesh.geometry.setAttribute('aHem',new THREE.BufferAttribute(MODELS.arr('shell',w+'_hem'),1,true));mesh.geometry.setAttribute('aLift',new THREE.BufferAttribute(MODELS.arr('shell',w+'_lift'),2,true));
+ const part=(name,hid)=>{const g0=MODELS.geo('shell',w+name),q=new THREE.BufferGeometry();if(hid!==undefined&&!g0.attributes.aHid)g0.setAttribute('aHid',new THREE.BufferAttribute(MODELS.arr('shell',w+'_hid'+hid),1,true));for(const n in g0.attributes)q.setAttribute(n,g0.attributes[n]);q.setIndex(g0.index);q.userData=g0.userData;q.boundingBox=g0.boundingBox;q.boundingSphere=g0.boundingSphere;return q;};
+ const G={near:1,part:share},back=part('_night'),dark=new THREE.Mesh(back,(late()?(yield):0,FX.solid(set,{...G,geo:back,col:'#080e1a',rough:.95,wrap:.2,soft:true,side:THREE.BackSide,move:DARK,body:DARKBODY}))),forms=[dark];dark.userData.form=-1;mesh.geometry=part('');mesh.geometry.setAttribute('aStage',near.attributes.aStage);mesh.geometry.setAttribute('aHem',new THREE.BufferAttribute(MODELS.arr('shell',w+'_hem'),1,true));mesh.geometry.setAttribute('aLift',new THREE.BufferAttribute(MODELS.arr('shell',w+'_lift'),2,true));mesh.geometry.setAttribute('aSoft',new THREE.BufferAttribute(MODELS.arr('shell',w+'_soft'),2,true));
  for(const[f,sk,bo,h]of[[0,'','_bones',0],[1,'_far','_bones1',2]]){if(late8())yield;
  const a=part(sk,h),b=part(bo,h+1),clear=new THREE.Mesh(a,(late()?(yield):0,FX.glass(set,{...G,geo:a,col:'#cfe2f6',rough:.30,cover:.03,edge:.40,shine:.2,emi:[.46,.66,.92],head:CLEARHEAD,move:CLEAR,body:CLEARBODY}))),bones=new THREE.Mesh(b,(late()?(yield):0,FX.glass(set,{...G,geo:b,col:'#c3d6ea',rough:.5,cover:.05,edge:.62,shine:.12,emi:[.34,.46,.60],head:CLEARHEAD,move:CLEAR,body:CLEARBODY})));
  bones.renderOrder=30;clear.renderOrder=31;for(const e of[bones,clear]){if(late8())yield;e.userData.form=f;forms.push(e);}
@@ -1319,16 +1322,24 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  for(const a of forms){if(late8())yield;a.visible=false;g.add(a);}
  const r16=MODELS.arr('shell',w+'_ring'),f=new Float32Array(r16.length);for(let i=0;i<f.length;i++){if(late8())yield;const c=i%12;f[i]=r16[i]/32767*(c<3? .5:c<6? .1:1);}
  const ring=new THREE.DataTexture(f,NU*3,NO*4,THREE.RGBAFormat,THREE.FloatType);ring.needsUpdate=true;
- const walls=OPS.map((o,i)=>{
- const at=v4();at.value.set(0,i*NO,(x.sign||[1,-1,-1,1])[i],[-1,-2,-3,-1][i]);const mat=FX.solid(set,{...(i===2?{hole:ball}:{}),rough:.5,coat:.25,thin:.2,wrap:.35,near:1,part:share,uniforms:{uRing:{value:ring},uAt:at,uTurn:turn,uMid:{value:new THREE.Vector3(...x.mid[i])},uMidF:{value:new THREE.Vector3(...x.mid[i])},uMeat:{value:MODELS.tex('shell','meat',{repeat:true})},uRibs:{value:MODELS.tex('shell',w+'_ribs')},uBox:{value:new THREE.Vector4(...x.ribs)},uCol0:{value:new THREE.Color(col).convertSRGBToLinear()},uScale:{value:1},uCalm:i?{value:0}:calm,uLine:line,...(i===2?{uHead:{value:new THREE.Matrix3().fromArray(x.axes)},uNeck:{value:new THREE.Vector4(...x.neck)},uPipe:{value:new THREE.Vector2(x.neck[4],x.neck[5])}}:{}),...M},
- defines:{KIND:i},head:'varying vec4 vS; varying vec3 vF, vT; varying float vL0;\n#ifdef attribute\n'+WALL.replace(/varying [^;]*; /g,'').replace(/varying float vL0;/,'')+SWAY+'#endif\n',fhead:'uniform float uCalm; uniform sampler2D uMeat, uRibs; uniform vec4 uBox; uniform vec3 uMidF, uCol0; uniform float uScale, uLine; '+(i===2?NECK:''),move:WALLED,body:CUTFACE});
- const a=new THREE.Mesh(band,mat);a.frustumCulled=false;a.visible=false;a.userData.at=at;g.add(a);return a;
- });
- const cutGeo=MODELS.geo('shell',w+'_head'),plate=new THREE.Mesh(cutGeo,(late()?(yield):0,FX.solid(set,{geo:cutGeo,hole:ball,rough:.42,coat:.34,wrap:.26,uv:true,near:1,part:share,side:THREE.DoubleSide,uniforms:{...M,uAcross:V(x.axes.slice(0,3)),uCut:{value:MODELS.tex('shell','cut')},uPale:{value:X.cut.pale.map(a=>new THREE.Vector3(...a))},uDark:{value:X.cut.dark.map(a=>new THREE.Vector3(...a))}},head:VS+'\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vK; varying float vFlat;\n#ifdef attribute\nuniform vec3 uAcross;\n#endif\n',fhead:`uniform sampler2D uCut; uniform vec3 uPale[${X.cut.pale.length}], uDark[${X.cut.pale.length}]; `,move:'vK = aKind.x; vFlat = abs(dot(n, uAcross)); sway(p, n, 0.0);',body:SECTION})));
- const flesh=new THREE.Mesh(MODELS.geo('shell',w+'_arm'),(late()?(yield):0,FX.solid(set,{geo:MODELS.geo('shell',w+'_arm'),rough:.4,coat:.2,wrap:.35,uv:true,near:1,part:share,uniforms:{...M,uMeat:{value:MODELS.tex('shell','meat',{repeat:true})}},head:VS,fhead:'uniform sampler2D uMeat; ',move:'sway(p, n, 1.0);',body:FIBRES})));
- const vault=!x.sign?new THREE.Group():new THREE.Mesh(MODELS.geo('shell',w+'_vault'),(late()?(yield):0,FX.solid(set,{geo:MODELS.geo('shell',w+'_vault'),coat:.2,wrap:.3,near:1,soft:true,part:share,uniforms:{...M,uOpen:open},head:VS+'varying float vGo;\n',fhead:'uniform vec4 uOpen; ',move:'vGo = aBake.y * 2.0; vBake.y = 0.15; sway(p, n, 0.0);',body:'fxCov *= fxEdge(vGo - uOpen.y);'})));
+ const wall=(i,part,lid)=>{
+ const at=v4();at.value.set(1,i*NO,(x.sign||[1,-1,-1,1])[i],[-1,-2,-3,-1][i]);const mat=FX.solid(set,{...(i===2?{hole:ball}:{}),rough:.5,coat:.25,thin:.2,wrap:.35,near:1,part,uniforms:{uRing:{value:ring},uAt:at,uTurn:turn,uMid:{value:new THREE.Vector3(...x.mid[i])},uMidF:{value:new THREE.Vector3(...x.mid[i])},uMeat:{value:MODELS.tex('shell','meat',{repeat:true})},uRibs:{value:MODELS.tex('shell',w+'_ribs')},uBox:{value:new THREE.Vector4(...x.ribs)},uCol0:{value:new THREE.Color(col).convertSRGBToLinear()},uScale:{value:1},uCalm:i?{value:0}:calm,uLid:lid,...(i===2?{uHead:{value:new THREE.Matrix3().fromArray(x.axes)},uNeck:{value:new THREE.Vector4(...x.neck)},uPipe:{value:new THREE.Vector2(x.neck[4],x.neck[5])}}:{}),...M},
+ defines:{KIND:i},head:'varying vec4 vS; varying vec3 vF, vT; varying float vL0;\n#ifdef attribute\n'+WALL.replace(/varying [^;]*; /g,'').replace(/varying float vL0;/,'')+SWAY+'#endif\n',fhead:'uniform float uCalm; uniform sampler2D uMeat, uRibs; uniform vec4 uBox; uniform vec3 uMidF, uCol0; uniform float uScale; uniform vec4 uLid; '+(i===2?NECK:''),move:WALLED,body:CUTFACE});
+ const a=new THREE.Mesh(lid.value.w?rim:band,mat);a.frustumCulled=false;a.visible=false;a.userData.at=at;g.add(a);return a;
+ },walls=OPS.map((o,i)=>wall(i,bare,U.uLid));
+ const cutGeo=MODELS.geo('shell',w+'_head'),plate=new THREE.Mesh(cutGeo,(late()?(yield):0,FX.solid(set,{geo:cutGeo,hole:ball,rough:.42,coat:.34,wrap:.26,uv:true,near:1,part:bare,side:THREE.DoubleSide,uniforms:{...M,uAcross:V(x.axes.slice(0,3)),uCut:{value:MODELS.tex('shell','cut')},uPale:{value:X.cut.pale.map(a=>new THREE.Vector3(...a))},uDark:{value:X.cut.dark.map(a=>new THREE.Vector3(...a))}},head:VS+'\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vK; varying float vFlat;\n#ifdef attribute\nuniform vec3 uAcross;\n#endif\n',fhead:`uniform sampler2D uCut; uniform vec3 uPale[${X.cut.pale.length}], uDark[${X.cut.pale.length}]; `,move:'vK = aKind.x; vFlat = abs(dot(n, uAcross)); sway(p, n, 0.0);',body:SECTION})));
+ const flesh=new THREE.Mesh(MODELS.geo('shell',w+'_arm'),(late()?(yield):0,FX.solid(set,{geo:MODELS.geo('shell',w+'_arm'),rough:.4,coat:.2,wrap:.35,uv:true,near:1,part:bare,uniforms:{...M,uMeat:{value:MODELS.tex('shell','meat',{repeat:true})}},head:VS,fhead:'uniform sampler2D uMeat; ',move:'sway(p, n, 1.0);',body:FIBRES})));
+ const vault=!x.sign?new THREE.Group():new THREE.Mesh(MODELS.geo('shell',w+'_vault'),(late()?(yield):0,FX.solid(set,{geo:MODELS.geo('shell',w+'_vault'),coat:.2,wrap:.3,near:1,soft:true,part:bare,uniforms:{...M,uOpen:open},head:VS+'varying float vGo;\n',fhead:'uniform vec4 uOpen; ',move:'vGo = aBake.y * 2.0; vBake.y = 0.15; sway(p, n, 0.0);',body:'fxCov *= fxEdge(vGo - uOpen.y);'})));
+ const stage=near.attributes.aStage.array,hem=mesh.geometry.attributes.aHem.array,at=near.attributes.position.array,bx=near.userData.box,Y=c=>bx[0][1]+bx[1][1]*at[3*c+1]/65535,lids={};
+ for(const i of[0,1,3]){if(late8())yield;
+ const I=near.index.array,T=[],q=v4(),part={value:1},far=LIDS[i],n=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),P=(k,o)=>o.set(...[0,1,2].map(j=>bx[1][j]*at[3*k+j]/65535)),inside=k=>(i?stage[4*k+i]<33200:hem[k]<24500);let y0=9,y1=-9;
+ for(let k=0;k<I.length;k+=3){if(late8())yield;if(inside(I[k])||inside(I[k+1])||inside(I[k+2])){T.push(I[k],I[k+1],I[k+2]);for(let j=0;j<3;j++){if(late8())yield;const y=Y(I[k+j]);y0=Math.min(y0,y);y1=Math.max(y1,y);}P(I[k],a);P(I[k+1],b);P(I[k+2],c);n.add(b.sub(a).cross(c.sub(a)));}}
+ n.normalize();if(i===3)n.applyAxisAngle(M.uHinge.value.clone().normalize(),M.uHinge.value.length());n.y+=far.up;n.normalize();q.value.w=i+1;
+ const geo=new THREE.BufferGeometry();for(const k in mesh.geometry.attributes){if(late8())yield;geo.setAttribute(k,mesh.geometry.attributes[k]);}geo.setIndex(new THREE.BufferAttribute(new(near.attributes.position.count>65535?Uint32Array:Uint16Array)(T),1));geo.userData=near.userData;geo.boundingSphere=near.boundingSphere;
+ const top=new THREE.Mesh(geo,(late()?(yield):0,clay(part,q))),side=wall(i,part,q);top.visible=false;top.renderOrder=side.renderOrder=41;top.name='lid '+OPS[i]+' '+w;side.name="lid's rim "+OPS[i]+' '+w;g.add(top);lids[i]={top,side,part,q:q.value,n,far:far.far,y0,y1};
+ }
  for(const a of[plate,flesh,vault]){if(late8())yield;a.visible=a.frustumCulled=false;g.add(a);}
- L.g.add(g);plate.name='plate '+w;vault.name='vault '+w;mesh.name='skin '+w;yield*inTurn(walls,function*(a,i){a.name='wall '+OPS[i]+' '+w;});Object.assign(g.userData,{share,calm,ball,turn,turnM,mesh,forms,line,top:near.boundingBox.max.y,open,walls,inner,plate,flesh,vault,move});
+ L.g.add(g);plate.name='plate '+w;vault.name='vault '+w;mesh.name='skin '+w;yield*inTurn(walls,function*(a,i){a.name='wall '+OPS[i]+' '+w;});Object.assign(g.userData,{share,bare,go,ink,inkY,lids,calm,ball,turn,turnM,mesh,forms,open,walls,inner,plate,flesh,vault,move});
  }if(late())yield;
  const noseBall=(w,g,b)=>{
  const N=TRIP.view.who===w&&TRIP.view.organ==='nose'&&GL.sets['nose:head'];b.set(0,0,0,0);if(!N||!N.level||!N.level.on)return;
@@ -1342,11 +1353,18 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  for(const w of['w','m']){
  const g=fig[w],u=g.userData,r=ROOT[w],on=r.on;g.visible=on>0;if(!g.visible)continue;
  figureAt(w,g);u.share.value=on;u.turn.value.x=(((r.turn/360)%1)+1)%1;g.updateMatrixWorld();u.turnM.value.setFromMatrix4(g.matrix);
- const gl=Math.max(0,Math.min(1,S[w+'_glass']||0));u.line.value=gl>.001?u.top+.05-gl*(u.top+.12):9;u.mesh.visible=gl<.999;const own=TRIP.view.who===w&&L.lw<(u.near?-.10:-.16);u.near=own;{const q=TRIP.view.who===w&&TRIP.view.organ?Math.min(1,Math.max(0,(-.30-L.lw)/.28)):0;u.calm.value=q*q*(3-2*q);}
+ const gl=Math.max(0,Math.min(1,S[w+'_glass']||0));u.bare.value=on*(1-sm(gl));u.mesh.visible=gl<.999;if(u.clears!==gl>.001){u.clears=gl>.001;for(const m of[u.mesh,u.inner,...u.walls,u.plate,u.flesh,u.vault])m.renderOrder=u.clears?40:0;}
+ const own=TRIP.view.who===w&&L.lw<(u.near?-.10:-.16);u.near=own;{const q=TRIP.view.who===w&&TRIP.view.organ?Math.min(1,Math.max(0,(-.30-L.lw)/.28)):0;u.calm.value=q*q*(3-2*q);}
  noseBall(w,g,u.ball.value);
- below(u.mesh.geometry,u.line.value);for(const e of u.forms){e.visible=gl>.001&&(e.userData.form<0||e.userData.form===(own?0:1));if(e.visible)above(e.geometry,u.line.value);}
- let any=0;OPS.forEach((o,i)=>{const v=gl<.999?Math.max(0,Math.min(1,S[w+'_'+o]||0)):0,W=u.walls[i],is=v>.004;
- u.open.value.setComponent(i,is?v+.012*Math.max(0,(v-.97)/.03):-1);W.visible=is;W.userData.at.value.x=v;any=Math.max(any,is?v:0);});u.inner.visible=u.walls[0].visible;const hv=Math.max(0,Math.min(1,S[w+'_head']||0)),av=Math.max(0,Math.min(1,S[w+'_arm']||0)),e=x=>x*x*(3-2*x);u.plate.visible=hv>.004&&gl<.5;u.flesh.visible=av>.004&&gl<.5;u.vault.visible=u.walls[1].visible&&gl<.5;u.move.value.set(e(Math.min(1,hv*2)),e(av));
+ for(const e of u.forms)e.visible=gl>.001&&(e.userData.form<0||e.userData.form===(own?0:1));
+ OPS.forEach((o,i)=>{
+ const v=gl<.999?Math.max(0,Math.min(1,S[w+'_'+o]||0)):0,W=u.walls[i],l=u.lids[i];
+ if(!l){const is=v>.004;u.go.value.setComponent(i,1);u.open.value.setComponent(i,is?v+.012*Math.max(0,(v-.97)/.03):-1);W.visible=is;W.userData.at.value.x=v;return;}
+ const t=Math.max(0,(v-LINE)/(1-LINE)),off=t>0,k=sm(v/LINE),m=off&&t<1;W.visible=off;u.go.value.setComponent(i,off?1:0);u.open.value.setComponent(i,1.012);
+ u.ink.value.setComponent(i,v>.002?1-sm(t/.2):0);u.inkY.value.setComponent(i,v>.002?l.y1+.01-k*(l.y1-l.y0+.02):9);
+ l.top.visible=l.side.visible=m;if(m){const f=.0006+sm(t)*l.far;l.q.x=l.n.x*f;l.q.y=l.n.y*f;l.q.z=l.n.z*f;l.part.value=u.bare.value*(1-sm((t-.12)/.88));}
+ });
+ const hv=Math.max(0,Math.min(1,S[w+'_head']||0)),av=Math.max(0,Math.min(1,S[w+'_arm']||0));u.inner.visible=u.walls[0].visible;u.plate.visible=hv>.004&&gl<.999;u.flesh.visible=u.walls[3].visible;u.vault.visible=u.walls[1].visible;u.move.value.set(sm(hv*2),sm(av));
  }
  },
  cam:SETS.shell.cams,
@@ -1460,7 +1478,7 @@ LIT }`.replace('LIT',LIT).replace('WETS',ROOM).replace(/\bGL\b/g,'vGl')}));heart
  if(!L.put(S))return;thin.value=Math.min(2.2,.38*Math.pow(10,TRIP.view.lw));const pick=Math.round(S.org_pick||0)-1,lift=S.org_lift||0,[sq,at]=pulse(t);
  for(const F of figs){
  const open=S[F.k+'_open']||0,glass=S[F.k+'_glass']||0,r=ROOT[F.k];F.g.visible=r.on>0&&(open>.001||glass>.001);if(!F.g.visible)continue;
- figureAt(F.k,F.g);F.share.value=r.on;r.top=r.top||FITS[F.k].tall;if(glass>.001||WINGS.view.early)glassy();F.line.value=1000*(glass>.001?r.top+.05-glass*(r.top+.12):9);if(F.clear)F.clear.forEach((m,i)=>{const n=glass>.001&&WINGS.sent('organs_glass')?glass>.999?Infinity:down(F.bands[i],F.line.value):0;m.visible=n>0;m.geometry.setDrawRange(0,n);});F.U.uState.value.set(open,glass,pick,0);F.beat.value.set(sq,at,0,0);
+ figureAt(F.k,F.g);F.share.value=r.on;r.top=r.top||FITS[F.k].tall;if(glass>.001||WINGS.view.early)glassy();F.line.value=1000*(glass>.001?-1:9);if(F.clear)F.clear.forEach((m,i)=>{const n=glass>.001&&WINGS.sent('organs_glass')?glass>.999?Infinity:down(F.bands[i],F.line.value):0;m.visible=n>0;m.geometry.setDrawRange(0,n);});F.U.uState.value.set(open,glass,pick,0);F.beat.value.set(sq,at,0,0);
  const V=TRIP.view,W=F.M.where,P=pick>=0&&lift>0&&(!V.who||V.who===F.k)&&W[D.keys[pick]];
  const own=V.who===F.k?D.keys.indexOf(V.organ):-1,near=own<0?0:arrive(V.lw),calm=F.U.uCalm.value;for(let i=0;i<NK;i++)calm[i]=near*(i===own?-(LIFTED[V.organ]||.6):(WITH[V.organ]||{})[D.keys[i]]||1);
  F.U.uAside.value.set(W.heart.mid[0],W.heart.mid[1],own===HEART?34*near:0,1/(78*78));
@@ -2402,19 +2420,19 @@ function bodyMove(dt){
  const fail=WINGS.failed(endOf(to[0])[1]),wait=BODY.waits>0&&(BODY.waited+=dt)>.35;if(!(BODY.waits>0))BODY.waited=0;const o=BODY.say;o.stops=L;o.now=BODY.stop;o.end=HAND.end==='hall'?TREE.home:TREE.rail(HAND.end).bottom;o.lw=HAND.lw;o.on=APP.mode==='explore'?1:0;o.say=(fail&&(BODY.next||HAND.held!==null))||wait?T(fail?'x.failed':'x.coming',upper(comes(to))):'';o.share=fail?0:BODY.waits;o.ready=go&&!fail&&BODY.waited>.15?Math.max(.02,BODY.waits):0;LADDER.step(o);
  if(APP.mode!==BODY.mode){if(APP.mode==='story'&&BODY.mode){X.look='closed';X.net=false;X.sel='';if(HAND.end!=='hall'||Math.abs(HAND.lw-TREE.home)>.02)bodySkip('hall',TREE.home);}BODY.mode=APP.mode;if(APP.mode==='explore')$('#btnMode').textContent=T('x.again');}
 }
-const MELT=[-1.35,-1.6];
+const MELT=[-1.35,-1.6],LIDS=.95;
 function bodyStep(S,dt){
  const P=HAND.pose,lw=P[3],O=TRIP.own,V=TRIP.view,r=HAND.rail,a=P[4]*D2R/2,b=P[5]*D2R/2,sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b);
  O.u=1;O.n++;O.f[0]=P[0];O.f[1]=P[1];O.f[2]=P[2];O.lw=lw;O.q[0]=sa*cb;O.q[1]=ca*sb;O.q[2]=sa*sb;O.q[3]=ca*cb;
  V.P=P;V.end=HAND.end;V.who=r.who;V.organ=r.organ;V.fork=r.fork;V.lw=lw;V.xr=BODY.xr;V.ar=!!LOOK.o.ar;V.tip=r.tip(lw);V.look=X.look;V.net=X.net;
- BODY.open=toward(BODY.open,X.look==='open'?1:0,dt/(X.look==='open'?2.4:1.8));BODY.glass=toward(BODY.glass,X.look==='glass'||(X.net&&X.look==='closed')?1:0,BODY.glass<.02||X.look==='open'||(X.look==='closed'&&!X.net)||WINGS.sent('organs_glass')?dt/1.8:0);
+ const clear=X.look==='glass'||(X.net&&X.look==='closed');BODY.open=toward(BODY.open,X.look==='open'&&BODY.glass<.02?1:0,dt/LIDS);BODY.glass=clear&&BODY.open>.02?BODY.glass:toward(BODY.glass,clear?1:0,BODY.glass<.02||X.look==='open'||(X.look==='closed'&&!X.net)||WINGS.sent('organs_glass')?dt/1.4:0);
  BODY.net=toward(BODY.net,X.net?1:0,dt/2.2);V.netOn=sm01(BODY.net);
  {const m=r.organ&&r.W.melt||MELT;for(const k of['shell','organs']){const l=SETS[k].world.lw;l[2]=m[0];l[3]=m[1];}}
- const kind=r.organ?r.who+(r.W.opens||'open'):'',deep=sm01((-.15-lw)/.4),leave=sm01((-.5-lw)/.15),glass=sm01(BODY.glass),open=sm01(BODY.open);
+ const near=lw<-.5||(HAND.riding?HAND.goal<-.3:lw<-.22),kind=r.organ?r.who+(r.W.opens||'open'):'',leave=sm01((-.5-lw)/.15),glass=sm01(BODY.glass);
  ['w','m'].forEach((w,i)=>{
  const R=ROOT[w],on=P[8+i],other=P[9-i];R.turn=P[6+i];R.y=FITS.plinth+P[10];R.q[1]=Math.sin(R.turn*D2R/2);R.q[3]=Math.cos(R.turn*D2R/2);R.on=lw>1.21?0:1-leave*sm01(other*1.2);
- let shut=0;for(const k of KINDS){const n=w+k;BODY.kind[n]=toward(BODY.kind[n],n===kind?1:0,dt/1.2);const by=S[w+'_'+k]=sm01(BODY.kind[n])*deep*sm01(on*1.25);if(k!=='open')shut=Math.max(shut,by);}
- S[w+'_open']=Math.max(open*(1-shut),S[w+'_open']);
+ let shut=0;for(const k of KINDS){const n=w+k;BODY.kind[n]=toward(BODY.kind[n],n===kind&&near?1:0,dt/LIDS);const by=S[w+'_'+k]=BODY.kind[n];if(k!=='open')shut=Math.max(shut,by);}
+ S[w+'_open']=Math.max(BODY.open*(1-shut),S[w+'_open']);
  S[w+'_glass']=glass;S['plinth_'+w]=R.turn;
  });
  NETSHOW.glass=glass;V.nets=NETSHOW.step(V,X.net,X.net?X.sel||(BODY.over&&(!BODY.xr||performance.now()-BODY.overAt<250)?BODY.over:''):'',dt);Object.assign(S,V.nets);
