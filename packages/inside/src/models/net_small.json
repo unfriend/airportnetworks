@@ -32,7 +32,7 @@
   ["TRIM63", "mid", "marks worn parts to be taken away", "22821932"]]
 },
 "arm": {
- "gap": 100, "swing": 170, "eye": [[-0.014, -0.961, 0.275], [0.853, -0.155, -0.498]],
+ "gap": 100, "swing": 170, "rows": 2.4, "eye": [[-0.014, -0.961, 0.275], [0.853, -0.155, -0.498]],
  "rooms": { "disc": [-1345, -1255, -430, 430, 40, 330, 1, "On the disc the thin threads hang from"],
   "rim": [-1330, -1270, 440, 560, 0, 90, 1, "At the disc's rim, where rod is tied to rod"],
   "spring": [-1190, -1000, -340, 340, 60, 190, 1, "Between the disc and the thick threads"],
@@ -140,7 +140,7 @@
   ["POLR2B", "read", "the second part of the reader", "UniProt P30876"]]
 },
 "ending": {
- "gap": 54,
+ "gap": 54, "eye": [[0, -0.69, 0.8], [1, 0, 0]],
  "rooms": { "nerve": [-265, 265, 80, 215, -20, 40, 0, "In the nerve's end"],
   "felt": [-275, 275, 16, 46, -20, 40, 0, "In the felt between nerve and muscle"],
   "skin": [-275, 275, -8, 6, -10, 40, 0, "In the muscle's skin, across from the nerve"],

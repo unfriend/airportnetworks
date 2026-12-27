@@ -20,7 +20,7 @@ export function small() {
     let s = 7; const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, R = M.nodes.map(q => M.rooms[q[1]]), mix = (a, b, t) => a + (b - a) * t;
     const hold = (p, i) => { const b = R[i]; if (!M.round) { for (let c = 0; c < 3; c++) p[c] = Math.max(b[2 * c], Math.min(b[2 * c + 1], p[c])); return p; } let r = Math.hypot(p[0], p[2]), a = Math.atan2(p[0], p[2]) / D; r = Math.max(b[0], Math.min(b[1], r)); a = Math.max(b[4], Math.min(b[5], a)); p[0] = r * Math.sin(a * D); p[2] = r * Math.cos(a * D); p[1] = Math.max(b[2], Math.min(b[3], p[1])); return p; };
     const E = M.eye || [[1, 0, 0], [0, 1, 0]], on = (p, d) => p[0] * E[d][0] + p[1] * E[d][1] + p[2] * E[d][2];      // (the picture's right and up in the machine's frame, where one does not look at it straight on)
-    const G = M.gap, many = R.map(b => R.filter(c => c === b).length), far = (a, b) => (R[a] === R[b] && !M.round ? Math.max(G, .82 * Math.max(R[a][1] - R[a][0], R[a][3] - R[a][2]) / (M.eye && many[a] > 7 ? many[a] / 2.4 : many[a])) : G);
+    const G = M.gap, many = R.map(b => R.filter(c => c === b).length), far = (a, b) => (R[a] === R[b] && !M.round ? Math.max(G, .82 * Math.max(R[a][1] - R[a][0], R[a][3] - R[a][2]) / (M.rows && many[a] > 7 ? many[a] / M.rows : many[a])) : G);
     let best = null, least = 1e9; for (let go = 0; go < 24; go++) {
       const p = R.map((b, i) => (M.round ? (() => { const a = mix(b[4], b[5], rnd()) * D, r = mix(b[0], b[1], rnd()); return [r * Math.sin(a), mix(b[2], b[3], rnd()), r * Math.cos(a)]; })() : [mix(b[0], b[1], rnd()), mix(b[2], b[3], rnd()), mix(b[4], b[5], rnd())]));
       for (let q = 0; q < 900; q++) {
