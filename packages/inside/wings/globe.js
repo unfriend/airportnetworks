@@ -75,6 +75,7 @@ yield;const OUTSIDE=(()=>{
  return{HOUSE,CLEAR,clear,BACK,eyeOf,stands,CLEARS,seen,keys,R,LAT,LON,HEAD,AT,D,dir,frame,face,toHall,toEarth,X,Y,W,lw,z,pose,SUN,sun,bearing,apart,tilt,az,on,step,ease,mul,about,rot,slerp};
 })();
 yield;const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };
+function* rest(x) { yield; return x; }
 yield;const D2R=Math.PI/180;
 const $=s=>document.querySelector(s);
 const fmt=n=>Math.round(n).toLocaleString('en-US');
@@ -3504,10 +3505,10 @@ gl_FragColor = vec4(c * uA * (1.0 - 0.6 * uDim), 0.0);
  };
  make.prep=prep;make.lanes=lanes;make.fleet=fleet;make.D=D;return make;
 })();
-SETS.world=K=>{
- const set=K.newSet('world'),W=ARCS.make(LG.make(K,set)),{NET}=AIRNET,{clamp}=K;
+SETS.world=function*(K){
+ const set=K.newSet('world'),W=ARCS.make(yield*rest(LG.make(K,set))),{NET}=AIRNET,{clamp}=K;
  W.H={deg:0,btw:0};
- const earth=EARTH(W),ports=PORTS(W),routes=ROUTES(W),planes=PLANES(W),life=LIFE(W),parts=[earth,ports,routes,planes,life];
+ const earth=EARTH(yield*rest(W)),ports=PORTS(yield*rest(W)),routes=ROUTES(yield*rest(W)),planes=PLANES(yield*rest(W)),life=LIFE(yield*rest(W)),parts=[earth,ports,routes,planes,life];
  for(const p of parts)set.group.add(p.group);
  W.eye=new THREE.Vector3(3,0,0);W.dist=3;W.xr=false;W.lean=2;const _seat=new THREE.Vector3();
  const _m=new THREE.Matrix4(),_m3=new THREE.Matrix3(),probe=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3)),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));
@@ -3641,8 +3642,8 @@ yield;const LIVING=(()=>{
  const GAIN=[1.25,.92,.62],VEIL=[0,0,.010];
  const lift=()=>set.group.traverse(o=>{if(o.isGroup||o.userData.lifted)return;o.userData.lifted=true;if(o.renderOrder>=0)o.renderOrder=8.8+.1*o.renderOrder;});
  let night=null;
- function make(){
- set=SETS.world(K);root.add(set.group);{const s=set.group.getObjectByName('sky');night=s&&s.parent;}Object.assign(S.world,set.params,{world_a:1});set.uA.value=1;
+ function*bits(){
+ set=yield*SETS.world(K);yield;root.add(set.group);{const s=set.group.getObjectByName('sky');night=s&&s.parent;}Object.assign(S.world,set.params,{world_a:1});set.uA.value=1;
  lift();set.group.traverse(o=>{if(/^(clouds|air)$/.test(o.name))o.material.uniforms.uA=over;if(o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=0;o.material.polygonOffsetUnits=-9000;plain(o.material);}});return set;
  }
  const uPlain={value:0},BACK=`
@@ -3699,7 +3700,7 @@ gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
  const thing=(k,what)=>{const uA={value:0},group=new THREE.Group();group.add(what);all.add(group);up[k]=true;return{group,uA,labels:[],anchors:{},mood:{top:'#04060b',low:'#04060b',pool:'#070a12',size:1.2},scene:'world',stop:.001,setAlpha(a){uA.value=a;group.visible=a>0;},update(){}};};
  const give={
  flights:{prep:()=>true,bits:function*(){VIA.make();VIA.root.traverse(o=>{if(o.material)plain(o.material);});yield;return thing('flights',VIA.root);}},
- world:{prep:ms=>SETS.world.prep(ms),bits:function*(){make();yield;const w=thing('world',root);w.group.add(sky);return w;}},
+ world:{prep:ms=>SETS.world.prep(ms),bits:function*(){yield*bits();yield;const w=thing('world',root);w.group.add(sky);return w;}},
  };
  const seat=new THREE.Vector3(),_z=new THREE.Vector2(),o={net:0};
  function drive(V){

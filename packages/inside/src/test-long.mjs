@@ -30,10 +30,13 @@ await pg.put('__m', () => {
   /* global THREE, APP, BODY, HAND, WINGS, WING_LIST, WAYS, SEND, GL, X, bodyStand, bodyGo, linksStep, LINKS, LOAD_WAIT, TREE, sendTurn */
   HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; const gl = GL.renderer.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[k] = () => {}; bodyStand('hall', TREE.home); const G = window.__gl, step = WINGS.step; let job = null;
   // (what three.js holds until somebody says dispose: each material with a program, each geometry with numbers on the card; and whose they are)
+  const what = g => (g.name ? g.name + ' ' : '') + Object.keys(g.attributes).join('+').slice(0, 60) + (g.index ? ', ' + g.index.count : '');
   const mats = new Map(), geos = new Map(), set = Map.prototype.set, hear = THREE.BufferGeometry.prototype.addEventListener; let marked = new Set();
   Map.prototype.set = function (k, v) { if (k && k.isMaterial && !mats.has(k)) { set.call(mats, k, 1); k.addEventListener('dispose', () => mats.delete(k)); } return set.call(this, k, v); };
-  THREE.BufferGeometry.prototype.addEventListener = function (t, f) { if (t === 'dispose' && f.name === 'onGeometryDispose') { const id = this.id; geos.set(id, new WeakRef(this)); hear.call(this, t, () => geos.delete(id)); } return hear.call(this, t, f); };
-  const whose = () => { const M = new Map(), N = {}; for (const k in GL.sets) GL.sets[k].group.traverse(o => { if (o.geometry) M.set(o.geometry.id, k); }); GL.scene.traverse(o => { if (o.geometry && !M.has(o.geometry.id)) M.set(o.geometry.id, 'the scene'); }); for (const [id, r] of geos) { const g = r.deref(), k = M.get(id) || (g ? 'on nothing' + (g.name ? ' (' + g.name + ')' : '') : 'gone, never let go'); N[k] = (N[k] || 0) + 1; } return N; };
+  THREE.BufferGeometry.prototype.addEventListener = function (t, f) { if (t === 'dispose' && !geos.has(this.id)) { const id = this.id; geos.set(id, [new WeakRef(this), what(this)]); hear.call(this, t, () => geos.delete(id)); } return hear.call(this, t, f); };
+  const last = new Map(), whose = () => {
+    const M = new Map(), N = {}; GL.scene.traverse(o => { if (o.geometry) M.set(o.geometry.id, 'the scene'); }); for (const k in GL.sets) GL.sets[k].group.traverse(o => { if (o.geometry) M.set(o.geometry.id, k + (o.name ? '/' + o.name : '')); }); for (const [id, k] of M) last.set(id, k);
+    for (const [id, [r, a]] of geos) { const g = r.deref(), k = M.has(id) ? M.get(id).split('/')[0] : `${g ? 'on nothing' : 'gone, never let go'}, was ${last.get(id) || 'never seen'}(${a})`; N[k] = (N[k] || 0) + 1; } return N; };
   const frame = () => { G.at = HAND.end + ' ' + HAND.lw.toFixed(2); window.__k.draw(null, .05); };
   return {
     async card(xr) { if (!xr) return 0; const g = linksStep([])[0][1](); for (;;) { const r = g.next(); if (r.done) break; if (r.value === LOAD_WAIT) await new Promise(q => setTimeout(q, 4)); } return LINKS.took[0]; }, tidy() { G.top = 0; },
@@ -74,7 +77,7 @@ if (V.faults) {
 } else {
   const E = (await pg.p.evaluate(() => window.__m.ends())).filter(e => !V.only || V.only.split(',').some(o => e.startsWith(o))), C = [];
   for (let r = 0; r < V.rounds; r++) {
-    for (const [who, look, net] of V.mirror ? [['w', 'glass', true], ['m', 'open', false]] : [['w', 'open', false], ['m', 'glass', true]]) for (const e of E) { if (e[0] !== who) continue; await pg.p.evaluate(a => window.__m.set(...a), [e[0], look, net]); const s = await go(e, null); await go('hall', null); say(`  ${e} ${look}${net ? ', networks' : ''}: ${told(await count())}`); }
+    for (const [who, look, net] of V.mirror ? [['w', 'glass', true], ['m', 'open', false]] : [['w', 'open', false], ['m', 'glass', true]]) for (const e of E) { if (e[0] !== who) continue; await pg.p.evaluate(a => window.__m.set(...a), [e[0], look, net]); await go(e, null); await pg.p.evaluate(() => { window.__m.whose(); }); await go('hall', null); say(`  ${e} ${look}${net ? ', networks' : ''}: ${told(await count())}`); }
     await go('hall', 5.8); await go('hall', null); await pg.p.evaluate(() => window.__m.frames(60)); const c = await count(); C.push(c); say(`round ${r + 1}: ${told(c)}; the most so far ${c.top.toFixed(0)} MB at ${c.topAt}`); c.whose = await pg.p.evaluate(() => window.__m.whose());
   }
   const a = C[0], b = C[C.length - 1]; ok(b.top < V.most, `never more than ${b.top.toFixed(0)} MB on the card (at ${b.topAt}; ${V.most} is the most it may be)`);

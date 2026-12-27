@@ -155,6 +155,10 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     ["const g=FORMS.geo('park.specks');", "const g=yield*viennaClear(FORMS.geo('park.specks'));"],
   ],
   globe: [
+    // (it is made while a picture runs: a part a turn, not all of it in one)
+    ['SETS.world = K => {', 'SETS.world = function* (K) {'],
+    ["W = ARCS.make(LG.make(K, set)),", "W = ARCS.make(yield* rest(LG.make(K, set))),"],
+    ['const earth = EARTH(W), ports = PORTS(W), routes = ROUTES(W), planes = PLANES(W), life = LIFE(W),', 'const earth = EARTH(yield* rest(W)), ports = PORTS(yield* rest(W)), routes = ROUTES(yield* rest(W)), planes = PLANES(yield* rest(W)), life = LIFE(yield* rest(W)),'],
     ['W.xr = !!(r.xr && r.xr.isPresenting);', 'W.xr = WING.xr;'],
     ['opens(cam);', ''],
     // (in a headset its planes and ships had one size, made for a ball one holds; ours grows till it fills the room, and they were debris three hundred kilometres long: points of light on fine arcs, a few
@@ -198,7 +202,7 @@ export function viennaProgram(slim, pick) {
   return `// The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3\n${slim(read('outside.js'))}${MINE('meadow|grove|weather|clear|around|outside_sh')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
 }
 // ---- the wing `globe`: the airports' living Earth and its network
-const WING = `const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };\n`;
+const WING = `const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };\nfunction* rest(x) { yield; return x; }\n`;
 export function globeProgram(slim, pick) {
   let t = own('airports3d', '--sets'); t = edit(t, EDITS.globe).replace(/^[\s\S]*?HOST\.register\('airports3d', function \(HOST\) \{\n'use strict';\n/, '').replace(/\/\/ what the harness asks of the program[\s\S]*$/, '');
   t = without(t, /^function makeKit\(/m, '}').replace(/^const GL = \{\};$/m, ''); t = t.replace(/^const pkgUrl = .*$/m, "const fileUrl = f => HOST.pkgUrl(/(^|\\/)data\\/ground\\.bin$/.test(f) ? 'inside' : KEY, f.replace(/ground\\.bin$/, 'globe.bin'));").replace(/(?<![.\w])pkgUrl\b/g, 'fileUrl').replace(/^const K = makeKit\(THREE\);$/m, 'const K = makeKit(THREE);');
