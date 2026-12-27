@@ -13,3 +13,6 @@ Made by the heart's own program with the arm's numbers (`--arm`; every `pick(hea
 | Stepped joint | yes | none | textbook |
 
 The motor protein at the end is packages/muscle's `head`: measured in the **heart's** muscle. The arm's own is its near twin; the card says so.
+
+- **Measured in the Quest 3** (27 December 2026, sixteen places from the opened arm to the motor and to the channel): 90 Hz everywhere, at most three frames missed (at lw -1.75). The most triangles stand at lw -6.4, the crowd of motors: 355,000 an eye then; since then a motor far off has nine corners instead of twelve and those past 3.3 view units are left out: about 297,000.
+- On the way to the nerve's end the fibre's inside, its rods and the motor are not drawn (`aside`, wings/muscle.mjs): they lie 64 thousandths of a millimetre off.

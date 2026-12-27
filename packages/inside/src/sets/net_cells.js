@@ -10,7 +10,9 @@ const netCellsSet = (() => {
     if (ready) return true; if (F) return false; F = {};
     // (made half as fine as it is stored: seen no nearer than a cell a thumb wide)
     fetch(HOST.pkgUrl('topo3d', 'data/slice.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(b => { const n = new DataView(b).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))), a = H.arrays.pic; return createImageBitmap(new Blob([new Uint8Array(b, 8 + n + a.o, a.n)]), { resizeWidth: 1024, resizeHeight: 1024, resizeQuality: 'high', colorSpaceConversion: 'none' }); })
-      .then(im => { pic = new THREE.Texture(im); pic.colorSpace = THREE.SRGBColorSpace; pic.generateMipmaps = true; pic.minFilter = THREE.LinearMipmapLinearFilter; pic.anisotropy = 8; pic.flipY = false; pic.needsUpdate = true; }).catch(e => console.warn('inside: the slice of the liver could not be read', e.message)).finally(() => { ready = true; });
+      .then(im => { pic = new THREE.Texture(im); pic.colorSpace = THREE.SRGBColorSpace; pic.generateMipmaps = true; pic.minFilter = THREE.LinearMipmapLinearFilter; pic.anisotropy = 8; pic.flipY = false; pic.needsUpdate = true;
+        pic.addEventListener('dispose', () => { pic = F = null; ready = false; }); })   // (the liver's wing put away takes it from the card, and its bytes went when it got there: fetched again with the next one)
+      .catch(e => console.warn('inside: the slice of the liver could not be read', e.message)).finally(() => { ready = true; });
     return false;
   }
   const VERT = `
