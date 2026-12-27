@@ -45,13 +45,13 @@ netSmallSet.bits = function* (K, o) {
     if (moving || s !== seenAs) { moving = 0; seenAs = s; tell(light); }
   }
   const open = (i, s) => { if (!TAGS.free) return true; const p = P3(i); return TAGS.free(inn, p[0] + pulled(i) * uPull.value, p[1], p[2], R0(i), s, words(i).length, high); };
-  function fits(i, s, h, force, tight = 1) {      // (tight: how much of its room it asks for)
+  function fits(i, s, h, force, tight = 1) {      // (tight: how much of its room it asks for. Before and after its words more than over and under them, or it reads as the next ball's)
     const beside = s === 1 || s === -1, j = 12 * laid; if (!force && !open(i, s)) return false;
     for (let st = 0; st < 3; st++) {
       const q = 9 * i + 3 * st, R = R0(i) * SAW[q + 2], w = wide[i] * h, l = SAW[q] + (s === 1 ? R + .2 * h : s === -1 ? -R - .2 * h - w : -.5 * w), r = l + w, lo = SAW[q + 1] + (beside ? 0 : Math.sign(s) * (R + .42 * h)) - .40 * tight * h, hi = lo + .80 * tight * h, a = 4 * st;
       if (!force) {
         for (let k = 0; k < j; k += 12) if (l < put[k + a + 1] && put[k + a] < r && lo < put[k + a + 3] && put[k + a + 2] < hi) return false;
-        for (let k = 0; k < n; k++) { if (k === i || !shown[k]) continue; const e = 9 * k + 3 * st, B = size(k) * .9 * tight * SAW[e + 2]; if (SAW[e] - B < r && l < SAW[e] + B && SAW[e + 1] - B < hi && lo < SAW[e + 1] + B) return false; }
+        for (let k = 0; k < n; k++) { if (k === i || !shown[k]) continue; const e = 9 * k + 3 * st, B = size(k) * .9 * tight * SAW[e + 2], X1 = B + .7 * tight * h; if (SAW[e] - X1 < r && l < SAW[e] + X1 && SAW[e + 1] - B < hi && lo < SAW[e + 1] + B) return false; }
       }
       put[j + a] = l; put[j + a + 1] = r; put[j + a + 2] = lo; put[j + a + 3] = hi;
     }

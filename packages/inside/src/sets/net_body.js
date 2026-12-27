@@ -25,21 +25,22 @@ SETS.net_body = function (K) {
   const id = o => D.organs.indexOf(o), touch = (o, l) => D.links[l][0] === o || D.links[l][1] === o, MATE = new Uint8Array(no * no); for (const [a, b] of D.links) MATE[a * no + b] = MATE[b * no + a] = 1; let own = null;   // (own: the numbers of an organ's skins in sets/organs.js)
   // the names, a fine line from each to its ball: every organ's while none is chosen, else its own and those it is linked to. On one figure only: the one whose body it is, or the one pointed at last. Seen from the hall they
   // stand in one column beside the body, in the gap between the two; nearer than that in two, left and right of the trunk. All on one plane, each at its ball's height as one sees it from the seat, as far as the others in its
-  // column leave it room; a column comes in where one of a headset's boards or the picture's edge would cut it, and a name whose ball is not to be seen waits
+  // column leave it room; a name goes over to the other column where one of a headset's boards lies on its place, a column comes in where one of a headset's boards or the picture's edge would cut it, and a name whose ball is not to be seen waits
   const say = NETKIT.names(set, no, U, { cols: 2, lines: no }), WHITE = FX.lin('#fff1dc'), off = new Float64Array(no), _m = new THREE.Matrix4(), _r = new THREE.Ray(), _v = new THREE.Vector3(), C = [[], []], ys = []; set.group.add(say); let key = '', now = [], side = '', was = '', zAt = 0;
   const seenAt = (r, p, o) => { const a = r.turn * Math.PI / 180, s = Math.sin(a), c = Math.cos(a); o[0] = r.x + p[0] * c + p[2] * s; o[1] = r.y + p[1]; o[2] = r.z - p[0] * s + p[2] * c; return NAMES.seen(o, o); }, _x = [0, 0, 0];
-  const KEEP = new Float64Array(no), HAS = new Uint8Array(no), IN = [0, 0], EDGE = [0, 0]; let looked = 0;      // (KEEP: how much of a name is there; IN: how far out its column stands, as a share of the trunk's half; EDGE: where that is going)
+  const KEEP = new Float64Array(no), HAS = new Uint8Array(no), OVER = new Uint8Array(no), TILL = new Uint8Array(no), IN = [0, 0], EDGE = [0, 0]; let looked = 0, overs = '';      // (KEEP: how much of a name is there; OVER: it stands in the other column, since a board lies where its own would have it, TILL: looks since that would have to change; IN: how far out its column stands, as a share of the trunk's half; EDGE: where that is going)
   function tell(i, near, W, dt) {
-    const V = TRIP.view, w = V.organ ? V.who || 'w' : side || V.who || 'w', r = ROOT[w], at = set[w].at, u = Math.pow(10, TRIP.own.lw), zs = NETKIT.seat(), wide = W > (key.endsWith('wide') ? .7 : .78), one = i >= 0 ? i : near, is = w + one + ' ' + Math.round((r.turn || 0) / 15) + (wide ? 'wide' : ''), ax = seenAt(r, [0, 1, .1], _x); if (r.on <= .01) { say.visible = false; return; } const x0 = ax[0], z0 = ax[2];
+    const V = TRIP.view, w = V.organ ? V.who || 'w' : side || V.who || 'w', r = ROOT[w], at = set[w].at, u = Math.pow(10, TRIP.own.lw), zs = NETKIT.seat(), wide = W > (key.endsWith('wide') ? .7 : .78), one = i >= 0 ? i : near, is = w + one + ' ' + Math.round((r.turn || 0) / 15) + (wide ? 'wide' : overs), ax = seenAt(r, [0, 1, .1], _x); if (r.on <= .01) { say.visible = false; return; } const x0 = ax[0], z0 = ax[2];
     const anew = !key || side !== was; was = side; if (is !== key) {
       // (which names, and on which side: told anew only then. Each on its own side, and one near the middle moves over where the other has two more)
-      const first = !key; key = is; const all = D.organs.map((o, k) => ({ k, P: at[k], c: [0, 0, 0], x: 0, y: 0, s: 1 })).filter(({ k }) => one < 0 || k === one || MATE[one * no + k]), T1 = [[], []], xOf = q => seenAt(r, q.P, _x)[0] - x0;
+      const first = !key, went = key.split('|')[0] === is.split('|')[0]; key = is; const all = D.organs.map((o, k) => ({ k, P: at[k], c: [0, 0, 0], x: 0, y: 0, s: 1 })).filter(({ k }) => one < 0 || k === one || MATE[one * no + k]), T1 = [[], []], xOf = q => seenAt(r, q.P, _x)[0] - x0;
       if (wide && (w === 'w' || !V.xr)) T1[+(w === 'w')].push(...all); else {
         for (const q of all) T1[+(xOf(q) >= 0)].push(q);
         for (let n = 0; n < 9; n++) { const a = T1[0].length > T1[1].length + 1 ? 0 : T1[1].length > T1[0].length + 1 ? 1 : -1; if (a < 0) break; const q = T1[a].reduce((x, y) => (Math.abs(xOf(y)) < Math.abs(xOf(x)) ? y : x)); T1[a].splice(T1[a].indexOf(q), 1); T1[1 - a].push(q); }
+        for (const a of [0, 1]) for (const q of T1[a].filter(q => OVER[q.k] && !q.went)) { q.went = 1; T1[a].splice(T1[a].indexOf(q), 1); T1[1 - a].push(q); }
       }
       now = []; T1.forEach((c, j) => { C[j] = c; for (const q of c) { q.s = j ? 1 : -1; now.push(q); } c.sort((a, b) => a.P[1] - b.P[1]); });
-      say.say(now.map(q => [D.names[q.k], q.c, 0, q.s, one < 0 || q.k === one ? 1 : .86])); say.none(now.length); if (first) off.fill(NaN); looked = 0;
+      say.say(now.map(q => [D.names[q.k], q.c, 0, q.s, one < 0 || q.k === one ? 1 : .86])); say.none(now.length); if (first) off.fill(NaN); if (!went) looked = 0;
     }
     let zn = -9; for (const q of now) { seenAt(r, q.P, q.c); zn = Math.max(zn, q.c[2]); } zn = zAt = Math.min(zs - 1.2, zn + .02); const h = say.uName.x * Math.max(.35, Math.min(1.2, (zs - zn) / 3.6)), gap = NETKIT.room(say.uName.x, zs - zn, 1.12), soft = Math.min(1, dt * 7), f0 = (zs - zn) / Math.max(.3, zs - z0), half = (wide ? (w === 'w' ? .275 : .315) : w === 'w' ? .178 : .20) / u * f0;
     for (const c of C) {
@@ -47,9 +48,10 @@ SETS.net_body = function (K) {
       c.forEach((q, j) => { const d = ys[j] - q.by; off[q.k] = off[q.k] === off[q.k] ? off[q.k] + (d - off[q.k]) * soft : d; q.y = q.by + off[q.k]; });
     }
     // (five times a second: how far out each column may stand, and which names have to wait)
-    const t = performance.now(), long = q => (.2 + .50 * D.names[q.k].length) * h, free = (q, e) => { const a = x0 * f0 + q.s * half * e, b = a + q.s * long(q); return TAGS.clear(Math.min(a, b), q.y - .42 * h, Math.max(a, b), q.y + .42 * h, zn); };
+    const t = performance.now(), long = q => (.2 + .50 * D.names[q.k].length) * h, free = (q, e, s = q.s) => { const a = x0 * f0 + s * half * e, b = a + s * long(q); return TAGS.clear(Math.min(a, b), q.y - .42 * h, Math.max(a, b), q.y + .42 * h, zn); };
     if (t - looked > 200) {
-      TAGS.look(true); C.forEach((c, j) => { const seen = c.filter(q => { q.in = TAGS.clear(q.bx - .01, q.by - .01, q.bx + .01, q.by + .01, zn); return q.in; }); let best = 1, bad = 1e9; if (!wide) for (let e = 1; e > .15; e -= .07) { let n = 0; for (const q of seen) n += +!free(q, e); if (n < bad - .5) { bad = n; best = e; } if (!n) break; } if (Math.abs(best - EDGE[j]) > .10 || best > .99 || !looked) EDGE[j] = best; });
+      TAGS.look(true); if (!wide) { let some = false; for (const q of now) { const k = q.k, own = q.went ? -q.s : q.s, to = +(!free(q, 1, own) && !free(q, .84, own) && free(q, 1, -own)); if (to === OVER[k]) TILL[k] = 0; else if (!looked || ++TILL[k] > 3) { OVER[k] = to; TILL[k] = 0; some = true; } } if (some) overs = '|' + OVER.join(''); }
+      C.forEach((c, j) => { const seen = c.filter(q => { q.in = TAGS.clear(q.bx - .01, q.by - .01, q.bx + .01, q.by + .01, zn); return q.in; }); let best = 1, bad = 1e9; if (!wide) for (let e = 1; e > .15; e -= .07) { let n = 0; for (const q of seen) n += +!free(q, e); if (n < bad - .5) { bad = n; best = e; } if (!n) break; } if (Math.abs(best - EDGE[j]) > .10 || best > .99 || !looked) EDGE[j] = best; });
       for (const q of now) HAS[q.k] = +(q.in && free(q, EDGE[+(q.s > 0)])); if (!looked) { IN[0] = EDGE[0]; IN[1] = EDGE[1]; } looked = t;
     }
     for (let j = 0; j < 2; j++) IN[j] += (EDGE[j] - IN[j]) * soft; for (const q of now) { const k = q.k; KEEP[k] = anew ? HAS[k] : Math.max(0, Math.min(1, KEEP[k] + (HAS[k] ? dt / .25 : -dt / .2))); q.x = x0 * f0 + q.s * half * IN[+(q.s > 0)]; }

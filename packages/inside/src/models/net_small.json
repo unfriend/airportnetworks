@@ -177,6 +177,7 @@
   ["DMD", "deep", "dystrophin, ties the surface to the threads within", "26109340"],
   ["SNTB2", "deep", "syntrophin of the folds", "10736203"],
   ["SCN4A", "deep", "the channel that starts the muscle's own signal", "26109340"]],
+ "stand": {"AGRN": [135, 150], "MUSK": [140, 155], "LRP4": [95, 105], "DOK7": [55, 65], "CHRND": [58, 64], "CHRNE": [25, 30], "CHRNA1": [-7, -2], "CHRNB1": [-41, -36], "RAPSN": [-95, -80]},
  "links": [["AGRN", "LRP4", "UniProt O00468"], ["LRP4", "MUSK", "UniProt O15146"], ["DOK7", "MUSK", "UniProt Q18PE1"], ["CRKL", "DOK7", "PubMed 21041412"],
   ["COLQ", "MUSK", "UniProt Q9Y215"], ["ACHE", "COLQ", "UniProt P22303"], ["COLQ", "HSPG2", "UniProt Q9Y215"], ["DAG1", "HSPG2", "UniProt Q14118"],
   ["AGRN", "DAG1", "UniProt O00468"], ["DAG1", "LAMA5", "UniProt Q14118"], ["LAMA5", "LAMB2", "Complex Portal CPX-1780"], ["LAMA5", "LAMC1", "Complex Portal CPX-1780"],
