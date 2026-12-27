@@ -108,8 +108,8 @@ const NETMAP = (() => {
   }; ROOMS.arm = ROOMS.heart;
   // who of the machines' proteins has a name at rest, in plain words; the others say their codes when pointed at (sets/net_small.js)
   const PLAIN = {
-    arm: { ACTN2: 'actinin: ties the disc', TTN: 'titin: the spring', ACTA1: 'actin: the thin thread', NEB: 'nebulin: along it', TNNC2: 'troponin: the switch', MYH2: 'myosin: the motor', MYOM1: 'myomesin: middle line' },
-    heart: { ACTN2: 'actinin: ties the disc', TTN: 'titin: the spring', ACTC1: 'actin: the thin thread', TNNC1: 'troponin: the switch', MYH7: 'myosin: the motor', MYOM1: 'myomesin: middle line' },
+    arm: { TTN: 'titin: the spring', ACTN2: 'actinin: ties the disc', ACTA1: 'actin: the thin thread', NEB: 'nebulin: along it', TNNC2: 'troponin: the switch', MYH2: 'myosin: the motor', MYOM1: 'myomesin: middle line' },
+    heart: { TTN: 'titin: the spring', ACTN2: 'actinin: ties the disc', ACTC1: 'actin: the thin thread', TNNC1: 'troponin: the switch', MYH7: 'myosin: the motor', MYOM1: 'myomesin: middle line' },
     ending: { AGRN: 'agrin: gather here', LRP4: 'LRP4: hears it', MUSK: 'MuSK: passes it in', DOK7: 'DOK7: keeps it awake', RAPSN: 'rapsyn: the packer', CHRNB1: 'the receptors' },
     gate: { KPNB1: 'importin: carries in', XPO1: 'exportin: carries out', RAN: 'Ran: in or out?', NUP62: 'the mesh', NUP153: 'the basket', RANBP2: 'the long threads', RCC1: 'RCC1: loads Ran' },
     gene: { FOXA2: 'FOXA2: opens the DNA', CEBPA: 'a switch of the liver', DBP: 'follows the clock', EP300: 'p300: the bridge', TBP: 'TBP: finds the start', POLR2A: 'the reader' },

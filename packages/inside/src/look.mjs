@@ -23,11 +23,13 @@ const done = async code => { await app.end(); if (pg.errors.length) console.log(
 if (pg.dead) await done(1);
 // (in the story: a place stood at, drawn until nothing is on its way, and its picture; ahead: seconds that pass)
 await pg.put('__b', (k, given) => {
-  /* global XR, xrLifeHome, xrPanelPose, panelTick, APP, BODY, X, HAND, TREE, bodyJump, bodyStand, renderAll, GL, XS, frame, ROOT, LOOKS, TRIP */
+  /* global updateSets:writable, XR, xrLifeHome, xrPanelPose, panelTick, APP, BODY, X, HAND, TREE, bodyJump, bodyStand, renderAll, GL, XS, frame, ROOT, LOOKS, TRIP */
   // (a build during a long film would be taken for a new version, and the story swapped under the film: the old one's pictures shut while they are on show)
   HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; if (given.look) { X.look = given.look; BODY.open = +(given.look === 'open'); BODY.glass = +(given.look === 'glass'); } X.net = !!given.net; BODY.net = +X.net; HAND.speed = given.pace; BODY.test = true;
   // (in a headset the panel hangs at the story's own place, xrLifeHome, and the scale of sizes to the right: page.mjs hangs the panel at the engine's default, which stood before the woman in every picture until 27 December)
   if (given.headset && XR.panelGroup) { xrLifeHome(); xrPanelPose(XR.panelHome.p, XR.panelHome.yaw); const M = XR.main.mesh; let was = M.visible; Object.defineProperty(M, 'visible', { get: () => was, set(v) { was = v; if (v) for (const P of XR.panels) if (P !== XR.main && P !== XR.foot) { P.want = true; for (const c of P.mesh.parent.children) c.visible = true; P.last = ''; panelTick(P, performance.now(), true); } } }); }
+  // (and every step of the sets runs as in a session, with the rig and the boards where a headset has them, and never where the page has them: a name asks whether a board lies on its place, sets/tags.js, and stood under it in every such picture)
+  if (given.headset) { const up0 = updateSets; let due = 0; updateSets = function (S, t, dt, story) { if (!XR.on) { due += dt || 0; return; } const L = [XR.main, XR.foot].filter(Boolean).map(P => P.mesh), was = L.map(m => m.visible); for (const m of L) m.visible = true; try { return up0.call(this, S, t, dt || due, story); } finally { due = 0; L.forEach((m, i) => { m.visible = was[i]; }); } }; }
   const keep = [], c = document.createElement('canvas'); c.width = 320; c.height = 200; const x = c.getContext('2d', { willReadFrequently: true }), TX = 32, TY = 20;
   const o = {
     end: e => TREE.rail(e).bottom, home: () => TREE.home, busy: () => k.busy() || (BODY.wait && BODY.wait()),

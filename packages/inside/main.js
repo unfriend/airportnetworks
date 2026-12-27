@@ -1694,8 +1694,8 @@ const NETMAP=(()=>{
  gene:{far:'#8fd0bf',near:'#ffd08a',bridge:'#c9c2f2',start:'#f4a58a',read:'#a4c6f2'},ending:{nerve:'#ffd27a',felt:'#79dfb6',skin:'#ff9b7a',under:'#ff9b7a',deep:'#ff9b7a'},synapse:{bubble:'#ffd08a',zone:'#ffd08a',from:'#ffd08a',to:'#8fe0c4',mat:'#a9b8f5'},
  };ROOMS.arm=ROOMS.heart;
  const PLAIN={
- arm:{ACTN2:'actinin: ties the disc',TTN:'titin: the spring',ACTA1:'actin: the thin thread',NEB:'nebulin: along it',TNNC2:'troponin: the switch',MYH2:'myosin: the motor',MYOM1:'myomesin: middle line'},
- heart:{ACTN2:'actinin: ties the disc',TTN:'titin: the spring',ACTC1:'actin: the thin thread',TNNC1:'troponin: the switch',MYH7:'myosin: the motor',MYOM1:'myomesin: middle line'},
+ arm:{TTN:'titin: the spring',ACTN2:'actinin: ties the disc',ACTA1:'actin: the thin thread',NEB:'nebulin: along it',TNNC2:'troponin: the switch',MYH2:'myosin: the motor',MYOM1:'myomesin: middle line'},
+ heart:{TTN:'titin: the spring',ACTN2:'actinin: ties the disc',ACTC1:'actin: the thin thread',TNNC1:'troponin: the switch',MYH7:'myosin: the motor',MYOM1:'myomesin: middle line'},
  ending:{AGRN:'agrin: gather here',LRP4:'LRP4: hears it',MUSK:'MuSK: passes it in',DOK7:'DOK7: keeps it awake',RAPSN:'rapsyn: the packer',CHRNB1:'the receptors'},
  gate:{KPNB1:'importin: carries in',XPO1:'exportin: carries out',RAN:'Ran: in or out?',NUP62:'the mesh',NUP153:'the basket',RANBP2:'the long threads',RCC1:'RCC1: loads Ran'},
  gene:{FOXA2:'FOXA2: opens the DNA',CEBPA:'a switch of the liver',DBP:'follows the clock',EP300:'p300: the bridge',TBP:'TBP: finds the start',POLR2A:'the reader'},
@@ -2054,9 +2054,10 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
  const say=NETKIT.names(set,16,U2,{cols:2,ride:RIDE,move:`r *= uBig; { vec2 mc = nmMid(iAux.zw); ${ride('P','mc')} }`});
  const inn=new THREE.Group();inn.add(th,pi,pe,say);L.g.add(inn);let was=null,grow=0,tint=0,kept=0,wave=0;
  function choose(sel){
+ if(!/^(map:|flu$)/.test(sel))sel='';
  if(sel===was)return;was=sel;const i=/^map:/.test(sel)?D.find(sel.slice(4)):-1,flu=sel==='flu';tint=flu? .7:0;kept=1;uMain.value.w=0;pi.visible=say.visible=false;pi.geometry.instanceCount=0;
  if(i>=0){const some=D.partners(i,PICK).some.map(p=>p[0]),mine=new Set([i,...some]);NETKIT.choose(U,pe,th,k=>mine.has(k),()=>false);let k=0;some.forEach((j,r)=>{const f=Math.pow(1-r/some.length,2.2);k=lay(pi,k,i,j,.012+.024*f,.15+.5*f,0,...free(i,j));});pi.geometry.instanceCount=k;pi.sent();pi.visible=k>0;grow=0;uMain.value.set(...V(i),1);
- const c=V(i),put=[[...c]],L1=[[D.name(i),c,size(i)*2.6,1,1,...mid(i)]],up=UP[1]?2:1;for(const[j]of D.partners(i,12).some){const p=V(j);if(put.some(o=>Math.abs(o[up]-p[up])<.5&&Math.abs(o[0]-p[0])<1.9))continue;put.push(p);L1.push([D.name(j),p,size(j)*1.5,p[0]<c[0]?-1:1,.8,...mid(j)]);}say.say(L1);}
+ const c=V(i),put=[[...c]],L1=[[D.name(i),c,size(i)*2.6,1,1,...mid(i)]],high=p=>(UP[1]?p[1]-.35*p[2]:p[2]);for(const[j]of D.partners(i,12).some){const p=V(j);if(put.some(o=>Math.abs(high(o)-high(p))<.8&&Math.abs(o[0]-p[0])<2.6))continue;put.push(p);L1.push([D.name(j),p,size(j)*1.5,p[0]<c[0]?-1:1,.8,...mid(j)]);}say.say(L1);}
  else if(flu)NETKIT.choose(U,pe,th,k=>D.held[k],()=>true);
  else{NETKIT.choose(U,pe,th,k=>ours.has(k),()=>true);told='';tell();}
  }
