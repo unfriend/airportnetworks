@@ -17,3 +17,5 @@ A fibre's cut end is one skin with its side (`prism(crimp=)`): with a lid of its
 Two meshes: `hero`, the fibre with the window (its edge is cut in the pixel: costly, so nothing else is), and `fibres`, all the rest.
 
 One fibre, the one we go into, has the light from lw -3.2 on, the others half of it (drawn: under a lens all would be lit alike). Its nuclei are blue violet, as in a stained cut and as every nucleus on this way.
+
+Corners enough (`FLESH.finer`, sets/flesh_file.js): what stands high is pressed down corner by corner in the vertex shader, and the model's triangles, hundreds of um long, sank as a whole: the rods of the opened cell stood through the skin like a dark comb. Near the window every long edge is halved, on both sides of it alike, when the set is made (2,655 triangles become 5,323; a turn at a time between frames).
