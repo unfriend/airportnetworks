@@ -1,7 +1,8 @@
 // What the panel says while a network is on show, and what a press on it means. A file of helpers, not a set: it reads NETSHOW (which network), NETMAP (the words), the data (every number is counted here, none is typed),
 // and the sets that hang there (their nodes' places).
 //   NETCARD.net()            the network on show: one of NETMAP.NETS, or ''
-//   NETCARD.rows(sel, go)    the panel's rows: a network's own card, or, with one node chosen, its name, where it stands, how many it is joined to and up to twelve of them, each a chip. go(sel): what a chip does
+//   NETCARD.words(sel)       what the panel says (engine/e4_explore.js, wordsNow): { title, text, keys, fact, is, src }: a network's own card, or, with one node chosen, its name, where it stands and how many it is joined to; null: no network on show
+//   NETCARD.more(sel, go)    what one may press under it: rows of { words } or { items: [{ id, label, on, act }], n: how many a line }: up to nine of a node's partners, the way back to the whole. go(sel): what a press does
 //   NETCARD.hit(ray)         the node nearest to a ray (THREE.Ray, the world's): { sel: as X.sel has it ('map:GRB2', 'cell:31', 'gene:HNF1A', 'body:liver', 'air:VIE', 'air:VIE-SYD' the way between two), at: its place in the world }, or null
 //   NETCARD.name(sel)        what the tip at the pointer says of it: [its name, a few words]
 const NETCARD = (() => {
@@ -14,7 +15,7 @@ const NETCARD = (() => {
   const globe = () => { const w = WINGS.on.get('globe'); return w && w.W; };
   const FACTS = {
     body: () => ({ scans: B.scans, cancer: B.cancer, male: B.male, organs: B.organs.length, links: B.links.length, less: B.links.filter(l => l[2] < 0).length }),
-    organ: () => ({ name: o => upper(who(o)), of, links: B.links.length, say: o => { const L = of(o), a = L.filter(l => l[1] > 0).map(l => low(who(l[0]))), b = L.filter(l => l[1] < 0).map(l => low(who(l[0]))); return [...(a.length ? [`Together with it (blue): ${list(a)}.`] : []), ...(b.length ? [`The other way (red, dashed): ${list(b)}.`] : [])]; } }),
+    organ: () => ({ name: o => upper(who(o)), of, links: B.links.length, say: o => { const L = of(o), a = L.filter(l => l[1] > 0).map(l => low(who(l[0]))), b = L.filter(l => l[1] < 0).map(l => low(who(l[0]))); return [...(a.length ? [[true, `with it: ${list(a)}`]] : []), ...(b.length ? [[false, `the other way: ${list(b)}`]] : [])]; } }),
     cells: () => { const C = NETDATA.cells; let r = 0; for (let i = 0; i < C.links.length; i += 3) r = Math.max(r, Math.hypot(C.pts[2 * C.links[i]] - C.pts[2 * C.links[i + 1]], C.pts[2 * C.links[i] + 1] - C.pts[2 * C.links[i + 1] + 1])); return { cells: C.pts.length / 2, links: C.links.length / 3, side: C.tile, reach: Math.ceil(r) }; },
     routes: () => { const w = globe(); return w && w.net.facts(); }, vienna: () => { const w = globe(); return w && w.net.facts(); },
     map: () => NETPROT.facts(),
@@ -30,19 +31,23 @@ const NETCARD = (() => {
       return { name: `${a[1]} to ${b[1]}`, tag: '', lines: [!P ? 'There is no way between them on this map.' : by.length ? `${by.length === 1 ? 'One change' : nf(by.length) + ' changes'}, in ${list(by)}.` : 'There is a direct flight.'], more: (P || []).map(i => { const n = w.net.name(i); return ['air:' + n[0], n[1]]; }), all: 0, source: 'OpenFlights, ODbL.' }; }
     if (k === 'air') { const w = globe(), i = w ? w.net.find(v) : -1; if (i < 0) return null; const [code, city, land, d] = w.net.name(i); return { name: `${city} (${code})`, tag: '', lines: [`${land}. Direct flights to ${nf(d)} other airport${d === 1 ? '' : 's'}.`], more: w.net.mates(i).slice(0, 12).map(j => { const n = w.net.name(j); return ['air:' + n[0], n[1]]; }), all: d, source: 'OpenFlights, ODbL.' }; }
     if (k === 'touch') { const s = setOf('touch'), i = +v; if (!s || !(i < s.n)) return null; return { name: 'One touch point', tag: '', lines: [`Another cell touches this one here. Which cell it comes from is not known.`, `Along the branches it is ${nf(s.far[i])} thousandths of a millimetre to the cell's body.`], more: [], all: 0, source: 'H01, Shapson-Coe and others, Science 2024, CC BY 4.0.' }; }
-    if (k === 'body') { const L = of(v); if (!L.length) return null; return { name: upper(who(v)), tag: '', lines: FACTS.organ().say(v), more: L.map(l => ['body:' + l[0], upper(who(l[0]))]), all: L.length, source: 'Geist and others, Med 2025, CC BY 4.0.' }; }
+    if (k === 'body') { const L = of(v); if (!L.length) return null; return { name: upper(who(v)), tag: '', lines: ['When it takes up more sugar, these tend to change with it.'], keys: NETMAP.card('organ', FACTS.organ(), { organ: v }).keys, more: L.map(l => ['body:' + l[0], upper(who(l[0]))]), all: L.length, source: 'Geist and others, Med 2025, CC BY 4.0.' }; }
     const D = NETDATA.small && NETDATA.small[k]; if (!D) return null; const i = D.nodes.findIndex(n => n[0] === v); if (i < 0) return null; const P = D.links.filter(l => l[0] === i || l[1] === i).map(l => D.nodes[l[0] === i ? l[1] : l[0]][0]);
     return { name: v, tag: '', lines: [D.nodes[i][1], `Joined to ${nf(P.length)} of the others here.`], more: P.slice(0, 12).map(p => [k + ':' + p, p]), all: P.length, source: `Links: Menche and others, Science 2015. Place: ${D.nodes[i][2]}.` };
   }
   // (what was chosen in one network says nothing in the next)
   const fits = (sel, k) => sel.split(':')[0] === (k === 'cells' ? 'cell' : k === 'organ' ? 'body' : k === 'routes' || k === 'vienna' ? 'air' : k);
-  function rows(sel, go) {
-    const k = net(); if (!k) return null; const n = sel && fits(sel, k) && node(sel);
-    if (n) { const R = [{ title: n.name, px: 40, lh: 50, lines: 1, gap: 8 }, { sub: n.lines.join(' '), px: 28, lh: 39, lines: 5, col: 'ink', gap: 12 }]; if (n.more.length) R.push({ head: n.all > n.more.length ? `${n.more.length} of the ${nf(n.all)}` : 'All of them', chips: () => n.more.map(([s, l]) => ({ id: 'mate:' + s, label: l, act: () => go(s) })), px: 22, h: 46, gap: 10 }); R.push({ note: n.source, px: 21, lh: 28, lines: 2, gap: 8 }, { chips: [{ id: 'mate:all', label: 'The whole network', act: () => go('') }], px: 24, h: 52, gap: 18 }); return R; }
-    const f = FACTS[k] && FACTS[k](); if (!f) return null; const o = k === 'organ' ? { organ: NETSHOW.at.organ || NETSHOW.at.at } : { flu: sel === 'flu' }; const c = NETMAP.card(k, f, o);
-    const R = [{ title: c.title, px: 40, lh: 50, lines: 1, gap: 8 }, { sub: c.lines.join(' '), px: 28, lh: 39, lines: 7, col: 'ink', gap: 10 }]; if (c.count) R.push({ sub: c.count, px: 24, lh: 34, lines: 2, gap: 8 }); R.push({ note: c.source, px: 21, lh: 28, lines: 3, gap: 18 });
-    if (k === 'routes') R.push({ chips: [{ id: 'towers', label: 'Airports as towers', on: sel === 'air:^', act: () => go(sel === 'air:^' ? '' : 'air:^') }], px: 24, h: 52, gap: 18 });
-    if (k === 'map' && NETSHOW.at.at === 'nose') R.push({ chips: [{ id: 'flu', label: `The ${nf(f.held)} the flu holds on to`, on: sel === 'flu', act: () => go(sel === 'flu' ? '' : 'flu') }], px: 24, h: 52, gap: 18 });
+  const chosen = (sel, k) => (sel && fits(sel, k) && node(sel)) || null;
+  function words(sel) {
+    const k = net(); if (!k) return null; const n = chosen(sel, k); if (n) return { title: n.name, text: n.lines.join(' '), keys: n.keys, fact: '', is: '', src: n.source };
+    const f = FACTS[k] && FACTS[k](); if (!f) return null; const c = NETMAP.card(k, f, k === 'organ' ? { organ: NETSHOW.at.organ || NETSHOW.at.at } : { flu: sel === 'flu' }); return { title: c.title, text: c.lines.join(' '), keys: c.keys, fact: c.count, is: c.is, src: c.source };
+  }
+  function more(sel, go) {
+    const k = net(); if (!k) return []; const n = chosen(sel, k), R = [];
+    if (n) { const L = n.more.slice(0, 9); if (L.length > 1 && k !== 'organ' && k !== 'body') { if (n.all > L.length) R.push({ words: `${L.length} of the ${nf(n.all)}:` }); R.push({ n: 3, h: 74, items: L.map(([s, l]) => ({ id: 'mate:' + s, label: l, act: () => go(s) })) }); } R.push({ items: [{ id: 'mate:all', label: 'The whole network', act: () => go('') }] }); return R; }
+    const f = FACTS[k] && FACTS[k](); if (!f) return R;
+    if (k === 'routes') R.push({ items: [{ id: 'towers', label: 'Airports as towers', on: sel === 'air:^', act: () => go(sel === 'air:^' ? '' : 'air:^') }] });
+    if (k === 'map' && NETSHOW.at.at === 'nose') R.push({ items: [{ id: 'flu', label: 'What the flu holds on to', on: sel === 'flu', act: () => go(sel === 'flu' ? '' : 'flu') }] });
     return R;
   }
   const _i = typeof THREE === 'undefined' ? null : new THREE.Matrix4(), _o = _i && new THREE.Vector3(), _d = _i && new THREE.Vector3();
@@ -53,5 +58,5 @@ const NETCARD = (() => {
     return { sel: k === 'map' ? 'map:' + NETPROT.name(i) : k === 'cells' ? 'cell:' + i : s.nameOf(i), at: new THREE.Vector3(P[3 * i], P[3 * i + 1], P[3 * i + 2]).applyMatrix4(g.matrixWorld) };
   }
   const name = sel => { const n = sel && node(sel); return n ? [n.name, n.all ? `: joined to ${nf(n.all)}` : ''] : null; };
-  return { net, rows, hit, name, node, facts: k => FACTS[k] && FACTS[k]() };
+  return { net, words, more, hit, name, node, facts: k => FACTS[k] && FACTS[k]() };
 })();

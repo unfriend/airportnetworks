@@ -65,12 +65,14 @@ yield;const OUTSIDE=(()=>{
  const _s={Z:0,D:0,lw:0,w:1,f:null,q:null,k:0,xr:false,az:0,relief:0,life:0,like:0,swap:0,swapc:0};
  function seen(V){const Z=z(V.lw),P=_s;P.Z=Z;P.xr=!!V.xr;P.D=P.xr?Z-GIVER:Z;P.lw=V.lw;P.w=Math.pow(10,V.lw);P.f=V.f;P.q=V.q;P.k=on(AT.land,Z);P.az=HEAD+2*Math.atan2(V.q[1],V.q[3])/D;P.relief=1-on(AT.relief,Z,step);P.life=1-on(AT.life,Z,step);P.like=on(AT.like,Z,step);P.swap=on(AT.swap,Z,step);P.swapc=on(AT.swapc,Z,step);return P;}
  const eyeOf=P=>{const v=rot([-P.q[0],-P.q[1],-P.q[2],P.q[3]],[0,0,P.xr?BACK.xr:BACK.page]);return P.f.map((x,i)=>x+P.w*v[i]);};
+ const CLEARS=2.3,UNIT_M=.45,STANDS=(()=>{const L=[];for(let l=0;l<6.99;l+=.05){const P=pose(z(Math.max(l,2)),{xr:true}),e=eyeOf(P),near=(Math.hypot(e[0],e[1]+R,e[2])-R*(1+.012*step((l-5.4)/.6)))/P.w;L.push(1+(Math.max(1,CLEARS/(UNIT_M*near))-1)*step((l-.95)/1.15));}return L;})();
+ const stands=l=>{const x=Math.min(STANDS.length-1.001,Math.max(0,l/.05)),i=Math.floor(x);return STANDS[i]+(STANDS[i+1]-STANDS[i])*(x-i);};
  const keys=(o={})=>{const L=[],a=lw(o.xr?AT.topXR:AT.top),z0=o.xr?0:.02,n=Math.round((a-z0)/.05);for(let i=0;i<=n;i++){const P=pose(z(a+(z0-a)*i/n),o);L.push([P.lw,P.f,P.pitch,P.yaw]);}return L;};
  const apart=(a,b)=>2*Math.acos(Math.min(1,Math.abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3])))/D;
  const SUN=[270,22];
  const bearing=(brg,up)=>{const b=brg*D,e=up*D,s=Math.cos(e)*Math.sin(b),c=Math.cos(e)*Math.cos(b),u=Math.sin(e);return V.E.map((x,i)=>x*s+V.N[i]*c+V.U[i]*u);},sun=bearing(...SUN);
- const HOUSE=[-16.4,16.4,-16.4,18.4],CLEAR=20,clear=(e,s)=>{const x=e*ch+s*sh,z=-e*sh+s*ch,u=Math.max(HOUSE[0]-x,x-HOUSE[1]),v=Math.max(HOUSE[2]-z,z-HOUSE[3]);return u>0&&v>0?Math.hypot(u,v):Math.max(u,v);};
- return{HOUSE,CLEAR,clear,BACK,eyeOf,seen,keys,R,LAT,LON,HEAD,AT,D,dir,frame,face,toHall,toEarth,X,Y,W,lw,z,pose,SUN,sun,bearing,apart,tilt,az,on,step,ease,mul,about,rot,slerp};
+ const HOUSE=[-18.4,18.4,-16.4,20.4],CLEAR=18,clear=(e,s)=>{const x=e*ch+s*sh,z=-e*sh+s*ch,u=Math.max(HOUSE[0]-x,x-HOUSE[1]),v=Math.max(HOUSE[2]-z,z-HOUSE[3]);return u>0&&v>0?Math.hypot(u,v):Math.max(u,v);};
+ return{HOUSE,CLEAR,clear,BACK,eyeOf,stands,CLEARS,seen,keys,R,LAT,LON,HEAD,AT,D,dir,frame,face,toHall,toEarth,X,Y,W,lw,z,pose,SUN,sun,bearing,apart,tilt,az,on,step,ease,mul,about,rot,slerp};
 })();
 yield;const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };
 yield;const D2R=Math.PI/180;
@@ -2639,7 +2641,7 @@ gl_FragColor = vec4(vC.rgb * (exp(-r * 9.0) + 0.22 * exp(-r * 3.0)) * max(1.0 - 
 uniform float uPx; varying vec4 vQ; varying vec3 vP; varying vec4 vC;
 void main() {
 int i = listed(gl_InstanceID); fly(i); vQ = vec4(position.xy, 1.0, 9.0); vP = vec3(0.0); vC = vec4(0.0);
-float th, s, a, len, far = uK < 0.999 ? sm((uK - 0.25) / 0.40) : 0.6, full = mix(0.62, 0.34, far); vec3 A, B; vec4 g; vec3 tint;
+float th, s, a, len, far = 0.75, full = mix(0.62, 0.34, far); vec3 A, B; vec4 g; vec3 tint;
 if (gMode > 2) {
 
 vec4 a4 = uBA[gMode - 3], b4 = uBB[gMode - 3], q4 = uBG[gMode - 3]; th = q4.x; len = gL; A = a4.xyz; B = b4.xyz; g = vec4(a4.w, b4.w, th, q4.y); tint = vec3(1.0);
@@ -2778,7 +2780,7 @@ gl_FragColor = vec4(vC.rgb * a, a);
  function look(r,cam){
  F.uEye.value.copy(W.eye);const fr=r.info.render.frame;if(W.xr&&last.fr===fr)return;last.fr=fr;drawn=true;
  const px=2/(cam.projectionMatrix.elements[5]*Math.max(1,r.getSize(_s).y));F.uPx.value=W.xr?0.0007:px;
- F.uK.value=W.xr?1:Math.max(0.10,Math.pow(Math.max(0.04,W.dist-1)/2.6,0.55));F.uMin.value=W.xr?0:6.4*px/0.0202;F.uRim.value=W.xr?0:sm((W.dist-1.35)/0.8);F.uDark.value=W.xr?0.55:0.50;
+ F.uK.value=W.xr?Math.min(.8,Math.max(.03,.21*(W.dist-1))):Math.max(.06,.62*Math.pow(Math.max(.04,W.dist-1)/2.6,.7));F.uMin.value=W.xr?0:6.4*px/0.0202;F.uRim.value=W.xr?0:sm((W.dist-1.35)/0.8);F.uDark.value=W.xr?0.55:0.50;
  P.seen=F.uShare.value=P.share*(W.xr?1:1-0.40*sm((W.dist-1.5)/1.8));
  const E=cam.matrixWorld.elements,h=Math.max(0.05,W.dist-1);_d.set(-E[8],-E[9],-E[10]).normalize();const moved=last.eye.distanceTo(W.eye)/h,turned=_d.distanceTo(last.dir),jump=Math.abs(clock-last.t)>0.6||moved>0.2||turned>0.15;last.n++;
  const sig=P.seen*7+P.fan[0]*31+P.fan[1]*57+F.uBN.value[0].w*101+F.uBN.value[1].w*211+F.uBN.value[2].w*307;
@@ -3496,7 +3498,7 @@ gl_FragColor = vec4(c * uA * (1.0 - 0.6 * uDim), 0.0);
  }
  const all=things.length;
  function look(){
- const near=W.dist-1;mSolid.geometry.instanceCount=near<2.5?all:craft;mMarks.visible=near<2.3;X.uSmall.value=W.xr?0.75:Math.min(1,Math.max(0.085,Math.pow(Math.max(near,0.02)/1.7,0.6)));X.uMany.value=PAGE?1-0.80*W.K.prog(near,0.05,0.40):1;sky.look();
+ const near=W.dist-1;mSolid.geometry.instanceCount=near<2.5?all:craft;mMarks.visible=near<2.3;X.uSmall.value=W.xr?Math.min(.75,Math.max(.05,.22*near)):Math.min(1,Math.max(0.085,Math.pow(Math.max(near,0.02)/1.7,0.6)));X.uMany.value=PAGE?1-0.80*W.K.prog(near,0.05,0.40):1;sky.look();
  }
  return{group,update,look,sky,small,parts:{mSolid,mMarks,mSmoke,mAur,mLamp}};
  };
@@ -3637,9 +3639,10 @@ yield;const LIVING=(()=>{
  const own=new THREE.Quaternion().setFromRotationMatrix(EARTH2HALL),over={value:1},S={world:{},flights:{}},on={world:0,flights:0},up={};root.name='globe';let set=null;
  const CLEAR=[[47.7,15.4,2.6,8.2],[42.6,13.0,5.2,5.0]].map(([la,lo,h,w])=>{const D=Math.PI/180,F=OUTSIDE.frame(la,lo),c=Math.cos(CLOUDS),s=Math.sin(CLOUDS),at=v=>[c*v[0]-s*v[2],v[1],s*v[0]+c*v[2]],x=at(F.E).map(v=>v/(w*D*Math.cos(la*D))),y=at(F.N).map(v=>v/(h*D)),z=at(F.U);return new THREE.Matrix3().set(...x,...y,...z);});
  const GAIN=[1.25,.92,.62],VEIL=[0,0,.010];
+ const lift=()=>set.group.traverse(o=>{if(o.isGroup||o.userData.lifted)return;o.userData.lifted=true;if(o.renderOrder>=0)o.renderOrder=8.8+.1*o.renderOrder;});
  function make(){
  set=SETS.world(K);root.add(set.group);Object.assign(S.world,set.params,{world_a:1});set.uA.value=1;
- set.group.traverse(o=>{if(o.isGroup)o.renderOrder=10;if(/^(clouds|air)$/.test(o.name))o.material.uniforms.uA=over;if(o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=0;o.material.polygonOffsetUnits=-9000;plain(o.material);}});return set;
+ lift();set.group.traverse(o=>{if(/^(clouds|air)$/.test(o.name))o.material.uniforms.uA=over;if(o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=0;o.material.polygonOffsetUnits=-9000;plain(o.material);}});return set;
  }
  const uPlain={value:0},BACK=`
 uniform float uPlain; vec3 unCurve(vec3 y) { y = max(y, 0.0); y = min(y, 0.78) + 0.13 * (1.0 - exp(-max(y - 0.78, 0.0) / 0.13)); vec3 b = 0.5 - 1.7 * y, a = 12.4 * (1.0 - y); return (sqrt(max(b * b + 0.744 * y * (1.0 - y), 0.0)) * 1.0 - b) / a; }
@@ -3657,14 +3660,14 @@ gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
  function plain(m){if(!m.fragmentShader||m.userData.plain)return;m.userData.plain=true;if(m.fragmentShader.split('void main()').length!==2)throw new Error('globe: a shader with no main of its own: '+m.name);m.fragmentShader=m.fragmentShader.replace('void main()','void mainAsItWas()')+BACK;m.uniforms.uPlain=uPlain;if(m.name==='air')m.defines=Object.assign({THIN:1},m.defines);else if(m.premultipliedAlpha||(m.blending===THREE.CustomBlending&&m.blendSrc===THREE.OneFactor))m.defines=Object.assign({OVERLAID:1},m.defines);m.needsUpdate=true;}
  const NETS=(()=>{
  const{NET,bestPath}=AIRNET,N={sel:-1,way:null,towers:false,t0:0,tower:0},CYAN=[.30,.88,1],VIOLET=[.72,.52,1],ok=i=>Number.isInteger(i)&&i>=0&&i<NET.N,ends=sel=>(/^air:/.test(sel||'')?sel.slice(4).split('-').map(c=>N.find(c)):[-1]),SHOW=[6.98,6.62];let shown=null,hl=null;
- const light=i=>{if(shown===i)return;shown=i;const nb=ok(i)?Array.from(NET.adj.subarray(NET.adjS[i],NET.adjS[i+1])):null;hl=set.highlight('sel',nb&&nb.map(j=>[i,j]),CYAN,{radius:.0015,spread:.5,seed:i+1});};
+ const light=i=>{if(shown===i)return;shown=i;const nb=ok(i)?Array.from(NET.adj.subarray(NET.adjS[i],NET.adjS[i+1])):null;hl=set.highlight('sel',nb&&nb.map(j=>[i,j]),CYAN,{radius:.0015,spread:.5,seed:i+1});lift();};
  Object.assign(N,{
  pick:ray=>set.pick(ray.ray?ray:{ray}),at:i=>set.top(i,true,.006),name:i=>[NET.code[i],NET.city[i],NET.country[i],NET.deg[i]],
  facts:()=>({airports:NET.N,routes:NET.E,shown:NET.E,direct:VIA.ends.length}),find:code=>NET.code.indexOf(code),mates:i=>Array.from(NET.adj.subarray(NET.adjS[i],NET.adjS[i+1])).sort((a,b)=>NET.deg[b]-NET.deg[a]),
  follow(sel){if(sel===N.asked)return;N.asked=sel;const[i,j]=ends(sel);N.towers=sel==='air:^';if(ok(j)&&j!==i)N.path(i,j);else if(ok(i))N.select(i);else if(N.sel>=0||N.way)N.none();},
  next(sel,i){const[a,b]=ends(sel);return'air:'+(ok(a)&&!ok(b)&&a!==i?NET.code[a]+'-':'')+NET.code[i];},between(sel){if(sel===N.wayOf)return N.wayIs;const[a,b]=ends(sel),r=ok(a)&&ok(b)?bestPath(a,b,null):null;N.wayOf=sel;return(N.wayIs=(r&&r.path)||null);},
  select(i){N.none();if(ok(i)){N.sel=i;N.t0=-1;}},none(){N.sel=-1;N.way=null;set.onPath(null);set.highlight('xpath',null);},
- path(i,j){N.none();const r=ok(i)&&ok(j)&&i!==j?bestPath(i,j,null):null;N.way=r&&r.path;if(r){N.t0=-1;set.onPath(r.path);set.highlight('xpath',r.path.slice(0,-1).map((p,k)=>[p,r.path[k+1]]),VIOLET,{radius:.0026,hops:r.path.slice(0,-1).map((_,k)=>k+1)});}return N.way;},
+ path(i,j){N.none();const r=ok(i)&&ok(j)&&i!==j?bestPath(i,j,null):null;N.way=r&&r.path;if(r){N.t0=-1;set.onPath(r.path);set.highlight('xpath',r.path.slice(0,-1).map((p,k)=>[p,r.path[k+1]]),VIOLET,{radius:.0026,hops:r.path.slice(0,-1).map((_,k)=>k+1)});lift();}return N.way;},
  put(P,net,t){
  if(N.t0<0)N.t0=t;const own=ok(N.sel),way=N.way,near=OUTSIDE.on(SHOW,P.Z,x=>x),a=net*P.life;N.tower+=((N.towers?1:0)-N.tower)*.08;light(way?-1:own?N.sel:near>0?VIA.HOME:-1);
  Object.assign(S.world,{world_x:1,world_xrm:1,world_nodes:a,world_routes:a,world_route_a:way? .3:own? .45:1-.7*near,world_focus:way?1:0,world_sel:own?N.sel:-1,world_degh:a*N.tower,world_dim:a*(own||way? .34:.26),

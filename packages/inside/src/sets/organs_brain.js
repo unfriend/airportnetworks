@@ -27,7 +27,7 @@ if (vD < 1.0) discard;   // (there the way's own folds stand, the same skin, pai
   return Object.assign(set, {
     mood: { top: '#3a3230', low: '#141011', pool: '#6a5348', size: 1.4 }, params: { w_skull: 0, m_skull: 0, w_glass: 0, m_glass: 0, organs_brain_a: 1 }, anchors: { origin: [0, 0, 0] }, labels: [],
     update(S) {
-      if (!L.put(S) || !made()) return; const V = TRIP.view;
+      if (!L.put(S) || !made()) return; WINGS.send('organs_brain', set.group); if (!WINGS.sent('organs_brain')) { for (const F of figs) F.g.visible = false; return; } const V = TRIP.view;   // (on the card before it is shown)
       for (const F of figs) { const r = ROOT[F.k], open = S[F.k + '_skull'] || 0, glass = S[F.k + '_glass'] || 0; F.g.visible = r.on > 0 && (open > .001 || glass > .001); if (!F.g.visible) continue; figureAt(F.k, F.g); F.share.value = r.on; F.uGlass.value = Math.min(1, glass * 7); F.bag.visible = open > .001 && glass < .5; { const e = smooth((-1.15 - V.lw) / .95); if (V.who === F.k) { { const now = performance.now(); F.up = TRIP.own.n - (V.foldsAt || -99) < 9 ? Math.min(1, (F.up || 0) + Math.min(.1, (now - (F.upAt || now)) / 500)) : 0; F.upAt = now; } V.brim = V.organ === 'brain' ? 66 * smooth((-1.06 - V.lw) / .30) * smooth(F.up) : 0; F.uHole.value = Math.max(0, V.brim - .8); } else F.uHole.value = 0; if (e !== F.e) { F.e = e; F.nod.quaternion.setFromAxisAngle(F.axis, -e * NOD[F.k][3] * Math.PI / 180); F.nod.position.set(...F.at).applyQuaternion(F.nod.quaternion).multiplyScalar(-1); F.nod.position.x += F.at[0]; F.nod.position.y += F.at[1]; F.nod.position.z += F.at[2]; } } { const inside = V.organ && V.who === F.k && V.lw < (F.fine ? -.22 : -.28); F.fine = inside; F.m.geometry = forms[inside ? 0 : glass > .999 ? 2 : 1]; } }
     },
   });

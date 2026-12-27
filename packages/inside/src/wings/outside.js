@@ -9,6 +9,7 @@
 //            rail of its own, before the picture narrows), held: where it was left, a turn of the hall's frame (OUTSIDE.face), az: degrees more }
 //   OUTSIDE.seen(V)      the same for the view as the story has it (V: { lw, f, q, xr })
 //   OUTSIDE.keys(o)      the same way as rows [lw, f, pitch, yaw] for a rail (sets/tree.js);  OUTSIDE.eyeOf(P)   where the eye is
+//   OUTSIDE.stands(lw)   how many times further off, and larger, a headset's view stands than its seat says: 1 in the hall, about 3 outdoors
 //   OUTSIDE.SUN          the one evening the whole world stands at: the sun's bearing and height over Vienna, degrees
 //   OUTSIDE.sun          the same as a direction in the Earth's own frame (y the north pole, lon 0 = +x, 90 E = -z)
 //   OUTSIDE.toHall(v), .toEarth(v)   a direction from the Earth's own frame into the hall's, and back
@@ -89,6 +90,10 @@ const OUTSIDE = (() => {
   function seen(V) { const Z = z(V.lw), P = _s; P.Z = Z; P.xr = !!V.xr; P.D = P.xr ? Z - GIVER : Z; P.lw = V.lw; P.w = Math.pow(10, V.lw); P.f = V.f; P.q = V.q; P.k = on(AT.land, Z); P.az = HEAD + 2 * Math.atan2(V.q[1], V.q[3]) / D; P.relief = 1 - on(AT.relief, Z, step); P.life = 1 - on(AT.life, Z, step); P.like = on(AT.like, Z, step); P.swap = on(AT.swap, Z, step); P.swapc = on(AT.swapc, Z, step); return P; }
   // where the eye is, the hall's frame
   const eyeOf = P => { const v = rot([-P.q[0], -P.q[1], -P.q[2], P.q[3]], [0, 0, P.xr ? BACK.xr : BACK.page]); return P.f.map((x, i) => x + P.w * v[i]); };
+  // Outdoors a headset's whole view stands further off, and is larger by as much, so that every angle stays what it is and only its depth grows: nothing of it, the clouds neither, comes nearer than CLEARS metres,
+  // or a ball that grows goes through the panel, which hangs a metre off. 1 in the hall and as one goes in by its roof, where a metre is a metre: [lw, times]
+  const CLEARS = 2.3, UNIT_M = .45, STANDS = (() => { const L = []; for (let l = 0; l < 6.99; l += .05) { const P = pose(z(Math.max(l, 2)), { xr: true }), e = eyeOf(P), near = (Math.hypot(e[0], e[1] + R, e[2]) - R * (1 + .012 * step((l - 5.4) / .6))) / P.w; L.push(1 + (Math.max(1, CLEARS / (UNIT_M * near)) - 1) * step((l - .95) / 1.15)); } return L; })();
+  const stands = l => { const x = Math.min(STANDS.length - 1.001, Math.max(0, l / .05)), i = Math.floor(x); return STANDS[i] + (STANDS[i + 1] - STANDS[i]) * (x - i); };
   // the same way as a list of keys, from the ball down to the hall: [lw, what is looked at, pitch, yaw]
   const keys = (o = {}) => { const L = [], a = lw(o.xr ? AT.topXR : AT.top), z0 = o.xr ? 0 : .02, n = Math.round((a - z0) / .05); for (let i = 0; i <= n; i++) { const P = pose(z(a + (z0 - a) * i / n), o); L.push([P.lw, P.f, P.pitch, P.yaw]); } return L; };
   const apart = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) / D;
@@ -97,7 +102,7 @@ const OUTSIDE = (() => {
   const SUN = [270, 22];
   const bearing = (brg, up) => { const b = brg * D, e = up * D, s = Math.cos(e) * Math.sin(b), c = Math.cos(e) * Math.cos(b), u = Math.sin(e); return V.E.map((x, i) => x * s + V.N[i] * c + V.U[i] * u); }, sun = bearing(...SUN);
   // the house on the meadow, its outside in the hall's frame, metres [x, x, z, z], and how far off a place of dive3's park is (e east, s south of the spot): what stands nearer than CLEAR has gone
-  const HOUSE = [-16.4, 16.4, -16.4, 18.4], CLEAR = 20, clear = (e, s) => { const x = e * ch + s * sh, z = -e * sh + s * ch, u = Math.max(HOUSE[0] - x, x - HOUSE[1]), v = Math.max(HOUSE[2] - z, z - HOUSE[3]); return u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v); };
-  return { HOUSE, CLEAR, clear, BACK, eyeOf, seen, keys, R, LAT, LON, HEAD, AT, D, dir, frame, face, toHall, toEarth, X, Y, W, lw, z, pose, SUN, sun, bearing, apart, tilt, az, on, step, ease, mul, about, rot, slerp };
+  const HOUSE = [-18.4, 18.4, -16.4, 20.4], CLEAR = 18, clear = (e, s) => { const x = e * ch + s * sh, z = -e * sh + s * ch, u = Math.max(HOUSE[0] - x, x - HOUSE[1]), v = Math.max(HOUSE[2] - z, z - HOUSE[3]); return u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v); };
+  return { HOUSE, CLEAR, clear, BACK, eyeOf, stands, CLEARS, seen, keys, R, LAT, LON, HEAD, AT, D, dir, frame, face, toHall, toEarth, X, Y, W, lw, z, pose, SUN, sun, bearing, apart, tilt, az, on, step, ease, mul, about, rot, slerp };
 })();
 if (typeof module !== 'undefined') module.exports = { OUTSIDE };

@@ -101,7 +101,7 @@ const WINGS = (() => {
     while (SEND.ask.length) { yield* sendSome(); yield LOAD_REST; } while (SEND.q.length) yield LOAD_REST; const seen = new Set(), t0 = performance.now();
     while (SEND.draw.length) {
       API.at = id + ' drawn'; let i = SEND.draw.findIndex(p => sendReady(p.m)); if (i < 0) { if (performance.now() - t0 < 12000) { yield LOAD_WAIT; continue; } i = 0; }
-      const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = CARD.prog(GL.renderer, m); if (q && seen.has(q)) continue; if (q) { seen.add(q); LINKS.met(id, m, q); } API.it = m.name; if (q && q.getUniforms) { API.it = 'places of ' + m.name; sendPlaces(q); yield LOAD_REST; API.it = 'first drawing of ' + m.name; } if (BODY.test) continue;
+      const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = CARD.prog(GL.renderer, m); if (q && seen.has(q)) continue; if (q) { seen.add(q); if (id.includes(':')) LINKS.met(id, m, q); } API.it = m.name; if (q && q.getUniforms) { API.it = 'places of ' + m.name; sendPlaces(q); yield LOAD_REST; API.it = 'first drawing of ' + m.name; } if (BODY.test) continue;
       const st = o.isPoints ? new THREE.Points(g, m) : o.isLineSegments ? new THREE.LineSegments(g, m) : o.isLine ? new THREE.Line(g, m) : new THREE.Mesh(g, m), a = g.drawRange.start, b = g.drawRange.count, c = g.instanceCount; st.frustumCulled = false; if (o.onBeforeRender) st.onBeforeRender = o.onBeforeRender; if (g.isInstancedBufferGeometry) g.instanceCount = 1; g.setDrawRange(0, 96);
       try { sendDraw(st); } catch (e) { console.warn(KEY + ': not drawn ahead', e); } finally { g.setDrawRange(a, b); if (g.isInstancedBufferGeometry) g.instanceCount = c; } yield LOAD_REST;
     }
@@ -135,6 +135,9 @@ const WINGS = (() => {
     if (goal > .25) for (const o of OUT) if (!LINKS.ready(o, '', net)) { const w = wing(o); for (const k in w.D.sets) if (goal > w.D.sets[k].lw[3] && (!w.D.sets[k].net || net)) return need(o, '', net); }
     return null;
   }
+  // what a set of the story itself makes late, once its file is there (the brain in the skull, the organs in glass): sent to the card and drawn once unseen as a wing's sets are, and shown only then (API.send, API.sent). HOLDS: whose way waits for it
+  const makes = new Map(), HOLDS = { brain: 'organs_brain' }; let ownJob = null; const owed = () => { for (const o of makes.values()) if (!o.done) return o; return null; };
+  function* sendOwn(o) { API.at = o.name + ' sent'; sendLarge(o.root); picsOf(o.root); sendFind(o.root); for (const L of [SEND.q, SEND.ask]) for (const g of L) { g.wing = g.wing || 'own'; if (L === SEND.q && !g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + o.name; } yield* sendAll(o.name); o.done = true; }
   // of whose wing they are made while one looks: the organ pointed at or gone to last, then as the names stand
   let ahead = [], aheadOf = null; function turnsOf(first) { if (first === aheadOf) return ahead; aheadOf = first; const L = Object.keys(PLACE).sort((a, b) => NAMES.list.indexOf(a) - NAMES.list.indexOf(b)).map(o => PLACE[o]).concat(OUT.slice().reverse()); return ahead = first ? [first].concat(L.filter(n => n !== first)) : L; }
   // where the view is and where it goes (sets/order.js)
@@ -147,7 +150,9 @@ const WINGS = (() => {
     for (const k of w.parts) if (w.up[k]) eat(w.up[k].group, all); for (const s of w.half) { eat(s.group, all); if (s.group.parent) s.group.parent.remove(s.group); } w.half.clear(); for (const id of ids) { const s = GL.sets[id], i = SET_ORDER.indexOf(id); if (i >= 0) SET_ORDER.splice(i, 1); if (s && !w.W.root) GL.world.remove(s.group); delete GL.sets[id]; } if (w.W.root) GL.world.remove(w.W.root); wingLabels(w.name); eat(GL.scene, keep);
     for (const x of all) if (!keep.has(x)) { x.dispose(); SEND.seen.delete(x); } if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); w.W = null; w.up = {}; w.size = Math.max(w.size || 0, w.mb); w.mb = 0; w.fail = ''; jobs.delete(w.name);
   }
-  const LINK = { now: null, soft: false, order: null };
+  const LINK = { now: null, soft: false, order: null, head: 0 }, eyes = new Float64Array(6);
+  // how fast the head turns and moves (degrees a second; a hand's breadth a second counts as eight)
+  function headOf(dt) { const e = GL.camera.matrixWorld.elements; let a = 0, b = 0; for (let i = 0; i < 3; i++) { a += (e[8 + i] - eyes[i]) ** 2; b += (e[12 + i] - eyes[3 + i]) ** 2; eyes[i] = e[8 + i]; eyes[3 + i] = e[12 + i]; } const v = (57.3 * Math.sqrt(a) + 80 * Math.sqrt(b)) / Math.max(dt, .004); return LINK.head += (Math.min(v, 200) - LINK.head) * (v > LINK.head ? .5 : .08); }
   const API = {
     on, PLACE, view, BIG, get plan() { return plan; }, get work() { return !!plan && plan.rank < 10; },   // (work: something the view needs is still missing)
     // an organ pointed at, or whose name is: its wing is begun, before anybody asks for it
@@ -159,7 +164,8 @@ const WINGS = (() => {
       // (first the graphics programs, in a headset: at once where the view waits for them, else one by one while one stands and looks)
       LINKS.on = xr && (!BODY.test || LINKS.force); if (LINKS.on) {
         let n = waits && !V.skip ? unmade(V.organ, V.fork, V.net, V.goes) : null; if (!n && plan && plan.rank < 10) { const h = plan.w.hangs; if (h && !LINKS.has(plan.w.name, h)) n = need(plan.w.name, '', false, h); else if (!LINKS.has(plan.w.name, plan.set)) n = need(plan.w.name, '', false, plan.set); }
-        LINK.now = n; LINK.soft = rest > .35 && !waits && t0 - V.turned > 500 && V.lw > -1.05 && V.lw < .5; LINK.order = turnsOf(PLACE[V.hint || V.organ] || ''); if (LINKS.step(LINK)) return;
+        headOf(dt); LINK.now = n; LINK.soft = rest > .35 && !waits && t0 - V.turned > 500 && V.lw > -1.05 && V.lw < .5; LINK.order = turnsOf(PLACE[V.hint || V.organ] || ''); if (LINKS.step(LINK)) return;
+        const o = owed(); if (o && !n && (waits || LINK.soft)) { ownJob = ownJob || sendOwn(o); const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try { if (SEND.q.length) sendTurn(5e5); else if (ownJob.next().done) ownJob = null; } catch (e) { console.error(e); o.done = true; ownJob = null; } finally { TURN.end = Infinity; PACE.ms = was; } STALLS.did(API.at + (API.it ? ': ' + API.it : ''), t0); API.it = ''; return; }
       }
       const w = plan && plan.w, old = ORDER.drop(list, V, w); if (old) { const t1 = performance.now(); drop(old); STALLS.did(old.name + ' put away', t1); } if (!w) { stuck = 0; return; }
       // (in a headset nothing is made while the view moves, but what it needs within three tenfolds: ten seconds at the usual speed)
@@ -179,11 +185,12 @@ const WINGS = (() => {
     sum() { const by = {}; for (const [d, what] of API.log || []) { const o = by[what] || (by[what] = [0, 0, 0]); o[0]++; o[1] += d; o[2] = Math.max(o[2], d); } return Object.keys(by).map(k => `${k}: ${by[k][0]} turns, ${by[k][1].toFixed(0)} ms, longest ${by[k][2].toFixed(0)}`); },
     get slow() { return STALLS.slow; }, it: '',   // (the ten longest frames of each wing, with what ran in them: sets/stalls.js)
     picture: sendPic,   // (for test-wings.mjs)
+    send(name, root) { if (!makes.has(name)) makes.set(name, { name, root, done: false }); }, sent(name) { const o = makes.get(name); return !LINKS.on || LATE_BAD.has(name) || !!(o && o.done); },
     *whole(n) { const w = wing(n); yield* begin(w); if (w.W) for (const k of w.parts) if (!w.up[k]) yield* hang(w, k, yield* make(w, k)); },   // (all of a wing, wherever the view is: for programs.mjs)
     worst: 0, log: null, at: '',   // (what a test reads: the longest turn, ms; with log a list, each turn: ms, what, how it ended)
     ready(organ, fork) { const n = PLACE[organ]; if (!n) return true; const w = on.get(n); return !!(w && w.W && wants(w, fork).every(k => w.up[k])); },
     // (Infinity: not a step before the programs of the whole way are made)
-    gate(r, lw, now) { if (unmade(r.organ, r.fork, view.net, lw)) return Infinity; if (now > .25) for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (!s.net && !w.up[k] && now >= s.lw[0]) lw = Math.max(lw, s.lw[0]); } } const n = PLACE[r.organ]; if (!n) return lw; const w = wing(n); let g = lw; for (const k of wants(w, r.fork)) if (!w.up[k]) g = Math.max(g, w.D.sets[k].lw[0]); return g; },
+    gate(r, lw, now) { if (HOLDS[r.organ] && lw < -.2 && !API.sent(HOLDS[r.organ])) return Infinity; if (unmade(r.organ, r.fork, view.net, lw)) return Infinity; if (now > .25) for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (!s.net && !w.up[k] && now >= s.lw[0]) lw = Math.max(lw, s.lw[0]); } } const n = PLACE[r.organ]; if (!n) return lw; const w = wing(n); let g = lw; for (const k of wants(w, r.fork)) if (!w.up[k]) g = Math.max(g, w.D.sets[k].lw[0]); return g; },
     wide(now) { let c = 99; if (unmade('', '', view.net, view.goes)) return now; for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (!s.net && !w.up[k] && now <= s.lw[3] + .001) c = Math.min(c, s.lw[3]); } } return c; },
     // of the programs the way there waits for, how many are made: 0 where it waits for none, else .01 to .99
     making(end, lw) { const [, o, f] = end.split('.'), n = unmade(o || '', f || '', view.net, lw); return n ? Math.max(.01, Math.min(.99, LINKS.share(n[0], n[1], n[2]))) : 0; },
@@ -199,7 +206,7 @@ const WINGS = (() => {
         q.lw = O.lw - Math.log10(M.k); q.who = w.who; q.organ = d.organ; q.fork = V.organ === d.organ ? V.fork : ''; q.look = V.look; q.net = V.net; q.nets = V.nets; q.tip = V.tip || 0; q.ar = !!V.ar; q.netOn = V.netOn; q.xr = V.xr; q.end = V.end; q.t = w.t; q.dt = dt; w.W.drive(q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
       }
     },
-    dispose() { LINKS.dispose(); for (const w of on.values()) { clearTimeout(w.later); clearTimeout(w.watch); if (w.apart) w.apart(); } for (const w of on.values()) if (w.W) { if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); } on.clear(); list.length = 0; jobs.clear(); },
+    dispose() { LINKS.dispose(); makes.clear(); ownJob = null; for (const w of on.values()) { clearTimeout(w.later); clearTimeout(w.watch); if (w.apart) w.apart(); } for (const w of on.values()) if (w.W) { if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); } on.clear(); list.length = 0; jobs.clear(); },
   }, _d = [0, 0, 0];
   // (a place stands in the world as it is: the view is told in the world's own metres)
   function outdoors(w, S, V, dt) {
