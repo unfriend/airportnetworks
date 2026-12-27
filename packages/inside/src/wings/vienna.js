@@ -30,7 +30,7 @@ function viennaCopper(c) { const t = c.tint; if (!t || c.plum) return c; c.plum 
 // a mesh of the park's people without the groups that lay where the house is and round it: each group whole (its corners are its own, so a group is what hangs together). from: where its
 // index begins another part, kept right in userData.whole
 // Who walks on dive3's paths walks on ours: [where they are there, metres east and north; how far they turn, degrees; where they go to, in the hall's frame]. Two and two, one alone, and the bicycle
-const VIENNA_WALK = [[27.5, -15.2, -24, 38, -1.5], [47, -27.5, -4, 50.5, -13.4], [104, 96, 7, -39, 32.4], [3.45, 2.25, 0, -36.2, 28.4]];
+const VIENNA_WALK = [[27.5, -15.2, -24, 38, -1.5], [47, -27.5, -4, 50.5, -13.4], [104, 96, 7, -39, 32.4], [3.45, 2.25, 0, -37.4, 28.6]];
 function* viennaWalk(A, b) {
   const P = new THREE.BufferAttribute(A.array.slice(), A.itemSize, A.normalized), a = P.array, w = A.itemSize, q = A.normalized ? 65535 : 1, H = OUTSIDE.HEAD * Math.PI / 180, c = Math.cos(H), s = Math.sin(H), to = (v, k) => (b ? Math.round((v - b[0][k]) * q / b[1][k]) : v), at = (i, k) => (b ? b[0][k] + a[w * i + k] / q * b[1][k] : a[w * i + k]);
   for (let i = 0; i < A.count; i++) { if (i % 4096 === 4095) yield;

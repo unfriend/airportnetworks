@@ -6,7 +6,7 @@ What is ours: working muscle of the heart as a scanning microscope shows it (not
 straight, each joined to a neighbour here and there (the two run into one trunk that ends at one disc); narrow gaps; clefts between bundles, where one sees the next layer, which runs at a small angle; a fine vessel
 in most grooves; the strands of collagen that tie the cells.
 Two stages of packages/muscle's program are run as they are: its noise and its light (for the picture that is lit beforehand); ties.json."""
-import os, re, sys, tempfile; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(HERE, '../../../../tools/forms'))
+import os, re, sys, tempfile; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
 from kit import *
 import numba as nb
 from scipy import ndimage as nd
@@ -18,7 +18,10 @@ QUICK = '--quick' in sys.argv; WORK = os.environ.get('WORK') or tempfile.mkdtemp
 P9 = re.split(r'^#={8} (\w+): (.*)$', open(os.path.join(HERE, '../../../muscle/src/models/heart.py'), encoding='utf8').read(), flags=re.M)[1:]
 for i in range(0, len(P9), 3):
     if P9[i] in ('noise', 'light'): open(f'{WORK}/ht_net/giver_{P9[i]}.py', 'w', encoding='utf8').write(P9[i + 2])
+# (the two stages just written into WORK, named as tools/forms/test-models.mjs reads them)
+#@ giver_noise
 from giver_noise import fbm
+#@ giver_light
 from giver_light import lit
 D8 = np.float64; rg = np.random.default_rng(37)
 def ss(x, a, b): t = np.clip((np.asarray(x, D8) - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -186,7 +189,7 @@ def zone(X, Y, H, inner, count):     # a piece of the net so long and broad, H f
     if inner: c = v[f].mean(1); f = f[(np.abs(c[:, 0]) > inner[0] - 1.5 * H) | (np.abs(c[:, 1]) > inner[1] - 1.5 * H)]
     cel = right(tidy(Mesh(v, f, slope(v)))); say('skin', cel.tris)
     cel = tidy(Mesh(cel.pos, cel.idx[cel.nrm[cel.idx].mean(1)[:, 2] > -.4], cel.nrm)); g = 1.9 * max(X, Y); cel = shown(cel, Scene([cel, Mesh(np.array([[-g, -g, Z0], [g, -g, Z0], [g, g, Z0], [-g, g, Z0]], F), np.array([[0, 1, 2], [0, 2, 3]]))]), 24 if QUICK else 40); say('seen', cel.tris)
-    cel = fewer(cel, 110., .30 if count > 60000 else .20, count); cel.nrm = slope(cel.pos); say('thinned', cel.tris, len(cel.pos))
+    cel = fewer(cel, 110., .45 if count < 51000 and H > 2 else .24, count); cel.nrm = slope(cel.pos); say('thinned', cel.tris, len(cel.pos))
     v, f, N = cel.pos.astype(D8), cel.idx, cel.nrm
     def mid(h, ix):     # where two are one, the middle and the half breadth of both together
         yc, zc, ry, rz = CY[h, ix].copy(), CZ[h, ix].copy(), WY[h, ix].copy(), WZ[h, ix].copy()
@@ -197,7 +200,7 @@ def zone(X, Y, H, inner, count):     # a piece of the net so long and broad, H f
     ix = np.clip(np.round((v[:, 0] + X) / H).astype(int), 0, len(x) - 1); h_ = (tg // 4) // 1000; k_ = (tg // 4) % 1000; hf = tg % 4; r_, j_ = SR[h_], SJ[h_]; dd = v[:, 0] - np.where(hf == 1, E3[r_, j_, k_ + 1], E3[r_, j_, k_]); mm = v[:, 0] - NU3[r_, j_, k_]; mm = np.where(TW3[r_, j_, k_] > 0, np.abs(mm) - TW3[r_, j_, k_], mm)
     tone = TO3[r_, j_, k_]; past = TO3[r_, j_, np.clip(k_ + np.where(hf == 1, 1, -1), 0, NC - 1)]; past = np.where(hf == 1, -1., 1.) * (1 + past); yc, zc, ry, rz = mid(h_, ix); uu, ww = (v[:, 1] - yc) / ry, (v[:, 2] - zc) / rz
     return Mesh(v.astype(F), f, N.astype(F), sx=v[:, 0], dd=np.clip(dd, -900, 900), mm=np.clip(mm, -900, 900), id=tone, past=past, uu=np.clip(uu, -1.2, 1.2), ww=np.clip(ww, -1.2, 1.2))
-cel = zone(X, Y, 1.8, None, 50000) if QUICK else join([zone(330., 230., 1.7, None, 58000), zone(X, Y, 2.7, (330., 230.), 72000)])
+cel = zone(X, Y, 1.8, None, 50000) if QUICK else join([zone(330., 230., 1.8, None, 52000), zone(X, Y, 2.8, (330., 230.), 50000)])
 tubes = []
 for j, c in CAPS:
     c = c[(abs(c[:, 0]) < X) & (abs(c[:, 1]) < Y)]
@@ -225,7 +228,6 @@ say('strands', len(TH))
 # ---------------------------------------- the net to the wall's end, a picture --
 # one picture round the place we fall to, the angle across and the logarithm of the distance down (the giver's stage s18: read by its shader): in the middle our own body seen from above, further out the chains as numbers
 CO = 1280 if QUICK else 2048; R0, R1 = .006, 1.95; NR = int(round(np.log(R1 / R0) / (2 * np.pi / CO))); SS = 2; da = 2 * np.pi / CO; th = (np.arange(CO * SS) + .5) / (CO * SS) * 2 * np.pi; rr = np.exp(np.log(R0) + (np.arange(NR * SS) + .5) / SS * da) * 1000
-PX = np.clip((rr[:, None] * np.cos(th)).ravel(), -RX + 5, RX - 5).astype(F); PY = np.clip((rr[:, None] * np.sin(th)).ravel(), -RY + 60, RY - 60).astype(F); np_ = len(PX)
 VY, VZ, VR = np.zeros((own.N, M)), np.full((own.N, M), -99.), np.zeros((own.N, M))
 for j, c in CAPS: i = np.round((c[:, 0] + RX) / ST).astype(int); VY[j, i], VZ[j, i], VR[j, i] = c[:, 1], c[:, 2], RC
 @nb.njit(parallel=True, fastmath=True)
@@ -244,29 +246,34 @@ def tops(PX, PY, cy, cz, BY, BZ, RX, ST, O, r):
             if u <= -1. or u >= 1.: continue
             rz = BZ[j, i] * (1 - f) + BZ[j, i + 1] * f; w = (1 - abs(u) ** 2.6) ** (1 / 2.6); z = cz[j, i] * (1 - f) + cz[j, i + 1] * f + rz * w
             if z > O[q, 0]: O[q, 0] = z; O[q, 1] = u; O[q, 2] = r; O[q, 3] = j; s0 = (cy[j, i + 1] - cy[j, i]) / ST; O[q, 4] = (cz[j, i + 1] - cz[j, i]) / ST * w - u * s0 * rz / ry; O[q, 5] = rz / ry
-O = np.zeros((np_, 6), np.float32); O[:, 0] = -95; O[:, 2] = -1
-for R in R3: tops(PX, PY, R.cy, R.cz, R.hw, R.hz, RX, ST, O, R.r)
-tops(PX, PY, np.where(VR > 0, VY, own.cy + own.hw), VZ, VR, VR, RX, ST, O, 3); z, u, rw, j, zx, ra = [O[:, k] for k in range(6)]; ri, ji = np.maximum(rw, 0).astype(int), j.astype(int); ves_ = rw > 2.5; non = rw < 0; rj = np.where(ves_, 0, ri); xi = np.clip(((PX + RX) / ST).astype(int), 0, M - 1); say('tops', np_, 'holes', non.mean().round(3), 'vessels', ves_.mean().round(3))
 K9 = np.zeros((3, max(R.N for R in R3), M), np.int16); OV = np.zeros((3, max(R.N for R in R3), M), F)
 for R in R3: K9[R.r, :R.N] = R.K; OV[R.r, :R.N] = R.over
-k = K9[rj, ji, xi].astype(int); e0, e1 = E3[rj, ji, k], E3[rj, ji, k + 1]; dd = np.where(PX - e0 < e1 - PX, PX - e0, PX - e1); mm = PX - NU3[rj, ji, k]; tw = TW3[rj, ji, k]; mm = np.where(tw > 0, np.abs(mm) - tw, mm); tone = TO3[rj, ji, k]; far_ = TO3[rj, ji, np.clip(np.where(PX - e0 < e1 - PX, k - 1, k + 1), 0, NC - 1)]
-w = np.clip(1 - np.abs(u) ** 2.6, 1e-4, 1) ** (1 / 2.6); N = np.stack([-zx, np.sign(u) * np.abs(u) ** 1.6 * ra * w ** -1.6 * .9, np.ones(np_)], -1); N[ves_] = np.stack([-zx, u, np.sqrt(np.clip(1 - u * u, .01, 1))], -1)[ves_]; N = norm(N); dep = np.clip(8. + OV[rj, ji, xi] - z, 0, None)
-op = np.clip(.93 - .80 * np.abs(u) ** 2.6, 0, 1) * np.exp(-np.maximum(dep - 8, 0) / 13.); su = np.clip(1 - .75 * np.maximum(-u, 0) ** 2.4, 0, 1) * np.exp(-np.maximum(dep - 11, 0) / 8.); op[non] = .02; su[non] = 0; op[ves_] = np.clip(op[ves_], .45, 1)
-# (in the middle: our own body, looked at from above)
-inn = np.where((np.abs(PX) < X - 40) & (np.abs(PY) < Y - 40))[0]; sc = Scene([al]); tri = al.pos[al.idx]
-for a in range(0, len(inn), 2000000):
-    q = inn[a:a + 2000000]; o = np.stack([PX[q], PY[q], np.full(len(q), 60, F)], 1); h = sc.e.run(o, np.broadcast_to(np.array([0, 0, -1], F), o.shape).copy(), query='INTERSECT', output=1); p = h['primID'].astype(np.int64); ok = p >= 0; q9 = q[ok]; t = al.idx[p[ok]]; T = tri[p[ok]]; A_, B_, C_ = T[:, 0, :2], T[:, 1, :2], T[:, 2, :2]; d = (B_[:, 0] - A_[:, 0]) * (C_[:, 1] - A_[:, 1]) - (B_[:, 1] - A_[:, 1]) * (C_[:, 0] - A_[:, 0]); d = np.where(abs(d) < 1e-9, 1e-9, d)
-    s, r9 = PX[q9] - A_[:, 0], PY[q9] - A_[:, 1]; b1 = np.clip((s * (C_[:, 1] - A_[:, 1]) - r9 * (C_[:, 0] - A_[:, 0])) / d, 0, 1); b2 = np.clip((r9 * (B_[:, 0] - A_[:, 0]) - s * (B_[:, 1] - A_[:, 1])) / d, 0, 1); W_ = np.stack([1 - b1 - b2, b1, b2], 1).astype(F); g = lambda V_: np.einsum('ij,ij...->i...', W_, V_[t]); at = al.at
-    N[q9] = norm(g(al.nrm)); z[q9] = g(al.pos[:, 2]); op[q9] = g(at['ao']); su[q9] = g(at['key']); dd[q9] = g(at['dd']); mm[q9] = g(at['mm']); u[q9] = g(at['uu']); tone[q9] = at['id'][t[:, 0]]; far_[q9] = np.abs(at['past'][t[:, 0]]) - 1; ves_[q9] = at['id'][t[:, 0]] < 0; dep[q9] = np.clip(8. - z[q9], 0, None); non[q9] = False; miss = q[~ok]; op[miss] = .02; su[miss] = 0; non[miss] = True
-say('looked at from above', len(inn)); idn = ji * 7.7 + rj * 3.1; st = 7. * fbm(np.c_[np.floor(u * 3.2 + 7) * 2.7 + idn * 5.3, idn * .77, np.floor(PX / 60.) * 3.7].astype(D8), 8, 1); tone = np.where((np.sign(dd + st) != np.sign(dd)) & (np.abs(dd) < 9) & ~ves_, far_, tone)     # (a cell ends in steps)
-shade = .70 + .50 * ((np.maximum(tone, 0) * .073) % 1); L0, D0 = np.array([.52, .140, .145]), np.array([.325, .043, .060]); mean = .62 * D0 + .38 * L0 * .93; ang = u * 9; col = mean[None] * shade[:, None]; col *= (1 + .26 * fbm(np.c_[ang * 1.1 + idn * 31, PX * .05, idn].astype(D8), 5, 1) + .30 * fbm(np.c_[ang * 3. + idn * 9, PX * .045, idn].astype(D8), 6, 1))[:, None]
-nu = (1 - ss(np.hypot(mm / 8.5, (u - .10) / .36), .70, 1.05)) * (rj == 0) * ~ves_; col += (np.array([.30, .105, .125]) * .80 * shade[:, None] - col) * (nu * .7)[:, None]
-bar = (1 - ss(np.abs(dd + st), .7, 2.1)) * ~ves_; col *= (1 - .45 * bar)[:, None]; col[ves_] = (np.array([.27, .046, .042])[None] * (.92 + .16 * ss(np.sin(PX[ves_] / 1.9 + 3 * np.sin(PX[ves_] / 31.)), -.3, .5))[:, None])
-RD = np.hypot(PX, PY) / 1000; WET = np.array([.245, .034, .026]); kf = ss(np.log(RD), np.log(.7), np.log(1.8))[:, None]; col = col * (1 - kf) + WET[None] * shade[:, None] * kf * 1.05; A = np.zeros((np_, 3), F)
-for a in range(0, np_, 2000000):
-    s = slice(a, a + 2000000); n0 = N[s]
-    for dx, dy in ((-.16, .08), (0, -.06), (.16, .04)): n1 = norm(n0 + np.stack([np.full(len(n0), dx), dy * n0[:, 2], -dy * n0[:, 1]], 1)); A[s] += lit(col[s], n1, .05 + .95 * op[s] ** 2, su[s]) / 3
-A[non] *= .2; A = A.reshape(NR, SS, CO, SS, 3).mean((1, 3)); rq = np.exp(np.log(R0) + np.arange(NR) * da); at_ = lambda a, b: A[(rq > a) & (rq < b)].mean((0, 1)).round(4); say('the picture: near', at_(.02, .25), 'in the body', at_(.35, .5), 'past it', at_(.62, .8), 'far', at_(1.3, 1.9))
+sc = Scene([al]); tri = al.pos[al.idx]
+def band(rows):     # (some rows of it: all at once would fill the machine)
+    PX = np.clip((rr[rows, None] * np.cos(th)).ravel(), -RX + 5, RX - 5).astype(F); PY = np.clip((rr[rows, None] * np.sin(th)).ravel(), -RY + 60, RY - 60).astype(F); np_ = len(PX)
+    O = np.zeros((np_, 6), np.float32); O[:, 0] = -95; O[:, 2] = -1
+    for R in R3: tops(PX, PY, R.cy, R.cz, R.hw, R.hz, RX, ST, O, R.r)
+    tops(PX, PY, np.where(VR > 0, VY, own.cy + own.hw), VZ, VR, VR, RX, ST, O, 3); z, u, rw, j, zx, ra = [O[:, k] for k in range(6)]; ri, ji = np.maximum(rw, 0).astype(int), j.astype(int); ves_ = rw > 2.5; non = rw < 0; rj = np.where(ves_, 0, ri); xi = np.clip(((PX + RX) / ST).astype(int), 0, M - 1)
+    k = K9[rj, ji, xi].astype(int); e0, e1 = E3[rj, ji, k], E3[rj, ji, k + 1]; dd = np.where(PX - e0 < e1 - PX, PX - e0, PX - e1); mm = PX - NU3[rj, ji, k]; tw = TW3[rj, ji, k]; mm = np.where(tw > 0, np.abs(mm) - tw, mm); tone = TO3[rj, ji, k]; far_ = TO3[rj, ji, np.clip(np.where(PX - e0 < e1 - PX, k - 1, k + 1), 0, NC - 1)]
+    w = np.clip(1 - np.abs(u) ** 2.6, 1e-4, 1) ** (1 / 2.6); N = np.stack([-zx, np.sign(u) * np.abs(u) ** 1.6 * ra * w ** -1.6 * .9, np.ones(np_)], -1); N[ves_] = np.stack([-zx, u, np.sqrt(np.clip(1 - u * u, .01, 1))], -1)[ves_]; N = norm(N); dep = np.clip(8. + OV[rj, ji, xi] - z, 0, None)
+    op = np.clip(.93 - .80 * np.abs(u) ** 2.6, 0, 1) * np.exp(-np.maximum(dep - 8, 0) / 13.); su = np.clip(1 - .75 * np.maximum(-u, 0) ** 2.4, 0, 1) * np.exp(-np.maximum(dep - 11, 0) / 8.); op[non] = .02; su[non] = 0; op[ves_] = np.clip(op[ves_], .45, 1)
+    # (in the middle: our own body's fine piece, looked at from above)
+    inn = np.where((np.abs(PX) < 300) & (np.abs(PY) < 205))[0]
+    for a in range(0, len(inn), 2000000):
+        q = inn[a:a + 2000000]; o = np.stack([PX[q], PY[q], np.full(len(q), 60, F)], 1); h = sc.e.run(o, np.broadcast_to(np.array([0, 0, -1], F), o.shape).copy(), query='INTERSECT', output=1); p = h['primID'].astype(np.int64); ok = p >= 0; q9 = q[ok]; t = al.idx[p[ok]]; T = tri[p[ok]]; A_, B_, C_ = T[:, 0, :2], T[:, 1, :2], T[:, 2, :2]; d = (B_[:, 0] - A_[:, 0]) * (C_[:, 1] - A_[:, 1]) - (B_[:, 1] - A_[:, 1]) * (C_[:, 0] - A_[:, 0]); d = np.where(abs(d) < 1e-9, 1e-9, d)
+        s, r9 = PX[q9] - A_[:, 0], PY[q9] - A_[:, 1]; b1 = np.clip((s * (C_[:, 1] - A_[:, 1]) - r9 * (C_[:, 0] - A_[:, 0])) / d, 0, 1); b2 = np.clip((r9 * (B_[:, 0] - A_[:, 0]) - s * (B_[:, 1] - A_[:, 1])) / d, 0, 1); W_ = np.stack([1 - b1 - b2, b1, b2], 1).astype(F); g = lambda V_: np.einsum('ij,ij...->i...', W_, V_[t]); at = al.at
+        N[q9] = norm(g(al.nrm)); z[q9] = g(al.pos[:, 2]); op[q9] = g(at['ao']); su[q9] = g(at['key']); dd[q9] = g(at['dd']); mm[q9] = g(at['mm']); u[q9] = g(at['uu']); tone[q9] = at['id'][t[:, 0]]; far_[q9] = np.abs(at['past'][t[:, 0]]) - 1; ves_[q9] = at['id'][t[:, 0]] < 0; dep[q9] = np.clip(8. - z[q9], 0, None); non[q9] = False; miss = q[~ok]; op[miss] = .02; su[miss] = 0; non[miss] = True
+    idn = ji * 7.7 + rj * 3.1; st = 7. * fbm(np.c_[np.floor(u * 3.2 + 7) * 2.7 + idn * 5.3, idn * .77, np.floor(PX / 60.) * 3.7].astype(D8), 8, 1); tone = np.where((np.sign(dd + st) != np.sign(dd)) & (np.abs(dd) < 9) & ~ves_, far_, tone)     # (a cell ends in steps)
+    shade = .70 + .50 * ((np.maximum(tone, 0) * .073) % 1); L0, D0 = np.array([.52, .140, .145]), np.array([.325, .043, .060]); mean = .62 * D0 + .38 * L0 * .93; ang = u * 9; col = mean[None] * shade[:, None]; col *= (1 + .26 * fbm(np.c_[ang * 1.1 + idn * 31, PX * .05, idn].astype(D8), 5, 1) + .30 * fbm(np.c_[ang * 3. + idn * 9, PX * .045, idn].astype(D8), 6, 1))[:, None]
+    nu = (1 - ss(np.hypot(mm / 8.5, (u - .10) / .36), .70, 1.05)) * (rj == 0) * ~ves_; col += (np.array([.30, .105, .125]) * .80 * shade[:, None] - col) * (nu * .7)[:, None]
+    bar = (1 - ss(np.abs(dd + st), .7, 2.1)) * ~ves_; col *= (1 - .45 * bar)[:, None]; col[ves_] = (np.array([.27, .046, .042])[None] * (.92 + .16 * ss(np.sin(PX[ves_] / 1.9 + 3 * np.sin(PX[ves_] / 31.)), -.3, .5))[:, None])
+    RD = np.hypot(PX, PY) / 1000; WET = np.array([.245, .034, .026]); kf = ss(np.log(RD), np.log(.7), np.log(1.8))[:, None]; col = col * (1 - kf) + WET[None] * shade[:, None] * kf * 1.05; A = np.zeros((np_, 3), F)
+    for a in range(0, np_, 2000000):
+        s = slice(a, a + 2000000); n0 = N[s]
+        for dx, dy in ((-.16, .08), (0, -.06), (.16, .04)): n1 = norm(n0 + np.stack([np.full(len(n0), dx), dy * n0[:, 2], -dy * n0[:, 1]], 1)); A[s] += lit(col[s], n1, .05 + .95 * op[s] ** 2, su[s]) / 3
+    A[non] *= .2; return A.reshape(-1, SS, CO, SS, 3).mean((1, 3))
+A = np.concatenate([band(np.arange(a * SS, min(a + 120, NR) * SS)) for a in range(0, NR, 120)])
+rq = np.exp(np.log(R0) + np.arange(NR) * da); at_ = lambda a, b: A[(rq > a) & (rq < b)].mean((0, 1)).round(4); say('the picture: near', at_(.02, .25), 'in the body', at_(.35, .5), 'past it', at_(.62, .8), 'far', at_(1.3, 1.9))
 im = Image.fromarray((np.sqrt(np.clip(A, 0, 1)) * 255 + .5).astype(np.uint8)); im.save(WORK + '/ht_net/deep.png'); b = io.BytesIO(); im.save(b, 'webp', quality=80, method=6)
 # ------------------------------------------------------------------- the file --
 al = cache_order(al); Q = .03; a = al.at; s16 = lambda V_: np.clip(np.round(V_), -32767, 32767).astype(np.int64); steps = lambda V_: ((np.diff(V_, axis=0, prepend=0) + 32768) % 65536 - 32768).astype(np.int16).T.ravel(); step8 = lambda V_: (np.diff(V_, axis=0, prepend=0) % 256).astype(np.uint8).T.ravel()     # (a column at a time, each number as its step from the last)
