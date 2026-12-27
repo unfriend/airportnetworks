@@ -41,7 +41,7 @@ def dip(X, Y):
     if 'd' not in _even:
         P = _branch(.5, 300, 260); P = P[(P[:, 2] > -70) & (P[:, 2] < 7)]; Q = np.stack([P[:, 0], P[:, 1] - P[:, 2] * _s / _c], 1); g = np.arange(-248, 249, 1.6); A, B = np.meshgrid(g, g, indexing='ij'); q = np.stack([A.ravel(), B.ravel()], 1); d, i = cKDTree(Q).query(q, k=60); sg = np.clip(.30 * np.hypot(*q.T), .8, 8.)[:, None]; w = np.exp(-(np.maximum(d - d[:, :1], 0) / sg) ** 2 - (d / sg / 3) ** 2) + 1e-9 / (1 + d); z = (w * P[i, 2]).sum(1) / w.sum(1) / _c
         z = np.clip(z - .03 * np.clip(d[:, 0] - 4, 0, 40), -64, 4.5).reshape(A.shape); f = S_(3., 16., d[:, 0]).reshape(A.shape); _even['d'] = (ndimage.gaussian_filter(ndimage.gaussian_filter(z, 1.2) * (1 - f) + ndimage.gaussian_filter(z, 8.) * f, .9), 248., 1.6)   # (soft where two branches part: no step on the face)
-    X, Y = np.asarray(X, float), np.asarray(Y, float); a, r, st = _even['d']; w = S_(9., 16., np.hypot(X, Y)); return lie(X, Y) * (1 - w) + w * ndimage.map_coordinates(a, np.stack([(X.ravel() + r) / st, (Y.ravel() + r) / st]), order=1, mode='nearest').reshape(X.shape) * S_(175., 100., np.hypot(X, Y))   # (nought again well within plate C)
+    X, Y = np.asarray(X, float), np.asarray(Y, float); a, r, st = _even['d']; w = S_(9., 16., np.hypot(X, Y)); return lie(X, Y) * (1 - w) + w * ndimage.map_coordinates(a, np.stack([(X.ravel() + r) / st, (Y.ravel() + r) / st]), order=1, mode='nearest').reshape(X.shape) * S_(246., 170., np.hypot(X, Y))   # (nought again well within plate C)
 def at_cut(X, Y, h): return np.stack([X, Y + _s * h, _c * h], -1)   # (the place that a point of the picture shows, h over the thorn's plane)
 def hero_skin():
     z = np.load(os.path.join(WORK, 'arm.npz')); return z['P'] - THORN, z['N']

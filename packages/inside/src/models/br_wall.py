@@ -195,7 +195,7 @@ def nest(P):
         m = m[max(-j0, 0):, max(-i0, 0):]
         for q in ('c', 'n', 'h'):
             z = shrink(B[q], w, h); z = z if z.ndim == 3 else z[..., None]
-            if q == 'c' and a in 'ZAB': g = np.stack([ndimage.gaussian_filter(z[..., i], w * .06) for i in range(3)], -1); z = g + (z - g) * dict(Z=.5, A=.55, B=.85)[a]   # (its cells are many and strongly lit: from far they are a quiet grain)
+            if q == 'c' and a in 'ZAB': g = np.stack([ndimage.gaussian_filter(z[..., i], w * .06) for i in range(3)], -1); z = g + (z - g) * dict(Z=.6, A=.85, B=.9)[a]   # (its cells are many and strongly lit: from far they are a quiet grain)
             z = z[max(-j0, 0):, max(-i0, 0):]; t = A[q][sj, si]; t3 = t if t.ndim == 3 else t[..., None]; k = z.shape[0], z.shape[1]; t3 = t3[:k[0], :k[1]]; o = t3 * (1 - m[:t3.shape[0], :t3.shape[1]]) + z[:t3.shape[0], :t3.shape[1]] * m[:t3.shape[0], :t3.shape[1]]; A[q][sj.start:sj.start + o.shape[0], si.start:si.start + o.shape[1]] = o if t.ndim == 3 else o[..., 0]
     return P
 def dip_(k, H, W):
