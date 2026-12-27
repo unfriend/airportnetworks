@@ -3282,7 +3282,7 @@ T.y += cutLie(T.xz) * smoothstep(0.0, SKIN9, T.y);`,
  update(S,t){
  L.put(S);const a=S.cut_in===undefined?1:S.cut_in;L.g.visible=a>0;if(a<=0)return;const unit=Math.pow(10,L.lw+6)/(S.cut_wide||1);
  const x=S.cut_out||0,wide=a<1?Math.sqrt(a)*(1.5-.5*a):1+x*x*2,l=lid.material.uniforms.uRim.value,e=Q.skin;W9.uLie.value=lid.material.uniforms.uLie.value=e.material.uniforms.uLie.value=LIE[S.cut_his?1:0];
- if(unit>2000)RIM.set(wide,.75+60*sm(.80,1,a)**3,1-sm(.86,1,a),0);else RIM.x=99;l.x=RIM.x;lid.visible=!!S.cut_lid&&unit>2000;{const xr=!!S.cut_xr,o=xr||!lid.visible?-2:1;l.w=xr?1:2;lid.renderOrder=xr?-1:.4;Q.all.forEach((m,i)=>{m.renderOrder=o-i*.1*(xr?1:.05);});}U.uSee.value.set(4e6,1e6,0,0);
+ if(unit>2000)RIM.set(wide,.75+60*sm(.80,1,a)**3,1-sm(.86,1,a),0);else RIM.x=99;l.x=RIM.x;lid.visible=!!S.cut_lid&&unit>2000;{const xr=!!S.cut_xr,o=xr||!lid.visible?-2:1;l.w=xr?1:2;lid.renderOrder=xr?-1:.4;lid.material.transparent=!xr;Q.all.forEach((m,i)=>{m.renderOrder=o-i*.1*(xr?1:.05);m.material.transparent=!xr&&lid.visible;});}U.uSee.value.set(4e6,1e6,0,0);
  e.visible=x>0&&unit>1300&&FX.u.uAR.value<.5;if(e.visible)e.material.uniforms.uSee.value.set(24000+126000*x,9000+73000*x,0,0);
  {const own=S.cut_own||0;U.uOwn.value.z=own?M.own[2]*.975:0;U.uOwn.value.w=own?M.own[3]*.975:0;}
  const[k,mix]=Q.update(unit,1-.65*sm(260,900,unit),9,unit>3600),near=k>=LAST-1?(k===LAST-1?mix:1):0;red.visible=near>.02;R.uGrow.value=near;{const T=(t===undefined?K.U.uTime.value:t)/1.9;R.uFlow.value=T-Math.floor(T);}
