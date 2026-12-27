@@ -252,6 +252,8 @@ function bodyStep(S, dt) {
   });
   NETSHOW.glass = glass; V.nets = NETSHOW.step(V, X.net, X.net ? X.sel || (BODY.over && (!BODY.xr || performance.now() - BODY.overAt < 250) ? BODY.over : '') : '', dt); Object.assign(S, V.nets);
   { const go = goingTo(), s = stopsOf(HAND.end)[BODY.stop], here = !go && s && s.end !== 'hall' && Math.abs(lw - s.lw) < .16 && !X.net && APP.mode === 'explore' ? s.key : ''; if (here !== BODY.tagged) { BODY.tagged = here; BODY.tagsAt = performance.now(); } if (here) TAGS.want = here; S.tags_on = here && performance.now() - BODY.tagsAt < 14e3 ? 1 : 0; }
+  // (behind its closed walls the hall leaves the backdrop out; who leaps from it is asked by no hall any more to bring it back)
+  { const away = lw < -1.34 || lw > 3.34; if (away && !BODY.away) FX.hide(false); BODY.away = away; }
   WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25) * (1 - sm01((lw - .8) / .4)); bodyPick(S, r, lw, dt);
   // the names beside the figure one points at, or whose body it is: while one stands before the two
   const h = Math.min(TREE.home, .02), shown = APP.mode === 'explore' ? sm01((lw - h + .22) / .12) * (1 - sm01((lw - .28) / .2)) * (1 - (V.nets.net_body || 0)) : 0;      // (the body's network has its organs' names itself)

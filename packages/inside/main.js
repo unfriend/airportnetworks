@@ -402,15 +402,16 @@ const ORDER=(()=>{
 const STALLS=(()=>{
  const N=40,two=()=>({n:0,ms:new Float64Array(N),who:new Array(N).fill(''),t:0,end:0,lw:0,of:''}),marks=[];let A=two(),B=two(),since=0,seen=null,count=[0,0,0];
  const met=new WeakSet();let first=true;const fresh=()=>{let name='';for(const id in GL.sets)GL.sets[id].group.traverseVisible(o=>{if(o.geometry&&!met.has(o.geometry)){met.add(o.geometry);if(!name)name=', first '+id+' '+(o.name||(o.material&&o.material.name)||'a mesh');}});return name;};
- const over=()=>{const i=GL.renderer.info;let more='';if(i.programs&&i.programs.length>count[0])more+=` +${i.programs.length-count[0]} programs`;if(i.memory.textures>count[1])more+=` +${i.memory.textures-count[1]} pictures`;if(i.memory.geometries>count[2])more+=` +${i.memory.geometries-count[2]} meshes`;API.part(more?'the drawing ('+more.trim()+fresh()+')':'the drawing');A.end=performance.now();since=Infinity;};
+ const over=()=>{const i=GL.renderer.info;let more='';if(i.programs&&i.programs.length>count[0])more+=` +${i.programs.length-count[0]} programs`;if(i.memory.textures>count[1])more+=` +${i.memory.textures-count[1]} pictures`;if(i.memory.geometries>count[2])more+=` +${i.memory.geometries-count[2]} meshes`;if(more){more='the drawing ('+more.trim()+fresh()+')';note(more);}API.part(more||'the drawing');A.end=performance.now();since=Infinity;};
  const G=24,went=new Array(G).fill(''),when=new Float64Array(G);let gi=0,no=0;const given=()=>{const L=[];for(let i=0;i<G;i++){const j=(gi+i)%G;if(when[j]>no-10&&went[j]&&!L.includes(went[j]))L.push(went[j]);}return L.length?'given: '+L.join(', '):'';};
+ const note=name=>{if(went[(gi+G-1)%G]===name)when[(gi+G-1)%G]=no;else{went[gi]=name;when[gi]=no;gi=(gi+1)%G;}};
  const add=(n,d)=>{if(A.n<N){A.who[A.n]=n;A.ms[A.n++]=d;}};
  const told=F=>{const L=[];for(let i=0;i<F.n;i++)if(F.ms[i]>=.4)L.push([F.ms[i],F.who[i]]);L.sort((a,b)=>b[0]-a[0]);return L.slice(0,5).map(l=>l[1]+' '+l[0].toFixed(1)).join(', ');};
  function watch(){seen=0;try{seen=new PerformanceObserver(l=>{for(const e of l.getEntries())for(const k in API.slow)for(const r of API.slow[k])if(e.startTime>=r.end-2&&e.startTime<r.at+r.ms)r.out+=`${r.out?'; ':''}a task of ${Math.round(e.duration)} ms, ${Math.round(e.startTime-r.end)} ms after the frame's script`;});seen.observe({type:'longtask'});}catch(e){seen=0;}}
  const API={
  slow:{},all:null,js:0,ms:11.1,late:false,
  did(name,t0){
- const t=performance.now(),d=t-t0;if(t0-since>.4)add('before '+name,t0-since);since=t;if(name!=='the hand'&&!name.startsWith('ways ')){if(went[(gi+G-1)%G]===name)when[(gi+G-1)%G]=no;else{went[gi]=name;when[gi]=no;gi=(gi+1)%G;}}if(d<.05)return;add(name,d);if(API.all)API.all.push([d,name]);
+ const t=performance.now(),d=t-t0;if(t0-since>.4)add('before '+name,t0-since);since=t;if(name!=='the hand'&&!name.startsWith('ways '))note(name);if(d<.05)return;add(name,d);if(API.all)API.all.push([d,name]);
  if(d>=2){const n='inside: '+name;try{performance.measure(n,{start:t0,end:t});}catch(e){return;}marks.push(n);if(marks.length>300)performance.clearMeasures(marks.shift());}
  },
  part(name){const t=performance.now(),d=t-since;since=t;if(d>.05)add(name,d);},
@@ -629,7 +630,7 @@ const WINGS=(()=>{
  const picNow=(t,wing)=>{if(!SEND.seen.has(t)){SEND.seen.add(t);const g=sendPic(t);g.called='a picture a level asked for';g.wing=wing;SEND.q.push(g);t.userData.sending=g;}if(SEND.q.includes(t.userData.sending))return false;delete t.userData.sending;return true;};
  function picsOf(root){
  const one=v=>{if(!v||!v.isTexture||SEND.seen.has(v))return;if(v.version>0&&v.image&&!v.isRenderTargetTexture){SEND.seen.add(v);const im=[].concat(v.image)[0],g=sendPic(v);g.called=`a picture of ${im.width} x ${im.height}`;SEND.q.push(g);}};
- root.traverse(o=>{for(const m of[].concat(o.material||[],o.userData&&Array.isArray(o.userData.alt)?o.userData.alt:[]))if(m&&m.isMaterial){one(m.map);for(const k in m.uniforms||{})one(m.uniforms[k].value);}});
+ root.traverse(o=>{for(const m of[].concat(o.material||[],o.userData&&Array.isArray(o.userData.alt)?o.userData.alt:[]))if(m&&m.isMaterial){one(m.map);for(const k in m.uniforms||{})one(m.uniforms[k].value);}for(const t of o.userData.pics||[])one(t);});
  }
  function*sendAll(id){
  while(SEND.ask.length){yield*sendSome();yield LOAD_REST;}while(SEND.q.length)yield LOAD_REST;const seen=new Set(),t0=performance.now();
@@ -640,7 +641,7 @@ const WINGS=(()=>{
  try{sendDraw(st);}catch(e){console.warn(KEY+': not drawn ahead',e);}finally{g.setDrawRange(a,b);if(g.isInstancedBufferGeometry)g.instanceCount=c;}yield LOAD_REST;
  }
  }
- function weigh(root){let b=0;const seen=new Set(),one=t=>{if(t&&t.isTexture&&!seen.has(t)){seen.add(t);const im=Array.isArray(t.image)?t.image[0]:t.image;if(im)b+=(im.width||1)*(im.height||1)*(im.depth||1)*(t.format===THREE.RedFormat?1:4)*1.33;}};root.traverse(o=>{const g=o.geometry;if(g&&!seen.has(g)){seen.add(g);for(const k in g.attributes){const a=g.attributes[k].data||g.attributes[k];if(!seen.has(a)){seen.add(a);b+=a.array.byteLength;}}if(g.index)b+=g.index.array.byteLength;}for(const m of[].concat(o.material||[])){one(m.map);for(const k in m.uniforms||{})one(m.uniforms[k].value);}});return b/1e6;}
+ function weigh(root){let b=0;const seen=new Set(),one=t=>{if(t&&t.isTexture&&!seen.has(t)){seen.add(t);const im=Array.isArray(t.image)?t.image[0]:t.image;if(im)b+=(im.width||1)*(im.height||1)*(im.depth||1)*(t.format===THREE.RedFormat?1:4)*1.33;}};root.traverse(o=>{const g=o.geometry;if(g&&!seen.has(g)){seen.add(g);for(const k in g.attributes){const a=g.attributes[k].data||g.attributes[k];if(!seen.has(a)){seen.add(a);b+=a.array.byteLength;}}if(g.index)b+=g.index.array.byteLength;}for(const m of[].concat(o.material||[])){one(m.map);for(const k in m.uniforms||{})one(m.uniforms[k].value);}for(const t of o.userData.pics||[])one(t);});return b/1e6;}
  function*begin(w){
  API.at=w.name+' fetched';while(!w.make){fetchIt(w);if(w.fail)return;yield LOAD_WAIT;}
  if(!w.W){twinOf(w);yield LOAD_REST;API.at=w.name+' program';{const g=w.make(gives());let r;while(!(r=g.next()).done){yield true;API.at=w.name+' program';}w.W=r.value;}yield true;API.at=w.name+' files asked';if(w.gifts){for(const[n,v]of w.gifts)w.W.models.hand(n,v);w.gifts=null;}if(w.W.models){w.W.models.sender=t=>picNow(t,w.name);w.W.models.asker=askNow;w.W.models.lazyFX(true);w.W.models.open(w.D.files);}yield LOAD_REST;}
@@ -675,7 +676,7 @@ const WINGS=(()=>{
  function drop(w){
  if(w.apart)w.apart();w.due=w.gifts=null;jobs.delete(w.name);for(const L of[SEND.q,SEND.ask,SEND.draw])for(let i=L.length-1;i>=0;i--)if(L[i].wing===w.name)L.splice(i,1);
  if(!w.W){w.fail='';return;}
- const keep=new Set(),all=new Set(),eat=(root,into)=>root.traverse(o=>{if(o.geometry)into.add(o.geometry);for(const m of[].concat(o.material||[])){into.add(m);if(m.map)into.add(m.map);for(const k in m.uniforms||{}){const v=m.uniforms[k].value;if(v&&v.isTexture)into.add(v);}}}),ids=w.parts.map(k=>w.name+':'+k);
+ const keep=new Set(),all=new Set(),eat=(root,into)=>root.traverse(o=>{if(o.geometry)into.add(o.geometry);for(const t of o.userData.pics||[])into.add(t);for(const m of[].concat(o.material||[])){into.add(m);if(m.map)into.add(m.map);for(const k in m.uniforms||{}){const v=m.uniforms[k].value;if(v&&v.isTexture)into.add(v);}}}),ids=w.parts.map(k=>w.name+':'+k);
  for(const k of w.parts)if(w.up[k])eat(w.up[k].group,all);for(const s of w.half){eat(s.group,all);if(s.group.parent)s.group.parent.remove(s.group);}w.half.clear();for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root)GL.world.remove(w.W.root);wingLabels(w.name);eat(GL.scene,keep);
  for(const x of all)if(!keep.has(x)){x.dispose();SEND.seen.delete(x);}if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();w.W=null;w.up={};w.size=Math.max(w.size||0,w.mb);w.mb=0;w.fail='';jobs.delete(w.name);
  }
@@ -2309,6 +2310,7 @@ function bodyStep(S,dt){
  });
  NETSHOW.glass=glass;V.nets=NETSHOW.step(V,X.net,X.net?X.sel||(BODY.over&&(!BODY.xr||performance.now()-BODY.overAt<250)?BODY.over:''):'',dt);Object.assign(S,V.nets);
  {const go=goingTo(),s=stopsOf(HAND.end)[BODY.stop],here=!go&&s&&s.end!=='hall'&&Math.abs(lw-s.lw)<.16&&!X.net&&APP.mode==='explore'?s.key:'';if(here!==BODY.tagged){BODY.tagged=here;BODY.tagsAt=performance.now();}if(here)TAGS.want=here;S.tags_on=here&&performance.now()-BODY.tagsAt<14e3?1:0;}
+ {const away=lw<-1.34||lw>3.34;if(away&&!BODY.away)FX.hide(false);BODY.away=away;}
  WINGS.drive(S,V,dt);S.hall_glass=glass;S.hall_roof=sm01((lw-.1)/.25)*(1-sm01((lw-.8)/.4));bodyPick(S,r,lw,dt);
  const h=Math.min(TREE.home,.02),shown=APP.mode==='explore'?sm01((lw-h+.22)/.12)*(1-sm01((lw-.28)/.2))*(1-(V.nets.net_body||0)):0;
  if(r.organ&&lw<h-.05)BODY.near='';for(const w of['w','m']){BODY.names[w]=toward(BODY.names[w],(BODY.near||X.who)===w?1:0,dt/.3);S['names_'+w]=sm01(BODY.names[w])*shown;}

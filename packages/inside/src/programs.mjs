@@ -1,5 +1,5 @@
 // The graphics programs of each wing as a headset's card is given them, in one small file a wing: data/links_<wing>.bin, from which sets/links.js makes them ahead while one stands in the hall. The story is opened in the pretend headset,
-// each wing built whole, all its ways gone down and up a step at a time, with the network and without; every thing of it that ever shows is asked under which text, with which switches and which kinds of numbers it is drawn; then a
+// each wing built whole, all its ways gone down and up a step at a time, with the network and without, and before one's own room; every thing of it that ever shows is asked under which text, with which switches and which kinds of numbers it is drawn; then a
 // stand-in is made of each and must find the very same program. What never shows is named: it has no program made ahead (a wing's giver has minutes our ways do not go through), and might be left out of the wing.
 //   node packages/inside/src/programs.mjs [--check] [--only liver,nose] [--list]      after anything changed a wing's materials (some two minutes; a wing behind its file still works: what is not in it is made as it comes, with a stop)
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ const data = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data
 async function open() {
   if (pg) await pg.p.close(); pg = await app.page('inside', { w: 160, h: 100, scale: 1, bare: true, lens: 0, headset: 'vr' }); if (pg.dead) { console.log(pg.errors.join('\n')); await app.end(); process.exit(1); }
   await pg.put('__m', () => {
-    /* global APP, BODY, X, TREE, bodyStand, WINGS, WING_LIST, LINKS, SEND, sendTurn, sendAsk, LOAD_WAIT, GL, CARD, THREE */
+    /* global APP, BODY, X, XR, TREE, bodyStand, WINGS, WING_LIST, LINKS, SEND, sendTurn, sendAsk, LOAD_WAIT, GL, CARD, THREE */
     if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; BODY.test = true; WINGS.BIG.page = WINGS.BIG.xr = 5000; let job = null, to = null, warmed = 0; const shown = new Set(); { const gl = GL.renderer.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[k] = () => {}; }
     const KIND = a => ({ Uint8Array: 'u1', Uint8ClampedArray: 'u1', Int8Array: 'i1', Uint16Array: 'u2', Int16Array: 'i2', Uint32Array: 'u4', Int32Array: 'i4' })[a.constructor.name] || 'f4';
     // (switches of a material that change its program, or how the card is set as it is first drawn; only what is not as a new one has it)
@@ -26,9 +26,9 @@ async function open() {
       // (its ways, every twentieth of a tenfold; a third of a second passes between two, so that what comes and goes by the clock is met too)
       go(n, ms) {
         const org = WING_LIST[n].organ, S = WING_LIST[n].sets, tops = Object.values(S).map(s => s.lw[0]), lows = Object.values(S).map(s => s.lw[3]);
-        if (!to) { to = []; const hi = Math.min(TREE.TOP, Math.max(...tops) + .1), lo = Math.min(...lows) - .1; for (const e of org ? TREE.ends().filter(e => e.split('.')[1] === org) : ['hall']) for (const net of [false, true]) { if (net && !Object.values(S).some(s => s.net)) continue; for (let l = hi; l >= Math.max(lo, org ? TREE.rail(e).bottom : TREE.home); l -= .05) to.push([e, l, net]); if (org) to.push([e, TREE.rail(e).bottom, net]); } to.reverse(); }
+        if (!to) { to = []; const hi = Math.min(TREE.TOP, Math.max(...tops) + .1), lo = Math.min(...lows) - .1; for (const e of org ? TREE.ends().filter(e => e.split('.')[1] === org) : ['hall']) for (const [net, room] of [[false, false], [true, false], [false, true]]) { if (net && !Object.values(S).some(s => s.net)) continue; for (let l = hi; l >= Math.max(lo, org ? TREE.rail(e).bottom : TREE.home); l -= room ? .1 : .05) to.push([e, l, net, room]); if (org) to.push([e, TREE.rail(e).bottom, net, room]); } to.reverse(); }
         const t = performance.now(), ids = Object.keys(GL.sets).filter(id => id.startsWith(n + ':')); while (to.length && performance.now() - t < ms) {
-          const [e, l, net] = to.pop(); X.net = net; BODY.net = net ? 1 : 0; bodyStand(e, l); for (let i = 0; i < 2; i++) window.__k.draw(null, .17);
+          const [e, l, net, room] = to.pop(); XR.clear = !room; X.net = net; BODY.net = net ? 1 : 0; bodyStand(e, l); for (let i = 0; i < 2; i++) window.__k.draw(null, .17);
           for (const id of ids) GL.sets[id].group.traverseVisible(o => { if (o.geometry && o.material && o.geometry.instanceCount !== 0 && o.geometry.drawRange.count !== 0) { let g = o; while (g && g !== GL.scene) g = g.parent; if (g) for (const m of [].concat(o.material)) shown.add(m); } });
         }
         return to.length;
