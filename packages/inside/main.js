@@ -844,8 +844,11 @@ const WINGS=(()=>{
  q.lw=O.lw-Math.log10(M.k);q.who=w.who;q.organ=d.organ;q.fork=V.organ===d.organ?V.fork:'';q.look=V.look;q.net=V.net;q.nets=V.nets;q.tip=V.tip||0;q.ar=!!V.ar;q.netOn=V.netOn;q.xr=V.xr;q.end=V.end;q.t=w.t;q.dt=dt;run(w,q);for(const k in w.up)S[w.name+':'+k+'_a']=w.W.on[k];
  }
  },
- dispose(){LINKS.dispose();makes.clear();ownJob=null;for(const w of on.values()){clearTimeout(w.later);clearTimeout(w.watch);try{drop(w);}catch(e){console.warn(e);}}
- const own=new Set(),rest=new Set();for(const x of SEND.seen)if(x&&(x.isBufferAttribute||x.isInterleavedBuffer))own.add(x);else if(x&&x.isTexture)rest.add(x);for(const id in GL.sets)for(const g of GL.sets[id].prime||[])rest.add(g);GL.scene.traverse(o=>{if(o.isInstancedMesh||o.isBatchedMesh)rest.add(o);});SEND.q.splice(0).forEach(quit);shutSent(true);for(const x of rest)x.dispose();try{shed(own);}catch(e){console.warn(e);}for(const h of[SEND.put,SEND.put2])if(h)h.geometry.dispose();on.clear();list.length=0;jobs.clear();},
+ dispose(){LINKS.dispose();makes.clear();ownJob=null;
+ const room=new Set(),give=a=>{const b=a&&a.buffer;if(b instanceof ArrayBuffer&&b.byteLength>65536&&b.transfer)room.add(b);},shape=g=>{for(const k in g.attributes)give((g.attributes[k].data||g.attributes[k]).array);if(g.index)give(g.index.array);},pic=t=>{if(t&&t.isTexture&&t.image)give(t.image.data);};
+ for(const id in GL.sets){const s=GL.sets[id];for(const g of s.prime||[])shape(g);s.group.traverse(o=>{if(o.geometry)shape(o.geometry);for(const m of[].concat(o.material||[],o.userData.alt||[])){pic(m.map);for(const k in m.uniforms||{})pic((m.uniforms[k]||0).value);}for(const t of o.userData.pics||[])pic(t);});}
+ for(const w of on.values()){clearTimeout(w.later);clearTimeout(w.watch);try{drop(w);}catch(e){console.warn(e);}}
+ const own=new Set(),rest=new Set();for(const x of SEND.seen)if(x&&(x.isBufferAttribute||x.isInterleavedBuffer))own.add(x);else if(x&&x.isTexture)rest.add(x);for(const id in GL.sets)for(const g of GL.sets[id].prime||[])rest.add(g);GL.scene.traverse(o=>{if(o.isInstancedMesh||o.isBatchedMesh)rest.add(o);});SEND.q.splice(0).forEach(quit);shutSent(true);for(const x of rest)x.dispose();try{shed(own);}catch(e){console.warn(e);}for(const h of[SEND.put,SEND.put2])if(h)h.geometry.dispose();Promise.resolve().then(()=>{for(const b of room)try{if(!b.detached)b.transfer(0);}catch(e){}});on.clear();list.length=0;jobs.clear();},
  },_d=[0,0,0];
  function outdoors(w,S,V,dt){
  const O=TRIP.own,q=w.V||(w.V={f:O.f,q:O.q,lw:0,t:0,dt:0,netOn:0});let any=false;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=w.D.sets[k].lw;if(O.lw<l[0]&&O.lw>l[3])any=true;}
