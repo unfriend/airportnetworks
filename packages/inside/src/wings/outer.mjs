@@ -72,7 +72,7 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     // (an August plain under an evening sun: straw and green, not khaki; the fields' own colours a little further apart, their brightest ones held back)
     y = dot(a.rgb, vec3(0.3, 0.6, 0.1)); a.rgb = mix(a.rgb, max(mix(vec3(y), a.rgb, 1.30), vec3(0.0)) * vec3(0.90, 1.03, 0.84) / (0.86 + 0.14 * max(y / 0.12, 1.0)), uWe.w * (1.0 - max(tw, 0.7 * wd))); }
   if (vWe.z > 0.004) {
-    float hi = texture2D(uWea, vWe.xy * 0.21 + vec2(0.61, 0.15), 5.2).r, c = clamp(3.0 * (hi - 0.17) + 1.0 * cv, 0.0, 0.94); vec4 w = texture2D(uWea, vWe.xy); on = weAt(w, c); vec2 q = uKey.xz / max(length(uKey.xz), 0.01) * uWe.y;
+    float hi = texture2D(uWea, vWe.xy * 0.21 + vec2(0.61, 0.15), 5.2).r, c = clamp(3.0 * (hi - 0.17) + 1.0 * cv, 0.0, 0.94); vec4 w = texture2D(uWea, vWe.xy); { float b = texture2D(uWea, vWe.xy, 2.6).r, h = texture2D(uWea, vWe.xy, 3.9).r; on = weAt(w, c) * (0.30 + 0.62 * smoothstep(0.10, 0.60, b)) + 0.34 * weAt(vec4(1.5 * h, 0.0, 0.0, w.a), c) * (1.0 - smoothstep(0.10, 0.60, b)); } vec2 q = uKey.xz / max(length(uKey.xz), 0.01) * uWe.y;
     sh = max(weAt(texture2D(uWea, vWe.xy + q, 1.3), c), max(0.85 * weAt(texture2D(uWea, vWe.xy + 1.7 * q, 2.0), c), 0.6 * weAt(texture2D(uWea, vWe.xy + 2.6 * q, 2.6), c))) * vWe.z;
     vec3 n = vec3(w.g - 0.5, 0.0, w.b - 0.5) * 2.0; n.y = sqrt(max(1.0 - dot(n, n), 0.04)); float l = clamp((dot(n, uKey) + 0.02) * 1.3, 0.0, 1.0) * (0.50 + 0.75 * w.r), t = texture2D(uWea, vWe.xy * 0.21 + 0.37, 2.5).r * smoothstep(0.10, 0.55, cv) * 0.55;
     cl = vSun * vec3(0.98, 1.02, 1.0) * (0.02 + 0.38 * l) + vAmb * (0.30 + 0.16 * n.y); cl = mix(vSun * 0.16 + vAmb * 0.52, cl, on / max(on + t * (1.0 - on), 0.001)); on = (on + t * (1.0 - on)) * vWe.z;

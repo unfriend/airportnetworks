@@ -10,7 +10,7 @@ import { D3_SUN } from '../../../dive3/src/models/park-sun.mjs';
 import { trees, packed, path, HIGH, WIDE } from '../../../dive3/src/models/park-place.mjs';
 import { tree, plan } from '../../../dive3/src/models/park-tree.mjs';
 import { gone, OURS } from './meadow.mjs';
-const OF = { a: ['chestnut', 21], b: ['lime', 8], c: ['poplar', 4], s: ['shrub', 3] }, FEW = { wood: 1, sides: 4, leaves: 4, size: 2.15, inner: 1, gain: 1.55, open: .8 }, MOST = 64, DOWN = [3.05, 1.35], STEP = .02;
+const OF = { a: ['chestnut', 21], b: ['lime', 8], c: ['poplar', 4], s: ['shrub', 3] }, FEW = { wood: 1, sides: 4, leaves: 4, size: 2.15, inner: 1, gain: 1.55, open: .8 }, MOST = 64, DOWN = [3.05, 1.50], STEP = .02;
 // where the seat hangs at Z, metres east, north and up of the hall's spot (wings/outside.js has it: the trunk's own keys)
 const O = vm.runInNewContext(fs.readFileSync(new URL('../wings/outside.js', import.meta.url), 'utf8').replace(/^if \(typeof module !== 'undefined'\).*$/gm, '') + '\nOUTSIDE', { Math, Float64Array, Map, Object, Array, Error, console, Infinity, NaN });
 const B = O.HEAD * Math.PI / 180, seat = Z => { const [x, y, z] = O.eyeOf(O.pose(Z, { xr: true })), c = Math.cos(B), s = Math.sin(B); return [x * c - z * s, -x * s - z * c, y]; };
