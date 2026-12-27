@@ -25,10 +25,12 @@ TAGS.make = function (K, set) {
   TAGS.board = (x0, y0, x1, y1) => TRIP.view.xr && under(x0, y0, x1, y1, .008); TAGS.look = () => { if (!TRIP.view.xr) return; set.group.updateWorldMatrix(true, false); _m.copy(set.group.matrixWorld).invert(); boardsNow(true); };
   // where a name stands on that side of its point, and whether its words are clear of the boards there
   function place(q, c, side, xr, to) {
-    const zt = Math.max(c[2], -.7), away = NETKIT.seat() - zt, f = away / Math.max(.3, NETKIT.seat() - c[2]); to[0] = c[0] * f + side * .20; to[1] = c[1] * f + (q[4] === undefined ? .14 : q[4]); to[2] = zt; const h = say.uName.x * Math.max(.35, Math.min(1.2, away / 3.6)), long = side * (.4 + .47 * T('tag.' + q[2]).length) * h;
+    const zt = Math.max(c[2], -.7), away = NETKIT.seat() - zt, f = away / Math.max(.3, NETKIT.seat() - c[2]); to[0] = c[0] * f + side * .20; to[1] = c[1] * f + (q[4] === undefined ? .14 : q[4]); to[2] = zt; const h = say.uName.x * Math.max(.35, Math.min(1.2, away / 3.6)), long = side * (.4 + .50 * T('tag.' + q[2]).length) * h;
     if (!xr) {
       // (on a page a name that would run out of the picture comes in as far as it must; nor does it lie under the bar of buttons along the page's top: 62 pixels and half a line)
       const cam = GL.camera, nx = x => _p.set(x, to[1], to[2]).applyMatrix4(set.group.matrixWorld).project(cam).x, x0 = nx(to[0] + long), k1 = (nx(to[0] + long + .1) - x0) / .1, over = Math.abs(x0) - .95; if (over > 0 && x0 * side > 0 && k1 > 0) to[0] -= side * over / k1;
+      // (pushed so far in that it would lie on its own point, it stands well over or under that)
+      const px = c[0] * f, dy = q[4] === undefined ? .14 : q[4]; if (side * (to[0] - px) < .05) to[1] = c[1] * f + (dy < 0 ? -1 : 1) * Math.max(Math.abs(dy), .05 + .95 * h);
       const top = 1 - 2 * 74 / Math.max(300, innerHeight), ny = y => _p.set(to[0], y, to[2]).applyMatrix4(set.group.matrixWorld).project(cam).y, y0 = ny(to[1]), up = (ny(to[1] + .1) - y0) / .1; if (y0 > top && up > 0) to[1] -= (y0 - top) / up;
     }
     flat(_p.set(to[0], to[1] - .4 * h, zt), xr); const ax = _p.x, ay = _p.y; flat(_p.set(to[0] + long, to[1] + .4 * h, zt), xr); return !under(Math.min(ax, _p.x), Math.min(ay, _p.y), Math.max(ax, _p.x), Math.max(ay, _p.y), .012);

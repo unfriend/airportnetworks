@@ -3,6 +3,7 @@
 //   w is log10 of the picture's width in metres (src/SPEC.md, section 2: lw + .30). A place is { at: 'globe' | 'vienna' | 'hall' | 'liver' | 'heart' | 'nose' | 'brain' | 'muscle' | 'other', fork, organ }:
 //   at 'other' and organ (one of BODY's names) for an organ with no way of its own; fork: which end of a way ('nucleus', 'virus', 'nerve', 'engine' ...).
 //   NETMAP.at(place, w)          { on: [[net, share], ...] (one, or two while they change over: their shares add up to 1), off: null or { why: the reason's words, near: { net, label, at, fork, w } } }
+//   (a net's own edges: from: the width it is wide enough at; till: the width it ends at)
 //   NETMAP.come(t), .go(t)       the coming in, t seconds after the switch: { dim, node, link } 0 to 1 (a node shows from node on, a link from link on); the going out
 //   NETMAP.card(net, facts, o)   the words of a network's card: { title, lines, keys, count, is, source }; every number from facts (what the data counted), none typed here
 //   NETMAP.graph(n, a, b)        who meets whom: { deg, off, to, link }: the partners of i are to[off[i] .. off[i + 1]], over the links link[...]
@@ -15,7 +16,6 @@ const NETMAP = (() => {
     land: 'Our data joins airports, not streets or people.',
     'organ.nose': 'The nose was not measured in the scans.',
     'organ.brain': 'The brain is not in the network of the scans.',
-    'organ.muscle': 'The scans measured the muscle of the buttock, not of the arm.',
     'tissue.nose': 'We drew these cells. A network of them would be made up.',
     'tissue.heart': 'Heart cells are joined and beat as one. We have no map of the joints.',
     rooms: 'The map of proteins needs every room of a cell. Only our liver cell and our airway cell have them all.',
@@ -30,21 +30,21 @@ const NETMAP = (() => {
   const NETS = {
     routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 },
     body: { label: 'the body', best: .45 }, organ: { label: 'this organ\'s links', best: -.98 },
-    cells: { label: 'the liver\'s cells', best: -3.82, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.6, from: -2.2 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
+    limb: { label: 'what moves the elbow', best: -.6, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.82, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.1 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
     map: { label: 'the proteins of a cell', best: -4.7 },
     gate: { label: 'the gate of the nucleus', best: -6.55, from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.3, from: -7.0 }, synapse: { label: 'the synapse', best: -6.65, from: -6.4 },
-    ending: { label: 'the nerve\'s ending', best: -6.3, from: -6.0 }, arm: { label: 'the muscle\'s engine', best: -5.8, from: -5.55 }, heart: { label: 'the heart\'s engine', best: -5.78, from: -5.6 },
+    ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.8, from: -5.55 }, heart: { label: 'the heart\'s engine', best: -5.78, from: -5.6 },
   };
   const RULE = {
     liver: { organ: 'organ', tissue: 'cells', cell: 'map', machine: 'gene' },
     heart: { organ: 'organ', tissue: '!tissue.heart', cell: '!rooms', machine: 'heart' },
     nose: { organ: '!organ.nose', tissue: '!tissue.nose', cell: 'map', machine: 'gate', 'machine.virus': '!virus' },
     brain: { organ: '!organ.brain', tissue: 'touch', cell: '!rooms', machine: 'synapse' },
-    muscle: { organ: '!organ.muscle', tissue: 'unit', cell: '!rooms', machine: 'arm', 'machine.nerve': 'ending', 'machine.engine': 'arm' },
+    muscle: { organ: 'limb', tissue: 'unit', cell: '!rooms', machine: 'arm', 'machine.nerve': 'ending', 'machine.engine': 'arm' },
     other: { organ: 'organ', tissue: '!other', cell: '!other', machine: '!other' },
   };
   // an edge that lies elsewhere in one place: the nerve cell is a millimetre tall and its touch points are followed down to one stretch of a branch; an engine is 2.6 thousandths of a millimetre long and is a network as soon as one is seen whole
-  const EDGE = { brain: { cell: -4.55 }, muscle: { machine: -5.2, molecule: -6.45 }, heart: { machine: -5.2, molecule: -6.45 }, nose: { cell: -4.4, machine: -5.65 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.6 } };
+  const EDGE = { brain: { cell: -4.55 }, muscle: { organ: .01, tissue: -1.85, cell: -3.65, machine: -5.2, molecule: -6.45, 'molecule.nerve': -7 }, heart: { machine: -5.2, molecule: -6.45 }, nose: { cell: -4.4, machine: -5.65 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.6 } };
   // (the liver's cell opens on the way in: until it is open there is nothing of its proteins to see; sets/net_map.js)
   const FROM = { liver: { map: ['!shut', -4.55] } };
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
@@ -54,11 +54,13 @@ const NETMAP = (() => {
   function sizes(place) {
     const at = RULE[place.at] ? place.at : place.organ ? 'other' : '', key = at + '.' + (place.fork || ''); let L = kept.get(key); if (L) return L;
     const E = EDGE[at] || {}, R = RULE[at] || {}; L = SIZES.map(([n, a, b]) => ({ n, a, b }));
-    L.forEach((s, i) => { if (E[s.n] !== undefined) { s.a = E[s.n]; L[i - 1].b = E[s.n]; } });
+    L.forEach((s, i) => { const e = place.fork && E[s.n + '.' + place.fork] !== undefined ? E[s.n + '.' + place.fork] : E[s.n]; if (e !== undefined) { s.a = e; L[i - 1].b = e; } });
     for (const s of L) s.what = s.n === 'globe' ? 'routes' : s.n === 'country' ? 'vienna' : s.n === 'land' ? '!land' : s.n === 'body' ? 'body' : s.n === 'molecule' ? '!molecule' : (place.fork && R[s.n + '.' + place.fork]) || R[s.n] || 'body';
     // (in the hall, no organ chosen: the body's network however near one comes)
     if (!at) for (const s of L) if (s.b < -.7) s.what = 'body';
     L = L.flatMap(s => { const n = NETS[s.what], own = FROM[at] && FROM[at][s.what], a = own ? own[1] : n && n.from; return a !== undefined && a < s.a - 1e-9 ? [{ what: own ? own[0] : '!small', a: s.a, b: a }, { what: s.what, a, b: s.b }] : [s]; });
+    // (and one that ends before its size does: closer than that its nodes lie outside the picture)
+    L = L.flatMap(s => { const n = NETS[s.what], e = n && n.till; return e !== undefined && e > s.b + 1e-9 && e < s.a ? [{ what: s.what, a: s.a, b: e }, { what: '!small', a: e, b: s.b }] : [s]; });
     L = L.reduce((o, s) => { const p = o[o.length - 1]; if (p && p.what === s.what) p.b = s.b; else o.push({ what: s.what, a: s.a, b: s.b }); return o; }, []);
     kept.set(key, L); return L;
   }
@@ -84,7 +86,7 @@ const NETMAP = (() => {
   // ---- the words
   const nf = x => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ','), many = (n, one, more) => `${nf(n)} ${n === 1 ? one : more}`;
   // (each: { title, lines (what one sees, said standing: three short sentences at most), keys (what its two kinds of line mean, drawn beside the words: [[colour, dashed, words]]), count (one line), is (what is measured, what drawn: one line), source }; all the rest stands behind Sources)
-  const PROT = 'Links: Menche et al., Science 347, 1257601 (2015).', HPA = 'Addresses: Human Protein Atlas, proteinatlas.org (CC BY 4.0), seen in cells grown in the lab.', PET = 'Geist and others, Med 2025, CC BY 4.0. The arcs are drawn by us.', BLUE = '#6f9bff', RED = '#ff5d4a';
+  const PROT = 'Links: Menche et al., Science 347, 1257601 (2015).', HPA = 'Addresses: Human Protein Atlas, proteinatlas.org (CC BY 4.0), seen in cells grown in the lab.', PET = 'Geist and others, Med 2025, CC BY 4.0. The arcs are drawn by us.', BLUE = '#6f9bff', RED = '#ff5d4a', GOLD = '#ffb54a';
   const SCANS = f => `${nf(f.scans)} scans, ${nf(f.cancer)} of them of people with cancer. A link says that two organs take up sugar together, the other organs allowed for. Not wires, not signals.\nThe scans of women and men went into one network (${nf(f.male)} in 100 were men's), so both figures show the same.`;
   const CARD = {
     routes: f => ({ title: 'The airline routes', lines: ['This is how a flu travels. Press an airport, and its flights light up.'], count: `${nf(f.airports)} airports, ${nf(f.routes)} routes`, is: f.shown < f.routes ? `The ${nf(f.shown)} busiest are drawn.` : 'All of them are drawn.', source: 'OpenFlights, ODbL.' }),
@@ -94,15 +96,18 @@ const NETMAP = (() => {
     organ: (f, o) => ({ title: `${f.name(o.organ)}: ${many(f.of(o.organ).length, 'link', 'links')}`, lines: ['What goes together with it, in the scans of many people:'], keys: f.say(o.organ).map(([up, t]) => [up ? BLUE : RED, !up, t]), count: '', is: `${nf(f.of(o.organ).length)} of the body's ${nf(f.links)} links.`, source: PET }),
     cells: f => ({ title: 'Neighbours in the liver', lines: ['Real cells from a healthy liver, another person\'s. A line joins near neighbours. The slice lies on our drawn liver like a glass slide.'],
       count: `${nf(f.cells)} cells, ${nf(f.links)} lines`, is: 'The cells are measured; the lines are worked out from them.', source: `The slice is ${nf(f.side)} thousandths of a millimetre wide; no line is longer than ${nf(f.reach)}.\nHistoPLUS, CC BY 4.0.` }),
-    unit: f => ({ title: 'One nerve cell, many fibres', lines: ['One nerve cell and its muscle fibres: they pull together. The cell itself sits in the spinal cord; here its one long branch arrives and divides.'], count: `${nf(f.fibres)} fibres are drawn; a real one has hundreds`, is: 'Drawn by us after textbook numbers.', source: 'Drawn by us after textbook numbers.' }),
+    limb: f => ({ title: 'What moves the elbow', lines: ['A muscle can only pull. So it takes two sides: some bend the elbow, and the one behind stretches it again.', 'Two nerves tell them when.'], keys: [[GOLD, false, 'this nerve drives this muscle'], [RED, true, 'they pull against each other']], count: `${nf(f.muscles)} muscles, ${nf(f.nerves)} nerves`, is: 'Textbook anatomy; the ways are drawn by us.', source: 'Anatomy, Shoulder and Upper Limb: reviews in StatPearls. Not shown: the small muscles at the elbow.' }),
+    unit: f => ({ title: 'One nerve cell, many fibres', lines: ['When this one nerve cell fires, all its fibres pull together. They lie scattered among thousands that obey other cells.', 'The cell itself sits in the spinal cord; its long branch arrives here and divides.'], count: `${nf(f.fibres)} fibres, ${nf(f.here)} of them in this bundle`, is: 'So many are usual in the biceps; which ones they are is ours.', source: 'How many: Gath and Stålberg, 1981. The branches are drawn by us, lifted out of the muscle to be seen.' }),
     touch: f => ({ title: 'Where others touch it', lines: ['Each dot is a place where another cell touches this one. The threads follow its own branches to its body.'], count: `${nf(f.all)} places counted, ${nf(f.shown)} drawn`, is: 'Found by a program, in the pictures of one thin slice of brain.',
       source: 'Not known: which cells they come from. A real cell of another person\'s temporal lobe, from an operation; the cells round it are grown by us.\nH01, Shapson-Coe and others, Science 2024, CC BY 4.0.' }),
     map: (f, o) => ({ title: o.flu ? 'What the flu holds on to' : 'The proteins of a cell', lines: [o.flu ? `Bright: ${nf(f.held)} proteins that the flu's own proteins are known to hold on to.` : 'Each dot is a protein, at its main address in the cell. A line joins two that are known to meet.'],
       count: `${nf(f.placed)} proteins, ${nf(f.links)} links`, is: `${nf(f.drawn)} of the links are drawn. One map for every cell.`, source: `${PROT} ${HPA}${o.flu ? ' Flu: IntAct.' : ''}` }),
   };
   const SMALL = { gate: ['The gate of the nucleus', 'Cargo carriers, and the gate they pass through.'], gene: ['Where the albumin gene starts', 'What holds the start of the gene, and what reads it.'], synapse: ['The synapse', 'Above the gap what sends, under it what listens.'],
-    ending: ['The nerve\'s ending', 'The nerve above, the gap with its felt, the muscle below.'], arm: ['The arm\'s engine', 'From the disc the threads hang on to the middle line.'], heart: ['The heart\'s engine', 'Built like the arm\'s, of partly different proteins.'] };
-  for (const k in SMALL) CARD[k] = f => ({ title: SMALL[k][0], lines: [SMALL[k][1], 'A line joins two proteins that are known to meet.'], count: `${nf(f[k].nodes)} proteins, ${nf(f[k].links)} links`, is: 'The links are measured; each stands where it works, set by us.', source: `${PROT} Each place from the literature, set on our model by us.` });
+    ending: ['What holds nerve and muscle together', 'The nerve on the left, a gap with a thin felt in it, the muscle on the right.'], arm: ['What holds the threads', 'From the disc that the threads hang on to the middle line between two discs.'], heart: ['The heart\'s engine', 'Built like the arm\'s, of partly different proteins.'] };
+  // (their links are not from the one map, but each from its own source: src/models/net_small.json)
+  const READ = { ending: 1, arm: 1 };
+  for (const k in SMALL) CARD[k] = f => ({ title: SMALL[k][0], lines: [SMALL[k][1], 'A line joins two proteins that are known to meet.'], count: `${nf(f[k].nodes)} proteins, ${nf(f[k].links)} links in this map`, is: 'The links are measured; each stands where it works, set by us.', source: READ[k] ? `Not every link known is here. Each place from the literature, set on our model by us.\nLinks: UniProt (CC BY 4.0), Complex Portal (CC0) and single papers: press a protein for its own.` : `${PROT} Each place from the literature, set on our model by us.` });
   const card = (net, facts, o = {}) => CARD[net](facts, o);
 
   // ---- who meets whom, and the finger
