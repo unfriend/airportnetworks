@@ -184,10 +184,12 @@ def among(S, C, V):
     """the same, coarser, into plate H (micrometres), so that plate I lies in it without a rim"""
     T = Soup(); T.plain = True; e = C.lo * 1e3; T.win = (e[0], e[0] + C.n[0] * C.h * 1e3, e[1], e[1] + C.n[1] * C.h * 1e3); L = dict(folk()); a = L['actin']; L['actin'] = a[C.at(a[:, :3] * 1e-3 * [1, 1, 0], C.s) > .020]; crammed(T, L, V, 'H', 0, rng(3)); T.done(); S.add(T.V * 1e-3 + THORN.astype(F), T.N, T.I, T.C, T.K); say('the crowd in it', len(T.I)); T.V = T.N = T.C = T.I = None
 def cleft(k, px, ss=2, ao=20, keys=8):
-    x, y, w, h = PLATES[k]; pl = Plate((x - THORN[0]) * 1e3, (y - THORN[1]) * 1e3, w * 1e3, h * 1e3, px, 0.); S = Soup(); S.plain = False; fine_ = k; r = rng(3); sub = 1 if k == 'J' else 0; mx = 14 if k == 'J' else 12; S.win = (pl.x - pl.w / 2 - mx, pl.x + pl.w / 2 + mx, pl.y - pl.h / 2 - mx, pl.y + pl.h / 2 + mx + 14); L = folk(); B = bags(); s0, _ = SH(np.array([[S.win[0], pl.y, 0], [S.win[1], pl.y, 0]])); sa, sb = s0.min() - 12, s0.max() + 12; pk = np.r_[P_(*POCKET, 0)[:2], 0.]
+    x, y, w, h = PLATES[k]; pl = Plate((x - THORN[0]) * 1e3, (y - THORN[1]) * 1e3, w * 1e3, h * 1e3, px, 0.); S = Soup(); S.plain = False; fine_ = k; r = rng(3); sub = 1 if k == 'J' else 0; mx = 14 if k == 'J' else 12; S.win = (pl.x - pl.w / 2 - mx, pl.x + pl.w / 2 + mx, pl.y - pl.h / 2 - mx, pl.y + pl.h / 2 + mx + 14); L = folk(); B = bags()
+    if k == 'J': import br_near; L, B = br_near.behind(L)   # (what stands at the cut are bodies there: sets/br_syn.js)
+    s0, _ = SH(np.array([[S.win[0], pl.y, 0], [S.win[1], pl.y, 0]])); sa, sb = s0.min() - 12, s0.max() + 12; pk = np.r_[P_(*POCKET, 0)[:2], 0.]
     film(os.path.join(HERE, '..', '..', 'data', 'br_syn.bin'), arrays={'mid': mid().astype(np.float32).ravel(), 'rec': L['rec'].astype(np.float32).ravel()}, meta={'gap': 2 * H0})
     # the two skins: rows of heads, their tails where the cut goes through; a hole over the middle, where the story's own bag opens
-    for sg, col, tail in ((1, '#cdd7ef', '#8a90ab'), (-1, '#f3dfc1', '#b4977a')):
+    for sg, col, tail in ((1, '#cdd7ef', '#8a90ab'), (-1, '#f3dfc1', '#b4977a')) if k != 'J' else ():
         col, tail = lin(col), lin(tail); hole = lambda s, z: (sg > 0) & (s * s + z * z < 14.6 ** 2)
         for h_ in (H0 + .5, H0 + FAT - .5):
             n = int((sb - sa) / .98); s, z = np.meshgrid(sa + (np.arange(n) + .5) * .98, -.25 - np.arange(60) * .86); s = s + .49 * (np.arange(60) % 2)[:, None]; s, z = s.ravel(), z.ravel(); g = ~hole(s, z) & ((z > -8) | (h_ > 12) if sg > 0 else (z > -8) | (h_ < 12)); s, z = s[g], z[g]; e = r.normal(0, .10, (3, len(s))); heads(S, P_(s + e[0], sg * h_ + e[1], z + e[2]), col * r.uniform(.82, 1.08, (len(s), 1)), .56, sub)
@@ -197,5 +199,5 @@ def cleft(k, px, ss=2, ao=20, keys=8):
     crammed(S, L, B, fine_, sub, r); S.done(); say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles')
     def depth(c, P, h_):
         # (the crowd goes on and on, into the dark of its own side)
-        s, h = SH(P); t = (S_(-6, -44, P[:, 2]) * .95)[:, None].astype(F); d = np.where((np.abs(h) < H0)[:, None], lin('#2c3346'), np.where((h > 0)[:, None], lin('#101a30'), lin('#22110e'))).astype(F); mid_ = np.hypot(P[:, 0] - pk[0], (P[:, 1] - pk[1] + 26) * 1.2); w = (.62 + .38 * S_(230, 40, mid_))[:, None].astype(F); return c * (1 - t) * w + d * (t * .55 + (1 - w) * .3)
+        s, h = SH(P); t = (S_(-6, -44, P[:, 2]) * (.8 if k == 'J' else .95))[:, None].astype(F); d = np.where((np.abs(h) < H0)[:, None], lin('#2c3346'), np.where((h > 0)[:, None], lin('#101a30'), lin('#22110e'))).astype(F); mid_ = np.hypot(P[:, 0] - pk[0], (P[:, 1] - pk[1] + 26) * 1.2); w = (.62 + .38 * S_(230, 40, mid_))[:, None].astype(F); return c * (1 - t) * w + d * (t * .55 + (1 - w) * .3)
     R = render(S, pl, ss=ss, ao=ao, reach=8., lift=.8 if k == 'J' else .4, keys=keys, thin=1.6, haze=depth, back=400., far=70.); R[2] = R[2] * 1e-3; return R
