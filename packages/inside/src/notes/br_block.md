@@ -1,6 +1,10 @@
 # `br_block`: the wall of tissue
 
-**What it shows.** The cortex cut open, from the whole crown (28 mm) into one synapse (.19 um): eleven pictures one inside the other (`models/br_wall.py`, PLATES Z, A to J; F, G, H by `br_pil.py`, I and J, the crowd of proteins, by `br_mol.py`: notes/br_syn.md), each ray traced from the generator's own three-dimensional tissue along the way's final view, with the way its skins face and how far they stand out; one net of corners in the story carries the two that fit the width, and beyond them the next coarser.
+**What it shows.** The cortex cut open, from the whole crown (28 mm) into one synapse (.19 um): eleven pictures one inside the other (`models/br_wall.py`, PLATES Z, A to J; F, G, H by `br_pil.py`, I and J, the crowd of proteins, by `br_mol.py`: notes/br_syn.md), each ray traced from the generator's own three-dimensional tissue along the way's final view, with the way its skins face and how far they stand out; in the story the two that fit the width stand in front, the next two coarser ones behind and beside them.
+
+**How it stands in space.** One net of corners ("the depths") lies over all one sees and takes its height from the pictures. In front of it, plates B to J have a mesh of their own: B, C and D the things that stand forward, cut out by their own height picture; E to J an unbroken skin (`whole` in `br_wall.py`), because a cut through packed tissue has no holes. Towards its rim such a skin sinks to what is behind it, so no edge stands off. Deep inside (from lw -3.85 on) the wall bends round the seat like a bowl, so that a headset meets it face on to every side. From lw -4.3 on nothing of the wall is left out any more: every gap between two cells has its ground.
+
+**Where the measured cell is what one looks at** (lw -2.9 to -4.75) the grown cells stand back: a quarter less light, their brightest branches a good half less.
 
 **Everything here is grown by us.** Nothing of it is a person's tissue. What the numbers follow:
 

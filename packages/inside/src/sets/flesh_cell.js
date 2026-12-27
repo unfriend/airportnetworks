@@ -28,7 +28,7 @@ if (vKn.x < 0.5) {
   m.open *= 1.0 - 0.35 * (1.0 - gone) * (1.0 - smoothstep(0.2, 0.6, lace)) * (1.0 - cut);
   vec3 e = mix(vec3(0.34, 0.075, 0.060), vec3(0.52, 0.170, 0.125), 0.5 + 0.5 * cos(vRest.y * 161.0) * cos(vRest.z * 140.0) * (1.0 - smoothstep(0.004, 0.012, px)));     // (its broken end: the ends of its threads)
   c = mix(c, e, cut * 0.75);
-  { float under = smoothstep(0.0, 0.45, vSunk); m.col = c * (1.0 - 0.80 * under); m.coat *= 1.0 - under; m.open *= 1.0 - 0.75 * under; m.rough = mix(0.42 + 0.12 * A, 0.95, under); m.n = normalize(mix(m.n, N, under)); }     // (under the threads that have come out of it, it is dark)
+  { float under = smoothstep(0.0, 0.45, vSunk); m.col = mix(c, vec3(0.105, 0.017, 0.013) * (0.75 + 0.5 * t.b), under); m.coat *= 1.0 - under; m.open = mix(m.open, 0.55, under); m.rough = mix(0.42 + 0.12 * A, 0.95, under); m.n = normalize(mix(m.n, N, under)); }     // (under the threads that have come out of it, it is dark)
 } else if (vKn.x < 1.5) {
   // (no two broken alike: the folds lie another way, wider or closer, and in some they are tubes)
   vec2 q = vec2(vRest.x, across); float w = chance * 25.1, wide = 0.17 + 0.17 * fract(chance * 7.3), tubes = smoothstep(0.55, 0.75, fract(chance * 13.7)); vec2 d = vec2(cos(w), sin(w)); vec4 t = texture2D(uTile, vec2(dot(q, d), dot(q, vec2(-d.y, d.x))) * wide), g1 = texture2D(uTile, q * 0.31 + chance), t5 = texture2D(uTile, q * 0.83 + chance * 3.0);
@@ -50,11 +50,11 @@ if (vKn.x < 0.5) {
   vec4 t = texture2D(uTile, vRest.xy * 0.6); m.col = mix(vec3(0.250, 0.085, 0.078), vec3(0.420, 0.185, 0.160), t.a); m.coat *= 0.4; m.rough = 0.55; m.n = normalize(N + vec3(t.a - 0.5, t.b - 0.5, 0.0) * 0.25);
 }
 if (close > 0.0) { vec4 f = flFur(uFur, on, px); vec3 lean = an.z > max(an.x, an.y) ? vec3(f.rg - 0.5, 0.0) : an.y > an.x ? vec3(f.r - 0.5, 0.0, f.g - 0.5) : vec3(0.0, f.rg - 0.5); float k9 = close * (vKn.x < 0.5 ? 0.45 : 1.0 - 0.5 * cut); m.n = normalize(m.n + (k9 * 1.5) * lean); m.col *= mix(1.0, (0.60 + 0.62 * f.b) * (0.80 + 0.40 * f.a), k9); m.open *= mix(1.0, 0.55 + 0.6 * f.b, k9); }
-m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.1, 0.7, m.open);
+m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.1, 0.7, m.open); m.emi += vBk * (0.75 * (1.0 - smoothstep(0.0, 0.45, m.open)));     // (no black: in the deepest place there is still the warm dark of the air)
 ` });
   const e = new THREE.Mesh(G, m); e.frustumCulled = false; L.g.add(e);
   set.update = (S, t) => {
-    if (!L.put(S)) return; const b = o.beat(t, L.lw); uBeat.value.set(b[0], b[1], o.sar * b[0], 0); { const f = FLESH.smooth((-5.75 - L.lw) / .5); uPress.value.set(1, 1, 2.4 - 1.3 * f, 3.8 - 1.3 * f); } uSink.value = L.lw > -5.3 ? 0 : Math.min(1e3, .42 * Math.pow(10, (-5.5 - L.lw) * 1.3)); const far = FLESH.smooth((L.lw + 5.0) / .7); fx.gain(1.12 + .45 * far, 1.05 + .15 * far, .8 - .35 * far).fog(3.75, .42 * FLESH.smooth((-4.6 - L.lw) / .7));
+    if (!L.put(S)) return; const b = o.beat(t, L.lw); uBeat.value.set(b[0], b[1], o.sar * b[0], 0); { const f = FLESH.smooth((-5.75 - L.lw) / .5); uPress.value.set(1, 1, 3.0 - .9 * f, 5.4 - 1.2 * f); } uSink.value = L.lw > -5.3 ? 0 : Math.min(1e3, .42 * Math.pow(10, (-5.5 - L.lw) * 1.3)); const far = FLESH.smooth((L.lw + 5.0) / .7); fx.gain(1.12 + .45 * far, 1.05 + .15 * far, .8 - .35 * far).fog(3.75, .42 * FLESH.smooth((-4.6 - L.lw) / .7));
   };
   return set;
 };

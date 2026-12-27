@@ -213,7 +213,7 @@ def gap_line(C):
     film(os.path.join(HERE, '..', '..', 'data', 'br_syn.bin'), arrays={'mid': np.stack([t * 1e3, xx * 1e3, yy * 1e3, -b], 1).astype(np.float32).ravel()}, meta={'gap': 20})
 def fine(k, px, ss=2, ao=16, keys=6):
     pl = plate(k, px); S = Soup(); m = pl.w * .04 + .05; X0, X1, Y0, Y1 = pl.x - THORN[0] - pl.w / 2 - m, pl.x - THORN[0] + pl.w / 2 + m, pl.y - THORN[1] - pl.h / 2 - m, pl.y - THORN[1] + pl.h / 2 + m
-    o = dict(F=dict(h=.034, up=.5, deep=.62, step=.04, wild=1), G=dict(h=.0075, up=.03, deep=.17, step=.012), H=dict(h=.0026, up=.02, deep=.15, step=.005))[k]; C = Cut(X0, X1, Y0, Y1, **o); gap_line(C) if k == 'H' else None; ax = lambda a: C.kind[a] == 2; mosaic(S, C, raw=.45, rim=5.5, by=6.5, felt=.09) if k == 'F' else mosaic(S, C, raw=.03, felt=.013, flat=.42, wall=(.0165, .010, .002)) if k == 'H' else mosaic(S, C, raw=.03, felt=.035); strands(S, pl) if k == 'F' else None; g = np.random.default_rng(9)
+    o = dict(F=dict(h=.034, up=.5, deep=.62, step=.04, wild=1), G=dict(h=.0088, up=.03, deep=.17, step=.012), H=dict(h=.0026, up=.02, deep=.15, step=.005))[k]; C = Cut(X0, X1, Y0, Y1, **o); gap_line(C) if k == 'H' else None; ax = lambda a: C.kind[a] == 2; mosaic(S, C, raw=.45, rim=5.5, by=6.5, felt=.09) if k == 'F' else mosaic(S, C, raw=.03, felt=.013, flat=.42, wall=(.0165, .010, .002)) if k == 'H' else mosaic(S, C, raw=.03, felt=.035); strands(S, pl) if k == 'F' else None; g = np.random.default_rng(9)
     # the small bags of messenger in every swelling: 40 nanometres across, crowded where ours touches the thorn
     BL = C.lines; tb = cKDTree(BL[0][BL[4] > 0]) if (BL[4] > 0).any() else None; lb = BL[2][BL[4] > 0]; free = lambda q, s: (s > .034) * (C.at(q, C.m) > .024)
     def bags(q, a, s):
