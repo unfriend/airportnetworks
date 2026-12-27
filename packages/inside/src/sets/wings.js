@@ -96,9 +96,11 @@ const WINGS = (() => {
     const one = v => { if (!v || !v.isTexture || SEND.seen.has(v)) return; if (v.version > 0 && v.image && !v.isRenderTargetTexture) { SEND.seen.add(v); const im = [].concat(v.image)[0], g = sendPic(v); g.called = `a picture of ${im.width} x ${im.height}`; SEND.q.push(g); } };
     root.traverse(o => { for (const m of [].concat(o.material || [], o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [])) if (m && m.isMaterial) { one(m.map); for (const k in m.uniforms || {}) one(m.uniforms[k].value); } });
   }
+  // one program asked for, as the load's own sendSome does it; but here two jobs may take from the one list (two wings, or a wing and what the story itself makes late), and one may find it empty after its rest
+  function* askSome() { if (loadPaced() && TURN.end - performance.now() < PACE.ms - .8) { PACE.one = true; yield LOAD_REST; } const p = SEND.ask.shift(); if (p) { sendAsk(p); SEND.draw.push(p); } PACE.one = !!SEND.ask.length; return !!p; }
   // everything of it to the card, and each program's first drawing where nobody sees it, one a frame (the load's own sendFirst draws nothing ahead on a page; here the picture is running)
   function* sendAll(id) {
-    while (SEND.ask.length) { yield* sendSome(); yield LOAD_REST; } while (SEND.q.length) yield LOAD_REST; const seen = new Set(), t0 = performance.now();
+    while (SEND.ask.length) { yield* askSome(); yield LOAD_REST; } while (SEND.q.length) yield LOAD_REST; const seen = new Set(), t0 = performance.now();
     while (SEND.draw.length) {
       API.at = id + ' drawn'; let i = SEND.draw.findIndex(p => sendReady(p.m)); if (i < 0) { if (performance.now() - t0 < 12000) { yield LOAD_WAIT; continue; } i = 0; }
       const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = CARD.prog(GL.renderer, m); if (q && seen.has(q)) continue; if (q) { seen.add(q); if (id.includes(':')) LINKS.met(id, m, q); } API.it = m.name; if (q && q.getUniforms) { API.it = 'places of ' + m.name; sendPlaces(q); yield LOAD_REST; API.it = 'first drawing of ' + m.name; } if (BODY.test) continue;
@@ -164,7 +166,7 @@ const WINGS = (() => {
       // (first the graphics programs, in a headset: at once where the view waits for them, else one by one while one stands and looks)
       LINKS.on = xr && (!BODY.test || LINKS.force); if (LINKS.on) {
         let n = waits && !V.skip ? unmade(V.organ, V.fork, V.net, V.goes) : null; if (!n && plan && plan.rank < 10) { const h = plan.w.hangs; if (h && !LINKS.has(plan.w.name, h)) n = need(plan.w.name, '', false, h); else if (!LINKS.has(plan.w.name, plan.set)) n = need(plan.w.name, '', false, plan.set); }
-        headOf(dt); LINK.now = n; LINK.soft = rest > .35 && !waits && t0 - V.turned > 500 && V.lw > -1.05 && V.lw < .5; LINK.order = turnsOf(PLACE[V.hint || V.organ] || ''); if (LINKS.step(LINK)) return;
+        headOf(dt); LINK.now = n; LINK.soft = rest > .35 && !waits && t0 - V.turned > 500 && V.lw > -1.05 && V.lw < .5; if (LINK.soft && rest > 4 && !V.organ) V.early = true; LINK.order = turnsOf(PLACE[V.hint || V.organ] || ''); if (LINKS.step(LINK)) return;
         const o = owed(); if (o && !n && (waits || LINK.soft)) { ownJob = ownJob || sendOwn(o); const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try { if (SEND.q.length) sendTurn(5e5); else if (ownJob.next().done) ownJob = null; } catch (e) { console.error(e); o.done = true; ownJob = null; } finally { TURN.end = Infinity; PACE.ms = was; } STALLS.did(API.at + (API.it ? ': ' + API.it : ''), t0); API.it = ''; return; }
       }
       const w = plan && plan.w, old = ORDER.drop(list, V, w); if (old) { const t1 = performance.now(); drop(old); STALLS.did(old.name + ' put away', t1); } if (!w) { stuck = 0; return; }
