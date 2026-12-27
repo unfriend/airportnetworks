@@ -149,9 +149,11 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
     for (let i = 0; i <= m; i++) { if (!(i % 20)) yield; const t = i / m, e = sm(t), tw = t0[0] + (t1[0] - t0[0]) * e, tm = t0[1] + (t1[1] - t0[1]) * e, q = pose(); go(t, w); turned(A, tw, tm, a); turned(B, tw, tm, b); for (let k = 0; k < N; k++) q[k] = a[k] + (b[k] - a[k]) * (k < 3 ? w[0] : k > 7 ? w[0] : e); q[3] = log10(w[1] / H); q[6] = tw; q[7] = tm; C.push(q); }
     for (let i = 1; i <= m; i++) L.push(C[i]);
     const j1 = L.length - 1, more = Math.ceil((lb - r1.bottom) / STEP); for (let i = 1; i <= more; i++) { if (!(i % 40)) yield; L.push(r1.at(lb + (r1.bottom - lb) * i / more, pose())); }
-    const raw = yield* finish(L, j1, (j0 + j1) >> 1, r0, r1), out = yield* round(raw, [raw.s[j0], raw.s[j1]]), there = out.goal, off = (s, x) => abs(out.at(s, a)[3] - x); out.goalOf = x => { const s = x < lb + 1e-6 ? out.where(x) : there; return x < lb || off(s, x) < off(there, x) ? s : there; };   // (the corner's rounding moves the place itself a little)
-    out.goal = out.goalOf(lw); out.start = 0; return out;
+    const raw = yield* finish(L, j1, (j0 + j1) >> 1, r0, r1), out = yield* round(raw, [raw.s[j0], raw.s[j1]]), there = out.goal, off = (s, x) => abs(out.at(s, a)[3] - x); out.goalOf = x => { const s = x < lb + 1e-6 ? out.where(x) : there; return x < lb - 1e-6 || off(s, x) < off(there, x) - 1e-3 ? s : there; };   // (the corner's rounding moves the place itself a little)
+    out.goal = out.goalOf(lw); settle(out, out.goal, r1.at(lw, B)); out.start = 0; return out;
   }
+  // (who stops at a rounded corner, or close by, stands where he was sent: the rounding moved that place, so it is put back, and what lies half a length either side of it with it, less and less)
+  function settle(W, g, B) { const p = W.at(g, pose()), k = pow(10, p[3]); if (apart(p, B) > 1e-4) for (let i = 0; i < W.n; i++) { const u = (W.s[i] - g) / .5, h = abs(u) < 1 ? (1 - u * u) * (1 - u * u) : 0, A = i * N; if (h) for (let c = 0; c < N; c++) W.P[A + c] += h * (B[c] - p[c]) * (c < 3 ? min(1, pow(10, W.P[A + 3]) / k) : 1); } }
   // the corners where one part of a way joins the next, rounded: each pose there becomes the middle of its neighbours', over up to half a length either side and less and less further off
   function* round(W, at) {
     let src = W; const G = 10, D = .02; for (const j of at) {
