@@ -598,7 +598,7 @@ const WINGS=(()=>{
  function*hang(w,k,s){
  const W=w.W,id=w.name+':'+k;w.hangs=k;while(!LINKS.has(w.name,k)){API.at=id+' programs';yield LOAD_WAIT;}w.hangs='';if(!W.root)GL.world.add(s.group);else if(!W.root.parent)GL.world.add(W.root);yield LOAD_REST;
  API.at=id+' sent';sound(s.group,id);sendLarge(s.group);picsOf(s.group);sendFind(s.group);for(const g of SEND.q){g.wing=g.wing||w.name;if(!g.called)g.called=(g.bytes?'numbers of ':'a picture of ')+id;}for(const p of SEND.ask)p.wing=p.wing||w.name;if(LINKS.on)for(let i=SEND.ask.length-1;i>=0;i--)if(SEND.ask[i].wing===w.name&&LINKS.spare(w.name,SEND.ask[i].m))SEND.ask.splice(i,1);yield*sendAll(id);yield LOAD_REST;
- GL.sets[id]=s;SET_ORDER.push(id);wingLabels(id,s,W.S[k]);w.up[k]=s;w.half.delete(s);w.used=performance.now();yield LOAD_REST;w.mb+=weigh(s.group);
+ GL.sets[id]=s;SET_ORDER.push(id);wingLabels(id,s,W.S[k]);w.up[k]=s;w.half.delete(s);w.used=view.now;yield LOAD_REST;w.mb+=weigh(s.group);
  }
  const SAID=new Set();function sound(root,id){root.traverse(o=>{for(const m of[].concat(o.material||[],o.userData&&Array.isArray(o.userData.alt)?o.userData.alt:[]))if(m)for(const k in m.uniforms||{})if(!m.uniforms[k]){const t=`${id}: ${m.name||'a material'} has nothing under ${k}`;if(!SAID.has(t)){SAID.add(t);console.error(`${KEY}: ${t} (left out)`);}delete m.uniforms[k];}});}
  function sendLarge(root){
@@ -700,7 +700,7 @@ const WINGS=(()=>{
  fore(organ){if(PLACE[organ])view.hint=organ;},
  step(dt,xr,waits,dark){
  const t0=performance.now(),V=view,ms=turn(xr,waits,dark),fast=Math.abs(V.lw-lwas)>.05*dt;lwas=V.lw;for(const n in WING_LIST)wing(n);for(const w of list)if(w.W){w.t+=dt;if(w.broke)lose(w,w.broke);}
- rest=Math.abs(V.goal-V.lw)<1e-3&&!V.skip?rest+dt:0;V.now=t0;V.big=BIG[xr?'xr':'page'];V.still=rest>1.2&&!BODY.test&&!(navigator.connection&&navigator.connection.saveData);if(V.organ)V.hint='';if(V.lw>-.6)for(const o of OUT)for(const k of wing(o).parts)if(ORDER.rank(wing(o),k,V)<1.5){wing(o).used=t0;break;}
+ rest=Math.abs(V.goal-V.lw)<1e-3&&!V.skip?rest+dt:0;V.now+=Math.min(dt,.1)*1000;V.big=BIG[xr?'xr':'page'];V.still=rest>1.2&&!BODY.test&&!(navigator.connection&&navigator.connection.saveData);if(V.organ)V.hint='';if(V.lw>-.6)for(const o of OUT)for(const k of wing(o).parts)if(ORDER.rank(wing(o),k,V)<1.5){wing(o).used=V.now;break;}
  plan=ORDER.next(list,V);
  LINKS.on=xr&&(!BODY.test||LINKS.force);if(LINKS.on){
  wayOf(V,t0,waits);let n=waits&&!V.skip&&!V.moves&&!GO.free?unmade(V.organ,V.fork,V.net,V.goes):null;if(!n&&plan&&plan.rank<10&&(!V.moves||dark)){const h=plan.w.hangs;if(h&&!LINKS.has(plan.w.name,h))n=need(plan.w.name,'',false,h);else if(!LINKS.has(plan.w.name,plan.set))n=need(plan.w.name,'',false,plan.set);}
@@ -737,7 +737,7 @@ const WINGS=(()=>{
  for(const w of on.values()){
  if(!w.W)continue;const d=w.D;let any=false;if(d.place){outdoors(w,S,V,dt);continue;}if(V.organ===d.organ)w.who=V.who;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=d.sets[k].lw;if(V.lw<l[0]&&V.lw>l[3])any=true;}
  if(!any||!w.who)continue;const M=mountOf(w.who,d.organ,w.M||(w.M={at:[0,0,0],q:[0,0,0,1],k:1})),O=TRIP.own,q=w.V||(w.V={f:[0,0,0],q:[0,0,0,1],lw:0,t:0,dt:0,netOn:0});
- for(let c=0;c<3;c++)_d[c]=(O.f[c]-M.at[c])/M.k;if(V.organ!==d.organ&&(!BODY.kind[w.who+(WAYS[d.organ].opens||'open')]||Math.hypot(_d[0],_d[1],_d[2])>5*Math.pow(10,O.lw)))continue;w.used=performance.now();wayPath.back(M.q,_d,q.f);const[ax,ay,az,aw]=O.q,[bx,by,bz,bw]=M.q;q.q[0]=aw*bx+ax*bw+ay*bz-az*by;q.q[1]=aw*by-ax*bz+ay*bw+az*bx;q.q[2]=aw*bz+ax*by-ay*bx+az*bw;q.q[3]=aw*bw-ax*bx-ay*by-az*bz;
+ for(let c=0;c<3;c++)_d[c]=(O.f[c]-M.at[c])/M.k;if(V.organ!==d.organ&&(!BODY.kind[w.who+(WAYS[d.organ].opens||'open')]||Math.hypot(_d[0],_d[1],_d[2])>5*Math.pow(10,O.lw)))continue;w.used=view.now;wayPath.back(M.q,_d,q.f);const[ax,ay,az,aw]=O.q,[bx,by,bz,bw]=M.q;q.q[0]=aw*bx+ax*bw+ay*bz-az*by;q.q[1]=aw*by-ax*bz+ay*bw+az*bx;q.q[2]=aw*bz+ax*by-ay*bx+az*bw;q.q[3]=aw*bw-ax*bx-ay*by-az*bz;
  q.lw=O.lw-Math.log10(M.k);q.who=w.who;q.organ=d.organ;q.fork=V.organ===d.organ?V.fork:'';q.look=V.look;q.net=V.net;q.nets=V.nets;q.tip=V.tip||0;q.ar=!!V.ar;q.netOn=V.netOn;q.xr=V.xr;q.end=V.end;q.t=w.t;q.dt=dt;run(w,q);for(const k in w.up)S[w.name+':'+k+'_a']=w.W.on[k];
  }
  },
@@ -745,7 +745,7 @@ const WINGS=(()=>{
  },_d=[0,0,0];
  function outdoors(w,S,V,dt){
  const O=TRIP.own,q=w.V||(w.V={f:O.f,q:O.q,lw:0,t:0,dt:0,netOn:0});let any=false;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=w.D.sets[k].lw;if(O.lw<l[0]&&O.lw>l[3])any=true;}
- if(w.W.root)w.W.root.visible=any;if(!any)return;w.used=performance.now();q.f=O.f;q.q=O.q;q.lw=O.lw;q.look=V.look;q.net=V.net;q.nets=V.nets;q.netOn=V.netOn;q.xr=V.xr;q.ar=!!LOOK.o.ar;q.end=V.end;q.t=w.t;q.dt=dt;run(w,q);for(const k in w.up)S[w.name+':'+k+'_a']=w.W.on[k];
+ if(w.W.root)w.W.root.visible=any;if(!any)return;w.used=view.now;q.f=O.f;q.q=O.q;q.lw=O.lw;q.look=V.look;q.net=V.net;q.nets=V.nets;q.netOn=V.netOn;q.xr=V.xr;q.ar=!!LOOK.o.ar;q.end=V.end;q.t=w.t;q.dt=dt;run(w,q);for(const k in w.up)S[w.name+':'+k+'_a']=w.W.on[k];
  }
  return API;
 })();

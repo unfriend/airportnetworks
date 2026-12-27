@@ -11,7 +11,7 @@ const T0 = Date.now(), say = t => { t = `${((Date.now() - T0) / 1000).toFixed(0)
 const app = await start(), pg = await app.page('inside', { w: 160, h: 100, scale: 1, bare: true, lens: 0, headset: V.headset ? 'vr' : '' }); if (pg.dead) { console.log(pg.errors.join('\n')); await app.end(); process.exit(1); }
 await pg.put('__m', big => {
   /* global APP, BODY, HAND, WINGS, WING_LIST, WAYS, SEND, GL, bodyStand, TREE */
-  if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; BODY.test = true; WINGS.BIG.page = WINGS.BIG.xr = big; WINGS.log = [];
+  HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; BODY.test = true; WINGS.BIG.page = WINGS.BIG.xr = big; WINGS.log = [];
   return {
     // where each wing shows its first level and its last
     places() { const o = {}; for (const n in WING_LIST) { const W = WING_LIST[n], S = Object.entries(W.sets).filter(([, s]) => !s.net), out = S.map(([, s]) => [s.fork || '', W.place ? (Math.min(s.lw[0], 6.9) + Math.max(s.lw[3], .5)) / 2 : 0, s.lw]); if (W.place) { o[n] = [...new Set(out.map(x => +x[1].toFixed(2)))].sort((a, b) => b - a).map(l => ['hall', l]); o[n] = [o[n][0], o[n][o[n].length - 1]]; continue; }

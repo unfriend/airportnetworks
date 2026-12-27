@@ -24,7 +24,8 @@ if (pg.dead) await done(1);
 // (in the story: a place stood at, drawn until nothing is on its way, and its picture; ahead: seconds that pass)
 await pg.put('__b', (k, given) => {
   /* global APP, BODY, X, HAND, TREE, bodyJump, bodyStand, renderAll, GL, XR, XS, frame, ROOT, LOOKS, TRIP */
-  if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; if (given.look) { X.look = given.look; BODY.open = +(given.look === 'open'); BODY.glass = +(given.look === 'glass'); } X.net = !!given.net; BODY.net = +X.net; HAND.speed = given.pace; BODY.test = true;
+  // (a build during a long film would be taken for a new version, and the story swapped under the film: the old one's pictures shut while they are on show)
+  HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; if (given.look) { X.look = given.look; BODY.open = +(given.look === 'open'); BODY.glass = +(given.look === 'glass'); } X.net = !!given.net; BODY.net = +X.net; HAND.speed = given.pace; BODY.test = true;
   const keep = [], c = document.createElement('canvas'); c.width = 320; c.height = 200; const x = c.getContext('2d', { willReadFrequently: true }), TX = 32, TY = 20;
   const o = {
     end: e => TREE.rail(e).bottom, home: () => TREE.home, busy: () => k.busy() || (BODY.wait && BODY.wait()),

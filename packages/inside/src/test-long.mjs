@@ -28,7 +28,7 @@ const app = await start(), pg = await app.page('inside', { w: 160, h: 100, scale
 const cdp = await pg.p.context().newCDPSession(pg.p); await cdp.send('HeapProfiler.enable');
 await pg.put('__m', () => {
   /* global APP, BODY, HAND, WINGS, WING_LIST, WAYS, SEND, GL, X, bodyStand, bodyGo, linksStep, LINKS, LOAD_WAIT, TREE, sendTurn */
-  if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; const gl = GL.renderer.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[k] = () => {}; bodyStand('hall', TREE.home); const G = window.__gl, step = WINGS.step; let job = null;
+  HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; const gl = GL.renderer.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[k] = () => {}; bodyStand('hall', TREE.home); const G = window.__gl, step = WINGS.step; let job = null;
   const frame = () => { G.at = HAND.end + ' ' + HAND.lw.toFixed(2); window.__k.draw(null, .05); };
   return {
     async card(xr) { if (!xr) return 0; const g = linksStep([])[0][1](); for (;;) { const r = g.next(); if (r.done) break; if (r.value === LOAD_WAIT) await new Promise(q => setTimeout(q, 4)); } return LINKS.took[0]; }, tidy() { G.top = 0; },

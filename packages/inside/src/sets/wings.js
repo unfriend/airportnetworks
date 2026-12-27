@@ -52,7 +52,7 @@ const WINGS = (() => {
   function* hang(w, k, s) {
     const W = w.W, id = w.name + ':' + k; w.hangs = k; while (!LINKS.has(w.name, k)) { API.at = id + ' programs'; yield LOAD_WAIT; } w.hangs = ''; if (!W.root) GL.world.add(s.group); else if (!W.root.parent) GL.world.add(W.root); yield LOAD_REST;
     API.at = id + ' sent'; sound(s.group, id); sendLarge(s.group); picsOf(s.group); sendFind(s.group); for (const g of SEND.q) { g.wing = g.wing || w.name; if (!g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + id; } for (const p of SEND.ask) p.wing = p.wing || w.name; if (LINKS.on) for (let i = SEND.ask.length - 1; i >= 0; i--) if (SEND.ask[i].wing === w.name && LINKS.spare(w.name, SEND.ask[i].m)) SEND.ask.splice(i, 1); yield* sendAll(id); yield LOAD_REST;
-    GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.used = performance.now(); yield LOAD_REST; w.mb += weigh(s.group);
+    GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.used = view.now; yield LOAD_REST; w.mb += weigh(s.group);
   }
   // (a material whose uniforms name one that is not there, { uX: undefined }: three.js would throw at it in every frame. Said once, and left out: the program reads nought)
   const SAID = new Set(); function sound(root, id) { root.traverse(o => { for (const m of [].concat(o.material || [], o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [])) if (m) for (const k in m.uniforms || {}) if (!m.uniforms[k]) { const t = `${id}: ${m.name || 'a material'} has nothing under ${k}`; if (!SAID.has(t)) { SAID.add(t); console.error(`${KEY}: ${t} (left out)`); } delete m.uniforms[k]; } }); }
@@ -148,7 +148,7 @@ const WINGS = (() => {
   // of whose wing they are made while one looks: the organ pointed at or gone to last, then as the names stand
   let ahead = [], aheadOf = null; function turnsOf(first) { if (first === aheadOf) return ahead; aheadOf = first; const L = Object.keys(PLACE).sort((a, b) => NAMES.list.indexOf(a) - NAMES.list.indexOf(b)).map(o => PLACE[o]).concat(OUT.slice().reverse()); return ahead = first ? [first].concat(L.filter(n => n !== first)) : L; }
   // where the view is and where it goes (sets/order.js)
-  const view = { lw: 0, goal: 0, organ: '', fork: '', from: '', fromFork: '', skip: false, net: false, hint: '', still: false, big: 0, now: 0, goes: 0, moves: false, turned: 0 };   // (goes: where the ride ends, whatever holds it now; moves: the picture is under way, across or in; turned: when a hand last turned the figure)
+  const view = { lw: 0, goal: 0, organ: '', fork: '', from: '', fromFork: '', skip: false, net: false, hint: '', still: false, big: 0, now: 0, goes: 0, moves: false, turned: 0 };   // (now: milliseconds of frames, no one longer than a tenth of a second: by the wall's clock a wing on show would count as long unused after one long frame, or a headset put down for a minute; goes: where the ride ends, whatever holds it now; moves: the picture is under way, across or in; turned: when a hand last turned the figure)
   const miss = lw => { let n = 0, up = 0; for (const o of OUT) { const w = wing(o); for (const k of w.parts) { const s = w.D.sets[k]; if (s.net || lw >= s.lw[0] || lw <= s.lw[3]) continue; n++; if (w.up[k]) up++; } } return up === n ? 0 : Math.max(.01, Math.min(.99, (up + .5 * PACE.part) / n)); };
   // three.js lets a thing's numbers go only once it has drawn the thing: what was sent ahead and never shown would stay on the card for good. So all of them hang once more on a thing it knows, and go with that
   const buffersOf = (g, into) => { for (const k in g.attributes) into.add(g.attributes[k]); if (g.index) into.add(g.index); };
@@ -176,7 +176,7 @@ const WINGS = (() => {
     fore(organ) { if (PLACE[organ]) view.hint = organ; },
     step(dt, xr, waits, dark) {
       const t0 = performance.now(), V = view, ms = turn(xr, waits, dark), fast = Math.abs(V.lw - lwas) > .05 * dt; lwas = V.lw; for (const n in WING_LIST) wing(n); for (const w of list) if (w.W) { w.t += dt; if (w.broke) lose(w, w.broke); }
-      rest = Math.abs(V.goal - V.lw) < 1e-3 && !V.skip ? rest + dt : 0; V.now = t0; V.big = BIG[xr ? 'xr' : 'page']; V.still = rest > 1.2 && !BODY.test && !(navigator.connection && navigator.connection.saveData); if (V.organ) V.hint = ''; if (V.lw > -.6) for (const o of OUT) for (const k of wing(o).parts) if (ORDER.rank(wing(o), k, V) < 1.5) { wing(o).used = t0; break; }
+      rest = Math.abs(V.goal - V.lw) < 1e-3 && !V.skip ? rest + dt : 0; V.now += Math.min(dt, .1) * 1000; V.big = BIG[xr ? 'xr' : 'page']; V.still = rest > 1.2 && !BODY.test && !(navigator.connection && navigator.connection.saveData); if (V.organ) V.hint = ''; if (V.lw > -.6) for (const o of OUT) for (const k of wing(o).parts) if (ORDER.rank(wing(o), k, V) < 1.5) { wing(o).used = V.now; break; }
       plan = ORDER.next(list, V);
       // (first the graphics programs, in a headset: at once where the view waits for them, else one by one while one stands and looks)
       LINKS.on = xr && (!BODY.test || LINKS.force); if (LINKS.on) {
@@ -223,7 +223,7 @@ const WINGS = (() => {
         if (!w.W) continue; const d = w.D; let any = false; if (d.place) { outdoors(w, S, V, dt); continue; } if (V.organ === d.organ) w.who = V.who; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = d.sets[k].lw; if (V.lw < l[0] && V.lw > l[3]) any = true; }
         if (!any || !w.who) continue; const M = mountOf(w.who, d.organ, w.M || (w.M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 })), O = TRIP.own, q = w.V || (w.V = { f: [0, 0, 0], q: [0, 0, 0, 1], lw: 0, t: 0, dt: 0, netOn: 0 });
         // (the view in the branch's own frame: metres from its SITE. On the way to another organ what is left behind goes on standing there while the body closes over it, as long as it is near)
-        for (let c = 0; c < 3; c++) _d[c] = (O.f[c] - M.at[c]) / M.k; if (V.organ !== d.organ && (!BODY.kind[w.who + (WAYS[d.organ].opens || 'open')] || Math.hypot(_d[0], _d[1], _d[2]) > 5 * Math.pow(10, O.lw))) continue; w.used = performance.now(); wayPath.back(M.q, _d, q.f); const [ax, ay, az, aw] = O.q, [bx, by, bz, bw] = M.q; q.q[0] = aw * bx + ax * bw + ay * bz - az * by; q.q[1] = aw * by - ax * bz + ay * bw + az * bx; q.q[2] = aw * bz + ax * by - ay * bx + az * bw; q.q[3] = aw * bw - ax * bx - ay * by - az * bz;
+        for (let c = 0; c < 3; c++) _d[c] = (O.f[c] - M.at[c]) / M.k; if (V.organ !== d.organ && (!BODY.kind[w.who + (WAYS[d.organ].opens || 'open')] || Math.hypot(_d[0], _d[1], _d[2]) > 5 * Math.pow(10, O.lw))) continue; w.used = view.now; wayPath.back(M.q, _d, q.f); const [ax, ay, az, aw] = O.q, [bx, by, bz, bw] = M.q; q.q[0] = aw * bx + ax * bw + ay * bz - az * by; q.q[1] = aw * by - ax * bz + ay * bw + az * bx; q.q[2] = aw * bz + ax * by - ay * bx + az * bw; q.q[3] = aw * bw - ax * bx - ay * by - az * bz;
         q.lw = O.lw - Math.log10(M.k); q.who = w.who; q.organ = d.organ; q.fork = V.organ === d.organ ? V.fork : ''; q.look = V.look; q.net = V.net; q.nets = V.nets; q.tip = V.tip || 0; q.ar = !!V.ar; q.netOn = V.netOn; q.xr = V.xr; q.end = V.end; q.t = w.t; q.dt = dt; run(w, q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
       }
     },
@@ -232,7 +232,7 @@ const WINGS = (() => {
   // (a place stands in the world as it is: the view is told in the world's own metres)
   function outdoors(w, S, V, dt) {
     const O = TRIP.own, q = w.V || (w.V = { f: O.f, q: O.q, lw: 0, t: 0, dt: 0, netOn: 0 }); let any = false; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = w.D.sets[k].lw; if (O.lw < l[0] && O.lw > l[3]) any = true; }
-    if (w.W.root) w.W.root.visible = any; if (!any) return; w.used = performance.now(); q.f = O.f; q.q = O.q; q.lw = O.lw; q.look = V.look; q.net = V.net; q.nets = V.nets; q.netOn = V.netOn; q.xr = V.xr; q.ar = !!LOOK.o.ar; q.end = V.end; q.t = w.t; q.dt = dt; run(w, q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
+    if (w.W.root) w.W.root.visible = any; if (!any) return; w.used = view.now; q.f = O.f; q.q = O.q; q.lw = O.lw; q.look = V.look; q.net = V.net; q.nets = V.nets; q.netOn = V.netOn; q.xr = V.xr; q.ar = !!LOOK.o.ar; q.end = V.end; q.t = w.t; q.dt = dt; run(w, q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
   }
   return API;
 })();

@@ -16,7 +16,7 @@ async function open() {
   if (pg) await pg.p.close(); pg = await app.page('inside', { w: 160, h: 100, scale: 1, bare: true, lens: 0, headset: 'vr' }); if (pg.dead) { console.log(pg.errors.join('\n')); await app.end(); process.exit(1); }
   await pg.put('__m', () => {
     /* global APP, BODY, X, XR, TREE, WAYS, bodyStand, WINGS, WING_LIST, LINKS, SEND, sendTurn, sendAsk, LOAD_WAIT, GL, CARD, THREE */
-    if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; BODY.test = true; WINGS.BIG.page = WINGS.BIG.xr = 5000; let job = null, to = null, room = false; Object.defineProperty(XR, 'clear', { get: () => !room, set() {}, configurable: true });   // (room: before one's own; the page's tool sets it for each picture)
+    HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; BODY.test = true; WINGS.BIG.page = WINGS.BIG.xr = 5000; let job = null, to = null, room = false; Object.defineProperty(XR, 'clear', { get: () => !room, set() {}, configurable: true });   // (room: before one's own; the page's tool sets it for each picture)
     const shown = new Set(), late = new Map(), base = new Set(GL.renderer.info.programs); { const gl = GL.renderer.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[k] = () => {}; }
     const KIND = a => ({ Uint8Array: 'u1', Uint8ClampedArray: 'u1', Int8Array: 'i1', Uint16Array: 'u2', Int16Array: 'i2', Uint32Array: 'u4', Int32Array: 'i4' })[a.constructor.name] || 'f4';
     // (switches of a material that change its program, or how the card is set as it is first drawn; only what is not as a new one has it)
