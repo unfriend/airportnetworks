@@ -8,7 +8,7 @@
 //   NETKIT.pearls(set, n, U, o)   n pearls, a triangle each. at: iPos (place, radius), iCol (square-root colour, own light), iAux (bytes: when it comes, chosen (live), iMid's two)
 //     o: move (GLSL: may change P, r / A, B, Ta, Tb, wa, wb, col, light, more: how much of it is there, much: how many hairs one stands for where it is finer than a pixel), head (its functions), ride: { head, uniforms, depth (a giver that writes its depth its own way: GLSL that turns c1.z into it) } a place that is drawn bent, clump (pearls: knobbly as a folded protein is), dash (threads with a seed over .5 are broken into pieces with soft pointed ends, 8 dash (2 seed - 1) of them; phase, for move, shifts them), uniforms, order, sheen, lit
 //   NETKIT.names(set, n, U, o)    n names beside their nodes, one drawing for all, never hidden by what stands before them. .say([[name, [x, y, z], radius, side (-1 left of it, 1 right, 2 above, -2 below), light, iMid's two], ...]) writes them.
-//                                 o: ride, move (as the pearls'), high: how high a line is, view units (.05), order
+//                                 o: ride, move (as the pearls'), high: how high a line is (NETKIT.degrees(1.5): letters of 1.5 degrees), cols: how many beside one another in its picture (4; 2: words of up to twenty letters), order
 //   NETKIT.lay(e, i, c)           writes one thread into pieces i ..: c: { pts, off, lift, w, col, light, when, seed, mid }; gives the next free piece
 const NETKIT = (() => {
   const v4 = (...a) => ({ value: new THREE.Vector4(...a) }), sq = c => (typeof c === 'string' ? FX.lin(c) : c).map(Math.sqrt), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v))), cuts = typeof FXMELT === 'undefined' ? null : FXMELT, share = cuts ? cuts.share : '';
@@ -128,7 +128,7 @@ void main() {
 vec3 P = iPos.xyz, col = vec3(1.0); float r = iPos.w, lit = 1.0, more = 1.0;
 FX_MOVE
 mat4 W = uSI * modelMatrix; r *= length(W[0].xyz); P = (W * vec4(P, 1.0)).xyz; vec3 E = fxEye() - P; float d = length(E), m4 = floor(iAux.x * 3.0 + 0.5), side = m4 < 0.5 ? -1.0 : m4 < 1.5 ? 1.0 : 0.0, up = m4 > 2.5 ? -1.0 : m4 > 1.5 ? 1.0 : 0.0; vec3 F = E / max(d, 1e-4), X = normalize(cross(vec3(0.0, 1.0, 0.0), F) + vec3(1e-5, 0.0, 0.0)), Y = cross(F, X);
-float h = uName.x * mix(0.72, 1.0, iAux.y) * clamp(d / 3.6, 0.35, 1.2), w = h * 4.0; vec2 q = position.xy; vUv1 = vec2((mod(iNo, 4.0) + q.x) / 4.0, 1.0 - (floor(iNo / 4.0) + 1.0 - q.y) / uName.y);
+float h = uName.x * mix(0.72, 1.0, iAux.y) * clamp(d / 3.6, 0.35, 1.2), w = h * 18.2857 / uName.w; vec2 q = position.xy; vUv1 = vec2((mod(iNo, uName.w) + q.x) / uName.w, 1.0 - (floor(iNo / uName.w) + 1.0 - q.y) / uName.y);
 P += X * (side * (r + h * 0.20) + (q.x - 0.5 + 0.5 * side) * w) + Y * ((q.y - 0.5) * h + up * (r + h * 0.42));
 vA1 = uA${share} * fxRoom(P) * more * iAux.y * smoothstep(0.55, 1.0, uNet.x) * uName.z; gl_Position = vA1 > 0.01 ? fxClip(P) : vec4(2.0, 2.0, 2.0, 1.0);
 }
@@ -143,14 +143,16 @@ if (a < 0.35) discard;
 FX_BODY
 gl_FragColor = vec4(fxFin(c) * t.r * vA1, a); }
 `;
+  // (how high a line must be, uName.x, for letters of so many degrees: in a headset's 1.26 m and on the page alike)
+  const degrees = d => .0838 * d;
   function names(set, n, U, o = {}) {
-    const rowsN = Math.ceil(n / 4), cv = document.createElement('canvas'), g = flat(0), c = cv.getContext('2d'); cv.width = 1024; cv.height = 64 * rowsN; const tx = new THREE.CanvasTexture(cv); tx.premultiplyAlpha = true; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4;
+    const COLS = o.cols || 4, CW = 1024 / COLS, CH = 56, rowsN = Math.ceil(n / COLS), cv = document.createElement('canvas'), g = flat(0), c = cv.getContext('2d'); cv.width = 1024; cv.height = CH * rowsN; const tx = new THREE.CanvasTexture(cv); tx.premultiplyAlpha = true; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4;
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); put(g, 'iPos', 4, Float32Array, n, true); put(g, 'iAux', 4, Uint8Array, n, true); put(g, 'iNo', 1, Float32Array, n);
-    const uName = v4(o.high || .05, rowsN, 1, 0), m = over(vertexOnly(extra(FX.shader(set, 'net-names', VNAME, FNAME, asked(o), Object.assign({ uName, uSay: { value: tx } }, U, o.uniforms, o.ride && o.ride.uniforms)), o), o)); m.depthTest = false; m.depthWrite = false; m.side = THREE.DoubleSide;
+    const uName = v4(o.high || .05, rowsN, 1, COLS), m = over(vertexOnly(extra(FX.shader(set, 'net-names', VNAME, FNAME, asked(o), Object.assign({ uName, uSay: { value: tx } }, U, o.uniforms, o.ride && o.ride.uniforms)), o), o)); m.depthTest = false; m.depthWrite = false; m.side = THREE.DoubleSide;
     const e = mesh(g, m, o.order === undefined ? 49 : o.order); e.name = 'net-names'; for (let i = 0; i < n; i++) e.at.iNo[i] = i; e.uName = uName.value; behind(e, g, depthOnly(set, m, { side: THREE.DoubleSide, depthFunc: THREE.AlwaysDepth }));      // (a name has the sky behind it as often as not: without a depth of its own the lens would smear it)
     e.say = L => {
-      c.clearRect(0, 0, cv.width, cv.height); c.font = '600 38px B612, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const m = Math.min(n, L.length);
-      for (let i = 0; i < m; i++) { const [s, p, r, side, light = 1, a = 0, b = 0] = L[i], x = 256 * (i % 4) + (side === 1 ? 8 : side === -1 ? 248 : 128), y = 64 * Math.floor(i / 4) + 33; c.textAlign = side === 1 ? 'left' : side === -1 ? 'right' : 'center'; c.strokeStyle = 'rgba(0,0,0,.80)'; c.lineWidth = 11; c.strokeText(s, x, y, 236); c.fillStyle = '#fff'; c.fillText(s, x, y, 236); e.at.iPos.set([p[0], p[1], p[2], r], 4 * i); e.at.iAux.set([side === 1 ? 85 : side === -1 ? 0 : side > 0 ? 170 : 255, b8(light), a, b], 4 * i); }
+      c.clearRect(0, 0, cv.width, cv.height); c.font = '600 42px B612, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const m = Math.min(n, L.length);
+      for (let i = 0; i < m; i++) { const [s, p, r, side, light = 1, a = 0, b = 0] = L[i], x = CW * (i % COLS) + (side === 1 ? 8 : side === -1 ? CW - 8 : CW / 2), y = CH * Math.floor(i / COLS) + CH / 2 + 1; c.textAlign = side === 1 ? 'left' : side === -1 ? 'right' : 'center'; c.strokeStyle = 'rgba(0,0,0,.80)'; c.lineWidth = 11; c.strokeText(s, x, y, CW - 18); c.fillStyle = '#fff'; c.fillText(s, x, y, CW - 18); e.at.iPos.set([p[0], p[1], p[2], r], 4 * i); e.at.iAux.set([side === 1 ? 85 : side === -1 ? 0 : side > 0 ? 170 : 255, b8(light), a, b], 4 * i); }
       g.instanceCount = m; e.visible = m > 0; tx.needsUpdate = true; e.sent('iPos', 'iAux'); return e;
     }; e.visible = false; return e;
   }
@@ -177,5 +179,5 @@ gl_FragColor = vec4(fxFin(c) * t.r * vA1, a); }
   // what is chosen, handed to the card: ids of the pearls and of the threads' links that stay
   function choose(U, pe, th, nodes, links) { U.uNet.value.w = nodes ? 1 : 0; if (pe) { const a = pe.at.iAux; for (let i = 0; i < a.length / 4; i++) a[4 * i + 1] = !nodes || nodes(i) ? 255 : 0; pe.sent('iAux'); } if (th) { const a = th.at.iSee; for (let i = 0; i < a.length; i++) a[i] = !links || links(i) ? 255 : 0; th.sent('iSee'); } }
   const dice = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  return { uni, silk, pearls, names, lay, pearl, through, choose, dice, sq, b8 };
+  return { uni, silk, pearls, names, degrees, lay, pearl, through, choose, dice, sq, b8 };
 })();

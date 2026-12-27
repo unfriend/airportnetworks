@@ -424,7 +424,7 @@ void main() {
       { const k = sm(-.42, -.85, L.lw), d = U.uDim.value; U.uStep.value = k; U.uBack.value.set(1 - .27 * k, 1 - .23 * k, 1 - .19 * k); d.x *= 1 - .45 * k; }
       // (from above the house is a room one looks down into out of the evening: dimmer than the roof in the sun, so that the two in it stand out)
       { const k = sm(6.4, 9, L.eye(EYE)[1]), d = U.uDim.value; d.z *= 1 - .55 * k; d.y *= 1 - .40 * k; }
-      U.uFar.value = .85 * GL.camera.far * Math.pow(10, L.lw);
+      U.uFar.value = .85 * GL.camera.far * Math.pow(10, L.lw) / Math.max(1, GL.world.scale.x);
       set.stop = .1 + .9 * sm(-.15, -.7, L.lw);   // (the lens: all of the hall sharp, the evening outside is painted soft; close to a body it opens)
       set.lit = sm(-1, -.35, L.lw) * L.share * (1 - sm(0, .7, g));   // (how much of the light on the figures is the hall's: sets/look.js)
      
