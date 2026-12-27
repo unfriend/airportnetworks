@@ -64,7 +64,16 @@ const FLESH = (() => {
   }
   // a skin that is as fine as the picture however close one is (t: FLESH.fur()): two looks at it, one twice as fine as the other, change over as one comes closer. px: a pixel in q's own measure. For a skin seen from very near
   const FUR = 'vec4 flFur(sampler2D t, vec2 q, float px) { float o = log2(max(px, 1e-7) * 240.0), f = floor(o), e = o - f; return mix(textureLod(t, q * exp2(-f), 1.1 + e), textureLod(t, q * exp2(-f - 1.0) + 0.37, 0.1 + e), e); }\n';
-  return { FUR, D, smooth, heart, arm, quat, about, times, fitTo, motor, dark, air, LOW, LOWED };
+  // a second material for the triangles that never drop a pixel: the first one's numbers and its card's state, without the lines (`lines`) that may. While a shader holds a `discard`, a headset's chip works out every layer in full, whatever
+  // hides it: the net of the heart's cells cost half a frame so (Quest 3, 27 December 2026)
+  const whole = (set, m, lines) => {
+    const f = lines.reduce((f, l) => { const a = f.split(l); if (a.length < 2) throw new Error('FLESH.whole: not in the shader: ' + l.slice(0, 60)); return a.join(''); }, m.fragmentShader), n = new THREE.ShaderMaterial({ name: m.name, defines: m.defines, uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: f });
+    for (const k of ['transparent', 'blending', 'blendSrc', 'blendDst', 'blendEquation', 'blendSrcAlpha', 'blendDstAlpha', 'blendEquationAlpha', 'depthWrite', 'depthTest', 'toneMapped', 'side']) Object.defineProperty(n, k, { configurable: true, enumerable: true, get: () => m[k], set() {} });
+    if (set.mats) set.mats.push(n); return n;
+  };
+  // the same corners with a part of the triangles: from, many (in triangles)
+  const part = (g, index, from, many) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(index); h.setDrawRange(3 * from, 3 * many); h.boundingSphere = g.boundingSphere; h.name = g.name; h.userData = g.userData; return h; };
+  return { FUR, D, smooth, heart, arm, quat, about, times, fitTo, motor, dark, air, whole, part, LOW, LOWED };
 })();
 // the heart's way. roll: how far the wall's fibres are turned from the branch's x (degrees; reckoned from the giver's focus and its turn in the chest). deep: how far under the skin the last sheet's cells lie (m).
 // open: the window torn into our own cell, in its own frame (x along it, z out of the wall, um, the giver's `tis`): middle, half axes; at: where the fall ends, on one rod of its muscle
