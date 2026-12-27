@@ -520,14 +520,14 @@ float kd = vR.w, r = vR.z, v = clamp(vR.y, -1.0, 1.0), x = vR.x, X = abs(x), op 
 float bare = kd < 0.5 ? 1.0 - smoothstep(72.0, 88.0, X) : 0.0; if (bare > 0.0) m.col = mix(m.col, mix(m.col * 1.2, ${c3(C.bare)}, uB.w), bare); vec3 plain = m.col;
 vec4 q9 = texture2D(uRope, vec2(vTu.x, vTu.y + vTu.z * v)); float some = vTu.w * (1.0 - bare) * (kd < 0.5 ? 1.0 - 0.5 * uG.x : 1.0); m.n = normalize(n0 + (ax * (q9.r - 0.5) + vSide * (q9.g - 0.5)) * (1.55 * some)); m.col *= mix(1.0, 2.0 * q9.b, some);
 if (uH.z > 0.0) {
-float px = fwidth(vR.x) + fwidth(vR.y) * r * 0.7, w = asin(v), id = vI.y * 71.0; vec3 c = plain, n9 = n0;
+float px = fwidth(vR.x) + fwidth(vR.y) * r * 0.7, w = asin(v), id = vI.y * 71.0, gone = 0.0; vec3 c = plain, n9 = n0;
 if (kd < 0.5) {
 float g = 0.0; vec2 to = vec2(0.0); for (int k = -1; k <= 1; k++) { float R0 = floor(x / 14.3) + float(k), a0 = R0 * 0.349 + id, c1 = (w - a0) / 1.0472, j = floor(c1 + 0.5), h = h1(R0 * 3.7 + j * 17.3 + id); vec2 at = vec2((R0 + 0.5 + (h - 0.5) * 0.35) * 14.3, j * 1.0472 + a0), d = vec2((x - at.x) / 7.4, (w - at.y) * 11.0 / 5.2); float b = 1.0 - dot(d, d); if (b > g) { g = b; to = d; } }
 float knob = (1.0 - bare) * smoothstep(0.0, 0.35, g) * (1.0 - 0.55 * uG.x); n9 = normalize(n0 + (ax * to.x + vSide * to.y) * 0.75 * knob); c *= mix(1.0, 0.62 + 0.75 * g, (1.0 - bare) * (1.0 - 0.5 * uG.x)); float s = sin(x * 0.44 + w * 3.0 + id) * 0.5 + 0.5; c *= 1.0 - 0.28 * max(bare, uG.x) * s; n9 = normalize(n9 + ax * cos(x * 0.44 + w * 3.0 + id) * 0.25 * max(bare, uG.x));
 float fine = 1.0 - smoothstep(0.10, 0.40, px); if (fine > 0.0) { vec2 u = vec2(x, w * 11.0); float st = (w * 11.0 + x * 0.16) / 4.4 + id, bulge = fract(st) - 0.5; vec4 a = texture2D(uTile, u * 0.055 + id), b = texture2D(uTile, u * 0.055 + id + vec2(0.005, 0.0)), c2 = texture2D(uTile, u * 0.055 + id + vec2(0.0, 0.005)); n9 = normalize(n9 + fine * (vSide * bulge * 1.0 + (ax * (b.r - a.r) + vSide * (c2.r - a.r)) * 0.22)); c *= mix(1.0, (1.0 - 0.9 * bulge * bulge) * (1.05 - 0.12 * a.r), fine); }
-} else if (kd < 1.5) { float s = (x - uB.z) / 5.58, tw = s * 0.24166 + id, two = v - 0.42 * sin(tw), up = two > 0.0 ? 1.0 : -1.0; vec2 d = vec2((fract(s + (up > 0.0 ? 0.0 : 0.5)) - 0.5) * 2.0, (abs(two) - 0.45) * 2.1); float q = dot(d, d); n9 = normalize(n0 + 0.8 * (ax * d.x + vSide * d.y * up)); c *= 1.14 - 0.92 * smoothstep(0.30, 1.10, q); }
+} else if (kd < 1.5) { float s = (x - uB.z) / 5.58, tw = s * 0.24166 + id, two = v - 0.42 * sin(tw), up = two > 0.0 ? 1.0 : -1.0; vec2 d = vec2((fract(s + (up > 0.0 ? 0.0 : 0.5)) - 0.5) * 2.0, (abs(two) - 0.45) * 2.1); float q = dot(d, d); n9 = normalize(n0 + 0.8 * (ax * d.x + vSide * d.y * up)); c *= 1.14 - 0.92 * smoothstep(0.30, 1.10, q); gone = smoothstep(0.92, 1.12, q) * (1.0 - smoothstep(0.08, 0.20, px)); }
 else n9 = normalize(n0 + ax * sin(x * 0.35 + id) * 0.4 + vSide * sin(x * 0.21 + id * 3.0) * 0.4);
-m.n = normalize(mix(m.n, n9, uH.z)); m.col = mix(m.col, c, uH.z);
+m.n = normalize(mix(m.n, n9, uH.z)); m.col = mix(m.col, c, uH.z); if (gone > 0.0) { m.col *= 1.0 - gone; m.open *= 1.0 - gone; m.coat *= 1.0 - gone; m.emi += vBk * (0.75 * gone); }
 }
 if (kd < 0.5) m.col *= 1.0 - 0.60 * exp2(-x * x / 900.0);
 if (vCap.x > 0.5) { m.n = normalize(ax * sign(dot(ax, V)) + n0 * 0.35 * abs(vCap.y)); float g9 = texture2D(uTile, vec2(v, vCap.y) * 0.21 + vI.y * 71.0).b; m.col = plain * (0.95 + 0.5 * (g9 - 0.5)); m.open = op * 0.95; }
@@ -1022,12 +1022,12 @@ vec3 pX = dFdx(vP), pY = dFdy(vP); vec2 uX = dFdx(q), uY = dFdy(q); float det = 
 vec4 f = flFur(uFur, vec2(q.x * 0.065, q.y), px), t = texture2D(uTile, vec2(q.x * 0.10, q.y * 0.80)), h = flFur(uFur, q, px);
 float st = mix(0.6 * f.b + 0.4 * t.b, h.b, end); m.col = vKn.rgb * vKn.rgb * (0.62 + 0.62 * st) * (0.88 + 0.24 * t.a); m.n = normalize(N + mix(Tv * (f.g - 0.5) * 0.95 + Tu * (f.r - 0.5) * 0.12, (Tu * (h.r - 0.5) + Tv * (h.g - 0.5)) * 0.75, end));
 m.rough = 0.34 + 0.20 * t.a; m.coat *= (0.35 + 0.65 * t.a) * smoothstep(0.15, 0.65, m.open) * (1.0 - 0.75 * end);
-if (part9 > 0.0) { float e9 = 1.0 - uParted.z, mid9 = uParted.z * (1.0 - smoothstep(0.10, 0.24, length(q))); vec3 d9 = deep(q, 2.2 * px); if (mid9 > 0.0) d9 = mix(d9, 0.5 * (deep(q + vec2(0.33, 0.21), 2.2 * px) + deep(q - vec2(0.37, 0.19), 2.2 * px)), mid9); float c9 = dot(d9, vec3(0.5)); d9 *= mix(1.0, (0.58 + 0.84 * st) * (0.70 + 2.2 * c9), uParted.z); m.emi += d9 * part9; m.col *= 1.0 - part9; m.coat *= 1.0 - part9 * (1.0 - 0.55 * uParted.z); m.rough = mix(m.rough, 0.44 + 0.56 * e9, part9); }
+if (part9 > 0.0) { float e9 = 1.0 - uParted.z, mid9 = 1.0 - smoothstep(0.03 + 0.07 * uParted.z, 0.10 + 0.14 * uParted.z, length(q)); vec3 d9 = deep(q, 2.2 * px); if (mid9 > 0.0) d9 = mix(d9, 0.5 * (deep(q + vec2(0.33, 0.21), 2.2 * px) + deep(q - vec2(0.37, 0.19), 2.2 * px)), mid9); float c9 = dot(d9, vec3(0.5)); d9 *= mix(1.0, (0.58 + 0.84 * st) * (0.70 + 2.2 * c9), uParted.z); m.emi += d9 * part9; m.col *= 1.0 - part9; m.coat *= 1.0 - part9 * (1.0 - 0.55 * uParted.z); m.rough = mix(m.rough, 0.44 + 0.56 * e9, part9); }
 `});
  const e=new THREE.Mesh(g,m),w=new THREE.Vector3(),x=new THREE.Vector3(),y=new THREE.Vector3(),z=new THREE.Vector3(),FA=o.FP.clone().addScaledVector(o.al,2),FC=o.FP.clone().addScaledVector(o.ac,2),deep=file.meta.deep,B9=new THREE.Matrix4(),one=new THREE.Vector3(1,1,1);e.frustumCulled=false;e.matrixAutoUpdate=false;e.name='ht_pit';o.into.add(e);
  const h9=file.meta.hole.map(x=>x.toFixed(3)),HOLE=`vec3 flWindow(vec2 p, float aa) { vec2 e = vec2(p.x > 0.0 ? ${h9[0]} : ${h9[1]}, p.y > 0.0 ? ${h9[2]} : ${h9[3]}), q = p / e; float a = atan(q.y, q.x), r = pow(pow(abs(q.x), ${h9[4]}) + pow(abs(q.y), ${h9[4]}) + 1e-6, 1.0 / ${h9[4]}) / (1.0 + 0.010 * sin(3.0 * a + 1.0) + 0.007 * sin(5.0 * a + 2.0) + 0.004 * sin(11.0 * a)), d = (r - 1.0) * min(e.x, e.y) - 0.08; return vec3(clamp(d / aa + 0.5, 0.0, 1.0), 0.0, d); }\n`;
- return{mesh:e,HOLE,put(lw,at,q,open){
- e.visible=lw>-3.36;if(!e.visible)return;uParted.value.set(lw>-2.55?0:3.6*FLESH.smooth((-2.55-lw)/.55),lw<-3.10?1:0,1-FLESH.smooth((-2.86-lw)/.24));o.go(w,o.FP,o.G.at);o.go(x,FA,o.G.atA).sub(w).multiplyScalar(.5);o.go(y,FC,o.G.atC).sub(w).multiplyScalar(.5);o.go(z,o.F,o.G.atF).sub(w).multiplyScalar(1/deep);w.copy(z).multiplyScalar(deep);
+ return{mesh:e,HOLE,put(lw,at,q,open,bodies){
+ e.visible=lw>-3.36;if(!e.visible)return;uParted.value.set(lw>-2.55?0:3.6*FLESH.smooth((-2.55-lw)/.55),bodies?1:0,1-FLESH.smooth((-2.86-lw)/.24));o.go(w,o.FP,o.G.at);o.go(x,FA,o.G.atA).sub(w).multiplyScalar(.5);o.go(y,FC,o.G.atC).sub(w).multiplyScalar(.5);o.go(z,o.F,o.G.atF).sub(w).multiplyScalar(1/deep);w.copy(z).multiplyScalar(deep);
  e.matrix.compose(at,q,one).multiply(B9.makeBasis(x,y,z).setPosition(w)).scale(one.setScalar(open));one.setScalar(1);e.matrixWorldNeedsUpdate=true;
  }};
 };
@@ -1127,7 +1127,7 @@ c *= vL.w; `);}if(late())yield;
  set.update=(S,t)=>{
  if(!L.put(S))return;const lw=L.lw,sm=FLESH.smooth,net=sm((-3.5-lw)/.5);uPress.value.set(sm((-1.5-lw)/.5),sm((-2.7-lw)/.4),3.4,7);uRim.value.set(uPress.value.x,sm((-2.55-lw)/.5),3.6,7.5);{const f=sm((-4.05-lw)/.5);uClose.value=sm((-4.2-lw)/.6);uPic.value=sm((lw+3.62)/.34);uSheet.value.set(uPress.value.x,uPress.value.y,uPress.value.z*(1-f)-2*f,uPress.value.w*(1-f)-f);}
  const cl=clamp(Math.log(1e-3/L.w/K0)/BIG,0,1);S0.heart_cells=inv(cl);H.curves(B,t,62);was(S0,t);chest.put(lw,t);set.mood=FLESH.air(lw<-4.1?HT.cave:HT.mood);cells.geometry.setDrawRange(0,HT.net.within(9e6*L.w));if(hairs)hairs.visible=hairs.visible&&lw>-4.05;if(sheet)sheet.visible=sheet.visible&&lw>-4.55;
- const f=1-FLESH.smooth(cl/.5);go(w,FP,G.at);at.copy(w).sub(FP).multiplyScalar(f).applyQuaternion(qh);at.z-=PIT.deep;{const k=sm((-3.53-lw)/.22),o=U.uOpenK.value;o.z=Math.max(.02,HT.open[2]*k);o.w=Math.max(.02,HT.open[3]*k);}pit.put(lw,at,qh,uTear.value.z>0?Math.max(.02,1/uTear.value.z):.02);
+ const f=1-FLESH.smooth(cl/.5);go(w,FP,G.at);at.copy(w).sub(FP).multiplyScalar(f).applyQuaternion(qh);at.z-=PIT.deep;{const k=sm((-3.53-lw)/.22),o=U.uOpenK.value;o.z=Math.max(.02,HT.open[2]*k);o.w=Math.max(.02,HT.open[3]*k);}pit.put(lw,at,qh,uTear.value.z>0?Math.max(.02,1/uTear.value.z):.02,tis.visible&&cells.visible);
  if(tis.visible){
  const g=FLESH.smooth((-3.4-lw)/.4),b=HT.beat(t,lw),T=HT.fall;U.uE1.value.lerp(w.set(b[0],0,0),g);U.uE2.value.lerp(w.set(0,b[1],0),g);U.uE3.value+=(b[1]-U.uE3.value)*g;U.uWave.value.w*=1-g;
  w.set(HT.mline*(1-b[0]),T[1]*(1-b[1]),T[2]*(1-b[1])).multiplyScalar(1e-3*g).applyQuaternion(roll);at.add(w);want.compose(at,roll,one.setScalar(1e-3));FLESH.fitTo(wrap,want,tis.matrix);}
