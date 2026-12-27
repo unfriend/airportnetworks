@@ -26,15 +26,15 @@ export default {
   allow: ['x', 'g', 'r', 'p', 'require'],
   data: ['places', 'shaders', 'organs', 'tissue', 'cells', 'cell', 'nucleus', 'dna', 'around'],
   // where each level is wanted: lw
-  widths: { liver: { lw: [-1.42, -1.52, -2.6, -2.8] }, lobule: { lw: [-1.7, -1.8, -5.3, -5.6] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] }, nucleus: { lw: [-4.3, -4.5, -6.6, -6.8] },
+  widths: { liver: { lw: [-1.42, -1.52, -2.6, -2.8] }, lobule: { lw: [-1.7, -1.8, -5.3, -5.6] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] }, nucleus: { lw: [-4.3, -4.5, -6.25, -6.5] },
     // (from inside the nucleus on: our own, src/wings/liver.js, GENE)
-    mol_gene: { lw: [-6.7, -6.95, -12, -12] },
+    mol_nuc: { lw: [-5.4, -5.45, -12, -12] }, mol_fibre: { lw: [-6.2, -6.5, -12, -12] }, mol_gene: { lw: [-6.7, -6.95, -12, -12] },
     // (the switch's networks here: src/wings/liver.js, NETS)
     net_cells: { lw: [-3.1, -3.3, -4.6, -4.8], net: true }, net_map: { lw: [-4.1, -4.3, -6.35, -6.55], net: true, after: 'cell' }, net_small: { lw: [-6.95, -7.15, -8.05, -8.25], net: true, after: 'mol_gene' } },
   program({ root, read }) {
     const used = new Set(), text = f => EDITS.filter(e => e[0] === f).reduce((s, e) => { used.add(e); if (s.split(e[1]).length !== 2) throw Error(`packages/dive3 no longer has this line once, in ${f}: ${e[1]}`); return s.replace(e[1], () => e[2]); }, read(f));
     const code = t => slim(t.replace(/^\/\/(?:#|@@).*$/gm, '')), scope = (n, t) => `const ${MODULES[n]} = (function () {\n${t.trimEnd()}\nreturn ${MODULES[n]};\n})();\n`;
-    const places = move(read('places-data'), 'places').program, mods = Object.keys(MODULES).map(n => scope(n, (n === 'places' ? places + '\n' : '') + text(n))), sets = LEVELS.map(text).concat('const AROUND = { files: [], group: null, build: () => false, apply() {} };   // (what stood round that story\'s last levels: ours stands there)'), glue = read('own:mol_file') + read('own:mol_gene') + read('wing:liver');
+    const places = move(read('places-data'), 'places').program, mods = Object.keys(MODULES).map(n => scope(n, (n === 'places' ? places + '\n' : '') + text(n))), sets = LEVELS.map(text).concat('const AROUND = { files: [], group: null, build: () => false, apply() {} };   // (what stood round that story\'s last levels: ours stands there)'), glue = read('own:mol_file') + read('own:mol_gene') + read('own:mol_fibre') + read('own:mol_nuc') + read('wing:liver');
     // (of the rest what is named: the places' numbers, the chain, a few helpers of the opened body)
     const all = [...mods, ...sets, glue], want = new Set(all.flatMap(t => [...names(t)])), some = (t, w) => pick(t, w).text;
     const body = ['body', 'inner', 'scale'].map(f => text(f).replace(/^SETS\.\w+ = function[\s\S]*?^\};\n/gm, '')).join('\n\n'), help = some(body, want); for (const n of names(help)) want.add(n);

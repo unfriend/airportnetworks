@@ -77,11 +77,18 @@ def world():
     P = pairs(at, [1, 43]); bl, br = SEE @ np.array(BEND[0]), SEE @ np.array(BEND[1])
     for r, f in onward(P, 1, -1, 1 - D0, lambda i: bl * min(1, i / 12)).items(): at['T'][r] = [f] * 3; at['N'][r] = [(f[0] @ FLIP, f[1])] * 3
     for r, f in onward(P, 43, 1, D1 - 43, lambda i: br * min(1, i / 12)).items(): at['T'][r] = [f] * 3; at['N'][r] = [(f[0] @ FLIP, f[1])] * 3
-    at['R'] = {r: f for r, f in at['R'].items() if r <= RM}; at['R'].update(tail(at, RM, R1 - RM, COPY)); return at, NU, X, A[1], A[2], A[3]
+    at['R'] = {r: f for r, f in at['R'].items() if r <= RM}; at['R'].update(tail(at, RM, R1 - RM, COPY)); arrive(at, X, A[1]); return at, NU, X, A[1], A[2], A[3]
+def arrive(at, X, Ra):
+    """the next letter: at 20 it lies on the letter that is read (as a straight pair), at 19 it is on its way there, through the enzyme's widest open way but those of the threads (its pore, below)"""
+    R, t = at['T'][20][0]; at['R'][20] = [(R @ FLIP, t)] * 3; p = put((R @ FLIP, t), np.array([0, .5, 0.])); n = 900; k = np.arange(n) + .5; z = 1 - 2 * k / n; a = 2.399963 * k; H = np.stack([np.cos(a) * np.sqrt(1 - z * z), np.sin(a) * np.sqrt(1 - z * z), z], 1); near = X[np.linalg.norm(X - p, axis=1) < 6.5]; T = cKDTree(near)
+    L = np.array([put(at[s][r][j], np.array([0, .5, 0.])) for s in 'TNR' for r in at[s] if 0 < r < 45 and not (s == 'R' and r == 20) for j in (0, 2)]); TL = cKDTree(L); w = np.arange(1.2, 5.6, .3); D = np.array([T.query(p + h * w[:, None])[0].min() for h in H]); E = np.array([TL.query(p + h * w[:, None])[0].min() for h in H]); ok = np.where(E > 1.1, D, -1); i = int(np.argmax(ok)); say('pore', H[i].round(2), 'clear', D[i].round(2)); at['R'][19] = [(Rot.from_rotvec(np.array([.9, 1.3, -.5])).as_matrix() @ R @ FLIP, t + H[i] * 4.4)] * 3
 BEND = ((0., 0., -.006), (0., 0., .006)); RM = 38; COPY = ((5.2, -2.6, 3.0), (7.6, -4.0, 2.2), (9.6, -6.2, .4), (9.2, -9.4, -1.6), (12.0, -12.4, -3.4), (17.0, -13.0, -5.0), (21., -16., -8.))
 PAL = dict(zip('ABCDEFGHIJKL', ['#2f6d86', '#3b8397', '#3f8a84', '#4c6fa3', '#3a8f8b', '#35798f', '#5a72a6', '#4a8c9a', '#3f7a9a', '#4a8f94', '#5680ab', '#3f8086'])); CUTC = '#8fb6bd'
 SHIFT = .5      # (view units: how far right of the middle all of it stands in a headset, clear of the text)
 def seat(unit): return np.array([-SHIFT, 1.556, 2.933]) * unit
+def named(P, unit, ax, ay):
+    """of these places the one nearest to your eyes within a piece of the view (degrees to the right, up), when a unit is so many nm: where a name hangs"""
+    v = P - seat(unit); a = np.degrees(np.arctan2(v[:, 0], -v[:, 2])); b = np.degrees(np.arctan2(v[:, 1], np.hypot(v[:, 0], v[:, 2]))); ok = np.flatnonzero((a > ax[0]) & (a < ax[1]) & (b > ay[0]) & (b < ay[1]) & (v[:, 2] < 0)); return [0., 0., 0.] if not len(ok) else P[ok[np.argmin(np.linalg.norm(v[ok], axis=1))]].round(2).tolist()
 def opened(X, at, half=21., deep=.6):
     """which atoms are left out so that one sees in: a cone from every letter to where your eyes are, at the last stop and on the way there, and all that would hang over your head"""
     pts = np.array([put(at[s][r][k], np.array([0, y, 0.])) for s in 'TNR' for r in at[s] if -8 < r < (44 if s == 'R' else 52) for k, y in ((0, .35), (2, .95))]); t = np.tan(np.radians(half)); off = np.zeros(len(X), bool); S = X @ SEE; off |= (S[:, 2] > 5.2) | (np.linalg.norm(X - seat(2.), axis=1) < 2.7)
@@ -93,7 +100,7 @@ def enzyme(X, R, C, A, at, h=.08, B=1.05):
     """the enzyme's skin, soft (its folds, not its atoms: the threads are what is drawn sharp), less what stands between you and the letters. col, and cut: 1 where that laid it open"""
     gone = opened(X, at); ids, inv = np.unique(C * 100000 + A, return_inverse=True); share = np.bincount(inv, gone) / np.bincount(inv); gone = share[inv] > .5; say('left out', round(float(gone.mean()), 2)); w = cKDTree(X[~gone]).query(X[~gone], k=20)[0][:, -1]; keep = np.where(~gone)[0][w < .75]
     Y, r = X[keep], R[keep]; f = Cloud(Y, r, h, B=B, grow=.03, pad=.45); big = ndimage.binary_closing(np.pad(f.G < .02, 8), ndimage.generate_binary_structure(3, 1), int(round(.24 / h)))[8:-8, 8:-8, 8:-8]; inner = ndimage.gaussian_filter(ndimage.binary_fill_holes(big).astype(F), 1.8); G = np.minimum(f.G, (.82 - inner) * .3).astype(F)
-    m = pieces(skinned(G, f.lo, h), 4000); say('enzyme', m.tris); col = np.array([lin(PAL[c]) for c in 'ABCDEFGHIJKL']); i = cKDTree(Y).query(m.pos, k=24)[1]; c = col[C[keep]][i].mean(1); d = cKDTree(X[gone]).query(m.pos)[0]; k = smoothstep(.62, .40, d); m.set(col=lerp(c, lerp(c, np.broadcast_to(lin(CUTC), c.shape), .55), k[:, None]), cut=k); return m
+    m = skinned(G, f.lo, h); m = pieces(m, m.tris // 8); say("enzyme", m.tris); col = np.array([lin(PAL[c]) for c in 'ABCDEFGHIJKL']); i = cKDTree(Y).query(m.pos, k=24)[1]; c = col[C[keep]][i].mean(1); d = cKDTree(X[gone]).query(m.pos)[0]; k = smoothstep(.62, .40, d); m.set(col=lerp(c, lerp(c, np.broadcast_to(lin(CUTC), c.shape), .55), k[:, None]), cut=k); return m
 KEY = norm(np.array([-.62, .66, .58]))
 def lit(at, scene):
     """how open each letter's three parts lie in the enzyme, and how much of the key light gets there"""
@@ -126,7 +133,7 @@ if __name__ == '__main__':
     seq = 'ATGC' * 60; ms = [laid(whole[seq[r - D0]] if 0 else fewer(whole[seq[r - D0]], 300), at[s][r]) for s in 'TNR' for r in at[s] if -30 < r < 80]; occ = Scene([big] + ms)
     for m, n in ((near, 72), (mid, 72), (low, 72)): bake(m, occ, KEY, rays=n, reach=2.4, eps=.02, soft=.25, key_rays=14); even(m, 'ao'); even(m, 'key'); m.at['thin'] = np.zeros(len(m.pos), F); m.at['rough'] = (.62 - .1 * m.at['cut']).astype(F)
     say('baked'); T = table(at, light)
-    film(os.environ.get('MOL_OUT') or data_file(__file__, 'mol_gene'), meshes={'enzyme': [near, mid, low], **{'n' + k: [L[k], far[k]] for k in 'ATGC'}}, arrays={'path': T.ravel()}, meta={'d0': D0, 'd1': D1, 'r1': R1, 'w': T.shape[1], 'copy': [21, 29], 'from': 'PDB 5OIK, 5C4J, 355D (CC0)'})
+    film(os.environ.get('MOL_OUT') or data_file(__file__, 'mol_gene'), meshes={'enzyme': [near, mid, low], **{'n' + k: [L[k], far[k]] for k in 'ATGC'}}, arrays={'path': T.ravel()}, meta={'d0': D0, 'd1': D1, 'r1': R1, 'w': T.shape[1], 'copy': [21, 29], 'name': named(near.pos, 2.2, (12, 30), (-42, -26)), 'from': 'PDB 5OIK, 5C4J, 355D (CC0)'})
     ends = {k: [at['T'][r][0][0].tolist(), at['T'][r][0][1].tolist()] for k, r in (('down', D0), ('up', D1))}; json.dump(ends, open(os.path.join(WORK, 'ends.json'), 'w')); say('ends', {k: np.round(v[1], 1).tolist() for k, v in ends.items()})
     if 'look' in args:
         mate = dict(A='T', T='A', G='C', C='G'); qs = []; r_ = rng(2); sq = {r: 'ATGC'[r_.integers(4)] for r in range(D0, D1 + 1)}

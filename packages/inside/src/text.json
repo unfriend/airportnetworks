@@ -324,6 +324,20 @@
     "to.muscle.motors": {"en":"threads and motors"},
     "to.muscle.motor": {"en":"one motor"},
     "to.muscle.nerve": {"en":"where the nerve ends"},
-    "to.muscle.channel": {"en":"one channel"}
+    "to.muscle.channel": {"en":"one channel"},
+    "lbl.mol.tight": {"en":"Packed tight"},
+    "lbl.mol.tight.is": {"en":"put away"},
+    "lbl.mol.open": {"en":"Lying open"},
+    "lbl.mol.open.is": {"en":"can be read"},
+    "lbl.mol.pore": {"en":"A pore"},
+    "lbl.mol.pore.is": {"en":"the way in and out"},
+    "lbl.mol.spool": {"en":"A spool"},
+    "lbl.mol.spool.is": {"en":"DNA round eight proteins"},
+    "lbl.mol.dna": {"en":"DNA"},
+    "lbl.mol.dna.is": {"en":"a gene, two strands"},
+    "lbl.mol.rna": {"en":"RNA"},
+    "lbl.mol.rna.is": {"en":"the copy, one strand"},
+    "lbl.mol.enzyme": {"en":"RNA polymerase"},
+    "lbl.mol.enzyme.is": {"en":"the copying enzyme, cut open"}
   }
 }

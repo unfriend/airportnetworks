@@ -4,6 +4,7 @@
 const molGeneSet = (() => {
   // the start of the gene of albumin, the liver's own protein (GRCh38, as All the way in 3 has it: packages/dive3/src/models/dna-way.mjs): from where its copy begins
   const SEQ = 'CTAGCTTTTCTCTTCTGTCAACCCCACACGCCTTTGGCACAATGAAGTGGGTAACCTTTATTTCCCTTCTTTTTCTCTTTAGCTCGGCTTATTCCAGGGGTGTGTTTCGTCGAGATGCACGTAAGAAATCCATTTTTCTATTGTTCAACTTTTATTCTATTTTCCCAGTAAAATAAAGTTTTAGTAAACTCTGCATCTTTAAAGAATTATTTTGGCATTTATTTCTAAAATGGCATAGTATTTTGTATTTGTGAAGTCTTACAAGGTTATCTTATTAATAAAATTCAAACATCCTAGGTAAAAAAAAAAAAAGGTCAGAATTGTTTAGTGACTGTAATTTTCTTTTGCGCACTAAGGAAAGTGCAAAGTAACTTAGAGTGACTGAAACTTCACAGAATAGGGTTGAAGATTGAATTCATAACTATCCCAAAGACCTATCCATTGCACTATGCTTTATTTAAAAACCACAAAACCTGTGCT';
+  const MOOD = { top: '#0b1020', low: '#0b0c16', pool: '#1d2a48', size: 1.1, up: .1 };
   const PACE = 1.7, GO = .75, HEAD = `
 #ifdef attribute
 uniform highp sampler2D uPath; uniform highp float uGo;
@@ -23,9 +24,9 @@ vec3 bb = tint.a < 0.25 ? vec3(0.80, 0.64, 0.42) : tint.a < 0.75 ? vec3(0.58, 0.
     // the enzyme, in three finenesses
     const E = [0, 1, 2].map(i => { const e = add(MOL.crowd(set, MOL.geo('mol_gene', 'enzyme', i), 1, { rough: .6 }), 'enzyme ' + i); e.at.iPos.set([0, 0, 0, 1]); e.at.iQuat.set([0, 0, 0, 1]); e.at.iTint.set([255, 255, 255, 0]); e.sent(1); return e; }); yield;
     // the letters: a crowd for each kind and fineness; which stands where is told anew with every step of the thread
-    const KIND = 'ATGC', NL = [], most = 2 * (D1 - D0 + 1) + R1 - 20; let mat = null; for (const l of [0, 1]) for (const k of KIND) { const g0 = MOL.geo('mol_gene', 'n' + k, l), g = FX.inst(g0, l ? most : 200); g.userData = g0.userData; mat = FX.solid(set, { geo: g, rough: .45, coat: .25, thin: .3, wrap: .22, near: .78, uniforms: U, head: HEAD, move: MOVE }); const e = new THREE.Mesh(g, mat); e.frustumCulled = false; add(e, 'letters ' + k + l); NL.push({ e, g, k, l, n: 0 }); yield; }
-    const C = {}, rgb = h => FX.lin(h).map(v => Math.round(255 * Math.sqrt(v))), col = Object.fromEntries(Object.entries(BASE).map(([k, h]) => [k, rgb(h)])), place = (s, r) => { const i = 4 * (2 * W * (3 * s) + 2 * (r - D0) + 1); return [T[i], T[i + 1], T[i + 2]]; };
-    for (let s = 0; s < 3; s++) { C[s] = []; for (let r = s === 2 ? 20 : D0; r <= (s === 2 ? R1 : D1); r++) { const p = place(s, Math.max(r, s === 2 ? 21 : r)); C[s].push([r, Math.hypot(p[0], p[1], p[2])]); } }
+    const KIND = 'ATGC', NL = [], most = 2 * (D1 - D0 + 1) + R1 - 20; let mat = null; for (const l of [0, 1]) for (const k of KIND) { const g0 = MOL.geo('mol_gene', 'n' + k, l), g = FX.inst(g0, l ? most : 200); g.userData = g0.userData; mat = FX.solid(set, { geo: g, rough: .58, coat: .06, thin: .3, wrap: .25, near: .78, uniforms: U, head: HEAD, move: MOVE }); const e = new THREE.Mesh(g, mat); e.frustumCulled = false; add(e, 'letters ' + k + l); NL.push({ e, g, k, l, n: 0 }); yield; }
+    const C = {}, rgb = h => FX.lin(h).map(v => Math.round(255 * Math.sqrt(v))), col = Object.fromEntries(Object.entries(BASE).map(([k, h]) => [k, rgb(h)])), lift = (p, y) => [p[0], p[1] + y, p[2]], place = (s, r) => { const i = 4 * (2 * W * (3 * s) + 2 * (r - D0) + 1); return [T[i], T[i + 1], T[i + 2]]; };
+    for (let s = 0; s < 3; s++) { C[s] = []; for (let r = s === 2 ? 19 : D0; r <= (s === 2 ? R1 : D1); r++) { const p = place(s, r); C[s].push([r, Math.hypot(p[0], p[1], p[2])]); } }
     const at = Object.fromEntries(NL.map(q => [q.k + q.l, q])), alone = (s, r) => (s === 2 ? (r > 29 || r < 21 ? 1 : .3) : s === 1 ? (r > 19 && r < 31 ? 1 : 0) : r > 17 && r < 21 ? 1 : r > 20 && r < 30 ? .25 : 0); let was = null;
     function deal(step, reach) {
       for (const q of NL) q.n = 0; const len = SEQ.length;
@@ -36,12 +37,13 @@ vec3 bb = tint.a < 0.25 ? vec3(0.80, 0.64, 0.42) : tint.a < 0.75 ? vec3(0.58, 0.
       for (const q of NL) { q.g.instanceCount = q.n; q.e.visible = q.n > 0; for (const k of ['iPos', 'iQuat', 'iTint']) q.g.attributes[k].needsUpdate = true; }
     }
     yield; const ease = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10));
-    return Object.assign(set, { mood: { top: '#0b1220', low: '#0a0d14', pool: '#1c2c46', size: 1.1, up: .1 }, params: {}, anchors: {}, labels: [], all,
+    const N = tagsOf(o.TRIP)(L, [['mol.dna', lift(place(1, -3), 1.9), -7.7, -12], ['mol.rna', lift(place(2, 37), 1.3), -7.9, -12], ['mol.enzyme', M.name, -7.55, -12]]);
+    return Object.assign(set, { mood: MOOD, params: {}, anchors: N.anchors, labels: N.labels, all,
       update(S) {
         L.put(S); const lw = L.lw, t = FX.u.uT.value, step = Math.floor(t / PACE), unit = Math.pow(10, lw + 9), reach = unit > 4.5 ? 0 : unit > 3.2 ? 5 : 10.5, key = step + '/' + reach; uGo.value = ease((t / PACE - step) / GO); if (key !== was) { was = key; deal(step, reach); }
         const k = unit < 4.6 ? 0 : unit < 26 ? 1 : 2; E.forEach((e, i) => { e.visible = i === k; });
       },
     });
   }
-  return { prep: () => MOL.prep('mol_gene'), bits };
+  return { prep: () => MOL.prep('mol_gene'), bits, mood: MOOD };
 })();

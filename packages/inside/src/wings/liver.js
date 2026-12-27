@@ -25,8 +25,8 @@ const LIVER = yield* (function* () {
   }
   // the switch's networks on this way (sets/net_cells.js, net_map.js, net_small.js), in micrometres and nanometres: the slice lies in the plane of our lobule's top; the map stands in the cell as that level has it, bent as it is bent
   const turned = {};     // (how a level lies, that story's own turn: the engine's updateSets, which comes after us, sets every set's turn about its up to 0; setAlpha puts it back)
-  const NIGH = 'c1.z = uNigh * (c1.z + c1.w) - c1.w;', um = {}, lies = {}; let lwNow = 0;     // (um: takes the root's own turn and size away again, for the light and the haze are reckoned in view units; lies: how each lies in them)
-  const hung = (k, unit = 1e-6) => ({ name: k, world: { unit }, TRIP: { view: VIEW, level: set => { const g = lies[k] = new THREE.Group(); g.matrixAutoUpdate = false; set.group.add(g); return { g, lw: 0, put() { this.lw = lwNow; g.visible = true; return true; } }; } } }), roomOf = () => { let m = null; sets.cell.group.traverse(o => { if (!m && o.isMesh && o.material && o.material.uniforms && o.material.uniforms.uSpread) m = o; }); return m; };
+  const NIGH = 'c1.z = uNigh * (c1.z + c1.w) - c1.w;', um = {}, lies = {}, its = {}; let lwNow = 0;     // (um: takes the root's own turn and size away again, for the light and the haze are reckoned in view units; lies: how each lies in them)
+  const hung = (k, unit = 1e-6) => ({ name: k, world: { unit }, TRIP: { view: VIEW, level: set => { const g = lies[k] = new THREE.Group(); g.matrixAutoUpdate = false; set.group.add(g); return its[k] = { g, lw: 0, on: false, put() { this.lw = lwNow; g.visible = this.on = true; return true; } }; } } }), roomOf = () => { let m = null; sets.cell.group.traverse(o => { if (!m && o.isMesh && o.material && o.material.uniforms && o.material.uniforms.uSpread) m = o; }); return m; };
   function bend() {
     const u = roomOf().material.uniforms, own = { uNigh: D3.u.uNigh }; for (const n of ['uWin', 'uBowl', 'uOver', 'uMid', 'uWide', 'uRide', 'uUpto', 'uSpread', 'uFold', 'uRibo']) own[n] = u[n];
     return { uniforms: own, depth: NIGH, head: CELL_NUM(PL.cell, CELL_RIDE).replace('float vMelt;', '').replace(/highp vec3 ceEye\(\)[^\n]*\n/, '') + ' uniform highp float uNigh;',
@@ -59,13 +59,14 @@ const LIVER = yield* (function* () {
     for (const k in lies) lies[k].matrixWorldNeedsUpdate = true; light(N);
   }
   // the end of the way, from inside the nucleus on: ours (sets/mol_gene.js), in place of that story's thread, its helix and what stood round them. It hangs in the view itself, not in the turned root: level
-  // before a headset's wearer, on a page tipped towards you, less and less, till you look on it from as high as there
-  const GENE = { mol_gene: molGeneSet }, qg = new THREE.Quaternion(), pg = new THREE.Vector3(), sg = new THREE.Vector3();
-  for (const k in GENE) { PARTS.push(k); S[k] = {}; on[k] = 0; um[k] = new THREE.Group(); um[k].matrixAutoUpdate = false; root.add(um[k]); give[k] = { prep: ms => GENE[k].prep(ms), bits: function* () { const s = yield* GENE[k].bits(K, Object.assign(hung(k, 1e-9), { nigh: D3.u.uNigh })); um[k].add(s.group); up[k] = s; return s; } }; }
+  // before a headset's wearer (and a little to the right there, SIDE, clear of the text), on a page tipped towards you, less and less, till you look on it from as high as there
+  const GENE = { mol_nuc: molNucSet, mol_fibre: molFibreSet, mol_gene: molGeneSet }, FROM_G = { mol_nuc: -5.4, mol_fibre: -6.2, mol_gene: -6.7 }, SIDE = .5, qg = new THREE.Quaternion(), pg = new THREE.Vector3();
+  for (const k in GENE) { PARTS.push(k); S[k] = {}; on[k] = 0; um[k] = new THREE.Group(); um[k].matrixAutoUpdate = false; root.add(um[k]); give[k] = { prep: ms => GENE[k].prep(ms), bits: function* () { const s = yield* GENE[k].bits(K, Object.assign(hung(k, 1e-9), { xr: () => xrNow, eye: v => v.set(0, 0, xrNow ? 2.8 : 3.6).applyMatrix4(M.copy(lies[k].matrix).invert()) })); um[k].add(s.group); up[k] = s; return s; } }; }
+  let xrNow = false;
   function gene(V) {
-    lwNow = V.lw; for (const k in GENE) {
-      on[k] = up[k] && V.lw < -6.7 ? 1 : 0; if (!on[k]) continue; FX.hide(false); const x = Math.max(0, Math.min(1, (-6.4 - V.lw) / 1.3)), s = Math.pow(10, -9 - V.lw);
-      um[k].matrix.copy(root.matrix).invert(); um[k].matrixWorldNeedsUpdate = true; qg.setFromAxisAngle(X, V.xr ? 0 : (55 - 27 * x * x * (3 - 2 * x)) * D); lies[k].matrix.compose(pg.copy(root.position), qg, sg.set(s, s, s)); lies[k].matrixWorldNeedsUpdate = true;
+    lwNow = V.lw; xrNow = !!V.xr; for (const k in GENE) {
+      on[k] = up[k] && V.lw < FROM_G[k] ? 1 : 0; if (!on[k]) { if (its[k]) its[k].on = false; continue; } if (V.lw < -5.9) FX.hide(false); const x = Math.max(0, Math.min(1, (-6.4 - V.lw) / 1.3)), s = Math.pow(10, -9 - V.lw);
+      um[k].matrix.copy(root.matrix).invert(); um[k].matrixWorldNeedsUpdate = true; qg.setFromAxisAngle(X, V.xr ? 0 : (55 - 27 * x * x * (3 - 2 * x)) * D); pg.copy(root.position); if (V.xr) pg.x += SIDE * x * x * (3 - 2 * x); { const g = lies[k]; g.position.copy(pg); g.quaternion.copy(qg); g.scale.set(s, s, s); g.updateMatrix(); } lies[k].matrixWorldNeedsUpdate = true;
     }
   }
   function light(N) {
