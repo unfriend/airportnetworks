@@ -392,7 +392,7 @@ void main() {
       { const k = sm(-.42, -.85, L.lw), d = U.uDim.value; U.uStep.value = k; U.uBack.value.set(1 - .27 * k, 1 - .23 * k, 1 - .19 * k); d.x *= 1 - .45 * k; }
       // (seen from the evening outside the house is lit from within, a little warmer than it looks once one is in it)
       { const k = sm(6.2, 16, eyeY), b = U.uBack.value; b.x *= 1 + .06 * k; b.y *= 1 - .03 * k; b.z *= 1 - .16 * k; }
-      U.uFar.value = .85 * GL.camera.far * Math.pow(10, L.lw);
+      U.uFar.value = .85 * GL.camera.far * Math.pow(10, L.lw) / Math.max(1, GL.world.scale.x);
       set.stop = .1 + .9 * sm(-.15, -.7, L.lw);   // (the lens: all of the hall sharp, the evening outside is painted soft; close to a body it opens)
       set.lit = sm(-1, -.35, L.lw) * L.share * (1 - sm(0, .7, g));   // (how much of the light on the figures is the hall's: sets/look.js)
       const ar = XR.on ? !XR.clear : FX.u.uAR.value > .5, far = L.lw > 2.2, up = eyeY > 6.4, cut = U.uCut.value.w > .0005;   // (beyond 2.2 only the house from outside is left, in the outside's own Vienna; its glass is then as one sees it from there, lit)

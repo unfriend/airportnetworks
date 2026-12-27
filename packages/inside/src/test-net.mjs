@@ -30,11 +30,11 @@ ok(Object.keys(N.NETS).every(k => met.has(k)), 'every network has a place: ' + O
   ok(!bad.length, 'a network is hung as long as the switch says it is on: ' + bad.join(', ')); }
 
 // ---- the words: every number in them is one that was handed in
-const F = { airports: 3411, routes: 18913, shown: 907, direct: 163, scans: 641, cancer: 517, male: 59, organs: 13, links: 98123, less: 17, cells: 127, side: 613, reach: 23, fibres: 19, all: 10777, placed: 9811, drawn: 877, held: 1033, name: o => 'Liver', of: () => [['heart', 1]], say: () => ['Together with it (blue): heart.'] };
+const F = { airports: 3411, routes: 18913, shown: 907, direct: 163, scans: 641, cancer: 517, male: 59, organs: 13, links: 98123, less: 17, cells: 127, side: 613, reach: 23, fibres: 19, all: 10777, placed: 9811, drawn: 877, held: 1033, name: o => 'Liver', of: () => [['heart', 1]], say: () => [[true, 'with it: heart']] };
 for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart']) F[k] = { nodes: 29, links: 53 };
 const given = new Set(Object.values(F).flatMap(v => (typeof v === 'number' ? [v] : v.nodes ? [v.nodes, v.links] : [1])));
 for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', flu: true }]) {
-  const C = N.card(k, F, o), all = [C.title, ...C.lines, C.count].join(' '), nums = (all.replace(/H01/g, '').match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, '')).filter(x => x !== 100);
+  const C = N.card(k, F, o), all = [C.title, ...C.lines, ...(C.keys || []).map(q => q[2]), C.count, C.is, C.source.split('\n').slice(0, -1).join(' ')].join(' '), nums = (all.replace(/H01/g, '').match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, '')).filter(x => x !== 100);
   ok(nums.every(x => given.has(x)), `${k}: no number typed by hand (${nums.filter(x => !given.has(x))})`); ok(!BAN.test(all) && !/signals?/i.test(all.replace('not signals', '')), `${k}: its words are hedged`); ok(C.source.length > 5, `${k}: its source is named`); ok(C.lines.join(' ').length < 420, `${k}: short enough for the panel (${C.lines.join(' ').length})`);
 }
 
