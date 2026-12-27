@@ -161,7 +161,7 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     ['const earth = EARTH(W), ports = PORTS(W), routes = ROUTES(W), planes = PLANES(W), life = LIFE(W),', 'const earth = EARTH(yield* balls(W)), ports = PORTS(yield* rest(W)), routes = ROUTES(yield* rest(W)), planes = PLANES(yield* rest(W)), life = LIFE(yield* rest(W)),'],
     // (each part's turn to prepare by itself, and the longest of their pieces in two; which airports a closure cuts off, worked out a step a turn before the airports are made)
     ['SETS.world.prep = ms => LG.prep(ms) && ARCS.prep(Math.min(ms || 10, 12)) && [PORTS, ROUTES, PLANES, LIFE].every(p => p.prep(Math.min(ms || 10, 12)));',
-      'let shutsOf = null; const PARTS = [LG, ARCS, PORTS, ROUTES, PLANES, LIFE, { prep: () => (shutsOf = shutsOf || NETGL.shuts()).next().done }]; SETS.world.prep = ms => { if (PARTS.length && PARTS[0].prep(Math.min(ms || 10, 12))) PARTS.shift(); return !PARTS.length; };'],
+      'SETS.world.prep = (() => { let cut = null; const L = [LG, ARCS, PORTS, ROUTES, PLANES, LIFE, { prep: () => (cut = cut || NETGL.shuts()).next().done }]; return ms => { if (L.length && L[0].prep(Math.min(ms || 10, 12))) L.shift(); return !L.length; }; })();'],
     ['ms => { D.jets = JETS.make(PAGE); D.hero = JETS.hero(PAGE); D.air', 'ms => { D.jets = JETS.make(PAGE); return true; }, ms => { D.hero = JETS.hero(PAGE); D.air'],
     ['const a = cuts(rnd), b = cuts(tgt); for (let i = 0; i < N; i++) { d[at(i) + 2]', 'yield; const a = cuts(rnd); yield; const b = cuts(tgt); yield; for (let i = 0; i < N; i++) { d[at(i) + 2]'],
     ['LOST.tgt[q + 1] = lost(m); }', 'LOST.tgt[q + 1] = lost(m); yield; }'],

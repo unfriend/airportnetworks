@@ -3563,6 +3563,7 @@ SETS.world=function*(K){
  controls:[],
  });
 };
+SETS.world.prep=(()=>{let cut=null;const L=[LG,ARCS,PORTS,ROUTES,PLANES,LIFE,{prep:()=>(cut=cut||NETGL.shuts()).next().done}];return ms=>{if(L.length&&L[0].prep(Math.min(ms||10,12)))L.shift();return!L.length;};})();
 function globeShows(p,c,r){
  r=r||1;
  const dx=p[0]-c.x,dy=p[1]-c.y,dz=p[2]-c.z,d=Math.hypot(dx,dy,dz);
