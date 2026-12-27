@@ -315,7 +315,7 @@ WAYS.liver={
  cards:[[-1.0,'muscle.whole'],[-1.5,'muscle.cut'],[-2.2,'muscle.bundle'],[-3.0,'muscle.fibre'],[-4.1,'muscle.inside'],[-5.7,'muscle.motors'],[-7.15,'muscle.motor'],[-4.0,'muscle.nerve','nerve'],[-6.42,'muscle.channel','nerve']],
  };
 }
-const SEEN={"lungs":{"w":[-0.005,1.231,0.205,0.213],"m":[0.003,1.369,0.21,0.241]},"stomach":{"w":[0.008,1.112,0.19,0.263],"m":[0.029,1.249,0.201,0.251]},"spleen":{"w":[0.031,1.132,0.152,0.069],"m":[0.057,1.286,0.155,0.075]},"pancreas":{"w":[0,1.053,0.148,0.118],"m":[0.022,1.249,0.149,0.129]},"kidneys":{"w":[-0.006,1.004,0.163,0.217],"m":[0.01,1.172,0.165,0.233]},"gut":{"w":[-0.016,0.978,0.179,0.238],"m":[0.011,1.107,0.179,0.267]},"colon":{"w":[-0.021,0.996,0.193,0.271],"m":[0.035,1.162,0.205,0.369]},"bladder":{"w":[-0.037,0.942,0.166,0.088],"m":[0.022,1.055,0.163,0.088]},"uterus":{"w":[-0.034,0.958,0.145,0.118]},"prostate":{"m":[0.024,1.068,0.169,0.111]}};
+const SEEN={"lungs":{"w":[-0.005,1.231,0.205,0.213],"m":[0.003,1.369,0.21,0.241]},"stomach":{"w":[0.008,1.112,0.19,0.263],"m":[0.029,1.249,0.201,0.251]},"spleen":{"w":[0.031,1.132,0.152,0.069],"m":[0.058,1.286,0.154,0.075]},"pancreas":{"w":[0,1.053,0.148,0.118],"m":[0.022,1.249,0.149,0.129]},"kidneys":{"w":[-0.006,1.004,0.163,0.217],"m":[0.01,1.172,0.165,0.233]},"gut":{"w":[-0.015,0.981,0.178,0.243],"m":[0.011,1.107,0.179,0.267]},"colon":{"w":[-0.024,0.996,0.192,0.271],"m":[0.029,1.162,0.204,0.369]},"bladder":{"w":[-0.037,0.942,0.166,0.088],"m":[0.022,1.055,0.163,0.088]},"uterus":{"w":[-0.034,0.958,0.145,0.118]},"prostate":{"m":[0.024,1.068,0.169,0.111]}};
 for(const k in SEEN){
  const f=SEEN[k],figs=['w','m'].filter(w=>f[w]),size=Math.max(...figs.map(w=>f[w][3])),lw=Math.max(-1.2,Math.log10(size/1.35));
  for(const w of figs)FITS[w].site[k]=[f[w][0],f[w][1],f[w][2]];
@@ -1546,11 +1546,11 @@ LIT }`.replace('LIT',LIT).replace('WETS',ROOM).replace(/\bGL\b/g,'vGl')}));heart
  }
  const RISE={lungs:-45};if(late())yield;const UP={uterus:45,bladder:45,prostate:45};if(late())yield;const CLEAR=118;if(late())yield;const INTO={spleen:-34};if(late())yield;const S01=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};if(late())yield;
  function comes(F,k,w,l,u){const up=RISE[k]||Math.max(0,F.M.low+16+(UP[k]||0)-w.lo[1]),dip=Math.min(0,F.M.top-12-w.hi[1]-up);u.set((INTO[k]||0)*S01(.18,1,l),up*S01(0,.35,l)+dip*S01(0,.35,l)*(1-S01(.72,1,l)),(CLEAR-w.lo[2])*S01(.18,1,l),1);}
- const arrive=lw=>{const x=Math.min(1,Math.max(0,(-.30-lw)/.28));return x*x*(3-2*x);};if(late())yield;const WITH={heart:{vessels:.45,veins:.45},liver:{gall:.7},stomach:{gullet:.4},lungs:{airway:.3},uterus:{ovaries:.001},gut:{fat:.8},colon:{fat:.8}};if(late())yield;
+ const arrive=lw=>{const x=Math.min(1,Math.max(0,(-.30-lw)/.28));return x*x*(3-2*x);};if(late())yield;const WITH={heart:{vessels:.45,veins:.45},liver:{gall:.2},stomach:{gullet:.4},lungs:{airway:.3},uterus:{ovaries:.001},gut:{fat:.8},colon:{fat:.8}};if(late())yield;
  const LIFTED={heart:.15,liver:.5,spleen:.6,kidneys:.3,lungs:.7,stomach:.4,uterus:.8};if(late())yield;
  const W_OUT=new Set(['lungs','stomach','spleen','pancreas','kidneys','gut','colon','bladder','uterus','prostate']);if(late())yield;
  const W_FULL=new Set(['gut']);if(late())yield;
- const P0=D.paint.map((p,i)=>[i,p]).filter(q=>q[1].tile[0]===0);if(late())yield;let grained=-1;if(late())yield;const grain=g=>{g=.14+.86*g;if(Math.abs(g-grained)<.004)return;grained=g;SK.uRelief.value[0].x=RELIEF[0]*g;for(const[i,p]of P0){const h=i===P0[0][0]?g:Math.min(g,.4);for(const[u,k]of[[SK.uPale,'pale'],[SK.uDark,'dark']])u.value[i].set(...p[k].map(c=>1+(c-1)*h));}};if(late())yield;
+ const P0=D.paint.map((p,i)=>[i,p]).filter(q=>q[1].tile[0]===0);if(late())yield;let grained=-1;if(late())yield;const grain=g=>{g=.14+.86*g;if(Math.abs(g-grained)<.004)return;grained=g;SK.uRelief.value[0].x=RELIEF[0]*g;SK.uRelief.value[0].y=WET[0]*(.30+.70*g);for(const[i,p]of P0){const h=i===P0[0][0]?g:Math.min(g,.4);for(const[u,k]of[[SK.uPale,'pale'],[SK.uDark,'dark']])u.value[i].set(...p[k].map(c=>1+(c-1)*h));}};if(late())yield;
  const pulse=t=>{const q=(t*70/60)%1,up=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};return[up(.16,.40,q)*(1-up(.46,.72,q)),up(.0,.12,q)*(1-up(.16,.34,q))];};if(late())yield;
  return Object.assign(set,{
  mood:{top:'#3a3230',low:'#141011',pool:'#6a5348',size:1.4},

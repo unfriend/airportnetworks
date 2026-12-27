@@ -28,7 +28,12 @@ def lungs(s):
         cut = lambda d, *F_: smax(*[d, F_[0]], k_) if len(F_) == 1 else smax(smax(d, F_[0], k_), F_[1], k_)
         if q == 'L': out['lungLU'] = (b, cut(d, .12 - f)); out['lungLL'] = (b, cut(d, .12 + f))
         else: g_ = (Y0 - (lo[1] + h * (.455 + .05 * t - .02 * far)) + .8 * bend) * .97; out['lungRU'] = (b, cut(d, .12 - f, .12 - g_)); out['lungRM'] = (b, cut(d, .12 - f, .12 + g_)); out['lungRL'] = (b, cut(d, .12 + f))
-    def soft(d, r=9.0): i = ndi.distance_transform_edt(d < 0) * H; o = ndi.distance_transform_edt(i <= r) * H - r; return np.maximum(d, ndi.gaussian_filter(o, 1.1))   # (no lobe has a corner sharper than a fingertip: lungs that lie free are cushions, not slices)
+    def soft(d):
+        i = ndi.distance_transform_edt(d < 0) * H; full = (d < 0).sum()
+        for r in (15.0, 12.0, 9.0):
+            o = ndi.distance_transform_edt(i <= r) * H - r
+            if (o < 0).sum() > .86 * full: break
+        print('lobe rounded by', r, 'mm, left', round(float((o < 0).sum() / full), 2), flush=True); return np.maximum(d, ndi.gaussian_filter(o, 1.1))   # (no lobe has a corner sharper than a fingertip: lungs that lie free are cushions, not slices)
     return {n: (b, soft(d).astype(F)) for n, (b, d) in out.items()}
 def windpipe(s, tris=4200):
     """The windpipe with its rings, cut clean a finger over the lungs, and its two branches; m.ring: 1 on gristle, 0 on the skin between, -1 inside."""
