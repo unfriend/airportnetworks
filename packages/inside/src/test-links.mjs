@@ -10,9 +10,9 @@ for (const q of V.to.split(',')) {
   const [e, l] = q.split('@'), pg = await app.page('inside', { w: 200, h: 200, scale: 1, bare: true, lens: 0, headset: 'vr' }); if (pg.dead) { console.log(pg.errors.join('\n')); process.exit(1); }
   await pg.put('__m', () => {
     /* global APP, BODY, HAND, WINGS, LINKS, GL, X, TREE, bodyStand, bodyGo */
-    if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; LINKS.force = true; bodyStand('hall', TREE.home); const F = []; let was = 0, lw = 0;
+    if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; LINKS.force = true; { const gl = GL.renderer.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[k] = () => {}; } bodyStand('hall', TREE.home); const F = []; let was = 0, lw = 0;
     return { go(e, l, net) { F.length = 0; was = GL.renderer.info.programs.length; lw = HAND.lw; X.net = !!net; HAND.speed = 'quick'; bodyGo(e, l === null ? TREE.rail(e).bottom : l); },
-      async run(ms) { const t = performance.now(); while (performance.now() - t < ms) { const n0 = LINKS.log.length; window.__k.draw(null, HAND.held === null ? .033 : .011); const n = GL.renderer.info.programs.length; F.push([HAND.lw, Math.max(0, n - was), LINKS.log.length - n0, Math.abs(HAND.lw - lw) > 2e-4 ? 1 : 0, BODY.waits > 0 ? 1 : 0, BODY.ring]); was = n; lw = HAND.lw; await new Promise(r => setTimeout(r, 0)); if (F.length > 30 && !HAND.riding && HAND.left < 1e-3 && !BODY.next) return true; } return false; },
+      async run(ms) { const t = performance.now(); while (performance.now() - t < ms) { const n0 = LINKS.log.length; window.__k.draw(null, HAND.held === null ? .033 : .011); const n = GL.renderer.info.programs.length; F.push([HAND.lw, Math.max(0, n - was), LINKS.log.length - n0, Math.abs(HAND.lw - lw) > 2e-4 ? 1 : 0, n > was ? GL.renderer.info.programs.slice(was - n).map(p => p.name + ' ' + WINGS.at).join(', ') : '']); was = n; lw = HAND.lw; await new Promise(r => setTimeout(r, 0)); if (F.length > 30 && !HAND.riding && HAND.left < 1e-3 && !BODY.next) return true; } return false; },
       soft: async s => { const t = performance.now(); while (performance.now() - t < s * 1000) { window.__k.draw(null, .011); await new Promise(r => setTimeout(r, 0)); } return LINKS.log.length; }, told: () => ({ F, missed: LINKS.missed, log: LINKS.log, at: HAND.lw, end: HAND.end, where: WINGS.at }) };
   });
   await pg.p.evaluate(() => window.__m.soft(.3));
@@ -22,7 +22,7 @@ for (const q of V.to.split(',')) {
   console.log(`== ${q}: ${first} frames in the hall for ${log.length} programs (${log.reduce((s, x) => s + x[1], 0)} ms from asking to there on this machine), ${moved.length} frames of ride to ${at.toFixed(2)}`);
   if (V.trace) console.log('        ' + F.slice(0, first + 20).filter((f, i) => i % 4 === 0).map(f => `${f[0].toFixed(4)}${f[1] ? '+' + f[1] : ''}`).join(' '));
   ok(Math.abs(at - (l === undefined ? at : +l)) < .05 && moved.length > 60, 'it goes there' + (moved.length > 60 ? '' : `: it stands, at ${where}`)); ok(!missed.length, `each set's program was among those made ahead${missed.length ? ': not ' + missed.join(', ') : ''}`);
-  ok(!made.length, `none made while the view moves${made.length ? `: ${made.reduce((s, f) => s + f[1], 0)}, at ${[...new Set(made.map(f => f[0].toFixed(2)))].slice(0, 12).join(' ')}` : ''}`); console.log(`        ${stops.length} stops on the way${stops.length ? ' at ' + stops.map(f => f[0].toFixed(2)).join(' ') : ''}`);
+  ok(!made.length, `none made while the view moves${made.length ? `: ${made.reduce((s, f) => s + f[1], 0)}, at ${made.slice(0, 12).map(f => `${f[0].toFixed(2)} ${f[4]}`).join('; ')}` : ''}`); console.log(`        ${stops.length} stops on the way${stops.length ? ' at ' + stops.map(f => f[0].toFixed(2)).join(' ') : ''}`);
   if (pg.errors.length) { bad++; console.log(pg.errors.join('\n').slice(0, 1500)); } await pg.p.close();
 }
 await app.end(); console.log(bad ? `test-links: ${bad} not right` : 'test-links: ok'); process.exit(bad ? 1 : 0);
