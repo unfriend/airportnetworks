@@ -161,7 +161,7 @@ def placed(k, p, raw=True):
     return bent(k, straight(k, p, raw))
 
 
-ARM = dict(up=[.09, -1, -.07], fore=[.10, -1, .11], hand=[.05, -1, .13], palm=[1, .0, .22], curl=[0, 13, 18, 23, 27], clav=[0, 0, 4], thumb=10, spread=-4.5)
+ARM = dict(up=[.09, -1, -.07], fore=[.10, -1, .11], hand=[.05, -1, .13], palm=[1, .0, .22], curl=[0, 9, 12, 14, 14], clav=[0, 0, 4], thumb=26, spread=-11, **{'in': -13})
 POSE = dict(
     w=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [0, 3, 1.6], 'head': [2, 6, 2.2]}, foot={'R': (-.055, -.050, 8), 'L': (.140, .078, 31)}, arm={'R': dict(ARM), 'L': dict(ARM, fore=[.02, -1, .36], hand=[-.06, -1, .34])}),
     m=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [0, 4, -1.4], 'head': [2, 8, -2.0]}, foot={'L': (.072, -.052, 9), 'R': (-.172, .080, 31)}, arm={'L': dict(ARM), 'R': dict(ARM, fore=[.10, -1, .19], hand=[.03, -1, .24])}))
