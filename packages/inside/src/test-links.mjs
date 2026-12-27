@@ -20,7 +20,7 @@ const pg = await app.page('inside', { w: 200, h: 200, scale: 1, bare: true, lens
       soft: async s => { const t = performance.now(); while (performance.now() - t < s * 1000) { window.__k.draw(null, .011); await new Promise(r => setTimeout(r, 0)); } return LINKS.log.length; }, told: () => ({ F, late, missed: LINKS.missed.splice(0), log: LINKS.log.slice(made0), at: HAND.lw, end: HAND.end, where: WINGS.at }) };
   });
   if (!V.cold) { const r = await pg.p.evaluate(() => window.__m.all()); console.log(`behind the card: ${r.took[0]} programs in ${r.took[1]} ms and ${r.turns} turns on this machine${r.said ? ', and it said: ' + r.said : ''}`); ok(r.took[0] > 90, 'the card makes them all'); }
-  await pg.p.evaluate(() => window.__m.soft(.3));
+  await pg.p.evaluate(s => window.__m.soft(s), V.cold ? .3 : 2);   // (one looks round a moment first: what the figures themselves have made late, the brain in the skull, goes to the card then)
 for (const q of V.to.split(',')) { const [e, l] = q.split('@');
   if (V.look) console.log(`   ${await pg.p.evaluate(s => window.__m.soft(s), V.look)} made softly in ${V.look} s`);
   await pg.p.evaluate(([e, l, net]) => window.__m.go(e, l === undefined ? null : +l, net), [e, l, V.net]); const t0 = Date.now(); while (!await pg.p.evaluate(() => window.__m.run(3000)) && Date.now() - t0 < 200000);
