@@ -8,7 +8,8 @@ SETS.br_syn.bits = function* (K) {
   FX.of(set).gain(1.15, 1.45, .8);
   // a place told along the gap and across it (up into the swelling): x, y, and how the gap leans there
   const on = (s, h) => { const q = clamp((s - mid[0]) / (mid[4 * (nm - 1)] - mid[0]), 0, 1) * (nm - 1), i = Math.min(nm - 2, Math.floor(q)), u = q - i, g = k => mid[4 * i + k] * (1 - u) + mid[4 * i + 4 + k] * u, a = g(3); return [g(1) + Math.sin(a) * h, g(2) + Math.cos(a) * h, a]; };
-  const UP = 36.1, b0 = on(0, UP), lean = b0[2], box = new THREE.Group(); box.position.set(b0[0], b0[1], 0); box.rotation.z = -lean; L.g.add(box); const inBox = (x, y, z) => { const c = Math.cos(lean), s = Math.sin(lean), u = x - b0[0], v = y - b0[1]; return [u * c - v * s, u * s + v * c, z]; };
+  const UP = 36.1, b0 = on(0, UP), lean = b0[2], box = new THREE.Group(); box.position.set(b0[0], b0[1], 0); box.rotation.z = -lean; L.g.add(box); SETS.br_syn.bag = [b0[0] / 1e3, b0[1] / 1e3];   // (its middle, um from the thorn: the picture behind keeps out of it, br_block.js)
+  const inBox = (x, y, z) => { const c = Math.cos(lean), s = Math.sin(lean), u = x - b0[0], v = y - b0[1]; return [u * c - v * s, u * s + v * c, z]; };
   const uFire = { value: new THREE.Vector4() }, uGo = { value: new THREE.Vector4() }, uBr = { value: new THREE.Matrix3() }, uSet = { value: 0 }, sq = c => Math.round(255 * Math.sqrt(clamp(c, 0, 1))), vary = (c, k) => { const v = 1 + (r() - .5) * k; return c.map(e => clamp(e * v, 0, 255)); }, add = (m, name, to = L.g) => { m.frustumCulled = false; m.name = name; m.renderOrder = { heads: -6, messenger: -5, ampa: -4, nmda: -4, 'the crowd': -3, 'the bag': -2, 'the skins': -1 }[name] || 0; for (const c of m.children) c.renderOrder = m.renderOrder; to.add(m); return m; };   // (from the front to the back)
   const haze = z => 1 - .82 * smooth(-7, -46, z);   // (the crowd goes on into the dark of its own side, as in the pictures)
 
