@@ -8902,6 +8902,13 @@ links asked for at once: one halt of 1.4 to 1.5 s. The cost follows the length o
 
 So spreading them out does not help: fewer programs, shorter vertex texts, or a moment at which nobody looks.
 
+**All 174 programs of the story, one by one** (27 December, 01:27 UTC, `b2647751`, job `20261227-012709-xbtf`): 9.1 s together, once. The nose 47 programs and 2.7 s, the heart 39 and 2.0 s, the liver 30 and 1.6 s, the globe 29 and 1.5 s, the brain 19 and 0.8 s, Vienna 10 and 0.5 s;
+the longest 197 ms (the numbers are smaller than in the table above: there eight or twelve new texts came close behind each other). **A second link of the same text takes 2 to 4 ms**: the browser keeps them, by the translated text, so a changed remark is not a new
+program. A program linked in a Worker's own context halts the page just as long (121 to 354 ms), and is then in the store too. So the price is paid once per headset, not once per visit: the story will do it behind the loading card on the first visit.
+
+**First rides on `ec2b14a8`, all lists current** (00:27 UTC, job `20261227-002631-se3c`, twenty seconds each): all four leave the hall and ride. Heart 119 of 1,627 missed, liver 73 of 1,722, nose 79 of 1,718, all while standing in the hall (134 to 310 ms); on the way at most 21 ms.
+The brain 146 of 1,668, two halts of them on the way: 250 ms at -1.19 and 213 ms at -1.51, programs that stand on no list.
+
 **First rides on `fe601c9a` and `8ae89f80`** (26 December, 23:43 UTC, job `20261226-234325-lrly`; 27 December, 00:17 UTC, job `20261227-001601-abu2`; eleven seconds each):
 
 | first ride to | `fe601c9a` missed | longest (all standing in the hall) | `8ae89f80` missed | longest |
@@ -8913,6 +8920,24 @@ So spreading them out does not help: fewer programs, shorter vertex texts, or a 
 
 The second row of numbers is flattered: another script had opened the story just before, so the browser's store knew its programs. The lists of programs to make ahead (`data/links_<wing>.bin`) stood behind their wings for the globe, the heart, the liver
 and the nose after the joins (`programs.mjs --check`); they are made again after every join from now on.
+
+**The heart's way made anew, and the organs made whole** (27 December, 01:47 to 01:54 UTC, `a025bb36` and `302078c8`, 90 Hz, closed panel of the new kind; jobs `20261227-014656-qzvz`, `-015156-hjpn`; triangles of both eyes together):
+
+| place | ms a frame | missed | triangles | place | ms a frame | missed | triangles |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| heart -0.75, first | 11.9 | 11 of 128 | 260,000 | hall, opened | 11.4 | 2 of 89 | 418,000 |
+| heart -1.3 | 12.8 | 0 of 118 | 583,000 | hall, glass | 11.7 | 4 of 86 | 422,000 |
+| heart -1.7 to -2.9 | 11.1 to 11.3 | 0 to 2 | 282,000 to 323,000 | her liver -0.55 | 11.5 | 4 of 89 | 451,000 |
+| heart -3.6 | 12.5 | 0 of 128 | 451,000 | her stomach -0.6 | 11.5 | 4 of 89 | 825,000 |
+| heart -4.1, -4.6, -5.6 | 11.1 | 0 | 158,000 to 425,000 | her womb -0.6 | 11.8 | 6 of 93 | 795,000 |
+| heart -6.1 | 11.1 | 0 of 143 | 572,000 | his lungs -0.4 | 11.7 | 3 of 86 | 835,000 |
+| heart -6.6, -7.86 | 11.4 | 3 of 132 each | 537,000, 212,000 | her liver -1.2 | 12.2 | 0 of 83 | 563,000 |
+
+First arrivals still halt once: the heart 144 ms, the liver in glass 136, the womb and the stomach at -0.9 73, the liver 54. The heart has 17 graphics programs in place of 39. The lifted organs are over the budget (up to 420,000 triangles an eye);
+the womb is too small to be found, and his lungs do not stand out from the heart. One motor, the heart's last stop, hides half behind the panel.
+
+**Builders photograph their own versions now** (from 02:05 UTC): one tool sends a builder's worktree to the q3x, takes twelve places in about three minutes and gives frame times, triangles, what did not load and the page's errors; one at a time.
+Its first run found an unfinished nose that threw an error in every frame and stood still for 1.5 s.
 
 **In AR for the first time** (26 December, 23:54 UTC, `d3230142`, 90 Hz, eleven places; job `20261226-235229-w40b`): 0 to 3 missed of about 98, but 6 of 89 in glass (66 ms) and 11 of 89 at her heart (133 ms, its first drawing). The figures stand well
 in a real room. Two faults: seen from the park (2.0) the hall is an open pit without a roof, and at the synapse (-6.4) there are cracks between the cells through which the room would show (in VR they are dark red).

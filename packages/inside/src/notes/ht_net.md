@@ -1,6 +1,6 @@
 # The net of the heart's cells (`models/ht_net.py`, `sets/ht_net.js`)
 
-Widths lw -2.6 to -5.2. It stands in the place of packages/muscle's own net (its `cel`, `deep` and strands): that one had cells of one width and one zigzag, and from afar it read as noodles. The giver's set still draws it, with its own shader; six words of that shader are changed (`sets/ht_wall.js`: how far the net reaches, how much its cells differ in tone, the discs as stepped dark seams).
+Widths lw -2.6 to -5.2. It stands in the place of packages/muscle's own net (its `cel`, `deep` and strands): that one had cells of one width and one zigzag, and from afar it read as noodles. The giver's set still draws it, with its own shader; six words of that shader are changed (`sets/ht_wall.js`: how far the net reaches, how much its cells differ in tone), and its skins are ours (`sets/ht_skin.js`: the discs as filled dark seams in steps, the stripes, a nucleus inside each cell, a thin-walled vessel with red cells in single file).
 
 What it shows, after scanning electron micrographs of the heart's working muscle:
 
