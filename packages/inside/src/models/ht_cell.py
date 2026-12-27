@@ -14,7 +14,7 @@ QUICK = '--quick' in sys.argv; ARM = '--arm' in sys.argv; NAME = 'mu_cell' if AR
 MLINE = -20.; FALL = np.array([MLINE - .28, -2.9, 5.6], F)      # where the fall ends (sets/flesh.js, HT.fall): the top of a rod
 WIN = pick((-20.5, -2.25, 27.0, 7.9, .11), (-21.0, -2.6, 27.0, 11.0, .05))       # the window in the skin: middle x, y, half axes, how it slants (HT.open)
 NUC = np.array(pick([2.2, .1, 3.6], [-6.5, .6, 5.55]), F); NR = np.array(pick([6.4, 2.7, 2.9], [6.2, 2.1, 1.05]), F)
-GAP = pick(.13, .075); SAR = pick(2.0, 2.6); DISC = pick(-40., -4000.); THIN = pick(1.0, 1.25); REST = pick(2200., 2600.)     # (THIN: a thin thread, um; REST: a sarcomere at rest, nm)
+GAP = pick(.09, .075); SAR = pick(2.0, 2.6); DISC = pick(-40., -4000.); THIN = pick(1.0, 1.25); REST = pick(2200., 2600.)     # (THIN: a thin thread, um; REST: a sarcomere at rest, nm)
 ZPH = pick(1., MLINE + 1.3)     # (where an even Z line stands)
 R = rng(11); N1, N2, N3 = Noise(3), Noise(14), Noise(25)
 yc = lambda x: WIN[4] * (x - pick(0, FALL[0]))                  # the cell's middle line, as the giver's own cell lies
@@ -131,6 +131,7 @@ for i in range(NC):
 _pt = np.concatenate(_pt); _of = np.concatenate(_of); _tree = cKDTree(_pt)
 def near(i):
     q = _pt[_of == i]; j = np.unique(_of[np.unique(np.concatenate(_tree.query_ball_point(q, (RAD[i] + .75) * 1.65 + .3)).astype(int))]); return j[j != i].astype(np.int64)
+CAP = pick(1.48, 1.34); SOFT = pick(.12, .20)     # (how far beyond its own size one may swell into room nobody takes, and how round a power plant's edges are: they lie packed, with hardly a gap)
 @numba.njit(cache=True, fastmath=True)
 def crowd(X, i, js, L, RAD, KIND, SPAN, x0, dx, gap, MOD):
     """How deep each place lies in component i: to the wall between it and whoever is next to it."""
@@ -139,9 +140,9 @@ def crowd(X, i, js, L, RAD, KIND, SPAN, x0, dx, gap, MOD):
         cy = L[k, h, 0] * (1 - t) + L[k, h + 1, 0] * t; cz = L[k, h, 1] * (1 - t) + L[k, h + 1, 1] * t; rho = np.sqrt((y - cy) ** 2 + (z - cz) ** 2) / RAD[k]
         if KIND[k] == 0: return rho
         rho = rho / (1 + MOD[k, 0] * np.sin(MOD[k, 1] * x + MOD[k, 2])); a, b = SPAN[k, 0], SPAN[k, 1]; e = max(abs(x - .5 * (a + b)) - max(.5 * (b - a) - .42 * RAD[k], 0.), 0.) / RAD[k] * 2.1; return (rho ** MOD[k, 3] + e ** MOD[k, 3]) ** (1 / MOD[k, 3]) if MOD[k, 3] > 2 else np.sqrt(rho * rho + e * e)
-    s = .06 if KIND[i] == 0 else .20
+    s = .06 if KIND[i] == 0 else SOFT
     for q in range(n):
-        x, y, z = X[q, 0], X[q, 1], X[q, 2]; u = min(max((x - x0) / dx, 0.), m - 1.001); h = int(u); t = u - h; d = dist(i, t, h, y, z, x); w = (1.34 - d) * RAD[i]
+        x, y, z = X[q, 0], X[q, 1], X[q, 2]; u = min(max((x - x0) / dx, 0.), m - 1.001); h = int(u); t = u - h; d = dist(i, t, h, y, z, x); w = (CAP - d) * RAD[i]
         for j in js:
             if KIND[j] == 1 and (x < SPAN[j, 0] - .9 or x > SPAN[j, 1] + .9): continue
             v = (dist(j, t, h, y, z, x) - d) * RAD[i] * RAD[j] / (RAD[i] + RAD[j]) - gap * (.5 if KIND[i] + KIND[j] == 0 else .30); e = min(max(.5 + .5 * (v - w) / s, 0.), 1.); w = v * (1 - e) + w * e - s * e * (1 - e)
