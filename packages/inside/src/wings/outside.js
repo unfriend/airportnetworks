@@ -24,7 +24,7 @@ const OUTSIDE = (() => {
     relief: [6.72, 6.36],          // the mountains, twenty times too high, sink to dive3's
     like: [6.70, 6.34],            // the living Earth's light and clouds become the other's
     life: [6.40, 6.33],            // ships, planes, routes go
-    swap: [6.30, 6.21], swapc: [6.23, 6.15],   // one Earth gives way to the other: its ground, its clouds and air
+    swap: [6.30, 6.21], swapc: [6.26, 6.11],   // one Earth gives way to the other: its ground, its clouds and air
     roof: 3.4, lid: [1.5, 1.1],    // the house is there; its roof light slides open
     park: .68,                     // the eye is in: the park goes
     stop: .32, stopXR: .30,        // the figures (lw .02; in a headset 0)

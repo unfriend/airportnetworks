@@ -18,7 +18,7 @@ function viennaMood(rows) {
     rows = rows.slice(); for (const Z of [5.1, 4.85, 4.2]) { const i = rows.findIndex(m => m.Z < Z); rows.splice(i, 0, mid(rows[i - 1], rows[i], Z)); } }
   const behind = (Z, j) => { if (Z >= S[0][0]) return S[0][j]; let i = 0; while (i < S.length - 2 && Z < S[i + 1][0]) i++; const a = S[i], b = S[i + 1]; return '#' + new THREE.Color(a[j]).lerp(new THREE.Color(b[j]), Math.min(1, (a[0] - Z) / (a[0] - b[0]))).getHexString(); };
   return rows.map(m => {
-    if (m.Z < .4) return m; const r = Object.assign({}, m, { key: m.key.slice() }); r.key[2] = OUTSIDE.SUN[0]; r.key[3] = OUTSIDE.SUN[1]; { r.med = behind(m.Z, 1); r.top = behind(m.Z, 2); if (m.Z < 4) r.key[0] = '#ffcc94'; }
+    if (m.Z < .4) return m; const r = Object.assign({}, m, { key: m.key.slice() }); r.key[2] = OUTSIDE.SUN[0]; r.key[3] = OUTSIDE.SUN[1]; { r.med = behind(m.Z, 1); r.top = behind(m.Z, 2); if (m.Z < 4) r.key[0] = '#ffcc94'; if (m.Z === 2.6) r.exp = .68; }   // (over the park the giver's film is darkest, between two brighter places: here one goes up and down through it)
     if (m.Z >= 4) { let i = 0; while (i < T.length - 2 && m.Z < T[i + 1][0]) i++; const a = T[i], b = T[i + 1], k = Math.max(0, Math.min(1, (a[0] - m.Z) / (a[0] - b[0]))), mix = (p, q) => new THREE.Color(p).lerp(new THREE.Color(q), k).getHexString(); r.key[0] = '#' + mix(a[1], b[1]); r.fill = ['#' + mix(a[2], b[2]), m.fill[1]]; r.bounce = ['#' + mix(a[3], b[3]), m.bounce[1]]; }
     return r;
   });

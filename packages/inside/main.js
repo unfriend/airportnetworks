@@ -19,7 +19,7 @@ const OUTSIDE=(()=>{
  relief:[6.72,6.36],
  like:[6.70,6.34],
  life:[6.40,6.33],
- swap:[6.30,6.21],swapc:[6.23,6.15],
+ swap:[6.30,6.21],swapc:[6.26,6.11],
  roof:3.4,lid:[1.5,1.1],
  park:.68,
  stop:.32,stopXR:.30,
@@ -640,7 +640,7 @@ TAGS.make=function(K,set){
  if(lw>5)a*=s((up-.05)/.2);const d=Math.max(.3,ez)/3.6;say.dot(2*MOST,_h,.0085*d,WHITE,a);say.dot(2*MOST+1,_h,.030*d,WHITE,.8*a,.0017*d);return a;
  }
  const listOf=k=>{const[o,s]=k.split('.'),T1=WAYS[o]&&WAYS[o].tags;return(T1&&T1[s||o])||[];};
- const words=()=>say.say(L.map((q,i)=>[T('tag.'+q[2]),[0,0,0],0,SIDE[i],1]));
+ const words=()=>say.say(L.length?L.map((q,i)=>[T('tag.'+q[2]),[0,0,0],0,SIDE[i],1]):[['',[0,0,0],0,1,0]]);
  return(S,dt)=>{
  const want=(S.tags_on||0)>.01?TAGS.want:key,h=Math.min(.1,dt||.016);on=Math.max(0,Math.min(1,on+(want===key&&(S.tags_on||0)>.5?h/.5:-h/.3)));
  if(on<=0&&want!==key){key=want;size=TAGS.lw;L=listOf(key).slice(0,MOST);L.forEach((q,i)=>{SIDE[i]=WANT[i]=q[3];SEEN[i]=0;});looked=0;words();}

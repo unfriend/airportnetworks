@@ -14,7 +14,8 @@ import { trees, shrubs, outside, SOLO, WHEEL, WIDE } from '../../../dive3/src/mo
 import { tree, plan, LEVELS } from '../../../dive3/src/models/park-tree.mjs';
 import { wheel } from '../../../dive3/src/models/park-wheel.mjs';
 import { houses } from '../../../dive3/src/models/park-fair.mjs';
-import { FILL, inFill } from './town-plan.mjs';
+import { FILL, inFill, area } from './town-plan.mjs';
+import { Bag, rows, middle } from '../../../dive3/src/models/city-kit.mjs';
 
 export const WIDTH = 212, E0 = -78, N1 = 134, N = 2048;   // (metres east of the spot at its left, north at its top; the shader has them too: src/wings/bundle.mjs)
 const HALF = 136;
@@ -102,7 +103,7 @@ export const WEST = { e: -640, n: 380, w: 800 };
 function sunOver([ce, cn], half, k, long = 1) {   // (long: how much of a shadow's length)
   const S = new Shade(half, k), P = {}; for (const q in KINDS) P[q] = tree(plan(...KINDS[q]), LEVELS.t2 || LEVELS.t1); S.sx *= long; S.sz *= long;
   for (const t of trees()) { const e = t.e - ce, n = t.n - cn, h = 24 * t.s; if (e + 2.6 * h < -half || e > half + 9 || Math.abs(n) > half + 9 || !AS[t.kind] || inFill(t.e, t.n, 5)) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, e, n, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(e, n, .40 * t.wide, .56); }
-  S.cast(houses().mesh, { e: -ce, n: -cn, s: 1 }); for (const [k1, , , Q] of FILL) { const h = k1 === 'M' ? 12 : 17, pos = [], idx = [], c = Q.length; for (const y of [h, 0]) for (const [e, n] of Q) pos.push(e, y, -n); for (let i = 0; i < c; i++) { const j = (i + 1) % c; if (i > 1) idx.push(0, i - 1, i); idx.push(i, j, c + j, i, c + j, c + i); } S.cast(mesh(pos, idx), { e: -ce, n: -cn, s: 1 }); }
+  S.cast(houses().mesh, { e: -ce, n: -cn, s: 1 }); FILL.forEach(([k1, red, light, Q], q1) => { if (k1 === 'M') { const B = new Bag(); rows(B, { k: k1, red, light, green: 3, P: area(Q) < 0 ? Q.slice().reverse() : Q, seed: 9011 + 7 * q1, at: middle(Q), old: false, ring: false }, { H: [11, 15], gap: 30, most: 4, l: [40, 70], w: 12 }); S.cast(mesh(B.p, B.i), { e: -ce, n: -cn, s: 1 }); return; } /* (rows: each house its own shade, as town.mjs builds them) */ const h = 17, pos = [], idx = [], c = Q.length; for (const y of [h, 0]) for (const [e, n] of Q) pos.push(e, y, -n); for (let i = 0; i < c; i++) { const j = (i + 1) % c; if (i > 1) idx.push(0, i - 1, i); idx.push(i, j, c + j, i, c + j, c + i); } S.cast(mesh(pos, idx), { e: -ce, n: -cn, s: 1 }); });
   S.soft(1); return S;
 }
 export default {
