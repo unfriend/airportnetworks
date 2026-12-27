@@ -15,7 +15,8 @@ WAYS.liver = {
     lobule: [['lv_cut', cut(206, 25, -67), 'vein', 1, -.12], ['lv_cut', cut(354, 672, -508), 'corner', 1]],
     cell: [['cell', [-.2915, .1127, -.0013], 'nucleus', -1], ['cell', [-.0804, .0276, .4514], 'power', 1]],
     nucleus: [['nucleus', [.01315, -.06652, .0324], 'chr4', 1], ['nucleus', [.0553, .0314, -.0838], 'skin', -1]],
-    spools: [['chromatin', [.0061, .0192, -.1757], 'enzyme', 1]],
+    spools: [['mol_fibre', (s, v) => s.spot('spool', v), 'spool', 1, .2], ['mol_gene', (s, v) => s.spot('enzyme', v), 'enzyme', 1, -.16]],
+    helix: [['mol_gene', (s, v) => s.spot('dna', v), 'dna', 1, .24], ['mol_gene', (s, v) => s.spot('rna', v), 'rna', 1, -.12], ['mol_gene', (s, v) => s.spot('enzyme', v), 'enzyme', -1, -.2]],
   },
   stops: { lobule: -3.05, cell: -4.95, nucleus: -6.1, spools: -7.5, helix: -8.7 },
 };

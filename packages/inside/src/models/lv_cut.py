@@ -1,7 +1,7 @@
 """The liver cut open: one unbroken cut from the skin down to one cell, as nested plates (data/lv_cut.bin; sets/lv_cut.js draws them; notes/lv_cut.md says what the numbers follow).
 Everything is grown here, nothing is a person's tissue. Frame: micrometres, 0 the cell the way goes to, 6 mm under the skin; y out of the organ, z towards who looks, x to the right.
   python lv_cut.py cut <k ..>      each plate's bare cut (where the skin of what is there lies), kept in $LV_WORK
-  python lv_cut.py grow            the channels on it, first on the plate that shows them best, then out and in
+  python lv_cut.py cells           the cells on it, and which of their sides lie on the blood;   ways: the rows of red cells near our own
   python lv_cut.py paint <k ..>    colour, height, light;   sheet <k ..>: one picture of them;   pack: data/lv_cut.bin"""
 import os, sys, tempfile, io, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
@@ -31,8 +31,8 @@ def seed(i, j):
     u = i * L_ + j * L_ * .5; v = j * L_ * .8660254; jj = 0. if (i == 0 and j == 0) else .17 * L_; u += jj * (2 * hs(i, j, 1) - 1); v += jj * (2 * hs(i, j, 2) - 1); c = np.cos(PHI); s = np.sin(PHI); return S0[0] + c * u - s * v, S0[1] + s * u + c * v
 @jit
 def flat(x, y, z):
-    """a place's own place in the plane across the lobules: they lean, each region another way"""
-    r = np.sqrt(x * x + y * y + z * z); w = ss(500., 3500., r); tx = .10 + w * .55 * np.sin(x / 3300. + 1.7 * np.sin(z / 4100. + .4) + .6); tz = -.05 + w * .55 * np.sin(z / 2900. + 1.6 * np.sin(x / 3700. + 2.) - y / 5200.); q = 26. * np.sin(y / 210. + x / 900.); return x + tx * y + q * .8, z + tz * y + 22. * np.sin(y / 260. + 1.7) - 22. * np.sin(1.7)
+    """a place's own place in the plane across the lobules: they lean, each region another way, and out from our cell they turn with the cut, so that its steep sides too show houses and not columns cut along"""
+    r = np.sqrt(x * x + y * y + z * z); w = ss(500., 3500., r); tx = .10 + w * .30 * np.sin(x / 3300. + 1.7 * np.sin(z / 4100. + .4) + .6); tz = -.05 + w * .30 * np.sin(z / 2900. + 1.6 * np.sin(x / 3700. + 2.) - y / 5200.); q = 26. * np.sin(y / 210. + x / 900.); b = w * 210.; o = np.sqrt(x * x + z * z); o = 1 + ss(400., 2500., r) * ((r / max(o, .3 * r + 1.)) ** .6 - 1); return x * o + tx * y + q * .8 + b * np.sin(y / 390. + x / 1500. + 1.3 * np.sin(z / 1700.)), z * o + tz * y + b * .8 * np.sin(y / 450. + z / 1300. + 2.) + 22. * np.sin(y / 260. + 1.7) - 22. * np.sin(1.7)
 @jit
 def near(u, v):
     """the nearest middle vein (its two numbers, its place, how far) and how far the second is"""
@@ -131,10 +131,10 @@ if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'cut':
     for k in map(int, sys.argv[2:] or range(LAST)):
         P, K, G = bare(k); B = basis(k); key = norm(np.array([-.5, .75, .55])); sh = np.clip(G @ key, 0, 1) * .8 + .2; c = np.array([[.8, .45, .36], [.3, .05, .05], [.25, .1, .3], [.6, .1, .1], [.7, .6, .2], [.35, .05, .08], [.4, .15, .35], [.7, .1, .1], [.7, .6, .2]])[K] * sh[..., None]; Image.fromarray((np.sqrt(np.clip(c, 0, 1)) * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(f'{WORK}/bare{k}.png')
 
-# --------------------------------------------------------------- the channels between the plates of cells --
-LAM = 34.; OWN = (-2.88, 0.); OWNX, OWNZ = 12.37, 13.69   # (from one channel to the next: a plate one cell thick, some 24 um, and the blood beside it, some 10. OWN: our own cell's middle, x and z, and how far it goes either way:
+# ------------------------------------------------------- the cells, and the blood's channels between them --
+OWN = (-2.88, 0.); OWNX, OWNZ = 12.37, 13.69   # (our own cell's middle, x and z, and how far it goes either way:
 # that of the cell which opens there, packages/dive3; its row lies from left to right, a channel before it and one behind it)
-def ours(P): return smoothstep(56., 32., np.hypot(P[..., 0] - OWN[0], P[..., 2] - OWN[1]))
+def ours(P): return smoothstep(46., 26., np.hypot(P[..., 0] - OWN[0], P[..., 2] - OWN[1]))
 @par
 def where_(P, O):
     """of each place on the cut: 0 1 how far to its middle vein and to the second; 2 3 4 the way to it; 5 a number of the lobule; 6 7 8 how far the nearest tract is, its size, its turn; 9 10 the place in that one;
@@ -159,36 +159,6 @@ def tap(f, x, y):
 def place(P, k):
     """where places lie on plate k: across and down, 0 to 1"""
     B = basis(k); return P @ B[0] / WIDE[k] + .5, .5 - P @ B[1] / WIDE[k]
-def grown(k, n, times, inner=None, seed_=3):
-    P, K, G = (bare(k, n) if n != N0 else [got(k)[q] for q in 'PKG']); O = around(P); own = ours(P); D = O[..., 2:5].astype(np.float32); D = norm(D); D = norm(D * (1 - own)[..., None] + own[..., None] * np.array([1., 0, 0])); N = G.astype(np.float32); no = Noise(5); w = (.75 * no(P / 230.) + .62 * no(P / 84. + 9)) * (1 - own); S = norm(np.cross(N, D - (D * N).sum(-1, keepdims=True) * N)); D = D * np.cos(w)[..., None] + S * np.sin(w)[..., None]
-    R, l, T = ways_on(P, N, D); S, _, _ = ways_on(P, N, np.cross(N, T)); a = smoothstep(.35, .75, l).astype(np.float32); f = ndimage.gaussian_filter(rng(seed_ + k).normal(size=(n, n)), max(.8, LAM * n / WIDE[k] / 5)).astype(np.float32); f /= f.std(); g = np.zeros_like(f); f0 = np.cos(2 * np.pi * (P[..., 2] - OWN[1]) / 37.4).astype(np.float32); own = own.astype(np.float32); lam = (LAM * (1 + .10 * no(P / 260. + 4))).astype(np.float32); hold = None
-    if inner is not None: u, v = place(P, inner[0]); m = inner[1].shape[0]; hold = smoothstep(.49, .455, np.maximum(np.abs(u - .5), np.abs(v - .5))).astype(np.float32); near_ = ndimage.map_coordinates(inner[1], [v * m - .5, u * m - .5], order=1, mode='nearest')
-    for i in range(times):
-        if hold is not None: f = f * (1 - hold) + near_ * hold
-        once(f, g, R, S, a, lam, 1.1 if i < times - 6 else 1.6); f, g = g, f; f = f * (1 - own) + f0 * own
-    if hold is not None: f = f * (1 - hold) + near_ * hold
-    say('grown', k, n, 'rms', round(float(f.std()), 3)); return f, P, K, G
-@par
-def once(f, g, R, S, a, lam, gain):
-    n = f.shape[0]
-    for y in nb.prange(n):
-        for x in range(n):
-            ru = R[y, x, 0]; rv = R[y, x, 1]; su = S[y, x, 0]; sv = S[y, x, 1]; e = a[y, x]; L = lam[y, x]; t = 0.; w = 0.
-            for i in range(-4, 5):
-                c = np.exp(-i * i / 7.); q = i * L * .19 * e; t += c * tap(f, x + ru * q, y + rv * q); w += c
-            t /= w; h = L * .5; b = .5 * (tap(f, x + su * h, y + sv * h) + tap(f, x - su * h, y - sv * h)); m = .5 * (tap(f, x + su * 2 * h, y + sv * 2 * h) + tap(f, x - su * 2 * h, y - sv * 2 * h)); q = t - b + .45 * (m - t)
-            c = .5 * (tap(f, x + ru * h, y + rv * h) + tap(f, x - ru * h, y - rv * h)); q = q * e + (1 - e) * (t - .5 * (b + c)) * 1.2; g[y, x] = np.tanh(gain * q)
-def grow():
-    f4, *_ = grown(4, N0, 46); np.savez(f'{WORK}/f4.npz', f=f4); f3, *_ = grown(3, N0, 40, (4, f4)); np.savez(f'{WORK}/f3.npz', f=f3)
-    f2, P, K, G = grown(2, 2 * N0, 34, (3, f3)); np.savez(f'{WORK}/f2.npz', f=f2); np.savez(f'{WORK}/fine2.npz', P=P.astype(np.float32)); bare(2)
-def channels(k, P):
-    """the pattern on plate k: its own, or the next coarser plate's, drawn finer"""
-    if k in (3, 4): return got(k, 'f')['f']
-    if k == 2: return got(2, 'f')['f']
-    if k > 4: f = got(4, 'f')['f']; u, v = place(P, 4); m = f.shape[0]; return ndimage.map_coordinates(f, [v * m - .5, u * m - .5], order=3, mode='nearest')
-    return None
-
-# ------------------------------------------------------------------------------------ the cells --
 @jit
 def thin(P, order, r):
     """places at least r apart, taken in this order"""
@@ -204,15 +174,44 @@ def thin(P, order, r):
                         j = nxt[j]
         if ok: h = a * 4000037 + b * 2003 + c; nxt[i] = cell[h] if h in cell else -1; cell[h] = i; take_[i] = True
     return take_
-def side(f, P, no):
-    """how far a place lies from the blood, um: above nought in a plate, below it in a channel"""
-    own = ours(P); d = LAM / (2 * np.pi) * np.arccos(np.clip(-f, -1, 1)); s = d - (4.5 + 1.2 * no(P / 60. + 3)); l = np.abs(no(P / 62. + 21)) * 40 - 3.4; l = np.where(no(P / 150. + 40) > -.12, l, 9.) + own * 40; s = smin(s, np.maximum(l, s - 9.), 4.); w = smoothstep(.55, .95, own); return s * (1 - w) + w * (OWNZ - np.abs((P[..., 2] - OWN[1] + 18.7) % 37.4 - 18.7))
 def cells():
-    """the cells' middles, the same for every plate: sown on plate 4's plates, then on plate 3's outside it"""
-    no = Noise(5); A = [np.array([[OWN[0], 0., OWN[1]], [OWN[0] + 25.4, 0., .8], [OWN[0] - 25.0, 0., -1.1], [OWN[0] + 3., 0., 37.], [OWN[0] - 21., 0., 36.4], [OWN[0] + 27., 0., 38.], [OWN[0] + 1.5, 0., -37.2], [OWN[0] + 26.5, 0., -37.8], [OWN[0] - 24., 0., -36.6]])]
+    """the cells' middles, the same for every plate: scattered over plate 4 with room for one between any two, then over plate 3 outside it; with each, the way its plate runs (to the middle vein, wandering) and how wide the channels are there"""
+    no = Noise(5); A = [np.array([[OWN[0], 0., OWN[1]], [OWN[0] + 25.4, 0., .8], [OWN[0] - 25.0, 0., -1.1], [OWN[0] + 3., 0., 37.], [OWN[0] - 21., 0., 36.4], [OWN[0] + 27., 0., 38.], [OWN[0] + 1.5, 0., -37.2], [OWN[0] + 26.5, 0., -37.8], [OWN[0] - 24., 0., -36.6]])]; M = [np.tile([0., 1., 0.], (9, 1))]
     for k in (4, 3):
-        q = got(k); P = q['P'].astype(np.float64); f = got(k, 'f')['f']; s = side(f, P, no); n = P.shape[0]; r = rng(k); u, v = place(P, 4); ok = s > 3.5; ok &= ~((k == 3) & (np.maximum(abs(u - .5), abs(v - .5)) < .495)); O = around(P); ok &= (O[..., 6] > O[..., 7]) | (O[..., 7] < 40); i = np.flatnonzero(ok.ravel()); i = i[r.permutation(len(i))[:260000 if k == 4 else 420000]]; X = P.reshape(-1, 3)[i]; on = cKDTree(A[0]).query(X)[0] > 21.5; X = X[on]; order = np.argsort(-np.minimum(s.ravel()[i][on], 11.) + r.random(len(X)) * 4.); t = thin(X, order, 20.5); A.append(X[t]); say('cells', k, t.sum())
-    X = np.concatenate(A); np.savez(f'{WORK}/cells.npz', X=X.astype(np.float32))
+        q = got(k); P = q['P'].astype(np.float64); N = q['G'].astype(np.float64); r = rng(k); u, v = place(P, 4); O = around(P); ok = (O[..., 6] > O[..., 7] - 4) | (O[..., 7] < 40); ok &= (q['K'] == 0) & (O[..., 11] > 4)
+        if k == 3: ok &= np.maximum(abs(u - .5), abs(v - .5)) > .497
+        i = np.flatnonzero(ok.ravel()); i = i[r.permutation(len(i))]; X = P.reshape(-1, 3)[i]; Y = N.reshape(-1, 3)[i]; on = cKDTree(A[0]).query(X)[0] > 21.5; X = X[on]; Y = Y[on]; t = thin(X, np.arange(len(X)), 21.); C = X[t]; old = np.concatenate(A)
+        for _ in range(3):   # (each moves to the middle of its own room: no slivers)
+            w = cKDTree(np.concatenate([old, C])).query(X, workers=2)[1] - len(old); g = w >= 0; h = np.maximum(np.bincount(w[g], minlength=len(C)), 1); C = np.stack([np.bincount(w[g], X[g, q], minlength=len(C)) for q in range(3)], 1) / h[:, None]
+        w = cKDTree(X).query(C, workers=2)[1]; A.append(X[w]); M.append(Y[w]); say('cells', k, t.sum())
+    X = np.concatenate(A); N = np.concatenate(M); O = around(X[None])[0]; own = ours(X); D = norm(O[:, 2:5]); D = norm(D * (1 - own)[:, None] + own[:, None] * np.array([1., 0, 0])); D = norm(D - (D * N).sum(-1, keepdims=True) * N); w = (.85 * no(X / 170.) + .55 * no(X / 70. + 9)) * (1 - own); R = D * np.cos(w)[:, None] + np.cross(N, D) * np.sin(w)[:, None]
+    zone = O[:, 0] / (O[:, 0] + O[:, 6] + 1.); np.savez(f'{WORK}/cells.npz', X=X.astype(np.float32), R=R.astype(np.float32), Z=np.stack([1.22 - .45 * zone, .74 + .30 * no(X / 150. + 40)], 1).astype(np.float32))
+@par
+def net_(dd, ii, X, R, Z, S):
+    """how far each place lies from the blood, um: above nought in the cells, below it in a channel. A channel is a side between two cells: most of those that run along the way to the middle vein, few of those across it;
+    so a plate of cells is short, one or two cells thick, breaks off and joins the next one; where a channel ends it ends round"""
+    m = ii.shape[1]
+    for p in nb.prange(len(S)):
+        s = 14.; o = ii[p, 0]; d0 = dd[p, 0] ** 2
+        for q in range(m - 1):
+            a = ii[p, q]; pen = 0.
+            if q: pen = (dd[p, q] ** 2 - d0) / (2 * np.sqrt((X[a, 0] - X[o, 0]) ** 2 + (X[a, 1] - X[o, 1]) ** 2 + (X[a, 2] - X[o, 2]) ** 2))
+            if pen > 12: break
+            for r in range(q + 1, m):
+                b = ii[p, r]; ex = X[b, 0] - X[a, 0]; ey = X[b, 1] - X[a, 1]; ez = X[b, 2] - X[a, 2]; l = np.sqrt(ex * ex + ey * ey + ez * ez); t = (dd[p, r] ** 2 - dd[p, q] ** 2) / (2 * l)
+                if l > 44 or t > 14: continue
+                fx = R[a, 0] + R[b, 0]; fy = R[a, 1] + R[b, 1]; fz = R[a, 2] + R[b, 2]; c = abs(ex * fx + ey * fy + ez * fz) / (l * np.sqrt(fx * fx + fy * fy + fz * fz) + 1e-6); i = min(a, b); j = max(a, b); h = hs(i, j, 31)
+                if j < 9: on = abs(ez) > .8 * l; w = 5.
+                else: on = h < (Z[a, 1] + Z[b, 1]) * .5 if c < .52 else h < .11; w = (2.3 + 3.7 * hs(i, j, 37)) * .5 * (Z[a, 0] + Z[b, 0])
+                if on: v = np.sqrt(t * t + pen * pen) - w; e = max(3. - abs(s - v), 0.) / 3.; s = min(s, v) - e * e * .75
+        S[p] = s
+def net(P, no):
+    """`net_` over a plate, and the cell each place belongs to; round our own cell the channels lie as its own set has them"""
+    z = np.load(f'{WORK}/cells.npz'); X = z['X'].astype(np.float64); n = P.shape[0]; dd, ii = cKDTree(X).query(P.reshape(-1, 3), k=6, workers=2); S = np.zeros(n * n); net_(dd, ii, X, z['R'].astype(np.float64), z['Z'].astype(np.float64), S); own = ours(P); s = S.reshape(n, n) + .9 * no(P / 8. + 3) * (1 - own); w = smoothstep(.55, .95, own)
+    return s * (1 - w) + w * (OWNZ - np.abs((P[..., 2] - OWN[1] + 2.6 * no(P / 24.) * smoothstep(13, 26, np.abs(P[..., 0] - OWN[0])) + 18.7) % 37.4 - 18.7)), ii[:, 0].reshape(n, n)
+def eased_(alb, shy, um, c):
+    """what stands out from the mean of the cells about it, down to c of it: the tone stays"""
+    g = 26. / um; w = ndimage.gaussian_filter(shy, g) + 1e-4; m = np.stack([ndimage.gaussian_filter(alb[..., q] * shy, g) / w for q in range(3)], -1); return np.where((shy > .5)[..., None], m + (alb - m) * c[..., None], alb)
 # ------------------------------------------------------------------------------------ the light --
 @par
 def sky(P, N, reach, O):
@@ -269,7 +268,7 @@ def dome(D):
     t = 1 - np.clip(D / 11, 0, 1); k = 1 - np.clip(D / 4.5, 0, 1); return 1.4 * smoothstep(0, 6, D) - .5 - 2.3 * t * t - 2.5 * (1 - np.sqrt(np.clip(1 - k * k, 0, 1)))
 def tissue(k, P, N, s, shy, um, no, n2, alb, gloss):
     """the plates of cells and the blood between them, where cells can be told: height and colour"""
-    n = P.shape[0]; X = np.load(f'{WORK}/cells.npz')['X'].astype(np.float64); near_ = np.linalg.norm(X - P.reshape(-1, 3).mean(0), axis=1) < WIDE[k] * 1.5 + 80; near_[0] = True; X = X[near_]; dd, ii = cKDTree(X).query(P.reshape(-1, 3), k=2, workers=2); a, b = (dd[:, q].reshape(n, n) for q in (0, 1)); i0, i1 = (ii[:, q].reshape(n, n) for q in (0, 1)); far = np.linalg.norm(X[i0] - X[i1], axis=-1) + 1e-6; seam = (b * b - a * a) / (2 * far)
+    n = P.shape[0]; X = np.load(f'{WORK}/cells.npz')['X'].astype(np.float64); dd, ii = cKDTree(X).query(P.reshape(-1, 3), k=2, workers=2); a, b = (dd[:, q].reshape(n, n) for q in (0, 1)); i0, i1 = (ii[:, q].reshape(n, n) for q in (0, 1)); far = np.linalg.norm(X[i0] - X[i1], axis=-1) + 1e-6; seam = (b * b - a * a) / (2 * far) * 1.5   # (steeper than towards the blood: the cells of one plate stand shoulder to shoulder)
     r = rng(77); kt = r.random((len(X), 6)); kt[0] = .5; t = kt[i0]; fine = np.clip(1.15 - um / 1.1, 0, 1); s = s + .5 * no(P / 11.) * (1 - ours(P))
     R = 5.; D = np.where((s < R) & (seam < R), R - np.hypot(np.maximum(R - s, 0), np.maximum(R - seam, 0)), np.minimum(s, seam)); mine = (i0 == 0)
     ox, oz = P[..., 0] - OWN[0], P[..., 2] - OWN[1]; ro = np.hypot(ox, oz) + 1e-6; out_ = 12.5 / np.sqrt(np.sqrt((ox / ro / (.99 - .075 * oz / ro)) ** 4 + (oz / ro / 1.095) ** 4)); D = np.where(mine, out_ - ro, D); body = smoothstep(-.5 * um - .1, .5 * um + .1, D) * shy; lift = np.zeros((n, n))
@@ -298,21 +297,20 @@ def paint(k):
     q = got(k); P = q['P'].astype(np.float64); N = q['G'].astype(np.float64); K = q['K']; n = P.shape[0]; B = basis(k); um = WIDE[k] / n; O = around(P); no = Noise(5); n2 = Noise(8); d1, d2, dt, Rt = O[..., 0], O[..., 1], O[..., 6], O[..., 7]; wide, which, deep, Rv = O[..., 11], O[..., 12].astype(int), O[..., 13], O[..., 14]
     solid_ = K == 0; lip = smoothstep(150, 20, deep) * solid_   # (lip: the liver's own skin)
     zone = d1 / (d1 + dt + 1.)   # (0 round the middle vein, 1 at the corners)
-    tone = O[..., 5]; slow = no(P / 1500.) * .5 + no(P / 640. + 5) * .3; alb = mixc(C_('#61281d'), C_('#8b4b3a'), smoothstep(.10, .95, zone + .14 * slow + (.30 * (.5 - zone) + .16 * no(P / 330. + 21) if k < 2 else 0))); alb = alb * (1 + .20 * (tone - .5) + .16 * slow)[..., None]; gloss = np.full((n, n), .6); lift = np.zeros((n, n)); red = C_('#3d070a'); ch = np.zeros((n, n))
+    tone = O[..., 5]; slow = no(P / 1500.) * .5 + no(P / 640. + 5) * .3; tz = zone + .14 * slow + .07 * no(P / 120. + 60) + (.30 * (.5 - zone) + .16 * no(P / 330. + 21) if k < 2 else 0); alb = mixc(mixc(C_('#5a2118'), C_('#7d3e2d'), smoothstep(.08, .52, tz)), C_('#9c5b45'), smoothstep(.50, .96, tz)) if k > 1 else mixc(C_('#61281d'), C_('#8b4b3a'), smoothstep(.10, .95, tz)); alb = alb * (1 + .20 * (tone - .5) + .16 * slow)[..., None]; gloss = np.full((n, n), .6); lift = np.zeros((n, n)); red = C_('#3d070a'); ch = np.zeros((n, n))
     # ---- the plates and the blood between them
-    f = channels(k, P) if k >= 2 else None
-    if f is not None:
-        m = f.shape[0]; shy = solid_ * smoothstep(0, 12, dt - Rt * (.96 + .10 * no(P / 60.))) * smoothstep(0, 14, wide - np.where(which >= 3, 150., 60.)) * (1 - lip); shy = np.where(Rt <= 40, solid_ * smoothstep(0, 10, wide - 60.) * (1 - lip), shy)
-        if m != n: s = side(f, got_fine(k), no); s = s.reshape(n, m // n, n, m // n); ch = smoothstep(1.5, -1.5, s).mean((1, 3)); s = s.mean((1, 3))
-        else: s = side(f, P, no); ch = smoothstep(.5 * um + .4, -.5 * um - .4, s)
-        ch = ch * shy
-        if k < 4:   # (from far the rows are not to look drawn with a comb: their edges fray, and they sink into one another here and there, more so further off)
-            far_ = np.linalg.norm(P, axis=-1); rag = smoothstep(500, 2200, far_); s = s + rag * (3.4 * no(P / 19.) + 2.2 * n2(P / 11.)); v = smoothstep(-.45, .5, no(P / 190. + 9) + .6 * no(P / 70. + 4)); keep_ = 1 - rag * (1 - (.30 + .55 * v)) * (1. if k == 3 else .85 + .35 * smoothstep(3000, 9000, far_)); ch = smoothstep(.5 * um + .4, -.5 * um - .4, s) * shy * keep_ if m == n else ch * keep_; shy_ = shy; shy = shy * keep_
-            e = np.clip(-s / 4.8, 0, 1); lift -= shy * 8. * np.sqrt(np.clip(1 - (1 - e) ** 2, 0, 1)) * smoothstep(.0, .25, e); lift += shy * (1 - ch) * 2.6 * (1 - (1 - np.clip(s / 9., 0, 1)) ** 2); bead_ = no(P / 13.) * .5 + n2(P / 9.) * .4; alb = alb * (1 + (1 - ch) * shy * .42 * bead_ * min(1, 9 / um))[..., None]; lift += shy * (1 - ch) * 1.5 * bead_
-            alb = mixc(alb, red * (1 + .5 * no(P / 7.))[..., None], ch * .90); gloss = np.where(ch > .5, .60, .42); shy = shy_; alb = mixc(alb, red, (1 - keep_) * shy * (1 - ch) * .20)   # (what sinks away still darkens it)
+    if k >= 2:
+        shy = solid_ * smoothstep(0, 12, dt - Rt * (.96 + .10 * no(P / 60.))) * smoothstep(0, 14, wide - np.where(which >= 3, 150., 60.)) * (1 - lip); shy = np.where(Rt <= 40, solid_ * smoothstep(0, 10, wide - 60.) * (1 - lip), shy)
+        if k == 2: alb = mixc(alb, red, shy * .17); alb = alb * (1 + shy * (.13 * no(P / (2.0 * um)) + .10 * n2(P / (1.1 * um))))[..., None]; lift += shy * 1.2 * no(P / (2.4 * um)); gloss = np.where(solid_ & (shy > .5), .30, gloss)   # (a cell is two of its points: here they are but a grain)
         else:
-            lift, alb, gloss, s = tissue(k, P, N, s, shy, um, no, n2, alb, gloss)
-            if k < 6: lift, alb = coins(k, P, N, s, shy, lift, alb, um, no)
+            s, mine = net(P, no)
+            if k == 3:
+                ch = smoothstep(.5 * um + .4, -.5 * um - .4, s) * shy; e = np.clip(-s / 4.8, 0, 1); lift -= shy * 6. * np.sqrt(np.clip(1 - (1 - e) ** 2, 0, 1)) * smoothstep(.0, .25, e); lift += shy * (1 - ch) * 2.6 * (1 - (1 - np.clip(s / 9., 0, 1)) ** 2); t = rng(77).random((mine.max() + 1, 2))[mine]
+                alb = alb * (1 + (1 - ch) * shy * (.34 * (t[..., 0] - .5) + .16 * n2(P / 9.)))[..., None]; alb = mixc(alb, red * (1 + .5 * no(P / 7.))[..., None], ch * .90); gloss = np.where(ch > .5, .50, .34)
+            else:
+                lift, alb, gloss, s = tissue(k, P, N, s, shy, um, no, n2, alb, gloss)
+                if k < 6: lift, alb = coins(k, P, N, s, shy, lift, alb, um, no)
+            if k < 6: far_ = np.linalg.norm(P, axis=-1); c = 1 - .42 * smoothstep(150, 700, far_) - (.36 if k == 3 else .13) * smoothstep(680, 1500, far_); alb = eased_(alb, shy, um, c) * (1 + (1 - c) * shy * (.26 * n2(P / 10. + 5) + .12 * no(P / 23. + 8)) * (k == 3))[..., None]; lift = lift * np.where(shy > .5, c, 1)   # (from far one sees the houses' tone, and of the cells a grain)
         if (K == 1).any(): alb = mixc(alb, red, (K == 1) * .4)
     # ---- the corner tracts: a pale sleeve, in it a wide thin vein, a small thick artery, a duct or two
     ang = np.arctan2(O[..., 10], O[..., 9]); star = 1 + .16 * np.cos(3 * ang + O[..., 8]) + .07 * np.sin(5 * ang + 9 * tone) + .16 * no(P / 55.); T = smoothstep(4 + um, -4 - um, dt - Rt * star) * (Rt > 40) * solid_ * (1 - lip) * smoothstep(300, 900, deep); D = np.stack([-(O[..., 10] * np.cos(O[..., 8]) + O[..., 9] * np.sin(O[..., 8])), np.zeros((n, n)), O[..., 9] * np.cos(O[..., 8]) - O[..., 10] * np.sin(O[..., 8])], -1); D = norm(D + 1e-9)
@@ -338,8 +336,6 @@ def paint(k):
     deep_ = 1.
     if inn.any(): fall = np.exp(np.minimum(cutd(P), 0) / np.where(K == 1, 110., np.where(K < 5, 90., 1100.))); deep_ = np.where(inn, .10 + .90 * fall, 1.)[..., None]
     c = np.clip(alb * E * deep_, 0, 4); np.savez(f'{WORK}/plate{k}.npz', c=c.astype(np.float32), n=N2.astype(np.float32), h=H2.astype(np.float32), g=gloss.astype(np.float32), a=ao.astype(np.float32)); say('painted', k, 'mean', c.mean((0, 1)).round(3), 'lift', lift.min().round(1), lift.max().round(1))
-def got_fine(k): return got_bare2[k] if k in got_bare2 else got_bare2.setdefault(k, np.load(f'{WORK}/fine{k}.npz')['P'].astype(np.float64))
-got_bare2 = {}
 @par
 def cutd_(P, O):
     for y in nb.prange(P.shape[0]):
@@ -356,7 +352,7 @@ def coins(k, P, N, s, shy, lift, alb, um, no):
 def ways():
     """the red cells near our cell: each has a place in a row along its channel and moves to the next one's; there it is that one, so that the row flows for ever. Eight numbers each at both ends: place, size (nought where a row begins or ends), the way on, the way its axis lies"""
     from skimage.morphology import skeletonize
-    k = 6; q = got(k); P = q['P'].astype(np.float64); N = q['G'].astype(np.float64); no = Noise(5); s = side(channels(k, P), P, no); n = P.shape[0]; m = ndimage.gaussian_filter((s < -1.6).astype(float), 3) > .5; m[:8] = m[-8:] = 0; m[:, :8] = m[:, -8:] = 0; sk = skeletonize(m); nb_ = ndimage.convolve(sk.astype(int), np.ones((3, 3), int), mode='constant') - 1; todo = sk.copy(); rows = []
+    k = 6; q = got(k); P = q['P'].astype(np.float64); N = q['G'].astype(np.float64); no = Noise(5); s, _ = net(P, no); n = P.shape[0]; m = ndimage.gaussian_filter((s < -1.6).astype(float), 3) > .5; m[:8] = m[-8:] = 0; m[:, :8] = m[:, -8:] = 0; sk = skeletonize(m); nb_ = ndimage.convolve(sk.astype(int), np.ones((3, 3), int), mode='constant') - 1; todo = sk.copy(); rows = []
     ends = np.argwhere(sk & (nb_ == 1)).tolist() + np.argwhere(sk & (nb_ > 2)).tolist() + np.argwhere(sk).tolist()
     for y, x in ends:
         if not todo[y, x]: continue
@@ -405,7 +401,6 @@ def packed(ks=None, q=(60, 50)):
 def film_(c): c = c * .9; return np.clip((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), 0, 1) ** (1 / 2.2)
 if __name__ == '__main__' and len(sys.argv) > 1:
     a, ks = sys.argv[1], [int(q) for q in sys.argv[2:] if q.isdigit()]
-    if a == 'grow': grow(); cells()
     if a == 'cells': cells()
     if a == 'ways': ways()
     if a == 'paint': [paint(k) for k in ks or range(LAST)]; sheet(ks or range(LAST))

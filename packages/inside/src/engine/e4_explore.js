@@ -57,7 +57,9 @@ function nextNow() {
   // (at the place itself, though a little wide of it: what comes after it; from farther off, nearer to it first)
   const F0 = s => s.key !== 'austria' && s.key !== 'figurines', here = L[BODY.stop], close = here && here.lw < at - .35 && F0(here), down = L.find(s => s.lw < at - .06 && F0(s) && (s !== here || close)), up = L.filter(s => s.lw > at + .06 && s.key !== 'austria' && s.key !== 'figurines').pop(), to = s => ({ id: 'next:' + s.key, label: s === here ? T('go.closer') : goName(s), act: () => stopGo(s) }), hall = { id: 'hall', label: T('go.back.hall'), act: () => bodyGo('hall', TREE.home) };
   const back = !up ? null : up.end === 'hall' && o ? hall : { id: 'back', label: T('x.back'), act: () => stopGo(up) };
-  if (!o) return down ? { kind: 'out', main: to(down), side: back || { id: 'straight', label: T('go.straight'), act: () => bodySkip('hall', TREE.home) } } : { kind: 'hall', side: { id: 'earth', label: T('go.earth'), act: () => bodyGo('hall', TREE.TOP) } };
+  // (wherever the two stand whole before one, one chooses an organ: in the hall, a little back from it, and as figurines; there a step into the hall is one button more, and nothing lies behind one)
+  if (!o && at < CARDS[4][0]) return { kind: 'hall', main: down && to(down), side: { id: 'earth', label: T('go.earth'), act: () => bodyGo('hall', TREE.TOP) } };
+  if (!o && down) return { kind: 'out', main: to(down), side: back || { id: 'straight', label: T('go.straight'), act: () => bodySkip('hall', TREE.home) } };
   if (down) return { kind: 'way', main: to(down), side: back };
   const F = !f && !WAYS[o].building ? Object.keys(WAYS[o].forks || {}) : []; if (F.length) { const B = F.map(k => { const e = w + '.' + o + '.' + k, s = stopsOf(e).find(s => s.end === e && s.lw < at - .06); return s && { id: 'next:' + s.key, label: goName(s), act: () => bodyGo(e, s.lw) }; }).filter(Boolean); if (B.length) return { kind: 'way', main: B[0], alt: B[1], side: back }; }
   return { kind: 'end', main: hall, side: back === hall ? null : back };
@@ -69,6 +71,7 @@ function wordsNow() {
   const N = X.net && !NETSHOW.off && !go && NETCARD.words(X.sel); if (N) return { kick, ...N };      // (a network on show, or one of its nodes: sets/net_card.js)
   const k = BODY.card || 'hall', c = 'card.' + k, t = (...K) => { for (const x of K) if (hasT(x)) return T(x); return ''; };
   if (k === 'close') { const x = 'card.close.' + o; return { kick, title: bodyOf(X.who, o), text: t(x + '.text', 'card.close.text'), fact: t(x + '.fact'), is: t(x + '.is', 'card.close.is'), src: t(x + '.src', 'card.close.src') }; }
+  if (k === 'hall' && stopsOf(id)[BODY.stop].key === 'figurines') return { kick: go ? kick : T('stop.figurines'), title: T(c + '.title'), text: T('card.figurines.text'), fact: '', is: T(c + '.is'), src: T(c + '.src') };
   return { kick, title: t(c + '.title', 'stop.' + k) || (WAYS[k] ? bodyOf(X.who, k) : ''), text: t(c + '.text'), fact: t(c + '.fact'), is: t(c + '.is'), src: t(c + '.src') };
 }
 // ---- its rows, each twice: for the page (html, acts) and for the headset (draw: 1,024 wide, a pixel is a 37th of a degree there, so the words are over a degree and a button nearly three)
@@ -132,7 +135,7 @@ const PANES = {
   body: () => {
     if (SHEETS[BODY.sheet]) return SHEETS[BODY.sheet]();
     const N = nextNow(), o = endOf(HAND.end)[1], R = [wordsRow, ...(X.net && !NETSHOW.off && !goingTo() ? NETCARD.more(X.sel, netPress).map(r => (r.words ? says(() => r.words, { px: 32, lh: 44, col: LIGHT }) : buttons(() => r.items.map(b => press(b.id, b.label, b.act, { on: b.on })), { n: r.n, h: r.h || 84, px: 30 }))) : [])];
-    if (N.kind === 'hall') R.push(says(() => T('x.choose'), { px: 40, lh: 54, weight: 700, size: 16 }), buttons(() => [...goes(DEEP5).map(big), press('more', T('x.more'), sheet('more'))], { n: 3, h: 112, px: 40, under: 14 }), buttons(() => [press(N.side.id, N.side.label, N.side.act)], { h: 84, gap: 20 }));
+    if (N.kind === 'hall') R.push(says(() => T('x.choose'), { px: 40, lh: 54, weight: 700, size: 16 }), buttons(() => [...goes(DEEP5).map(big), press('more', T('x.more'), sheet('more'))], { n: 3, h: 112, px: 40, under: 14 }), buttons(() => [N.main, N.side].filter(Boolean).map(b => press(b.id, b.label, b.act)), { h: 84, gap: 20 }));
     else {
       R.push(settle); const B = [N.main, N.alt].filter(Boolean).map(b => ({ ...big(press(b.id, b.label, b.act)), big: N.kind !== 'ride', part: 2 })), S = N.side && press(N.side.id, N.side.label, N.side.act, { part: 1 });
       if (N.alt) R.push(buttons(() => B, { h: 130 }), ...(S ? [buttons(() => [S], { h: 96 })] : [])); else R.push(buttons(() => (S ? [...B, S] : B), { h: 130, gap: 22 }));
@@ -170,8 +173,8 @@ function bodyHand() {
 }
 // all that the panel shows, as one line: it is drawn anew when this changes
 const saidNow = go => [go ? go.join() : HAND.end + ' ' + HAND.rail.id + nextNow().main?.id, BODY.stop, BODY.card, X.who, X.look, X.net ? X.sel + (go ? '' : NETSHOW.off ? NETSHOW.off.why : NETCARD.net()) : '', atBodies(), netHere(), lookSeen(), WINGS.failed(endOf(HAND.end)[1])].join('|');
-// what the room and the panel are told: the outcome of what the hand does (hand: 1 let go, 2 held)
-function told(quiet) { X.at = HAND.end; X.lw = Math.round(1000 * HAND.goal) / 1000; if (X.at !== 'hall') X.who = X.at[0]; if (!quiet) paneled(); }
+// what the room and the panel are told: the outcome of what the hand does (hand: 1 let go, 2 held). While one still waits in the dark or in the hall for a place, that place is the outcome: the hall one stands in meanwhile is never told
+function told(quiet) { const n = BODY.next; X.at = n ? n[0] : HAND.end; X.lw = Math.round(1000 * (n ? n[1] : HAND.goal)) / 1000; if (X.at !== 'hall') X.who = X.at[0]; if (!quiet) paneled(); }
 // (the page's own panel cannot be seen in a headset, which draws its panel from the same PANES: written again as one takes it off)
 function paneled() { WINGS.view.turned = performance.now() + 1500; if (XR.on) { BODY.unsaid = true; updateExtraLabels(); return; } const t0 = performance.now(); BODY.unsaid = false; renderAll(); STALLS.did('the panel told', t0); }
 function bodyGo(end, lw, sound = 'whoosh') { const t0 = performance.now(); HAND.go(end, lw); STALLS.did('the way to ' + end, t0); told(); if (sound) sfxAct(sound, 'trip', null, { dur: .8 }); }
@@ -179,7 +182,7 @@ function bodyGo(end, lw, sound = 'whoosh') { const t0 = performance.now(); HAND.
 function bodySkip(end, lw) { BODY.next = [end, lw]; }
 function bodyJump(end, lw) { const t0 = performance.now(); HAND.jump(end, lw); BODY.unmet = true; STALLS.did('there at once, ' + end, t0); for (const k in BODY.kind) BODY.kind[k] = 0; const [w, o] = endOf(end); if (o) BODY.kind[w + (WAYS[o].opens || 'open')] = 1; told(); }
 // (for a picture, look.mjs: stood at a place, everything as it is there; twist: the base turned by so many degrees and the view with it)
-function bodyStand(end, lw, twist) { bodyHand(); HAND.twist = twist || 0; bodyJump(end, lw); BODY.dark = 0; BODY.next = null; }
+function bodyStand(end, lw, twist) { bodyHand(); HAND.twist = twist || 0; BODY.next = null; bodyJump(end, lw); BODY.dark = 0; }
 // an organ pressed: there, so that it fills the picture; pressed again on the way: there at once; pressed when there: all the way down
 function goPress(o, w = X.who) {
   const end = w + '.' + o, lw = restOf(o), here = endOf(HAND.end)[0] === w && endOf(HAND.end)[1] === o;
@@ -213,7 +216,7 @@ function pageSeat(dt) {
     Q.at = n; Q.w = w; Q.h = h; const el = id => { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); return r && r.height > 8 && r.width > 8 ? r : null; }, r = el('panel'), l = el('ladder'), on = l && APP.mode === 'explore', wide = GL.wide;
     const x0 = wide ? (r ? r.right : 0) + .015 * w : .015 * w, x1 = wide && on ? l.left - .005 * w : .985 * w, y1 = wide ? .92 * h : (r ? Math.min(r.top, h) : .58 * h), y0 = wide ? Math.max(.08 * h, 64) : 56 + .035 * (y1 - 56), y2 = wide ? y1 : y1 - .035 * (y1 - 56);
     // (the box round both, as the camera would see them at the hall's own place with the whole canvas for it)
-    const P = Q.P; TREES.page.rail('hall').at(TREES.page.home, P); const u = Math.pow(10, P[3]), sa = Math.sin(P[4] * D2R), ca = Math.cos(P[4] * D2R), D = c.position.length(), t = Math.tan(c.fov * D2R / 2); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    const P = Q.P; TREES.page.rail('hall').at(TREES.page.home, P); const u = Math.pow(10, P[3]), sa = Math.sin(P[4] * D2R), ca = Math.cos(P[4] * D2R), D = c.position.length() || orbit.cur[2] /* (before its first frame the camera stands at nought: the page opened on bare floor and slid up) */, t = Math.tan(c.fov * D2R / 2); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
     const see = (x, y, z) => { x = (x - P[0]) / u; y = (y - P[1]) / u; z = (z - P[2]) / u; const Y = y * ca - z * sa, d = (D - y * sa - z * ca) * t, X = w / 2 * (1 + x / (d * c.aspect)), Y1 = h / 2 * (1 - Y / d); a0 = Math.min(a0, X); a1 = Math.max(a1, X); b0 = Math.min(b0, Y1); b1 = Math.max(b1, Y1); };
     for (const k of ['w', 'm']) { const F = FITS[k]; see(F.x, FITS.plinth + F.tall, 0); see(F.x - .45, 0, 0); see(F.x + .45, 0, 0); see(F.x, 0, .45); }
     const Z = clamp(Math.max((a1 - a0) / Math.max(80, x1 - x0), (b1 - b0) / Math.max(80, y2 - y0)), .8, 2); to[0] = (a0 + a1) / 2 - Z * (x0 + x1) / 2; to[1] = (b0 + b1) / 2 - Z * (y0 + y2) / 2; to[2] = Z; to[3] = wide ? 0 : APP.mode === 'explore' ? clamp(.5 - (52 + y1) / (2 * h), 0, .3) * h : .21 * h;
@@ -291,7 +294,7 @@ function bodyPick(S, r, lw, dt) { const K = BODY.keys || (BODY.keys = MODELS.met
 // (whether what shows here is still on its way: for look.mjs and the measurements; what holds a visitor's hand is BODY.waits, for the levels of the way itself, never for those below)
 BODY.wait = () => !!BODY.next || BODY.waits > 0 || (!WINGS.failed(endOf(HAND.end)[1]) && WINGS.busy(HAND.end, HAND.lw) > 0);
 // (there at once; what is not made yet is waited for in the hall)
-function bodyPut(at, lw) { BODY.open = +(X.look === 'open'); BODY.glass = +(X.look === 'glass'); bodyJump(at, lw); BODY.next = null; if (WINGS.busy(at, lw)) { bodyJump('hall', TREE.home); BODY.next = [at, lw]; } }
+function bodyPut(at, lw) { BODY.open = +(X.look === 'open'); BODY.glass = +(X.look === 'glass'); BODY.next = null; bodyJump(at, lw); if (WINGS.busy(at, lw)) { bodyJump('hall', TREE.home); BODY.next = [at, lw]; told(true); } }
 function bodyFirst() {
   orbit.cur = [0, 0, 3.6, 0, 0, 0];   // (the engine's own orbit begins 12 degrees up, and our first frame would take that for a hand's turning: the hall seen from above, or leaning in a headset)
   const h = new URLSearchParams(location.hash.slice(1)), num1 = (k, d) => { const v = parseFloat(h.get(k)); return Number.isFinite(v) ? v : d; };
@@ -307,11 +310,11 @@ let NEXT_OPEN = null;
 // What everyone at a station sees alike: the place one goes to and what is switched on there; the way, its speed and the looking round are each device's own.
 function collabState() { const o = { v: COLLAB_V, who: X.who, at: X.at, lw: X.lw, look: X.look, net: X.net, sel: X.sel, tw: X.tw || 0, tm: X.tm || 0 }; if (X.ts) o.ts = X.ts; if (X.h) o.h = 1; return o; }
 function collabApply(v) {
-  if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return; const at = typeof v.at === 'string' && (v.at === 'hall' || TREE.ends().includes(v.at)) ? v.at : X.at, lw = Number.isFinite(v.lw) ? v.lw : X.lw;
+  if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return; const at = typeof v.at === 'string' && (v.at === 'hall' || TREE.ends().includes(v.at)) ? v.at : X.at, lw = Number.isFinite(v.lw) && v.lw >= -12 && v.lw <= TREE.TOP + .001 ? v.lw : X.lw;   // (a width no way has is a broken one)
   if (v.who === 'w' || v.who === 'm') X.who = v.who; if (LOOKS.includes(v.look)) X.look = v.look; if (typeof v.net === 'boolean') X.net = v.net; if (typeof v.sel === 'string') X.sel = v.sel; X.ts = Number.isFinite(v.ts) && v.ts > 0 ? Math.round(v.ts) : 0; X.h = v.h === 1 ? 1 : 0;
   if (at !== X.at || Math.abs(lw - X.lw) > 5e-4) {
     // (a story put back where it was, after an update in place, or a room one comes into: one stands there; from then on one rides)
-    if (!BODY.put && !(BODY.age > 5)) bodyPut(at, lw); else HAND.go(at, lw); X.at = at; X.lw = lw; } const t = at[0] === 'm' ? v.tm : v.tw; if (Number.isFinite(t) && Math.abs(t) <= 360 && Math.abs(t - HAND.user.azT) >= 1) { HAND.user.azT = t; X.tw = X.tm = Math.round(t); } BODY.put = true; paneled();
+    if (!BODY.put && !(BODY.age > 5)) bodyPut(at, lw); else if (BODY.next) BODY.next = [at, lw]; else HAND.go(at, lw); X.at = at; X.lw = lw; } const t = at[0] === 'm' ? v.tm : v.tw; if (Number.isFinite(t) && Math.abs(t) <= 360 && Math.abs(t - HAND.user.azT) >= 1) { HAND.user.azT = t; X.tw = X.tm = Math.round(t); } BODY.put = true; paneled();
 }
 const collabView = () => null; function collabSetView() {}
 
