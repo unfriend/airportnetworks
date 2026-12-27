@@ -173,8 +173,8 @@ function bodyHand() {
 }
 // all that the panel shows, as one line: it is drawn anew when this changes
 const saidNow = go => [go ? go.join() : HAND.end + ' ' + HAND.rail.id + nextNow().main?.id, BODY.stop, BODY.card, X.who, X.look, X.net ? X.sel + (go ? '' : NETSHOW.off ? NETSHOW.off.why : NETCARD.net()) : '', atBodies(), netHere(), lookSeen(), WINGS.failed(endOf(HAND.end)[1])].join('|');
-// what the room and the panel are told: the outcome of what the hand does (hand: 1 let go, 2 held)
-function told(quiet) { X.at = HAND.end; X.lw = Math.round(1000 * HAND.goal) / 1000; if (X.at !== 'hall') X.who = X.at[0]; if (!quiet) paneled(); }
+// what the room and the panel are told: the outcome of what the hand does (hand: 1 let go, 2 held). While one still waits in the dark or in the hall for a place, that place is the outcome: the hall one stands in meanwhile is never told
+function told(quiet) { const n = BODY.next; X.at = n ? n[0] : HAND.end; X.lw = Math.round(1000 * (n ? n[1] : HAND.goal)) / 1000; if (X.at !== 'hall') X.who = X.at[0]; if (!quiet) paneled(); }
 // (the page's own panel cannot be seen in a headset, which draws its panel from the same PANES: written again as one takes it off)
 function paneled() { WINGS.view.turned = performance.now() + 1500; if (XR.on) { BODY.unsaid = true; updateExtraLabels(); return; } const t0 = performance.now(); BODY.unsaid = false; renderAll(); STALLS.did('the panel told', t0); }
 function bodyGo(end, lw, sound = 'whoosh') { const t0 = performance.now(); HAND.go(end, lw); STALLS.did('the way to ' + end, t0); told(); if (sound) sfxAct(sound, 'trip', null, { dur: .8 }); }
@@ -182,7 +182,7 @@ function bodyGo(end, lw, sound = 'whoosh') { const t0 = performance.now(); HAND.
 function bodySkip(end, lw) { BODY.next = [end, lw]; }
 function bodyJump(end, lw) { const t0 = performance.now(); HAND.jump(end, lw); BODY.unmet = true; STALLS.did('there at once, ' + end, t0); for (const k in BODY.kind) BODY.kind[k] = 0; const [w, o] = endOf(end); if (o) BODY.kind[w + (WAYS[o].opens || 'open')] = 1; told(); }
 // (for a picture, look.mjs: stood at a place, everything as it is there; twist: the base turned by so many degrees and the view with it)
-function bodyStand(end, lw, twist) { bodyHand(); HAND.twist = twist || 0; bodyJump(end, lw); BODY.dark = 0; BODY.next = null; }
+function bodyStand(end, lw, twist) { bodyHand(); HAND.twist = twist || 0; BODY.next = null; bodyJump(end, lw); BODY.dark = 0; }
 // an organ pressed: there, so that it fills the picture; pressed again on the way: there at once; pressed when there: all the way down
 function goPress(o, w = X.who) {
   const end = w + '.' + o, lw = restOf(o), here = endOf(HAND.end)[0] === w && endOf(HAND.end)[1] === o;
@@ -294,7 +294,7 @@ function bodyPick(S, r, lw, dt) { const K = BODY.keys || (BODY.keys = MODELS.met
 // (whether what shows here is still on its way: for look.mjs and the measurements; what holds a visitor's hand is BODY.waits, for the levels of the way itself, never for those below)
 BODY.wait = () => !!BODY.next || BODY.waits > 0 || (!WINGS.failed(endOf(HAND.end)[1]) && WINGS.busy(HAND.end, HAND.lw) > 0);
 // (there at once; what is not made yet is waited for in the hall)
-function bodyPut(at, lw) { BODY.open = +(X.look === 'open'); BODY.glass = +(X.look === 'glass'); bodyJump(at, lw); BODY.next = null; if (WINGS.busy(at, lw)) { bodyJump('hall', TREE.home); BODY.next = [at, lw]; } }
+function bodyPut(at, lw) { BODY.open = +(X.look === 'open'); BODY.glass = +(X.look === 'glass'); BODY.next = null; bodyJump(at, lw); if (WINGS.busy(at, lw)) { bodyJump('hall', TREE.home); BODY.next = [at, lw]; told(true); } }
 function bodyFirst() {
   orbit.cur = [0, 0, 3.6, 0, 0, 0];   // (the engine's own orbit begins 12 degrees up, and our first frame would take that for a hand's turning: the hall seen from above, or leaning in a headset)
   const h = new URLSearchParams(location.hash.slice(1)), num1 = (k, d) => { const v = parseFloat(h.get(k)); return Number.isFinite(v) ? v : d; };
@@ -310,11 +310,11 @@ let NEXT_OPEN = null;
 // What everyone at a station sees alike: the place one goes to and what is switched on there; the way, its speed and the looking round are each device's own.
 function collabState() { const o = { v: COLLAB_V, who: X.who, at: X.at, lw: X.lw, look: X.look, net: X.net, sel: X.sel, tw: X.tw || 0, tm: X.tm || 0 }; if (X.ts) o.ts = X.ts; if (X.h) o.h = 1; return o; }
 function collabApply(v) {
-  if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return; const at = typeof v.at === 'string' && (v.at === 'hall' || TREE.ends().includes(v.at)) ? v.at : X.at, lw = Number.isFinite(v.lw) ? v.lw : X.lw;
+  if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return; const at = typeof v.at === 'string' && (v.at === 'hall' || TREE.ends().includes(v.at)) ? v.at : X.at, lw = Number.isFinite(v.lw) && v.lw >= -12 && v.lw <= TREE.TOP + .001 ? v.lw : X.lw;   // (a width no way has is a broken one)
   if (v.who === 'w' || v.who === 'm') X.who = v.who; if (LOOKS.includes(v.look)) X.look = v.look; if (typeof v.net === 'boolean') X.net = v.net; if (typeof v.sel === 'string') X.sel = v.sel; X.ts = Number.isFinite(v.ts) && v.ts > 0 ? Math.round(v.ts) : 0; X.h = v.h === 1 ? 1 : 0;
   if (at !== X.at || Math.abs(lw - X.lw) > 5e-4) {
     // (a story put back where it was, after an update in place, or a room one comes into: one stands there; from then on one rides)
-    if (!BODY.put && !(BODY.age > 5)) bodyPut(at, lw); else HAND.go(at, lw); X.at = at; X.lw = lw; } const t = at[0] === 'm' ? v.tm : v.tw; if (Number.isFinite(t) && Math.abs(t) <= 360 && Math.abs(t - HAND.user.azT) >= 1) { HAND.user.azT = t; X.tw = X.tm = Math.round(t); } BODY.put = true; paneled();
+    if (!BODY.put && !(BODY.age > 5)) bodyPut(at, lw); else if (BODY.next) BODY.next = [at, lw]; else HAND.go(at, lw); X.at = at; X.lw = lw; } const t = at[0] === 'm' ? v.tm : v.tw; if (Number.isFinite(t) && Math.abs(t) <= 360 && Math.abs(t - HAND.user.azT) >= 1) { HAND.user.azT = t; X.tw = X.tm = Math.round(t); } BODY.put = true; paneled();
 }
 const collabView = () => null; function collabSetView() {}
 

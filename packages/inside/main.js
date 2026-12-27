@@ -2430,12 +2430,12 @@ function bodyHand(){
  const end=HAND.end,home=end==='hall'&&Math.abs(HAND.goal-TREE.home)<.02,lw=HAND.goal,pace=HAND.speed,ride=HAND.riding&&!home,now=HAND.lw;BODY.xr=xr;BODY.eye=eye;TREE=TREES.of(xr,eye);HAND=handOn(TREE);HAND.speed=pace;HAND.jump(end,home?TREE.home:ride?now:lw);if(ride)HAND.go(end,lw);told(true);
 }
 const saidNow=go=>[go?go.join():HAND.end+' '+HAND.rail.id+nextNow().main?.id,BODY.stop,BODY.card,X.who,X.look,X.net?X.sel+(go?'':NETSHOW.off?NETSHOW.off.why:NETCARD.net()):'',atBodies(),netHere(),lookSeen(),WINGS.failed(endOf(HAND.end)[1])].join('|');
-function told(quiet){X.at=HAND.end;X.lw=Math.round(1000*HAND.goal)/1000;if(X.at!=='hall')X.who=X.at[0];if(!quiet)paneled();}
+function told(quiet){const n=BODY.next;X.at=n?n[0]:HAND.end;X.lw=Math.round(1000*(n?n[1]:HAND.goal))/1000;if(X.at!=='hall')X.who=X.at[0];if(!quiet)paneled();}
 function paneled(){WINGS.view.turned=performance.now()+1500;if(XR.on){BODY.unsaid=true;updateExtraLabels();return;}const t0=performance.now();BODY.unsaid=false;renderAll();STALLS.did('the panel told',t0);}
 function bodyGo(end,lw,sound='whoosh'){const t0=performance.now();HAND.go(end,lw);STALLS.did('the way to '+end,t0);told();if(sound)sfxAct(sound,'trip',null,{dur:.8});}
 function bodySkip(end,lw){BODY.next=[end,lw];}
 function bodyJump(end,lw){const t0=performance.now();HAND.jump(end,lw);BODY.unmet=true;STALLS.did('there at once, '+end,t0);for(const k in BODY.kind)BODY.kind[k]=0;const[w,o]=endOf(end);if(o)BODY.kind[w+(WAYS[o].opens||'open')]=1;told();}
-function bodyStand(end,lw,twist){bodyHand();HAND.twist=twist||0;bodyJump(end,lw);BODY.dark=0;BODY.next=null;}
+function bodyStand(end,lw,twist){bodyHand();HAND.twist=twist||0;BODY.next=null;bodyJump(end,lw);BODY.dark=0;}
 function goPress(o,w=X.who){
  const end=w+'.'+o,lw=restOf(o),here=endOf(HAND.end)[0]===w&&endOf(HAND.end)[1]===o;
  if(here&&HAND.riding){bodySkip(HAND.end,HAND.goal);return;}
@@ -2521,7 +2521,7 @@ function bodyStep(S,dt){
 }
 function bodyPick(S,r,lw,dt){const K=BODY.keys||(BODY.keys=MODELS.meta('organs').keys),o=r.organ&&r.W.short?r.organ:'',up=o?sm01((-.2-lw)/.3):0;if(up>0)BODY.pick=K.indexOf(o)+1;S.org_lift=up;S.org_pick=up>0?BODY.pick:0;}
 BODY.wait=()=>!!BODY.next||BODY.waits>0||(!WINGS.failed(endOf(HAND.end)[1])&&WINGS.busy(HAND.end,HAND.lw)>0);
-function bodyPut(at,lw){BODY.open=+(X.look==='open');BODY.glass=+(X.look==='glass');bodyJump(at,lw);BODY.next=null;if(WINGS.busy(at,lw)){bodyJump('hall',TREE.home);BODY.next=[at,lw];}}
+function bodyPut(at,lw){BODY.open=+(X.look==='open');BODY.glass=+(X.look==='glass');BODY.next=null;bodyJump(at,lw);if(WINGS.busy(at,lw)){bodyJump('hall',TREE.home);BODY.next=[at,lw];told(true);}}
 function bodyFirst(){
  orbit.cur=[0,0,3.6,0,0,0];
  const h=new URLSearchParams(location.hash.slice(1)),num1=(k,d)=>{const v=parseFloat(h.get(k));return Number.isFinite(v)?v:d;};
@@ -2534,10 +2534,10 @@ function bodyFirst(){
 let NEXT_OPEN=null;
 function collabState(){const o={v:COLLAB_V,who:X.who,at:X.at,lw:X.lw,look:X.look,net:X.net,sel:X.sel,tw:X.tw||0,tm:X.tm||0};if(X.ts)o.ts=X.ts;if(X.h)o.h=1;return o;}
 function collabApply(v){
- if(!v||typeof v!=='object'||v.v!==COLLAB_V)return;const at=typeof v.at==='string'&&(v.at==='hall'||TREE.ends().includes(v.at))?v.at:X.at,lw=Number.isFinite(v.lw)?v.lw:X.lw;
+ if(!v||typeof v!=='object'||v.v!==COLLAB_V)return;const at=typeof v.at==='string'&&(v.at==='hall'||TREE.ends().includes(v.at))?v.at:X.at,lw=Number.isFinite(v.lw)&&v.lw>=-12&&v.lw<=TREE.TOP+.001?v.lw:X.lw;
  if(v.who==='w'||v.who==='m')X.who=v.who;if(LOOKS.includes(v.look))X.look=v.look;if(typeof v.net==='boolean')X.net=v.net;if(typeof v.sel==='string')X.sel=v.sel;X.ts=Number.isFinite(v.ts)&&v.ts>0?Math.round(v.ts):0;X.h=v.h===1?1:0;
  if(at!==X.at||Math.abs(lw-X.lw)>5e-4){
- if(!BODY.put&&!(BODY.age>5))bodyPut(at,lw);else HAND.go(at,lw);X.at=at;X.lw=lw;}const t=at[0]==='m'?v.tm:v.tw;if(Number.isFinite(t)&&Math.abs(t)<=360&&Math.abs(t-HAND.user.azT)>=1){HAND.user.azT=t;X.tw=X.tm=Math.round(t);}BODY.put=true;paneled();
+ if(!BODY.put&&!(BODY.age>5))bodyPut(at,lw);else if(BODY.next)BODY.next=[at,lw];else HAND.go(at,lw);X.at=at;X.lw=lw;}const t=at[0]==='m'?v.tm:v.tw;if(Number.isFinite(t)&&Math.abs(t)<=360&&Math.abs(t-HAND.user.azT)>=1){HAND.user.azT=t;X.tw=X.tm=Math.round(t);}BODY.put=true;paneled();
 }
 const collabView=()=>null;function collabSetView(){}
 const _ray=new THREE.Ray(),_pm=new THREE.Matrix4(),_po=new THREE.Vector3(),_pd=new THREE.Vector3(),_pq=[0,0,0],_pt={at:[0,0,0],q:[0,0,0,1],k:1},SPOT={liver:.085,heart:.06,nose:.08,brain:.085,muscle:.07};
