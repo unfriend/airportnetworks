@@ -195,7 +195,9 @@ gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
       g.instanceCount = NL + m; e.visible = m > 0; tx.needsUpdate = true; e.sent('iPos', 'iAux'); return e;
     }; e.visible = false; return e;
   }
-  function apart(y, gap) { for (let t = 0, more = true; more && t < 60; t++) { more = false; for (let k = 1; k < y.length; k++) { const d = gap - (y[k] - y[k - 1]); if (d > 1e-4 * gap) { y[k] += d / 2; y[k - 1] -= d / 2; more = true; } } } return y; }
+  // (exactly, in one pass: those that would touch stand as one block round the middle of where they want to be, and blocks that touch become one)
+  const AM = new Float64Array(64), AN = new Int32Array(64);
+  function apart(y, gap) { let b = 0; for (let k = 0; k < y.length; k++) { AM[b] = y[k] - k * gap; AN[b] = 1; while (b && AM[b - 1] > AM[b]) { AM[b - 1] = (AM[b - 1] * AN[b - 1] + AM[b] * AN[b]) / (AN[b - 1] + AN[b]); AN[b - 1] += AN[b]; b--; } b++; } for (let c = 0, k = 0; c < b; c++) for (let i = 0; i < AN[c]; i++, k++) y[k] = AM[c] + k * gap; return y; }
   // (how far before the middle of the picture one sits, view units: src/SPEC.md, 5)
   const seat = () => (TRIP.view.xr ? 2.8 : 3.6);
   // (how much room a name of uName.x asks for, from the middle of one line to the next, so far from the eye: the letters are three quarters of a line)
