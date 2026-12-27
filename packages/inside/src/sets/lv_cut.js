@@ -28,7 +28,7 @@ float x = max(d - uHaze.w, 0.0); c = mix(c, uHaze.rgb, 1.0 - exp2(-x * x * 0.020
 `;
   const disc = () => { const p = [], n = 9; for (let i = 0; i < n; i++) { const a = Math.PI * (i / (n - 1) - .5), r = Math.cos(a), q = r * r; p.push(new THREE.Vector2(Math.max(r, 0), Math.sign(Math.sin(a)) * 2 * Math.sqrt(Math.max(1 - q, 0)) * (.0518 + .50065 * q - .2807 * q * q))); } p[4].y = 0; const g = new THREE.LatheGeometry(p, 14); g.computeVertexNormals(); return g; };
   function* bits(K, o) {
-    const { THREE } = K, set = K.newSet('lv_cut'), L = o.TRIP.level(set, o.world), F = FILE.F, M = F.meta, LAST = M.plates.length - 1, v1 = v => ({ value: v }), Q = yield* PLATES.bits(K, set, L, F, { name: 'lv_cut', ride: o.ride, calm: 34 }), U = Q.U; U.uOwn.value.set(M.own[0], M.own[1], 0, 0);
+    const { THREE } = K, set = K.newSet('lv_cut'), L = o.TRIP.level(set, o.world), F = FILE.F, M = F.meta, LAST = M.plates.length - 1, v1 = v => ({ value: v }), Q = yield* PLATES.bits(K, set, L, F, { name: 'lv_cut', ride: o.ride, calm: 34, stacks: [[0, LAST, 4]], skin: { r: 85000, z: 800, top: 5950, w: 280000 } }), U = Q.U; U.uOwn.value.set(M.own[0], M.own[1], 0, 0);
     // the red cells
     const W = F.arr('ways'), nW = M.ways, G = new THREE.InstancedBufferGeometry(), d0 = disc(); G.setIndex(d0.index); G.setAttribute('position', d0.attributes.position); G.setAttribute('normal', d0.attributes.normal); G.instanceCount = nW; G.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
     { const A = [['iA', 0, 4, [.01, .01, .01, .001]], ['iB', 4, 4, [.01, .01, .01, .001]], ['iT', 8, 3, .001], ['iU', 11, 3, .001], ['iN', 14, 3, 1e-4], ['iM', 17, 3, 1e-4]]; for (const [name, at, n, k] of A) { const a = new Float32Array(nW * n); for (let i = 0; i < nW; i++) for (let q = 0; q < n; q++) a[i * n + q] = W[i * 20 + at + q] * (k.length ? k[q] : k); G.setAttribute(name, new THREE.InstancedBufferAttribute(a, n)); yield; } }
@@ -40,10 +40,12 @@ float x = max(d - uHaze.w, 0.0); c = mix(c, uHaze.rgb, 1.0 - exp2(-x * x * 0.020
       skin: { map: Q.C[LAST], basis: Q.L3[LAST], w: M.plates[LAST].w },
       update(S, t) {
         L.put(S); const a = S.cut_in === undefined ? 1 : S.cut_in; L.g.visible = a > 0; if (a <= 0) return; const unit = Math.pow(10, L.lw + 6) / (S.cut_wide || 1);
-        // (it opens in the liver's skin from the middle outwards; its own skin gives way to that softly, two centimetres off)
-        U.uSee.value.set(a < 1 ? 400 + 23000 * a : 23000, a < 1 ? 1200 + 7000 * a : 8200, 0, 0); if (unit < 5000) U.uSee.value.set(4e6, 1e6, 0, 0);
+        // (it opens in the liver's skin from the middle outwards. What lies round the cut is the same skin gone out of focus, wide enough to fill the picture, and it comes from the middle too, over the giver's
+        // whole liver; not where the real room is to be seen: there that liver stays)
+        const close = unit < 5000, s = sm(.45, 1, a), e = Q.skin; if (close) U.uSee.value.set(4e6, 1e6, 0, 0); else U.uSee.value.set(400 + 15100 * a, 1200 + 2800 * a, 5600, 0);
+        e.visible = s > 0 && unit > 1300 && FX.u.uAR.value < .5; if (e.visible) { const u = e.material.uniforms; if (close) u.uSee.value.set(4e6, 1e6, 800, 0); else u.uSee.value.set(150000 * s, 12000 + 70000 * s, 800, 0); u.uLv.value.x = a < 1 ? 0 : close ? 29500 : 11000; u.uLv.value.y = close ? 0 : 5600; }
         { const own = S.cut_own || 0; U.uOwn.value.z = own ? M.own[2] * .975 : 0; U.uOwn.value.w = own ? M.own[3] * .975 : 0; }
-        const [k, mix] = Q.update(unit, 1 - .6 * sm(2100, 3200, unit)), near = k >= LAST - 1 ? (k === LAST - 1 ? mix : 1) : 0; red.visible = near > .02; R.uGrow.value = near; { const T = (t === undefined ? K.U.uTime.value : t) / 1.9; R.uFlow.value = T - Math.floor(T); }
+        const [k, mix] = Q.update(unit, 1 - .65 * sm(260, 900, unit)), near = k >= LAST - 1 ? (k === LAST - 1 ? mix : 1) : 0; red.visible = near > .02; R.uGrow.value = near; { const T = (t === undefined ? K.U.uTime.value : t) / 1.9; R.uFlow.value = T - Math.floor(T); }
       },
     });
   }

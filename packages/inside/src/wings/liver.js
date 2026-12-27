@@ -20,7 +20,7 @@ const LIVER = yield* (function* () {
         if (!told) { told = true; D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of')); yield; }
         if (!DIVE.bg) { const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 }; const m = new THREE.Mesh(g, D3.mat('haze', { geo: g })); yield; while (D3.lean && D3.lean(m.material)) yield; m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; m.visible = false; if (D3.hook) D3.hook(m); root.add(DIVE.bg = m); yield; }
         let group; if (k === 'around') { while (AROUND.build()) yield; group = AROUND.group; yield* diveLean(group); } else { const s = sets[k], b = s.build && s.build(K1, DIVE.F[k]); if (b && b.next) yield* b; else if (b === true) while (s.build(K1, DIVE.F[k]) === true) yield; s.stood = true; group = s.group; yield* diveLean(group, s.mats); }
-        up[k] = true; if (k === 'cell') worn(); const uA = { value: 0 }; return { group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; if (turned[k]) group.quaternion.copy(turned[k]); }, update() {} };
+        up[k] = true; if (k === 'cell') worn(); if (k === 'liver') group.traverse(m => { m.renderOrder = 60; }); const uA = { value: 0 }; return { group, uA, labels: [], anchors: {}, setAlpha(a) { uA.value = a; group.visible = a > 0; if (turned[k]) group.quaternion.copy(turned[k]); }, update() {} };
       },
     };
   }
@@ -97,9 +97,9 @@ const LIVER = yield* (function* () {
     U.uPx.value = K.U.uPx.value * u; G.az = az; G.xr = xr; G.ar = DIVE.ar; G.linear = FX.u.uFin.value < .5;   // (a page's lens finishes the whole picture)
     G.near = GL.camera.near / u; G.far = GL.camera.far / u; D3.apply(Z, V.t, G);
     if (up[CUT] && V.lw < CUTS.FROM && V.lw > CUTS.OFF) { const h = CUTS.share(V.lw) * Math.min(1, (V.lw - CUTS.OFF) / .6), m = U.uMed.value, t = U.uTop.value; m.set(m.x + (.034 - m.x) * h, m.y + (.0085 - m.y) * h, m.z + (.0065 - m.z) * h, m.w); t.set(t.x + (.030 - t.x) * h, t.y + (.0075 - t.y) * h, t.z + (.006 - t.z) * h); }   // (inside the tissue all that is far off and all that shines back is the warm dark between the cells, not that story's violet)
-    let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && k !== 'lobule' && !(k === 'liver' && V.lw < CUTS.UNDER && up[CUT]) && !(k === 'cell' && up[CUT] && V.lw > CUTS.OWN) && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion); } });
-    nets(V, Z); tissue(V, Z); if (on[CUT]) { any = any || V.lw < CUTS.UNDER; for (const m of sets.liver.mats) m.depthWrite = false; }   // (that skin lies over our cut: nothing of ours is to be hidden by it)
-    if (DIVE.bg) { DIVE.bg.visible = any && !DIVE.ar; DIVE.bg.renderOrder = on[CUT] && V.lw >= CUTS.UNDER ? -1000 : 1000; }   // (behind all; first, while that skin, which leaves no depth, is still in sight)
+    let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && k !== 'lobule' && !(k === 'liver' && V.lw < (DIVE.ar ? CUTS.UNDER : CUTS.FULL) && up[CUT]) && !(k === 'cell' && up[CUT] && V.lw > CUTS.OWN) && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion); } });
+    nets(V, Z); tissue(V, Z); if (on[CUT]) { any = true; for (const m of sets.liver.mats) m.depthWrite = false; }   // (that skin lies over our cut: nothing of ours is to be hidden by it)
+    if (DIVE.bg) { DIVE.bg.visible = any && !DIVE.ar; DIVE.bg.renderOrder = on[CUT] && on.liver ? 51 : 1000; }   // (behind all, over the story's own backdrop (50); before that story's liver (60) while that leaves no depth)
     if (up.around) { AROUND.apply(Z); on.around = AROUND.group.visible ? 1 : 0; }
   }
   const FROM = -1.52;   // (from there on the whole picture is liver: its own edge and the wall behind it stand outside)
