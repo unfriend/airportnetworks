@@ -47,6 +47,7 @@
     "x.out": {"en":"Out"},
     "x.in": {"en":"In"},
     "x.again": {"en":"Start again"},
+    "load.first": {"en":"The first time on this headset: about ten seconds"},
     "x.ready": {"en":"Getting ready"},
     "x.coming": {"en":"Coming: {0}"},
     "x.failed": {"en":"{0} could not be fetched"},

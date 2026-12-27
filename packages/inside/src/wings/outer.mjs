@@ -136,6 +136,9 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     ['const parkTrim={', 'const parkReal={v:new THREE.Vector2(),get value(){const Z=D3.u.uZ.value,s=(a,b)=>{const t=Math.min(1,Math.max(0,(Z-a)/(b-a)));return t*t*(3-2*t);};return this.v.set(s(1.3,2.2)*(.78+.16*s(2.6,3.3)),.10+.30*s(2.6,3.3));}};const parkTrim={'],
     // (the light all four levels share is made once: the globe made it anew, so a level that stood before it kept a light that nobody set, and was black)
     ['EARTH.forget();EARTH.shared();yield;', 'EARTH.shared();yield;'],
+    // (its picture may be here before that light is made: the park, asked for its colours in between, broke off)
+    ['light,level,mesh,shared,over,some,at,TILE,forget()', 'light,level,mesh,shared,over,some,at,TILE,get up(){return !!U;},forget()'],
+    ["(FORMS.has('tex','earth.day')?100:0)", "(EARTH.up&&FORMS.has('tex','earth.day')?100:0)"], ["if(!w||!FORMS.has('tex','earth.day'))return c;", "if(!w||!EARTH.up||!FORMS.has('tex','earth.day'))return c;"],
     // (one evening sky from the hall up to forty kilometres over it: its warm low light and its long clouds, which the giver has only over the park; the clouds are a picture of ours, sets/vienna.js)
     ['[4.6,.20,.110,.040,0],[3.8,.377,.205,.067,0],[3.3,.46,.250,.080,.6],[2.7,.50,.275,.095,1]', '[4.6,.30,.165,.056,0],[4.15,.40,.219,.073,.6],[3.7,.47,.256,.083,1],[2.7,.50,.275,.095,1]'],
     ["()=>{const t=FORMS.tex('park.sky');t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;if(D3.u.uClouds)D3.u.uClouds.value=t;},", '()=>{},'],
