@@ -14,6 +14,16 @@ const FLESH = (() => {
   const fitTo = (wrap, want, inner) => { wrap.matrixAutoUpdate = false; wrap.matrix.multiplyMatrices(want, _i.copy(inner).invert()); wrap.matrixWorldNeedsUpdate = true; };
   // packages/muscle's `head`, hung into a way: its closest look, .042 view units a nanometre, brought to its true size outside it. turns: how often the motor we watch has pulled (a turn: hold, swing, let go, reach)
   const U1 = .042;
+  // (its proteins differ in their shaders only in how each finds its place: one text for all, and a number that says which. A headset needs a tenth of a second and more for each text. Null: one is not built as we know them: then each keeps its own)
+  function oneText(M) {
+    // (its parts by their own words: what stands before its head, the head, up to its first number of a colour, the place, up to its end, the end)
+    const cut = t => { const u = t.indexOf('uniform vec3 uPal['), h = t.lastIndexOf('#ifdef attribute', u), e = t.indexOf('#endif', u), n = parseInt(t.slice(u + 18)); return u < 0 || h < 0 ? null : { a: t.slice(0, h), n, head: t.slice(t.indexOf(';', u) + 1, e).trim(), b: t.slice(e + 6) }; };
+    const mats = [...new Set(M.map(m => m.material))], T = mats.map(m => { const c = cut(m.vertexShader), b = c && c.b, has = w => { const i = b.indexOf(w); return i < 0 ? -1e9 : i; }, p = b ? has('int pal = ') : -1, i = b ? has('vTx = vec3(0.0); ') + 17 : -1, j = b ? has(' vQt = q;') : -1, k = b ? has('vSpot = spotAt(p); }') + 20 : -1; return p > 0 && i > p && j > i && k > j ? Object.assign(c, { up: b.slice(0, p), on: b.slice(b.indexOf(';', p) + 1, i), place: b.slice(i, j), mid: b.slice(j, k), tail: b.slice(k) }) : null; });
+    if (T.length < 2 || T.includes(null)) return null; const t0 = T[0], end = T.map(t => t.tail), low = Math.min(...end.map(s => s.length)); let e = 0; while (e < low && end.every(s => s[s.length - 1 - e] === end[0][end[0].length - 1 - e])) e++; e = end[0].length - (end[0].indexOf('\n', end[0].length - e) + 1 || end[0].length);
+    const most = Math.max(...T.map(t => t.n)), own = s => s.split('vec3 bd;').join(''), heads = [...new Set(T.map(t => t.head))].join('\n'), all = {}; for (const m of mats) for (const k in m.uniforms) if (!all[k]) all[k] = m.uniforms[k];
+    const one = `${t0.a}#ifdef attribute\nattribute vec4 aKind; uniform vec3 uPal[${most}]; uniform float uOne;\n${heads}\n#endif${t0.up}int pal = int(aKind.x + 0.5);${t0.on}vec3 bd = vec3(0.0); ` + T.map((t, i) => `${i ? 'else ' : ''}if (uOne < ${i}.5) { ${own(t.place)} }`).join(' ') + t0.mid + T.map((t, i) => [i, t.tail.slice(0, t.tail.length - e).trim()]).filter(x => x[1]).map(([i, s]) => ` if (uOne > ${(i - .5).toFixed(1)} && uOne < ${i}.5) { ${s} }`).join('') + '\n' + t0.tail.slice(t0.tail.length - e), f = cut(mats[0].fragmentShader), g = f ? f.a + f.b : mats[0].fragmentShader;
+    mats.forEach((m, i) => { m.vertexShader = one; m.fragmentShader = g; for (const k in all) if (!m.uniforms[k]) m.uniforms[k] = all[k]; m.uniforms.uOne = { value: i }; const p = m.uniforms.uPal.value; while (p.length < most) p.push(p[0].clone()); m.needsUpdate = true; }); return mats.length;
+  }
   function motor(K, set, name, mood, turns = t => t * .16) {
     // (of the giver's scene only the motor we watch, the thin thread it pulls and the thick one it stands on: all the others are FLESH.rods's, before, round and behind it. So it is always its closest look, and light)
     const { THREE } = K, was = set.update, kids = [...set.group.children], root = kids[0]; set.key = name; set.params = { trip_at: 0 }; set.labels = []; set.controls = []; set.anchors = { origin: [0, 0, 0] }; set.explore = () => ({}); set.cam = { default: [0, 0, 3.6, 0, 0, 0] }; set.mood = mood; delete set.stop;
@@ -23,9 +33,10 @@ const FLESH = (() => {
       const u = m.material && m.material.uniforms, g = m.geometry && m.geometry.attributes; if (!u) return; for (const k of ['uHaze', 'uSpot', 'uSpotR', 'uGlowH', 'uTone', 'uHero']) if (u[k]) U[k] = u[k]; if (u.uPt) pts.add(u.uPt);
       if (m.isPoints || u.uLt || (u.uLine && !g.iB) || g.iQ0 || g.iR2 || g.iS2 || (g.iA && g.aKind) || (g.iN0 && necks++)) hide.push(m); if (m.at && m.max && !g.iN0 && !(g.iB2 && back++ < 2)) hide.push(m);
       if (u.uPal) for (const c of u.uPal.value) if (c.x > 2.6 * c.z && c.y > .45 * c.x && c.x > c.y * 1.2) c.set(...FX.lin('#6b4a36').map(x => 2 * x));
-      if (g.iB2 && u.uPal) ['#8a4433', '#94614a', '#7d5040'].forEach((h, i) => u.uPal.value[i].set(...FX.lin(h).map(x => 6.5 * x)));     // (the thick thread our motor stands on, whose light the giver keeps low)
+      if (g.iB2 && u.uPal) ['#8a4032', '#8d4a39', '#84402f'].forEach((h, i) => u.uPal.value[i].set(...FX.lin(h).map(x => 6.5 * x)));     // (the thick thread our motor stands on, whose light the giver keeps low)
     });
     for (const m of hide) if (m.parent) m.parent.remove(m);     // (taken out, not only unseen: so no graphics program is made for them)
+    { const P = []; root.traverse(m => { if (m.material && m.material.uniforms && m.material.uniforms.uPal && !P.includes(m)) P.push(m); }); oneText(P); }
     const haze = U.uHaze || { value: new THREE.Vector4() }, spot = U.uSpot || { value: new THREE.Vector4() };
     set.update = (S, t) => {
       if (!L.put(S)) return; set.mood = air(mood); const near = smooth((-7.15 - L.lw) / .4), n9 = turns(t); S0.head_turns = n9; S0.head_mark = smooth((-7.3 - L.lw) / .25) * smooth((n9 - Math.floor(n9)) / .12); was(S0, t); { const k = smooth((-7.10 - L.lw) / .25); if (U.uTone) U.uTone.value.w = k; if (U.uHero) U.uHero.value = .6 + 1.3 * k; }     // (it comes as one of the many, in their colours, and only then has the light. The marks: where one bead of the thin thread stood before the pull, and where it stands now)

@@ -12,6 +12,13 @@ export default {
     ['heart', "MODELS.twin ? 'heart' : 'heart sarco'", "'heart'"],
     // (none of its points of light, 80,000 places to work out: ht_motor shows the one motor)
     ['head', "!!made('lights', litJob, Math.max(4, ms || 8)) && ", ''],
+    // (our motor's two threads run on past the edges of the view: five lengths of each in place of three)
+    ['head', 'i = c0 - 14 * L0; i < c0 + 14 + 14 * L0', 'i = c0 - 28 * L0; i < c0 + 14 + 28 * L0'],
+    ['head', 'fine && Math.abs(n) < 2) for (let j', 'fine && Math.abs(n) < 3) for (let j'],
+    ['head', "rigid('back', 1, 9, PT", "rigid('back', 1, 14, PT"],
+    // (what the motor holds stays a thing: less glow in it and on it)
+    ['head', 'vHot = 0.30 * uHold.y', 'vHot = 0.04 * uHold.y'],
+    ['head', '4.6 * grip, 2.7 * grip, 1.4 * grip', '1.5 * grip, .85 * grip, .45 * grip'],
   ],
   sets: {
     ht_wall: { lw: [-1.02, -1.2, -5.85, -6.0] },
