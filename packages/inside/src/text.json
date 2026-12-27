@@ -313,6 +313,8 @@
     "tag.skin": {"en":"the nucleus’ skin"},
     "tag.spool": {"en":"a spool"},
     "tag.enzyme": {"en":"the copying enzyme"},
+    "tag.rna": {"en":"the copy, RNA"},
+    "tag.dna": {"en":"the gene, DNA"},
     "tag.fat": {"en":"fat"},
     "tag.vessel": {"en":"a blood vessel"},
     "tag.pool": {"en":"a pool of blood"},
