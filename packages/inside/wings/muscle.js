@@ -267,7 +267,7 @@ yield;const FLESH=(()=>{
  {const P=[];root.traverse(m=>{if(m.material&&m.material.uniforms&&m.material.uniforms.uPal&&!P.includes(m))P.push(m);});oneText(P);}
  const haze=U.uHaze||{value:new THREE.Vector4()},spot=U.uSpot||{value:new THREE.Vector4()};
  set.update=(S,t)=>{
- if(!L.put(S))return;set.mood=air(mood);const near=smooth((-7.15-L.lw)/.4),n9=turns(t);S0.head_turns=n9;S0.head_mark=smooth((-7.3-L.lw)/.25)*smooth((n9-Math.floor(n9))/.12);was(S0,t);{const k=smooth((-7.10-L.lw)/.25);if(U.uTone)U.uTone.value.w=k;if(U.uHero)U.uHero.value=.6+1.3*k;}
+ if(!L.put(S))return;L.g.visible=!S.aside;if(S.aside)return;set.mood=air(mood);const near=smooth((-7.15-L.lw)/.4),n9=turns(t);S0.head_turns=n9;S0.head_mark=smooth((-7.3-L.lw)/.25)*smooth((n9-Math.floor(n9))/.12);was(S0,t);{const k=smooth((-7.10-L.lw)/.25);if(U.uTone)U.uTone.value.w=k;if(U.uHero)U.uHero.value=.6+1.3*k;}
  if(U.uGlowH)U.uGlowH.value=0;haze.value.z=60;haze.value.w=61;haze.value.x=9;spot.value.w=.60-.45*near;
  root.updateMatrix();inner.copy(root.matrix);fitTo(wrap,_one,inner);const k1=1e-9/L.w/U1;
  for(const u of pts)for(const p of u.value){v.set(p.x,p.y,p.z).applyMatrix4(wrap.matrix);v.multiplyScalar(L.k).applyQuaternion(L.g.quaternion).add(L.g.position);p.x=v.x;p.y=v.y;p.z=v.z;p.w/=k1*k1;}
@@ -481,7 +481,7 @@ if (close > 0.0) { vec4 f = flFur(uFur, on, px); vec3 lean = an.z > max(an.x, an
 `});
  const e=new THREE.Mesh(G,m);e.frustumCulled=false;L.g.add(e);
  set.update=(S,t)=>{
- if(!L.put(S))return;set.mood=FLESH.air(o.mood);const b=o.beat(t,L.lw);uBeat.value.set(b[0],b[1],o.sar*b[0],0);{const f=FLESH.smooth((-5.75-L.lw)/.5);uPress.value.set(1,1,3.0-.9*f,5.4-1.2*f);}uSink.value=FLESH.smooth((-5.5-L.lw)/.25);const far=FLESH.smooth((L.lw+5.0)/.7);fx.gain(1.12+.45*far,1.05+.15*far,.8-.35*far).fog(3.75,.42*FLESH.smooth((-4.6-L.lw)/.7));
+ if(!L.put(S))return;L.g.visible=!S.aside;if(S.aside)return;set.mood=FLESH.air(o.mood);const b=o.beat(t,L.lw);uBeat.value.set(b[0],b[1],o.sar*b[0],0);{const f=FLESH.smooth((-5.75-L.lw)/.5);uPress.value.set(1,1,3.0-.9*f,5.4-1.2*f);}uSink.value=FLESH.smooth((-5.5-L.lw)/.25);const far=FLESH.smooth((L.lw+5.0)/.7);fx.gain(1.12+.45*far,1.05+.15*far,.8-.35*far).fog(3.75,.42*FLESH.smooth((-4.6-L.lw)/.7));
  };
  return set;
 };
@@ -534,7 +534,7 @@ m.n = normalize(mix(m.n, n9, uH.z)); m.col = mix(m.col, c, uH.z); if (gone > 0.0
 }
 if (kd < 0.5) m.col *= 1.0 - 0.60 * exp2(-x * x / 900.0);
 if (vCap.x > 0.5) { m.n = normalize(ax * sign(dot(ax, V)) + n0 * 0.35 * abs(vCap.y)); float g9 = texture2D(uTile, vec2(v, vCap.y) * 0.21 + vI.y * 71.0).b; m.col = plain * (0.95 + 0.5 * (g9 - 0.5)); m.open = op * 0.95; }
-m.open *= 0.50 + 0.50 * clamp(m.n.z * 0.7 + 0.3, 0.0, 1.0); if (uG.w > 0.0) { float pl = pool(vec3(vI.w, vPool, vI.z)); m.col *= pl; m.open *= mix(0.6, 1.0, pl); m.emi += vBk * (1.0 - pl) * 0.8; }
+m.open *= 0.50 + 0.50 * clamp(m.n.z * 0.7 + 0.3, 0.0, 1.0); if (uG.w > 0.0) { float pl = pool(vec3(vI.w, vPool, vI.z)); m.col *= pl; m.open *= mix(0.6, 1.0, pl); m.emi += vBk * (1.0 - pl) * ${o.low?'0.97':'0.8'}; }
 `});
  const rods=gRs.map(rodsOf);
  const moA=arr('moA'),moB=arr('moB'),out=FLESH.lobes.edge(12),gF=(()=>{const P=[0,-1,0,0,1,0,.5,-1,0,.5,1,0,1,-1,0,1,1,0],I=[0,2,1,1,2,3,2,4,3,3,4,5];P.push(.04,.04,1);out.forEach(([x,y],i)=>{P.push(x,y,1);I.push(6,7+i,7+(i+1)%out.length);});return inst(P,I,{iP:moA,iQ0:moB});})();
@@ -564,7 +564,7 @@ float fine = 1.0 - smoothstep(0.05, 0.16, px); vec2 b1 = vec2(sin(q.x * 13.0 + 3
 float atom = 1.0 - smoothstep(0.012, 0.05, px); if (atom > 0.0) { vec2 u = vR.xy * vec2(1.6, 1.0) * 0.62 + vI.xy * 7.0; vec4 a = texture2D(uTile, u), b = texture2D(uTile, u + vec2(0.006, 0.0)), c = texture2D(uTile, u + vec2(0.0, 0.006)); m.n = normalize(m.n + atom * 0.16 * (al * (b.r - a.r) + vSide * (c.r - a.r))); col *= mix(1.0, 1.03 - 0.10 * a.r, atom); }
 m.col = mix(col, col * vec3(1.02, 1.30, 1.45), smoothstep(-0.15, -0.55, q.x) * 0.6) * (0.86 + 0.20 * hh + 0.05 * fine * (b1.x + b1.y)); m.open *= 0.45 + 0.55 * hh;
 }
-m.open *= 0.55 + 0.45 * clamp(m.n.z * 0.8 + 0.4, 0.0, 1.0); float pl = vPool; m.col *= pl; m.open *= mix(0.6, 1.0, pl); m.emi += vBk * (1.0 - pl) * 0.8;
+m.open *= 0.55 + 0.45 * clamp(m.n.z * 0.8 + 0.4, 0.0, 1.0); float pl = vPool; m.col *= pl; m.open *= mix(0.6, 1.0, pl); m.emi += vBk * (1.0 - pl) * ${o.low?'0.97':'0.8'};
 `},HEADS)),flats=FX.solid(set,Object.assign({geo:gF,body:`
 m.col = (vI.x < 0.4 ? ${c3(C.head[0])} : vI.x < 0.75 ? ${c3(C.head[1])} : ${c3(C.head[2])}) * (0.78 + 0.44 * vI.y);
 if (vR.w < 0.5) { float v = clamp(vR.y, -1.0, 1.0); m.n = normalize(vSide * v + vFace * sqrt(max(1.0 - v * v, 0.02))); m.col *= mix(0.50, 0.95, vR.x); }
@@ -573,7 +573,7 @@ m.open *= 0.55 + 0.45 * clamp(m.n.z * 0.8 + 0.4, 0.0, 1.0);
 `},HEADS));
  const R1=gRs.map((g,i)=>new THREE.Mesh(g,rods[i])),B1=new THREE.Mesh(gB,heads),F1=new THREE.Mesh(gF,flats);for(const e of[...R1,F1,B1]){e.frustumCulled=false;e.renderOrder=-2;}L.g.add(F1,B1,...R1);
  set.update=(S,t)=>{
- if(!L.put(S))return;set.mood=FLESH.air(o.mood);const lw=L.lw,b=o.beat(t,lw),nm=L.w*1e9,sm=FLESH.smooth;
+ if(!L.put(S))return;L.g.visible=!S.aside;if(S.aside)return;set.mood=FLESH.air(o.mood);const lw=L.lw,b=o.beat(t,lw),nm=L.w*1e9,sm=FLESH.smooth;
  uB.value.set(o.sar*b[0],1,o.glide(t)%145.08,sm((-5.75-lw)/.75));uW.value.set(.35*(1-sm((-6.45-lw)/.35)),lw>-6.3?1e4:60+60*(1-sm((-6.3-lw)/.35)),lw<-6.2?1:0,t);uPress.value.set(1,1,2.9,5.0);uG.value.set(sm((-5.95-lw)/.45),o.act(t),t,sm((-7.02-lw)/.36));uH.value.set(96*sm((-7.02-lw)/.05),F,sm((-6.55-lw)/.2),0);
  const nR=upTo(far,Math.max(5.2*nm,260));gRs[0].instanceCount=Math.min(nR,n1);gRs[1].instanceCount=Math.max(0,nR-n1);R1[1].visible=nR>n1;F1.visible=lw<-5.95&&lw>-6.72;B1.visible=lw<=-6.72;gB.instanceCount=gF.instanceCount=upTo(farB,Math.max(3.6*nm,210));fx.gain(1.25,1.0,.8).fog(3.75,.42);
  };
@@ -1332,7 +1332,7 @@ p.yz = uGap.xy + vec2(uGap.z, 0.0) - uGap.w * vec2(cos(uLay.y), sin(uLay.y)) + (
 });
 SETS.mu_gap.world={unit:1e-6,at:MU.gapAt(),q:MU.gapQ,lw:[-3.3,-3.5,-12,-12.1]};
 SETS.mu_gap.prep=ms=>FLESH.file('mu_fibre').prep()&&SETS.gap.prep(ms);
-yield;const WING_D = { sets: {"mu_cut":{"lw":[-0.86,-1,-3.5,-3.65]},"mu_fibre":{"lw":[-3.2,-3.35,-5.2,-5.35]},"mu_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"mu_rods":{"lw":[-5.3,-5.5,-99,-100]},"mu_motor":{"lw":[-7.02,-7.07,-99,-100]},"mu_gap":{"lw":[-3.3,-3.5,-99,-100],"fork":"nerve"}}, tracks: {"head_all":[0,[172,1.8,0,1]],"head_turns":[0,[156.5,0.1,0.86,0.86],[158.6,0.85,0.86,1],[159.55,0.5,1,1.25],[160.05,0.6,1.25,1.42],[160.65,0.6,1.42,1.55],[161.25,0.5,1.55,1.67],[161.95,1.2,1.67,2],[163.6,3.3,2,3],[167.4,1.2,3,3.25],[169,1,3.25,3.45],[172,8.7,3.45,5.4]],"gap_open":[0,[80.6,3.9,0,1],[109.2,1.6,1,0]],"gap_let":[0,[95.9,8.6,0,1]],"gap_land":[0,[105.4,3,0,1]],"gap_wave":[0,[110.2,4,0,1]]}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) { if (k === 'mu_cut') S.who = V.who; } };
+yield;const WING_D = { sets: {"mu_cut":{"lw":[-0.86,-1,-3.5,-3.65]},"mu_fibre":{"lw":[-3.2,-3.35,-5.2,-5.35]},"mu_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"mu_rods":{"lw":[-5.3,-5.5,-99,-100]},"mu_motor":{"lw":[-7.02,-7.07,-99,-100]},"mu_gap":{"lw":[-3.3,-3.5,-99,-100],"fork":"nerve"}}, tracks: {"head_all":[0,[172,1.8,0,1]],"head_turns":[0,[156.5,0.1,0.86,0.86],[158.6,0.85,0.86,1],[159.55,0.5,1,1.25],[160.05,0.6,1.25,1.42],[160.65,0.6,1.42,1.55],[161.25,0.5,1.55,1.67],[161.95,1.2,1.67,2],[163.6,3.3,2,3],[167.4,1.2,3,3.25],[169,1,3.25,3.45],[172,8.7,3.45,5.4]],"gap_open":[0,[80.6,3.9,0,1],[109.2,1.6,1,0]],"gap_let":[0,[95.9,8.6,0,1]],"gap_land":[0,[105.4,3,0,1]],"gap_wave":[0,[110.2,4,0,1]]}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) { if (k === 'mu_cut') S.who = V.who; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.4; } };
 yield;const WING=yield*(function*(){
  const{sets,tracks,site,turn,unit,params}=WING_D,order=Object.keys(sets),S={},on={},own=TRIP.own,un=Math.log10(unit),v=[0,0,0],d=[0,0,0],names=Object.keys(tracks),was={};
  for(const k of order){

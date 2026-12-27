@@ -24,7 +24,7 @@
       motors: [['', [-.06, -.27, .1], 'motor', 1, -.25], ['', [-.42, .59, .1], 'thin', -1, .15], ['', [.02, .57, .1], 'thick', 1, .1]],
       motor: [['mu_motor', WAYS.heart.tags.motor[0][1], 'motor', 1, -.2], ['', [.05, .55, 0], 'thin', -1, .2]],
       nerve: [['', [-.42, -.71, .05], 'nerve', 1, -.12], ['', [-.2, .29, .05], 'ending', 1, .3]],
-      channel: [['', [.6, .3, 0], 'channel', 1, .3]],
+      channel: [['', [.12, -.04, 0], 'channel', 1, .42]],
     },
     cards: [[-1.0, 'muscle.whole'], [-1.5, 'muscle.cut'], [-2.2, 'muscle.bundle'], [-3.0, 'muscle.fibre'], [-4.1, 'muscle.inside'], [-5.7, 'muscle.motors'], [-7.15, 'muscle.motor'], [-4.0, 'muscle.nerve', 'nerve'], [-6.42, 'muscle.channel', 'nerve']],
   };
