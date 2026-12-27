@@ -6,7 +6,13 @@ made of with the frames it hangs on, and a quick picture to look at. Lengths: na
   355D   straight DNA (Shui and others, Biochemistry 1998; 1.4 A): the shape of one nucleotide of each kind"""
 import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
 from kit import *
-import gemmi
+import gemmi, atexit, resource; atexit.register(lambda: say('at most', resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024, 'MB'))
+if os.environ.get('MOL_MAX'):     # (on a busy machine: stop rather than take more than so many MB)
+    import threading, time
+    def _watch():
+        while resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024 < int(os.environ['MOL_MAX']): time.sleep(.05)
+        print('over', os.environ['MOL_MAX'], 'MB: stopped', flush=True); os._exit(3)
+    threading.Thread(target=_watch, daemon=True).start()
 from scipy import ndimage
 from scipy.spatial.transform import Rotation as Rot, Slerp
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('MOL_WORK') or os.path.join(tempfile.gettempdir(), 'mol-work'); os.makedirs(WORK, exist_ok=True)
@@ -41,6 +47,12 @@ class Cloud:
     def __init__(s, X, R, h, B=2.0, grow=0.0, pad=.5):
         X = np.asarray(X, float); R = np.asarray(R, float) + grow; s.h = h; s.lo = X.min(0) - pad; n = np.ceil((X.max(0) + pad - s.lo) / h).astype(int) + 1; G = np.zeros(n, np.float32); _splat(G, s.lo, h, X, R, B, np.sqrt(1 + 5 / B)); s.G = np.clip(-np.log(np.maximum(G, 1e-4)) * float(np.median(R)) / (2 * B), -1, 1).astype(np.float32); s.hi = s.lo + (n - 1) * h
     def __call__(s, P): return ndimage.map_coordinates(s.G, ((np.asarray(P) - s.lo) / s.h).T, order=1, mode='nearest').astype(F)
+class Soft:
+    """the body as it looks from further off: its atoms' matter spread by s nm, its skin where a share iso of the full matter is; w: how much each atom counts"""
+    def __init__(q, X, R, w, h, s, iso, pad=1.6):
+        q.h = h; q.lo = X.min(0) - pad; q.hi = X.max(0) + pad; n = np.ceil((q.hi - q.lo) / h).astype(int) + 1; G = np.zeros(n, np.float32)
+        for a in np.unique(w): k = w == a; g = np.zeros(n, np.float32); _splat(g, q.lo, h, X[k], R[k], 1.6, 2.); G += np.minimum(g, 1.2) * a
+        G = ndimage.gaussian_filter(G, s / h); q.G = np.clip((iso * 1.0 - G) / .6, -1, 1).astype(np.float32)
 def skinned(G, lo, h, e=None):
     """the surface G = 0 of a full grid, its ways out read off the grid"""
     v, f, _, _ = measure.marching_cubes(G, 0.0, spacing=(h,) * 3, allow_degenerate=False); m = Mesh(v + lo, f[:, ::-1], np.zeros_like(v)); m.nrm = normals_of(G, lo, h, m.pos); fn = np.cross(m.pos[m.idx[:, 1]] - m.pos[m.idx[:, 0]], m.pos[m.idx[:, 2]] - m.pos[m.idx[:, 0]]); fl = (fn * m.nrm[m.idx[:, 0]]).sum(1)

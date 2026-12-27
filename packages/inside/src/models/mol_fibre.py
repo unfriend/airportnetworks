@@ -7,27 +7,30 @@ def around(NU):
     """the spool in its own frame, z its axis: its letters' frames on both strands, the frames of the first and the last pair, the turn and the middle that bring the measured atoms there"""
     st = entry('1kx5'); Fr = Frames(NU); F0, F1 = ({n: (Fr.of(k, A), k) for n, k, A in residues(st, ch)} for ch in 'IJ'); P = {n: pair_frame(F0[n][0][0], F1[-n][0][0]) for n in F0 if -n in F1}; ks = sorted(P); C = np.array([P[n][1] for n in ks]); c = C.mean(0); ax = np.linalg.svd(C - c)[2][2]; e1 = norm(np.cross(ax, [.3, .5, .8])); M = np.stack([e1, np.cross(ax, e1), ax]); Q = (C - c) @ M.T; a = np.unwrap(np.arctan2(Q[:, 1], Q[:, 0])); s = np.polyfit(a, Q[:, 2], 1)[0]
     say('spool: letters', len(ks), 'turns', round(abs(a[-1] - a[0]) / 2 / np.pi, 2), 'left-handed' if s < 0 else 'RIGHT-handed', 'radius', round(float(np.hypot(Q[:, 0], Q[:, 1]).mean()), 2), 'pitch', round(abs(s) * 2 * np.pi, 2)); mv = lambda f: (M @ f[0], M @ (f[1] - c)); return st, [{n: ([mv(x) for x in f], k) for n, (f, k) in S.items()} for S in (F0, F1)], mv(P[ks[0]]), mv(P[ks[-1]]), M, c
-def lobes(st, M, c, h, B, grow, tris):
-    """the eight proteins under one skin with a seam where two meet; which corner is whose. (One skin, not eight in one another: nothing hidden is drawn, and fewer corners keep its form)"""
-    f = [Cloud((X - c) @ M.T, R, h, B=B, grow=grow, pad=.6) for X, R, *_ in (atoms(st, [ch]) for ch in 'ABCDEFGH')]; lo = np.min([q.lo for q in f], 0); hi = np.max([q.hi for q in f], 0); n = np.ceil((hi - lo) / h).astype(int) + 1; ax = [lo[k] + h * np.arange(n[k]) for k in range(3)]; G = np.full(n, 1., np.float32); W = np.zeros(n, np.int8)
+TAIL = {'H3': [(-9, 38)], 'H4': [(-9, 21)], 'H2A': [(-9, 13), (119, 140)], 'H2B': [(-9, 26)]}
+def lobes(st, M, c, h, s, iso, tail, tris):
+    """the eight proteins under one skin with a seam where two meet; which corner is whose; their matter spread by s nm, the tails counted tail times (else they would go). (One skin, not eight in one another: nothing hidden is drawn, and fewer corners keep its form)"""
+    f = []
+    for ch in 'ABCDEFGH': X, R, _, S, *_ = atoms(st, [ch]); f.append(Soft((X - c) @ M.T, R, np.where(np.any([(S >= a) & (S <= b) for a, b in TAIL[HIST[ch]]], 0), tail, 1.), h, s, iso))
+    lo = np.min([q.lo for q in f], 0); hi = np.max([q.hi for q in f], 0); n = np.ceil((hi - lo) / h).astype(int) + 1; ax = [lo[k] + h * np.arange(n[k]) for k in range(3)]; G = np.full(n, 1., np.float32); W = np.zeros(n, np.int8)
     for i, q in enumerate(f):
         a = np.round((q.lo - lo) / h).astype(int); g = q.G; sl = tuple(slice(a[k], min(n[k], a[k] + g.shape[k])) for k in range(3)); g = g[tuple(slice(0, x.stop - x.start) for x in sl)]; near = g < G[sl]; G[sl] = np.where(near, g, G[sl]); W[sl] = np.where(near, i, W[sl])
-    m = pieces(skinned(G, lo, h), 400); k = np.round((m.pos - m.nrm * h * .6 - lo) / h).astype(int); who = W[tuple(np.clip(k, 0, n - 1).T)]; T = np.array([lin(TONE[HIST[ch]]) for ch in 'ABCDEFGH']); c4 = ndimage.map_coordinates(np.zeros(1), [[0]], order=0) if 0 else T[who]
+    m = pieces(skinned(G, lo, h), 400); k = np.round((m.pos - m.nrm * h * .6 - lo) / h).astype(int); who = W[tuple(np.clip(k, 0, n - 1).T)]; T = np.array([lin(TONE[HIST[ch]]) for ch in 'ABCDEFGH']); c4 = T[who]
     e = np.concatenate([m.idx[:, [0, 1]], m.idx[:, [1, 2]], m.idx[:, [2, 0]]]); seam = np.zeros(len(m.pos)); np.maximum.at(seam, e[:, 0], (who[e[:, 0]] != who[e[:, 1]]).astype(float)); m.set(col=c4 * (1 - .35 * seam)[:, None]); return lean(m, tris)
 def lean(m, tris, w=.35, wc=.5, err=1.):
     """fewer corners, the light and the colours minded"""
     if m.tris <= tris: return m
     i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); n = simplify_attr(o, i, m.pos, np.hstack([m.nrm, m.at['col']]).astype(F), [w] * 3 + [wc] * 3, int(tris) * 3, err); r = Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm); r.at = dict(m.at); return tidy(r)
 GROOVE = '#6d5160'
-def thread_skin(st, M, c, Ls, h, B, tris):
-    """the DNA on the spool under one skin: its two backbones pale ridges, between them the letters' own colours, sunk and dim"""
-    X, R, C, S, N, Q = atoms(st, 'IJ'); X = (X - c) @ M.T; f = Cloud(X, R, h, B=B, pad=.5); m = pieces(skinned(f.G, f.lo, h), 400); back = np.array([n in PHOS or n in SUGAR[:4] or n == "O3'" for n in N], float); K = np.array([lin(BASE[q[-1].replace('U', 'T')]) for q in Q]); d, i = cKDTree(X).query(m.pos, k=22); w = np.exp(-(d / .22) ** 2)[..., None]; b = smoothstep(.42, .72, (w * back[i][..., None]).sum(1) / w.sum(1)); wb = w * (1 - back[i])[..., None]; k = (wb * K[i]).sum(1) / np.maximum(wb.sum(1), 1e-6); k = k * .72 + lin(GROOVE) * .28
-    m.set(col=k * (1 - b) + lin(CREAM) * b); return lean(m, tris)
-def rope(fr, n, tint=True, fat=1.):
-    """DNA from further off, along the frames of its pairs (z on, x to the wide groove): two pale ridges and the two grooves between them"""
-    a = 2 * np.pi * np.arange(n) / n; ba = np.radians(112.); g = np.maximum(np.exp(-((np.angle(np.exp(1j * (a - ba)))) / .62) ** 2), np.exp(-((np.angle(np.exp(1j * (a + ba)))) / .62) ** 2)); r = (.66 + .34 * g + .10 * (np.cos(a) < -.6)) * fat; P, N, K = [], [], []
-    for R, t in fr: q = np.stack([r * np.cos(a), r * np.sin(a), 0 * a], 1) @ R.T + t; P.append(q); N.append(np.stack([np.cos(a), np.sin(a), 0 * a], 1) @ R.T); K.append(lin(GROOVE) * .9 + (lin(CREAM) - lin(GROOVE) * .9) * smoothstep(.25, .8, g)[:, None] if tint else np.broadcast_to(lerp(lin(CREAM), lin(GROOVE), .25), q.shape))
-    I = [[j * n + x, j * n + (x + 1) % n, (j + 1) * n + x] for j in range(len(fr) - 1) for x in range(n)] + [[j * n + (x + 1) % n, (j + 1) * n + (x + 1) % n, (j + 1) * n + x] for j in range(len(fr) - 1) for x in range(n)]; m = Mesh(np.concatenate(P), np.array(I), np.concatenate(N)); m.set(col=np.concatenate(K)); return m
+MATE = dict(A='T', T='A', G='C', C='G')
+def rope(fr, n, fat=1., seq=None, bump=0., pale=0.):
+    """DNA from further off, along the frames of its pairs (z on, x to the wide groove): two pale ridges and between them the two grooves with the letters' own colours (seq: one a frame, whole numbers the pair's), dim.
+    bump: how far each letter's phosphate stands out of its ridge; pale: how much of all this has run together"""
+    a = 2 * np.pi * np.arange(n) / n; ba = np.radians(112.); g = np.maximum(np.exp(-((np.angle(np.exp(1j * (a - ba)))) / .62) ** 2), np.exp(-((np.angle(np.exp(1j * (a + ba)))) / .62) ** 2)); r0 = .66 + .34 * g + .10 * (np.cos(a) < -.6); P, N, K = [], [], []; own = smoothstep(-.35, .35, np.sin(a))[:, None]; mean = lerp(lin(CREAM), lin(GROOVE), .48)
+    for i, (R, t) in enumerate(fr):
+        r = (r0 + g * bump * (1 if i % 2 else -1)) * fat if pale < 1 else .93 + 0 * a; q = np.stack([r * np.cos(a), r * np.sin(a), 0 * a], 1) @ R.T + t; P.append(q); N.append(np.stack([np.cos(a), np.sin(a), 0 * a], 1) @ R.T); k = seq[i] if seq is not None else None
+        deep = lin(GROOVE) * .9 if k is None else (own * k[0] + (1 - own) * k[1]) * .40 + lin(GROOVE) * .36; K.append(lerp(deep + (lin(CREAM) - deep) * smoothstep(.25, .8, g)[:, None], mean, pale))
+    I = [[j * n + x, j * n + (x + 1) % n, (j + 1) * n + x] for j in range(len(fr) - 1) for x in range(n)] + [[j * n + (x + 1) % n, (j + 1) * n + (x + 1) % n, (j + 1) * n + x] for j in range(len(fr) - 1) for x in range(n)]; m = Mesh(np.concatenate(P), np.array(I), np.concatenate(N)); m.set(col=np.concatenate(K).astype(F)); return m
 def balls8(st, M, c, lev):
     """the eight proteins as eight plain lumps"""
     ms = []
@@ -102,22 +105,25 @@ def deep(out, S):
 def only(m): q = Mesh(m.pos, m.idx, m.nrm); q.at = {'col': m.at['col']}; return q
 def spools(NU, whole):
     """the spool, the finest first; every one with its shade worked out"""
-    st, Ls, _, _, M, c = around(NU); F0, F1 = Ls; ks = sorted(n for n in F0 if -n in F1); fr = [pair_frame(F0[n][0][0], F1[-n][0][0]) for n in ks]; out = []
+    st, Ls, _, _, M, c = around(NU); F0, F1 = Ls; ks = sorted(n for n in F0 if -n in F1); fr = [pair_frame(F0[n][0][0], F1[-n][0][0]) for n in ks]; SQ = [(lin(BASE[F0[n][1]]), lin(BASE[F1[-n][1]])) for n in ks]; out = []
     def done(ms, rays, cut):
         sc = Scene([only(m) for m in ms])
         if cut: ms = [seen(m, sc, rays=32) for m in ms]
         for m in ms: m.at = {'col': m.at['col']}; bake(m, sc, (0, 1, 0), rays=rays, reach=2.6, eps=.04, key_rays=1); even(m, 'ao')
         o = join(ms); o.at = {k: o.at[k] for k in ('col', 'ao')}; o.at['ao'] = np.clip(o.at['ao'] * 1.25, 0, 1).astype(F); o.at['key'] = (.35 + .65 * smoothstep(.15, .7, o.at['ao'])).astype(F); o.at['rough'] = np.full(len(o.pos), .6, F); out.append(o); say('spool', o.tris)
-    every = lambda k: [fr[min(len(fr) - 1, int(round(x)))] if k >= 1 else mix_frame(fr, x) for x in np.linspace(0, len(fr) - 1, int(round((len(fr) - 1) / k)) + 1)]
-    done([thread_skin(st, M, c, Ls, .07, 1.25, 13000), lobes(st, M, c, .08, 1.0, .01, 6500)], 64, True); done([rope(every(1.2), 10), lobes(st, M, c, .13, .62, .02, 1500)], 48, True); done([rope(every(3.), 6), *balls8(st, M, c, 1)], 48, False); done([rope(every(7.), 4, False), *balls8(st, M, c, 0)[::2]], 32, False); return out
+    def thread(k, n, **o):
+        x = np.linspace(0, len(fr) - 1, int(round((len(fr) - 1) / k)) + 1); w = max(.5, k / 2); sq = [tuple(np.mean([SQ[i][e] for i in range(len(SQ)) if abs(i - v) <= w], 0) for e in (0, 1)) for v in x]; return rope([mix_frame(fr, min(v, len(fr) - 1.001)) for v in x], n, seq=sq, **o)
+    done([thread(.5, 12, bump=.05, fat=.97), lobes(st, M, c, .09, .19, .44, 1.7, 5200)], 64, True); done([thread(1.2, 9, fat=.96), lobes(st, M, c, .13, .34, .42, 2.4, 1500)], 48, True); done([thread(3.1, 6, fat=.95), *balls8(st, M, c, 1)], 48, True); plain = []
+    for x in np.linspace(0, len(fr) - 1.001, 23): R, t = mix_frame(fr, x); o = norm(np.array([t[0], t[1], 0])); z = R[:, 2]; o = norm(o - z * (o @ z)); plain.append((np.stack([o, np.cross(z, o), z], 1), t))
+    done([rope(plain, 4, pale=1.), *balls8(st, M, c, 0)], 32, True); return out     # (from so far off its twist is less than a pixel)
 def mix_frame(fr, x): i = min(len(fr) - 2, int(x)); u = x - i; (Ra, ta), (Rb, tb) = fr[i], fr[i + 1]; return Slerp([0, 1], Rot.from_matrix(np.stack([Ra, Rb])))(u).as_matrix(), ta + (tb - ta) * u
 def fives(whole):
-    bp = [(Rot.from_rotvec([0, 0, i * TWIST]).as_matrix(), np.array([0, 0, i * RISE])) for i in range(-6, 12)]; mate = dict(A='T', T='A', G='C', C='G'); r = rng(5); sq = ['ATGC'[r.integers(4)] for _ in bp]; two = lambda t, a, b: [fewer(laid(whole[k], [(R @ q, p)] * 3), t, err=.6) for (R, p), k0 in list(zip(bp, sq))[a:b] for q, k in ((np.eye(3), k0), (FLIP, mate[k0]))]; sc = Scene(two(200, 0, 18)); out = []
+    bp = [(Rot.from_rotvec([0, 0, i * TWIST]).as_matrix(), np.array([0, 0, i * RISE])) for i in range(-6, 12)]; r = rng(5); sq = ['ATGC'[r.integers(4)] for _ in bp]; two = lambda t, a, b: [fewer(laid(whole[k], [(R @ q, p)] * 3), t, err=.6) for (R, p), k0 in list(zip(bp, sq))[a:b] for q, k in ((np.eye(3), k0), (FLIP, MATE[k0]))]; sc = Scene(two(200, 0, 18)); out = []
     for t in (110, 36):
         ms = two(t, 6, 11)
         for m in ms: m.at = {'col': m.at['col']}; bake(m, sc, (0, 1, 0), rays=64, reach=1.2, eps=.02, key_rays=1)
         o = join(ms); o.at = {'col': o.at['col'], 'ao': np.clip(o.at['ao'] * 1.3, 0, 1).astype(F)}; out.append(o)
-    for n, k in ((10, 4), (6, 2)): m = rope([(Rot.from_rotvec([0, 0, j / k * 5 * TWIST]).as_matrix(), np.array([0, 0, j / k * 5 * RISE])) for j in range(k + 1)], n); e = np.linalg.norm(m.pos[:, :2], axis=1); m.at = {'col': m.at['col'], 'ao': (smoothstep(.6, .98, e) * .45 + .55).astype(F)}; out.append(m)
+    for n, k in ((10, 4), (6, 2)): m = rope([(Rot.from_rotvec([0, 0, j / k * 5 * TWIST]).as_matrix(), np.array([0, 0, j / k * 5 * RISE])) for j in range(k + 1)], n, seq=[(lin(BASE[b]), lin(BASE[MATE[b]])) for b in 'GATCAG'[:k + 1]], pale=0 if k > 2 else .3); e = np.linalg.norm(m.pos[:, :2], axis=1); m.at = {'col': m.at['col'], 'ao': (smoothstep(.6, .98, e) * .45 + .55).astype(F)}; out.append(m)
     for o in out: o.at['key'] = (.4 + .6 * smoothstep(.2, .7, o.at['ao'])).astype(F); o.at['rough'] = np.full(len(o.pos), .55, F)
     return out
 def dots(path, out, unit, size=(960, 600), eye=None):

@@ -61,7 +61,7 @@ const LIVER = yield* (function* () {
   // the end of the way, from inside the nucleus on: ours (sets/mol_gene.js), in place of that story's thread, its helix and what stood round them. It hangs in the view itself, not in the turned root: level
   // before a headset's wearer (and a little to the right there, SIDE, clear of the text), on a page tipped towards you, less and less, till you look on it from as high as there
   const GENE = { mol_nuc: molNucSet, mol_fibre: molFibreSet, mol_gene: molGeneSet }, FROM_G = { mol_nuc: -5.4, mol_fibre: -6.2, mol_gene: -6.7 }, SIDE = .5, qg = new THREE.Quaternion(), pg = new THREE.Vector3();
-  for (const k in GENE) { PARTS.push(k); S[k] = {}; on[k] = 0; um[k] = new THREE.Group(); um[k].matrixAutoUpdate = false; root.add(um[k]); give[k] = { prep: ms => GENE[k].prep(ms), bits: function* () { const s = yield* GENE[k].bits(K, Object.assign(hung(k, 1e-9), { xr: () => xrNow, eye: v => v.set(0, 0, xrNow ? 2.8 : 3.6).applyMatrix4(M.copy(lies[k].matrix).invert()) })); um[k].add(s.group); up[k] = s; return s; } }; }
+  for (const k in GENE) { PARTS.push(k); S[k] = {}; on[k] = 0; um[k] = new THREE.Group(); um[k].matrixAutoUpdate = false; root.add(um[k]); give[k] = { prep: ms => GENE[k].prep(ms), bits: function* () { const s = yield* GENE[k].bits(K, Object.assign(hung(k, 1e-9), { xr: () => xrNow, turn: qg, eye: v => v.set(0, 0, xrNow ? 2.8 : 3.6).applyMatrix4(M.copy(lies[k].matrix).invert()) })); um[k].add(s.group); up[k] = s; return s; } }; }
   let xrNow = false;
   function gene(V) {
     lwNow = V.lw; xrNow = !!V.xr; for (const k in GENE) {
@@ -84,7 +84,7 @@ const LIVER = yield* (function* () {
     U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert(); v.set(0, 0, xr ? 2.8 : 3.6); if (root.parent) root.parent.localToWorld(v); v.applyMatrix4(U.uCI.value); e[0] = e.x = v.x; e[1] = e.y = v.y; e[2] = e.z = v.z;
     U.uPx.value = K.U.uPx.value * u; G.az = az; G.xr = xr; G.ar = DIVE.ar; G.linear = FX.u.uFin.value < .5;   // (a page's lens finishes the whole picture)
     G.near = GL.camera.near / u; G.far = GL.camera.far / u; D3.apply(Z, V.t, G);
-    let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion); } });
+    let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && Z < LOG(2 * u) + FROM && diveOn(i, Z) && !(k === 'nucleus' && V.lw < -6.52), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); (turned[k] = turned[k] || new THREE.Quaternion()).copy(l.group.quaternion); } });
     nets(V, Z);
     if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar; gene(V);
   }

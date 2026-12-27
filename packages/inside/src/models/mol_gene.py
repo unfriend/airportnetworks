@@ -125,20 +125,20 @@ def table(at, L):
                 q = min(max(r, rs[0]), rs[-1]); R, t = at[s][q][k]; Q = quat(R); Q = -Q if last is not None and Q @ last < 0 else Q; last = Q; a, b = L[s][q][k]; A[3 * i + k, r - D0] = [Q, [*t, a * .999 + 2 * round(100 * b)]]
     return A
 if __name__ == '__main__':
-    args = [a for a in sys.argv[1:]]; fast = 'fast' in args; at, NU, X, R, C, RES = world(); L, whole = letters(NU, 560); far = {k: fewer(m, 130, err=.2) for k, m in L.items()}
+    args = [a for a in sys.argv[1:]]; fast = 'fast' in args; at, NU, X, R, C, RES = world(); L, whole = letters(NU, 560); far = {k: [fewer(m, 130, err=.2), fewer(m, 44, err=2.)] for k, m in L.items()}
     for k in L:
-        for m in (L[k], far[k]): m.at['thin'] = m.at['base']; m.at['rough'] = m.at['ph']; b = m.at['base'][:, None]; m.at['col'] = (lerp(lin(CREAM) * 1., np.ones(3), b) if 0 else np.where(b > .5, 1., m.at['col'])).astype(F)
-    say('letters', {k: (m.tris, far[k].tris) for k, m in L.items()}); big = enzyme(X, R, C, RES, at, h=.1 if fast else .07); hull = Scene([big]); light = lit(at, hull); say('light on the letters')
+        for m in (L[k], *far[k]): m.at['thin'] = m.at['base']; m.at['rough'] = m.at['ph']; b = m.at['base'][:, None]; m.at['col'] = (lerp(lin(CREAM) * 1., np.ones(3), b) if 0 else np.where(b > .5, 1., m.at['col'])).astype(F)
+    say('letters', {k: (m.tris, far[k][0].tris, far[k][1].tris) for k, m in L.items()}); big = enzyme(X, R, C, RES, at, h=.1 if fast else .07); hull = Scene([big]); light = lit(at, hull); say('light on the letters')
     near = fewer(big, 62000, lambda P: 1 / (.55 + .24 * np.linalg.norm(P - SEE @ np.array([0, 0, 1.5]), axis=1))); mid = fewer(big, 14000, err=.2); low = fewer(big, 2600, err=.5); say('levels', near.tris, mid.tris, low.tris)
     seq = 'ATGC' * 60; ms = [laid(whole[seq[r - D0]] if 0 else fewer(whole[seq[r - D0]], 300), at[s][r]) for s in 'TNR' for r in at[s] if -30 < r < 80]; occ = Scene([big] + ms)
     for m, n in ((near, 72), (mid, 72), (low, 72)): bake(m, occ, KEY, rays=n, reach=2.4, eps=.02, soft=.25, key_rays=14); even(m, 'ao'); even(m, 'key'); m.at['thin'] = np.zeros(len(m.pos), F); m.at['rough'] = (.62 - .1 * m.at['cut']).astype(F)
     say('baked'); T = table(at, light)
-    film(os.environ.get('MOL_OUT') or data_file(__file__, 'mol_gene'), meshes={'enzyme': [near, mid, low], **{'n' + k: [L[k], far[k]] for k in 'ATGC'}}, arrays={'path': T.ravel()}, meta={'d0': D0, 'd1': D1, 'r1': R1, 'w': T.shape[1], 'copy': [21, 29], 'name': named(near.pos, 2.2, (12, 30), (-42, -26)), 'from': 'PDB 5OIK, 5C4J, 355D (CC0)'})
+    film(os.environ.get('MOL_OUT') or data_file(__file__, 'mol_gene'), meshes={'enzyme': [near, mid, low], **{'n' + k: [L[k], *far[k]] for k in 'ATGC'}}, arrays={'path': T.ravel()}, meta={'d0': D0, 'd1': D1, 'r1': R1, 'w': T.shape[1], 'copy': [21, 29], 'name': named(near.pos, 2.2, (12, 30), (-42, -26)), 'from': 'PDB 5OIK, 5C4J, 355D (CC0)'})
     ends = {k: [at['T'][r][0][0].tolist(), at['T'][r][0][1].tolist()] for k, r in (('down', D0), ('up', D1))}; json.dump(ends, open(os.path.join(WORK, 'ends.json'), 'w')); say('ends', {k: np.round(v[1], 1).tolist() for k, v in ends.items()})
     if 'look' in args:
         mate = dict(A='T', T='A', G='C', C='G'); qs = []; r_ = rng(2); sq = {r: 'ATGC'[r_.integers(4)] for r in range(D0, D1 + 1)}
         for s in 'TNR':
             for r in at[s]:
-                k = sq[r] if s == 'T' else mate[sq[r]]; m = laid(L[k] if -14 < r < 60 else far[k], at[s][r]); b = m.at['base'][:, None]; c = lin('#e8784a') if s == 'R' else lin(CREAM); m.at['col'] = (np.where(b > .5, lin(BASE[k]), 0) + np.where(b > .5, 0, c * m.at['col'] / lin(CREAM))).astype(F); a = np.array(light[s][r])[1]; m.at['ao'] = (m.at['ao' if s != 'R' and not 19 < r < 31 else 'key'] * a[0]).astype(F); m.at['key'] = np.full(len(m.pos), a[1], F); qs.append(m)
+                k = sq[r] if s == 'T' else mate[sq[r]]; m = laid(L[k] if -14 < r < 60 else far[k][0], at[s][r]); b = m.at['base'][:, None]; c = lin('#e8784a') if s == 'R' else lin(CREAM); m.at['col'] = (np.where(b > .5, lin(BASE[k]), 0) + np.where(b > .5, 0, c * m.at['col'] / lin(CREAM))).astype(F); a = np.array(light[s][r])[1]; m.at['ao'] = (m.at['ao' if s != 'R' and not 19 < r < 31 else 'key'] * a[0]).astype(F); m.at['key'] = np.full(len(m.pos), a[1], F); qs.append(m)
         out = os.environ.get('MOL_LOOK', WORK) + '/'; TAG = os.environ.get('TAG', 'g'); picture(out + TAG + '_81.jpg', [mid] + qs, seat(8), fov=80, size=(1000, 800), ss=2); picture(out + TAG + '_87.jpg', [near] + qs, seat(2), fov=85, size=(1000, 800), ss=2)
     say('done')
