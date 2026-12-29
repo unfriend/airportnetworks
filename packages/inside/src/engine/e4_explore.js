@@ -380,6 +380,7 @@ function bindCanvas() {
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', () => { tip.style.opacity = 0; BODY.over = ''; });
   // (a notch of the wheel, 100 or 120 of its units, is a tenth of a tenfold; a touchpad's many small ones add up alike)
   cv.addEventListener('wheel', ev => { ev.preventDefault(); const u = ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 100 : 1; bodyNudge(-clamp(ev.deltaY * u, -150, 150) / 1100, bodyPoint(ev.clientX, ev.clientY)); BODY.wheel = performance.now(); }, { passive: false });
-  GL.renderer.domElement.addEventListener('webglcontextrestored', () => WINGS.anew());
+  // (the shell takes a closed story's listeners off, but never a webglcontext* one: this goes by our own hand, loadAlso. Left on the canvas it held all of the story it came from, some 12 to 15 MB of arrays an opening)
+  const glc = GL.renderer.domElement, back = () => WINGS.anew(); glc.addEventListener('webglcontextrestored', back); BODY.deaf = () => glc.removeEventListener('webglcontextrestored', back);
   document.addEventListener('keydown', ev => { if (ev.target.closest('input, textarea')) return; if (ev.key === '+' || ev.key === '=') bodyNudge(.1, null); else if (ev.key === '-' || ev.key === '_') bodyNudge(-.1, null); });
 }
