@@ -44,7 +44,7 @@ SETS.net_body = function (K) {
       const a = S.net_body || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; }
       const V = TRIP.view, sel = /^body:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30), soft = Math.min(1, (dt || .016) * 9), one = sel;
       // (as figurines: no names but of what is pointed at, and the lines stouter)
-      for (let l = 0; l < D.links.length; l++) uOn.value[l] += (a * (sel >= 0 || bold(l) ? 1 : .30) * (sel < 0 || touch(sel, l) ? 1 : .07) - uOn.value[l]) * soft;
+      for (let l = 0; l < D.links.length; l++) uOn.value[l] += (a * (sel >= 0 || bold(l) ? 1 : TRIP.view.xr ? .46 : .30) * (sel < 0 || touch(sel, l) ? 1 : .07) - uOn.value[l]) * soft;
       if (!own) own = D.organs.map(o => OWN[o] && OWN[o].map(q => SETS.organs.keys().indexOf(q)).filter(q => q >= 0));
       for (let k = 0; k < no; k++) { const mate = one >= 0 && MATE[one * no + k], lit = one < 0 || k === one || mate ? a : .12 * a; uLit.value[k] += (lit - uLit.value[k]) * soft; uGlow.value[k] += ((one < 0 ? 0 : k === one ? 1 : mate ? .5 : 0) * a - uGlow.value[k]) * soft; if (own[k] && SETS.organs.keep.value) for (let i = 0; i < own[k].length; i++) SETS.organs.keep.value[own[k][i]] = uGlow.value[k]; }
       u.x = S.net_node; u.y = S.net_link; b.x = Math.max(.45, Math.min(2.6, Math.pow(W / .8, .80))); b.y = Math.max(.5, Math.min(1.7, Math.pow(W / .8, .55))); b.z = V.xr ? 1.35 : 1; b.w = 1.15 + .35 * Math.min(1, W / 1.6);

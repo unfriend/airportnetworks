@@ -39,7 +39,7 @@ const NETCARD = (() => {
     }
     if (k === 'unit') { const f = FACTS.unit(); if (!f) return null; return { name: 'One muscle fibre', tag: '', lines: ['It pulls when its nerve cell fires, together with a couple of hundred others.'], more: [], all: 0, source: 'Gath and Stålberg, 1981.' }; }
     const D = NETDATA.small && NETDATA.small[k]; if (!D) return null; const i = D.nodes.findIndex(n => n[0] === v); if (i < 0) return null; const Q = D.links.filter(l => l[0] === i || l[1] === i), P = Q.map(l => D.nodes[l[0] === i ? l[1] : l[0]][0]), by = Q.some(l => l[3]) ? [...new Set(Q.map(l => l[3] || 'Menche and others 2015'))] : [];      // (by: where its links are read, if each has its own source)
-    const pl = NETMAP.PLAIN[k][v]; return { name: pl && pl[0] !== v ? `${upper(pl[0])} (${v})` : v, tag: '', lines: [D.nodes[i][1], P.length ? `Joined to ${nf(P.length)} of the others here.` : 'Joined to none of the others here.'], more: P.slice(0, 12).map(p => [k + ':' + p, p]), all: P.length, source: `Links: ${by.length ? by.join(', ') : 'Menche and others, Science 2015'}. Place: ${D.nodes[i][2]}.` };
+    const pl = NETMAP.PLAIN[k][v]; return { name: pl && pl[0].toUpperCase() !== v ? `${upper(pl[0])} (${v})` : pl ? pl[0] : v, tag: '', lines: [D.nodes[i][1], P.length ? `Joined to ${nf(P.length)} of the others here.` : 'Joined to none of the others here.'], more: P.slice(0, 12).map(p => [k + ':' + p, p]), all: P.length, source: `Links: ${by.length ? by.join(', ') : 'Menche and others, Science 2015'}. Place: ${D.nodes[i][2]}.` };
   }
   // (what was chosen in one network says nothing in the next)
   const fits = (sel, k) => sel.split(':')[0] === (k === 'cells' ? 'cell' : k === 'routes' || k === 'vienna' ? 'air' : k);

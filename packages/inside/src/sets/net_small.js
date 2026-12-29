@@ -42,7 +42,7 @@ netSmallSet.bits = function* (K, o) {
   // ---- the names: the story's, or with one chosen its own and those it is joined to (the panel lists the same)
   const upper = c => PLAIN[c] ? PLAIN[c][0] : c, MOST = 12; let was = null, kept = 0, wave = 0, first = -1, NOW = TOLD, m = null, mine = null; const mat = new THREE.Matrix4(), FREE = [0, 0];
   const lit = new Float32Array(MOST).fill(1), plates = { key: o.net, n: 0, all: n, a: 0, dt: 0,
-    name: i => { const c = D.nodes[NOW[i]][0], w = PLAIN[c]; return first >= 0 ? (w && w[0] !== c && i ? `${c}, ${w[0]}` : c) : WAY.length && i < WAY.length ? `${i + 1}  ${w[0]}` : w[0]; }, what: i => { const w = PLAIN[D.nodes[NOW[i]][0]]; return first < 0 ? w[1] : i ? '' : w ? (w[0] !== D.nodes[NOW[0]][0] ? w[0] + ', ' : '') + w[1] : ''; },
+    name: i => { const c = D.nodes[NOW[i]][0], w = PLAIN[c]; return first >= 0 ? (w && w[0].toUpperCase() !== c && i ? `${c}, ${w[0]}` : c) : WAY.length && i < WAY.length ? `${i + 1}  ${w[0]}` : w[0]; }, what: i => { const w = PLAIN[D.nodes[NOW[i]][0]]; return first < 0 ? w[1] : i ? '' : w ? (w[0].toUpperCase() !== D.nodes[NOW[0]][0] ? w[0] + ', ' : '') + w[1] : ''; },
     col: i => tint(NOW[i]), lit: i => lit[i], at(i, to) { const k = i < NOW.length ? NOW[i] : i - NOW.length, e = m.elements, x = pos[3 * k] + D.nodes[k][6] * uPull.value, y = pos[3 * k + 1], z = pos[3 * k + 2]; to[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; to[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; to[2] = e[2] * x + e[6] * y + e[10] * z + e[14]; to[3] = size(k) * uSize.value * m.size; } };
   // (how much larger than it is: as the eye at its seat sees it, near parts larger; three steps are enough)
   function fitted(m1, F) {
