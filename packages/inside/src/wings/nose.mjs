@@ -35,6 +35,11 @@ export default {
     ['head', 'float look = smoothstep(0.30, 0.92, fc);', 'float look = 0.35 * smoothstep(0.30, 0.92, fc);'],
     ['head', 'm.coat *= vK.y * (1.0 / 255.0);', 'm.coat *= vK.y * (0.45 / 255.0); m.rough += 0.10;'],
     ['head', 'm.col *= s.r > 0.0 ?', TINT + ' m.col *= s.r > 0.0 ?'],
+    ['virus', 'const rods = [0, 2].map(l => { const m = merged(threadsOf(l)); for (const _ of m.run()) { /* (one at a time) */ } return add(m.g, solid(m.g, 6, { rough: .6 })); });', 'const rods = [], mA = merged(threadsOf(0)), mB = merged(threadsOf(2)); for (const _ of mA.run()) { /* (one at a time) */ } rods.push(add(mA.g, solid(mA.g, 6, { rough: .6 }))); for (const _ of mB.run()) { /* (one at a time) */ } rods.push(add(mB.g, solid(mB.g, 6, { rough: .6 })));'],
+    ['virus', 'for (let i = 0; i < n; i++) { const j = v0 + i; for (let k = 0; k < 3; k++) P[3 * j + k]', 'for (let i = 0; i < n; i++) { if (i && !(i & 1023)) yield; const j = v0 + i; for (let k = 0; k < 3; k++) P[3 * j + k]'],
+    // (the lawn's hairs put in order by how far out they stand: the distance and the hair's number in one number, which the browser sorts by itself; asked hair by hair it was 7 ms, twice)
+    ['carpet', "id.sort((i, j) => far(i) - far(j));", '{ const o = new Float64Array(id.length); for (let i = 0; i < o.length; i++) o[i] = Math.floor(1024 * far(id[i])) * 1048576 + id[i]; o.sort(); for (let i = 0; i < o.length; i++) id[i] = o[i] % 1048576; }'],
+    ['carpet', 'id = Array.from({ length: n }, (e, i) => i).sort((i, j) => far(i) - far(j)), A =', 'id = new Float64Array(n); for (let i = 0; i < n; i++) id[i] = Math.floor(1024 * far(i)) * 1048576 + i; id.sort(); for (let i = 0; i < n; i++) id[i] %= 1048576; const A ='],
     // (the numbers of the outbreak are not told here: the colours alone, and no map of airports)
     ['data', "const { NET, A } = AIRNET, ORD = A('ORD'), VIE = A('VIE');", 'const NET = { N: 0, E: 0 }, ORD = 0, VIE = 0;'],
     ['data', 'EPI.run(ORD, { days: 120 })', 'null'], ['data', 'EPI.run(ORD, { days: 160, cut: .9 })', 'null'], ['data', 'const r = outbreak(), fit = EPI.fit(r), c = fewer();', 'const r = { at: [0] }, fit = { km: 0, d: 0 }, c = r;'],

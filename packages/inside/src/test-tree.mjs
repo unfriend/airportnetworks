@@ -44,6 +44,10 @@ for (const xr of [false, true]) {
   // (and to places on the way in, where the ways join and their corners are rounded: one still stands where one was sent)
   { let off = [0, ''], m = 0; for (const [a, la] of places) for (const l0 of [la, -.5]) for (const b of ends) { if (a === b || (a.length + b.length + m) % 3 === 0) { m++; continue; } m++; const ra = T.rail(a === 'globe' ? 'hall' : a), rb = T.rail(b); for (const l of [-.3, -.95]) { const W = T.path(ra.at(Math.max(l0, ra.bottom), T.pose()), ra, rb, l), d = T.apart(W.at(W.goal, T.pose()), rb.at(l, T.pose())); if (d > off[0]) off = [d, `${a} ${l0} to ${b} ${l}`]; } } ok(off[0] < 5e-3, `a ride ends where it was sent: at most ${off[0].toFixed(4)} beside it (${off[1]})`); }
   ok(worst[0] < 2.9, `${n} ways between places: the sharpest bend ${f2(worst[0])} (${worst[1]})`);
+  // ---- from the heart or the liver to another organ the way changes from the one rail to the other further out than any level of theirs reaches: there sets/wings.js lets go of what is left behind (drive, past)
+  for (const o of Object.keys(box.WAYS)) { if (box.WAYS[o].opens) continue; const D = (await import(`./wings/${o}.mjs`)).default, wide = Math.max(...Object.values(D.sets || D.widths).map(s => s.lw[0])); let least = [9, ''];
+    for (const a of ends) for (const b of ends) { if (a.split('.')[1] !== o || b.split('.')[1] === o) continue; const ra = T.rail(a), rb = T.rail(b); for (const l0 of [-1.05, -1.4, -2.6, -5]) for (const l of [-1, -2]) { const W = T.path(ra.at(Math.max(l0, ra.bottom), T.pose()), ra, rb, l), h = W.at(W.half, T.pose())[3]; if (h < least[0]) least = [h, `${a} to ${b}`]; } }
+    ok(least[0] > wide, `${o}: left behind only where nothing of it shows (the ways change at lw ${f2(least[0])} at the least, ${least[1]}; its levels reach to ${f2(wide)})`); }
 }
 if (hand) { const m = await import('./test-hand.mjs').catch(e => { throw e; }); m.walk(box, fit, ok, V); }
 console.log(bad ? `test-tree: ${bad} failed` : 'test-tree: ok'); process.exit(bad ? 1 : 0);
