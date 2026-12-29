@@ -27,3 +27,5 @@ The slot with ribbons of flesh in it, taken from the figure's relief alone: seen
 
 - What the closed biceps hides is worked out without the biceps (`seen` over the others alone): once its upper half is lifted, one sees all that lies behind.
 - When the arms in `data/shell.bin` change, `models/mu_arm.py` runs again (4 s).
+- **The branches into the biceps** (one of artery, vein and nerve each) go up with the half they run into (the last number of their kind: how far); until 29 December 2026 they stayed behind when the cut opened and hung in the air with loose ends.
+- The muscle on the bone begins as sinew in a point on the bone's front, not on a flat edge.

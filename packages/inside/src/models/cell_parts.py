@@ -70,11 +70,14 @@ class Tear:
         a = np.linspace(0, 2 * np.pi, n, endpoint=False); V = []
         for q in np.linspace(0, 1, k): e = s.edge(a) + q * .55; x = s.w[0] + s.w[2] * e * np.cos(a); y = s.w[1] + s.w[3] * e * np.sin(a) + s.w[4] * (x - s.w[0]); V.append(np.stack([x, y, s.skin(x, y) - down], 1))
         return Mesh(np.concatenate(V), s.rings(k, n))
-    def lip(s, n=380, high=1.):
+    def lip(s, n=380, high=1., tuck=False):
         """The skin's edge where it tore: thin, a little curled back. Its foot goes down under the skin round the window, and its inner side far down behind what lies in it: no slot stays open on either side."""
         N1, N2, N3 = Noise(3), Noise(14), Noise(25); a = np.linspace(0, 2 * np.pi, n, endpoint=False); c = np.stack([np.cos(a), np.sin(a), 0 * a], 1); up = np.clip(1 + .55 * N1((c * 5.1).astype(F)) + .30 * N2((c * 14.).astype(F)), .4, 1.9); back = np.clip(1 + .7 * N3((c * 7.3).astype(F)) + .3 * N1((c * 21.).astype(F)), .4, 2.2)
         k = s.edge(a); ex, ey = s.w[2] * k * np.cos(a), s.w[3] * k * np.sin(a); tx, ty = np.roll(ex, -1) - np.roll(ex, 1), np.roll(ey, -1) - np.roll(ey, 1); l = np.hypot(tx, ty); nx, ny = ty / l, -tx / l; V = []
-        for o, z, w in ((2.3, -1.20, 0), (1.7, -.40, 0), (1.25, -.02, 0), (.95, .10, .15), (.55, .19, .55), (.25, .26, .95), (.02, .27, 1.), (-.09, .20, .9), (-.10, .11, .6), (.0, .02, .3), (.08, -.14, 0), (.14, -.55, 0), (.34, -1.30, 0), (.90, -2.6, 0)): d = o * (.6 + .4 * back) - .30 * w * (back - 1); x, y = s.w[0] + ex + nx * d, s.w[1] + ey + ny * d; y = y + s.w[4] * (x - s.w[0]); V.append(np.stack([x, y, s.skin(x, y) + z * (up * high if z > 0 else 1)], 1))
+        for o, z, w in ((2.3, -1.20, 0), (1.7, -.40, 0), (1.25, -.02, 0), (.95, .10, .15), (.55, .19, .55), (.25, .26, .95), (.02, .27, 1.), (-.09, .20, .9), (-.10, .11, .6), (.0, .02, .3), (.08, -.14, 0), (.14, -.55, 0), (.34, -1.30, 0), (.90, -2.6, 0)):
+            d = o * (.6 + .4 * back) - .30 * w * (back - 1)
+            if tuck and -1 < z and o < .2 and z != .27: d = np.minimum(d, -.05 if z in (.20, -.55) else -.10)     # (its inner side stays inside the skin's own edge, or that comes out through it as a dark line)
+            x, y = s.w[0] + ex + nx * d, s.w[1] + ey + ny * d; y = y + s.w[4] * (x - s.w[0]); V.append(np.stack([x, y, s.skin(x, y) + z * (up * high if z > 0 else 1)], 1))
         I = s.rings(len(V), n); V = np.concatenate(V).astype(F); m = Mesh(V, I); m = m if m.nrm[3 * n:5 * n, 2].mean() > 0 else Mesh(V, I[:, ::-1]); return m.set(kind=np.tile([5., 0, 0, 0], (len(V), 1)), uv=np.zeros((len(V), 2)))
 
 def seen(al, over, eps=.004):

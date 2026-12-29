@@ -15,8 +15,8 @@ SETS.mu_cut = function (K) {
     const G = file.geo(name), m = FX.solid(set, { geo: G, uv: true, rough: .38, coat: .70, wrap: .16, thin: .5, uniforms: { uFall, uAxis, uPull, uPress, uSkin, uTile, uMeat, uFur: val(FLESH.fur()), uDim, uOwn: val(new THREE.Vector2(scale, sink ? 1 : 0)) }, head: `#ifdef attribute
 attribute vec4 aKind;
 ${WOUND}#endif
-${FLESH.LOW}uniform vec3 uFall, uAxis; uniform vec4 uPull; uniform vec2 uOwn; uniform float uSkin; varying vec4 vKn; varying vec3 vRest; flat varying vec3 vAx;
-`, fhead: 'uniform sampler2D uTile, uMeat, uFur; uniform float uDim;\n' + FLESH.FUR + MU.SKIN, move: `vKn = aKind; p += muWound(p, mod(aKind.y, 2.0) > 0.5 ? 1.0 : -1.0, uPull.x); vRest = p; p -= n * uSkin * uOwn.y; ${PULLED}`,
+${FLESH.LOW}uniform vec3 uFall, uAxis; uniform vec4 uPull; uniform vec2 uOwn; uniform float uSkin, uDim; varying vec4 vKn; varying vec3 vRest; flat varying vec3 vAx;
+`, fhead: 'uniform sampler2D uTile, uMeat, uFur;\n' + FLESH.FUR + MU.SKIN, move: `vKn = aKind; p += muWound(p, mod(aKind.y, 2.0) > 0.5 ? 1.0 : -1.0, uPull.x); vRest = p; p -= n * (uSkin * uOwn.y + (uOwn.x < 9.0 ? 0.0045 * uDim : 0.0)); ${PULLED}`,
       last: 'vAx = normalize(A[0] * uAxis.x + A[1] * uAxis.y + A[2] * uAxis.z); ' + FLESH.LOWED,
       body: `
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(vAx, N) + 1e-4), Bn = cross(N, T); float px = length(fwidth(vRest)) * 0.6, kd = vKn.x, cut = vKn.y / 255.0, chance = vKn.z / 255.0; vec2 q = (vUv - 0.5) * uOwn.x;     // (one text for all three, with their own measure of a picture: one graphics program)
@@ -55,7 +55,7 @@ if (kd < 0.5 || (kd > 7.5 && kd < 8.5)) {
     muFibre(q, px * 0.8, chance, 0.0, N, T, vAx, V, m.col, m.n, m.rough);
   }
   // (the one drawn forward keeps the light; its neighbours go back into the dusk)
-  m.col = mix(m.col, vKn.w > 127.0 ? m.col * 1.30 : mix(m.col, vec3(0.060, 0.050, 0.075), 0.35) * 0.42, uDim);
+  m.col = mix(m.col, vKn.w > 127.0 ? m.col * 1.30 : mix(m.col * 0.62, vec3(0.040, 0.026, 0.040), 0.25), uDim);     // (word for word as in mu_fibre, which stands on them from lw -2.92 on)
 } else if (kd < 9.5) { vec4 t = texture2D(uTile, q * vec2(0.35, 0.60)), f1 = flFur(uFur, vec2(q.y * 0.8 + q.x * 0.45, q.x), px * 1.2), f2 = flFur(uFur, vec2(q.y * 0.6 - q.x * 0.8, q.x * 0.7) + 0.4, px * 1.2); float hi = max(f1.b, f2.b * 0.96 + 0.3 * (t.b - 0.5)); m.col = mix(vec3(0.500, 0.235, 0.180), vec3(0.720, 0.500, 0.400), smoothstep(0.25, 0.85, hi + 0.16 * (t.a - 0.5))); m.n = normalize(N + T * ((f1.g - 0.5) * 0.7 + (f2.r - 0.5) * 0.4) + Bn * ((f1.r - 0.5) * 0.3 + (f2.g - 0.5) * 0.6)); m.rough = 0.44; { float e8 = smoothstep(0.15, 0.85, dot(N, V)); m.coat *= 0.6 * e8 * e8; m.rough = mix(0.95, m.rough, e8); }     // (its sleeve: a felt of threads)
 } else { m.col = mix(vec3(0.560, 0.330, 0.260), vec3(0.800, 0.640, 0.500), chance); m.rough = 0.36; }
 if (!face && (kd < 0.5 || (kd > 6.5 && kd < 8.5))) { float e9 = smoothstep(0.12, 0.85, dot(N, V)); m.coat *= (kd < 0.5 ? 0.40 : 0.75) * e9 * e9; m.rough = mix(0.98, max(m.rough, kd < 0.5 ? 0.44 : 0.0), e9); }     // (what is seen from its side mirrors no sky: no white edges between fibres or bundles)

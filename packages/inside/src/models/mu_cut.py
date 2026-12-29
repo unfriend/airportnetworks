@@ -206,7 +206,7 @@ say('the fall ends at', FALL.round(4).tolist(), 'along', ax.round(4).tolist(), '
 from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter, maximum_filter1d, gaussian_filter1d
 
 # ---------------------------------------------- the fibres round the fall, close up: thousandths of a millimetre, x along the fibre, z out of it, the fall's end at 0 --
-A3 = np.stack([ax, np.cross(nn, ax), nn]).astype(F); close = lambda G: ((G - FALL) @ A3.T * 1000).astype(F); HOLE = (-.55, .3, 27., 11., .05)     # (HOLE: the window torn into its skin: models/ht_cell.py --arm, WIN, from the fall's end)
+A3 = np.stack([ax, np.cross(nn, ax), nn]).astype(F); close = lambda G: ((G - FALL) @ A3.T * 1000).astype(F); HOLE = (-.55, .3, 27., 11., .05)     # (HOLE: the window torn into its skin: models/mu_cell.py, WIN, from the fall's end)
 def stations(mid, h0, lo, hi): o = [0.]; [o.append(o[-1] + h0 * (1 + (o[-1] / .10) ** 1.6)) for _ in range(400) if o[-1] < 3]; o = np.array(o); q = np.concatenate([-o[::-1], o[1:]]) + mid; return q[(q > lo) & (q < hi)]
 FB = []; view = (FP[:, 1] > np.sqrt(np.maximum(.78 ** 2 - FP[:, 0] ** 2, 0)) - .20) | (far < .12); sel = [i for i in np.argsort(far) if far[i] < .95 and view[i] and FP[i, 1] > -.1]
 for i in sel:

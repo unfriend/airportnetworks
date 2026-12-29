@@ -51,7 +51,7 @@ def plants(i, y, z, x0, x1, ry, rz, near):
         u = R.random(); w = 1 if u < .80 else 2 if u < .90 else .55; a, b = ZL(k) + R.uniform(.06, .20), ZL(k) + w * SAR - R.uniform(.06, .22); k += max(1, int(w)); c = (a + b) / 2; h = (b - a) / 2; g = R.uniform(.90, 1.08)
         if R.random() < .02 or b > x1 + .5 or tear(c, y + WIN[4] * (c - FALL[0])) > .30 or in_nuc(c, y, z, .55): continue
         if near and abs(c - FALL[0]) < 3.2 and R.random() < .15: continue
-        op = R.random() < .34; out.append(pod([c, y + R.normal(0, .035), z + R.normal(0, .05)], h, ry * g, rz * g, np.round(R.uniform(20, 235)), place, lean=R.normal(0, .035), bend=R.normal(0, .035), rise=R.normal(0, .025), cut=rz * R.uniform(.05, .45) if op else None, nu=13 if near else 9, nv=14 if near else 10, pw=3.0))
+        op = R.random() < .34; out.append(pod([c, y + R.normal(0, .035), z + R.normal(0, .05)], h, ry * g, rz * g, np.round(R.uniform(20, 235)), place, lean=R.normal(0, .035), bend=R.normal(0, .035), rise=R.normal(0, .025), cut=rz * R.uniform(.05, .45) if op else None, nu=23 if (close := near and abs(c - FALL[0]) < 3.4 and abs(y - FALL[1]) < 3.) else 13 if near else 9, nv=26 if close else 14 if near else 10, pw=3.0))
 for i in np.where(KIND == 1)[0]:
     if LAY[i] < 0 or not fits(i, -20): continue
     for a, b in runs(i): plants(i, P[i][0], P[i][1] + .10, a, b, .515, .60, LAY[i] == 0 and abs(P[i][0] - FALL[1]) < 5)
@@ -59,5 +59,5 @@ for k in range(34):     # (they crowd at the nucleus's end)
     t = R.uniform(0, 1); x = NUC[0] - NR[0] - R.uniform(-.6, 3.4) * (1 - .5 * t); y = NUC[1] + R.uniform(-1.6, 1.6) * (1 - .35 * abs(x - NUC[0] + NR[0]) / 3.4); z = 5.55 + R.uniform(-.1, .75)
     if not in_nuc(x, y, z, .35): out.append(pod([x, y, z], R.uniform(.45, .85), R.uniform(.28, .38), R.uniform(.28, .38), np.round(R.uniform(20, 235)), place, lean=R.normal(0, .35), rise=R.normal(0, .12), cut=.05 if R.random() < .25 else None, pw=2.6))
 say(len(out) - o0, 'power plants', sum(m.tris for m in out[o0:]), 'triangles')
-out += [nucleus(NUC, NR, place, .02, -.004), tear.lip(high=1.25)]
+out += [nucleus(NUC, NR, place, .02, -.004), tear.lip(high=1.25, tuck=True)]
 finish(__file__, 'ht_cell', out, tear, FALL, KEY, {'mline': MLINE, 'fall': FALL.tolist(), 'notch': NOTCH, 'win': WIN}, reach=1.3)
