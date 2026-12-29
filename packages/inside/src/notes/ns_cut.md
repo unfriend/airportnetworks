@@ -11,7 +11,7 @@ wing (`src/wings/nose.mjs`) the flu story's SITE lies here, on the level upper s
   to the size the folds have there (`slip`, the same words in the page and on the chip). All of it is solid all the time, nothing melts. Behind the folds the cut goes through a strip of the side wall, so that both hang from one
   thing (`room`: a shallow hollow of that wall, 2.2 mm). Where the folds were, a patch of side wall in that head's own skin closes the wall, and its open windpipe at the foot of the neck gets a back (`tails` too; all of it is one mesh). From
   -2.12 to -2.26 our own lining comes evenly over that story's walls, which stay solid under it and count a little further off by then. All these changes are made in small steps before the head is first on show (`bits`). The nose's wing ends there in the bare edge of a net: a rounded rim along it makes a nostril.
-- The plates (`NOSEPLATES`): thirteen of the cut in one plane, 2.9 cm to 1.3 um wide, one inside the other, and one round the nucleus. No pixel is thrown away in their shader; each net ends at the lining's own outline, a coarse
+- The plates (`NOSEPLATES`): thirteen of the cut in one plane, 2.9 cm to 1.3 um wide, one inside the other, and one round the nucleus. No pixel is thrown away in their shader; each net ends at the lining's own outline (the lining's wide net has a hole where its fine patch lies), a coarse
   one has no triangles where a finer lies. Where one stands nearer to a coarse plate than its picture was made for, fibres out of a finer picture lie over it, true to size, and roughen its outlines (`uGrit`).
 - `src/models/ns_cut.py`: `field`, `section`, `lining`, `tiles`, `cut`, `paint`, `pack` (work in `$NS_WORK`; the light is `lv_cut.py`'s). `src/models/ns_cell.py`: the cells and all that is in them, as one drawing of vectors painted at
   every width; `wide` carries the same cells on to both sides. Both write into `data/ns_cut.bin`.
@@ -25,7 +25,8 @@ wing (`src/wings/nose.mjs`) the flu story's SITE lies here, on the level upper s
   and is one plain colour from there on.
 - Right up at a virus (from -5.95 to -6.25) a dark plane stands five micrometres behind it, or a room showed between the hairs (`dusk`).
 - Far off (`uAir`): in VR all goes over into the passage itself, out of focus; in AR it thins out into the wearer's room, so that there is no torn edge anywhere. The same words for the plates, the lining and the hairs.
-- The lawn (`NOSELAWN`): from -3.4 to -3.6 the hairs grow out of the picture as solid blades, a tuft on each cell that bears hairs, and beat in that story's own waves; that story's own hairs take over from -4.2 on.
+- The lawn (`NOSELAWN`): from -3.4 to -3.6 the hairs grow out of the picture as solid blades, a tuft on each cell that bears hairs, and beat in that story's own waves; from -4.0 on each blade grows as fine as a hair, and from -4.33 to -4.45 that story's own hairs and ground take over,
+  from the cut's edge back to the horizon (`NOSECUT.edgeOf`), not all at once. Under them our lining is sunk, and set back behind the cut's face.
 - The ground (`NOSESHORE` in mol_flu.js): in the cut's plane each hair stands whole on the basal body the picture shows and bends over in a bend of that story's stroke (`NOSELAWN.POSE`), as those behind it do; the slime cells bear bristles; between the hairs microvilli, no two alike,
   their skin studded with proteins (a picture made as it opens), furred with sugars. The virus touches them. Under the skin a crowd of proteins and a net of actin (`FLU`).
 - `src/sets/plates.js` is the liver's; of it this set takes only `file`, `sm` and the haze's idea.
