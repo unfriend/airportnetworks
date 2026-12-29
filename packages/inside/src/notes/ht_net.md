@@ -1,6 +1,6 @@
 # The net of the heart's cells (`models/ht_net.py`, `models/ht_far.py`, `sets/ht_net.js`)
 
-Widths lw -3 to -5.9. A net and a shader of our own; until 29 December 2026 the giver's set (packages/muscle, its `cel`, `deep` and strands) drew it, with words of its shader changed.
+Widths lw -3.09 to -5.9. A net and a shader of our own; until 29 December 2026 the giver's set (packages/muscle, its `cel`, `deep` and strands) drew it, with words of its shader changed.
 
 What it shows, after scanning electron micrographs of the heart's working muscle:
 
@@ -15,7 +15,7 @@ Each cell has a tone of its own, between brick and wine; what lies deep is darke
 
 The body is 1.63 by 1.15 mm (182,000 triangles, those near our own cell first, so that close by only they are drawn). It is also a picture, lit beforehand (`deep`, 2432 points across), which goes on mirrored.
 
-**How it takes the wall's place, unseen.** The floor of the wall wears the picture from lw -2.25 on. At -3 the net itself comes in, flat and in the same picture, and rises out of it until -3.14 (`uGo.z`): from there on every cleft is a real one. The body stands in the middle of eight of its own kind, turned over at its rims, so that every row of cells goes on into its own likeness: 4.9 by 3.4 mm.
-Their outermost rim lies down on the wall's floor, as bent as that is (`uBow`), so no seam is seen. From -3.36 to -3.72 the light worked out for each pixel (stripes, steps, wet skin) takes the picture's place, from the middle outwards (`uLive`); the eight wear the picture always. In life no two pieces are alike: drawn.
+**How it takes the wall's place, unseen.** The floor of the wall wears the picture from lw -2.25 on. At -3.09 the net itself comes in, flat and in the same picture, and rises out of it until -3.22 (`uGo.z`): from there on every cleft is a real one. The body stands in the middle of eight of its own kind, turned over at its rims, so that every row of cells goes on into its own likeness: 4.9 by 3.4 mm.
+Their outermost rim lies down on the wall's floor, as bent as that is (`uBow`), so no seam is seen. From -3.36 to -3.72 the light worked out for each pixel (stripes, steps, wet skin) takes the picture's place, from the middle outwards (`uLive`); the eight wear the picture always. Where four corners of the picture meet, another part of it is laid over them, so that no rosette shows; bundles differ in tone by `HT.skin.TONE`, worked out corner by corner. In life no two pieces are alike: drawn.
 
-**What is drawn when**: three nets of the middle piece, coarse to -3.42, middling to -3.861, then the whole one; the eight pieces (coarse) until -3.98, those only that the view reaches (`SIGHT`). At most 249,000 triangles an eye. What brought it under the limit was not fewer triangles but fewer heavy pixels: small triangles under a long shader cost most (Quest 3: .97 of the chip at -3.45 with every pixel lit, .85 so).
+**What is drawn when**: three nets of the middle piece, coarse to -3.42, middling to -3.861, then the whole one; the eight pieces (coarse) until -3.98, those only that the view reaches (`SIGHT`). At most 249,000 triangles an eye. What brought it under the limit was not fewer triangles but fewer heavy pixels: small triangles under a long shader cost most (Quest 3: .97 of the chip at -3.45 with every pixel lit, .85 so). As it stands: -3.10 .85, -3.20 .87, -3.30 .82, -3.35 .82, -3.45 .84, -3.55 .85, -3.62 .86, -3.75 .85, -3.86 .85, -4.00 .84, -4.20 .85, -4.40 .83, no missed frame. The net comes in no sooner than its relief can be seen: at -3.02, still flat, it cost .91; the floor alone costs .71.

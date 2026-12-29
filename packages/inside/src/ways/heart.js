@@ -17,7 +17,7 @@
     marks: [['heart', .12], ['heartcell', 1.1e-4], ['sarcomere', 2.2e-6], ['motor', 1.9e-8]],
     // (names on the things themselves, in the picture as it stands at the stop: sets/tags.js)
     tags: {
-      wall: [['', [-.77, .34, -.03], 'fat', -1, .30], ['', [.28, .84, -.06], 'vessel', 1, .20], ['', [.10, -.05, -.21], 'muscle', 1, -.42]],
+      wall: [['', [-.77, .34, -.03], 'fat', -1, .30], ['', [.36, .85, -.07], 'vessel', 1, .16], ['', [.10, -.05, -.21], 'muscle', 1, -.42]],
       net: [['', [.14, .02, .03], 'one', 1, .30]],
       cell: [['', [-.25, .49, .126], 'vessel', 1, .26], ['', [-.24, 0, -.029], 'powers', 1, -.46]],
       rod: [['ht_rods', on(1090, 250, 40), 'disc', 1, .30], ['ht_rods', on(260, 60, 20), 'thick', 1, .62], ['ht_rods', on(-930, 150, 20), 'thin', 1, .40], ['ht_rods', on(0, -330, 10), 'middle', 1, -.36]],
