@@ -3,7 +3,8 @@ notes/ns_cut.md says what the numbers follow). The large shape is the flu story'
 The cells of the lining stand where that story's cut face has them (its data/carpet.bin), so that its own cell opens among them.
 Frame: micrometres, 0 the skin of the cell the way goes to, on the fold's upper side; y out of the lining, z towards who looks, x to the right (to the throat). What lies at z > 0 is cut away.
   python ns_cut.py field            the large shape about the place, kept in $NS_WORK
-  python ns_cut.py cut <k ..>       each plate's bare cut;   paint <k ..>: colour, height, light;   sheet: one picture of them;   pack: data/ns_cut.bin"""
+  python ns_cut.py cut <k ..>       each plate's bare cut;   paint <k ..>: colour, height, light;   sheet: one picture of them
+  python ns_cut.py all              the whole of it, then ns_cell.py all and ns_cell.py wide (the cells), then: pack, data/ns_cut.bin"""
 import os, sys, tempfile, io, json, gzip, struct
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms')); sys.path.insert(0, HERE)
 from kit import *
@@ -199,7 +200,7 @@ def blunt(D, um, R=300.):
     """no sliver where the cut thins out to nothing: what is narrower than twice R is not cut open"""
     core = ndimage.distance_transform_edt(D < 0) * um > R; return np.maximum(D, ndimage.distance_transform_edt(~core) * um - R - um)
 def bare(k):
-    n = N0; w, cx, cy = PLATE[k]; P = np.zeros((n, n, 3)); K = np.zeros((n, n), np.int32); D = np.zeros((n, n)); flat(F_, SC_, W_, n, w, cx, cy, P, K, D); D = blunt(D, w / n) if k < 3 else D; np.savez(f'{WORK}/bare{k}.npz', P=P.astype(np.float32), K=K.astype(np.uint8), D=D.astype(np.float32)); say('cut', k, w, 'kinds', np.bincount(K.ravel(), minlength=6)); return P, K, D
+    n = N0; w, cx, cy = PLATE[k]; P = np.zeros((n, n, 3)); K = np.zeros((n, n), np.int32); D = np.zeros((n, n)); flat(F_, SC_, W_, n, w, cx, cy, P, K, D); D = np.where(P[..., 1] > 4000., blunt(D, w / n), D) if k < 3 else D; np.savez(f'{WORK}/bare{k}.npz', P=P.astype(np.float32), K=K.astype(np.uint8), D=D.astype(np.float32)); say('cut', k, w, 'kinds', np.bincount(K.ravel(), minlength=6)); return P, K, D
 def got(k, f='bare'): z = np.load(f'{WORK}/plate{k}c.npz' if f == 'cells' else f'{WORK}/{f}{k}.npz'); return {q: z[q] for q in z.files}
 
 # --------------------------------------------------------------- the lining, as a net of its own --
@@ -392,20 +393,6 @@ def sheet(ks, px=640):
     A = []
     for k in ks: q = got(k, 'plate'); A.append(Image.fromarray((np.clip(film_(q['c'] * q['m'][..., None]), 0, 1) * 255).astype(np.uint8)).resize((px, px), Image.LANCZOS))
     w = min(3 if len(A) > 4 else 2, len(A)); S = Image.new('RGB', (w * px, -(-len(A) // w) * px)); [S.paste(a, (i % w * px, i // w * px)) for i, a in enumerate(A)]; S.save(f'{WORK}/sheet.jpg', quality=92); say('sheet', ks)
-NET = 161
-def seams():
-    """twelve borders of the giver's cut face, six on each side of the middle cell, every 3 um down, a tenth of a micrometre: SEAMS in sets/ns_cut.js, along which our wall is cut open"""
-    w = giver()['face'][..., 0] * 2; h, n = w.shape; xs = (np.arange(n) + .5) / n * 256 - 128; A = []
-    for x in (-32.6, -26.9, -19.2, -13.2, -9.4, -3.2, 5.6, 7.3, 11.7, 16.4, 20.3, 26.2):
-        q = []
-        for d in range(0, 49, 3):
-            for y in [max(2, int(d / 50 * h))] if d == 0 else range(int((d - 3) / 50 * h), min(int(d / 50 * h), h - 3) + 1, 3): i = np.where(np.abs(xs - x) < .9)[0]; x = float(xs[i[np.argmin(w[max(y, 2)][i] + .25 * np.abs(xs[i] - x))]])
-            q.append(round(x * 10))
-        A.append(q)
-    A = np.array(A); A[5] = np.minimum(A[5], A[6] - 20); A[6] = np.maximum(A[6], A[5] + 20)   # (the middle cell's foot: never quite shut)
-    for i in range(4, -1, -1): A[i] = np.minimum(A[i], A[i + 1] - 12)
-    for i in range(7, 12): A[i] = np.maximum(A[i], A[i - 1] + 12)
-    return A.T.flatten().tolist()
 def tufts():
     """the cells of one square of the lawn (256 um, it repeats): where each that bears hairs has its middle, and how the lining lies round about ours, a number every 64 um: x -2048 to 2048, z 0 to -2048"""
     c = giver()['cells']; n = c.shape[0]; j, i = np.mgrid[0:n, 0:n]; u = (i + .5) / n * 256; v = (j + .5) / n * 256; q = np.stack([(u + (c[..., 0] - .5) * 16) % 256, (v - (c[..., 1] - .5) * 16) % 256], -1).reshape(-1, 2); w = c[..., 2].ravel(); g = c[..., 3].ravel(); o = np.argsort(-w); q, w, g = q[o], w[o], g[o]; T = []
@@ -485,7 +472,6 @@ def packed(q=(44, 26)):
     T, G = tufts(); arr['tufts'] = np.round(T / 256 * 65535).astype(np.uint16).ravel(); arr['ground'] = np.round(G * 10).astype(np.int16).ravel(); film(data_file(__file__, 'ns_cut'), arrays=arr, images=im, meta=meta)
 if __name__ == '__main__' and len(sys.argv) > 1:
     a, ks = sys.argv[1], [int(q) for q in sys.argv[2:] if q.isdigit()]
-    if a == 'seams': print(json.dumps(seams(), separators=(',', ':')))
     if a == 'field': field()
     if a == 'section': section()
     if a == 'lining': lining()

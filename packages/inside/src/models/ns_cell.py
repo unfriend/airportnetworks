@@ -1,6 +1,7 @@
 """Our cell of the nose's lining and its neighbours, cut open: the finest plates of ns_cut.py (125 um down to half a one), one drawing of vectors at every scale. The cells' borders and kernels are the flu story's own cut face
 (packages/infection/data/carpet.bin), the hairs' feet its own roots; what fills the cells is grown here after electron micrographs of healthy human airway lining, as told in notes/ns_cut.md. Illustrative; own numbers, nobody's picture.
-  python ns_cell.py scene            what lies where, kept in $NS_WORK (cell.npz);   paint <k ..>: those plates;   sheet: one picture of them"""
+  python ns_cell.py scene            what lies where, kept in $NS_WORK (cell.npz);   paint <k ..>: those plates;   sheet: one picture of them
+  python ns_cell.py wide             the same cells and as many again to both sides, over ns_cut.py's plates of 800 and 320 um"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ns_cut as C

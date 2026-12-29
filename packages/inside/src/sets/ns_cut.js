@@ -115,13 +115,15 @@ mat4 W = uSI * modelMatrix; highp vec3 P = (W * vec4(T, 1.0)).xyz; vV = fxEye() 
 }
 `,
   PF: `
-uniform sampler2D uCk, uCp, uNk, uNp; uniform vec2 uMix; uniform float uBowl; varying highp vec2 vUv, vUp; varying highp vec3 vV; varying float vIn;
+uniform sampler2D uCk, uCp, uNk, uNp, uFine; uniform vec2 uMix; uniform vec3 uGrit; uniform float uBowl; varying highp vec2 vUv, vUp; varying highp vec3 vV; varying float vIn;
 FX_HEAD
 void main() {
 vec2 u = abs(vUv - 0.5) * 2.0; float e = max(u.x, u.y) + 0.018 * sin(vUv.x * 61.0 + 2.0 * sin(vUv.y * 37.0)) * sin(vUv.y * 53.0), w = (1.0 - smoothstep(0.80, 0.975, e)) * uMix.x; vec3 c = vec3(0.0), t = vec3(0.0);
-if (w > 0.002) { c = texture2D(uCk, vUv).rgb * w; t = texture2D(uNk, vUv).rgb * w; }
+// (a coarse plate seen nearer than its picture was made for: fibres out of a finer one's picture, true to size, lie over it and roughen its outlines, so that nothing stands there blurred)
+vec2 at = vUv; float grit = 0.0; if (uGrit.x > 0.01) { vec2 q = vUv * uGrit.y; q = vec2(0.84, 0.46) + 0.13 * (abs(fract(q + 0.21 * sin(q.yx * 2.3)) * 2.0 - 1.0) * 2.0 - 1.0); grit = dot(texture2D(uFine, q).rgb - textureLod(uFine, q, 5.0).rgb, vec3(1.43, 0.71, 0.24)); at += grit * uGrit.x * uGrit.z * vec2(0.8, -1.0); }
+if (w > 0.002) { c = texture2D(uCk, at).rgb * w; t = texture2D(uNk, at).rgb * w; }
 if (w < 0.998) { c += texture2D(uCp, vUp).rgb * (1.0 - w); t += texture2D(uNp, vUp).rgb * (1.0 - w); }
-highp float d = length(vV); vec3 V = vV / d; vec2 n = t.xy * 2.0 - 1.0; vec3 N = normalize(uTurn * vec3(n, sqrt(max(1.0 - dot(n, n), 0.03))));
+c *= 1.0 + uGrit.x * 1.9 * grit * (0.35 + 0.65 * smoothstep(0.22, 0.36, c.r - c.b)); highp float d = length(vV); vec3 V = vV / d; vec2 n = t.xy * 2.0 - 1.0; vec3 N = normalize(uTurn * vec3(n, sqrt(max(1.0 - dot(n, n), 0.03))));
 if (uBowl > 0.0) c = mix(c, mix(vec3(0.62, 0.35, 0.30), vec3(0.19, 0.075, 0.070), smoothstep(0.03, 0.26, vIn)), min(uBowl * 6.0, 1.0) * smoothstep(-0.014, 0.012, vIn));   // (on the way into the nucleus the cut draws back from it, and the whole one comes out: sets/core.js)
 gl_FragColor = done(wetted(c * c * 1.55, N, V, t.b, uMix.y), V, d, 0.02);
 }
@@ -167,7 +169,7 @@ gl_FragColor = done(wetted(c, normalize(uTurn * N), V, g * (0.4 + 0.6 * vC.a), u
         lists.push(new THREE.BufferAttribute(new Uint16Array(I), 1));
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, 4 * n), 4, true)); g.setIndex(lists[1]); g.userData.lists = lists; yield;
-      const m = FX.shader(set, 'cut', NOSEPLATES.PV, NOSEPLATES.PF, { fhead: NOSEPLATES.AIR }, Object.assign({ uCk: v1(C[i]), uNk: v1(N[i]), uCp: v1(C[P.indexOf(up)]), uNp: v1(N[P.indexOf(up)]), uAt: v1(new THREE.Vector4(p.x, p.y, p.w, 0)), uUp: v1(new THREE.Vector4(up.x, up.y, up.w, 0)), uHi: v1(new THREE.Vector3(p.lo, (p.hi - p.lo) * 65535 / 65520, 0)), uMix: v1(new THREE.Vector2(1, 1)), uBowl: i > 7 ? bowl : v1(0) }, U)); m.blending = THREE.NoBlending;
+      const m = FX.shader(set, 'cut', NOSEPLATES.PV, NOSEPLATES.PF, { fhead: NOSEPLATES.AIR }, Object.assign({ uCk: v1(C[i]), uNk: v1(N[i]), uCp: v1(C[P.indexOf(up)]), uNp: v1(N[P.indexOf(up)]), uAt: v1(new THREE.Vector4(p.x, p.y, p.w, 0)), uUp: v1(new THREE.Vector4(up.x, up.y, up.w, 0)), uHi: v1(new THREE.Vector3(p.lo, (p.hi - p.lo) * 65535 / 65520, 0)), uMix: v1(new THREE.Vector2(1, 1)), uFine: v1(C[4]), uGrit: v1(new THREE.Vector3(0, p.w / 1040, .007)), uBowl: i > 7 ? bowl : v1(0) }, U)); m.blending = THREE.NoBlending;
       const e = hang(g, m, 'plate ' + p.k, -i * .1); e.userData.lists = lists; all.push(e); yield;
     }
     // the lining: three nets in one, first the side wall where the folds were: as long as that story's walls are there, ours is that alone
@@ -181,7 +183,7 @@ gl_FragColor = done(wetted(c, normalize(uTurn * N), V, g * (0.4 + 0.6 * vC.a), u
     return { all, skin, patch: A[0][5].length + A[1][5].length, wall, U, own, bowl, C, N, sink: 0, update(unit, glint, back, inward) {   // (back: how much further off all the plates count, for a network that hangs in the cell behind them; inward: on the way to the nucleus, whose own plate follows on the eighth)
       const W = WAY[inward ? 1 : 0]; let k = 0; while (k + 1 < W.length && P[W[k + 1]].w > unit * 1.15) k++; if (P[2].w < unit * 1.15) k = -1;   // (the finest that is wide enough)
       const top = k < 0 ? 0 : W[k], mix = k < 0 ? 1 : sm(1.15, 1.75, P[top].w / unit); for (const e of all) e.visible = false;
-      const show = (i, m, more, hole) => { const e = all[i], u = e.material.uniforms; e.visible = true; u.uMix.value.set(m, glint); u.uHi.value.z = back + 1e-4 * more; u.uHi.value.x = P[i].lo - this.sink; u.uAt.value.y = P[i].y - .3 * this.sink; e.geometry.setIndex(e.userData.lists[(hole ? 2 : 0) + ((more > 1 || P[i].w > 9 * unit || P[i].hi <= P[i].lo) && i > 2 && i < LAST ? 1 : 0)]); };
+      const show = (i, m, more, hole) => { const e = all[i], u = e.material.uniforms; e.visible = true; u.uMix.value.set(m, glint); u.uGrit.value.x = i < 4 ? .9 * sm(1.3, 3, P[i].w / 2.56 / unit) : 0; u.uHi.value.z = back + 1e-4 * more; u.uHi.value.x = P[i].lo - this.sink; u.uAt.value.y = P[i].y - .3 * this.sink; e.geometry.setIndex(e.userData.lists[(hole ? 2 : 0) + ((more > 1 || P[i].w > 9 * unit || P[i].hi <= P[i].lo) && i > 2 && i < LAST ? 1 : 0)]); };
       if (k >= 0) { let j0 = k; while (j0 > (unit > 700 ? 0 : Math.max(0, k - 3)) && P[W[j0]].w < 15 * unit) j0--; for (let j = j0; j <= k; j++) show(W[j], j === k ? mix : 1, k - j, j < k && !(inward && W[j] === 8)); if (unit > 700) { show(0, 1, k + 1, true); show(1, sm(1.15, 1.75, P[1].w / unit), 0, false); } } else show(0, 1, 0, false);
       L.g.updateMatrixWorld(true); m4.copy(set.group.matrixWorld).invert().multiply(L.g.matrixWorld); U.uTurn.value.setFromMatrix4(m4); { const t = U.uTurn.value.elements, s = Math.hypot(t[0], t[1], t[2]) || 1; for (let i = 0; i < 9; i++) t[i] /= s; }
       skin.visible = true; wall.scale.set(150 * unit, 150 * unit, 1); wall.position.z = -26 * unit;
