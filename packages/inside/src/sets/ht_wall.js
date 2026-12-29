@@ -32,13 +32,14 @@ else { m.col = c0; m.n = n0; m.rough = r0; m.wrap = w0; ${HT.skin.SIDE} }
   const FLAP = [[-.985, 0], [-1.05, 17], [-1.1, 28], [-1.2, 40], [-1.3, 51], [-1.365, 60], [-1.372, 50]], along = (L, x) => { for (let i = 1; i < L.length; i++) if (x > L[i][0]) { const [a, u] = L[i - 1], [b, v] = L[i]; return x > a ? u : u + (v - u) * (x - a) / (b - a); } return L[L.length - 1][1]; }, NET = -3.0;
   // (as we come close the lamp is on the heart alone: the opened chest round it falls into the dark, so that nothing of it is seen to go when it goes. Every frame, and given back in the frame in which one leaves, however one leaves.
   // In a room of one's own, what is half gone would be a stipple one sees the room through: there the chest darkens as a solid thing, to black, and thins out at the very end)
-  let was = 0; const shade = (x, y) => { if (!x && !y && !was) return; was = x + y; for (const k of ['organs', 'shell']) { const f = GL.sets[k] && GL.sets[k].fx, q = f && f.uFogK.value; if (!f) continue; if (!f.htFog) f.htFog = [q.x, q.y]; f.uGain.value.w = 1 - (LOOK.o.ar ? .996 : .72) * x; q.x = f.htFog[0] * (1 - y); q.y = f.htFog[1] + (.95 - f.htFog[1]) * y * y; } };
+  // (what the heart takes of the figures' light is only lent for this frame: the trunk gives it back before the next, whatever has become of this set by then: sets/wings.js, drive)
+  const lit = back => { for (const k of ['organs', 'shell']) { const f = GL.sets[k] && GL.sets[k].fx, q = f && f.uFogK.value; if (!f) continue; if (!f.htFog) f.htFog = [q.x, q.y]; const [x, y] = back; f.uGain.value.w = 1 - (LOOK.o.ar ? .996 : .72) * x; q.x = f.htFog[0] * (1 - y); q.y = f.htFog[1] + (.95 - f.htFog[1]) * y * y; } }, NONE = [0, 0], dim = [0, 0], giveBack = () => lit(NONE), shade = (x, y) => { if (!x && !y) return; dim[0] = x; dim[1] = y; lit(dim); VIEW.lent.add(giveBack); };
   // (the page's lens: the heart counts its depth uFront before itself, so the lens is focused as far before it; else the heart is a blur and the chest behind it sharp)
   set.focus = (() => { const v = new THREE.Vector3(); return (eye, at) => { if (heart.visible && u.uFront.value > 0) at.addScaledVector(v.copy(eye).sub(at).normalize(), u.uFront.value); }; })();
   // (a place of the wall, mm: x round the heart, y to its base, z out of it: for the names, sets/tags.js)
   set.wallAt = (v, x, y, z) => v.copy(AT).addScaledVector(al, x).addScaledVector(ac, y).addScaledVector(ou, z).applyMatrix4(heart.matrixWorld);
   set.update = (S, t) => {
-    if (!L.put(S)) { shade(0, 0); return; } const lw = L.lw, far = lw > -.965, who = S.who === 'm' ? 'm' : 'w'; heart.visible = !far && lw > -3.95; net.g.visible = lw < NET; set.mood = FLESH.air(lw < -4.1 ? HT.cave : HT.mood); const ar = LOOK.o.ar, dusk = sm((-1.23 - lw) / .11), gone = ar ? sm((-1.335 - lw) / .02) : sm((-1.25 - lw) / .105); shade(far ? 0 : dusk, far ? 0 : gone); if (far) return;
+    if (!L.put(S)) return; const lw = L.lw, far = lw > -.965, who = S.who === 'm' ? 'm' : 'w'; heart.visible = !far && lw > -3.95; net.g.visible = lw < NET; set.mood = FLESH.air(lw < -4.1 ? HT.cave : HT.mood); const ar = LOOK.o.ar, dusk = sm((-1.23 - lw) / .11), gone = ar ? sm((-1.335 - lw) / .02) : sm((-1.25 - lw) / .105); shade(far ? 0 : dusk, far ? 0 : gone); if (far) return;
     // the beat: at first the figure's own (70 a minute: sets/organs.js), then the one that runs through every level of this way
     const own = sm((-1.52 - lw) / .22), q = (t * 70 / 60) % 1; H.curves(B, t, 62); { const a = up(.16, .40, q) * (1 - up(.46, .72, q)), e = up(0, .12, q) * (1 - up(.16, .34, q)); u.uB.value.set(a + (B.c - a) * own, a + (B.w * TW - a) * own, e + (B.a - e) * own); }
     // its place: from the figure's to the wall's
@@ -56,6 +57,6 @@ else { m.col = c0; m.n = n0; m.rough = r0; m.wrap = w0; ${HT.skin.SIDE} }
   };
   return set;
 };
-SETS.ht_wall.world = { unit: 1e-3, lw: [-.94, -.96, -5.9, -6.05] };
+SETS.ht_wall.world = { unit: 1e-3, lw: [-.952, -.964, -5.9, -6.05] };
 SETS.ht_wall.prep = ms => FLESH.file('ht_net').prep() && FLESH.file('ht_pit').prep() && SETS.heart.prep(ms) && HT.net(ms || 8) && !!HT.pit.make(ms || 8) && !!HT.chest.make(ms || 8) && ['skin', 'skinR', 'fat', 'grain'].map(k => (MODELS.twin ? 1 : FLESH.file('ht_pit').pic(k))).every(Boolean) && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8);
 SETS.ht_wall.heavy = true;

@@ -2,13 +2,7 @@
 //   FLESH.file(name)   { prep(): true once it is here; geo(mesh): as MODELS.geo; arr(name); pic(name): a picture of it as a texture, null until it is there; meta }
 FLESH.file = (() => {
   const all = {}, TYPE = { u8: Uint8Array, s8: Int8Array, u16: Uint16Array, s16: Int16Array, u32: Uint32Array, f32: Float32Array }, ATTR = { position: [3, true], aN: [2, true], aCol: [4, true], aBake: [4, true], aKind: [4, false], aUv: [2, true] };
-  const open = name => {
-    const f = { ready: false, error: null, geos: {} }, ask = () => fetch(HOST.pkgUrl ? HOST.pkgUrl('inside', `data/${name}.bin`) : `/packages/inside/data/${name}.bin`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
-    ask().catch(ask).then(b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }).then(ab => {
-      const d = new DataView(ab), n = d.getUint32(4, true); if (d.getUint32(0, true) !== 0x31545546) throw new Error('not a model file'); f.head = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, n))); f.base = Math.ceil((8 + n) / 4) * 4; f.ab = ab; f.ready = true;
-    }).catch(e => { f.error = new Error(`the models of '${name}' could not be read: ${e.message}`); });
-    return f;
-  };
+  const open = name => Object.assign(PORTER.read(HOST.pkgUrl ? HOST.pkgUrl('inside', `data/${name}.bin`) : `/packages/inside/data/${name}.bin`, `the models of '${name}'`), { geos: {}, pics: null });
   return name => {
     const f = all[name] || (all[name] = open(name)), view = ([o, len, t]) => new TYPE[t](f.ab, f.base + o, len);
     return f.api || (f.api = {
@@ -48,7 +42,7 @@ FLESH.halve = function* (g, far) {
   const f = new THREE.BufferGeometry(); f.name = g.name; f.userData = { box: g.userData.box, thickMax: g.userData.thickMax, tris: I.length / 3 }; f.boundingBox = g.boundingBox; f.boundingSphere = g.boundingSphere; for (const q of names) f.setAttribute(q, new THREE.BufferAttribute(new at[q].array.constructor(A[q]), at[q].itemSize, at[q].normalized)); f.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); return f;
 };
 // a pattern of ours, worked out by make (a generator that returns it): in the wing's twin, a Worker, where there is one (MODELS.away; src/wings/<name>.mjs, twin), else here, a turn at a time. Returned: ms => the pattern once it is there, or null
-FLESH.beside = (name, make) => { const away = MODELS.away(name, make); let got = null, job = null; return (ms = 1e9) => { const t0 = performance.now(); if (!got) job = job || away(); while (!got && performance.now() - t0 < ms) { const r = job.next(); if (r.done) got = r.value; } return got; }; };
+FLESH.beside = (name, make) => { const away = MODELS.away(name, make); let got = null, job = null; return (ms = 1e9) => { const t0 = performance.now(); if (!got && ms < 1e9 && t0 > TURN.end) return null; if (!got) job = job || away(); while (!got && performance.now() - t0 < ms) { const r = job.next(); if (r.done) got = r.value; if (got && ms < 1e9 && performance.now() - t0 > 1) return null; } return got; }; };   // (what has just been handed over, or made, and took its time: that was this turn's piece, the next takes it up; and where what a set waits for before this has used up the turn, it is not begun in it: five of them in one were 6 ms)
 // the fine patterns, one tile 4 um wide that repeats: r the lace of the calcium store, g the folds of a power plant (spaced .08 um), b the threads along a rod, a soft lumps
 FLESH.tile = (() => {
   let tex = null;

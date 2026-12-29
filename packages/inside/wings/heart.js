@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/heart.mjs and packages/muscle/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'heart', make: (function* (O) {
 'use strict';
-const { FX, GL, HOST, KEY, LOOK, NETSHOW, T, TEXT, THREE, inSlices, inTurn, late, late8, netSmallSet } = O;
+const { FX, GL, HOST, KEY, LOOK, NETSHOW, PORTER, T, TEXT, THREE, TURN, VIEW, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('muscle', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -212,7 +212,7 @@ yield;const MODELS=(()=>{
  }
  let on=0;
  const due=k=>AW.due.has(k);
- return{hand:(n,v)=>{AW.got.set(n,v);},open,twins,get twin(){return!!AW.give;},refused:AW.no,due,away,pack,unpack,end:()=>{for(const f of[...AW.crew])f();AW.got.clear();AW.due.clear();},beTwin:(pics,give)=>{AW.pics=pics;AW.give=give;AW.fx=true;},gift:(name,v)=>AW.give(name,v),
+ return{hand:(n,v)=>{AW.got.set(n,v);},open:names=>{for(const n of names)if(!files[n])files[n]=PORTER.read(pkgUrl('data/'+n+'.bin'),`the models of '${n}'`,true);},twins,get twin(){return!!AW.give;},refused:AW.no,due,away,pack,unpack,end:()=>{for(const f of[...AW.crew])f();AW.got.clear();AW.due.clear();},beTwin:(pics,give)=>{AW.pics=pics;AW.give=give;AW.fx=true;},gift:(name,v)=>AW.give(name,v),
  lazyFX:v=>{AW.fx=v;},set sender(f){AW.sender=f;},set asker(f){AW.asker=f;},ask:(o,m)=>!AW.asker||AW.asker(o,m),send:(t,r)=>{if(!t)return true;if(AW.sender)return AW.sender(t);r.initTexture(t);return true;},
  get,prep,geo,tex,levels:(n,m)=>(file(n).head.meshes[m]||[]).length,names:n=>Object.keys(file(n).head.meshes),has:(n,m)=>!!file(n).head.meshes[m],arr:(n,a)=>{const f=file(n),v=f.head.arrays[a];if(!v)throw new Error(`MODELS: ${n} has no array ${a}`);return view(f,v);},meta:n=>file(n).head.meta,free:n=>{const f=files[n];if(f)f.ab=null;},
  dispose(){MODELS.end();for(const k in texs){const b=texs[k].image;texs[k].dispose();if(b&&b.close)b.close();delete texs[k];}for(const k in geos){geos[k].dispose();delete geos[k];}for(const k in files)delete files[k];}};
@@ -350,15 +350,9 @@ n = normalize(mix(n, N, 0.85 * (1.0 - smoothstep(0.10, 0.50, dot(N, V)))));
  const open=lw=>FLESH.smooth((-3.62-lw)/.62);
  return{fall,axis,out,sarc,mood,cave,night,open,beat,q,place,turns,glide,act,gap,gapAt,gapQ,SKIN};
 })();
-FLESH.file=(()=>{
+yield;FLESH.file=(()=>{
  const all={},TYPE={u8:Uint8Array,s8:Int8Array,u16:Uint16Array,s16:Int16Array,u32:Uint32Array,f32:Float32Array},ATTR={position:[3,true],aN:[2,true],aCol:[4,true],aBake:[4,true],aKind:[4,false],aUv:[2,true]};
- const open=name=>{
- const f={ready:false,error:null,geos:{}},ask=()=>fetch(HOST.pkgUrl?HOST.pkgUrl('inside',`data/${name}.bin`):`/packages/inside/data/${name}.bin`).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();});
- ask().catch(ask).then(b=>{const h=new Uint8Array(b,0,2);return h[0]===0x1f&&h[1]===0x8b?new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b;}).then(ab=>{
- const d=new DataView(ab),n=d.getUint32(4,true);if(d.getUint32(0,true)!==0x31545546)throw new Error('not a model file');f.head=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,n)));f.base=Math.ceil((8+n)/4)*4;f.ab=ab;f.ready=true;
- }).catch(e=>{f.error=new Error(`the models of '${name}' could not be read: ${e.message}`);});
- return f;
- };
+ const open=name=>Object.assign(PORTER.read(HOST.pkgUrl?HOST.pkgUrl('inside',`data/${name}.bin`):`/packages/inside/data/${name}.bin`,`the models of '${name}'`),{geos:{},pics:null});
  return name=>{
  const f=all[name]||(all[name]=open(name)),view=([o,len,t])=>new TYPE[t](f.ab,f.base+o,len);
  return f.api||(f.api={
@@ -395,8 +389,8 @@ FLESH.halve=function*(g,far){
  }
  const f=new THREE.BufferGeometry();f.name=g.name;f.userData={box:g.userData.box,thickMax:g.userData.thickMax,tris:I.length/3};f.boundingBox=g.boundingBox;f.boundingSphere=g.boundingSphere;for(const q of names)f.setAttribute(q,new THREE.BufferAttribute(new at[q].array.constructor(A[q]),at[q].itemSize,at[q].normalized));f.setIndex(new THREE.BufferAttribute(n>65535?new Uint32Array(I):new Uint16Array(I),1));return f;
 };
-FLESH.beside=(name,make)=>{const away=MODELS.away(name,make);let got=null,job=null;return(ms=1e9)=>{const t0=performance.now();if(!got)job=job||away();while(!got&&performance.now()-t0<ms){const r=job.next();if(r.done)got=r.value;}return got;};};
-FLESH.tile=(()=>{
+FLESH.beside=(name,make)=>{const away=MODELS.away(name,make);let got=null,job=null;return(ms=1e9)=>{const t0=performance.now();if(!got&&ms<1e9&&t0>TURN.end)return null;if(!got)job=job||away();while(!got&&performance.now()-t0<ms){const r=job.next();if(r.done)got=r.value;if(got&&ms<1e9&&performance.now()-t0>1)return null;}return got;};};
+yield;FLESH.tile=(()=>{
  let tex=null;
  function*make(){
  const N=512,d=new Uint8Array(4*N*N),sat=x=>(x<0?0:x>1?1:x),sm=x=>{x=sat(x);return x*x*(3-2*x);};
@@ -413,7 +407,7 @@ FLESH.tile=(()=>{
  }
  return FLESH.beside('flesh/ht_cell tile',make);
 })();
-FLESH.store=(()=>{
+yield;FLESH.store=(()=>{
  const all={};
  function*make(arm){
  const N=512,S=arm?2.6:2.0,H=1.5,px=S/N,py=H/N,h=new Float32Array(N*N),d=new Uint8Array(4*N*N);let seed=arm?77:31;const rnd=()=>{seed=Math.imul(seed^seed>>>15,2246822519)+40503|0;return((seed^seed>>>13)>>>0)/4294967296;},w=i=>((i%N)+N)%N;
@@ -441,7 +435,7 @@ FLESH.store=(()=>{
  }
  const get=arm=>all[arm?1:0]||(all[arm?1:0]=FLESH.beside('flesh/calcium store '+(arm?'arm':'heart'),()=>make(arm)));return(arm,ms)=>get(arm)(ms);
 })();
-FLESH.fur=(()=>{
+yield;FLESH.fur=(()=>{
  let tex=null;
  function*make(){
  const N=512,C=34,d=new Uint8Array(4*N*N),h=new Float32Array(N*N),l=new Float32Array(N*N),rnd=(i,j,s)=>{let v=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,1442695041)|0;v=Math.imul(v^v>>>13,1274126177);return((v^v>>>16)>>>0)/4294967296;},w=(i,n)=>((i%n)+n)%n;
@@ -456,13 +450,13 @@ FLESH.fur=(()=>{
  }
  return FLESH.beside('flesh/skins from near',make);
 })();
-FLESH.lobes=(()=>{
+yield;FLESH.lobes=(()=>{
  const B=[[.10,.10,.62],[.52,-.28,.42],[.34,.46,.40],[-.55,-.12,.38]];
  const at=(x,y,k=0)=>{let g=-9,sum=0,tx=0,ty=0,hh=0;B.forEach(([a,b,c],i)=>{const dx=x-a,dy=.82*(y-b),r=c*(.94+.12*((k*13+i*.37)%1)),q=1-(dx*dx+dy*dy)/(r*r);g=Math.max(g,q);if(q<=0)return;const w=r*Math.sqrt(q),w3=w*w*w;tx+=w3*dx/r;ty+=w3*dy/r;hh+=w3*Math.sqrt(q);sum+=w3;});return sum?[g,tx/sum,ty/sum,hh/sum]:[g,0,0,0];};
  const edge=n=>Array.from({length:n},(_,i)=>{const a=i/n*2*Math.PI,c=Math.cos(a),s=Math.sin(a);let r=1.1;while(r>.1&&at(.04+r*c,.04+r*s)[0]<0)r-=.01;return[.04+r*1.02*c,.04+r*1.02*s];});
  return{B,at,edge};
 })();
-FLESH.ropes=(()=>{
+yield;FLESH.ropes=(()=>{
  let tex=null;
  function*make(){
  const N=512,d=new Uint8Array(4*N*N),Q=128,h1=n=>{const x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x);},sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);},by=v=>Math.max(0,Math.min(255,255*v)),st=Math.PI/9;
@@ -485,7 +479,7 @@ FLESH.ropes=(()=>{
  }
  return FLESH.beside('flesh/threads and motors',make);
 })();
-FLESH.meat=(()=>{
+yield;FLESH.meat=(()=>{
  let tex=null;
  function*make(){
  const N=512,C=24,d=new Uint8Array(4*N*N),h=new Float32Array(N*N),rnd=(i,j,s)=>{let v=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,1442695041)|0;v=Math.imul(v^v>>>13,1274126177);return((v^v>>>16)>>>0)/4294967296;},w=i=>((i%C)+C)%C;
@@ -500,7 +494,7 @@ FLESH.meat=(()=>{
  }
  return FLESH.beside('flesh/mu_cut fibres',make);
 })();
-FLESH.unit=(()=>{
+yield;FLESH.unit=(()=>{
  const all={},OF={ht_cell:{H:1,rest:2200,thin:1000,k:.953},mu_cell:{H:1.3,rest:2600,thin:1240,k:1}},sm=FLESH.smooth;
  const hs=(...v)=>{const a=[12.9898,78.233,37.719,9.151],x=(Math.sin(v.reduce((s,q,i)=>s+q*a[i],0)+4.1)*43758.5453)%1;return x<0?x+1:x;};
  const HERO=[-26,0],SIX=[[26,0],[13,22.5],[13,-22.5],[-13,22.5],[-13,-22.5],[-26,0]],WALL=108,TOP=72,furrow=y=>-112+230*sm((Math.abs(y+26)-92)/200);
@@ -530,7 +524,7 @@ FLESH.unit=(()=>{
  G.setAttribute('position',new THREE.BufferAttribute(wide(Pn,3,Uint16Array,(o,j)=>{for(let i=0;i<m;i++){o[j+3*i]=px(p[3*i]);o[j+3*i+1]=Math.round(65535*(p[3*i+1]+Fy-lo[1])/size[1]);o[j+3*i+2]=Math.round(65535*(p[3*i+2]+Fz-lo[2])/size[2]);}}),3,true));
  G.setAttribute('aN',new THREE.BufferAttribute(wide(at.aN.array,2,Int16Array,(o,j)=>{for(let i=0;i<m;i++){const a=nn[3*i],b=nn[3*i+1],c=nn[3*i+2],l=Math.abs(a)+Math.abs(b)+Math.abs(c);let u=a/l,v=b/l;if(c<0){const q=(1-Math.abs(v))*(u>=0?1:-1);v=(1-Math.abs(u))*(v>=0?1:-1);u=q;}o[j+2*i]=Math.round(32767*u);o[j+2*i+1]=Math.round(32767*v);}}),2,true));
  G.setAttribute('aCol',new THREE.BufferAttribute(wide(at.aCol.array,4,Uint8Array,(o,j)=>o.fill(128,j)),4,true));G.setAttribute('aBake',new THREE.BufferAttribute(wide(at.aBake.array,4,Uint8Array,(o,j)=>o.set(bake,j)),4,true));G.setAttribute('aKind',new THREE.BufferAttribute(wide(K0,4,Uint8Array,(o,j)=>o.set(kd,j)),4,false));G.setAttribute('aUv',new THREE.BufferAttribute(wide(at.aUv.array,2,Uint16Array,()=>{}),2,true));
- G.setIndex(new THREE.BufferAttribute(n>65535?new Uint32Array(idx.concat(In,Far)):new Uint16Array(idx.concat(In,Far)),1));G.near9=idx.length+In.length;
+ G.setIndex(new THREE.BufferAttribute(n>65535?new Uint32Array(idx.concat(In,Far)):new Uint16Array(idx.concat(In,Far)),1));G.userData.near9=idx.length+In.length;yield;
  const L={thick:[],thin:[],tie:[]},half=.5*rest,SHOW=66,shade=d=>Math.round(255*Math.min(1,.10+.90*Math.exp(-Math.max(d-12,0)/34)));
  const put=(to,an,a,b,kind,id,dl,dr,cut=0)=>{const c=an*half-FN,x0=a[0]+c,x1=b[0]+c,d=Math.hypot(Math.min(x0,x1)>0?Math.min(x0,x1):Math.max(x0,x1)<0?Math.max(x0,x1):0,(a[1]+b[1])/2,.6*(a[2]+b[2])/2);to.push([d,a[0],a[1],a[2],an,b[0],b[1],b[2],kind,Math.round(255*id),shade(dl),shade(dr),cut]);};
  const lit=(y,z)=>Math.sin(Math.atan2(z-Cz,y-Cy))>-.30,thick=[],thins=new Map(),key=(y,z)=>Math.round(2*y)+','+Math.round(2*z),six=new Set(SIX.map(([u,v])=>key(HERO[0]+u,HERO[1]+v)));
@@ -556,7 +550,7 @@ FLESH.unit=(()=>{
  const pack=Q=>{const s=Q.map(q=>step(q[0])),O=Q.map((q,i)=>i).sort((i,j)=>s[i]-s[j]||Q[j][3]-Q[i][3]),k=O.length,r={A:new Int16Array(4*k),B:new Int16Array(4*k),C:new Uint8Array(4*k),D:new Int16Array(k)};O.forEach((i,n)=>{const q=Q[i];for(let j=0;j<4;j++){r.A[4*n+j]=Math.round(q[1+j]);r.B[4*n+j]=Math.round(q[5+j]);r.C[4*n+j]=q[9+j];}r.D[n]=RING[s[i]];});return r;};
  const o={G};for(const q in L){o[q]=pack(L[q]);yield;}o.info={own,cy,cz,thick:L.thick.length,thin:L.thin.length,tie:L.tie.length,dropped:(I0.length-In.length-Far.length)/3};return o;
  }
- const get=(name,ms=1e9)=>{const u=all[name]||(all[name]={job:make(FLESH.file(name),OF[name]),got:null}),t0=performance.now();while(!u.got&&performance.now()-t0<ms){const r=u.job.next();if(r.done)u.got=r.value;}return u.got;};
+ const get=(name,ms=1e9)=>(all[name]||(all[name]=FLESH.beside('flesh/unit '+name,()=>make(FLESH.file(name),OF[name]))))(ms);
  return Object.assign(get,{HERO,SIX,WALL,OF,hs,furrow});
 })();
 FLESH.cell=function(K,name,o){
@@ -626,11 +620,11 @@ if (close > 0.0 && (vKn.x > 0.5 || vSunk < 0.2 && cut < 0.5)) { vec4 f = flFur(u
 `});
  const e=new THREE.Mesh(G,m);e.frustumCulled=false;L.g.add(e);
  set.update=(S,t)=>{
- if(!L.put(S))return;L.g.visible=!S.aside;if(S.aside)return;set.mood=FLESH.air(o.mood);const b=o.beat(t,L.lw);G.setDrawRange(0,L.lw<-6.3&&G.near9?G.near9:1e9);if(o.arm)uOpen.value=MU.open(L.lw);uBeat.value.set(b[0],b[1],o.sar*b[0],FLESH.smooth((-5.28-L.lw)/.42));{const f=FLESH.smooth((-5.75-L.lw)/.5);uPress.value.set(1,1,4.6-1.3*f,9.5-3.2*f);}uSink.value=FLESH.smooth((-5.5-L.lw)/.25);const far=FLESH.smooth((L.lw+5.0)/.7);fx.gain(1.12+.45*far,1.05+.15*far,.8-.35*far).fog(4.0,.20*FLESH.smooth((-4.6-L.lw)/.7));
+ if(!L.put(S))return;L.g.visible=!S.aside;if(S.aside)return;set.mood=FLESH.air(o.mood);const b=o.beat(t,L.lw);G.setDrawRange(0,L.lw<-6.3&&G.userData.near9?G.userData.near9:1e9);if(o.arm)uOpen.value=MU.open(L.lw);uBeat.value.set(b[0],b[1],o.sar*b[0],FLESH.smooth((-5.28-L.lw)/.42));{const f=FLESH.smooth((-5.75-L.lw)/.5);uPress.value.set(1,1,4.6-1.3*f,9.5-3.2*f);}uSink.value=FLESH.smooth((-5.5-L.lw)/.25);const far=FLESH.smooth((L.lw+5.0)/.7);fx.gain(1.12+.45*far,1.05+.15*far,.8-.35*far).fog(4.0,.20*FLESH.smooth((-4.6-L.lw)/.7));
  };
  return set;
 };
-FLESH.near=(()=>{
+yield;FLESH.near=(()=>{
  const TIP=[[5.4,11.07,-2.53],[-9.89,10.01,-2.41]],ROOT=11,BACK=7,all={};
  const LOD=[1,2,4,0,0,1],NET=[1.12,1.45,0,0,0,.60],made=(l,ms=1e9)=>{const u=all[l]||(all[l]={job:make(l),got:null}),t0=performance.now();while(!u.got&&performance.now()-t0<ms){const r=u.job.next();if(r.done)u.got=r.value;}return u.got;};
  function*make(l){
@@ -1172,12 +1166,12 @@ c *= pool(q) * (1.0 - 0.96 * smoothstep(0.25, 1.0, vQ.w)) * uGain.w; ${SHOW}
  }
  let job=null;SETS.heart.got=null;
  SETS.heart.prep=ms=>{
- if(SETS.heart.got)return true;if(!MODELS.prep('heart',ms))return false;const t=performance.now(),most=Math.max(4,ms||8);job=job||MODELS.away('heart/geo',make)();
+ if(SETS.heart.got)return true;if(!MODELS.prep('heart',ms))return false;const t=performance.now(),most=(ms||8);job=job||MODELS.away('heart/geo',make)();
  while(performance.now()-t<most){const r=job.next();if(r.done){SETS.heart.got=r.value;job=null;return true;}}return false;
  };
  SETS.heart.heavy=true;SETS.heart.fit={heart:[0,0,0.3,0,0,0],lens:[0,0,0.35,0,0,0],open:[0,0,0.1,0,0,0],twist:[0,0,0.1,0,0,0],home:MUSCLE_DATA.join.home.fit};SETS.heart.narrow={heart:1.15,lens:1.35,open:1.1,twist:1.1,home:1.2};
 })();
-HT.net=(()=>{
+yield;HT.net=(()=>{
  const M=FLESH.file('ht_net');let done=false,got=null,upTo=null;const NEAR=[45,90,180,330,520],DEEP=28;
  const make=FLESH.beside('heart/net',function*(){
  const{q,corners:n,tris}=M.meta,g=new THREE.BufferGeometry(),cols=function*(a,c,o){for(let k=0;k<c;k++){let v=0;for(let i=0,j=k*n;i<n;i++,j++){v+=a[j];o[4*i+k]=v;}yield;}return o;};
@@ -1398,11 +1392,11 @@ else { m.col = c0; m.n = n0; m.rough = r0; m.wrap = w0; ${HT.skin.SIDE} }
  const mid=(yield*(function*(){const r=P9.bed.attributes.aRest.array;if(late())yield;const U=P9.bed.attributes.aU.array;if(late())yield;let best=0;if(late())yield;let d=1e9;if(late())yield;yield*(function*(){for(let i=0;i<r.length/3;i++){if(late())yield;const q=r[3*i]**2+r[3*i+1]**2+(r[3*i+2]+deep)**2;if(q<d){d=q;best=i;}}})();if(late())yield;return Array.from(U.subarray(4*best,4*best+4));})());if(late())yield;const FP=AT.clone().addScaledVector(ou,-deep);if(late())yield;
  const go=(o,P,b)=>{const x=P.x+mid[0]*b.x/500,y=P.y+mid[1]*b.x/500,z=P.z+mid[2]*b.x/500,w=-mid[3]*b.y/1000,c=Math.cos(w),s=Math.sin(w);return o.set(c*x-s*y,s*x+c*y,z);};if(late())yield;
  const FLAP=[[-.985,0],[-1.05,17],[-1.1,28],[-1.2,40],[-1.3,51],[-1.365,60],[-1.372,50]];if(late())yield;const along=(L,x)=>{for(let i=1;i<L.length;i++)if(x>L[i][0]){const[a,u]=L[i-1],[b,v]=L[i];return x>a?u:u+(v-u)*(x-a)/(b-a);}return L[L.length-1][1];};if(late())yield;const NET=-3.0;if(late())yield;
- let was=0;if(late())yield;const shade=(x,y)=>{if(!x&&!y&&!was)return;was=x+y;for(const k of['organs','shell']){const f=GL.sets[k]&&GL.sets[k].fx,q=f&&f.uFogK.value;if(!f)continue;if(!f.htFog)f.htFog=[q.x,q.y];f.uGain.value.w=1-(LOOK.o.ar? .996:.72)*x;q.x=f.htFog[0]*(1-y);q.y=f.htFog[1]+(.95-f.htFog[1])*y*y;}};if(late())yield;
+ const lit=back=>{for(const k of['organs','shell']){const f=GL.sets[k]&&GL.sets[k].fx,q=f&&f.uFogK.value;if(!f)continue;if(!f.htFog)f.htFog=[q.x,q.y];const[x,y]=back;f.uGain.value.w=1-(LOOK.o.ar? .996:.72)*x;q.x=f.htFog[0]*(1-y);q.y=f.htFog[1]+(.95-f.htFog[1])*y*y;}};if(late())yield;const NONE=[0,0];if(late())yield;const dim=[0,0];if(late())yield;const giveBack=()=>lit(NONE);if(late())yield;const shade=(x,y)=>{if(!x&&!y)return;dim[0]=x;dim[1]=y;lit(dim);VIEW.lent.add(giveBack);};if(late())yield;
  set.focus=(yield*(function*(){const v=new THREE.Vector3();if(late())yield;return(eye,at)=>{if(heart.visible&&u.uFront.value>0)at.addScaledVector(v.copy(eye).sub(at).normalize(),u.uFront.value);};})());if(late())yield;
  set.wallAt=(v,x,y,z)=>v.copy(AT).addScaledVector(al,x).addScaledVector(ac,y).addScaledVector(ou,z).applyMatrix4(heart.matrixWorld);if(late())yield;
  set.update=(S,t)=>{
- if(!L.put(S)){shade(0,0);return;}const lw=L.lw,far=lw>-.965,who=S.who==='m'?'m':'w';heart.visible=!far&&lw>-3.95;net.g.visible=lw<NET;set.mood=FLESH.air(lw<-4.1?HT.cave:HT.mood);const ar=LOOK.o.ar,dusk=sm((-1.23-lw)/.11),gone=ar?sm((-1.335-lw)/.02):sm((-1.25-lw)/.105);shade(far?0:dusk,far?0:gone);if(far)return;
+ if(!L.put(S))return;const lw=L.lw,far=lw>-.965,who=S.who==='m'?'m':'w';heart.visible=!far&&lw>-3.95;net.g.visible=lw<NET;set.mood=FLESH.air(lw<-4.1?HT.cave:HT.mood);const ar=LOOK.o.ar,dusk=sm((-1.23-lw)/.11),gone=ar?sm((-1.335-lw)/.02):sm((-1.25-lw)/.105);shade(far?0:dusk,far?0:gone);if(far)return;
  const own=sm((-1.52-lw)/.22),q=(t*70/60)%1;H.curves(B,t,62);{const a=up(.16,.40,q)*(1-up(.46,.72,q)),e=up(0,.12,q)*(1-up(.16,.34,q));u.uB.value.set(a+(B.c-a)*own,a+(B.w*TW-a)*own,e+(B.a-e)*own);}
  const g=sm((-1.52-lw)/.42),p=pose[who],e=_m.elements;_q.copy(p.q).slerp(qw,g);for(let i=0;i<16;i++)e[i]=p.left[i]+(I16[i]-p.left[i])*g;heart.matrix.makeRotationFromQuaternion(_q).multiply(_m);_v.copy(AT).applyMatrix4(heart.matrix);_w.copy(p.t).multiplyScalar(1-g).sub(_v);
  {const f=g*(1-.35*(1-sm((-1.9-lw)/.5)));go(_v,FP,u.uB.value).sub(FP).multiplyScalar(-f);const x=_v.x,y=_v.y,z=_v.z,h=heart.matrix.elements;_w.x+=h[0]*x+h[4]*y+h[8]*z;_w.y+=h[1]*x+h[5]*y+h[9]*z;_w.z+=h[2]*x+h[6]*y+h[10]*z;}heart.matrix.setPosition(_w);heart.matrixWorldNeedsUpdate=true;
@@ -1416,7 +1410,7 @@ else { m.col = c0; m.n = n0; m.rough = r0; m.wrap = w0; ${HT.skin.SIDE} }
  };if(late())yield;
  return set;
 });
-SETS.ht_wall.world={unit:1e-3,lw:[-.94,-.96,-5.9,-6.05]};
+SETS.ht_wall.world={unit:1e-3,lw:[-.952,-.964,-5.9,-6.05]};
 SETS.ht_wall.prep=ms=>FLESH.file('ht_net').prep()&&FLESH.file('ht_pit').prep()&&SETS.heart.prep(ms)&&HT.net(ms||8)&&!!HT.pit.make(ms||8)&&!!HT.chest.make(ms||8)&&['skin','skinR','fat','grain'].map(k=>(MODELS.twin?1:FLESH.file('ht_pit').pic(k))).every(Boolean)&&!!FLESH.tile(ms||8)&&!!FLESH.fur(ms||8);
 SETS.ht_wall.heavy=true;
 SETS.ht_cell=inSlices(function*(K){const set=FLESH.cell(K,'ht_cell',{model:'ht_cell',sar:2,beat:HT.beat,mood:HT.cave});if(late())yield;const was=set.update;if(late())yield;const file=HT.file(K,set);if(late())yield;set.update=(S,t)=>{was(S,t);file.update(t,set.level.lw);};if(late())yield;return set;});
@@ -1443,7 +1437,7 @@ p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); vBake = vec4(aW.y, aW
 if (vW.x > 1.5 && vW.x < 2.5) { vec4 t = texture2D(uTile, vAt.xy * 0.13 + vAt.z); m.col = vec3(0.330, 0.018, 0.016) * (0.85 + 0.30 * t.a + 0.25 * (vAt.z - 0.5)); m.rough = 0.40; m.coat = 0.35; }
 else { vec4 t = texture2D(uTile, vAt.xy * vec2(0.030, 0.13) + 0.2), t2 = texture2D(uTile, vAt.xz * 0.21); vec3 N = normalize(m.n); if (vW.x > 0.5 && vW.x < 1.5) m.col = mix(vec3(0.200, 0.052, 0.045), vec3(0.330, 0.120, 0.095), t.a); else { m.col = mix(vec3(0.400, 0.170, 0.135), vec3(0.560, 0.310, 0.250), 0.6 * t.a + 0.4 * t2.b); m.col = mix(m.col, vec3(0.250, 0.170, 0.330), 0.70 * smoothstep(0.25, 0.75, vW.w)); m.col = mix(m.col, vec3(0.640, 0.420, 0.350), 0.6 * vW.z); } m.n = normalize(N + vec3(0.0, t2.a - 0.5, t2.b - 0.5) * 0.35); m.rough = 0.50; if (vW.x > 0.5 && vW.x < 1.5) { m.rough = 0.92; m.coat = 0.0; } float e8 = smoothstep(0.15, 0.80, abs(dot(N, V))); m.coat *= e8 * e8; m.rough = mix(0.95, m.rough, e8); }
 `});
- {const at=m.vertexShader.lastIndexOf('}');m.vertexShader=m.vertexShader.slice(0,at)+'{ float b9 = aW.x > 0.5 && aW.x < 2.5 ? 5.4 : 0.35; vec4 c9 = fxClip(vP + normalize(eye - vP) * (b9 * length(A[0]))); if (on > 0.5) gl_Position.z = c9.z / c9.w * gl_Position.w; }\n'+m.vertexShader.slice(at);}
+ m.vertexShader=m.vertexShader.replace(/}\s*$/,'{ float b9 = aW.x > 0.5 && aW.x < 2.5 ? 5.4 : 0.35; vec4 c9 = fxClip(vP + normalize(eye - vP) * (b9 * length(A[0]))); if (on > 0.5) gl_Position.z = c9.z / c9.w * gl_Position.w; }\n}\n');
  const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.renderOrder=-4;L.g.add(e);
  return{update(t,lw){const b=HT.beat(t,lw);uBeat.value.set(b[0],b[1],t*2.6,0);e.visible=lw<-4.0&&lw>-5.75;}};
 };
@@ -1801,10 +1795,10 @@ vec2 wobble(float x, float q) { return vec2(100.0 * (sin(x / 9000.0 + 6.283 * q)
  const atomJob=MODELS.away('head/atoms',atomsOf),got={},jobs={},made=(k,make,ms)=>{if(got[k])return got[k];jobs[k]=jobs[k]||make();const t0=performance.now();while(performance.now()-t0<ms){const r=jobs[k].next();if(r.done){got[k]=r.value;return got[k];}}return null;};
  SETS.head.atoms=()=>{let r;while(!(r=made('atoms',atomJob,50)));return r;};SETS.head.lights=()=>{let r;while(!(r=made('lights',litJob,50)));return r;};SETS.head.heavy=true;
  SETS.head.deep=()=>MODELS.meta('head').atlas.size[2]+TILE+2;SETS.head.tile=()=>new THREE.Vector4(1,1,MODELS.meta('head').atlas.size[2]+1,TILE);
- SETS.head.prep=ms=>MODELS.prep('head',ms)&&!!made('atoms',atomJob,Math.max(4,ms||8));
+ SETS.head.prep=ms=>MODELS.prep('head',ms)&&!!made('atoms',atomJob,(ms||8));
 }
 SETS.ht_motor=inSlices(function*(K){
- const lit=SETS.head.lights;if(late())yield;SETS.head.lights=FLESH.dark;if(late())yield;const set=SETS.head(K);if(late())yield;SETS.head.lights=lit;if(late())yield;
+ const lit=SETS.head.lights;if(late())yield;SETS.head.lights=FLESH.dark;if(late())yield;const set=(yield*SETS.head.bits(K));if(late())yield;SETS.head.lights=lit;if(late())yield;
  return FLESH.motor(K,set,'ht_motor',HT.night,HT.turns);
 });
 SETS.ht_motor.world={unit:1e-9,at:HT.place(...HT.fall),q:FLESH.about([0,0,1],HT.roll),lw:[-6.72,-6.74,-12,-12.1]};
@@ -1814,7 +1808,7 @@ SETS.net_small=inSlices(function*(K){return netSmallSet(K,SETS.net_small.with())
 SETS.net_small.with=()=>({TRIP,net:'heart',front:90,world:SETS.net_small.world,bands:[{x:[-1155,-1045],y:[-480,480],z:100,col:'#c3b8ff',a:.34,m:1},{x:[-45,45],y:[-480,480],z:100,col:'#7fe0b4',a:.30}],pull:(t,lw)=>1100-1000*HT.beat(t,lw)[0]});
 SETS.net_small.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_small.with());};
 SETS.net_small.world=Object.assign({},SETS.ht_rods.world,{lw:[-5.55,-5.75,-7.45,-7.6]});
-yield;const WING_D = { sets: {"ht_wall":{"lw":[-0.94,-0.96,-5.85,-6]},"ht_cell":{"lw":[-3.83,-3.95,-6.85,-7.05]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-6.72,-6.74,-99,-100]},"net_small":{"lw":[-5.55,-5.75,-7.45,-7.6],"net":true}}, tracks: {"heart_rate":[62],"heart_cells":[1,[183.6,2.4,1,0.915],[190.1,4.3,0.915,0]],"heart_home":[0,[220.4,1.8,0,0.65],[224.3,1.7,0.65,1]],"heart_cut":[0,[202.3,1.9,0,1],[208.5,1.05,1,0]],"heart_ghost":[0,[203.6,0.8,0,1],[206.2,0.6,1,2],[208.2,0.45,2,0]],"heart_gold":[0,[218,1,0,1],[224.2,0.9,1,0]],"head_all":[0,[172,1.8,0,1]],"head_turns":[0,[156.5,0.1,0.86,0.86],[158.6,0.85,0.86,1],[159.55,0.5,1,1.25],[160.05,0.6,1.25,1.42],[160.65,0.6,1.42,1.55],[161.25,0.5,1.55,1.67],[161.95,1.2,1.67,2],[163.6,3.3,2,3],[167.4,1.2,3,3.25],[169,1,3.25,3.45],[172,8.7,3.45,5.4]]}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) { if (k === 'ht_wall') S.who = V.who; } };
+yield;const WING_D = { sets: {"ht_wall":{"lw":[-0.952,-0.964,-5.85,-6]},"ht_cell":{"lw":[-3.83,-3.95,-6.85,-7.05]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-6.72,-6.74,-99,-100]},"net_small":{"lw":[-5.55,-5.75,-7.45,-7.6],"net":true}}, tracks: {"heart_rate":[62],"heart_cells":[1,[183.6,2.4,1,0.915],[190.1,4.3,0.915,0]],"heart_home":[0,[220.4,1.8,0,0.65],[224.3,1.7,0.65,1]],"heart_cut":[0,[202.3,1.9,0,1],[208.5,1.05,1,0]],"heart_ghost":[0,[203.6,0.8,0,1],[206.2,0.6,1,2],[208.2,0.45,2,0]],"heart_gold":[0,[218,1,0,1],[224.2,0.9,1,0]],"head_all":[0,[172,1.8,0,1]],"head_turns":[0,[156.5,0.1,0.86,0.86],[158.6,0.85,0.86,1],[159.55,0.5,1,1.25],[160.05,0.6,1.25,1.42],[160.65,0.6,1.42,1.55],[161.25,0.5,1.55,1.67],[161.95,1.2,1.67,2],[163.6,3.3,2,3],[167.4,1.2,3,3.25],[169,1,3.25,3.45],[172,8.7,3.45,5.4]]}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) { if (k === 'ht_wall') S.who = V.who; } };
 yield;const WING=yield*(function*(){
  const{sets,tracks,site,turn,unit,params}=WING_D,order=Object.keys(sets),S={},on={},own=TRIP.own,un=Math.log10(unit),v=[0,0,0],d=[0,0,0],names=Object.keys(tracks),was={};
  for(const k of order){

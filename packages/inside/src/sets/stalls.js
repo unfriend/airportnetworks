@@ -19,7 +19,7 @@ const STALLS = (() => {
   const API = {
     slow: {}, all: null, js: 0, ms: 11.1, late: false,
     did(name, t0) {
-      const t = performance.now(), d = t - t0; if (t0 - since > .4) add('before ' + name, t0 - since); since = t; if (name !== 'the hand' && !name.startsWith('ways ')) note(name); if (d < .05) return; add(name, d); if (API.all) API.all.push([d, name]);
+      const t = performance.now(), d = t - t0; if (t0 - since > .4) add('before ' + name, t0 - since); if (since < Infinity) since = t; if (name !== 'the hand' && !name.startsWith('ways ')) note(name); if (d < .05) return; add(name, d); if (API.all) API.all.push([d, name]);
       if (d >= 2) { const n = 'inside: ' + name; try { performance.measure(n, { start: t0, end: t }); } catch (e) { return; } marks.push(n); if (marks.length > 300) performance.clearMeasures(marks.shift()); }
     },
     part(name) { const t = performance.now(), d = t - since; since = t; if (d > .05) add(name, d); },

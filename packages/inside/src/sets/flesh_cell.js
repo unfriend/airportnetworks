@@ -69,7 +69,7 @@ if (close > 0.0 && (vKn.x > 0.5 || vSunk < 0.2 && cut < 0.5)) { vec4 f = flFur(u
 ` });
   const e = new THREE.Mesh(G, m); e.frustumCulled = false; L.g.add(e);
   set.update = (S, t) => {
-    if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const b = o.beat(t, L.lw); G.setDrawRange(0, L.lw < -6.3 && G.near9 ? G.near9 : 1e9); if (o.arm) uOpen.value = MU.open(L.lw); uBeat.value.set(b[0], b[1], o.sar * b[0], FLESH.smooth((-5.28 - L.lw) / .42)); { const f = FLESH.smooth((-5.75 - L.lw) / .5); uPress.value.set(1, 1, 4.6 - 1.3 * f, 9.5 - 3.2 * f); } uSink.value = FLESH.smooth((-5.5 - L.lw) / .25); const far = FLESH.smooth((L.lw + 5.0) / .7); fx.gain(1.12 + .45 * far, 1.05 + .15 * far, .8 - .35 * far).fog(4.0, .20 * FLESH.smooth((-4.6 - L.lw) / .7));
+    if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const b = o.beat(t, L.lw); G.setDrawRange(0, L.lw < -6.3 && G.userData.near9 ? G.userData.near9 : 1e9); if (o.arm) uOpen.value = MU.open(L.lw); uBeat.value.set(b[0], b[1], o.sar * b[0], FLESH.smooth((-5.28 - L.lw) / .42)); { const f = FLESH.smooth((-5.75 - L.lw) / .5); uPress.value.set(1, 1, 4.6 - 1.3 * f, 9.5 - 3.2 * f); } uSink.value = FLESH.smooth((-5.5 - L.lw) / .25); const far = FLESH.smooth((L.lw + 5.0) / .7); fx.gain(1.12 + .45 * far, 1.05 + .15 * far, .8 - .35 * far).fog(4.0, .20 * FLESH.smooth((-4.6 - L.lw) / .7));
   };
   return set;
 };
