@@ -155,7 +155,7 @@ class Long:
         for _ in range(4): d, n = s.deep(P); P -= n * np.clip(least - d, 0, 4)[:, None]
         return P
     def at(s, n, side, f): v = s.b[n, side]; y0, y1 = v[:, 1].min(), v[:, 1].max(); y = y0 + f * (y1 - y0); w = np.exp(-((v[:, 1] - y) / (.06 * (y1 - y0) + 4)) ** 2); lo, hi = [np.array([v[w > .3][:, a].min(), v[w > .3][:, a].max()]) for a in (0, 2)] if (w > .3).any() else [np.array([v[:, a].mean()] * 2) for a in (0, 2)]; return np.array([lo.mean(), y, hi.mean()])
-def soft_line(P, step=9.0): P = np.asarray(P, float); q = along(np.column_stack([P, np.zeros(len(P))]), 2.0)[:, :3]; q = np.column_stack([ndi.gaussian_filter1d(q[:, a], 7, mode='nearest') for a in range(3)]); n = max(3, int(len(q) * 2 / step)); return q[np.linspace(0, len(q) - 1, n).round().astype(int)]
+def soft_line(P, step=9.0): P = np.asarray(P, float); q = along(np.column_stack([P, np.zeros(len(P))]), 2.0)[:, :3]; q = np.column_stack([ndi.gaussian_filter1d(q[:, a], 7, mode='nearest') for a in range(3)]); w = np.exp(-(np.arange(len(q)) / 9.0) ** 2)[:, None]; q = q + (P[0] - q[0]) * w + (P[-1] - q[-1]) * w[::-1]; n = max(3, int(len(q) * 2 / step)); return q[np.linspace(0, len(q) - 1, n).round().astype(int)]   # (smooth, but it ends where it was told to: drawn in by the smoothing, the vessels stood a finger apart at every elbow and knee)
 def fewer_points(q, r, e):
     """A line by as few places as keep it within e mm."""
     keep = {0, len(q) - 1}; todo = [(0, len(q) - 1)]
@@ -202,6 +202,31 @@ def limbs(k, B, end):
         # two veins that lie under the skin: up the inner side of the leg from the ankle to the groin; up the outer side of the arm
         X = lambda x, y=0, z=0: V(s * x, y, z); c = lambda n, f: B.at(n, s, f); line([c('tibia', .04) + X(-26, 0, 10), c('tibia', .4) + X(-34, 0, -2), c('tibia', .85) + X(-42, 0, -18), c('femur', .1) + X(-48, 0, -12), c('femur', .45) + X(-46, 0, 14), c('femur', .74) + X(-30, 0, 34), c('femur', .88) + X(-24, 0, 30)], 1.6, 2.6, 1, 8); line([c('radius', .1) + X(12, 0, 0), c('radius', .55) + X(16, 0, 10), c('humerus', .06) + X(18, 0, 16), c('humerus', .5) + X(18, 0, 20), c('humerus', .85) + X(4, 0, 30), end[1]['arm', s][-1] * .35 + (c('humerus', .93) + X(-20, 0, 18)) * .65], 1.4, 2.2, 1, 6)
     return out
+def hips(W):
+    """Her pubic bones and sit bones: the atlas's woman has only the wings of her hips, and her bladder and womb hung under them in the open. The man's (same atlas), each side laid on her wing by the wing of his (turned, sized and stretched till both lie on one another, about 3 mm apart), the two brought together at the joint in front, and the arch under it opened as a woman's is. -> parts for A.parts' list"""
+    M = Atlas('m'); out = []; pts = lambda A, rx: np.concatenate([p[1] for p in A.parts(rx)]).astype(float)
+    for side in 'LR':
+        a, b = pts(M, '_ilium_compact_bone_' + side), pts(W, '_ilium_compact_bone_' + side); X = a - a.mean(0); T = cKDTree(b); L_, o = np.eye(3), b.mean(0); B_ = b[::3]
+        for i in range(140):
+            y = X @ L_.T + o; d, j = T.query(y); e, g = cKDTree(y).query(B_); S_ = np.concatenate([X, X[g]]); D = np.concatenate([b[j], B_]); w = np.concatenate([1 / (1 + (d / 4) ** 2), 1 / (1 + (e / 4) ** 2)])
+            if i < 40: c0, c1 = (S_ * w[:, None]).sum(0) / w.sum(), (D * w[:, None]).sum(0) / w.sum(); U, s, Vt = np.linalg.svd(((S_ - c0) * w[:, None]).T @ (D - c1)); L_ = Vt.T @ np.diag([1, 1, np.sign(np.linalg.det(Vt.T @ U.T))]) @ U.T * s.sum() / (((S_ - c0) ** 2).sum(1) * w).sum(); o = c1 - L_ @ c0
+            else: H = np.column_stack([S_, np.ones(len(S_))]) * np.sqrt(w)[:, None]; C = np.linalg.lstsq(H, D * np.sqrt(w)[:, None], rcond=None)[0]; L_, o = C[:3].T, C[3]
+        print('w hip', side, 'his wing on hers, mm', np.sqrt((d ** 2).mean()).round(1)); out += [[p[0].replace('VH_M', 'his'), (p[1] - a.mean(0)) @ L_.T + o, p[2], 1 if side == 'L' else -1] for p in M.parts('_(pubis|ischium)_compact_bone_' + side)]
+    near = {s: min((p[1][:, 0] * s).min() for p in out if p[3] == s) for s in (1, -1)}; mid = (near[1] - near[-1]) / 2; q = np.concatenate([p[1][np.abs(p[1][:, 0] - mid) < 14] for p in out]); low = q[:, 1].min() + .25 * np.ptp(q[:, 1])
+    for p in out: s = p[3]; x = (p[1][:, 0] - mid) * s; p[1][:, 0] = mid + s * (x + (2.4 - (near[s] - mid * s)) * smoothstep(46, 12, x) + .20 * np.maximum(low - p[1][:, 1], 0))
+    print('w hips: the joint in front at x', mid.round(), 'y', q.min(0).round()[1], q.max(0).round()[1], 'the two were', (near[1] + near[-1]).round(1), 'mm apart'); return [(p[0], p[1].astype(F), p[2]) for p in out]
+def tucked(k, m, of, least, soft, but=()):
+    """What stands in a glass figure keeps under that figure's own skin (of: solid_of): the atlas's bodies are a little wider in the flank, and a loop of bowel that came out through the glass was brown there and pale within. The nearer the skin the more it is pressed together, from soft mm down to least; but: kinds that stay."""
+    far = lambda P: ndi.map_coordinates(of.g, ((np.asarray(P, float) - of.lo) / 3.0).T, order=1, mode='nearest')
+    def f(P): d = -far(P); n = norm(np.stack([far(P + a) - far(P - a) for a in np.eye(3) * 5], -1) + 1e-9); u = np.maximum(soft - d, 0); w = soft - least; return P - n * (u - w * (1 - np.exp(-u / w)))[:, None]
+    P = m.pos.astype(float); go = ~np.isin(m.at['kind'][:, 0], [KEYS.index(b) for b in but]) if 'kind' in m.at else np.ones(len(P), bool); d0 = far(P); p = np.where(go[:, None], f(P), P); n = np.where(go[:, None], norm(f(P + m.nrm * .5) - f(P - m.nrm * .5)), m.nrm); q = Mesh(p.astype(F), m.idx, n.astype(F)); q.at = m.at
+    print(k, 'outside the glass skin: %d corners, by %.1f mm; now by %.1f mm; moved %.1f mm at most' % ((d0 > 0).sum(), d0.max(), far(p).max(), np.linalg.norm(p - P, axis=1).max()), flush=True); return q
+def throat(k, m, of):
+    """The voice box and the windpipe's upper half go with the figure's own neck, as one piece: the atlas's woman holds her head further forward, and hers stood three centimetres before the throat."""
+    far = lambda P: ndi.map_coordinates(of.g, ((np.asarray(P, float) - of.lo) / 3.0).T, order=1, mode='nearest'); on = m.at['kind'][:, 0] == KEYS.index('airway'); P = m.pos[on].astype(float); y1 = P[:, 1].max(); T = P[P[:, 1] > y1 - 48]
+    row = of.g[:, int(round((y1 - 24 - of.lo[1]) / 3)), :] < 0; i, j = np.where(row); x = of.lo[0] + 3 * i; near = np.abs(x - T[:, 0].mean()) < 90; dx = x[near].mean() - T[:, 0].mean()
+    dz = next((-z for z in range(-6, 70) if far(T + [dx, 0, -z]).max() < -6), 0); go = np.array([dx, 0, dz]); p = m.pos.astype(float); p[on] += go * smoothstep(y1 - 130, y1 - 48, P[:, 1])[:, None]; q = Mesh(p.astype(F), m.idx, m.nrm); q.at = m.at; print(k, 'the voice box goes with the neck by', go.round(1)); return q
+def solid_of(k): V, T = shell_of(k, '_clear'); return grid([('skin', home(k, V), T)], 3.0, 4, 6, False, 1.0)
 def banded(m, step=20.0):
     """Its triangles from the top down, in bands: while the glass comes down a figure only the bands over its line are drawn (all the rest pressed flat into the line would lie round head and neck as a disc of red threads). -> the skin, [height of the first band's top, a band's height, triangles' corners down to each band's end]"""
     y = m.pos[:, 1][m.idx].max(1); y0 = float(y.max()); b = np.floor((y0 - y) / step).astype(int); o = np.argsort(b, kind='stable'); t = m.idx[o]; _, first = np.unique(t.ravel(), return_index=True); seq = t.ravel()[np.sort(first)]; to = np.zeros(len(m.pos), int); to[seq] = np.arange(len(seq)); q = Mesh(m.pos[seq], to[t], m.nrm[seq]); q.at = {a: v[seq] for a, v in m.at.items()}; return q, [round(y0, 1), step, (np.cumsum(np.bincount(b)) * 3).tolist()]
@@ -224,14 +249,14 @@ def build(k):
     # the shoulders: from the breastbone out to where the arm hangs
     for s, side in ((1, 'left'), (-1, 'right')):
         q = [(p[0], boned(k, p[1]), p[2]) for n in ('clavicle', 'scapula') for p in P3.parts(n)]; q = [p for p in q if (p[1][:, 0].mean() - 0) * s > 0]; a = np.concatenate([p[1] for p in q]); arm = back(k, B.at('humerus', s, .93)[None])[0]; tip = a[np.argsort(-a[:, 0] * s)[:40]].mean(0); go = arm + [s * 2, 20, -6] - tip; x0 = np.abs(a[:, 0]).min(); print(k, side, 'shoulder moved', go.round()); L += share(welded([(p[0], p[1] + go * smoothstep(x0 + 8, np.abs(tip[0]), np.abs(p[1][:, 0]))[:, None], p[2]) for p in q]), 700)
-    L += share(welded(A.parts(r'_pelvis/|sacrum|coccyx', NOT)), 2600); m = join(L); out['bones_' + k] = cache_order(placed(k, m)); print(k, {a: len(b.idx) for a, b in out.items()}, flush=True); return out
+    L += share(welded(A.parts(r'_pelvis/|sacrum|coccyx', NOT) + (hips(A) if k == 'w' else [])), 3200 if k == 'w' else 2600); m = join(L); out['bones_' + k] = cache_order(placed(k, m)); print(k, {a: len(b.idx) for a, b in out.items()}, flush=True); return out
 if __name__ == '__main__':
     near, M, meta = {}, {}, {'from': 'Human Reference Atlas v1.10 (CC BY 4.0); BodyParts3D 4.0 (CC BY 4.0)'}; who = next((a for a in sys.argv[1:] if a in ('w', 'm')), 'wm')
     for k in 'wm':   # (each body's parts are kept: one letter alone is quick)
         if '--only' in sys.argv and k not in who: continue   # (w --only and m --only side by side, then --pack: both from what is kept)
         p = f'{WORK}/clear_{k}.pkl'
         if (k in who and '--pack' not in sys.argv) or not os.path.exists(p[:-4] + '_all.pkl'): o, many, close = pickle.load(open(p, 'rb')) if '--lines' in sys.argv else (lambda s: organs(k, s, SHARES) + (organs(k, s, CLOSE),))(whole(k)); pickle.dump((o, many, close), open(p, 'wb'), 4); q = build(k); q['organs_' + k] = o; pickle.dump((q, many), open(p[:-4] + '_all.pkl', 'wb'), 4)
-        q, meta[k] = (lambda a: (a[0], dict(many=a[1])))(pickle.load(open(p[:-4] + '_all.pkl', 'rb'))); q = {a: banded(m) for a, m in q.items()}; meta[k]['bands'] = [q[a + k][1] for a in ('organs_', 'tree_', 'bones_')]; M.update({a: m for a, (m, _) in q.items()}); near[k] = pickle.load(open(p, 'rb'))[2]
+        q, meta[k] = (lambda a: (a[0], dict(many=a[1])))(pickle.load(open(p[:-4] + '_all.pkl', 'rb'))); of = solid_of(k); q['organs_' + k] = tucked(k, throat(k, q['organs_' + k], of), of, 5., 24., ('liver',)); q['bones_' + k] = tucked(k, q['bones_' + k], of, 3., 9.); q = {a: banded(m) for a, m in q.items()}; meta[k]['bands'] = [q[a + k][1] for a in ('organs_', 'tree_', 'bones_')]; M.update({a: m for a, (m, _) in q.items()}); near[k] = pickle.load(open(p, 'rb'))[2]
     if '--only' in sys.argv: raise SystemExit
     for k in 'wm': film(data_file(__file__, 'organs_whole_' + k), meshes={'close': near[k][0]}, arrays=(lambda f: {'close_1': f, 'hole_1': hollows(k, near[k][0], f, near[k][1])})(fewer_each(near[k][0], near[k][1])), meta={'from': meta['from'], 'many': near[k][2], 'at': near[k][1]}, order=lambda m: m)   # (a file a body: one goes up to one of them)
     film(data_file(__file__, 'organs_glass'), meshes=M, meta=meta, order=lambda m: m)
