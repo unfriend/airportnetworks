@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/brain.mjs: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'brain', make: (function* (O) {
 'use strict';
-const { FITS, FX, GL, HOST, KEY, NETKIT, T, TEXT, THREE, VIEW, inSlices, inTurn, late, late8, netSmallSet } = O;
+const { FITS, FX, GL, HOST, KEY, NETKIT, PORTER, T, TEXT, THREE, VIEW, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('inside', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -212,7 +212,7 @@ yield;const MODELS=(()=>{
  }
  let on=0;
  const due=k=>AW.due.has(k);
- return{hand:(n,v)=>{AW.got.set(n,v);},open,twins,get twin(){return!!AW.give;},refused:AW.no,due,away,pack,unpack,end:()=>{for(const f of[...AW.crew])f();AW.got.clear();AW.due.clear();},beTwin:(pics,give)=>{AW.pics=pics;AW.give=give;AW.fx=true;},gift:(name,v)=>AW.give(name,v),
+ return{hand:(n,v)=>{AW.got.set(n,v);},open:names=>{for(const n of names)if(!files[n])files[n]=PORTER.read(pkgUrl('data/'+n+'.bin'),`the models of '${n}'`,true);},twins,get twin(){return!!AW.give;},refused:AW.no,due,away,pack,unpack,end:()=>{for(const f of[...AW.crew])f();AW.got.clear();AW.due.clear();},beTwin:(pics,give)=>{AW.pics=pics;AW.give=give;AW.fx=true;},gift:(name,v)=>AW.give(name,v),
  lazyFX:v=>{AW.fx=v;},set sender(f){AW.sender=f;},set asker(f){AW.asker=f;},ask:(o,m)=>!AW.asker||AW.asker(o,m),send:(t,r)=>{if(!t)return true;if(AW.sender)return AW.sender(t);r.initTexture(t);return true;},
  get,prep,geo,tex,levels:(n,m)=>(file(n).head.meshes[m]||[]).length,names:n=>Object.keys(file(n).head.meshes),has:(n,m)=>!!file(n).head.meshes[m],arr:(n,a)=>{const f=file(n),v=f.head.arrays[a];if(!v)throw new Error(`MODELS: ${n} has no array ${a}`);return view(f,v);},meta:n=>file(n).head.meta,free:n=>{const f=files[n];if(f)f.ab=null;},
  dispose(){MODELS.end();for(const k in texs){const b=texs[k].image;texs[k].dispose();if(b&&b.close)b.close();delete texs[k];}for(const k in geos){geos[k].dispose();delete geos[k];}for(const k in files)delete files[k];}};

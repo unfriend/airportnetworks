@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/nose.mjs and packages/infection/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'nose', make: (function* (O) {
 'use strict';
-const { FX, HOST, KEY, NETPROT, T, TEXT, THREE, inSlices, inTurn, late, late8, netMapSet, netSmallSet } = O;
+const { FX, HOST, KEY, NETPROT, PORTER, T, TEXT, THREE, createImageBitmap, fetch, inSlices, inTurn, late, late8, netMapSet, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('infection', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -212,7 +212,7 @@ yield;const MODELS=(()=>{
  }
  let on=0;
  const due=k=>AW.due.has(k);
- return{hand:(n,v)=>{AW.got.set(n,v);},open,twins,get twin(){return!!AW.give;},refused:AW.no,due,away,pack,unpack,end:()=>{for(const f of[...AW.crew])f();AW.got.clear();AW.due.clear();},beTwin:(pics,give)=>{AW.pics=pics;AW.give=give;AW.fx=true;},gift:(name,v)=>AW.give(name,v),
+ return{hand:(n,v)=>{AW.got.set(n,v);},open:names=>{for(const n of names)if(!files[n])files[n]=PORTER.read(pkgUrl('data/'+n+'.bin'),`the models of '${n}'`,true);},twins,get twin(){return!!AW.give;},refused:AW.no,due,away,pack,unpack,end:()=>{for(const f of[...AW.crew])f();AW.got.clear();AW.due.clear();},beTwin:(pics,give)=>{AW.pics=pics;AW.give=give;AW.fx=true;},gift:(name,v)=>AW.give(name,v),
  lazyFX:v=>{AW.fx=v;},set sender(f){AW.sender=f;},set asker(f){AW.asker=f;},ask:(o,m)=>!AW.asker||AW.asker(o,m),send:(t,r)=>{if(!t)return true;if(AW.sender)return AW.sender(t);r.initTexture(t);return true;},
  get,prep,geo,tex,levels:(n,m)=>(file(n).head.meshes[m]||[]).length,names:n=>Object.keys(file(n).head.meshes),has:(n,m)=>!!file(n).head.meshes[m],arr:(n,a)=>{const f=file(n),v=f.head.arrays[a];if(!v)throw new Error(`MODELS: ${n} has no array ${a}`);return view(f,v);},meta:n=>file(n).head.meta,free:n=>{const f=files[n];if(f)f.ab=null;},
  dispose(){MODELS.end();for(const k in texs){const b=texs[k].image;texs[k].dispose();if(b&&b.close)b.close();delete texs[k];}for(const k in geos){geos[k].dispose();delete geos[k];}for(const k in files)delete files[k];}};
@@ -365,14 +365,7 @@ yield;const INF_DATA=(()=>{
 })();
 yield;const PLATES=(()=>{
  const TYPE={u8:Uint8Array,s16:Int16Array,i16:Int16Array,u16:Uint16Array};
- function open(file,say){
- const f={ready:false,error:null,pics:{}},ask=()=>fetch(HOST.pkgUrl('inside','data/'+file+'.bin')).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();});
- ask().catch(ask).then(b=>{const h=new Uint8Array(b,0,2);return h[0]===0x1f&&h[1]===0x8b?new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b;}).then(ab=>{
- const d=new DataView(ab),n=d.getUint32(4,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,n))),base=Math.ceil((8+n)/4)*4;f.meta=H.meta;f.arr=k=>{const[o,len,t]=H.arrays[k];return new TYPE[t](ab,base+o,len);};
- return Promise.all(Object.entries(H.images).map(([k,[o,len,mime]])=>createImageBitmap(new Blob([new Uint8Array(ab,base+o,len)],{type:mime}),{premultiplyAlpha:'none',colorSpaceConversion:'none'}).then(b=>{f.pics[k]=b;})));
- }).then(()=>{f.ready=true;}).catch(e=>{f.error=new Error(`${say} could not be read: ${e.message}`);});
- return f;
- }
+ function open(file,say){const f=PORTER.read(HOST.pkgUrl('inside','data/'+file+'.bin'),say,true);Object.defineProperty(f,'meta',{get:()=>f.head.meta});f.arr=k=>{const[o,len,t]=f.head.arrays[k];return new TYPE[t](f.ab,f.base+o,len);};return f;}
  const VERT=`
 uniform highp mat3 uBk, uBp, uBc; uniform highp vec4 uK, uOwn, uLv; uniform highp vec2 uHi; uniform highp float uWc; varying highp vec2 vUv, vUp, vUc; varying highp vec3 vV, vT; varying float vPit;
 FX_HEAD
@@ -894,12 +887,7 @@ SETS.carpet.prep=()=>MODELS.prep('carpet');
 SETS.carpet.world={unit:1e-6,at:WORLD.SITE,lw:[-2.2,-2.6,-12,-12],near:1e-3};
 yield;const MOL=(()=>{
  const files={},geos={},TYPE={u8:Uint8Array,s8:Int8Array,u16:Uint16Array,s16:Int16Array,u32:Uint32Array,f32:Float32Array},ATTR={position:[3,true],aN:[2,true],aCol:[4,true],aBake:[4,true]};
- function open(name){
- if(files[name])return files[name];const f=files[name]={ready:false,error:null},ask=()=>fetch(HOST.pkgUrl('inside','data/'+name+'.bin')).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();});
- ask().catch(ask).then(b=>{const h=new Uint8Array(b,0,2);return h[0]===0x1f&&h[1]===0x8b?new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b;})
- .then(ab=>{const n=new DataView(ab).getUint32(4,true);f.head=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,n)));f.base=Math.ceil((8+n)/4)*4;f.ab=ab;f.ready=true;}).catch(e=>{f.error=new Error(`the molecules of '${name}' could not be read: ${e.message}`);});
- return f;
- }
+ const open=name=>files[name]||(files[name]=PORTER.read(HOST.pkgUrl('inside','data/'+name+'.bin'),`the molecules of '${name}'`));
  const prep=name=>{const f=open(name);if(f.error)throw f.error;return f.ready;},view=(f,[o,len,t])=>new TYPE[t](f.ab,f.base+o,len),arr=(name,k)=>view(files[name],files[name].head.arrays[k]),meta=name=>files[name].head.meta;
  const levels=(name,mesh)=>files[name].head.meshes[mesh].length;
  function geo(name,mesh,level=0){

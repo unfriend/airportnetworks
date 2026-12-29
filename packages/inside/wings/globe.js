@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/globe.mjs and packages/airports3d/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'globe', make: (function* (O) {
 'use strict';
-const { FX, GL, HOST, THREE, XR, makeKit } = O;
+const { FX, GL, HOST, THREE, XR, createImageBitmap, fetch, makeKit } = O;
 const pkgUrl = f => HOST.pkgUrl('airports3d', f);
 yield;const OUTSIDE=(()=>{
  const D=Math.PI/180,R=6371000,LAT=48.2155,LON=16.39464,HEAD=47;

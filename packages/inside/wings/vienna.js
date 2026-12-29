@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/vienna.mjs and packages/dive3/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'vienna', make: (function* (O) {
 'use strict';
-const { FX, GL, HOST, K, THREE, TURN, makeKit } = O;
+const { FX, GL, HOST, K, THREE, TURN, createImageBitmap, fetch, makeKit } = O;
 const pkgUrl = f => HOST.pkgUrl('dive3', f);
 // The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3
 yield;const OUTSIDE=(()=>{

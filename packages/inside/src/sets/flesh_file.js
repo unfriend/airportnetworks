@@ -2,13 +2,7 @@
 //   FLESH.file(name)   { prep(): true once it is here; geo(mesh): as MODELS.geo; arr(name); pic(name): a picture of it as a texture, null until it is there; meta }
 FLESH.file = (() => {
   const all = {}, TYPE = { u8: Uint8Array, s8: Int8Array, u16: Uint16Array, s16: Int16Array, u32: Uint32Array, f32: Float32Array }, ATTR = { position: [3, true], aN: [2, true], aCol: [4, true], aBake: [4, true], aKind: [4, false], aUv: [2, true] };
-  const open = name => {
-    const f = { ready: false, error: null, geos: {} }, ask = () => fetch(HOST.pkgUrl ? HOST.pkgUrl('inside', `data/${name}.bin`) : `/packages/inside/data/${name}.bin`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
-    ask().catch(ask).then(b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }).then(ab => {
-      const d = new DataView(ab), n = d.getUint32(4, true); if (d.getUint32(0, true) !== 0x31545546) throw new Error('not a model file'); f.head = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, n))); f.base = Math.ceil((8 + n) / 4) * 4; f.ab = ab; f.ready = true;
-    }).catch(e => { f.error = new Error(`the models of '${name}' could not be read: ${e.message}`); });
-    return f;
-  };
+  const open = name => Object.assign(PORTER.read(HOST.pkgUrl ? HOST.pkgUrl('inside', `data/${name}.bin`) : `/packages/inside/data/${name}.bin`, `the models of '${name}'`), { geos: {}, pics: null });
   return name => {
     const f = all[name] || (all[name] = open(name)), view = ([o, len, t]) => new TYPE[t](f.ab, f.base + o, len);
     return f.api || (f.api = {

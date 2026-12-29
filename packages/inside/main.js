@@ -435,7 +435,46 @@ const hallLight=(()=>{
  round(u.uShR.value,base.r,HL.r,q,k);round(u.uShG.value,base.g,HL.g,q,k);round(u.uShB.value,base.b,HL.b,q,k);
  },{of:HL});
 })();
-const LATE_BAD=new Set(),lateFile=(name,ms)=>{if(LATE_BAD.has(name))return false;try{return MODELS.prep(name,ms);}catch(e){LATE_BAD.add(name);console.error(e);return false;}};
+const LATE_BAD=new Set(),LATE_ASKED=new Set(),lateFile=(name,ms)=>{if(LATE_BAD.has(name))return false;if(!LATE_ASKED.has(name)){LATE_ASKED.add(name);MODELS.open([name]);}try{return MODELS.prep(name,ms);}catch(e){LATE_BAD.add(name);console.error(e);return false;}};
+const PORTER=(()=>{
+ function turns(){
+ const lane=()=>{const L={most:1e9,n:0,wait:[],next(){while(L.n<L.most&&L.wait.length){L.n++;L.wait.shift()();}},async do(f){await new Promise(r=>{L.wait.push(r);L.next();});try{return await f();}finally{L.n--;L.next();}}};return L;},files=lane(),pics=lane();
+ async function work(m){
+ if(m.pic)return pics.do(()=>createImageBitmap(m.pic,m.how));
+ return files.do(async()=>{
+ const ask=async()=>{const r=await fetch(m.url);if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();};
+ let ab=await ask().catch(ask);if(ab.byteLength>2){const h=new Uint8Array(ab,0,2);if(h[0]===0x1f&&h[1]===0x8b)ab=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}if(!m.open)return{ab};
+ const d=new DataView(ab);if(d.getUint32(0,true)!==0x31545546)throw new Error('not a model file');const n=d.getUint32(4,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,n))),base=Math.ceil((8+n)/4)*4,got={};
+ if(m.open>1)await Promise.all(Object.entries(head.images||{}).map(([k,[o,len,type]])=>pics.do(async()=>{got[k]=await createImageBitmap(new Blob([new Uint8Array(ab,base+o,len)],{type}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});})));
+ return{ab,head,base,pics:got};
+ });
+ }
+ work.pace=n=>{for(const L of[files,pics]){L.most=n||1e9;L.next();}};return work;
+ }
+ let W=null,url='',id=0,pace=0,lost=0,quiet=0,over=0,watch=0,gone=false,own=null;const due=new Map();
+ const here=m=>{if(!own){own=turns();own.pace(pace);}return own(m);},shut=()=>{clearTimeout(over);clearTimeout(watch);watch=0;if(W)W.terminate();W=null;if(url)URL.revokeObjectURL(url);url='';};
+ const fail=why=>{if(!W)return;shut();lost++;console.warn(`inside: the files' Worker was lost (${why}); the page reads them itself`);for(const[k,q]of[...due]){due.delete(k);here(q.m).then(q.yes,q.no);}};
+ const look=()=>{watch=0;if(!W||!due.size)return;if(++quiet>3)fail('it went silent');else watch=setTimeout(look,5000);};
+ function start(){
+ if(W||gone||lost>2||typeof Worker==='undefined'||typeof Blob==='undefined'||typeof URL==='undefined'||!URL.createObjectURL)return!!W;
+ try{
+ url=URL.createObjectURL(new Blob([`const work = (${turns})(); work.pace(${pace}); setInterval(() => postMessage(0), 2000);\nonmessage = e => { const m = e.data; if (m.pace !== undefined) { work.pace(m.pace); return; } work(m).then(v => postMessage({ id: m.id, v }, v.ab ? [v.ab, ...Object.values(v.pics || {})] : [v]), e => postMessage({ id: m.id, no: String(e && e.message || e) })); };`],{type:'text/javascript'}));
+ W=new Worker(url);
+ }catch(e){lost=9;shut();return false;}
+ W.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();fail(e&&e.message||'an error');};W.onmessageerror=()=>fail('a message it could not read');
+ W.onmessage=e=>{const m=e.data,q=m&&due.get(m.id);quiet=0;if(!q)return;due.delete(m.id);if(!due.size)over=setTimeout(shut,4000);if(m.no===undefined)q.yes(m.v);else if(/^HTTP/.test(m.no))q.no(new Error(m.no));else here(q.m).then(q.yes,q.no);};
+ return true;
+ }
+ const ask=m=>{if(gone)return new Promise(()=>{});if(!start())return here(m);clearTimeout(over);m.id=++id;return new Promise((yes,no)=>{due.set(m.id,{m,yes,no});if(!watch){quiet=0;watch=setTimeout(look,5000);}W.postMessage(m);});},whole=u=>(typeof document==='undefined'?u:new URL(u,document.baseURI).href);
+ return{
+ turns,
+ read(url,say,pics){const f={ready:false,error:null,pics:{}};ask({url:whole(url),open:pics?2:1}).then(v=>{Object.assign(f,v);f.ready=true;}).catch(e=>{f.error=new Error(`${say} could not be read: ${e.message}`);});return f;},
+ async fetch(url,o){if(o||typeof url!=='string')return fetch(url,o);let v;try{v=await ask({url:whole(url)});}catch(e){const s=/^HTTP (\d+)/.exec(e.message);if(!s)throw e;return{ok:false,status:+s[1]};}const words=async()=>new TextDecoder().decode(v.ab);return{ok:true,status:200,arrayBuffer:async()=>v.ab,blob:async()=>new Blob([v.ab]),text:words,json:async()=>JSON.parse(await words())};},
+ bitmap(b,how,...more){return b instanceof Blob&&!more.length?ask({pic:b,how:how||{}}):createImageBitmap(b,how,...more);},
+ pace(n){if(n===pace)return;pace=n;if(W)W.postMessage({pace});if(own)own.pace(pace);},
+ end(){gone=true;due.clear();shut();},get busy(){return due.size;},
+ };
+})();
 const ORDER=(()=>{
  const TOP=-.3,R={w:null,set:'',rank:0};
  function along(s,a,b){const hi=s.lw[0],lo=s.lw[3];if(a<hi&&a>lo)return 0;if(b<a)return a>=hi&&b<hi?a-hi:-1;if(b>a)return a<=lo&&b>lo?lo-a:-1;return-1;}
@@ -677,7 +716,7 @@ const WINGS=(()=>{
  const OUT=Object.keys(WING_LIST).filter(n=>WING_LIST[n].place);
  const jobs=new Map();let give=null,rest=0,heard=false,plan=null,stuck=0,stood='',ago=0,lwas=0;
  const shell={pkgUrl:(k,f)=>HOST.pkgUrl(k,f),get session(){return HOST.session;},get bench(){return HOST.bench;}};
- const gives=()=>give||(give={K,FX,FXK,THREE,HOST:shell,GL,XR,APP,KEY,T,TEXT,FITS,ROOT,VIEW:TRIP.view,TURN,late,late8,inSlices,bitsOf,inTurn,LENS,LOOK,D2R,clamp,smooth,makeKit,tagsOf,NETMAP,NETKIT,NETPROT,NETSHOW,NETDATA,netMapSet,netCellsSet,netSmallSet});
+ const gives=()=>give||(give={K,FX,FXK,THREE,HOST:shell,GL,XR,APP,KEY,T,TEXT,FITS,ROOT,VIEW:TRIP.view,TURN,late,late8,inSlices,bitsOf,inTurn,LENS,LOOK,D2R,clamp,smooth,makeKit,tagsOf,NETMAP,NETKIT,NETPROT,NETSHOW,NETDATA,netMapSet,netCellsSet,netSmallSet,PORTER,fetch:PORTER.fetch,createImageBitmap:PORTER.bitmap});
  const wing=n=>{let w=on.get(n);if(!w){on.set(n,w={name:n,D:WING_LIST[n],make:null,W:null,up:{},half:new Set(),sent:new Set(),broke:null,used:0,mb:0,t:0,asked:0,fail:'',parts:Object.keys(WING_LIST[n].sets)});list.push(w);}return w;};
  function fetchIt(w){
  if(w.asked)return;w.asked=1;if(!heard){heard=true;document.addEventListener('inside-wing',e=>{const w=on.get(e.detail.name);if(w)w.make=e.detail.make;});}
@@ -688,14 +727,14 @@ const WINGS=(()=>{
  for(const f of w.D.files)at[`${w.D.giver}/data/${f}.bin`]=whole(HOST.pkgUrl(w.D.giver,`data/${f}.bin`));for(const f in all)if(f.startsWith('data/'))at[`${KEY}/${f}`]=whole(HOST.pkgUrl(KEY,f));
  let W=null,url='',quiet=0;const end=why=>{clearTimeout(w.watch);if(W)W.terminate();W=null;if(url)URL.revokeObjectURL(url);url='';w.due.clear();w.apart=null;if(why)console.warn(`${KEY}: the twin of ${w.name} was lost (${why}); its work is done on the page`);};const hush=()=>{if(LOAD.gone)return;if(++quiet>3)end('it went silent');else w.watch=setTimeout(hush,5000);};
  const arg={three:[...document.scripts].map(s=>s.src).filter(s=>/\/three[\w.-]*\.js/.test(s)),wing:whole(HOST.pkgUrl(KEY,`wings/${w.name}.js`)),at,sets:w.D.twin,key:KEY};
- try{url=URL.createObjectURL(new Blob([`postMessage(0); setInterval(() => postMessage(0), 2000);\nPromise.resolve().then(() => (${apart})(${JSON.stringify(arg)}, (v, own) => postMessage(v, own || []))).catch(e => postMessage({ lost: String(e && e.message || e) }));`],{type:'text/javascript'}));W=new Worker(url);}catch(e){end(e.message);return;}
+ try{url=URL.createObjectURL(new Blob([`postMessage(0); setInterval(() => postMessage(0), 2000);\nconst turns = ${PORTER.turns};\nPromise.resolve().then(() => (${apart})(${JSON.stringify(arg)}, (v, own) => postMessage(v, own || []))).catch(e => postMessage({ lost: String(e && e.message || e) }));`],{type:'text/javascript'}));W=new Worker(url);}catch(e){end(e.message);return;}
  w.apart=end;w.watch=setTimeout(hush,5000);W.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();end(e&&e.message||'an error');};W.onmessageerror=()=>end('a message it could not read');
  W.onmessage=e=>{const m=e.data;quiet=0;if(m===0||!w.apart)return;if(m.lost)end(m.lost);else if(m.name){if(m.no)console.warn(`${KEY}: ${m.name} of ${w.name} cannot be sent from its twin: ${m.no}`);else if(w.W&&w.W.models)w.W.models.hand(m.name,m.v);else(w.gifts=w.gifts||[]).push([m.name,m.v]);}else if(m.done){if(m.no)console.warn(`${KEY}: ${m.done} in the twin of ${w.name}: ${m.no}`);w.due.delete(m.done);if(!w.due.size)end();}};
  }
  async function apart(A,give){
  const any=new Proxy(function(){},{get:(t,k)=>(k===Symbol.toPrimitive?()=>'':k===Symbol.iterator?function*(){}:k==='then'?undefined:any),apply:()=>any,construct:()=>any,set:()=>true});let make=null;
  self.window=self;self.document={dispatchEvent(e){make=e.detail.make;},createElement:t=>(t==='canvas'?new OffscreenCanvas(1,1):{}),documentElement:{},addEventListener(){}};importScripts(...A.three,A.wing);
- const base=Object.values(A.at)[0],clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),f=g=>g,no=()=>false,O={THREE:self.THREE,HOST:{pkgUrl:(k,n)=>A.at[k+'/'+n]||base.replace(/[^/]+\/data\/[^/]*$/,k+'/'+n),session:null,bench:null},KEY:A.key,D2R:Math.PI/180,clamp,late:no,late8:no,inSlices:f,bitsOf:f,TURN:{end:Infinity},T:()=>''};
+ const base=Object.values(A.at)[0],clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),f=g=>g,no=()=>false,work=turns(),O={THREE:self.THREE,HOST:{pkgUrl:(k,n)=>A.at[k+'/'+n]||base.replace(/[^/]+\/data\/[^/]*$/,k+'/'+n),session:null,bench:null},KEY:A.key,D2R:Math.PI/180,clamp,late:no,late8:no,inSlices:f,bitsOf:f,TURN:{end:Infinity},T:()=>'',fetch:(...a)=>self.fetch(...a),createImageBitmap:(...a)=>self.createImageBitmap(...a),PORTER:{read(url,say){const f={ready:false,error:null,pics:{}};work({url,open:1}).then(v=>{Object.assign(f,v);f.ready=true;}).catch(e=>{f.error=new Error(`${say}: ${e.message}`);});return f;}}};
  const g=make(new Proxy(O,{get:(t,k)=>(k in t?t[k]:any)}));let r;do r=g.next();while(!r.done);const{SETS,models}=r.value,LOAD={gone:false},rest=ms=>new Promise(q=>setTimeout(()=>{if(!LOAD.gone)q();},ms));
  models.beTwin([],(name,v)=>{const own=[];let p=null,no='';try{p=models.pack(v,own);}catch(e){no=String(e.message||e);}give(no?{name,no}:{name,v:p},no?[]:own);});
  for(const k of A.sets){let no='';try{while(!SETS[k].prep(40))await rest(2);}catch(e){no=String(e&&e.message||e);}give({done:k,no});}
@@ -831,7 +870,7 @@ const WINGS=(()=>{
  step(dt,xr,waits,dark){
  const t0=performance.now(),V=view,ms=turn(xr,waits,dark),fast=Math.abs(V.lw-lwas)>.05*dt;lwas=V.lw;for(const n in WING_LIST)wing(n);for(const w of list)if(w.W){w.t+=dt;if(w.broke)lose(w,w.broke);}
  rest=Math.abs(V.goal-V.lw)<1e-3&&!V.skip?rest+dt:0;V.now+=Math.min(dt,.1)*1000;V.big=BIG[xr?'xr':'page'];V.still=rest>1.2&&!BODY.test&&!(navigator.connection&&navigator.connection.saveData);if(V.organ)V.hint='';if(V.lw>-.6)for(const o of OUT)for(const k of wing(o).parts)if(ORDER.rank(wing(o),k,V)<1.5){wing(o).used=V.now;break;}
- plan=ORDER.next(list,V);
+ plan=ORDER.next(list,V);PORTER.pace(!xr||waits||dark?0:plan&&plan.rank<10?2:1);
  LINKS.on=xr&&(!BODY.test||LINKS.force);if(LINKS.on){
  wayOf(V,t0,waits);let n=waits&&!V.skip&&!V.moves&&!GO.free?unmade(V.organ,V.fork,V.net,V.goes):null;if(!n&&plan&&plan.rank<10&&(!V.moves||dark)){const h=plan.w.hangs;if(h&&!LINKS.has(plan.w.name,h))n=need(plan.w.name,'',false,h);else if(!LINKS.has(plan.w.name,plan.set))n=need(plan.w.name,'',false,plan.set);}
  headOf(dt);LINK.now=n;LINK.soft=rest>.35&&!waits&&t0-V.turned>500&&V.lw>-1.05&&V.lw<.5;LINK.order=turnsOf(PLACE[V.hint||V.organ]||'');if(LINKS.step(LINK))return;
@@ -871,7 +910,7 @@ const WINGS=(()=>{
  q.lw=O.lw-Math.log10(M.k);q.who=w.who;q.organ=d.organ;q.fork=V.organ===d.organ?V.fork:'';q.look=V.look;q.net=V.net;q.nets=V.nets;q.tip=V.tip||0;q.ar=!!V.ar;q.netOn=V.netOn;q.xr=V.xr;q.end=V.end;q.t=w.t;q.dt=dt;run(w,q);for(const k in w.up)S[w.name+':'+k+'_a']=w.W.on[k];
  }
  },
- dispose(){LINKS.dispose();makes.clear();ownJob=null;
+ dispose(){LINKS.dispose();PORTER.end();makes.clear();ownJob=null;
  const room=new Set(),give=a=>{const b=a&&a.buffer;if(b instanceof ArrayBuffer&&b.byteLength>65536&&b.transfer)room.add(b);},shape=g=>{for(const k in g.attributes)give((g.attributes[k].data||g.attributes[k]).array);if(g.index)give(g.index.array);},pic=t=>{if(t&&t.isTexture&&t.image)give(t.image.data);};
  for(const id in GL.sets){const s=GL.sets[id];for(const g of s.prime||[])shape(g);s.group.traverse(o=>{if(o.geometry)shape(o.geometry);for(const m of[].concat(o.material||[],o.userData.alt||[])){pic(m.map);for(const k in m.uniforms||{})pic((m.uniforms[k]||0).value);}for(const t of o.userData.pics||[])pic(t);});}
  for(const w of on.values()){clearTimeout(w.later);clearTimeout(w.watch);try{drop(w);}catch(e){console.warn(e);}}
@@ -2084,7 +2123,7 @@ const netCellsSet=(()=>{
  let F=null,pic=null,ready=false;
  function prep(){
  if(ready)return true;if(F)return false;F={};
- fetch(HOST.pkgUrl('topo3d','data/slice.bin')).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>{const n=new DataView(b).getUint32(4,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,8,n))),a=H.arrays.pic;return createImageBitmap(new Blob([new Uint8Array(b,8+n+a.o,a.n)]),{resizeWidth:1024,resizeHeight:1024,resizeQuality:'high',colorSpaceConversion:'none'});})
+ PORTER.fetch(HOST.pkgUrl('topo3d','data/slice.bin')).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>{const n=new DataView(b).getUint32(4,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,8,n))),a=H.arrays.pic;return PORTER.bitmap(new Blob([new Uint8Array(b,8+n+a.o,a.n)]),{resizeWidth:1024,resizeHeight:1024,resizeQuality:'high',colorSpaceConversion:'none'});})
  .then(im=>{pic=new THREE.Texture(im);pic.colorSpace=THREE.SRGBColorSpace;pic.generateMipmaps=true;pic.minFilter=THREE.LinearMipmapLinearFilter;pic.anisotropy=8;pic.flipY=false;pic.needsUpdate=true;
  pic.addEventListener('dispose',()=>{pic=F=null;ready=false;});})
  .catch(e=>console.warn('inside: the slice of the liver could not be read',e.message)).finally(()=>{ready=true;});

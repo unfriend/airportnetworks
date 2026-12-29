@@ -10,14 +10,7 @@
 //   U.uAir                     0 to 1: how far the haze is no even colour but the hollow the cut lies in, out of focus (air(), the nose's passage);  U.uOwn: a cell of ours (middle, half its size) that another set draws: the plate sinks away under it
 const PLATES = (() => {
   const TYPE = { u8: Uint8Array, s16: Int16Array, i16: Int16Array, u16: Uint16Array };
-  function open(file, say) {
-    const f = { ready: false, error: null, pics: {} }, ask = () => fetch(HOST.pkgUrl('inside', 'data/' + file + '.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
-    ask().catch(ask).then(b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }).then(ab => {
-      const d = new DataView(ab), n = d.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, n))), base = Math.ceil((8 + n) / 4) * 4; f.meta = H.meta; f.arr = k => { const [o, len, t] = H.arrays[k]; return new TYPE[t](ab, base + o, len); };
-      return Promise.all(Object.entries(H.images).map(([k, [o, len, mime]]) => createImageBitmap(new Blob([new Uint8Array(ab, base + o, len)], { type: mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { f.pics[k] = b; })));
-    }).then(() => { f.ready = true; }).catch(e => { f.error = new Error(`${say} could not be read: ${e.message}`); });
-    return f;
-  }
+  function open(file, say) { const f = PORTER.read(HOST.pkgUrl('inside', 'data/' + file + '.bin'), say, true); Object.defineProperty(f, 'meta', { get: () => f.head.meta }); f.arr = k => { const [o, len, t] = f.head.arrays[k]; return new TYPE[t](f.ab, f.base + o, len); }; return f; }
   const VERT = `
 uniform highp mat3 uBk, uBp, uBc; uniform highp vec4 uK, uOwn, uLv; uniform highp vec2 uHi; uniform highp float uWc; varying highp vec2 vUv, vUp, vUc; varying highp vec3 vV, vT; varying float vPit;
 FX_HEAD
