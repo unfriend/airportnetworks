@@ -48,6 +48,7 @@ Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here
   opening left in the page's memory (a listener the shell never takes away; `docs/body-explorer/README.md`, step 1). Running, each in a checkout of its own on this machine (`.claude/worktrees/inside-*`,
   branches of the same names, joined into `fullbodyexplorer` as each stands): the nose with its cut folds and beating hairs, the heart, the muscle fibres and the arm, the brain, the two figures' clothes and
   organs; after them the liver and nucleus, the flight and hall, the synapse, the networks and words. Each is judged by a fresh critic and mended once. Both Quest 3 give the pictures and numbers.
+  **Joined so far (29 December, 18:00 UTC): the brain down to a thorn.** `programs.mjs --only brain` is still to be run, once, after the synapse is joined too.
 - **The 3D stories measured on v407 on q3x** (plan row MR3's next step, against headset runs part 157), by another session:
   no bench job of ours meanwhile. Its branch `claude/pensive-albattani-fhxyj7` holds two commits `dev` lacks (`72b0c388`,
   `515f60ab`: the soil's load limit in the smoke test, the bench's line on two eye sizes).
@@ -120,6 +121,10 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-29 17:50 UTC** **The body explorer: the way into the brain is mended and joined** (plan row FB; branch `inside-brain`). The opened head slides away whole; the brain is opened slice by slice down to its
+  grey rim and white core; the measured cell lies in packed tissue of real strands, with some 5,100 thorns. All 13 findings of the critic answered; the brain's data 10.6 MB (14.7 before). On both Quest 3 every
+  place to -5.12 is at .86 of the chip or under; -5.25 is .96, in the synapse builder's range. Also today: every claim on the story's cards checked against its source
+  (`packages/inside/src/notes/facts.md`: 142 right, 20 to correct, in the words builder's hands), and the cause of the late frames found (the next organ is made while one stands and looks).
 - **2026-12-29 09:15 UTC** **The body explorer goes on: the memory leak is mended, the two unfinished pieces run** (plan row FB; `fullbodyexplorer` 0c35311f). An opening of *Inside us* leaves nothing behind any
   more (four openings: 6.1 MB of arrays each time; before 15 MB more each). Both Quest 3 photographed and measured the whole story at once (`docs/body-explorer/tools/headset/shoot.mjs`): seven places over the
   chip's limit of 88 %, w.heart -1.3 and -3.35, w.liver -1.2, w.nose -4.65 and -5.1, w.brain -3.2 and -1.35. The nose's cut folds and beating hairs were generated and seen on a headset for the first time,
