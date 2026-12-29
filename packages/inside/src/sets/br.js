@@ -25,7 +25,8 @@ const BR = (() => {
   //   BR.RIND               what a skin's program needs: rindAt(along, depth; place; the fresh cut's own tone), pool_ (the lamp's round of light), wet_ (its shine on the moist cut)
   //   BR.rind(THREE)        { u: the uniforms all of them share, nr: which way its cells face, tune(lw) }
   const RIND = `uniform sampler2D uRind, uCore; uniform highp vec4 uRk, uRp;
-vec3 rindAt(highp vec2 q, highp vec2 x, vec3 fresh) { float w = smoothstep(2920.0, 3230.0, q.y); vec3 c = texture2D(uRind, vec2(q.x / 4096.0, min(q.y, 3270.0) / 3280.0), uRk.z).rgb; c = mix(c * c, fresh, uRk.x); if (w > 0.0) { vec3 b = texture2D(uCore, x / 2400.0).rgb; c = mix(c, b * b, w); } return c * mix(uRk.y, min(uRk.y, 1.0), w); }
+vec3 core_(highp vec2 q) { q += 520.0 * sin(q.yx * vec2(0.00061, 0.00047) + vec2(0.7, 2.1)); vec3 c = texture2D(uCore, q / 2400.0).rgb; return c * c; }   // (the white core's own grain; its ways bend a little, so that one does not see it come again)
+vec3 rindAt(highp vec2 q, highp vec2 x, vec3 fresh) { float w = smoothstep(2920.0, 3230.0, q.y); vec3 c = texture2D(uRind, vec2(q.x / 4096.0, min(q.y, 3270.0) / 3280.0), uRk.z).rgb; c = mix(c * c, fresh, uRk.x); if (w > 0.0) { c = mix(c, core_(x), w); } return c * mix(uRk.y, min(uRk.y, 1.0), w); }
 float pool_(highp vec3 P) { return mix(1.0, uRp.z, smoothstep(uRp.x, uRp.y, length(P.xy))); }
 vec3 wet_(vec3 n, vec3 V, highp mat3 B) { float w = dot(reflect(-V, n), B * vec3(-0.37, 0.50, 0.783)) - 1.0; return vec3(1.0, 0.93, 0.84) * (0.5 * exp2(30.0 * w) + exp2(170.0 * w)) * uRk.w; }
 `;
