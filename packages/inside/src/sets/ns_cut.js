@@ -104,7 +104,7 @@ const d = L[3 * k + 2], x0 = RIM[2 * i] / 1000, hid = Math.max(1 - sm(.12, .5, l
       const lw = L.lw, a = T * sm(1.36, 1.68, -lw), g = L.g;
       v.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position); g.quaternion.multiply(q.setFromAxisAngle(Y, a)); w.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion); g.position.copy(v).sub(w);
       const far = H.ready ? 1.20 * (1 - sm(1.50, 1.82, -lw)) : 9; H.far.value = Math.min(1.42, far); H.tip.value.set(-1, 0, lw > -1.5 ? 9 : far); if (H.tail) H.tail.visible = lw > -2.6;
-      H.bite.value.set(H.done ? -1 : 0, .07 * sm(2.02, H.WHOLE, -lw), 0);   // (y: so much further off, along the line one looks, that story's own walls count before ours come on over them)
+      H.bite.value.set(H.done ? -1 : 0, .07 * sm(2.02, H.WHOLE, -lw) * Math.pow(10, Math.max(0, -2.26 - lw)), 0);   // (y: so much further off, along the line one looks, that story's own walls count before ours come on over them)
       H.tip.value.y = H.bite.value.y;
     } };
   return H;

@@ -97,7 +97,7 @@ export default {
   // (what is long in one piece, in a headset beside a running picture; the calls inside a map() become loops, for only a call of the set's own is cut)
   cuts: { carpet: ['roots', 'front', 'rim', 'hairs', 'half', 'disc', 'lipped'] },
   sets: {
-    head: { lw: [-.45, -.7, -2.34, -2.44], at: 150 },
+    head: { lw: [-.45, -.7, -2.70, -2.80], at: 150 },
     ns_cut: { lw: [-1.36, -1.46, -12, -12], at: 160 },
     carpet: { lw: [-3.3, -3.7, -12, -12], at: 160 },
     virus: { lw: [-5.72, -5.95, -12, -12], at: 202.95, fork: 'virus' },
