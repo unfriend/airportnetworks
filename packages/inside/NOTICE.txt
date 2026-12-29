@@ -53,6 +53,14 @@ CELLS, TISSUE AND MOLECULES
    Changed: smoothed and drawn over finer, turned, set at a site of the motor cortex, the thorn's neck and head grown by
    us; everything round the cell is grown by us. The tissue was removed in an operation; the person is not named.
 
+7b. A volume of mouse cortex in the electron microscope. N. Kasthuri and others, Saturated reconstruction of a volume of
+   neocortex, Cell 162, 648-661 (2015). https://neurodata.io/data/kasthuri15/   Open Data Commons Attribution License
+   (ODC-By) v1.0, https://opendatacommons.org/licenses/by/1-0/
+   This story contains information from that data set, which is made available under the ODC Attribution License.
+   In: data/br_wall.bin, data/br_wall_s.bin. Changed: one section (number 1148) of it, coloured by us, smoothed, turned,
+   and laid round the gold branch; parts of it moved to where it has nothing; the thorn, the blue ending and what is in
+   them drawn in by us.
+
 8. OpenOrganelle, jrc_mus-skel-muscle-1 (mouse skeletal muscle). HHMI Janelia. CC BY 4.0.
    Lent: packages/muscle/data/sarco.bin (the way into the heart loads it). Changed there: tinted and cut out.
 

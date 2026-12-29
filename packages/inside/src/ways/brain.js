@@ -13,7 +13,7 @@
       layers: [on(1300, -1500, 'grey', 1), on(1100, -3700, 'white', 1)],
       cell: [at(2, -752, 6, 'gold', 1, .30), ['br_grove', (s, v) => s.spot(v, 'beside'), 'beside', 1, .20], ['br_grove', (s, v) => s.spot(v, 'vessel'), 'smallvessel', 1, -.2], ['br_grove', (s, v) => s.spot(v, 'star'), 'support', 1, .2]],
       thorn: [at(110.3, -774.75, .2, 'thorn', 1, -.24), ['br_grove', (s, v) => s.spot(v, 'axon'), 'axon', 1, .34], at(103.5, -774.9, 1.2, 'branch', -1, -.42)],
-      synapse: [at(110.42, -774.05, .02, 'bags', 1, .1), at(110.35, -775.2, .02, 'thorn', 1, -.2), at(111.27, -774.07, .02, 'power', 1, .2)],
+      synapse: [at(110.26, -774.34, .02, 'bags', 1, .1), at(110.30, -774.90, .02, 'thorn', 1, -.2), at(109.83, -773.94, .02, 'power', -1, .2)],
       gap: [['br_syn', (s, v) => s.spot(0, v), 'bag', 1, .16], ['br_syn', (s, v) => s.spot(1, v), 'receptor', 1, .2]],
     },
     cards: [[-2.1, 'brain.layers'], [-3.5, 'brain.cell'], [-4.5, 'brain.thorn'], [-5.35, 'brain.synapse'], [-6.6, 'brain.gap']],

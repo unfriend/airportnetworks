@@ -51,12 +51,14 @@ vec3 wet_(vec3 n, vec3 V, highp mat3 B) { float w = dot(reflect(-V, n), B * vec3
     g.userData.pick = near => { const o = []; for (let i = 0; i < m; i++) { let k = 0; for (let j = at[i]; j < at[i] + n[i] && !k; j++) k = near(X[3 * j], X[3 * j + 1], X[3 * j + 2], i); if (!k) continue; const sd = S(i), F = first[i], e = n[i] < 11 && sd > 6 ? 1 : k; for (let j = 0; j < n[i] - 1; j += e) { const j1 = Math.min(j + e, n[i] - 1), a = F + j * sd, b = F + j1 * sd; for (let q = 0; q < sd; q++) { const t = (q + 1) % sd; o.push(a + q, a + t, b + q, a + t, b + t, b + q); } } } return new Uint32Array(o); };
     return g;
   }
-  // Near the thorn everything that is a body is taken down to the wall's cut (br_block.js), first at the thorn, then outwards: what stands higher sinks to it (as far out as the first picture of the cut reaches) straight away from us, so no outline moves and nothing is
-  // torn. How high the cut stands: data/br_cell.bin, lie (models/br_cell.py).
+  // Near the thorn everything that is a body is taken down to the wall's cut (br_block.js) along one straight edge that runs over the view as a knife's does: before it all lies in the cut already, behind it what stands higher sinks to a slope that
+  // begins there; straight away from us, so no outline moves and nothing is torn. How high the cut stands: data/br_cell.bin, lie (models/br_sect.py, face).
+  //   BR.EDGE, BR.edge(lw)   which way the edge runs over the picture, and how far from the thorn it stands (micrometres)
   //   BR.sink(THREE)   { u: { uCut, uLie }, head, move(at): for a skin's program (p, micrometres; at: what to take off p to have it from the thorn; vLow: how far it was taken down), tune(lw) }
+  const EDGE = [-.829, -.559], edge = lw => { const t = Math.max(0, Math.min(1, (-5.135 - lw) / .235)); return -27 + 54 * (t * (1.35 - .35 * t)); };
   let low = null; const sink = THREE => { if (low) return low; const M = MODELS.meta('br_cell'), [LN, LW, L0, LH] = M.lie, half = new Uint16Array(LN * LN), raw = MODELS.arr('br_cell', 'lie'), f = x => x.toFixed(5), A = 12 * D; for (let i = 0; i < half.length; i++) half[i] = THREE.DataUtils.toHalfFloat(L0 + LH * raw[i] / 65535);
-    const t = new THREE.DataTexture(half, LN, LN, THREE.RedFormat, THREE.HalfFloatType), uCut = { value: -9 }; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-    return low = { u: { uCut, uLie: { value: t } }, head: 'uniform highp float uCut; uniform highp sampler2D uLie; varying highp float vLow;', move: at => `vLow = 0.0; if (uCut > -8.0) { vec3 q = p.xyz - ${at || `vec3(${f(T[0])}, ${f(T[1])}, ${f(M.thorn[2])})`}; float h = q.z / ${f(Math.cos(A))}; vec2 g = vec2(q.x, q.y - q.z * ${f(Math.tan(A))}); float d = min(0.0, textureLod(uLie, g / ${LW.toFixed(1)} * ${f((LN - 1) / LN)} + 0.5, 0.0).r - 0.14 + max(0.0, length(g) - uCut) * 1.3 - h); p.y += ${f(Math.sin(A))} * d; p.z += ${f(Math.cos(A))} * d; vLow = -d; }`,
-      tune(lw) { const q = (-5.12 - lw) / .15; uCut.value = q <= 0 ? -9 : q < 1 ? -6 + 6 * q : Math.min(12.4, 60 * Math.pow((q - 1) * .95, 2)); } }; };
-  return { UM, q, of, T, hi, cel, lean, RIND, rind, LINE, THICK, lines, sink };
+    const t = new THREE.DataTexture(half, LN, LN, THREE.RedFormat, THREE.HalfFloatType), uCut = { value: -99 }; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return low = { u: { uCut, uLie: { value: t } }, head: 'uniform highp float uCut; uniform highp sampler2D uLie; varying highp float vLow;', move: at => `vLow = 0.0; if (uCut > -90.0) { vec3 q = p.xyz - ${at || `vec3(${f(T[0])}, ${f(T[1])}, ${f(M.thorn[2])})`}; float h = q.z / ${f(Math.cos(A))}; vec2 g = vec2(q.x, q.y - q.z * ${f(Math.tan(A))}); float d = min(0.0, textureLod(uLie, g / ${LW.toFixed(1)} * ${f((LN - 1) / LN)} + 0.5, 0.0).r - 0.14 + max(0.0, dot(g, vec2(${f(EDGE[0])}, ${f(EDGE[1])})) - uCut) * 1.3 + max(0.0, max(abs(g.x), abs(g.y)) - 23.5) * 1.3 - h); p.y += ${f(Math.sin(A))} * d; p.z += ${f(Math.cos(A))} * d; vLow = -d; }`,
+      tune(lw) { uCut.value = lw > -5.135 ? -99 : edge(lw); } }; };
+  return { UM, q, of, T, hi, cel, lean, RIND, rind, LINE, THICK, lines, sink, EDGE, edge };
 })();

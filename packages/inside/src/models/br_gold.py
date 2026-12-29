@@ -111,7 +111,7 @@ def body(hi, G, h=.42, rad=33.):
     if ((np.cross(m.pos[m.idx[:, 1]] - m.pos[m.idx[:, 0]], m.pos[m.idx[:, 2]] - m.pos[m.idx[:, 0]]) * m.nrm[m.idx[:, 0]]).sum(1) < 0).mean() > .5: m.idx = m.idx[:, ::-1]
     m = tidy(Mesh(m.pos, m.idx[(r < rad)[m.idx].all(1)], m.nrm)); m = simplify(m, 9000); m.nrm = grad(g, m.pos, h * 1.4); r = np.linalg.norm(m.pos - SOMA, axis=1); m.pos = m.pos - m.nrm * (1.1 * S_(rad - 9, rad - 1, r))[:, None].astype(F); say('body', m.tris); return m
 def smin(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
-NECK = np.array([[.05, -.40, 0], [.16, -.70, .06], [.33, -1.0, .17], [.48, -1.5, .30], [.60, -1.9, .52], [.9, -2.5, .7]])   # (the one thorn's neck, told from its head's middle, THORN: models/br_cell.py)
+NECK = np.array([[.0, -.40, 0], [.03, -.62, 0], [.10, -.86, 0], [.17, -1.10, .04], [.20, -1.40, .14], [.22, -1.80, .30]])   # (the one thorn's neck, told from THORN, the middle of its gap: the outline the drawn section has, models/br_sect.py)
 def arm(G, S0, rad=15.2, h=.075):
     """the stretch about the one thorn as one skin: the ropes and the thorns that stand there, melted into one another as living skins are, a little uneven. As far as it is drawn the ropes and thorns of the set keep out"""
     C = []; T = THORN; who = 0   # (the pieces of one line are laid together as they are; lines melt into one another)
@@ -125,9 +125,9 @@ def arm(G, S0, rad=15.2, h=.075):
         if np.linalg.norm(s[2] - T) < .9: own += 1; continue   # (the one itself: below)
         p, r = as_line(*s); who += 1
         for a, b, ra, rb in zip(p[:-1], p[1:], r[:-1], r[1:]): C.append((a, b, ra, rb, .18, who))
-    N = T + NECK; nr = [.12, .11, .115, .13, .17, .3]
+    N = T + NECK; nr = [.13, .085, .078, .085, .15, .3]
     for a, b, ra, rb in zip(N[:-1], N[1:], nr[:-1], nr[1:]): C.append((a, b, ra, rb, .2, who + 1))
-    C.append((T + [-.10, .02, 0], T + [.12, .0, .02], .42, .38, .12, who + 2)); P = np.array([c[0] for c in C] + [c[1] for c in C]); k = np.linalg.norm(P - T, axis=1) < rad + 3; lo = np.maximum(P[k].min(0) - 2, T - rad - 1); hi = np.minimum(P[k].max(0) + 2, T + rad + 1); n = np.ceil((hi - lo) / h).astype(int); f = np.full(n, 3., np.float32); say('arm: grid', n, 'pieces', len(C), 'own', own)
+    C.append((T + [-.11, -.285, 0], T + [.08, -.285, 0], .275, .275, .12, who + 2)); P = np.array([c[0] for c in C] + [c[1] for c in C]); k = np.linalg.norm(P - T, axis=1) < rad + 3; lo = np.maximum(P[k].min(0) - 2, T - rad - 1); hi = np.minimum(P[k].max(0) + 2, T + rad + 1); n = np.ceil((hi - lo) / h).astype(int); f = np.full(n, 3., np.float32); say('arm: grid', n, 'pieces', len(C), 'own', own)
     for w_ in range(1, who + 3):
         Q = [c for c in C if c[5] == w_]
         if not Q: continue
