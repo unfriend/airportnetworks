@@ -1,4 +1,4 @@
-// The beating heart from the open chest to the net of its cells (lw -1.115 to -5.9). One heart all the way: packages/muscle's (after Rodero et al. 2021, CC BY 4.0) stands exactly in the place, the turn, the colour and the beat of the figure's own
+// The beating heart from the open chest to the net of its cells (lw -1.015 to -5.9). One heart all the way: packages/muscle's (after Rodero et al. 2021, CC BY 4.0) stands exactly in the place, the turn, the colour and the beat of the figure's own
 // (sets/organs.js, the same shape), takes that one's place unseen, and its bag opens round it (sets/ht_chest.js); then it turns a little, so that the bare muscle on its front lies before you, and there a knife opens a window with three floors
 // (sets/ht_pit.js), the middle one as deep as our cells lie; that floor's bundles part into the cells of the net (sets/ht_net.js). Below lw -4 what is left of it stands still for sets/ht_cell.js.
 // The branch's frame: the origin on the wall's skin over our cell, +z out of the wall, +y the person's up; here in millimetres. The fibres of the middle floor run 17.8 degrees up to the right (HT.roll).
@@ -24,15 +24,15 @@ m.col = mix(t9 * t9, pow(t9, vec3(1.55, 1.75, 1.75)) * 1.15, uOld); m.rough = mi
   const mid = (() => { const r = cut.attributes.aRest.array, U = cut.attributes.aU.array; let best = 0, d = 1e9; for (let i = 0; i < r.length / 3; i++) { const q = r[3 * i] ** 2 + r[3 * i + 1] ** 2 + (r[3 * i + 2] + deep) ** 2; if (q < d) { d = q; best = i; } } return Array.from(U.subarray(4 * best, 4 * best + 4)); })(), FP = AT.clone().addScaledVector(ou, -deep);
   const go = (o, P, b) => { const x = P.x + mid[0] * b.x / 500, y = P.y + mid[1] * b.x / 500, z = P.z + mid[2] * b.x / 500, w = -mid[3] * b.y / 1000, c = Math.cos(w), s = Math.sin(w); return o.set(c * x - s * y, s * x + c * y, z); };
   set.update = (S, t) => {
-    if (!L.put(S)) return; const lw = L.lw, far = lw > -1.115, who = S.who === 'm' ? 'm' : 'w'; heart.visible = !far && lw > -3.95; net.g.visible = lw < -3; set.mood = FLESH.air(lw < -4.1 ? HT.cave : HT.mood); if (far) return;
+    if (!L.put(S)) return; const lw = L.lw, far = lw > -1.015, who = S.who === 'm' ? 'm' : 'w'; heart.visible = !far && lw > -3.95; net.g.visible = lw < -3; set.mood = FLESH.air(lw < -4.1 ? HT.cave : HT.mood); if (far) return;
     // the beat: at first the figure's own (70 a minute: sets/organs.js), then the one that runs through every level of this way
     const own = sm((-1.52 - lw) / .22), q = (t * 70 / 60) % 1; H.curves(B, t, 62); { const a = up(.16, .40, q) * (1 - up(.46, .72, q)), e = up(0, .12, q) * (1 - up(.16, .34, q)); u.uB.value.set(a + (B.c - a) * own, a + (B.w * TW - a) * own, e + (B.a - e) * own); }
     // its place: from the figure's to the wall's
     const g = sm((-1.52 - lw) / .42), p = pose[who], e = _m.elements; _q.copy(p.q).slerp(qw, g); for (let i = 0; i < 16; i++) e[i] = p.left[i] + (I16[i] - p.left[i]) * g; heart.matrix.makeRotationFromQuaternion(_q).multiply(_m); _v.copy(AT).applyMatrix4(heart.matrix); _w.copy(p.t).multiplyScalar(1 - g).sub(_v);
     // (while we are far off the wall goes with the beat; close to it we go with it)
     { const f = g * (1 - .35 * (1 - sm((-1.9 - lw) / .5))); go(_v, FP, u.uB.value).sub(FP).multiplyScalar(-f); const x = _v.x, y = _v.y, z = _v.z, h = heart.matrix.elements; _w.x += h[0] * x + h[4] * y + h[8] * z; _w.y += h[1] * x + h[5] * y + h[9] * z; _w.z += h[2] * x + h[6] * y + h[10] * z; } heart.matrix.setPosition(_w); heart.matrixWorldNeedsUpdate = true;
-    u.uOld.value = 1 - sm((-1.24 - lw) / .34); u.uFront.value = 1.3 * sm((-1.12 - lw) / .05) * (1 - sm((-1.56 - lw) / .10)); u.uOpen.value = 1 - sm((-1.58 - lw) / .30); pit.cut.visible = u.uOpen.value < .995;
-    { const s = bag.uSac.value; s.set(sm((-1.125 - lw) / .145), sm((-1.44 - lw) / .30), 3.0 - 1.2 * sm((-1.6 - lw) / .4), 6.0 - 1.4 * sm((-1.6 - lw) / .4)); bag.mesh.visible = s.x > .002 && lw > -2.3; } outer.visible = lw > -2.62; pit.skin.visible = lw > -2.95;
+    u.uOld.value = 1 - sm((-1.12 - lw) / .40); u.uFront.value = 1.3 * sm((-1.02 - lw) / .05) * (1 - sm((-1.56 - lw) / .10)); u.uOpen.value = 1 - sm((-1.58 - lw) / .30); pit.cut.visible = u.uOpen.value < .995;
+    { const s = bag.uSac.value; s.set(sm((-1.03 - lw) / .17), sm((-1.44 - lw) / .30), 3.0 - 1.2 * sm((-1.6 - lw) / .4), 6.0 - 1.4 * sm((-1.6 - lw) / .4)); bag.mesh.visible = s.x > .002 && lw > -2.3; } outer.visible = lw > -2.62; pit.skin.visible = lw > -2.95;
     // the net, and the floor it lies in: that floor goes with the cells as we come near
     const b = HT.beat(t, lw), h9 = sm((-3.4 - lw) / .4), T = HT.fall, n = net.uGo.value, on = sm((-3 - lw) / .14), pic = lw > -3.36 ? 1 : 0; { const k = sm((-3.36 - lw) / .36); net.uLive.value.set(-.4 + 1.14 * k, .99 * k); } n.set(b[0], b[1], .02 + .98 * on, pic); net.g.matrix.makeRotationFromQuaternion(roll).scale(_s.setScalar(1e-3)); _v.set(HT.mline * (1 - b[0]), T[1] * (1 - b[1]), T[2] * (1 - b[1])).multiplyScalar(1e-3 * h9).applyQuaternion(roll); _v.z -= deep; net.g.matrix.setPosition(_v); net.g.matrixWorldNeedsUpdate = true;
     { const near = sm((-2.1 - lw) / .5), N = u.uNigh.value; N.set(near, sm((-1.95 - lw) / .4), sm((-2.25 - lw) / .45), sm((-2.78 - lw) / .30)); if (near > 0) { const f = u.uFit.value; f.makeRotationFromQuaternion(roll).multiply(_m.makeScale(b[0], b[1], b[1])); _w.set(0, 0, deep).applyMatrix4(f); f.setPosition(_w.add(_v)); f.premultiply(_m.copy(heart.matrix).invert()); } }
@@ -42,6 +42,6 @@ m.col = mix(t9 * t9, pow(t9, vec3(1.55, 1.75, 1.75)) * 1.15, uOld); m.rough = mi
   };
   return set;
 };
-SETS.ht_wall.world = { unit: 1e-3, lw: [-1.09, -1.11, -5.9, -6.05] };
+SETS.ht_wall.world = { unit: 1e-3, lw: [-.99, -1.01, -5.9, -6.05] };
 SETS.ht_wall.prep = ms => FLESH.file('ht_net').prep() && FLESH.file('ht_far').prep() && FLESH.file('ht_pit').prep() && SETS.heart.prep(ms) && HT.net(ms || 8) && !!HT.pit.make(ms || 8) && !!HT.chest.make(ms || 8) && ['cut', 'cutR', 'skin', 'skinR'].map(k => (MODELS.twin ? 1 : FLESH.file('ht_pit').pic(k))).every(Boolean) && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8);
 SETS.ht_wall.heavy = true;

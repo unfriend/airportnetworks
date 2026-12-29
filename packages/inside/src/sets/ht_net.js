@@ -32,15 +32,15 @@ HT.net = (() => {
     const m = FX.solid(set, { geo: net.cel, rough: .42, uniforms: { uGo, uC, uOurs, uOpenK, uPress, uDim, uLive, uRim, uBow, tSkin: { value: skin }, tDeep: { value: net.tex }, uTile: { value: FLESH.tile() }, uFur: { value: FLESH.fur() } }, head: `#ifdef attribute
 attribute vec4 aNN, aS, aBk;
 #endif
-uniform vec4 uGo, uC, uRim; uniform vec3 uOurs, uBow; uniform vec2 uLive; varying vec4 vS, vT, vL, vHero; varying vec3 vAmb, vX; varying float vTurn;
-${FLESH.LOW}`, move: `p = position.xyz * ${k}; n = normalize(aNN.xyz); vHero = vec4(p, 1.0 - step(0.5, abs(aS.w - 66.0))); vec2 uw = (aBk.xy - 0.5) * 2.5; float other = abs(aNN.w) * 127.0 - 1.0; vec2 q2 = p.xy * 0.001, b = abs(p.xy) - vec2(${(X - 4).toFixed(1)}, ${(Y - 6).toFixed(1)});
+uniform vec4 uGo, uC, uRim; uniform vec3 uOurs, uBow; uniform vec2 uLive; varying vec4 vS, vT, vL, vHero; varying vec3 vAmb, vX, vTone; varying float vTurn; uniform sampler2D uTile;
+${S.TONE}${FLESH.LOW}`, move: `p = position.xyz * ${k}; n = normalize(aNN.xyz); vHero = vec4(p, 1.0 - step(0.5, abs(aS.w - 66.0))); vec2 uw = (aBk.xy - 0.5) * 2.5; float other = abs(aNN.w) * 127.0 - 1.0; vec2 q2 = p.xy * 0.001, b = abs(p.xy) - vec2(${(X - 4).toFixed(1)}, ${(Y - 6).toFixed(1)});
   vT = vec4(p.x / 64.0 + aS.w * 0.37, (uw.x * 9.0 + uw.y * 5.0) / 32.0 + aS.w * 0.31, uw); vX = vec3(0.70 + 0.50 * fract(aS.w * 0.073), 0.70 + 0.50 * fract(other * 0.073), aNN.w); vS = vec4(aS.xyz * ${k}, aS.w); vTurn = (uw.x * 9.0 + uw.y * 5.0) * 0.19635 + (vS.x - vS.y) * 0.37;
-  p.z -= (1.0 - uC.y) * 27.0 * smoothstep(-70.0, -4.0, max(b.x + 38.0 * (0.5 + 0.5 * sin(p.y * 0.19 + sign(p.x)) * sin(p.y * 0.071 + 2.0 * p.x / (abs(p.x) + 1.0))), b.y)); p *= vec3(uGo.x, uGo.y, uGo.y * uGo.z); { vec2 a9 = (uSI * modelMatrix * vec4(p, 1.0)).xy, b9 = abs(vec2(uRim.x * a9.x + uRim.y * a9.y, uRim.x * a9.y - uRim.y * a9.x)) * uRim.zw; float e9 = max(b9.x, b9.y); p.z = p.z * (1.0 - smoothstep(0.50, 0.88, e9)) + (dot(uBow, vec3(a9.x * a9.x, a9.x * a9.y, a9.y * a9.y)) - 157.0) * smoothstep(0.50, 0.93, e9) - 14.0 * smoothstep(0.93, 1.0, e9); }     // (the outermost rim of all the pieces lies down on the floor of the wall that goes on under them, bent as that is: uBow)
+  p.z -= (1.0 - uC.y) * 27.0 * smoothstep(-70.0, -4.0, max(b.x + 38.0 * (0.5 + 0.5 * sin(p.y * 0.19 + sign(p.x)) * sin(p.y * 0.071 + 2.0 * p.x / (abs(p.x) + 1.0))), b.y)); p *= vec3(uGo.x, uGo.y, uGo.y * uGo.z); { vec2 a9 = (uSI * modelMatrix * vec4(p, 1.0)).xy, c9 = vec2(uRim.x * a9.x + uRim.y * a9.y, uRim.x * a9.y - uRim.y * a9.x) * uRim.zw, b9 = abs(c9); vTone = htTone(c9 * vec2(${(.003 * MX).toFixed(5)}, ${(.003 * MY).toFixed(5)}) / uGo.xy); float e9 = max(b9.x, b9.y); p.z = p.z * (1.0 - smoothstep(0.50, 0.88, e9)) + (dot(uBow, vec3(a9.x * a9.x, a9.x * a9.y, a9.y * a9.y)) - 157.0) * smoothstep(0.50, 0.93, e9) - 14.0 * smoothstep(0.93, 1.0, e9); }     // (the outermost rim of all the pieces lies down on the floor of the wall that goes on under them, bent as that is: uBow)
   n = normalize(n / vec3(1.0, 1.0, max(uGo.z, 0.05)));`,
       last: `{ vec4 n1 = vec4(vN, 1.0); float op = 0.06 + 0.94 * aBk.z * aBk.z, r = uOurs.z * length(q2) * 4.606; vAmb = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0) * (op / (1.0 - 0.85 * (1.0 - op) * vec3(0.28, 0.07, 0.05)) * uGain.y); vL = vec4(0.45 * d / (uPx * projectionMatrix[1][1] * length(A[0])) + 0.02, aBk.w, op, (0.10 + 0.90 / (1.0 + r * r)) * uGain.w); } ${FLESH.LOWED}`,
-      fhead: 'uniform vec4 uOpenK; uniform sampler2D tSkin, tDeep, uTile, uFur;\n' + FLESH.FUR + net.deep() + HT.TEAR });
+      fhead: 'uniform vec4 uOpenK; uniform sampler2D tSkin, tDeep, uFur;\n' + FLESH.FUR + net.deep() + HT.TEAR });
     const f = m.fragmentShader; m.fragmentShader = f.slice(0, f.lastIndexOf('void main() {')) + `void main() {
-  vec3 c; float w9 = max(uGo.w, smoothstep(uLive.x, uLive.y, max(abs(vHero.x) * ${(1 / MX).toFixed(6)}, abs(vHero.y) * ${(1 / MY).toFixed(6)}))); if (w9 > 0.995) c = htDeep(vHero.xy * 0.001, uGain.w); else {     // (its picture is as sharp as the view there: lit pixel by pixel only where one looks)
+  vec3 c; float w9 = max(uGo.w, smoothstep(uLive.x, uLive.y, max(abs(vHero.x) * ${(1 / MX).toFixed(6)}, abs(vHero.y) * ${(1 / MY).toFixed(6)}))); if (w9 > 0.995) c = htDeep(vHero.xy * 0.001, uGain.w) * vTone; else {     // (its picture is as sharp as the view there: lit pixel by pixel only where one looks)
   float cell = step(0.0, vS.w), tear = cell > 0.5 && vHero.z > (vHero.w > 0.99 ? 0.0 : -4.0) ? htTear(vHero.xy, uOpenK) : 9.0; ${TORN}
   vec3 V = normalize(vV), N = normalize(vN), n; vec4 k = texture2D(tSkin, vT.xy); float aa = max(vL.x, 0.06), bar = 0.0, far = uC.z;
   if (cell > 0.5) {
@@ -63,7 +63,7 @@ ${FLESH.LOW}`, move: `p = position.xyz * ${k}; n = normalize(aNN.xyz); vHero = v
  
   c += textureLod(uEnv, 2.0 * nv * n - V, 2.8).rgb * ((0.0383 + 0.035 * e2 * e2 * e1) * (1.0 - 0.6 * e2) * clamp(vL.z * 1.25 - e1 * (1.0 - vL.z), 0.0, 1.0) * (0.55 + 0.45 * vL.y) * uGain.z * (1.0 - 0.6 * down));
   c += vec3(0.045, 0.0153, 0.0090) * (e2 * e1 * vL.z); c *= mix(vec3(1.0), vec3(0.34, 0.30, 0.52), down) * mix(vec3(1.0), mix(vec3(0.44, 0.36, 0.52), vec3(1.14, 1.16, 1.12), smoothstep(-52.0, 30.0, vHero.z)), far); c = mix(c, vec3(0.034, 0.011, 0.008), 0.27 * smoothstep(-30.0, -85.0, vHero.z) * (1.0 - far));     // (what lies deeper is darker and cooler)
-  c *= mix(1.0, 1.40, uOurs.x * vHero.w); c *= vL.w; if (w9 > 0.0) c = mix(c, htDeep(vHero.xy * 0.001, uGain.w), w9); }     // (our own cell a little paler than its neighbours, so that the eye has one to hold on to all the way down)
+  c *= mix(1.0, 1.40, uOurs.x * vHero.w); c *= vTone * vL.w; if (w9 > 0.0) c = mix(c, htDeep(vHero.xy * 0.001, uGain.w) * vTone, w9); }     // (our own cell a little paler than its neighbours, so that the eye has one to hold on to all the way down)
   gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);
 }
 `;
