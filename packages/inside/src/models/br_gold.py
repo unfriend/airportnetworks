@@ -38,6 +38,7 @@ def chains():
         j = np.where(far)[0]; j = j[j >= j[0]]; g = np.split(j, np.where(np.diff(j) > 1)[0] + 1); g = max(g, key=len)
         if len(g) < 3: continue
         r = np.minimum(r, 1.2 * ndimage.median_filter(r, 61, mode='nearest')); m_ = len(r)
+        if m_ > 16: b_ = ndimage.percentile_filter(r, 60, size=9, mode='nearest'); b_[:6] = max(b_[:12]); r = np.minimum(r, 1.12 * np.minimum.accumulate(b_))   # (a branch never swells on its way out)
         if m_ > 8: e_ = min(24, m_ // 2); r[-e_:] = np.minimum(r[-e_:], np.percentile(r[max(0, m_ - 3 * e_):m_ - e_], 35))   # (what the tree leaves out at an end is not taken for thickness)
         out.append((P[g], r[g], bool(frm >= 0 and g[0] == 0)))
     L = np.concatenate([np.linspace(a, b, 6) for p, _, _ in out for a, b in zip(p[:-1], p[1:])]); dd = cKDTree(L).query(hi.pos)[0]; m = (dd > 3.6) & (np.linalg.norm(hi.pos - SOMA, axis=1) > ROOM + 2); X = hi.pos[m]; say('skin without a line', int(m.sum()), 'of', len(m))

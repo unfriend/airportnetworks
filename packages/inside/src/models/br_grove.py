@@ -25,7 +25,7 @@ def pyramid(L, r, p, h, c, fine, key, gold):
     L.walks(walks((p - up * h)[None], (-up)[None], r.uniform(160, 420), .75, .42, -np.array([[0, 1., 0]]), .001, .05, 30., mix_(key, 15)), c * .9, 4)
 def other(L, r, p, h, c, key):
     L.add(p + np.outer(np.array([-1, -.86, -.5, 0, .5, .86, 1]) * h * 1.12, [0, 1., 0]), np.array([.04, .5, .86, 1, .86, .5, .04]) * h, c, 9); n = 6; D = norm(way_(mix_(np.arange(n), key)) * [1, 1.3, .7]); B = walks(p + D * h * .4, D, r.uniform(60, 130, n), h * .30, .45, None, 0, .085, 11., mix_(np.arange(n), key, 2), 2.6); L.walks(B, c * .95, 5); m, q, w, rt, k = points_on(B, 2.4, .15, .75, 3); L.walks(walks(q, norm(w + .8 * way_(k, 4)), 30 + 60 * u_(k, 5), np.minimum(rt * .75, .8), .3, None, 0, .09, 12., k), c * .9, 4)
-NEXT = [-262., -585., 34.]   # (one neighbour stands where the picture at the stop shows it whole: it is named there)
+NEXT = [-268., -642., 34.]   # (one neighbour stands where the picture at the stop shows it whole: it is named there)
 def star(L, r, p, c, key, ves):
     """a star-shaped glia cell: a small body, a dozen thick short arms that part again and again; one or two with a foot on a vessel"""
     STARS.append(p); h = r.uniform(3.0, 3.9); L.add(p + np.outer(np.array([-1, -.8, -.3, .3, .8, 1]) * h, [0, 1., 0]), np.array([.05, .6, .95, .95, .6, .05]) * h, c, 7); n = 12; D = norm(way_(mix_(np.arange(n), key)) * [1, 1, .8]); B = walks(p + D * h * .55, D, r.uniform(12, 25, n), .62, .30, None, 0, .13, 5., mix_(np.arange(n), key, 2)); L.walks(B, c, 3)
@@ -68,6 +68,7 @@ def make():
             if np.hypot(p[j, 0] - 40, p[j, 1] + 765) > 300: continue
             w = norm((p[j + 1] - p[j - 1])[None])[0]; v = norm(np.cross(w, norm(np.array([[r.normal(0, .8), r.normal(0, .8), .4]]))[0])[None])[0]; v = v if v[2] > 0 else -v; c_ = p[j] + v * q * .72; L.add(c_ + np.outer([-5.4, -3.6, 0, 3.6, 5.4], w), np.array([.12, .84, 1.12, .84, .12]), lin('#87646e'), 6)
     have = [SOMA]; near_ = []; tones = [lin(c) for c in ('#b58d88', '#c3a094', '#a77f86', '#cdb0a0', '#97737f')]; k = 0; done = dict(near=0, mid=0, far=0, other=0, star=0, small=0); tv = cKDTree(vt)
+    e_ = vt[(np.abs(vt[:, 0] - 165) < 60) & (np.abs(vt[:, 1] + 885) < 75) & (vt[:, 2] > -90)]; e_ = e_[np.argsort(-e_[:, 2])[:1]] if len(e_) else vt[[np.argmin(np.linalg.norm(vt - [165, -885, -45], axis=1))]]; e_ = e_[0]; say('a vessel to name', e_.round()); star(L, r, e_ + [17, 21, 14], lin('#a597a6'), 4242, vt); have.append(STARS[0])
     want = [('near', 9), ('mid', 17), ('far', 16), ('other', 11), ('star', 20), ('small', 30)]
     for what, n in want:
         t = 0
@@ -80,7 +81,7 @@ def make():
             have.append(p); done[what] += 1; near_.append(p) if what == 'near' else None; c = tones[r.integers(5)] * r.uniform(.8, 1.1)
             if what in ('near', 'mid', 'far'): pyramid(L, r, p, h, c, what != 'far', k, tg)
             elif what == 'other': other(L, r, p, r.uniform(5.2, 6.8), lin('#a08a9c') * r.uniform(.85, 1.1), k)
-            elif what == 'star': star(L, r, p, lin('#94899a') * r.uniform(.85, 1.1), k, V.reshape(-1, 3))
+            elif what == 'star': star(L, r, p, lin('#a091a2') * r.uniform(.85, 1.1), k, V.reshape(-1, 3))
             else: hh = r.uniform(3.0, 3.8); c = lin('#8e8498') * r.uniform(.8, 1.1); L.add(p + np.outer(np.array([-1, -.8, -.3, .3, .8, 1]) * hh, [0, 1., 0]), np.array([.05, .6, .95, .95, .6, .05]) * hh, c, 7); L.walks(walks(np.repeat(p[None], 5, 0), way_(mix_(np.arange(5), k)), r.uniform(14, 34, 5), .5, .25, None, 0, .1, 7., mix_(np.arange(5), k, 1)), c * .9, 3)
     say('stand', done); n = 190; q = np.stack([r.uniform(-700, 700, n), r.uniform(-1500, -200, n), r.uniform(-140, 20, n)], 1); D = norm(np.stack([r.normal(0, .8, n), r.choice([-1, 1], n), r.normal(0, .15, n)], 1)); A = walks(q, D, r.uniform(120, 420, n), .40, .28, None, 0, .16, 19., 77)
     for a, b in zip(A[1][:-1], A[1][1:]): t = np.arange(b - a); L.add(A[0][a:b], .30 + .42 * (r.random(b - a) < .28) * (t > 0) * (t < b - a - 1), lin('#9c7f7c') * r.uniform(.6, 1.), 4)   # (thin, winding, with a knob here and there)
@@ -95,7 +96,7 @@ def make():
     say('near pyramids', np.round(near_).astype(int).tolist()); return (P2, R2, C2, S2), SHIP
 def names_(P, SHIP, touched):
     """places for the names in the picture at -3.95 and at the thorn: a vessel low on the right, a star-shaped cell, the axon's swelling on the thorn"""
-    v = np.concatenate(P[:SHIP]); v = v[v[:, 2] > -110]; a = v[np.argmin(np.linalg.norm(v[:, :2] - [150, -930], axis=1))]; s = np.array(STARS); d = np.linalg.norm(s[:, :2] - [230, -660], axis=1) + .8 * np.maximum(-s[:, 2] - 20, 0) + 400 * (np.hypot(s[:, 0], s[:, 1] + 760) < 120); b = s[np.argmin(d)]; say('named: vessel', a.round(), 'star', b.round(), 'touches', np.round(touched[:4], 1).tolist()); return dict(beside=[NEXT[0], NEXT[1] - 4, NEXT[2] + 9], vessel=a.round(1).tolist(), star=b.round(1).tolist(), axon=(THORN + [-.4, .95, .1]).round(2).tolist())
+    v = np.concatenate(P[:SHIP]); v = v[v[:, 2] > -110]; a = v[np.argmin(np.linalg.norm(v - (STARS[0] - [17, 21, 14]), axis=1))]; s = np.array(STARS); b = s[0]; say('named: vessel', a.round(), 'star', b.round(), 'touches', np.round(touched[:4], 1).tolist()); return dict(beside=[NEXT[0], NEXT[1] - 4, NEXT[2] + 9], vessel=a.round(1).tolist(), star=b.round(1).tolist(), axon=(THORN + [-.4, .95, .1]).round(2).tolist())
 STARS = []
 def pack():
     import io; (P, R, C, S), SHIP = make(); mt, touched = mat(); tris = sum((len(p) - 1) * s * 2 for p, s in zip(P, S)); say('neighbours: lines', len(P), 'points', sum(map(len, P)), 'triangles', tris); q = lambda A: np.clip(np.round(np.concatenate(A) * 20), -32767, 32767).astype(np.int16); half = lambda A: np.concatenate(A).astype(np.float16).view(np.uint16)
