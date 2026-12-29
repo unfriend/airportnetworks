@@ -12,7 +12,7 @@ function viennaMood(rows) {
   const T = [[7.3, '#ffe9d0', '#3a5a9c', '#1a2440'], [6.4, '#ffe2bf', '#5c7fb8', '#3c4450'], [6.0, '#ffdcb2', '#6688bc', '#4a5250'], [5.0, '#ffd6a8', '#6d8fc4', '#54584c'], [4.0, '#ffd09c', '#7492c8', '#5e5c46']];
   // (what lies behind: seen from 1,000 km up it is black, from 100 km nearly; blue only once one is in the air. [Z, low, overhead])
   // (and it is evening all the way: the rim over the skyline is warm from the first, and only grows wider and lighter as one comes down; never a noon's blue)
-  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070c17', '#03060d'], [5.2, '#111b30', '#060d1e'], [4.8, '#3a4c6c', '#0f2243'], [4.6, '#66748f', '#1a3664'], [4.15, '#a9a5a4', '#325a8d'], [3.7, '#cbbba1', '#457097'], [2.6, '#d8c4a5', '#5088b6'], [.4, '#ddc8a7', '#588eb8']];
+  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070c17', '#03060d'], [5.2, '#111b30', '#060d1e'], [4.8, '#3a4c6c', '#0f2243'], [4.6, '#5f6d8a', '#1a3664'], [4.15, '#9296a2', '#2c5387'], [3.7, '#ada5a6', '#3b699a'], [2.6, '#bcaea8', '#4680b2'], [.4, '#c6b5aa', '#5088b8']];
   // (rows of its own where the sky changes faster than the giver's have it)
   { const mid = (a, b, Z) => { const k = (a.Z - Z) / (a.Z - b.Z), n = (p, q) => p + (q - p) * k, c = (p, q) => '#' + new THREE.Color(p).lerp(new THREE.Color(q), k).getHexString(), two = (p, q) => p.map((v, i) => (typeof v === 'number' ? n(v, q[i]) : c(v, q[i]))), o = { Z }; for (const j in a) if (j !== 'Z') o[j] = typeof a[j] === 'number' ? n(a[j], b[j]) : typeof a[j] === 'string' ? c(a[j], b[j]) : two(a[j], b[j]); return o; };
     rows = rows.slice(); for (const Z of [5.1, 4.85, 4.2]) { const i = rows.findIndex(m => m.Z < Z); rows.splice(i, 0, mid(rows[i - 1], rows[i], Z)); } }
@@ -32,6 +32,8 @@ let viennaOurs = null;
 function viennaCopper(c, name = '') { const t = c.tint; if (!t || c.plum) return c; c.plum = true;
   if (name.startsWith('park.wood.')) { if (!viennaOurs) { viennaOurs = new Set(); for (const k of 'abc') if (FORMS.has('crowd', 'grove.at.' + k)) { const g = FORMS.crowd('grove.at.' + k); for (let i = 0; i < g.n; i++) viennaOurs.add(g.pos[4 * i] + ',' + g.pos[4 * i + 2]); } }
     for (let i = 0; i < c.n; i++) if (viennaOurs.has(c.pos[4 * i] + ',' + c.pos[4 * i + 2])) { c.pos[4 * i + 3] *= .8; if (name === 'park.wood.cards') c.pos[4 * i + 1] *= .92; } }
+  // (its white poplars, two in every wood of green, looked frosted in the evening: greener)
+  if (name === 'park.wood.cards') for (let i = 0; i < c.n; i++) if (Math.round(8 * c.quat[4 * i + 1] / (c.quat instanceof Float32Array ? 1 : 32767)) === 3) { t[4 * i] *= .74; t[4 * i + 1] *= .82; t[4 * i + 2] *= .52; }
   for (let i = 0; i < c.n; i++) { const r = t[4 * i], g = t[4 * i + 1]; if (r > 1.3 * g) { t[4 * i] = r * .56; t[4 * i + 1] = g * .84; t[4 * i + 2] *= .72; }
   // (and no two trees are of one green: lighter and darker, warmer and cooler, by where each stands, so that a tree in the round and its picture are of the same)
     else { const x = c.pos[4 * i], z = c.pos[4 * i + 2], k = .78 + .38 * (.5 + .5 * Math.sin(1.7 * x + 2.3 * Math.sin(1.1 * z))), w = .5 * Math.sin(1.3 * z + 1.9 * Math.sin(.9 * x + 2)), most = t instanceof Float32Array ? 9 : 255; t[4 * i] = Math.min(most, r * k * (1 + .26 * Math.min(.18, w))); t[4 * i + 1] = Math.min(most, g * k); t[4 * i + 2] = Math.min(most, t[4 * i + 2] * k * (1 - .34 * w)); } } return c; }
@@ -96,6 +98,8 @@ const VIENNA = (() => {
     DIVE.az = G.az = xr ? 0 : P.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear; G.near = (o.near || .05) / s; G.far = (o.far || 50) / s;
     U.uRise.value = Math.min(1, Math.max(.28, 1 - e.y * unit / 11000));
     { const q = OUTSIDE.R / (OUTSIDE.R + Math.max(1, e.y * unit)), dip = Math.sqrt(1 - q * q), k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(dip, .0071 / Math.max(.03, dip), k * k * (3 - 2 * k), 0); }
+    // (in a real room: see outer.mjs, uEnd)
+    { const h = Math.max(2, e.y * unit), l = P.lw, k = Math.min(1, Math.max(0, (l - .47) / .13)); U.uEnd.value.set(unit, DIVE.ar && l < .6 ? 14 + 400 * k * k : 1e12, DIVE.ar ? Math.max(1400, 9 * h) : 1e12, DIVE.ar ? Math.max(5200, 42 * h) : 2e12); }
     D3.apply(Z, t, G);
     // (what belongs together shows together: the Earth with the region, the city with its park, which leave room for each other; till those two stand the region is whole. But only what is asked for at this
     // height, vienna.mjs `widths`: low over the hall nobody has made the region and the Earth yet, and the park must not wait for them)
