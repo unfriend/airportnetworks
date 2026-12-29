@@ -4,7 +4,7 @@ Only corners' numbers: the corners themselves are the net's own (data/ht_net.bin
 import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
 from kit import *
 meta, A = film_read(data_file(__file__, 'ht_net')); n = meta['corners']; q = meta['q']; col = lambda a, c, t: np.cumsum(a.reshape(c, n).astype(np.int64), 1).T.astype(t)
-P = col(A['p'], 3, np.int16).astype(F) * q; S = col(A['s'], 4, np.int16).astype(F); N = col(A['n'], 4, np.int8).astype(F) / 127; B = col(A['b'], 4, np.uint8).astype(F) / 255
+P = col(A['p'], 3, np.int16).astype(F) * q; S = col(A['s'], 4, np.int16); X9 = col(A['p'], 3, np.int16)[:, 0]; S[:, 0] += X9; S[:, 1:3] = X9[:, None] - S[:, 1:3]; S = S.astype(F); N = col(A['n'], 4, np.int8).astype(F) / 127; B = col(A['b'], 4, np.uint8).astype(F) / 255
 h = A['i'].astype(np.int64); I = np.zeros(len(h), np.int64); top = 0
 for i, v in enumerate(h.tolist()):
     k = top - v; I[i] = k; top += k == top

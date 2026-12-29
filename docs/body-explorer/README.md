@@ -29,22 +29,23 @@ judged it since.
 
 ## What to do next, in this order
 
-1. **Mend the memory an opening leaves behind. Before `dev`.** `node packages/inside/src/test-again.mjs --times 4` (9 min; `--times 2 --who` about
-   100 s) opens the story, visits nose and liver, and leaves. After 1, 2, 3, 4 openings the page's arrays hold 21, 37, 52, 67 MB (some 15 MB more
-   each) and the page itself 20, 26, 32, 38 MB (some 6 more). The graphics card gives everything back. Last good: about c367549f (27
-   December, 10:20 UTC), where `docs/now.md` has six openings ending within .2 MB of the first; certain is 5e2b6139 (09:04, before the brain), arrays 6 MB
-   throughout. First seen bad: b8df3313 (15:36). Nothing between was measured, so try the joins between, halving each time: `git log --first-parent --merges
-   c367549f..b8df3313`; the first to try is 1ac23985 (`inside-tissue`: nose and liver, the two places the test visits). `--who` names what stays on the card,
-   `--snap` takes the page's own memory.
-   Two causes of this kind were mended before: numbers sent to the card ahead of their first drawing (ed434743), shapes swapped while drawing (3168773d).
-2. **Measure on the Quest 3** when it is back: `notes/headset-list.md`, places and what each should hold. How: `docs/agents/bench.md`. Name the headset
+1. **The memory an opening leaves behind: mended on 29 December 2026** (0c35311f). It was no join of 27 December: it was there at c367549f and 1ac23985 too, and with no
+   organ visited at all; the note "six openings end within .2 MB" was wrong. Cause: the shell never takes away listeners for `webglcontext*` when a story closes, so ours
+   (`engine/e4_explore.js`) held every past opening with all its arrays. It is taken away now as the story goes (`BODY.deaf`, called by `loadAlso('gone')`). Four openings: arrays 6.1 MB
+   each time, the page 13.0, 13.7, 14.1, 14.4 MB. Test: `node packages/inside/src/test-again.mjs --only openings` and `--only card`, side by side.
+2. **Measure on the Quest 3**: `notes/headset-list.md`, places and what each should hold. Quickest: `tools/headset/shoot.mjs` here (pictures and numbers of up to 38 places from two
+   headsets at once, in two or three minutes; its first lines say how). How else: `docs/agents/bench.md`. Name the headset
    (`--hs q3x`), and never cancel its own automatic jobs.
 3. **Take the over-full places down** to 250,000 triangles an eye: the hall from above at 1.1 (328,000; the figures under the roof are still drawn: hiding
    them there is the quick win), the brain at -3.2 (284,000), Vienna at 1.6 (256,000).
-4. **Finish the nose's way in**, then **the figures' clothes** (next section).
+4. **Finish the nose's way in**, then **the figures' clothes** (next section). *Under way since 29 December, with the heart, the fibres and the brain, each on a branch of its own
+   (`inside-nose`, `inside-heart`, `inside-fibres`, `inside-brain`, `inside-shell`); the patches below are then history.*
 5. **The one late program**: the brain's `br_syn` makes one while the view moves at -.98 (`test-links.mjs --to w.brain`), though its list says it is complete
    (`programs.mjs --check --only brain`). Cause not found.
 6. The rest of `notes/open.md`, a fresh critic after that, and only then the sharp final pictures, which were never made.
+7. **For the shell, on the owner's word** (no shell file is changed on this branch): a story or a bench script that calls a bare `addEventListener(...)` on the page is recorded with no
+   target, and leaving the story then throws in `HOST.teardown` (`tools/shell/index/14-starting-and-swapping-stories.js`, `t.removeEventListener`) and leaves `HOST.busy` on for good: no story
+   opens after it until the page is loaded again. Our own picture script did it until 3ee795add. Always write `window.addEventListener`; the lasting cure is one guard in the shell.
 
 ## The two unfinished pieces
 

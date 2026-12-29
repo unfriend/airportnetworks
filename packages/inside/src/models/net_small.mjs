@@ -7,8 +7,8 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), J = JSON.parse(fs.readFileSync(new URL('net_small.json', import.meta.url), 'utf8'));
-// How high the broken rod of the heart stands over the end of the fall (models/ht_cell.py, notch() and the rod's own round), nm: a room's z is counted from there, so everybody stands on it
-const TOP = { heart: (x, y) => Math.min(950 * Math.max(Math.abs(x + 410) / 1000 - .33, 0), -800 + Math.sqrt(Math.max(950 * 950 - y * y, 0))) };
+// How high the heart's rod stands over the end of the fall, nm (models/ht_cell.py: its round, .72 um, its top .10 over the fall; between its discs planed flat at 72: sets/flesh_unit.js, TOP): a room's z is counted from there, so everybody stands on it
+const TOP = { heart: (x, y) => Math.min(Math.abs(x) < 1000 ? 72 : 100, -620 + Math.sqrt(Math.max(720 * 720 - y * y, 0))) };
 export function small() {
   const P = require('../../../ppicell/src/sets/pdata.js'), id = new Map(P.sym.map((s, i) => [s, i])), out = {}, r1 = v => Math.round(v * 10) / 10, D = Math.PI / 180;
   for (const k in J) {
