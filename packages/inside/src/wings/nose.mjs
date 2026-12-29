@@ -5,19 +5,24 @@ export default {
   organ: 'nose', giver: 'infection',
   files: ['way', 'world', 'data', 'own:plates', 'own:ns_cut', 'head', 'carpet', 'own:mol_file', 'own:mol_flu', 'virus', 'cell', 'core', 'own:net_nose'],
   edits: [
-    // (the way goes to the upper side of the lower fold, under the middle one, not to the soft palate: 2.6 cm further forward, 1.1 up, 9 mm towards the side wall, which is where our cut lies (models/ns_cut.py, field). The head stays where it is)
-    ['world', 'SITE: [0.2500, 1.5230, 0]', 'SITE: [0.2240, 1.533718881, -0.0090]'], ['head', 'SETS.head.world = { unit: .01, at: WORLD.SITE,', 'SETS.head.world = { unit: .01, at: [0.2500, 1.5230, 0],'],
-    // (its walls are open where our cut lies; its pictures hold, for what is near is ours; what drifts in the air goes before one comes near)
-    ['head', 'const U = { uPale:', 'const U = { uBite: HEAD_BITE, uPale:'], ['head', 'uPic0, uPic1, uPic2; uniform float uFine;', 'uPic0, uPic1, uPic2; uniform float uFine; uniform vec4 uBite;'],
-    ['head', '  { vec2 u0 = (vCm.xy - uPicB[0].xy)', '  if (uBite.z > 0.0 && vCm.z < -0.03 && vCm.y > uBite.w && length(vCm.xy - uBite.xy) < uBite.z) discard;\n  { vec2 u0 = (vCm.xy - uPicB[0].xy)'],
-    ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'if (L.lw > -1.5) HEAD_BITE.value.z = 0; fine.value = 1;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.15, -1.5)'],
+    // (the way goes to the upper side of the lower fold, under the middle one, not to the soft palate: 2.5 cm further forward, 1.1 up, 10 mm towards the side wall, which is where our cut lies (models/ns_cut.py, field). The head stays where it is, and turns about that place: NOSEHEAD, sets/ns_cut.js)
+    ['world', 'SITE: [0.2500, 1.5230, 0]', 'SITE: [0.225286, 1.534473284, -0.010532]'], ['head', 'SETS.head.world = { unit: .01, at: WORLD.SITE,', 'SETS.head.world = { unit: .01, at: [0.2500, 1.5230, 0],'],
+    // (the folds' rear ends are drawn off, a piece of its own; its pictures hold, for what is near is ours; what drifts in the air goes before one comes near)
+    ['head', 'const U = { uPale:', 'const U = { uBite: NOSEHEAD.bite, uPale:'], ['head', 'uPic0, uPic1, uPic2; uniform float uFine;', 'uPic0, uPic1, uPic2; uniform float uFine; uniform vec2 uBite;'],
+    ['head', 'attribute vec4 aKind;\n#endif\nflat varying vec4 vK;', 'attribute vec4 aKind; attribute float aFold;\n#endif\nvarying float vFold; flat varying vec4 vK;'], ['head', "last: 'vK = aKind;", "last: 'vK = aKind; vFold = aFold;"],
+    ['head', "light = skin(MODELS.geo('head', 'wall', 1));", "light = skin(MODELS.geo('head', 'wall', 1)), rear = NOSEHEAD.piece = skin(NOSEHEAD.rear(MODELS.geo('head', 'wall', 0)), { part: NOSEHEAD.share, uniforms: Object.assign({}, U, { uBite: NOSEHEAD.other }) }); rear.visible = false; rear.renderOrder = 2;"],
+    ['head', 'if (!L.put(S)) return;', 'if (!L.put(S)) return; NOSEHEAD.turn(L);'],
+    ['head', '  { vec2 u0 = (vCm.xy - uPicB[0].xy)', '  ${NOSEHEAD.HEAD}\n  { vec2 u0 = (vCm.xy - uPicB[0].xy)'],
+    ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'fine.value = 1;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.15, -1.5)'],
     // (its lawn's ground and cut face lie behind ours until that gives way, cell by cell: NOSEOPEN; its hairs beat from further off. No pollen, no fluff, no soot: nothing lies on it)
     ['carpet', 'const U = { uW: v1(100),', 'const U = { uOpened: NOSECUT.OPEN, uFar: NOSECUT.FAR, uW: v1(100),'], ['carpet', 'uniform highp float uW, uBeat,', 'uniform highp float uOpened, uFar, uW, uBeat,'],
     ['carpet', '  { vec2 p = vW.xz; vec4 cm', '  if (length(vW.xz) > uFar) discard;\n  { vec2 p = vW.xz; vec4 cm'],
     ['carpet', 'ground.visible = !pall.visible;', 'ground.visible = !pall.visible && NOSECUT.OURS > .02; parts.face.visible = NOSECUT.OURS > .02;'],
     // (its open cell and the cold light in the cells beside it are there before our wall opens in front of them: NOSECUT.GIVE)
     ['carpet', '1 - L.win(-4.75, -5.05)', '1 - L.win(-4.79, -4.81)'], ['carpet', 'L.win(-4.75, -5.1)', 'L.win(-4.79, -4.81)'], ['carpet', 'tl = uTeal * exp2(-side * side)', 'tl = uTeal * exp2(-side * side) * smoothstep(0.0, 0.05, uOpened - 0.1 * step(4.4, abs(x - 1.1)) * (0.5 + (abs(x - 1.1) - 4.4) / 5.0))'],
-    ['carpet', 'U.uReach.value = w < 24', 'NOSECUT.OURS = NOSECUT.ours(w); NOSECUT.FAR.value = Math.max(14 * w, 1.3 * NOSECUT.OURS + 60); NOSECUT.OPEN.value = NOSECUT.open(L.lw); U.uReach.value = w < 24'], ['carpet', 'uMore.x = 0.03 + 0.10 * th; uMore.z = 0.55;', 'uMore.x = 0.03 + 0.10 * th; uMore.z = 0.06;'], ['carpet', 'm.emi = (vec3(1.0, 0.92, 0.84) * (wide * (0.95', 'm.emi = 0.13 * (vec3(1.0, 0.92, 0.84) * (wide * (0.95'], ['carpet', "col: '#ffd2a0', rough: .16, cover: .09, edge: .42, shine: 1.0,", "col: '#ffc49a', rough: .30, cover: .07, edge: .30, shine: .30,"], ['carpet', '* (1 - sm(500, 1400, w)); slime.visible', '* (1 - sm(70, 190, w)); slime.visible'],
+    ['carpet', 'U.uReach.value = w < 24', 'NOSECUT.OURS = NOSECUT.ours(w); NOSECUT.FAR.value = Math.max(14 * w, 1.3 * NOSECUT.OURS + 60); NOSECUT.OPEN.value = NOSECUT.open(L.lw); U.uReach.value = w < 24'], ['carpet', 'uMore.x = 0.03 + 0.10 * th; uMore.z = 0.55;', 'uMore.x = 0.03 + 0.10 * th; uMore.z = 0.06;'], ['carpet', 'm.emi = (vec3(1.0, 0.92, 0.84) * (wide * (0.95', 'm.emi = 0.13 * (vec3(1.0, 0.92, 0.84) * (wide * (0.95'], ['carpet', "col: '#ffd2a0', rough: .16, cover: .09, edge: .42, shine: 1.0,", "col: '#ffc49a', rough: .30, cover: .07, edge: .30, shine: .30,"], ['carpet', '* (1 - sm(500, 1400, w)); slime.visible', '* (1 - sm(30, 62, w)); slime.visible'],
+    // (its table of the stroke moves our lawn, which stands where its own does until one is close to: NOSELAWN)
+    ['carpet', 'beatT.needsUpdate = true;', 'beatT.needsUpdate = true; NOSELAWN.BEAT.value = beatT;'], ['carpet', '1.12 * (1 - sm(95, 210, w))', '1.12 * (1 - sm(44, 60, w))'], ['carpet', '1.12 * (1 - sm(330, 700, w))', '0'],
     ['carpet', "stuck('hazel', 0, mk(3, 30, 95, .82, 1, 1)); stuck('alder', 1, mk(3, 60, 150, .8, .95, 1)); ", ''], ['carpet', "stuck('soot', 0, mk(4, 7, 60, .55, 1, .6)); stuck('soot', 2, mk(26, 1, 80, .10, .34, .4)); stuck('flake', 1, mk(6, 16, 110, .45, .9, .5).map(e => ({ ...e, a: .3 * Math.sin(e.a), c: .3 * Math.sin(e.c) }))); stuck('fibre', 1, mk(2, 40, 100, .75, 1, 1).map(e => ({ ...e, a: 0, b: .5 * Math.sin(e.b), c: .06 })));", ''],
     // (the figure's own cut head carries the same section, brought to its outline; round the palate it is left as it is (models/shell_open.py, STILL), so this one comes in there, inside four centimetres, and takes the rest once that fills the view)
     ['head', 'NOSE = [-7.5, .6, 0]', 'NOSE = [0, 0, 0]'], ['head', '34 * Math.pow(o, 1.25) * L.k', '(4.1 * Math.pow(o, .8) + 34 * Math.max(0, Math.min(1, (-1.2 - L.lw) / .3)) ** 2) * L.k'],
@@ -71,7 +76,7 @@ export default {
   cuts: { carpet: ['roots', 'front', 'rim', 'hairs', 'half', 'disc', 'lipped'], cell: ['copies', 'mk', 'rodGeo', 'hookGeo', 'walkGeo', 'tube'] },
   sets: {
     head: { lw: [-.45, -.7, -2.62, -2.8], at: 150 },
-    ns_cut: { lw: [-1.5, -1.54, -5.7, -5.8], at: 160 },
+    ns_cut: { lw: [-1.36, -1.46, -5.7, -5.8], at: 160 },
     carpet: { lw: [-3.3, -3.7, -12, -12], at: 160 },
     cell: { lw: [-4.6, -4.7, -12, -12], at: 203 },
     virus: { lw: [-5.72, -5.95, -12, -12], at: 202.95, fork: 'virus' },
