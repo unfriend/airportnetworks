@@ -1488,8 +1488,8 @@ gl_FragColor = vec4(c, 1.0);
  const MELT_S=.3,WZ=new Float64Array(158);
  function meltW(Z){
  if(typeof diveRate!=='function')return .015;
- if(!WZ[0])for(let i=0;i<158;i++){const z=Math.max(-8.4,7.3-i*.1);WZ[i]=Math.min(.035,Math.max(.008,MELT_S*diveRate(diveTAt(z))));}
- const x=Math.min(156.999,Math.max(0,(7.3-Z)*10)),i=Math.floor(x);return WZ[i]+(WZ[i+1]-WZ[i])*(x-i);
+ const w_=i=>WZ[i]||(WZ[i]=Math.min(.035,Math.max(.008,MELT_S*diveRate(diveTAt(Math.max(-8.4,7.3-i*.1))))));
+ const x=Math.min(156.999,Math.max(0,(7.3-Z)*10)),i=Math.floor(x);return w_(i)+(w_(i+1)-w_(i))*(x-i);
  }
  function melting(m,on){
  const k=m.userData.d3;if(!k||k.glass||(m.transparent&&!k.melts)||!!k.melts===!!on)return;
@@ -2217,7 +2217,7 @@ yield;const parkReal={v:new THREE.Vector2(),get value(){const Z=D3.u.uZ.value,s=
 const parkLawn=(geo,name,wide,turf)=>{const f=FORMS.tex('park.turf'),k=FORMS.tex('park.clover');f.wrapS=f.wrapT=k.wrapS=k.wrapT=THREE.RepeatWrapping;return D3.mat('dry',{geo,pull:true,move:PARK_PIN,body:PARK_LAWN,uniforms:{...PARK_LIGHT,uPx:PARK_PX,uPin:{value:new THREE.Vector4(0,0,0,0)},uSlim:{value:new THREE.Vector4(.108,.176,.042,0)},uLawn:{value:FORMS.tex(name)},uHall:{value:FORMS.tex('park.hall')},uWest:{value:FORMS.tex('park.west')},uPark:{value:FORMS.tex('park.real')},uReal:parkReal,uWst:name==='P0'||turf?{get value(){const Z=D3.u.uZ.value,s=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t));return s((3.24-Z)/.22)*s((Z-1.45)/.4);}}:{value:0},uAway:{get value(){const t=Math.min(1,Math.max(0,(D3.u.uZ.value-2.7)/.7));return t*t*(3-2*t);}},uTurf:{value:f},uTuft:{value:k},uSpan:{value:name==='P0'?new THREE.Vector4(1/1640,1/1366.667,632/1640,688/1366.667):new THREE.Vector4(1/wide,1/wide,.5,.5)},uLie:{value:new THREE.Vector4(1/1.2,turf,.1,0)},uTrim:turf?parkTrim:{value:new THREE.Vector3(1,0,0)}}});};
 function*parkCopies(name,of,level,some,part=1){
  const s0=FORMS.geo(of,level),s=part===1?s0:Object.assign(s0.clone(),{index:new THREE.BufferAttribute(s0.index.array.slice(0,3*Math.round(part*s0.index.count/3)),1),userData:Object.assign({},s0.userData,{tris:Math.round(part*s0.index.count/3)}),boundingSphere:s0.boundingSphere});
- const all=viennaCopper(FORMS.crowd(name),name),FOUR=[['iPos','pos',4],['iQuat','quat',4],['iTint','tint',4],['iWin','win',2]],I=[];
+ const all=yield*viennaCopper(FORMS.crowd(name),name),FOUR=[['iPos','pos',4],['iQuat','quat',4],['iTint','tint',4],['iWin','win',2]],I=[];
  for(let i=0;i<all.n;i++){if(i%1024===1023)yield;const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(OUTSIDE.clear(all.pos[4*i],all.pos[4*i+2])>=OUTSIDE.CLEAR&&!viennaFill(all.pos[4*i],-all.pos[4*i+2])&&(!some||(r>=some[0]&&r<some[1])))I.push(i);}
  const pick=function*(I){const c={};for(const[,k,w]of FOUR){const a=all[k],q=c[k]=new a.constructor(w*I.length);for(let j=0;j<I.length;j++){if(j%1024===1023)yield;for(let e=0;e<w;e++)q[w*j+e]=a[w*I[j]+e];}}return c;};
  const crowd=(c,name)=>{const g=new THREE.InstancedBufferGeometry();g.name=name;g.index=s.index;for(const k in s.attributes)g.setAttribute(k,s.attributes[k]);for(const[k,q,w]of FOUR)g.setAttribute(k,new THREE.InstancedBufferAttribute(c[q],w,w===4&&q!=='pos'&&!(c[q]instanceof Float32Array)));g.userData=Object.assign({},s.userData,{leave:null,win:c.win,n:c.win.length/2});g.boundingSphere=s.boundingSphere;g.instanceCount=0;return g;};
@@ -2451,15 +2451,15 @@ function viennaMood(rows){
 function viennaFill(e,n){if(e>-60||n<-420||n>570)return false;
  for(const P of VIENNA_FILL){let s=false;for(let a=0,b=P.length-1;a<P.length;b=a++){const p=P[a],q=P[b],x=q[0]-p[0],y=q[1]-p[1],t=Math.max(0,Math.min(1,((e-p[0])*x+(n-p[1])*y)/(x*x+y*y)));if(Math.hypot(e-p[0]-t*x,n-p[1]-t*y)<5)return true;if((p[1]>n)!==(q[1]>n)&&e<x*(n-p[1])/y+p[0])s=!s;}if(s)return true;}return false;}
 yield;let viennaOurs=null;
-function viennaCopper(c,name=''){const t=c.tint;if(!t||c.plum)return c;c.plum=true;
- if(name.startsWith('park.wood.')){if(!viennaOurs){viennaOurs=new Set();for(const k of'abc')if(FORMS.has('crowd','grove.at.'+k)){const g=FORMS.crowd('grove.at.'+k);for(let i=0;i<g.n;i++)viennaOurs.add(g.pos[4*i]+','+g.pos[4*i+2]);}}
- for(let i=0;i<c.n;i++)if(viennaOurs.has(c.pos[4*i]+','+c.pos[4*i+2])){c.pos[4*i+3]*=.8;if(name==='park.wood.cards')c.pos[4*i+1]*=.92;}}
- for(let i=0;i<c.n;i++){const r=t[4*i],g=t[4*i+1];if(r>1.3*g){t[4*i]=r*.56;t[4*i+1]=g*.84;t[4*i+2]*=.72;}
+function*viennaCopper(c,name=''){const t=c.tint;if(!t||c.plum)return c;c.plum=true;
+ if(name.startsWith('park.wood.')){if(!viennaOurs){viennaOurs=new Set();for(const k of'abc')if(FORMS.has('crowd','grove.at.'+k)){const g=FORMS.crowd('grove.at.'+k);for(let i=0;i<g.n;i++){if(i%1024===1023)yield;viennaOurs.add(g.pos[4*i]+','+g.pos[4*i+2]);}}}
+ for(let i=0;i<c.n;i++){if(i%1024===1023)yield;if(viennaOurs.has(c.pos[4*i]+','+c.pos[4*i+2])){c.pos[4*i+3]*=.8;if(name==='park.wood.cards')c.pos[4*i+1]*=.92;}}}
+ for(let i=0;i<c.n;i++){if(i%1024===1023)yield;const r=t[4*i],g=t[4*i+1];if(r>1.3*g){t[4*i]=r*.56;t[4*i+1]=g*.84;t[4*i+2]*=.72;}
  else{const x=c.pos[4*i],z=c.pos[4*i+2],k=.78+.38*(.5+.5*Math.sin(1.7*x+2.3*Math.sin(1.1*z))),w=.5*Math.sin(1.3*z+1.9*Math.sin(.9*x+2)),most=t instanceof Float32Array?9:255;t[4*i]=Math.min(most,r*k*(1+.26*Math.min(.18,w)));t[4*i+1]=Math.min(most,g*k);t[4*i+2]=Math.min(most,t[4*i+2]*k*(1-.34*w));}}return c;}
 yield;const VIENNA_WALK=[[27.5,-15.2,-24,38,-1.5],[47,-27.5,-4,50.5,-13.4],[104,96,7,-39,32.4],[3.45,2.25,0,-37.4,28.6]];
 function*viennaWalk(A,b){
  const P=new THREE.BufferAttribute(A.array.slice(),A.itemSize,A.normalized),a=P.array,w=A.itemSize,q=A.normalized?65535:1,H=OUTSIDE.HEAD*Math.PI/180,c=Math.cos(H),s=Math.sin(H),to=(v,k)=>(b?Math.round((v-b[0][k])*q/b[1][k]):v),at=(i,k)=>(b?b[0][k]+a[w*i+k]/q*b[1][k]:a[w*i+k]);
- for(let i=0;i<A.count;i++){if(i%4096===4095)yield;
+ for(let i=0;i<A.count;i++){if(i%1024===1023)yield;
  for(const[e,n,turn,x,z]of VIENNA_WALK){const u=at(i,0)-e,v=at(i,2)+n;if(u<-1.4||u>5.6||Math.abs(v)>1.6)continue;
  const t=at(i,1)>.035?turn*Math.PI/180:0,C=Math.cos(t),S=Math.sin(t);a[w*i]=to(x*c-z*s+u*C-v*S,0);a[w*i+2]=to(x*s+z*c+u*S+v*C,2);break;}}
  return P;
@@ -2467,9 +2467,9 @@ function*viennaWalk(A,b){
 function*viennaClear(geo,from=0){
  const I=geo.index.array,b=geo.userData.box,A=yield*viennaWalk(geo.attributes.position,b),n=A.count,at=(i,k)=>(b?b[0][k]+A.array[A.itemSize*i+k]/(A.normalized?65535:1)*b[1][k]:A.array[A.itemSize*i+k]);
  const Q=1.5,G=new Map(),key=i=>Math.floor(at(i,0)/Q)*4096+Math.floor(at(i,2)/Q),near=i=>{const d=OUTSIDE.clear(at(i,0),at(i,2));return d<OUTSIDE.CLEAR+9&&d>OUTSIDE.CLEAR-9;};
- for(let i=0;i<n;i++){if(i%4096===4095)yield;if(near(i)){const k=key(i),d=OUTSIDE.clear(at(i,0),at(i,2)),g=G.get(k);if(g===undefined||d<g)G.set(k,d);}}
+ for(let i=0;i<n;i++){if(i%1024===1023)yield;if(near(i)){const k=key(i),d=OUTSIDE.clear(at(i,0),at(i,2)),g=G.get(k);if(g===undefined||d<g)G.set(k,d);}}
  for(let r=0;r<4;r++,yield)for(const[k,d]of[...G])for(const o of[-4097,-4096,-4095,-1,1,4095,4096,4097]){const g=G.get(k+o);if(g!==undefined&&g>d)G.set(k+o,d);}
- const J=[];let whole=0;for(let i=0;i<I.length;i+=3){if(i%3072===3069)yield;if(i===from)whole=J.length;const g=near(I[i])?G.get(key(I[i])):OUTSIDE.clear(at(I[i],0),at(I[i],2));if(g>=OUTSIDE.CLEAR)J.push(I[i],I[i+1],I[i+2]);}
+ const J=[];let whole=0;for(let i=0;i<I.length;i+=3){if(i%1536===1533)yield;if(i===from)whole=J.length;const g=near(I[i])?G.get(key(I[i])):OUTSIDE.clear(at(I[i],0),at(I[i],2));if(g>=OUTSIDE.CLEAR)J.push(I[i],I[i+1],I[i+2]);}
  const g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,k==='position'?A:geo.attributes[k]);g.setIndex(new THREE.BufferAttribute(Uint32Array.from(J),1));g.userData=Object.assign({},geo.userData,{tris:J.length/3,whole});g.boundingSphere=geo.boundingSphere;g.name=geo.name;return g;
 }
 yield;const STORY_PX=K.U.uPx;

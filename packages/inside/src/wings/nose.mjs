@@ -23,6 +23,8 @@ export default {
     ['head', 'NOSE = [-7.5, .6, 0]', 'NOSE = [0, 0, 0]'], ['head', '34 * Math.pow(o, 1.25) * L.k', '(4.1 * Math.pow(o, .8) + 34 * Math.max(0, Math.min(1, (-1.2 - L.lw) / .3)) ** 2) * L.k'],
     // (its tissues told apart from further off, as sets/shell.js CUTTINT has them for the figure's own: the same words)
     ['head', 'm.col *= s.r > 0.0 ?', TINT + ' m.col *= s.r > 0.0 ?'],
+    // (its own rails and roads are laid while a picture runs: a rest after each)
+    ['cell', 'const CELL = (() => {', 'const CELL = yield* (function* () {'], ['cell', 'const rail = curve(RAIL, 40), near =', 'yield; const rail = curve(RAIL, 40); yield; const near ='], ['cell', 'const GATE = [1.5, -13.2, -2.6],', 'yield; const GATE = [1.5, -13.2, -2.6],'],
     ['cell', 'rods = [0, 1, 2].map(l => { const g = rodGeo(l); return add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) })); });', 'rods = []; for (const l of [0, 1, 2]) { const g = rodGeo(l); rods.push(add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) }))); }'],
     ['cell', 'const heroes = [0, 1, 2].map(l => { const o = copies(walkGeo(l), 1, 2, { hero: 1 }); o.n = 1; return o; }), hero = heroes[0],', 'const heroes = []; for (const l of [0, 1, 2]) { const o = copies(walkGeo(l), 1, 2, { hero: 1 }); o.n = 1; heroes.push(o); } const hero = heroes[0],'],
     // (the numbers of the outbreak are not told here: the colours alone, and no map of airports)

@@ -34,7 +34,7 @@ const PORTER = (() => {
     } catch (e) { lost = 9; shut(); return false; }
     W.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fail(e && e.message || 'an error'); }; W.onmessageerror = () => fail('a message it could not read');
     // (what it could not do is tried here once more, but for a file that is not there: an older browser may have less in a Worker than on a page)
-    W.onmessage = e => { const m = e.data, q = m && due.get(m.id); quiet = 0; if (!q) return; due.delete(m.id); if (!due.size) over = setTimeout(shut, 4000); if (m.no === undefined) q.yes(m.v); else if (/^HTTP/.test(m.no)) q.no(new Error(m.no)); else here(q.m).then(q.yes, q.no); };
+    W.onmessage = e => { const t0 = performance.now(), m = e.data, q = m && due.get(m.id); quiet = 0; if (!q) return; STALLS.did('a file handed over', t0); due.delete(m.id); if (!due.size) over = setTimeout(shut, 4000); if (m.no === undefined) q.yes(m.v); else if (/^HTTP/.test(m.no)) q.no(new Error(m.no)); else here(q.m).then(q.yes, q.no); };
     return true;
   }
   const ask = m => { if (gone) return new Promise(() => {}); if (!start()) return here(m); clearTimeout(over); m.id = ++id; return new Promise((yes, no) => { due.set(m.id, { m, yes, no }); if (!watch) { quiet = 0; watch = setTimeout(look, 5000); } W.postMessage(m); }); }, whole = u => (typeof document === 'undefined' ? u : new URL(u, document.baseURI).href);

@@ -424,19 +424,19 @@ else if ((uLv.x > 0.5 && max(abs(vUc.x), abs(vUc.y)) < 0.465) || (uLv.y > 0.5 &&
  function*bits(K,set,L,F,o){
  const{THREE}=K,M=F.meta,P=M.plates,NN=M.net,v1=v=>({value:v}),D=Math.PI/180,stacks=o.stacks||[[0,P.length-1,3]],clear=new Set(o.clear||[0,1]);
  const tex=k=>{const t=new THREE.Texture(F.pics[k]);t.flipY=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;t.name=o.name+'/'+k;if(set.own)set.own(t);return t;};
- const net=step=>{const m=(NN-1)/step,I=new Uint32Array(m*m*6);let i=0;for(let y=0;y<m;y++)for(let x=0;x<m;x++){const a=(y*NN+x)*step,b=a+step,c=a+NN*step,d=c+step;I[i++]=a;I[i++]=c;I[i++]=b;I[i++]=b;I[i++]=c;I[i++]=d;}return new THREE.BufferAttribute(I,1);};
- const full=net(1);yield;const half=net(2);yield;const wide=net(4);yield;const L3=P.map(p=>{const e=p.tilt*D,a=(p.round||0)*D,c=Math.cos(e),s=Math.sin(e),g=Math.cos(a),h=Math.sin(a);return new THREE.Matrix3().set(g,-s*h,c*h,0,c,s,-h,-s*g,c*g);}),U={uTurn:v1(new THREE.Matrix3()),uHaze:v1(new THREE.Vector4(...(o.haze||[.034,.0085,.0065,3.3]))),uSee:v1(new THREE.Vector4(4e6,1e6,0,0)),uOwn:v1(new THREE.Vector4(0,0,0,0)),uAir:v1(0)};
+ const net=function*(step){const m=(NN-1)/step,I=new Uint32Array(m*m*6);let i=0;for(let y=0;y<m;y++){for(let x=0;x<m;x++){const a=(y*NN+x)*step,b=a+step,c=a+NN*step,d=c+step;I[i++]=a;I[i++]=c;I[i++]=b;I[i++]=b;I[i++]=c;I[i++]=d;}if(y%48===47)yield;}return new THREE.BufferAttribute(I,1);};
+ const full=yield*net(1);yield;const half=yield*net(2);yield;const wide=yield*net(4);yield;const L3=P.map(p=>{const e=p.tilt*D,a=(p.round||0)*D,c=Math.cos(e),s=Math.sin(e),g=Math.cos(a),h=Math.sin(a);return new THREE.Matrix3().set(g,-s*h,c*h,0,c,s,-h,-s*g,c*g);}),U={uTurn:v1(new THREE.Matrix3()),uHaze:v1(new THREE.Vector4(...(o.haze||[.034,.0085,.0065,3.3]))),uSee:v1(new THREE.Vector4(4e6,1e6,0,0)),uOwn:v1(new THREE.Vector4(0,0,0,0)),uAir:v1(0)};
  const C=[],N=[];for(const p of P){C.push(tex('c'+p.k));yield;N.push(tex('n'+p.k));yield;}
  const lod=i=>(o.calm?Math.max(0,Math.log2(1.4*o.calm*C[i].image.width/P[i].w)):0);
  const holed=function*(i,j,pos){
  const p=P[i],q=P[j],e=L3[i].elements,f=L3[j].elements,m=NN*NN,In=new Uint8Array(m),hi=(p.hi-p.lo)/65535;yield;
  for(let n=0;n<m;n++){const a=(pos[4*n]/65535-.5)*p.w,b=(.5-pos[4*n+1]/65535)*p.w,c=p.lo+hi*pos[4*n+2],x=e[0]*a+e[3]*b+e[6]*c,y=e[1]*a+e[4]*b+e[7]*c,z=e[2]*a+e[5]*b+e[8]*c;In[n]=Math.abs(f[0]*x+f[1]*y+f[2]*z)<.462*q.w&&Math.abs(f[3]*x+f[4]*y+f[5]*z)<.462*q.w?1:0;if(n%9000===8999)yield;}
- const L=[];for(const step of[1,2,4]){const I=new Uint16Array(((NN-1)/step)**2*6);let k=0;for(let y=0;y<NN-1;y+=step)for(let x=0;x<NN-1;x+=step){const a=y*NN+x,b=a+step,c=a+NN*step,d=c+step;if(In[a]&In[b]&In[c]&In[d])continue;I[k++]=a;I[k++]=c;I[k++]=b;I[k++]=b;I[k++]=c;I[k++]=d;}L.push(new THREE.BufferAttribute(I.slice(0,k),1));yield;}
+ const L=[];for(const step of[1,2,4]){const I=new Uint16Array(((NN-1)/step)**2*6);let k=0;for(let y=0;y<NN-1;y+=step){for(let x=0;x<NN-1;x+=step){const a=y*NN+x,b=a+step,c=a+NN*step,d=c+step;if(In[a]&In[b]&In[c]&In[d])continue;I[k++]=a;I[k++]=c;I[k++]=b;I[k++]=b;I[k++]=c;I[k++]=d;}if(y%64===63)yield;}L.push(new THREE.BufferAttribute(I.slice(0,k),1));yield;}
  return L;
  },lists=[];
  const all=[];for(const[first,last]of stacks)for(let i=first;i<=last;i++){
  const p=P[i],j=Math.max(i-1,first),kid=Math.min(i+1,last),g=new THREE.BufferGeometry(),h=F.arr('h'+p.k),pos=new Uint16Array(NN*NN*4);yield;
- for(let y=0,j=0;y<NN;y++){let run=0;for(let x=0;x<NN;x++,j++){run=(run+h[j])&65535;const up=y?pos[4*(j-NN)+2]:0,v=(run+up)&65535;pos[4*j]=Math.round(65535*x/(NN-1));pos[4*j+1]=Math.round(65535*y/(NN-1));pos[4*j+2]=v;}}yield;
+ for(let y=0,j=0;y<NN;y++){let run=0;for(let x=0;x<NN;x++,j++){run=(run+h[j])&65535;const up=y?pos[4*(j-NN)+2]:0,v=(run+up)&65535;pos[4*j]=Math.round(65535*x/(NN-1));pos[4*j+1]=Math.round(65535*y/(NN-1));pos[4*j+2]=v;}if(y%32===31)yield;}yield;
  g.setAttribute('position',new THREE.BufferAttribute(pos,4,true));if(o.holes&&kid>i)g.userData.lists=lists[i]=yield*holed(i,kid,pos);g.setIndex(i&1?half:full);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e9);
  const u=Object.assign({uCk:v1(C[i]),uNk:v1(N[i]),uCp:v1(C[j]),uNp:v1(N[j]),uBk:v1(L3[i]),uBp:v1(L3[j]),uBc:v1(L3[kid]),uWc:v1(P[kid].w),uK:v1(new THREE.Vector4(p.w,P[j].w,1,0)),uHi:v1(new THREE.Vector2(p.lo,p.hi-p.lo)),uLv:v1(new THREE.Vector4(0,0,0,1)),uCalm:v1(new THREE.Vector3(lod(i),lod(j),0))},U,o.open&&o.open.uniforms,o.ride&&o.ride.uniforms);
  const m=FX.shader(set,'cut',nigh(VERT,o),frag(o),{},u);m.side=THREE.DoubleSide;m.blending=THREE.NormalBlending;m.transparent=clear.has(i);m.depthWrite=true;
@@ -1231,7 +1231,7 @@ if (!out_) { if (uSk.x < 0.0) { float R1 = uSize.w; vec3 c = uVP, e = P - c; flo
 });
 SETS.virus.prep=ms=>MOL.prep('mol_flu')&&MODELS.prep('virus',ms);
 SETS.virus.world={unit:1e-9,at:WORLD.SITE,first:{at:WORLD.CHI,to:MARK.seed},lw:[-5.72,-5.95,-12,-12],near:6e-7,far:3.2};
-yield;const CELL=(()=>{
+yield;const CELL=yield*(function*(){
  const c01=x=>(x<0?0:x>1?1:x),sm=(a,b,x)=>{x=c01((x-a)/(b-a));return x*x*(3-2*x);},mix=(a,b,t)=>a+(b-a)*t;
  const even=u=>(u<=0?0:u>=1?1:.5-Math.sin(Math.asin(1-2*u)/3));
  const rnd=s=>()=>{s=Math.imul(s,48271)%2147483647;return(s&0xffffff)/16777216;};
@@ -1241,7 +1241,7 @@ yield;const CELL=(()=>{
  return{X,S,all:S[N-1],at(s,o){let a=0,b=N-1;while(b-a>1){const m=(a+b)>>1;if(S[m]<=s)a=m;else b=m;}const d=S[b]-S[a],w=c01((s-S[a])/d),A=X[a],B=X[b],A0=X[Math.max(0,a-1)],B1=X[Math.min(N-1,b+1)];let l=0;for(let k=0;k<3;k++){o[k]=A[k]+(B[k]-A[k])*w;o[3+k]=(B[k]-A0[k])*(1-w)+(B1[k]-A[k])*w;l+=o[3+k]*o[3+k];}l=Math.sqrt(l);for(let k=3;k<6;k++)o[k]/=l;return o;}};
  }
  const RAIL=[[-.40,-.030,-.012],[-.08,-.176,-.012],[.22,-.40,-.012],[.55,-.90,-.012],[.86,-1.8,-.012],[1.0,-3.2,-.012],[.93,-5.0,-.012],[.80,-6.8,-.012],[.80,-8.2,-.012],[.875,-9.0,-.012],[1.15,-10.2,-.05],[2.0,-11.8,-.45],[3.6,-14.0,-1.3],[5.0,-17,-1.9]];
- const rail=curve(RAIL,40),near=(x,y)=>{let b=0,d=1e9;rail.X.forEach((p,i)=>{const e=Math.hypot(p[0]-x,p[1]-y);if(e<d){d=e;b=i;}});return rail.S[b];},S0=near(-.08,-.176),S1=near(.875,-9.0);
+ yield;const rail=curve(RAIL,40);yield;const near=(x,y)=>{let b=0,d=1e9;rail.X.forEach((p,i)=>{const e=Math.hypot(p[0]-x,p[1]-y);if(e<d){d=e;b=i;}});return rail.S[b];},S0=near(-.08,-.176),S1=near(.875,-9.0);
  const LONG=15.5,NT=775,way=new Float64Array(NT+1),legs=new Float64Array(NT+1),SLOW=.017;{
  const walk=t=>sm(.3,1.3,t)*(1-sm(14.2,15.4,t)),run=t=>sm(6.0,8.7,t)*(1-sm(11.8,15,t));let a=0,b=0;for(let i=1;i<=NT;i++){const t=(i-.5)/NT*LONG;a+=walk(t);b+=run(t);}const h=LONG/NT,V=(S1-S0-SLOW*a*h)/(b*h);
  for(let i=1;i<=NT;i++){const t=(i-.5)/NT*LONG,v=SLOW*walk(t)+V*run(t);way[i]=way[i-1]+v*h;legs[i]=legs[i-1]+1000*Math.min(v,SLOW+.055*run(t))*h;}
@@ -1252,7 +1252,7 @@ yield;const CELL=(()=>{
  while(mean<end){const rear=at[0]<at[1]?0:1;let k=r()<.82?rear:1-rear;const gap=at[1-k]-at[k];let to=at[k]+SITE*(k===rear?Math.max(1,Math.round(gap/SITE)+(r()<.55?1:r()<.6?2:0)):1);if(to-at[1-k]>3.1*SITE){k=1-k;to=at[1-k]+SITE;}const m1=mean+(to-at[k])/2;steps[k].push([mean-SITE+.14*(m1-mean),mean-SITE+.86*(m1-mean),at[k],to,r()-.5,r()]);at[k]=to;mean=m1;last=k;q=m1;}
  }
  function foot(k,q,o){const L=steps[k];let a=0,b=L.length;while(a<b){const m=(a+b)>>1;if(L[m][0]<=q)a=m+1;else b=m;}const e=L[Math.max(0,a-1)];const x=a?c01((q-e[0])/(e[1]-e[0])):0,w=x*x*(3-2*x),lift=Math.sin(Math.PI*x);o[0]=e[2]+(e[3]-e[2])*w-q-(k?2*SITE:0);o[1]=lift*(4.5+2.5*e[5]);o[2]=lift*(e[4]*7);return o;}
- const GATE=[1.5,-13.2,-2.6],GN=[.082,.817,.571],gate=d=>GATE.map((x,k)=>x+GN[k]*d),GO=curve([[1.038,-9.119,0],[1.105,-9.36,-.03],[1.40,-10.3,-.42],gate(1.75),gate(.95),gate(.30)],40),file=(k,w)=>mix(.021*(7-k),GO.all-.085*k,w*w*(1.6-.6*w));
+ yield;const GATE=[1.5,-13.2,-2.6],GN=[.082,.817,.571],gate=d=>GATE.map((x,k)=>x+GN[k]*d),GO=curve([[1.038,-9.119,0],[1.105,-9.36,-.03],[1.40,-10.3,-.42],gate(1.75),gate(.95),gate(.30)],40),file=(k,w)=>mix(.021*(7-k),GO.all-.085*k,w*w*(1.6-.6*w));
  const FUSE=`
 uniform vec4 uV, uW, uL, uCt; uniform vec4 uVQ; uniform vec4 uAc;
 

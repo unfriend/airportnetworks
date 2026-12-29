@@ -514,7 +514,7 @@ FLESH.unit=(()=>{
  for(let c=Math.ceil(-790/14.3);c<=790/14.3;c++){const x=c*14.3+3*hs(c,y);if(Math.abs(x)<84)continue;for(let i=0;i<6;i++){const[u,v]=D6[i],out=(u*up[0]+v*up[1])/26;if(out<(far? .25:d>26?-.01:-.6))continue;const q=hs(c,y,z,i),q2=hs(c,z,y,i+7),hit=Math.abs(x)>rest/2-thin&&thins.has(key(y+u,z+v));if(q2<.14||!hit&&q<.35)continue;Q.push([Math.hypot(x-FN,y,.6*z),x,y,z,Math.atan2(v,u)*180/Math.PI,255*q,255*q2,Math.max(d,0),hit&&q2>.24?1:0]);}}}
  yield;const O=sorted(Q,3);return{G,thA:pack(S,[1,2,3,4]),thB:pack(S,[5,6,7,8]),thD:pack(S,[0]),moA:pack(O,[1,2,3,4]),moB:pack(O,[5,6,7,8]),moD:pack(O,[0]),info:{own,cy,cz,mid,thick:on.length,threads:S.length,motors:O.length,dropped:(I0.length-In.length)/3}};
  }
- return(name,ms=1e9)=>{const u=all[name]||(all[name]={job:make(FLESH.file(name),OF[name]),got:null}),t0=performance.now();while(!u.got&&performance.now()-t0<ms){const r=u.job.next();if(r.done)u.got=r.value;}return u.got;};
+ return(name,ms=1e9)=>(all[name]||(all[name]=FLESH.beside('flesh/unit '+name,()=>make(FLESH.file(name),OF[name]))))(ms);
 })();
 FLESH.cell=function(K,name,o){
  const{THREE}=K,INK=FLESH.INK,set=K.newSet(name),fx=FX.of(set),L=TRIP.level(set,SETS[name].world),G=FLESH.unit(o.model).G,val=v=>({value:v});
@@ -1217,7 +1217,7 @@ float dd = vS.y + o9.y, near9 = f9 < 0.5 ? o9.x : o9.z, away = (f9 < 0.5 ? f9 : 
 float a9 = (fract(vS.x / 57.0 + 0.4) - 0.5) * 57.0, w9 = 1.0 - smoothstep(0.55, 1.0, a9 * a9 / 30.0 + (N.y - 0.55) * (N.y - 0.55) / 0.16); r = on9; c = mix(vec3(0.270, 0.105, 0.082), vec3(0.400, 0.205, 0.165), smoothstep(0.70, 1.0, lat)); c = mix(c, vec3(0.300, 0.016, 0.016) * (0.62 + 0.45 * R9), on9 * 0.94); c = mix(c, vec3(0.300, 0.140, 0.170), 0.75 * w9) * -vS.w; n = N + vec3(0.30 * a9 / 5.0 * w9 + 0.20 * u9 * on9, 0.0, 0.0);`,
 };
 SETS.ht_wall=inSlices(function*(K){
- const{THREE,clamp}=K;if(late())yield;const set=SETS.heart(K);if(late())yield;const was=set.update;if(late())yield;const[root,tis]=[...set.group.children];if(late())yield;const[hrt]=root.children;if(late())yield;const H=SETS.heart;if(late())yield;const D=MODELS.meta('heart');if(late())yield;const F0=D.focus;if(late())yield;const PIT=H.pit;if(late())yield;const G=H.got;if(late())yield;
+ const{THREE,clamp}=K;if(late())yield;const set=(yield*SETS.heart.bits(K));if(late())yield;const was=set.update;if(late())yield;const[root,tis]=[...set.group.children];if(late())yield;const[hrt]=root.children;if(late())yield;const H=SETS.heart;if(late())yield;const D=MODELS.meta('heart');if(late())yield;const F0=D.focus;if(late())yield;const PIT=H.pit;if(late())yield;const G=H.got;if(late())yield;
  set.key='ht_wall';if(late())yield;set.params={trip_at:0};if(late())yield;set.labels=[];if(late())yield;set.controls=[];if(late())yield;set.anchors={origin:[0,0,0]};if(late())yield;set.explore=()=>({});if(late())yield;set.cam={default:[0,0,3.6,0,0,0]};if(late())yield;
  const L=TRIP.level(set,SETS.ht_wall.world);if(late())yield;const wrap=new THREE.Group();if(late())yield;L.g.add(wrap);if(late())yield;wrap.add(root,tis);if(late())yield;
  const V=a=>new THREE.Vector3(...a);if(late())yield;const ou=V(F0.out).normalize();if(late())yield;const al=V(F0.along).normalize();if(late())yield;al.addScaledVector(ou,-al.dot(ou)).normalize();if(late())yield;const ac=new THREE.Vector3().crossVectors(ou,al);if(late())yield;const F=V(F0.at);if(late())yield;const FP=F.clone().addScaledVector(ou,-PIT.deep);if(late())yield;
@@ -1640,7 +1640,7 @@ vec2 wobble(float x, float q) { return vec2(100.0 * (sin(x / 9000.0 + 6.283 * q)
  SETS.head.prep=ms=>MODELS.prep('head',ms)&&!!made('atoms',atomJob,Math.max(4,ms||8));
 }
 SETS.ht_motor=inSlices(function*(K){
- const lit=SETS.head.lights;if(late())yield;SETS.head.lights=FLESH.dark;if(late())yield;const set=SETS.head(K);if(late())yield;SETS.head.lights=lit;if(late())yield;
+ const lit=SETS.head.lights;if(late())yield;SETS.head.lights=FLESH.dark;if(late())yield;const set=(yield*SETS.head.bits(K));if(late())yield;SETS.head.lights=lit;if(late())yield;
  return FLESH.motor(K,set,'ht_motor',HT.night,HT.turns);
 });
 SETS.ht_motor.world={unit:1e-9,at:HT.place(...HT.fall),q:FLESH.about([0,0,1],HT.roll),lw:[-6.58,-6.6,-12,-12.1]};

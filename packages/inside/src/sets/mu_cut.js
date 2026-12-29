@@ -7,11 +7,11 @@ SETS.mu_cut = function (K) {
   set.mood = MU.mood;
   const uFall = val(new THREE.Vector3(...MU.fall)), uAxis = val(new THREE.Vector3(...MU.axis)), uPull = val(new THREE.Vector4(0, 1, 1, 0)), uPress = val(new THREE.Vector4(1, 1, 4.2, 7.5)), uSkin = val(0), uTile = val(FLESH.tile()), uMeat = val(FLESH.meat()), D = file.meta;
   // how far each figure's flesh lies before our straight muscle (mm), and its slope: a picture the corners read
-  const [fx0, fdx, fnx, fy0, fdy, fny] = D.form, forms = ['w', 'm'].map(w => { const a = file.arr('form_' + w), d = new Uint16Array(4 * fnx * fny), h = (i, j) => a[Math.max(0, Math.min(fny - 1, j)) * fnx + Math.max(0, Math.min(fnx - 1, i))] / 1000, half = THREE.DataUtils.toHalfFloat, edge = file.arr('edge_' + w);
+  const [fx0, fdx, fnx, fy0, fdy, fny] = D.form, form = /*cut*/ (w) => { const a = file.arr('form_' + w), d = new Uint16Array(4 * fnx * fny), h = (i, j) => a[Math.max(0, Math.min(fny - 1, j)) * fnx + Math.max(0, Math.min(fnx - 1, i))] / 1000, half = THREE.DataUtils.toHalfFloat, edge = file.arr('edge_' + w);
     // (the fourth number: how far a place is drawn in to the side, so that our muscle, broader than hers, stays within the figure's outline; the middle keeps its place)
     const WIDEST = 24, aside = (i, j) => { const x = fx0 + i * fdx, e = edge[(x < 0 ? 0 : fny) + j] / 100 - .8, a = .5 * e, X = Math.abs(x); if (X < a || e > WIDEST - 1) return 0; const room = e - a, t = Math.min(1, (X - a) / (WIDEST - a)); return Math.sign(x) * (a + room * (1 - Math.pow(1 - t, (WIDEST - a) / room)) - X); };
     for (let j = 0; j < fny; j++) for (let i = 0; i < fnx; i++) d.set([half(h(i, j)), half((h(i + 1, j) - h(i - 1, j)) / (2 * fdx)), half((h(i, j + 1) - h(i, j - 1)) / (2 * fdy)), half(aside(i, j))], 4 * (j * fnx + i));
-    const t = new THREE.DataTexture(d, fnx, fny, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }), uForm = val(forms[0]);
+    const t = new THREE.DataTexture(d, fnx, fny, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }, forms = [form('w'), form('m')], uForm = val(forms[0]);
   // the picture the shell draws its flesh with
   const pic = (() => { let t = null; const g = GL.sets.shell; if (g) g.group.traverse(o => { const u = o.material && o.material.uniforms; if (u && u.uMeat && u.uMeat.value) t = u.uMeat.value; }); return t || FLESH.meat(); })(), uArm = val(pic), n1 = x => (Number.isInteger(x) ? x + '.0' : String(x));
   const WOUND = `uniform sampler2D uForm;
