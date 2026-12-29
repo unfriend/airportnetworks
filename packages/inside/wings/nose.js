@@ -943,7 +943,7 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
  const at=new THREE.Vector3();if(late())yield;
  return Object.assign(set,{params:{head_open:1,head_air:0,head_catch:0,trip_at:0},mood:{top:'#2c1a1a',low:'#140b0c',pool:'#5a3230',size:.8,up:.1},
  update(S,t){
- if(!L.put(S))return;NOSEHEAD.turn(L);
+ if(!L.put(S))return;NOSEHEAD.turn(L);{const k=Math.pow(10,Math.max(0,-1.9-L.lw));f.fog(5*k,.09/k);}
  const o=Math.max(0,Math.min(1,S.head_open));
  G.updateMatrix();at.set(NOSE[0],NOSE[1],NOSE[2]).applyMatrix4(G.matrix);
  open.value.set(at.x,at.y,at.z,(4.1*Math.pow(o,.8)+34*Math.max(0,Math.min(1,(-1.13-L.lw)/.12))**1.5)*L.k);

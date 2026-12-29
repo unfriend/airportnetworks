@@ -11,7 +11,8 @@ export default {
     ['head', 'const U = { uPale:', 'const U = { uBite: NOSEHEAD.bite, uPale:'], ['head', 'uPic0, uPic1, uPic2; uniform float uFine;', 'uPic0, uPic1, uPic2; uniform float uFine;'],
     ['head', 'attribute vec4 aKind;\n#endif\nflat varying vec4 vK;', 'attribute vec4 aKind; attribute float aFold;\n#endif\nvarying float vFold; uniform highp vec3 uBite; flat varying vec4 vK;'], ['head', "last: 'vK = aKind;", "last: 'vK = aKind; vFold = aFold; vP -= vV * uBite.y;"],
     ['head', "light = skin(MODELS.geo('head', 'wall', 1));", "light = skin(MODELS.geo('head', 'wall', 1)), tail = NOSEHEAD.tail = skin(NOSEHEAD.tails(MODELS.geo('head', 'wall', 0), MODELS.geo('head', 'wall', 1)), { uniforms: Object.assign({}, U, { uBite: NOSEHEAD.tip }) }); tail.visible = false;"],
-    ['head', 'if (!L.put(S)) return;', 'if (!L.put(S)) return; NOSEHEAD.turn(L);'], ['head', "SETS.head.prep = () => MODELS.prep('head');", "SETS.head.prep = () => MODELS.prep('head'); SETS.head.bits = NOSEHEAD.bits;"],
+    // (its haze stays at its place in the head as one comes nearer: in the wearer's room it thinned the floor and the nostril out in a pattern of dots)
+    ['head', 'if (!L.put(S)) return;', 'if (!L.put(S)) return; NOSEHEAD.turn(L); { const k = Math.pow(10, Math.max(0, -1.9 - L.lw)); f.fog(5 * k, .09 / k); }'], ['head', "SETS.head.prep = () => MODELS.prep('head');", "SETS.head.prep = () => MODELS.prep('head'); SETS.head.bits = NOSEHEAD.bits;"],
     ['head', '  { vec2 u0 = (vCm.xy - uPicB[0].xy)', '  ${NOSEHEAD.HEAD}\n  { vec2 u0 = (vCm.xy - uPicB[0].xy)'],
     ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'fine.value = 1;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.15, -1.5)'],
     // (of its lawn the hairs, the skin they stand on and the slime; its cut face is ours all the way down: sets/ns_cut.js. Its hairs beat from further off. No pollen, no fluff, no soot: nothing lies on it)
