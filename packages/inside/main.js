@@ -269,8 +269,8 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  motors:[['ht_rods',on(-215,-14,8),'motor',1,-.34],['ht_rods',on(-250,0,4),'thin',1,.42],['ht_rods',on(-345,27,11),'thick',1,.30]],
  motor:[['ht_motor',motorAt,'motor',-1,-.2],['ht_rods',on(-268,0,4),'thin',1,-.55],['ht_rods',on(-275.8,6.3,1),'swing',-1,.22]],
  },
- stops:{wall:-1.9,net:-3.35,cell:-4.5,rod:-6.12,motors:-6.85,motor:-8.12},
- cards:[[-1.6,'heart.wall'],[-2.75,'heart.net'],[-4.1,'heart.cell'],[-5.55,'heart.rod'],[-6.4,'heart.motors'],[-7.15,'heart.motor']],
+ stops:{wall:-1.9,net:-3.35,cell:-4.5,rod:-6.12,motors:-6.62,motor:-8.12},
+ cards:[[-1.6,'heart.wall'],[-2.75,'heart.net'],[-4.1,'heart.cell'],[-5.55,'heart.rod'],[-6.4,'heart.motors'],[-7.5,'heart.motor']],
  };
 }
 {
@@ -304,11 +304,11 @@ WAYS.liver={
  WAYS.muscle={
  hand:-1.0,rest:-.75,opens:'arm',turn:TURN,
  keys:[on(-.55,[-.02,-.02,0],[2,0]),on(-.95,[-.012,-.02,0],[4,0]),on(-1.25,[-7e-3,-8e-3,-6e-3],[16,-2]),on(-1.75,[-8e-3,-5e-3,-14e-3],[38,-6]),on(-2.05,end(-3.2e-3,-2e-3,-3e-3),[40,-10]),on(-2.5,end(-1.5e-3,-.4e-3,-.6e-3),[30,-14]),on(-3,side(-3,0,-400),[8,-26]),on(-3.6,side(-3.6,0),from(4,-30)),
- on(-4.4,side(-4.4,1.75),from(8,-22)),on(-5,side(-5,1.75),from(20,-14)),on(-5.6,side(-5.6,1.75),from(30,-10)),on(-6.05,side(-6.05,1.75,.20),from(30,-10)),on(-6.4,side(-6.4,1.75,.05),from(32,-10)),on(-6.8,deep(.02,.01,0),from(30,-10)),on(-7.25,deep(1e-3,-1e-3,0),from(24,-8)),
+ on(-4.4,side(-4.4,1.75),from(8,-22)),on(-5,side(-5,1.75),from(20,-14)),on(-5.6,side(-5.6,1.75),from(30,-10)),on(-6.05,side(-6.05,1.75,.20),from(30,-10)),on(-6.4,side(-6.4,1.75,.05),from(22,-12)),on(-6.8,deep(.02,.01,0),from(16,-13)),on(-7.25,deep(1e-3,-1e-3,0),from(16,-10)),
  on(-7.6,deep(1.8e-3,-1e-3,0),from(16,-5)),on(-8.0,deep(-.6e-3,-1.4e-3,0),from(12,-4)),on(-8.2,deep(-1e-3,-2e-3,0),from(12,-4))],
  forks:{nerve:{from:-3.6,keys:[on(-3.6,side(-3.6,0),from(4,-30)),[-4.15,um(52,0,2.5),...from(-2,-14)],[-4.6,um(63.5,-.1,1.2),...from(-4,-34)],[-5.7,um(64,-.24,.56),...from(-3,-49)],[-6.6,um(64.05,-.24,.24),...from(-2,-53)],[-7.1,um(...by(.16)),...from(-2,-54)],[-7.5,um(...by(.030)),...from(0,-55)],[-7.95,um(...by(.007)),...from(2,-55)]]}},
  marks:[['biceps',.2],['bundle',2.6e-3],['fibre',5.3e-5],['sarcomere',2.6e-6],['motor',1.9e-8]],
- stops:{cut:-1.75,bundle:-2.55,fibre:-3.7,inside:-4.6,rod:-6.05,motors:-6.75,motor:-8.12,'nerve/nerve':-4.9,'nerve/channel':-7.75},
+ stops:{cut:-1.75,bundle:-2.55,fibre:-3.7,inside:-4.6,rod:-6.05,motors:-6.62,motor:-8.12,'nerve/nerve':-4.9,'nerve/channel':-7.75},
  tags:{
  cut:[['',[.598,.25,.05],'bundle',1,.30],['',[.105,.185,.05],'vessel',1,.66]],
  bundle:[['',[.352,.38,.1],'fibres',1,.40],['',[.28,-.245,.1],'sleeve',1,-.12],['',[1.565,.25,0],'fat',1,.34]],
@@ -320,7 +320,7 @@ WAYS.liver={
  nerve:[['',[-.42,-.71,.05],'nerve',1,-.12],['',[-.2,.29,.05],'ending',1,.3]],
  channel:[['',[.12,-.04,0],'channel',1,.42]],
  },
- cards:[[-1.0,'muscle.whole'],[-1.5,'muscle.cut'],[-2.2,'muscle.bundle'],[-3.0,'muscle.fibre'],[-4.1,'muscle.inside'],[-5.45,'muscle.rod'],[-6.35,'muscle.motors'],[-7.15,'muscle.motor'],[-4.0,'muscle.nerve','nerve'],[-6.42,'muscle.channel','nerve']],
+ cards:[[-1.0,'muscle.whole'],[-1.5,'muscle.cut'],[-2.2,'muscle.bundle'],[-3.0,'muscle.fibre'],[-4.1,'muscle.inside'],[-5.45,'muscle.rod'],[-6.35,'muscle.motors'],[-7.5,'muscle.motor'],[-4.0,'muscle.nerve','nerve'],[-6.42,'muscle.channel','nerve']],
  };
 }
 const SEEN={"lungs":{"w":[-0.005,1.231,0.205,0.213],"m":[0.003,1.369,0.21,0.241]},"stomach":{"w":[0.008,1.112,0.19,0.263],"m":[0.029,1.249,0.201,0.251]},"spleen":{"w":[0.031,1.132,0.152,0.069],"m":[0.058,1.286,0.154,0.075]},"pancreas":{"w":[0,1.053,0.148,0.118],"m":[0.022,1.249,0.149,0.129]},"kidneys":{"w":[-0.006,1.004,0.163,0.217],"m":[0.01,1.172,0.165,0.233]},"gut":{"w":[-0.015,0.981,0.178,0.243],"m":[0.011,1.107,0.179,0.267]},"colon":{"w":[-0.024,0.996,0.192,0.271],"m":[0.029,1.162,0.204,0.369]},"bladder":{"w":[-0.037,0.942,0.166,0.088],"m":[0.022,1.055,0.163,0.088]},"uterus":{"w":[-0.034,0.958,0.145,0.118]},"prostate":{"m":[0.024,1.068,0.169,0.111]}};

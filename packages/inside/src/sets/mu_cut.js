@@ -46,7 +46,7 @@ if (kd < 0.5 || (kd > 7.5 && kd < 8.5)) {
   vec4 t = texture2D(uTile, vRest.xz * 3.0 + chance), t2 = texture2D(uTile, vRest.xz * 14.0 + chance); vec3 c = mix(vec3(0.250, 0.018, 0.017), vec3(0.440, 0.066, 0.048), chance * 0.6 + 0.4 * t.a);
   if (face) { float r1 = 1.0 - smoothstep(0.0010, 0.0040, px); m.col = c * (0.92 + 0.35 * t2.a) * mix(1.0, 0.72 + 0.55 * t2.r, r1); m.n = normalize(N + (T * (t2.a - 0.5) + Bn * (t2.b - 0.5)) * 0.9); m.rough = 0.40; }
   else {
-    muFibre(q, px, chance, 0.0, N, T, vAx, V, m.col, m.n, m.rough);
+    muFibre(q, px * 0.8, chance, 0.0, N, T, vAx, V, m.col, m.n, m.rough);
   }
   // (the one drawn forward keeps the light; its neighbours go back into the dusk)
   m.col = mix(m.col, vKn.w > 127.0 ? m.col * 1.30 : mix(m.col, vec3(0.060, 0.050, 0.075), 0.35) * 0.42, uDim);

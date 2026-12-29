@@ -144,13 +144,15 @@ FALLS = .50     # (the fall ends on the fibre that stands foremost, a little to 
 hero = int(np.argmax(FP[:, 1] - 3 * np.abs(FP[:, 0] - .12))); say('fibres', NB, 'the one', FP[hero].round(3))
 FP0, OUTER = FP.copy(), .105; FP[hero, 1] += OUTER     # (OUTER: so far, mm, the one fibre is drawn out before its neighbours)
 def fshape(i, th, p=5):     # (a fibre's outline; the one drawn forward has room, and is round)
-    r = shape(th, *fwalls(i), p); return r if i != hero else 1.06 * (.30 * r + .70 * r.mean())
+    r = shape(th, *fwalls(i), p); return r if i not in (hero, MATE) else (1.06 if i == hero else .98) * (.30 * r + .70 * r.mean())
 def fwalls(i, gap=.0022):
     a, d = [], []
     for t, (l, j) in zip(*FE[i]): a.append(t); d.append(l - gap)
     a.append(np.arctan2(FP0[i][1], FP0[i][0])); d.append(max(float(reach(FP0[i][None])[0]) - float(np.hypot(*FP0[i])), .006)); return np.array(a), np.array(d)
-far = np.hypot(FP[:, 0] - FP[hero, 0], FP[:, 1] - FP[hero, 1]); out_ = R.random(NB); FH = H[HERO] + .020 * R.normal(0, 1, NB).clip(-2, 2) + .09 * N1(P1(FP[:, 0] * 2.2, FP[:, 1] * 2.2)); FH[hero] = H[HERO] + .26
-lean = R.normal(0, .004, (NB, 2)); lean += np.stack([N1(P1(FP[:, 0] * 2.1, FP[:, 1] * 2.1, 5.)), N2(P1(FP[:, 0] * 2.1, FP[:, 1] * 2.1, 8.))], 1) * .09 * smoothstep(.10, .42, far)[:, None]; lean[hero] = 0; e_ = FP / np.maximum(np.hypot(*FP.T), 1e-6)[:, None]; o_ = np.maximum((lean * e_).sum(1), 0) * smoothstep(.34, .10, reach(FP) - np.hypot(*FP.T)); lean -= e_ * o_[:, None]; edge = np.hypot(FP[:, 0], FP[:, 1]) > reach(FP) - .16; FC = R.random(NB); FIBR = []
+MATE = min((i for i in range(NB) if i != hero), key=lambda i: np.hypot(FP0[i, 0] - FP0[hero, 0] - .050, FP0[i, 1] - FP0[hero, 1] + .012))     # (and its neighbour to the right goes with it most of the way and lies against it, as they lie in a muscle)
+FP[MATE] = FP[hero] + np.array([.0535, -.020])
+far = np.hypot(FP[:, 0] - FP[hero, 0], FP[:, 1] - FP[hero, 1]); out_ = R.random(NB); FH = H[HERO] + .020 * R.normal(0, 1, NB).clip(-2, 2) + .09 * N1(P1(FP[:, 0] * 2.2, FP[:, 1] * 2.2)); FH[hero] = H[HERO] + .26; FH[MATE] = H[HERO] + .05
+lean = R.normal(0, .004, (NB, 2)); lean += np.stack([N1(P1(FP[:, 0] * 2.1, FP[:, 1] * 2.1, 5.)), N2(P1(FP[:, 0] * 2.1, FP[:, 1] * 2.1, 8.))], 1) * .09 * smoothstep(.10, .42, far)[:, None]; lean[hero] = lean[MATE] = 0; e_ = FP / np.maximum(np.hypot(*FP.T), 1e-6)[:, None]; o_ = np.maximum((lean * e_).sum(1), 0) * smoothstep(.34, .10, reach(FP) - np.hypot(*FP.T)); lean -= e_ * o_[:, None]; edge = np.hypot(FP[:, 0], FP[:, 1]) > reach(FP) - .16; FC = R.random(NB); FIBR = []
 for i in range(NB):
     lod = 0 if far[i] < .30 else 1 if far[i] < .75 else 2; th = np.linspace(0, 2 * np.pi, (20, 12, 7)[lod], endpoint=False) + R.random(); rad = fshape(i, th); r = float(rad.mean())
     rows = [(s, 1, 0) for s in ([3.2, 2.75, 2.3, 1.9, 1.55, 1.25, 1., .8, .62, .47, .34, .22, .13, .06] if lod == 0 else [3.2, 2.6, 2.1, 1.7, 1.35, 1.05, .8, .58, .4, .24, .11, .04] if edge[i] else [.6, .35, .12, .04])] + ([(.016, 1, 0), (.006, .95, 0), (.001, .84, 1), (0, .60, 1), (0, .30, 1), (0, 0, 1)], [(.012, .98, 0), (.002, .82, 1), (0, .42, 1), (0, 0, 1)], [(.010, .96, 0), (.001, .72, 1), (0, 0, 1)])[lod]
@@ -173,43 +175,39 @@ up = float(fshape(hero, TH)[len(TH) // 4]); F0 = np.array([[c0[0] + FP[hero, 0],
 step = lambda v: opened(F0 + np.array(v, F) * F(e), -1)[0] - opened(F0 - np.array(v, F) * F(e), -1)[0]; ax = norm(step([0, 1, 0])); nn = norm(np.cross(step([1, 0, 0]), ax))
 say('the fall ends at', FALL.round(4).tolist(), 'along', ax.round(4).tolist(), 'out', nn.round(4).tolist(), 'pitch', round(float(np.degrees(np.arctan2(nn[1], np.hypot(nn[0], nn[2])))), 1), 'yaw', round(float(-np.degrees(np.arctan2(nn[0], nn[2]))), 1))
 
-from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter1d, gaussian_filter1d
+from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter, maximum_filter1d, gaussian_filter1d
 
 # ---------------------------------------------- the fibres round the fall, close up: thousandths of a millimetre, x along the fibre, z out of it, the fall's end at 0 --
 A3 = np.stack([ax, np.cross(nn, ax), nn]).astype(F); close = lambda G: ((G - FALL) @ A3.T * 1000).astype(F); HOLE = (-.55, .3, 27., 11., .05)     # (HOLE: the window torn into its skin: models/ht_cell.py --arm, WIN, from the fall's end)
 def stations(mid, h0, lo, hi): o = [0.]; [o.append(o[-1] + h0 * (1 + (o[-1] / .10) ** 1.6)) for _ in range(400) if o[-1] < 3]; o = np.array(o); q = np.concatenate([-o[::-1], o[1:]]) + mid; return q[(q > lo) & (q < hi)]
-def nuclei(i, r):     # (flat ovals under the skin, 12 by 4 um and 1 high, about a hundred to a millimetre of fibre; none in the window)
-    g = np.random.default_rng(900 + i); n = int(1.5 * 105); s0 = g.uniform(-.1, 1.4, n); t0 = g.uniform(0, 2 * np.pi, n); lean_ = g.normal(0, .25, n); sz = g.uniform(.8, 1.2, n)
-    if i == hero: mid = FH[i] - (FH[hero] - FALLS); dy = r * np.angle(np.exp(1j * (t0 - np.pi / 2))); ok = np.hypot((s0 - mid) / .038, dy / .019) > 1; s0, t0, lean_, sz = s0[ok], t0[ok], lean_[ok], sz[ok]
-    def swell(S, th):
-        m = np.zeros((len(S), len(th)), F)
-        for a, b, c_, q in zip(s0, t0, lean_, sz): u = (S - a)[:, None]; w = r * np.angle(np.exp(1j * (th - b)))[None]; e = ((u * np.cos(c_) + w * np.sin(c_)) / (.0066 * q)) ** 2 + ((w * np.cos(c_) - u * np.sin(c_)) / (.0024 * q)) ** 2; m = np.maximum(m, np.exp(-e ** 1.6 * .7))
-        return .00095 * m, m
-    return swell
 FB = []; view = (FP[:, 1] > np.sqrt(np.maximum(.78 ** 2 - FP[:, 0] ** 2, 0)) - .20) | (far < .12); sel = [i for i in np.argsort(far) if far[i] < .95 and view[i] and FP[i, 1] > -.1]
 for i in sel:
     mid = FH[i] - (FH[hero] - FALLS); k = 0 if far[i] < .030 else 1 if far[i] < .13 else 2 if far[i] < .28 else 3; na = (110, 52, 28, 16)[k]; th = np.linspace(0, 2 * np.pi, na, endpoint=False) + .3; rad = fshape(i, th); r = float(rad.mean())
     S = stations(mid, (.0022, .0042, .0090, .0200)[k], .012, mid + 1.25); rows = [(q, 1, 0) for q in S[::-1]] + [(.012, 1, 0), (.006, .975, 0), (.002, .92, 0), (.0005, .83, 1), (0, .72, 1), (0, .56, 1), (0, .38, 1), (0, .18, 1), (0, 0, 1)]
-    m = prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .10 * r, (.0045, 38.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.05 * float(smoothstep(.06, .45, far[i])), swell=nuclei(i, r), crimp=.034 * float(smoothstep(.05, .32, far[i]))); FB.append(tag(m, 8 if i == hero else 7, FC[i], m.at.pop('mask'))); m.go9 = 1
+    m = prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .10 * r, (.0045, 38.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.05 * float(smoothstep(.06, .45, far[i])), crimp=.034 * float(smoothstep(.05, .32, far[i]))); FB.append(tag(m, 8 if i == hero else 7, FC[i], 0.)); m.go9 = 1; m.mate = i == MATE
 for m in FB: m.pos = close(m.pos); m.nrm = m.nrm @ A3.T; m.at.pop('go')
 say(len(FB), 'fibres close up', sum(m.tris for m in FB), 'they end at', round(float(max(m.pos[:, 0].min() for m in FB)), 1))
 # what runs over them lies on them: how high they stand, from in front
-top_ = Scene(FB); XG, YG = np.arange(-420, 340, 2.), np.arange(-300, 300, 1.); gx, gy = np.meshgrid(XG, YG, indexing='ij'); o_ = np.stack([gx.ravel(), gy.ravel(), np.full(gx.size, 300.)], 1).astype(F); hh = top_.e.run(o_, np.broadcast_to(np.array([0, 0, -1], F), o_.shape).copy(), query='DISTANCE'); hh = np.where(hh > 1e30, -80, 300 - hh).reshape(gx.shape).clip(-80, 90)
+top_ = Scene(FB); XG, YG = np.arange(-780, 340, 2.), np.arange(-300, 300, 1.); gx, gy = np.meshgrid(XG, YG, indexing='ij'); o_ = np.stack([gx.ravel(), gy.ravel(), np.full(gx.size, 300.)], 1).astype(F); hh = top_.e.run(o_, np.broadcast_to(np.array([0, 0, -1], F), o_.shape).copy(), query='DISTANCE'); hh = np.where(hh > 1e30, -80, 300 - hh).reshape(gx.shape).clip(-80, 90)
 soft9 = gaussian_filter(hh, (6, 3)); hat = lambda x, y, H9=hh: map_coordinates(H9, [(np.asarray(x) - XG[0]) / 2., (np.asarray(y) - YG[0]) / 1.], order=1, mode='nearest')
 in_hole = lambda x, y, m=1.25: np.hypot((x - HOLE[0]) / HOLE[2], (y - HOLE[1] - HOLE[4] * (x - HOLE[0])) / HOLE[3]) < m
-def lay(x, y, r, stiff): z = hat(x, y) + r * .55; z = maximum_filter1d(z, 5); return gaussian_filter1d(z, stiff)     # (a line laid over them)
+def lay(x, y, r, stiff):     # (a line laid over them, as a hose lies in a furrow: it touches both sides, and is pressed in a little)
+    gx9, gy9 = np.gradient(x), np.gradient(y); l9 = np.maximum(np.hypot(gx9, gy9), 1e-6); e = np.linspace(-.96, .96, 13) * r; z = np.max([hat(x - gy9 / l9 * q, y + gx9 / l9 * q) + np.sqrt(r * r - q * q) for q in e], 0) - .30 * r; return gaussian_filter1d(maximum_filter1d(z, 3), stiff)
 def run(x, y, z, r, sides, kind, chance, extra=0.): C = np.stack([x, y, z], 1).astype(F); m = tube(C, np.broadcast_to(np.asarray(r, F), (len(C),)).copy(), sides, caps=False); d9 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; m.set(uv=np.stack([np.zeros(len(m.pos)), np.repeat(d9, len(m.pos) // len(C))[:len(m.pos)] * 1e-3 - .5], 1), cut=np.zeros(len(m.pos))); e = np.repeat(np.broadcast_to(np.asarray(extra, F), (len(C),)), len(m.pos) // len(C)); return tag(m, kind, chance, e[:len(m.pos)] if len(e) >= len(m.pos) else 0.)
 # capillaries: along the furrows between two fibres, from one to the next by short bridges, whose ends go down into the furrows as their own ends go down between the fibres; 6 to 7 um thick, now and then a red cell or a nucleus of their wall swells them
 ENDING = [[round(float(z), 3) for z in hat(np.full(7, 64. + a), np.arange(-12, 13, 4.), soft9)] for a in (-9, 0, 9)]; say('under the ending', ENDING)     # (how high the skin stands where the nerve ends: sets/mu_gap.js lays the giver's ending on it)
 CAP = []; gR = np.random.default_rng(77)
+top9 = gaussian_filter(maximum_filter(hh, (9, 45)), (12, 14))     # (how high the fibres' backs stand round a place: a vessel lies no deeper than some way under them, however wide two of them have come apart)
 def furrow(y0, x0, x1):
-    x = np.arange(x0, x1, 2.5); y = np.empty(len(x)); c = y0; v = 0
-    for k, q in enumerate(x): e = np.arange(-9, 10.); h9 = hat(np.full(19, q), c + e, soft9) + .010 * e ** 2; t9 = e[np.argmin(h9)]; v = .85 * v + .03 * t9 + gR.normal(0, .02); v = np.clip(v, -.5, .5); c = c + v * 2.5 * .5; y[k] = c
-    return x, gaussian_filter1d(y, 4)
-for y0 in (-118, -58, 27, 88, 150, -190):
-    x, y = furrow(y0 + gR.uniform(-6, 6), -400, 236); ok = ~in_hole(x, y, 1.6); x, y = x[ok], y[ok]; b9 = 3.1 + .30 * np.sin(x * .21 + y0) + .45 * np.exp(-((x * .031 + y0) % 3.1 - 1.2) ** 2 / .02); CAP.append((x, y)); e9 = x + 400 - gR.uniform(0, 70); e8 = 236 - gR.uniform(0, 30) - x; FB.append(run(x, y, lay(x, y, 3.2, 4) + .6 - 34 * smoothstep(60, 0, e9) - 12 * smoothstep(26, 0, e8), b9, 12, 4, gR.random(), np.exp(-((x * .017 + y0 * .3) % 2.7 - 1.) ** 2 / .012)))
+    x = np.arange(x0, x1, 2.5); y = np.empty(len(x)); e = np.arange(-22, 23.); c = y0 + e[np.argmin(hat(np.full(45, 0.), y0 + e, soft9))]; v = 0
+    for k in np.argsort(np.abs(x), kind='stable'):
+        if k in (np.argmin(np.abs(x)), np.argmin(np.abs(x)) - 1): c0_ = c; up_ = [c0_, c0_]
+        s_ = int(x[k] < 0); e = np.arange(-7, 8.); h9 = hat(np.full(15, x[k]), up_[s_] + e, soft9) + .06 * e ** 2; up_[s_] += float(np.clip(e[np.argmin(h9)] * .35, -1.1, 1.1)); y[k] = up_[s_]
+    return x, gaussian_filter1d(y, 5)
+for y0 in (-112, -27, 40, 88, 142, -168):
+    x, y = furrow(y0, -760, 282 if y0 == -27 else 226); ok = ~in_hole(x, y, 1.6); x, y = x[ok], y[ok]; b9 = 3.1 + .30 * np.sin(x * .21 + y0) + .45 * np.exp(-((x * .031 + y0) % 3.1 - 1.2) ** 2 / .02); CAP.append((x, y)); e8 = x[-1] + 1 - x; z9 = np.maximum(lay(x, y, 3.1, 4), gaussian_filter1d(hat(x, y, top9), 6) - 15) - 75 * smoothstep(80, 0, e8); FB.append(run(x, y, z9, b9, 12, 4, gR.random(), np.exp(-((x * .017 + y0 * .3) % 2.7 - 1.) ** 2 / .012))); FB[-1].mate = y0 == -27
 for a9, b9, x0 in ((0, 1, 92), (1, 2, -84), (2, 3, 128), (3, 4, -60), (1, 2, 160), (0, 5, -150)):
-    (xa, ya), (xb, yb) = CAP[a9], CAP[b9]; i0, i1 = np.argmin(abs(xa - x0)), np.argmin(abs(xb - x0 - gR.uniform(-45, 45))); t = np.linspace(0, 1, 40); e = t * t * (3 - 2 * t); x = xa[i0] + (xb[i1] - xa[i0]) * e + 9 * np.sin(t * np.pi) * gR.choice((-1, 1)); y = ya[i0] + (yb[i1] - ya[i0]) * t; FB.append(run(x, y, lay(x, y, 3., 3) + .5 - 15 * (smoothstep(.13, 0, t) + smoothstep(.87, 1, t)), 2.9 + .2 * np.sin(t * 9), 12, 4, gR.random(), 0.))
+    (xa, ya), (xb, yb) = CAP[a9], CAP[b9]; i0, i1 = np.argmin(abs(xa - x0)), np.argmin(abs(xb - x0 - gR.uniform(-45, 45))); t = np.linspace(0, 1, 40); e = t * t * (3 - 2 * t); x = xa[i0] + (xb[i1] - xa[i0]) * e + 16 * np.sin(t * np.pi) * gR.choice((-1, 1)); y = ya[i0] + (yb[i1] - ya[i0]) * t; FB.append(run(x, y, lay(x, y, 2.9, 3) - 1.5 * (smoothstep(.10, 0, t) + smoothstep(.90, 1, t)), 2.9 + .2 * np.sin(t * 9), 12, 4, gR.random(), 0.))
 say('with vessels', sum(m.tris for m in FB))
 
 # ----------------------------------------------------------------- what is seen, and its light --
@@ -235,7 +233,9 @@ def ringed(m):     # (what lies near the fall first: close by only that is drawn
     say('rings', UPTO); return join(out)
 cut, whole, fib = packed(cut, 192., ringed), packed(whole, 192.), packed(fib, 8.)
 film(data_file(__file__, 'mu_cut'), meshes={'cut': cut, 'whole': whole, 'fibres': fib}, order=lambda m: m, meta={'upto': UPTO[:-1], 'wound': [0., 0., 34., 29., 18.], 'open': [LIFT, FREE, BULGE, SWELL, AX, AZ], 'fall': FALL.tolist(), 'axis': ax.tolist(), 'out': nn.tolist(), 'bundles': NF, 'fibres': NB, 'bundle': c0.tolist(), 'sarc': SARC})
+for m in FB: m.set(mate=np.full(len(m.pos), float(getattr(m, 'mate', False))))
 nl = tidy(join(FB)); sn = Scene(FB); nl = seen(nl, sn, 40 if QUICK else 90); say('close up', nl.tris); nl = fewer(nl, (0, 0, 0), 22., .10, 62000); K9 = norm(A3 @ KEYL); bake(nl, sn, K9, rays=rays, reach=26., soft=.22, thick=6., eps=.08); even(nl, 'ao', 1); even(nl, 'key', 1)
 u9 = nl.at['uv']; nl.set(uv=np.stack([np.clip(u9[:, 0] / 2.4, 0, 1), np.clip((u9[:, 1] + 1.3) / 2.4, 0, 1)], 1)); say('close up, seen', nl.tris)
 own9 = nl.at['kind'][nl.idx.reshape(-1, 3)[:, 0], 0] == 8; of9 = lambda ok: tidy(Mesh(nl.pos, nl.idx.reshape(-1, 3)[ok], nl.nrm, **{k: v for k, v in nl.at.items()}))     # (the fibre with the window by itself: its edge is cut in the pixel, all others hide what is behind them for nothing)
-film(data_file(__file__, 'mu_fibre'), meshes={'fibres': of9(~own9), 'hero': of9(own9)}, meta={'hole': HOLE, 'ending': ENDING, 'fall_v': float(-FALLS - (FH[hero] - FH[hero])), 'radius': float(np.mean(fshape(hero, TH)) * 1000)})
+mate9 = nl.at.pop('mate')[nl.idx.reshape(-1, 3)[:, 0]] > .5
+film(data_file(__file__, 'mu_fibre'), meshes={'fibres': of9(~own9 & ~mate9), 'mate': of9(mate9), 'hero': of9(own9)}, meta={'hole': HOLE, 'ending': ENDING, 'fall_v': float(-FALLS - (FH[hero] - FH[hero])), 'radius': float(np.mean(fshape(hero, TH)) * 1000)})
