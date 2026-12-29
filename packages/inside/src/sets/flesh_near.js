@@ -2,24 +2,25 @@
 // the bare middle; at every crown, 14.3 nm apart and each turned on by 40 degrees, three pairs of heads stand up from it, so that every third crown (43 nm) looks the same way again and its heads reach the thin threads round it. A head is the
 // measured protein (packages/muscle, data/head.bin, its coarser meshes, smoothed, so that they are bodies and not stones), in two poses: free, and held by a thin thread. The one we end on gives its place to ht_motor.js or mu_motor.js.
 FLESH.near = (() => {
-  const all = {}; let _soft = null;
+  const all = {};
   // a head's mesh with its bones where a pose has them; its neck, from the lever's end to the rope, joined to it. The thick thread's axis at 0, up: out of it. (two poses in one mesh: aP2, aN2)
-  const NET = { 2: 1.05, 3: 1.75, 4: 2.8 }, made = l => all[l] || (all[l] = (() => {
-    let n = 0; const G = _soft || (_soft = FLESH.soft('head', 'head', 1)), M = MODELS.meta('head'), [lo, sz] = G.userData.box, A = G.attributes, P = A.position.array, N = A.aN.array, K = A.aKind.array, top = P instanceof Uint16Array ? 65535 : 1, _ = n = A.position.count, S = [M.pose.primed, M.pose.rigor], pal = [], base = [], out = [[], []], nor = [[], []];
+  const NET = { 2: 1.05, 3: 1.75, 4: 2.8 }, made = (l, ms = 1e9) => { const u = all[l] || (all[l] = { job: make(l), got: null }), t0 = performance.now(); while (!u.got && performance.now() - t0 < ms) { const r = u.job.next(); if (r.done) u.got = r.value; } return u.got; };
+  function* make(l) {
+    let n = 0; const G = FLESH.soft('head', 'head', 1), M = MODELS.meta('head'), [lo, sz] = G.userData.box, A = G.attributes, P = A.position.array, N = A.aN.array, K = A.aKind.array, top = P instanceof Uint16Array ? 65535 : 1, _ = n = A.position.count, S = [M.pose.primed, M.pose.rigor], pal = [], base = [], out = [[], []], nor = [[], []];
     const turn = (q, x, y, z) => { const [a, b, c, w] = q, u = 2 * (b * z - c * y), v = 2 * (c * x - a * z), s = 2 * (a * y - b * x); return [x + w * u + b * s - c * v, y + w * v + c * u - a * s, z + w * s + a * v - b * u]; }, bone = (T, p, dir) => { const r = turn(T, ...p); return dir ? r : [r[0] + T[4], r[1] + T[5], r[2] + T[6]]; };
     for (let i = 0; i < n; i++) {
-      const p = [0, 1, 2].map(c => lo[c] + sz[c] * P[3 * i + c] / top); let u = N[2 * i] / 32767, v = N[2 * i + 1] / 32767, w = 1 - Math.abs(u) - Math.abs(v); if (w < 0) { const a = (1 - Math.abs(v)) * (u >= 0 ? 1 : -1); v = (1 - Math.abs(u)) * (v >= 0 ? 1 : -1); u = a; } const d = Math.hypot(u, v, w), q = [u / d, v / d, w / d];
+      if (i % 300 === 299) yield; const p = [0, 1, 2].map(c => lo[c] + sz[c] * P[3 * i + c] / top); let u = N[2 * i] / 32767, v = N[2 * i + 1] / 32767, w = 1 - Math.abs(u) - Math.abs(v); if (w < 0) { const a = (1 - Math.abs(v)) * (u >= 0 ? 1 : -1); v = (1 - Math.abs(u)) * (v >= 0 ? 1 : -1); u = a; } const d = Math.hypot(u, v, w), q = [u / d, v / d, w / d];
       const k = K[4 * i + 3] / 255; pal.push(K[4 * i] ? 1 : 0); base.push(A.aBake ? A.aBake.array[4 * i] : 255); S.forEach((T, s) => { const a = bone(T[K[4 * i + 1]], p), b = bone(T[K[4 * i + 2]], p), e = bone(T[K[4 * i + 1]], q, 1), f = bone(T[K[4 * i + 2]], q, 1); for (let c = 0; c < 3; c++) { out[s].push(a[c] + (b[c] - a[c]) * k + (c === 1 ? 26 : 0)); nor[s].push(e[c] + (f[c] - e[c]) * k); } });
     }
     // (fewer triangles, and still round: all corners that lie in one cube of NET nm become one, their middle)
-    const cell = new Map(), of = [], sum = []; for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(c => Math.floor(out[0][3 * i + c] / NET[l])).join(); let j = cell.get(k); if (j === undefined) { cell.set(k, j = sum.length); sum.push({ n: 0, v: new Float64Array(12), k: pal[i], b: 0 }); } const s = sum[j]; s.n++; s.b += base[i]; for (let c = 0; c < 3; c++) { s.v[c] += out[0][3 * i + c]; s.v[3 + c] += out[1][3 * i + c]; s.v[6 + c] += nor[0][3 * i + c]; s.v[9 + c] += nor[1][3 * i + c]; } of.push(j); }
-    const I = [], J = G.index.array; for (let t = 0; t < J.length; t += 3) { const a = of[J[t]], b = of[J[t + 1]], c = of[J[t + 2]]; if (a !== b && b !== c && c !== a) I.push(a, b, c); }
+    const cell = new Map(), of = [], sum = []; for (let i = 0; i < n; i++) { if (i % 600 === 0) yield; const k = [0, 1, 2].map(c => Math.floor(out[0][3 * i + c] / NET[l])).join(); let j = cell.get(k); if (j === undefined) { cell.set(k, j = sum.length); sum.push({ n: 0, v: new Float64Array(12), k: pal[i], b: 0 }); } const s = sum[j]; s.n++; s.b += base[i]; for (let c = 0; c < 3; c++) { s.v[c] += out[0][3 * i + c]; s.v[3 + c] += out[1][3 * i + c]; s.v[6 + c] += nor[0][3 * i + c]; s.v[9 + c] += nor[1][3 * i + c]; } of.push(j); }
+    const I = [], J = G.index.array; for (let t = 0; t < J.length; t += 3) { const a = of[J[t]], b = of[J[t + 1]], c = of[J[t + 2]]; if (a !== b && b !== c && c !== a) I.push(a, b, c); } yield;
     out[0].length = out[1].length = nor[0].length = nor[1].length = pal.length = base.length = 0; for (const s of sum) { const u = 1 / s.n, p = Array.from(s.v, x => x * u); out[0].push(...p.slice(0, 3)); out[1].push(...p.slice(3, 6)); for (const e of [0, 1]) { const m = p.slice(6 + 3 * e, 9 + 3 * e), q = Math.hypot(...m) || 1; nor[e].push(...m.map(x => x / q)); } pal.push(s.k); base.push(Math.round(s.b * u)); }
     n = sum.length; const W = l > 3 ? 4 : 6, H = l > 3 ? 3 : 6;
     for (let i = 0; i <= H; i++) for (let j = 0; j < W; j++) { const s = i / H, a = j / W * 2 * Math.PI, c = Math.cos(a), d = Math.sin(a), r = 1.9 - .5 * s; pal.push(2); base.push(170 - 90 * s); S.forEach((T, k) => { const t = bone(T[5], M.hinge.tip), x = t[0] + 1 + 15 * s, y = t[1] + 26 + (10.6 - t[1] - 26) * s * (2 - s), z = t[2] * (1 - s); out[k].push(x, y + r * c, z + r * d); nor[k].push(0, c, d); }); if (i < H) { const o = n + i * W, p = o + j, q = o + (j + 1) % W; I.push(p, p + W, q, q, p + W, q + W); } }
     return { P: out.map(a => new Float32Array(a)), N: nor.map(a => new Float32Array(a)), K: Uint8Array.from(pal.flatMap((k, i) => [k, base[i]])), I };
-  })());
-  return (K, set, L, o) => {
+  }
+  const build = (K, set, L, o) => {
     const { THREE } = K, C = FLESH.INK, { F, uB, uG, uH, uPress } = o, [Y0, Z0] = FLESH.unit.HERO, uAct = { value: new THREE.Vector2(0, 1) }, hs = FLESH.unit.hs, DUSK = `{ vec3 q9 = at9 - vec3(uH.y, -13.0, 4.0); float l9 = length(q9 * vec3(0.62, 1.0, 1.0)), far9 = uG.w * max(LOW9, 1.0 - exp2(-max(l9 - 17.0, 0.0) / 24.0)); m.col = mix(m.col, vec3(dot(m.col, vec3(0.45, 0.5, 0.05))) * vec3(0.62, 0.82, 1.10), COOL9 * far9); m.emi += vBk * (0.55 * far9); m.open *= 1.0 - 0.70 * far9; m.sun *= 1.0 - 0.80 * far9; }`;
     // ---- the rope: 18 pairs of tails side by side, winding slowly round it. rope(x, w): how far out a place of it is; the same in its corners and in its pixels
     const ROPE = `float roR(float x) { float X = abs(x); return mix(8.5, mix(13.0, 4.5, smoothstep(640.0, 800.0, X)), smoothstep(68.0, 98.0, X)); }
@@ -50,4 +51,7 @@ vCol.rgb = (aK.x < 0.5 ? mix(${C.head[0]}, ${C.head[1]}, iP.w) : aK.x < 1.5 ? ${
     const ms = [...ro, ...he]; for (const e of ms) { e.frustumCulled = false; e.renderOrder = -3; } L.g.add(...ms);
     return { update(S, t, lw, nm, act) { const far = lw > -5.95, out = FLESH.smooth((-5.9 - lw) / .35); uAct.value.set(act, out); ro[0].visible = !far; ro[1].visible = ro[2].visible = nm > 14 && !far; ro[3].visible = far; for (const e of he) e.visible = out > 0; } };
   };
+  // (the heads' meshes, made while one comes near; a little at a time: at once they were a stop of a fifth of a second in a headset)
+  build.prep = ms => !!FLESH.soft('head', 'head', 1, ms) && [2, 3, 4].every(l => !!made(l, ms));
+  return build;
 })();

@@ -256,14 +256,15 @@ yield;const FLESH=(()=>{
  }
  const pull=x=>{x-=Math.floor(x);const p=x<.10? .25+.27*x/.10:x<.54? .52+.03*(x-.10)/.44:x<.88? .55+.45*(x-.54)/.34:(x-.88)/.12*.25;return 1+Math.min(p,.9999);},PULL=8.4;
  const spring=x=>(x<=0?0:x>=1?1:1-Math.exp(-5.2*x)*(Math.cos(6.2*x)+.55*Math.sin(6.2*x))*(1-smooth(3*x-2))),slide=n=>{const p=n-Math.floor(n);return PULL*spring((p-.25)/.3)*(1-smooth((p-.68)/.26));};
- const soft=(file,mesh,level)=>{
- const G=MODELS.geo(file,mesh,level),A=G.attributes,I=G.index.array,n=A.position.count,p0=A.position.array,key=new Map(),id=new Int32Array(n),P=[];for(let i=0;i<n;i++){const k=p0[3*i]+','+p0[3*i+1]+','+p0[3*i+2];if(!key.has(k)){key.set(k,P.length/3);P.push(p0[3*i],p0[3*i+1],p0[3*i+2]);}id[i]=key.get(k);}
- const m=P.length/3,by=Array.from({length:m},()=>new Set()),box=G.userData.box;for(let t=0;t<I.length;t+=3)for(let k=0;k<3;k++){const a=id[I[t+k]],b=id[I[t+(k+1)%3]];if(a!==b){by[a].add(b);by[b].add(a);}}let Q=Float64Array.from(P);
- for(let r=0;r<7;r++){const W=new Float64Array(Q.length),f=r%2?-.40:.55;for(let i=0;i<m;i++)for(let c=0;c<3;c++){let s=0;for(const j of by[i])s+=Q[3*j+c];W[3*i+c]=Q[3*i+c]+f*((by[i].size?s/by[i].size:Q[3*i+c])-Q[3*i+c]);}Q=W;}
- const N=new Float64Array(3*m),real=i=>[0,1,2].map(c=>Q[3*i+c]*box[1][c]);for(let t=0;t<I.length;t+=3){const[a,b,c]=[0,1,2].map(k=>id[I[t+k]]),A0=real(a),B0=real(b),C0=real(c),u=B0.map((v,i)=>v-A0[i]),w=C0.map((v,i)=>v-A0[i]),q=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];for(const k of[a,b,c])for(let i=0;i<3;i++)N[3*k+i]+=q[i];}
+ const softs={},soft=(file,mesh,level,ms=1e9)=>{const k=[file,mesh,level].join(),u=softs[k]||(softs[k]={job:softly(file,mesh,level),got:null}),t0=performance.now();while(!u.got&&performance.now()-t0<ms){const r=u.job.next();if(r.done)u.got=r.value;}return u.got;};
+ function*softly(file,mesh,level){
+ const G=MODELS.geo(file,mesh,level),A=G.attributes,I=G.index.array,n=A.position.count,p0=A.position.array,key=new Map(),id=new Int32Array(n),P=[];for(let i=0;i<n;i++){if(i%1500===1499)yield;const k=p0[3*i]+','+p0[3*i+1]+','+p0[3*i+2];if(!key.has(k)){key.set(k,P.length/3);P.push(p0[3*i],p0[3*i+1],p0[3*i+2]);}id[i]=key.get(k);}yield;
+ const m=P.length/3,by=Array.from({length:m},()=>new Set()),box=G.userData.box;for(let t=0;t<I.length;t+=3)for(let k=0;k<3;k++){if(k===0&&t%4500===0)yield;const a=id[I[t+k]],b=id[I[t+(k+1)%3]];if(a!==b){by[a].add(b);by[b].add(a);}}let Q=Float64Array.from(P);
+ for(let r=0;r<7;r++){const W=new Float64Array(Q.length),f=r%2?-.40:.55;for(let i=0;i<m;i++)for(let c=0;c<3;c++){let s=0;for(const j of by[i])s+=Q[3*j+c];W[3*i+c]=Q[3*i+c]+f*((by[i].size?s/by[i].size:Q[3*i+c])-Q[3*i+c]);}Q=W;yield;}
+ const N=new Float64Array(3*m),real=i=>[0,1,2].map(c=>Q[3*i+c]*box[1][c]);for(let t=0;t<I.length;t+=3){if(t%4500===0)yield;const[a,b,c]=[0,1,2].map(k=>id[I[t+k]]),A0=real(a),B0=real(b),C0=real(c),u=B0.map((v,i)=>v-A0[i]),w=C0.map((v,i)=>v-A0[i]),q=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];for(const k of[a,b,c])for(let i=0;i<3;i++)N[3*k+i]+=q[i];}
  const g=new THREE.BufferGeometry(),pos=p0.slice(),nor=A.aN.array.slice(),top=nor instanceof Int8Array?127:32767;for(let i=0;i<n;i++){const k=id[i];for(let c=0;c<3;c++)pos[3*i+c]=Math.max(0,Math.min(65535,Math.round(Q[3*k+c])));let[a,b,c]=[N[3*k],N[3*k+1],N[3*k+2]];const l=Math.abs(a)+Math.abs(b)+Math.abs(c)||1;a/=l;b/=l;if(c<0){const q=(1-Math.abs(b))*(a>=0?1:-1);b=(1-Math.abs(a))*(b>=0?1:-1);a=q;}nor[2*i]=Math.round(top*a);nor[2*i+1]=Math.round(top*b);}
  for(const k in A)g.setAttribute(k,A[k]);g.setAttribute('position',new THREE.BufferAttribute(pos,3,true));g.setAttribute('aN',new THREE.BufferAttribute(nor,2,true));g.setIndex(G.index);g.userData=G.userData;g.boundingSphere=G.boundingSphere;return g;
- };
+ }
  function motor(K,set,name,mood,turns){
  const{THREE}=K,was=set.update,kids=[...set.group.children],root=kids[0];set.key=name;set.params={trip_at:0};set.labels=[];set.controls=[];set.anchors={origin:[0,0,0]};set.explore=()=>({});set.cam={default:[0,0,3.6,0,0,0]};set.mood=mood;delete set.stop;
  const L=TRIP.level(set,SETS[name].world),wrap=new THREE.Group(),inner=new THREE.Matrix4(),v=new THREE.Vector3(),S0={head_a:1,head_turns:.1,head_all:0,head_far:0,head_mark:0,head_near:0,head_round:0},hide=[],pts=new Set(),U={};L.g.add(wrap);for(const k of kids)wrap.add(k);
@@ -511,9 +512,10 @@ FLESH.unit=(()=>{
  const even=r=>r.map((v,b)=>(r[(b+NB-1)%NB]+2*v+r[(b+1)%NB])/4),A=even(rim(ends[0])),B=even(rim(ends[1])),mid=A.map((v,b)=>(v+B[b])/2),of=(r,t)=>{const u=((t/(2*Math.PI)*NB)%NB+NB)%NB,i=Math.floor(u),f=u-i;return r[i%NB]*(1-f)+r[(i+1)%NB]*f;};
  const Cy=1000*k*cy,Cz=1000*k*cz,deepR=(y,z)=>{const t=Math.atan2(z-Cz,y-Cy);return Math.min(1000*k*of(mid,t)-Math.hypot(y-Cy,z-Cz),TOP-z);},deepL=(y,z)=>Math.min(deepR(y,z),furrow(y)-z);yield;
  const p=[],nn=[],kd=[],bake=[],idx=[],add=(x,y,z,a,b,c,kind,open,side=0)=>{p.push(x,y,z);nn.push(a,b,c);kd.push(kind,side,own,0);bake.push(open,open,0,0);return n0+p.length/3-1;};
- const Pn=Uint16Array.from(P0),px=x=>Math.round(65535*(x+M-lo[0])/size[0]),In=[];{const moved=new Uint8Array(n0);for(let t=0;t<I0.length;t+=3){const v=[I0[t],I0[t+1],I0[t+2]];if(v.every(ours)){const inn=v.filter(i=>Math.abs(X(i))<H-.02);if(inn.length===3)continue;for(const i of inn)moved[i]=1;}In.push(v[0],v[1],v[2]);}for(let i=0;i<n0;i++)if(moved[i])Pn[3*i]=px(X(i)<0?-H-.03:H+.03);}yield;
+ const Pn=Uint16Array.from(P0),px=x=>Math.round(65535*(x+M-lo[0])/size[0]),In=[];{const moved=new Uint8Array(n0),who=new Uint8Array(n0);for(let i=0;i<n0;i++)if(ours(i))who[i]=Math.abs(X(i))<H-.02?2:1;yield;
+ for(let t=0;t<I0.length;t+=3){const a=I0[t],b=I0[t+1],c=I0[t+2],p9=who[a],q9=who[b],r9=who[c];if(p9&&q9&&r9){if(p9+q9+r9===6)continue;if(p9>1)moved[a]=1;if(q9>1)moved[b]=1;if(r9>1)moved[c]=1;}In.push(a,b,c);if(t%24000===0)yield;}for(let i=0;i<n0;i++)if(moved[i])Pn[3*i]=px(X(i)<0?-H-.03:H+.03);}yield;
  {const NX=25,NA=44,DEEP=66,f=(x,y,z)=>(x<WALL/1000?deepL:deepR)(1000*k*y,1000*k*z),rows=[];const xs=[];for(let i=0;i<=NX;i++)xs.push(-H+.02+(2*H-.04)*i/NX);for(const x of[WALL/1000-.002,WALL/1000+.012]){let j=0;while(xs[j]<x)j++;xs.splice(j,0,x);}
- for(const x of xs){const r=[];for(let j=0;j<=NA;j++){const t=Math.PI*(-.22+1.44*j/NA),c=Math.cos(t),s=Math.sin(t);let q=0,e=.9;for(let g=0;g<14;g++){const m=(q+e)/2;if(f(x,cy+c*m,cz+s*m)>DEEP)q=m;else e=m;}r.push([x,cy+c*q,cz+s*q]);}rows.push(r);}
+ for(const x of xs){const r=[];for(let j=0;j<=NA;j++){const t=Math.PI*(-.22+1.44*j/NA),c=Math.cos(t),s=Math.sin(t);let q=0,e=.9;for(let g=0;g<14;g++){const m=(q+e)/2;if(f(x,cy+c*m,cz+s*m)>DEEP)q=m;else e=m;}r.push([x,cy+c*q,cz+s*q]);}rows.push(r);if(rows.length%2===0)yield;}
  const V=rows.map((r,i)=>r.map((v,j)=>{const a=rows[Math.min(i+1,rows.length-1)][j],b=rows[Math.max(i-1,0)][j],c=r[Math.min(j+1,NA)],d=r[Math.max(j-1,0)],u=[a[0]-b[0],a[1]-b[1],a[2]-b[2]],w=[c[0]-d[0],c[1]-d[1],c[2]-d[2]],n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n)||1;return add(...v,n[0]/l,n[1]/l,n[2]/l,6,105);}));
  for(let i=0;i+1<V.length;i++)for(let j=0;j<NA;j++)idx.push(V[i][j],V[i][j+1],V[i+1][j],V[i][j+1],V[i+1][j+1],V[i+1][j]);}
  yield;
@@ -528,7 +530,7 @@ FLESH.unit=(()=>{
  const L={thick:[],thin:[],tie:[]},half=.5*rest,SHOW=66,shade=d=>Math.round(255*Math.min(1,.10+.90*Math.exp(-Math.max(d-12,0)/34)));
  const put=(to,an,a,b,kind,id,dl,dr,cut=0)=>{const c=an*half-FN,x0=a[0]+c,x1=b[0]+c,d=Math.hypot(Math.min(x0,x1)>0?Math.min(x0,x1):Math.max(x0,x1)<0?Math.max(x0,x1):0,(a[1]+b[1])/2,.6*(a[2]+b[2])/2);to.push([d,a[0],a[1],a[2],an,b[0],b[1],b[2],kind,Math.round(255*id),shade(dl),shade(dr),cut]);};
  const lit=(y,z)=>Math.sin(Math.atan2(z-Cz,y-Cy))>-.30,thick=[],thins=new Map(),key=(y,z)=>Math.round(2*y)+','+Math.round(2*z),six=new Set(SIX.map(([u,v])=>key(HERO[0]+u,HERO[1]+v)));
- for(let b=-34;b<60;b++)for(let a=-32;a<=32;a++)if((a+b)%2===0){const y=HERO[0]+39*a,z=-22.5*b;if(deepR(y,z)>9)thick.push([y,z]);for(const[u,v]of SIX)if(deepR(y+u,z+v)>17)thins.set(key(y+u,z+v),[y+u,z+v]);}
+ for(let b=-34;b<60;b++)for(let a=-32;a<=32;a++){if(a===-32&&b%5===0)yield;if((a+b)%2===0){const y=HERO[0]+39*a,z=-22.5*b;if(deepR(y,z)>9)thick.push([y,z]);for(const[u,v]of SIX)if(deepR(y+u,z+v)>17)thins.set(key(y+u,z+v),[y+u,z+v]);}}
  for(const[y,z]of thick){
  if(y===HERO[0]&&z===HERO[1]||!lit(y,z))continue;const dl=deepL(y,z),dr=deepR(y,z),id=hs(y,z),left=dl>7;if(left?Math.min(dl,dr)>SHOW:false)continue;
  if(left)put(L.thick,0,[-800,y,z],[dr>SHOW?60:800,y,z],0,id,dl,dr);else put(L.thick,0,[WALL,y,z],[dr>SHOW?300:800,y,z],0,id,dl,dr,1);
@@ -547,7 +549,7 @@ FLESH.unit=(()=>{
  {const on=new Map(thick.filter(([y,z])=>lit(y,z)&&deepL(y,z)>7&&deepL(y,z)<50||y===HERO[0]&&z===HERO[1]).map(v=>[key(...v),v]));for(const[y,z]of on.values())for(const[u,v]of[[78,0],[39,22.5],[39,-22.5],[0,45]]){const o=on.get(key(y+u,z+v));if(!o||u===78&&on.has(key(y+39,z+22.5)))continue;const l=Math.hypot(u,v),a=7/l;for(const w of[-44,-22,0,22,44])put(L.tie,0,[w,y+u*a,z+v*a],[w,y+u*(1-a),z+v*(1-a)],3,hs(y,z,w),Math.max(6,deepL(y+u/2,z+v/2)),20);}}
  yield;
  const RING=[0];for(let i=0;i<12;i++)RING.push(150*1.6**i);const step=d=>{let i=12;while(i&&RING[i]>d)i--;return i;};
- const pack=Q=>{const s=Q.map(q=>step(q[0])),O=Q.map((q,i)=>i).sort((i,j)=>s[i]-s[j]||Q[j][3]-Q[i][3]),i16=a=>Int16Array.from(O.flatMap(i=>a.map(j=>Math.round(Q[i][j]))));return{A:i16([1,2,3,4]),B:i16([5,6,7,8]),C:Uint8Array.from(O.flatMap(i=>[9,10,11,12].map(j=>Q[i][j]))),D:Int16Array.from(O.map(i=>RING[s[i]]))};};
+ const pack=Q=>{const s=Q.map(q=>step(q[0])),O=Q.map((q,i)=>i).sort((i,j)=>s[i]-s[j]||Q[j][3]-Q[i][3]),k=O.length,r={A:new Int16Array(4*k),B:new Int16Array(4*k),C:new Uint8Array(4*k),D:new Int16Array(k)};O.forEach((i,n)=>{const q=Q[i];for(let j=0;j<4;j++){r.A[4*n+j]=Math.round(q[1+j]);r.B[4*n+j]=Math.round(q[5+j]);r.C[4*n+j]=q[9+j];}r.D[n]=RING[s[i]];});return r;};
  const o={G};for(const q in L){o[q]=pack(L[q]);yield;}o.info={own,cy,cz,thick:L.thick.length,thin:L.thin.length,tie:L.tie.length,dropped:(I0.length-In.length)/3};return o;
  }
  const get=(name,ms=1e9)=>{const u=all[name]||(all[name]={job:make(FLESH.file(name),OF[name]),got:null}),t0=performance.now();while(!u.got&&performance.now()-t0<ms){const r=u.job.next();if(r.done)u.got=r.value;}return u.got;};
@@ -624,22 +626,23 @@ if (close > 0.0 && (vKn.x > 0.5 || vSunk < 0.2 && cut < 0.5)) { vec4 f = flFur(u
  return set;
 };
 FLESH.near=(()=>{
- const all={};let _soft=null;
- const NET={2:1.05,3:1.75,4:2.8},made=l=>all[l]||(all[l]=(()=>{
- let n=0;const G=_soft||(_soft=FLESH.soft('head','head',1)),M=MODELS.meta('head'),[lo,sz]=G.userData.box,A=G.attributes,P=A.position.array,N=A.aN.array,K=A.aKind.array,top=P instanceof Uint16Array?65535:1,_=n=A.position.count,S=[M.pose.primed,M.pose.rigor],pal=[],base=[],out=[[],[]],nor=[[],[]];
+ const all={};
+ const NET={2:1.05,3:1.75,4:2.8},made=(l,ms=1e9)=>{const u=all[l]||(all[l]={job:make(l),got:null}),t0=performance.now();while(!u.got&&performance.now()-t0<ms){const r=u.job.next();if(r.done)u.got=r.value;}return u.got;};
+ function*make(l){
+ let n=0;const G=FLESH.soft('head','head',1),M=MODELS.meta('head'),[lo,sz]=G.userData.box,A=G.attributes,P=A.position.array,N=A.aN.array,K=A.aKind.array,top=P instanceof Uint16Array?65535:1,_=n=A.position.count,S=[M.pose.primed,M.pose.rigor],pal=[],base=[],out=[[],[]],nor=[[],[]];
  const turn=(q,x,y,z)=>{const[a,b,c,w]=q,u=2*(b*z-c*y),v=2*(c*x-a*z),s=2*(a*y-b*x);return[x+w*u+b*s-c*v,y+w*v+c*u-a*s,z+w*s+a*v-b*u];},bone=(T,p,dir)=>{const r=turn(T,...p);return dir?r:[r[0]+T[4],r[1]+T[5],r[2]+T[6]];};
  for(let i=0;i<n;i++){
- const p=[0,1,2].map(c=>lo[c]+sz[c]*P[3*i+c]/top);let u=N[2*i]/32767,v=N[2*i+1]/32767,w=1-Math.abs(u)-Math.abs(v);if(w<0){const a=(1-Math.abs(v))*(u>=0?1:-1);v=(1-Math.abs(u))*(v>=0?1:-1);u=a;}const d=Math.hypot(u,v,w),q=[u/d,v/d,w/d];
+ if(i%300===299)yield;const p=[0,1,2].map(c=>lo[c]+sz[c]*P[3*i+c]/top);let u=N[2*i]/32767,v=N[2*i+1]/32767,w=1-Math.abs(u)-Math.abs(v);if(w<0){const a=(1-Math.abs(v))*(u>=0?1:-1);v=(1-Math.abs(u))*(v>=0?1:-1);u=a;}const d=Math.hypot(u,v,w),q=[u/d,v/d,w/d];
  const k=K[4*i+3]/255;pal.push(K[4*i]?1:0);base.push(A.aBake?A.aBake.array[4*i]:255);S.forEach((T,s)=>{const a=bone(T[K[4*i+1]],p),b=bone(T[K[4*i+2]],p),e=bone(T[K[4*i+1]],q,1),f=bone(T[K[4*i+2]],q,1);for(let c=0;c<3;c++){out[s].push(a[c]+(b[c]-a[c])*k+(c===1?26:0));nor[s].push(e[c]+(f[c]-e[c])*k);}});
  }
- const cell=new Map(),of=[],sum=[];for(let i=0;i<n;i++){const k=[0,1,2].map(c=>Math.floor(out[0][3*i+c]/NET[l])).join();let j=cell.get(k);if(j===undefined){cell.set(k,j=sum.length);sum.push({n:0,v:new Float64Array(12),k:pal[i],b:0});}const s=sum[j];s.n++;s.b+=base[i];for(let c=0;c<3;c++){s.v[c]+=out[0][3*i+c];s.v[3+c]+=out[1][3*i+c];s.v[6+c]+=nor[0][3*i+c];s.v[9+c]+=nor[1][3*i+c];}of.push(j);}
- const I=[],J=G.index.array;for(let t=0;t<J.length;t+=3){const a=of[J[t]],b=of[J[t+1]],c=of[J[t+2]];if(a!==b&&b!==c&&c!==a)I.push(a,b,c);}
+ const cell=new Map(),of=[],sum=[];for(let i=0;i<n;i++){if(i%600===0)yield;const k=[0,1,2].map(c=>Math.floor(out[0][3*i+c]/NET[l])).join();let j=cell.get(k);if(j===undefined){cell.set(k,j=sum.length);sum.push({n:0,v:new Float64Array(12),k:pal[i],b:0});}const s=sum[j];s.n++;s.b+=base[i];for(let c=0;c<3;c++){s.v[c]+=out[0][3*i+c];s.v[3+c]+=out[1][3*i+c];s.v[6+c]+=nor[0][3*i+c];s.v[9+c]+=nor[1][3*i+c];}of.push(j);}
+ const I=[],J=G.index.array;for(let t=0;t<J.length;t+=3){const a=of[J[t]],b=of[J[t+1]],c=of[J[t+2]];if(a!==b&&b!==c&&c!==a)I.push(a,b,c);}yield;
  out[0].length=out[1].length=nor[0].length=nor[1].length=pal.length=base.length=0;for(const s of sum){const u=1/s.n,p=Array.from(s.v,x=>x*u);out[0].push(...p.slice(0,3));out[1].push(...p.slice(3,6));for(const e of[0,1]){const m=p.slice(6+3*e,9+3*e),q=Math.hypot(...m)||1;nor[e].push(...m.map(x=>x/q));}pal.push(s.k);base.push(Math.round(s.b*u));}
  n=sum.length;const W=l>3?4:6,H=l>3?3:6;
  for(let i=0;i<=H;i++)for(let j=0;j<W;j++){const s=i/H,a=j/W*2*Math.PI,c=Math.cos(a),d=Math.sin(a),r=1.9-.5*s;pal.push(2);base.push(170-90*s);S.forEach((T,k)=>{const t=bone(T[5],M.hinge.tip),x=t[0]+1+15*s,y=t[1]+26+(10.6-t[1]-26)*s*(2-s),z=t[2]*(1-s);out[k].push(x,y+r*c,z+r*d);nor[k].push(0,c,d);});if(i<H){const o=n+i*W,p=o+j,q=o+(j+1)%W;I.push(p,p+W,q,q,p+W,q+W);}}
  return{P:out.map(a=>new Float32Array(a)),N:nor.map(a=>new Float32Array(a)),K:Uint8Array.from(pal.flatMap((k,i)=>[k,base[i]])),I};
- })());
- return(K,set,L,o)=>{
+ }
+ const build=(K,set,L,o)=>{
  const{THREE}=K,C=FLESH.INK,{F,uB,uG,uH,uPress}=o,[Y0,Z0]=FLESH.unit.HERO,uAct={value:new THREE.Vector2(0,1)},hs=FLESH.unit.hs,DUSK=`{ vec3 q9 = at9 - vec3(uH.y, -13.0, 4.0); float l9 = length(q9 * vec3(0.62, 1.0, 1.0)), far9 = uG.w * max(LOW9, 1.0 - exp2(-max(l9 - 17.0, 0.0) / 24.0)); m.col = mix(m.col, vec3(dot(m.col, vec3(0.45, 0.5, 0.05))) * vec3(0.62, 0.82, 1.10), COOL9 * far9); m.emi += vBk * (0.55 * far9); m.open *= 1.0 - 0.70 * far9; m.sun *= 1.0 - 0.80 * far9; }`;
  const ROPE=`float roR(float x) { float X = abs(x); return mix(8.5, mix(13.0, 4.5, smoothstep(640.0, 800.0, X)), smoothstep(68.0, 98.0, X)); }
 vec2 roAt(float x, float w) { float st = w * 2.8648 + x * 0.036, b = fract(st) - 0.5; return vec2(b, floor(st)); }
@@ -668,6 +671,8 @@ vCol.rgb = (aK.x < 0.5 ? mix(${C.head[0]}, ${C.head[1]}, iP.w) : aK.x < 1.5 ? ${
  const ms=[...ro,...he];for(const e of ms){e.frustumCulled=false;e.renderOrder=-3;}L.g.add(...ms);
  return{update(S,t,lw,nm,act){const far=lw>-5.95,out=FLESH.smooth((-5.9-lw)/.35);uAct.value.set(act,out);ro[0].visible=!far;ro[1].visible=ro[2].visible=nm>14&&!far;ro[3].visible=far;for(const e of he)e.visible=out>0;}};
  };
+ build.prep=ms=>!!FLESH.soft('head','head',1,ms)&&[2,3,4].every(l=>!!made(l,ms));
+ return build;
 })();
 FLESH.rods=function(K,name,o){
  const{THREE}=K,set=K.newSet(name),fx=FX.of(set),L=TRIP.level(set,SETS[name].world),val=v=>({value:v}),F=o.at*1000,U9=FLESH.unit(o.model),C=FLESH.INK;
@@ -882,7 +887,7 @@ SETS.mu_rods=inSlices(function*(K){
  return FLESH.rods(K,'mu_rods',{model:'mu_cell',at:HT.fall[0]-HT.mline,sar:2600,rest:2600,beat:MU.beat,glide:MU.glide,act:MU.act,mood:MU.night,low:.34});
 });
 SETS.mu_rods.world={unit:1e-9,at:MU.place(HT.mline,HT.fall[1],HT.fall[2]),q:MU.q,lw:[-5.3,-5.5,-12,-12.1]};
-SETS.mu_rods.prep=ms=>FLESH.file('mu_cell').prep()&&!!FLESH.unit('mu_cell',ms||8)&&!!FLESH.tile(ms||8)&&!!FLESH.ropes(ms||8)&&MODELS.prep('head',ms);
+SETS.mu_rods.prep=ms=>FLESH.file('mu_cell').prep()&&!!FLESH.unit('mu_cell',ms||8)&&!!FLESH.tile(ms||8)&&!!FLESH.ropes(ms||8)&&MODELS.prep('head',ms)&&FLESH.near.prep(ms||8);
 SETS.head=inSlices(function*(K){
  const{THREE,clamp,lerp}=K;if(late())yield;const set=K.newSet('head');if(late())yield;const D=MUSCLE_DATA;if(late())yield;const J=D.join;if(late())yield;const TH=J.thread;if(late())yield;const M=MODELS.meta('head');if(late())yield;const fx=FX.of(set);if(late())yield;const R=K.rng(41);if(late())yield;const PI=Math.PI;if(late())yield;const TAU=2*PI;if(late())yield;const D2R=PI/180;if(late())yield;
  const arr=n=>MODELS.arr('head',n);if(late())yield;const geo=(n,l)=>MODELS.geo('head',n,l);if(late())yield;const s01=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};if(late())yield;const step=(a,b,x)=>s01((x-a)/(b-a));if(late())yield;
