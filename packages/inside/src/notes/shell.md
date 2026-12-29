@@ -65,6 +65,7 @@ Every opening is a family of closed lines worked out beforehand (`ring`), of whi
 ## Glass
 
 - **Bones are milky glass** (`SETS.shell.milk`; the organs' ribs and spine wear it too): drawn twice, first into the depth alone, then in colour, so that of all bones one behind the other only the foremost skin shows. As outlines every edge of every bone lay over every other: a face of shards.
+- **The skull fits face and brain.** `skeleton` lays it by three things: its upper front teeth 33 mm and its chin 67 mm under the nose's tip, 7 mm outside the brain as it lies in this head (`brain_of`), 4.5 mm under the skin. By the skin alone hers sat 25 mm too high, with the teeth behind the nose. When a head or the brain's seat changes: `shell.py pack`, then `organs_glass.py` (vessels and neck bones hang on `fit.json`, `cranium`).
 - **One leaf in front.** What of the clear skin lies inside the body (an arm's inner side, a fold) keeps the veil and loses the bright rim (`buried()`, `aHid`); the rims of folds before the chest are held back while one goes to an organ there (`uFront`).
 - **Two lists of triangles** (`_clear1`, `_bones1`, and `_far` in `organs_glass.bin`), the coarser for the figure one is not at and for both in the hall. A second list over the same corners costs only its numbers.
 - **Down to where it is sent** (`SETS.shell.foot`): close to an organ the figure fades out some 65 degrees below the eye, over a hand's breadth. Cut off by rows of triangles, nearer, it had a torn edge in the headset.

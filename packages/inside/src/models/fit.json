@@ -108,12 +108,12 @@
   "cranium": {
    "from": [-0.695, 1529.013, 85.758],
    "turn": [
-    [1.017297, -0.078904, 0.148307],
-    [0.086053, 0.990809, -0.019404],
-    [-0.155208, 0.032173, 0.961307]
+    [0.999138, -0.071519, 0.150536],
+    [0.084517, 1.020674, -0.079177],
+    [-0.152438, 0.097139, 0.942775]
    ],
-   "scale": 0.00097449,
-   "to": [-0.01288, 1.58178, 0.01738],
+   "scale": 0.00101868,
+   "to": [-0.01166, 1.56603, 0.01664],
    "about": "q = turn * (p - from) * scale + to takes a place of BodyParts3D's skull (its millimetres turned to x left, y up, z front) into the head of the figure of glass (shell_open.py, skeleton)"
   }
  },
@@ -225,12 +225,12 @@
   "cranium": {
    "from": [-0.695, 1529.013, 85.758],
    "turn": [
-    [0.98434, 0.070702, 0.200276],
-    [-0.050426, 1.013975, -0.09464],
-    [-0.21348, 0.086489, 0.945812]
+    [0.965821, 0.08209, 0.199114],
+    [-0.049477, 1.013246, -0.147002],
+    [-0.209464, 0.13917, 0.952821]
    ],
-   "scale": 0.00103447,
-   "to": [0.01616, 1.71041, 0.05356],
+   "scale": 0.00106551,
+   "to": [0.01586, 1.71676, 0.0507],
    "about": "q = turn * (p - from) * scale + to takes a place of BodyParts3D's skull (its millimetres turned to x left, y up, z front) into the head of the figure of glass (shell_open.py, skeleton)"
   }
  }
