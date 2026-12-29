@@ -765,7 +765,7 @@ const WINGS=(()=>{
  const W=w.W,id=w.name+':'+k;w.hangs=k;while(!LINKS.has(w.name,k)){API.at=id+' programs';yield LOAD_WAIT;}w.hangs='';if(!W.root)GL.world.add(s.group);else if(!W.root.parent)GL.world.add(W.root);yield LOAD_REST;
  s.group.traverse(o=>{if(o.geometry)w.sent.add(o.geometry);});
  const P=spares(s),mine=()=>{for(const g of SEND.q){g.wing=g.wing||w.name;if(!g.called)g.called=(g.bytes?'numbers of ':'a picture of ')+id;}for(const p of SEND.ask)p.wing=p.wing||w.name;};
- API.at=id+' sent';yield*spheres(s.group);yield*spheres(P);sound(s.group,id);yield true;for(const f of[()=>sendLarge(s.group),()=>picsOf(s.group),...s.group.children.map(c=>()=>sendFind(c)),()=>sendFind(s.group),()=>{sendLarge(P);sendFind(P);}]){f();mine();yield true;}
+ API.at=id+' sent';yield*spheres(s.group);yield*spheres(P);sound(s.group,id);yield true;for(const f of[()=>sendLarge(s.group),()=>picsOf(s.group),...s.group.children.map(c=>()=>sendFind(c)),()=>sendFind(s.group),()=>{sendLarge(P);sendFind(P);}]){try{f();}finally{mine();}yield true;}
  if(LINKS.on)for(const p of SEND.ask.filter(p=>p.wing===w.name)){if(LINKS.spare(w.name,p.m)){const i=SEND.ask.indexOf(p);if(i>=0)SEND.ask.splice(i,1);}yield true;}yield*sendAll(id);yield LOAD_REST;
  GL.sets[id]=s;SET_ORDER.push(id);wingLabels(id,s,W.S[k]);w.up[k]=s;w.half.delete(s);w.used=view.now;yield LOAD_REST;w.mb+=weigh(s.group);
  }
