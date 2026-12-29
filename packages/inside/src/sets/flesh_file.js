@@ -42,7 +42,7 @@ FLESH.halve = function* (g, far) {
   const f = new THREE.BufferGeometry(); f.name = g.name; f.userData = { box: g.userData.box, thickMax: g.userData.thickMax, tris: I.length / 3 }; f.boundingBox = g.boundingBox; f.boundingSphere = g.boundingSphere; for (const q of names) f.setAttribute(q, new THREE.BufferAttribute(new at[q].array.constructor(A[q]), at[q].itemSize, at[q].normalized)); f.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); return f;
 };
 // a pattern of ours, worked out by make (a generator that returns it): in the wing's twin, a Worker, where there is one (MODELS.away; src/wings/<name>.mjs, twin), else here, a turn at a time. Returned: ms => the pattern once it is there, or null
-FLESH.beside = (name, make) => { const away = MODELS.away(name, make); let got = null, job = null; return (ms = 1e9) => { const t0 = performance.now(); if (!got) job = job || away(); while (!got && performance.now() - t0 < ms) { const r = job.next(); if (r.done) got = r.value; } return got; }; };
+FLESH.beside = (name, make) => { const away = MODELS.away(name, make); let got = null, job = null; return (ms = 1e9) => { const t0 = performance.now(); if (!got) job = job || away(); while (!got && performance.now() - t0 < ms) { const r = job.next(); if (r.done) got = r.value; if (got && ms < 1e9 && performance.now() - t0 > 1) return null; } return got; }; };   // (what has just been handed over, or made, and took its time: that was this turn's piece, the next takes it up)
 // the fine patterns, one tile 4 um wide that repeats: r the lace of the calcium store, g the folds of a power plant (spaced .08 um), b the threads along a rod, a soft lumps
 FLESH.tile = (() => {
   let tex = null;

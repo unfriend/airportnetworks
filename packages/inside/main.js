@@ -517,7 +517,7 @@ const STALLS=(()=>{
  const API={
  slow:{},all:null,js:0,ms:11.1,late:false,
  did(name,t0){
- const t=performance.now(),d=t-t0;if(t0-since>.4)add('before '+name,t0-since);since=t;if(name!=='the hand'&&!name.startsWith('ways '))note(name);if(d<.05)return;add(name,d);if(API.all)API.all.push([d,name]);
+ const t=performance.now(),d=t-t0;if(t0-since>.4)add('before '+name,t0-since);if(since<Infinity)since=t;if(name!=='the hand'&&!name.startsWith('ways '))note(name);if(d<.05)return;add(name,d);if(API.all)API.all.push([d,name]);
  if(d>=2){const n='inside: '+name;try{performance.measure(n,{start:t0,end:t});}catch(e){return;}marks.push(n);if(marks.length>300)performance.clearMeasures(marks.shift());}
  },
  part(name){const t=performance.now(),d=t-since;since=t;if(d>.05)add(name,d);},
@@ -711,7 +711,7 @@ TAGS.make=function(K,set){
 };
 const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell","br_syn"],"sets":{"br_fold":{"lw":[-0.92,-1.05,-4.05,-4.2]},"br_block":{"lw":[-0.95,-1.08,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]},"br_syn":{"lw":[-6.1,-6.22,-99,-100]},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.35,-6.57,-7.45,-7.6],"net":true}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.85,-6]},"ht_cell":{"lw":[-3.83,-3.95,-6.85,-7.05]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-6.58,-6.6,-99,-100]},"net_small":{"lw":[-5.55,-5.75,-7.45,-7.6],"net":true}},"twin":["ht_wall","ht_cell","ht_rods","ht_motor"]},"liver":{"organ":"liver","place":"","giver":"dive3","files":["places","shaders","cells","cell","around"],"sets":{"lv_cut":{"lw":[-0.98,-1.08,-5.6,-5.75]},"cell":{"lw":[-3.6,-3.8,-6.3,-6.6]},"mol_nuc":{"lw":[-4.2,-4.4,-12,-12]},"mol_fibre":{"lw":[-5.98,-6.06,-12,-12]},"mol_gene":{"lw":[-6.7,-6.95,-12,-12]},"net_cells":{"lw":[-3.1,-3.3,-4.6,-4.8],"net":true},"net_map":{"lw":[-4.1,-4.3,-6.35,-6.55],"net":true,"after":"cell"},"net_small":{"lw":[-6.95,-7.15,-8.05,-8.25],"net":true,"after":"mol_gene"}},"whole":true},"muscle":{"organ":"muscle","place":"","giver":"muscle","files":["head","gap"],"sets":{"mu_cut":{"lw":[-0.86,-1,-3.5,-3.65]},"mu_fibre":{"lw":[-3.2,-3.35,-5.2,-5.35]},"mu_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"mu_rods":{"lw":[-5.3,-5.5,-99,-100]},"mu_motor":{"lw":[-6.58,-6.6,-99,-100]},"mu_gap":{"lw":[-3.3,-3.5,-99,-100],"fork":"nerve"},"net_unit":{"lw":[-1.9,-2,-4.1,-4.25],"net":true},"net_small":{"lw":[-5.65,-5.72,-6.9,-7],"net":true},"net_end":{"lw":[-5.88,-6,-7.45,-7.6],"fork":"nerve","net":true}},"twin":["mu_cut","mu_fibre","mu_cell","mu_rods","mu_motor","mu_gap"]},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-2.62,-2.8]},"ns_cut":{"lw":[-1.5,-1.54,-5.7,-5.8]},"carpet":{"lw":[-3.3,-3.7,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6.3,-6.5],"net":true},"net_small":{"lw":[-6.1,-6.35,-12,-12],"fork":"nucleus","net":true}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,3.1,3]},"region":{"lw":[6,5.95,1.4,1.3]},"city":{"lw":[4.85,4.8,0.5,0.4]},"park":{"lw":[4.85,4.8,0.35,0.3]}},"whole":true}};
 const WINGS=(()=>{
- const on=new Map(),PLACE={},S0={},BIG={page:420,xr:260},list=[];
+ const on=new Map(),PLACE={},S0={},BIG={page:420,xr:260,soft:1.5},list=[];
  for(const n in WING_LIST)if(WING_LIST[n].organ)PLACE[WING_LIST[n].organ]=n;
  const OUT=Object.keys(WING_LIST).filter(n=>WING_LIST[n].place);
  const jobs=new Map();let give=null,rest=0,heard=false,plan=null,stuck=0,stood='',ago=0,lwas=0;
@@ -864,8 +864,10 @@ const WINGS=(()=>{
  if(w.apart)w.apart();w.due=w.gifts=null;jobs.delete(w.name);for(const L of[SEND.q,SEND.ask,SEND.draw])for(let i=L.length-1;i>=0;i--)if(L[i].wing===w.name)quit(L.splice(i,1)[0]);
  w.broke=null;w.soon=false;if(!w.W){w.fail='';return;}
  const keep=new Set(),all=new Set(),eat=(root,into)=>root.traverse(o=>{if(o.geometry)into.add(o.geometry);for(const t of o.userData.pics||[])into.add(t);for(const m of[].concat(o.material||[],o.userData.alt||[])){into.add(m);if(m.map)into.add(m.map);for(const k in m.uniforms||{}){const v=(m.uniforms[k]||0).value;if(v&&v.isTexture)into.add(v);}}}),ids=w.parts.map(k=>w.name+':'+k);
- for(const k of w.parts)if(w.up[k]){eat(w.up[k].group,all);eat(spares(w.up[k]),all);}for(const s of w.half){eat(s.group,all);eat(spares(s),all);if(s.group.parent)s.group.parent.remove(s.group);}w.half.clear();for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root){eat(w.W.root,all);GL.world.remove(w.W.root);}wingLabels(w.name);eat(GL.scene,keep);for(const x of w.sent)all.add(x);w.sent.clear();
- const had=new Set(),stay=new Set();for(const g of keep)if(g.isBufferGeometry)buffersOf(g,stay);for(const x of all)if(!keep.has(x)){if(x.isBufferGeometry)buffersOf(x,had);forget(x);}for(const a of stay)had.delete(a);BIN.push(()=>shed(had));if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();w.W=null;w.up={};w.size=Math.max(w.size||0,w.mb);w.mb=0;w.fail='';jobs.delete(w.name);if(!soft)empty();
+ for(const k of w.parts)if(w.up[k]){eat(w.up[k].group,all);eat(spares(w.up[k]),all);}for(const s of w.half){eat(s.group,all);eat(spares(s),all);if(s.group.parent)s.group.parent.remove(s.group);}w.half.clear();for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root){eat(w.W.root,all);GL.world.remove(w.W.root);}wingLabels(w.name);for(const x of w.sent)all.add(x);w.sent.clear();
+ const o=w.W;for(const c of[...GL.scene.children,...GL.world.children])if(c!==GL.world)BIN.push(()=>eat(c,keep));
+ BIN.push(()=>{const had=new Set(),stay=new Set();for(const g of keep)if(g.isBufferGeometry)buffersOf(g,stay);for(const x of all)if(!keep.has(x)){if(x.isBufferGeometry)buffersOf(x,had);forget(x);}for(const a of stay)had.delete(a);BIN.push(()=>shed(had),()=>{if(o.models)o.models.dispose();},()=>{if(o.dispose)o.dispose();});});
+ w.W=null;w.up={};w.size=Math.max(w.size||0,w.mb);w.mb=0;w.fail='';jobs.delete(w.name);if(!soft)empty();
  }
  async function anew(){
  for(const w of list)if(w.W)drop(w);looked=0;BODY.unmet=true;for(const id in GL.sets)if(GL.sets[id].again)GL.sets[id].again();const all=new Set(),pic=t=>{if(t&&t.isTexture&&t.image&&t.image.sent)all.add(t);};
@@ -882,7 +884,8 @@ const WINGS=(()=>{
  anew,on,PLACE,OUT,view,BIG,get plan(){return plan;},get work(){return!!plan&&plan.rank<10;},
  fore(organ){if(PLACE[organ])view.hint=organ;},
  step(dt,xr,waits,dark){
- const t0=performance.now(),V=view,ms=turn(xr,waits,dark),fast=Math.abs(V.lw-lwas)>.05*dt;lwas=V.lw;for(const n in WING_LIST)wing(n);for(const w of list)if(w.W){w.t+=dt;if(w.broke)lose(w,w.broke);}
+ let ms=turn(xr,waits,dark);
+ const t0=performance.now(),V=view,fast=Math.abs(V.lw-lwas)>.05*dt;lwas=V.lw;for(const n in WING_LIST)wing(n);for(const w of list)if(w.W){w.t+=dt;if(w.broke)lose(w,w.broke);}
  rest=Math.abs(V.goal-V.lw)<1e-3&&!V.skip?rest+dt:0;V.now+=Math.min(dt,.1)*1000;V.big=BIG[xr?'xr':'page'];V.still=rest>1.2&&!BODY.test&&!(navigator.connection&&navigator.connection.saveData);if(V.organ)V.hint='';if(V.lw>-.6)for(const o of OUT)for(const k of wing(o).parts)if(ORDER.rank(wing(o),k,V)<1.5){wing(o).used=V.now;break;}
  plan=ORDER.next(list,V);PORTER.pace(!xr||waits||dark?0:plan&&plan.rank<10?2:1);
  LINKS.on=xr&&(!BODY.test||LINKS.force);if(LINKS.on){
@@ -892,7 +895,7 @@ const WINGS=(()=>{
  }
  shutSent(false,xr&&!dark);empty(xr&&!dark);const w=plan&&plan.w,old=ORDER.drop(list,V,w);if(old){const t1=performance.now();drop(old,xr);STALLS.did(old.name+' put away',t1);}if(!w){stuck=0;return;}
  if(xr&&fast&&!waits&&!dark&&plan.rank>3)return;
- const soft=xr&&!waits&&!dark&&plan.rank>=25;if(soft&&(idle=!idle))return;
+ const soft=xr&&!waits&&!dark&&plan.rank>=25;if(soft&&(idle=!idle))return;if(soft)ms=Math.min(ms,BIG.soft);
  let job=jobs.get(w.name),r=null;if(!job)jobs.set(w.name,job=bring(w));
  let whose=null;const was=PACE.ms;PACE.ms=ms;TURN.end=t0+ms;try{
  if(SEND.q.length){whose=on.get(SEND.q[0].wing);const n0=SEND.q[0].called||(SEND.q[0].bytes?'numbers':'a picture');sendTurn(soft?1:xr&&!dark?5e5:waits?2e6:1e6);whose=null;STALLS.did(w.name+' to the card: '+n0,t0);if(soft){TURN.end=0;if(SEND.q.length){own=performance.now()-t0;return;}}}do{const t1=performance.now();API.it='';r=job.next();for(const g of SEND.q)if(!g.wing)g.wing=w.name;STALLS.did(API.it?API.at+': '+API.it:API.at,t1);}while(!r.done&&r.value===true&&performance.now()<TURN.end);if(r.done)jobs.delete(w.name);
@@ -927,7 +930,7 @@ const WINGS=(()=>{
  dispose(){LINKS.dispose();PORTER.end();makes.clear();ownJob=null;
  const room=new Set(),give=a=>{const b=a&&a.buffer;if(b instanceof ArrayBuffer&&b.byteLength>65536&&b.transfer)room.add(b);},shape=g=>{for(const k in g.attributes)give((g.attributes[k].data||g.attributes[k]).array);if(g.index)give(g.index.array);},pic=t=>{if(t&&t.isTexture&&t.image)give(t.image.data);};
  for(const id in GL.sets){const s=GL.sets[id];for(const g of s.prime||[])shape(g);s.group.traverse(o=>{if(o.geometry)shape(o.geometry);for(const m of[].concat(o.material||[],o.userData.alt||[])){pic(m.map);for(const k in m.uniforms||{})pic((m.uniforms[k]||0).value);}for(const t of o.userData.pics||[])pic(t);});}
- for(const w of on.values()){clearTimeout(w.later);clearTimeout(w.watch);try{drop(w);}catch(e){console.warn(e);}}
+ for(const w of on.values()){clearTimeout(w.later);clearTimeout(w.watch);try{drop(w);}catch(e){console.warn(e);}}empty();
  const own=new Set(),rest=new Set();for(const x of SEND.seen)if(x&&(x.isBufferAttribute||x.isInterleavedBuffer))own.add(x);else if(x&&x.isTexture)rest.add(x);for(const id in GL.sets)for(const g of GL.sets[id].prime||[]){rest.add(g);buffersOf(g,own);}GL.scene.traverse(o=>{if(o.isInstancedMesh||o.isBatchedMesh)rest.add(o);});SEND.q.splice(0).forEach(quit);shutSent(true);for(const x of rest)x.dispose();try{shed(own);}catch(e){console.warn(e);}for(const h of[SEND.put,SEND.put2])if(h)h.geometry.dispose();Promise.resolve().then(()=>{for(const b of room)try{if(!b.detached)b.transfer(0);}catch(e){}});on.clear();list.length=0;jobs.clear();},
  },_d=[0,0,0];
  function outdoors(w,S,V,dt){

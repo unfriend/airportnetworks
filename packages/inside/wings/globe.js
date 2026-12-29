@@ -303,9 +303,9 @@ yield;const LG=(()=>{
  vol.G=NP.map(p=>{const g=new Float32Array(p*p*p*3);for(let i=0;i<p*p*p;i++){const z=2*r()-1,a=6.2831853*r(),q=Math.sqrt(1-z*z);g[3*i]=q*Math.cos(a);g[3*i+1]=q*Math.sin(a);g[3*i+2]=z;}return g;});
  }
  const{h,data,G}=vol,f=t=>t*t*t*(t*(t*6-15)+10);
- while(vol.k<2*N&&performance.now()-t0<ms){
- const z=vol.k%N,first=vol.k<N;vol.k++;
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+ while(vol.k<2*N*N&&performance.now()-t0<.8*ms){
+ const row=vol.k++,y=row%N,z=Math.floor(row/N)%N,first=row<N*N;
+ for(let x=0;x<N;x++){
  const i=x+N*(y+N*z);
  if(first){
  let v=0;
@@ -327,7 +327,7 @@ yield;const LG=(()=>{
  }
  }
  }
- if(vol.k<2*N)return false;
+ if(vol.k<2*N*N)return false;
  const t=L.vol=new(THREE.Data3DTexture||THREE.DataTexture3D)(vol.data,N,N,N);
  t.format=THREE.RGBAFormat;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
  vol.h=vol.G=null;return true;
@@ -362,10 +362,10 @@ yield;const LG=(()=>{
  ()=>{cube('col',F,true);cube('dat',F,true);cube('sky',F);cube('flow',256);cube('comm',256);ground();return true;},
  volStep,
  here,
- ()=>{
+ inPieces(function*(){
  if(!L.ground)return true;
  const h=new Uint32Array(L.ground,0,2),n=h[0],m=h[1],a=new Int16Array(L.ground,8,n*3),u=new Uint16Array(L.ground,8,n*3),P=new Float32Array(n*3),H=new Float32Array(n);
- for(let i=0;i<n;i++){
+ for(let i=0;i<n;i++){if(!(i&4095))yield;
  let x=a[3*i]/32767,z=a[3*i+1]/32767;const y=1-Math.abs(x)-Math.abs(z);
  if(y<0){const q=(1-Math.abs(z))*(x<0?-1:1);z=(1-Math.abs(x))*(z<0?-1:1);x=q;}
  const l=1/Math.hypot(x,y,z);H[i]=u[3*i+2]/65535*0.06;P[3*i]=x*l;P[3*i+1]=y*l;P[3*i+2]=z*l;
@@ -374,7 +374,7 @@ yield;const LG=(()=>{
  g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aH',new THREE.BufferAttribute(H,1));
  g.setIndex(new THREE.BufferAttribute(n>65535?new Uint32Array(L.ground,off,m*3):new Uint16Array(L.ground,off,m*3),1));
  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1.06);L.ground=null;return true;
- },
+ }),
  ];
  function prep(ms){
  if(L.job>=JOBS.length)return true;
@@ -499,7 +499,7 @@ return (w1 * A + w2 * B) * (1.0 + mix(g.x, g.y, s) + (arcCruise(g.z) + g.w - k) 
  const g=LG.L.mesh,p=g.getAttribute('position').array,h=g.getAttribute('aH').array,x=g.index.array,m=x.length/3,e=0.002;
  const det=(q,a,b)=>q[0]*(p[a+1]*p[b+2]-p[a+2]*p[b+1])+q[1]*(p[a+2]*p[b]-p[a]*p[b+2])+q[2]*(p[a]*p[b+1]-p[a+1]*p[b]),f=v=>(v+1)/2*G|0;
  for(;D.tri<m;D.tri++){
- if(!(D.tri&511)&&performance.now()-t0>ms)return false;
+ if(!(D.tri&63)&&performance.now()-t0>ms)return false;
  const i=x[3*D.tri],j=x[3*D.tri+1],k=x[3*D.tri+2],a=3*i,b=3*j,c=3*k;
  const lo=o=>f(Math.min(p[a+o],p[b+o],p[c+o])-e),hi=o=>f(Math.max(p[a+o],p[b+o],p[c+o])+e),x1=hi(0),y0=lo(1),y1=hi(1),z0=lo(2),z1=hi(2);
  for(let X=lo(0);X<=x1;X++)for(let Y=y0;Y<=y1;Y++)for(let Z=z0;Z<=z1;Z++){
@@ -525,7 +525,7 @@ return (w1 * A + w2 * B) * (1.0 + mix(g.x, g.y, s) + (arcCruise(g.z) + g.w - k) 
  D.relief=LG.L.relief;D.route={th:new Float32Array(NET.E),lift:new Float32Array(NET.E)};D.near=[];D.at=new Map();
  }
  const t0=performance.now(),{eu,ev,E}=NET;
- while(D.k<E){const e=D.k++;D.route.lift[e]=lift(eu[e],ev[e]);D.route.th[e]=_q.th;if(D.relief)hills(e);if(!(D.k&63)&&performance.now()-t0>ms)return false;}
+ while(D.k<E){const e=D.k++;D.route.lift[e]=lift(eu[e],ev[e]);D.route.th[e]=_q.th;if(D.relief)hills(e);if(!(D.k&15)&&performance.now()-t0>ms)return false;}
  return!D.near||!LG.L.mesh||(measure(t0,ms)&&steep());
  }
  const lifted=(u,v)=>{const k=D.steep.get(u*NET.N+v),r=D.steep.get(v*NET.N+u);return lift(u,v)+(k!==undefined?k:r!==undefined?16*(r&15)+(r>>4):0);};
@@ -1643,7 +1643,7 @@ gl_FragColor = vec4(uCol * a * 0.34 * (1.0 - vX.w), a * mix(0.0, 0.85, vX.w));
 };
 ROUTES.D={b:null};
 ROUTES.prep=(()=>{
- const{NET}=AIRNET,G=64,D=ROUTES.D;let e=0,step=0,den=null,soft=null,w=null,of=null,trunk=null;
+ const{NET}=AIRNET,G=64,D=ROUTES.D;let row=0,one=0,sums=null,m=null,e=0,step=0,den=null,soft=null,w=null,of=null,trunk=null;
  const NS=LG.PAGE?[4,6]:[2,3],OFF=LG.PAGE?[800,180,0.12,0]:[98,29,0.3,2],many=(n,k)=>NS[k]*Math.ceil(n/NS[k]);
  const cell=(x,y,z)=>{
  const a=Math.abs(x),b=Math.abs(y),c=Math.abs(z),m=Math.max(a,b,c);let f,u,v;
@@ -1657,23 +1657,24 @@ ROUTES.prep=(()=>{
  if(step===0){
  if(!den)den=new Float32Array(6*G*G);
  while(e<E){const n=Math.ceil(th[e]/0.012);for(let k=0;k<n;k++)den[at(e,(k+0.5)/n)]+=th[e]/n;e++;if(!(e&31)&&late())return false;}if(e===E){e++;return false;}
- soft=new Float32Array(den.length);const area=4*Math.PI/den.length;
- for(let f=0;f<6;f++)for(let j=0;j<G;j++)for(let i=0;i<G;i++){
+ soft=soft||new Float32Array(den.length);const area=4*Math.PI/den.length;
+ for(;row<6*G;row++){if(!(row&15)&&late())return false;const f=Math.floor(row/G),j=row%G;for(let i=0;i<G;i++){
  let s=0,c=0;for(let y=Math.max(0,j-1);y<=Math.min(G-1,j+1);y++)for(let x=Math.max(0,i-1);x<=Math.min(G-1,i+1);x++){s+=den[G*(G*f+y)+x];c++;}
  soft[G*(G*f+j)+i]=s/c/area;
- }
+ }}
  den=null;e=0;step=1;return false;
  }
  if(step===1){
- const of_=e=>Math.sqrt(deg[eu[e]]*deg[ev[e]])*(0.30+0.70*Math.min(1,th[e]/0.8)),v=new Float32Array(E);for(let i=0;i<E;i++)v[i]=of_(i);const cut=v.slice().sort()[Math.max(0,E-700)],ord=[];for(let i=0;i<E;i++)if(v[i]>=cut)ord.push(i);
+ const of_=e=>Math.sqrt(deg[eu[e]]*deg[ev[e]])*(0.30+0.70*Math.min(1,th[e]/0.8)),v=sums||new Float32Array(E);if(!sums){for(let i=0;i<E;i++)v[i]=of_(i);sums=v;return false;}const cut=v.slice().sort()[Math.max(0,E-700)],ord=[];for(let i=0;i<E;i++)if(v[i]>=cut)ord.push(i);
  ord.sort((a,b)=>v[b]-v[a]);trunk=new Float32Array(E);ord.forEach((i,k)=>{const x=Math.min(1,Math.max(0,(700-k)/500));trunk[i]=x*x*(3-2*x);});step=1.5;return false;
  }
  if(step===1.5){
- w=new Uint8Array(E);of=new Uint32Array(E);const m=NS.map(()=>0);
- for(let i=0;i<E;i++){
+ if(!m){w=new Uint8Array(E);of=new Uint32Array(E);m=NS.map(()=>0);}
+ for(;one<E;one++){if(!(one&255)&&late())return false;const i=one;
  const l=Math.floor(lift[i]),up=Math.max(l>>4,l&15),n=Math.min(60,Math.ceil(Math.sqrt(OFF[0]*(ARCS.cruise(th[i])+lift[i]-l)*(1+OFF[2]*up)+OFF[1]*th[i]*th[i]))+(up?OFF[3]:0)),k=many(n,1)<many(n,0)?1:0;
  w[i]=many(n,k)/NS[k];of[i]=m[k]<<1|k;m[k]+=w[i];
  }
+ if(one===E){one++;return false;}
  D.b=NS.map((n,k)=>({n,m:m[k],A:new Float32Array(3*m[k]),B:new Float32Array(3*m[k]),G:new Float32Array(4*m[k]),R:new Float32Array(4*m[k]),N:new Uint8Array(4*m[k]),I:new Float32Array(3*m[k])}));
  D.rng=AIRNET.mulberry(3);step=2;return false;
  }
@@ -1688,7 +1689,7 @@ ROUTES.prep=(()=>{
  for(let c=0;c<4;c++){const s=Math.min(0.97,Math.max(0.03,c/3));b.N[q+c]=Math.round(Math.log2(1+soft[at(e,flip?1-s:s)])/16*255);}
  b.I[3*k]=u+0.96*deg[u]/maxDeg;b.I[3*k+1]=v+0.96*deg[v]/maxDeg;b.I[3*k+2]=trunk[e];
  }
- e++;if(!(e&63)&&late())return false;
+ e++;if(!(e&15)&&late())return false;
  }
  soft=w=of=trunk=null;step=3;
  }
@@ -2042,6 +2043,9 @@ PORTS.prep=(()=>{
  if(step===0){
  const w=i=>Math.max(deg[i]/maxDeg,btw[i]/maxBtw);D.ord=Array.from({length:N},(_,i)=>i).sort((a,b)=>w(b)-w(a)||a-b);D.rank=new Int32Array(N);D.ord.forEach((i,k)=>{D.rank[i]=k;});
  D.h=new Float32Array(N);for(let i=0;i<N;i++)D.h[i]=NETGL.h1(i);
+ step=.5;return false;
+ }
+ if(step===.5){
  nrm=Float32Array.from(P);cells=new Map();for(let i=0;i<N;i++){const k=key(P[3*i],P[3*i+1],P[3*i+2]);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(i);}
  step=1;return false;
  }
@@ -2050,7 +2054,7 @@ PORTS.prep=(()=>{
  const p=g.getAttribute('position').array,h=g.getAttribute('aH').array,x=g.index.array,m=x.length/3,e=0.003;
  const det=(px,py,pz,a,b)=>px*(p[a+1]*p[b+2]-p[a+2]*p[b+1])+py*(p[a+2]*p[b]-p[a]*p[b+2])+pz*(p[a]*p[b+1]-p[a+1]*p[b]);
  for(;tri<m;tri++){
- if(!(tri&511)&&late())return false;
+ if(!(tri&63)&&late())return false;
  const a=3*x[3*tri],b=3*x[3*tri+1],c=3*x[3*tri+2],f=(k,q)=>((q+1)*G|0);
  const x0=f(0,Math.min(p[a],p[b],p[c])-e),x1=f(0,Math.max(p[a],p[b],p[c])+e),y0=f(0,Math.min(p[a+1],p[b+1],p[c+1])-e),y1=f(0,Math.max(p[a+1],p[b+1],p[c+1])+e),z0=f(0,Math.min(p[a+2],p[b+2],p[c+2])-e),z1=f(0,Math.max(p[a+2],p[b+2],p[c+2])+e);
  for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++)for(let k=z0;k<=z1;k++){
@@ -2068,11 +2072,12 @@ PORTS.prep=(()=>{
  }
  if(step===2){
  for(;i0<N;i0++){
- if(!(i0&31)&&late())return false;
+ if(!(i0&7)&&late())return false;
  const i=D.ord[i0],x=P[3*i],y=P[3*i+1],z=P[3*i+2];let f=0.0017+0.0017*Math.sqrt(deg[i]/maxDeg);
  for(let k=0;k<i0;k++){const j=D.ord[k],c=x*P[3*j]+y*P[3*j+1]+z*P[3*j+2];if(c<0.9999)continue;const d=Math.sqrt(2-2*c);if(d<1.25*size[j]){f=0;break;}f=Math.min(f,Math.max(0.42*d,0.95*d-size[j]));}
  size[i]=f;
  }
+ if(i0===N){i0++;return false;}
  const lmax=Math.log1p(maxDeg),rng=AIRNET.mulberry(11),gh=ARCS.make({}).gh,standing=r=>Math.max(0,Math.min(1,1-Math.log(r/10)/Math.log(50)));
  D.P=new Float32Array(4*N);D.N=new Float32Array(3*N);D.V=new Float32Array(4*N);D.S=new Float32Array(4*N);D.C=new Float32Array(4*N);D.F=new Float32Array(N);
  D.ord.forEach((i,k)=>{
@@ -2175,10 +2180,10 @@ yield;const JETS=(()=>{
  T.push(a,b,c,c,b,d);
  return{V,T};
  }
- function make(page){
+ function*make(page){
  const foil=page?[[1,1],[0.55,1],[0.18,1],[0,0],[0.18,-1],[0.55,-1],[1,-1]]:[[1,1],[0.28,1],[0,0],[0.35,-1],[1,-1]];
  const q=page?{body:14,foil,eng:10,cone:true,pylon:true,skip:[]}:{body:14,foil,eng:10,cone:false,pylon:false,skip:[2]};
- const N=KINDS.map(k=>mesh(k,q)),F=KINDS.map(k=>farMesh(k,!page)),n=N[0].V.length/8,f=F[0].V.length/8,w=n+8+f,h=2*KINDS.length,data=new Float32Array(w*h*4);
+ const N=[],F=[];for(const k of KINDS){yield;N.push(mesh(k,q));yield;F.push(farMesh(k,!page));}yield;const n=N[0].V.length/8,f=F[0].V.length/8,w=n+8+f,h=2*KINDS.length,data=new Float32Array(w*h*4);
  KINDS.forEach((k,i)=>{
  const put=(V,at)=>{for(let j=0;j<V.length/8;j++){const a=4*(w*2*i+at+j),b=a+4*w;for(let c=0;c<4;c++){data[a+c]=V[8*j+c];data[b+c]=V[8*j+4+c];}}};
  put(N[i].V,0);put(F[i].V,n+8);
@@ -2280,7 +2285,7 @@ yield;const PLANES=(()=>{
  return true;
  }
  const STEPS=[
- ms=>{D.jets=JETS.make(PAGE);return true;},ms=>{D.hero=JETS.hero(PAGE);D.air=ARCS.make({});return true;},
+ inPieces(function*(){D.jets=yield*JETS.make(PAGE);}),ms=>{D.hero=JETS.hero(PAGE);D.air=ARCS.make({});return true;},
  ms=>{
  const fan=FANS.reduce((n,[c])=>n+NET.deg[NET.index.get(c)],0);D.rows=COUNT+fan+3;
  D.data=new Float32Array(D.rows*COLS*4);D.calc=new Float32Array(D.rows*6);D.cell=new Float32Array(6*G*G);D.took=new Uint8Array(NET.E);D.got=[0,0,0];return true;
@@ -2288,7 +2293,7 @@ yield;const PLANES=(()=>{
  ms=>{
  const t0=performance.now(),{E,eu,ev,deg}=NET,{th:TH,lift:LI}=D.air.route,hits=D.hits||(D.hits=new Int32Array(200));
  while(D.n<COUNT&&D.tries<14*E){
- if(!(D.tries&31)&&performance.now()-t0>ms)return false;
+ if(!(D.tries&3)&&performance.now()-t0>ms)return false;
  D.tries++;
  const e=(D.tries*7919+13)%E,round=Math.floor(D.tries/E),th=TH[e];if(D.took[e]||th<0.072)continue;
  const c=th<0.2?0:th<0.6?1:2;if(D.got[c]>=SHARE[c]*COUNT*(1+0.5*(round>8)))continue;
@@ -3152,7 +3157,7 @@ yield;const LIFE=(()=>{
  const D={step:0};
  const JOBS=[
  ms=>SKY.prep(ms),
- ()=>{D.lanes=lanes(D.lanes,4);return D.lanes.len.length===D.lanes.N;},
+ ()=>{D.lanes=lanes(D.lanes,2);return D.lanes.len.length===D.lanes.N;},
  ()=>{D.fleet=fleet(D.lanes,PAGE?560:60,PAGE?107:8);return true;},
  ()=>{
  const all=D.all=D.all||[];D.at=D.at||{};D.n=D.n||{};let c=D.c||0;
@@ -3565,7 +3570,7 @@ SETS.world=function*(K){
  controls:[],
  });
 };
-SETS.world.prep=(()=>{let cut=null;const L=[LG,ARCS,PORTS,ROUTES,PLANES,LIFE,{prep:()=>(cut=cut||NETGL.shuts()).next().done}];return ms=>{const t=performance.now(),e=.4*Math.min(ms||10,12);do if(L.length&&L[0].prep(Math.min(ms||10,12)))L.shift();while(L.length&&L[0]!==LG&&performance.now()-t<e);return!L.length;};})();
+SETS.world.prep=(()=>{let cut=null;const L=[LG,ARCS,PORTS,ROUTES,PLANES,LIFE,{prep:()=>(cut=cut||NETGL.shuts()).next().done}];return ms=>{const t=performance.now(),e=.4*Math.min(ms||10,12);do if(L.length&&L[0].prep(Math.max(1,Math.min(ms||10,12)-performance.now()+t)))L.shift();while(L.length&&L[0]!==LG&&performance.now()-t<e);return!L.length;};})();
 function globeShows(p,c,r){
  r=r||1;
  const dx=p[0]-c.x,dy=p[1]-c.y,dz=p[2]-c.z,d=Math.hypot(dx,dy,dz);
