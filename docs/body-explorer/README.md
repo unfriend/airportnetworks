@@ -38,10 +38,14 @@ judged it since.
    (`--hs q3x`), and never cancel its own automatic jobs.
 3. **Take the over-full places down** to 250,000 triangles an eye: the hall from above at 1.1 (328,000; the figures under the roof are still drawn: hiding
    them there is the quick win), the brain at -3.2 (284,000), Vienna at 1.6 (256,000).
-4. **Finish the nose's way in**, then **the figures' clothes** (next section).
+4. **Finish the nose's way in**, then **the figures' clothes** (next section). *Under way since 29 December, with the heart, the fibres and the brain, each on a branch of its own
+   (`inside-nose`, `inside-heart`, `inside-fibres`, `inside-brain`, `inside-shell`); the patches below are then history.*
 5. **The one late program**: the brain's `br_syn` makes one while the view moves at -.98 (`test-links.mjs --to w.brain`), though its list says it is complete
    (`programs.mjs --check --only brain`). Cause not found.
 6. The rest of `notes/open.md`, a fresh critic after that, and only then the sharp final pictures, which were never made.
+7. **For the shell, on the owner's word** (no shell file is changed on this branch): a story or a bench script that calls a bare `addEventListener(...)` on the page is recorded with no
+   target, and leaving the story then throws in `HOST.teardown` (`tools/shell/index/14-starting-and-swapping-stories.js`, `t.removeEventListener`) and leaves `HOST.busy` on for good: no story
+   opens after it until the page is loaded again. Our own picture script did it until 3ee795add. Always write `window.addEventListener`; the lasting cure is one guard in the shell.
 
 ## The two unfinished pieces
 
