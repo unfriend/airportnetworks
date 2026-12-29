@@ -1717,7 +1717,7 @@ SETS.core.world={unit:1e-6,at:TRIP.at(1.3e-6,-17e-6,-4e-6),lw:[-5.4,-5.6,-12,-12
 SETS.net_map=inSlices(function*(K){return netMapSet(K,SETS.net_map.with());});
 SETS.net_map.bits=function*(K){return yield*netMapSet.bits(K,SETS.net_map.with());};
 SETS.net_map.with=()=>({TRIP,cell:'airway',world:SETS.net_map.world,fill:{at:[.6,-13,0],grow:.058},
- way:[[-4,-12.6,-.5],[-3.2,-9,-.5],[-1.8,-5.8,-.5],[.6,-4.2,-.5],[3.2,-5,-.5],[4.2,-8,-.5],[4.1,-11.2,-.5],[2.7,-14.6,-1.5],[.5,-17.4,-1.5]]});
+ way:[[-4.3,-14.2,-.5],[-3.9,-11.3,-.5],[-2.5,-9,-.5],[.2,-8,-.5],[2.8,-8.6,-.5],[4.2,-10.6,-.5],[4.1,-13,-.5],[2.6,-15,-1.5],[.3,-16.8,-1.5]]});
 SETS.net_map.world={unit:1e-6,at:WORLD.SITE,lw:[-4.3,-4.55,-6.0,-6.25]};
 SETS.net_map.prep=ms=>NETPROT.load(ms);
 SETS.net_small=inSlices(function*(K){return netSmallSet(K,SETS.net_small.with());});
