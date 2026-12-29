@@ -39,11 +39,17 @@ const NOSECUT = { FILE: PLATES.file('ns_cut', "the nose's cut"), OURS: 0, FAR: {
 // worked out at the corners alone. Three nets: all of it far off (every second cell, one broad blade), two blades a cell in the first row, and from close to five fine ones on the first rows of cells.
 //   BEAT   that story's table (its own set writes it here);  make(set, L, F, give, flat)   in pieces: { meshes, update(unit), GROWN }
 const NOSELAWN = {
-  BEAT: { value: null },
+  BEAT: { value: null }, CELLS: { value: null },   // (CELLS: its picture of the cells, which are full of slime and how far each place is from a border)
   SWELL: `vec2 swell(highp vec2 p) {
 float a = 0.55 * sin(p.x * 0.0231 + 1.7 * sin(p.y * 0.0173) + 0.6) + 0.35 * sin(p.y * 0.031 + 1.3 * sin(p.x * 0.0137 + 2.0)) + 0.14 * sin(p.x * 0.083 + p.y * 0.057);
 float g = 0.5 + 0.5 * sin(p.x * 0.019 - uT * 0.31 + 1.4 * sin(p.y * 0.023 + uT * 0.12));
 return vec2(uT * 1.15 + dot(p, vec2(0.0370, 0.0165)) + 0.42 * a, mix(0.66, 1.0, g)); }
+`,
+  // (close to, that story's hairs and ours in the cut rest each in a bend of the same table: a wave of it runs over the cells, the tip curls over, no two alike. r: its foot; s: how far up; own, tone: its own numbers)
+  POSE: `float tall(float own, float tone) { return 0.84 + 0.25 * fract(own * 7.31 + tone * 3.7); }
+vec3 posed(highp vec2 r, float s, float own, float tone) {
+highp float w = 0.165 + 0.105 * sin(r.x * 0.58 + 1.4 * sin(r.y * 0.61 + 0.5) + 0.35) + 0.050 * sin(r.x * 1.9 - r.y * 1.3 + 2.0) + 0.045 * (own - 0.5) + 0.030 * (tone - 0.5);
+vec3 b = textureLod(uBeatT, vec2(w, (max(s, 0.0) * 16.0 + 0.5) / 17.0), 0.0).xyz; float c = s * s * s, k = fract(own * 5.77 + 0.3); b.x = b.x * mix(0.80, 1.0, own) * smoothstep(-0.05, 0.40, s) + c * (0.20 * (k - 0.30)); b.z += -0.05 * s + 0.10 * c * (fract(own * 3.31) - 0.6); b.y -= 0.05 * c * k; return b; }
 `,
   LEVEL: 'uniform highp vec2 uFlat; float level(highp float y) { return y > 0.0 ? mix(y, y * uFlat.y / (uFlat.y + y), uFlat.x) : y; }\n',   // (the fold's upper side rises behind our place: as one comes down to the lawn that hill sinks, or it hid the passage)
   VERT: `
@@ -110,7 +116,8 @@ vec4 done(vec3 c, vec3 V, float d, float thick) { float x = max(d - uHaze.w, 0.0
 uniform highp vec4 uAt, uUp; uniform highp vec3 uHi; uniform float uBowl; varying highp vec2 vUv, vUp; varying highp vec3 vV; varying float vIn;
 FX_HEAD
 void main() {
-highp vec3 T = vec3(uAt.x + (position.x - 0.5) * uAt.z, uAt.y + (0.5 - position.y) * uAt.z, uHi.x + uHi.y * position.z); { highp vec2 q = (T.xy - vec2(1.3, -17.0)) / vec2(3.15, 4.14); vIn = 1.04 - length(q); T.z -= uBowl * 8.0 * sqrt(clamp((vIn - 0.10) * 4.0, 0.0, 1.0)); } vUv = position.xy; vUp = vec2((T.x - uUp.x) / uUp.z + 0.5, 0.5 - (T.y - uUp.y) / uUp.z);
+highp vec3 T = vec3(uAt.x + (position.x - 0.5) * uAt.z, uAt.y + (0.5 - position.y) * uAt.z, uHi.x + uHi.y * position.z); { highp vec2 q = (T.xy - vec2(1.3, -17.0)) / vec2(3.15, 4.14); float k = length(q), s = clamp(uBowl * 2.0 - 1.0, 0.0, 1.0); vIn = 1.04 - k; if (k < 1.0 && s > 0.0) { T.xy = mix(T.xy, vec2(1.3, -17.0) + q / max(k, 0.05) * vec2(3.15, 4.14), s); T.z -= 14.0 * s * smoothstep(1.0, 0.80, k); } }   // (its corners inside the ball go to the outline and straight back from there, behind the ball's own wall)
+ vUv = position.xy; vUp = vec2((T.x - uUp.x) / uUp.z + 0.5, 0.5 - (T.y - uUp.y) / uUp.z);
 mat4 W = uSI * modelMatrix; highp vec3 P = (W * vec4(T, 1.0)).xyz; vV = fxEye() - P; gl_Position = fxClip(P); gl_Position.z += uHi.z * gl_Position.w;
 }
 `,
@@ -124,8 +131,9 @@ vec2 at = vUv; float grit = 0.0; if (uGrit.x > 0.01) { vec2 q = vUv * uGrit.y; q
 if (w > 0.002) { c = texture2D(uCk, at).rgb * w; t = texture2D(uNk, at).rgb * w; }
 if (w < 0.998) { c += texture2D(uCp, vUp).rgb * (1.0 - w); t += texture2D(uNp, vUp).rgb * (1.0 - w); }
 c *= 1.0 + uGrit.x * 1.9 * grit * (0.35 + 0.65 * smoothstep(0.22, 0.36, c.r - c.b)); highp float d = length(vV); vec3 V = vV / d; vec2 n = t.xy * 2.0 - 1.0; vec3 N = normalize(uTurn * vec3(n, sqrt(max(1.0 - dot(n, n), 0.03))));
-if (uBowl > 0.0) c = mix(c, mix(vec3(0.62, 0.35, 0.30), vec3(0.19, 0.075, 0.070), smoothstep(0.03, 0.26, vIn)), min(uBowl * 6.0, 1.0) * smoothstep(-0.014, 0.012, vIn));   // (on the way into the nucleus the cut draws back from it, and the whole one comes out: sets/core.js)
-gl_FragColor = done(wetted(c * c * 1.55, N, V, t.b, uMix.y), V, d, 0.02);
+if (uBowl > 0.0) c *= mix(1.0, 0.46, min(uBowl * 2.0, 1.0) * exp(-max(-vIn, 0.0) * 9.0)); float hole = uBowl > 0.5 ? smoothstep(0.02, 0.05, vIn) * min(uBowl * 2.0 - 1.0, 1.0) : 0.0; c = mix(c, vec3(0.24, 0.13, 0.155), hole);   // (on the way into the nucleus the whole one comes out of the cut, half a ball, the drawn oval its outline (sets/core.js): the cut lies in its shade there, and sinks away behind it)
+gl_FragColor = done(wetted(c * c * 1.55, N, V, t.b * (1.0 - hole), uMix.y), V, d, 0.02);
+if (uBowl > 1.0) { highp float x = max(d - uHaze.w, 0.0); vec3 b = mix(vec3(0.215, 0.076, 0.062), vec3(0.070, 0.022, 0.021), smoothstep(-0.15, 0.75, -V.y)); gl_FragColor = vec4(mix(gl_FragColor.rgb, fxFin(mix(b, vec3(0.105, 0.036, 0.040), hole) * uGain.w) * uA, (uBowl - 1.0) * max(1.0 - exp2(-x * x * 0.16), hole)), gl_FragColor.a); }   // (nearer still the cell round it is far behind, out of focus)
 }
 `,
   LV: `
@@ -198,7 +206,7 @@ SETS.ns_cut.bits = function* (K) {
   return Object.assign(set, { all: Q.all, anchors: { origin: [0, 0, 0] }, labels: [], params: { trip_at: 0 }, mood: NOSECUT.MOOD, U: Q.U, place: (x, y, z, v) => v.set(x, y, z).applyMatrix4(L.g.matrixWorld),   // (a place of the cut in the world: for its names)
     update(S) {
       if (!L.put(S)) return; const unit = L.w * 1e6, D = Q.own.uMuch.value; if (L.lw > -1.5) { for (const e of every) e.visible = false; NOSESHORE.ON.value = 0; return; }   // (before the folds' ends go, all of it is hidden behind them)
-      const inward = S.ns_inward > 0; if (inward && L.lw < -5.72) { for (const e of every) e.visible = false; return; } Q.bowl.value = inward ? sm(4.66, 5.12, -L.lw) : 0; Q.sink = inward ? 0 : .046 * sm(6.12, 6.42, -L.lw); shore.update(unit, !inward || L.lw > -5.3);
+      const inward = S.ns_inward > 0;  Q.bowl.value = inward ? (.5 * sm(4.80, 5.10, -L.lw) + .5 * sm(5.14, 5.24, -L.lw) + sm(5.65, 6.2, -L.lw)) : 0; Q.sink = inward ? 0 : .031 * sm(6.12, 6.42, -L.lw); shore.update(unit, !inward || L.lw > -5.3);
       Q.update(unit, (1 - .6 * sm(1000, 1800, unit)) * (.12 + .88 * sm(110, 250, unit)), .02 * sm(0, .2, S.ns_net || 0), inward); D.set(1 - sm(1500, 2600, unit), .25 + .75 * sm(250, 900, unit), .3 + .7 * sm(110, 250, unit), 0);
       const room = FX.u.uAR.value > .5, thick = .02 + .06 * (1 - sm(170, 700, unit)) * sm(35, 90, unit); Q.U.uAir.value.set(room ? 0 : 1 - sm(170, 520, unit), thick, room ? sm(5, 12, unit) : 0); Q.own.uFar.value = Math.sqrt(7 / thick); { const o = 1 - sm(5.2, 5.7, -L.lw); Q.wall.visible = unit < 2300 && o > .003 && FX.u.uAR.value < .5; Q.wall.material.uniforms.uMuch.value.w = 1 - o; }
       give.set(NOSECUT.ours(unit), 0, unit, 0); pale.value = 1 - sm(34, 90, unit); flat.set(1 - sm(300, 640, unit), 3 + 37 * sm(60, 190, unit)); { const [on, r] = hairs.update(unit); lawn.set(on, r, 1 - sm(240, 560, unit)); } { const t = sm(2.32, 2.62, -L.lw), e = 1 - sm(2.02, 2.22, -L.lw); Q.own.uTone.value.set(.60 + .40 * t + .10 * e, .62 + .38 * t + .18 * e, .68 + .32 * t + .18 * e); }   // (in the shade of that story's walls as long as they are there)

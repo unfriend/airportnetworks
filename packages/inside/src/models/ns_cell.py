@@ -87,6 +87,12 @@ def scene():
     for x, z in feet:
         if abs(x) > .42 and all(abs(x - k) > .27 for k in keep) and KN[ix(np.array([[x, -.6]]))][0] == 1 and wd[ix(np.array([[x, -.6]]))][0] > .22: keep.append(float(x))
     # (none within .42 um of where the virus lands: it comes down on the skin between them)
+    # (that lawn is thinner along a cut than a cell's own: two hundred hairs a cell stand some .37 um apart, so the gaps are filled up)
+    rf = np.random.default_rng(29); x = -68.
+    while x < 68:
+        q = ix(np.array([[x, -.6]]))
+        if abs(x) > .42 and KN[q][0] == 1 and wd[q][0] > .20 and all(abs(x - k) > .295 for k in keep): keep.append(float(x))
+        x += .03 + .05 * rf.random()
     say("hairs' feet at the cut", len(keep)); base = []; root = Lines()
     for x in sorted(keep):
         cut_ = r.uniform(-1, 1); lean = .06 * r.normal(); base.append([x, lean, cut_, r.uniform(-.05, .05)]); k = LAB[ix(np.array([[x, -1.]]))][0]; l = r.uniform(1.6, 4.6) * (1 - .4 * abs(cut_)); y = np.linspace(-.50, -.5 - l, 24); m = cx[k]; sway = r.normal() * .10; p = np.stack([x + lean * .5 + (m - x) * .10 * smoothstep(0, 1, (-.5 - y) / 4.) + sway * smoothstep(0, 1.2, -.5 - y) + .05 * np.sin(y * 3.1 + x), y], 1); w_ = np.interp(-.5 - y, [0, .12, .5, l], [.062, .055, .036, .010])
