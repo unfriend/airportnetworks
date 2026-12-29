@@ -83,7 +83,7 @@ def gold():
 def make():
     r = rng(41); G, W = gold(); L = Lines(); tg = cKDTree(W); V, vr = vessels(r, tg); vt = V.reshape(-1, 3); clear = lambda p, a: np.hypot(p[..., 0] - THORN[0], p[..., 1] - THORN[1]) > a; SHIP = len(V)
     for p, q in zip(V, vr): L.add(p, q, lin('#7a2c2c') * r.uniform(.8, 1.15), 8)
-    have = [SOMA]; tones = [lin(c) for c in ('#b58d88', '#c3a094', '#a77f86', '#cdb0a0', '#97737f')]; k = 0; done = dict(near=0, mid=0, far=0, other=0, star=0, small=0); tv = cKDTree(vt)
+    have = [SOMA]; near_ = []; tones = [lin(c) for c in ('#b58d88', '#c3a094', '#a77f86', '#cdb0a0', '#97737f')]; k = 0; done = dict(near=0, mid=0, far=0, other=0, star=0, small=0); tv = cKDTree(vt)
     want = [('near', 9), ('mid', 14), ('far', 9), ('other', 7), ('star', 18), ('small', 26)]
     for what, n in want:
         t = 0
@@ -92,7 +92,7 @@ def make():
             if what == 'near' and rad < 190 or z > -20 and rad < 95: continue
             if tg.query(p)[0] < (34 if what in ('near', 'mid', 'far') else 17) or min(np.linalg.norm(q - p) for q in have) < (62 if what in ('near', 'mid', 'far') else 30) or tv.query(p)[0] < h + 5: continue
             if not (clear(p, 74) or z < -80): continue
-            have.append(p); done[what] += 1; c = tones[r.integers(5)] * r.uniform(.8, 1.1)
+            have.append(p); done[what] += 1; near_.append(p) if what == 'near' else None; c = tones[r.integers(5)] * r.uniform(.8, 1.1)
             if what in ('near', 'mid', 'far'): pyramid(L, r, p, h, c, what != 'far', k, tg)
             elif what == 'other': other(L, r, p, r.uniform(5.2, 6.8), lin('#a08a9c') * r.uniform(.85, 1.1), k)
             elif what == 'star': star(L, r, p, lin('#7f86a6') * r.uniform(.85, 1.15), k, V.reshape(-1, 3))
@@ -107,7 +107,7 @@ def make():
         if len(P) < 3: continue
         if len(j): R[-1] *= .3
         P2.append(P); R2.append(R); C2.append(c); S2.append(s)
-    return (P2, R2, C2, S2), G, SHIP
+    say('near pyramids', np.round(near_).astype(int).tolist()); return (P2, R2, C2, S2), G, SHIP
 def pack():
     import io; (P, R, C, S), G, SHIP = make(); tris = sum((len(p) - 1) * s * 2 for p, s in zip(P, S)); tg = sum((len(p) - 1) * 10 for p, _ in G); say('neighbours: lines', len(P), 'points', sum(map(len, P)), 'triangles', tris, 'the cell', tg); q = lambda A: np.clip(np.round(np.concatenate(A) * 20), -32767, 32767).astype(np.int16); half = lambda A: np.concatenate(A).astype(np.float16).view(np.uint16)
     dd = lambda A: np.concatenate([np.diff(a, axis=0, prepend=np.zeros((1, 3), a.dtype)) for a in (np.round(np.asarray(p) * 20).astype(np.int32) for p in A)]).astype(np.int16)   # (each point as a step from the last one: small numbers pack well)

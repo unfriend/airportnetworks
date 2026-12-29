@@ -217,7 +217,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  marks:[['brain',.16],['layers',3e-3],['cell',2e-5],['thorn',1.2e-6],['bag',4e-8],['receptor',1.3e-8]],stops:{layers:-2.6,cell:-3.95,thorn:-4.9,synapse:-5.95,gap:-7.25},
  tags:{
  layers:[on(1300,-1500,'grey',1),on(1100,-3700,'white',1)],
- cell:[at(2,-752,6,'gold',1,.30),at(216,-778,-86,'beside',-1,-.42)],
+ cell:[at(2,-752,6,'gold',1,.30),at(173,-563,52,'beside',1,.22)],
  thorn:[at(110.1,-775,.1,'thorn',1,.32)],
  synapse:[at(110.42,-774.05,.02,'bags',1,.1),at(110.35,-775.2,.02,'thorn',1,-.2),at(111.27,-774.07,.02,'power',1,.2)],
  gap:[['br_syn',(s,v)=>s.spot(0,v),'bag',1,.16],['br_syn',(s,v)=>s.spot(1,v),'receptor',1,.2]],
