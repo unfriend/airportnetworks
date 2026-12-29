@@ -88,6 +88,6 @@ Every opening is a family of closed lines worked out beforehand (`ring`), of whi
 
 ## Measured
 
-- Quest 3, 29 December 2026, 90 Hz, 60 places in all: both figures closed .63 of the graphics chip, opened .83, glass .50 to .61; his liver at -.95, closed, .82 to .85 (.91 on 27 December), hers .78 to .81; the numbers by organ: `notes/organs.md`. Nearly all a place in the opened
+- Quest 3, 29 December 2026, 90 Hz, 48 places in the last two runs: both figures closed .69 of the graphics chip, opened .84 to .85, glass .77 (as figurines); his liver at -.95, closed, .85; the numbers by organ: `notes/organs.md`. Nearly all a place in the opened
   trunk costs is fill, not triangles: that is why the wall lost its glaze and got a second skin.
 - Nearest to the headset's own seat (`LOOKER`, `tools/story/near.mjs`, `seated`; seven places, 27 December): her skin, .82 m, at the nose, -.95. A page's camera stands much farther off: do not measure it there.

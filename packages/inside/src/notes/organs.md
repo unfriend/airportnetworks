@@ -43,7 +43,7 @@ The placenta of the female atlas body is left out. No photograph is in the files
 - Her pubic bones and sit bones (`hips` in `organs_glass.py`): the atlas's woman has none, so that in glass her bladder and womb hung in the open under two wings. The man's are laid on her own wings by the wings of his
   (turned, sized and stretched till both lie on one another, some 3 mm apart), brought together at the joint in front, and the arch under it is opened as a woman's is. The proportions are hers, the detail is his.
 - The atlas's bodies are a little wider in the flank than ours and hold their heads otherwise: what stands in glass is pressed under the figure's own skin (`tucked`: soft over the last 24 mm, never nearer than 5), and the voice
-  box, the windpipe, the gullet and the great arteries' ends go with the figure's neck (`lean`: more the higher they lie, hers by 54 mm at the voice box; until 29 December only the windpipe did, and her arteries came out through the throat).
+  box, the windpipe, the gullet and the great arteries' ends go with the figure's neck (`lean`: more the higher they lie, the voice box as one piece until its top lies under the chin: hers 22 mm down and 50 back, his 24 down and 3 back; until 29 December only the windpipe did, and her arteries came out through the throat).
   The voice box (`voice`) is the atlas's two gristles round a closed core, on cells of its own; the gullet's upper end (`swallow`) is ours, close behind the windpipe. The vessels of arms, legs and neck are ours, along the bones; each line ends exactly where the next begins (`soft_line`).
 - In glass the ribs and the spine are two skins: as one the spine, behind everything, took half the triangles, and a rib had the edges of a box.
 - The tags of fat on the large bowel are lobes a centimetre or two long that hang down along the bands (`tags` in `organs_shape.py`). As grains of 4 mm they looked like crumbs, in rows like dough: there are few now, and none where the bowel's front catches the light. In the coarser list of triangles they and the omentum have a number of their own (`thinned`): thinned with all the rest they looked cut out of paper.
@@ -81,6 +81,9 @@ The placenta of the female atlas body is left out. No photograph is in the files
   `CLEAR` and `INTO` stand in `src/build.mjs` too: change both.
 - What may be cut (`near`, a cord's faded end) is shaded even where something hides it, since the chip cannot throw it away beforehand. So the opened trunk has a second skin without those words (`CUTS` and `WHOLE`; `worn()` changes
   them), worn wherever none of it can come near the seat: with an organ lifted, and above a view of 8 cm. The lifted organ is drawn first (`renderOrder` -1), and hides what lies behind it. Together this took the spleen from .92 of the chip to .86.
+- In glass the trunk of the lungs is blue and the aorta red, as in every atlas: the colour says which blood, not what the vessel looks like (the opened figure's are flesh).
+- Close to an organ a glass figure ends softly well below the view (`SETS.shell.foot(w)`: from the place and the width of the view alone, never from a head): what lies under it is far out of the picture and only costs triangles.
+- The arm's muscle in glass is the muscle wing's (`sets/mu_cut.js`) from -.9 on; only from further off is it ours.
 - A lifted organ waits for its own file (`F.late`): before, its front alone, all that the opened trunk has of it, hung before the wall like a rag. The files are read ahead once a figure stands open or as glass, the one a visitor goes to first.
   What only glass shows is read ahead once one has stood still for four seconds; asked for sooner, it comes from the crown down (`F.scan`).
 - What belongs to a lifted organ and turns to dark red bed with it (`BED`) does so evenly: a step in the shader at a set value was a jump in one frame.
@@ -88,6 +91,7 @@ The placenta of the female atlas body is left out. No photograph is in the files
 
 ## Measured
 
-Quest 3, 29 December 2026, 90 Hz, share of the graphics chip. Opened: hall .79 to .82, spleen .87, womb .86, prostate .86, bladder .85, small bowel .82 to .85, large bowel .84, pancreas .83, stomach .83, lungs .82, kidneys .82, liver .83. Glass: hall .72
-(.50 to .61 from further off), organs .74 to .84. Closed: hall .65, liver at -.95 .82. No more than 21 draws and 222,000 triangles an eye (in glass half way to the womb 27 and 247,000: the most there may be). Measured without the liver's own wing: while its cut stays on after a
-visit, .07 to .09 come on top.
+Quest 3 (two headsets), 29 December 2026, 90 Hz, share of the graphics chip, 48 places. Opened: the hall (as figurines) .84 to .85, heart -.95 .81, heart -1.15 .87 (with the heart's own wall, 59,000 triangles), liver .77 to .86, lungs .85, spleen .85,
+large bowel .85, small bowel .84, stomach .83, brain .72 to .78, arm .76 to .77, nose .84. Glass: hall .77, brain .59 to .81, heart .75 to .84, liver .81, large bowel .82, womb .83, prostate .81, kidneys .84, arm .79 to .82, nose .80 to .81. Closed: hall .69, liver
+.81 to .85, nose .85. No more than 30 draws and 246,000 triangles an eye (her arm in glass at -.55: the most there may be).
+Frames missed: mostly while another organ's files were read ahead or put away. Ours: his whole organs drawn for the first time (`organs_whole_m`, 4.8 ms, his brain in glass at -.55, 3 of 88). The hall opened at -.1 missed 4 of 95 in one run with nothing named in them, none in another at 0.
