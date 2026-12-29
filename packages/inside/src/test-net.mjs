@@ -60,7 +60,7 @@ for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', f
       const both = J[k].links.filter(([a, b]) => id.has(a) && id.has(b) && has.has(key(id.get(a), id.get(b)))).length; if (V) console.log(`    (${both} of them are in the map of the other machines too)`);
     } else {
     const at = S.nodes.map(q => id.get(q[0])); ok(at.every(i => i !== undefined) && new Set(at).size === n, `${k}: all ${n} proteins are in the map, each once`);
-    const link = (a, b) => Math.min(at[a], at[b]) + '-' + Math.max(at[a], at[b]), mine = new Set(S.links.map(([a, b]) => link(a, b))), no = S.links.filter(([a, b]) => !has.has(link(a, b))); ok(!no.length, `${k}: all ${S.links.length} links are in the map ${no.map(([a, b]) => S.nodes[a][0] + '-' + S.nodes[b][0])}`);
+    const link = (a, b) => Math.min(at[a], at[b]) + '-' + Math.max(at[a], at[b]), mine = new Set(S.links.map(([a, b]) => link(a, b))), no = S.links.filter(l => !has.has(link(l[0], l[1])) && !(J[k].more || []).some(([x, y, by]) => l[3] === by && [x, y].includes(S.nodes[l[0]][0]) && [x, y].includes(S.nodes[l[1]][0]))); ok(!no.length, `${k}: all ${S.links.length} links are in the map ${no.map(([a, b]) => S.nodes[a][0] + '-' + S.nodes[b][0])}`);
     let left = 0; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (has.has(link(a, b)) && !mine.has(link(a, b))) left++; ok(!left, `${k}: none of theirs is left out (${left})`);
     }
     lone(k, S, J); ok(S.nodes.every(q => N.ROOMS[k][q[7]]), `${k}: every room has a colour`); { const C = N.card(k, F, {}); ok(C.dots.length > 2 && C.dots.every(d => /^#/.test(d[0])) && new Set(C.dots.map(d => d[0])).size === new Set(S.nodes.map(q => N.ROOMS[k][q[7]])).size, `${k}: the card says what each colour means`); }

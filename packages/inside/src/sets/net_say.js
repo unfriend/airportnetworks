@@ -51,14 +51,16 @@ const NETSAY = (() => {
     // where they stand: the columns (rows) as near to the net as there is room, never past what is free
     const pad = PAD, gapY = H * (two ? 1.10 : .92), lo = idx.filter(i => SIDE[i] < 0), hi = idx.filter(i => SIDE[i] > 0), wl = Math.max(0, ...lo.map(i => W[i])), wr = Math.max(0, ...hi.map(i => W[i])), Tx = [], Ty = []; let bx0, bx1, by0, by1;
     if (!rows) {
-      const xl = Math.min(Math.max(x0 - pad, Q[0] + wl), mid - .06), xr1 = Math.max(Math.min(x1 + pad, Q[2] - wr), mid + .06); for (const [L, x] of [[lo, xl], [hi, xr1]]) { L.sort((a, b) => P[4 * a + 1] - P[4 * b + 1]); L.forEach(i => { Tx[i] = x; }); spread(L, i => P[4 * i + 1], (i, v) => { Ty[i] = v; }, () => gapY, Q[1] + H / 2, Q[3] - H / 2); }
+      const xl = Math.min(Math.max(x0 - pad, Q[0] + wl), mid - .06), xr1 = Math.max(Math.min(x1 + pad, Q[2] - wr), mid + .06); for (const [L, x] of [[lo, xl], [hi, xr1]]) { queue(L, 1, Y); L.forEach(i => { Tx[i] = x; }); spread(L, i => P[4 * i + 1], (i, v) => { Ty[i] = v; }, () => gapY, Q[1] + H / 2, Q[3] - H / 2); }
       bx0 = lo.length ? x0 - pad - wl : x0; bx1 = hi.length ? x1 + pad + wr : x1; const tall = Math.max(lo.length, hi.length) * gapY, my = (y0 + y1) / 2; by0 = Math.min(y0, my - tall / 2); by1 = Math.max(y1, my + tall / 2);
     } else {
       // (too many for one row: every other one stands a row farther out)
       const wide = L => L.reduce((s, i) => s + W[i] + .03, 0), tl = wide(lo) > Q[2] - Q[0] ? 2 : 1, th = wide(hi) > Q[2] - Q[0] ? 2 : 1, yl = Math.max(y0 - pad - H / 2, Q[1] + (tl - .5) * 1.12 * H), yh = Math.min(y1 + pad + H / 2, Q[3] - (th - .5) * 1.12 * H);
-      for (const [L, y, t, s] of [[lo, yl, tl, -1], [hi, yh, th, 1]]) { L.sort((a, b) => P[4 * a] - P[4 * b]); for (let k = 0; k < t; k++) { const M = L.filter((_, i) => i % t === k); M.forEach(i => { Ty[i] = y + s * k * 1.12 * H; }); spread(M, i => P[4 * i], (i, v) => { Tx[i] = v; }, (a, b) => (W[a] + W[b]) / 2 + .03, Q[0] + (M.length ? W[M[0]] / 2 : 0), Q[2] - (M.length ? W[M[M.length - 1]] / 2 : 0)); } }
+      for (const [L, y, t, s] of [[lo, yl, tl, -1], [hi, yh, th, 1]]) { queue(L, 0, X); for (let k = 0; k < t; k++) { const M = L.filter((_, i) => i % t === k); M.forEach(i => { Ty[i] = y + s * k * 1.12 * H; }); spread(M, i => P[4 * i], (i, v) => { Tx[i] = v; }, (a, b) => (W[a] + W[b]) / 2 + .03, Q[0] + (M.length ? W[M[0]] / 2 : 0), Q[2] - (M.length ? W[M[M.length - 1]] / 2 : 0)); } }
       bx0 = x0; bx1 = x1; by0 = lo.length ? y0 - pad - tl * 1.12 * H : y0; by1 = hi.length ? y1 + pad + th * 1.12 * H : y1;
     }
+    // (their order is their balls'; two that move past each other, as in a muscle that pulls, keep theirs until one is well past)
+    function queue(L, c, now) { L.sort((a, b) => (fresh ? P[4 * a + c] - P[4 * b + c] : now[a] - now[b])); if (!fresh) for (let go = 0; go < L.length; go++) for (let k = 1; k < L.length; k++) if (P[4 * L[k - 1] + c] > P[4 * L[k] + c] + .22) { const q = L[k]; L[k] = L[k - 1]; L[k - 1] = q; } }
     // (a plate stands still while its ball only trembles)
     const soft = 1 - Math.exp(-dt / .12); for (const i of idx) { if (fresh) { X[i] = Tx[i]; Y[i] = Ty[i]; GO[i] = 0; continue; } const e = Math.hypot(Tx[i] - X[i], Ty[i] - Y[i]); if (e > .05) GO[i] = 1; if (!GO[i]) continue; X[i] += (Tx[i] - X[i]) * soft; Y[i] += (Ty[i] - Y[i]) * soft; if (e < .004) GO[i] = 0; }
     grow = Math.min(1, grow + dt / .35); const g = grow * grow * (3 - 2 * grow), WHITE = [1, .97, .91];
