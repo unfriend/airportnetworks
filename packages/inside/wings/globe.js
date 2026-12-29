@@ -12,7 +12,7 @@ yield;const OUTSIDE=(()=>{
  relief:[6.72,6.36],
  like:[6.70,6.34],
  life:[6.40,6.33],
- swap:[6.30,6.21],swapc:[6.26,6.11],
+ swap:[6.30,6.21],swapc:[6.27,6.03],
  roof:3.4,lid:[1.5,1.1],
  park:.68,
  stop:.32,stopXR:.30,
@@ -3651,9 +3651,9 @@ yield;const LIVING=(()=>{
  const CLEAR=[[47.7,15.4,2.6,8.2],[42.6,13.0,5.2,5.0]].map(([la,lo,h,w])=>{const D=Math.PI/180,F=OUTSIDE.frame(la,lo),c=Math.cos(CLOUDS),s=Math.sin(CLOUDS),at=v=>[c*v[0]-s*v[2],v[1],s*v[0]+c*v[2]],x=at(F.E).map(v=>v/(w*D*Math.cos(la*D))),y=at(F.N).map(v=>v/(h*D)),z=at(F.U);return new THREE.Matrix3().set(...x,...y,...z);});
  const GAIN=[1.25,.92,.62],VEIL=[0,0,.010];
  const lift=()=>set.group.traverse(o=>{if(o.isGroup||o.userData.lifted)return;o.userData.lifted=true;if(o.renderOrder>=0)o.renderOrder=8.8+.1*o.renderOrder;});
- let night=null;
+ let night=null,soil=null;
  function*bits(){
- set=yield*SETS.world(K);yield;root.add(set.group);{const s=set.group.getObjectByName('sky');night=s&&s.parent;}Object.assign(S.world,set.params,{world_a:1});set.uA.value=1;
+ set=yield*SETS.world(K);yield;root.add(set.group);{const s=set.group.getObjectByName('sky');night=s&&s.parent;soil=set.group.getObjectByName('ground');}Object.assign(S.world,set.params,{world_a:1});set.uA.value=1;
  lift();set.group.traverse(o=>{if(/^(clouds|air)$/.test(o.name))o.material.uniforms.uA=over;if(o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=0;o.material.polygonOffsetUnits=-9000;plain(o.material);}});return set;
  }
  const uPlain={value:0},BACK=`
@@ -3695,7 +3695,8 @@ gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
  WING.uOpen1.value.copy(CLEAR[0]);WING.uOpen2.value.copy(CLEAR[1]);
  root.scale.setScalar(OUTSIDE.R/P.w);root.quaternion.set(P.q[0],P.q[1],P.q[2],P.q[3]);v.set(-P.f[0],-OUTSIDE.R-P.f[1],-P.f[2]).multiplyScalar(1/P.w).applyQuaternion(root.quaternion);root.position.copy(v);root.quaternion.multiply(own);
  S.world.world_life=P.life;S.world.world_planes=P.life*(P.xr? .55:1);NETS.put(P,o.net||0,t);root.updateMatrixWorld(true);
- set.setAlpha(1-P.swap);over.value=1-P.swapc;set.update(S.world,t);NETS.after(P,o.net||0);U.uSun.value.set(sun[0],sun[1],sun[2]);
+ set.setAlpha(Math.max(1-P.swap,.004));over.value=1-P.swapc;set.update(S.world,t);if(soil)soil.visible=P.swap<1;
+ NETS.after(P,o.net||0);U.uSun.value.set(sun[0],sun[1],sun[2]);
  {let a=(t*.0012)%(2*Math.PI);a+=(CLOUDS-a)*k;U.uCl.value.set(Math.cos(a),Math.sin(a));}U.uClear.value.w=P.like;
  }
  const STARS=26,sky=(()=>{

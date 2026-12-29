@@ -13,7 +13,7 @@ yield;const OUTSIDE=(()=>{
  relief:[6.72,6.36],
  like:[6.70,6.34],
  life:[6.40,6.33],
- swap:[6.30,6.21],swapc:[6.26,6.11],
+ swap:[6.30,6.21],swapc:[6.27,6.03],
  roof:3.4,lid:[1.5,1.1],
  park:.68,
  stop:.32,stopXR:.30,
@@ -1376,7 +1376,7 @@ gl_FragColor.a *= d3Cov;
 `;
  const FBACK=`uniform sampler2D uClouds; uniform highp float uRise; uniform highp vec4 uLimb;
 void main() {
-vec3 c = d3Far(normalize(vV)); if (uLimb.z > 0.0) { vec3 D = normalize(vN); float e = max(D.y + uLimb.x, 0.0) / uLimb.y, k = dot(D, uKey) * 0.5 + 0.5; c += (vec3(0.20, 0.40, 0.88) * exp2(-1.6 * e) + vec3(0.62, 0.52, 0.42) * exp2(-6.0 * e)) * (uLimb.z * (0.45 + 0.75 * k)); }
+vec3 c = d3Far(normalize(vV)); if (uLimb.z > 0.0) { vec3 D = normalize(vN); highp vec3 o = uEyeC + vec3(0.0, uLimb.x, 0.0); highp float l = length(o), q = uLimb.x / l, dip = sqrt(max(1.0 - q * q, 1.0e-6)); float e = max(dot(D, o) / l + dip, 0.0) * max(0.03, dip) / uLimb.y, m = dot(o + D * (l * dip), uKey) / uLimb.x, k = smoothstep(-0.16, 0.34, m), r = smoothstep(0.30, 0.02, m); c += (mix(vec3(0.20, 0.40, 0.88), vec3(0.34, 0.30, 0.50), r) * exp2(-1.6 * e) + mix(vec3(0.62, 0.52, 0.42), vec3(0.66, 0.34, 0.16), r) * exp2(-6.0 * e)) * (uLimb.z * k); }
 if (uEve.w > 0.0) {
 vec3 D = normalize(vN); vec3 E = normalize(vec3(D.x * uRise, D.y, D.z * uRise)); vec4 a = texture2D(uClouds, E.xz * (0.47 / (1.0001 + E.y)) + 0.5); a.a *= mix(smoothstep(0.42, 0.84, uRise), 1.0, 0.7 * smoothstep(0.16, 0.03, abs(D.y)) * smoothstep(0.02, 0.45, uRise)); vec4 g = vec4(5.8, 23.0, 138.0, 1900.0) * (dot(D, uKey) - 1.0);
 float low = clamp(9.0 - 36.0 * D.y, 0.0, 1.0), k = 0.86 * uEve.w * a.w, m = uMead.w * low * a.y, r = a.y, o = 1.0 - m; g.w = clamp(17.4 * g.w + 1.7, 0.0, 1.0) * 14.0 + 6.0 * exp2(g.w); g.xyz = exp2(g.xyz);
@@ -1875,7 +1875,7 @@ vCol.rgb *= smoothstep(0.02, -0.07, mu + 0.05 * (vKind.y - 0.5)) * smoothstep(0.
  {const f=at(GOLD,Z),e=at(EMBER,Z),v=pale(U.uSun.value,k,.56*(1-f),1);v.set(v.x*(1+.26*e),v.y*(1-.13*e),v.z*(1-.34*e));}pale(U.uAmb.value,D.uFillA.value,.22*(1-at(HAZE,Z)),at(SKYLIT,Z));if(eve){const k=at(DFULL,Z),tint=(v,c,k)=>v.set(v.x*(1+(c[0]*k-1)*eve),v.y*(1+(c[1]*k-1)*eve),v.z*(1+(c[2]*k-1)*eve));tint(U.uSun.value,DSUN,k);tint(U.uAmb.value,DSKY,Math.max(k,1));}U.uAir.value.set(.21*(1+(DVEIL[0]-1)*eve),.27*(1+(DVEIL[1]-1)*eve),.37*(1+(DVEIL[2]-1)*eve)).multiplyScalar(y);
  {const f=at(HAZE,Z),m=D.uMed.value,v=U.uAir.value;v.set(v.x+(m.x*1.08-v.x)*f,v.y+(m.y*1.08-v.y)*f,v.z+(m.z*1.08-v.z)*f);const h=Math.pow(10,Z)/2,w=(at(WIDE,Z)+(at(DWIDE,Z)-at(WIDE,Z))*eve)/h;U.uHz.value.set(at(AIR,Z)+(page?at(DAIR,Z):0),at(NEAR,Z),at(REDDEN,Z),at(GLOW,Z));U.uPl.value.set((POOL[0]+(DPOOL[0]-POOL[0])*eve)/h,(POOL[1]+(DPOOL[1]-POOL[1])*eve)/h,1/w,1/w/POOL[2]);
  const left=at(SHADY,Z)*(1+(DSHADY-1)*eve),q=(1-left)/(1-SHADY[1][1]);U.uSh.value.set(...SHADE.map(c=>1+(c-1)*q),left);U.uReach.value.set((h/3500000)**2,(h/8500)**2,page?at(PATCH,Z):0);}
- U.uBy.value=FORMS.has('tex','evening.around')?at([[5.0,0],[4.5,1]],Z):0;U.uWe.value.set(at([[6.12,0],[5.85,1],[4.3,1],[3.95,0]],Z),at([[5.5,0],[5.42,1]],Z),at([[4.9,1],[4.2,.75],[3.6,.35],[3.2,0]],Z),at([[4.7,0],[4.2,1]],Z));{const w=U.uGl.value;const flat=!DIVE.xr;w.set(0,0,flat?at(WIND,Z):RIPPLE,at(GLINT,Z)*(flat?at(GOLDEN,Z):1));if(flat&&w.w>0){const e=D.uSeat.value,b=bend(.28,Math.pow(10,Z)/2,e),v=_glv.set(e.x-b[0],e.y,e.z-b[1]).normalize().add(D.uKey.value);w.x=v.x/v.y;w.y=v.z/v.y;}}
+ U.uBy.value=FORMS.has('tex','evening.around')?at([[5.0,0],[4.5,1]],Z):0;U.uWe.value.set(at([[6.26,0],[6.02,1],[4.3,1],[3.95,0]],Z),at([[5.5,0],[5.42,1]],Z),at([[4.9,1],[4.2,.75],[3.6,.35],[3.2,0]],Z),at([[4.7,0],[4.2,1]],Z));{const w=U.uGl.value;const flat=!DIVE.xr;w.set(0,0,flat?at(WIND,Z):RIPPLE,at(GLINT,Z)*(flat?at(GOLDEN,Z):1));if(flat&&w.w>0){const e=D.uSeat.value,b=bend(.28,Math.pow(10,Z)/2,e),v=_glv.set(e.x-b[0],e.y,e.z-b[1]).normalize().add(D.uKey.value);w.x=v.x/v.y;w.y=v.z/v.y;}}
  }
  const street=(f,v)=>{const up=Math.max(D3.u.uKey.value.y,0),a=U.uAmb.value,c=U.uSun.value,n=U.uGr.value.z*(up+.04)/(up+.30),to=(i,warm,all)=>1-f*(c[i]*n+1.03*a[i]*warm)/(c[i]*n+1.03*a[i]*all);return v.set(to('x',.13,.93),to('y',.075,1.015),to('z',0,1.16));};
  const level=(Z,v)=>{
@@ -2500,7 +2500,7 @@ yield;const VIENNA=(()=>{
  v0.set(o.cam[0],o.cam[1],o.cam[2]);if(root.parent)root.parent.localToWorld(v0);v0.applyMatrix4(U.uCI.value);e[0]=e.x=v0.x;e[1]=e.y=v0.y;e[2]=e.z=v0.z;
  DIVE.az=G.az=xr?0:P.az;G.xr=xr;G.ar=DIVE.ar;G.linear=!!o.linear;G.near=(o.near||.05)/s;G.far=(o.far||50)/s;
  U.uRise.value=Math.min(1,Math.max(.28,1-e.y*unit/11000));
- {const q=OUTSIDE.R/(OUTSIDE.R+Math.max(1,e.y*unit)),dip=Math.sqrt(1-q*q),k=Math.min(1,Math.max(0,(Z-4.2)/.9));U.uLimb.value.set(dip,.0071/Math.max(.03,dip),k*k*(3-2*k),0);}
+ {const k=Math.min(1,Math.max(0,(Z-4.2)/.9));U.uLimb.value.set(OUTSIDE.R/unit,.0076,k*k*(3-2*k)*P.swapc,0);}
  {const h=Math.max(2,e.y*unit),l=P.lw,k=Math.min(1,Math.max(0,(l-.47)/.13));U.uEnd.value.set(unit,DIVE.ar&&l<.6?14+400*k*k:1e12,DIVE.ar?Math.max(1400,9*h):1e12,DIVE.ar?Math.max(5200,42*h):2e12);}
  D3.apply(Z,t,G);
  const land=!API.ahead||(up.region&&(up.globe||P.lw<3)),town=!API.ahead||(up.park&&(up.city||P.lw<.4));REGION_CITY.alone(!town);

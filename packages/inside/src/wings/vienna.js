@@ -97,7 +97,7 @@ const VIENNA = (() => {
     v0.set(o.cam[0], o.cam[1], o.cam[2]); if (root.parent) root.parent.localToWorld(v0); v0.applyMatrix4(U.uCI.value); e[0] = e.x = v0.x; e[1] = e.y = v0.y; e[2] = e.z = v0.z;
     DIVE.az = G.az = xr ? 0 : P.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear; G.near = (o.near || .05) / s; G.far = (o.far || 50) / s;
     U.uRise.value = Math.min(1, Math.max(.28, 1 - e.y * unit / 11000));
-    { const q = OUTSIDE.R / (OUTSIDE.R + Math.max(1, e.y * unit)), dip = Math.sqrt(1 - q * q), k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(dip, .0071 / Math.max(.03, dip), k * k * (3 - 2 * k), 0); }
+    { const k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(OUTSIDE.R / unit, .0076, k * k * (3 - 2 * k) * P.swapc, 0); }   // (the other Earth brings its own air: no more of ours than that one has given up)
     // (in a real room: see outer.mjs, uEnd)
     { const h = Math.max(2, e.y * unit), l = P.lw, k = Math.min(1, Math.max(0, (l - .47) / .13)); U.uEnd.value.set(unit, DIVE.ar && l < .6 ? 14 + 400 * k * k : 1e12, DIVE.ar ? Math.max(1400, 9 * h) : 1e12, DIVE.ar ? Math.max(5200, 42 * h) : 2e12); }
     D3.apply(Z, t, G);
