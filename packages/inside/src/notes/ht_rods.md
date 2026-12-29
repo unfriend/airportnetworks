@@ -31,6 +31,7 @@ Widths lw -5.4 to the end. Every thread is one flat piece that faces you and is 
 
 ## Frame time
 
+- The opened unit (`FLESH.unit`) and the heads' meshes (`FLESH.near.prep`, `FLESH.soft`) are made in small pieces while one comes near (`prep`): in one go they were a stop of a fifth of a second in a headset (29 December 2026; the ride from -4.6 to -6.05 went from 17 missed frames to 1).
 - From further off than lw -5.95 a thread is two to ten triangles instead of 26 to 38, and there are no heads: a tenth of the triangles (the heart's opened cell at -5.4: 200,000 became 77,000).
 
 They lie in rings about the fall's end and in each ring from the front to the back, and are drawn before everything else, so that what is hidden is not worked out. From lw -6.65 on, only what lies within 60 nm of the front is

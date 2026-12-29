@@ -6,6 +6,7 @@ packages/muscle's `gap` as it stands (its shapes, light, bubbles, channel; its n
 - **Its side.** One comes to it from the right, where the giver has cut the ending open.
 - **Its zoom.** The giver's steps (`gap_open`, `gap_near`, `gap_cleft`) go by our width, so that its own scale and the true one never part; what is left is taken up outside (`FLESH.fitTo`).
 - **Where it stands**: the whole is moved by as much as the bend moves the one channel, and the shader takes that way off again (`uOff`): the giver works out light and distance before the bend, and with a rounder fibre (27 December 2026: 22 um; now 34) the channel lay in the dark. Who changes the fibre's section works out `CH` in `ways/muscle.js` again (`SETS.mu_gap.bend` of the channel's place).
+- **Light**: behind the cut nothing is darkened as long as our fibre lies round it; at the one channel the others keep half of their light and all is lit more (the giver leaves them a fifth: black in a headset).
 - It opens at lw -4.86 to -5.06, once one can see into it: before, its hundred thousand triangles inside are not drawn.
 - **Its fibre's skin** is seen only as a patch round the ending, with a ragged edge; past it lies ours (`mu_fibre`). As long as ours is there (to lw -5.4) the patch has our red and no shade of its own; and the glial cell over the swellings is a soft rose, not near black.
 
