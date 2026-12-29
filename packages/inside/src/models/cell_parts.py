@@ -66,9 +66,9 @@ class Tear:
     def __call__(s, x, y): qx = x - s.w[0]; qy = y - s.w[1] - s.w[4] * qx; return np.hypot(qx / s.w[2], qy / s.w[3]) - s.edge(np.arctan2(qy / s.w[3], qx / s.w[2]))
     @staticmethod
     def rings(k, n): i = np.arange(n); j = (i + 1) % n; return np.concatenate([np.concatenate([np.stack([q * n + i, q * n + j, (q + 1) * n + i], 1), np.stack([q * n + j, (q + 1) * n + j, (q + 1) * n + i], 1)]) for q in range(k - 1)])
-    def sheet(s, n=420, k=14):     # (the skin round it, for its shade alone)
+    def sheet(s, n=420, k=14, down=0.):     # (the skin round it, for its shade alone; a little lower than it is: the lip's own foot lay in black under it)
         a = np.linspace(0, 2 * np.pi, n, endpoint=False); V = []
-        for q in np.linspace(0, 1, k): e = s.edge(a) + q * .55; x = s.w[0] + s.w[2] * e * np.cos(a); y = s.w[1] + s.w[3] * e * np.sin(a) + s.w[4] * (x - s.w[0]); V.append(np.stack([x, y, s.skin(x, y)], 1))
+        for q in np.linspace(0, 1, k): e = s.edge(a) + q * .55; x = s.w[0] + s.w[2] * e * np.cos(a); y = s.w[1] + s.w[3] * e * np.sin(a) + s.w[4] * (x - s.w[0]); V.append(np.stack([x, y, s.skin(x, y) - down], 1))
         return Mesh(np.concatenate(V), s.rings(k, n))
     def lip(s, n=380, high=1.):
         """The skin's edge where it tore: thin, a little curled back. Its foot goes down under the skin round the window, and its inner side far down behind what lies in it: no slot stays open on either side."""
@@ -87,4 +87,4 @@ def seen(al, over, eps=.004):
 
 def finish(here, name, out, tear, fall, key, meta, keep=.30, reach=1.1):
     lip = out[-1]; al = seen(join(out[:-1]), lip); say('seen', al.tris); al = join([al, lip]); c = al.pos[al.idx].mean(1); al.idx = al.idx[(tear(c[:, 0], c[:, 1]) < keep) | (al.at['kind'][al.idx[:, 0], 0] == 5) | (np.hypot(*(c - fall)[:, :2].T) < 6)]; al = tidy(al); say(al.tris, 'triangles', len(al.pos), 'corners')
-    bake(al, Scene([join(out), tear.sheet()]), key, rays=140, reach=reach, soft=.35, thick=.25, eps=.035); even(al, 'ao', 1); even(al, 'key', 2); film(data_file(here, name), meshes={'cell': al}, arrays={}, meta=dict(meta, tris=al.tris))
+    bake(al, Scene([join(out), tear.sheet(down=.16)]), key, rays=140, reach=reach, soft=.35, thick=.25, eps=.035); even(al, 'ao', 1); even(al, 'key', 2); film(data_file(here, name), meshes={'cell': al}, arrays={}, meta=dict(meta, tris=al.tris))

@@ -7,7 +7,7 @@ FLESH.rods = function (K, name, o) {
   set.mood = o.mood; const upTo = (a, v) => { let i = 0, j = a.length; while (i < j) { const m = i + j >> 1; if (a[m] < v) i = m + 1; else j = m; } return i; };
   const uB = val(new THREE.Vector4()), uG = val(new THREE.Vector4()), uH = val(new THREE.Vector4()), uPress = val(new THREE.Vector4()), uRope = val(FLESH.ropes()), uTile = val(FLESH.tile()), uAct = val(new THREE.Vector2(0, 0));
   // uB: length of a sarcomere (nm), how close we are (0: a thread's beads are read from a picture, 1: worked out in every pixel), the thin threads' glide, time. uG: from here on a thread is laid by the picture, not by its own places; how far
-  // out (nm) it is drawn; -; how dark it is round the one motor. uH: half the gap round the fall (nm), F, where the furrow ends (nm), -
+  // out (nm) it is drawn; -; how dark it is round the one motor. uH: half the gap round the fall (nm), F, where the furrow ends (nm), how far from F the other small heads are the rounder ones (nm)
   // ---- a thread: a strip that faces you, bent at each end round its end's round face, no pixel of it ever left out, so that what lies behind another costs nothing. position: where along (thick: nm from the middle line; thin, ties: 0 to 1
   // of what is drawn), across (-1 to 1), where along when we are close (-1 to 1 of what is drawn); normal: how far out of its end (in the end's own half width), 1: an end's face
   const strip = (at, near, caps) => {
@@ -59,8 +59,8 @@ if (uG.w > 0.0) { vec2 d9 = vec2(0.45 * (vI.x - uH.y), length((vPl - vec2(-13.0,
   const near = FLESH.near(K, set, L, { F, uB, uG, uH, uPress, uAct, thick: U9.thick });
   set.update = (S, t) => {
     if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const lw = L.lw, b = o.beat(t, lw), nm = L.w * 1e9, sm = FLESH.smooth;     // (nm: nanometres a view unit)
-    uB.value.set(o.sar * b[0], sm((-6.45 - lw) / .4), o.glide(t) % 145.08, t); uPress.value.set(1, 1, 2.9, 5.0); uG.value.set(lw < -7.1 ? 1 : 0, lw < -7.1 ? 9 * nm : Math.max(9 * nm, 2000), 0, sm((-6.7 - lw) / .5)); uH.value.set(96 * sm((-6.62 - lw) / .12), F, FLESH.unit.WALL, 0);
-    uAct.value.set(o.act(t), sm((-5.74 - lw) / .29)); const far = Math.max(5.2 * nm, 260); M.forEach((e, i) => { const g = lw > -5.95 ? SLIM[i] : G[i]; if (e.geometry !== g) e.geometry = g; g.instanceCount = upTo(D[i], far); }); near.update(S, t, lw, nm); fx.gain(1.25, 1.05, .8).fog(3.75, .42);
+    uB.value.set(o.sar * b[0], sm((-6.45 - lw) / .4), o.glide(t) % 145.08, t); uPress.value.set(1, 1, 2.9, 5.0); uG.value.set(lw < -7.1 ? 1 : 0, lw < -7.1 ? 9 * nm : Math.max(9 * nm, 2000), 0, sm((-6.7 - lw) / .5)); uH.value.set(96 * sm((-6.76 - lw) / .12), F, FLESH.unit.WALL, 250 * sm((-6.92 - lw) / .42));
+    uAct.value.set(o.act(t), sm((-5.74 - lw) / .29)); const far = Math.max(5.2 * nm, 260); M.forEach((e, i) => { const g = lw > -5.95 ? SLIM[i] : G[i]; if (e.geometry !== g) e.geometry = g; g.instanceCount = upTo(D[i], far); }); near.update(S, t, lw, nm); fx.gain(1.25, 1.05, .8).fog(3.75 + 4.5 * sm((-6.95 - lw) / .5), .42 - .16 * sm((-6.95 - lw) / .5));     // (at the motor its neighbours stand a few view units off: seen, not lost in the dark)
   };
   return set;
 };

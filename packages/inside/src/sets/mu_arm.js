@@ -2,7 +2,8 @@
 // behind them the one that stretches the elbow; along its inner side artery, veins and nerve. It lies in the figure's own arm (data/shell.bin: the opening and its wall are the shell's) in the place of the relief the shell has there, whose
 // triangles it lays aside as long as it is seen. Then a clean cut goes across the biceps and its upper half is lifted away (MU.OPEN: mu_cut.js, which draws the cut's face, opens by the same rule). Its frame: the branch's own, millimetres.
 MU.lift = lw => FLESH.smooth((-1.12 - lw) / .48);     // (how far the upper half is lifted away)
-MU.OPEN = 'vec3 muOpen(vec3 p, float up, float k) { return vec3(p.x, p.y + up * k * 44.0 * (1.0 - smoothstep(0.0, 118.0, p.y)), p.z); }\n';
+// (up: how much of the lift a place takes part in; sd: -1 the lower half's mantle, 1 the upper's, which draw back from the cut where its face rounds over: models/mu_cut.py, EDGE, SINK)
+MU.OPEN = 'vec3 muOpen(vec3 p, float up, float k, float sd) { return vec3(p.x, p.y + up * k * 44.0 * (1.0 - smoothstep(0.0, 118.0, p.y)) + sd * k * 1.9 * exp(-abs(p.y) / 3.4), p.z); }\n';
 SETS.mu_arm = function (K) {
   const { THREE } = K, set = K.newSet('mu_arm'), fx = FX.of(set), L = TRIP.level(set, SETS.mu_arm.world), file = FLESH.file('mu_arm'), D = file.meta, val = v => ({ value: v }), sm = FLESH.smooth, V3 = a => new THREE.Vector3(...a); set.mood = MU.mood;
   const uFall = val(V3(MU.fall)), uAxis = val(V3(MU.axis)), uPull = val(new THREE.Vector4(0, 1, 1, 0)), uPress = val(new THREE.Vector4(1, 1, 6, 9)), uTile = val(FLESH.tile()), uFur = val(FLESH.fur()), uSho = val(new THREE.Vector3()), uElb = val(new THREE.Vector3()), uFor = val(new THREE.Vector3()), uHinge = val(new THREE.Vector3()), uGo = val(new THREE.Vector2(1, 1)), kept = {}, home = {};
@@ -13,9 +14,9 @@ ${MU.OPEN}vec3 maTurn(vec3 v, vec3 r) { float a = length(r); if (a < 1e-5) retur
 #endif
 ${FLESH.LOW}uniform vec3 uFall, uAxis, uSho, uElb, uFor, uHinge; uniform vec4 uPull; uniform vec2 uGo; varying vec4 vKn; varying vec3 vRest; varying vec3 vAx;
 `, fhead: 'uniform sampler2D uTile, uFur;\n' + FLESH.FUR, move: `vKn = aKind; vRest = p; vec3 ax9 = vec3(0.0, 1.0, 0.0); float fa9 = smoothstep(-15.0, 45.0, dot(p - uElb, uFor)), bi = step(6.5, aKind.x); ax9 = normalize(mix(ax9, uFor, fa9));
-{ vec3 d9 = p - uFall; float a9 = dot(d9, uAxis), w9 = bi * (1.0 - smoothstep(60.0, 112.0, abs(p.y))); p = mix(p, uFall + (d9 - uAxis * a9) * uPull.z + uAxis * (a9 * uPull.y), w9); }
+float y9 = abs(p.y), go9 = aKind.x > 6.5 && aKind.x < 7.5 ? 1.0 : aKind.x > 2.5 && aKind.x < 5.5 ? aKind.w / 255.0 : 0.0; p = muOpen(p, go9, uPull.x, bi * (aKind.x > 7.5 ? -1.0 : 1.0));     // (a vessel's or a nerve's branch goes with the half it runs into; opened first and pulled then, as in mu_cut: else the lifted half and its face came apart with each pull)
+{ vec3 d9 = p - uFall; float a9 = dot(d9, uAxis), w9 = max(bi, go9) * (1.0 - smoothstep(60.0, 112.0, y9)); p = mix(p, uFall + (d9 - uAxis * a9) * uPull.z + uAxis * (a9 * uPull.y), w9); }
 if (aKind.x > 5.5 && aKind.x < 6.5) { p.z -= 58.0 * smoothstep(0.10, 0.90, uPull.x); if (uPull.x > 0.985) on = 0.0; }     // (the bed goes back behind everything as the figure it lines goes)
-if (aKind.x > 6.5 && aKind.x < 7.5) p = muOpen(p, 1.0, uPull.x);
 // (while the arm is not open yet its flesh lies closer to the bone and the forearm hangs down)
 { vec3 b9 = uSho + (uElb - uSho) * clamp(dot(p - uSho, uElb - uSho) / dot(uElb - uSho, uElb - uSho), 0.0, 1.0); p = mix(p, b9 + (p - b9) * mix(0.74, 1.0, uGo.x), 1.0 - fa9); float w8 = smoothstep(-40.0, 40.0, dot(p - uElb, uFor)) * (uGo.y - 1.0); p = uElb + maTurn(p - uElb, uHinge * w8); n = maTurn(n, uHinge * w8); }`,
       last: 'vAx = normalize(A * ax9); if (aKind.x > 5.5 && aKind.x < 6.5) vOn *= 1.0 - smoothstep(0.55, 1.0, uPull.x); ' + FLESH.LOWED,

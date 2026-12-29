@@ -45,7 +45,7 @@ export default {
     ht_wall: { lw: [-1.02, -1.2, -5.85, -6.0] },
     ht_cell: { lw: [-3.83, -3.95, -6.85, -7.05] },
     ht_rods: { lw: [-5.3, -5.5, -99, -100] },
-    ht_motor: { lw: [-6.58, -6.6, -99, -100] },
+    ht_motor: { lw: [-6.72, -6.74, -99, -100] },
     net_small: { lw: [-5.55, -5.75, -7.45, -7.6], net: true },
   },
   // (their long preparations are gone through in a Worker beside the picture: MODELS.away in heart.js and head.js)

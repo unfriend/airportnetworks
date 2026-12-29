@@ -3,7 +3,7 @@
 // in single file. Its frame: the giver's cell, thousandths of a millimetre, x along the cell. Everything goes with the beat about the fall's end (HT.beat). How it is drawn: flesh_cell.js.
 SETS.ht_cell = function (K) { const set = FLESH.cell(K, 'ht_cell', { model: 'ht_cell', sar: 2, beat: HT.beat, mood: HT.cave }), was = set.update, file = HT.file(K, set); set.update = (S, t) => { was(S, t); file.update(t, set.level.lw); }; return set; };
 // (from near a cell's stripes lie under its moist skin: softer there than from afar; a text of ht_skin.js)
-HT.skin.BANDS = 'float soft8 = 1.0 - smoothstep(0.030, 0.062, vL.x); c = mix(mix(vec3(0.420, 0.180, 0.180), vec3(0.350, 0.135, 0.125), soft8), mix(vec3(0.180, 0.021, 0.021), vec3(0.215, 0.046, 0.046), soft8), dark) * ((1.0 - mix(0.52, 0.24, soft8) * z) * mix(1.0, k.g * 1.4, mix(0.45, 0.30, soft8)) * tone);';
+HT.skin.BANDS = 'float soft8 = 1.0 - smoothstep(0.034, 0.070, vL.x); c = mix(mix(vec3(0.420, 0.180, 0.180), vec3(0.310, 0.100, 0.092), soft8), mix(vec3(0.180, 0.021, 0.021), vec3(0.232, 0.056, 0.054), soft8), dark) * ((1.0 - mix(0.52, 0.14, soft8) * z) * mix(1.0, k.g * 1.4, mix(0.45, 0.10, soft8)) * tone);';
 SETS.ht_cell.world = { unit: 1e-6, at: HT.place(0, 0, 0), q: FLESH.about([0, 0, 1], HT.roll), lw: [-3.83, -3.95, -6.85, -7.05] };
 SETS.ht_cell.prep = ms => FLESH.file('ht_cell').prep() && !!FLESH.unit('ht_cell', ms || 8) && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8) && !!FLESH.store(false, ms || 8);
 // the vessel over our cell, opened (its own line: models/ht_net.py, `vessel`, the one beside our cell). Its wall over the net's, a little larger; the opening a long slit towards you; in it the wall's inside and the red cells. What lies in it is
