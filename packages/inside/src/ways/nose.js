@@ -15,7 +15,7 @@
     // (names on the things themselves: sets/tags.js; those of the lining on the cut's own glands, pools and cells, the others in the picture as it stands at the stop)
     tags: {
       palate: [['', [-.136, .41, .01], 'fold', 1], ['', [.637, -.167, .053], 'palate', 1, -.2]],
-      lining: [['ns_cut', cut(215, -640, 0), 'glands', 1, -.10], ['ns_cut', cut(330, -1070, -40), 'pool', 1, -.12]],
+      lining: [['ns_cut', cut(215, -640, 0), 'glands', 1, -.10], ['ns_cut', cut(70, -1330, -30), 'pool', 1, -.12]],
       carpet: [['ns_cut', cut(9, 6, -4), 'hairs', 1, .16], ['ns_cut', cut(34, -12, 0), 'goblet', 1, -.12]],
       virus: [['', [.271, -.071, .416], 'hook', 1, -.1], ['', [.66, -.66, .1], 'sugar', 1, .12]],
       nucleus: [['', [.122, -.483, .191], 'nucleus', 1, .1], ['ns_cut', cut(3.79, -9.2, 0), 'power', 1, .12]],
