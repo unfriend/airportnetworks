@@ -14,7 +14,7 @@
 
 **Names** (`ways/brain.js`): the measured cell, its neighbour, a support cell, a small blood vessel; at the thorn: a thorn, another cell's axon, the measured branch. The places: `names` in `br_grove.bin`.
 
-**Its way into the wall.** From lw -5.135 to -5.37 (`BR.sink` in `br.js`, one rule for the cell and the tissue) one straight edge runs over the whole view. What stands higher than the section sinks before it straight away from the eye, so its outline never moves; behind it the section lies open, and the gold there is the same branch, cut. A trace of each thing's height stays (.4 %), or things laid flat on one another would flicker. By -5.42 both sets are put away.
+**Its way into the wall.** From lw -5.135 to -5.37 (`BR.sink` in `br.js`, one rule for the cell and the tissue) one straight edge runs over the whole view. What stands higher than the section sinks before it straight away from the eye, so its outline never moves; behind it the section lies open, and the gold there is the same branch, cut. A trace of each thing's height stays (.4 %), or things laid flat on one another would flicker. The tissue goes a little under the gold (.9 um), so twigs do not lie across it as flat rags; the cell's branches all take the section's gold on the way (`uGold`, lw -4.7 to -5.12). Between -5.37 and -5.41 both sets are put away.
 
 **Its light near to.** Below lw -4.45 the shine of the gold goes down to a seventh: seen from the side, as a headset sees the ends of the branches, the studio's cold strip light burnt them white.
 
