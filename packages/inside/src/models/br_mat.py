@@ -1,0 +1,70 @@
+"""The packed tissue about the thorn as bodies (the way down the brain: src/notes/br_block.md, "The mat"): thin axons with swellings, dendrites with thorns, sheathed cables, pushed apart from the measured cell until
+they lie against its skin, over, under and before it; at some of its thorns a swelling of another cell's axon is pressed on the head, and the one the way goes to is the blue one of the finer pictures (br_mol.py).
+Dense about the thorn, thinner outwards, where the wall's picture (br_felt.py) goes on with the same ropes. Ours, from the numbers in notes/br_block.md; the measured cell: br_gold.py. Micrometres, block frame.
+Run by br_grove.py, which packs it with the cell's farther neighbours."""
+from br_felt import *
+from br_wall import THORN, SOMA
+TILT = np.tan(np.radians(12))   # (the view comes from 12 degrees above)
+class Gold:
+    def __init__(s):
+        z = np.load(os.path.join(os.environ['BR_WORK'], 'gold.npz')); P, R, n = z['P'], z['R'], z['n']; o = np.r_[0, np.cumsum(n)]; s.a, s.c, s.q, s.tr = z['a'], z['c'], z['q'], z['tr']; A, B = [], []
+        for i in range(len(n)):
+            p, r = P[o[i]:o[i + 1]], R[o[i]:o[i + 1]]
+            for a, b, ra, rb in zip(p[:-1], p[1:], r[:-1], r[1:]):
+                if min(np.linalg.norm(a - THORN), np.linalg.norm(b - THORN)) > 260: continue
+                k = max(2, int(np.linalg.norm(b - a) / .4) + 1); u = np.linspace(0, 1, k, endpoint=False)[:, None]; A.append(a + (b - a) * u); B.append(ra + (rb - ra) * u[:, 0])
+        T = THORN; neck = np.array([[.05, -.42, 0], [.16, -.70, .06], [.33, -1.0, .17], [.48, -1.5, .30], [.60, -1.9, .52]]); A += [T + neck, (T + [0, 0, 0])[None]]; B += [np.full(5, .12), np.array([.46])]; s.P, s.R = np.concatenate(A), np.concatenate(B); s.t = cKDTree(s.P); h = np.linalg.norm(s.c - THORN, axis=1) < 120; s.H, s.Q = s.c[h], s.q[h]; s.th = cKDTree(s.H); s.flat = cKDTree(np.stack([s.P[:, 0], s.P[:, 1] - s.P[:, 2] * TILT], 1))
+    def push(s, X, r, off, times=26, gap=.03):
+        """the lines X (points, offsets) led round the measured cell's branches and its thorns' heads, still smooth"""
+        n = np.diff(off); m = np.repeat(np.arange(len(n)), n); first = np.zeros(len(X), bool); first[off[:-1]] = True; last = np.zeros(len(X), bool); last[off[1:] - 1] = True; inn = ~first & ~last
+        for it in range(times):
+            d, i = s.t.query(X, k=2)
+            for c in (0, 1): v = X - s.P[i[:, c]]; l = np.linalg.norm(v, axis=1) + 1e-6; e = s.R[i[:, c]] + r + gap - l; k = e > 0; X[k] += (v / l[:, None])[k] * e[k, None]
+            d, i = s.th.query(X); v = X - s.H[i]; l = np.linalg.norm(v, axis=1) + 1e-6; e = s.Q[i] + r + gap - l; k = e > 0; X[k] += (v / l[:, None])[k] * e[k, None]
+            if it < times - 4: Y = X.copy(); Y[inn] = .5 * X[inn] + .25 * (X[np.where(inn)[0] - 1] + X[np.where(inn)[0] + 1]); X = Y
+        return X
+def mat(seed=5):
+    """-> lines (points, thick, colour, sides), and to which part each belongs: 0 far out, 1 in the middle, 2 about the thorn"""
+    r = rng(seed); g = Gold(); L = []; tone_ = lambda n, sp=.18: soft_(hue(PAL, r, n, PW)) * np.exp(r.normal(0, sp, (n, 1)))
+    def strew(n, rho, z, len_, rad, step, wander, sides, part, c, bead=None, flat=.10, mid=THORN, front=.12, lean=0., per=0, wave=.8, wl=14., dive=8.):
+        a = r.uniform(0, 2 * np.pi, n); q = np.sqrt(r.random(n)) * rho; zz = r.uniform(*z, n); S0 = np.stack([mid[0] + q * np.cos(a), mid[1] + q * np.sin(a) * .85, mid[2] + zz], 1); b = r.uniform(0, 2 * np.pi, n) if lean == 0 else np.pi / 2 + r.normal(0, lean, n) + np.pi * (r.random(n) < .5); D = norm(np.stack([np.cos(b), np.sin(b), r.normal(0, flat, n)], 1)); half = r.uniform(*len_, n) / 2; R0 = r.uniform(*rad, n)
+        key = mix_(np.arange(n), seed * 1000 + int(rho * 7) + int(len_[0]) + sides + part); A = walks(S0, D, half, R0, R0 * r.uniform(.75, 1., n), None, 0, wander, step, key); B = walks(S0, -D, half, R0, R0 * r.uniform(.75, 1., n), None, 0, wander, step, mix_(key, 5)); X, R, off = [], [], [0]
+        for i in range(n): p = np.concatenate([B[0][B[1][i]:B[1][i + 1]][::-1], A[0][A[1][i]:A[1][i + 1]][1:]]); rr = np.r_[B[2][B[1][i]:B[1][i + 1]][::-1], A[2][A[1][i]:A[1][i + 1]][1:]]; X.append(p); R.append(rr); off.append(off[-1] + len(p))
+        X, R, off = np.concatenate(X), np.concatenate(R), np.array(off); m = np.repeat(np.arange(n), np.diff(off)); st_ = np.linalg.norm(np.diff(X, axis=0, prepend=X[:1]), axis=1); st_[off[:-1]] = 0; l_ = np.cumsum(st_); l_ = l_ - l_[off[:-1]][m]; full = np.array([l_[b - 1] for b in off[1:]])[m]; lean_ = np.diff(X, axis=0, append=X[-1:]); lean_[off[1:] - 1] = lean_[off[1:] - 2]; lean_ = norm(lean_); side = norm(np.stack([-lean_[:, 1], lean_[:, 0], 0 * lean_[:, 0]], 1)); wv = wave * (.5 + u_(key, 31)[m])   # (nothing in there is straight: each goes round what it met as it grew)
+        for f_, a_ in ((1., 1.), (2.3, .42), (.41, 1.7)): X = X + side * (wv * a_ * np.sin(2 * np.pi * (l_ / (wl * f_ * (.8 + .4 * u_(key, 33)[m])) + u_(key, 34 + int(f_ * 10))[m])))[:, None]; X[:, 2] += wv * a_ * .6 * np.sin(2 * np.pi * (l_ / (wl * f_ * .9) + u_(key, 44 + int(f_ * 10))[m]))
+        mz = THORN[2] + (z[0] + z[1]) / 2; hz = (z[1] - z[0]) / 2 + 1e-6; X[:, 2] = mz + hz * np.tanh((X[:, 2] - mz) / hz * 1.1); e_ = np.minimum(l_, full - l_); dv = dive; X[:, 2] -= (THORN[2] + z[1] - z[0] + 2) * .9 * S_(dv, 0, e_) ** 1.5   # (and none ends in sight: its ends go down into the rest)
+        # what would hide the measured branches goes behind them, but for a few that cross over
+        over = r.random(n) < front; d, i = g.flat.query(np.stack([X[:, 0], X[:, 1] - X[:, 2] * TILT], 1)); lie = g.P[i, 2]; w = S_(3.6, 1.2, d - g.R[i]); back = lie - g.R[i] - R - .1 - .5 * u_(key, 9)[m]; fr = lie + g.R[i] + R + .1; to = np.where(over[m], np.maximum(X[:, 2], fr), np.minimum(X[:, 2], back)); X[:, 2] = X[:, 2] * (1 - w) + to * w; X[:, 2] = np.concatenate([ndimage.gaussian_filter1d(X[a:b, 2], max(1., 1.6 / step), mode='nearest') for a, b in zip(off[:-1], off[1:])])
+        # nothing stands before the one thorn and its touch
+        near = np.hypot(X[:, 0] - THORN[0] - .1, X[:, 1] - THORN[1] - .1 - (X[:, 2] - THORN[2]) * TILT); X[:, 2] = np.where(near < 4.2, np.minimum(X[:, 2], THORN[2] - 1.5 + 2.4 * S_(1.8, 4.2, near)), X[:, 2]); X = g.push(X, R, off)
+        if bead: st = np.linalg.norm(np.diff(X, axis=0, prepend=X[:1]), axis=1); st[off[:-1]] = 0; l = np.cumsum(st); l = l - l[off[:-1]][m]; ph = l / (bead[1] * (.75 + .5 * u_(key, 51)[m])) + u_(key, 52)[m]; f = (ph % 1) - .5; b_ = np.exp(-(f / (1.15 * bead[0] / bead[1] * 1.6)) ** 2); R = R + b_ * bead[0] * (.55 + .8 * u_(mix_(key[m], np.floor(ph).astype(np.int64)), 53))
+        for i in range(n):
+            p, rr = X[off[i]:off[i + 1]], R[off[i]:off[i + 1]].copy(); L.append((p, rr, c[i], sides, part))
+            if per:   # (a dendrite's own thorns, each a neck and a head)
+                k = r.poisson(per * len(p) * step); j = r.integers(1, len(p) - 1, k); w_ = norm(p[j + 1] - p[j - 1]); v = norm(r.normal(size=(k, 3))); v = norm(v - (v * w_).sum(1, keepdims=True) * w_)
+                for a_, v_, ra in zip(p[j], v, rr[j]): l_ = ra + r.uniform(.5, 1.5); q_ = r.uniform(.18, .34); L.append((a_ + np.outer([ra * .5, max(ra + .1, l_ - q_ * .9), l_, l_ + q_ * .85], v_), np.array([.13, q_ * .55, q_, q_ * .3]), c[i] * 1.05, 4, part))
+    way = .5 * (THORN + SOMA) + [12, 0, 0]
+    strew(190, 135, (-20, 7), (70, 190), (.17, .34), 6., .05, 4, 0, tone_(190), (.30, 13.), .05, way, .05, wave=2.4, wl=46., dive=22.); strew(24, 135, (-20, 5), (120, 240), (.7, 1.4), 9., .03, 6, 0, tone_(24, .12), None, .03, way, .03, .55, wave=3.0, wl=90., dive=30.); strew(4, 120, (-22, 0), (150, 240), (.6, .85), 7., .01, 7, 0, lin('#cbbca6') * np.ones((4, 1)), None, .0, way, .0, wave=3., wl=120., dive=30.)
+    strew(230, 46, (-5.5, 4.), (26, 84), (.12, .23), 1.75, .08, 4, 1, tone_(230), (.24, 5.5), .08, THORN, .12, wave=1.0, wl=15., dive=9.); strew(22, 48, (-6., 3.), (60, 120), (.42, .9), 2.4, .04, 8, 1, tone_(22, .12), None, .04, THORN, .05, .5, .42, wave=1.4, wl=34., dive=12.); strew(2, 46, (-5, .5), (80, 120), (.55, .7), 3.2, .01, 8, 1, lin('#cbbca6') * np.ones((2, 1)), None, .0, THORN, .0, wave=1.6, wl=50., dive=12.)
+    strew(180, 14, (-3.0, 2.2), (12, 30), (.10, .21), .85, .12, 5, 2, tone_(180), (.24, 4.2), .10, THORN, .10, wave=.55, wl=7.5, dive=4.5); strew(12, 14, (-3.2, 1.8), (20, 36), (.32, .62), 1.2, .05, 9, 2, tone_(12, .12), None, .03, THORN, .04, 0., .55, wave=.8, wl=16., dive=6.)
+    # the touches: a swelling of another cell's axon on the head of a thorn. The first is the one the way goes to
+    d = np.linalg.norm(g.c - THORN, axis=1); o = [i for i in np.argsort(d) if 4 < d[i] < 60 and g.q[i] > .28 and (g.c[i] - g.a[i])[2] > -1.0]; sel = []
+    for i in o:
+        if np.hypot(*(g.c[i] - THORN)[:2]) > 3.2 and all(np.linalg.norm(g.c[i] - g.c[j]) > 3.4 for j in sel): sel.append(i)
+        if len(sel) == 17: break
+    def touch(h, v, q, big, c, sd, part, bow=1.):
+        """an axon that comes by and swells where it lies on the head h (its middle), pressed on from the side v; q: the head's size"""
+        x = norm(np.cross(v, [0, 0, 1.])[None])[0] if abs(v[2]) < .8 else np.array([1., 0, 0]); x = norm((x + .35 * r.normal(size=3) * [1, 1, .5])[None])[0]; x = norm((x - (x @ v) * v)[None])[0]; m = h + v * (q * .72 + big * .80); s = np.r_[np.arange(-22, -2, 2.2), np.linspace(-2, 2, 11) * big, np.arange(2.4, 23, 2.2)]; s = np.sort(s); p = m + np.outer(s, x) + np.outer(-.014 * s ** 2 * .55, v) * bow; p += np.outer(np.sin(s / r.uniform(3.2, 6.) + r.uniform(0, 6)) * r.uniform(.8, 1.7) * S_(1.2, 8, np.abs(s)), np.cross(x, [0, 0, 1.])) + np.outer(np.sin(s / r.uniform(1.8, 2.8) + r.uniform(0, 6)) * .35 * S_(1.2, 5, np.abs(s)), np.cross(x, [0, 0, 1.])); p[:, 2] -= (.05 * np.maximum(np.abs(s) - 2, 0) + .010 * np.maximum(np.abs(s) - 6, 0) ** 2) * r.uniform(.6, 1.5); rr = .14 + (big - .14) * np.exp(-(np.abs(s) / (big * 1.18)) ** 2.6); far = np.abs(s) > 2.2 * big; X = p.copy(); X = g.push(X, rr, np.array([0, len(X)]), 8); p[far] = X[far]
+        if big < .8: n_ = np.hypot(p[:, 0] - THORN[0], p[:, 1] - THORN[1] - .3 - (p[:, 2] - THORN[2]) * TILT); p[:, 2] = np.where(n_ < 3.6, np.minimum(p[:, 2], THORN[2] - 1.5 + 2.4 * S_(1.8, 3.6, n_)), p[:, 2]); p[:, 2] = ndimage.gaussian_filter1d(p[:, 2], .8, mode='nearest')
+        rr[0] = rr[-1] = .04; L.append((p, rr, c, sd, part))
+    touch(THORN + [-.08, .05, 0], norm(np.array([[-.10, 1., .10]]))[0], .46, .86, lin('#86a3dc'), 14, 3, .4)
+    for i in sel: v = g.c[i] - g.a[i]; v = norm(v[None])[0]; touch(g.c[i], v, g.q[i], r.uniform(.42, .62), soft_(lin(['#a89a9f', '#b39a90', '#9d8f9c', '#b8a690'][r.integers(4)])) * 1.05, 9, 3)
+    say('mat', len(L), 'lines, triangles by part', [int(sum((len(p) - 1) * s * 2 for p, _, _, s, q in L if q == k)) for k in range(4)], 'touches', len(sel) + 1); return L, [g.c[i] for i in sel]
+if __name__ == '__main__':
+    L, H = mat(); g = Gold()
+    for name, c, w in (('mat', (110, -775), 90.), ('mat2', (110, -775), 24.)):
+        K = Cones(); px = 1500; s = px / w; mv = lambda p: np.stack([p[:, 0] - c[0] + w / 2, w / 2 - (p[:, 1] - c[1] - p[:, 2] * TILT), p[:, 2]], 1); inn = lambda q: ((q[:-1, :2] > -0) & (q[:-1, :2] < w)).all(1)
+        for p, rr, col, sd, part in L: q = mv(p); k = inn(q); K.add(q[:-1][k], q[1:][k], rr[:-1][k], rr[1:][k], col, 1)
+        q = mv(g.P); k = np.r_[inn(q), False]; K.add(q[k], q[k] + [.01, 0, 0], g.R[k], g.R[k], lin('#e0b070'), 1)
+        a, b = mv(g.a), mv(g.c); k = ((b[:, :2] > 1) & (b[:, :2] < w - 1) & (a[:, :2] > 1) & (a[:, :2] < w - 1)).all(1); K.add(a[k], b[k], .11, .11, lin('#e0b070'), 1); K.add(b[k], b[k] + [.01, 0, 0], g.q[k], g.q[k], lin('#e0b070'), 1)
+        Z, N, Q, I = drawn2(K, w, px); im = lit2(Z, N, Q, s, lin('#4a383c'), -14., 12., (.25, .7, 2., 5.), .15); Image.fromarray((np.sqrt(np.clip(im, 0, 1)) * 255).astype(np.uint8)).save(os.path.join(os.environ['BR_WORK'], name + '.png'))

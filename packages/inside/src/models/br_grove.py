@@ -1,11 +1,11 @@
-"""What stands round the one measured cell (the way down the brain: src/notes/br_cell.md): its neighbours, drawn by us as lines with a thickness, which the set gives their skin (sets/br_grove.js), and the measured
-cell's own branches as one unbroken net of lines (packages/cdk5live, data/neuron_hi.bin: H01 release, Shapson-Coe et al., Science 2024, CC BY 4.0), so that no piece of it stands alone where its traced skin has holes.
+"""What stands round the one measured cell (the way down the brain: src/notes/br_cell.md): its neighbours, drawn by us as lines with a thickness, which the set gives their skin (sets/br_grove.js), and the packed
+tissue about the thorn (br_mat.py).
 Ours, from published numbers (notes/br_block.md, "The numbers"): pyramidal cells with a trunk to the skin and four to seven branches from the foot, a few cells of other kinds with branches to all sides, star-shaped glia
 of 40 to 60 micrometres with their feet on the vessels, small round glia, a joined net of the finest vessels (5 to 7 micrometres wide), long thin cables. Micrometres, block frame (br_grow.py); the cut stands at z -150.
-  python br_grove.py   -> data/br_grove.bin"""
+  python br_gold.py; python br_grove.py   -> data/br_grove.bin"""
 from br_grow import *
-from br_cell import tree, cell
 from br_wall import SOMA, THORN
+from br_mat import mat
 from scipy import ndimage
 class Lines:
     def __init__(s): s.P, s.R, s.C, s.S, s.n = [], [], [], [], []
@@ -25,15 +25,16 @@ def pyramid(L, r, p, h, c, fine, key, gold):
     L.walks(walks((p - up * h)[None], (-up)[None], r.uniform(160, 420), .75, .42, -np.array([[0, 1., 0]]), .001, .05, 30., mix_(key, 15)), c * .9, 4)
 def other(L, r, p, h, c, key):
     L.add(p + np.outer(np.array([-1, -.86, -.5, 0, .5, .86, 1]) * h * 1.12, [0, 1., 0]), np.array([.04, .5, .86, 1, .86, .5, .04]) * h, c, 9); n = 6; D = norm(way_(mix_(np.arange(n), key)) * [1, 1.3, .7]); B = walks(p + D * h * .4, D, r.uniform(60, 130, n), h * .30, .45, None, 0, .085, 11., mix_(np.arange(n), key, 2), 2.6); L.walks(B, c * .95, 5); m, q, w, rt, k = points_on(B, 2.4, .15, .75, 3); L.walks(walks(q, norm(w + .8 * way_(k, 4)), 30 + 60 * u_(k, 5), np.minimum(rt * .75, .8), .3, None, 0, .09, 12., k), c * .9, 4)
+NEXT = [-262., -585., 34.]   # (one neighbour stands where the picture at the stop shows it whole: it is named there)
 def star(L, r, p, c, key, ves):
     """a star-shaped glia cell: a small body, a dozen thick short arms that part again and again; one or two with a foot on a vessel"""
-    h = r.uniform(3.6, 4.4); L.add(p + np.outer(np.array([-1, -.8, -.3, .3, .8, 1]) * h, [0, 1., 0]), np.array([.05, .6, .95, .95, .6, .05]) * h, c, 7); n = 15; D = norm(way_(mix_(np.arange(n), key)) * [1, 1, .8]); B = walks(p + D * h * .55, D, r.uniform(13, 24, n), 1.15, .6, None, 0, .10, 5., mix_(np.arange(n), key, 2)); L.walks(B, c, 4)
-    m, q, w, rt, k = points_on(B, 3.1, .35, 1., 3); O = walks(q, norm(w + .8 * way_(k, 4)), 6 + 13 * u_(k, 5), rt * .75, .25, None, 0, .12, 5., k); L.walks(O, c * .92, 3); m, q, w, rt, k = points_on(O, 1.1, .3, .9, 6); L.walks(walks(q, norm(w + .9 * way_(k, 7)), 4 + 7 * u_(k, 8), .36, .2, None, 0, .1, 5., k), c * .85, 3)
+    STARS.append(p); h = r.uniform(3.0, 3.9); L.add(p + np.outer(np.array([-1, -.8, -.3, .3, .8, 1]) * h, [0, 1., 0]), np.array([.05, .6, .95, .95, .6, .05]) * h, c, 7); n = 12; D = norm(way_(mix_(np.arange(n), key)) * [1, 1, .8]); B = walks(p + D * h * .55, D, r.uniform(12, 25, n), .62, .30, None, 0, .13, 5., mix_(np.arange(n), key, 2)); L.walks(B, c, 3)
+    m, q, w, rt, k = points_on(B, 4.6, .22, 1., 3); O = walks(q, norm(w + 1.0 * way_(k, 4)), 6 + 12 * u_(k, 5), rt * .7, .17, None, 0, .16, 5.5, k); L.walks(O, c * .92, 3)
     d = np.linalg.norm(ves - p, axis=1); o = np.argsort(d)[:60]
     for g in (0, 1):
         e = ves[o[g * 25]]; l = np.linalg.norm(e - p)
         if l > 60: continue
-        t = np.linspace(0, 1, 7)[:, None]; v = norm((e - p)[None])[0]; f = p + (e - p) * t + np.cross(v, way_(np.array([key + g]))[0]) * np.sin(np.pi * t) * l * .12; L.add(f, np.array([1.7, 1.1, .9, .85, .95, 1.6, 2.9]), c, 5)
+        t = np.linspace(0, 1, 7)[:, None]; v = norm((e - p)[None])[0]; f = p + (e - p) * t + np.cross(v, way_(np.array([key + g]))[0]) * np.sin(np.pi * t) * l * .12; L.add(f, np.array([1.3, .8, .62, .58, .66, 1.3, 2.7]), c, 5)
 def vessels(r, tg):
     """the finest vessels: places evenly apart, each tied to its nearest, no end left open; the joints rounded off, all of them led round the measured cell and round the place the way goes to"""
     X = np.array([1500., 1500., 190.]); lo = np.array([-750., -1560., -146.]); n = 250; Q = lo + r.random((n, 3)) * X
@@ -55,47 +56,31 @@ def vessels(r, tg):
         for it in range(170):
             for e, f in ((.5, .25),): q = np.zeros_like(Q); np.add.at(q, E[:, 0], P[:, 1]); np.add.at(q, E[:, 1], P[:, -2]); q /= w; P[:, 0] = q[E[:, 0]]; P[:, -1] = q[E[:, 1]]; P[:, 1:-1] = e * P[:, 1:-1] + f * (P[:, :-2] + P[:, 2:])
             if it < 150 and it % 3 == 0:
-                f = P.reshape(-1, 3); d, i = tg.query(f, distance_upper_bound=13.); k = np.isfinite(d); v = f[k] - tg.data[i[k]]; f[k] += v / (d[k][:, None] + 1e-3) * (13. - d[k])[:, None] * .5; c = np.hypot(f[:, 0] - THORN[0], f[:, 1] - THORN[1]); f[:, 2] = np.where((c < 78) & (f[:, 2] > -80), f[:, 2] - 4., f[:, 2]); f[:, 2] = np.clip(f[:, 2], -144, 60); P = f.reshape(P.shape)
+                f = P.reshape(-1, 3); d, i = tg.query(f, distance_upper_bound=13.); k = np.isfinite(d); v = f[k] - tg.data[i[k]]; f[k] += v / (d[k][:, None] + 1e-3) * (13. - d[k])[:, None] * .5; c = np.hypot(f[:, 0] - THORN[0], f[:, 1] - THORN[1]); f[:, 2] = np.where((c < 78) & (f[:, 2] > -80), f[:, 2] - 4., f[:, 2]); f[:, 2] = np.clip(f[:, 2], -144, np.where(np.hypot(f[:, 0] - 40, (f[:, 1] + 765) * 1.1) < 330, -45., 45.)); P = f.reshape(P.shape)
         c = np.hypot(P[..., 0] - THORN[0], P[..., 1] - THORN[1]); keep = (tg.query(P.reshape(-1, 3))[0].reshape(P.shape[:2]).min(1) > 5.) & ((c > 60) | (P[..., 2] < -60)).all(1)
         if keep.all(): break
-    w = P[:, 1:-1] - P[:, :-2]; v = P[:, 2:] - P[:, 1:-1]; say('vessels', len(P), 'sharpest bends', np.degrees(np.arccos(np.clip((norm(w.reshape(-1, 3)) * norm(v.reshape(-1, 3))).sum(1), -1, 1))).max().round(0), 'left out', int((~keep).sum())); return P[keep], r.uniform(2.7, 3.5, keep.sum())
-def gold():
-    """the measured cell as lines: its tree walked from tip to stem, how thick by how far its traced skin lies from it"""
-    W, up = tree(); hi, _ = cell('neuron_hi'); d, i = cKDTree(W).query(hi.pos); n = len(W); R = np.full(n, np.nan); o = np.argsort(i); c = np.bincount(i, minlength=n); s = np.r_[0, np.cumsum(c)]
-    for k in range(n):
-        if c[k] > 5: R[k] = np.percentile(d[o[s[k]:s[k + 1]]], 35)
-    root = np.where((up < 0) | (up == np.arange(n)))[0]; par = up.copy(); par[root] = -1; kids = [[] for _ in range(n)]
-    for a in range(n):
-        if par[a] >= 0: kids[par[a]].append(a)
-    size = np.ones(n); order = []; st = list(root)
-    while st: a = st.pop(); order.append(a); st += kids[a]
-    for a in order[::-1]:
-        if par[a] >= 0: size[par[a]] += size[a]
-    R = np.where(np.isnan(R), .5, R); out = []; st = [(a, -1) for a in root]
-    while st:
-        a, frm = st.pop(); c = [frm, a] if frm >= 0 else [a]
-        while kids[a]:
-            k = sorted(kids[a], key=lambda q: -size[q]); st += [(q, a) for q in k[1:]]; a = k[0]; c.append(a)
-        c = np.array(c)
-        if len(c) < 3: continue
-        P = W[c]; rr = ndimage.gaussian_filter1d(ndimage.median_filter(R[c], 9, mode='nearest'), 3, mode='nearest'); rr = np.clip(rr, .22, 3.2); l = np.linalg.norm(P - SOMA, axis=1); rr = np.where(l < 14, np.minimum(rr, 2.2), rr); rr[-1] *= .4; P = np.stack([ndimage.gaussian_filter1d(P[:, q], .8, mode='nearest') for q in range(3)], 1); P[0] = W[c[0]]; k = np.unique(np.r_[np.arange(0, len(c), 3), len(c) - 1]); out.append((P[k], rr[k] * .86))
-    say('the measured cell: lines', len(out), 'points', sum(len(p) for p, _ in out), 'thick', np.percentile(np.concatenate([q for _, q in out]), [5, 50, 95]).round(2)); return out, W
+    w = P[:, 1:-1] - P[:, :-2]; v = P[:, 2:] - P[:, 1:-1]; say('vessels', len(P), 'sharpest bends', np.degrees(np.arccos(np.clip((norm(w.reshape(-1, 3)) * norm(v.reshape(-1, 3))).sum(1), -1, 1))).max().round(0), 'left out', int((~keep).sum())); return P[keep], r.uniform(2.3, 3.0, keep.sum())
 def make():
-    r = rng(41); G, W = gold(); L = Lines(); tg = cKDTree(W); V, vr = vessels(r, tg); vt = V.reshape(-1, 3); clear = lambda p, a: np.hypot(p[..., 0] - THORN[0], p[..., 1] - THORN[1]) > a; SHIP = len(V)
-    for p, q in zip(V, vr): L.add(p, q, lin('#7a2c2c') * r.uniform(.8, 1.15), 8)
+    r = rng(41); z = np.load(os.path.join(os.environ['BR_WORK'], 'gold.npz')); W = z['P']; L = Lines(); tg = cKDTree(W); V, vr = vessels(r, tg); vt = V.reshape(-1, 3); clear = lambda p, a: np.hypot(p[..., 0] - THORN[0], p[..., 1] - THORN[1]) > a; SHIP = len(V)
+    for p, q in zip(V, vr): L.add(p, q, lin('#93685f') * r.uniform(.85, 1.12), 7)
+    for p, q in zip(V, vr):   # (the flat kernels of the cells a small vessel is made of, seen on its skin)
+        for j in range(4 + r.integers(3), len(p) - 5, 9):
+            if np.hypot(p[j, 0] - 40, p[j, 1] + 765) > 300: continue
+            w = norm((p[j + 1] - p[j - 1])[None])[0]; v = norm(np.cross(w, norm(np.array([[r.normal(0, .8), r.normal(0, .8), .4]]))[0])[None])[0]; v = v if v[2] > 0 else -v; c_ = p[j] + v * q * .72; L.add(c_ + np.outer([-5.4, -3.6, 0, 3.6, 5.4], w), np.array([.12, .84, 1.12, .84, .12]), lin('#87646e'), 6)
     have = [SOMA]; near_ = []; tones = [lin(c) for c in ('#b58d88', '#c3a094', '#a77f86', '#cdb0a0', '#97737f')]; k = 0; done = dict(near=0, mid=0, far=0, other=0, star=0, small=0); tv = cKDTree(vt)
-    want = [('near', 9), ('mid', 14), ('far', 9), ('other', 7), ('star', 18), ('small', 26)]
+    want = [('near', 9), ('mid', 17), ('far', 16), ('other', 11), ('star', 20), ('small', 30)]
     for what, n in want:
         t = 0
         while done[what] < n and t < 9000:
-            t += 1; k += 1; z = dict(near=r.uniform(12, 62), mid=r.uniform(-85, -10), far=r.uniform(-140, -95), other=r.uniform(-110, 30), star=r.uniform(-120, 45), small=r.uniform(-135, 40))[what]; wide = 760 if what in ('far', 'mid') else 560; p = np.array([r.uniform(-wide, wide), r.uniform(-1440, -250), z]); h = r.uniform(8.2, 10.8) * (1.25 if p[1] < -1650 else 1) if what in ('near', 'mid', 'far') else 5.6; a = abs(p[0]); rad = np.hypot(p[0] - 20, p[1] - SOMA[1])
+            t += 1; k += 1; z = dict(near=r.uniform(12, 62), mid=r.uniform(-85, -10), far=r.uniform(-140, -95), other=r.uniform(-110, 30), star=r.uniform(-120, 45), small=r.uniform(-135, 40))[what]; wide = 760 if what in ('far', 'mid') else 560; p = np.array([r.uniform(-wide, wide), r.uniform(-1440, -250), z]); p = np.array(NEXT) if what == 'near' and done['near'] == 0 and t < 2 else p; h = r.uniform(6.6, 10.8) * (1.25 if p[1] < -1650 else 1) if what in ('near', 'mid', 'far') else 5.6; a = abs(p[0]); rad = np.hypot(p[0] - 20, p[1] - SOMA[1])
             if what == 'near' and rad < 190 or z > -20 and rad < 95: continue
             if tg.query(p)[0] < (34 if what in ('near', 'mid', 'far') else 17) or min(np.linalg.norm(q - p) for q in have) < (62 if what in ('near', 'mid', 'far') else 30) or tv.query(p)[0] < h + 5: continue
             if not (clear(p, 74) or z < -80): continue
+            if what == 'star' and tv.query(p)[0] > 26: continue
             have.append(p); done[what] += 1; near_.append(p) if what == 'near' else None; c = tones[r.integers(5)] * r.uniform(.8, 1.1)
             if what in ('near', 'mid', 'far'): pyramid(L, r, p, h, c, what != 'far', k, tg)
             elif what == 'other': other(L, r, p, r.uniform(5.2, 6.8), lin('#a08a9c') * r.uniform(.85, 1.1), k)
-            elif what == 'star': star(L, r, p, lin('#7f86a6') * r.uniform(.85, 1.15), k, V.reshape(-1, 3))
+            elif what == 'star': star(L, r, p, lin('#94899a') * r.uniform(.85, 1.1), k, V.reshape(-1, 3))
             else: hh = r.uniform(3.0, 3.8); c = lin('#8e8498') * r.uniform(.8, 1.1); L.add(p + np.outer(np.array([-1, -.8, -.3, .3, .8, 1]) * hh, [0, 1., 0]), np.array([.05, .6, .95, .95, .6, .05]) * hh, c, 7); L.walks(walks(np.repeat(p[None], 5, 0), way_(mix_(np.arange(5), k)), r.uniform(14, 34, 5), .5, .25, None, 0, .1, 7., mix_(np.arange(5), k, 1)), c * .9, 3)
     say('stand', done); n = 190; q = np.stack([r.uniform(-700, 700, n), r.uniform(-1500, -200, n), r.uniform(-140, 20, n)], 1); D = norm(np.stack([r.normal(0, .8, n), r.choice([-1, 1], n), r.normal(0, .15, n)], 1)); A = walks(q, D, r.uniform(120, 420, n), .40, .28, None, 0, .16, 19., 77)
     for a, b in zip(A[1][:-1], A[1][1:]): t = np.arange(b - a); L.add(A[0][a:b], .30 + .42 * (r.random(b - a) < .28) * (t > 0) * (t < b - a - 1), lin('#9c7f7c') * r.uniform(.6, 1.), 4)   # (thin, winding, with a knob here and there)
@@ -107,9 +92,15 @@ def make():
         if len(P) < 3: continue
         if len(j): R[-1] *= .3
         P2.append(P); R2.append(R); C2.append(c); S2.append(s)
-    say('near pyramids', np.round(near_).astype(int).tolist()); return (P2, R2, C2, S2), G, SHIP
+    say('near pyramids', np.round(near_).astype(int).tolist()); return (P2, R2, C2, S2), SHIP
+def names_(P, SHIP, touched):
+    """places for the names in the picture at -3.95 and at the thorn: a vessel low on the right, a star-shaped cell, the axon's swelling on the thorn"""
+    v = np.concatenate(P[:SHIP]); v = v[v[:, 2] > -110]; a = v[np.argmin(np.linalg.norm(v[:, :2] - [150, -930], axis=1))]; s = np.array(STARS); d = np.linalg.norm(s[:, :2] - [230, -660], axis=1) + .8 * np.maximum(-s[:, 2] - 20, 0) + 400 * (np.hypot(s[:, 0], s[:, 1] + 760) < 120); b = s[np.argmin(d)]; say('named: vessel', a.round(), 'star', b.round(), 'touches', np.round(touched[:4], 1).tolist()); return dict(beside=[NEXT[0], NEXT[1] - 4, NEXT[2] + 9], vessel=a.round(1).tolist(), star=b.round(1).tolist(), axon=(THORN + [-.4, .95, .1]).round(2).tolist())
+STARS = []
 def pack():
-    import io; (P, R, C, S), G, SHIP = make(); tris = sum((len(p) - 1) * s * 2 for p, s in zip(P, S)); tg = sum((len(p) - 1) * 10 for p, _ in G); say('neighbours: lines', len(P), 'points', sum(map(len, P)), 'triangles', tris, 'the cell', tg); q = lambda A: np.clip(np.round(np.concatenate(A) * 20), -32767, 32767).astype(np.int16); half = lambda A: np.concatenate(A).astype(np.float16).view(np.uint16)
+    import io; (P, R, C, S), SHIP = make(); mt, touched = mat(); tris = sum((len(p) - 1) * s * 2 for p, s in zip(P, S)); say('neighbours: lines', len(P), 'points', sum(map(len, P)), 'triangles', tris); q = lambda A: np.clip(np.round(np.concatenate(A) * 20), -32767, 32767).astype(np.int16); half = lambda A: np.concatenate(A).astype(np.float16).view(np.uint16)
     dd = lambda A: np.concatenate([np.diff(a, axis=0, prepend=np.zeros((1, 3), a.dtype)) for a in (np.round(np.asarray(p) * 20).astype(np.int32) for p in A)]).astype(np.int16)   # (each point as a step from the last one: small numbers pack well)
-    far = np.concatenate([np.zeros(0)] + [np.linalg.norm(p - SOMA, axis=1) for p, _ in G]); film(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'br_grove.bin'), arrays=dict(p=dd(P).T.ravel(), r=np.concatenate(R).astype(np.float16).view(np.uint16), n=np.array([len(p) for p in P], np.uint16), c=np.clip(np.sqrt(np.array(C)) * 255 + .5, 0, 255).astype(np.uint8).ravel(), s=np.array(S, np.uint8), gp=dd([p for p, _ in G]).T.ravel(), gr=np.concatenate([q for _, q in G]).astype(np.float16).view(np.uint16), gn=np.array([len(p) for p, _ in G], np.uint16)), meta=dict(step=20, vessels=int(SHIP)))
+    few = lambda A: np.clip(np.round(np.sqrt(np.concatenate(A) / 12) * 255), 1, 255).astype(np.uint8); fine = lambda A, k: np.concatenate([np.diff(a, axis=0, prepend=np.zeros((1, 3), a.dtype)) for a in (np.round((np.asarray(p) - THORN) * k).astype(np.int32) for p in A)]).astype(np.int16)
+    g = np.array([q for *_, q in mt]); film(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'br_grove.bin'), arrays=dict(p=dd(P).T.ravel(), r=few(R), n=np.array([len(p) for p in P], np.uint16), c=np.clip(np.sqrt(np.array(C)) * 255 + .5, 0, 255).astype(np.uint8).ravel(), s=np.array(S, np.uint8),
+        mp=fine([p for p, *_ in mt], 60).T.ravel(), mr=few([q for _, q, *_ in mt]), mn=np.array([len(p) for p, *_ in mt], np.uint16), mc=np.clip(np.sqrt(np.array([c for _, _, c, _, _ in mt])) * 255 + .5, 0, 255).astype(np.uint8).ravel(), ms=np.array([s for *_, s, _ in mt], np.uint8), mg=g.astype(np.uint8)), meta=dict(step=20, vessels=int(SHIP), fine=60, names=names_(P, SHIP, touched)))   # (thick as the skin reads it: the root of a twelfth, in one byte)
 if __name__ == '__main__': pack()
