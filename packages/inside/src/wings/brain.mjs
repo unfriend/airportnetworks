@@ -5,7 +5,7 @@ export default {
   files: ['own:br', 'own:br_fold', 'own:br_rim', 'own:br_block', 'own:br_grove', 'own:br_cell', 'own:br_syn', 'own:net_touch', 'own:net_syn'],
   data: ['br_cell', 'br_syn'],
   sets: {
-    br_fold: { lw: [-.92, -1.05, -4.05, -4.2] },
+    br_fold: { lw: [-.92, -1.05, -3.82, -3.9] },
     br_rim: { lw: [-.95, -1.08, -3.96, -3.98] },
     br_block: { lw: [-3.9, -3.93, -99, -100] },
     br_grove: { lw: [-3.2, -3.24, -4.86, -4.9] },

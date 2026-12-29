@@ -39,7 +39,7 @@ def shared(z):
     """The brain's builder's file: a half's skin, how deep each corner lies in its furrow (0 to 1: some two millimetres), the grown vessels, lines with their radii."""
     out, ves = [], dict(art=[], vein=[])
     for a in 'rl':
-        m = Mesh(z[a + '_pos'].astype(F), z[a + '_idx'].astype(np.int64), z[a + '_nrm'].astype(F)); m.set(deep=z[a + '_groove'] * 2.1); out.append(m)
+        m = Mesh(z[a + '_pos'].astype(F), z[a + '_idx'].astype(np.int64), z[a + '_nrm'].astype(F)); m.set(deep=z[a + '_groove'] * 6.2); out.append(m)
         for k, w in (('art', .82), ('vein', 1.35)): P, o, R = (z[f'{a}_{k}_{q}'] for q in ('P', 'off', 'R')); ves[k] += [(P[i:j].astype(float), R[i:j] * w) for i, j in zip(o[:-1], o[1:]) if j - i > 1]
     return out, ves
 def own(h, seed):
@@ -71,8 +71,8 @@ def picture(M, big, small, low, n):
     """The dome's colour and its fine relief, n x n: crowns, furrows, cloudy skin, every vessel. big: drawn as bodies too (here their shade alone and their colour), small: here only."""
     y, x = np.mgrid[0:n, 0:n]; uv = np.column_stack([(x.ravel() + .5) / n, (y.ravel() + .5) / n]); d, ok = way_of(uv); sc = o3scene(M); O = C0 + d * 160; P = np.full((n * n, 3), np.nan); deep = np.zeros(n * n); a = sc.cast(np.where(ok)[0], O, -d, M); P[ok], deep[ok] = a; P = np.where(np.isfinite(P), P, O); q = P.astype(F); nz, n2 = Noise(5), Noise(8)
     L = lambda c: lin(c)[None]; mix = lambda a, b, t: a * (1 - np.clip(t, 0, 1)[:, None]) + b * np.clip(t, 0, 1)[:, None]
-    big_, fine = nz.fbm(q, .035, 3), n2.fbm(q, .30, 3); c = mix(L('#c9a297'), L('#ddc3b7'), .5 + .9 * big_); c = mix(c, L('#b5665f'), .12 + .50 * n2.fbm(q, .06, 3) - .25 * deep); c = c * (1 + .10 * fine)[:, None]
-    g = smoothstep(.18, 1.7, deep); c = mix(c, mix(L('#7d4c4a'), L('#3a2029'), smoothstep(.6, 1.8, deep)), .95 * g) * (1 - .70 * smoothstep(1.3, 2.1, deep))[:, None]; milk = smoothstep(-.05, .55, nz.fbm(q, .05, 2) + .35 * np.exp(-(np.abs(q[:, 0]) / 16) ** 2)) * smoothstep(.15, .7, deep); c = mix(c, L('#c4aea6'), .42 * milk)
+    big_, fine = nz.fbm(q, .035, 3), n2.fbm(q, .30, 3); c = mix(L('#c9a297'), L('#ddc3b7'), .5 + .9 * big_); c = mix(c, L('#b5665f'), .12 + .50 * n2.fbm(q, .06, 3) + .12 * smoothstep(.3, 1.6, deep)); c = c * (1 + .10 * fine)[:, None]
+    c = c * (1 - .22 * smoothstep(.3, 1.7, deep))[:, None]; g = smoothstep(1.3, 3.0, deep); c = mix(c, mix(L('#84504c'), L('#38191f'), smoothstep(1.7, 3.2, deep)), .95 * g) * (1 - .62 * smoothstep(2.0, 4.4, deep))[:, None]; milk = smoothstep(-.05, .55, nz.fbm(q, .05, 2) + .35 * np.exp(-(np.abs(q[:, 0]) / 16) ** 2)) * smoothstep(.4, 1.4, deep) * (1 - g); c = mix(c, L('#c4aea6'), .34 * milk)
     h = .035 * fine + .016 * Noise(9).fbm(q, .85, 2)
     for kind, col, thin, dark in (('art', '#86231d', '#a8564a', .30), ('vein', '#4a1f2c', '#94565a', .38)):
         for lines, body in ((small.get(kind, []) + [v for v in big.get(kind, []) if v[1].max() <= BODY[kind]], 0), ([v for v in big.get(kind, []) if v[1].max() > BODY[kind]], 1)):

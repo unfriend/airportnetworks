@@ -38,13 +38,14 @@ def vessels(r):
     """the finest vessels: places evenly apart, each tied to its nearest, the joints rounded off"""
     X = np.array([1500., 1500., 190.]); lo = np.array([-750., -1560., -146.]); n = 230; Q = lo + r.random((n, 3)) * X
     for _ in range(40): t = cKDTree(Q); d, j = t.query(Q, k=8); v = Q[:, None] - Q[j[:, 1:]]; l = np.linalg.norm(v, axis=2, keepdims=True) + 1e-6; Q = np.clip(Q + (v / l * np.clip(108 - l, 0, None)).sum(1) * .15, lo, lo + X)
-    d, j = cKDTree(Q).query(Q, k=6); E = set(); deg = np.zeros(n, int)
-    for k in range(1, 6):
+    d, j = cKDTree(Q).query(Q, k=9); E = set(); deg = np.zeros(n, int); arms = [[] for _ in range(n)]; wide = lambda a, v: all(v @ w < .30 for w in arms[a])   # (no two leave a joint side by side: each bend stays round)
+    for k in range(1, 9):
         for a in range(n):
             b = j[a, k]
-            if deg[a] < 3 and deg[b] < 3 and (min(a, b), max(a, b)) not in E and d[a, k] < 210: E.add((min(a, b), max(a, b))); deg[a] += 1; deg[b] += 1
-    E = np.array(sorted(E)); m = 15; u = np.linspace(0, 1, m)[None, :, None]; A, B = Q[E[:, 0]], Q[E[:, 1]]; l = np.linalg.norm(B - A, axis=1)[:, None]; P = A[:, None] * (1 - u) + B[:, None] * u + (norm(r.normal(size=A.shape)) * l * .16)[:, None] * np.sin(np.pi * u) + (norm(r.normal(size=A.shape)) * l * .10)[:, None] * np.sin(2 * np.pi * u)
-    for _ in range(9):
+            v = (Q[b] - Q[a]) / max(d[a, k], 1e-6)
+            if deg[a] < 3 and deg[b] < 3 and (min(a, b), max(a, b)) not in E and d[a, k] < 240 and wide(a, v) and wide(b, -v): E.add((min(a, b), max(a, b))); deg[a] += 1; deg[b] += 1; arms[a].append(v); arms[b].append(-v)
+    E = np.array(sorted(E)); m = 15; u = np.linspace(0, 1, m)[None, :, None]; A, B = Q[E[:, 0]], Q[E[:, 1]]; l = np.linalg.norm(B - A, axis=1)[:, None]; P = A[:, None] * (1 - u) + B[:, None] * u + (norm(r.normal(size=A.shape)) * l * .24)[:, None] * np.sin(np.pi * u) + (norm(r.normal(size=A.shape)) * l * .16)[:, None] * np.sin(2 * np.pi * u)
+    for _ in range(26):
         q = np.zeros_like(Q); w = np.zeros(n); np.add.at(q, E[:, 0], P[:, 1]); np.add.at(q, E[:, 1], P[:, -2]); np.add.at(w, E[:, 0], 1); np.add.at(w, E[:, 1], 1); q = np.where(w[:, None] > 0, q / np.maximum(w, 1)[:, None], Q); P[:, 0] = q[E[:, 0]]; P[:, -1] = q[E[:, 1]]; P[:, 1:-1] = .5 * P[:, 1:-1] + .25 * (P[:, :-2] + P[:, 2:])
     return P, r.uniform(2.7, 3.5, len(P))
 def gold():
@@ -72,7 +73,7 @@ def make():
     r = rng(41); G, W = gold(); L = Lines(); tg = cKDTree(W); V, vr = vessels(r); vt = V.reshape(-1, 3); near = tg.query(vt)[0].reshape(V.shape[:2]).min(1); clear = lambda p, a: np.hypot(p[..., 0] - THORN[0], p[..., 1] - THORN[1]) > a; keep = (near > 7) & (clear(V, 62) | (V[..., 2] < -70)).all(1); V, vr = V[keep], vr[keep]
     for p, q in zip(V, vr): L.add(p, q, lin('#7a2c2c') * r.uniform(.8, 1.15), 8)
     say('vessels', len(V)); have = [SOMA]; tones = [lin(c) for c in ('#b58d88', '#c3a094', '#a77f86', '#cdb0a0', '#97737f')]; k = 0; done = dict(near=0, mid=0, far=0, other=0, star=0, small=0); tv = cKDTree(vt)
-    want = [('near', 7), ('mid', 13), ('far', 12), ('other', 7), ('star', 15), ('small', 22)]
+    want = [('near', 9), ('mid', 14), ('far', 9), ('other', 7), ('star', 18), ('small', 26)]
     for what, n in want:
         t = 0
         while done[what] < n and t < 9000:
@@ -85,8 +86,8 @@ def make():
             elif what == 'other': other(L, r, p, r.uniform(5.2, 6.8), lin('#a08a9c') * r.uniform(.85, 1.1), k)
             elif what == 'star': star(L, r, p, lin('#7f86a6') * r.uniform(.85, 1.15), k, V.reshape(-1, 3))
             else: hh = r.uniform(3.0, 3.8); c = lin('#8e8498') * r.uniform(.8, 1.1); L.add(p + np.outer(np.array([-1, -.8, -.3, .3, .8, 1]) * hh, [0, 1., 0]), np.array([.05, .6, .95, .95, .6, .05]) * hh, c, 7); L.walks(walks(np.repeat(p[None], 5, 0), way_(mix_(np.arange(5), k)), r.uniform(14, 34, 5), .5, .25, None, 0, .1, 7., mix_(np.arange(5), k, 1)), c * .9, 3)
-    say('stand', done); n = 210; q = np.stack([r.uniform(-700, 700, n), r.uniform(-1500, -200, n), r.uniform(-140, 40, n)], 1); D = norm(np.stack([r.normal(0, .35, n), r.choice([-1, 1], n), r.normal(0, .12, n)], 1)); A = walks(q, D, r.uniform(300, 900, n), .42, .30, np.stack([0 * q[:, 0], np.sign(D[:, 1]), 0 * q[:, 0]], 1), .0006, .035, 46., 77)
-    for a, b in zip(A[1][:-1], A[1][1:]): L.add(A[0][a:b], .4, lin('#b79c98') * r.uniform(.6, 1.), 3)
+    say('stand', done); n = 190; q = np.stack([r.uniform(-700, 700, n), r.uniform(-1500, -200, n), r.uniform(-140, 20, n)], 1); D = norm(np.stack([r.normal(0, .8, n), r.choice([-1, 1], n), r.normal(0, .15, n)], 1)); A = walks(q, D, r.uniform(120, 420, n), .40, .28, None, 0, .16, 19., 77)
+    for a, b in zip(A[1][:-1], A[1][1:]): t = np.arange(b - a); L.add(A[0][a:b], .30 + .42 * (r.random(b - a) < .28) * (t > 0) * (t < b - a - 1), lin('#9c7f7c') * r.uniform(.6, 1.), 4)   # (thin, winding, with a knob here and there)
     # what would stand in the measured cell's own branches, or before the place the way goes to, stops short of it
     P2, R2, C2, S2 = [], [], [], []
     for P, R, c, s in zip(L.P, L.R, L.C, L.S):
