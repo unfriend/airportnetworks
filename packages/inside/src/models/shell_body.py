@@ -182,6 +182,37 @@ def rest(k):   # the body in the figure's measure, its own head joined on, bent,
     for n, i in J['ix'].items():
         if any(b in n for b in ('upperarm02', 'lowerarm', 'wrist', 'finger', 'metacarpal')): lim[J['head'][i]] = 1; lim[J['tail'][i]] = 1
     hp = bone(y, 'upperleg01.L')[1]; an = bone(y, 'foot.L')[1]; leg = lim < .5; y[:, 1] += np.where(leg, (LEG[k] - 1) * (np.clip(y[:, 1], an, hp) - hp), 0); return swung(k, y, lim)
+def toes(k, o, J, say=False):
+    """The toes laid side by side, as those of people who wear shoes are: MakeHuman's stand apart like fingers. The third stays; the others turn towards it about their own roots, then each grows sideways until it meets the next all along. And each comes down to the floor."""
+    from scipy.ndimage import gaussian_filter1d as g1; import shell_fine as F
+    fq = cage()[0]; mid = (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2; o = o.copy(); J = dict(J); W = np.stack([share(f'toe{i}-') for i in range(1, 6)], 1); near = (W.sum(1)[fq] > .02).any(1); q = F.Quads(o, fq, np.zeros((len(o), 2)), fq, W).only(near); of = q.of; x = q.finer().finer(); P, PW = x.v, x.W; st = np.linspace(0, 1.1, 45); wide = dict(w=1.13, m=1.16)[k]
+    for s, g in (('L', 1), ('R', -1)):
+        T = []
+        for i in range(5):
+            m = of[(W[of, i] > .02) & ((o[of][:, 0] - mid) * g > 0)]; last = f'toe{i + 1}-{2 if i == 0 else 3}.{s}'; a = J[f'toe{i + 1}-1.{s}'][2]; b = J[last][0].apply(bone(rest(k), last, 'tail')) + J[last][1]; ax = nz((b - a) * [1, 0, 1]); lat = np.array([ax[2], 0, -ax[0]]) * g; L = (b - a) @ ax; z = (PW[:, i] > .5) & ((P[:, 0] - mid) * g > 0); t, y = (P[z] - a) @ ax / L, (P[z] - a) @ lat
+            hw = np.array([[max(np.max(y[abs(t - u) < .035] * d, initial=.002), .002) for u in st] for d in (1, -1)]); T.append(dict(m=m, a=a, ax=ax, lat=lat, L=L, hw=g1(hw, 1.2, axis=1, mode='nearest'), down=max(0, P[z][t > .5][:, 1].min() - .0003)))
+        turn = [0.] * 5; at = lambda A, th: (A['ax'] * np.cos(th) + A['lat'] * np.sin(th), A['lat'] * np.cos(th) - A['ax'] * np.sin(th)); half = lambda A, d, u: np.interp(u, st, A['hw'][0 if d > 0 else 1])
+        for i, n in ((1, 2), (0, 1), (3, 2), (4, 3)):   # each against its neighbour, already in place
+            A, N = T[i], T[n]; d = 1 if i < n else -1; nax, nlat = at(N, turn[n]); best = (9, 0)
+            for th in np.radians(np.linspace(-14, 14, 113)):
+                ax, _ = at(A, th); gap = 9
+                for u in (.55, .7, .85):
+                    p = A['a'] + ax * A['L'] * u; un = ((p - N['a']) @ nax) / N['L']
+                    if .3 < un < 1.05: gap = min(gap, ((N['a'] - p) @ nlat) * d - wide * (half(A, d, u) + half(N, -d, un)))
+                if gap < 9 and abs(gap) < best[0]: best = (abs(gap), th)
+            turn[i] = best[1]
+        for i, A in enumerate(T):
+            ax, lat = at(A, turn[i]); v = o[A['m']]; r = v - A['a']; t = r @ A['ax'] / A['L']; y = r @ A['lat']; h = r - np.outer(r @ A['ax'], A['ax']) - np.outer(y, A['lat']); f_ = np.ones((2, len(st)))
+            for z, d, n in ((0, 1, i + 1), (1, -1, i - 1)):   # how much broader on this side, station by station
+                if not 0 <= n < 5: f_[z] = 1.04; continue
+                N = T[n]; nax, nlat = at(N, turn[n]); p = A['a'] + np.outer(st * A['L'], ax); un = ((p - N['a']) @ nax) / N['L']; far = ((N['a'] - p) @ nlat) * d; mine, its = half(A, d, st), half(N, -d, un); its = np.where(un > 1.0, its * np.clip((1.25 - un) / .25, 0, 1), its); f_[z] = np.clip((far + .0006) / np.maximum(mine + its, 1e-4), .9, 2.3)
+                f_[z] = np.where(un > 1.02, 1.05, f_[z])
+            f_ = 1 + (g1(f_, 1.2, axis=1, mode='nearest') - 1) * sm(.02, .22, st); e = np.where(y > 0, np.interp(t, st, f_[0]), np.interp(t, st, f_[1])); r2 = h + np.outer(r @ A['ax'], ax) + np.outer(y * e, lat) - np.outer(A['down'] * sm(.05, .70, t), [0, 1., 0]); w = W[A['m'], i][:, None]; o[A['m']] = A['a'] + r * (1 - w) + r2 * w; R = Ro.from_matrix(np.stack([ax, np.cross(lat, ax), lat], 1) @ np.stack([A['ax'], np.cross(A['lat'], A['ax']), A['lat']], 1).T)
+            if say: print(k, s, 'toe', i + 1, 'turned', round(np.degrees(turn[i]), 1), 'broader', f_.max(1).round(2), 'down mm', round(A['down'] * 1e3, 1))
+            for j_ in (1, 2, 3):
+                n = f'toe{i + 1}-{j_}.{s}'
+                if n in J: Q, t_, p = J[n]; J[n] = (R * Q, R.apply(t_ - A['a']) + A['a'], R.apply(p - A['a']) + A['a'])
+    return o, J
 def figure(k, pose=None):   # both soles flat on the plinth
     v = rest(k); P = pose or POSE[k]; f = np.unique(cage()[0]); lift = {s: 0. for s in 'LR'}
     for i in range(6):
@@ -191,4 +222,4 @@ def figure(k, pose=None):   # both soles flat on the plinth
             if go > .0005: P = dict(P, arm=dict(P['arm'], **{s: dict(A_, fore=[A_['fore'][0] + go / .27, *A_['fore'][1:]], hand=[A_['hand'][0] + .35 * go / .27, *A_['hand'][1:]])}))
             if i == 5: print(k, s, 'hand free of the thigh by mm', round(1e3 * near, 1), 'forearm', np.round(P['arm'][s]['fore'], 3).tolist())
         for s in 'LR': lift[s] -= o[f][share('foot.' + s, 'toe')[f] * ((o[f][:, 0] > (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2) == (s == 'L')) > .5][:, 1].min() + .0012
-    return o, J
+    return toes(k, o, J)
