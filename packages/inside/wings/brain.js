@@ -432,7 +432,7 @@ SETS.br_grove=inSlices(function*(K){
  uG.value.x=1500*smooth(-3.26,-3.92,lw);uG.value.y=60*smooth(-4.32,-4.55,lw);uSpan.value.x=wall;part.forEach((m,k)=>{m.visible=k===i;});
  {const a=1-smooth(-3.3,-3.75,lw),b=smooth(-3.9,-4.4,lw);uHz.value.set(.110+.220*a+.090*b,.068+.112*a+.055*b,.064+.101*a+.049*b);}
  G[0].value.x=440*smooth(-4.06,-4.42,lw);G[1].value.x=320*smooth(-4.30,-4.60,lw);G[2].value.x=290*smooth(-4.66,-4.84,lw);D[0].value.set(Math.max(wall-1,-24),7);D[1].value.set(Math.max(wall-1,-8),4.5);D[2].value.set(Math.max(wall-.4,-4),2.6);
- const on=[lw<-4.06&&lw>-4.70,lw<-4.46&&lw>-4.81,lw<-4.30&&lw>=-4.80,lw<-4.80&&lw>=-5.02,lw<-5.02,lw<-4.66&&lw>-5.46,lw<-4.44&&lw>-5.46];mat.forEach((m,k)=>{m.visible=on[k];});
+ const on=[lw<-4.06&&lw>-4.70,lw<-4.46&&lw>-4.81,lw<-4.30&&lw>=-4.80,lw<-4.80&&lw>=-5.02,lw<-5.02,lw<=-4.70&&lw>-5.46,lw<-4.44&&lw>-5.46];mat.forEach((m,k)=>{m.visible=on[k];});
  },
  });
 });
@@ -457,8 +457,8 @@ SETS.br_cell=inSlices(function*(K){
  spot:(v,x,y,h)=>{L.g.updateWorldMatrix(true,false);return v.set(x,y+h*.2079,.3+h*.9781).applyMatrix4(L.g.matrixWorld);},
  mood:SETS.br_block.mood,params:{},
  update(S){
- if(!L.put(S))return;const lw=L.lw,t=FX.u.uT.value%9/9,r=lw>-4.52?0:lw>-4.86?1:2,s=lw>-3.36?-1:lw>-4.10?0:lw>-4.50?1:lw>-4.80?2:3;S_.tune(lw);
- ropes.forEach((m,k)=>{m.visible=k===r;});spines.forEach((m,k)=>{m.visible=k===s;});body.visible=lw>-4.78;arm[0].visible=lw<-4.78&&lw>-5.42;arm[1].visible=lw<-4.50&&lw>=-4.78;
+ if(!L.put(S))return;const lw=L.lw,t=FX.u.uT.value%9/9,r=lw>-4.52?0:lw>-4.71?1:2,s=lw>-3.36?-1:lw>-4.10?0:lw>-4.50?1:lw>-4.80?2:3;S_.tune(lw);
+ ropes.forEach((m,k)=>{m.visible=k===r;});spines.forEach((m,k)=>{m.visible=k===s;});body.visible=lw>-4.68;arm[0].visible=lw<-4.78&&lw>-5.42;arm[1].visible=lw<-4.50&&lw>=-4.78;
  uG.value=Math.min(1,Math.max(0,(-2.34-lw)/.4));uTG.value=smooth(-3.36,-3.7,lw);uNeck.value=smooth(-4.50,-4.56,lw);uRich.value=Math.max(0,Math.min(1,(lw+3.75)/.45));uWall.value=lw<-4.2&&SETS.br_block.base!==undefined?SETS.br_block.base:-1e6;uWave.value=1.1-2.2*t;uGlow.value=.45-.36*smooth(-4.3,-4.8,lw);light.gain(1.28,.50,.85-.73*smooth(-4.45,-4.8,lw));
  },
  });

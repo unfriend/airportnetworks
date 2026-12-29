@@ -28,7 +28,7 @@ SETS.br_grove = function (K) {
       uG.value.x = 1500 * smooth(-3.26, -3.92, lw); uG.value.y = 60 * smooth(-4.32, -4.55, lw); uSpan.value.x = wall; part.forEach((m, k) => { m.visible = k === i; });
       { const a = 1 - smooth(-3.3, -3.75, lw), b = smooth(-3.9, -4.4, lw); uHz.value.set(.110 + .220 * a + .090 * b, .068 + .112 * a + .055 * b, .064 + .101 * a + .049 * b); }   // (thin ones take the wall's own tone: br.js, tune)
       G[0].value.x = 440 * smooth(-4.06, -4.42, lw); G[1].value.x = 320 * smooth(-4.30, -4.60, lw); G[2].value.x = 290 * smooth(-4.66, -4.84, lw); D[0].value.set(Math.max(wall - 1, -24), 7); D[1].value.set(Math.max(wall - 1, -8), 4.5); D[2].value.set(Math.max(wall - .4, -4), 2.6);
-      const on = [lw < -4.06 && lw > -4.70, lw < -4.46 && lw > -4.81, lw < -4.30 && lw >= -4.80, lw < -4.80 && lw >= -5.02, lw < -5.02, lw < -4.66 && lw > -5.46, lw < -4.44 && lw > -5.46]; mat.forEach((m, k) => { m.visible = on[k]; });
+      const on = [lw < -4.06 && lw > -4.70, lw < -4.46 && lw > -4.81, lw < -4.30 && lw >= -4.80, lw < -4.80 && lw >= -5.02, lw < -5.02, lw <= -4.70 && lw > -5.46, lw < -4.44 && lw > -5.46]; mat.forEach((m, k) => { m.visible = on[k]; });
     },
   });
 };

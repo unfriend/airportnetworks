@@ -24,8 +24,8 @@ SETS.br_cell = function (K) {
     spot: (v, x, y, h) => { L.g.updateWorldMatrix(true, false); return v.set(x, y + h * .2079, .3 + h * .9781).applyMatrix4(L.g.matrixWorld); },   // (a place about the cell, for the names: ways/brain.js)
     mood: SETS.br_block.mood, params: {},
     update(S) {
-      if (!L.put(S)) return; const lw = L.lw, t = FX.u.uT.value % 9 / 9, r = lw > -4.52 ? 0 : lw > -4.86 ? 1 : 2, s = lw > -3.36 ? -1 : lw > -4.10 ? 0 : lw > -4.50 ? 1 : lw > -4.80 ? 2 : 3; S_.tune(lw);
-      ropes.forEach((m, k) => { m.visible = k === r; }); spines.forEach((m, k) => { m.visible = k === s; }); body.visible = lw > -4.78; arm[0].visible = lw < -4.78 && lw > -5.42; arm[1].visible = lw < -4.50 && lw >= -4.78;
+      if (!L.put(S)) return; const lw = L.lw, t = FX.u.uT.value % 9 / 9, r = lw > -4.52 ? 0 : lw > -4.71 ? 1 : 2, s = lw > -3.36 ? -1 : lw > -4.10 ? 0 : lw > -4.50 ? 1 : lw > -4.80 ? 2 : 3; S_.tune(lw);
+      ropes.forEach((m, k) => { m.visible = k === r; }); spines.forEach((m, k) => { m.visible = k === s; }); body.visible = lw > -4.68; arm[0].visible = lw < -4.78 && lw > -5.42; arm[1].visible = lw < -4.50 && lw >= -4.78;
       uG.value = Math.min(1, Math.max(0, (-2.34 - lw) / .4)); uTG.value = smooth(-3.36, -3.7, lw); uNeck.value = smooth(-4.50, -4.56, lw); uRich.value = Math.max(0, Math.min(1, (lw + 3.75) / .45)); uWall.value = lw < -4.2 && SETS.br_block.base !== undefined ? SETS.br_block.base : -1e6; uWave.value = 1.1 - 2.2 * t; uGlow.value = .45 - .36 * smooth(-4.3, -4.8, lw); light.gain(1.28, .50, .85 - .73 * smooth(-4.45, -4.8, lw));   // (near to, a headset's eye sees the ends of the branches from the side: there the cold strip light burnt them white)
      
     },
