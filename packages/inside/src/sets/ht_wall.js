@@ -56,6 +56,6 @@ else { m.col = c0; m.n = n0; m.rough = r0; m.wrap = w0; ${HT.skin.SIDE} }
   };
   return set;
 };
-SETS.ht_wall.world = { unit: 1e-3, lw: [-.94, -.96, -5.9, -6.05] };
+SETS.ht_wall.world = { unit: 1e-3, lw: [-.952, -.964, -5.9, -6.05] };
 SETS.ht_wall.prep = ms => FLESH.file('ht_net').prep() && FLESH.file('ht_pit').prep() && SETS.heart.prep(ms) && HT.net(ms || 8) && !!HT.pit.make(ms || 8) && !!HT.chest.make(ms || 8) && ['skin', 'skinR', 'fat', 'grain'].map(k => (MODELS.twin ? 1 : FLESH.file('ht_pit').pic(k))).every(Boolean) && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8);
 SETS.ht_wall.heavy = true;

@@ -1410,7 +1410,7 @@ else { m.col = c0; m.n = n0; m.rough = r0; m.wrap = w0; ${HT.skin.SIDE} }
  };if(late())yield;
  return set;
 });
-SETS.ht_wall.world={unit:1e-3,lw:[-.94,-.96,-5.9,-6.05]};
+SETS.ht_wall.world={unit:1e-3,lw:[-.952,-.964,-5.9,-6.05]};
 SETS.ht_wall.prep=ms=>FLESH.file('ht_net').prep()&&FLESH.file('ht_pit').prep()&&SETS.heart.prep(ms)&&HT.net(ms||8)&&!!HT.pit.make(ms||8)&&!!HT.chest.make(ms||8)&&['skin','skinR','fat','grain'].map(k=>(MODELS.twin?1:FLESH.file('ht_pit').pic(k))).every(Boolean)&&!!FLESH.tile(ms||8)&&!!FLESH.fur(ms||8);
 SETS.ht_wall.heavy=true;
 SETS.ht_cell=inSlices(function*(K){const set=FLESH.cell(K,'ht_cell',{model:'ht_cell',sar:2,beat:HT.beat,mood:HT.cave});if(late())yield;const was=set.update;if(late())yield;const file=HT.file(K,set);if(late())yield;set.update=(S,t)=>{was(S,t);file.update(t,set.level.lw);};if(late())yield;return set;});
@@ -1437,7 +1437,7 @@ p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); vBake = vec4(aW.y, aW
 if (vW.x > 1.5 && vW.x < 2.5) { vec4 t = texture2D(uTile, vAt.xy * 0.13 + vAt.z); m.col = vec3(0.330, 0.018, 0.016) * (0.85 + 0.30 * t.a + 0.25 * (vAt.z - 0.5)); m.rough = 0.40; m.coat = 0.35; }
 else { vec4 t = texture2D(uTile, vAt.xy * vec2(0.030, 0.13) + 0.2), t2 = texture2D(uTile, vAt.xz * 0.21); vec3 N = normalize(m.n); if (vW.x > 0.5 && vW.x < 1.5) m.col = mix(vec3(0.200, 0.052, 0.045), vec3(0.330, 0.120, 0.095), t.a); else { m.col = mix(vec3(0.400, 0.170, 0.135), vec3(0.560, 0.310, 0.250), 0.6 * t.a + 0.4 * t2.b); m.col = mix(m.col, vec3(0.250, 0.170, 0.330), 0.70 * smoothstep(0.25, 0.75, vW.w)); m.col = mix(m.col, vec3(0.640, 0.420, 0.350), 0.6 * vW.z); } m.n = normalize(N + vec3(0.0, t2.a - 0.5, t2.b - 0.5) * 0.35); m.rough = 0.50; if (vW.x > 0.5 && vW.x < 1.5) { m.rough = 0.92; m.coat = 0.0; } float e8 = smoothstep(0.15, 0.80, abs(dot(N, V))); m.coat *= e8 * e8; m.rough = mix(0.95, m.rough, e8); }
 `});
- {const at=m.vertexShader.lastIndexOf('}');m.vertexShader=m.vertexShader.slice(0,at)+'{ float b9 = aW.x > 0.5 && aW.x < 2.5 ? 5.4 : 0.35; vec4 c9 = fxClip(vP + normalize(eye - vP) * (b9 * length(A[0]))); if (on > 0.5) gl_Position.z = c9.z / c9.w * gl_Position.w; }\n'+m.vertexShader.slice(at);}
+ m.vertexShader=m.vertexShader.replace(/}\s*$/,'{ float b9 = aW.x > 0.5 && aW.x < 2.5 ? 5.4 : 0.35; vec4 c9 = fxClip(vP + normalize(eye - vP) * (b9 * length(A[0]))); if (on > 0.5) gl_Position.z = c9.z / c9.w * gl_Position.w; }\n}\n');
  const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.renderOrder=-4;L.g.add(e);
  return{update(t,lw){const b=HT.beat(t,lw);uBeat.value.set(b[0],b[1],t*2.6,0);e.visible=lw<-4.0&&lw>-5.75;}};
 };
@@ -1808,7 +1808,7 @@ SETS.net_small=inSlices(function*(K){return netSmallSet(K,SETS.net_small.with())
 SETS.net_small.with=()=>({TRIP,net:'heart',front:90,world:SETS.net_small.world,bands:[{x:[-1155,-1045],y:[-480,480],z:100,col:'#c3b8ff',a:.34,say:'the disc',m:1},{x:[-45,45],y:[-480,480],z:100,col:'#7fe0b4',a:.30,say:'the middle line'}],pull:(t,lw)=>1100-1000*HT.beat(t,lw)[0]});
 SETS.net_small.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_small.with());};
 SETS.net_small.world=Object.assign({},SETS.ht_rods.world,{lw:[-5.55,-5.75,-7.45,-7.6]});
-yield;const WING_D = { sets: {"ht_wall":{"lw":[-0.94,-0.96,-5.85,-6]},"ht_cell":{"lw":[-3.83,-3.95,-6.85,-7.05]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-6.72,-6.74,-99,-100]},"net_small":{"lw":[-5.55,-5.75,-7.45,-7.6],"net":true}}, tracks: {"heart_rate":[62],"heart_cells":[1,[183.6,2.4,1,0.915],[190.1,4.3,0.915,0]],"heart_home":[0,[220.4,1.8,0,0.65],[224.3,1.7,0.65,1]],"heart_cut":[0,[202.3,1.9,0,1],[208.5,1.05,1,0]],"heart_ghost":[0,[203.6,0.8,0,1],[206.2,0.6,1,2],[208.2,0.45,2,0]],"heart_gold":[0,[218,1,0,1],[224.2,0.9,1,0]],"head_all":[0,[172,1.8,0,1]],"head_turns":[0,[156.5,0.1,0.86,0.86],[158.6,0.85,0.86,1],[159.55,0.5,1,1.25],[160.05,0.6,1.25,1.42],[160.65,0.6,1.42,1.55],[161.25,0.5,1.55,1.67],[161.95,1.2,1.67,2],[163.6,3.3,2,3],[167.4,1.2,3,3.25],[169,1,3.25,3.45],[172,8.7,3.45,5.4]]}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) { if (k === 'ht_wall') S.who = V.who; } };
+yield;const WING_D = { sets: {"ht_wall":{"lw":[-0.952,-0.964,-5.85,-6]},"ht_cell":{"lw":[-3.83,-3.95,-6.85,-7.05]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-6.72,-6.74,-99,-100]},"net_small":{"lw":[-5.55,-5.75,-7.45,-7.6],"net":true}}, tracks: {"heart_rate":[62],"heart_cells":[1,[183.6,2.4,1,0.915],[190.1,4.3,0.915,0]],"heart_home":[0,[220.4,1.8,0,0.65],[224.3,1.7,0.65,1]],"heart_cut":[0,[202.3,1.9,0,1],[208.5,1.05,1,0]],"heart_ghost":[0,[203.6,0.8,0,1],[206.2,0.6,1,2],[208.2,0.45,2,0]],"heart_gold":[0,[218,1,0,1],[224.2,0.9,1,0]],"head_all":[0,[172,1.8,0,1]],"head_turns":[0,[156.5,0.1,0.86,0.86],[158.6,0.85,0.86,1],[159.55,0.5,1,1.25],[160.05,0.6,1.25,1.42],[160.65,0.6,1.42,1.55],[161.25,0.5,1.55,1.67],[161.95,1.2,1.67,2],[163.6,3.3,2,3],[167.4,1.2,3,3.25],[169,1,3.25,3.45],[172,8.7,3.45,5.4]]}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) { if (k === 'ht_wall') S.who = V.who; } };
 yield;const WING=yield*(function*(){
  const{sets,tracks,site,turn,unit,params}=WING_D,order=Object.keys(sets),S={},on={},own=TRIP.own,un=Math.log10(unit),v=[0,0,0],d=[0,0,0],names=Object.keys(tracks),was={};
  for(const k of order){
