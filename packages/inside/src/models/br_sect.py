@@ -7,12 +7,12 @@ Ours: the colours; the measured human cell's two branches (gold; H01, models/br_
 outline, the upper one that of the dendrite beside it; the tissue gives way by up to half a micrometre along them. Drawn by us after micrographs: the thorn with its neck, the blue ending on it and
 all that is in the two (bags of 40 nm, the dark density, threads of actin, the sac of smooth reticulum, a power station), and the gap of 20 nm.
 
-  python br_sect.py fetch            the section -> $BR_WORK/em_*.npy (some 60 MB, three minutes)
+  node br_sect-fetch.mjs             the section out of the published volume -> $BR_WORK/em_*.npy, each held to its sha256 in raw.json
   python br_sect.py lay              it laid under the branches, who is who, their kinds -> $BR_WORK/sect.npz
   python br_sect.py paint [F G ..]   the pictures -> $BR_WORK/pl_<k>.npz (and .png to look at)
   python br_sect.py pack             data/br_wall.bin (a computer's) and br_wall_s.bin (a headset's); the felt behind it is kept as it is (br_felt.py)
 Places: micrometres from the thorn, X right, Y up, on the upright plane through it; heights are told along the way's view, 12 degrees from above, 0 on that plane, as in br_wall.py."""
-import os, sys, io, json, gzip, struct, numpy as np, numba as nb
+import os, sys, io, json, gzip, struct, numpy as np
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 from PIL import Image
@@ -28,43 +28,7 @@ def smax(a, b, k): return -smin(-a, -b, k)
 def samp(a, x, y, px, order=1): return nd.map_coordinates(a, [y / px - .5, x / px - .5], order=order, mode='nearest', prefilter=order > 1)
 
 # ------------------------------------------------------------------ the real section --
-SECT = 1148; BOX = (27.6, 46.1, 22.)   # (which section, its middle and half its width in the release, micrometres)
-def fetch():
-    import urllib.request, concurrent.futures as cf
-    def get(u):
-        for _ in range(4):
-            try: return urllib.request.urlopen(u, timeout=60).read()
-            except urllib.error.HTTPError as e:
-                if e.code in (403, 404): return None
-            except Exception: pass
-    G = 'https://storage.googleapis.com/neuroglancer-public-data/kasthuri2011/'; B = 'https://bossdb-open-data.s3.amazonaws.com/kasthuri2015/em/'; cx, cy, h = BOX; b = [int((cx - h) / .012), int((cx + h) / .012), int((cy - h) / .012), int((cy + h) / .012)]
-    @nb.njit
-    def words(buf, sx, sy, sz, zz, out):   # (the release's own packing of labels: blocks of 8 with a table each)
-        base = buf[0]; gx, gy = (sx + 7) // 8, (sy + 7) // 8; bz = zz // 8; z = zz % 8
-        for by in range(gy):
-            for bx in range(gx):
-                q = base + 2 * (bx + gx * (by + gy * bz)); a = buf[q]; tab = base + (a & 0xffffff); bits = a >> 24; val = base + buf[q + 1]
-                for y in range(8):
-                    for x in range(8):
-                        X, Y = bx * 8 + x, by * 8 + y
-                        if X >= sx or Y >= sy: continue
-                        i = 0
-                        if bits: o = (x + 8 * (y + 8 * z)) * bits; i = (buf[val + (o >> 5)] >> (o & 31)) & ((1 << bits) - 1)
-                        out[Y, X] = buf[tab + 2 * i]
-    def slab(root, key, step, box, n, zn, one, dt, workers):
-        S = next(s for s in json.loads(get(root + 'info'))['scales'] if s['key'].startswith(key)); W, H, D = S['size']; x0, x1, y0, y1 = box; out = np.zeros((y1 - y0, x1 - x0), dt); cz = SECT // zn; ez = min(cz * zn + zn, D)
-        def tile(j):
-            a, c = j; e, f = min(a * n + n, W), min(c * n + n, H); d = get(f"{root}{S['key']}/{a * n}-{e}_{c * n}-{f}_{cz * zn}-{ez}")
-            if d is None: return
-            q = one(d, e - a * n, f - c * n, ez - cz * zn, SECT - cz * zn); X0, X1, Y0, Y1 = max(a * n, x0), min(e, x1), max(c * n, y0), min(f, y1)
-            if X1 > X0 and Y1 > Y0: out[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0] = q[Y0 - c * n:Y1 - c * n, X0 - a * n:X1 - a * n]
-        with cf.ThreadPoolExecutor(workers) as ex: list(ex.map(tile, [(a, c) for a in range(max(0, x0) // n, x1 // n + 1) for c in range(max(0, y0) // n, y1 // n + 1) if a * n < W and c * n < H]))
-        return out
-    def seg(d, sx, sy, sz, z): q = np.zeros((sy, sx), np.int64); words(np.frombuffer(d[:len(d) // 4 * 4], '<u4').astype(np.int64), sx, sy, sz, z, q); return q
-    raw = lambda t: lambda d, sx, sy, sz, z: np.frombuffer(gzip.decompress(d) if d[:2] == b'\x1f\x8b' else d, t, count=sx * sy, offset=z * sx * sy * np.dtype(t).itemsize).reshape(sy, sx)
-    np.save(W_('em_pic.npy'), slab(G + 'image_color_corrected/', '6_6', 6, [2 * v for v in b], 64, 64, lambda d, sx, sy, sz, z: np.array(Image.open(io.BytesIO(d)).convert('L')).reshape(sz, sy, sx)[z], np.uint8, 16)); say('the picture')
-    np.save(W_('em_who.npy'), slab(G + 'ground_truth/', '12_12', 12, b, 64, 64, seg, np.int32, 16)); say('who is who')
-    np.save(W_('em_mem.npy'), slab(B + 'mem_cv_v1/', '12', 12, b, 512, 16, raw('u1'), np.uint8, 4)); say('the membranes')
+BOX = (27.6, 46.1, 22.)   # (section 1148: its middle and half its width in the release, micrometres; as in br_sect-fetch.mjs)
 
 # --------------------------------------------------------- how it lies under the branches --
 SRC, X0, ROT = (21.6, 26.46), (.3, -2.35), np.radians(-6.2)   # (this place of the section comes to lie there, turned by so much)
@@ -227,7 +191,7 @@ def face():
         if ((np.abs(x) < 24) & (np.abs(y) < 24) & (h > -6)).sum() > 8: Q.append(np.stack([x, y, h], 1)[k & (h > -8) & (h < 9)])
     Q = np.concatenate(Q); A = np.c_[Q[:, :2], np.ones(len(Q))]; w = np.exp(-(np.hypot(Q[:, 0], Q[:, 1]) / 18) ** 2); a = np.linalg.lstsq(A * w[:, None], Q[:, 2] * w, rcond=None)[0]; g = np.linspace(-46, 46, 93); X, Y = np.meshgrid(g, g); f = a[0] * X + a[1] * Y + a[2]; e = Q[:, 2] - A @ a; d = np.hypot(X[..., None] - Q[:, 0], Y[..., None] - Q[:, 1]); q = np.exp(-(d / 2.6) ** 2); f = f + nd.gaussian_filter((q * e).sum(-1) / (q.sum(-1) + .25), .7); f = np.clip(f, -14, 5.9); f0 = nd.map_coordinates(f, [[46], [46]], order=1)[0]; near = fall((np.hypot(X, Y) - 1.6) / 2.6); f = f * (1 - near); say('the cut: tilt', a.round(3), 'from', f.min().round(1), 'to', f.max().round(1), 'at the thorn it was', round(float(f0), 2))
     p = os.path.join(DATA, 'br_cell.bin'); d = bytearray(gzip.decompress(open(p, 'rb').read())); n_ = struct.unpack('<I', d[4:8])[0]; H = json.loads(bytes(d[8:8 + n_])); o_, c, _ = H['arrays']['lie']; b = (8 + n_ + 3) // 4 * 4 + o_; m, w_, lo, hi = H['meta']['lie']; d[b:b + 2 * c] = np.clip((f - lo) / hi * 65535 + .5, 0, 65535).astype('<u2').tobytes(); open(p, 'wb').write(gzip.compress(bytes(d), 9, mtime=0)); _t.pop('lie', None)
-def pack():
+def write():
     """data/br_wall.bin: the pictures, how high each lies, and the felt that goes on beyond them (br_felt.py's, as it stands in the file). One file for a computer and for a headset"""
     sys.path[:0] = [os.path.join(HERE, *['..'] * 4, 'tools', 'forms')]; from kit import film, film_read
     old = gzip.decompress(open(os.path.join(DATA, 'br_wall.bin'), 'rb').read()); n = struct.unpack('<I', old[4:8])[0]; H = json.loads(old[8:8 + n]); b0 = (8 + n + 3) // 4 * 4; o, l, _ = H['images']['felt']; felt = old[b0 + o:b0 + o + l]; assert felt[:4] == b'RIFF'
@@ -323,8 +287,7 @@ def paint(k):
     c, dT, dE = hero(X, Y, p, c, G); k += '0' * (k == 'K'); np.savez(W_(f'pl_{k}.npz'), c=np.clip(c, 0, 1).astype(np.float16)); im = Image.fromarray((np.sqrt(np.clip(c, 0, 1)) * 255 + .5).astype(np.uint8)); im.save(W_(f'pl_{k}.png')); say(k, 'painted', im.size, 'mean', round(float(c.mean()), 3))
 if __name__ == '__main__':
     a = sys.argv[1:]
-    if a[0] == 'fetch': fetch()
     if a[0] == 'lay': lay()
     if a[0] == 'face': face()
-    if a[0] == 'pack': pack()
+    if a[0] == 'pack': write()
     if a[0] == 'paint': [paint(k) for k in (a[1:] or PLATES)]
