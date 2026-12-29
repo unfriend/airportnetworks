@@ -1,7 +1,7 @@
 // (the body of a function, not a module: the bench runs it so; .txt because it does not parse by itself)
 // The script a headset runs for shoot.mjs (a bench script job: api and args are the bench's, tools/bench/SPEC.md 14). It stands at each place of Inside us in turn, waits until all of it is there, measures, and takes a picture.
 //   args: { at: [[end, lw or null, 'closed' | 'open' | 'glass', network?], ...], sec, pics, w, from? } ; with ride: true each place is ridden to from the one before (at the pace named) and the ride itself is measured
-const J = s => api.peek(s), rows = [], err = [], on = e => err.push(String((e.error && e.error.stack) || e.message || e.reason || e).slice(0, 400)); addEventListener('error', on); addEventListener('unhandledrejection', on);
+const J = s => api.peek(s), rows = [], err = [], on = e => err.push(String((e.error && e.error.stack) || e.message || e.reason || e).slice(0, 400)); HOST.quietly(() => { window.addEventListener('error', on); window.addEventListener('unhandledrejection', on); });   // (never bare: the shell notes a listener's target, a bare call has none, and the change to the next story then threw and hung the page)
 const free = async () => { try { return navigator.deviceMemory; } catch (e) { return 0; } };
 J("(() => { if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; return 1; })()"); await api.wait(600);
 const busy = (e, lw) => J(`(() => { const [e, l] = ${JSON.stringify([e, lw])}; return (WINGS.busy(e, l === null ? TREE.home : l) || (BODY.wait && BODY.wait()) || BODY.dark > 0 || HAND.riding) ? 1 : 0; })()`);
@@ -17,5 +17,5 @@ for (const [e, l, look, net] of args.at) {
     if (args.pics) { const p = await api.pic({ w: args.w || 960, q: .85 }); o.pic = p && p.n; }
   } catch (x) { o.err = String(x && x.message || x).slice(0, 300); if (/step ended|stopped|cancel/.test(o.err)) break; }
   rows.push(o); }
-removeEventListener('error', on); removeEventListener('unhandledrejection', on);
+window.removeEventListener('error', on); window.removeEventListener('unhandledrejection', on);
 return { rows, err: err.slice(0, 12), card: api.renderer().info.memory, programs: api.renderer().info.programs, made: J('JSON.stringify([LINKS.missed.slice(0, 8), LINKS.took])') };

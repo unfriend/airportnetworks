@@ -30,7 +30,7 @@ await Promise.all(on.map(async (h, k) => { const mine = at.map((p, i) => [p, i])
   for (const e of v.err || []) console.log(`${h}: THE PAGE SAID ${e}`);
   R.forEach((o, i) => { const q = V ? V.rows.filter(x => x[0] >= o.w0 - 200 && x[0] <= o.w1 + 900).map(x => x[6]).filter(Number.isFinite) : []; o.gpu = q.length ? Math.max(...q) : null; o.hs = h; o.i = mine[i][1]; rows.push(o); });
   await Promise.all(R.filter(o => o.pic).map(o => run(['pic', id, String(o.pic), '--out', path.join(out, String(o.i + 1).padStart(2, '0') + '.jpg')]))); }));
-// (each headset goes to a small story of the site's own: the next copy then comes while ours is not on show. Swapped under it, the page hung on 29 December)
+// (each headset goes to a small story of the site's own: the next copy then comes while ours is not on show. The hang of 29 December was places.txt's own: its bare addEventListener)
 await Promise.all(on.map(h => run(['send', 'open', 'story=hello', '--hs', h, '--no-wait'])));
 rows.sort((a, b) => a.i - b.i); fs.writeFileSync(path.join(out, 'rows.json'), JSON.stringify(rows, null, 1));
 for (const o of rows) console.log(`${String(o.i + 1).padStart(2)} ${o.hs} ${o.at} ${(+o.lw).toFixed(2)} ${o.look}${o.net ? ' net' : ''} | ${o.mean} ms, 95 % ${o.p95}, most ${o.max} | missed ${o.miss}/${o.n} | chip ${o.gpu === null ? '?' : o.gpu} | script ${o.js} | ${o.calls} draws, ${o.tri >= 1000 ? Math.round(o.tri / 1000) : o.tri}k triangles | there after ${o.ready} s | ${Object.entries(o.sets || {}).map(([k, [t, d]]) => `${k} ${t}k/${d}`).join(' ')}${o.failed ? ' | NOT LOADED ' + o.failed : ''}${o.err ? ' | ' + o.err : ''}`);
