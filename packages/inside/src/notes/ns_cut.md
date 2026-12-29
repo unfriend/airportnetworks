@@ -21,7 +21,7 @@ wing (`src/wings/nose.mjs`) the flu story's SITE lies here, on the level upper s
   by hand along the middle of each scroll, thinner towards the curled end, and both go on into the wall's own thin plate. A bone is a lace of struts round rooms of marrow, with a dense skin and a pale line round it (`marrow`).
 - `ns_cut.py words` prints what the page holds of the large shape: `WALL`, the side wall without its folds, and `RIM`.
 - The nucleus (that story's set `core`, changed in the wing): it comes out of the cut as half a ball (-4.68 to -5.12) and opens towards us (-5.36 to -5.66); the opening swings round to the side (-5.42 to -5.92), so that its wall with
-  gates and ribosomes stays in sight above the chromatin all the way to the gate. That story leaves it through an opening below: shut here (`NOSEBALL`). The plate round it (its hole is the ball's own outline) melts into haze by -6.42
+  gates and ribosomes stays in sight above the chromatin all the way to the gate. That story leaves it through an opening below: shut here (`NOSEBALL`). Near the gate the wall is drawn after the chromatin that hides most of it, and the finest gates and ribosomes come only once one can tell them from the plainer ones. The plate round it (its hole is the ball's own outline) melts into haze by -6.34
   and is one plain colour from there on.
 - Right up at a virus (from -5.95 to -6.25) a dark plane stands five micrometres behind it, or a room showed between the hairs (`dusk`).
 - Far off (`uAir`): in VR all goes over into the passage itself, out of focus; in AR it thins out into the wearer's room, so that there is no torn edge anywhere. The same words for the plates, the lining and the hairs.
