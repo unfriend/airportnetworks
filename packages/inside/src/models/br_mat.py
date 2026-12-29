@@ -59,7 +59,8 @@ def mat(seed=5):
         rr[0] = rr[-1] = .04; L.append((p, rr, c, sd, part))
     touch(THORN + [-.08, .05, 0], norm(np.array([[-.10, 1., .10]]))[0], .46, .86, lin('#86a3dc'), 14, 3, .4)
     for i in sel: v = g.c[i] - g.a[i]; v = norm(v[None])[0]; touch(g.c[i], v, g.q[i], r.uniform(.42, .62), soft_(lin(['#a89a9f', '#b39a90', '#9d8f9c', '#b8a690'][r.integers(4)])) * 1.05, 9, 3)
-    say('mat', len(L), 'lines, triangles by part', [int(sum((len(p) - 1) * s * 2 for p, _, _, s, q in L if q == k)) for k in range(4)], 'touches', len(sel) + 1); return L, [g.c[i] for i in sel]
+    strew(88, 34, (-5., 4.5), (34, 90), (.13, .26), 2.6, .08, 4, 4, tone_(88), (.27, 6.), .08, THORN + [4, -40, 0], .35, wave=1.3, wl=17., dive=9.); strew(13, 36, (-5.5, 3.5), (60, 110), (.45, 1.0), 3.4, .04, 7, 4, tone_(13, .12), None, .04, THORN + [4, -40, 0], .3, .5, .34, wave=1.6, wl=36., dive=12.)   # (below the branch, where the picture looks down on the rest)
+    say('mat', len(L), 'lines, triangles by part', [int(sum((len(p) - 1) * s * 2 for p, _, _, s, q in L if q == k)) for k in range(5)], 'touches', len(sel) + 1); return L, [g.c[i] for i in sel]
 if __name__ == '__main__':
     L, H = mat(); g = Gold()
     for name, c, w in (('mat', (110, -775), 90.), ('mat2', (110, -775), 24.)):

@@ -29,7 +29,7 @@ SETS.br_rim = function (K) {
     mood: { top: '#2a1b19', low: '#0e0908', pool: '#65443a', size: 1.0 }, params: { brain_who: 0 },
     update(S) {
       if (!L.put(S)) return; SETS.br_rim.at = TRIP.own.n; BR.lean(L, S.brain_who > .5 ? 'm' : 'w'); L.focus(e); wayPath.back(BR.q, e, f); const lw = L.lw, c = lw < -2.95; S_.tune(lw); U.uBr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));
-      { const a = smooth(-2.78, -2.90, lw) * smooth(-3.72, -3.60, lw); rule.visible = a > .004; rule.material.opacity = a * .92; }
+      { const a = smooth(-2.78, -2.90, lw) * smooth(-3.64, -3.54, lw); rule.visible = a > .004; rule.material.opacity = a * .92; }
       on[0].visible = !c; wall[1].visible = on[1].visible = c; wall[0].visible = !c && lw <= -1.7; wall[2].visible = lw > -1.7; on[0].geometry.setDrawRange(0, lw > -1.8 ? few : 1e9);   // (from afar the finest vessels are not drawn)
     },
   });
