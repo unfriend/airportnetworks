@@ -48,7 +48,7 @@ Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here
   opening left in the page's memory (a listener the shell never takes away; `docs/body-explorer/README.md`, step 1). Running, each in a checkout of its own on this machine (`.claude/worktrees/inside-*`,
   branches of the same names, joined into `fullbodyexplorer` as each stands): the nose with its cut folds and beating hairs, the heart, the muscle fibres and the arm, the brain, the two figures' clothes and
   organs; after them the liver and nucleus, the flight and hall, the synapse, the networks and words. Each is judged by a fresh critic and mended once. Both Quest 3 give the pictures and numbers.
-  **Joined so far (29 December, 20:09 UTC): the brain down to a thorn; the arm's muscle and the heart's rods down to one motor; the heart from its bag to its net of cells.** `programs.mjs` is still to be run, once for all, after the last join.
+  **Joined so far (29 December, 22:53 UTC): the brain down to a thorn; the arm's muscle and the heart's rods down to one motor; the heart from its bag to its net of cells; loading ahead in one Worker, file by file (18 places on both headsets: 4 late frames, before it about one in six frames at the worst places).** After joining it: a jump out of the heart left both figures dark; mended, with a check in `test-wings.mjs`. `programs.mjs` is still to be run, once for all, after the last join.
 - **The 3D stories measured on v407 on q3x** (plan row MR3's next step, against headset runs part 157), by another session:
   no bench job of ours meanwhile. Its branch `claude/pensive-albattani-fhxyj7` holds two commits `dev` lacks (`72b0c388`,
   `515f60ab`: the soil's load limit in the smoke test, the bench's line on two eye sizes).
