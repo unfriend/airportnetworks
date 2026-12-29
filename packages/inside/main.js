@@ -314,7 +314,7 @@ WAYS.liver={
  bundle:[['',[.352,.38,.1],'fibres',1,.40],['',[.28,-.245,.1],'sleeve',1,-.12],['',[1.565,.25,0],'fat',1,.34]],
  fibre:[['',[.55,1.45,.05],'fibre',1,.25],['',[-.15,.55,.05],'vessel',-1,.75]],
  inside:[['',[-.03,-1.02,0],'nucleus',1,.22],['',[.50,.25,0],'rods',1,.36]],
- rod:[['mu_rods',spot(-1290,-60,60),'disc',1,-.16],['mu_rods',spot(400,-200,20),'thick',1,.1],['mu_rods',spot(1010,-240,20),'thin',1,.1],['mu_rods',spot(0,-330,10),'middle',1,.06]],
+ rod:[['mu_rods',spot(-1235,-60,60),'disc',1,-.16],['mu_rods',spot(400,-200,20),'thick',1,.1],['mu_rods',spot(1010,-240,20),'thin',1,.1],['mu_rods',spot(0,-330,10),'middle',1,.06]],
  motors:[['mu_rods',spot(-340,-14,8),'motor',1,-.2],['mu_rods',spot(-235,0,4),'thin',1,.22],['mu_rods',spot(-270,-27,11),'thick',1,.05]],
  motor:[['mu_motor',WAYS.heart.tags.motor[0][1],'motor',1,-.2],['mu_rods',spot(-290,0,4),'thin',-1,-.12],['mu_rods',spot(-275.8,6.3,1),'swing',-1,.40]],
  nerve:[['',[-.42,-.71,.05],'nerve',1,-.12],['',[-.2,.29,.05],'ending',1,.3]],
