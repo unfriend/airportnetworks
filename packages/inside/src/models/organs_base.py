@@ -157,9 +157,9 @@ def wall_of(k):
     """The wall round the opened trunk as the figures' skin has it (data/shell.bin, its last ring): the skin's edge C and the wall's inner edge I, 192 places each, mm."""
     d = gzip.decompress(open(os.path.join(HERE, '../../data/shell.bin'), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); o, c, _ = h['arrays'][k + '_ring']; a = np.frombuffer(d, np.int16, c, (8 + n + 3) // 4 * 4 + o).reshape(4, 17, 192, 12)[0, 16] / 32767 * 1000; C = a[:, :3] * .5 + np.array(h['meta'][k]['mid']).reshape(-1, 3)[0] * 1000; I = C + a[:, 3:6] * .1; return back(k, C), back(k, I)
 
-def shell_of(k):
-    """The figure's own closed skin (data/shell.bin, its finest mesh), points in our frame and triangles."""
-    d = gzip.decompress(open(os.path.join(HERE, '../../data/shell.bin'), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); b = (8 + n + 3) // 4 * 4; m = h['meshes'][k][0]; o, c, t = m['arrays']['position']; lo, e = np.array(m['box'][0]), np.array(m['box'][1]); hi = e if (e > lo).all() and k and 0 else lo + e
+def shell_of(k, form=''):
+    """The figure's own closed skin (data/shell.bin, its finest mesh; form '_clear': as glass, without the clothes), points in our frame and triangles."""
+    d = gzip.decompress(open(os.path.join(HERE, '../../data/shell.bin'), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); b = (8 + n + 3) // 4 * 4; m = h['meshes'][k + form][0]; o, c, t = m['arrays']['position']; lo, e = np.array(m['box'][0]), np.array(m['box'][1]); hi = e if (e > lo).all() and k and 0 else lo + e
     P = np.frombuffer(d, np.uint16, c, b + o).reshape(-1, 3) / 65535 * (hi - lo) + lo; o, c, t = m['arrays']['index']; return back(k, P * 1000), np.frombuffer(d, np.uint16 if t == 'u16' else np.uint32, c, b + o).reshape(-1, 3)
 
 class Parts3D:

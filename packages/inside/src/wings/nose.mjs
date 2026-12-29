@@ -23,6 +23,19 @@ export default {
     ['head', 'NOSE = [-7.5, .6, 0]', 'NOSE = [0, 0, 0]'], ['head', '34 * Math.pow(o, 1.25) * L.k', '(4.1 * Math.pow(o, .8) + 34 * Math.max(0, Math.min(1, (-1.2 - L.lw) / .3)) ** 2) * L.k'],
     // (its tissues told apart from further off, as sets/shell.js CUTTINT has them for the figure's own: the same words)
     ['head', 'm.col *= s.r > 0.0 ?', TINT + ' m.col *= s.r > 0.0 ?'],
+    // (its own rails and roads are laid while a picture runs: a rest after each)
+    ['cell', 'const CELL = (() => {', 'const CELL = yield* (function* () {'], ['cell', 'const rail = curve(RAIL, 40), near =', 'yield; const rail = curve(RAIL, 40); yield; const near ='], ['cell', 'const GATE = [1.5, -13.2, -2.6],', 'yield; const GATE = [1.5, -13.2, -2.6],'],
+    // (seven milliseconds and more in one step on a Quest 3: twenty thousand triangles put in order by their height, now dealt out to a row of narrow drawers, each a little at a time; a crowd's numbers laid; and the virus's threads, 14 ms)
+    ['cell', 'n = I.length / 3, y = new Float32Array(n), id = Array.from({ length: n }, (e, i) => i);', 'n = I.length / 3, y = new Float32Array(n), id = new Uint32Array(n);'],
+    ['cell', 'id.sort((a, b) => y[b] - y[a]);', 'const DR = 8192, from = new Uint32Array(DR + 1), O = [1e9, -1e9], dr = i => Math.min(DR - 1, Math.floor((O[1] - y[i]) / (O[1] - O[0] || 1) * DR)), some = (a, f) => { for (let i = a; i < Math.min(n, a + 1024); i++) f(i); }; for (let a = 0; a < n; a += 1024) some(a, i => { if (y[i] < O[0]) O[0] = y[i]; if (y[i] > O[1]) O[1] = y[i]; }); for (let a = 0; a < n; a += 1024) some(a, i => { from[dr(i) + 1]++; }); O[2] = () => { for (let k = 0; k < DR; k++) from[k + 1] += from[k]; }; O[2](); for (let a = 0; a < n; a += 1024) some(a, i => { id[from[dr(i)]++] = i; });'],
+    ['cell', 'const lay = (o, list) => { list.forEach((c, i) => { o.at.iPos.set([c[0], c[1], c[2], c[3]], 4 * i); o.at.iCol.set([c[4], c[5], c[6], c[7]], 4 * i); o.at.iAux.set([c[8], c[9], c[10], c[11]], 4 * i); });', 'const laid = (o, list) => { for (let i = 0; i < list.length; i++) { const c = list[i]; o.at.iPos.set([c[0], c[1], c[2], c[3]], 4 * i); o.at.iCol.set([c[4], c[5], c[6], c[7]], 4 * i); o.at.iAux.set([c[8], c[9], c[10], c[11]], 4 * i); }'], ['cell', 'lay(ribs, cr.filter', 'laid(ribs, cr.filter'], ['cell', 'lay(crowd, some);', 'laid(crowd, some);'],
+    ['virus', 'const rods = [0, 2].map(l => { const m = merged(threadsOf(l)); for (const _ of m.run()) { /* (one at a time) */ } return add(m.g, solid(m.g, 6, { rough: .6 })); });', 'const rods = [], mA = merged(threadsOf(0)), mB = merged(threadsOf(2)); for (const _ of mA.run()) { /* (one at a time) */ } rods.push(add(mA.g, solid(mA.g, 6, { rough: .6 }))); for (const _ of mB.run()) { /* (one at a time) */ } rods.push(add(mB.g, solid(mB.g, 6, { rough: .6 })));'],
+    ['virus', 'for (let i = 0; i < n; i++) { const j = v0 + i; for (let k = 0; k < 3; k++) P[3 * j + k]', 'for (let i = 0; i < n; i++) { if (i && !(i & 1023)) yield; const j = v0 + i; for (let k = 0; k < 3; k++) P[3 * j + k]'],
+    ['cell', 'const SITE = 8.2, steps = [[], []]; {', 'yield; const SITE = 8.2, steps = [[], []]; {'],
+    // (the lawn's hairs put in order by how far out they stand: the distance and the hair's number in one number, which the browser sorts by itself; asked hair by hair it was 7 ms, twice)
+    ['carpet', "id.sort((i, j) => far(i) - far(j));", '{ const o = new Float64Array(id.length); for (let i = 0; i < o.length; i++) o[i] = Math.floor(1024 * far(id[i])) * 1048576 + id[i]; o.sort(); for (let i = 0; i < o.length; i++) id[i] = o[i] % 1048576; }'],
+    ['carpet', 'id = Array.from({ length: n }, (e, i) => i).sort((i, j) => far(i) - far(j)), A =', 'id = new Float64Array(n); for (let i = 0; i < n; i++) id[i] = Math.floor(1024 * far(i)) * 1048576 + i; id.sort(); for (let i = 0; i < n; i++) id[i] %= 1048576; const A ='],
+    ['cell', 'return rail.S[b]; }, S0 = near(-.08, -.176), S1 = near(.875, -9.0);', 'return rail.S[b]; }, S0 = near(-.08, -.176); yield; const S1 = near(.875, -9.0); yield;'], ['cell', 'b += run(t); } const h = LONG / NT,', 'b += run(t); } yield; const h = LONG / NT,'],
     ['cell', 'rods = [0, 1, 2].map(l => { const g = rodGeo(l); return add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) })); });', 'rods = []; for (const l of [0, 1, 2]) { const g = rodGeo(l); rods.push(add(g, solid(g, 3, { rough: .5, emi: carry.map(x => x * .06) }))); }'],
     ['cell', 'const heroes = [0, 1, 2].map(l => { const o = copies(walkGeo(l), 1, 2, { hero: 1 }); o.n = 1; return o; }), hero = heroes[0],', 'const heroes = []; for (const l of [0, 1, 2]) { const o = copies(walkGeo(l), 1, 2, { hero: 1 }); o.n = 1; heroes.push(o); } const hero = heroes[0],'],
     // (the numbers of the outbreak are not told here: the colours alone, and no map of airports)
@@ -68,7 +81,7 @@ export default {
     ['core', 'mood = Math.round(24 * (inside ? 1 : 0) * Math.max(sm(deep / .4), copy > .02 ? 1 : 0) + 24 * sm(net));', 'mood = Math.round(24 * Math.max(inside ? sm(deep / .4) : 0, .8 * open) + 24 * sm(net));'],
   ],
   // (what is long in one piece, in a headset beside a running picture; the calls inside a map() become loops, for only a call of the set's own is cut)
-  cuts: { carpet: ['roots', 'front', 'rim', 'hairs', 'half', 'disc', 'lipped'], cell: ['copies', 'mk', 'rodGeo', 'hookGeo', 'walkGeo', 'tube'] },
+  cuts: { carpet: ['roots', 'front', 'rim', 'hairs', 'half', 'disc', 'lipped'], cell: ['copies', 'mk', 'rodGeo', 'hookGeo', 'walkGeo', 'tube', 'laid'] },
   sets: {
     head: { lw: [-.45, -.7, -2.62, -2.8], at: 150 },
     ns_cut: { lw: [-1.5, -1.54, -5.7, -5.8], at: 160 },

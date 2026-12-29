@@ -58,12 +58,14 @@ def cage(k, v, W=True):   # the body as quads without what nobody sees (the mout
     o.lines = lines; return o
 
 
-def patch(q, faces, n):   # these quads divided n times, just as they would be with all their neighbours: two rings round them go with them; keep: which of the fine quads are the asked ones
+def patch(q, faces, n, w3=None, more=None):   # these quads divided n times, just as they would be with all their neighbours: two rings round them go with them; keep: which of the fine quads are the asked ones; more: numbers known at the points of w3 (all quads divided three times), carried on to these
     m = np.asarray(faces, bool).copy(); w = m.copy()
     for _ in range(2): t = np.zeros(len(q.v), bool); t[q.f[w]] = 1; w = t[q.f].any(1)
     o = q.only(w); k = m[w]
-    third = None
+    third = m3 = None; of = np.where(w)[0]
     for i in range(n):
-        o = o.finer(); k = k.repeat(4)
-        if i == 2: third = o.f[k]   # (its points at the third division, which stay the first ones of the finer lists)
-    o.keep = k; o.third = third; return o
+        o = o.finer(); k = k.repeat(4); m3 = None if m3 is None else o.S(m3)
+        if i == 2:
+            third = o.f[k]   # (its points at the third division, which stay the first ones of the finer lists)
+            if more is not None: m3 = np.zeros((len(o.v), more.shape[1])); m3[o.f] = more[w3.f[(of[:, None] * 64 + np.arange(64)).ravel()]]
+    o.keep = k; o.third = third; o.more = m3; return o

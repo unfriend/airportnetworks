@@ -8,14 +8,14 @@ from scipy.spatial.transform import Rotation as Ro
 nz = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 
-YOU = {'nose/nose-hump-incr': .25, 'nose/nose-scale-vert-incr': .12, 'chin/chin-prominent-decr': .15, 'mouth/mouth-lowerlip-volume-incr': .15, 'cheek/*-cheek-volume-incr': .45, 'head/head-fat-incr': .08, 'chin/chin-bones-decr': .35, 'head/head-oval': .5, 'forehead/forehead-nubian-incr': .15, 'eyes/*-eye-bag-incr': .15, 'mouth/mouth-trans-down': .45, 'chin/chin-height-incr': .25, 'mouth/mouth-angles-up': .3}
+YOU = {'nose/nose-hump-incr': .25, 'nose/nose-scale-vert-incr': .12, 'chin/chin-prominent-decr': .15, 'mouth/mouth-lowerlip-volume-incr': .15, 'cheek/*-cheek-volume-incr': .45, 'head/head-fat-incr': .08, 'chin/chin-bones-decr': .35, 'head/head-oval': .5, 'forehead/forehead-nubian-incr': .15, 'eyes/*-eye-bag-incr': .15, 'mouth/mouth-trans-down': .45, 'chin/chin-height-incr': .25, 'mouth/mouth-angles-up': .3, 'mouth/mouth-scale-horiz-incr': .30}
 # who they are. skin: which of the atlas's two bodies the organs are of; body: the MakeHuman mixture; hipz: where the hip joints stand; midx, set: the atlas's own middle, its scale (never over 5 % closer) and its
 # place in the figure; cover: how much skin and flesh there is at least over organs, ribs and spine (metres); head: the face's mixture (hers is "you" of the flu story, so its section fits)
 WHO = dict(
     w=dict(skin='f', tall=1.658, body=dict(sex=0, age=38, muscle=.56, weight=.70, height=.5, prop=.55, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-decr': .35, 'armslegs/*-upperarm-shoulder-muscle-decr': .3, 'stomach/stomach-navel-in': .3, 'armslegs/*-foot-scale-decr': .45, 'armslegs/*-hand-fingers-distance-decr': .6, 'armslegs/*-hand-fingers-length-incr': .35, 'armslegs/*-hand-fingers-diameter-decr': .3}), hipz=-.015, midx=-.006,
            scale=[.97, 1, .95], shift=[0, 0, .094], cover=(.013, .009, .007), head_at=[0, .014, -.010], head=dict(size=1., who=dict(sex=.12, age=31, muscle=.5, weight=.47, kin=[.08, .3, .62], more=YOU), tall=1.670, mood={})),
     m=dict(skin='m', tall=1.824, body=dict(sex=1, age=38, muscle=.74, weight=.62, height=.5, prop=.62, kin=[.05, .1, .85], more={'measure/measure-shoulder-dist-incr': .10, 'armslegs/*-upperarm-shoulder-muscle-decr': .15, 'measure/measure-neck-circ-incr': .45, 'torso/torso-muscle-pectoral-incr': .12, 'torso/torso-vshape-incr': .25, 'hip/hip-scale-horiz-decr': .30, 'armslegs/*-hand-scale-incr': .22, 'armslegs/*-lowerarm-muscle-incr': .25, 'armslegs/*-hand-fingers-distance-decr': .6, 'armslegs/*-hand-fingers-length-incr': .15}), hipz=-.015, midx=.002,
-           scale=[1, 1, .95], shift=[0, 0, .020], cover=(.013, .009, .007), head_at=[0, .006, -.006], head=dict(size=1.035, who=dict(sex=1, age=36, muscle=.7, weight=.5, kin=[.12, .16, .72], more={'forehead/forehead-trans-backward': .25, 'eyebrows/eyebrows-trans-forward': .24, 'eyebrows/eyebrows-trans-down': .15, 'eyes/*-eye-push1-in': .35, 'eyes/*-eye-bag-decr': .4, 'nose/nose-scale-vert-incr': .22, 'nose/nose-scale-horiz-incr': .16, 'nose/nose-hump-incr': .28, 'nose/nose-width1-incr': .25, 'nose/nose-point-down': .12, 'mouth/mouth-scale-horiz-incr': .06, 'mouth/mouth-lowerlip-volume-incr': .15, 'mouth/mouth-angles-up': .25, 'chin/chin-bones-incr': .42, 'chin/chin-width-incr': .20, 'chin/chin-prominent-incr': .30, 'chin/chin-height-incr': .18, 'head/head-square': .12, 'head/head-oval': .2, 'head/head-back-scale-depth-incr': .2, 'cheek/*-cheek-volume-decr': .15, 'cheek/*-cheek-bones-incr': .25}), tall=1.80, mood={})))
+           scale=[1, 1, .95], shift=[0, 0, .020], cover=(.013, .009, .007), head_at=[0, .006, -.006], head=dict(size=1.035, who=dict(sex=1, age=36, muscle=.7, weight=.5, kin=[.12, .16, .72], more={'forehead/forehead-trans-backward': .25, 'eyebrows/eyebrows-trans-forward': .24, 'eyebrows/eyebrows-trans-down': .15, 'eyes/*-eye-push1-in': .35, 'eyes/*-eye-bag-decr': .4, 'nose/nose-scale-vert-incr': .22, 'nose/nose-scale-horiz-incr': .16, 'nose/nose-hump-incr': .28, 'nose/nose-width1-incr': .25, 'nose/nose-point-down': .12, 'mouth/mouth-scale-horiz-incr': .28, 'mouth/mouth-lowerlip-volume-incr': .15, 'mouth/mouth-angles-up': .25, 'chin/chin-bones-incr': .42, 'chin/chin-width-incr': .20, 'chin/chin-prominent-incr': .30, 'chin/chin-height-incr': .18, 'head/head-square': .12, 'head/head-oval': .2, 'head/head-back-scale-depth-incr': .2, 'cheek/*-cheek-volume-decr': .15, 'cheek/*-cheek-bones-incr': .25}), tall=1.80, mood={})))
 
 
 @functools.lru_cache(None)
@@ -163,8 +163,8 @@ def placed(k, p, raw=True):
 
 ARM = dict(up=[.09, -1, -.07], fore=[.10, -1, .11], hand=[.05, -1, .13], palm=[1, .0, .22], curl=[0, 9, 12, 14, 14], clav=[0, 0, 4], thumb=26, spread=-11, **{'in': -13})
 POSE = dict(
-    w=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [0, 3, 1.6], 'head': [2, 6, 2.2]}, foot={'R': (-.055, -.050, 8), 'L': (.140, .078, 31)}, arm={'R': dict(ARM), 'L': dict(ARM, fore=[.02, -1, .36], hand=[-.06, -1, .34])}),
-    m=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [0, 4, -1.4], 'head': [2, 8, -2.0]}, foot={'L': (.072, -.052, 9), 'R': (-.172, .080, 31)}, arm={'L': dict(ARM), 'R': dict(ARM, fore=[.10, -1, .19], hand=[.03, -1, .24])}))
+    w=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [2, 3, 1.6], 'head': [6.5, 6, 2.2]}, foot={'R': (-.055, -.050, 8), 'L': (.132, .066, 29)}, arm={'R': dict(ARM), 'L': dict(ARM, fore=[.02, -1, .36], hand=[-.06, -1, .34])}),
+    m=dict(hip=[0, 0, 0], roll=0, spine={}, neck={'neck02': [2, 4, -1.4], 'head': [6.5, 8, -2.0]}, foot={'L': (.072, -.052, 9), 'R': (-.140, .044, 26)}, arm={'L': dict(ARM), 'R': dict(ARM, fore=[.10, -1, .19], hand=[.03, -1, .24])}))
 def quiet(k):   # the head: its own mixture, eyes closed, the mouth at rest
     h = WHO[k]['head']; v = grown(h['who'], h['tall'] * h['size']); s = h['tall'] * h['size'] / np.ptp(M.morph(h['who'])[np.unique(cage()[0])][:, 1])
     for n, q in {'eye-left-closure': 1., 'eye-right-closure': 1., **h.get('mood', {})}.items(): v = v + q * M.unit(h['who'], n) * s
@@ -182,6 +182,37 @@ def rest(k):   # the body in the figure's measure, its own head joined on, bent,
     for n, i in J['ix'].items():
         if any(b in n for b in ('upperarm02', 'lowerarm', 'wrist', 'finger', 'metacarpal')): lim[J['head'][i]] = 1; lim[J['tail'][i]] = 1
     hp = bone(y, 'upperleg01.L')[1]; an = bone(y, 'foot.L')[1]; leg = lim < .5; y[:, 1] += np.where(leg, (LEG[k] - 1) * (np.clip(y[:, 1], an, hp) - hp), 0); return swung(k, y, lim)
+def toes(k, o, J, say=False):
+    """The toes laid side by side, as those of people who wear shoes are: MakeHuman's stand apart like fingers. The third stays; the others turn towards it about their own roots, then each grows sideways until it meets the next all along. And each comes down to the floor."""
+    from scipy.ndimage import gaussian_filter1d as g1; import shell_fine as F
+    fq = cage()[0]; mid = (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2; o = o.copy(); J = dict(J); W = np.stack([share(f'toe{i}-') for i in range(1, 6)], 1); near = (W.sum(1)[fq] > .02).any(1); q = F.Quads(o, fq, np.zeros((len(o), 2)), fq, W).only(near); of = q.of; x = q.finer().finer(); P, PW = x.v, x.W; st = np.linspace(0, 1.1, 45); wide = dict(w=1.13, m=1.16)[k]
+    for s, g in (('L', 1), ('R', -1)):
+        T = []
+        for i in range(5):
+            m = of[(W[of, i] > .02) & ((o[of][:, 0] - mid) * g > 0)]; last = f'toe{i + 1}-{2 if i == 0 else 3}.{s}'; a = J[f'toe{i + 1}-1.{s}'][2]; b = J[last][0].apply(bone(rest(k), last, 'tail')) + J[last][1]; ax = nz((b - a) * [1, 0, 1]); lat = np.array([ax[2], 0, -ax[0]]) * g; L = (b - a) @ ax; z = (PW[:, i] > .5) & ((P[:, 0] - mid) * g > 0); t, y = (P[z] - a) @ ax / L, (P[z] - a) @ lat
+            hw = np.array([[max(np.max(y[abs(t - u) < .035] * d, initial=.002), .002) for u in st] for d in (1, -1)]); T.append(dict(m=m, a=a, ax=ax, lat=lat, L=L, hw=g1(hw, 1.2, axis=1, mode='nearest'), down=max(0, P[z][t > .5][:, 1].min() - .0003)))
+        turn = [0.] * 5; at = lambda A, th: (A['ax'] * np.cos(th) + A['lat'] * np.sin(th), A['lat'] * np.cos(th) - A['ax'] * np.sin(th)); half = lambda A, d, u: np.interp(u, st, A['hw'][0 if d > 0 else 1])
+        for i, n in ((1, 2), (0, 1), (3, 2), (4, 3)):   # each against its neighbour, already in place
+            A, N = T[i], T[n]; d = 1 if i < n else -1; nax, nlat = at(N, turn[n]); best = (9, 0)
+            for th in np.radians(np.linspace(-14, 14, 113)):
+                ax, _ = at(A, th); gap = 9
+                for u in (.55, .7, .85):
+                    p = A['a'] + ax * A['L'] * u; un = ((p - N['a']) @ nax) / N['L']
+                    if .3 < un < 1.05: gap = min(gap, ((N['a'] - p) @ nlat) * d - wide * (half(A, d, u) + half(N, -d, un)))
+                if gap < 9 and abs(gap) < best[0]: best = (abs(gap), th)
+            turn[i] = best[1]
+        for i, A in enumerate(T):
+            ax, lat = at(A, turn[i]); v = o[A['m']]; r = v - A['a']; t = r @ A['ax'] / A['L']; y = r @ A['lat']; h = r - np.outer(r @ A['ax'], A['ax']) - np.outer(y, A['lat']); f_ = np.ones((2, len(st)))
+            for z, d, n in ((0, 1, i + 1), (1, -1, i - 1)):   # how much broader on this side, station by station
+                if not 0 <= n < 5: f_[z] = 1.04; continue
+                N = T[n]; nax, nlat = at(N, turn[n]); p = A['a'] + np.outer(st * A['L'], ax); un = ((p - N['a']) @ nax) / N['L']; far = ((N['a'] - p) @ nlat) * d; mine, its = half(A, d, st), half(N, -d, un); its = np.where(un > 1.0, its * np.clip((1.25 - un) / .25, 0, 1), its); f_[z] = np.clip((far + .0006) / np.maximum(mine + its, 1e-4), .9, 2.3)
+                f_[z] = np.where(un > 1.02, 1.05, f_[z])
+            f_ = 1 + (g1(f_, 1.2, axis=1, mode='nearest') - 1) * sm(.02, .22, st); e = np.where(y > 0, np.interp(t, st, f_[0]), np.interp(t, st, f_[1])); r2 = h + np.outer(r @ A['ax'], ax) + np.outer(y * e, lat) - np.outer(A['down'] * sm(.05, .70, t), [0, 1., 0]); w = W[A['m'], i][:, None]; o[A['m']] = A['a'] + r * (1 - w) + r2 * w; R = Ro.from_matrix(np.stack([ax, np.cross(lat, ax), lat], 1) @ np.stack([A['ax'], np.cross(A['lat'], A['ax']), A['lat']], 1).T)
+            if say: print(k, s, 'toe', i + 1, 'turned', round(np.degrees(turn[i]), 1), 'broader', f_.max(1).round(2), 'down mm', round(A['down'] * 1e3, 1))
+            for j_ in (1, 2, 3):
+                n = f'toe{i + 1}-{j_}.{s}'
+                if n in J: Q, t_, p = J[n]; J[n] = (R * Q, R.apply(t_ - A['a']) + A['a'], R.apply(p - A['a']) + A['a'])
+    return o, J
 def figure(k, pose=None):   # both soles flat on the plinth
     v = rest(k); P = pose or POSE[k]; f = np.unique(cage()[0]); lift = {s: 0. for s in 'LR'}
     for i in range(6):
@@ -191,4 +222,4 @@ def figure(k, pose=None):   # both soles flat on the plinth
             if go > .0005: P = dict(P, arm=dict(P['arm'], **{s: dict(A_, fore=[A_['fore'][0] + go / .27, *A_['fore'][1:]], hand=[A_['hand'][0] + .35 * go / .27, *A_['hand'][1:]])}))
             if i == 5: print(k, s, 'hand free of the thigh by mm', round(1e3 * near, 1), 'forearm', np.round(P['arm'][s]['fore'], 3).tolist())
         for s in 'LR': lift[s] -= o[f][share('foot.' + s, 'toe')[f] * ((o[f][:, 0] > (J['foot.L'][2][0] + J['foot.R'][2][0]) / 2) == (s == 'L')) > .5][:, 1].min() + .0012
-    return o, J
+    return toes(k, o, J)

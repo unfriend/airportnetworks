@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 // what the story hands a wing (sets/wings.js, wingGives): of these a wing's program takes the names it uses
-export const GIVES = ['K', 'FX', 'FXK', 'THREE', 'HOST', 'GL', 'XR', 'APP', 'KEY', 'T', 'TEXT', 'FITS', 'ROOT', 'VIEW', 'TURN', 'late', 'late8', 'inSlices', 'bitsOf', 'inTurn', 'LENS', 'LOOK', 'D2R', 'clamp', 'smooth', 'makeKit', 'tagsOf', 'NETMAP', 'NETKIT', 'NETPROT', 'NETSHOW', 'NETDATA', 'netMapSet', 'netCellsSet', 'netSmallSet'];
+export const GIVES = ['K', 'FX', 'FXK', 'THREE', 'HOST', 'GL', 'XR', 'APP', 'KEY', 'T', 'TEXT', 'FITS', 'ROOT', 'VIEW', 'TURN', 'late', 'late8', 'inSlices', 'bitsOf', 'inTurn', 'LENS', 'LOOK', 'D2R', 'clamp', 'smooth', 'makeKit', 'tagsOf', 'NETMAP', 'NETKIT', 'NETPROT', 'NETSHOW', 'NETDATA', 'netMapSet', 'netCellsSet', 'netSmallSet', 'PORTER', 'fetch', 'createImageBitmap'];
 export const HOSTS = ['pkgUrl', 'session', 'bench'];
 const PLAIN = new Set(['STORY', 'pkgMeta',   // (in MODELS: the twins', which a wing has none of)
   ...Object.getOwnPropertyNames(globalThis), 'window', 'document', 'navigator', 'location', 'localStorage', 'innerWidth', 'innerHeight', 'matchMedia', 'devicePixelRatio', 'createImageBitmap', 'Worker', 'Image', 'ImageData', 'OffscreenCanvas', 'DecompressionStream', 'requestAnimationFrame', 'getComputedStyle', 'self', 'postMessage', 'onmessage', 'importScripts', 'undefined', 'arguments', 'NaN', 'Infinity']);
@@ -19,7 +19,9 @@ export async function wingsOf({ here, root, only = null }) {
     const D = (await import(pathToFileURL(path.join(dir, name + '.mjs')).href)).default, giver = D.giver || 'inside', seen = new Set(), no = m => stop(`${name}.mjs: ${m}`);
     const read = f => (f.startsWith('own:') ? fs.readFileSync(path.join(here, 'sets', f.slice(4) + '.js'), 'utf8') : f.startsWith('wing:') ? fs.readFileSync(path.join(dir, f.slice(5) + '.js'), 'utf8') : use(f.includes('/') ? f : giver + '/' + f));
     const edited = (f, t) => (D.edits || []).filter(e => e[0] === f).reduce((s, e) => { seen.add(e); const n = s.split(e[1]).length - 1; if (n !== 1) no(`the text of its edit stands ${n} times in ${f}, not once: ${e[1].slice(0, 90)}`); return s.replace(e[1], () => e[2]); }, t);
-    const cut = (f, t) => { try { return slim(slices(t, { loops: true })); } catch (e) { if (!/returns from inside a loop/.test(e.message)) return no(`${f}: ${e.message}`); } return slim(slices(t, {})); };   // (loops: each a small function of its own, which the browser compiles by itself)
+    // (/*cut*/ SETS.heart(K): another set made inside this one goes a little at a time too. The tool's own mark knows plain names only, and hers was made in one go: 34 to 76 ms of the heart on a Quest 3, 20 to 32 of a motor)
+    // (Math.max(4, ms || 8): a giver's own least for a turn, meant for a load behind a card; beside a running picture the turn is what it is)
+    const cut = (f, t) => { t = t.replace(/\/\*cut\*\/ (SETS\.\w+)\(K\)/g, '(yield* $1.bits(K))').replace(/Math\.max\(4, ms \|\| 8\)/g, '(ms || 8)'); try { return slim(slices(t, { loops: true })); } catch (e) { if (!/returns from inside a loop/.test(e.message)) return no(`${f}: ${e.message}`); } return slim(slices(t, {})); };   // (loops: each a small function of its own, which the browser compiles by itself)
     // (cuts: { <file>: [names] }: functions inside that file's sets that take long, made a little at a time like the sets themselves, wherever the set calls them by their names: tools/engine/slices.mjs, its mark)
     const marked = (f, t) => ((D.cuts || {})[f] || []).reduce((s, n) => { let k = 0; const o = s.replace(new RegExp(`(\\bfunction ${n} ?\\()|(\\b${n} = )(?:(\\w+)|(\\([^()]*\\))) => \\{`), (a, fn, name, one, more) => { k++; return fn ? '/*cut*/ ' + fn : `${name}/*cut*/ ${one ? `(${one})` : more} => {`; }); if (!k) no(`cuts names ${n} in ${f}, and no function of that name stands there`); return o; }, t);
     let body = '', tail = '';
@@ -42,7 +44,7 @@ export async function wingsOf({ here, root, only = null }) {
     // the names it reads and does not say: the story's, or a part of the engine's head (its own copy: MODELS keeps this wing's files, wayPath this wing's way)
     for (let more = true; more;) {
       more = false; const all = head + body + tail, say = known(all);
-      for (const n of refs(all)) { if (say.has(n) || PLAIN.has(n) || GIVES.includes(n) || lib.has(n)) continue; if (n === 'SETS' || n === 'MARK' || n === 'STOPS') { head = `const ${n} = {};\n` + head; more = true; lib.add(n); break; } if (HEAD.has(n)) { let t = HEAD.get(n) + '\n'; if (n === 'MODELS') { const a = 'return { open, twins,'; if (t.split(a).length !== 2) no('MODELS gives back other things than it did: ' + a); t = t.replace(a, 'return { hand: (n, v) => { AW.got.set(n, v); }, open, twins,'); } head += slim(t); lib.add(n); more = true; break; } }
+      for (const n of refs(all)) { if (say.has(n) || PLAIN.has(n) || GIVES.includes(n) || lib.has(n)) continue; if (n === 'SETS' || n === 'MARK' || n === 'STOPS') { head = `const ${n} = {};\n` + head; more = true; lib.add(n); break; } if (HEAD.has(n)) { let t = HEAD.get(n) + '\n'; if (n === 'MODELS') { const a = 'return { open, twins,'; if (t.split(a).length !== 2) no('MODELS gives back other things than it did: ' + a); t = t.replace(a, "return { hand: (n, v) => { AW.got.set(n, v); }, open: names => { for (const n of names) if (!files[n]) files[n] = PORTER.read(pkgUrl('data/' + n + '.bin'), `the models of '${n}'`, true); }, twins,"); } head += slim(t); lib.add(n); more = true; break; } }
     }
     const all = head + body + tail, say = known(all), free = [...refs(all)].filter(n => !say.has(n)), miss = free.filter(n => !PLAIN.has(n) && !GIVES.includes(n) && !(D.allow || []).includes(n)); if (miss.length) no(`its program reads what nothing gives it: ${miss.join(' ')}`);
     { const h = [...new Set([...all.matchAll(/\bHOST\.(\w+)/g)].map(m => m[1]))].filter(n => !HOSTS.includes(n)); if (h.length) no(`of HOST a wing has only ${HOSTS.join(', ')} (sets/wings.js), and it uses ${h.join(' ')}`); }
@@ -56,10 +58,10 @@ export async function wingsOf({ here, root, only = null }) {
   }
   return { files: out, table: `// what the wings hold (src/wings.mjs, from src/wings/<name>.mjs): their sets' widths, and the giver whose data they read\nconst WING_LIST = ${JSON.stringify(list)};\n` };
 }
-// a wing's program is put together a turn at a time (sets/wings.js): a rest before everything it works out for good. All of the liver's in one held a headset's picture up for a third of a second
+// a wing's program is put together a turn at a time (sets/wings.js): a rest before everything it works out for good, and before each helper that does so as it is made (HT.net = (() => {). All of the liver's in one held a headset's picture up for a third of a second
 function rests(t, topLevel) {
   const L = t.split('\n'), at = new Set(topLevel(t).map(d => d.line)); let n = 0;
-  return L.map((l, i) => { if (!at.has(i + 1) || !/^(?:const|let|var) /.test(l) || /^(?:const|let|var) [\w$]+ ?= ?(?:async )?(?:function\b|\([^()]*\) ?=>|[\w$]+ ?=>|[-\d.'"]+[^\n]{0,60}$)/.test(l)) return l; n++; return 'yield;' + l; }).join('\n');
+  return L.map((l, i) => { if (/^[A-Z]\w*(?:\.\w+)+ ?= ?\(\(\) ?=> ?\{/.test(l)) return 'yield;' + l; if (!at.has(i + 1) || !/^(?:const|let|var) /.test(l) || /^(?:const|let|var) [\w$]+ ?= ?(?:async )?(?:function\b|\([^()]*\) ?=>|[\w$]+ ?=>|[-\d.'"]+[^\n]{0,60}$)/.test(l)) return l; n++; return 'yield;' + l; }).join('\n');
 }
 // written beside main.js, or looked at
 export function writeWings(here, W, check) {

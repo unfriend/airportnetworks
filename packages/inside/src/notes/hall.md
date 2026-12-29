@@ -25,7 +25,8 @@ The floor plan's rules: nothing coloured but the evening outside, the oak and th
 - `hall_roof` 0 to 1: the roof opens. The two leaves of the roof light slide first; then, on the way through it (`lw` 1.34 to .76), the roof itself parts layer by
   layer, the planting, the slab, the beams, the oak, each a hand further than the one under it, so that its cut edge reads as an architect's section (`uCut`,
   `hHole`, `PART`); it closes again over one's head, the oak first (`lw` .40 to .10, `SHUT`). Which layer is where follows the place (`lw`), not the clock: seeking works.
-- `plinth_w`, `plinth_m` degrees; the plinths stand as high as the figures' feet (`ROOT.w.y`, or `plinth_up`): raised, they are fluted drums.
+- `plinth_w`, `plinth_m` degrees; the plinths stand as high as the figures' feet (`ROOT.w.y`, or `plinth_up`): raised, they are fluted drums. Each is .69 m wide (`DR`, as narrow as their feet let it be) and of a pale limestone, lighter than the floor's resin, with a round edge, the feet's own shade on it (`hFigure`) and the figure's turned with it.
+  In glass, when the hall is dark, the edge has a line of light and under the feet lies a soft blue pool of it (`H_NIGHT`).
 - The board has a row for each of the five organs one can go all the way into, by the word on the panel's button (`organ.<key>`) and its true size: letters of some .9 of a degree from a headset's seat. `SETS.hall.board` = rows `[organ, size]` replaces them (`HALL.rows`). Until 27 December 2026 it had sixteen in three groups, which nobody could read.
 - Not a parameter, but the place: below `lw` -.42 the hall steps back as in a photograph (`uStep`): the same white, a quarter darker, a little cooler, and out of
   focus (the page's lens; in a headset the pictures' smaller copies). It was dimmed warmly at first, and looked brown and closed. From outside it is
@@ -64,7 +65,8 @@ view reads a few pictures and reckons little:
   wood far`, when the outdoors' sky or fair changes**, or one evening outside and another through the glass meet at `lw` .3.
 - `models/hall-birch.py`: the three birches in the round and the tufts of grass on the roof, both our own.
 - `models/hall-figures.py`: the outlines of the two figures seen from 32 sides, taken from `data/shell.bin` (its own sources are named there: MakeHuman, CC0;
-  Human Reference Atlas and BodyParts3D, CC BY 4.0). **Run it again when the skins change**, then `hall-place.py`, or shadow and mirror show the old bodies;
+  Human Reference Atlas and BodyParts3D, CC BY 4.0). **Run it again when the skins change**, then `hall-place.py`, or shadow and mirror show the old bodies (`--into` writes the outlines straight into `data/hall.bin`,
+  with no dead bytes left behind, when nothing else of the hall has changed);
   `HALL.feet` (where the soles stand, for the contact shade) is measured from the same skins.
 - No pictures of real places or people are used.
 
@@ -79,6 +81,7 @@ view reads a few pictures and reckons little:
 
 ## What was thrown out
 
+- Plinths of the floor's own grey, .90 m wide: from the door two plain ovals on which the feet did not stand.
 - A ceiling lit all over (white on white: the figures' heads were lost in it).
 - Figures as capsules in shadow and mirror (their own outlines now).
 - One see-through pane over the whole view in a headset (half of the hall's cost).
