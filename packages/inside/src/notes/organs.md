@@ -85,5 +85,6 @@ The placenta of the female atlas body is left out. No photograph is in the files
 
 ## Measured
 
-Quest 3, 29 December 2026, 90 Hz, share of the graphics chip. Opened: hall .83, spleen .86 to .88, womb .84, prostate .85, pancreas .85, small bowel .85, kidneys .80, lungs .82, large bowel .82 to .84, stomach .82, bladder .83, liver from afar .81 to
-.85. Glass: hall .50 to .61, organs .76 to .86. Closed: hall .63, liver at -.95 .78 to .82. No more than 25 draws and 224,000 triangles an eye (in glass half way to an organ 27 and 248,000).
+Quest 3, 29 December 2026, 90 Hz, share of the graphics chip. Opened: hall .79 to .82, spleen .87, womb .86, prostate .86, bladder .85, small bowel .82 to .85, large bowel .84, pancreas .83, stomach .83, lungs .82, kidneys .82, liver .83. Glass: hall .72
+(.50 to .61 from further off), organs .74 to .84. Closed: hall .65, liver at -.95 .82. No more than 21 draws and 222,000 triangles an eye (in glass half way to the womb 27 and 247,000: the most there may be). Measured without the liver's own wing: while its cut stays on after a
+visit, .07 to .09 come on top.
