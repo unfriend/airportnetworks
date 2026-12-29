@@ -2747,7 +2747,7 @@ function bindCanvas(){
  const end=ev=>{pts.delete(ev.pointerId);if(pts.size<2&&pinch){pinch=0;told();}if(down&&!down.moved&&!down.went&&ev.type==='pointerup')choosePick(pickAt(ev.clientX,ev.clientY));else if(down)told();if(!pts.size)down=null;};
  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('pointerleave',()=>{tip.style.opacity=0;BODY.over='';});
  cv.addEventListener('wheel',ev=>{ev.preventDefault();const u=ev.deltaMode===1?33:ev.deltaMode===2?100:1;bodyNudge(-clamp(ev.deltaY*u,-150,150)/1100,bodyPoint(ev.clientX,ev.clientY));BODY.wheel=performance.now();},{passive:false});
- GL.renderer.domElement.addEventListener('webglcontextrestored',()=>WINGS.anew());
+ const glc=GL.renderer.domElement,back=()=>WINGS.anew();glc.addEventListener('webglcontextrestored',back);BODY.deaf=()=>glc.removeEventListener('webglcontextrestored',back);
  document.addEventListener('keydown',ev=>{if(ev.target.closest('input, textarea'))return;if(ev.key==='+'||ev.key==='=')bodyNudge(.1,null);else if(ev.key==='-'||ev.key==='_')bodyNudge(-.1,null);});
 }
 //#from e5_xr
@@ -2879,6 +2879,6 @@ function frameSets(at,S,t,dt,xr){
 }
 function loadMore(at,label){return at==='scenes'&&(HOST.session||/Quest|OculusBrowser/.test(navigator.userAgent))&&linksStep([label,null,true,24]);}
 function linksStep(s){s[1]=()=>LINKS.early(['own',...new Set(DOWN.map(o=>WINGS.PLACE[o]).filter(Boolean)),...WINGS.OUT],()=>{s[0]=T('load.first');PACE.said=0;});return[s];}
-function loadAlso(at){if(at==='explore'){for(const it of ST.items)for(const e of it.els)if(e.at<4)e.at=-1;bodyFirst();}else if(at==='gone'){STALLS.gone();WINGS.dispose();LADDER.gone();}}
+function loadAlso(at){if(at==='explore'){for(const it of ST.items)for(const e of it.els)if(e.at<4)e.at=-1;bodyFirst();}else if(at==='gone'){if(BODY.deaf)BODY.deaf();STALLS.gone();WINGS.dispose();LADDER.gone();}}
 })),void(function(){
 });

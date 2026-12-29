@@ -1,7 +1,7 @@
 // Inside us opened, left for another story and opened again, time after time: nothing of it may stay, on the card or in the page. A Quest 3's page gives a story what is free and gets nothing back until it is loaded anew:
 // 80 MB an opening were a headset without memory after a morning. Counted with the story gone and the small one standing: what the card was given and never gave back, by kind, with the place in the program that made it; the
 // page's own memory after a clearing up; and whether the story itself is still held by anything.
-//   node packages/inside/src/test-again.mjs [--times 6] [--ways w.nose.virus,w.liver] [--other hello] [--who] [--rss] [--snap <file>]
+//   node packages/inside/src/test-again.mjs [--times 6] [--ways w.nose.virus,w.liver] [--other hello] [--only openings|card] [--who] [--rss] [--snap <file>]
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { start } from '../../../tools/story/page.mjs';
@@ -12,8 +12,10 @@ const { serve } = await import('../../../tools/lib/serve.mjs'), { launch, setTes
 const { values: V } = args({ tool: 'packages/inside/src/test-again.mjs', usage: ['node packages/inside/src/test-again.mjs [--times <n>] [--ways <end,..>]'], about: 'Inside us opened again and again: nothing of it stays.', flags: {
   swap: { type: 'boolean', help: 'no other story between: each opening a new copy put in the place of the one before (HOST.swap), as an update of the story on show' },
   times: { type: 'number', over: 0, value: '<n>', default: 6, help: 'how many openings' }, ways: { type: 'string', value: '<end,..>', default: 'w.nose.virus,w.liver', help: 'where to go in each' }, other: { type: 'string', value: '<key>', default: 'hello', help: 'the story in between' }, story: { type: 'string', value: '<key>', default: 'inside', help: 'another story instead of ours, for comparison (no ways are gone then)' },
+  only: { type: 'string', value: '<openings|card>', help: 'one half of it, so that the two can run side by side: the openings, or the graphics card lost and given back' },
   who: { type: 'boolean', help: 'say what made each thing that stays' }, rss: { type: 'boolean', help: 'the browser processes\' own memory too' }, dump: { type: 'boolean', help: 'and where in them it lies, allocator by allocator, after the first opening and the last' }, snap: { type: 'string', value: '<file>', help: 'a snapshot of the page\'s memory at the end' }, most: { type: 'number', over: 0, value: '<MB>', default: 5, help: 'how much more may stay after the last than after the second' }, frames: { type: 'boolean', help: 'really draw (slow here)' }, fresh: { type: 'boolean', help: 'each opening a new copy, as after an update: every file at another address, the program put together anew' },
 } });
+if (V.only === 'card') V.times = 0;
 let bad = 0; const T0 = Date.now(), say = t => console.log(`${((Date.now() - T0) / 1000).toFixed(0).padStart(4)} s  ${t}`), ok = (c, t) => { if (!c) bad++; say((c ? 'ok  ' : 'NO  ') + t); };
 // the card's books: each texture, buffer, program, target as WebGL makes and deletes it, its bytes, and who made it. Held weakly: what nobody holds any more is the browser's to clear away, and is counted apart
 function meter(draw) {
@@ -74,7 +76,7 @@ ok(z.lost[1] <= .1 * (L.length - 1), `what it asked of the card it gives back it
 if (V.dump) for (const w in z.alloc) { const A = L[1].alloc[w] || {}, Z = z.alloc[w], k = Object.keys({ ...A, ...Z }).filter(k => Math.abs((Z[k] || 0) - (A[k] || 0)) > 1).sort((x, y) => (Z[y] || 0) - (A[y] || 0) - (Z[x] || 0) + (A[x] || 0)); if (k.length) say(`${w}, after the first and after the last: ${k.map(k => `${k} ${(A[k] || 0).toFixed(0)} > ${(Z[k] || 0).toFixed(0)}`).join(', ')} MB`); }
 if (V.snap) { const f = fs.createWriteStream(V.snap); cdp.on('HeapProfiler.addHeapSnapshotChunk', e => f.write(e.chunk)); await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false }); await new Promise(r => f.end(r)); say('snapshot: ' + V.snap); }
 // the graphics card lost and given back, as in a headset after a long sleep: the pictures let go of in the page are read again, what was painted once is painted again. In a page of its own, which draws a frame when it is told to
-if (V.story === 'inside') {
+if (V.story === 'inside' && V.only !== 'openings') {
   await b.close(); const app = await start(), pg = await app.page('inside', { w: 320, h: 200, scale: 1, bare: true, lens: 0 }); if (pg.dead) ok(false, 'the page of the lost card: ' + pg.errors.join('\n')); else {
     await pg.put('__lost', () => {
       /* global APP, BODY, GL, SEND, WINGS, bodyPut */
