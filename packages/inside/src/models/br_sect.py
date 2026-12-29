@@ -301,15 +301,15 @@ def hero(X, Y, p, c, gold_c):
     end = S_(ACT + .012, ACT - .018, np.abs(s)); low = -GAP / 2 - SKIN; dn = low - h; f = end * band(dn, -.002, .034 + .004 * _g[1](X, Y, 40.), max(p, .007)) * (.93 + .05 * fine * _g[1](X, Y, 160.)); c = lay_on(c, f, DENSE)
     c = lay_on(c, end * (h < 0) * .22 * np.exp(-np.maximum(dn - .034, 0) / .035) * (dn > .03), DENSE * 1.6)
     for (a, r_, w) in MITO_: c = station(X, Y, a, r_, w, 3, p, c)
-    # the bags, those at the skin first; between them the small dark tufts of the zone
+    # the bags, as the molecules' picture has them (br_mol.py), so that one passes into the other unseen: those at the skin first; between them the small dark tufts of the zone
     B = bags(); up = h - GAP / 2 - SKIN; tuft = end * np.exp(-np.maximum(up, 0) / .013) * (up > -.001) * (.5 + .5 * np.cos(2 * np.pi * (s / .0475 + .5))) ** 2 * .75; c = lay_on(c, tuft * (dE < 0), lin('#3b3f78') * .5)
     for x, y, z, k in B[np.argsort(B[:, 2])]:
         if z < -.062: continue
         i0, i1, j0, j1 = [int(v) for v in ((Y[0, 0] - y - .03) / p, (Y[0, 0] - y + .03) / p + 2, (x - .03 - X[0, 0]) / p, (x + .03 - X[0, 0]) / p + 2)]
         if i1 < 1 or j1 < 1 or i0 >= X.shape[0] or j0 >= X.shape[1]: continue
         q = (slice(max(i0, 0), i1), slice(max(j0, 0), j1)); d = np.hypot(X[q] - x, Y[q] - y); cut = abs(z) < RV * .80
-        if cut: R = np.sqrt(RV ** 2 - z * z); Ri = np.sqrt(max((RV - .0055) ** 2 - z * z, 0)); w = lay_on(c[q], .5 - (d - R) / p, lin('#9aa4c6') * .55); c[q] = lay_on(w, .5 - (d - Ri) / p, lin('#f0b85a') * .92)
-        elif z < 0: a = .80 * np.exp(min(z + RV, 0) / .030); w = np.clip(.5 - (d - RV) / p, 0, 1); c[q] = lay_on(c[q], w * a * (1 - .35 * np.clip(d / RV, 0, 1) ** 3), lin('#b4c2ea') * .80)
+        if cut: R = np.sqrt(RV ** 2 - z * z); Ri = np.sqrt(max((RV - .0055) ** 2 - z * z, 0)); lit = (.86 + .16 * np.clip(((Y[q] - y) - .6 * (X[q] - x)) / RV, -1, 1))[..., None]; w = lay_on(c[q], .5 - (d - R) / p, lin('#dbe1ee') * .74 * lit); w = lay_on(w, .5 - (d - (R + Ri) / 2 - .0006) / p, lin('#8a90a8') * .56); c[q] = lay_on(w, .5 - (d - Ri) / p, lin('#eba63f') * .90)
+        elif z < 0: a = .80 * np.exp(min(z + RV, 0) / .030); w = np.clip(.5 - (d - RV) / p, 0, 1); lit = (.84 + .20 * np.clip(((Y[q] - y) - .6 * (X[q] - x)) / RV, -1, 1) - .22 * np.clip(d / RV, 0, 1) ** 4)[..., None]; c[q] = lay_on(c[q], w * a, lin('#dbe1ee') * .80 * lit)
     # the two skins and the gap between
     n = lin('#2b2f58') * .5; m = lin('#6b3a20') * .42; c = lay_on(c, band(dE, -SKIN, .0008, p), n); c = lay_on(c, band(dT, -SKIN, .0008, p) * (1 - root), m)
     gap = (np.abs(h) < GAP / 2) & (np.abs(s) < .33) & (dE < .06) & (dT < .06); c = lay_on(c, gap * np.clip((GAP / 2 - np.abs(h)) / p + .5, 0, 1) * S_(.325, .29, np.abs(s)), lin('#f4e9d6') * .82); return c, dT, dE
