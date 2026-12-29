@@ -26,8 +26,8 @@ m.emi += d9 * in9; m.col *= 1.0 - in9; m.rough = mix(m.rough, 0.9, in9); m.open 
     skin: one(skin, { tC: pic('skin'), tR: pic('skinR') }, `
 float steep = smoothstep(0.14, 0.46, length(s9)), fat9 = smoothstep(0.42, 0.58, c9.g / max(c9.r, 0.02)); m.col = mix(c9.rgb * c9.rgb, pow(c9.rgb, vec3(1.55, 1.75, 1.75)) * 1.15, uOld); m.sun *= 0.25 + 0.75 * r9.b; float px = length(fwidth(vRest.xy)) * 0.7;
 if (uNigh.y > 0.0) { vec2 g9 = vUv * 50.0; px = length(fwidth(g9)) * 0.7; vec4 t9 = flFur(uFur, g9.yx * 0.121 + 0.31, px * 0.22), f9 = flFur(uFur, g9 * 0.55, px); float k9 = uNigh.y; m.col *= 1.0 + k9 * (0.34 * (t9.b - 0.5) + 0.30 * (f9.b - 0.5)); s9 += k9 * ((f9.rg - 0.5) * 0.40 + (t9.gr - 0.5) * 0.24); }
-s9 *= min(1.0, 0.70 / max(length(s9), 0.001));     // (no edge of the relief so steep that it mirrors the sky from its side: those were silver threads)
-m.n = normalize(N - (T * s9.x + B * s9.y)); m.rough = mix(mix(0.34, 0.44, fat9), 0.62, uOld); m.rough = mix(m.rough + 0.12 * uNigh.y, 0.88, steep); m.sun *= 1.0 - 0.18 * steep; m.open *= 1.0 - 0.40 * steep; m.wrap = mix(0.12, 0.30, fat9); m.thin *= 1.0 + fat9; ${HT.skin.SIDE}
+s9 *= min(1.0, 0.42 / max(length(s9), 0.001));     // (no edge of the relief so steep that it mirrors the sky from its side: those were silver threads)
+m.n = normalize(N - (T * s9.x + B * s9.y)); m.rough = mix(mix(0.34, 0.44, fat9), 0.62, uOld); m.rough = mix(m.rough + 0.12 * uNigh.y, 0.88, steep); m.sun *= 1.0 - 0.18 * steep; m.open *= 1.0 - 0.25 * steep; m.wrap = mix(0.12, 0.30, fat9); m.thin *= 1.0 + fat9; ${HT.skin.SIDE}
 `),
   };
 };
