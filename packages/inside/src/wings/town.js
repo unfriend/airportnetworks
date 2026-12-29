@@ -42,10 +42,10 @@ const TOWN = (() => {
   let T = null; const lists = () => (T = T || (() => { const t = {}; for (const k of ['P', 'R', 'F', 'X', 'W', 'cuts', 'towers', 'rings']) t[k] = FORMS.table('town.' + k); let r = 0, f = 0, x = 0, w = 0; const S = t.start = []; for (let p = 0; p * 5 < t.P.length; p++) { S.push([r, f, x, w]); const tree = t.P[5 * p + 4] >= 32; for (let k = t.P[5 * p + 2]; k--; r++) { const n = t.R[2 * r + 1]; x += 2 * n; if (!tree && !t.R[2 * r]) w += 3 * n; } for (let k = t.P[5 * p + 3]; k--;) f += 1 + t.F[f]; } S.push([r, f, x, w]); return t; })());
   const PLASTER = [[.66, .57, .42], [.60, .54, .44], [.70, .64, .52], [.62, .50, .34], [.56, .53, .48], [.68, .60, .47], [.58, .47, .38], [.64, .62, .57]];
   function* houses(from, to, park) {
-    net(); const t = lists(), P = [], U = [], A = [], C = [], N = [], F = [], B = [], I = [], uv = [0, 0]; let turn = 0;
+    net(); const t = lists(), P = [], U = [], A = [], C = [], N = [], B = [], each = [], uv = [0, 0]; let turn = 0;
     const corner = (e, n, y, along, h, sh, kind, c, nx, nn) => { P.push(e / CITY_U, y / CITY_U, -n / CITY_U); if (park) { uv[0] = (e - REAL[0]) / REAL[2]; uv[1] = (REAL[1] - n) / REAL[3]; } else at(e, n, uv); U.push(uv[0], uv[1]); A.push(along, h, sh, kind); C.push(c[0], c[1], c[2]); N.push(nx, nn); return P.length / 3 - 1; };
     for (let p = from; p < to; p++) {
-      if (++turn % 24 === 0) yield; let [r, f, x, w] = t.start[p]; const eave = t.P[5 * p] / 10, ridge = t.P[5 * p + 1] / 10, nr = t.P[5 * p + 2], nf = t.P[5 * p + 3], kt = t.P[5 * p + 4], tree = kt >= 32, k = .86 + .26 * ((kt * 7919 % 32) / 31), tint = PLASTER[kt % 8].map(v => v * k), R = [], top = tree ? .3 : eave;
+      if (++turn % 24 === 0) yield; let [r, f, x, w] = t.start[p]; const eave = t.P[5 * p] / 10, ridge = t.P[5 * p + 1] / 10, nr = t.P[5 * p + 2], nf = t.P[5 * p + 3], kt = t.P[5 * p + 4], tree = kt >= 32, k = .86 + .26 * ((kt * 7919 % 32) / 31), tint = PLASTER[kt % 8].map(v => v * k), R = [], top = tree ? .3 : eave, F = [], I = []; each.push([tree ? -1 - (p * 7919 % 97) / 97 : ridge, F, I]);
       for (let q = 0; q < nr; q++, r++) { const kind = t.R[2 * r], n = t.R[2 * r + 1], L = []; let e = 0, m = 0; for (let i = 0; i < n; i++, x += 2) { e += t.X[x]; m += t.X[x + 1]; L.push(new THREE.Vector2(e / 10, m / 10)); }
         L.first = P.length / 3; for (const v of L) corner(v.x, v.y, kind ? ridge : top, 0, 0, 0, 0, tint, 0, 0); R.push(L);
         if (kind || tree) continue; let s = 0; for (let i = 0; i < n; i++, w += 3) { const a = L[i], b = L[(i + 1) % n], l = hypot(b.x - a.x, b.y - a.y); if (t.W[w]) { const nx = (b.y - a.y) / l, nn = -(b.x - a.x) / l, h0 = t.W[w + 1] === 255 ? 999 : t.W[w + 1] / 2, h1 = t.W[w + 2] === 255 ? 999 : t.W[w + 2] / 2, q0 = corner(a.x, a.y, -2, s, -2, h0, 1, tint, nx, nn); corner(b.x, b.y, -2, s + l, -2, h1, 1, tint, nx, nn); corner(b.x, b.y, eave, s + l, eave, h1, 1, tint, nx, nn); corner(a.x, a.y, eave, s, eave, h0, 1, tint, nx, nn); (t.W[w] === 1 ? F : B).push(q0, q0 + 1, q0 + 2, q0, q0 + 2, q0 + 3); } s += l; } }
@@ -53,14 +53,15 @@ const TOWN = (() => {
       for (let q = 0; q < nf; q++) { const n = t.F[f++], S = []; for (let i = 0; i < n; i++) S.push(R[t.F[f++]]); const all = [].concat(...S.map(L => L.map((v, i) => L.first + i))); let up = 0; { const L = S[0]; for (let i = 0, j = L.length - 1; i < L.length; j = i++) up += L[j].x * L[i].y - L[i].x * L[j].y; }
         for (const c of THREE.ShapeUtils.triangulateShape(S[0], S.slice(1))) { const [a, b, d] = c.map(i => all[i]), z = (P[3 * b] - P[3 * a]) * (P[3 * d + 2] - P[3 * a + 2]) - (P[3 * b + 2] - P[3 * a + 2]) * (P[3 * d] - P[3 * a]); if (z < 0) I.push(a, b, d); else I.push(a, d, b); } void up; }
     }
-    yield; return whole('town houses', P, U, A, C, N, F.concat(I), B);
+    // (the tall ones first and the clumps of trees last: from low over the park only what looks over the park's own trees is drawn)
+    yield; each.sort((a, b) => b[0] - a[0]); const all = [], steps = []; for (const [h, F, I] of each) { for (const i of F) all.push(i); for (const i of I) all.push(i); steps.push(h, all.length); } yield; const g = whole('town houses', P, U, A, C, N, all, B); g.userData.steps = steps; return g;
   }
   // the towers: eight sides, ring over ring, each ring where the measured tower narrows
   function* towers() {
     net(); const t = lists(), P = [], U = [], A = [], C = [], N = [], I = [], uv = [0, 0]; let k = 0;
     for (const m of t.towers) { yield; const L = []; for (let i = 0; i < m; i++, k += 4) L.push([0, 1, 2, 3].map(q => t.rings[k + q] / 10)); const top = L[m - 1][0], slim = L[0][1] < 9, c = slim ? [.40, .37, .32] : [.36, .40, .36], b = P.length / 3; at(L[0][2], L[0][3], uv);
-      L.forEach(([y, r, e, n]) => { for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4; P.push((e + r * 1.05 * cos(a)) / CITY_U, y / CITY_U, -(n + r * 1.05 * sin(a)) / CITY_U); U.push(uv[0], uv[1]); A.push(0, y, 0, 2); C.push(...c); N.push(cos(a), sin(a)); } });
-      for (let j = 0; j + 1 < m; j++) for (let i = 0; i < 8; i++) { const a = b + 8 * j + i, d = b + 8 * j + (i + 1) % 8; I.push(a, d, d + 8, a, d + 8, a + 8); } void top; }
+      L.forEach(([y, r, e, n]) => { for (let i = 0; i < 6; i++) { const a = (i + .5) * Math.PI / 3; P.push((e + r * 1.05 * cos(a)) / CITY_U, y / CITY_U, -(n + r * 1.05 * sin(a)) / CITY_U); U.push(uv[0], uv[1]); A.push(0, y, 0, 2); C.push(...c); N.push(cos(a), sin(a)); } });
+      for (let j = 0; j + 1 < m; j++) for (let i = 0; i < 6; i++) { const a = b + 6 * j + i, d = b + 6 * j + (i + 1) % 6; I.push(a, d, d + 6, a, d + 6, a + 6); } void top; }
     return whole('town towers', P, U, A, C, N, I, []);
   }
   const whole = (name, P, U, A, C, N, I, back) => { const n = P.length / 3, K = new Uint8Array(4 * n), H = new Int8Array(2 * n), c = new Uint8Array(4 * n); for (let i = 0; i < n; i++) { H[2 * i] = Math.round(127 * N[2 * i]); H[2 * i + 1] = Math.round(127 * N[2 * i + 1]); for (let q = 0; q < 3; q++) c[4 * i + q] = Math.round(255 * Math.sqrt(C[3 * i + q])); }
@@ -137,6 +138,7 @@ SETS.city = function (K) {
   function add(name, geo, mat, o) { const m = new THREE.Mesh(geo, mat), f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]); m.name = name; m.position.set(-f[0] / U, (diveFoot() + (o.up || 0)) / U, -f[2] / U); m.visible = false; m.renderOrder = o.order || 0; m.frustumCulled = !!o.cull; set.group.add(m); set.mats.push(mat); set.prime.push(geo); P.push(Object.assign({ name, mesh: m, mat, geo }, o)); }
   const uDusk = { value: new THREE.Vector3() }, uFar = { value: 0 }, uTown3 = { value: new THREE.Vector3(1, 1, 1) }, uWhole = { value: 1 }, uCore = { value: 1 }, uRise = { value: 1 };
   function light(Z) { EARTH.light(Z); const c = D3.u.uKeyC.value, h = .8 + .5 * sm(3.5, 4.1, Z); uFar.value = sm(2.95, 3.45, Z); uDusk.value.set((.06 * c.x + .11) * h, (.06 * c.y + .095) * h, (.06 * c.z + .06) * h); uTown3.value.set(1, 1, 1); uWhole.value = Math.min(1, Math.max(0, (HAND - Z) / (HAND - REGION_CITY.solid))); uCore.value = uWhole.value * sm(2.92, 3.16, Z); uRise.value = Math.max(.02, cityBorn(Z)); }
+  const LOW = [[1.3, 30], [1.6, 20], [1.95, 0], [2.2, 0], [2.6, -2]], seen = (S, Z) => { let i = 0; while (i < LOW.length - 2 && Z > LOW[i + 1][0]) i++; const [a, b] = [LOW[i], LOW[i + 1]], h = a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (Z - a[0]) / (b[0] - a[0]))); let lo = 0, hi = S.length / 2; while (lo < hi) { const m = lo + hi >> 1; if (S[2 * m] >= h) lo = m + 1; else hi = m; } return lo ? S[2 * lo - 1] : 0; };
   const disc = (r, Z) => Math.min(1, .063 * Math.pow(2 * r / Math.pow(10, Z), 2)), lay = [];
   const stuff = (geo, ground, pic) => D3.mat('dry', { geo, pull: true, move: ground ? TOWN_GMOVE : TOWN_MOVE, body: ground ? TOWN_GROUND : TOWN_BODY, uniforms: Object.assign({ uHigh: high, uDusk, uFar, uTown3, uPic: { value: FORMS.tex(pic) } }, EARTH.some('uSun', 'uAmb', 'uAir', 'uEs', 'uGr', 'uGl', 'uHz', 'uPl', 'uSh', 'uReach'), ground ? { uWhole: pic === 'park.real' ? uCore : uWhole } : { uRise }) });
   // (the ground goes over the land it lies on: a blend, its depth kept)
@@ -152,7 +154,7 @@ SETS.city = function (K) {
     L, Lkey, child: diveChild('city'), files: [], far: 'town.round', prime: [], labels: [],
     build() { P.length = 0; return built(); },
     drawn: Z => Z <= HAND && Z > zAt(480),
-    update(S) { const Z = S.dz; light(Z); for (const p of P) { if (!(p.mesh.visible = here(p, Z))) continue; if (p.geo.userData.front) p.geo.setDrawRange(0, DIVE.xr ? p.geo.userData.front : Infinity); } for (const m of lay) cityUnder(m, Z); },
+    update(S) { const Z = S.dz; light(Z); for (const p of P) { if (!(p.mesh.visible = here(p, Z))) continue; const u = p.geo.userData; if (u.front) p.geo.setDrawRange(0, DIVE.xr ? u.steps ? seen(u.steps, Z) : u.front : Infinity); } for (const m of lay) cityUnder(m, Z); },
     load(Z) { return P.filter(p => here(p, Z)).map(p => ({ family: p.mat.userData.d3.family, share: typeof p.share === 'function' ? p.share(Z) : p.share, over: p.over || 1.05, ops: D3.ops(p.mat).f, name: p.name })); },
     counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!set.drawn(Z)) return c; for (const p of P) if (here(p, Z)) { c.draws++; c.tris += count(p) / 3; } return c; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1, contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },

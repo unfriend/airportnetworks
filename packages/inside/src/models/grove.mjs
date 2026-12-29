@@ -11,19 +11,19 @@ import { trees, packed, path, HIGH, WIDE } from '../../../dive3/src/models/park-
 import { tree, plan } from '../../../dive3/src/models/park-tree.mjs';
 import { gone, OURS } from './meadow.mjs';
 import { sprays } from './grove-leaf.mjs';
-const OF = { a: ['chestnut', 21], b: ['lime', 8], c: ['poplar', 4], s: ['shrub', 3] }, FEW = { wood: 1, sides: 4, leaves: 4, size: 2.15, inner: 1, gain: 1.55, open: .8 }, MOST = 64, DOWN = [3.05, 1.50], STEP = .02;
+const OF = { a: ['chestnut', 21], b: ['lime', 8], c: ['poplar', 4], s: ['shrub', 3] }, FEW = { wood: 1, sides: 4, leaves: 4, size: 2.15, inner: 1, gain: 1.55, open: .8 }, MOST = 42, DOWN = [2.62, 1.50], STEP = .02;
 // where the seat hangs at Z, metres east, north and up of the hall's spot (wings/outside.js has it: the trunk's own keys)
 const O = vm.runInNewContext(fs.readFileSync(new URL('../wings/outside.js', import.meta.url), 'utf8').replace(/^if \(typeof module !== 'undefined'\).*$/gm, '') + '\nOUTSIDE', { Math, Float64Array, Map, Object, Array, Error, console, Infinity, NaN });
 const B = O.HEAD * Math.PI / 180, seat = Z => { const [x, y, z] = O.eyeOf(O.pose(Z, { xr: true })), c = Math.cos(B), s = Math.sin(B); return [x * c - z * s, -x * s - z * c, y]; };
 let made = null;
 function near() {
-  if (made) return made; const T = trees().filter(t => 'abc'.includes(t.kind) && t.s > .45 && !gone(t)).concat(OURS), W = T.map(t => (OURS.includes(t) ? [3.4, .2] : null)), L = { a: [], b: [], c: [], s: [], o: [] }; let most = 0;
+  if (made) return made; const T = trees().filter(t => 'abc'.includes(t.kind) && t.s > .45 && !gone(t)).concat(OURS), W = T.map(t => (OURS.includes(t) ? [2.02, .2] : null)), L = { a: [], b: [], c: [], s: [], o: [] }; let most = 0;
   for (let Z = DOWN[0]; Z >= DOWN[1]; Z -= STEP) {
-    const [e, n, u] = seat(Z), D = T.map((t, i) => { const h = HIGH[t.kind] * t.s * (1 + t.tall); return [Math.hypot(t.e - e, t.n - n, u - h / 2) / h * ((t.deep || 0) > 14 ? 1.35 : 1), i]; }).filter(d => d[0] < 34 && !OURS.includes(T[d[1]])).sort((a, b) => a[0] - b[0]).slice(0, MOST); most = Math.max(most, D.length);
+    const [e, n, u] = seat(Z), D = T.map((t, i) => { const h = HIGH[t.kind] * t.s * (1 + t.tall); return [Math.hypot(t.e - e, t.n - n, u - h / 2) / h * ((t.deep || 0) > 14 ? 1.35 : 1), i]; }).filter(d => d[0] < 26 && !OURS.includes(T[d[1]])).sort((a, b) => a[0] - b[0]).slice(0, MOST); most = Math.max(most, D.length);
     for (const [, i] of D) { if (!W[i]) W[i] = [Z + .06, Z - .06]; else W[i][1] = Z - .06; }
   }
   let k = 0; const r = () => { k = (k * 1664525 + 1013904223) % 4294967296; return k / 4294967296; };
-  T.forEach((t, i) => { if (!W[i]) return; const g = .70 + .30 * t.tone, h = r(); L[OURS.includes(t) ? 'o' : t.kind].push({ p: [t.e, 0, -t.n].map(v => Math.round(16 * v) / 16), s: Math.round(64 * t.s) / 64, q: packed({ ...t, shade: .15 * smooth(6, 40, t.deep || 0) }), tint: t.red ? [.48 * g, .25 * g, .34 * g, 1] : t.kind === 'b' ? [.92 * g * (.88 + .12 * h), .84 * g, .74 * g, 1] : t.kind === 'c' ? [.50 * g * (.92 + .08 * h), .56 * g, .36 * g, 1] : [.80 * g * (.92 + .08 * h), .76 * g, .84 * g * (.86 + .14 * h), 1], win: W[i].map(v => Math.round(128 * v) / 128) }); });
+  T.concat(OURS).forEach((t, i) => { const far = i >= T.length; if (far) W[i] = [3.0, 2.02]; if (!W[i]) return; const g = .70 + .30 * t.tone, h = r(); L[OURS.includes(t) && !far ? 'o' : t.kind].push({ p: [t.e, 0, -t.n].map(v => Math.round(16 * v) / 16), s: Math.round(64 * t.s) / 64, q: packed({ ...t, shade: .15 * smooth(6, 40, t.deep || 0) }), tint: t.red ? [.48 * g, .25 * g, .34 * g, 1] : t.kind === 'b' ? [.92 * g * (.88 + .12 * h), .84 * g, .74 * g, 1] : t.kind === 'c' ? [.50 * g * (.92 + .08 * h), .56 * g, .36 * g, 1] : [.80 * g * (.92 + .08 * h), .76 * g, .84 * g * (.86 + .14 * h), 1], win: W[i].map(v => Math.round(128 * v) / 128) }); });
   // (undergrowth, where trees stand together and a wood begins: elder and young lime round their feet, so that no crown stands on a bare stick on bare ground)
   T.forEach((t, i) => { if (!W[i] || OURS.includes(t) || (t.deep || 0) > 16) return; const by = T.filter(q => q !== t && Math.hypot(q.e - t.e, q.n - t.n) < 17).length; if (by < 2) return;
     for (let k = 0, m = 1 + Math.floor(2.4 * r()); k < m; k++) { const a = 6.283 * r(), d = t.wide * (.26 + .34 * r()), e = t.e + d * Math.cos(a), n = t.n + d * Math.sin(a), s = .55 + .95 * r() * r(), g = .62 + .34 * r(); if (path(e, n) < 3 + s || Math.hypot(e, n) < 60) continue; L.s.push({ p: [e, -.15 * s, -n].map(v => Math.round(16 * v) / 16), s: Math.round(64 * s) / 64, q: packed({ yaw: 6.283 * r(), tall: .3 * (r() - .4), shade: .12 }), tint: [.86 * g, .84 * g, .80 * g, 1], win: W[i].map(v => Math.round(128 * v) / 128) }); } });
