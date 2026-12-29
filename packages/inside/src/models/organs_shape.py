@@ -125,7 +125,7 @@ def shape(k):
             i += int(r_.integers(14, 27))
         q = np.array([[*p, a] for p, a in q]); b = L.box(q[:, :3].min(0) - 11, q[:, :3].max(0) + 11); Y = L.xyz(b); d = np.full(Y.shape[:3], 30.0, F); o0 = np.array([z.start for z in b])
         for x, y, z, a in q: c = np.round((np.array([x, y, z]) - L.lo) / H).astype(int) - o0; R = int(a / H) + 5; z_ = tuple(slice(max(j - R, 0), j + R + 1) for j in c); d[z_] = smin(d[z_], np.linalg.norm(Y[z_] - np.array([x, y, z], F), axis=-1) - a, 1.8)
-        return b, d + .7 * no.fbm(Y / 5.5, 1.0, 2)
+        return b, d + .4 * no.fbm(Y / 6.5, 1.0, 2)
     b, d = kept(k, 'tags', tags); s.put('tags', b, d)
     CH.dome(s)
     # ---- the front: how far forward things may come. Its line is the wall's inner side
@@ -207,17 +207,18 @@ def apron(s, Zf, m):
     # the long curve from the outlet to where it goes under the ribs, seen from in front
     (_, long), _, _ = curves(s); q = long[long[:, 1] < np.quantile(long[:, 1], .62)]; q = q[np.argsort(q[:, 0])]; xs = np.linspace(q[:, 0].min() + 4, q[:, 0].max() - 3, 26); lo_ = np.array([q[np.abs(q[:, 0] - x) < 6, 1].min() if (np.abs(q[:, 0] - x) < 6).any() else np.nan for x in xs]); ok_ = np.isfinite(lo_); xs, lo_ = xs[ok_], ndi.gaussian_filter1d(lo_[ok_], 1.2, mode='nearest'); t = np.linspace(0, 1, len(xs)); hang = np.interp(t, [0, .12, .26, .40, .55, .70, .84, 1], [5, 17, 11, 21, 13, 25, 30, 16]) * (1 if w else 1.1); P = np.concatenate([np.column_stack([xs, lo_ + 13]), np.column_stack([xs, lo_ - hang])[::-1]])
     r = smax(poly(X, Y, P), s.out + 2, 5) + 3.6 * N2(17, 1) + 1.3 * N2(6, 7); print('apron, its hem', P[len(xs):].round().tolist()[::4], flush=True)
-    Zu = front_of(L, s.union([n for n in s.O if n not in ('stomach', 'cage', 'diaphragm', 'liver')], 60.0)); mu = Zu > -900; far = ndi.distance_transform_edt(~mu, return_indices=True)[1]; Zu = Zu[far[0], far[1]]; Z0 = ndi.gaussian_filter(ndi.grey_closing(Zu, size=(9, 9)), 1.6); Z0 = np.maximum(Z0, ndi.gaussian_filter(Zu, .8) + .3)
+    Zu = front_of(L, s.union([n for n in s.O if n not in ('stomach', 'cage', 'diaphragm', 'liver')], 60.0)); mu = Zu > -900; far = ndi.distance_transform_edt(~mu, return_indices=True)[1]; Zu = Zu[far[0], far[1]]; Z0 = ndi.gaussian_filter(ndi.grey_closing(Zu, size=(9, 9)), 1.6); Z0 = np.maximum(Z0, ndi.gaussian_filter(Zu, .8) + .3); void = smoothstep(0, 4, ndi.distance_transform_edt(~mu)); calm = ndi.gaussian_filter(Z0, 5); Z0 = Z0 + (calm - Z0) * void; least = ndi.gaussian_filter(ndi.maximum_filter(Zu, 3), 1.2) + .7; least = least + (calm - least) * void   # (void: nothing soft lies under it, and what was filled in from the nearest place went down in terraces, which the stomach cut into teeth)
     # its vessels: they leave the curve in a row, and run down, forking
     at = lambda M, q: ndi.map_coordinates(M, [[(q[0] - f.x[0]) / H], [(q[1] - f.y[0]) / H]], order=1, mode='nearest')[0]; ok = lambda q: at(r, q) < -1.5; T = []; turn = lambda p, a: .07 * np.sin(-np.pi / 2 - a)
     for x in np.linspace(xs[0] + 5, xs[-1] - 4, 11 if w else 12): x = x + R.normal() * 2.5; y = np.interp(x, xs, lo_) + 6; T.append(tree2(R, (x, y), -np.pi / 2 + R.normal() * .30, R.uniform(.40, .78), R.uniform(26, 52), ok, turn, 11.0, .16, .15, (.40, .95), (.45, .75)))
     T = [t_ for t_ in T if t_]; s.apron_tree = T; q = np.concatenate([p for t_ in T for p, _ in t_]); wq = np.concatenate([v for t_ in T for _, v in t_]); d, i = cKDTree(q).query(np.column_stack([X.ravel(), Y.ravel()])); d, wd = d.reshape(X.shape), wq[i].reshape(X.shape)
     r = np.where(s.out > 0, r, smax(r, d - 1.5 - 3.8 * wd - 1.8 * N2(9, 21) - 5.0 * np.exp(-((Y - np.interp(X, xs, lo_) + 1.0) / 6.0) ** 2), 1.5))   # (a net, not a cloth: between the streaks of fat one sees through it)
     fat = np.clip(1.05 * np.exp(-(d / (2.0 + 4.2 * wd)) ** 2) * (.70 + .9 * N2(13, 11)) + .30 * smoothstep(.05, .4, N2(20, 15)), 0, 1); l1, l2 = lumps(X, Y, 8.0, 43), lumps(X, Y, 4.5, 44); lobe = fat * (.25 + .75 * l1) * (.70 + .30 * l2) * (1 - .6 * np.exp(-(d / (1.0 + 1.4 * wd)) ** 2)); edge = np.clip(-r / 4, 0, 1); edge = np.sqrt(edge * (2 - edge)); fold = 1.2 * np.sin(X / 4.2 + 2.2 * N2(24, 5)) * smoothstep(0, -12, r)
-    Z = Z0 + edge * (.7 + fold * .3 + 2.3 * lobe) - 5 * smoothstep(0, 5, r); Z = np.where(r < 1.2, np.maximum(Z, np.maximum(Zu, ndi.maximum_filter(Zu, 3) - .8) + .7), Z)
+    Z = np.maximum(Z0 + edge * (.7 + fold * .3 + 2.3 * lobe), least)
     # where the stomach's outlet comes up under its top edge by less than 3.5 mm the apron lies over it: two skins that cross at a flat angle show as torn holes
-    Zst = front_of(L, s.union(['stomach'], 9.0)); gap = ndi.gaussian_filter(np.where(Zst > -900, Zst + 1.0 - Z, 0), 1.2); up = np.clip(gap + .4, 0, 4) * smoothstep(4.6, 3.4, gap) * (r < 1) * (Zst > -900); print('apron laid over the stomach', int((up > .5).sum()), 'places of', int((r < 0).sum()), flush=True); Z = Z + up
-    Z = np.where(s.out > -6, np.minimum(Z, s.wallz - 1.0 + 1.2 * np.maximum(-s.out, 0)), Z); s.sheets['omentum'] = (Z.astype(F), r.astype(F)); s.lobes = np.clip(lobe * 2.4 - .10, 0, 1).astype(F)
+    Zst = front_of(L, s.union(['stomach'], 9.0)); gap = ndi.gaussian_filter(np.where(Zst > -900, Zst + 1.0 - Z, 0), 1.2); up = np.clip(gap + .4, 0, 4) * smoothstep(4.6, 3.4, gap) * (Zst > -900); print('apron laid over the stomach', int((up > .5).sum()), 'places of', int((r < 0).sum()), flush=True); Z = Z + up
+    Z = np.where(s.out > -6, np.minimum(Z, s.wallz - 1.0 + 1.2 * np.maximum(-s.out, 0)), Z); s.whole_apron = Z.astype(F); Z = Z - 5 * smoothstep(1.2, 5, r); s.sheets['omentum'] = (Z.astype(F), r.astype(F));   # (whole: runs on past its edge, which organs.py cuts along the line)
+    s.lobes = np.clip(lobe * 2.4 - .10, 0, 1).astype(F)
 
 def curves(s, M=None):
     """The stomach's short curve and its long one, as lines in the front's plane, from the gullet to the bowel; how high its front lies there; its middle. M: how far forward it comes. Kept: what is joined to it later does not move them."""

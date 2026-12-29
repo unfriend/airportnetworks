@@ -29,7 +29,7 @@ The placenta of the female atlas body is left out. No photograph is in the files
 - The lungs' form is what is left of the chest between ribs, heart and diaphragm, in the atlas's size and place; the fissures between their lobes, the windpipe's rings and the net of
   small fields on them are drawn by us, where they lie in life. In the opened figure they are a little smaller and rounder at the edges, as in an opened chest; whole ones come forward.
 - The apron of fat (the great omentum) is folded up under the stomach, so that the large bowel shows as the frame it is round the small one: a net of fat in lobes along its vessels, with
-  holes between them, that hangs from the stomach's long curve. (A closed apron looked like a crumbed cutlet, and a smooth sheet like cloth.) In life it hangs down before the bowels; a surgeon turns it up to see them.
+  holes between them, that hangs from the stomach's long curve. (A closed apron looked like a crumbed cutlet, and a smooth sheet like cloth.) Its edge is cut exactly along its line and turned under (`hemmed`); left on the lattice it had teeth and square holes. In life it hangs down before the bowels; a surgeon turns it up to see them.
 - The gall bladder lies in its bed under the liver with its round end just past the edge, a neck and the beginning of its duct. The fold on the liver's front (the falciform ligament) is a thin
   sheet with the round cord in its free edge; both fade where they would go on to the navel.
 - Shapes of our own that come forward, in the measures of the textbooks (Gray's Anatomy, 41st edition: kidney 11 by 6 by 3 cm, the right one a little lower; spleen about 12 by 7 by 3 to 4 cm;
@@ -42,7 +42,8 @@ The placenta of the female atlas body is left out. No photograph is in the files
   (turned, sized and stretched till both lie on one another, some 3 mm apart), brought together at the joint in front, and the arch under it is opened as a woman's is. The proportions are hers, the detail is his.
 - The atlas's bodies are a little wider in the flank than ours and hold their heads otherwise: what stands in glass is pressed under the figure's own skin (`tucked`: soft over the last 24 mm, never nearer than 5), and the voice
   box goes with the figure's neck (`throat`: hers by 52 mm). The vessels of arms, legs and neck are ours, along the bones; each line ends exactly where the next begins (`soft_line`).
-- The tags of fat on the large bowel are lobes a centimetre or two long that hang down along the bands (`tags` in `organs_shape.py`). As grains of 4 mm they looked like crumbs.
+- In glass the ribs and the spine are two skins: as one the spine, behind everything, took half the triangles, and a rib had the edges of a box.
+- The tags of fat on the large bowel are lobes a centimetre or two long that hang down along the bands (`tags` in `organs_shape.py`). As grains of 4 mm they looked like crumbs. In the coarser list of triangles they and the omentum have a number of their own (`thinned`): thinned with all the rest they looked cut out of paper.
 - What runs on into the body (vessels, ureters, gullet, cords) fades at its end instead of ending in a cut: the generator writes how far gone a point is into `uv.y`, the skin's program fades it.
 - The stomach comes with a piece of the gullet and the first bend of the bowel, the small bowel with its web, the large bowel with its appendix and the end of the small bowel that opens into it.
   Its last piece runs back into the pelvis, away from the eye: here it hangs straight down.

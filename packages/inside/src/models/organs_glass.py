@@ -241,15 +241,17 @@ def build(k):
     for p, r_, v in limbs(k, B, end): p, r_ = fewer_points(p, r_, 1.1 if r_[0] > 1.3 else 2.4); m = tube(p.astype(F), np.maximum(r_, .5).astype(F), sides=5 if r_[0] > 3 else 4 if r_[0] > 1.3 else 3, caps=False); m.set(kind=np.column_stack([np.full(len(m.pos), v), np.repeat(np.clip(r_ * 20, 0, 255), len(m.pos) // len(p))[:len(m.pos)] if len(m.pos) % len(p) == 0 else np.full(len(m.pos), r_.mean() * 20), np.zeros(len(m.pos)), np.zeros(len(m.pos))])); T.append(m)
     for m in T: m.at = {'kind': m.at['kind']}
     out['tree_' + k] = cache_order(join(T))
-    # the cage and the spine as one skin: no caps where a rib meets its gristle
-    q = []
-    for n in ('rib', 'costal cartilage', 'thoracic vertebra', 'lumbar vertebra', 'sternum'): q += [(p[0], boned(k, p[1]), p[2]) for p in P3.parts(n)]
+    # the cage and the spine, each as one skin: no caps where a rib meets its gristle. (Two skins, since the spine stands behind everything and took half the triangles: seen close, a rib had the edges of a box)
+    q, cage = [], []
+    for n in ('rib', 'costal cartilage', 'sternum'): cage += [(p[0], boned(k, p[1]), p[2]) for p in P3.parts(n)]
+    for n in ('thoracic vertebra', 'lumbar vertebra'): q += [(p[0], boned(k, p[1]), p[2]) for p in P3.parts(n)]
     N = [(p[0], boned(k, p[1]), p[2]) for p in P3.parts('cervical vertebra')]; a = np.concatenate([p[1] for p in N]); K = back(k, B.skull); y0, h = K[:, 1].min(), np.ptp(K[:, 1]); to = np.array([K[:, 0].mean(), y0 + .335 * h, K[:, 2].min() + .40 * np.ptp(K[:, 2])]); top = a[a[:, 1] > a[:, 1].max() - 12]; go = to - [(top[:, 0].min() + top[:, 0].max()) / 2, a[:, 1].max(), (top[:, 2].min() + top[:, 2].max()) / 2]; ya, yb = a[:, 1].min(), a[:, 1].max(); print(k, 'the neck reaches the skull by', go.round())
-    q += [(p[0], p[1] + go * smoothstep(ya + 6, yb, p[1][:, 1])[:, None], p[2]) for p in N]; G = grid(q, 1.5, 6, 1.5, False, .9); d = G.g; v, f, *_ = measure.marching_cubes(np.pad(d - .5, 1, constant_values=9), 0); m = pieces(Mesh((v - 1) * 1.5 + G.lo, f), 200); m.normals(); L = [simplify(m, 8600)]   # (with the fine form's own directions: worked out from the few triangles left, a rib's outline broke up into scratches)
+    q += [(p[0], p[1] + go * smoothstep(ya + 6, yb, p[1][:, 1])[:, None], p[2]) for p in N]; L = []
+    for q_, n in ((cage, 6500), (q, 2100)): G = grid(q_, 1.5, 6, 1.5, False, .9); v, f, *_ = measure.marching_cubes(np.pad(G.g - .5, 1, constant_values=9), 0); m = pieces(Mesh((v - 1) * 1.5 + G.lo, f), 200); m.normals(); L.append(simplify(m, n))   # (with the fine form's own directions: worked out from the few triangles left, a rib's outline broke up into scratches)
     # the shoulders: from the breastbone out to where the arm hangs
     for s, side in ((1, 'left'), (-1, 'right')):
         q = [(p[0], boned(k, p[1]), p[2]) for n in ('clavicle', 'scapula') for p in P3.parts(n)]; q = [p for p in q if (p[1][:, 0].mean() - 0) * s > 0]; a = np.concatenate([p[1] for p in q]); arm = back(k, B.at('humerus', s, .93)[None])[0]; tip = a[np.argsort(-a[:, 0] * s)[:40]].mean(0); go = arm + [s * 2, 20, -6] - tip; x0 = np.abs(a[:, 0]).min(); print(k, side, 'shoulder moved', go.round()); L += share(welded([(p[0], p[1] + go * smoothstep(x0 + 8, np.abs(tip[0]), np.abs(p[1][:, 0]))[:, None], p[2]) for p in q]), 700)
-    L += share(welded(A.parts(r'_pelvis/|sacrum|coccyx', NOT) + (hips(A) if k == 'w' else [])), 3200 if k == 'w' else 2600); m = join(L); out['bones_' + k] = cache_order(placed(k, m)); print(k, {a: len(b.idx) for a, b in out.items()}, flush=True); return out
+    L += share(welded(A.parts(r'_pelvis/|sacrum|coccyx', NOT) + (hips(A) if k == 'w' else [])), 3000 if k == 'w' else 2600); m = join(L); out['bones_' + k] = cache_order(placed(k, m)); print(k, {a: len(b.idx) for a, b in out.items()}, flush=True); return out
 if __name__ == '__main__':
     near, M, meta = {}, {}, {'from': 'Human Reference Atlas v1.10 (CC BY 4.0); BodyParts3D 4.0 (CC BY 4.0)'}; who = next((a for a in sys.argv[1:] if a in ('w', 'm')), 'wm')
     for k in 'wm':   # (each body's parts are kept: one letter alone is quick)

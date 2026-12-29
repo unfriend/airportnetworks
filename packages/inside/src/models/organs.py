@@ -23,7 +23,7 @@ PAINT = {
 OTHER = {'bed': 'lining', 'diaphragm': 'tendon', 'cage': 'bone', 'ends': 'bone'}   # (parts of two kinds)
 def paint_of(n): return PAINT[next(k for k in sorted(PAINT, key=len, reverse=True) if n.startswith(k))]
 # how many triangles each part may keep: finest (a page), (a headset)
-SHARE = {'lung': (5600, 1700), 'liver': (9000, 3000), 'gall': (1500, 600), 'spleen': (2600, 700), 'pancreas': (3600, 900), 'kidney': (2600, 700), 'bladder': (1600, 500), 'duo': (3200, 900), 'colon': (17000, 6000), 'gut': (37000, 12500), 'uterus': (1800, 600), 'tubes': (1200, 400), 'ovaries': (700, 240), 'prostate': (1400, 460), 'stomach': (9000, 2600), 'gullet': (1000, 340), 'aorta': (3400, 1000), 'cava': (3000, 900), 'pulm': (1800, 500), 'airway': (3600, 1000), 'appendix': (700, 220), 'lining': (1400, 600), 'falx': (2400, 1000), 'cord': (900, 400), 'cage': (7000, 1600), 'rim': (6000, 1500), 'mesentery': (7000, 1500), 'ends': (8000, 2600), 'bag': (3600, 1100), 'diaphragm': (7000, 2400), 'bed': (15000, 5000), 'thymus': (2600, 900), 'omentum': (12000, 5000), 'art': (7000, 1700), 'vein': (6000, 1500), 'tags': (9000, 3000), 'cardiac': (2600, 900)}
+SHARE = {'lung': (5600, 1700), 'liver': (9000, 3000), 'gall': (1500, 600), 'spleen': (2600, 700), 'pancreas': (3600, 900), 'kidney': (2600, 700), 'bladder': (1600, 500), 'duo': (3200, 900), 'colon': (17000, 6000), 'gut': (37000, 12500), 'uterus': (1800, 600), 'tubes': (1200, 400), 'ovaries': (700, 240), 'prostate': (1400, 460), 'stomach': (9000, 2600), 'gullet': (1000, 340), 'aorta': (3400, 1000), 'cava': (3000, 900), 'pulm': (1800, 500), 'airway': (3600, 1000), 'appendix': (700, 220), 'lining': (1400, 600), 'falx': (2400, 1000), 'cord': (900, 400), 'cage': (7000, 1600), 'rim': (6000, 1500), 'mesentery': (7000, 1500), 'ends': (8000, 2600), 'bag': (3600, 1100), 'diaphragm': (7000, 2400), 'bed': (11000, 4500), 'thymus': (2600, 900), 'omentum': (12000, 4000), 'art': (7000, 1700), 'vein': (6000, 1500), 'tags': (11500, 4200), 'cardiac': (2600, 900)}
 def share_of(n): return SHARE[next(k for k in sorted(SHARE, key=len, reverse=True) if n.startswith(k))]
 
 def skinned(s, name, d, b, tris):
@@ -96,6 +96,12 @@ def fewer(m, tris):
     """Another, coarser list of triangles over the same corners."""
     i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); at = np.column_stack([m.nrm, m.at['kind'][:, :1] * 4, np.sqrt(np.clip(m.at['col'], 0, 1))]).astype(F) if 'kind' in m.at else m.nrm; n = simplify_attr(o, i, m.pos, at, [.3, .3, .3, 1.0, .7, .7, .7][:at.shape[1]], int(tris) * 3, .08); return o[:n].reshape(-1, 3).astype(np.int64)
 
+def thinned(M, own, tris):
+    """The coarser list for the whole trunk; own: parts that keep a number of their own (thinned with all the rest the fat got next to nothing, and looked cut out of paper)."""
+    part = M.at['kind'][:, 1].round().astype(int)[M.idx[:, 0]]; L = []
+    for i, n in [*own.items(), (-1, None)]: m = Mesh(M.pos, M.idx[part == i if n else ~np.isin(part, list(own))], M.nrm, **M.at); L.append(fewer(m, share_of(n)[1] if n else tris)); print('coarser', n or 'all else', len(m.idx), '->', len(L[-1]), flush=True)
+    return np.concatenate(L)
+
 def seen(m, T, sc, s, ok):
     """Which triangles an eye in front meets (up to 65 degrees round); ok: those one knows already."""
     a, b, c = (m.pos[T[:, i]] for i in range(3)); n = norm(np.cross(b - a, c - a)); ok = ok.copy(); r = rng(3)
@@ -133,10 +139,22 @@ def laid(lines, on):
     for p, r, kind, who in lines:
         P, N_, tr = t[who]; d, i = tr.query(p, workers=3); n = N_[i]; end = np.clip(np.minimum(np.arange(len(p)), np.arange(len(p))[::-1]) / 3.0, 0, 1); q = P[i] + n * (r * (.45 - 1.1 * (1 - end)))[:, None]; near = np.where(d < 5, 1.0, 0.0)[:, None]; q = q * near + p * (1 - near); out.append((np.column_stack([ndi.gaussian_filter1d(q[:, a], .7, mode='nearest') for a in range(3)]).astype(F), r, kind, who))
     return out
-def hemmed(s, m, Z, r, at=1.2):
-    """A sheet on the lattice whose edge is a step (r: how far out a place lies): the corners next to the edge are drawn onto its line, so that it runs smooth instead of in teeth."""
-    ij = lambda P: ((P[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T; o = lambda M, P: ndi.map_coordinates(M.astype(F), ij(P), order=1, mode='nearest'); gx, gy = np.gradient(ndi.gaussian_filter(r, .7), H); P = m.pos.astype(float); d = o(r, P); g = np.column_stack([o(gx, P), o(gy, P)]); l = np.maximum((g ** 2).sum(1), .2); on = np.abs(d - at) < .85 * np.sqrt(l) * H * .62; q = P.copy(); q[on, :2] += (g * ((at - d) / l)[:, None])[on]
-    e = q.copy(); e[:, :2] -= g / np.sqrt(l)[:, None] * 1.7; out = on & (d >= at); q[out, 2] = o(Z, e)[out]; return Mesh(q.astype(F), m.idx)
+def hemmed(s, Z, r, at=.4, under=3.0):
+    """A sheet cut exactly along its line r = at (r: how far out a place lies), and turned under there by a narrow strip. (Dropped at the edge on the lattice itself it had teeth of a millimetre and a half, and square holes.)"""
+    m = drape(s, Z, r < 6); P = m.pos.astype(float); T = m.idx; ij = ((P[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T; d = ndi.map_coordinates(ndi.gaussian_filter(r, .7), ij, order=1, mode='nearest') - at; d[np.abs(d) < .12] = -.12
+    new, V = {}, list(P); n0 = len(P); out = []; rim = []
+    def mid(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in new: u = d[a] / (d[a] - d[b]); new[k] = len(V); V.append(P[a] + (P[b] - P[a]) * u)
+        return new[k]
+    for t in T:
+        w = d[t] < 0; n = w.sum()
+        if n == 3: out.append(t)
+        elif n == 1: i = int(np.argmax(w)); a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]; p, q = mid(a, b), mid(a, c); out.append((a, p, q)); rim.append((p, q))
+        elif n == 2: i = int(np.argmin(w)); a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]; p, q = mid(a, b), mid(c, a); out += [(p, b, c), (p, c, q)]; rim.append((q, p))
+    V = np.array(V); g = np.column_stack([ndi.map_coordinates(np.gradient(ndi.gaussian_filter(r, 1.2), H)[i_], ((V[n0:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T, order=1, mode='nearest') for i_ in (0, 1)]); g = g / np.maximum(np.linalg.norm(g, axis=1), .2)[:, None]; low = V[n0:].copy(); low[:, :2] += .25 * g; low[:, 2] -= under; k = len(V) - n0; V = np.concatenate([V, low])
+    for p, q in rim: out += [(q, p, p + k), (q, p + k, q + k)]
+    return tidy(Mesh(V.astype(F), np.array(out)))
 def round_(m):
     """A vessel's light the same all round it (its under side lies in the skin and would be black: from corner to corner that makes beads)."""
     if hasattr(m, 'host'):
@@ -155,7 +173,7 @@ def body(k):
         if n == 'colon': C = s.cl['colon']; e1, e2 = S.turned(C); _, i = cKDTree(C[:, :3]).query(m.pos); v = m.pos - C[i, :3]; th = np.arctan2((v * e2[i]).sum(1), (v * e1[i]).sum(1)) - S.front_angle(C, e1, e2)[i]; m.set(band=np.exp(-(np.sin(1.5 * th) / .27) ** 4))
         if n == 'cage': tint(m, n, no, s); m = by_colour(m, share_of(n)[0] // 2)
         ms.append((n, m))
-    for n, Z, keep in [('bed', s.bed, (s.inside < 7) & (s.F2.Y < np.interp(s.F2.X, s.crest[0], s.crest[1]) + 3))] + [(n, Z, r < 5) for n, (Z, r) in s.sheets.items()]: m = pieces(hemmed(s, drape(s, Z, keep), Z, s.sheets[n][1]) if n == 'omentum' else drape(s, Z, keep), 300); ms.append((n, simplify(m, share_of(n)[0] // 2)))
+    for n, Z, keep in [('bed', s.bed, (s.inside < 7) & (s.F2.Y < np.interp(s.F2.X, s.crest[0], s.crest[1]) + 3))] + [(n, Z, r < 5) for n, (Z, r) in s.sheets.items()]: m = pieces(hemmed(s, s.whole_apron, s.sheets[n][1]) if n == 'omentum' else drape(s, Z, keep), 300); ms.append((n, simplify(m, share_of(n)[0] // 2)))
     # the lining that runs from the wall's inner edge back into the depth
     I = s.I; n_ = len(I); d_ = norm((I - s.C) * [1, 1, 0]); R = [I - d_ * o_ - [0, 0, z_] for z_, o_ in ((.4, .2), (4, -.6), (10, -2.6), (20, -6), (34, -8), (55, -6), (90, 0))]; i_ = np.arange(n_); T = np.concatenate([np.column_stack([a, b, c]) for r_ in range(len(R) - 1) for a, b, c in ((r_ * n_ + i_, r_ * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + i_), (r_ * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + i_))]); m = Mesh(np.concatenate(R).astype(F), T); inw = (m.nrm[:n_] * (I.mean(0) - I)).sum(1).mean() > 0; m = m if inw else Mesh(m.pos, m.idx[:, ::-1]); ms.append(('lining', simplify(m, 1400)))
     ms.append(('rim', S.CH.rim(s))); M_ = dict(ms); s.lines = laid(S.strands(s), {'stomach': M_['stomach'], 'fat': M_['omentum']})
@@ -183,7 +201,7 @@ def body(k):
     N_ = list(PAINT); parts = []; info = {}; free = lambda P: smoothstep(2, 42, -ndi.map_coordinates(s.out, ((P[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T, order=1, mode='nearest')) * 255
     for n, m in ms: j = max((i for i, a in enumerate(N_) if n.startswith(a)), key=lambda i: len(N_[i])); q = PAINT[N_[j]]; m.set(kind=np.column_stack([np.full(len(m.pos), KEYS.index(m.host) if hasattr(m, 'host') else q['k']), (np.where(m.other > .5, N_.index(OTHER[n]), j) if n in OTHER else np.full(len(m.pos), j)), free(m.pos), m.at['own'] * 255])); m.at.setdefault('uv', np.zeros((len(m.pos), 2), F)); parts.append(Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))
     for n, m in [q for q in ms if not hasattr(q[1], 'host')] + [('heart', he)]: K_ = KEYS[paint_of(n)['k']] if n != 'heart' else 'heart'; info.setdefault(K_, []).append(m.pos)
-    M = join(parts); M = cache_order(M); coarse = fewer(M, sum(share_of(n)[1] for n, _ in ms)); fine, nf = seen_first(M, M.idx, skin, s, every, he); coarse, nc = seen_first(M, coarse, skin, s, every); M.idx = fine
+    M = join(parts); M = cache_order(M); coarse = thinned(M, {N_.index(n): n for n, _ in ms if n in ('tags', 'omentum')}, sum(share_of(n)[1] for n, _ in ms if n not in ('tags', 'omentum'))); fine, nf = seen_first(M, M.idx, skin, s, every, he); coarse, nc = seen_first(M, coarse, skin, s, every); M.idx = fine
     he = cache_order(he); hc = fewer(he, 8000); hf, h0 = seen_first(he, he.idx, skin, s, every); he.idx = hf; hc, h1 = seen_first(he, hc, skin, s, every)
     q = M.pos; ij = ((q[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T; o_, w_ = (ndi.map_coordinates(a, ij, order=1, mode='nearest') for a in (s.out, s.wallz)); bad = (o_ > .5) & (q[:, 2] > w_); far = s.own(q) > -3; ps = M.at['kind'][:, 0].round()
     say('beyond the wall', {KEYS[int(p)]: [int((bad & (ps == p)).sum()), int((far & (ps == p)).sum())] for p in np.unique(ps[bad | far])})
