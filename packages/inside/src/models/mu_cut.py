@@ -221,7 +221,8 @@ def light(ms, scene, reach_, eps, few=None):
     al = tidy(join(ms)); al = seen(al, scene, 40 if QUICK else 90); n9 = al.tris; al = fewer(al, *few) if few else al; say('seen', n9, 'left', al.tris); bake(al, scene, KEYL, rays=rays, reach=reach_, soft=.22, thick=reach_ * .25, eps=eps); even(al, 'ao', 1); even(al, 'key', 1); return al
 def inner(m):     # (more than a millimetre and a half from the cut the bundles stand inside the muscle's own mantle, models/mu_arm.py: there nobody sees them, and here and there one stood through it)
     if m.k not in (0, 2, 3): return m
-    y = np.abs((m.pos - m.at['go'])[:, 1])[m.idx].min(1); o = tidy(Mesh(m.pos, m.idx[y < 1.5], m.nrm, **m.at)); o.k = m.k; return o
+    y = np.abs((m.pos - m.at['go'])[:, 1])[m.idx].min(1); q = m.pos.mean(0); deep = .1 if np.hypot(q[0] / AX, (q[2] + AZ) / AZ) > .86 else 1.5; o = tidy(Mesh(m.pos, m.idx[y < deep], m.nrm, **m.at));     # (the outermost end behind the rim)
+    o.k = m.k; return o
 rest = [m for m in map(inner, MESH) if m.k != 8 and m.tris] + STR; one = [m for m in MESH if m.k == 8]
 cut = light(rest, Scene(rest + FIBR), 2.2, .004, (FALL, 1.6, .0060, 60000)); whole = light(one, Scene(MESH), 2.2, .004); fib = light(FIBR, Scene(rest + FIBR), .30, .0006, (FALL, .22, .0011, 60000))
 say('seen', cut.tris, 'the bundle whole', whole.tris, 'its fibres', fib.tris)

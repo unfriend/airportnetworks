@@ -18,7 +18,8 @@ sections). The rest is from general textbook knowledge and was not looked up num
 ## Drawn
 
 - Everything's place. Rods and power plants are the cells of a crowd of points: each has a middle line and a size, and between two neighbours stands a wall where both are equally far off, less a gap of .09 um (.13 until 27 December 2026: it looked like bricks with air between). So all fits.
-- The window in the skin, its curled lip (.25 um, ten times too thick, so that it can be seen), the break through what lies under it; no picture of a torn cell looks quite so.
+- The window in the skin, its curled lip (.25 um, ten times too thick, so that it can be seen), the break through what lies under it; no picture of a torn cell looks quite so. Rods end in steps, a whole stripe at a time, and are never cut lengthwise; power plants are cut open and show their folds.
+- The capillary along the cell is opened (`sets/ht_cell.js`): red cells in single file, about 7.5 um across, a wall 6 to 8 um wide (textbook).
 - One rod is opened from disc to disc (`ht_rods.md`): a clean window in its side, so that one whole pulling piece can be seen as a cylinder between two discs. Power plants stand back from it. Between those discs the rod's skin is taken off (`sets/flesh_unit.js`): its outermost threads run whole, the thick from end to end of their own length, the thin from their disc inwards, over a dark core that stands for all the threads below them; the discs are plates .09 um thick with their lattice. The arm's the same.
 - The calcium store (sarcoplasmic reticulum): one picture for one stripe and 1.5 um round a rod (`FLESH.store`): tubes that run along the rod and join, over the middle of the stripe a collar with round holes, at the skin's own tubes flat sacs that lie against them. In the heart the tubes lie at the Z line, small sacs on them here and
   there (one tube a stripe); in the arm two a stripe, where the dark and the pale band meet, with a swollen sac on either side. After the drawings and deep-etched pictures of C. Franzini-Armstrong's papers, looked at for order; nothing traced. Here and there it is torn away so that the rod's bands can be seen.
@@ -31,5 +32,7 @@ sections). The rest is from general textbook knowledge and was not looked up num
 
 ## Tuning
 
-`TOL` (.027 um at the fall's end) and the drawn-together space of `warp` say how many triangles there are; `WIN`, `HT.open` and `HT.TEAR` have to say the same window. `--quick` for a trial (7 min; the pieces are kept in
-`$WORK`), without it for the real one.
+`TOL` (.010 um, up to 2.3 times that far from the fall) says how many triangles there are; `WIN`, `HT.open` and `HT.TEAR` have to say the same window. `--quick` for a trial (2 min; the pieces are kept in
+`$WORK`). What stands in the repository was made with `--quick`: the finer grid changed nothing one could see.
+
+What no eye can see is cut away twice: by rays out of each triangle, and by what a lens near by sees from sixteen sides (`seen`): with the rays alone long slivers of a rod's flank were lost and stood open as black slots. What stands over the skin's level is cut off only near the window's edge.

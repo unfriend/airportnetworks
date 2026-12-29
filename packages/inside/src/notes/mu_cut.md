@@ -19,6 +19,7 @@ Looked at for look alone, nothing traced or shipped: scanning electron micrograp
 ## Drawn
 
 - Everything's place. Bundles, larger bundles and fibres are cells of crowded points (Voronoi), rounded, set apart by the tissue between them and drawn along the muscle as prisms.
+- The cut is one clean face with continuous pale walls: every bundle and every wall ends in the same slightly domed plane, small soft lobules of fat in the seams (.2 to .5 mm, a fat cell's hundredfold: a lobule holds hundreds).
 - One bundle stands out of the cut, its sleeve let down: so that one can go down its flank to one fibre. No surgeon leaves one so.
 - Our muscle is broader than the slimmer figure's flesh there: from the middle outwards it is drawn in to what her skin covers (`edge_w`, `edge_m`; `aside` in the set), so nothing of it stands past her arm.
 - The cut's triangles are written in rings round the fall (`upto` in the meta): close by only the near ones are drawn.

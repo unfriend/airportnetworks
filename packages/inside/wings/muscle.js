@@ -515,7 +515,7 @@ FLESH.unit=(()=>{
  {const NX=25,NA=44,DEEP=66,f=(x,y,z)=>(x<WALL/1000?deepL:deepR)(1000*k*y,1000*k*z),rows=[];const xs=[];for(let i=0;i<=NX;i++)xs.push(-H+.02+(2*H-.04)*i/NX);for(const x of[WALL/1000-.002,WALL/1000+.012]){let j=0;while(xs[j]<x)j++;xs.splice(j,0,x);}
  for(const x of xs){const r=[];for(let j=0;j<=NA;j++){const t=Math.PI*(-.22+1.44*j/NA),c=Math.cos(t),s=Math.sin(t);let q=0,e=.9;for(let g=0;g<14;g++){const m=(q+e)/2;if(f(x,cy+c*m,cz+s*m)>DEEP)q=m;else e=m;}r.push([x,cy+c*q,cz+s*q]);}rows.push(r);}
  const V=rows.map((r,i)=>r.map((v,j)=>{const a=rows[Math.min(i+1,rows.length-1)][j],b=rows[Math.max(i-1,0)][j],c=r[Math.min(j+1,NA)],d=r[Math.max(j-1,0)],u=[a[0]-b[0],a[1]-b[1],a[2]-b[2]],w=[c[0]-d[0],c[1]-d[1],c[2]-d[2]],n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n)||1;return add(...v,n[0]/l,n[1]/l,n[2]/l,6,105);}));
- for(let i=0;i+1<V.length;i++)for(let j=0;j<NA;j++)idx.push(V[i][j],V[i+1][j],V[i][j+1],V[i][j+1],V[i+1][j],V[i+1][j+1]);}
+ for(let i=0;i+1<V.length;i++)for(let j=0;j<NA;j++)idx.push(V[i][j],V[i][j+1],V[i+1][j],V[i][j+1],V[i+1][j+1],V[i+1][j]);}
  yield;
  const ring=(r,x,kind,open,side=0,nx=0)=>{const o=[];for(let b=0;b<NB;b++){const t=2*Math.PI*b/NB,c=Math.cos(t),s=Math.sin(t);o.push(add(x,cy+c*r[b],cz+s*r[b],nx,nx?0:c,nx?0:s,kind,open,side));}return o;};
  [[A,-1],[B,1]].forEach(([r,e])=>{const w=.034,o=r.map((v,b)=>{const s=Math.sin(2*Math.PI*b/NB),m=(TOP+10)/1000/k-cz;return Math.min(v-.006,s>.05?m/s:9);}),a=ring(o,e*H-w,7,235),b=ring(o,e*H+w,7,235);for(let i=0;i<NB;i++){const j=(i+1)%NB;idx.push(a[i],a[j],b[i],a[j],b[j],b[i]);}
@@ -558,7 +558,7 @@ FLESH.cell=function(K,name,o){
  set.mood=o.mood;
  const uBeat=val(new THREE.Vector4(1,1,0,0)),uSink=val(0),uOpen=val(1),uEdge=val(o.soft?1:0),uFall=val(new THREE.Vector3(HT.mline,HT.fall[1],HT.fall[2])),uPress=val(new THREE.Vector4(1,1,2.4,3.8));
  const LIE='if (aKind.x > 4.5 && aKind.x < 5.5) { float y8 = p.y - uFall.y, m8 = 0.35 + 0.05 * (p.x + 21.0); p.x = -21.0 + (p.x + 21.0) * (0.30 + 0.70 * uOpen); p.y = uFall.y + m8 + (y8 - m8) * uOpen; float y7 = p.y - uFall.y; p.z += (y8 * y8 - y7 * y7) / 56.0; if (uOpen < 0.02) on = 0.0; } { vec2 d9 = p.xy - uFall.xy; float y9 = clamp(d9.y, -11.0, 14.0), w9 = max(smoothstep(1.3, 4.5, abs(d9.y)), smoothstep(6.0, 12.0, abs(d9.x))); p.z += w9 * (-0.08 + 0.0500 * y9 + 0.00436 * y9 * y9); n = normalize(n - vec3(0.0, w9 * (0.0500 + 0.0087 * y9) * n.z, 0.0)); if (aKind.x < 4.5 && w9 > 0.0) p.z -= 0.8 * w9 * smoothstep(-0.25, 0.9, htTear(vRest.xy, vec4(-21.0, -2.6, 27.0, 11.0))); } ';
- const m=FX.solid(set,{geo:G,uv:true,rough:.45,coat:.40,wrap:.18,thin:.5,grain:{tile:5,scale:6,bump:.22},uniforms:{uBeat,uFall,uSink,uOpen,uEdge,uPress,uTile:val(FLESH.tile()),uFur:val(FLESH.fur()),uStore:val(FLESH.store(!!o.arm,1e9))},
+ const m=FX.solid(set,{geo:G,uv:true,rough:.45,wrap:.18,thin:.5,uniforms:{uBeat,uFall,uSink,uOpen,uEdge,uPress,uTile:val(FLESH.tile()),uFur:val(FLESH.fur()),uStore:val(FLESH.store(!!o.arm,1e9))},
  head:`#ifdef attribute
 attribute vec4 aKind;
 ${o.arm?HT.TEAR.replace('0.110','0.050'):''}
@@ -572,10 +572,10 @@ vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(N, vAx)); float px = l
 
 if (vKn.x < 0.5) {
 
-float ph = vUv.x * 64.0, f = fract(ph), L = uBeat.z, z = min(f, 1.0 - f) * L, mid = 0.5 * L - z, v = across, a = max(px, 0.010), lie = smoothstep(0.22, 0.40, vSunk) * smoothstep(0.35, 0.65, N.z), fine = 1.0 - smoothstep(0.007, 0.018, px), far9 = smoothstep(0.010, 0.032, px);
+float ph = vUv.x * 64.0, f = fract(ph), L = uBeat.z, z = min(f, 1.0 - f) * L, mid = 0.5 * L - z, v = across, a = max(px, 0.010), lie = smoothstep(0.22, 0.40, vSunk) * smoothstep(0.35, 0.65, N.z), fine = 1.0 - smoothstep(0.007, 0.018, px), far9 = smoothstep(0.0095, 0.022, px);
 vec4 t = texture2D(uTile, vec2(ph * 1.1, v * 0.55)), t2 = texture2D(uTile, vec2(ph * 0.13 + chance, v * 0.071 + 0.3)); float jag = (t.a - 0.5) * 0.020;
 float A = bandAt(mid, 0.80 + jag, a + 0.012), Z = bandAt(z + jag, 0.050, a) * min(1.0, 0.10 / a), M = bandAt(mid, 0.026, a) * min(1.0, 0.052 / a), H = bandAt(mid, max(0.5 * L - ${o.arm?'1.24':'1.0'}, 0.0), a + 0.010) * A;
-vec3 c = mix(${INK.pale}, ${INK.dark}, A); c = mix(c, ${INK.mid}, H * 0.75); c = mix(c, ${INK.line} * 0.55, M * 0.8); c = mix(c, ${INK.disc}, Z * 0.95); c = mix(c, vec3(0.262, 0.062, 0.066), 0.80 * far9); vec3 band = c;
+vec3 c = mix(${INK.pale}, ${INK.dark}, A); c = mix(c, ${INK.mid}, H * 0.75); c = mix(c, ${INK.line} * 0.55, M * 0.8); c = mix(c, ${INK.disc}, Z * 0.95); c = mix(c, vec3(0.262, 0.062, 0.066), 0.88 * far9); vec3 band = c;
 
 if (fine > 0.0) { float w9 = 0.010 * (t2.a - 0.5), l9 = 0.5 + 0.5 * cos((v + w9) * 161.0), l8 = 0.5 + 0.5 * cos((v + w9) * 322.0); c *= mix(1.0, mix(0.55 + 0.75 * l8, 0.42 + 1.00 * l9, A) + 0.10, fine * (1.0 - 0.7 * Z)); m.n = normalize(N + T * (sin((v + w9) * 161.0) * 0.45 * fine * A)); }
 c *= (0.86 + 0.28 * t.b) * (0.88 + 0.24 * chance); m.coat = 0.10 * lie; m.rough = 0.62;
@@ -591,8 +591,8 @@ store = s9.b * k9; shade = mix(1.0, 0.34 + 0.66 * s9.a, k9); lean = (s9.rg - 0.4
 m.col = c;
 } else if (vKn.x < 1.5) {
 
-vec2 q = vec2(vRest.x, across); float w = 1.2 + (chance - 0.5) * 3.4, wide = 0.10 + 0.09 * fract(chance * 7.3); vec2 d = vec2(cos(w), sin(w)), qf = vec2(dot(q, d), dot(q, vec2(-d.y, d.x))) * wide, fx9 = dFdx(qf), fy9 = dFdy(qf), gx9 = dFdx(q), gy9 = dFdy(q); vec4 t = vec4(0.5), g1 = texture2D(uTile, q * 0.31 + chance), g2 = texture2D(uTile, q * 1.7 + chance), g3 = vec4(0.5); if (vKn.y > 60.0 && N.z > 0.40) t = textureGrad(uTile, qf, fx9, fy9); if (px < 0.012) g3 = textureGrad(uTile, q.yx * 5.3, gx9.yx * 5.3, gy9.yx * 5.3);
-vec3 skin = mix(${INK.power[0]}, ${INK.power[1]}, 0.75 * chance) * (0.52 + 0.56 * g1.a); float fine = 1.0 - smoothstep(0.003, 0.012, px), lit9 = smoothstep(0.42, 0.62, N.z);
+vec2 q = vec2(vRest.x, across); float w = 1.2 + (chance - 0.5) * 3.4, wide = 0.10 + 0.09 * fract(chance * 7.3); vec2 d = vec2(cos(w), sin(w)), qf = vec2(dot(q, d), dot(q, vec2(-d.y, d.x))) * wide, fx9 = dFdx(qf), fy9 = dFdy(qf), gx9 = dFdx(q), gy9 = dFdy(q); vec4 t = vec4(0.5), g1 = texture2D(uTile, q * 0.31 + chance), g2 = texture2D(uTile, q * 1.7 + chance), g3 = vec4(0.5); if (vKn.y > 60.0 && N.z > 0.40) t = textureGrad(uTile, qf, fx9, fy9); if (px < 0.008) g3 = textureGrad(uTile, q.yx * 5.3, gx9.yx * 5.3, gy9.yx * 5.3);
+vec3 skin = mix(${INK.power[0]}, ${INK.power[1]}, 0.75 * chance) * (0.52 + 0.56 * g1.a); float fine = 1.0 - smoothstep(0.003, 0.008, px), lit9 = smoothstep(0.42, 0.62, N.z);
 
 float s9 = t.g, e9 = fwidth(s9) * 0.8 + 0.02, slit = smoothstep(0.84 - e9, 0.84 + e9, s9) * (1.0 - smoothstep(0.012, 0.030, px)), wall9 = smoothstep(0.50 - e9, 0.50 + e9, s9), there = smoothstep(0.16, 0.32, g1.a + 0.12), near9 = 1.0 - smoothstep(0.040, 0.100, px), rim = 1.0 - smoothstep(0.55, 0.95, vKn.y / 255.0 * lit9);
 vec3 dark9 = ${INK.power[0]} * (0.34 + 0.40 * g2.a), fold = mix(dark9, ${INK.fold}, wall9 * there * near9); fold = mix(fold, ${INK.power[0]} * 0.30, slit * there * near9); fold = mix(fold, mix(dark9, ${INK.fold}, 0.40), 1.0 - near9); fold = mix(fold, ${INK.fold}, rim * 0.85 * near9);
@@ -605,7 +605,7 @@ vec4 t = texture2D(uTile, vRest.yz * 0.8), t2 = texture2D(uTile, vRest.xz * 0.8)
 m.col = mix(mix(vec3(0.17, 0.16, 0.22), vec3(0.30, 0.29, 0.37), t2.r), mix(vec3(0.30, 0.13, 0.13), vec3(0.44, 0.23, 0.21), t.b), side); m.rough = 0.55; m.coat *= 0.3;
 } else if (vKn.x > 5.5) {
 
-if (vKn.x < 6.5) { float x9 = abs(vRest.x - uFall.x), a9 = 1.0 - smoothstep(0.76, 0.88, x9), m9 = 1.0 - smoothstep(0.02, 0.07, x9); vec4 t = texture2D(uTile, vec2(vRest.x * 0.12, vRest.y * 1.7)); m.col = mix(mix(vec3(0.034, 0.036, 0.070), vec3(0.070, 0.010, 0.017), a9), vec3(0.050, 0.014, 0.060), m9) * (0.55 + 0.90 * t.b); { float w9 = smoothstep(0.007, 0.022, px); m.col = mix(m.col, mix(${INK.pale}, ${INK.dark}, a9) * (0.70 + 0.40 * t.b), w9); } m.rough = 0.95; m.coat = 0.0; }
+if (vKn.x < 6.5) { float x9 = abs(vRest.x - uFall.x), a9 = 1.0 - smoothstep(0.76, 0.88, x9), m9 = 1.0 - smoothstep(0.02, 0.07, x9); vec4 t = texture2D(uTile, vec2(vRest.x * 0.12, vRest.y * 1.7)); m.col = mix(mix(vec3(0.034, 0.036, 0.070), vec3(0.070, 0.010, 0.017), a9), vec3(0.050, 0.014, 0.060), m9) * (0.55 + 0.90 * t.b); { float w9 = smoothstep(0.007, 0.022, px); m.col = mix(m.col, mix(mix(${INK.pale}, ${INK.dark}, a9), vec3(0.262, 0.062, 0.066), 0.88 * smoothstep(0.0095, 0.022, px)) * (0.80 + 0.40 * t.b), w9); m.open = mix(m.open, 0.80, w9); m.sun = mix(m.sun, 0.70, w9); } m.rough = 0.95; m.coat = 0.0; }
 else { float fine = 1.0 - smoothstep(0.006, 0.016, px), g9 = cos(vRest.y * 161.0) * cos(vRest.z * 140.0), side9 = smoothstep(0.5, 0.8, abs(dot(N, vAx))); vec4 t = texture2D(uTile, vRest.yz * 0.31); m.col = mix(${INK.disc} * 1.25, mix(vec3(0.150, 0.052, 0.165), ${INK.disc} * 0.55, 0.5 + 0.5 * mix(0.0, g9, fine)), side9) * (0.80 + 0.40 * t.a); m.n = normalize(N + T * ((t.b - 0.5) * 0.4)); m.rough = 0.62; m.coat *= 0.4; }
 } else if (vKn.x > 4.5) {
 
@@ -814,8 +814,8 @@ m.col = mix(vec3(0.170, 0.012, 0.013), vec3(0.380, 0.046, 0.036), 0.25 * chance 
 vec4 t = texture2D(uTile, vRest.xy * 0.16 + chance), t2 = texture2D(uTile, vRest.xz * 2.3 + vRest.yy * 1.7); m.col = mix(vec3(0.600, 0.410, 0.210), vec3(0.790, 0.640, 0.420), 0.5 * chance + 0.5 * t.a); m.col = mix(m.col, vec3(0.50, 0.17, 0.10), 0.30 * smoothstep(0.45, 0.75, t2.r)); m.n = normalize(N + 0.5 * vec3(t.a - 0.5, t2.a - 0.5, t.b - 0.5)); m.thin = max(m.thin, 0.7); m.rough = 0.36;
 } else if (kd < 3.5) {
 
-vec2 a1 = vec2(q.x * 0.91 + q.y * 0.42, q.y * 0.91 - q.x * 0.42), a2 = vec2(q.x * 0.64 - q.y * 0.77, q.y * 0.64 + q.x * 0.77); vec4 t = texture2D(uTile, a1 * vec2(0.10, 0.17)), t2 = texture2D(uTile, a2 * vec2(0.21, 0.33) + 0.3), f1 = flFur(uFur, a1 * vec2(0.35, 1.0), px * 1.3), f2 = flFur(uFur, a2 * vec2(1.0, 0.35), px * 1.3); float over = smoothstep(-0.12, 0.12, f1.b - f2.b + 0.5 * (t.b - t2.b)), hi = mix(f2.b, f1.b, over), st = clamp(0.46 + 0.45 * (max(t.b, t2.b) - 0.58) + 1.15 * (hi - 0.5) + 0.40 * (t.a - 0.5), 0.0, 1.0), wide = vKn.w / 255.0;
-m.col = mix(vec3(0.300, 0.070, 0.055), mix(vec3(0.600, 0.360, 0.290), vec3(0.740, 0.560, 0.450), wide), smoothstep(0.12, 0.80, st)); vec2 g9 = mix((f2.rg - 0.5).yx, f1.rg - 0.5, over); m.n = normalize(N + (T * (g9.x + 0.5 * (t.b - 0.5)) + Bn * (g9.y + 0.5 * (t2.b - 0.5))) * 0.95); m.open *= 0.55 + 0.45 * smoothstep(0.1, 0.6, st); m.rough = 0.44; m.coat *= 0.7;
+vec2 a1 = vec2(q.x * 0.91 + q.y * 0.42, q.y * 0.91 - q.x * 0.42), a2 = vec2(q.x * 0.64 - q.y * 0.77, q.y * 0.64 + q.x * 0.77); vec4 t = texture2D(uTile, a1 * vec2(0.10, 0.17)), t2 = texture2D(uTile, a2 * vec2(0.21, 0.33) + 0.3), f1 = flFur(uFur, a1 * vec2(0.35, 1.0), px * 1.3), f2 = flFur(uFur, a2 * vec2(1.0, 0.35), px * 1.3); float over = smoothstep(-0.12, 0.12, f1.b - f2.b + 0.5 * (t.b - t2.b)), hi = mix(f2.b, f1.b, over), st = clamp(0.46 + 0.45 * (max(t.b, t2.b) - 0.58) + (face ? 1.15 : 0.40) * (hi - 0.5) + 0.40 * (t.a - 0.5), 0.0, 1.0), wide = vKn.w / 255.0;
+m.col = mix(vec3(0.300, 0.070, 0.055), mix(vec3(0.600, 0.360, 0.290), vec3(0.740, 0.560, 0.450), wide), smoothstep(0.12, 0.80, st)); vec2 g9 = mix((f2.rg - 0.5).yx, f1.rg - 0.5, over); m.n = normalize(N + (T * (g9.x + 0.5 * (t.b - 0.5)) + Bn * (g9.y + 0.5 * (t2.b - 0.5))) * (face ? 0.95 : 0.34)); m.open *= 0.55 + 0.45 * smoothstep(0.1, 0.6, st); m.rough = face ? 0.44 : 0.72; m.coat *= face ? 0.7 : 0.12;
 } else if (kd < 4.5) { vec4 t = texture2D(uTile, q * 0.7 + chance); float w = smoothstep(0.30, 0.62, m.open); m.col = mix(vec3(0.120, 0.006, 0.006), mix(vec3(0.520, 0.170, 0.130), vec3(0.700, 0.400, 0.310), t.a), face ? w : 1.0); m.n = normalize(N + 0.3 * (T * (t.a - 0.5) + Bn * (t.b - 0.5))); m.rough = 0.34;
 } else if (kd < 5.5) { vec4 t = texture2D(uTile, q * 0.6 + chance); float w = smoothstep(0.30, 0.62, m.open); m.col = mix(vec3(0.055, 0.004, 0.010), mix(vec3(0.190, 0.060, 0.085), vec3(0.330, 0.140, 0.165), t.a), face ? w : 1.0); m.n = normalize(N + 0.3 * (T * (t.a - 0.5) + Bn * (t.b - 0.5))); m.rough = 0.30;
 } else if (kd < 6.5) { vec4 t = texture2D(uMeat, q * 3.1 + chance), g = texture2D(uTile, vec2(q.y * 0.06, q.x * 0.6)); m.col = face ? mix(vec3(0.560, 0.360, 0.220), vec3(0.840, 0.730, 0.540), t.b) : mix(vec3(0.600, 0.440, 0.300), vec3(0.840, 0.730, 0.560), g.b); m.n = normalize(N + (face ? 0.6 * (T * (t.r - 0.5) + Bn * (t.g - 0.5)) : 0.6 * T * (g.b - 0.5))); m.rough = 0.36;
@@ -1500,7 +1500,7 @@ p.yz = uGap.xy + vec2(uGap.z, 0.0) - uGap.w * vec2(cos(uLay.y), sin(uLay.y)) + (
  const C=chan instanceof Int16Array?[chan[0]/16000,chan[1]/16000]:[chan[0],chan[1]];if(late())yield;const at9=SETS.mu_gap.bend([C[0],C[1],0]);if(late())yield;const off9=[0,at9[1]-C[1]+.1245,at9[2]+.0167];if(late())yield;const move9=new THREE.Matrix4().makeTranslation(...off9);if(late())yield;uOff.value.set(...off9);if(late())yield;
  set.update=(S,t)=>{
  if(!L.put(S))return;set.mood=FLESH.air(MU.mood);const lw=L.lw,part=i=>clamp((lw-W0[i])/(W0[i+1]-W0[i]),0,1),e1=part(0),p=t%6.4/6.4,up=(a,d)=>sm((p-a)/d),down=1-sm((p-.90)/.10);
- S0.gap_open=(.12+.88*inv(Math.max(e1,0)))*sm((-4.32-lw)/.3);
+ S0.gap_open=(.12+.88*inv(Math.max(e1,0)))*sm((-4.86-lw)/.2);
  uOurs.value=1-sm((-4.95-lw)/.45);S0.gap_near=part(1)+part(2);S0.gap_cleft=.8*sm((-5.0-lw)/.4)*(1-.6*part(1));S0.gap_sig=up(0,.24);S0.gap_let=up(.15,.62)*down;S0.gap_land=up(.30,.28)*down;
  was(S0,t);root.updateMatrix();inner.copy(root.matrix);FLESH.fitTo(wrap,one,inner);wrap.matrix.premultiply(move9);wrap.matrix.decompose(wrap.position,wrap.quaternion,wrap.scale);uTo.value.compose(L.g.position,L.g.quaternion,v.setScalar(L.k)).multiply(wrap.matrix).multiply(root.matrix);uFrom.value.copy(uTo.value).invert();v.set(C[0],C[1]+off9[1],off9[2]).multiplyScalar(L.k).applyQuaternion(L.g.quaternion).add(L.g.position);for(const u of PR)u.value.copy(v);
  };if(late())yield;

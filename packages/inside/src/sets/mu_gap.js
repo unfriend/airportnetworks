@@ -28,7 +28,7 @@ p.yz = uGap.xy + vec2(uGap.z, 0.0) - uGap.w * vec2(cos(uLay.y), sin(uLay.y)) + (
   // (at9: where the one channel stands once all is bent on to our fibre. The whole is moved there, and the shader takes that way off again: so what is worked out before the bend, how far off a thing is and how lit, stays as it was tuned: .12 um deeper, whatever the fibre's roundness)
   set.update = (S, t) => {
     if (!L.put(S)) return; set.mood = FLESH.air(MU.mood); const lw = L.lw, part = i => clamp((lw - W0[i]) / (W0[i + 1] - W0[i]), 0, 1), e1 = part(0), p = t % 6.4 / 6.4, up = (a, d) => sm((p - a) / d), down = 1 - sm((p - .90) / .10);
-    S0.gap_open = (.12 + .88 * inv(Math.max(e1, 0))) * sm((-4.32 - lw) / .3);     // (it opens once it is large enough to see into: till then its hundred thousand triangles inside are not drawn)
+    S0.gap_open = (.12 + .88 * inv(Math.max(e1, 0))) * sm((-4.86 - lw) / .2);     // (it opens once it is large enough to see into: till then its hundred thousand triangles inside are not drawn)
     uOurs.value = 1 - sm((-4.95 - lw) / .45); S0.gap_near = part(1) + part(2); S0.gap_cleft = .8 * sm((-5.0 - lw) / .4) * (1 - .6 * part(1)); S0.gap_sig = up(0, .24); S0.gap_let = up(.15, .62) * down; S0.gap_land = up(.30, .28) * down;
     was(S0, t); root.updateMatrix(); inner.copy(root.matrix); FLESH.fitTo(wrap, one, inner); wrap.matrix.premultiply(move9); wrap.matrix.decompose(wrap.position, wrap.quaternion, wrap.scale); uTo.value.compose(L.g.position, L.g.quaternion, v.setScalar(L.k)).multiply(wrap.matrix).multiply(root.matrix); uFrom.value.copy(uTo.value).invert(); v.set(C[0], C[1] + off9[1], off9[2]).multiplyScalar(L.k).applyQuaternion(L.g.quaternion).add(L.g.position); for (const u of PR) u.value.copy(v);
   };

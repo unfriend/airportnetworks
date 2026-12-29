@@ -14,8 +14,9 @@ Drawn: the window torn into the foremost fibre (54 by 22 um, slant .05: `HOLE` i
 
 A fibre's cut end is one skin with its side (`prism(crimp=)`): with a lid of its own the thinning tore that off, and the fibres looked like nails. Each waves a little by itself (.016 mm, .6 mm and more long), as fibres let go of do. Seen from its side a fibre is soft: its clear coat is held down there, or each had a white edge.
 
-Two meshes: `hero`, the fibre with the window (its edge is cut in the pixel: costly, so nothing else is), and `fibres`, all the rest.
+- The one we go into is drawn forward out of its neighbours and longer than they (.05 to .06 mm thick, round with a flatter side): in truth all stand side by side.
+- Two meshes: `hero`, the fibre with the window (its edge is cut in the pixel: costly, so nothing else is), and `fibres`, all the rest.
 
-One fibre, the one we go into, has the light from lw -3.2 on, the others half of it (drawn: under a lens all would be lit alike). Its nuclei are blue violet, as in a stained cut and as every nucleus on this way.
+One fibre, the one we go into, has the light from lw -3.2 on, the others a third of it; from -4.55 they go into the dusk and from -4.88 on they are not drawn (none is in the picture then) (drawn: under a lens all would be lit alike). Its nuclei are blue violet, as in a stained cut and as every nucleus on this way.
 
 Corners enough (`FLESH.finer`, sets/flesh_file.js): what stands high is pressed down corner by corner in the vertex shader, and the model's triangles, hundreds of um long, sank as a whole: the rods of the opened cell stood through the skin like a dark comb. Near the window every long edge is halved, on both sides of it alike, when the set is made (2,655 triangles become 5,323; a turn at a time between frames).

@@ -1,6 +1,6 @@
 # The threads of one rod (`sets/ht_rods.js`, `mu_rods.js`, `flesh_rods.js`; in `data/ht_cell.bin`, `mu_cell.bin`)
 
-Widths lw -5.4 to the end. Every thread is one flat piece that faces you and is made round in the pixel; every motor is two.
+Widths lw -5.4 to the end. Every thread is one flat piece that faces you and is made round in the pixel. The motors of the one thick thread that stands clear are the measured head, smoothed and thinned (`flesh_near.js`).
 
 ## Real
 
@@ -23,7 +23,15 @@ Widths lw -5.4 to the end. Every thread is one flat piece that faces you and is 
 - In the opened unit every thread of the outermost layer runs its whole length: thick 1.6 um, thin 1.0 um from its disc (the arm 1.25), at 39 nm from thick to thick; only that layer is there, the dark core stands for the rest. Seen from further off the dark band's thick threads have less light and the pale band's thin ones more, so that the two bands tell apart (drawn).
 - The heads' size: about 15 by 10 nm (the measured one is some 16 by 7; until 27 December 2026 they were a third too large). Their shape in the pixel: four lobes after packages/muscle's head. The one we end on is the measured one (`ht_motor.md`).
 
+## The opened unit and its furrow (`flesh_unit.js`)
+
+- In half of the unit a furrow is taken out of the lattice, down to its fifth layer; through it, clear of all others, runs the one thick thread the way ends on, with its thin ones. Where the furrow ends, just past the middle, one looks at the cut ends of all the threads there, thin round thick in sixes. The furrow is drawn; the order is the measured one.
+- The thick thread there: a smooth rope of eighteen pairs of tails, 26 nm thick, thinner in the bare middle, tapered at its end; three pairs of heads at every crown, 14.3 nm apart, each crown turned by 40 degrees, so that every third looks alike.
+- From further off than lw -6.45 a thick thread is drawn 31 nm across: with the heads that stand round it. Close by it is the 26 nm of its rope.
+
 ## Frame time
+
+- From further off than lw -5.95 a thread is two to ten triangles instead of 26 to 38, and there are no heads: a tenth of the triangles (the heart's opened cell at -5.4: 200,000 became 77,000).
 
 They lie in rings about the fall's end and in each ring from the front to the back, and are drawn before everything else, so that what is hidden is not worked out. From lw -6.65 on, only what lies within 60 nm of the front is
 drawn: about half of what there was when -6.9 took 12.6 ms on a Quest 3 (26 December 2026).
