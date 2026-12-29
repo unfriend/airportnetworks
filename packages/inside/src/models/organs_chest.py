@@ -45,17 +45,24 @@ def rim(s):
     for a in range(len(R) - 1): i = np.arange(n); j = (i + 1) % n; k = keep[i] & keep[j]; i, j = i[k], j[k]; T.append(np.concatenate([np.column_stack([a * n + i, a * n + j, (a + 1) * n + i]), np.column_stack([a * n + j, (a + 1) * n + j, (a + 1) * n + i])]))
     T = np.concatenate(T); V = V.reshape(-1, 3).astype(F); v = V[T]; up = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])[(T.min(1) >= n) & (T.max(1) < 5 * n), 2].mean(); m = Mesh(V, T if up > 0 else T[:, ::-1]); m.set(near=smoothstep(4.0, .0, r.ravel()).astype(F)); return tidy(m)
 
+ROOTS = dict(aorta=[(-19, 1250, 33, 12), (-22, 1260, 37, 17), (-23.5, 1271, 40, 17.4), (-23, 1284, 41, 16)], pulm=[(-2, 1266, 35, 12), (1, 1275, 37, 16), (5, 1286, 36.5, 16.5), (11, 1296, 32, 15.8)])
+def roots(k, n):
+    """Where the aorta (n: aorta) and the lungs' trunk (pulm) leave the measured heart, in this body: rows x y z half-width. They lie round what the heart has of them itself (organs.py's `heart_of` takes that away), so they move with it."""
+    from organs_heart import placed
+    (A, a), (B, b) = placed('w'), placed(k); q = np.array(ROOTS[n], float); return np.column_stack([(q[:, :3] - a) @ np.linalg.inv(A).T @ B.T + b, q[:, 3] * np.linalg.norm(B[:, 0]) / np.linalg.norm(A[:, 0])])
 def great(s):
-    """Aorta, trunk of the lungs, hollow veins and what branches off, as tubes; rows x y z half-width."""
+    """Aorta, trunk of the lungs, hollow veins and what branches off, as tubes; rows x y z half-width. Aorta and lung trunk come out of the measured heart's own: each lies round the stump of it there (`roots`), so that no torn edge shows."""
     up = (lambda p: p) if s.w else (lambda p: [p[0] + np.interp(p[1], [1285, 1325], [-9, -3]), p[1] + np.interp(p[1], [1285, 1325], [148, 142]), p[2] + np.interp(p[1], [1285, 1325], [23, 6]), p[3] * 1.08])
-    T_ = {'aorta': [[(-12, 1258, 18, 13), (-19, 1276, 29, 14.5), (-17, 1295, 34, 14.5), (-7, 1309, 29, 14), (6, 1314, 14, 13.5), (18, 1311, -8, 13), (25, 1298, -28, 12.5), (26, 1262, -42, 12), (25, 1200, -46, 11.5)],
+    T_ = {'aorta': [[*ROOTS['aorta'], (-17, 1298, 37, 14.5), (-7, 1309, 29, 14), (6, 1314, 14, 13.5), (18, 1311, -8, 13), (25, 1298, -28, 12.5), (26, 1262, -42, 12), (25, 1200, -46, 11.5)],
                     [(-9, 1311, 28, 7.5), (-17, 1326, 27, 6.8), (-25, 1342, 24, 6.4), (-30, 1362, 20, 6)], [(3, 1318, 17, 5), (5, 1334, 16, 4.4), (7, 1362, 16, 4)], [(14, 1316, 2, 6), (19, 1334, 0, 5.2), (25, 1362, 0, 5)]],
-          'pulm': [[(4, 1268, 32, 13.5), (9, 1284, 35, 14), (15, 1297, 28, 13.5), (24, 1301, 10, 12.5), (38, 1298, -6, 11), (56, 1290, -16, 9.5), (70, 1282, -20, 8)], [(18, 1298, 14, 11), (0, 1291, 4, 11), (-26, 1284, 0, 10.5), (-46, 1278, -6, 9), (-62, 1270, -12, 7.5)]],
-          'cava': [[(-31, 1240, 10, 11), (-34, 1262, 15, 11), (-35, 1285, 19, 10.5), (-34, 1306, 22, 10), (-39, 1324, 22, 8.5), (-47, 1346, 20, 8)], [(-34, 1306, 24, 8), (-20, 1314, 38, 7.4), (0, 1320, 43, 7.4), (22, 1328, 38, 7.6), (42, 1342, 28, 8)]]}
+          'pulm': [[*ROOTS['pulm'], (17, 1302, 22, 14), (25, 1303, 9, 12.5), (38, 1298, -6, 11), (56, 1290, -16, 9.5), (70, 1282, -20, 8)], [(18, 1298, 14, 11), (0, 1291, 4, 11), (-26, 1284, 0, 10.5), (-46, 1278, -6, 9), (-62, 1270, -12, 7.5)]],
+          'cava': [[(-31, 1240, 10, 11), (-36, 1262, 13, 11), (-35, 1285, 19, 10.5), (-34, 1306, 22, 10), (-39, 1324, 22, 8.5), (-47, 1346, 20, 8)], [(-34, 1306, 24, 8), (-20, 1314, 38, 7.4), (0, 1320, 43, 7.4), (22, 1328, 38, 7.6), (42, 1342, 28, 8)]]}
     no = Noise(77)
     from organs_way import along
     for n, L_ in T_.items():
-        C = [along(np.array([up(p) for p in q], float), 1.0) for q in L_]; C = [np.column_stack([ndi.gaussian_filter1d(c[:, i], 5, mode='nearest') for i in range(4)]) for c in C]; a = np.concatenate(C); b = s.L.box(a[:, :3].min(0) - 20, a[:, :3].max(0) + 20); X = s.L.xyz(b); sh = X.shape[:3]; Y = X.reshape(-1, 3); d = np.full(len(Y), 40.0, F)
+        L_ = [np.array([up(p) for p in q], float) for q in L_]
+        if n in ROOTS: L_[0][:len(ROOTS[n])] = roots(s.k, n)
+        C = [along(q, 1.0) for q in L_]; C = [np.column_stack([ndi.gaussian_filter1d(c[:, i], 5, mode='nearest') for i in range(4)]) for c in C]; a = np.concatenate(C); b = s.L.box(a[:, :3].min(0) - 20, a[:, :3].max(0) + 20); X = s.L.xyz(b); sh = X.shape[:3]; Y = X.reshape(-1, 3); d = np.full(len(Y), 40.0, F)
         for c in C: q, i = cKDTree(c[:, :3]).query(Y, distance_upper_bound=34, workers=3); i = np.minimum(i, len(c) - 1); q = np.minimum(q, 34) - c[i, 3] * (1 + .05 * no.fbm(np.column_stack([i / 14.0, 0 * i, 0 * i]).astype(F), 1.0, 2)); d = smin(d, q.astype(F), 4.0)
         d = d.reshape(sh)
         if n in s.O: b0, d0 = s.O.pop(n); a_ = np.full(s.L.n, 40.0, F); X0 = s.L.xyz(b0)[..., 1]; top = (1210 if s.w else 1355); a_[b0] = np.maximum(d0, (X0 - top)) if n != 'pulm' else 40.0; a_[b] = smin(a_[b], d, 3.0); q = np.argwhere(a_ < 12); b = tuple(slice(max(i - 2, 0), min(j + 3, n)) for i, j, n in zip(q.min(0), q.max(0), a_.shape)); d = a_[b]

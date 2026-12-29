@@ -8,6 +8,7 @@ import pickle, sys, gzip, json, struct
 from organs import *
 import organs_shape as S
 import organs_alone as AL
+import organs_cage as CAGE, shell_skull as SKULL
 ART = r'aortic_arch|ascending_aorta|descending_aorta|common_carotid|subclavian_artery|brachiocephalic_artery|celiac|hepatic_artery|splenic_artery|mesenteric_artery|colic_artery|Drummond|sigmoid_artery|rectal_artery|uterine_artery|pulmonary_(trunk|artery)'
 VEIN = r'vena_cava|portal|hepatic_vein|splenic_vein|mesenteric_vein|colic_vein|sigmoid_vein|rectal_vein|sacral_vein|uterine_vein|pulmonary_vein|pancreaticoduodenal_vein'
 NOT = r'ophthalm|opthalm|retinal|ciliary|cystic|kidney|lacent|valve|Allen'
@@ -24,7 +25,7 @@ def share(L, tris, most=.5):
     return out
 def placed(k, m): n = m.nrm; q = Mesh(home(k, m.pos).astype(F), m.idx, norm(home(k, m.pos + n * .5) - home(k, m.pos - n * .5)).astype(F)); q.at = m.at; return q
 # the organs, whole: (paint's name, triangles)
-SHARES = dict(liver=2600, lungRU=1000, lungRM=600, lungRL=1000, lungLU=1300, lungLL=1000, gall=260, spleen=560, pancreas=640, kidneyL=560, kidneyR=560, bladder=460, duo=520, uterus=560, tubes=320, ovaries=200, prostate=380, stomach=1800, gullet=300, airway=700, airwaytop=420, colon=4600, gut=8200)
+SHARES = dict(liver=2600, lungR=2500, lungL=2200, gall=260, spleen=560, pancreas=640, kidneyL=560, kidneyR=560, bladder=460, duo=520, uterus=560, tubes=320, ovaries=200, prostate=380, stomach=1800, gullet=300, airway=700, airwaytop=420, colon=4600, gut=8200)
 def lone(s):
     """The stomach by itself, as it was before its neighbours pressed on it; a finger further back, so that all of its front lies on the lattice."""
     w, L = s.w, s.L; st = [(q[0], boned(s.k, q[1]), q[2]) for q in s.B.parts('stomach')]; y1, down, fwd = (1222, 1.46, 4) if w else (1345, 1.3, 0)
@@ -35,7 +36,7 @@ def whole(k):
     s = S.Body(k); w, A, L = s.w, s.A, s.L; bp = lambda n: [(q[0], boned(k, q[1]), q[2]) for q in s.B.parts(n)]
     def add(name, L_, grow, close=0, blur=1.0, kind='soft'):
         G = grid(L_, S.H, 6, close, False, blur); b = L.box(G.lo - 9, G.hi + 9); s.put(name, b, G(L.xyz(b)) - grow, kind)
-    [s.put(n, b, d.copy()) for n, (b, d) in S.kept(k, 'lungs', lambda: S.LU.lungs(s)).items()]
+    [s.put(n, b, d + c) for n, (b, d, c) in S.kept(k, 'lungs', lambda: S.LU.lungs(s)).items()]
     add('liver', A.parts('_liver/', 'ligament'), 2.0, 2.5, 1.4); S.pear(s); S.ours(s); add('pancreas', A.parts('_pancreas/', 'duct'), 1.0, 1.5)
     add('airway', A.parts('_trachea$|carina|main_bronchus|lobar_bronchus'), .3, 2.5, 1.0, 'hard'); add('airwaytop', A.parts('cricoid|thyroid_cartilage'), .9, 0, .8, 'hard')
     for n in ('bladder', 'duo', 'uterus', 'tubes', 'ovaries', 'prostate', 'gullet', 'heart', 'stomach'):
@@ -165,10 +166,10 @@ def fewer_points(q, r, e):
     k = sorted(keep); return q[k], r[k]
 def limbs(k, B, end):
     """The vessels of neck, arms and legs: [(places, radius, 0 artery or 1 vein)]; end: where the trunk's end, by name and side."""
-    R = rng(5 if k == 'w' else 6); out = []; no = Noise(8); V = lambda x=0, y=0, z=0: np.array([x, y, z], float)
-    def line(P, r0, r1, vein, twigs=0, away=None):
-        q = soft_line(P); n = len(q); t = np.linspace(0, 1, n); q = B.under(q + 2.6 * np.stack([no.fbm((q / 70 + 7 * a + 50 * vein).astype(F), 1.0, 2) for a in range(3)], 1) * np.minimum(1, 6 * np.minimum(t, 1 - t))[:, None], 3.5); r = r0 + (r1 - r0) * t; out.append((q, r, vein))
-        for _ in range(int(twigs * .75 + .5)):
+    c_ = FIT[k]['cranium']; Hd = lambda P: 1000 * ((np.asarray(P, float) - c_['from']) @ np.array(c_['turn']).T * c_['scale'] + c_['to']); sk = Scene([SKULL.kept()['skull']]); R = rng(5 if k == 'w' else 6); out = []; no = Noise(8); V = lambda x=0, y=0, z=0: np.array([x, y, z], float)
+    def line(P, r0, r1, vein, twigs=0, stray=2.6):
+        q = soft_line(P); n = len(q); t = np.linspace(0, 1, n); q = B.under(q + stray * np.stack([no.fbm((q / 70 + 7 * a + 50 * vein).astype(F), 1.0, 2) for a in range(3)], 1) * np.minimum(1, 6 * np.minimum(t, 1 - t))[:, None], 3.5); r = r0 + (r1 - r0) * t; out.append((q, r, vein))
+        for _ in range(int(twigs * .34 + .5)):
             i = int(R.uniform(.06, .88) * n); d = norm(q[min(i + 1, n - 1)] - q[max(i - 1, 0)]); u = R.normal(size=3); u = norm(u - d * (u @ d)); a = R.uniform(.5, .95); g = norm(d * np.cos(a) + u * np.sin(a)); p = [q[i]]; l = R.uniform(35, 95)
             for j in range(int(l / 9)): g = norm(g + .22 * d + .16 * R.normal(size=3)); p.append(p[-1] + g * 9)
             p = np.array(p); far = B.deep(p)[0] < 4.0; p = p[:int(far.argmax()) if far.any() else len(p)]
@@ -176,6 +177,7 @@ def limbs(k, B, end):
             w = r[i] * R.uniform(.40, .58); out.append((p, np.linspace(w, .35 * w, len(p)), vein))
             if len(p) > 6 and R.random() < .6: j = int(len(p) * R.uniform(.3, .6)); g = norm(p[j + 1] - p[j] + 6 * R.normal(size=3)); e = B.under(np.array([p[j] + g * 9 * m_ + norm(p[j + 1] - p[j]) * 3 * m_ for m_ in range(5)]), 4.0); out.append((e, np.linspace(.6 * w, .25 * w, 5), vein))
     big = 1.0 if k == 'w' else 1.12
+    crown = [(lambda w: Hd([0, *(np.array([1560., 55.]) + w * (300 - float(sk.e.run(np.array([[0, 1560 + w[0] * 300, 55 + w[1] * 300]], F), np.array([[0, -w[0], -w[1]]], F), query='DISTANCE')[0]) - 7))]))(np.array([np.cos(g_), np.sin(g_)])) for g_ in np.radians(np.linspace(52, -118, 26))]
     for s in (1, -1):
         X = lambda x, y=0, z=0: V(s * x, y, z)   # (x outward)
         for v in (0, 1):
@@ -196,9 +198,17 @@ def limbs(k, B, end):
             line([fork, mid(.84, 4) + o, mid(.6, 12) + o, mid(.3, 14) + o, ankle, on(.62, 3) + o * .5], 2.4 * big * w, 1.4 * w, v, 5); line([fork, c('tibia', .66) + X(-4, 0, -25) + o, c('tibia', .3) + X(-9, 0, -20) + o, c('tibia', .03) + X(-24, -4, -12) + o * .5, V(ft[:, 0].mean(), 26, hl + .38 * ln)], 2.5 * big * w, 1.3 * w, v, 5); line([fork, c('fibula', .72) + X(-6, 0, -16) + o, c('fibula', .35) + X(-4, 0, -12) + o, c('fibula', .06) + X(2, 0, -12) + o], 1.9 * big * w, 1.0 * w, v, 3)
             T_ = ft[ft[:, 2] > hl + .8 * ln]; xs = np.linspace(T_[:, 0].min() + 8, T_[:, 0].max() - 8, 4)
             for x in xs: line([on(.62, 3) + o * .5, V(x * .6 + on(.7, 0)[0] * .4, on(.76, 2)[1], hl + .77 * ln), V(x, 14, hl + .93 * ln)], 1.1 * w, .6, v)
-            # the neck: up beside the windpipe to the angle of the jaw, then in under the skull and up before the ear
-            *b, a = end[v]['neck', s]; K = B.skull; y0, y1 = K[:, 1].min(), K[:, 1].max(); sx = K[:, 0].mean(); zc = K[:, 2].min() + .42 * np.ptp(K[:, 2]); hw = lambda f: np.abs(K[np.abs(K[:, 1] - y0 - f * (y1 - y0)) < 9][:, 0] - sx).max(); jaw = V(sx + s * (30 + 4 * v), y0 + .16 * (y1 - y0), zc - 4 - 5 * v); line([*b[1:], a, a + (jaw - a) * .5 + X(3 * v), jaw], 3.4 * big * w, 2.8 * w, v, 2); line([jaw, V(sx + s * 26, y0 + .30 * (y1 - y0), zc - 4 - 4 * v)], 2.4 * w, 1.8, v)
-            line([jaw, V(sx + s * (hw(.30) + 1), y0 + .30 * (y1 - y0), zc + 4 - 4 * v), V(sx + s * (hw(.48) + 3), y0 + .48 * (y1 - y0), zc + 6 - 5 * v), V(sx + s * (hw(.66) + 3), y0 + .66 * (y1 - y0), zc + 14 - 6 * v), V(sx + s * (hw(.80) + 2), y0 + .80 * (y1 - y0), zc + 30 - 8 * v)], 1.7 * w, .7, v, 5)
+            # the neck and the head, along BodyParts3D's own carotid (fit.json, cranium, takes its places here): the artery up beside the windpipe, in through the skull's base, under the brain and out into its side groove; one branch over the brain's middle.
+            # The vein from the inner side of the skull's back, round behind the ear, out through the base and down beside the artery. (Both ran up over the temple before: before a brain in a glass head that was a rod that stopped in the air)
+            *b, a = end[v]['neck', s]; h = lambda x, y, z: Hd([s * x, y, z])
+            if v == 0:
+                line([*b[1:], a, a * .5 + h(32, 1420, 105) * .5, h(35, 1440, 106), h(33, 1460, 107), h(27, 1475, 105), h(23, 1487, 103), h(16, 1501, 97), h(13, 1513, 97), h(13, 1524, 109), h(13, 1535, 111)], 3.4 * big, 2.0, v, 0, 1.2); line([h(13, 1535, 111), h(26, 1536, 109), h(41, 1539, 106), h(51, 1547, 98), h(55, 1556, 83), h(56, 1566, 63), h(55, 1574, 42)], 1.7, .7, v, 0, .8); line([h(13, 1535, 111), h(5, 1542, 121), h(2.5, 1556, 131), h(2.5, 1575, 130), h(2.5, 1590, 112), h(2.5, 1596, 86), h(2.5, 1592, 58)], 1.3, .6, v, 0, .5)
+                line([h(35, 1440, 106), h(42, 1448, 104), h(47, 1462, 98)], 2.0, 1.2, v, 0, .8)
+            else:
+                rim = lambda az, y, d: (lambda o, w: o + w * (float(sk.e.run(o[None].astype(F) + w[None].astype(F) * 300, -w[None].astype(F), query='DISTANCE')[0]) * -1 + 300 - d))(np.array([0, y, 55.]), np.array([np.sin(az), 0, np.cos(az)])); back_ = [Hd(rim(s * np.radians(g_), y_, 9.)) for g_, y_ in ((112, 1494), (126, 1504), (142, 1510), (160, 1513), (172, 1515))] + [crown[-1]]
+                line([*b[1:], a, a * .5 + h(40, 1420, 97) * .5, h(42, 1440, 97), h(38, 1462, 88), h(31, 1481, 74), h(42, 1484, 58), *back_], 4.0 * big, 2.2, v, 0, 1.0)
+        if s < 0:   # the vein over the brain's middle, inside the skull's crown, down to where the two of its back meet
+            line(crown, .7, 2.6, 1, 0, .2)
         # two veins that lie under the skin: up the inner side of the leg from the ankle to the groin; up the outer side of the arm
         X = lambda x, y=0, z=0: V(s * x, y, z); c = lambda n, f: B.at(n, s, f); line([c('tibia', .04) + X(-26, 0, 10), c('tibia', .4) + X(-34, 0, -2), c('tibia', .85) + X(-42, 0, -18), c('femur', .1) + X(-48, 0, -12), c('femur', .45) + X(-46, 0, 14), c('femur', .74) + X(-30, 0, 34), c('femur', .88) + X(-24, 0, 30)], 1.6, 2.6, 1, 8); line([c('radius', .1) + X(12, 0, 0), c('radius', .55) + X(16, 0, 10), c('humerus', .06) + X(18, 0, 16), c('humerus', .5) + X(18, 0, 20), c('humerus', .85) + X(4, 0, 30), end[1]['arm', s][-1] * .35 + (c('humerus', .93) + X(-20, 0, 18)) * .65], 1.4, 2.2, 1, 6)
     return out
@@ -238,20 +248,18 @@ def build(k):
         if i: S_, I_ = tip('superior_vena_cava', 1), tip('inferior_vena_cava_b', -1); e = {(n_, s): [S_, np.array([S_[0] * .5 + mx * .5 + s * 34, S_[1] + 26, S_[2] - 2])] for n_ in ('arm', 'neck') for s in (1, -1)}; e.update({('leg', s): [I_] for s in (1, -1)})
         else: R_, C_, U_, D_ = tip('brachiocephalic_artery_b', 1), tip('left_common_carotid_artery_b', 1), tip('left_subclavian_artery_b', 1), tip('descending_aorta_b', -1); e = {('arm', 1): [U_], ('arm', -1): [R_], ('neck', 1): [C_], ('neck', -1): [R_], ('leg', 1): [D_], ('leg', -1): [D_]}
         end.append(e); print(k, 'vein' if i else 'artery', 'ends', {a: b[-1].round().astype(int).tolist() for a, b in e.items()})
-    for p, r_, v in limbs(k, B, end): p, r_ = fewer_points(p, r_, 1.1 if r_[0] > 1.3 else 2.4); m = tube(p.astype(F), np.maximum(r_, .5).astype(F), sides=5 if r_[0] > 3 else 4 if r_[0] > 1.3 else 3, caps=False); m.set(kind=np.column_stack([np.full(len(m.pos), v), np.repeat(np.clip(r_ * 20, 0, 255), len(m.pos) // len(p))[:len(m.pos)] if len(m.pos) % len(p) == 0 else np.full(len(m.pos), r_.mean() * 20), np.zeros(len(m.pos)), np.zeros(len(m.pos))])); T.append(m)
+    for p, r_, v in limbs(k, B, end): p, r_ = fewer_points(p, r_, .8 if np.max(r_) > 1.6 else 1.1 if r_[0] > 1.3 else 2.0); m = tube(p.astype(F), np.maximum(r_, .5).astype(F), sides=5 if r_[0] > 3 else 4 if r_[0] > 1.3 else 3, caps=False); m.set(kind=np.column_stack([np.full(len(m.pos), v), np.repeat(np.clip(r_ * 20, 0, 255), len(m.pos) // len(p))[:len(m.pos)] if len(m.pos) % len(p) == 0 else np.full(len(m.pos), r_.mean() * 20), np.zeros(len(m.pos)), np.zeros(len(m.pos))])); T.append(m)
     for m in T: m.at = {'kind': m.at['kind']}
     out['tree_' + k] = cache_order(join(T))
     # the cage and the spine, each as one skin: no caps where a rib meets its gristle. (Two skins, since the spine stands behind everything and took half the triangles: seen close, a rib had the edges of a box)
-    q, cage = [], []
-    for n in ('rib', 'costal cartilage', 'sternum'): cage += [(p[0], boned(k, p[1]), p[2]) for p in P3.parts(n)]
-    for n in ('thoracic vertebra', 'lumbar vertebra'): q += [(p[0], boned(k, p[1]), p[2]) for p in P3.parts(n)]
-    N = [(p[0], boned(k, p[1]), p[2]) for p in P3.parts('cervical vertebra')]; a = np.concatenate([p[1] for p in N]); K = back(k, B.skull); y0, h = K[:, 1].min(), np.ptp(K[:, 1]); to = np.array([K[:, 0].mean(), y0 + .335 * h, K[:, 2].min() + .40 * np.ptp(K[:, 2])]); top = a[a[:, 1] > a[:, 1].max() - 12]; go = to - [(top[:, 0].min() + top[:, 0].max()) / 2, a[:, 1].max(), (top[:, 2].min() + top[:, 2].max()) / 2]; ya, yb = a[:, 1].min(), a[:, 1].max(); print(k, 'the neck reaches the skull by', go.round())
-    q += [(p[0], p[1] + go * smoothstep(ya + 6, yb, p[1][:, 1])[:, None], p[2]) for p in N]; L = []
-    for q_, n in ((cage, 6500), (q, 2100)): G = grid(q_, 1.5, 6, 1.5, False, .9); v, f, *_ = measure.marching_cubes(np.pad(G.g - .5, 1, constant_values=9), 0); m = pieces(Mesh((v - 1) * 1.5 + G.lo, f), 200); m.normals(); L.append(simplify(m, n))   # (with the fine form's own directions: worked out from the few triangles left, a rib's outline broke up into scratches)
+    B_ = [(m, g) for _, m, g in CAGE.cage(k)]; q = [(p[0], boned(k, p[1]), p[2]) for n in ('thoracic vertebra', 'lumbar vertebra') for p in P3.parts(n)]; G = grid(q, 1.5, 6, 1.5, False, .9); v, f, *_ = measure.marching_cubes(np.pad(G.g - .5, 1, constant_values=9), 0); m = pieces(Mesh((v - 1) * 1.5 + G.lo, f), 200); m.normals(); B_.append((simplify(m, 1700), .35))   # (with the fine form's own directions: worked out from the few triangles left, a bone's outline broke up into scratches)
+    # the neck's seven, each a bone of its own: the uppermost where the skull holds it (fit.json, cranium), the lowest on the chest's spine, those between shared out
+    SK = SKULL.kept(); c = FIT[k]['cranium']; top = lambda P: back(k, 1000 * ((np.asarray(P, float) - c['from']) @ np.array(c['turn']).T * c['scale'] + c['to']))
+    for i in range(1, 8): v = SK[f'c{i}']; w = smoothstep(7.6, .9, i); a, b = boned(k, v.pos), top(v.pos); n = Mesh((a * (1 - w) + b * w).astype(F), v.idx.copy()); n.normals(); B_.append((n, .15)); print(k, 'neck bone', i, 'moved', (b - a).mean(0).round() * round(float(w), 2)) if i in (1, 4, 7) else None
     # the shoulders: from the breastbone out to where the arm hangs
     for s, side in ((1, 'left'), (-1, 'right')):
-        q = [(p[0], boned(k, p[1]), p[2]) for n in ('clavicle', 'scapula') for p in P3.parts(n)]; q = [p for p in q if (p[1][:, 0].mean() - 0) * s > 0]; a = np.concatenate([p[1] for p in q]); arm = back(k, B.at('humerus', s, .93)[None])[0]; tip = a[np.argsort(-a[:, 0] * s)[:40]].mean(0); go = arm + [s * 2, 20, -6] - tip; x0 = np.abs(a[:, 0]).min(); print(k, side, 'shoulder moved', go.round()); L += share(welded([(p[0], p[1] + go * smoothstep(x0 + 8, np.abs(tip[0]), np.abs(p[1][:, 0]))[:, None], p[2]) for p in q]), 700)
-    L += share(welded(A.parts(r'_pelvis/|sacrum|coccyx', NOT) + (hips(A) if k == 'w' else [])), 3000 if k == 'w' else 2600); m = join(L); out['bones_' + k] = cache_order(placed(k, m)); print(k, {a: len(b.idx) for a, b in out.items()}, flush=True); return out
+        q = [(p[0], boned(k, p[1]), p[2]) for n in ('clavicle', 'scapula') for p in P3.parts(n)]; q = [p for p in q if (p[1][:, 0].mean() - 0) * s > 0]; a = np.concatenate([p[1] for p in q]); arm = back(k, B.at('humerus', s, .93)[None])[0]; tip = a[np.argsort(-a[:, 0] * s)[:40]].mean(0); go = arm + [s * 2, 20, -6] - tip; x0 = np.abs(a[:, 0]).min(); print(k, side, 'shoulder moved', go.round()); B_ += [(a, 0.) for a in share(welded([(p[0], p[1] + go * smoothstep(x0 + 8, np.abs(tip[0]), np.abs(p[1][:, 0]))[:, None], p[2]) for p in q]), 1500)]
+    B_ += [(a, 0.) for a in share(welded(A.parts(r'_pelvis/|sacrum|coccyx', NOT) + (hips(A) if k == 'w' else [])), 3000 if k == 'w' else 2600)]; [m.set(kind=np.tile([100 * g, 255 * {0.: .24, 1.: .10, .15: .60, .35: .30}[g], 0, 0], (len(m.pos), 1)).astype(F)) for m, g in B_]; [setattr(m, 'at', {'kind': m.at['kind']}) for m, _ in B_]; m = join([m for m, _ in B_]); out['bones_' + k] = cache_order(placed(k, m)); print(k, {a: len(b.idx) for a, b in out.items()}, flush=True); return out
 if __name__ == '__main__':
     near, M, meta = {}, {}, {'from': 'Human Reference Atlas v1.10 (CC BY 4.0); BodyParts3D 4.0 (CC BY 4.0)'}; who = next((a for a in sys.argv[1:] if a in ('w', 'm')), 'wm')
     for k in 'wm':   # (each body's parts are kept: one letter alone is quick)

@@ -1,5 +1,5 @@
 """The whole brain as a surgeon sees it when the skull is open, one shape for both figures, each with its own place. -> data/organs_brain.bin
-  node tools/forms/python.mjs packages/inside/src/models/organs_brain.py [--fast]
+  node tools/forms/python.mjs packages/inside/src/models/organs_brain.py [--fast | --seat]
 Form: fsaverage, FreeSurfer's average cortex (Fischl and others 1999), as packages/cdk5live has it (data/brain_hi.bin; credit: packages/cdk5live/src/README.md). In life a clear skin,
 the arachnoid, runs over the furrows from fold to fold, so they are shallow and hold the vessels: that skin and the larger vessels are the brain's own builder's (models/br_fold.py: the
 way down the brain begins on the very same ones). Ours: the small vessels, the cloudy streaks, the pale tufts along the midline, the falx, every colour. Millimetres of the giver's own frame:
@@ -118,7 +118,7 @@ def flat(p, r, M, tree, drawn, up=.36, sides=5):
     q = c[:, None] + (np.cos(a)[None, :, None] * B[:, None] + (np.sin(a)[None, :, None] * .72 + up) * N[:, None]) * rr[:, None, None]; n = norm(np.cos(a)[None, :, None] * B[:, None] * .72 + np.sin(a)[None, :, None] * N[:, None]); i = np.arange(k - 1)[:, None] * sides; j = np.arange(sides)[None]; l = (j + 1) % sides; f = np.stack([i + j, i + l, i + sides + j, i + l, i + sides + l, i + sides + j], -1).reshape(-1, 3); q = q.reshape(-1, 3); n = n.reshape(-1, 3); g = np.cross(q[f[:, 1]] - q[f[:, 0]], q[f[:, 2]] - q[f[:, 0]]); f = f[:, ::-1] if (g * n[f[:, 0]]).sum() < 0 else f; return Mesh(q.astype(F), f, n.astype(F))
 # How it is seated then, so that it fills the opened skull of the figure (its head is longer than the atlas's): mm to its left, up out of the rim and forward, its scale (None: as it lay), degrees the brow is lowered.
 # Taken from the closed skin: nowhere nearer than 9 mm (skin and bone), at the brow 13 and 21, at the back of the head 16 and 25
-SEAT = dict(w=(0, -3, 4, None, 5), m=(-2, -7, 13, 1., 5))
+SEAT = dict(w=(0, -3, 1.5, None, 3), m=(-1, -7, 0, .97, 3))
 def pose(k):
     """Where the giver's brain lies in a figure: laid on the atlas's own brain (evenly scaled, the nearest points of the two outsides), then as fit.json moves that. -> scale, turn, shift (metres)"""
     P, I, C = cel(GIVER, 'brain'); keep = ~((C[:, 0] > 2.6 * C[:, 1]) | (C[:, 2] > C[:, 0] * .8)); A = Atlas(k); V = []
@@ -147,4 +147,20 @@ def main():
     def web(a, q): b = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(b, 'webp', quality=q, method=6 if not FAST else 2); return b.getvalue()
     Image.fromarray((np.sqrt(c) * 255).astype(np.uint8)).save(LOOK + '/brain_pic.jpg', quality=88)
     film(data_file(__file__, 'organs_brain'), meshes={'brain': B} | bags, arrays={'far': o[:n].astype(np.uint16 if len(B.pos) < 65536 else np.uint32), 'clear': o2[:n2_].astype(np.uint16 if len(B.pos) < 65536 else np.uint32)}, images={'col': web(np.sqrt(c), 84), 'rel': web(np.dstack([gx * .5 + .5, gy * .5 + .5, np.full(gx.shape, .5)]), 82)}, meta=PO | {'from': 'fsaverage (FreeSurfer; Fischl and others 1999), as packages/cdk5live has it'}, order=lambda m: m)
-if __name__ == '__main__': main()
+def seat():
+    """--seat: only where the brain lies in each figure and the tough skin round it, when a head or its opening has changed; the brain itself, its picture and its vessels stay as the file has them, byte for byte."""
+    import tempfile; path = data_file(__file__, 'organs_brain'); T_ = {'u8': 1, 's8': 1, 'u16': 2, 's16': 2, 'u32': 4, 'f32': 4}
+    def read(p): d = gzip.decompress(open(p, 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); at = (8 + n + 3) // 4 * 4; return h, (lambda o, c, t='u8': d[at + o:at + o + c * T_.get(t, 1)])
+    h, get = read(path); q = h['meshes']['brain'][0]; a = lambda n, t, w: np.frombuffer(get(*q['arrays'][n]), t).reshape(-1, w); w = q['arrays']['position'][1] // (len(a('aKind', np.uint8, 4))); pos = np.array(q['box'][0]) + a('position', np.uint16, w)[:, :3] / 65535 * np.array(q['box'][1]); I = a('index', np.uint16 if q['arrays']['index'][2] == 'u16' else np.uint32, 3).astype(np.int64); kind = a('aKind', np.uint8, 4)[:, 0]
+    M = tidy(Mesh(pos.astype(F), I[kind[I[:, 0]] == 0])); M.normals(); B = Mesh(pos.astype(F), I); PO = {k: pose(k) for k in 'wm'}; bags = {}
+    for k in 'wm': d = dura(k, PO[k], M); bake(d, Scene([B, d]), KEY, rays=96, reach=22, soft=.2, thick=1.5, eps=.12, key_rays=16); [even(d, n) for n in ('ao', 'key', 'thin')]; d.set(rough=F(.5), kind=np.repeat(np.array([[5, 0, 0, 0]]), len(d.pos), 0)); bags['dura_' + k] = cache_order(d)
+    tmp = os.path.join(WORK, 'seat.bin'); film(tmp, meshes=bags, quiet=True, order=lambda m: m); h2, get2 = read(tmp); buf = bytearray()
+    def put(x):
+        while len(buf) % 4: buf.append(0)
+        o = len(buf); buf.extend(x); return o
+    for n in list(h['meshes']):
+        new = n in h2['meshes']; L = (h2 if new else h)['meshes'][n]
+        for l in L: l['arrays'] = {c: [put((get2 if new else get)(*v)), v[1], v[2]] for c, v in l['arrays'].items()}
+        h['meshes'][n] = L
+    h['arrays'] = {n: [put(get(*v)), v[1], v[2]] for n, v in h['arrays'].items()}; h['images'] = {n: [put(get(v[0], v[1])), v[1], v[2]] for n, v in h['images'].items()}; h['meta'].update(PO); j = json.dumps(h, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-(8 + len(j)) % 4); z = gzip.compress(b'FUT1' + struct.pack('<I', len(j)) + j + bytes(buf), 9, mtime=0); open(path, 'wb').write(z); say('seated', PO, len(z) // 1024, 'kB')
+if __name__ == '__main__': seat() if '--seat' in sys.argv else main()
