@@ -29,6 +29,8 @@ const NETSAY = (() => {
   Z.from = (obj, to) => { obj.updateWorldMatrix(true, false); set.group.updateWorldMatrix(true, false); inv.copy(set.group.matrixWorld).invert(); const m = (to || new THREE.Matrix4()).multiplyMatrices(inv, obj.matrixWorld); m.size = m.getMaxScaleOnAxis(); return m; };
   // (half as wide and half as high as a net may be, so that it and its plates find room in what is free)
   Z.free = out => { const t = performance.now(), Q = Z.box; if (t - looked > 300) { looked = t; seatIs = NETKIT.seat(); high(); boxNow(); } const rows = TRIP.view.xr; out[0] = Math.max(.2, rows ? (Q[2] - Q[0]) / 2 - .10 : (Q[2] - Q[0]) / 2 - PAD - 3.0 * H); out[1] = Math.max(.2, (Q[3] - Q[1]) / 2 - (rows ? PAD + 1.5 * H : .10)); return out; };
+  // (what is free of the picture at the depth of what one looks at, view units: left, below, right, over)
+  Z.room = () => { const t = performance.now(); if (t - looked > 300) { looked = t; seatIs = NETKIT.seat(); high(); boxNow(); } return Z.box; };
   const PAD = .12, high = () => { H = TRIP.view.xr ? .176 : (GL.wide ? 40 : 31) * seatIs / (GL.camera.projectionMatrix.elements[5] * Math.max(200, innerHeight) / 2); };
   // (sorted places at least so far apart as their gaps say, moved as little as it takes, then as a whole into lo .. hi)
   function spread(L, get, put, gap, lo, hi) { let s = 0; ys.length = L.length; L.forEach((i, k) => { if (k) s += gap(L[k - 1], i); at[k] = s; ys[k] = get(i) - s; }); NETKIT.apart(ys, 0); const m = L.length - 1; if (m < 0) return; const a = ys[0], b = ys[m] + at[m]; let d = 0; if (b > hi) d = hi - b; if (a + d < lo) d = lo - a; L.forEach((i, k) => put(i, ys[k] + at[k] + d)); }
@@ -66,7 +68,7 @@ const NETSAY = (() => {
       A[0] = px * f1 * (1 - k) + ex * k; A[1] = py * f1 * (1 - k) + ey * k; A[2] = pz * (1 - k); B[0] = ex; B[1] = ey; B[2] = 0; say.line(i, A, B, .0034, col, o.bare && o.bare(i) ? 0 : a); A[0] = px * f1; A[1] = py * f1; A[2] = pz; say.dot(MOST + i, A, 1.35 * r * f1, col, o.bare && o.bare(i) ? 0 : a, .0052 * f1); }
     for (let i = m; i < MOST; i++) { say.line(i, WHITE, WHITE, .001, WHITE, 0); say.dot(MOST + i, WHITE, .001, WHITE, 0); }
     say.visible = true; say.sent('iPos', 'iAux', 'iTo', 'iCol'); Z.now = { P, X, Y, W, SIDE, n: m, H, rows, box: Q, hull: [x0, y0, x1, y1] };
-    if (!o.lone) { leans = 2; const fx = (Q[0] + Q[2]) / 2 - (bx0 + bx1) / 2, fy = (Q[1] + Q[3]) / 2 - (by0 + by1) / 2; Z.want[0] = clamp1(Z.lean[0] + fx, -1.1, 1.1); Z.want[1] = clamp1(Z.lean[1] + fy, -.5, .5); }
+    if (!o.lone) { leans = 2; const fx = (Q[0] + Q[2]) / 2 - (bx0 + bx1) / 2, fy = (Q[1] + Q[3]) / 2 - (by0 + by1) / 2; Z.want[0] = clamp1(Z.lean[0] + fx, -1.1, 1.1); Z.want[1] = clamp1(Z.lean[1] + fy, -.6, .95); }
   };
   // (it starts at once and comes to rest softly; what is off by next to nothing is left)
   Z.step = (dt, on) => { if (leans <= 0) Z.want[0] = Z.want[1] = 0; leans--; if (leans < 0) leans = 0; const k = 1 - Math.exp(-Math.min(dt, .1) / .30), u = on > .02 ? 1 : 0, x = u * Z.want[0] - Z.lean[0], y = u * Z.want[1] - Z.lean[1], d = Math.hypot(x, y); if (still && d < .06) return Z.lean; still = d < .003; Z.lean[0] += x * (still ? 1 : k); Z.lean[1] += y * (still ? 1 : k); return Z.lean; };

@@ -690,6 +690,7 @@ const NETSAY=(()=>{
  }
  Z.from=(obj,to)=>{obj.updateWorldMatrix(true,false);set.group.updateWorldMatrix(true,false);inv.copy(set.group.matrixWorld).invert();const m=(to||new THREE.Matrix4()).multiplyMatrices(inv,obj.matrixWorld);m.size=m.getMaxScaleOnAxis();return m;};
  Z.free=out=>{const t=performance.now(),Q=Z.box;if(t-looked>300){looked=t;seatIs=NETKIT.seat();high();boxNow();}const rows=TRIP.view.xr;out[0]=Math.max(.2,rows?(Q[2]-Q[0])/2-.10:(Q[2]-Q[0])/2-PAD-3.0*H);out[1]=Math.max(.2,(Q[3]-Q[1])/2-(rows?PAD+1.5*H:.10));return out;};
+ Z.room=()=>{const t=performance.now();if(t-looked>300){looked=t;seatIs=NETKIT.seat();high();boxNow();}return Z.box;};
  const PAD=.12,high=()=>{H=TRIP.view.xr? .176:(GL.wide?40:31)*seatIs/(GL.camera.projectionMatrix.elements[5]*Math.max(200,innerHeight)/2);};
  function spread(L,get,put,gap,lo,hi){let s=0;ys.length=L.length;L.forEach((i,k)=>{if(k)s+=gap(L[k-1],i);at[k]=s;ys[k]=get(i)-s;});NETKIT.apart(ys,0);const m=L.length-1;if(m<0)return;const a=ys[0],b=ys[m]+at[m];let d=0;if(b>hi)d=hi-b;if(a+d<lo)d=lo-a;L.forEach((i,k)=>put(i,ys[k]+at[k]+d));}
  Z.show=o=>{
@@ -721,7 +722,7 @@ const NETSAY=(()=>{
  A[0]=px*f1*(1-k)+ex*k;A[1]=py*f1*(1-k)+ey*k;A[2]=pz*(1-k);B[0]=ex;B[1]=ey;B[2]=0;say.line(i,A,B,.0034,col,o.bare&&o.bare(i)?0:a);A[0]=px*f1;A[1]=py*f1;A[2]=pz;say.dot(MOST+i,A,1.35*r*f1,col,o.bare&&o.bare(i)?0:a,.0052*f1);}
  for(let i=m;i<MOST;i++){say.line(i,WHITE,WHITE,.001,WHITE,0);say.dot(MOST+i,WHITE,.001,WHITE,0);}
  say.visible=true;say.sent('iPos','iAux','iTo','iCol');Z.now={P,X,Y,W,SIDE,n:m,H,rows,box:Q,hull:[x0,y0,x1,y1]};
- if(!o.lone){leans=2;const fx=(Q[0]+Q[2])/2-(bx0+bx1)/2,fy=(Q[1]+Q[3])/2-(by0+by1)/2;Z.want[0]=clamp1(Z.lean[0]+fx,-1.1,1.1);Z.want[1]=clamp1(Z.lean[1]+fy,-.5,.5);}
+ if(!o.lone){leans=2;const fx=(Q[0]+Q[2])/2-(bx0+bx1)/2,fy=(Q[1]+Q[3])/2-(by0+by1)/2;Z.want[0]=clamp1(Z.lean[0]+fx,-1.1,1.1);Z.want[1]=clamp1(Z.lean[1]+fy,-.6,.95);}
  };
  Z.step=(dt,on)=>{if(leans<=0)Z.want[0]=Z.want[1]=0;leans--;if(leans<0)leans=0;const k=1-Math.exp(-Math.min(dt,.1)/.30),u=on>.02?1:0,x=u*Z.want[0]-Z.lean[0],y=u*Z.want[1]-Z.lean[1],d=Math.hypot(x,y);if(still&&d<.06)return Z.lean;still=d<.003;Z.lean[0]+=x*(still?1:k);Z.lean[1]+=y*(still?1:k);return Z.lean;};
  Z.hit=ray=>{if(!say||!say.visible||!n||!_m)return-1;_m.copy(set.group.matrixWorld).invert();_v.copy(ray.origin).applyMatrix4(_m);_d.copy(ray.direction).transformDirection(_m);const t=-_v.z/(_d.z||-1);if(t<=0)return-1;const x=_v.x+t*_d.x,y=_v.y+t*_d.y,r=Z.now&&Z.now.rows;for(let i=0;i<n;i++){const a=r?X[i]-W[i]/2:SIDE[i]>0?X[i]:X[i]-W[i];if(x>a-.02&&x<a+W[i]+.02&&Math.abs(y-Y[i])<.52*H)return i;}return-1;};
@@ -1687,7 +1688,7 @@ const NETMAP=(()=>{
  };
  const NETS={
  routes:{label:'the airline routes',best:7.1},vienna:{label:'Vienna\'s own routes',best:5.6},
- body:{label:'the body\'s network',best:-.45,page:-.24,at:{muscle:.3,brain:.45}},
+ body:{label:'the body\'s network',best:-.45,page:[-.24,-.08],at:{muscle:.3,brain:.45}},
  limb:{label:'what moves the elbow',best:-.45,till:-1.05},cells:{label:'the liver\'s cells',best:-3.45,from:-3.15},unit:{label:'one nerve cell and its fibres',best:-2.25},touch:{label:'the nerve cell\'s touch points',best:-2.95,from:-2.55},
  map:{label:'the proteins of a cell',best:-4.7,at:{nose:-5,liver:-4.85}},
  gate:{label:'the gate of the nucleus',best:-6.55,from:-6.2},gene:{label:'the start of the albumin gene',best:-7.2,from:-6.93},synapse:{label:'the synapse',best:-6.95,from:-6.4},
@@ -1722,7 +1723,7 @@ const NETMAP=(()=>{
  for(const s of sizes(place)){if(s.what[0]==='!'||(place.at==='brain'&&s.what==='body'))continue;const x=Math.max(s.b-w,w-s.a,0);if(x<d-1e-9){d=x;best=s.what;}}
  if(!best)return null;const N=NETS[best];return{net:best,label:N.label,at:place.at,fork:place.fork||'',w:bestOf(best,place.at)};
  }
- function bestOf(net,at,page){const N=NETS[net];return N.at&&N.at[at]!==undefined?N.at[at]:page&&N.page!==undefined?N.page:N.best;}
+ function bestOf(net,at,page){const N=NETS[net];return N.at&&N.at[at]!==undefined?N.at[at]:page&&N.page?N.page[page-1]:N.best;}
  function at(place,w){
  const L=sizes(place),on=[];let why=null,most=0;
  L.forEach((s,i)=>{
@@ -1768,7 +1769,7 @@ const NETMAP=(()=>{
  body:f=>({title:'The body\'s network',lines:[`Many people were scanned and compared. Whoever's ${f.most[0]} takes up more sugar tends to take up more in the ${f.most[1]} too.`,'A line is such a pattern between people. It is no wire, and nobody was watched over time.'],
  keys:[[GREEN,false,'more in one, more in the other'],[PINK,true,'more in one, less in the other']],count:`${nf(f.organs)} organs, ${nf(f.links)} links, ${nf(f.scans)} scans`,is:`Bright: the ${nf(f.bold)} strongest. Point at an organ for its own.`,source:`${SCANS(f)}\n${PET}`}),
  organ:(f,o)=>({title:`${f.name(o.organ)}: ${many(f.of(o.organ).length,'link','links')}`,lines:['Compare many people: more sugar here tends to go with more, or less, in these.'],keys:f.say(o.organ).map(([up,t])=>[up?GREEN:PINK,!up,t]),count:'',is:`${nf(f.of(o.organ).length)} of the body's ${nf(f.links)} links.`,source:PET}),
- cells:f=>({title:'Neighbours in the liver',lines:['Real cells from a healthy liver, another person\'s. A line joins near neighbours. The slice lies on our drawn liver like a glass slide.'],
+ cells:f=>({title:'Neighbours in the liver',lines:['Real cells from a healthy liver, another person\'s. A line joins near neighbours. The slice is held up on its glass before our drawn liver.'],
  count:`${nf(f.cells)} cells, ${nf(f.links)} lines`,is:'The cells are measured; the lines are worked out from them.',source:`The slice is ${nf(f.side)} thousandths of a millimetre wide; no line is longer than ${nf(f.reach)}.\nHistoPLUS, CC BY 4.0.`}),
  limb:f=>({title:'What moves the elbow',lines:['A muscle can only pull. So it takes two sides: some bend the elbow, and the one behind stretches it again.','Yet one nerve serves both sides: the radial nerve drives the triceps, and also a muscle that bends.'],keys:[[BENDS,false,'a nerve drives a muscle that bends'],[STRETCHES,false,'a nerve drives the one that stretches'],[PINK,true,'two that pull against each other']],count:`${nf(f.muscles)} muscles, ${nf(f.nerves)} nerves`,is:'Textbook anatomy; the lines are drawn by us.',source:'Anatomy, Shoulder and Upper Limb: reviews in StatPearls. Not shown: the small muscles at the elbow, and the small branch of the radial nerve that the brachialis often gets as well.'}),
  unit:f=>({title:'One nerve cell, many fibres',lines:['Each dot is one fibre that this one nerve cell drives. When the cell fires, they all pull together, scattered among thousands that obey other cells.','The cell itself sits in the spinal cord; its long branch arrives here and divides.'],count:`A couple of hundred fibres, ${nf(f.here)} of them in this bundle`,is:`Estimates differ, and some are higher; ${nf(f.fibres)} are drawn.`,source:'How many: Gath and Stålberg, 1981, for the biceps. Which fibres they are is ours, and so are the branches, lifted out of the muscle to be seen: in the body each ends on the side of its fibre, deep inside.'}),
@@ -2121,7 +2122,7 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
  }
  const silk=(n,U,o1)=>NETKIT.silk(set,n,U,Object.assign({ride:RIDE,sub:SUB,sheen:.4,base:.36,lit:.7,move:`A = iA.xyz; B = iB.xyz; col = mix(iOa.xyz, iOb.xyz, k); { float st = iAux.w * 16.0, wq = st - 1.0 + mix(s0, s1, k) - uWave.x, wv = st > 0.5 ? uWave.y * exp(-9.0 * wq * wq) : 0.0; light += 1.6 * wv; col = mix(col, vec3(1.0), 0.75 * wv); wa *= 1.0 + 0.5 * wv; wb *= 1.0 + 0.5 * wv; } ${two}`,last:'{ float mid = sin(3.14159 * s); on *= 1.0 - 0.55 * mid * mid * smoothstep(0.5, 2.5, l); } vec3 in1 = nmIn(P, V, W); float deep = dot(in1 - P, V); if (deep > 0.0) { D = in1; on *= 1.0 - 0.6 * smoothstep(0.0, 1.5, deep / (uBall.w * sc)); } D += V * (uAhead * sc);'},o1));
  const PALE=key('#8fe9ff'),DIM=key('#5fa9c4'),th=silk(MANY,U,{}),tie=()=>{let k=0;const two2=(i,j,w,light,when,col,step)=>{const k0=k;k=lay(th,k,i,j,w,light,when,...free(i,j));for(let q=k0;q<k;q++){th.at.iOa.set([...col,0],4*q);th.at.iOb.set([...col,0],4*q);th.at.iAux[4*q+3]=Math.round(255*step/16);}};
- for(const[i,j,r]of SIDE)two2(i,j,.024,.42,.3+.04*r,DIM,0);for(let r=0;r<WAY.length-1;r++)two2(WAY[r],WAY[r+1],.13,1,.05+.06*r,PALE,r+1);};tie();
+ for(const[i,j,r]of SIDE)two2(i,j,.024,.42,.3+.04*r,DIM,0);for(let r=0;r<WAY.length-1;r++)two2(WAY[r],WAY[r+1],.17,1,.05+.06*r,PALE,r+1);};tie();
  yield true;
  const pi=silk(PICK*2,U2,{lit:1,order:46.5});pi.name='net-chosen';pi.visible=false;pi.geometry.instanceCount=0;
  yield true;
@@ -2198,8 +2199,9 @@ a *= uA * uMelt * uPart * uLie.z; c *= uGain.w; if (a < 0.004) discard; gl_FragC
 }
 `;
  function make(K,o){const g=make.bits(K,o);let r;do r=g.next();while(!r.done);return r.value;}
+ const STAND={z:.55,back:14*Math.PI/180,wide:1.06};
  make.bits=function*(K,o){
- const{THREE}=K,set=K.newSet(o.name||'net_cells'),L=(o.TRIP||TRIP).level(set,o.world),D=NETDATA.cells,n=D.pts.length/2,m=D.links.length/3,U=NETKIT.uni(),half=D.side/2,G=NETMAP.graph(n,Array.from({length:m},(_,i)=>D.links[3*i]),Array.from({length:m},(_,i)=>D.links[3*i+1])),TOP=16,most=Math.max(...G.deg),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+ const{THREE}=K,set=K.newSet(o.name||'net_cells'),L=(o.TRIP||TRIP).level(set,o.world),D0=NETDATA.cells,D=D0,n=D.pts.length/2,m=D.links.length/3,U=NETKIT.uni(),half=D.side/2,G=NETMAP.graph(n,Array.from({length:m},(_,i)=>D.links[3*i]),Array.from({length:m},(_,i)=>D.links[3*i+1])),TOP=16,most=Math.max(...G.deg),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
  FX.of(set).fog(6,.02);const ride=o.ride&&{head:o.ride.head||'',uniforms:o.ride.uniforms,depth:o.ride.depth};
  const S=D.tile/2,B=S+30,uLie={value:new THREE.Vector4(1,90,1,0)},uOn={value:0},g=new THREE.BufferGeometry(),P=[],N=[],Q=[],I=[],quad=(a,b,c,d,nn,k)=>{const i=P.length/3;for(const[p,v]of[[a,0],[b,0],[c,1],[d,1]]){P.push(...p);N.push(...nn);Q.push(k,v,0,0);}I.push(i,i+1,i+2,i,i+2,i+3);};
  const E=B+26;quad([-E,1,E],[E,1,E],[E,1,-E],[-E,1,-E],[0,1,0],3);
@@ -2211,16 +2213,17 @@ a *= uA * uMelt * uPart * uLie.z; c *= uGain.w; if (a < 0.004) discard; gl_FragC
  const pos=new Float32Array(3*n),V=i=>[pos[3*i],pos[3*i+1],pos[3*i+2]],far=half*1.25,when=p=>.02+.6*Math.min(1,Math.hypot(p[0],p[2])/far);for(let i=0;i<n;i++){pos[3*i]=D.pts[2*i]-half;pos[3*i+1]=TOP+1.9;pos[3*i+2]=half-D.pts[2*i+1];}
  const small={ride:ride&&Object.assign({call:null},ride)},WARM='#ffb85c',PALE='#ffe2ad',COOL='#ffd89a',pe=NETKIT.pearls(set,n,U,Object.assign({key:.95,shine:.6,lit:.9,move:'r *= 1.0 + (0.45 + 0.75 * iAux.z) * iAux.y * uNet.w; col = mix(col, vec3(1.0, 0.98, 0.92), 0.8 * iAux.z * uNet.w);'},small));
  for(let i=0;i<n;i++){const p=V(i),k=G.deg[i]/most;NETKIT.pearl(pe,i,p,1.15+1.75*Math.sqrt(k),G.deg[i]?FX.lin(COOL).map((v,c)=>v+(FX.lin(WARM)[c]-v)*k):FX.lin('#8f9aa0'),.12+.6*k,when(p));}
- yield true;const HAIR=3,SUB=5,th=NETKIT.silk(set,m*HAIR,U,Object.assign({sub:SUB,base:.4,sheen:.7,lit:.8,move:'{ float ch = uNet.w * iSee; wa *= 1.0 + 1.1 * ch; wb *= 1.0 + 1.1 * ch; light = min(1.0, light + 0.4 * ch); }'},small)),rnd=NETKIT.dice(7),idOf=new Uint16Array(m*HAIR);
- {let k=0;for(let l=0;l<m;l++){if(l%50===49)yield true;const a=V(D.links[3*l]),b=V(D.links[3*l+1]),r=D.links[3*l+2],d=[b[0]-a[0],0,b[2]-a[2]],s=Math.hypot(d[0],d[2]),t=d.map(v=>v/s),x=[-t[2],0,t[0]],near=1-Math.min(1,(r-2)/11),mid=[(a[0]+b[0])/2,0,(a[2]+b[2])/2],w0=when(mid)*.8;for(let h=0;h<HAIR;h++){const f=(h-1)+.5*(rnd()-.5),up=1.05+.5*(rnd()-.5)+.25*near,y=.52*f;idOf[k]=l;k=NETKIT.lay(th,k,{pts:[a,b],w:.55+.75*near*(h===1?1:.55),col:FX.lin(PALE).map((v,c)=>v+(FX.lin(WARM)[c]-v)*(.25+.5*near)),light:.7+.3*near,when:w0,seed:rnd()});const j=4*(k-1);th.at.iTa.set([t[0]+x[0]*y,up,t[2]+x[2]*y,0],j);th.at.iTb.set([t[0]-x[0]*y,-up,t[2]-x[2]*y,0],j);}}}
- yield true;L.g.add(slide,th,pe);let was='',kept=0,one=-1,m1=null;const mt=new THREE.Matrix4(),hub=G.deg.indexOf(most),lead=FX.lin(PALE),plates={key:'cells',n:1,all:1+n,lone:true,a:0,dt:0,name:()=>'one liver cell',what:()=>{const c=G.deg[one>=0?one:hub];return c===1?'one near neighbour':c?`${c} near neighbours`:'no near neighbour';},col:()=>lead,at(i,to){const k=3*(i?i-1:one>=0?one:hub),e=m1.elements,x=pos[k],y=pos[k+1],z=pos[k+2];to[0]=e[0]*x+e[4]*y+e[8]*z+e[12];to[1]=e[1]*x+e[5]*y+e[9]*z+e[13];to[2]=e[2]*x+e[6]*y+e[10]*z+e[14];to[3]=4*m1.size;}};
+ yield true;const HAIR=1,SUB=7,th=NETKIT.silk(set,m*HAIR,U,Object.assign({sub:SUB,base:.4,sheen:.7,lit:.8,move:'{ float ch = uNet.w * iSee; wa *= 1.0 + 1.1 * ch; wb *= 1.0 + 1.1 * ch; light = min(1.0, light + 0.4 * ch); }'},small)),rnd=NETKIT.dice(7),idOf=new Uint16Array(m*HAIR);
+ {let k=0;for(let l=0;l<m;l++){if(l%50===49)yield true;const a=V(D.links[3*l]),b=V(D.links[3*l+1]),r=D.links[3*l+2],d=[b[0]-a[0],0,b[2]-a[2]],s=Math.hypot(d[0],d[2]),t=d.map(v=>v/s),x=[-t[2],0,t[0]],near=1-Math.min(1,(r-2)/11),mid=[(a[0]+b[0])/2,0,(a[2]+b[2])/2],w0=when(mid)*.8;for(let h=0;h<HAIR;h++){const up=.75+.4*rnd()+.25*near,y=.55*(rnd()-.5);idOf[k]=l;k=NETKIT.lay(th,k,{pts:[a,b],w:.75+.85*near,col:FX.lin(PALE).map((v,c)=>v+(FX.lin(WARM)[c]-v)*(.25+.5*near)),light:.7+.3*near,when:w0,seed:rnd()});const j=4*(k-1);th.at.iTa.set([t[0]+x[0]*y,up,t[2]+x[2]*y,0],j);th.at.iTb.set([t[0]-x[0]*y,-up,t[2]-x[2]*y,0],j);}}}
+ yield true;const inn=new THREE.Group(),hold=new THREE.Matrix4(),lean=new THREE.Matrix4().makeRotationX(Math.PI/2-STAND.back),size=new THREE.Matrix4(),own=new THREE.Matrix4();inn.matrixAutoUpdate=false;inn.add(slide,th,pe);L.g.add(inn);let was='',kept=0,one=-1,m1=null,wide=300;const mt=new THREE.Matrix4(),hub=G.deg.indexOf(most),lead=FX.lin(PALE),plates={key:'cells',n:1,all:1+n,lone:true,a:0,dt:0,name:()=>'one liver cell',what:()=>{const c=G.deg[one>=0?one:hub];return c===1?'one near neighbour':c?`${c} near neighbours`:'no near neighbour';},col:()=>lead,at(i,to){const k=3*(i?i-1:one>=0?one:hub),e=m1.elements,x=pos[k],y=pos[k+1],z=pos[k+2];to[0]=e[0]*x+e[4]*y+e[8]*z+e[12];to[1]=e[1]*x+e[5]*y+e[9]*z+e[13];to[2]=e[2]*x+e[6]*y+e[10]*z+e[14];to[3]=4*m1.size;}};
  function choose(sel){if(sel===was)return;was=sel;const i=/^cell:/.test(sel)?+sel.slice(5):-1;kept=i>=0&&i<n?1:0;one=kept?i:-1;plates.key='cells|'+one;if(!kept)return;for(let k=0;k<n;k++)pe.at.iAux[4*k+2]=k===i?255:0;const mine=new Set([i]);for(let k=G.off[i];k<G.off[i+1];k++)mine.add(G.to[k]);NETKIT.choose(U,pe,th,k=>mine.has(k),k=>D.links[3*idOf[k]]===i||D.links[3*idOf[k]+1]===i);U.uNet.value.w=0;}
  return Object.assign(set,{
  params:{net_cells:0,net_node:0,net_link:0,net_sel:''},U,pos,n,pe,th,slide,G,trip:o.TRIP,world0:o.world,
  update(S,t,dt){
  const a=S.net_cells||0;if(!L.put(S)||a<=0){L.g.visible=false;return;}FX.of(set).uMelt.value=a;choose(S.net_sel||'');
- const u=U.uNet.value,h=Math.min(.1,dt||.016),W=Math.pow(10,L.lw+.30)/(o.world.unit||1e-6);u.x=sm((S.net_node-.25)/.75);u.y=S.net_link;u.w+=Math.max(-h/.3,Math.min(h/.3,kept-u.w));u.z=.16;
- const c=sm(S.net_node/.55);uLie.value.set(c,90,sm(S.net_node/.3),0);uOn.value=S.net_link;U.uNetB.value.x=Math.pow(W/300,.45);slide.visible=!!pic;m1=NETSAY.from(L.g,mt);plates.a=a*S.net_link;plates.dt=h;NETSAY.show(plates);
+ {const Q=NETSAY.room(),D=NETKIT.seat(),f=(D-STAND.z)/D,k=STAND.wide*Math.min(Q[2]-Q[0],Q[3]-Q[1])*f/(D0.side*1.12),up=sm(S.net_node/.55);hold.makeTranslation((Q[0]+Q[2])/2*f,(Q[1]+Q[3])/2*f-.35*(1-up),STAND.z).multiply(lean).multiply(size.makeScale(k,k,k));inn.matrix.copy(own.copy(NETSAY.from(L.g,mt)).invert()).multiply(hold);inn.matrixWorldNeedsUpdate=true;wide=2*D/(k*f)/3;}
+ const u=U.uNet.value,h=Math.min(.1,dt||.016),W=wide;u.x=sm((S.net_node-.25)/.75);u.y=S.net_link;u.w+=Math.max(-h/.3,Math.min(h/.3,kept-u.w));u.z=.16;
+ const c=sm(S.net_node/.55);uLie.value.set(1,90,c,0);uOn.value=S.net_link;U.uNetB.value.x=Math.pow(W/300,.45);slide.visible=!!pic;m1=NETSAY.from(inn,mt);plates.a=a*S.net_link;plates.dt=h;NETSAY.show(plates);
  },
  });
  };
@@ -2475,7 +2478,7 @@ function bodyStep1(d){
  if(!to&&d>0&&HAND.end==='hall')return goPress(X.sel&&WAYS[X.sel]?X.sel:DEEP5[0]);if(to)stopGo(to);
 }
 const DEEP5=Object.keys(WAYS).filter(o=>!WAYS[o].short),DOWN=DEEP5.filter(o=>!WAYS[o].building),CLOSE=Object.keys(WAYS).filter(o=>WAYS[o].building||WAYS[o].short);
-function bodyNear(n){const[,o]=endOf(HAND.end),at=n.at==='hall'?'hall':(X.who+'.'+n.at+(n.fork?'.'+n.fork:''));try{bodyGo(at,(NETMAP.NETS[n.net]?NETMAP.bestOf(n.net,n.at,!BODY.xr):n.w)-.30);}catch(e){bodyGo('hall',TREE.home);}}
+function bodyNear(n){const[,o]=endOf(HAND.end),at=n.at==='hall'?'hall':(X.who+'.'+n.at+(n.fork?'.'+n.fork:''));try{bodyGo(at,(NETMAP.NETS[n.net]?NETMAP.bestOf(n.net,n.at,pageIs()):n.w)-.30);}catch(e){bodyGo('hall',TREE.home);}}
 const ABOVE=.28,CARDS=[[99,'earth'],[6.2,'austria'],[4.7,'vienna'],[3.05,'park'],[1,'above'],[ABOVE,'hall']],big=s=>({...s,big:true});
 function cardOf(id,lw){
  const[,o,f]=endOf(id);let k='hall';for(const[l,c]of CARDS)if(lw<l)k=c;if(o&&lw<-.3)k=WAYS[o].short?'close':o;if(o)for(const[l,c,g]of WAYS[o].cards||[])if(lw<l&&(!g||g===f))k=c;
@@ -2544,7 +2547,7 @@ const choice=(label,items)=>({gap:22,html:()=>segHtml({seg:T(label),items},new M
 const press=(id,label,act,o)=>({id,label,act:()=>{BODY.knows=true;act();},...o});
 const goes=L=>L.map(o=>press('go:'+o,T('organ.'+o),()=>{BODY.sheet='';goPress(o);})),CLOSED=()=>CLOSE.filter(o=>!DEEP5.includes(o)&&(!WAYS[o].figs||WAYS[o].figs.includes(X.who)));
 const zooms=()=>[press('out',T('x.out'),()=>bodyStep1(-1)),press('in',T('x.in'),()=>bodyStep1(1))],shut=()=>buttons(()=>[big(press('shut',T('x.shut'),sheet(BODY.sheet)))],{gap:0});
-const placed=()=>goingTo()||[HAND.rail.id,HAND.lw],netHere=()=>{const[e,lw]=placed(),[,o,f]=endOf(e);return NETMAP.at({at:o||'hall',fork:f||'',organ:''},lw+.30).on.some(p=>p[1]>=.5);},atBodies=()=>{const[e,lw]=placed(),o=endOf(e)[1];return lw<ABOVE&&lw>(o?WAYS[o].hand||-1.1:-1.1)-.02;};
+const pageIs=()=>(BODY.xr?0:GL.wide?1:2),placed=()=>goingTo()||[HAND.rail.id,HAND.lw],netHere=()=>{const[e,lw]=placed(),[,o,f]=endOf(e);return NETMAP.at({at:o||'hall',fork:f||'',organ:''},lw+.30).on.some(p=>p[1]>=.5);},atBodies=()=>{const[e,lw]=placed(),o=endOf(e)[1];return lw<ABOVE&&lw>(o?WAYS[o].hand||-1.1:-1.1)-.02;};
 const netItems=()=>[['on',true],['off',false]].map(([k,v])=>press('net:'+k,T('x.net.'+k),()=>bodyNet(v),{on:X.net===v}));
 const SHEETS={
  more:()=>[says(()=>T('x.more'),{size:22,px:54,lh:70,weight:700,lines:1}),buttons(()=>goes(CLOSED()),{n:3,h:100,px:34,under:14,gap:26}),shut()],
@@ -2569,7 +2572,7 @@ const PANES={
  body:()=>{
  if(SHEETS[BODY.sheet])return SHEETS[BODY.sheet]();
  const N=nextNow(),o=endOf(HAND.end)[1],R=[aimRow,wordsRow,...(X.net&&!NETSHOW.off&&!goingTo()?NETCARD.more(X.sel,netPress).map(r=>(r.words?says(()=>r.words,{px:32,lh:44,col:LIGHT}):buttons(()=>r.items.map(b=>press(b.id,b.label,b.act,{on:b.on})),{n:r.n,h:r.h||84,px:30}))):[])];
- if(N.kind==='hall')R.push(says(()=>T(N.trunk?'x.choose.net':'x.choose'),{px:40,lh:54,weight:700,size:16}),buttons(()=>[...goes(DEEP5).map(big),press('more',T('x.more'),sheet('more'))],{n:3,h:112,px:40,under:14}),buttons(()=>[N.main,N.side].filter(Boolean).map(b=>press(b.id,b.label,b.act)),{h:84,gap:20}));
+ if(N.kind==='hall')R.push(says(()=>T(N.trunk?'x.choose.net':'x.choose'),{px:40,lh:54,weight:700,size:16}),Object.assign(buttons(()=>[...goes(DEEP5).map(big),press('more',T('x.more'),sheet('more'))],{n:3,h:112,px:40,under:14}),{when:()=>!N.trunk||pageIs()<2}),buttons(()=>[N.main,N.side].filter(Boolean).map(b=>press(b.id,b.label,b.act)),{h:84,gap:20}));
  else{
  R.push(settle);const B=[N.main,N.alt].filter(Boolean).map(b=>({...big(press(b.id,b.label,b.act)),big:N.kind!=='ride',part:2})),S=N.side&&press(N.side.id,N.side.label,N.side.act,{part:1});
  if(N.alt||N.kind==='out')R.push(buttons(()=>B,{h:130}),...(S?[buttons(()=>[S],{h:96})]:[]));else R.push(buttons(()=>(S?[...B,S]:B),{h:130,gap:22}));
@@ -2622,7 +2625,7 @@ function goPress(o,w=X.who){
 function bodyDown(fork){const[w,o,f]=endOf(HAND.end);if(!DOWN.includes(o))return;const F=Object.keys(WAYS[o].forks||{}),end=F.length?`${w}.${o}.${fork||f||F[0]}`:HAND.end;bodyGo(end,TREE.rail(end).bottom);}
 function bodyNet(v){
  if(X.net===v)return;X.net=v;X.sel='';sfxAct(v?'rise':'whoosh','trip',null,{dur:1.2});if(v&&!BODY.next){
- const[e,lw]=placed(),[,o,f]=endOf(e),on=NETMAP.at({at:o||'hall',fork:f||'',organ:''},lw+.30).on.find(p=>p[1]>=.5),k=on&&on[0],to=k?NETMAP.bestOf(k,o||'hall',!BODY.xr)-.30:0;
+ const[e,lw]=placed(),[,o,f]=endOf(e),on=NETMAP.at({at:o||'hall',fork:f||'',organ:''},lw+.30).on.find(p=>p[1]>=.5),k=on&&on[0],to=k?NETMAP.bestOf(k,o||'hall',pageIs())-.30:0;
  if(k==='body'&&!(o&&lw<-.3)){if(lw<ABOVE+.3){bodyGo(X.who+'.heart',to,'');return;}}else if(k){if(k==='body'&&NETDATA.body.organs.includes(o))X.sel='body:'+o;if(k!=='routes'&&k!=='vienna'&&Math.abs(lw-to)>.08){bodyGo(e,to,'');return;}}
  }paneled();
 }
