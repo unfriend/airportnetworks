@@ -197,7 +197,7 @@ def flat(F, C, W, n, w, cx, cy, P, K, D):
             P[iy, ix, 2] = -h
 def bare(k):
     n = N0; w, cx, cy = PLATE[k]; P = np.zeros((n, n, 3)); K = np.zeros((n, n), np.int32); D = np.zeros((n, n)); flat(F_, SC_, W_, n, w, cx, cy, P, K, D); np.savez(f'{WORK}/bare{k}.npz', P=P.astype(np.float32), K=K.astype(np.uint8), D=D.astype(np.float32)); say('cut', k, w, 'kinds', np.bincount(K.ravel(), minlength=6)); return P, K, D
-def got(k, f='bare'): z = np.load(f'{WORK}/plate7c.npz' if f == 'cells' else f'{WORK}/{f}{k}.npz'); return {q: z[q] for q in z.files}
+def got(k, f='bare'): z = np.load(f'{WORK}/plate{k}c.npz' if f == 'cells' else f'{WORK}/{f}{k}.npz'); return {q: z[q] for q in z.files}
 
 # --------------------------------------------------------------- the lining, as a net of its own --
 # all one sees of the skin: behind the cut both folds as far as they go forward, before it the side wall without them. One smooth net, fine where our cell lies (a patch of rings about it, r 2 um to 2.2 mm: each step there looks as large as the next)
@@ -467,7 +467,7 @@ def packed(q=(44, 26)):
     half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
     from ns_cell import FINE   # (the cells and what is in them: ns_cell.py)
     for k in [*range(LAST), *FINE]:
-        z = got(k, 'plate' if k != 7 else 'cells'); n = z['h'].shape[0]; w, cx, cy = PLATE[k] if k < LAST else FINE[k]; m = z['m'] | (z['d'] < 3 * w / n); idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True) if not m.all() else None; fill = (lambda a: a[idx[0], idx[1]]) if idx is not None else (lambda a: a)
+        z = got(k, 'cells' if k in (5, 6, 7) else 'plate'); n = z['h'].shape[0]; w, cx, cy = PLATE[k] if k < LAST else FINE[k]; m = z['m'] | (z['d'] < 3 * w / n); idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True) if not m.all() else None; fill = (lambda a: a[idx[0], idx[1]]) if idx is not None else (lambda a: a)
         fine = k > 10; im[f'c{k}'] = pic(np.sqrt(np.clip(fill(z['c']) / 1.55, 0, 1)), q[0] - 8 * fine); N = norm(half(fill(z['n']))); im[f'n{k}'] = pic(np.stack([N[..., 0] * .5 + .5, N[..., 1] * .5 + .5, half(fill(np.maximum(z['g'] * (.35 + .65 * z['a']), .05)))], -1), q[1] - 12 * fine)
         t = (np.arange(NET) / (NET - 1)) * n - .5; at = np.meshgrid(t, t, indexing='ij'); step = w / (NET - 1); d = ndimage.map_coordinates(z['d'].astype(float), at, order=1, mode='nearest'); arr[f'd{k}'] = np.round(np.clip(d / step, -3, 3) * 40).astype(np.int8).ravel(); lo = hi = 0.
         if FLAT <= k < LAST:

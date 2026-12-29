@@ -7,7 +7,7 @@ import ns_cut as C
 from ns_cut import np, nb, ndimage, cKDTree, Image, Noise, norm, smoothstep, mixc, C_, lin, hs, ss, sky, lamp, film_, KEY, RIM, say, jit, par, film_read, WORK, HERE
 from skimage import measure, segmentation
 FINE = {8: (50., 0., -19.), 9: (20., 0., -7.6), 10: (8., 0., -3.), 11: (3.2, 0., -1.2), 12: (1.3, 0., -.45), 13: (16., .6, -13.)}; NUC = (1.3, -17., 3.15, 4.14)   # (the middle cell's kernel as that story's: where, how large)
-R0 = .1; X0, X1, Y0, Y1 = -70., 70., -54., 1.   # (the rough map of the cells, um)
+R0 = .1; X0, X1, Y0, Y1 = -70., 70., -54., 1.; ROOM = .04; WIDE = False   # (the rough map of the cells, um; a finer one of what is taken; wide: the same cells and as many again to both sides, for the plate of a third of a millimetre)
 
 # ------------------------------------------------------------------------------- lines on a plate --
 @par
@@ -45,6 +45,7 @@ def scene():
     r = np.random.default_rng(17); H = C.giver(); xs = np.arange(X0, X1, R0) + R0 / 2; ys = np.arange(Y1, Y0, -R0) - R0 / 2; X, Y = np.meshgrid(xs, ys); q, bowl, who = C.plump(X, -Y); f = C.tile(H['face'], q / 256. + .5, np.clip(-Y / 50., .002, .998)); wall, nu, gb = f[..., 0] * 2, (f[..., 1] - .5) * 4, np.clip((f[..., 3] - .5) * 2, 0, 1)
     e = np.hypot((X - NUC[0]) / NUC[2], (Y - NUC[1]) / NUC[3]); nu = np.where(np.hypot((X - NUC[0]) / .95, Y - NUC[1]) < 4.5, np.maximum(nu * 0 - 2, (1 - e) * 3.4), nu)
     plum = np.maximum(bowl, np.where((gb > .5) & (np.abs(X) < 30), ndimage.gaussian_filter(gb, 1.5) - .5, -9.)); w = ndimage.gaussian_filter(wall, .8); inside = (-Y > 0) & (-Y < 49.6)
+    if WIDE: plum = np.where((np.abs(X) > 58) & (np.modf(np.abs(np.sin(who * 12.9 + 1.7) * 437.5))[0] < .4), -9., plum)   # (not every place that could be full of slime is: they stand unevenly)
     seed, _ = ndimage.label((w > .62) & inside); size = np.bincount(seed.ravel()); seed[size[seed] < 60] = 0; lab = segmentation.watershed(-w, seed, mask=inside); n = lab.max()
     # what each cell is: 1 with hairs, 2 full of slime, 3 a small one at the foot, 4 another that reaches the top
     kind = np.zeros(n + 1, int); top = np.bincount(lab[(-Y > .3) & (-Y < 1.2)], minlength=n + 1); fat = np.bincount(lab[plum > .15], minlength=n + 1); full = np.bincount(lab.ravel(), minlength=n + 1); cx = np.bincount(lab.ravel(), X.ravel(), minlength=n + 1) / np.maximum(full, 1)
@@ -67,7 +68,7 @@ def scene():
         else: p = p + .10 * np.stack([no(z / 1.2), no2(z / 1.2)], 1)
         nuc.add(np.r_[p, p[:1]], 0.); nown.append(int(lab[int((Y1 - p[:, 1].mean()) / R0), int((p[:, 0].mean() - X0) / R0)]))
     # room: a finer map of what is taken
-    h = .04; nx, ny = int((X1 - X0) / h), int((Y1 - Y0) / h); up = lambda a: ndimage.zoom(a, R0 / h, order=1)[:ny, :nx]; LAB = ndimage.zoom(lab, R0 / h, order=0)[:ny, :nx]; ny, nx = LAB.shape; D, _, _ = walls.on(X0, Y1, h, max(nx, ny), 1.2); wd = D[:ny, :nx]; Dn, _, _ = nuc.on(X0, Y1, h, max(nx, ny), 1.2); nd = Dn[:ny, :nx]; isn = up(nu) > .1; taken = (wd < .10) | (nd < .16) | isn | (LAB == 0) | (up(plum) > 0)
+    h = ROOM; nx, ny = int((X1 - X0) / h), int((Y1 - Y0) / h); up = lambda a: ndimage.zoom(a, R0 / h, order=1)[:ny, :nx]; LAB = ndimage.zoom(lab, R0 / h, order=0)[:ny, :nx]; ny, nx = LAB.shape; D, _, _ = walls.on(X0, Y1, h, max(nx, ny), 1.2); wd = D[:ny, :nx]; Dn, _, _ = nuc.on(X0, Y1, h, max(nx, ny), 1.2); nd = Dn[:ny, :nx]; isn = up(nu) > .1; taken = (wd < .10) | (nd < .16) | isn | (LAB == 0) | (up(plum) > 0)
     KN = kind[LAB]; ix = lambda p: (np.clip(((Y1 - p[:, 1]) / h).astype(int), 0, ny - 1), np.clip(((p[:, 0] - X0) / h).astype(int), 0, nx - 1))
     ring = [(np.cos(a) * k, np.sin(a) * k) for a in np.arange(0, 6.28, .7) for k in (.55, 1.)] + [(0, 0)]
     def room(p, rad, margin=.03):
@@ -136,9 +137,9 @@ def scene():
                 a = axis(x, y); a = a if np.sin(a) < 0 else a + np.pi; push = .5 * np.sign(np.cos(a)) * 0; p.append((x, y)); x += .1 * np.cos(a) + .012 * np.sin(y * .9 + 7 * side); y += .1 * np.sin(a)
                 if isn[ix(np.array([[x, y]]))][0]: break
             if len(p) > 25: p = np.array(p); p = np.stack([ndimage.gaussian_filter1d(p[:, c], 6) for c in range(2)], 1); rail.add(p[::3], .0125)
-    say('power plants', len(mito.P), 'in ours', sum(LAB[ix(p.mean(0)[None])][0] == hero for p in mito.P), 'stacks', len(golgi.P), 'bags', len(bags.P), 'rails', len(rail.P)); out = dict(kind=kind, own=np.array(own), nown=np.array(nown), gown=np.array(gown), bown=np.array(bown), base=np.array(base), cx=cx, lab=lab.astype(np.uint8), plum=plum.astype(np.float32), nu=nu.astype(np.float32))
+    say('power plants', len(mito.P), 'in ours', sum(LAB[ix(p.mean(0)[None])][0] == hero for p in mito.P), 'stacks', len(golgi.P), 'bags', len(bags.P), 'rails', len(rail.P)); out = dict(kind=kind, own=np.array(own), nown=np.array(nown), gown=np.array(gown), bown=np.array(bown), base=np.array(base), cx=cx, lab=lab.astype(np.uint16), plum=plum.astype(np.float32), nu=nu.astype(np.float32))
     for k, l in (('walls', walls), ('nuc', nuc), ('root', root), ('golgi', golgi), ('mito', mito), ('bags', bags), ('rail', rail)): out.update({k + q: a for q, a in zip('npr', l.packed())})
-    np.savez(f'{WORK}/cell.npz', **out)
+    np.savez(f"{WORK}/cell{'w' if WIDE else ''}.npz", **out)
 
 # -------------------------------------------------------------------------------------- the paint --
 @jit
@@ -168,7 +169,7 @@ BB, BB2, ROOTA, ROOTB = A_(.165, .040, .095), A_(.60, .300, .270), A_(.80, .515,
 LYSO, LYSO2, CREAM, MUC, MUC2 = A_(.200, .042, .055), A_(.40, .120, .080), A_(.86, .66, .50), A_(.70, .43, .31), A_(.47, .225, .155)
 def paint(k, n=None):
     """one plate: colour with its light (c), how it faces (n), its heights (h), how wet (g), how far the open lies in it (a)"""
-    w, cx, cy = C.PLATE[k] if k < 8 else FINE[k]; n = n or C.N0; um = w / n; ox, oy = cx - w / 2, cy + w / 2; X, Y = np.meshgrid(ox + (np.arange(n) + .5) * um, oy - (np.arange(n) + .5) * um); S = np.load(f'{WORK}/cell.npz'); L = {q: unpacked(S[q + 'n'], S[q + 'p'], S[q + 'r']) for q in ('walls', 'nuc', 'root', 'golgi', 'mito', 'bags', 'rail')}
+    w, cx, cy = C.PLATE[k] if k < 8 else FINE[k]; n = n or C.N0; um = w / n; ox, oy = cx - w / 2, cy + w / 2; X, Y = np.meshgrid(ox + (np.arange(n) + .5) * um, oy - (np.arange(n) + .5) * um); S = np.load(f"{WORK}/cell{'w' if WIDE else ''}.npz"); L = {q: unpacked(S[q + 'n'], S[q + 'p'], S[q + 'r']) for q in ('walls', 'nuc', 'root', 'golgi', 'mito', 'bags', 'rail')}
     e = .5 * um; T = lambda d, a=0.: smoothstep(a + e, a - e, d); P = np.stack([X, Y, 0 * X], -1); no, no2 = Noise(5), Noise(8); fade = lambda size: float(np.clip(size / um / 1.6 - .35, 0, 1))   # (how much of a thing so large a pixel can tell)
     rough = lambda a, o=1: ndimage.map_coordinates(a.astype(float), [(Y1 - Y) / R0 - .5, (X - X0) / R0 - .5], order=o, mode='nearest'); reach = max(.5, 6 * um); on = lambda q, r=reach: L[q].on(ox, oy, um, n, r)
     lab = rough(S['lab'], 0).astype(int); kind = S['kind'][lab]; hairy = kind == 1; dw, sw, _ = on('walls', max(reach, 1.2)); dn, sn, wn = on('nuc', max(reach, 2.2)); nu_ = rough(S['nu']); inn = nu_ > .12; dn = np.where(inn, -dn, dn); dn = np.where(np.abs(dn) > 5, np.where(inn, -3, 9.), dn); lift = np.zeros((n, n)); gloss = np.full((n, n), .55); depth = -Y
@@ -252,13 +253,23 @@ def keep(k):
     if k == 7:   # (the cells over the loose tissue of ns_cut.py's own plate)
         z = C.got(7, 'plate'); X = (np.arange(C.N0) + .5) / C.N0 * C.PLATE[7][0]; y = C.PLATE[7][2] + C.PLATE[7][0] / 2 - X; m = (smoothstep(-49.9, -49.0, y) * (y < .2))[:, None] * np.ones(C.N0); q = {a: (z[a] if a in 'md' else mixc(z[a], b, m) if b.ndim == 3 else z[a] * (1 - m) + b * m) for a, b in q.items()}
         np.savez(f'{WORK}/plate7c.npz', **{a: (b if b.dtype == bool else b.astype(np.float32)) for a, b in q.items()}); say('painted 7, its cells'); return
+    if k == 6: return over(6, {a: b for a, b in q.items() if a not in 'md'})
     np.savez(f'{WORK}/plate{k}.npz', **{a: (b if b.dtype == bool else b.astype(np.float32)) for a, b in q.items()}); say('painted', k, 'mean', q['c'][q['m']].mean(0).round(3), 'lift', q['h'].min().round(3), q['h'].max().round(3))
+def over(k, q):
+    """the cells over ns_cut.py's own plate, but for where a gland's duct comes up between them"""
+    z = C.got(k, 'plate'); n = C.N0; w, cx, cy = C.PLATE[k]; c = (np.arange(n) + .5) / n * w; X, Y = np.meshgrid(cx - w / 2 + c, cy + w / 2 - c); P = np.stack([X, Y, 0 * X], -1); O = np.zeros((n, n, 8)); C.about_(C.F_, C.SC_, P, O); m = smoothstep(-49.9, -49.0, Y) * (Y < .2) * smoothstep(-15., -19., O[..., 3])
+    q = {a: (z[a] if a in 'md' else mixc(z[a], q[a], m) if z[a].ndim == 3 else z[a] * (1 - m) + q[a] * m) for a in z}; np.savez(f'{WORK}/plate{k}c.npz', **{a: (b if b.dtype == bool else b.astype(np.float32)) for a, b in q.items()}); say('painted', k, 'its cells')
+def again():
+    """the plate of 800 um: the same cells once more, as that story's repeat every 256 um"""
+    z = C.got(6, 'cells'); n = C.N0; w, cx, cy = C.PLATE[5]; W, _, CY = C.PLATE[6]; c = (np.arange(n) + .5) / n * w; X, Y = np.meshgrid(cx - w / 2 + c, cy + w / 2 - c); at = [((CY + W / 2 - np.clip(Y, -60, -.2)) / W) * n - .5, (((X + 156) % 256 - 156 + W / 2) / W) * n - .5]; s = .45 * w / W; f = lambda a: ndimage.map_coordinates(ndimage.gaussian_filter(a.astype(float), s), at, order=1, mode='nearest')
+    over(5, {a: (np.stack([f(z[a][..., i]) for i in range(3)], -1) if z[a].ndim == 3 else f(z[a])) for a in z if a not in 'md'})
 def sheet(ks, px=1024):
-    for k in ks: q = np.load(f'{WORK}/plate{k}{"c" if k == 7 else ""}.npz'); Image.fromarray((np.clip(film_(q['c'] * q['m'][..., None]), 0, 1) * 255).astype(np.uint8)).save(f'{WORK}/cell{k}.png')
+    for k in ks: q = np.load(f'{WORK}/plate{k}{"c" if k in (5, 6, 7) else ""}.npz'); Image.fromarray((np.clip(film_(q['c'] * q['m'][..., None]), 0, 1) * 255).astype(np.uint8)).save(f'{WORK}/cell{k}.png')
 
 if __name__ == '__main__' and len(sys.argv) > 1:
     a, ks = sys.argv[1], [int(q) for q in sys.argv[2:] if q.isdigit()]
     if a == 'scene': scene()
     if a == 'all': scene()
     if a in ('paint', 'all'): [keep(k) for k in ks or [7, *FINE]]; sheet(ks or [7, *FINE])
+    if a == 'wide': WIDE = True; X0, X1, ROOM = -166., 166., .1; scene(); keep(6); again(); sheet([5, 6])
     if a == 'sheet': sheet(ks or FINE)
