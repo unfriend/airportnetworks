@@ -77,7 +77,7 @@ else if ((uLv.x > 0.5 && max(abs(vUc.x), abs(vUc.y)) < 0.465) || (uLv.y > 0.5 &&
     // (the corners' lists of plate i without the squares that lie wholly under plate j)
     const holed = function* (i, j, pos) {
       const p = P[i], q = P[j], e = L3[i].elements, f = L3[j].elements, m = NN * NN, In = new Uint8Array(m), hi = (p.hi - p.lo) / 65535; yield;
-      for (let n = 0; n < m; n++) { const a = (pos[4 * n] / 65535 - .5) * p.w, b = (.5 - pos[4 * n + 1] / 65535) * p.w, c = p.lo + hi * pos[4 * n + 2], x = e[0] * a + e[3] * b + e[6] * c, y = e[1] * a + e[4] * b + e[7] * c, z = e[2] * a + e[5] * b + e[8] * c; In[n] = Math.abs(f[0] * x + f[1] * y + f[2] * z) < .462 * q.w && Math.abs(f[3] * x + f[4] * y + f[5] * z) < .462 * q.w ? 1 : 0; if (n % 9000 === 8999) yield; }
+      for (let n = 0; n < m; n++) { const a = (pos[4 * n] / 65535 - .5) * p.w, b = (.5 - pos[4 * n + 1] / 65535) * p.w, c = p.lo + hi * pos[4 * n + 2], x = e[0] * a + e[3] * b + e[6] * c, y = e[1] * a + e[4] * b + e[7] * c, z = e[2] * a + e[5] * b + e[8] * c; In[n] = Math.abs(f[0] * x + f[1] * y + f[2] * z) < .462 * q.w && Math.abs(f[3] * x + f[4] * y + f[5] * z) < .462 * q.w ? 1 : 0; if (n % 3000 === 2999) yield; }
       const L = []; for (const step of [1, 2, 4]) { const I = new Uint16Array(((NN - 1) / step) ** 2 * 6); let k = 0; for (let y = 0; y < NN - 1; y += step) { for (let x = 0; x < NN - 1; x += step) { const a = y * NN + x, b = a + step, c = a + NN * step, d = c + step; if (In[a] & In[b] & In[c] & In[d]) continue; I[k++] = a; I[k++] = c; I[k++] = b; I[k++] = b; I[k++] = c; I[k++] = d; } if (y % 64 === 63) yield; } L.push(new THREE.BufferAttribute(I.slice(0, k), 1)); yield; }
       return L;
     }, lists = [];

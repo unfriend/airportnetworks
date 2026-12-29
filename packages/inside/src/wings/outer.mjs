@@ -179,6 +179,8 @@ float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); retur
     ['const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(', 'const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(OUTSIDE.clear(all.pos[4*i],all.pos[4*i+2])>=OUTSIDE.CLEAR&&!viennaFill(all.pos[4*i],-all.pos[4*i+2])&&('],
     ['r<some[1]))I.push(i);}', 'r<some[1])))I.push(i);}'],
     ["const all=FORMS.geo('park.people'),", "const all=yield*viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),"],
+    // (2 ms here and 5 on a Quest 3 between two rests)
+    ['if(i%1536===1533)yield;L[i>=whole', 'if(i%384===381)yield;L[i>=whole'],
     ["whole=3*FORMS.anchor('park.whole'),", 'whole=all.userData.whole,'],
     ["const g=FORMS.geo('park.specks');", "const g=yield*viennaClear(FORMS.geo('park.specks'));"],
   ],

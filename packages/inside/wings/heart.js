@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/heart.mjs and packages/muscle/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'heart', make: (function* (O) {
 'use strict';
-const { FX, GL, HOST, KEY, PORTER, T, TEXT, THREE, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
+const { FX, GL, HOST, KEY, PORTER, T, TEXT, THREE, TURN, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('muscle', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -334,7 +334,7 @@ n = normalize(mix(n, N, 0.85 * (1.0 - smoothstep(0.10, 0.50, dot(N, V)))));
  const gap={at:[64,0,0],r:30},gapAt=()=>{const[a,b,c]=gap.at;return place(HT.fall[0]+a,HT.fall[1]+b,HT.fall[2]+1.75+c);},h=Math.SQRT1_2,gapQ=FLESH.times(q,[h,0,0,h]);
  return{fall,axis,out,sarc,mood,cave,night,beat,q,place,turns,glide,act,gap,gapAt,gapQ,SKIN};
 })();
-FLESH.file=(()=>{
+yield;FLESH.file=(()=>{
  const all={},TYPE={u8:Uint8Array,s8:Int8Array,u16:Uint16Array,s16:Int16Array,u32:Uint32Array,f32:Float32Array},ATTR={position:[3,true],aN:[2,true],aCol:[4,true],aBake:[4,true],aKind:[4,false],aUv:[2,true]};
  const open=name=>Object.assign(PORTER.read(HOST.pkgUrl?HOST.pkgUrl('inside',`data/${name}.bin`):`/packages/inside/data/${name}.bin`,`the models of '${name}'`),{geos:{},pics:null});
  return name=>{
@@ -373,8 +373,8 @@ FLESH.halve=function*(g,far){
  }
  const f=new THREE.BufferGeometry();f.name=g.name;f.userData={box:g.userData.box,thickMax:g.userData.thickMax,tris:I.length/3};f.boundingBox=g.boundingBox;f.boundingSphere=g.boundingSphere;for(const q of names)f.setAttribute(q,new THREE.BufferAttribute(new at[q].array.constructor(A[q]),at[q].itemSize,at[q].normalized));f.setIndex(new THREE.BufferAttribute(n>65535?new Uint32Array(I):new Uint16Array(I),1));return f;
 };
-FLESH.beside=(name,make)=>{const away=MODELS.away(name,make);let got=null,job=null;return(ms=1e9)=>{const t0=performance.now();if(!got)job=job||away();while(!got&&performance.now()-t0<ms){const r=job.next();if(r.done)got=r.value;if(got&&ms<1e9&&performance.now()-t0>1)return null;}return got;};};
-FLESH.tile=(()=>{
+FLESH.beside=(name,make)=>{const away=MODELS.away(name,make);let got=null,job=null;return(ms=1e9)=>{const t0=performance.now();if(!got&&ms<1e9&&t0>TURN.end)return null;if(!got)job=job||away();while(!got&&performance.now()-t0<ms){const r=job.next();if(r.done)got=r.value;if(got&&ms<1e9&&performance.now()-t0>1)return null;}return got;};};
+yield;FLESH.tile=(()=>{
  let tex=null;
  function*make(){
  const N=512,d=new Uint8Array(4*N*N),sat=x=>(x<0?0:x>1?1:x),sm=x=>{x=sat(x);return x*x*(3-2*x);};
@@ -391,7 +391,7 @@ FLESH.tile=(()=>{
  }
  return FLESH.beside('flesh/ht_cell tile',make);
 })();
-FLESH.store=(()=>{
+yield;FLESH.store=(()=>{
  const all={};
  function*make(arm){
  const N=512,S=arm?2.6:2.0,H=1.5,px=S/N,py=H/N,h=new Float32Array(N*N),d=new Uint8Array(4*N*N);let seed=arm?77:31;const rnd=()=>{seed=Math.imul(seed^seed>>>15,2246822519)+40503|0;return((seed^seed>>>13)>>>0)/4294967296;},w=i=>((i%N)+N)%N;
@@ -419,7 +419,7 @@ FLESH.store=(()=>{
  }
  const get=arm=>all[arm?1:0]||(all[arm?1:0]=FLESH.beside('flesh/calcium store '+(arm?'arm':'heart'),()=>make(arm)));return(arm,ms)=>get(arm)(ms);
 })();
-FLESH.fur=(()=>{
+yield;FLESH.fur=(()=>{
  let tex=null;
  function*make(){
  const N=512,C=34,d=new Uint8Array(4*N*N),h=new Float32Array(N*N),l=new Float32Array(N*N),rnd=(i,j,s)=>{let v=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,1442695041)|0;v=Math.imul(v^v>>>13,1274126177);return((v^v>>>16)>>>0)/4294967296;},w=(i,n)=>((i%n)+n)%n;
@@ -434,13 +434,13 @@ FLESH.fur=(()=>{
  }
  return FLESH.beside('flesh/skins from near',make);
 })();
-FLESH.lobes=(()=>{
+yield;FLESH.lobes=(()=>{
  const B=[[.10,.10,.62],[.52,-.28,.42],[.34,.46,.40],[-.55,-.12,.38]];
  const at=(x,y,k=0)=>{let g=-9,sum=0,tx=0,ty=0,hh=0;B.forEach(([a,b,c],i)=>{const dx=x-a,dy=.82*(y-b),r=c*(.94+.12*((k*13+i*.37)%1)),q=1-(dx*dx+dy*dy)/(r*r);g=Math.max(g,q);if(q<=0)return;const w=r*Math.sqrt(q),w3=w*w*w;tx+=w3*dx/r;ty+=w3*dy/r;hh+=w3*Math.sqrt(q);sum+=w3;});return sum?[g,tx/sum,ty/sum,hh/sum]:[g,0,0,0];};
  const edge=n=>Array.from({length:n},(_,i)=>{const a=i/n*2*Math.PI,c=Math.cos(a),s=Math.sin(a);let r=1.1;while(r>.1&&at(.04+r*c,.04+r*s)[0]<0)r-=.01;return[.04+r*1.02*c,.04+r*1.02*s];});
  return{B,at,edge};
 })();
-FLESH.ropes=(()=>{
+yield;FLESH.ropes=(()=>{
  let tex=null;
  function*make(){
  const N=512,d=new Uint8Array(4*N*N),Q=128,h1=n=>{const x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x);},sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);},by=v=>Math.max(0,Math.min(255,255*v)),st=Math.PI/9;
@@ -463,7 +463,7 @@ FLESH.ropes=(()=>{
  }
  return FLESH.beside('flesh/threads and motors',make);
 })();
-FLESH.meat=(()=>{
+yield;FLESH.meat=(()=>{
  let tex=null;
  function*make(){
  const N=512,C=24,d=new Uint8Array(4*N*N),h=new Float32Array(N*N),rnd=(i,j,s)=>{let v=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,1442695041)|0;v=Math.imul(v^v>>>13,1274126177);return((v^v>>>16)>>>0)/4294967296;},w=i=>((i%C)+C)%C;
@@ -478,7 +478,7 @@ FLESH.meat=(()=>{
  }
  return FLESH.beside('flesh/mu_cut fibres',make);
 })();
-FLESH.unit=(()=>{
+yield;FLESH.unit=(()=>{
  const all={},OF={ht_cell:{H:1,rest:2200,thin:1000,k:.953},mu_cell:{H:1.3,rest:2600,thin:1240,k:1}},hs=(...v)=>{const a=[12.9898,78.233,37.719,9.151],x=(Math.sin(v.reduce((s,q,i)=>s+q*a[i],0)+4.1)*43758.5453)%1;return x<0?x+1:x;};
  function*make(file,{H,rest,thin,k}){
  const G0=file.geo('cell'),[lo,size]=G0.userData.box,at=G0.attributes,P0=at.position.array,K0=at.aKind.array,I0=G0.index.array,n0=P0.length/3,[Fx,Fy,Fz]=file.meta.fall,M=file.meta.mline,FN=1000*(Fx-M);
@@ -1098,12 +1098,12 @@ c *= pool(q) * (1.0 - 0.96 * smoothstep(0.25, 1.0, vQ.w)) * uGain.w; ${SHOW}
  }
  let job=null;SETS.heart.got=null;
  SETS.heart.prep=ms=>{
- if(SETS.heart.got)return true;if(!MODELS.prep('heart',ms))return false;const t=performance.now(),most=Math.max(4,ms||8);job=job||MODELS.away('heart/geo',make)();
+ if(SETS.heart.got)return true;if(!MODELS.prep('heart',ms))return false;const t=performance.now(),most=(ms||8);job=job||MODELS.away('heart/geo',make)();
  while(performance.now()-t<most){const r=job.next();if(r.done){SETS.heart.got=r.value;job=null;return true;}}return false;
  };
  SETS.heart.heavy=true;SETS.heart.fit={heart:[0,0,0.3,0,0,0],lens:[0,0,0.35,0,0,0],open:[0,0,0.1,0,0,0],twist:[0,0,0.1,0,0,0],home:MUSCLE_DATA.join.home.fit};SETS.heart.narrow={heart:1.15,lens:1.35,open:1.1,twist:1.1,home:1.2};
 })();
-HT.net=(()=>{
+yield;HT.net=(()=>{
  const M=FLESH.file('ht_net'),W=FLESH.file('ht_far');let done=false,got=null,upTo=null;const NEAR=[45,90,180,330,520],DEEP=28;
  const make=FLESH.beside('heart/net',function*(){
  const{q,corners:n,tris,threads:[nt,nk]}=M.meta,g=new THREE.BufferGeometry(),cols=function*(a,c,o){for(let k=0;k<c;k++){let v=0;for(let i=0,j=k*n;i<n;i++,j++){v+=a[j];o[4*i+k]=v;}yield;}return o;};
@@ -1151,7 +1151,7 @@ m.emi += d9 * (part9 * e9); m.col *= mix(1.0, uParted.z * (0.70 + 1.1 * c9), par
  e.matrix.compose(at,q,one).multiply(B9.makeBasis(x,y,z).setPosition(w)).scale(one.setScalar(open));one.setScalar(1);mid.matrix.copy(e.matrix);e.matrixWorldNeedsUpdate=mid.matrixWorldNeedsUpdate=true;
  }};
 };
-HT.pit.shape=(()=>{
+yield;HT.pit.shape=(()=>{
  const M=FLESH.file('ht_pit'),make=FLESH.beside('heart/pit',function*(){
  const D=MODELS.meta('heart'),E=SETS.heart.got.ext,F=D.focus,{bend:b}=M.meta,N=41,C=20,H=new Float32Array(N*N).fill(-99),nrm=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);},dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
  const ou=nrm(F.out),a0=nrm(F.along),q=dot(a0,ou),al=nrm(a0.map((x,i)=>x-q*ou[i])),ac=[ou[1]*al[2]-ou[2]*al[1],ou[2]*al[0]-ou[0]*al[2],ou[0]*al[1]-ou[1]*al[0]],bend=(x,y)=>b[0]*x*x+b[1]*x*y+b[2]*y*y+b[3]*x+b[4]*y;
@@ -1637,7 +1637,7 @@ vec2 wobble(float x, float q) { return vec2(100.0 * (sin(x / 9000.0 + 6.283 * q)
  const atomJob=MODELS.away('head/atoms',atomsOf),got={},jobs={},made=(k,make,ms)=>{if(got[k])return got[k];jobs[k]=jobs[k]||make();const t0=performance.now();while(performance.now()-t0<ms){const r=jobs[k].next();if(r.done){got[k]=r.value;return got[k];}}return null;};
  SETS.head.atoms=()=>{let r;while(!(r=made('atoms',atomJob,50)));return r;};SETS.head.lights=()=>{let r;while(!(r=made('lights',litJob,50)));return r;};SETS.head.heavy=true;
  SETS.head.deep=()=>MODELS.meta('head').atlas.size[2]+TILE+2;SETS.head.tile=()=>new THREE.Vector4(1,1,MODELS.meta('head').atlas.size[2]+1,TILE);
- SETS.head.prep=ms=>MODELS.prep('head',ms)&&!!made('atoms',atomJob,Math.max(4,ms||8));
+ SETS.head.prep=ms=>MODELS.prep('head',ms)&&!!made('atoms',atomJob,(ms||8));
 }
 SETS.ht_motor=inSlices(function*(K){
  const lit=SETS.head.lights;if(late())yield;SETS.head.lights=FLESH.dark;if(late())yield;const set=(yield*SETS.head.bits(K));if(late())yield;SETS.head.lights=lit;if(late())yield;

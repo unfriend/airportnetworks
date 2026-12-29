@@ -20,7 +20,8 @@ export async function wingsOf({ here, root, only = null }) {
     const read = f => (f.startsWith('own:') ? fs.readFileSync(path.join(here, 'sets', f.slice(4) + '.js'), 'utf8') : f.startsWith('wing:') ? fs.readFileSync(path.join(dir, f.slice(5) + '.js'), 'utf8') : use(f.includes('/') ? f : giver + '/' + f));
     const edited = (f, t) => (D.edits || []).filter(e => e[0] === f).reduce((s, e) => { seen.add(e); const n = s.split(e[1]).length - 1; if (n !== 1) no(`the text of its edit stands ${n} times in ${f}, not once: ${e[1].slice(0, 90)}`); return s.replace(e[1], () => e[2]); }, t);
     // (/*cut*/ SETS.heart(K): another set made inside this one goes a little at a time too. The tool's own mark knows plain names only, and hers was made in one go: 34 to 76 ms of the heart on a Quest 3, 20 to 32 of a motor)
-    const cut = (f, t) => { t = t.replace(/\/\*cut\*\/ (SETS\.\w+)\(K\)/g, '(yield* $1.bits(K))'); try { return slim(slices(t, { loops: true })); } catch (e) { if (!/returns from inside a loop/.test(e.message)) return no(`${f}: ${e.message}`); } return slim(slices(t, {})); };   // (loops: each a small function of its own, which the browser compiles by itself)
+    // (Math.max(4, ms || 8): a giver's own least for a turn, meant for a load behind a card; beside a running picture the turn is what it is)
+    const cut = (f, t) => { t = t.replace(/\/\*cut\*\/ (SETS\.\w+)\(K\)/g, '(yield* $1.bits(K))').replace(/Math\.max\(4, ms \|\| 8\)/g, '(ms || 8)'); try { return slim(slices(t, { loops: true })); } catch (e) { if (!/returns from inside a loop/.test(e.message)) return no(`${f}: ${e.message}`); } return slim(slices(t, {})); };   // (loops: each a small function of its own, which the browser compiles by itself)
     // (cuts: { <file>: [names] }: functions inside that file's sets that take long, made a little at a time like the sets themselves, wherever the set calls them by their names: tools/engine/slices.mjs, its mark)
     const marked = (f, t) => ((D.cuts || {})[f] || []).reduce((s, n) => { let k = 0; const o = s.replace(new RegExp(`(\\bfunction ${n} ?\\()|(\\b${n} = )(?:(\\w+)|(\\([^()]*\\))) => \\{`), (a, fn, name, one, more) => { k++; return fn ? '/*cut*/ ' + fn : `${name}/*cut*/ ${one ? `(${one})` : more} => {`; }); if (!k) no(`cuts names ${n} in ${f}, and no function of that name stands there`); return o; }, t);
     let body = '', tail = '';
@@ -57,10 +58,10 @@ export async function wingsOf({ here, root, only = null }) {
   }
   return { files: out, table: `// what the wings hold (src/wings.mjs, from src/wings/<name>.mjs): their sets' widths, and the giver whose data they read\nconst WING_LIST = ${JSON.stringify(list)};\n` };
 }
-// a wing's program is put together a turn at a time (sets/wings.js): a rest before everything it works out for good. All of the liver's in one held a headset's picture up for a third of a second
+// a wing's program is put together a turn at a time (sets/wings.js): a rest before everything it works out for good, and before each helper that does so as it is made (HT.net = (() => {). All of the liver's in one held a headset's picture up for a third of a second
 function rests(t, topLevel) {
   const L = t.split('\n'), at = new Set(topLevel(t).map(d => d.line)); let n = 0;
-  return L.map((l, i) => { if (!at.has(i + 1) || !/^(?:const|let|var) /.test(l) || /^(?:const|let|var) [\w$]+ ?= ?(?:async )?(?:function\b|\([^()]*\) ?=>|[\w$]+ ?=>|[-\d.'"]+[^\n]{0,60}$)/.test(l)) return l; n++; return 'yield;' + l; }).join('\n');
+  return L.map((l, i) => { if (/^[A-Z]\w*(?:\.\w+)+ ?= ?\(\(\) ?=> ?\{/.test(l)) return 'yield;' + l; if (!at.has(i + 1) || !/^(?:const|let|var) /.test(l) || /^(?:const|let|var) [\w$]+ ?= ?(?:async )?(?:function\b|\([^()]*\) ?=>|[\w$]+ ?=>|[-\d.'"]+[^\n]{0,60}$)/.test(l)) return l; n++; return 'yield;' + l; }).join('\n');
 }
 // written beside main.js, or looked at
 export function writeWings(here, W, check) {

@@ -41,7 +41,7 @@ function* viennaCopper(c, name = '') { const t = c.tint; if (!t || c.plum) retur
 const VIENNA_WALK = [[27.5, -15.2, -24, 38, -1.5], [47, -27.5, -4, 50.5, -13.4], [104, 96, 7, -39, 32.4], [3.45, 2.25, 0, -37.4, 28.6]];
 function* viennaWalk(A, b) {
   const P = new THREE.BufferAttribute(A.array.slice(), A.itemSize, A.normalized), a = P.array, w = A.itemSize, q = A.normalized ? 65535 : 1, H = OUTSIDE.HEAD * Math.PI / 180, c = Math.cos(H), s = Math.sin(H), to = (v, k) => (b ? Math.round((v - b[0][k]) * q / b[1][k]) : v), at = (i, k) => (b ? b[0][k] + a[w * i + k] / q * b[1][k] : a[w * i + k]);
-  for (let i = 0; i < A.count; i++) { if (i % 1024 === 1023) yield;
+  for (let i = 0; i < A.count; i++) { if (i % 256 === 255) yield;
     for (const [e, n, turn, x, z] of VIENNA_WALK) { const u = at(i, 0) - e, v = at(i, 2) + n; if (u < -1.4 || u > 5.6 || Math.abs(v) > 1.6) continue;
       // (their shadows, flat on the grass, stay as the sun has them)
       const t = at(i, 1) > .035 ? turn * Math.PI / 180 : 0, C = Math.cos(t), S = Math.sin(t); a[w * i] = to(x * c - z * s + u * C - v * S, 0); a[w * i + 2] = to(x * s + z * c + u * S + v * C, 2); break; } }

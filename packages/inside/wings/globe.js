@@ -1642,7 +1642,7 @@ gl_FragColor = vec4(uCol * a * 0.34 * (1.0 - vX.w), a * mix(0.0, 0.85, vX.w));
  return{group,update,look:(r,cam)=>NETGL.look(W,r,cam),highlight,hlScale,thread};
 };
 ROUTES.D={b:null};
-ROUTES.prep=(()=>{
+yield;ROUTES.prep=(()=>{
  const{NET}=AIRNET,G=64,D=ROUTES.D;let row=0,one=0,sums=null,m=null,e=0,step=0,den=null,soft=null,w=null,of=null,trunk=null;
  const NS=LG.PAGE?[4,6]:[2,3],OFF=LG.PAGE?[800,180,0.12,0]:[98,29,0.3,2],many=(n,k)=>NS[k]*Math.ceil(n/NS[k]);
  const cell=(x,y,z)=>{
@@ -2035,7 +2035,7 @@ gl_FragColor = vec4(finish(haze(dimmed(c), p, v, mu, 0.0)), uA);
  return{group,update,look:()=>{houses.visible=fields.visible=W.dist<1.75&&(PAGE||W.H.deg+W.H.btw<0.25);},closed,onPath,tall,pick};
 };
 PORTS.D={};
-PORTS.prep=(()=>{
+yield;PORTS.prep=(()=>{
  const{NET}=AIRNET,{N,P,deg,btw,maxDeg,maxBtw}=NET,D=PORTS.D;let step=0,tri=0,i0=0,cells=null,nrm=null,size=null;
  const G=48,key=(x,y,z)=>((x+1)*G|0)*10000+((y+1)*G|0)*100+((z+1)*G|0);
  return ms=>{
@@ -3570,7 +3570,7 @@ SETS.world=function*(K){
  controls:[],
  });
 };
-SETS.world.prep=(()=>{let cut=null;const L=[LG,ARCS,PORTS,ROUTES,PLANES,LIFE,{prep:()=>(cut=cut||NETGL.shuts()).next().done}];return ms=>{const t=performance.now(),e=.4*Math.min(ms||10,12);do if(L.length&&L[0].prep(Math.max(1,Math.min(ms||10,12)-performance.now()+t)))L.shift();while(L.length&&L[0]!==LG&&performance.now()-t<e);return!L.length;};})();
+yield;SETS.world.prep=(()=>{let cut=null;const L=[LG,ARCS,PORTS,ROUTES,PLANES,LIFE,{prep:()=>(cut=cut||NETGL.shuts()).next().done}];return ms=>{const t=performance.now(),e=.4*Math.min(ms||10,12);do if(L.length&&L[0].prep(Math.max(1,Math.min(ms||10,12)-performance.now()+t)))L.shift();while(L.length&&L[0]!==LG&&performance.now()-t<e);return!L.length;};})();
 function globeShows(p,c,r){
  r=r||1;
  const dx=p[0]-c.x,dy=p[1]-c.y,dz=p[2]-c.z,d=Math.hypot(dx,dy,dz);

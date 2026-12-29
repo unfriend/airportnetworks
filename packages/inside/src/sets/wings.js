@@ -13,7 +13,8 @@ const WINGS = (() => {
   const jobs = new Map(); let give = null, rest = 0, heard = false, plan = null, stuck = 0, stood = '', ago = 0, lwas = 0;   // (jobs: the work on each wing, which waits where it is while another is wanted more; rest: seconds the view has stood still; stuck: seconds without a step forward)
   // what of the shell a wing may use, name by name (src/wings.mjs, HOSTS), and all that its program is handed (GIVES)
   const shell = { pkgUrl: (k, f) => HOST.pkgUrl(k, f), get session() { return HOST.session; }, get bench() { return HOST.bench; } };
-  const gives = () => give || (give = { K, FX, FXK, THREE, HOST: shell, GL, XR, APP, KEY, T, TEXT, FITS, ROOT, VIEW: TRIP.view, TURN, late, late8, inSlices, bitsOf, inTurn, LENS, LOOK, D2R, clamp, smooth, makeKit, tagsOf, NETMAP, NETKIT, NETPROT, NETSHOW, NETDATA, netMapSet, netCellsSet, netSmallSet, PORTER, fetch: PORTER.fetch, createImageBitmap: PORTER.bitmap });   // (its files come by ours, sets/porter.js, whoever's reader asks for them)
+  const gives = () => give || (give = { K, FX, FXK, THREE, HOST: shell, GL, XR, APP, KEY, T, TEXT, FITS, ROOT, VIEW: TRIP.view, TURN, late, late8, inSlices, bitsOf, inTurn, LENS, LOOK, D2R, clamp, smooth, makeKit, tagsOf, NETMAP, NETKIT, NETPROT, NETSHOW, NETDATA, netMapSet, netCellsSet, netSmallSet });
+  const givesTo = w => { const P = PORTER.of(w.name); return Object.assign({}, gives(), { PORTER: P, fetch: P.fetch, createImageBitmap: P.bitmap }); };   // (its files come by ours, sets/porter.js, in its own name, whoever's reader asks for them)
   // a wing: what is known of it, what has come of it (make: its program; W: that program's own things; at: how far each set has got), and when it was last wanted
   const wing = n => { let w = on.get(n); if (!w) { on.set(n, w = { name: n, D: WING_LIST[n], make: null, W: null, up: {}, half: new Set(), sent: new Set(), broke: null, used: 0, mb: 0, t: 0, asked: 0, fail: '', parts: Object.keys(WING_LIST[n].sets) }); list.push(w); } return w; };
   function fetchIt(w) {
@@ -51,8 +52,11 @@ const WINGS = (() => {
   }
   function* hang(w, k, s) {
     const W = w.W, id = w.name + ':' + k; w.hangs = k; while (!LINKS.has(w.name, k)) { API.at = id + ' programs'; yield LOAD_WAIT; } w.hangs = ''; if (!W.root) GL.world.add(s.group); else if (!W.root.parent) GL.world.add(W.root); yield LOAD_REST;
+    // (each shape it holds now goes with the wing, whichever it draws by then: the heart's whole net of cells, 6 MB, was sent, gave way to its few triangles from afar, and stayed for good at every visit)
+    s.group.traverse(o => { if (o.geometry) w.sent.add(o.geometry); });
     const P = spares(s), mine = () => { for (const g of SEND.q) { g.wing = g.wing || w.name; if (!g.called) g.called = (g.bytes ? 'numbers of ' : 'a picture of ') + id; } for (const p of SEND.ask) p.wing = p.wing || w.name; };
-    API.at = id + ' sent'; yield* spheres(s.group); yield* spheres(P); sound(s.group, id); yield true; for (const f of [() => sendLarge(s.group), () => picsOf(s.group), () => sendFind(s.group), () => { sendLarge(P); sendFind(P); }]) { f(); mine(); yield true; } if (LINKS.on) for (let i = SEND.ask.length - 1; i >= 0; i--) if (SEND.ask[i].wing === w.name && LINKS.spare(w.name, SEND.ask[i].m)) SEND.ask.splice(i, 1); yield* sendAll(id); yield LOAD_REST;
+    API.at = id + ' sent'; yield* spheres(s.group); yield* spheres(P); sound(s.group, id); yield true; for (const f of [() => sendLarge(s.group), () => picsOf(s.group), ...s.group.children.map(c => () => sendFind(c)), () => sendFind(s.group), () => { sendLarge(P); sendFind(P); }]) { f(); mine(); yield true; }
+    if (LINKS.on) for (const p of SEND.ask.filter(p => p.wing === w.name)) { if (LINKS.spare(w.name, p.m)) { const i = SEND.ask.indexOf(p); if (i >= 0) SEND.ask.splice(i, 1); } yield true; } yield* sendAll(id); yield LOAD_REST;
     GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, W.S[k]); w.up[k] = s; w.half.delete(s); w.used = view.now; yield LOAD_REST; w.mb += weigh(s.group);
   }
   // how far each shape reaches: three.js works it out at a shape's first drawing, all in one go (12 ms and more of the brain's cut on a Quest 3). Here it is there by then, sixteen thousand corners a step
@@ -140,7 +144,7 @@ const WINGS = (() => {
   // its program fetched and run, its files asked for
   function* begin(w) {
     API.at = w.name + ' fetched'; while (!w.make) { fetchIt(w); if (w.fail) return; yield LOAD_WAIT; }
-    if (!w.W) { twinOf(w); yield LOAD_REST; API.at = w.name + ' program'; { const g = w.make(gives()); let r; while (!(r = g.next()).done) { yield true; API.at = w.name + ' program'; } w.W = r.value; } yield true; API.at = w.name + ' files asked'; if (w.gifts) { for (const [n, v] of w.gifts) w.W.models.hand(n, v); w.gifts = null; } if (w.W.models) { w.W.models.sender = t => { w.sent.add(t); return picNow(t, w.name); }; w.W.models.asker = (o, m) => { w.sent.add(m); return askNow(o, m); }; w.W.models.lazyFX(true); w.W.models.open(w.D.files); } yield LOAD_REST; }
+    if (!w.W) { API.at = w.name + ' twin begun'; twinOf(w); yield LOAD_REST; PORTER.wake(); yield LOAD_REST; API.at = w.name + ' program'; { const g = w.make(givesTo(w)); let r; while (!(r = g.next()).done) { yield true; API.at = w.name + ' program'; } w.W = r.value; } yield true; API.at = w.name + ' files asked'; if (w.gifts) { for (const [n, v] of w.gifts) w.W.models.hand(n, v); w.gifts = null; } if (w.W.models) { w.W.models.sender = t => { w.sent.add(t); return picNow(t, w.name); }; w.W.models.asker = (o, m) => { w.sent.add(m); return askNow(o, m); }; w.W.models.lazyFX(true); w.W.models.open(w.D.files); } yield LOAD_REST; }
   }
   function* bring(w) {
     yield* begin(w); if (!w.W) return;
@@ -191,7 +195,7 @@ const WINGS = (() => {
   // (a picture on its way that is not wanted any more: what it had made for the copying goes too)
   const quit = g => { if (g && g.return) try { g.return(); } catch (e) { /* in the middle of a strip */ } };
   function drop(w, soft) {
-    if (w.apart) w.apart(); w.due = w.gifts = null; jobs.delete(w.name); for (const L of [SEND.q, SEND.ask, SEND.draw]) for (let i = L.length - 1; i >= 0; i--) if (L[i].wing === w.name) quit(L.splice(i, 1)[0]);   // (nothing of it goes to the card any more)
+    if (w.apart) w.apart(); w.due = w.gifts = null; PORTER.drop(w.name); jobs.delete(w.name); for (const L of [SEND.q, SEND.ask, SEND.draw]) for (let i = L.length - 1; i >= 0; i--) if (L[i].wing === w.name) quit(L.splice(i, 1)[0]);   // (nothing of it goes to the card any more)
     w.broke = null; w.soon = false; if (!w.W) { w.fail = ''; return; }
     // (userData.alt too: a second look that waits has its program already, and three.js keeps every material with a program, and all it hangs on, until it is disposed: 48 MB of the liver at every visit)
     const keep = new Set(), all = new Set(), eat = (root, into) => root.traverse(o => { if (o.geometry) into.add(o.geometry); for (const t of o.userData.pics || []) into.add(t); for (const m of [].concat(o.material || [], o.userData.alt || [])) { into.add(m); if (m.map) into.add(m.map); for (const k in m.uniforms || {}) { const v = (m.uniforms[k] || 0).value; if (v && v.isTexture) into.add(v); } } }), ids = w.parts.map(k => w.name + ':' + k);
@@ -199,7 +203,9 @@ const WINGS = (() => {
     // (what is still used elsewhere stays: the whole scene is looked through for it, a branch a step)
     const o = w.W; for (const c of [...GL.scene.children, ...GL.world.children]) if (c !== GL.world) BIN.push(() => eat(c, keep));
     // (and nothing of it stays in the list of what has been sent: the numbers themselves hang on it)
-    BIN.push(() => { const had = new Set(), stay = new Set(); for (const g of keep) if (g.isBufferGeometry) buffersOf(g, stay); for (const x of all) if (!keep.has(x)) { if (x.isBufferGeometry) buffersOf(x, had); forget(x); } for (const a of stay) had.delete(a); BIN.push(() => shed(had), () => { if (o.models) o.models.dispose(); }, () => { if (o.dispose) o.dispose(); }); });
+    const had = new Set(), stay = new Set(), some = (list, n, f) => { const L = [...list], P = []; for (let i = 0; i < L.length; i += n) P.push(() => f(L.slice(i, i + n))); return P; };
+    BIN.push(() => { for (const g of keep) if (g.isBufferGeometry) buffersOf(g, stay); }, ...some(all, 24, L => { for (const x of L) if (!keep.has(x)) { if (x.isBufferGeometry) buffersOf(x, had); forget(x); } }),
+      () => { for (const a of stay) had.delete(a); BIN.push(...some(had, 48, L => shed(new Set(L))), () => { if (o.models) o.models.dispose(); }, () => { if (o.dispose) o.dispose(); }); });
     w.W = null; w.up = {}; w.size = Math.max(w.size || 0, w.mb); w.mb = 0; w.fail = ''; jobs.delete(w.name); if (!soft) empty();
   }
   // (the graphics card lost and given back, as in a headset after a long sleep: three.js sends everything once more, but a picture let go of has no bytes. The wings are put away and come anew, behind the dark; the trunk's own are read out of their files again)
@@ -223,7 +229,7 @@ const WINGS = (() => {
       let ms = turn(xr, waits, dark);
       const t0 = performance.now(), V = view, fast = Math.abs(V.lw - lwas) > .05 * dt; lwas = V.lw; for (const n in WING_LIST) wing(n); for (const w of list) if (w.W) { w.t += dt; if (w.broke) lose(w, w.broke); }
       rest = Math.abs(V.goal - V.lw) < 1e-3 && !V.skip ? rest + dt : 0; V.now += Math.min(dt, .1) * 1000; V.big = BIG[xr ? 'xr' : 'page']; V.still = rest > 1.2 && !BODY.test && !(navigator.connection && navigator.connection.saveData); if (V.organ) V.hint = ''; if (V.lw > -.6) for (const o of OUT) for (const k of wing(o).parts) if (ORDER.rank(wing(o), k, V) < 1.5) { wing(o).used = V.now; break; }
-      plan = ORDER.next(list, V); PORTER.pace(!xr || waits || dark ? 0 : plan && plan.rank < 10 ? 2 : 1);
+      plan = ORDER.next(list, V); PORTER.pace(!xr || waits || dark ? 0 : plan && plan.rank < 10 ? 2 : 1); PORTER.first(plan ? plan.w.name : '');
       // (first the graphics programs, in a headset: at once where the view waits for them, else one by one while one stands and looks)
       LINKS.on = xr && (!BODY.test || LINKS.force); if (LINKS.on) {
         wayOf(V, t0, waits); let n = waits && !V.skip && !V.moves && !GO.free ? unmade(V.organ, V.fork, V.net, V.goes) : null; if (!n && plan && plan.rank < 10 && (!V.moves || dark)) { const h = plan.w.hangs; if (h && !LINKS.has(plan.w.name, h)) n = need(plan.w.name, '', false, h); else if (!LINKS.has(plan.w.name, plan.set)) n = need(plan.w.name, '', false, plan.set); }
@@ -266,9 +272,11 @@ const WINGS = (() => {
     failed(organ) { if (organ) { const w = on.get(PLACE[organ]); return w && w.fail && !w.soon ? w.name : ''; } for (const o of OUT) { const w = on.get(o); if (w && w.fail && !w.soon) return w.name; } return ''; }, again(n) { const w = on.get(n); if (w) { w.fail = ''; w.soon = false; w.asked = w.make ? 1 : 0; } },
     drive(S, V, dt) {
       for (const w of on.values()) {
-        if (!w.W) continue; const d = w.D; let any = false; if (d.place) { outdoors(w, S, V, dt); continue; } if (V.organ === d.organ) w.who = V.who; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = d.sets[k].lw; if (V.lw < l[0] && V.lw > l[3]) any = true; }
-        if (!any || !w.who) continue; const M = mountOf(w.who, d.organ, w.M || (w.M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 })), O = TRIP.own, q = w.V || (w.V = { f: [0, 0, 0], q: [0, 0, 0, 1], lw: 0, t: 0, dt: 0, netOn: 0 });
-        // (the view in the branch's own frame: metres from its SITE. On the way to another organ what is left behind goes on standing there while the body closes over it, as long as it is near)
+        if (!w.W) continue; const d = w.D; let any = false; if (d.place) { outdoors(w, S, V, dt); continue; } if (V.organ === d.organ) { w.who = V.who; w.past = false; } else if (V.organ && !WAYS[d.organ].opens) w.past = true; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = d.sets[k].lw; if (V.lw < l[0] && V.lw > l[3]) any = true; }
+        if (!any || !w.who || w.past) continue; const M = mountOf(w.who, d.organ, w.M || (w.M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 })), O = TRIP.own, q = w.V || (w.V = { f: [0, 0, 0], q: [0, 0, 0, 1], lw: 0, t: 0, dt: 0, netOn: 0 });
+        // (the view in the branch's own frame: metres from its SITE. On the way to another organ what is left behind goes on standing there while the body closes over it, as long as it is near.
+        // past: the view is on another organ's own way by now. The chest and the belly stay open then, and the liver's cut stood at the spleen and the womb, 78,000 triangles of it, until one went back up. That way begins where the
+        // view is widest between the two, wider than any level of the heart or the liver (test-tree.mjs), so nothing is seen to go; head, skull and arm shut by themselves: BODY.kind)
         for (let c = 0; c < 3; c++) _d[c] = (O.f[c] - M.at[c]) / M.k; if (V.organ !== d.organ && (!BODY.kind[w.who + (WAYS[d.organ].opens || 'open')] || Math.hypot(_d[0], _d[1], _d[2]) > 5 * Math.pow(10, O.lw))) continue; w.used = view.now; wayPath.back(M.q, _d, q.f); const [ax, ay, az, aw] = O.q, [bx, by, bz, bw] = M.q; q.q[0] = aw * bx + ax * bw + ay * bz - az * by; q.q[1] = aw * by - ax * bz + ay * bw + az * bx; q.q[2] = aw * bz + ax * by - ay * bx + az * bw; q.q[3] = aw * bw - ax * bx - ay * by - az * bz;
         q.lw = O.lw - Math.log10(M.k); q.who = w.who; q.organ = d.organ; q.fork = V.organ === d.organ ? V.fork : ''; q.look = V.look; q.net = V.net; q.nets = V.nets; q.tip = V.tip || 0; q.ar = !!V.ar; q.netOn = V.netOn; q.xr = V.xr; q.end = V.end; q.t = w.t; q.dt = dt; run(w, q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
       }

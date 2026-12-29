@@ -2277,7 +2277,7 @@ SETS.park=function(K){
  },
  function*(){
  const all=yield*viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),I=all.index.array,A=all.attributes.position,b=all.userData.box,v=(i,k)=>b[0][k]+A.array[A.itemSize*i+k]/(A.normalized?65535:1)*b[1][k],L=[[],[],[],[]],BODY=2.3,FINE=1.55,whole=all.userData.whole,green={value:new THREE.Vector4(.108,.176,.042,1)};
- for(let i=0;i<I.length;i+=3){if(i%1536===1533)yield;L[i>=whole?3:(d=>(d<39?0:d<65?1:2))(Math.hypot(v(I[i],0),v(I[i],2)))].push(I[i],I[i+1],I[i+2]);}
+ for(let i=0;i<I.length;i+=3){if(i%384===381)yield;L[i>=whole?3:(d=>(d<39?0:d<65?1:2))(Math.hypot(v(I[i],0),v(I[i],2)))].push(I[i],I[i+1],I[i+2]);}
  const folk=(geo,o)=>{const mat=parkLawn(geo,'P1',512,1);mat.uniforms.uTrim={value:new THREE.Vector3(9,0,6.6)};mat.uniforms.uGround=green;mat.uniforms.uSlim.value.w=o.thin||0;add({name:'folk',geo,mat,share:.01,...o});};
  {const g=yield*viennaClear(FORMS.geo('park.specks'));folk(g,{from:2.75,to:BODY-soon(BODY),born:Z=>sm(2.75,2.45,Z),melt:Z=>[Infinity,BODY-Z]});}
  for(const[l,o]of[[L[3].concat(L[1],L[2]),{from:BODY,to:FINE-soon(FINE),melt:Z=>[BODY-Z,FINE-Z]}],[L[0].concat(L[1],L[2]),{from:FINE,to:OUT,count:Z=>L[0].length+(Z>-.3?L[1].length:0)+(Z>.3?L[2].length:0),melt:Z=>[FINE-Z,-Infinity]}],[L[2],{from:.3,to:.02,born:Z=>1-sm(.3,.03,Z)}],[L[1],{from:-.3,to:-.46,born:Z=>1-sm(-.3,-.45,Z)}]]){yield;const geo=new THREE.BufferGeometry();for(const k in all.attributes)geo.setAttribute(k,all.attributes[k]);geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(l),1));geo.userData=Object.assign({},all.userData,{tris:l.length/3});geo.boundingSphere=all.boundingSphere;geo.name=all.name;
@@ -2459,7 +2459,7 @@ function*viennaCopper(c,name=''){const t=c.tint;if(!t||c.plum)return c;c.plum=tr
 yield;const VIENNA_WALK=[[27.5,-15.2,-24,38,-1.5],[47,-27.5,-4,50.5,-13.4],[104,96,7,-39,32.4],[3.45,2.25,0,-37.4,28.6]];
 function*viennaWalk(A,b){
  const P=new THREE.BufferAttribute(A.array.slice(),A.itemSize,A.normalized),a=P.array,w=A.itemSize,q=A.normalized?65535:1,H=OUTSIDE.HEAD*Math.PI/180,c=Math.cos(H),s=Math.sin(H),to=(v,k)=>(b?Math.round((v-b[0][k])*q/b[1][k]):v),at=(i,k)=>(b?b[0][k]+a[w*i+k]/q*b[1][k]:a[w*i+k]);
- for(let i=0;i<A.count;i++){if(i%1024===1023)yield;
+ for(let i=0;i<A.count;i++){if(i%256===255)yield;
  for(const[e,n,turn,x,z]of VIENNA_WALK){const u=at(i,0)-e,v=at(i,2)+n;if(u<-1.4||u>5.6||Math.abs(v)>1.6)continue;
  const t=at(i,1)>.035?turn*Math.PI/180:0,C=Math.cos(t),S=Math.sin(t);a[w*i]=to(x*c-z*s+u*C-v*S,0);a[w*i+2]=to(x*s+z*c+u*S+v*C,2);break;}}
  return P;
