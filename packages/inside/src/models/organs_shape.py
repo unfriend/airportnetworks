@@ -113,16 +113,19 @@ def shape(k):
     CP = [p for p in A.parts('_colon/|_rectum', 'ileocecal|appendix')]; b, d, C, r = kept(k, 'colon', lambda: colon(L, CP, k)); s.put('colon', b, d); s.cl['colon'] = np.column_stack([C[:, :3], r])
     def tags():
         C = s.cl['colon']; e1, e2 = turned(C); fa = front_angle(C, e1, e2); r_ = rng(9); q = []
-        i = 60   # (fat tags: small bunches of fat lobes that hang along two of the three bands, in uneven rows)
+        i = 60   # (fat tags: soft yellow lobes, a centimetre or two long, that hang down along the bands in uneven rows and lie on the bowel's side. Smaller than that they were crumbs)
         while i < len(C) - 50:
             for h in (0, 1, 2):
-                if r_.random() > (.80, .55, .15)[h]: continue
-                j0 = min(i + int(r_.integers(-3, 4)), len(C) - 1); th = fa[j0] + (h + r_.choice([-1, 1]) * r_.uniform(.02, .07)) * 2 * np.pi / 3; o = np.cos(th) * e1[j0] + np.sin(th) * e2[j0]; p = C[j0, :3] + o * (C[j0, 3] * .90); t = norm(np.cross(o, e1[j0] + e2[j0])); a = r_.uniform(1.6, 2.6); v = norm(np.array([0, -.9, 0]) + t * r_.normal() * .5 + o * .30); q.append((p, a * .9))
-                for z in range(int(r_.integers(3, 8))): g = p + v * a * r_.uniform(.3, 2.6) + t * r_.normal() * a * .95 + o * a * r_.uniform(.1, .7); q.append((g, a * r_.uniform(.62, 1.05)))
-            i += int(r_.integers(9, 17))
-        q = np.array([[*p, a] for p, a in q]); b = L.box(q[:, :3].min(0) - 9, q[:, :3].max(0) + 9); Y = L.xyz(b); d = np.full(Y.shape[:3], 30.0, F); o0 = np.array([z.start for z in b])
-        for x, y, z, a in q: c = np.round((np.array([x, y, z]) - L.lo) / H).astype(int) - o0; R = int(a / H) + 4; z_ = tuple(slice(max(j - R, 0), j + R + 1) for j in c); d[z_] = smin(d[z_], np.linalg.norm(Y[z_] - np.array([x, y, z], F), axis=-1) - a, .9)
-        return b, d + .25 * no.fbm(Y / 4.6, 1.0, 2)
+                if r_.random() > (.86, .50, .18)[h]: continue
+                j0 = min(i + int(r_.integers(-4, 5)), len(C) - 1); th = fa[j0] + (h + r_.choice([-1, 1]) * r_.uniform(.03, .07)) * 2 * np.pi / 3; o = np.cos(th) * e1[j0] + np.sin(th) * e2[j0]; p0 = C[j0, :3] + o * C[j0, 3] * .94; a0 = r_.uniform(2.3, 3.5); t = norm(np.gradient(C[max(j0 - 4, 0):j0 + 5, :3], axis=0).mean(0)); near = C[max(j0 - 26, 0):j0 + 27]; m = int(r_.integers(2, 5))
+                for u in (np.arange(m) - (m - 1) / 2):   # (a fringe: two to four lobes from one base, each its own length)
+                  p = p0 + t * u * a0 * 1.35; q.append((p - o * .4, a0 * .85)); a = a0 * r_.uniform(.75, 1.2); long = r_.uniform(5, 16) * (1 - .12 * abs(u)); v = norm(np.array([0, -1, 0]) + t * (u * .22 + r_.normal() * .2) + o * .25); n = int(r_.integers(3, 6))
+                  for z in np.linspace(0, 1, n):
+                    p = p + v * long / n + t * r_.normal() * 1.2; e = near[np.linalg.norm(near[:, :3] - p, axis=1).argmin()]; w = p - e[:3]; g = a * (.66 + .62 * np.sin(np.pi * min(.15 + .85 * z, .86))) * r_.uniform(.88, 1.12); p = e[:3] + norm(w) * max(np.linalg.norm(w), e[3] + .22 * g); q.append((p, g))
+            i += int(r_.integers(14, 27))
+        q = np.array([[*p, a] for p, a in q]); b = L.box(q[:, :3].min(0) - 11, q[:, :3].max(0) + 11); Y = L.xyz(b); d = np.full(Y.shape[:3], 30.0, F); o0 = np.array([z.start for z in b])
+        for x, y, z, a in q: c = np.round((np.array([x, y, z]) - L.lo) / H).astype(int) - o0; R = int(a / H) + 5; z_ = tuple(slice(max(j - R, 0), j + R + 1) for j in c); d[z_] = smin(d[z_], np.linalg.norm(Y[z_] - np.array([x, y, z], F), axis=-1) - a, 1.8)
+        return b, d + .7 * no.fbm(Y / 5.5, 1.0, 2)
     b, d = kept(k, 'tags', tags); s.put('tags', b, d)
     CH.dome(s)
     # ---- the front: how far forward things may come. Its line is the wall's inner side

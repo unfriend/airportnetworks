@@ -64,7 +64,8 @@ view reads a few pictures and reckons little:
   wood far`, when the outdoors' sky or fair changes**, or one evening outside and another through the glass meet at `lw` .3.
 - `models/hall-birch.py`: the three birches in the round and the tufts of grass on the roof, both our own.
 - `models/hall-figures.py`: the outlines of the two figures seen from 32 sides, taken from `data/shell.bin` (its own sources are named there: MakeHuman, CC0;
-  Human Reference Atlas and BodyParts3D, CC BY 4.0). **Run it again when the skins change**, then `hall-place.py`, or shadow and mirror show the old bodies;
+  Human Reference Atlas and BodyParts3D, CC BY 4.0). **Run it again when the skins change**, then `hall-place.py`, or shadow and mirror show the old bodies (`--into` writes the outlines straight into `data/hall.bin`,
+  with no dead bytes left behind, when nothing else of the hall has changed);
   `HALL.feet` (where the soles stand, for the contact shade) is measured from the same skins.
 - No pictures of real places or people are used.
 
