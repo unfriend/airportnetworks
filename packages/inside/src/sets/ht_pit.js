@@ -16,7 +16,7 @@ if (uNigh.y > 0.0) { vec4 t9 = texture2D(uTile, vUv * vec2(31.0, 57.0)), f9 = fl
 m.n = normalize(N - (T * s9.x + B * s9.y) * 0.92); m.rough = 0.36 + 0.30 * (1.0 - r9.b); m.emi += m.col * vec3(0.22, 0.075, 0.045) * (1.0 - 0.8 * m.sun);     // (in the shade the light that comes through the flesh)
 
 { float e9 = clamp(dot(N, V), 0.0, 1.0); m.rough = mix(0.80, m.rough, smoothstep(0.05, 0.55, e9)); }
-float in9 = smoothstep(-2.50, -2.56, vRest.z - 0.0) * smoothstep(${n2(y1 + .45)}, ${n2(y1 + 1.15)}, q9.y) * (1.0 - smoothstep(${n2(y2 - .55)}, ${n2(y2)}, q9.y)); in9 *= uNigh.z;
+float in9 = smoothstep(-2.50, -2.56, vRest.z - 0.0) * smoothstep(${n2(y1 + .45)}, ${n2(y1 + 1.15)}, q9.y) * (1.0 - smoothstep(${n2(y2 - .55)}, ${n2(y2)}, q9.y)); in9 *= uNigh.z * (1.0 - smoothstep(0.30, 0.75, length(vec2(dFdx(vRest.z), dFdy(vRest.z))) / max(px * 1.43, 1e-6)));     // (not where the floor turns up into the wall: from above it would lie there drawn out)
 if (in9 > 0.0) { float o9 = max(smoothstep(2.6, 4.6, abs(q9.x)), smoothstep(1.85, 3.7, abs(q9.y))), l9 = dot(m.col, vec3(0.6, 0.25, 0.15)); vec4 v9 = texture2D(uTile, q9 * vec2(0.055, 0.115) + 0.37); vec3 d9 = htDeep(q9, 1.0);
   // (the piece is laid down again and again: here and there another part of it lies on it, until the cells themselves are near, so that no eye finds the pattern)
   float w9 = max(o9, 1.0 - smoothstep(0.35, 0.80, uNigh.w)); if (w9 > 0.0) { float a9 = smoothstep(0.42, 0.58, texture2D(uTile, q9.yx * vec2(0.21, 0.083) + 0.11).a) * w9, b9 = smoothstep(0.44, 0.60, texture2D(uTile, q9 * vec2(0.067, 0.19) + 0.71).b) * w9; d9 = mix(d9, htDeep(vec2(0.613, 0.271) - q9 * 0.93, 1.0), a9); d9 = mix(d9, htDeep(q9 * 1.11 + vec2(0.377, -0.419), 1.0), b9 * (1.0 - 0.5 * a9)); }
