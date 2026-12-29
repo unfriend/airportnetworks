@@ -9,15 +9,16 @@
     const m = body.m; if (!m) return null; const [q, p] = m.material.uniforms.uBone.value; m.updateWorldMatrix(true, false); return v.set(-2, -6.5, -.4).applyQuaternion(q).add(p).applyMatrix4(m.matrixWorld);
   };
   const on = (x, y, z) => (s, v) => (s.level ? v.set(x, y, z).applyMatrix4(s.level.g.matrixWorld) : null);     // (a place in a set's own frame, for a name)
+  const wall = (x, y, z) => (s, v) => (s.wallAt && TRIP.view.lw < -1.83 ? s.wallAt(v, x, y, z) : null);     // (a place of the heart's wall, mm: sets/ht_wall.js; named once its window is wide enough)
   WAYS.heart = {
     hand: -.97, melt: [-1.495, -1.5], rest: -.75, turn: 0,     // (melt: the figure goes at once, when the opening of its chest has left the picture and the heart lies in its own bag: sets/ht_chest.js)
     // (what one comes to see stands straight ahead: in a headset the panel hangs low on the left, the scale low on the right. From one cell to the pulling piece it stands a fifth to a third of a view unit higher, over the panel's edge)
-    keys: [[-.7, [0, 0, 0], 2, 0], [-1.1, [0, 0, 0], 2, 0], [-1.5, [0, 0, -.2e-3], 1, 0], [-1.9, [0, 0, -.5e-3], 0, 0], [-2.5, [0, .8e-3, -1.2e-3], 3, 0], [-3, at(0, 0, 0), 1, 0], [-3.5, at(-8, -1, 0), 1, 4], [-4, at(-19, -2.4, 6), 4, 8], [-4.5, at(-20.9, -8.5, 6), 6, 14], [-5, end(-.61, -1.9, .1), 8, 20], [-5.6, end(.28, -.40, 0), 12, 24], [-6, end(.30, -.33, .02), 12, 22], [-6.35, end(.12, -.05, .02), 11, 28], [-6.8, end(.02, -.01, 0), 10, 30], [-7.25, end(1e-3, -4e-3, 0), 8, 24],
+    keys: [[-.7, [0, 0, 0], 2, 0], [-1.1, [-6e-3, -4e-3, 0], 2, 0], [-1.5, [-9e-3, -7e-3, -.2e-3], 1, 0], [-1.9, [-4.6e-3, -4.2e-3, -.5e-3], 0, 0], [-2.2, [-2.0e-3, -2.6e-3, -.8e-3], 1, 0], [-2.5, [-.7e-3, -.9e-3, -1.2e-3], 3, 0], [-3, at(0, 0, 0), 1, 0], [-3.5, at(-8, -1, 0), 1, 4], [-4, at(-19, -2.4, 6), 4, 8], [-4.5, at(-20.9, -8.5, 6), 6, 14], [-5, end(-.61, -1.9, .1), 8, 20], [-5.6, end(.28, -.40, 0), 12, 24], [-6, end(.30, -.33, .02), 12, 22], [-6.35, end(.12, -.05, .02), 11, 28], [-6.8, end(.02, -.01, 0), 10, 30], [-7.25, end(1e-3, -4e-3, 0), 8, 24],
       [-7.6, end(2e-3, -2.6e-3, 0), 5, 14], [-7.95, end(3e-3, -1.2e-3, 0), 4, 10], [-8.05, end(3e-3, -1.2e-3, 0), 4, 10]],
     marks: [['heart', .12], ['heartcell', 1.1e-4], ['sarcomere', 2.2e-6], ['motor', 1.9e-8]],
     // (names on the things themselves, in the picture as it stands at the stop: sets/tags.js)
     tags: {
-      wall: [['', [-.77, .34, -.03], 'fat', -1, .30], ['', [.36, .85, -.07], 'vessel', 1, .16], ['', [.10, -.05, -.21], 'muscle', 1, -.42]],
+      wall: [['ht_wall', wall(-17.0, 8.5, .8), 'fat', -1, .30], ['ht_wall', wall(8.45, 11, .6), 'vessel', 1, .16], ['ht_wall', wall(.6, -1.6, -2.6), 'muscle', 1, -.42]],
       net: [['', [.14, .02, .03], 'one', 1, .30]],
       cell: [['', [-.25, .49, .126], 'vessel', 1, .26], ['', [-.24, 0, -.029], 'powers', 1, -.46]],
       rod: [['ht_rods', on(1090, 250, 40), 'disc', 1, .30], ['ht_rods', on(260, 60, 20), 'thick', 1, .62], ['ht_rods', on(-930, 150, 20), 'thin', 1, .40], ['ht_rods', on(0, -330, 10), 'middle', 1, -.36]],
@@ -25,6 +26,6 @@
       motor: [['ht_motor', motorAt, 'motor', -1, -.2], ['ht_rods', on(-268, 0, 4), 'thin', 1, -.55], ['ht_rods', on(-275.8, 6.3, 1), 'swing', -1, .22]],
     },
     stops: { wall: -1.9, net: -3.55, cell: -4.5, rod: -6, motors: -6.85, motor: -7.97 },
-    cards: [[-1.6, 'heart.wall'], [-2.75, 'heart.net'], [-4.1, 'heart.cell'], [-5.55, 'heart.rod'], [-6.4, 'heart.motors'], [-7.15, 'heart.motor']],
+    cards: [[-1.6, 'heart.wall'], [-3.12, 'heart.net'], [-4.1, 'heart.cell'], [-5.55, 'heart.rod'], [-6.4, 'heart.motors'], [-7.15, 'heart.motor']],
   };
 }

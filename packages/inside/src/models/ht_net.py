@@ -306,7 +306,7 @@ def zone(X, Y, H, inner, count):     # a piece of the net so long and broad, H f
     ix = np.clip(np.round((v[:, 0] + X) / H).astype(int), 0, len(x) - 1); h_ = (tg // 4) // 1000; k_ = (tg // 4) % 1000; hf = tg % 4; r_, j_ = SR[h_], SJ[h_]; dd = v[:, 0] - np.where(hf == 1, E3[r_, j_, k_ + 1], E3[r_, j_, k_]); mm = v[:, 0] - NU3[r_, j_, k_]; mm = np.where(TW3[r_, j_, k_] > 0, np.abs(mm) - TW3[r_, j_, k_], mm)
     tone = TO3[r_, j_, k_]; past = TO3[r_, j_, np.clip(k_ + np.where(hf == 1, 1, -1), 0, None)]; past = np.where(hf == 1, -1., 1.) * (1 + past); yc, zc, ry, rz = mid(h_, ix); uu, ww = (v[:, 1] - yc) / ry, (v[:, 2] - zc) / rz
     return Mesh(v.astype(F), f, N.astype(F), sx=v[:, 0], dd=np.clip(dd, -900, 900), mm=np.clip(mm, -900, 900), id=tone, past=past, uu=np.clip(uu, -1.2, 1.2), ww=np.clip(ww, -1.2, 1.2))
-cel = zone(X, Y, 4., None, 60000) if QUICK else join([zone(330., 230., 1.8, None, 46000), zone(X, Y, 2.8, (330., 230.), 92000)])
+cel = zone(X, Y, 4., None, 60000) if QUICK else join([zone(330., 230., 1.8, None, 42000), zone(X, Y, 2.8, (330., 230.), 64000)])
 tubes = []
 for j, c in CAPS:
     c = c[(abs(c[:, 0]) < X) & (abs(c[:, 1]) < Y)]
