@@ -385,13 +385,17 @@ def lifted(S, mv):   # the openness and the key with the right forearm lifted: o
     a = np.asarray(S.at['arm'], float); ra = (a > .5) & (S.pos[:, 0] < 0); T = ra[S.idx].all(1); body, arm = Rays(S.pos, S.idx[~T]), Rays(S.pos, S.idx[T]); full = Rays(S.pos, S.idx); p, n = S.pos.astype(float), S.nrm.astype(float); el, v, fore = (np.array(mv[i:i + 3], float) for i in (0, 3, 6)); w = sm(-.04, .04, (p - el) @ fore) * ra; K0 = turnkey(LIFTED); g = lambda R, K, i: R.key(p[i], n[i], K, eps=.002) * sm(-.25, .06, n[i] @ K)
     th = np.linalg.norm(v); u = -v / th; K1 = K0 * np.cos(th) + np.cross(u, K0) * np.sin(th) + u * (u @ K0) * (1 - np.cos(th)); ao = np.asarray(S.at['ao'], float); o, k = ao.copy(), np.zeros(len(p)); i = np.where(~ra & (p[:, 0] < .10))[0]; o[i] = np.maximum(body.open(p[i], n[i], 40), ao[i]); i = np.where(w > .01)[0]; f = np.maximum(arm.open(p[i], n[i], 40), ao[i]); o[i] = ao[i] + (f - ao[i]) * w[i]
     i = np.where(~ra)[0]; k[i] = g(body, K0, i); i = np.where(ra)[0]; k[i] = g(full, K0, i) * (1 - w[i]) + g(arm, K1, i) * w[i]; k = calm(S, k[:, None])[:, 0]; return np.round(255 * np.clip(np.stack([o / np.maximum(ao, .05) / 3, k], 1), 0, 1)).astype(np.uint8)
+def tuck(g, pic):   # inside a thigh the shorts' hem hangs a little beside the paper's edge: skin that lies above the hem's fold is drawn in behind it, or it stood out as a pale tear
+    from scipy.spatial import cKDTree
+    p, uv, s = (np.asarray(a, float) for a in (g.pos, g.at['uv'], g.at['soft'])); N, q = len(pic), p.copy(); cl = pic[np.clip((uv[:, 1] * N).astype(int), 0, N - 1), np.clip((uv[:, 0] * N).astype(int), 0, N - 1), 4] / 255.; hem = abs(s).sum(1) > .5; leg = p[:, 1] < .45 * p[:, 1].max(); b, n = p[hem & leg], s[hem & leg]; T = cKDTree(b); c = np.where(~hem & leg & (cl < .55))[0]; d, i = T.query(p[c], k=12); on = d[:, 0] < .012; c, i = c[on], i[on]
+    up = p[c, 1] - np.array([b[j, 1].min() for j in T.query_ball_point(p[c], .022)]); q[c] -= nz(n[i].sum(1)) * (.005 * sm(.002, .008, up))[:, None]; g.pos = q.astype(np.asarray(g.pos).dtype); print('   skin tucked in behind the hem', int((up > .002).sum()), 'points', flush=True)
 def pack():   # both figures' forms, sheets and openings into data/shell.bin
     import kit, pickle, io, shell_open as O
     from PIL import Image
     fit = {}; M, I, A, X = {}, {}, {}, {'from': 'MakeHuman base mesh and targets (CC0); the Human Reference Atlas skins (CC BY 4.0) as the bodies they are fitted to; BodyParts3D 4.0 (CC BY 4.0) for the ribs'}
     def web(a, **o): b = io.BytesIO(); Image.fromarray(a).save(b, 'WEBP', method=6, **o); return b.getvalue()
     for k in 'wm':
-        forms, pic = pickle.load(open(os.path.join(TMP, f'made-{k}.pkl'), 'rb')); nude = forms[-1]; forms = forms[:1]; L = []
+        forms, pic = pickle.load(open(os.path.join(TMP, f'made-{k}.pkl'), 'rb')); nude = forms[-1]; forms = forms[:1]; L = []; tuck(forms[0], pic)
         R = Rays(forms[0].pos, forms[0].idx)
         R_, c_ = O.head_frame(k)
         for g in forms: z_ = (g.pos - c_) @ R_ / B.WHO[k]['head']['size']; g.at['thick'] = np.where((z_[:, 1] > -.10) & (np.linalg.norm(z_, axis=1) < .22) & (abs(z_[:, 0]) < .069) & ~((z_[:, 2] > .100) & (abs(z_[:, 1]) < .035)), .05, g.at['thick'])   # (a head is no lamp: only ears and nostrils let light through, not the cheek over the mouth's hollow)

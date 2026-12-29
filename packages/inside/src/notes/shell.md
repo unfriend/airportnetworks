@@ -72,6 +72,8 @@ Every opening is a family of closed lines worked out beforehand (`ring`), of whi
 
 ## Traps
 
+- What looks down (jaw, armpit, the underside of an arm) gets the sunlit floor's light in the shader (`BODY`): the studio's picture is dark below, and every such place looked like soot. The light's red wrap is for ears and fingers only.
+- A hem runs along the smoothed edge of the cloth, the paper along the exact one: inside a thigh they part by up to 5 mm, and the skin between them stood out as a pale tear. `tuck` draws it in behind the hem.
 - `FX.glass` takes the rim from the angle between the normal and the eye: a normal turned to the eye takes the rim away and leaves the veil.
 
 - A triangle whose corners are folded away one by one is a spike across the room: leave it out of the index instead.
