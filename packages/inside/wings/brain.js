@@ -460,7 +460,7 @@ highp float k = clamp(o, 0.0, 1.0); n = normalize(mix(n0, n, k)); p = mix(p0, p,
  yield;const e=FX.beads(set,H.length,{rough:.42,coat:.25,wrap:.3,thin:.25,uniforms:{uFire,uSet},head:`uniform highp vec4 uFire; uniform highp float uSet;`,move:`if (iAux.y < 0.9) { highp float w = P.z; highp vec4 q = om(P.xy, step(0.2, iAux.y), iAux.z > 0.5 ? 2.15 : -2.15, uFire.x); if (q.x < 0.25) on = 0.0; float h_ = fract(sin(dot(P.xz, vec2(91.7, 37.3))) * 4373.0) - 0.5, g_ = fract(h_ * 71.0 + 9.0) - 0.5; P = vec3(q.x * cos(w) + 0.2 * h_, q.y + 0.2 * g_, q.x * sin(w) - 0.3 + 0.15 * h_); } else P.z -= uSet;`});
  e.traverse(o=>{if(o.material)o.material.vertexShader=o.material.vertexShader.replace('uniform highp float uSet;','uniform highp float uSet;\n'+OM);});
  const zOf=h=>h[6]>200?h[2]:(h[6]>50?OUTER*h[1]:18*Math.sin(Math.PI*h[1]))*Math.sin(h[2]);for(const h of H)h.push(zOf(h));yield;H.sort((p,q)=>q[8]-p[8]);yield;
- for(let i=0;i<H.length;i++){const h=H[i];e.at.iPos.set(h.slice(0,4),4*i);e.at.iCol.set([...vary(h[4],.18),0],4*i);e.at.iAux.set([h[5],h[6],h[7],0],4*i);if(i%512===511)yield;}add(e,'heads',box);
+ for(let i=0;i<H.length;i++){const h=H[i];e.at.iPos.set(h.slice(0,4),4*i);e.at.iCol.set([...vary(h[4],.18),0],4*i);e.at.iAux.set([h[5],h[6],h[7],0],4*i);if(i%96===95)yield;}add(e,'heads',box);
  }
  yield;
  const REC=[];for(let i=0;i<rec.length;i+=8)REC.push(Array.from(rec.slice(i,i+8)));const near=REC.filter(q=>Math.hypot(q[0]+40,q[2]+8)<20.2),back_=(q,v)=>{const[x,y,z,w]=[-q[4],-q[5],-q[6],q[7]],a=2*(y*v[2]-z*v[1]),b=2*(z*v[0]-x*v[2]),c=2*(x*v[1]-y*v[0]);return[v[0]+w*a+y*c-z*b,v[1]+w*b+z*a-x*c,v[2]+w*c+x*b-y*a];};

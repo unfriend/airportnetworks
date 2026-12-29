@@ -94,7 +94,7 @@ highp float k = clamp(o, 0.0, 1.0); n = normalize(mix(n0, n, k)); p = mix(p0, p,
     e.traverse(o => { if (o.material) o.material.vertexShader = o.material.vertexShader.replace('uniform highp float uSet;', 'uniform highp float uSet;\n' + OM); });
     // (the nearest first, as they lie when the bag stands open: what lies behind a ball is then not worked out)
     const zOf = h => h[6] > 200 ? h[2] : (h[6] > 50 ? OUTER * h[1] : 18 * Math.sin(Math.PI * h[1])) * Math.sin(h[2]); for (const h of H) h.push(zOf(h)); yield; H.sort((p, q) => q[8] - p[8]); yield;
-    for (let i = 0; i < H.length; i++) { const h = H[i]; e.at.iPos.set(h.slice(0, 4), 4 * i); e.at.iCol.set([...vary(h[4], .18), 0], 4 * i); e.at.iAux.set([h[5], h[6], h[7], 0], 4 * i); if (i % 512 === 511) yield; } add(e, 'heads', box);
+    for (let i = 0; i < H.length; i++) { const h = H[i]; e.at.iPos.set(h.slice(0, 4), 4 * i); e.at.iCol.set([...vary(h[4], .18), 0], 4 * i); e.at.iAux.set([h[5], h[6], h[7], 0], 4 * i); if (i % 96 === 95) yield; } add(e, 'heads', box);
   }
   yield;
 
