@@ -1477,8 +1477,8 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "c72b5880836838aa",
-      "bytes": 63409298,
+      "fp": "ae004833e22f39cb",
+      "bytes": 63409321,
       "files": {
         "NOTICE.txt": "b076c9efcd31afa6",
         "data/around.bin": "807f6eb73f331dbd",
@@ -1537,7 +1537,7 @@
         "wings/heart.js": "d6db3a011f8a2b3d",
         "wings/liver.js": "262d7adaefd2b4f3",
         "wings/muscle.js": "5d265a43f081251d",
-        "wings/nose.js": "525f549343cdf0bc",
+        "wings/nose.js": "5563f32985385b7b",
         "wings/vienna.js": "951bfa9d0a33afbd"
       }
     },

@@ -1159,7 +1159,7 @@ vOn *= smoothstep(160.0, 60.0, uW); uMore.x = soft * (0.05 + 0.20 * top + 0.16 *
  let a=0,b=RIM.length;while(a<b){const m=(a+b)>>1;if(RIM[m]<far)a=m+1;else b=m;}C.geometry.instanceCount=Math.min(a,Math.ceil(N.mid*Math.min(1,uFat.mid.value.x)));}}
  const e=ground.material.uniforms.uEdge.value;e.x=w<30?mixn(13,2.2,sm(5,30,w)):mixn(2.2,.5,sm(30,120,w));e.y=e.x+(w<30?9:mixn(9,3,sm(30,120,w)));ground.material.uniforms.uHole.value=L.win(-5.7,-5.8);
  {const at=S.trip_at||0;U.uFlow.value=(BELT.at(at)+(Math.abs(t-at)>.5?8*t:0))%720;}
- uSlime.value=S.carpet_slime*(1-S.carpet_whole*sm(-4.62,-4.35,L.lw))*sm(1.1,2.8,w)*(1-sm(30,62,w));slime.visible=uSlime.value>.003;for(const m of things)m.visible=uSlime.value>.003&&w<260&&w>3;if(under/w>2.3)for(const m of G.children)if(m.visible){m.visible=false;HIGH.add(m);}
+ uSlime.value=S.carpet_slime*(1-S.carpet_whole*sm(-4.62,-4.35,L.lw))*sm(1.1,2.8,w)*(1-sm(30,62,w))*(.35+.65*sm(3.5,11,w));slime.visible=uSlime.value>.003;for(const m of things)m.visible=uSlime.value>.003&&w<260&&w>3;if(under/w>2.3)for(const m of G.children)if(m.visible){m.visible=false;HIGH.add(m);}
  },
  anchors:{origin:[0,0,0]},labels:[],cam:{default:[0,0,3.6,0,0,0]}});
 });
