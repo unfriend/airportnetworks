@@ -81,42 +81,38 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
   const silk = (n, U, o1) => NETKIT.silk(set, n, U, Object.assign({ ride: RIDE, sub: SUB, sheen: .4, base: .36, lit: .7, move: `A = iA.xyz; B = iB.xyz; col = mix(iOa.xyz, iOb.xyz, k); { float st = iAux.w * 16.0, wq = st - 1.0 + mix(s0, s1, k) - uWave.x, wv = st > 0.5 ? uWave.y * exp(-9.0 * wq * wq) : 0.0; light += 1.6 * wv; col = mix(col, vec3(1.0), 0.75 * wv); wa *= 1.0 + 0.5 * wv; wb *= 1.0 + 0.5 * wv; } ${two}`, last: '{ float mid = sin(3.14159 * s); on *= 1.0 - 0.55 * mid * mid * smoothstep(0.5, 2.5, l); } vec3 in1 = nmIn(P, V, W); float deep = dot(in1 - P, V); if (deep > 0.0) { D = in1; on *= 1.0 - 0.6 * smoothstep(0.0, 1.5, deep / (uBall.w * sc)); } D += V * (uAhead * sc);' }, o1));
   // the path itself, one line, and the finer ones to those beside it (iAux's last: which step of the path, for the light that runs along it)
   const PALE = key('#8fe9ff'), DIM = key('#5fa9c4'), th = silk(MANY, U, {}), tie = () => { let k = 0; const two2 = (i, j, w, light, when, col, step) => { const k0 = k; k = lay(th, k, i, j, w, light, when, ...free(i, j)); for (let q = k0; q < k; q++) { th.at.iOa.set([...col, 0], 4 * q); th.at.iOb.set([...col, 0], 4 * q); th.at.iAux[4 * q + 3] = Math.round(255 * step / 16); } };
-    for (const [i, j, r] of SIDE) two2(i, j, .024, .42, .3 + .04 * r, DIM, 0); for (let r = 0; r < WAY.length - 1; r++) two2(WAY[r], WAY[r + 1], .085, .9, .05 + .06 * r, PALE, r + 1); }; tie();
+    for (const [i, j, r] of SIDE) two2(i, j, .024, .42, .3 + .04 * r, DIM, 0); for (let r = 0; r < WAY.length - 1; r++) two2(WAY[r], WAY[r + 1], .13, 1, .05 + .06 * r, PALE, r + 1); }; tie();
   yield true;
   // one protein's own links: laid when it is chosen
   const pi = silk(PICK * 2, U2, { lit: 1, order: 46.5 }); pi.name = 'net-chosen'; pi.visible = false; pi.geometry.instanceCount = 0;
   yield true;
-  // the chosen one's name and its best known partners', beside them
-  const say = NETKIT.names(set, 16, U2, { cols: 2, ride: RIDE, move: `r *= uBig; { vec2 mc = nmMid(iAux.zw); ${ride('P', 'mc')} }` });
-  const inn = new THREE.Group(); inn.add(th, pi, pe, say); L.g.add(inn); let was = null, grow = 0, tint = 0, kept = 0, wave = 0;
+  // the names (sets/net_say.js): the nine's, numbered, each with what it does; or the chosen one's and its best known partners'
+  const inn = new THREE.Group(), mat = new THREE.Matrix4(), WORD = NETMAP.WAY.who, rank = new Map(WAY.map((i, r) => [i, r])), back = v => (v / 255 - .5) * 2 * half, _q = [0, 0, 0]; inn.add(th, pi, pe); L.g.add(inn); let was = null, grow = 0, tint = 0, kept = 0, wave = 0, NOW = WAY, one = -1, m1 = null;
+  const lit = new Float32Array(12).fill(1), plates = { key: '', n: 0, a: 0, dt: 0, name: k => { const i = NOW[k], r = rank.has(i) ? rank.get(i) : -1; return one < 0 ? `${k + 1}  ${WORD[r][3]}` : r >= 0 && WORD[r][3] !== D.name(i) ? `${D.name(i)}, ${WORD[r][3]}` : D.name(i); }, what: k => { const r = rank.has(NOW[k]) ? rank.get(NOW[k]) : -1; return one < 0 || (!k && r >= 0) ? WORD[r][1] : ''; }, col: k => (one < 0 ? PALE : FX.lin(NET_ROOM[D.home[NOW[k]]])), lit: k => lit[k],
+    at(k, to) { const i = NOW[k], a = mid(i); _q[0] = pos[3 * i]; _q[1] = pos[3 * i + 1]; _q[2] = pos[3 * i + 2]; if (o.ride && o.ride.place) o.ride.place(_q, back(a[0]), back(a[1])); const e = m1.elements, [x, y, z] = _q; to[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; to[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; to[2] = e[2] * x + e[6] * y + e[10] * z + e[14]; to[3] = size(i) * uBig.value * m1.size * (i === one ? 2 : 1); } };
   function choose(sel) {
     if (!/^(map:|flu$)/.test(sel)) sel = '';      // (one of another network may still be chosen)
-    if (sel === was) return; was = sel; const i = /^map:/.test(sel) ? D.find(sel.slice(4)) : -1, flu = sel === 'flu'; tint = flu ? .7 : 0; kept = 1; uMain.value.w = 0; pi.visible = say.visible = false; pi.geometry.instanceCount = 0;
-    if (i >= 0) { const some = D.partners(i, PICK).some.map(p => p[0]), mine = new Set([i, ...some]); NETKIT.choose(U, pe, th, k => mine.has(k), () => false); let k = 0; some.forEach((j, r) => { const f = Math.pow(1 - r / some.length, 2.2); k = lay(pi, k, i, j, .012 + .024 * f, .15 + .5 * f, 0, ...free(i, j)); }); pi.geometry.instanceCount = k; pi.sent(); pi.visible = k > 0; grow = 0; uMain.value.set(...V(i), 1);
-      // (named: of the twelve the panel lists those whose names do not lie on one another)
-      const c = V(i), put = [[...c]], L1 = [[D.name(i), c, size(i) * 2.6, 1, 1, ...mid(i)]], high = p => (UP[1] ? p[1] - .35 * p[2] : p[2]); for (const [j] of D.partners(i, 12).some) { const p = V(j); if (put.some(o => Math.abs(high(o) - high(p)) < .8 && Math.abs(o[0] - p[0]) < 2.6)) continue; put.push(p); L1.push([D.name(j), p, size(j) * 1.5, p[0] < c[0] ? -1 : 1, .8, ...mid(j)]); } say.say(L1); }
+    if (sel === was) return; was = sel; const i = /^map:/.test(sel) ? D.find(sel.slice(4)) : -1, flu = sel === 'flu'; tint = flu ? .7 : 0; kept = 1; uMain.value.w = 0; pi.visible = false; pi.geometry.instanceCount = 0; one = i; lit.fill(1); NOW = i >= 0 ? [i, ...D.partners(i, 11).some.map(q => q[0])] : flu ? [] : WAY; plates.key = 'map|' + sel; plates.n = NOW.length;
+    if (i >= 0) { const some = D.partners(i, PICK).some.map(p => p[0]), mine = new Set([i, ...some]); NETKIT.choose(U, pe, th, k => mine.has(k), () => false); let k = 0; some.forEach((j, r) => { const f = Math.pow(1 - r / some.length, 2.2); k = lay(pi, k, i, j, .012 + .024 * f, .15 + .5 * f, 0, ...free(i, j)); }); pi.geometry.instanceCount = k; pi.sent(); pi.visible = k > 0; grow = 0; uMain.value.set(...V(i), 1); }
     else if (flu) NETKIT.choose(U, pe, th, k => D.held[k], () => true);
-    else { NETKIT.choose(U, pe, th, k => ours.has(k), () => true); told = ''; tell(); }
+    else NETKIT.choose(U, pe, th, k => ours.has(k), () => true);
   }
-  // the nine's names: each on the side given for it, on the other where a board of ours or the picture's edge would cut it (sets/tags.js), else not at all
-  let told = '', due = .3; const word = r => `${D.name(WAY[r])}: ${NETMAP.WAY.who[r][1]}`, open = (r, s) => !TAGS.free || o.free === false || TAGS.free(inn, ...V(WAY[r]), size(WAY[r]) + .3, s, word(r).length, say.uName.x);
-  function tell() { if (TAGS.look) TAGS.look(true); const S1 = WAY.map((_, r) => (open(r, now.sides[r]) ? now.sides[r] : open(r, -now.sides[r]) ? -now.sides[r] : 0)), is = S1.join(); if (is === told) return; told = is; say.say(WAY.map((i, r) => [word(r), V(i), size(i) + .30, S1[r] || now.sides[r], S1[r] ? 1 : 0, ...mid(i)])); dark = S1.map(s => !s); }
-  let dark = []; yield true; const balls = NETMAP.balls(pos, n, 2.5);
+  yield true; const balls = NETMAP.balls(pos, n, 2.5);
   // (from the page into a headset and back: they take their other places)
   function move(Q) { for (const _ of stand(Q)); for (const _ of dots()); tie(); pe.sent(); th.sent(); set.balls = NETMAP.balls(pos, n, 2.5); was = null; }
   return Object.assign(set, {
     balls, most: PICK, lines: WAY.length - 1 + SIDE.length, way: WAY, params: { net_map: 0, net_node: 0, net_link: 0, net_sel: '', net_xr: 0 }, U, pos, pe, th, pi, trip: o.TRIP, world0: o.world,
     update(S, t, dt) {
-      const a = S.net_map || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; const W = Math.pow(10, L.lw + .30) / (o.world.unit || 1); say.uName.x = NETKIT.degrees(S.net_xr ? 1.3 : .62); if (o.page && now !== place(S.net_xr)) move(place(S.net_xr));
+      const a = S.net_map || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; const W = Math.pow(10, L.lw + .30) / (o.world.unit || 1); if (o.page && now !== place(S.net_xr)) move(place(S.net_xr));
       const big = Math.max(1, W * (o.fill ? o.fill.grow : 0)), We = W / big; inn.scale.setScalar(big); if (o.fill) inn.position.set(...o.fill.at.map(v => v * (1 - big)));
-      choose(S.net_sel || ''); const u = U.uNet.value, h = Math.min(.1, dt || .016), mine = uMain.value.w > 0 && pi.geometry.instanceCount > 0, way = was === ''; u.x = S.net_node; u.y = S.net_link; u.z = .42; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); uTint.value.w = tint; grow = Math.min(1, grow + h / .7); U2.uNet.value.y = grow; U2.uNet.value.x = way ? S.net_link : u.w * grow; say.visible = way || mine; say.uName.z = way ? a : u.w; pi.visible = mine;
+      choose(S.net_sel || ''); const u = U.uNet.value, h = Math.min(.1, dt || .016), mine = uMain.value.w > 0 && pi.geometry.instanceCount > 0, way = was === ''; u.x = S.net_node; u.y = S.net_link; u.z = .42; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); uTint.value.w = tint; grow = Math.min(1, grow + h / .7); U2.uNet.value.y = grow; U2.uNet.value.x = way ? S.net_link : u.w * grow; pi.visible = mine;
       // (the message: some seven tenths of a second from one to the next, then a rest; each of the nine lights up and swells a little as it comes by, and its name with it)
-      if (way && (due -= h) < 0) { due = .5; tell(); }
-      if (way) { wave = S.net_link < 1 ? -1 : (wave + h / .7) % (WAY.length + 2.5); uWave.value.set(wave, 1); const r = Math.round(wave), f = r >= 0 && r < WAY.length ? Math.exp(-9 * (wave - r) ** 2) : 0; if (f > 0) uMain.value.set(...V(WAY[r]), 0); uMain.value.w = f > .02 ? .55 * f : 0; for (let i = 0; i < WAY.length; i++) say.at.iAux[4 * (say.base + i) + 1] = dark[i] ? 0 : Math.round(255 * (.70 + .30 * Math.exp(-3 * (wave - i) ** 2))); say.sent('iAux'); } else uWave.value.y = 0;
+      if (way) { wave = S.net_link < 1 ? -1 : (wave + h / .7) % (WAY.length + 2.5); uWave.value.set(wave, 1); const r = Math.round(wave), f = r >= 0 && r < WAY.length ? Math.exp(-9 * (wave - r) ** 2) : 0; if (f > 0) uMain.value.set(...V(WAY[r]), 0); uMain.value.w = f > .02 ? .55 * f : 0; for (let i = 0; i < WAY.length; i++) lit[i] = .55 + .45 * Math.exp(-3 * (wave - i) ** 2); } else uWave.value.y = 0;
       // (nearer, things grow on the picture less than the place does)
       uBig.value = Math.pow(We / 14, We > 14 ? .75 : .55); { const x = Math.max(0, Math.min(1, (We - 8) / 12)); uFew.value = x * x * (3 - 2 * x); }   // (from farther the little known are dust and the well joined stars)
       { const x = Math.max(0, Math.min(1, (L.lw + 5.32) / .22)); uAhead.value = (o.ahead || 6) * x * x * (3 - 2 * x); }   // (from farther the airway's cell is a picture on its cut face, and in the liver's one thing hides another: what lies in it is seen before that, so many micrometres nearer)
       U.uNetB.value.x = Math.pow(We / 11, .7); if (o.each) o.each(S, U);
+      if (o.ride && o.ride.now) o.ride.now(); m1 = NETSAY.from(inn, mat); plates.a = a * (way ? Math.min(1, 1.4 * S.net_link) : mine ? u.w : 0); plates.dt = h; if (plates.a > .004 && NOW.length) NETSAY.show(plates);
     },
   });
 };

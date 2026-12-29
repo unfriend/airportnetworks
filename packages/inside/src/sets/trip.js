@@ -8,13 +8,13 @@ const SKIN = { wnose: [.0155, .030, .115], mnose: [.019, .026, .127] };
 SETS.trip = function (K) {
   const set = K.newSet('trip'), L = NAMES.list, n = L.length, anchors = { origin: [0, 0, 0] }, labels = [], M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 }, c = L.map(() => [0, 0, 0]), ax = [0, 0, 0], y = [], order = L.map((_, i) => i), col = [1, 1, 1], to = [0, 0, 0], q1 = [0, 0, 0];
   // (the words: 1.5 degrees in a headset, however far or near the figures are; hers stand right of her, his left of him, and only one figure has them at a time. A line and a dot an organ, and the ring, in the same drawing)
-  const U = NETKIT.uni(), say = NETKIT.names(set, n, U, { cols: 2, order: 50, lines: 2 * n + 1, ground: true }), tags = TAGS.make(K, set); let said = '', longest = 10; U.uNet.value.set(1, 1, 1, 0); set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 };   // (the set's own number stands at nought, see update)
+  const U = NETKIT.uni(), say = NETKIT.names(set, n, U, { cols: 2, order: 50, lines: 2 * n + 1, ground: true }), tags = TAGS.make(K, set), nets = NETSAY.make(K, set); let said = '', longest = 10; U.uNet.value.set(1, 1, 1, 0); set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 };   // (the set's own number stands at nought, see update)
   for (const w of ['w', 'm']) for (const o of L) { const id = w + o; NAMES.at[id] = [0, 0, 0]; }
   return Object.assign(set, {
     params: { names_w: 0, names_m: 0, names_go: 0, names_lit: 0, names_ring: 0, tags_on: 0 }, anchors, labels, controls: [], explore: () => ({}), cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S, t, dt) {
       set.uA.value = 0;   // (it is no place: it has no part in the air behind the others, nor stands beside them as a second one, FX.mix)
-      tags(S, dt);
+      tags(S, dt); nets(dt);
       const go = Math.abs(S.names_go || 0) - 1, lit = go >= 0 ? S.names_lit || 0 : 0, ring = lit * (S.names_ring || 0), a = Math.max(S.names_w || 0, S.names_m || 0), w = lit > .01 ? (S.names_go < 0 ? 'm' : 'w') : (S.names_w || 0) >= (S.names_m || 0) ? 'w' : 'm', on = S['names_' + w] || 0; NAMES.on.w = S.names_w || 0; NAMES.on.m = S.names_m || 0; NAMES.go = go >= 0 ? w + L[go] : ''; NAMES.lit = lit; say.visible = a > .01 || lit > .01; if (!say.visible) return;
       if (said !== w) { said = w; longest = Math.max(...L.map(o => T('organ.' + o).length)); say.say(L.map(o => [T('organ.' + o), [0, 0, 0], 0, w === 'w' ? 1 : -1, 1])); } say.uName.x = TRIP.view.xr ? NETKIT.degrees(1.5) : Math.max(NETKIT.degrees((GL.wide ? .66 : .86) * SEAT.z), NETKIT.pixels(14.5));   // (as large on a page however far off the hall's seat stands)
       say.uName.z = 1;

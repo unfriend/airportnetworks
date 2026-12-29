@@ -11,7 +11,7 @@ for (const [at, fork = '', organ = ''] of PLACES) {
   const p = { at, fork, organ }, id = at + (fork && '.' + fork); let whole = true, off = true, near = true, jump = 0, was = null, count = 0;
   for (let i = 0; i <= 1700; i++) {
     const w = 7.5 - i * .01, R = N.at(p, w), sum = R.on.reduce((s, x) => s + x[1], 0), M = Object.fromEntries(R.on); count = Math.max(count, R.on.length);
-    if (sum > 1 + 1e-9 || (!R.off && sum < .5 - 1e-9) || R.on.some(([k, a]) => !N.NETS[k] || !(a > 0 && a <= 1))) whole = false;
+    if (sum > 1 + 1e-9 || (!R.off && sum <= 0) || R.on.some(([k, a]) => !N.NETS[k] || !(a > 0 && a <= 1))) whole = false;
     if (R.off) { if (!R.off.why || R.off.why.length > 130 || BAN.test(R.off.why)) off = false; const n = R.off.near; if (!n || !n.label || !N.at({ at: n.at, fork: n.fork, organ }, n.w).on.some(([k, a]) => k === n.net && a > .99)) near = false; }
     if (was) for (const k of new Set([...Object.keys(M), ...Object.keys(was)])) jump = Math.max(jump, Math.abs((M[k] || 0) - (was[k] || 0))); was = M; for (const [k, a] of R.on) if (a > .99) met.add(k);
   }

@@ -1566,23 +1566,24 @@ SETS.net_unit=inSlices(function*(K){
  branch.unshift([polar(1.42,AF-.25,low+(top[1]-low)*.55),polar(1.0,AF-.3,top[1]+.62),[top[0]+.12,top[1]+.78,top[2]-.05]]);if(late())yield;
  const uFall={value:new THREE.Vector3(...MU.fall)};if(late())yield;const uAxis={value:new THREE.Vector3(...MU.axis)};if(late())yield;const uPull={value:new THREE.Vector3(1,1,0)};if(late())yield;const more={uFall,uAxis,uPull};if(late())yield;
  const HEAD='uniform vec3 uFall, uAxis, uPull; vec3 nuPull(vec3 p) { vec3 d = p - uFall; float a = dot(d, uAxis); return uFall + (d - uAxis * a) * uPull.y + uAxis * (a * uPull.x); }';if(late())yield;
- const N=10;if(late())yield;const th=NETKIT.silk(set,n*N,U,{sub:4,sheen:.45,base:.42,lit:.6,uniforms:more,head:HEAD,move:'A = nuPull(A); B = nuPull(B); light = min(1.0, light + 0.55 * uPull.z);',last:'D = P + V * (0.10 * sc);'});if(late())yield;let at=0;if(late())yield;
+ const N=10;if(late())yield;const th=NETKIT.silk(set,n*N,U,{sub:4,sheen:.45,base:.42,lit:.6,uniforms:more,head:HEAD,move:'A = nuPull(A); B = nuPull(B); light = min(1.0, light + 0.55 * uPull.z);',last:'D = P + V * (1.6 * sc);'});if(late())yield;let at=0;if(late())yield;
  yield*inTurn(P,function*(p,i){
  const B=branch[mine[i]],hub=B[2],a=6.28*rnd(),lane=.050*Math.sqrt(rnd()),pts=[...trunk,...B,add(mix(hub,p,.62),[0,.16,0],1),p],Q=NETKIT.through(pts,N);
  at=NETKIT.lay(th,at,{pts:Q,off:Q.map((_,j)=>{const r=lane*(1-.45*j/N)*Math.min(1,3*(1-j/N));return[r*Math.cos(a+.5*j),r*Math.sin(a+.5*j),r*Math.sin(a+.5*j+1)];}),w:[.013,.009],col:FX.lin(['#ffc67c','#f7b066','#ffd9a0'][i%3]),light:.22+.30*rnd(),when:.02+.30*(mine[i]/14)+.2*rnd(),seed:rnd()});
  });
- const pe=NETKIT.pearls(set,n,U,{uniforms:more,head:HEAD,key:1,shine:.5,lit:.8,move:'P = nuPull(P); lit = min(1.0, lit + 0.6 * uPull.z); r *= uNetB.y * (1.0 + 0.22 * uPull.z);',last:'D += F * (0.10 * length(W[0].xyz));'});if(late())yield;yield*(function*(){for(let i=0;i<n;i++){if(late())yield;NETKIT.pearl(pe,i,pos.subarray(3*i,3*i+3),.036,FX.lin('#ffcf8c'),.35,.16+.30*(mine[i]/14)+.2*rnd());}})();if(late())yield;
- const near=out.reduce((b,p)=>(p[2]>b[2]?p:b),out[0]);if(late())yield;const edge=own.reduce((b,p)=>(p[0]<b[0]?p:b),own[0]);if(late())yield;const say=NETKIT.names(set,3,U,{cols:2,uniforms:more,head:HEAD,move:'P = nuPull(P);'});if(late())yield;say.say([['one bundle',[edge[0]-.25,edge[1],edge[2]],.05,-1,.9],['one fibre of this cell',near,.06,1,.95],['the cell\'s long branch',trunk[1],.10,1,.9]]);if(late())yield;
- L.g.add(th,pe,say);if(late())yield;FX.of(set).fog(4.5,.03);if(late())yield;
+ const pe=NETKIT.pearls(set,n,U,{uniforms:more,head:HEAD,key:1,shine:.5,lit:.8,move:'P = nuPull(P); lit = min(1.0, lit + 0.6 * uPull.z); r *= uNetB.y * (1.0 + 0.22 * uPull.z);',last:'D += F * (1.7 * length(W[0].xyz));'});if(late())yield;yield*(function*(){for(let i=0;i<n;i++){if(late())yield;NETKIT.pearl(pe,i,pos.subarray(3*i,3*i+3),.036,FX.lin('#ffcf8c'),.35,.16+.30*(mine[i]/14)+.2*rnd());}})();if(late())yield;
+ const near=out.reduce((b,p)=>(p[2]>b[2]?p:b),out[0]);if(late())yield;const edge=own.reduce((b,p)=>(p[0]<b[0]?p:b),own[0]);if(late())yield;const SAID=[['one bundle',`${D.here} of its fibres lie here`,edge,.05],['one fibre',`one of ${n} it drives`,near,.05],['its long branch','from the spinal cord',mix(trunk[1],trunk[2],.5),.06]];if(late())yield;const mat=new THREE.Matrix4();if(late())yield;const _p=new THREE.Vector3();if(late())yield;const _f=uFall.value;if(late())yield;const _x=uAxis.value;if(late())yield;let m1=null;if(late())yield;
+ const lead=FX.lin('#ffcf8c');if(late())yield;const plates={key:'unit',n:3,all:3+n,a:0,dt:0,name:i=>SAID[i][0],what:i=>SAID[i][1],col:()=>lead,at(i,to){const q=i<3?SAID[i][2]:P[i-3];_p.set(q[0],q[1],q[2]).sub(_f);const a=_p.dot(_x),b=uPull.value;_p.addScaledVector(_x,-a).multiplyScalar(b.y).addScaledVector(_x,a*b.x).add(_f).applyMatrix4(m1);to[0]=_p.x;to[1]=_p.y;to[2]=_p.z;to[3]=(i<3?SAID[i][3]:.03)*m1.size;}};if(late())yield;
+ L.g.add(th,pe);if(late())yield;FX.of(set).fog(4.5,.03);if(late())yield;
  return Object.assign(set,{
  params:{net_unit:0,net_node:0,net_link:0,net_sel:'',net_xr:0},U,pos,n,pe,th,facts:{fibres:n,here:D.here},nameOf:i=>'unit:'+i,
- update(S,t){const a=S.net_unit||0;if(!L.put(S)||a<=0){L.g.visible=false;return;}FX.of(set).uMelt.value=a;const u=U.uNet.value,b=MU.beat(t,L.lw),w=Math.pow(10,L.lw+3.3)/8;u.x=S.net_node;u.y=S.net_link;uPull.value.set(b[0],b[1],MU.act(t));U.uNetB.value.x=Math.max(.30,Math.min(1.8,Math.pow(w,.85)));U.uNetB.value.y=Math.max(.50,Math.min(1.9,Math.pow(w,.55)));say.uName.x=NETKIT.degrees(S.net_xr?1.1:.62);say.uName.z=a*S.net_link;say.visible=w>.25&&w<3;},
+ update(S,t,dt){const a=S.net_unit||0;if(!L.put(S)||a<=0){L.g.visible=false;return;}FX.of(set).uMelt.value=a;const u=U.uNet.value,b=MU.beat(t,L.lw),w=Math.pow(10,L.lw+3.3)/8;u.x=S.net_node;u.y=S.net_link;uPull.value.set(b[0],b[1],MU.act(t));U.uNetB.value.x=Math.max(.30,Math.min(1.8,Math.pow(w,.85)));U.uNetB.value.y=Math.max(.50,Math.min(1.9,Math.pow(w,.55)));m1=NETKIT.say.from(L.g,mat);plates.a=a*S.net_link*(w>.3&&w<3?1:0);plates.dt=Math.min(.1,dt||.016);NETKIT.say.show(plates);},
  });
 });
 SETS.net_unit.world={unit:1e-3,at:[0,0,0],q:[0,0,0,1],lw:[-1.9,-2.0,-4.1,-4.25]};
 SETS.net_unit.prep=ms=>SETS.mu_cut.prep(ms);
 SETS.net_small=inSlices(function*(K){return netSmallSet(K,SETS.net_small.with());});
-SETS.net_small.with=()=>({TRIP,net:'arm',front:90,world:SETS.net_small.world,bands:[{x:[-1355,-1245],y:[-480,480],z:100,col:'#c3b8ff',a:.38,say:'the disc',m:1,at:[-1300,-500,100],side:1},{x:[-45,45],y:[-480,480],z:100,col:'#7fe0b4',a:.34,say:'the middle line',at:[0,-500,100],side:1}],pull:(t,lw)=>1300*(1-MU.beat(t,lw)[0])});
+SETS.net_small.with=()=>({TRIP,net:'arm',front:90,world:SETS.net_small.world,bands:[{x:[-1355,-1245],y:[-480,480],z:100,col:'#c3b8ff',a:.38,m:1},{x:[-45,45],y:[-480,480],z:100,col:'#7fe0b4',a:.34}],pull:(t,lw)=>1300*(1-MU.beat(t,lw)[0])});
 SETS.net_small.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_small.with());};
 SETS.net_small.world=Object.assign({},SETS.mu_rods.world,{lw:[-5.65,-5.72,-6.9,-7.0]});
 SETS.net_end=inSlices(function*(K){return netSmallSet(K,SETS.net_end.with());});
@@ -1590,8 +1591,8 @@ SETS.net_end.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_end.with
 SETS.net_end.with=()=>{
  const a=MODELS.arr('gap','sites'),hx=MODELS.meta('gap').hx,skin=(a instanceof Int16Array?a[1]/16000:a[1])-.036-MODELS.meta('gap').cleft,bend=SETS.mu_gap.bend,p=bend([hx,skin,0]),q=bend([hx,skin+.1,0]),Q=new THREE.Quaternion(...MU.gapQ),at=MU.gapAt(),W=SETS.net_end.world,C=140;
  const out=new THREE.Vector3(q[0]-p[0],q[1]-p[1],q[2]-p[2]).normalize(),up=new THREE.Vector3(1,0,0),right=out.clone().negate(),face=new THREE.Vector3().crossVectors(right,up),turn=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,face)),o=new THREE.Vector3(...p).multiplyScalar(1e-6).applyQuaternion(Q);
- W.at=[at[0]+o.x,at[1]+o.y,at[2]+o.z];W.q=Q.multiply(turn).toArray();return{TRIP,name:'net_end',net:'ending',front:60,big:1.2,world:W,bend:(x,y,z)=>[-y,x+40,z-.12*y],grow:[360,440],eye:[[.59,0,.80],[0,1,0]],
- bands:[{x:[-C,0],y:[-270,320],col:'#79dfb6',a:.30,say:'gap'},{x:[-C-260,-C],y:[-270,320],col:'#ffd27a',a:0,say:'nerve'},{x:[0,240],y:[-270,320],col:'#ff9b7a',a:0,say:'muscle'}]};
+ W.at=[at[0]+o.x,at[1]+o.y,at[2]+o.z];W.q=Q.multiply(turn).toArray();return{TRIP,name:'net_end',net:'ending',front:60,world:W,bend:(x,y,z)=>[-y,x+40,z-.12*y],fill:[.4,4],draw:p=>[p[0]<-100?-100+.35*(p[0]+100):p[0],p[1]<-60?-60+.5*(p[1]+60):p[1],p[2]],eye:[[.59,0,.80],[0,1,0]],
+ bands:[{x:[-100+.35*(100-C),0],y:[-200,230],col:'#79dfb6',a:.30}]};
 };
 SETS.net_end.world={unit:1e-9,at:MU.gapAt(),q:MU.gapQ,lw:[-5.88,-6.0,-7.45,-7.6]};
 SETS.net_end.prep=ms=>SETS.mu_gap.prep(ms);

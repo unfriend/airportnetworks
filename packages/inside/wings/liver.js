@@ -3334,8 +3334,21 @@ yield;const LIVER=yield*(function*(){
  return{uniforms:own,depth:NIGH,head:CELL_NUM(PL.cell,CELL_RIDE).replace('float vMelt;','').replace(/highp vec3 ceEye\(\)[^\n]*\n/,'')+' uniform highp float uNigh;',
  call:(P,mc)=>`{ CeR R = ceRide(${mc} / 12.5); ${P} = ${P} * R.g + vec3(0.0, (R.y + uRide) * 12.5, 0.0); highp float fd = length(vec3(${mc}.x * R.g, ${P}.y, ${mc}.y * R.g)) / 12.5 * uFold.x, fo = max(fd - 0.62, 0.0) * 2.5; ${P}.y -= fo * fo * uFold.y * 12.5; }`};
  }
- const NETS={net_cells:function*(){return yield*netCellsSet.bits(K,Object.assign(hung('net_cells'),{ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));},net_map:()=>netMapSet.bits(K,Object.assign(hung('net_map'),{cell:'liver',ride:bend(),free:false,ahead:3,page:{sides:[1,-1,-1,1,1,-1,-1,1,1],hang:[[0,1,[0,4,-2.9]]],way:[[-2,8,2.3],[-2,4,5.2],[-4.95,4,5.2],[-8.6,4,2.7],[-9.85,4,-.4],[-8.7,4,-3.7],[-5.3,4,-4.2],[-3,1,-1.3],[-6,1,0]]},hang:[[0,4,[8.5,4.2,0]],[1,4,[5.9,1.6,0]],[2,2,[-1.6,0,0]],[3,3,[-.9,0,0]],[5,5,[.7,0,0]],[6,6,[.8,0,0]]],sides:[1,-1,1,1,-1,-1,-1,-1,1],way:[[9.6,6.8,-6],[7.8,4,.6],[4.7,4.2,-3.4],[3.4,2.6,-1],[.2,4.5,-8],[-4.4,4,-6.6],[-5,3.5,-3],[-4.4,0,.4],[-1.2,-.5,1.2]]})),
- net_small:function*(){return yield*netSmallSet.bits(K,Object.assign(hung('net_small',1e-9),{net:'gene',fat:1.35,front:9,ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));}};
+ const bent=(()=>{
+ const{cos,sin,max,min,abs,sqrt,pow,hypot}=Math,ss=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x);},mx=(a,b,t)=>a+(b-a)*t,s=CELL_NUM(PL.cell,'[NUCX,NUCZ,RFROM,RSOFT,RSIDE,RSEAT,RA,RB,RN,RS,DROP1,DROP2,WLOW0,WLOW1]'),[NUCX,NUCZ,RFROM,RSOFT,RSIDE,RSEAT,RA,RB,RN,RS,DROP1,DROP2,WLOW0,WLOW1]=JSON.parse(s.slice(s.indexOf('[')).replace(/[()]/g,''));let u=null;
+ const outX=(x,y)=>{const a=abs(x)/(.99-.075*y),b=abs(y)/1.095;return 1/sqrt(sqrt(a**4+b**4));},rim=(x,y)=>u.uWin.value.x*(.98+.16*x*y+.07*x*(4*x*x-3)-.05*y*(3-4*y*y)+.05*y);
+ return{now(){u=u||roomOf().material.uniforms;},place(p,m0,m1){
+ const W=u.uWin.value,B=u.uBowl.value,O=u.uOver.value,M=u.uMid.value,wide=u.uWide.value,F=u.uFold.value,cx=m0/12.5,cz=m1/12.5;let ax=cx-NUCX,ay=cz-NUCZ,l=hypot(ax,ay)+1e-5;const dx=ax/l,dy=ay/l,o1=outX(dx,dy),o=l/o1,g=pow(max(o*2.6,1),u.uSpread.value)*(1-.10*B.w*ss(.55,1,o));
+ const bx=ax,by=ay*(ay<0?RN:RS),r=sqrt(sqrt(bx**4+by**4))+1e-6,e=max(r-RFROM,0),up1=mx(RSIDE,RSEAT,ss(RA,RB,cz/(hypot(cx,cz)+1e-6)))*e*e/(e+RSOFT);let y=(g-1)*(up1*(B.w-1)-.16);
+ if(W.x<1.99){
+ const hold=1-ss(1.6,1.98,W.x),t=.5+.5*dy,lift=mx(B.x,B.y,t),over=mx(B.z,O.x,t),fo=.85*o1*wide,ri=mx((M.x*dx+M.y*dy+min(rim(dx,dy)-.03,.85*o1-.10))*wide,-NUCX*wide*dx+(O.y-NUCZ*wide)*dy+.97*O.z,over),f1=min(1,max(0,(fo-l*g/O.w)/max(fo-ri,.05))),cap=mx(-.9-.3*ss(.05,.6,lift),M.z+lift-.16,f1*(2-f1))*O.w-u.uRide.value,q1=(g-1+u.uUpto.value)*up1+.26-cap;
+ ax-=M.x;ay-=M.y;l=hypot(ax,ay)+1e-5;const in1=rim(ax/l,ay/l)-l-.10*B.w+.9*max(lift,0),up=ss(WLOW0,WLOW1,in1),low=1-mx(up,1,B.w)*u.uUpto.value;y-=hold*(low*up1+mx((1-up)*(DROP1*ss(.34,.66,r)+DROP2*ss(.66,1,o)),.5*(q1+sqrt(q1*q1+.02))*ss(.36,.72,r),B.w));
+ }
+ p[0]*=g;p[1]=p[1]*g+(y+u.uRide.value)*12.5;p[2]*=g;const fd=hypot(m0*g,p[1],m1*g)/12.5*F.x,f=max(fd-.62,0)*2.5;p[1]-=f*f*F.y*12.5;return p;
+ }};
+ })();
+ const NETS={net_cells:function*(){return yield*netCellsSet.bits(K,Object.assign(hung('net_cells'),{ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));},net_map:()=>netMapSet.bits(K,Object.assign(hung('net_map'),{cell:'liver',ride:Object.assign(bend(),bent),ahead:3,page:{hang:[[0,1,[0,4,-2.9]]],way:[[-2,8,2.3],[-2,4,5.2],[-4.95,4,5.2],[-8.6,4,2.7],[-9.85,4,-.4],[-8.7,4,-3.7],[-5.3,4,-4.2],[-3,1,-1.3],[-6,1,0]]},hang:[[0,4,[8.5,4.2,0]],[1,4,[5.9,1.6,0]],[2,2,[-1.6,0,0]],[3,3,[-.9,0,0]],[5,5,[.7,0,0]],[6,6,[.8,0,0]]],way:[[9.6,6.8,-6],[7.8,4,.6],[4.7,4.2,-3.4],[3.4,2.6,-1],[.2,4.5,-8],[-4.4,4,-6.6],[-5,3.5,-3],[-4.4,0,.4],[-1.2,-.5,1.2]]})),
+ net_small:function*(){return yield*netSmallSet.bits(K,Object.assign(hung('net_small',1e-9),{net:'gene',front:9,fill:[.8,1.5],ride:{head:'uniform highp float uNigh;',uniforms:{uNigh:D3.u.uNigh},depth:NIGH}}));}};
  for(const k in NETS){
  PARTS.push(k);S[k]={};on[k]=0;const g=um[k]=new THREE.Group();g.matrixAutoUpdate=false;root.add(g);
  give[k]={prep:ms=>(k==='net_map'?NETPROT.load(ms)&&!!up.cell:k==='net_small'?!!up.mol_gene:netCellsSet.prep(ms)),bits:function*(){const s=yield*NETS[k]();g.add(s.group);up[k]=s;return s;}};

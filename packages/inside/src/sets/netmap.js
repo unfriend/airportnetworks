@@ -14,6 +14,7 @@ const NETMAP = (() => {
   const SOFT = .25, SIZES = [['globe', 99, 6], ['country', 6, 5], ['land', 5, .8], ['body', .8, -.7], ['organ', -.7, -2], ['tissue', -2, -4], ['cell', -4, -5.5], ['machine', -5.5, -7], ['molecule', -7, -99]];
   const WHY = {
     land: 'Our data joins airports, not streets or people.',
+    'organ.close': 'This close the other organs lie outside the picture. The body\'s network is one step back.',
     'organ.nose': 'The nose was not measured in the scans.',
     'organ.brain': 'The body\'s network joins eleven organs, and the brain is not one of them. The brain\'s own begins at a single nerve cell.',
     'tissue.nose': 'We drew these cells. A network of them would be made up.',
@@ -29,24 +30,24 @@ const NETMAP = (() => {
   // (.83 view units; src/notes/net.md has how wide each one is): from farther off it would be a stamp on the place, and the switch says so and offers to go there
   const NETS = {
     routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 },
-    body: { label: 'the body', best: .45 }, organ: { label: 'this organ\'s links', best: -.98 },
-    limb: { label: 'what moves the elbow', best: -.6, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.82, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.1 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
-    map: { label: 'the proteins of a cell', best: -4.7 },
-    gate: { label: 'the gate of the nucleus', best: -6.55, from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.3, from: -7.0 }, synapse: { label: 'the synapse', best: -6.65, from: -6.4 },
-    ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.8, from: -5.55 }, heart: { label: 'the heart\'s engine', best: -5.78, from: -5.6 },
+    body: { label: 'the body\'s network', best: -.45, page: -.24, at: { muscle: .3, brain: .45 } },
+    limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
+    map: { label: 'the proteins of a cell', best: -4.7, at: { nose: -5, liver: -4.85 } },
+    gate: { label: 'the gate of the nucleus', best: -6.55, from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.2, from: -6.93 }, synapse: { label: 'the synapse', best: -6.95, from: -6.4 },
+    ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.95, from: -5.49 }, heart: { label: 'the heart\'s engine', best: -6, from: -5.56 },
   };
   const RULE = {
-    liver: { organ: 'organ', tissue: 'cells', cell: 'map', machine: 'gene' },
-    heart: { organ: 'organ', tissue: '!tissue.heart', cell: '!rooms', machine: 'heart' },
+    liver: { organ: '!organ.close', tissue: 'cells', cell: 'map', machine: 'gene' },
+    heart: { organ: '!organ.close', tissue: '!tissue.heart', cell: '!rooms', machine: 'heart' },
     nose: { organ: '!organ.nose', tissue: '!tissue.nose', cell: 'map', machine: 'gate', 'machine.virus': '!virus' },
     brain: { organ: '!organ.brain', tissue: 'touch', cell: '!rooms', machine: 'synapse' },
     muscle: { organ: 'limb', tissue: 'unit', cell: '!rooms', machine: 'arm', 'machine.nerve': 'ending', 'machine.engine': 'arm' },
-    other: { organ: 'organ', tissue: '!other', cell: '!other', machine: '!other' },
+    other: { organ: '!organ.close', tissue: '!other', cell: '!other', machine: '!other' },
   };
   // an edge that lies elsewhere in one place: the nerve cell is a millimetre tall and its touch points are followed down to one stretch of a branch; an engine is 2.6 thousandths of a millimetre long and is a network as soon as one is seen whole
-  const EDGE = { brain: { organ: .15, cell: -4.55 }, muscle: { organ: .01, tissue: -1.85, cell: -3.65, machine: -5.2, molecule: -6.45, 'molecule.nerve': -7 }, heart: { machine: -5.2, molecule: -6.45 }, nose: { cell: -4.4, machine: -5.65 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.6 } };
+  const EDGE = { brain: { organ: .15, cell: -4.55, molecule: -7.25 }, muscle: { organ: .01, tissue: -1.85, cell: -3.65, machine: -5.2, molecule: -6.45, 'molecule.nerve': -7 }, heart: { machine: -5.2, molecule: -6.45 }, nose: { cell: -4.4, machine: -5.65 }, liver: { cell: -4.15, machine: -5.9, molecule: -7.6 } };
   // (the liver's cell opens on the way in: until it is open there is nothing of its proteins to see; sets/net_map.js)
-  const FROM = { liver: { map: ['!shut', -4.55] } };
+  const FROM = { liver: { map: ['!shut', -4.43] } };
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const has = (at, organ) => at !== 'other' || !!organ;
   // the sizes of one place, each with what it has: [[what, from, to], ...], joined where two sizes have the same
@@ -68,16 +69,18 @@ const NETMAP = (() => {
   function nearest(place, w) {
     let best = null, d = 1e9;
     for (const s of sizes(place)) { if (s.what[0] === '!' || (place.at === 'brain' && s.what === 'body')) continue; const x = Math.max(s.b - w, w - s.a, 0); if (x < d - 1e-9) { d = x; best = s.what; } }
-    if (!best) return null; const N = NETS[best]; return { net: best, label: N.label, at: place.at, fork: place.fork || '', w: N.best };
+    if (!best) return null; const N = NETS[best]; return { net: best, label: N.label, at: place.at, fork: place.fork || '', w: bestOf(best, place.at) };
   }
+  // (the width a network is best seen at in a place; a page, which shows less of a body's height, may have its own)
+  function bestOf(net, at, page) { const N = NETS[net]; return N.at && N.at[at] !== undefined ? N.at[at] : page && N.page !== undefined ? N.page : N.best; }
   function at(place, w) {
     const L = sizes(place), on = []; let why = null, most = 0;
-    for (const s of L) {
-      const up = s.a > 90 ? 1 : sm((s.a + SOFT / 2 - w) / SOFT), down = s.b < -90 ? 1 : sm((w - s.b + SOFT / 2) / SOFT), a = up * down; if (a <= 0) continue;
-      if (s.what[0] === '!') { if (a > most) why = s.what.slice(1); } else on.push([s.what, a]); most = Math.max(most, a);
-    }
-    // (greyed only where the reason has the larger share: a network on its way out is still a network)
-    const off = why && !on.some(p => p[1] >= .5) ? { why: WHY[why], near: nearest(place, w) } : null;
+    L.forEach((s, i) => {
+      const none = s.what[0] === '!', by = j => !none && L[j] && L[j].what[0] === '!', up = s.a > 90 ? 1 : by(i - 1) ? sm((s.a - w) / SOFT) : sm((s.a + SOFT / 2 - w) / SOFT), down = s.b < -90 ? 1 : by(i + 1) ? sm((w - s.b) / SOFT) : sm((w - s.b + SOFT / 2) / SOFT), a = up * down; if (a <= 0) return;
+      if (none) { if (a > most) { most = a; why = s.what.slice(1); } } else on.push([s.what, a]);
+    });
+    // (greyed only where nothing of a network is left: "none here" beside the ghost of one would be a riddle)
+    const off = why && !on.length ? { why: WHY[why], near: nearest(place, w) } : null;
     return { on, off };
   }
   // the switch pressed: the light falls, the nodes come from the middle out, then the links, the strongest first; 1.4 s. Gone in .5 s, all at once
@@ -88,17 +91,17 @@ const NETMAP = (() => {
   // the arm's: a muscle that bends the elbow, the one that stretches it, a nerve
   const BENDS = '#ff6410', STRETCHES = '#3f8bff', NERVE = '#fff0c8';
 
-  // the one path drawn in the cell's map of proteins: how insulin's message comes from the cell's wall to a gene. [the protein, its word beside it in the picture, a sentence for its card]. Textbook; every step a link of the map (test-net.mjs)
+  // the one path drawn in the cell's map of proteins: how insulin's message comes from the cell's wall to a gene. [the protein, its word beside it in the picture, a sentence for its card, the name everybody calls it by]. Textbook; every step a link of the map (test-net.mjs)
   const WAY = { source: 'The path: textbook; Skolnik and others, 1993 (PubMed 8491186), and Lavoie and others, 2020 (PubMed 32576977).', who: [
-    ['INSR', 'hears insulin', 'It sits in the cell\'s wall. Insulin docks on its outside, and its inside wakes up.'],
-    ['SHC1', 'takes it on', 'It docks on the woken receiver and passes the message on.'],
-    ['GRB2', 'the coupling', 'It holds on to one with its middle and to the next with its two ends.'],
-    ['SOS1', 'turns it on', 'It turns the next one on.'],
-    ['HRAS', 'the switch', 'A switch on the inner side of the cell\'s wall: on or off.'],
-    ['RAF1', 'passes it on', 'The first of three that wake each other, one after the other.'],
-    ['MAP2K1', 'passes it on', 'The second of three that wake each other.'],
-    ['MAPK1', 'goes inside', 'The third of the three. Woken, it goes into the nucleus.'],
-    ['ELK1', 'starts genes', 'It sits on the DNA and starts genes when it is told to.'],
+    ['INSR', 'hears insulin', 'It sits in the cell\'s wall. Insulin docks on its outside, and its inside wakes up.', 'the receptor'],
+    ['SHC1', 'takes it on', 'It docks on the woken receptor and passes the message on.', 'Shc'],
+    ['GRB2', 'the coupling', 'It holds on to one with its middle and to the next with its two ends.', 'Grb2'],
+    ['SOS1', 'turns on Ras', 'It turns the next one on.', 'SOS'],
+    ['HRAS', 'the switch', 'A switch on the inner side of the cell\'s wall: on or off.', 'Ras'],
+    ['RAF1', 'wakes MEK', 'The first of three that wake each other, one after the other.', 'Raf'],
+    ['MAP2K1', 'wakes ERK', 'The second of three that wake each other.', 'MEK'],
+    ['MAPK1', 'goes inside', 'The third of the three. Woken, it goes into the nucleus.', 'ERK'],
+    ['ELK1', 'starts genes', 'It sits on the DNA and starts genes when it is told to.', 'Elk-1'],
   ] };
 
   // the colours of the machines' balls: one for each room of theirs (models/net_small.json), rooms that go together alike; the card says what they mean (SMALL, below)
@@ -108,12 +111,12 @@ const NETMAP = (() => {
   }; ROOMS.arm = ROOMS.heart;
   // who of the machines' proteins has a name at rest, in plain words; the others say their codes when pointed at (sets/net_small.js)
   const PLAIN = {
-    arm: { TTN: 'titin: the spring', ACTN2: 'actinin: ties the disc', ACTA1: 'actin: the thin thread', NEB: 'nebulin: along it', TNNC2: 'troponin: the switch', MYH2: 'myosin: the motor', MYOM1: 'myomesin: middle line' },
-    heart: { TTN: 'titin: the spring', ACTN2: 'actinin: ties the disc', ACTC1: 'actin: the thin thread', TNNC1: 'troponin: the switch', MYH7: 'myosin: the motor', MYOM1: 'myomesin: middle line' },
-    ending: { AGRN: 'agrin: gather here', LRP4: 'LRP4: hears it', MUSK: 'MuSK: passes it in', DOK7: 'DOK7: keeps it awake', RAPSN: 'rapsyn: the packer', CHRNB1: 'the receptors' },
-    gate: { KPNB1: 'importin: carries in', XPO1: 'exportin: carries out', RAN: 'Ran: in or out?', NUP62: 'the mesh', NUP153: 'the basket', RANBP2: 'the long threads', RCC1: 'RCC1: loads Ran' },
-    gene: { FOXA2: 'FOXA2: opens the DNA', CEBPA: 'a switch of the liver', DBP: 'follows the clock', EP300: 'p300: the bridge', TBP: 'TBP: finds the start', POLR2A: 'the reader' },
-    synapse: { SYT1: 'feels the calcium', STX1A: 'syntaxin: opens bubbles', NRXN1: 'neurexin: reaches over', NLGN1: 'neuroligin: takes hold', GRIN1: 'the NMDA receptor', GRIA2: 'the AMPA receptor', DLG4: 'PSD-95: holds them all' },
+    arm: { TTN: ['titin', 'the spring'], ACTN2: ['actinin', 'ties the disc'], ACTA1: ['actin', 'the thin thread'], NEB: ['nebulin', 'lies along it'], TNNC2: ['troponin', 'the switch'], MYH2: ['myosin', 'the motor'], MYOM1: ['myomesin', 'ties the middle'] },
+    heart: { TTN: ['titin', 'the spring'], ACTN2: ['actinin', 'ties the disc'], ACTC1: ['actin', 'the thin thread'], TNNC1: ['troponin', 'the switch'], MYH7: ['myosin', 'the motor'], MYOM1: ['myomesin', 'ties the middle'] },
+    ending: { AGRN: ['agrin', 'the nerve calls'], LRP4: ['LRP4', 'hears the call'], MUSK: ['MuSK', 'passes it inside'], DOK7: ['DOK7', 'keeps it awake'], RAPSN: ['rapsyn', 'packs them tight'], CHRNB1: ['receptors', 'feel the messenger'] },
+    gate: { KPNB1: ['importin', 'carries in'], XPO1: ['exportin', 'carries out'], RAN: ['Ran', 'tells in from out'], NUP62: ['the mesh', 'lets few through'], NUP153: ['the basket', 'on the inner side'], RANBP2: ['long threads', 'catch what comes'], RCC1: ['RCC1', 'loads Ran inside'] },
+    gene: { FOXA2: ['FOXA2', 'opens the DNA'], CEBPA: ['C/EBP alpha', 'a liver switch'], DBP: ['DBP', 'follows the day'], EP300: ['p300', 'the bridge'], TBP: ['TBP', 'finds the start'], POLR2A: ['RNA polymerase', 'reads the gene'] },
+    synapse: { SYT1: ['synaptotagmin', 'feels the calcium'], STX1A: ['syntaxin', 'helps bags open'], NRXN1: ['neurexin', 'reaches across'], NLGN1: ['neuroligin', 'grips neurexin'], GRIN1: ['NMDA receptor', 'opens if both fire'], GRIA2: ['AMPA receptor', 'opens first'], DLG4: ['PSD-95', 'holds them all'] },
   };
   // the message one can follow through a machine, one after the other (each step but the ones `over` names a link of its map: test-net.mjs); also: who else is bright with them
   const PATH = { ending: { who: ['AGRN', 'LRP4', 'MUSK', 'DOK7', 'RAPSN', 'CHRNB1'], over: [4], also: ['CHRNA1', 'CHRND', 'CHRNE'] } };
@@ -126,8 +129,8 @@ const NETMAP = (() => {
   const CARD = {
     routes: f => ({ title: 'The airline routes', lines: ['This is how a flu travels. Press an airport, and its flights light up.'], count: `${nf(f.airports)} airports, ${nf(f.routes)} routes`, is: f.shown < f.routes ? `As they were in 2014. The ${nf(f.shown)} busiest are drawn.` : 'As they were in 2014.', source: 'OpenFlights, 2014, ODbL.' }),
     vienna: f => ({ title: 'Vienna\'s own routes', lines: ['One flight away: whoever coughs there today may sit here tonight.'], count: `${nf(f.direct)} airports, one flight away`, is: 'Real routes, as of 2014; the arcs are drawn.', source: 'OpenFlights, 2014, ODbL.' }),
-    body: f => ({ title: 'The body\'s network', lines: [`Compare many people, and some organs go together. Whoever's ${f.most[0]} takes up more sugar tends to take up more in the ${f.most[1]} too. And whoever's ${f.least[0]} takes up more tends to take up less in the ${f.least[1]}.`, 'These are not wires.'],
-      keys: [[GREEN, false, 'more in one, more in the other'], [PINK, true, 'more in one, less in the other']], count: `${nf(f.organs)} organs, ${nf(f.links)} links`, is: `From ${nf(f.scans)} scans. Bright: the ${nf(f.bold)} strongest. Point at a ball.`, source: `${SCANS(f)}\n${PET}` }),
+    body: f => ({ title: 'The body\'s network', lines: [`Many people were scanned and compared. Whoever's ${f.most[0]} takes up more sugar tends to take up more in the ${f.most[1]} too.`, 'A line is such a pattern between people. It is no wire, and nobody was watched over time.'],
+      keys: [[GREEN, false, 'more in one, more in the other'], [PINK, true, 'more in one, less in the other']], count: `${nf(f.organs)} organs, ${nf(f.links)} links, ${nf(f.scans)} scans`, is: `Bright: the ${nf(f.bold)} strongest. Point at an organ for its own.`, source: `${SCANS(f)}\n${PET}` }),
     organ: (f, o) => ({ title: `${f.name(o.organ)}: ${many(f.of(o.organ).length, 'link', 'links')}`, lines: ['Compare many people: more sugar here tends to go with more, or less, in these.'], keys: f.say(o.organ).map(([up, t]) => [up ? GREEN : PINK, !up, t]), count: '', is: `${nf(f.of(o.organ).length)} of the body's ${nf(f.links)} links.`, source: PET }),
     cells: f => ({ title: 'Neighbours in the liver', lines: ['Real cells from a healthy liver, another person\'s. A line joins near neighbours. The slice lies on our drawn liver like a glass slide.'],
       count: `${nf(f.cells)} cells, ${nf(f.links)} lines`, is: 'The cells are measured; the lines are worked out from them.', source: `The slice is ${nf(f.side)} thousandths of a millimetre wide; no line is longer than ${nf(f.reach)}.\nHistoPLUS, CC BY 4.0.` }),
@@ -135,8 +138,8 @@ const NETMAP = (() => {
     unit: f => ({ title: 'One nerve cell, many fibres', lines: ['Each dot is one fibre that this one nerve cell drives. When the cell fires, they all pull together, scattered among thousands that obey other cells.', 'The cell itself sits in the spinal cord; its long branch arrives here and divides.'], count: `A couple of hundred fibres, ${nf(f.here)} of them in this bundle`, is: `Estimates differ, and some are higher; ${nf(f.fibres)} are drawn.`, source: 'How many: Gath and Stålberg, 1981, for the biceps. Which fibres they are is ours, and so are the branches, lifted out of the muscle to be seen: in the body each ends on the side of its fibre, deep inside.' }),
     touch: f => ({ title: 'Where others touch it', lines: ['Each dot is a place where another cell touches this one. The threads follow its own branches to its body.'], count: `${nf(f.all)} places counted, ${nf(f.shown)} drawn`, is: 'Found by a program, in the pictures of one thin slice of brain.',
       source: 'Not known: which cells they come from. A real cell of another person\'s temporal lobe, from an operation; the cells round it are grown by us.\nH01, Shapson-Coe and others, Science 2024, CC BY 4.0.' }),
-    map: (f, o) => ({ title: o.flu ? 'What the flu holds on to' : 'The proteins of a cell', lines: o.flu ? [`Bright: ${nf(f.held)} proteins caught together with the flu's own proteins.`] : ['Each speck is a protein at its main address. The line is one message: insulin knocks at the cell\'s wall, and from hand to hand the news reaches the nucleus, where it starts genes.'],
-      count: `${nf(f.placed)} proteins, ${nf(f.links)} links`, is: o.flu ? 'One map for every kind of cell.' : 'One general map for every cell; no cell makes all of these.', source: `${o.flu ? '' : `Bright: the ${nf(f.way)} of that message; fainter, ${nf(f.others)} others that they hold on to. Press a speck for its own.\n`}${PROT} ${HPA}${o.flu ? ' Flu: IntAct.' : ` ${WAY.source}`}` }),
+    map: (f, o) => ({ title: o.flu ? 'What the flu holds on to' : 'The proteins of a cell', lines: o.flu ? [`Bright: ${nf(f.held)} proteins caught together with the flu's own proteins.`] : ['Each speck is a protein at its main address. The bright line is one message out of thousands: insulin knocks at the cell\'s wall, and nine proteins hand the news on until it starts genes.'],
+      count: `${nf(f.placed)} proteins, ${nf(f.links)} links`, is: 'The same general map is shown for every kind of cell.', source: `${o.flu ? '' : `Bright: the ${nf(f.way)} of that message; fainter, ${nf(f.others)} others that they hold on to. Press a speck for its own.\n`}${PROT} ${HPA}${o.flu ? ' Flu: IntAct.' : ` ${WAY.source}`}` }),
   };
   // (the third: what the colours of its balls mean: [a room, its words])
   const SMALL = {
@@ -186,6 +189,6 @@ const NETMAP = (() => {
     }
     return best;
   }
-  return { SIZES, SOFT, WITH, AGAINST, STRONG, BENDS, STRETCHES, NERVE, WAY, PLAIN, PATH, ROOMS, NETS, WHY, IN, OUT, sizes, at, nearest, come, go, card, graph, partners, balls, pick, nf, has };
+  return { SIZES, SOFT, bestOf, WITH, AGAINST, STRONG, BENDS, STRETCHES, NERVE, WAY, PLAIN, PATH, ROOMS, NETS, WHY, IN, OUT, sizes, at, nearest, come, go, card, graph, partners, balls, pick, nf, has };
 })();
 if (typeof module !== 'undefined') module.exports = { NETMAP };
