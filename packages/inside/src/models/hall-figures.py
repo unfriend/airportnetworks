@@ -27,10 +27,9 @@ for i, w in enumerate('wm'):
     t = np.ones(FT * FT); t[on] = o / RAYS; feet[:, i * FT:(i + 1) * FT] = (t.reshape(FT, FT) * 255).round(); print(w, 'disc: open', np.round(np.quantile(o / RAYS, [0, .05, .25, .5]), 2))
 np.savez_compressed(TMP + 'figures.npz', a=out, feet=feet); Image.fromarray(out).save(TMP + 'figures.png'); Image.fromarray(feet).save(TMP + 'feet.png'); print('figures', out.shape, feet.shape)
 if '--into' in sys.argv:
-    F = os.path.join(HERE, '../../data/hall.bin'); d = gzip.decompress(open(F, 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; j = json.loads(d[8:8 + n]); at = 8 + n; at += -at % 4; blobs = [d[at:]]; end = len(blobs[0])
-    for k, a, q in (('figures', out, 80), ('feet', feet, 92)):
-        b = io.BytesIO(); Image.fromarray(a).save(b, 'WEBP', quality=q, method=6); b = b.getvalue(); had = j['images'].get(k)
-        if had and len(b) <= had[1]: blobs[0] = blobs[0][:had[0]] + b + b'\0' * (had[1] - len(b)) + blobs[0][had[0] + had[1]:]; o = had[0]   # (where the old one lay)
-        else: o = end; pad = -len(b) % 4; blobs += [b, b'\0' * pad]; end += len(b) + pad
-        j['images'][k] = [o, len(b), 'image/webp']
+    F = os.path.join(HERE, '../../data/hall.bin'); d = gzip.decompress(open(F, 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; j = json.loads(d[8:8 + n]); at = 8 + n; at += -at % 4; new, blobs, end = {}, [], 0
+    for k, a, q in (('figures', out, 80), ('feet', feet, 92)): b = io.BytesIO(); Image.fromarray(a).save(b, 'WEBP', quality=q, method=6); new[k] = b.getvalue()
+    for g, k in sorted(((g, k) for g in ('arrays', 'images') for k in j[g]), key=lambda q: j[q[0]][q[1]][0]) + [('images', k) for k in new if k not in j['images']]:   # (everything one after the other: a picture that is replaced leaves no hole)
+        o, c, *_ = j[g].get(k, [0, 0]); b = new[k] if g == 'images' and k in new else d[at + o:at + o + c * (1 if g == 'images' else {'8': 1, '6': 2, '2': 4}[j[g][k][2][-1]])]
+        j[g][k] = [end, len(b) if g == 'images' else c, j[g][k][2] if k in j[g] else 'image/webp']; pad = -len(b) % 4; blobs += [b, b'\0' * pad]; end += len(b) + pad
     js = json.dumps(j, separators=(',', ':')).encode(); head = b'FUT1' + struct.pack('<I', len(js)) + js; head += b'\0' * (-len(head) % 4); z = gzip.compress(head + b''.join(blobs), 9, mtime=0); open(F, 'wb').write(z); print('hall.bin', len(z) // 1024, 'KB packed')

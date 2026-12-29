@@ -24,16 +24,18 @@ def lungs(s):
         d = np.maximum.reduce([E + 1.2, -(M - 2.6), -(D - 3.0), g - 9.0 - 3.0 * smoothstep(0, 40, z) + wave, (xm + sg * (3.0 + (15.0 if q == 'R' else 0.0) * smoothstep(lo[1] + .52 * (hi[1] - lo[1]), lo[1] + .06 * (hi[1] - lo[1]), y)) + 2.6 * wave - x) * sg, (lo[1] - 10 - y)]); b = L.box(lo - 24, hi + 18); d = d[b]; d = np.where(ndi.binary_dilation(ndi.binary_opening(d < 0, iterations=2), iterations=2), d, np.maximum(d, .5)); full = np.full(L.n, 40.0, F); full[b] = d; c_ = ndi.gaussian_filter(grown(L, full < 0, 17.0)[b], 1.6); t_ = smoothstep(.4, 2.0, d - c_); d = np.maximum.reduce([d * (1 - t_) + c_ * t_, -(heart[b] - 3.0) - 30 * smoothstep(-13, -8, E[b]), -(D[b] - 2.5)]); d = ndi.gaussian_filter(d, .8)   # (dents of the great vessels closed again: they would be holes in the front margin)
         lab, n = ndi.label(d < 0); d = np.where(lab == 1 + np.argmax(np.bincount(lab.ravel())[1:]), d, np.maximum(d, .6)); X_ = X[b]; X0, Y0, Z0 = X_[..., 0], X_[..., 1], X_[..., 2]; h, dz = hi[1] - lo[1], hi[2] - lo[2]
         bend = 3.2 * no.fbm(X_ / 48 + (0 if q == 'R' else 5), 1.0, 2) + .5 * no.fbm(X_ / 11 + 2, 1.0, 1); t = (Z0 - lo[2]) / dz; far = (X0 - (lo[0] + hi[0]) / 2) * sg / (hi[0] - lo[0]) * 2   # (far: 1 at the flank, -1 at the heart)
+        # (the lower border: from the breastbone it runs down and outwards to the flank, lowest behind; seen from in front no corner of the whole lung is sharper than a circle of 17 mm)
+        yb = lo[1] + h * (.070 - .095 * np.clip(far + .35, -1, 1) - .20 * smoothstep(.62, .25, t)); d = smax(d, (yb - Y0) * .92, 14.0); o_ = ndi.distance_transform_edt(np.pad(((d < 0) & (t > .4)).any(2), 14)) * H; o_ = ndi.gaussian_filter(ndi.distance_transform_edt(o_ <= 17.0) * H - np.maximum(17.0 - o_, 0) * (o_ > 0) - 17.0, 1.5)[14:-14, 14:-14, None]; d = smax(d, o_ - 40.0 * smoothstep(.45, .20, t), 4.0)
         f = (Y0 - (lo[1] + h * (.80 - (.74 if q == 'R' else .80) * t + .05 * np.sin(np.pi * np.clip(t, 0, 1)) - .035 * far)) + bend) * .80; k_ = 1.8
         cut = lambda d, *F_: smax(*[d, F_[0]], k_) if len(F_) == 1 else smax(smax(d, F_[0], k_), F_[1], k_)
         if q == 'L': out['lungLU'] = (b, cut(d, .12 - f)); out['lungLL'] = (b, cut(d, .12 + f))
         else: g_ = (Y0 - (lo[1] + h * (.455 + .05 * t - .02 * far)) + .8 * bend) * .97; out['lungRU'] = (b, cut(d, .12 - f, .12 - g_)); out['lungRM'] = (b, cut(d, .12 - f, .12 + g_)); out['lungRL'] = (b, cut(d, .12 + f))
     def soft(d):
         i = ndi.distance_transform_edt(d < 0) * H; full = (d < 0).sum()
-        for r in (15.0, 12.0, 9.0):
+        for r in (3.5, 2.5):
             o = ndi.distance_transform_edt(i <= r) * H - r
-            if (o < 0).sum() > .86 * full: break
-        print('lobe rounded by', r, 'mm, left', round(float((o < 0).sum() / full), 2), flush=True); return np.maximum(d, ndi.gaussian_filter(o, 1.1))   # (no lobe has a corner sharper than a fingertip: lungs that lie free are cushions, not slices)
+            if (o < 0).sum() > .93 * full: break
+        o = np.where(o < 0, o, np.maximum(o, .1)); lab, n = ndi.label((d < 0) & (o < 0)); d = np.where((lab == 1 + np.argmax(np.bincount(lab.ravel())[1:])) | (lab == 0), d, np.maximum(d, .6)); print('lobe rounded by', r, 'mm, left', round(float((o < 0).sum() / full), 2), flush=True); return np.maximum(d, ndi.gaussian_filter(o, 1.1))   # (where two lobes meet the edge is soft, but the furrow stays a line)
     return {n: (b, soft(d).astype(F)) for n, (b, d) in out.items()}
 def windpipe(s, tris=4200):
     """The windpipe with its rings, cut clean a finger over the lungs, and its two branches; m.ring: 1 on gristle, 0 on the skin between, -1 inside."""
@@ -49,7 +51,7 @@ def windpipe(s, tris=4200):
 if __name__ == '__main__':
     import organs_shape as S
     for k in [a for a in sys.argv[1:] if a in ('w', 'm')] or 'wm':
-        s = S.Body(k); O = lungs(s); pickle.dump(O, open(f'{WORK}/lungs_{k}.pkl', 'wb'), 4); say('lungs', k); w = windpipe(s); pickle.dump(w, open(f'{WORK}/windpipe_{k}.pkl', 'wb'), 4); ms = []
+        s = S.Body(k); S.ours(s); O = lungs(s); pickle.dump(O, open(f'{WORK}/lungs_{k}.pkl', 'wb'), 4); say('lungs', k); w = windpipe(s); pickle.dump(w, open(f'{WORK}/windpipe_{k}.pkl', 'wb'), 4); ms = []
         from organs import skinned
         for n, (b, d) in O.items(): m = skinned(s, n, d, b, 3000); m.set(col=np.tile(lin({'U': '#d6a49c', 'M': '#dcb0a6', 'L': '#cf9a94'}[n[-1]]), (len(m.pos), 1))); ms.append((m, None))
         w.set(col=np.where(w.ring[:, None] < -.5, lin('#7a3030'), lin('#b87868') + (lin('#e6dccb') - lin('#b87868')) * np.clip(w.ring, 0, 1)[:, None])); ms.append((w, None))

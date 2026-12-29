@@ -27,10 +27,10 @@ def flat(q, i, r, R):   # what stands out within r of a point goes: its place is
 def marks(k):   # where things are on a body: joints, and places of the skin met from the front
     v, J = B.figure(k); j = {n: p for n, (Q, t, p) in J.items()}; return j, J
 def ell(p, c, r): return np.linalg.norm((p - np.asarray(c)) / np.asarray(r, float), axis=1)
-# what they wear: a loose top without sleeves that falls to where the legs part, and shorts to above the knee (shell_cloth.py hangs them). front, back, half, up: the neckline (under the notch, metres); hole, low: the armholes;
+# what they wear: a loose top without sleeves that ends at the hips (longer, it is drawn into the fork in a knot), and shorts to above the knee (shell_cloth.py hangs them). front, back, half, up: the neckline (under the notch, metres); hole, low: the armholes;
 # waist: the top's lower edge (a share of the height); leg: where the shorts end along the thigh; belt: how high the shorts reach under the top; pit, bust: heights; box: how far the top falls straight past the waist; wide, fork: how
 # much wider than the leg the shorts are, how much lower they part
-CLOTH = dict(w=dict(front=-.036, back=-.012, half=.084, up=.080, hole=.010, low=.118, leg=.68, waist=.470, belt=.865, pit=1.235, bust=1.215, box=.75, wide=.008, fork=.034), m=dict(front=-.016, back=.008, half=.088, up=.080, hole=.004, low=.135, leg=.66, waist=.487, belt=.955, pit=1.345, bust=1.33, box=.75, wide=.008, fork=.034))
+CLOTH = dict(w=dict(front=-.036, back=-.012, half=.084, up=.080, hole=.010, low=.118, leg=.68, waist=.535, belt=.955, pit=1.235, bust=1.215, box=.52, wide=.008, fork=.034), m=dict(front=-.016, back=.008, half=.088, up=.080, hole=.004, low=.135, leg=.66, waist=.533, belt=1.045, pit=1.345, bust=1.33, box=.66, wide=.008, fork=.034))
 NOTCH = dict(w=[-.007, 1.376, .060], m=[.006, 1.500, .080])   # (between the collarbones; found on the skin)
 def round_(k, p):   # a place of the trunk as on paper: along its girth (metres, 0 in the middle of the front, her left over nought), and height
     j, _ = marks(k); c = np.interp(p[:, 1], np.arange(41) * B.STEP, B.bend(k)[0]); a = np.arctan2(p[:, 0] - c, p[:, 2] - j['upperleg01.L'][2] - .035); return np.stack([a * .135, p[:, 1]], 1)
