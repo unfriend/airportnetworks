@@ -3,23 +3,23 @@
 // z towards who looks. That story's hairs beat on it; its cut head stands round it and turns until the cut faces us; its folds' rear ends are drawn off (NOSEHEAD); its cell opens among ours.
 // That story's cut head on our way (the wing's edits call this from its own set, sets/head.js). As one comes near it turns by 50 degrees about the place we go to, so that one looks at the folds from the throat's side; then the
 // short rear ends of the lower and the middle fold, all that lies before one plane across them and stands out from the side wall, are drawn off backwards as one piece and melt: what is left is their section, ours.
-//   turn(L)      after L.put: the turn, the piece's way, how much of its walls gives way to our lining (behind(lw), micrometres behind the cut)
+//   turn(L)      after L.put: the turn, the piece's way
 //   ready        our plates are there (set by our own set): before that nothing of it is taken away;  fold(): in pieces, which corners of its walls stand out from the side wall (WALL: that wall without its folds, hundredths of a centimetre
 //                from the place, a number every 2 mm along the head and up; written by models/ns_cut.py's field, thinned out)
 const NOSEHEAD = (() => {
   const AT = [-2.4714, 1.1473284, -1.0532], T = -50 * Math.PI / 180, C = Math.cos(T), Z = Math.sin(T), ALONG = [C, 0, Z], OUT = [-Z, 0, C], TOP = 1.55, WALL = [31,17,[-7,-9,-12,-15,-18,-22,-27,-31,-33,-33,-32,-30,-30,-30,-31,-34,-36,-37,-35,-33,-29,-23,-13,0,11,14,13,6,2,-1,-3,-15,-16,-19,-21,-23,-26,-29,-31,-33,-33,-32,-31,-31,-31,-32,-34,-36,-36,-34,-32,-30,-26,-21,-14,-6,0,0,-4,-6,-7,-8,-19,-20,-21,-24,-26,-28,-30,-31,-33,-33,-32,-31,-31,-31,-32,-33,-33,-32,-31,-29,-28,-27,-25,-23,-22,-21,-20,-22,-23,-23,-23,-21,-21,-22,-25,-28,-29,-31,-32,-33,-33,-32,-32,-32,-32,-32,-33,-32,-31,-30,-28,-27,-27,-27,-27,-30,-33,-34,-35,-34,-33,-33,-21,-21,-23,-27,-30,-32,-34,-35,-35,-35,-34,-34,-34,-34,-34,-34,-33,-31,-30,-28,-27,-27,-27,-27,-33,-39,-44,-52,-42,-35,-34,-22,-22,-25,-29,-33,-35,-37,-37,-37,-37,-37,-36,-36,-36,-35,-34,-32,-30,-29,-27,-27,-26,-26,-27,-33,-41,-56,-85,-74,-46,-39,-19,-20,-24,-29,-33,-36,-38,-38,-38,-38,-37,-37,-36,-36,-35,-33,-31,-29,-28,-27,-27,-26,-26,-27,-33,-39,-56,-95,-101,-81,-70,-12,-14,-18,-24,-29,-32,-34,-35,-35,-35,-35,-36,-36,-35,-34,-32,-31,-29,-28,-28,-27,-27,-27,-28,-33,-36,-46,-80,-99,-91,-84,-11,-11,-14,-18,-23,-27,-29,-31,-32,-33,-34,-35,-36,-35,-34,-33,-32,-31,-29,-29,-28,-28,-28,-29,-33,-34,-35,-46,-62,-53,-44,-11,-11,-14,-18,-22,-26,-28,-30,-32,-33,-34,-35,-36,-36,-35,-34,-33,-32,-31,-30,-28,-28,-28,-28,-31,-31,-28,-27,-28,-28,-28,-11,-12,-15,-19,-23,-26,-29,-30,-32,-33,-35,-36,-36,-37,-36,-35,-34,-32,-30,-28,-26,-25,-25,-26,-29,-28,-25,-24,-25,-26,-27,-9,-10,-14,-18,-22,-26,-28,-30,-31,-33,-34,-35,-36,-36,-35,-34,-32,-30,-26,-20,-19,-20,-20,-21,-24,-24,-23,-23,-23,-25,-27,-4,-6,-10,-15,-18,-22,-25,-27,-29,-31,-32,-33,-33,-33,-32,-31,-27,-20,-13,-11,-13,-15,-15,-16,-18,-19,-19,-19,-20,-22,-22,2,0,-5,-10,-13,-17,-20,-23,-26,-28,-29,-29,-29,-29,-28,-23,-14,-9,-7,-7,-9,-10,-10,-10,-11,-11,-11,-12,-12,-13,-12,8,6,2,-3,-7,-11,-15,-19,-22,-23,-24,-24,-24,-22,-17,-9,-6,-6,-6,-5,-3,-1,1,1,1,1,2,2,0,1,3,15,14,10,4,-1,-5,-9,-13,-16,-18,-18,-19,-17,-12,-5,-4,-4,-5,-2,4,10,14,15,15,15,16,17,18,19,23,26,23,22,21,15,7,2,-2,-5,-8,-10,-11,-12,-8,-1,0,-2,-3,0,9,21,24,24,22,20,19,20,21,24,31,37,38]];
   const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), g3 = a => `vec3(${a.map(e => e.toFixed(6)).join(', ')})`;
   const wall = (x, y) => { const [nx, ny, W] = WALL, a = Math.min(nx - 1.001, Math.max(0, (x + 3) * 5)), b = Math.min(ny - 1.001, Math.max(0, (y + 1.4) * 5)), i = a | 0, j = b | 0, e = a - i, f = b - j, k = j * nx + i; return .01 * ((W[k] * (1 - e) + W[k + 1] * e) * (1 - f) + (W[k + nx] * (1 - e) + W[k + nx + 1] * e) * f); };
-  const H = { ready: false, piece: null, bite: { value: new THREE.Vector2(0, 0) }, other: { value: new THREE.Vector2(1, 0) }, share: { value: 1 }, behind: lw => 350 + 15600 * sm(1.80, 2.04, -lw),
+  const H = { WHOLE: 2.12, ready: false, piece: null, bite: { value: new THREE.Vector2(0, 0) }, other: { value: new THREE.Vector2(1, 0) }, share: { value: 1 }, 
     // (the words of its shader: stay where fxCov is 1; its cut is clean, a share of the pixel's samples)
-    HEAD: `if (uBite.x != 0.0) { vec3 q = vCm - ${g3(AT)}; float ahead = dot(q, ${g3(OUT)}), on = min(ahead, vFold - 0.002); if (uBite.y > 0.0) on = max(on, min(min(ahead + uBite.y, 0.03 - ahead), 0.95 - length(vec2(dot(q, ${g3(ALONG)}), q.y)))); fxCov *= fxEdge(on * uBite.x); }`,
+    HEAD: `if (uBite.x != 0.0) { vec3 q = vCm - ${g3(AT)}; float ahead = dot(q, ${g3(OUT)}), on = min(ahead, vFold - 0.002); fxCov *= fxEdge(on * uBite.x); }`,
     // (a second mesh of the same corners, whose triangles are named once ours are ready)
     rear(g) { const r = new THREE.BufferGeometry(); for (const k in g.attributes) r.setAttribute(k, g.attributes[k]); r.setIndex(new THREE.BufferAttribute(new g.index.array.constructor(3), 1)); r.userData = g.userData; r.boundingSphere = g.boundingSphere; H.from = g; H.to = r; H.job = null; H.done = false; return r; },
     * fold() {
       const g = H.from, B = g.userData.box, P = g.attributes.position, a = P.array, st = P.data ? P.data.stride : P.itemSize, n = P.count, F = new Float32Array(n), A = new Uint8Array(n), k = P.normalized ? 1 / (a instanceof Uint16Array ? 65535 : 1) : 1, I = g.index.array, J = [];
       for (let i = 0; i < n; i++) {
         const x = a[st * i] * k * B[1][0] + B[0][0] - AT[0], y = a[st * i + 1] * k * B[1][1] + B[0][1] - AT[1], z = a[st * i + 2] * k * B[1][2] + B[0][2] - AT[2], near = Math.abs(x) < 4 && Math.abs(y) < 4;
-        F[i] = near ? Math.min(z - wall(x, y), y + 1.2, TOP - .9 * Math.max(x * ALONG[0] + z * ALONG[2] - .6, 0) - y, 1.7 - x) : -1; A[i] = F[i] > 0 && x * OUT[0] + z * OUT[2] > 0 ? 1 : 0; if (i % 6000 === 5999) yield;
+        F[i] = near ? Math.min(z - wall(x, y), y + 1.33, TOP - .9 * Math.max(x * ALONG[0] + z * ALONG[2] - .6, 0) - y, 1.7 - x) : -1; A[i] = F[i] > 0 && x * OUT[0] + z * OUT[2] > 0 ? 1 : 0; if (i % 6000 === 5999) yield;
       }
       yield; for (let i = 0; i < I.length; i += 3) { if (A[I[i]] | A[I[i + 1]] | A[I[i + 2]]) J.push(I[i], I[i + 1], I[i + 2]); if (i % 60000 === 59997) yield; }
       const f = new THREE.BufferAttribute(F, 1); g.setAttribute('aFold', f); H.to.setAttribute('aFold', f); H.to.setIndex(new THREE.BufferAttribute(new I.constructor(J), 1));
@@ -28,15 +28,12 @@ const NOSEHEAD = (() => {
       if (H.from && !H.done) { H.job = H.job || H.fold(); H.done = H.job.next().done; }   // (a piece of it a frame)
       const lw = L.lw, a = T * sm(1.36, 1.68, -lw), e = H.ready && H.done ? sm(1.50, 1.82, -lw) : 0, g = L.g;
       v.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position); g.quaternion.multiply(q.setFromAxisAngle(Y, a)); w.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion); g.position.copy(v).sub(w);
-      H.bite.value.set(e > 0 ? -1 : 0, e >= 1 ? Math.max(0, 6e-5 * H.behind(lw) - .06) : 0); const p = H.piece; if (p) { H.share.value = 1 - sm(.42, .98, e); p.visible = e > 0 && H.share.value > .003; p.position.set(3.2 * e, -.3 * e, .3 * e); p.updateMatrix(); }
+      H.bite.value.set(e > 0 ? -1 : 0, lw > -H.WHOLE ? 0 : -.02 + .034 * sm(H.WHOLE + .01, 2.26, -lw) + .05 * sm(2.24, 2.33, -lw));   // (y: so much further off, along the line one looks, that story's own walls count: ours come through them bit by bit, and then lie over them)
+      const p = H.piece; if (p) { H.share.value = 1 - sm(.42, .98, e); p.visible = e > 0 && H.share.value > .003; p.position.set(3.2 * e, -.3 * e, .3 * e); p.updateMatrix(); }
     } };
   return H;
 })();
-const NOSECUT = { FILE: PLATES.file('ns_cut', "the nose's cut"), OURS: 0, FAR: { value: 1e6 }, OPEN: { value: 0 }, ours: w => { const x = (46 - w) / 34.5; return x <= 0 ? .01 : x > .995 ? 1e6 : 40 * x * x / (1 - x); }, GIVE: [-4.80, -5.18], open: lw => Math.max(0, (lw - NOSECUT.GIVE[0]) / (NOSECUT.GIVE[1] - NOSECUT.GIVE[0])), UNDER: -1.23, MOOD: { top: '#3a1a16', low: '#200d0b', pool: '#8f4d42', size: 1.25, up: .30 } };   // (OURS: how far behind the cut that story's lawn stands in the place of ours, um; ours: at so many um a view unit: from the cut's edge back to the horizon; FAR: its ground goes no further than this while ours lies behind it, or it stood out at the horizon in its own haze; UNDER: the lower fold's lower edge, cm: what lies under it stays that story's; OPEN, open: how far that has come, 0 to 1; GIVE: while these widths go by, the fronts of the cells are cut open, one after another: NOSEOPEN)
-// How our wall gives way to that story's open cell, which stands right behind it: the front of the middle cell is cut away from the top down, along its own borders, then its neighbours', one after another outwards. The edge
-// is a clean lip that catches the light. Its lawn takes ours' place from the cut's edge back to the horizon (NOSECUT.OURS), its tone taken on by ours before (uPale). SEAMS: twelve borders of that story's cut face, a tenth of a micrometre, every 3 um down (its picture
-// face; models/ns_cut.py, seams): six on each side of the middle cell.
-const SEAMS = [-326,-271,-191,-133,-97,-34,56,73,116,164,202,262,-326,-271,-192,-131,-93,-32,56,73,117,164,202,262,-326,-273,-197,-132,-93,-33,51,72,116,166,206,262,-324,-278,-198,-134,-94,-38,46,69,117,166,208,262,-327,-284,-201,-127,-93,-41,44,72,119,161,213,264,-322,-288,-188,-121,-84,-37,47,82,122,163,209,262,-323,-287,-187,-117,-77,-33,49,87,123,166,209,257,-324,-279,-191,-116,-78,-34,49,82,122,171,209,254,-309,-273,-197,-127,-87,-41,46,71,114,168,204,259,-298,-266,-201,-127,-91,-42,41,61,107,162,198,269,-291,-266,-204,-112,-84,-38,39,57,106,157,196,284,-287,-266,-204,-103,-66,-26,33,49,98,154,192,292,-297,-261,-187,-91,-29,-12,8,24,79,153,184,282,-313,-263,-186,-116,-49,-12,8,20,86,166,187,256,-326,-269,-188,-116,-51,-12,8,20,88,164,188,247,-329,-273,-182,-122,-52,-12,8,20,86,163,183,247,-324,-273,-182,-122,-54,-12,8,20,82,158,182,251];
+const NOSECUT = { FILE: PLATES.file('ns_cut', "the nose's cut"), OURS: 0, FAR: { value: 1e6 }, ours: w => { const x = (46 - w) / 34.5; return x <= 0 ? .01 : x > .995 ? 1e6 : 40 * x * x / (1 - x); }, MOOD: { top: '#3a1a16', low: '#200d0b', pool: '#8f4d42', size: 1.25, up: .30 } };   // (OURS: how far behind the cut that story's lawn stands in the place of ours, um; ours: at so many um a view unit: from the cut's edge back to the horizon; FAR: its ground goes no further than this while ours lies behind it, or it stood out at the horizon in its own haze)
 // The lawn of hairs before that story's own come, a third of a millimetre to a twentieth a view unit: on every cell that bears hairs (models/ns_cut.py, tufts: a square of 256 um that repeats, as that story's cells do) a tuft of
 // flat blades, solid ones, a triangle or three each, bent by that story's own table of the stroke, at that story's own moment (swell, word for word its own): so its hairs go on where these leave off. What throws light back is
 // worked out at the corners alone. Three nets: all of it far off (every second cell, one broad blade), two blades a cell in the first row, and from close to five fine ones on the first rows of cells.
@@ -88,43 +85,121 @@ float x = max(d - uHaze.w, 0.0); vC = mix(vC, mix(uHaze.rgb, vec3(0.215, 0.084, 
     return { all, update(unit) { const on = unit > 11 ? 1 - sm(250, 410, unit) : 0, r = Math.min(1150, 4.7 * unit), close = 1 - sm(300, 330, unit), fine = 1 - sm(110, 170, unit); far.put(on, r, close > 0 ? 1 : 0, 4, unit); mid.put(on * close, r, 0, 1, unit); near.put(on * fine, r, 0, 1, unit); return [on, r]; } };
   },
 };
-const NOSEOPEN = {
-  vhead: NOSELAWN.LEVEL, move: 'T.y = level(T.y);',   // (close to, our lawn lies under that story's slime everywhere, as its own does: where it stood out of it, it was grey beside gold)
-  head: NOSELAWN.SWELL + `uniform highp vec3 uLawn; uniform sampler2D uSeams; uniform float uPale; uniform highp vec4 uGive; uniform highp vec2 uRear;   // (how far back the lawn is that story's, um; how far the wall has opened, 0 to 1; um a view unit; under this height what lies there is that story's)
-float gone(float k) { float a = clamp((uGive.y - 0.1 * k) * 2.5, 0.0, 1.0); return uGive.z * 9.0 * a * a * sqrt(a); }
-float thick(float o) { return clamp(o / (0.2 * uGive.z), 0.12, 1.0); }   // (the lip is thin while a cell has only begun to open)`,
-  // (from afar only what the cut has opened is ours: its faces, and the side wall before it; the lining behind it comes from the cut's edge back, uRear.x: how far, um; uRear.y: 1 as long as that story's head stands round it)
-  see: 'seen', first: `float lip = 9.0, seen = 1.0; if (vT.y < uGive.w) discard;
-if (uRear.y > 0.0) { float n = 1.0 + 0.08 * sin(vT.x * 0.0021 + 2.0 * sin(vT.y * 0.0013)) * sin(vT.y * 0.0017 + 1.0);
-seen = vT.z < 0.0 ? smoothstep(1.3, 0.8, -vT.z * n / uRear.x) * mix(1.0, smoothstep(13000.0, 10400.0, length(vT.xy) * n), smoothstep(400.0, 1100.0, -vT.z)) : mix(1.0, smoothstep(15400.0, 13400.0, vT.x * n) * smoothstep(-12300.0, -11300.0, vT.y), smoothstep(200.0, 700.0, vT.z));
-if (seen < 0.004) discard; }
-if (vT.y > 0.2 || vT.z < -3.0) { if (length(vec2(vT.x * 0.3, vT.z)) < uGive.x * (1.0 + 0.12 * sin(vT.x * 0.9) * sin(vT.z * 0.8))) discard; }
-else if (uGive.y > 0.0) {
-highp float d = max(-vT.y, 0.0), x = vT.x, v = (d / 3.0 + 0.5) / 17.0; highp vec4 A = texture2D(uSeams, vec2(0.1667, v)), B = texture2D(uSeams, vec2(0.5, v)), C = texture2D(uSeams, vec2(0.8333, v)), a = step(A, vec4(x)), b = step(B, vec4(x)), c = step(C, vec4(x));
-highp vec4 l = max(max(mix(vec4(-40.0), A, a), mix(vec4(-40.0), B, b)), mix(vec4(-40.0), C, c)), r = min(min(mix(A, vec4(40.0), a), mix(B, vec4(40.0), b)), mix(C, vec4(40.0), c));
-highp float x0 = max(max(l.x, l.y), max(l.z, l.w)), x1 = min(min(r.x, r.y), min(r.z, r.w)), n = dot(a + b + c, vec4(1.0)) - 6.0, wide = 0.5 * (x1 - x0), s = (x - x0) / wide - 1.0, own = gone(abs(n)), low = own > 0.0 ? d - own + 0.6 * wide * s * s : 99.0, under = d - 48.5;
-if (under > 0.0) { low = gone(6.0) > 48.5 ? d - gone(6.0) : 99.0; if (own > 48.5) low = min(low, under); }   // (the tissue under the cells keeps its front until the last of them is open)
-if (low < 0.0) discard;
-highp float oL = gone(abs(n - 1.0)), oR = gone(abs(n + 1.0)); float L = length(vec2(x - x0, max(d - oL + 2.4, 0.0))), R = length(vec2(x1 - x, max(d - oR + 2.4, 0.0))); lip = min(0.8 * low / thick(own), under > 0.0 ? 99.0 : min(L / thick(oL), R / thick(oR))) / uGive.z; }`,
-  // (the lawn: the stroke goes over it in waves, each crest pale and wet, as far off as one can tell them apart; between the hairs' feet it is dark. uLawn: how far the hairs have grown, how far back they stand, how much of the waves)
-  last: `if (uLawn.z > 0.0 && (vT.y > 0.2 || vT.z < -3.0)) { highp vec2 sw = swell(vT.xz); float k = uLawn.z * sw.y * (1.0 - smoothstep(0.16, 0.42, fwidth(sw.x))) * smoothstep(0.0, 14.0, -vT.z), w = 6.2832 * (sw.x - 0.16), feet = uLawn.x * smoothstep(uLawn.y, 0.70 * uLawn.y, -vT.z);
-c *= (1.0 + k * (0.05 + 0.26 * cos(w))) * mix(vec3(1.0), vec3(0.50, 0.36, 0.34), feet); N = normalize(N + uTurn * vec3(0.0370, 0.0, 0.0165) * (6.5 * k * (1.0 - feet) * sin(w))); }
-if (vT.y > 0.2 || vT.z < -3.0) c = mix(c, max(c, c.r * vec3(1.0, 0.51, 0.37)), 0.9 * uPale * smoothstep(0.08, 0.36, c.r));   // (its hairs stand pale out of the red as one comes close enough to tell them apart, before that story's do)
-if (lip < 0.3) { float q = lip / 0.030; c = mix(c * (1.0 - 0.60 * exp(-(q - 1.3) * (q - 1.3) * 9.0)) * (1.0 - 0.28 * exp(-0.5 * q)), vec3(0.80, 0.40, 0.30) * (1.0 - 0.45 * q * q), 1.0 - smoothstep(0.85, 1.05, q)); }`,
+// The cut itself and the lining round it (data/ns_cut.bin; models/ns_cut.py). Two kinds of things, each with one shader that throws no pixel away, so that a headset's chip skips whatever is hidden:
+//   the plates   all lie in the cut's own plane, one inside the other: a net of heights (a pool's hollow, a duct's bore) with a picture of its colour and light and one of how it faces and how wet it is. The net ends at the cut's
+//                outline, worked out here from how far each of its corners is out of the lining; a coarser one has no triangles where the finer lies. The finer one's picture goes over into the coarser one's towards its rim
+//   the lining   one smooth net: both folds behind the cut, the side wall before it, and a patch of rings about our cell; its colour with its light at its corners, over it two pictures that repeat (the net of vessels, the cells)
+const NOSEPLATES = {
+  AIR: `uniform highp mat3 uTurn; uniform vec4 uHaze; uniform float uAir;
+// (what all goes over into far off. In the nose it is the passage itself, out of focus: a gap that grows lighter towards the lawn's horizon, the middle fold's belly over it, a nearer one, and from the nostril's side, the left, the day)
+vec3 air(vec3 V) {
+if (uAir < 0.001) return uHaze.rgb;
+vec3 l = -(V * uTurn); float a = l.y + 0.12 * l.x + 0.045 * sin(l.x * 3.4 + 0.6), b = l.y - 0.30 * l.x - 0.02 + 0.05 * sin(l.x * 2.3 + 2.4), q = smoothstep(0.42, 0.86, b), r = (a - 0.30) / 0.11, s = l.x + 0.8, t = l.y - 0.10;
+vec3 c = mix(vec3(0.300, 0.120, 0.089), vec3(0.128, 0.040, 0.034), smoothstep(0.10, 0.34, a)) + vec3(0.060, 0.022, 0.017) * exp(-r * r);
+c = mix(c, vec3(0.062, 0.018, 0.016), q) + vec3(0.29, 0.155, 0.108) * (exp(-2.6 * s * s - 9.0 * t * t) * (1.0 - 0.6 * q));
+return mix(uHaze.rgb, c * (0.985 + 0.03 * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))))), uAir);   // (a grain finer than one sees: no bands)
+}
+// (wet: the lamp's glint, sharp in a broader sheen, and what lies about, warm and dark, a little brighter where the opening is)
+vec3 wetted(vec3 c, vec3 N, vec3 V, float g, float glint) {
+float nv = clamp(dot(N, V), 0.0, 1.0), f = 0.03 + 0.5 * exp2(-9.28 * nv), wet = g * g; vec3 H = normalize(uKey + V); float ry = 2.0 * dot(N, V) * N.y - V.y, s = clamp(dot(N, H), 0.0, 1.0);
+vec3 sh = uKeyC * (wet * glint * (pow(s, 90.0) * 0.34 + pow(s, 20.0) * 0.07)) + vec3(0.34, 0.25, 0.22) * (f * wet * (0.25 + 0.75 * smoothstep(-0.1, 0.9, ry)));
+return c * (1.0 - 0.2 * wet) + sh * min(1.0, 0.15 + 2.6 * max(c.r, c.g)); }
+vec4 done(vec3 c, vec3 V, float d) { float x = max(d - uHaze.w, 0.0); if (x > 0.0) c = mix(c, air(V), 1.0 - exp2(-x * x * 0.020)); return vec4(fxFin(c * uGain.w), uA); }
+`,
+  PV: `
+uniform highp vec4 uAt, uUp; uniform highp vec3 uHi; uniform float uBowl; varying highp vec2 vUv, vUp; varying highp vec3 vV; varying float vIn;
+FX_HEAD
+void main() {
+highp vec3 T = vec3(uAt.x + (position.x - 0.5) * uAt.z, uAt.y + (0.5 - position.y) * uAt.z, uHi.x + uHi.y * position.z); { highp vec2 q = (T.xy - vec2(1.3, -17.0)) / vec2(3.15, 4.14); vIn = 1.04 - length(q); T.z -= uBowl * 8.0 * sqrt(clamp(vIn * 4.0, 0.0, 1.0)); } vUv = position.xy; vUp = vec2((T.x - uUp.x) / uUp.z + 0.5, 0.5 - (T.y - uUp.y) / uUp.z);
+mat4 W = uSI * modelMatrix; highp vec3 P = (W * vec4(T, 1.0)).xyz; vV = fxEye() - P; gl_Position = fxClip(P); gl_Position.z += uHi.z * gl_Position.w;
+}
+`,
+  PF: `
+uniform sampler2D uCk, uCp, uNk, uNp; uniform vec2 uMix; uniform float uBowl; varying highp vec2 vUv, vUp; varying highp vec3 vV; varying float vIn;
+FX_HEAD
+void main() {
+vec2 u = abs(vUv - 0.5) * 2.0; float e = max(u.x, u.y) + 0.018 * sin(vUv.x * 61.0 + 2.0 * sin(vUv.y * 37.0)) * sin(vUv.y * 53.0), w = (1.0 - smoothstep(0.80, 0.975, e)) * uMix.x; vec3 c = vec3(0.0), t = vec3(0.0);
+if (w > 0.002) { c = texture2D(uCk, vUv).rgb * w; t = texture2D(uNk, vUv).rgb * w; }
+if (w < 0.998) { c += texture2D(uCp, vUp).rgb * (1.0 - w); t += texture2D(uNp, vUp).rgb * (1.0 - w); }
+highp float d = length(vV); vec3 V = vV / d; vec2 n = t.xy * 2.0 - 1.0; vec3 N = normalize(uTurn * vec3(n, sqrt(max(1.0 - dot(n, n), 0.03))));
+if (uBowl > 0.0) c = mix(c, vec3(0.40, 0.20, 0.17), min(uBowl * 6.0, 1.0) * smoothstep(-0.01, 0.03, vIn));   // (on the way into the nucleus the cut draws back from it, and the whole one comes out: sets/core.js)
+gl_FragColor = done(wetted(c * c * 1.55, N, V, t.b, uMix.y), V, d);
+}
+`,
+  LV: `
+attribute vec4 aCol; attribute float aLong; uniform vec4 uGround; varying vec4 vC; varying highp vec3 vV, vT; varying highp float vA; varying vec3 vN;
+FX_HEAD
+void main() {
+highp vec3 T = position; float own = smoothstep(-8000.0, -5000.0, aLong) * smoothstep(9000.0, 6000.0, aLong); T.y = mix(T.y, level(T.y), own); T.y -= uGround.x * smoothstep(uGround.y, 0.7 * uGround.y, length(T)); vT = T; vA = aLong; vN = normal;
+ vC = vec4(aCol.rgb * aCol.rgb * 1.55, aCol.a);
+mat4 W = uSI * modelMatrix; highp vec3 P = (W * vec4(T, 1.0)).xyz; vV = fxEye() - P; gl_Position = fxClip(P);
+}
+`,
+  LF: `
+uniform sampler2D uFarC, uFarN, uNearC, uNearN; uniform vec4 uMuch; uniform highp vec3 uLawn; uniform float uPale; uniform vec3 uTone; varying vec4 vC; varying highp vec3 vV, vT; varying highp float vA; varying vec3 vN;   // (uMuch: the cells' share, the vessels', how strongly it shines, how far it has gone)
+FX_HEAD
+void main() {
+highp float d = length(vV); vec3 V = vV / d, n0 = normalize(vN), B = normalize(vec3(0.643, 0.0, 0.766) - n0 * dot(n0, vec3(0.643, 0.0, 0.766))), A = cross(n0, B); vec3 c = vC.rgb * uTone; float g = 0.85; vec2 s = vec2(0.0); highp vec2 q = vec2(vA, vT.z);
+{ vec2 u = q / 8000.0; vec3 t = texture2D(uFarC, u).rgb, a = texture2D(uFarN, u).rgb; c *= mix(vec3(1.0), t * t * 4.0, uMuch.y); s += (a.xy * 2.0 - 1.0) * uMuch.y; g = a.b; }
+if (uMuch.x > 0.0) { vec2 u = q / 256.0; vec3 t = texture2D(uNearC, u).rgb, a = texture2D(uNearN, u).rgb; c *= mix(vec3(1.0), t * t * 4.0, uMuch.x); s += (a.xy * 2.0 - 1.0) * uMuch.x; g = mix(g, a.b, 0.6 * uMuch.x); }
+vec3 N = normalize(n0 + A * s.x - B * s.y);
+if (uLawn.z > 0.0) { highp vec2 sw = swell(vT.xz); float k = uLawn.z * sw.y * (1.0 - smoothstep(0.16, 0.42, fwidth(sw.x))) * smoothstep(0.0, 14.0, -vT.z), w = 6.2832 * (sw.x - 0.16), feet = uLawn.x * smoothstep(uLawn.y, 0.70 * uLawn.y, -vT.z);   // (the lawn: the stroke goes over it in waves, each crest pale and wet, as far off as one can tell them apart; between the hairs' feet it is dark. uLawn: how far the hairs have grown, how far back they stand, how much of the waves)
+c *= (1.0 + k * (0.05 + 0.26 * cos(w))) * mix(vec3(1.0), vec3(0.50, 0.36, 0.34), feet); N = normalize(N + vec3(0.0370, 0.0, 0.0165) * (6.5 * k * (1.0 - feet) * sin(w))); }
+c = mix(c, max(c, c.r * vec3(1.0, 0.51, 0.37)), 0.9 * uPale * smoothstep(0.08, 0.36, c.r));   // (its hairs stand pale out of the red as one comes close enough to tell them apart, before that story's do)
+gl_FragColor = done(wetted(c, normalize(uTurn * N), V, g * (0.4 + 0.6 * vC.a), uMuch.z), V, d); gl_FragColor.a *= 1.0 - uMuch.w;
+}
+`,
+  * make(K, set, L, F, flat, lawn, pale) {
+    const { THREE } = K, M = F.meta, P = M.plates, NN = M.net, v1 = v => ({ value: v }), sm = PLATES.sm, U = { uTurn: v1(new THREE.Matrix3()), uHaze: v1(new THREE.Vector4(.105, .036, .030, 3.6)), uAir: v1(0) }, all = [];
+    const tex = (k, turns, sharp) => { const t = new THREE.Texture(F.pics[k]); t.flipY = false; t.wrapS = t.wrapT = turns ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = sharp; t.needsUpdate = true; t.name = 'ns_cut/' + k; if (set.own) set.own(t); return t; };
+    const ball = new THREE.Sphere(new THREE.Vector3(), 1e9), hang = (g, m, name, order) => { const e = new THREE.Mesh(g, m); g.boundingSphere = ball; e.frustumCulled = false; e.visible = false; e.name = 'ns_cut ' + name; e.renderOrder = order; L.g.add(e); return e; };
+    const LAST = P.length - 1, WAY = [P.map((p, i) => i).slice(2, LAST), [2, 3, 4, 5, 6, 7, 8, LAST]], bowl = v1(0), C = [], N = []; for (const p of P) { C.push(tex('c' + p.k, false, 2)); yield; N.push(tex('n' + p.k, false, 1)); yield; }
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i], up = P[i === 2 || i === 0 ? 0 : i === LAST ? 8 : i - 1], kids = i === 0 ? [P[1], P[2]] : i === 1 || i >= LAST - 1 ? [] : [P[i + 1]], D = F.arr('d' + p.k), H = p.hi > p.lo ? F.arr('h' + p.k) : null, n0 = NN * NN, pos = new Uint16Array(4 * (n0 + 3000)); let n = n0;
+      for (let y = 0, j = 0; y < NN; y++) { let run = 0; for (let x = 0; x < NN; x++, j++) { if (H) run += H[j]; pos[4 * j] = Math.round(65535 * x / (NN - 1)); pos[4 * j + 1] = Math.round(65535 * y / (NN - 1)); pos[4 * j + 2] = H ? (pos[4 * (j - NN) + 2] || 0) / 16 + run : 0; pos[4 * j + 2] *= 16; } if (y % 40 === 39) yield; }
+      // (the net ends where the lining begins: a triangle across the outline is cut there; E, how far each corner is out of the lining, in steps of the net, a hair to spare)
+      const E = i => D[i] / 40 - .03, seam = new Map(), mid = (a, b) => { if (a > b) [a, b] = [b, a]; const k = a * n0 + b; let o = seam.get(k); if (o === undefined) { const t = E(a) / (E(a) - E(b)); o = n++; for (let c = 0; c < 3; c++) pos[4 * o + c] = Math.round(pos[4 * a + c] * (1 - t) + pos[4 * b + c] * t); seam.set(k, o); } return o; };
+      const inKid = a => kids.some(kid => Math.abs((pos[4 * a] / 65535 - .5) * p.w + p.x - kid.x) < .47 * kid.w && Math.abs((.5 - pos[4 * a + 1] / 65535) * p.w + p.y - kid.y) < .47 * kid.w), lists = [];
+      for (const hole of [false, true]) for (const st of [1, 2]) {
+        const I = [], tri = (a, b, c) => { const q = [a, b, c], o = q.map(e => E(e) < 0), m = o[0] + o[1] + o[2]; if (!m || (hole && inKid(a) && inKid(b) && inKid(c))) return; if (m === 3) { I.push(a, b, c); return; } const r = []; for (let e = 0; e < 3; e++) { const f = (e + 1) % 3; if (o[e]) r.push(q[e]); if (o[e] !== o[f]) r.push(mid(q[e], q[f])); } for (let e = 1; e + 1 < r.length; e++) I.push(r[0], r[e], r[e + 1]); };
+        for (let y = 0; y < NN - 1; y += st) { for (let x = 0; x < NN - 1; x += st) { const a = y * NN + x, b = a + st, c = a + NN * st, d = c + st; tri(a, c, b); tri(b, c, d); } if (y % 16 === 0) yield; }
+        lists.push(new THREE.BufferAttribute(new Uint16Array(I), 1));
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, 4 * n), 4, true)); g.setIndex(lists[1]); g.userData.lists = lists; yield;
+      const m = FX.shader(set, 'cut', NOSEPLATES.PV, NOSEPLATES.PF, { fhead: NOSEPLATES.AIR }, Object.assign({ uCk: v1(C[i]), uNk: v1(N[i]), uCp: v1(C[P.indexOf(up)]), uNp: v1(N[P.indexOf(up)]), uAt: v1(new THREE.Vector4(p.x, p.y, p.w, 0)), uUp: v1(new THREE.Vector4(up.x, up.y, up.w, 0)), uHi: v1(new THREE.Vector3(p.lo, (p.hi - p.lo) * 65535 / 65520, 0)), uMix: v1(new THREE.Vector2(1, 1)), uBowl: i > 7 ? bowl : v1(0) }, U)); m.blending = THREE.NoBlending;
+      const e = hang(g, m, 'plate ' + p.k, -i * .1); e.userData.lists = lists; all.push(e); yield;
+    }
+    // the lining: three nets in one, first the side wall where the folds were: as long as that story's walls are there, ours is that alone
+    const A = 'hwp'.split('').map(k => [M.nets[k], F.arr(k + 'P'), F.arr(k + 'N'), F.arr(k + 'C'), F.arr(k + 'A'), F.arr(k + 'I')]), sum = f => A.reduce((s, a) => s + f(a), 0), nv = sum(a => a[0].n), pos = new Float32Array(3 * nv), nor = new Int8Array(4 * nv), col = new Uint8Array(4 * nv), lon = new Float32Array(nv), I = new Uint16Array(sum(a => a[5].length)); let o = 0, ii = 0;
+    for (const [m, p, q, c, a, x] of A) { for (let i = 0; i < m.n; i++) { for (let k = 0; k < 3; k++) { pos[3 * (o + i) + k] = m.lo[k] + m.size[k] * p[k * m.n + i] / 65535; nor[4 * (o + i) + k] = q[k * m.n + i]; } for (let k = 0; k < 4; k++) col[4 * (o + i) + k] = c[k * m.n + i]; lon[o + i] = 2 * a[i]; } yield; let run = 0; for (let i = 0; i < x.length; i++) { run = (run + x[i]) & 65535; I[ii++] = run + o; } o += m.n; yield; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('aLong', new THREE.BufferAttribute(lon, 1)); g.setIndex(new THREE.BufferAttribute(I, 1)); yield;
+    const own = Object.assign({ uFarC: v1(tex('cfar', true, 4)), uFarN: v1(tex('nfar', true, 2)), uNearC: v1(tex('cnear', true, 4)), uNearN: v1(tex('nnear', true, 2)), uMuch: v1(new THREE.Vector4(0, 1, 1, 0)), uGround: v1(new THREE.Vector4(0, 1, 0, 0)), uFlat: v1(flat), uLawn: v1(lawn), uPale: pale, uTone: v1(new THREE.Vector3(1, 1, 1)) }, U), head = { head: NOSELAWN.LEVEL + NOSELAWN.SWELL, fhead: NOSEPLATES.AIR }, mat = FX.shader(set, 'lining', NOSEPLATES.LV, NOSEPLATES.LF, head, own); mat.blending = THREE.NoBlending; mat.side = THREE.DoubleSide; const skin = hang(g, mat, 'lining', -2); yield;
+    // (what stands behind all of it in a room of our own: one square of the lining's own kind, so far off that it is haze alone)
+    const gw = new THREE.BufferGeometry(), wm = FX.shader(set, 'lining', NOSEPLATES.LV, NOSEPLATES.LF, head, Object.assign({}, own, { uLawn: v1(new THREE.Vector3(0, 1000, 0)), uMuch: v1(new THREE.Vector4(0, 0, 0, 0)), uGround: v1(new THREE.Vector4(0, 1, 0, 0)), uFlat: v1(new THREE.Vector2(0, 40)) })); gw.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); gw.setAttribute('normal', new THREE.BufferAttribute(new Int8Array([0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0]), 4, true)); gw.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(16).fill(90), 4, true)); gw.setAttribute('aLong', new THREE.BufferAttribute(new Float32Array(4), 1)); gw.setIndex([0, 1, 2, 1, 3, 2]); wm.side = THREE.DoubleSide; wm.transparent = true; wm.blending = THREE.NormalBlending; const wall = hang(gw, wm, 'wall', 6);
+    const m4 = new THREE.Matrix4();
+    return { all, skin, healed: A[0][5].length, wall, U, own, bowl, update(unit, glint, back, inward) {   // (back: how much further off all the plates count, for a network that hangs in the cell behind them; inward: on the way to the nucleus, whose own plate follows on the eighth)
+      const W = WAY[inward ? 1 : 0]; let k = 0; while (k + 1 < W.length && P[W[k + 1]].w > unit * 1.15) k++; if (P[2].w < unit * 1.15) k = -1;   // (the finest that is wide enough)
+      const top = k < 0 ? 0 : W[k], mix = k < 0 ? 1 : sm(1.15, 1.75, P[top].w / unit); for (const e of all) e.visible = false;
+      const show = (i, m, more, hole) => { const e = all[i], u = e.material.uniforms; e.visible = true; u.uMix.value.set(m, glint); u.uHi.value.z = back + 1e-4 * more; e.geometry.setIndex(e.userData.lists[(hole ? 2 : 0) + ((more > 1 || P[i].w > 9 * unit) && i > 2 ? 1 : 0)]); };
+      if (k >= 0) { for (let j = Math.max(0, unit > 700 ? 0 : k - 3); j <= k; j++) show(W[j], j === k ? mix : 1, k - j, j < k && !(inward && W[j] === 8)); if (unit > 700) { show(0, 1, k + 1, true); show(1, sm(1.15, 1.75, P[1].w / unit), 0, false); } } else show(0, 1, 0, false);
+      L.g.updateMatrixWorld(true); m4.copy(set.group.matrixWorld).invert().multiply(L.g.matrixWorld); U.uTurn.value.setFromMatrix4(m4); { const t = U.uTurn.value.elements, s = Math.hypot(t[0], t[1], t[2]) || 1; for (let i = 0; i < 9; i++) t[i] /= s; }
+      skin.visible = true; wall.scale.set(150 * unit, 150 * unit, 1); wall.position.z = -26 * unit;
+    } };
+  },
 };
 SETS.ns_cut = function (K) { const g = SETS.ns_cut.bits(K); let r = g.next(); while (!r.done) r = g.next(); return r.value; };
 SETS.ns_cut.prep = () => NOSECUT.FILE.prep();
 SETS.ns_cut.bits = function* (K) {
-  const near = { value: 0 }, set = K.newSet('ns_cut'), pale = { value: 0 }, flat = new THREE.Vector2(0, 40), lawn = new THREE.Vector3(0, 1000, 0), give = new THREE.Vector4(0, 0, 100, -1e6), rear = new THREE.Vector2(350, 1), seams = new THREE.DataTexture(Uint16Array.from(SEAMS, e => THREE.DataUtils.toHalfFloat(e / 10)), 3, 17, THREE.RGBAFormat, THREE.HalfFloatType), L = TRIP.level(set, SETS.ns_cut.world), F = NOSECUT.FILE.F, M = F.meta, last = M.plates.length - 1, W = M.plates.slice(0, M.floor).map(p => p.w), Q = yield* PLATES.bits(K, set, L, F, { name: 'ns_cut', ride: { uniforms: { uNigh: near }, depth: 'if (uNigh > 1.0) c1 = fxClip(P + vV * (T.y > -1.0 ? 0.0 : T.y > -46.0 ? 0.012 : 0.15)); else c1.z -= uNigh * c1.w;' }, stacks: [[0, M.floor - 1, 4], [M.floor, last, 1, 1, 80]], mask: .16, wall: true, lean: 4.4, open: Object.assign({ uniforms: { uSeams: { value: seams }, uGive: { value: give }, uPale: pale, uFlat: { value: flat }, uLawn: { value: lawn }, uRear: { value: rear } } }, NOSEOPEN), clear: [0, M.floor], haze: [.105, .036, .030, 3.6] }), U = Q.U, sm = PLATES.sm;
-  seams.minFilter = seams.magFilter = THREE.LinearFilter; seams.needsUpdate = true; if (set.own) set.own(seams); set.prime = Q.all.map(e => e.geometry); { const w = Q.wall.material.uniforms; w.uGive = { value: new THREE.Vector4(0, 0, 100, -1e6) }; w.uPale = { value: 0 }; w.uNigh = { value: 0 }; w.uFlat = { value: new THREE.Vector2(0, 40) }; w.uLawn = { value: new THREE.Vector3(0, 1000, 0) }; w.uRear = { value: new THREE.Vector2(0, 0) }; for (let i = M.floor; i <= last; i++) { Q.all[i].material.uniforms.uFlat = w.uFlat; Q.all[i].material.uniforms.uLawn = w.uLawn; } w.uSee = { value: new THREE.Vector4(1e12, 1e12, 0, 0) }; Q.wall.material.transparent = true; }   // (what is far off goes over into that story's own backdrop when all else of ours is gone: over the backdrop, under the slime)
-  const hairs = yield* NOSELAWN.make(set, L, F, give, flat, U); set.prime.push(...hairs.all.map(e => e.geometry)); NOSEHEAD.ready = true;
-  return Object.assign(set, { all: Q.all, anchors: { origin: [0, 0, 0] }, labels: [], params: { trip_at: 0 }, mood: NOSECUT.MOOD, U, place: (x, y, z, v) => v.set(x, y, z).applyMatrix4(L.g.matrixWorld),   // (a place of the cut in the world: for its names)
-     
+  const set = K.newSet('ns_cut'), pale = { value: 0 }, flat = new THREE.Vector2(0, 40), lawn = new THREE.Vector3(0, 1000, 0), give = new THREE.Vector4(0, 0, 100, -1e6), L = TRIP.level(set, SETS.ns_cut.world), F = NOSECUT.FILE.F, Q = yield* NOSEPLATES.make(K, set, L, F, flat, lawn, pale), sm = PLATES.sm;
+  const hairs = yield* NOSELAWN.make(set, L, F, give, flat, Q.U), every = Q.all.concat(hairs.all, Q.skin, Q.wall); set.prime = [...every.map(e => e.geometry), ...Q.all.flatMap(e => e.userData.lists.map(l => { const g = new THREE.BufferGeometry(); g.setAttribute('position', e.geometry.attributes.position); g.setIndex(l); g.boundingSphere = e.geometry.boundingSphere; return g; }))]; NOSEHEAD.ready = true;
+  return Object.assign(set, { all: Q.all, anchors: { origin: [0, 0, 0] }, labels: [], params: { trip_at: 0 }, mood: NOSECUT.MOOD, U: Q.U, place: (x, y, z, v) => v.set(x, y, z).applyMatrix4(L.g.matrixWorld),   // (a place of the cut in the world: for its names)
     update(S) {
-      if (!L.put(S)) return; const unit = L.w * 1e6;
-      U.uSee.value.set(4e6, 1e6, 0, 1); rear.set(NOSEHEAD.behind(L.lw), unit < 2300 ? 0 : 1); near.value = unit < 50 ? 2 : unit < 1500 ? 0 : .0006;   // (2: our wall stands before that story's closed cells, the same place in the picture a little nearer to the eye, the tissue under them more so)
-      U.uAir.value = FX.u.uAR.value < .5 ? 1 - sm(170, 520, unit) : 0; { const o = 1 - sm(5.2, 5.7, -L.lw); Q.wall.visible = unit < 2300 && o > .003 && FX.u.uAR.value < .5; Q.wall.material.uniforms.uSee.value.x = 1e12 * o; } Q.update(unit, (1 - .6 * sm(1000, 1800, unit)) * (.12 + .88 * sm(110, 250, unit)), unit < 11.5 ? 1 : W.reduce((a, w) => (w > unit * 1.15 ? w : a)) > 2.5 * unit ? 3 : 9);   // (the coarser ones stand in the haze by then)
-      give.set(NOSECUT.ours(unit), NOSECUT.open(L.lw), unit, unit < 2300 ? -1e6 : 1e4 * NOSECUT.UNDER); pale.value = 1 - sm(34, 90, unit); flat.set(1 - sm(300, 640, unit), 3 + 37 * sm(60, 190, unit)); { const [on, r] = hairs.update(unit); lawn.set(on, r, 1 - sm(500, 1300, unit)); } if (give.y >= 1) for (const e of Q.all.concat(hairs.all)) e.visible = false;
+      if (!L.put(S)) return; const unit = L.w * 1e6, D = Q.own.uMuch.value; if (L.lw > -1.5) { for (const e of every) e.visible = false; return; }   // (before the folds' ends go, all of it is hidden behind them)
+      const inward = S.ns_inward > 0; if (inward && L.lw < -5.72) { for (const e of every) e.visible = false; return; } Q.bowl.value = inward ? sm(4.66, 5.12, -L.lw) : 0;
+      Q.update(unit, (1 - .6 * sm(1000, 1800, unit)) * (.12 + .88 * sm(110, 250, unit)), .02 * sm(0, .2, S.ns_net || 0), inward); D.set(1 - sm(1500, 2600, unit), .25 + .75 * sm(250, 900, unit), .3 + .7 * sm(110, 250, unit), 0);
+      Q.U.uAir.value = FX.u.uAR.value < .5 ? 1 - sm(170, 520, unit) : 0; { const o = 1 - sm(5.2, 5.7, -L.lw); Q.wall.visible = unit < 2300 && o > .003 && FX.u.uAR.value < .5; Q.wall.material.uniforms.uMuch.value.w = 1 - o; }
+      give.set(NOSECUT.ours(unit), 0, unit, 0); pale.value = 1 - sm(34, 90, unit); flat.set(1 - sm(300, 640, unit), 3 + 37 * sm(60, 190, unit)); { const [on, r] = hairs.update(unit); lawn.set(on, r, 1 - sm(240, 560, unit)); } { const t = sm(2.32, 2.62, -L.lw); Q.own.uTone.value.set(.60 + .40 * t, .62 + .38 * t, .68 + .32 * t); }   // (in the shade of that story's walls as long as they are there)
+      Q.skin.geometry.setDrawRange(0, L.lw > -NOSEHEAD.WHOLE ? Q.healed : Infinity); Q.own.uGround.value.set(give.x > .02 ? 4 : 0, Math.max(1, give.x), 0, 0); if (give.x > 40 * unit) Q.skin.visible = false;
     } });
 };
-SETS.ns_cut.world = { unit: 1e-6, at: WORLD.SITE, lw: [-1.36, -1.46, -5.7, -5.8] };
+SETS.ns_cut.world = { unit: 1e-6, at: WORLD.SITE, lw: [-1.36, -1.46, -12, -12] };

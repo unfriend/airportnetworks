@@ -13,62 +13,40 @@ from scipy.spatial import cKDTree
 from PIL import Image
 from lv_cut import hs, ss, tap, sky, lamp, spots, eased, film_, C_, mixc, KEY, RIM, DEG
 WORK = os.environ.get('NS_WORK') or os.path.join(tempfile.gettempdir(), 'ns-work'); os.makedirs(WORK, exist_ok=True); GIVER = os.path.join(HERE, '..', '..', '..', 'infection', 'data')
-# the plates: how wide (um), how steeply each is looked at (the last two from below: the fold that hangs over it)
-WIDE = [32000., 10600., 4096., 1640., 655., 262., 105., 40000., 10600.]; TILT = [18., 27., 34., 36., 38., 38., 38., -18., -27.]; FLOOR = 7; LAST = len(WIDE)
-N0 = int(os.environ.get('NS_PX', 1024)); jit = nb.njit(cache=True, fastmath=True); par = nb.njit(cache=True, fastmath=True, parallel=True)
-def basis(k): e = TILT[k] * DEG; return np.array([[1, 0, 0], [0, np.cos(e), -np.sin(e)], [0, np.sin(e), np.cos(e)]])   # (rows: right, up in the picture, towards the eye)
+# the plates: how wide each is and where its middle lies in the cut's plane (um). Each lies whole inside the one before it; the second is the end of the middle fold, where one looks before the cells
+PLATE = [(29000., 1500., 1750.), (12500., -3500., 8900.), (14600., -1500., -5400.), (5200., 0., -1700.), (2000., 0., -650.), (800., 0., -280.), (320., 0., -115.), (125., 0., -47.)]
+LAST = len(PLATE); N0 = int(os.environ.get('NS_PX', 1024)); jit = nb.njit(cache=True, fastmath=True); par = nb.njit(cache=True, fastmath=True, parallel=True); BASE = np.eye(3)
 
 # ------------------------------------------------------------------- the large shape --
 # the cut is one plane across the folds, turned by 50 degrees about the upright: from the throat's side, whose short end is taken away. x runs along it towards the side wall, y up, z out of it towards who looks
 AT = np.array([-2.4714, 0., -1.0532])   # (the place, cm in that story's head about its own SITE: the level ledge on the lower fold; its height is found there)
 TURN = -50. * DEG; ALONG = np.array([np.cos(TURN), 0., np.sin(TURN)]); OUT = np.array([-np.sin(TURN), 0., np.cos(TURN)]); AXES = np.stack([ALONG, [0., 1., 0.], OUT])   # (rows: this cut's x, y, z in the head's own)
-STEP = 200.; LO = np.array([-15000., -14000., -14000.]); DIM = (136, 186, 126)
+LEAN = float(np.cos(TURN) / -np.sin(TURN))   # (the folds run along the head, aslant to the cut: so far to the right for each step towards us. The grid leans with them: its first axis is x - LEAN z)
+STEP = 200.; LO = np.array([-17000., -24000., -28000.]); DIM = (156, 236, 236)
 WALL = (.04, 150, 130, -3., -2.4)   # (the side wall behind the folds: a grid of its own, cm: step, how many along the head and up, from where)
 def head():
     d = gzip.decompress(open(os.path.join(GIVER, 'head.bin'), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); base = (8 + n + 3) // 4 * 4; H = h['meshes']['wall'][0]; T = {'u16': np.uint16, 's16': np.int16, 'i16': np.int16, 'u32': np.uint32, 'u8': np.uint8}
-    g = lambda q: np.frombuffer(d, T[H['arrays'][q][2]], H['arrays'][q][1], base + H['arrays'][q][0]); return g('position').reshape(-1, 3) / 65535 * np.array(H['box'][1]) + np.array(H['box'][0]), g('index').reshape(-1, 3).astype(np.int64)
+    g = lambda q: np.frombuffer(d, T[H['arrays'][q][2]], H['arrays'][q][1], base + H['arrays'][q][0]); return g('position').reshape(-1, 3) / 65535 * np.array(H['box'][1]) + np.array(H['box'][0]), g('index').reshape(-1, 3).astype(np.int64), (g('aCol').reshape(-1, 4)[:, :3] / 255.) ** 2
 def field():
-    """how far each place of a box about ours is from the lining (um; above nought in the air), from that mesh"""
-    V, I = head(); a, b, c = V[I[:, 0]], V[I[:, 1]], V[I[:, 2]]; fn = np.cross(b - a, c - a); area = np.linalg.norm(fn, axis=1); vn = np.zeros_like(V); [np.add.at(vn, I[:, q], fn) for q in range(3)]; vn = norm(vn); r = rng(1)
-    mid = (a + b + c) / 3; ok = (np.abs(mid - AT - [0, 1.3, 0]) < [3.6, 3.4, 2.6]).all(1); t = r.choice(np.flatnonzero(ok), 1000000, p=area[ok] / area[ok].sum()); u, v = r.random((2, len(t))); f = u + v > 1; u[f], v[f] = 1 - u[f], 1 - v[f]; w = np.stack([1 - u - v, u, v], 1)[..., None]
-    X = (np.stack([V[I[t, q]] for q in range(3)], 1) * w).sum(1); N = norm((np.stack([vn[I[t, q]] for q in range(3)], 1) * w).sum(1)); tree = cKDTree(X)
+    """how far each place of a box about ours is from the lining (um; above nought in the air), from that mesh, with that mesh's own colour there; and the side wall without its folds"""
+    V, I, col = head(); a, b, c = V[I[:, 0]], V[I[:, 1]], V[I[:, 2]]; fn = np.cross(b - a, c - a); area = np.linalg.norm(fn, axis=1); vn = np.zeros_like(V); [np.add.at(vn, I[:, q], fn) for q in range(3)]; vn = norm(vn); r = rng(1)
+    mid = (a + b + c) / 3; ok = (np.abs(mid - AT - [-.6, 1.2, 0]) < [5.2, 4.4, 4.0]).all(1); t = r.choice(np.flatnonzero(ok), 1800000, p=area[ok] / area[ok].sum()); u, v = r.random((2, len(t))); f = u + v > 1; u[f], v[f] = 1 - u[f], 1 - v[f]; w = np.stack([1 - u - v, u, v], 1)[..., None]
+    X = (np.stack([V[I[t, q]] for q in range(3)], 1) * w).sum(1); N = norm((np.stack([vn[I[t, q]] for q in range(3)], 1) * w).sum(1)); C = (np.stack([col[I[t, q]] for q in range(3)], 1) * w).sum(1); tree = cKDTree(X)
     m = np.hypot(X[:, 0] - AT[0], X[:, 2] - AT[2]) < .03; up = m & (N[:, 1] > .3) & (X[:, 1] < 1.3) & (X[:, 1] > .9); y0 = float(X[up, 1].mean()); at = np.array([AT[0], y0, AT[2]]); say('the place, cm:', at.round(4), 'its skin faces', (AXES @ N[up].mean(0)).round(2))
-    ax = [LO[q] + STEP * np.arange(DIM[q]) for q in range(3)]; s = np.zeros(DIM); dist = np.zeros(DIM)
-    for i in range(DIM[0]): q = np.stack(np.meshgrid(ax[0][i:i + 1], ax[1], ax[2], indexing='ij'), -1).reshape(-1, 3) * 1e-4 @ AXES + at; dd, ii = tree.query(q, k=6); s[i] = ((q[:, None] - X[ii]) * N[ii]).sum(-1).mean(1).reshape(DIM[1:]); dist[i] = dd[:, 0].reshape(DIM[1:])
+    ax = [LO[q] + STEP * np.arange(DIM[q]) for q in range(3)]; s = np.zeros(DIM, np.float32); dist = np.zeros(DIM, np.float32); K = np.zeros((DIM[0] // 4 + 1, DIM[1] // 4 + 1, DIM[2] // 4 + 1, 3), np.float32)
+    for i in range(DIM[0]):
+        q = np.stack(np.meshgrid(ax[0][i:i + 1], ax[1], ax[2], indexing='ij'), -1).reshape(-1, 3); q[:, 0] += LEAN * q[:, 2]; q = q * 1e-4 @ AXES + at; dd, ii = tree.query(q, k=6, workers=int(os.environ.get('LV_CPU', 2))); s[i] = ((q[:, None] - X[ii]) * N[ii]).sum(-1).mean(1).reshape(DIM[1:]); dist[i] = dd[:, 0].reshape(DIM[1:])
+        if i % 4 == 0: g = C[ii].mean(1).reshape(DIM[1:] + (3,))[::4, ::4]; K[i // 4, :g.shape[0], :g.shape[1]] = g
     F = np.where(dist < .04, s, np.sign(s) * dist) * 1e4; F = ndimage.gaussian_filter(F, .8)
     # the side wall as it would be without its folds: the deepest lining over each place, its narrow ridges (the folds' roots) taken off
     h, nx, ny, x0, y1 = WALL; i = ((X[:, 0] - at[0] - x0) / h).astype(int); j = ((X[:, 1] - at[1] - y1) / h).astype(int); m = (i >= 0) & (i < nx) & (j >= 0) & (j < ny) & (X[:, 0] - at[0] > x0) & (X[:, 1] - at[1] > y1); D = np.full((ny, nx), 9.); np.minimum.at(D, (j[m], i[m]), X[m, 2]); idx = ndimage.distance_transform_edt(D > 5, return_distances=False, return_indices=True); D = D[idx[0], idx[1]]
-    g = np.arange(-9, 10); W = ndimage.gaussian_filter(ndimage.grey_opening(D, footprint=g[:, None] ** 2 + g[None] ** 2 <= 81), 2.); y = y1 + h * (np.arange(ny) + .5); W = W + .085   # (just before the wall)
-    np.savez(f'{WORK}/field.npz', F=F.astype(np.float32), at=at, S=between(F), W=((W - at[2]) * 1e4).astype(np.float32)); say('field', F.min().round(), F.max().round())
-def between(F):
-    """how high the middle of the slit between the two folds lies, over each place of the floor: what is above belongs to the plates seen from below. Handed on from column to column, out from our cell"""
-    from collections import deque
-    S = np.full((DIM[0], DIM[2]), np.nan); i0, k0 = int(-LO[0] / STEP), int(-LO[2] / STEP); S[i0, k0] = 1300.; todo = deque([(i0, k0)])
-    while todo:
-        i, k = todo.popleft()
-        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            p, q = i + a, k + b
-            if not (0 <= p < DIM[0] and 0 <= q < DIM[2]) or S[p, q] == S[p, q]: continue
-            h = S[i, k]; j = int(np.clip(round((h - LO[1]) / STEP), 0, DIM[1] - 1)); col = F[p, :, q]
-            if col[j] > 0:
-                lo = j; hi = j
-                while lo > 0 and col[lo] > 0 and j - lo < 12: lo -= 1
-                while hi < DIM[1] - 1 and col[hi] > 0 and hi - j < 12: hi += 1
-                h = np.clip(LO[1] + STEP * (lo + hi) / 2, h - 190, h + 190)
-            else:   # (the lining rises or falls faster than the slit: to the nearest air)
-                for e in range(1, 14):
-                    if j + e < DIM[1] and col[j + e] > 0: h += min(200., STEP * e); break
-                    if j - e >= 0 and col[j - e] > 0: h -= min(200., STEP * e); break
-            S[p, q] = h; todo.append((p, q))
-    return ndimage.gaussian_filter(S, 1.6)
-_f = f'{WORK}/field.npz'; _z = np.load(_f) if os.path.exists(_f) else {}; F_, S_, W_ = [_z[q].astype(np.float64) for q in 'FSW'] if 'W' in _z else (np.zeros(DIM), np.zeros((DIM[0], DIM[2])), np.zeros((WALL[2], WALL[1])))
-@jit
-def sep(S, x, z):
-    a = min(max((x - LO[0]) / STEP, 0.), DIM[0] - 1.001); c = min(max((z - LO[2]) / STEP, 0.), DIM[2] - 1.001); i = int(a); k = int(c); a -= i; c -= k; return (S[i, k] * (1 - a) + S[i + 1, k] * a) * (1 - c) + (S[i, k + 1] * (1 - a) + S[i + 1, k + 1] * a) * c
+    g = np.arange(-9, 10); W = ndimage.gaussian_filter(ndimage.grey_opening(D, footprint=g[:, None] ** 2 + g[None] ** 2 <= 81), 2.) + .085   # (just before the wall)
+    np.savez(f'{WORK}/field.npz', F=F.astype(np.float32), at=at, W=((W - at[2]) * 1e4).astype(np.float32), K=K); say('field', F.min().round(), F.max().round())
+_f = f'{WORK}/field.npz'; _z = np.load(_f) if os.path.exists(_f) else {}; F_, W_ = [_z[q].astype(np.float64) for q in 'FW'] if 'K' in _z else (np.zeros(DIM), np.zeros((WALL[2], WALL[1])))
 @jit
 def big(F, x, y, z):
     """that shape, smooth (a quadratic spline over its grid)"""
-    a = (x - LO[0]) / STEP; b = (y - LO[1]) / STEP; c = (z - LO[2]) / STEP; a = min(max(a, 1.), DIM[0] - 2.001); b = min(max(b, 1.), DIM[1] - 2.001); c = min(max(c, 1.), DIM[2] - 2.001); i = int(a + .5); j = int(b + .5); k = int(c + .5); u = a - i; v = b - j; w = c - k; s = 0.
+    a = (x - LEAN * z - LO[0]) / STEP; b = (y - LO[1]) / STEP; c = (z - LO[2]) / STEP; a = min(max(a, 1.), DIM[0] - 2.001); b = min(max(b, 1.), DIM[1] - 2.001); c = min(max(c, 1.), DIM[2] - 2.001); i = int(a + .5); j = int(b + .5); k = int(c + .5); u = a - i; v = b - j; w = c - k; s = 0.
     for p in range(3):
         wa = .5 * (.5 - u) ** 2 if p == 0 else .75 - u * u if p == 1 else .5 * (.5 + u) ** 2
         for q in range(3):
@@ -80,14 +58,17 @@ def skin(F, x, y, z):
     """how far a place stands out of the lining (um): that shape, softly uneven, and level where our cell lies"""
     r = np.sqrt(x * x + y * y + z * z); d = big(F, x, y, z); u = ss(250., 1100., r)
     if d < 3000.: v = z - .8 * y; w = z + .9 * y; d -= u * (22. * np.sin(x / 260. + 1.3 * np.sin(v / 340.)) * np.sin(v / 230. + .9 * np.sin(x / 410. + 1.)) + 38. * np.sin(x / 720. + 2. + 1.2 * np.sin(w / 800.)) * np.sin(w / 640. + 1. + 1.1 * np.sin(x / 900.)))
-    w = ss(520., 2100., r); return y * (1 - w) + (d - 90. * ss(3000., 6000., r)) * w   # (far out a little fuller than that story's own walls: ours covers their edge)
-C_T, S_T = np.cos(TURN), np.sin(TURN); W_H, W_NX, W_NY, W_X, W_Y = WALL; TOP = 15500.   # (TOP: so high the cut goes, into the root of the middle fold: a level face; what hangs over it stays)
+    w = ss(520., 2100., r); return y * (1 - w) + (d - 150. * ss(1500., 3000., r)) * w   # (far out a little fuller than that story's own walls: ours covers their edge)
+C_T, S_T = np.cos(TURN), np.sin(TURN); W_H, W_NX, W_NY, W_X, W_Y = WALL; TOP, LOW = 15500., -13300.   # (so high the cut goes, into the root of the middle fold, and so low: what lies over and under it stays)
 @jit
-def face(W, x, y, z):
-    """how far a place stands out of the cut: one plane across both folds, and before it all of them is gone down to the side wall"""
-    if z < -400.: return min(z, TOP - y)
-    r = np.sqrt(x * x + y * y); s = z - ss(600., 3000., r) * 35. * np.sin(x / 1500. + 1.) * np.sin(y / 1300.); a = ((x * C_T - z * S_T) * 1e-4 - W_X) / W_H - .5; b = (y * 1e-4 - W_Y) / W_H - .5; a = min(max(a, 0.), W_NX - 1.001); b = min(max(b, 0.), W_NY - 1.001); i = int(a); j = int(b); a -= i; b -= j
-    w = (x * S_T + z * C_T - (W[j, i] * (1 - a) + W[j, i + 1] * a) * (1 - b) - (W[j + 1, i] * (1 - a) + W[j + 1, i + 1] * a) * b) * .7; h = max(260. - abs(s - w), 0.) / 260.; return min(min(s, w) - h * h * 65., TOP - y)
+def wall(W, x, y, z):
+    """how far a place stands out of the side wall as it is without its folds"""
+    a = ((x * C_T - z * S_T) * 1e-4 - W_X) / W_H - .5; b = (y * 1e-4 - W_Y) / W_H - .5; a = min(max(a, 0.), W_NX - 1.001); b = min(max(b, 0.), W_NY - 1.001); i = int(a); j = int(b); a -= i; b -= j
+    return x * S_T + z * C_T - (W[j, i] * (1 - a) + W[j, i + 1] * a) * (1 - b) - (W[j + 1, i] * (1 - a) + W[j + 1, i + 1] * a) * b
+@jit
+def gone(W, x, y, z):
+    """how far inside what is taken away a place is (um; under nought: it stays): all that stands out of the side wall before one plane across both folds (the same words as NOSEHEAD's in sets/ns_cut.js)"""
+    return min(min(z, wall(W, x, y, z)), min(TOP - .9 * max(x - 6000., 0.) - y, y - LOW))
 
 # ----------------------------------------------------------------- what the fold is made of --
 # the bones of the two folds in the cut's plane (mm; the last number: half as thick), nearer to the side wall's side than to the open one: a leaf that hangs from the wall and curls up at its end
@@ -95,6 +76,7 @@ BONES = [[(7.4, -.5, .55), (4.9, -.55, .50), (3.0, -.85, .42), (1.0, -1.75, .40)
          [(6.0, 14.2, .50), (3.0, 13.9, .46), (0., 13.4, .40), (-3.0, 12.3, .36), (-4.9, 10.4, .34), (-5.7, 8.2, .32), (-5.9, 6.2, .34), (-5.3, 4.5, .34), (-4.2, 3.55, .28), (-3.0, 3.25, .20), (-2.2, 3.3, .10)]]
 SEC = (50., 400, 660, -11500., -14500.)   # (the section's own map, um: step, how many along and up, from where)
 def section():
+    global SC_
     """of each place of the cut's plane: how far along the lining its nearest place lies from our cell (um; what the fold is made of lies in layers along it), and how far inside the bone it is"""
     from scipy.interpolate import splprep, splev
     from scipy.sparse import coo_matrix
@@ -108,8 +90,9 @@ def section():
     B = np.full(X.shape, -1e9)
     for q in BONES:
         q = np.array(q) * 1000.; tck, _ = splprep([q[:, 0], q[:, 1], q[:, 2]], s=0, k=3); P = np.array(splev(np.linspace(0, 1, 1500), tck)).T; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))]; h = P[:, 2] * (1 + .22 * np.sin(l / 900. + 1.) + .13 * np.sin(l / 310.)); w_ = 90. * np.sin(l / 700. + .4); t = np.gradient(P[:, :2], axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; P2 = P[:, :2] + np.stack([-t[:, 1], t[:, 0]], 1) * w_[:, None]; dd, ii = cKDTree(P2).query(np.stack([X, Y], -1).reshape(-1, 2)); B = np.maximum(B, (h[ii] - dd).reshape(X.shape))
-    S = np.stack([S, B]).astype(np.float32); np.savez(f'{WORK}/section.npz', C=S); return S
-_f = f'{WORK}/section.npz'; SC_ = np.load(_f)['C'].astype(np.float64) if os.path.exists(_f) else np.zeros((2, SEC[2], SEC[1])); G_ST, G_NX, G_NY, G_X, G_Y = SEC; LEAN = float(C_T / -S_T)   # (the folds run along the head, aslant to the cut: LEAN)
+    j = np.zeros(X.shape, bool); a = np.abs(np.diff(S, axis=1)) > 400; j[:, 1:] |= a; j[:, :-1] |= a; a = np.abs(np.diff(S, axis=0)) > 400; j[1:] |= a; j[:-1] |= a; J = ndimage.distance_transform_edt(~j) * st   # (how far off the place is where the lining of one side gives way to that of the other: no pool lies across it, a strand of tissue runs there)
+    S = np.stack([S, B, J]).astype(np.float32); np.savez(f'{WORK}/section.npz', C=S); SC_ = S.astype(np.float64)
+_f = f'{WORK}/section.npz'; SC_ = np.load(_f)['C'].astype(np.float64) if os.path.exists(_f) else np.zeros((3, SEC[2], SEC[1])); G_ST, G_NX, G_NY, G_X, G_Y = SEC; 
 @jit
 def sec(C, m, x, y, z):
     a = min(max((x - LEAN * z - G_X) / G_ST, 0.), G_NX - 1.001); b = min(max((y - G_Y) / G_ST, 0.), G_NY - 1.001); i = int(a); j = int(b); a -= i; b -= j
@@ -146,14 +129,14 @@ def gland(x, y, z, dl):
     return min(best, dl - 105.)
 @jit
 def duct(x, y, z, dl):
-    """the nearest duct: how far inside its bore, which one"""
-    best = -1e9; m = 0
+    """the nearest duct: how far inside its bore, which one, how deep behind the cut the far side of its bore lies"""
+    best = -1e9; m = 0; dep = 0.
     for n in range(len(DUCT)):
         D = DUCT[n]
         if dl > D[4] + 30 or abs(x - D[0]) > 460: continue
         t = max(dl, 0.); cx = D[0] + D[1] * t + 40. * np.sin(t / D[7] + n) - 40. * np.sin(1. * n); cz = D[3] + D[6] * t + 9. * np.sin(t / 130. + 2 * n); R = D[2] * (1 + 1.1 * np.exp(-t / 34.)) * (1 - .45 * ss(D[4] - 160, D[4], t)); e = (R - np.sqrt((x - cx) ** 2 + (z - cz) ** 2)) * .9
-        if e > best: best = e; m = n
-    return best, m
+        if e > best: best = e; m = n; dep = max(np.sqrt(max(R * R - (x - cx) ** 2, 0.)) - cz + z, 0.)
+    return best, m, dep
 @jit
 def artery(x, y, z, a, bo):
     best = -1e9; m = 0
@@ -197,43 +180,117 @@ def marrow(x, y, z, bo):
                 if hs(i + 5, j, k + 3) > .72: continue
                 u = (px - (i + .2 + .6 * hs(i, j, k + 41)) * A) / A; v = (py - (j + .2 + .6 * hs(i, j + 41, k)) * B) / B; w = (z - (k + .2 + .6 * hs(i + 41, j, k)) * C) / C; e = (.34 + .22 * hs(i, j + 3, k) - np.sqrt(u * u + v * v + w * w)) * 230.; h = max(50. - abs(best - e), 0.) / 50.; best = max(best, e) + h * h * 12.5
     return min(best, bo - 55. - 25. * np.sin(x / 140.))
-@jit
-def outs(F, S, H, C, x, y, z, roof, tol):
-    """how far out of everything a place is; what lies there: 0 the lining, 1 the cut, 2 a pool of blood, 3 a duct, 4 an artery, 5 a hollow of the bone, 6 not ours (it belongs to the plates that look from the other side)"""
-    d = skin(F, x, y, z); h = (y - sep(S, x, z)) * .8
-    if roof: h = -h
-    h -= 150.   # (the two overlap a little: no gap between them on the side wall)
-    c = face(H, x, y, z)
-    if d > c and d > h: return d, 0
-    if c > tol and c > h: return c, 1
-    if h > max(c, d): return h, 6
-    if d > c: return d, 0
-    if c < -700.: return c, 1
-    dl = -d; a = along(C, x, y, z); bo = min(bone(C, x, y, z), dl - 300.); du, _ = duct(a, y, z, dl); ar, _ = artery(x, y, z, a, bo); gl = min(gland(a, y, z, dl), -bo - 60.); la = lake(a, dl, z, bo, gl, max(ar, du)); best = c; k = 1
-    la = min(la, 105. + 35. * np.sin(a / 2300.) + c)   # (full of blood to a little under the cut)
-    if la > best: best = la; k = 2
-    if du > best: best = du; k = 3
-    if ar > best and bo < 0: best = min(ar, dl - 60.); k = 4
-    if bo > 60.:
-        m = marrow(x, y, z, bo); m = min(m, 34. + c)   # (they are full: a shallow hollow only)
-        if m > best: best = m; k = 5
-    return best, k
 @par
-def march(F, S, H, C, B, W, n, start, P, K, G, roof):
+def flat(F, C, W, n, w, cx, cy, P, K, D):
+    """the cut itself: how deep under its plane each place lies and what is there: 1 the cut, 2 a pool of blood, 3 a duct, 4 an artery, 5 a hollow of the bone; D: how far out of the lining it is (above nought: nothing of ours)"""
     for iy in nb.prange(n):
         for ix in range(n):
-            a = ((ix + .5) / n - .5) * W; b = (.5 - (iy + .5) / n) * W; ox = a * B[0, 0] + b * B[1, 0]; oy = a * B[0, 1] + b * B[1, 1]; oz = a * B[0, 2] + b * B[1, 2]; h = start; x = y = z = 0.; k = 0; e = W * 2e-5; tol = 1.5 * e
-            for _ in range(500):
-                x = ox + h * B[2, 0]; y = oy + h * B[2, 1]; z = oz + h * B[2, 2]; d, k = outs(F, S, H, C, x, y, z, roof, tol)
-                if d < e or h < -start: break
-                h -= max(d * .6, e)
-            P[iy, ix, 0] = x; P[iy, ix, 1] = y; P[iy, ix, 2] = z; K[iy, ix] = k; e = max(W * 4e-4, .3)
-            gx = outs(F, S, H, C, x + e, y, z, roof, tol)[0] - outs(F, S, H, C, x - e, y, z, roof, tol)[0]; gy = outs(F, S, H, C, x, y + e, z, roof, tol)[0] - outs(F, S, H, C, x, y - e, z, roof, tol)[0]; gz = outs(F, S, H, C, x, y, z + e, roof, tol)[0] - outs(F, S, H, C, x, y, z - e, roof, tol)[0]; l = np.sqrt(gx * gx + gy * gy + gz * gz) + 1e-9; G[iy, ix, 0] = gx / l; G[iy, ix, 1] = gy / l; G[iy, ix, 2] = gz / l
+            x = cx + ((ix + .5) / n - .5) * w; y = cy + (.5 - (iy + .5) / n) * w; d = skin(F, x, y, 0.); g = min(wall(W, x, y, 0.), min(TOP - .9 * max(x - 6000., 0.) - y, y - LOW)); D[iy, ix] = max(d, -g - 260.); P[iy, ix, 0] = x; P[iy, ix, 1] = y; P[iy, ix, 2] = 0.; K[iy, ix] = 1; dl = -d
+            if dl < -3 * w / n - 30.: continue
+            dl = max(dl, 0.); a = along(C, x, y, 0.); bo = min(bone(C, x, y, 0.), dl - 300.); du, dn, dep = duct(a, y, 0., dl); ar, am = artery(x, y, 0., a, bo); gl = min(gland(a, y, 0., dl), -bo - 60.); la = min(lake(a, dl, 0., bo, gl, max(ar, du)), sec(C, 2, x, y, 0.) - 95. - 40. * np.sin(x / 240. + 1.) * np.sin(y / 310.)); h = 0.
+            if la > 0.: h = (112. + 26. * np.sin(a / 2300.) + 10. * np.sin(x / 210. + 1.) * np.sin(y / 170.)) * (1 - np.exp(-la / 52.)); K[iy, ix] = 2
+            if ar > 0. and bo < 0. and dl > 60.: R = ART[am, 6] if am < len(ART) else 58.; h = min(np.sqrt(ar * (2 * R - ar)), .85 * R); K[iy, ix] = 4
+            if du > 0. and dep > h: h = dep; K[iy, ix] = 3
+            if bo > 60.:
+                m = marrow(x, y, 0., bo)
+                if m > 0.: h = 34. * (1 - np.exp(-m / 16.)); K[iy, ix] = 5
+            P[iy, ix, 2] = -h
 def bare(k):
-    n = N0; P = np.zeros((n, n, 3)); K = np.zeros((n, n), np.int32); G = np.zeros((n, n, 3)); march(F_, S_, W_, SC_, basis(k), WIDE[k], n, min(1.3 * WIDE[k] + 60, 14000.) if k < FLOOR else 14000., P, K, G, k >= FLOOR); np.savez(f'{WORK}/bare{k}.npz', P=P.astype(np.float32), K=K.astype(np.uint8), G=G.astype(np.float32)); say('cut', k, WIDE[k], 'kinds', np.bincount(K.ravel(), minlength=7)); return P, K, G
-def got(k, f='bare'): z = np.load(f'{WORK}/{f}{k}.npz'); return {q: z[q] for q in z.files}
-def quick(k):
-    q = got(k); sh = np.clip(q['G'] @ KEY, 0, 1) * .8 + .2; c = np.array([[.75, .38, .32], [.8, .55, .45], [.28, .04, .05], [.75, .65, .3], [.6, .1, .08], [.7, .35, .15], [0, 0, .3]])[q['K']] * sh[..., None]; Image.fromarray((np.sqrt(np.clip(c, 0, 1)) * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(f'{WORK}/bare{k}.png')
+    n = N0; w, cx, cy = PLATE[k]; P = np.zeros((n, n, 3)); K = np.zeros((n, n), np.int32); D = np.zeros((n, n)); flat(F_, SC_, W_, n, w, cx, cy, P, K, D); np.savez(f'{WORK}/bare{k}.npz', P=P.astype(np.float32), K=K.astype(np.uint8), D=D.astype(np.float32)); say('cut', k, w, 'kinds', np.bincount(K.ravel(), minlength=6)); return P, K, D
+def got(k, f='bare'): z = np.load(f'{WORK}/plate7c.npz' if f == 'cells' else f'{WORK}/{f}{k}.npz'); return {q: z[q] for q in z.files}
+
+# --------------------------------------------------------------- the lining, as a net of its own --
+# all one sees of the skin: behind the cut both folds as far as they go forward, before it the side wall without them. One smooth net, fine where our cell lies (a patch of rings about it, r 2 um to 2.2 mm: each step there looks as large as the next)
+@jit
+def open_(F, W, x, y, z, front):
+    """how far out of everything a place is (um); front: what is taken away before the cut is gone"""
+    d = skin(F, x, y, z)
+    return max(d, min(wall(W, x, y, z), min(TOP - .9 * max(x - 6000., 0.) - y, y - LOW))) if front else d
+@par
+def grid_(F, W, z0, nz, front, G):
+    for i in nb.prange(DIM[0]):
+        for j in range(DIM[1]):
+            for k in range(nz): z = LO[2] + STEP * (z0 + k); G[i, j, k] = open_(F, W, LO[0] + STEP * i + LEAN * z, LO[1] + STEP * j, z, front)
+@par
+def settle_(F, W, P, N, front, edge):
+    """each corner back onto the skin itself (one at the cut stays in its plane), and which way that faces"""
+    for i in nb.prange(len(P)):
+        for turn in range(5):
+            x, y, z = P[i]; e = 25.; d = open_(F, W, x, y, z, front); gx = open_(F, W, x + e, y, z, front) - open_(F, W, x - e, y, z, front); gy = open_(F, W, x, y + e, z, front) - open_(F, W, x, y - e, z, front); gz = 0. if edge[i] else open_(F, W, x, y, z + e, front) - open_(F, W, x, y, z - e, front)
+            l = gx * gx + gy * gy + gz * gz + 1e-9; k = max(min(d, 150.), -150.) * 2 * e / l * (1. if turn < 4 else 0.); P[i, 0] -= gx * k; P[i, 1] -= gy * k; P[i, 2] -= gz * k
+        x, y, z = P[i]; e = 40.; gx = open_(F, W, x + e, y, z, front) - open_(F, W, x - e, y, z, front); gy = open_(F, W, x, y + e, z, front) - open_(F, W, x, y - e, z, front); gz = open_(F, W, x, y, z + e, front) - open_(F, W, x, y, z - e, front); l = np.sqrt(gx * gx + gy * gy + gz * gz) + 1e-9; N[i, 0] = gx / l; N[i, 1] = gy / l; N[i, 2] = gz / l
+DIRS = (lambda n: np.stack([np.sqrt(1 - ((np.arange(n) + .5) / n * 2 - 1) ** 2) * np.cos(np.arange(n) * 2.399963), (np.arange(n) + .5) / n * 2 - 1, np.sqrt(1 - ((np.arange(n) + .5) / n * 2 - 1) ** 2) * np.sin(np.arange(n) * 2.399963)], 1))(160)
+@par
+def light_(F, W, P, N, L, O):
+    """of each corner: 0 how much of the open one sees from it, 1 how much of that lies towards who looks, 2 how much of the lamp comes (its edge soft)"""
+    for i in nb.prange(len(P)):
+        a = w = b = 0.; x0 = P[i, 0] + N[i, 0] * 60; y0 = P[i, 1] + N[i, 1] * 60; z0 = P[i, 2] + N[i, 2] * 60
+        for q in range(len(DIRS)):
+            D = DIRS[q]; c = D[0] * N[i, 0] + D[1] * N[i, 1] + D[2] * N[i, 2]
+            if c <= .02: continue
+            t = 60.; free = 1.
+            while t < 15000.:
+                o = max(skin(F, x0 + D[0] * t, y0 + D[1] * t, z0 + D[2] * t), gone(W, x0 + D[0] * t, y0 + D[1] * t, z0 + D[2] * t))
+                if o < -20.: free = min(.5 * (t / 15000.) ** .5, 1.); break
+                t += max(.8 * o, 90.)
+            w += c; a += c * free; b += c * free * max(D[2] * .75 + D[1] * .25 + .15, 0.)
+        O[i, 0] = a / w; O[i, 1] = b / w; m = 1.; t = 90.
+        while t < 16000.:
+            o = max(skin(F, x0 + L[0] * t, y0 + L[1] * t, z0 + L[2] * t), gone(W, x0 + L[0] * t, y0 + L[1] * t, z0 + L[2] * t)); m = min(m, .5 + o / (t * .30 + 60.))
+            if m <= 0.: m = 0.; break
+            t += max(.6 * abs(o), 80.)
+        O[i, 2] = m * m * (3 - 2 * m)
+def eased_net(m, tris, edge):
+    """fewer triangles where the light would show it least; those corners stay that lie at an edge (meshoptimizer: a border stays as it is)"""
+    from meshoptimizer._loader import lib
+    import ctypes as C
+    fn = lib.meshopt_simplifyWithAttributes; fp, up, z = C.POINTER(C.c_float), C.POINTER(C.c_uint), C.c_size_t; fn.argtypes = [up, up, z, fp, z, z, fp, z, fp, z, C.c_void_p, z, C.c_float, C.c_uint, C.c_void_p]; fn.restype = z
+    i = np.ascontiguousarray(m.idx, np.uint32).ravel(); o = np.zeros_like(i); p = np.ascontiguousarray(m.pos, np.float32); a = np.ascontiguousarray(m.nrm, np.float32); w = np.array([.6, .6, .6], np.float32); c = lambda q, t: q.ctypes.data_as(t)
+    n = fn(c(o, up), c(i, up), i.size, c(p, fp), len(p), 12, c(a, fp), 12, c(w, fp), 3, None, tris * 3, .2, 1, None); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm))
+def rim(P):
+    """under one: what is kept of it, a ball drawn out along the folds; so its far edge is one clean round cut, wherever it is seen"""
+    x = P[:, 0] - LEAN * P[:, 2]; return ((x + 1300) / 14300) ** 2 + ((P[:, 1] - 1200) / 17600) ** 2 + (P[:, 2] / np.where(P[:, 2] < 0, 27000, 18600)) ** 2
+def cut_off(m, val):
+    """the net where val is under nought, its triangles cut at the edge"""
+    P = [m.pos]; N = [m.nrm]; n = len(m.pos); seam = {}; I = []; pn = []; nn = []
+    o = val < 0; q = o[m.idx]; I = m.idx[q.all(1)].tolist()
+    def mid(a, b):
+        nonlocal n
+        k = (min(a, b), max(a, b))
+        if k not in seam: t = val[k[0]] / (val[k[0]] - val[k[1]]); pn.append(m.pos[k[0]] * (1 - t) + m.pos[k[1]] * t); nn.append(m.nrm[k[0]] * (1 - t) + m.nrm[k[1]] * t); seam[k] = n; n += 1
+        return seam[k]
+    for t in m.idx[q.any(1) & ~q.all(1)]:
+        r = []
+        for e in range(3):
+            a, b = t[e], t[(e + 1) % 3]
+            if o[a]: r.append(int(a))
+            if o[a] != o[b]: r.append(mid(int(a), int(b)))
+        I += [[r[0], r[e], r[e + 1]] for e in range(1, len(r) - 1)]
+    return tidy(Mesh(np.concatenate([m.pos, np.array(pn).reshape(-1, 3)]), np.array(I), norm(np.concatenate([m.nrm, np.array(nn).reshape(-1, 3)]))))
+def lining():
+    J = []; zc = int(round(-LO[2] / STEP))
+    for front, z0, nz, tris in ((0, 0, zc + 1, 26000), (1, zc, DIM[2] - zc, 13000)):
+        G = np.zeros((DIM[0], DIM[1], nz)); grid_(F_, W_, z0, nz, front, G); v, f, _, _ = measure.marching_cubes(G, 0., allow_degenerate=False); edge = np.abs(v[:, 2] - (zc if front == 0 else 0)) < 1e-4; z = LO[2] + STEP * (z0 + v[:, 2]); P = np.stack([LO[0] + STEP * v[:, 0] + LEAN * z, LO[1] + STEP * v[:, 1], z], 1); N = np.zeros_like(P); settle_(F_, W_, P, N, front, edge); P[edge, 2] = 0
+        n = f[np.arange(len(f))]; fn = np.cross(P[n[:, 1]] - P[n[:, 0]], P[n[:, 2]] - P[n[:, 0]]); flip = (fn * N[n].mean(1)).sum(1) < 0; f = np.where(flip.mean() > .5, f[:, ::-1], f)
+        m = Mesh(P.astype(np.float32), f.astype(np.int64), N.astype(np.float32)); m = pieces(cut_off(m, rim(m.pos) - 1), 400); t0 = m.tris; m = eased_net(m, tris, None); P = m.pos.astype(float); N = np.zeros_like(P); settle_(F_, W_, P, N, front, np.abs(P[:, 2]) < .5); m.pos, m.nrm = P, N; say('the lining', 'before' if front else 'behind', 'the cut:', t0, '->', m.tris, 'triangles', len(P), 'corners'); J.append(m)
+    # the patch about our cell: rings, each 1.09 times as wide as the last
+    rr = [0.]; q = 2.
+    while q < 2200.: rr.append(q); q *= 1.09
+    na = 44; th = np.linspace(0, np.pi, na + 1); th = th - .16 * np.sin(2 * th); R_1, T_1 = np.meshgrid(rr, th, indexing='ij'); x = R_1 * np.cos(T_1); z = -R_1 * np.sin(T_1); z[:, [0, -1]] = 0; y = np.zeros_like(x); P = np.stack([x, y, z], -1).reshape(-1, 3); on_skin(F_, P); i, j = np.mgrid[0:len(rr) - 1, 0:na]; a = (i * (na + 1) + j).ravel(); b = a + na + 1; f = np.concatenate([np.stack([a, b, a + 1], 1), np.stack([a + 1, b, b + 1], 1)]); N = np.zeros_like(P); settle_(F_, W_, P.copy(), N, 0, np.zeros(len(P), bool)); fn = np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]); f = f[np.linalg.norm(fn, axis=1) > 1e-6]; f = f[:, ::-1] if (np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]])[:, 1]).mean() < 0 else f
+    J.append(Mesh(P, f, N)); w_, h_, patch = J; q = np.array([skin(F_, *p) for p in h_.pos]) < -60; k = q[h_.idx].any(1); rest = tidy(Mesh(h_.pos, h_.idx[~k], h_.nrm)); healed = tidy(Mesh(h_.pos, h_.idx[k], h_.nrm)); big_ = join2([w_, rest]); front = np.r_[np.zeros(len(w_.pos), bool), np.ones(len(rest.pos), bool)]   # (healed: where the folds' roots were, which that story's own walls leave open)
+    # (the wide net sinks away under the patch)
+    r = np.linalg.norm(big_.pos, axis=1); big_.pos[:, 1] -= 60 * smoothstep(2150, 1500, r) * (big_.pos[:, 2] <= 0)
+    for m, fr in ((healed, np.ones(len(healed.pos), bool)), (big_, front), (patch, np.zeros(len(patch.pos), bool))):
+        P = m.pos; O = np.zeros((len(P), 3)); light_(F_, W_, P, m.nrm, KEY, O); a = np.array([p[1] if q else along(SC_, *p) for p, q in zip(P, fr)]); m.set(o=O.astype(np.float32), a=a.astype(np.float32)); say('light', len(P), O.mean(0).round(2))
+    say('healed', healed.tris, 'the rest', big_.tris, 'the patch', patch.tris); np.savez(f'{WORK}/lining.npz', **{f'{n}{q}': getattr(m, q) if q in ('pos', 'idx', 'nrm') else m.at[q] for n, m in (('h', healed), ('w', big_), ('p', patch)) for q in ('pos', 'idx', 'nrm', 'o', 'a')})
+def join2(ms):
+    I = []; n = 0
+    for m in ms: I.append(m.idx + n); n += len(m.pos)
+    return Mesh(np.concatenate([m.pos for m in ms]), np.concatenate(I), np.concatenate([m.nrm for m in ms]))
+@par
+def on_skin(F, P):
+    for i in nb.prange(len(P)):
+        for turn in range(14): P[i, 1] -= skin(F, P[i, 0], P[i, 1], P[i, 2])
 
 # ------------------------------------------------------------------------------------ the paint --
 @par
@@ -241,7 +298,7 @@ def about_(F, C, P, O):
     """of each place on the cut: 0 how deep under the lining, 1 how far inside a cluster of glands, 2 inside the bone, 3 4 inside a duct's bore and which, 5 6 inside an artery's and which, 7 how far along the lining"""
     for iy in nb.prange(P.shape[0]):
         for ix in range(P.shape[1]):
-            x = P[iy, ix, 0]; y = P[iy, ix, 1]; z = P[iy, ix, 2]; dl = -skin(F, x, y, z); o = O[iy, ix]; e = along(C, x, y, z); bo = min(bone(C, x, y, z), dl - 300.); o[0] = dl; o[1] = min(gland(e, y, z, dl), -bo - 60.); o[2] = bo; a, b = duct(e, y, z, dl); o[3] = a; o[4] = b; a, b = artery(x, y, z, e, bo); o[5] = a; o[6] = b; o[7] = e
+            x = P[iy, ix, 0]; y = P[iy, ix, 1]; z = P[iy, ix, 2]; dl = -skin(F, x, y, z); o = O[iy, ix]; e = along(C, x, y, z); bo = min(bone(C, x, y, z), dl - 300.); o[0] = dl; o[1] = min(gland(e, y, z, dl), -bo - 60.); o[2] = bo; a, b, _ = duct(e, y, z, dl); o[3] = a; o[4] = b; a, b = artery(x, y, z, e, bo); o[5] = a; o[6] = b; o[7] = e
 @par
 def berries(U, V, cell, O):
     """the round bags of cells a gland is made of, some `cell` um apart, as the cut meets them (through their middles, or no bore would show): how far a place is from its bag's middle, how far inside the bag's edge, a number of the bag, how large it is"""
@@ -280,26 +337,15 @@ def tile(a, u, v, soft=0.):
     if soft > .7: a = np.stack([ndimage.gaussian_filter(a[..., c], soft * .5, mode='wrap') for c in range(a.shape[2])], -1)
     h, w = a.shape[:2]; return np.stack([ndimage.map_coordinates(a[..., c], [v * h - .5, u * w - .5], order=1, mode='grid-wrap') for c in range(a.shape[2])], -1)
 def paint(k):
-    q = got(k); P = q['P'].astype(np.float64); N = q['G'].astype(np.float64); K = q['K']; n = P.shape[0]; B = basis(k); um = WIDE[k] / n; no = Noise(5); n2 = Noise(8); x, y, z = P[..., 0], P[..., 1], P[..., 2]; r = np.sqrt((P * P).sum(-1)); roof = k >= FLOOR; O = np.zeros((n, n, 8)); about_(F_, SC_, P, O); dl, gl, bo, al = O[..., 0], O[..., 1], O[..., 2], O[..., 7]; Q = np.stack([al, -dl, z], -1); H_ = giver()
-    top = (K == 0); cutf = (K == 1); gloss = np.full((n, n), .6); lift = np.zeros((n, n)); fine = np.clip(1.2 - um / 2.2, 0, 1); T = lambda e, w=0.: smoothstep(w - .5 * um - .2, w + .5 * um + .2, e)
+    q = got(k); P = q['P'].astype(np.float64); K = q['K']; n = P.shape[0]; B = BASE; wide = PLATE[k][0]; um = wide / n; N = np.zeros((n, n, 3)); N[..., 2] = 1; relief = P[..., 2].copy(); P[..., 2] = 0.; no = Noise(5); n2 = Noise(8); x, y, z = P[..., 0], P[..., 1], P[..., 2]; r = np.sqrt((P * P).sum(-1)); O = np.zeros((n, n, 8)); about_(F_, SC_, P, O); dl, gl, bo, al = O[..., 0], O[..., 1], O[..., 2], O[..., 7]; Q = np.stack([al, -dl, z], -1); H_ = giver()
+    cutf = (K == 1); gloss = np.full((n, n), .6); lift = np.zeros((n, n)); fine = np.clip(1.2 - um / 2.2, 0, 1); T = lambda e, w=0.: smoothstep(w - .5 * um - .2, w + .5 * um + .2, e); dl = np.maximum(dl, 0.)
     slow = .6 * no(P / 1900.) + .4 * no(P / 620. + 3); mid = no(P / 150. + 7)
-    # ---- the lining from above: wet, rose, a fine net of vessels under it, here and there a mouth of a gland; close to, the lawn of hairs with its bald, domed slime cells
-    vein = smoothstep(.13, .0, np.abs(no(P / 1500. + 13) + .35 * no(P / 420. + 5))) * smoothstep(-.1, .5, no(P / 2600. + 31)); vein2 = smoothstep(.10, .0, np.abs(no(P / 460. + 23) + .3 * no(P / 130.))) * .6
-    skin_ = mixc(C_('#9c463f'), C_('#bd6c61'), .5 + .8 * slow); skin_ = mixc(skin_, C_('#7c1f22'), .55 * vein + .30 * vein2 * min(1, 30 / um)); skin_ = skin_ * (1 + .10 * mid + .08 * no(P / 46.) * min(1, 12 / um))[..., None]; gl_top = np.full((n, n), .95)
-    LAWN = np.array([.455, .142, .103]); skin_ = mixc(skin_, LAWN * (1 + .26 * slow + .10 * mid)[..., None], .85 * smoothstep(3000, 500, r) * (1 - .5 * vein)); f_ = smoothstep(1200, 5500 if roof else 8000, r) * (.97 if roof else .85)   # (told by the place alone, not by the plate, so that no plate's edge shows)
-    if f_.any(): wr = .5 + .5 * np.sin((x if roof else z) / 210. + 2.2 * no(P / 900.) + 1.2 * no(P / 340.)); skin_ = mixc(skin_, mixc(C_('#a8675c'), C_('#cb958a'), .5 + .5 * slow + .3 * (wr - .5)) * np.array([.84, .60, .66] if roof else [.74, .50, .56]) * (1 + .10 * mid)[..., None], f_ * (1 - .55 * vein))
-    if um < 9 and top.any():
-        near_ = smoothstep(9., 2.2, um); u, v = x / 256., -z / 256.; c = tile(H_['cells'], u, v, um * 2.); gb = smoothstep(.45, .75, c[..., 3]); wall = c[..., 2] * 3; dx, dz = (c[..., 0] - .5) * 16, (c[..., 1] - .5) * 16; fu = tile(H_['fur'], (x + .20 * z) / 24., -z / 24., um * 21.); wave = .85   # (its hairs beat live: sets/ns_cut.js, NOSELAWN)
-        h = fu[..., 2] * (.55 + .45 * wave); tuft = .5 + .5 * n2(P * np.array([1 / 3.4, 1, 1 / 1.7])); h = np.clip(h * .75 + .35 * tuft - .12, 0, 1); lawn = mixc(np.array([.23, .046, .038]), np.array([.64, .325, .245]), smoothstep(.12, .95, h)) * (.80 + .34 * fu[..., 3])[..., None]; dome_ = np.sqrt(np.clip(1 - (dx * dx + dz * dz) / 11., 0, 1)); gob = mixc(np.array([.40, .15, .11]), np.array([.62, .39, .28]), dome_)
-        lawn = mixc(lawn, gob, gb * min(1, 4 / um)); lawn = lawn * (skin_ / lawn[top].mean(0)); skin_ = mixc(skin_, lawn, near_ * (.35 + .65 * smoothstep(1.9, .45, um))); lift += top * near_ * (gb * dome_ * 3.2 + (1 - gb) * h * 1.4) * min(1, 3 / um) * smoothstep(0, 6, r - 2); gl_top = np.where(gb > .5, .9, .95 - .55 * near_)
-        for D in DUCT: m = np.hypot(al - D[0], z - D[3]); skin_ = mixc(skin_, np.array([.30, .05, .05]), smoothstep(1.9, 1.1, m / D[2]) * .8)
-    alb = skin_.copy(); gloss = np.where(top, gl_top, gloss)
     if True:
         # ---- the loose tissue: pale threads that run along the lining, small dark cells between them, many right under the lining, and the finest vessels
         W = np.array([1 / 46., 1 / 7., 1 / 46.]); w_ = Q + np.stack([0 * x, 26 * no(P / 210. + 3) + 9 * no(P / 62.), 0 * x], -1); co = (.6 * no(w_ * W) + .4 * n2(w_ * W * 2.3 + 7)) * min(1, 6 / um); lp = mixc(C_('#86392f'), C_('#b57463'), .5 + .55 * co + .6 * slow + .35 * mid); lp = mixc(lp, C_('#c98f78'), smoothstep(.25, .7, no(w_ * np.array([1 / 150., 1 / 26., 1 / 150.]) + 19)) * .5); lp = lp * (1 - .22 * smoothstep(260, 40, dl))[..., None]; lp = mixc(lp, C_('#96382f') * (1 + .5 * slow + .35 * mid)[..., None], .62 * smoothstep(900, 4200, r)); lift += cutf * co * 1.5 * min(1, 5 / um)
         if um < 5: d = spots(P * np.array([.8, 1.25, .8]), 15.); crowd = np.clip(.25 + .75 * smoothstep(240, 50, dl) + .5 * no(P / 90. + 2), 0, 1); hit = smoothstep(.20 + .13 * um / 4, .12, d - .10 * crowd) * smoothstep(-.35, .1, no(P / 24. + 40) + crowd - .55); lp = mixc(lp, C_('#4c2a45'), hit * .80 * min(1, 2.6 / um)); lift += cutf * hit * .9
         c_ = spots2((al * .40 + 9 * no(P / 60.)) / 44., (dl + 7 * no(P / 45. + 9)) / 44.); near_v = smoothstep(56, 62, dl) * smoothstep(420, 150, dl); cap = smoothstep(.115 + .4 * um / 44, .085, c_) * near_v; rim_ = smoothstep(.165 + .4 * um / 44, .135, c_) * near_v; lp = mixc(lp, C_('#cf9a86'), rim_ * .7 * min(1, 5 / um)); lp = mixc(lp, C_('#640f10'), cap * .92 * min(1, 7 / um)); lift += cutf * (rim_ * .8 - cap * 2.4)
-        alb = np.where(cutf[..., None], lp, alb)
+        alb = lp
         # ---- the bone: ivory, in fine layers, its cells as dark specks; a pale skin round it; its hollows full of red marrow and fat
         bn = T(bo) * cutf; lay = no(np.stack([al / 260., (bo + 26 * no(P / 120.)) / 13., z / 260.], -1)); ivory = mixc(C_('#a87f68'), C_('#caa389'), .5 + .7 * lay * min(1, 9 / um) + .4 * no(P / 210.)); ivory = mixc(ivory, C_('#6f4334'), smoothstep(.16, .09, spots(P * np.array([.6, 1.6, .8]), 26.)) * min(1, 5 / um) * .75); alb = mixc(alb, ivory, bn); lift += bn * 5; peri = np.exp(-((bo + 20) / (22 + .5 * um)) ** 2) * cutf; alb = mixc(alb, C_('#cfa18c'), peri * .7)
         mr = (K == 5); fat = spots(P, 58.); fd = smoothstep(.52, .40, fat); marrow_ = mixc(C_('#7a1f1a') * (1 + .5 * n2(P / 8.) * min(1, 8 / um))[..., None], C_('#cf9f72'), fd * .75 * min(1, 14 / um)); alb = np.where(mr[..., None], marrow_, alb); lift += mr * fd * 6; gloss = np.where(mr, .8, gloss)
@@ -331,22 +377,14 @@ def paint(k):
         if um > 1.2: alb = mixc(alb, np.array([.66, .36, .28]), smoothstep(7, 0, dl) * cutf * (dl > -2) * .5 * min(1, 7 / um))   # (the hairs, too small to tell: a pale edge)
         # ---- inside the bores: wet, wine-red, dark a little way down
         inn = (K >= 2) & (K <= 4); lin_ = np.array([[.5] * 3, [.5] * 3, lin('#7a1b20'), lin('#b8795c'), lin('#a44a3a'), [.5] * 3, [0., 0., 0.]])[K]; alb = np.where(inn[..., None], lin_ * (1 + .22 * no(P / 90.) + .12 * no(P / 26.) * min(1, 20 / um))[..., None], alb); gloss = np.where(inn, .95, gloss)
-    # ---- how it stands, and the light on it: as in models/lv_cut.py
-    H = P @ B[2]; lift += (.45 * um * no(P / (8 * um)) * (um > 1)) * (cutf | top) + cutf * 1.6 * no(P / 38.) * min(1, 8 / um) * smoothstep(30, 90, r); H2 = H + lift / np.maximum((N * B[2]).sum(-1), .35); q = np.stack([P @ B[0], P @ B[1]], -1); P2 = q[..., :1] * B[0] + q[..., 1:] * B[1] + H2[..., None] * B[2]
-    N2 = norm(np.cross(np.gradient(P2, axis=0), np.gradient(P2, axis=1))); N2 = np.where(((N2 * B[2]).sum(-1) < 0)[..., None], -N2, N2); ao = np.zeros((n, n)); sky(P2, N2, WIDE[k] / 9., ao); near_ = np.zeros((n, n)); sky(P2, N2, 7. if um < .5 else 18. if um < 3 else 70., near_); ao = np.clip(ao, .05, 1) * np.clip(.35 + .65 * near_, 0, 1); L = B @ KEY; sun = np.zeros((n, n)); lamp(H2, L, um, .30, sun)
-    if roof: sun = np.where(top, np.clip(sun * .55 + .25, 0, 1), sun); front = smoothstep(-5200, 2600, z); warm = (.16 + .84 * front)[..., None] * np.array([1.05, .92, .88])
+    # ---- how it stands, and the light on it: as in models/lv_cut.py. (A pixel is no hole's edge: what is steeper than the picture can show is leaned)
+    lift += (.45 * um * no(P / (8 * um)) * (um > 1)) * cutf + cutf * 1.6 * no(P / 38.) * min(1, 8 / um) * smoothstep(30, 90, r); H2 = relief + lift; P2 = np.stack([P[..., 0], P[..., 1], H2], -1)
+    gx, gy = np.gradient(H2, um, axis=1), -np.gradient(H2, um, axis=0); N2 = norm(np.stack([-gx, -gy, np.ones_like(gx)], -1)); ao = np.zeros((n, n)); sky(P2, N2, wide / 9., ao); near_ = np.zeros((n, n)); sky(P2, N2, 7. if um < .5 else 18. if um < 3 else 70., near_); ao = np.clip(ao, .05, 1) * np.clip(.35 + .65 * near_, 0, 1); sun = np.zeros((n, n)); lamp(H2, KEY, um, .30, sun)
     nk = np.clip((N2 @ KEY + .25) / 1.25, 0, 1) * sun; nr = np.clip(N2 @ RIM, 0, 1) * ao; up = .5 + .5 * N2[..., 1]; E = nk[..., None] * np.array([1.95, 1.76, 1.60]) + (ao * up)[..., None] * np.array([.44, .38, .37]) + nr[..., None] * np.array([.40, .36, .38]) + ((1 - ao) * .07)[..., None] * np.array([1., .2, .14])
-    if roof: E = np.where(top[..., None], (np.clip(N2 @ norm(np.array([-.35, -.45, .8])), 0, 1) * ao)[..., None] * np.array([1.42, 1.30, 1.22]) * warm + (ao[..., None] * np.array([.36, .30, .28])) * warm, E)
-    else: E = E * (1 - .72 * smoothstep(-1500, -4200, z) * smoothstep(-3500, -500, x) * top)[..., None]   # (in between the folds it is dark)
     for c, s_ in enumerate((8., 3., 2.)):
         g = min(s_ / um, 26); E[..., c] = .62 * E[..., c] + .38 * ndimage.gaussian_filter(E[..., c], g) if g > .4 else E[..., c]
-    if inn.any(): c0 = np.zeros((n, n)); faced(W_, P, c0); fall = np.exp(np.minimum(c0, 0) / np.select([K == 2, K == 3], [230., 46.], 60.)); E = np.where(inn[..., None], E * (.20 + .80 * fall)[..., None], E)
-    if k < 2 and not roof: j = ndimage.maximum_filter(H2, 7) - ndimage.minimum_filter(H2, 7); j = ndimage.gaussian_filter(smoothstep(1500, 3200, j), 1.5) * (1 - cutf if 'cutf' in locals() else 1.); E = E * (1 - .88 * j)[..., None]; gloss = gloss * (1 - .8 * j)   # (where the fold ends and one looks past its edge at what lies behind: the picture is drawn out there, so it is dark)
-    c = np.clip(alb * E, 0, 4); mask = (K != 6) & (y < 17200 - .9 * np.maximum(x - 4700, 0)); np.savez(f'{WORK}/plate{k}.npz', c=c.astype(np.float32), n=N2.astype(np.float32), h=H2.astype(np.float32), g=gloss.astype(np.float32), a=ao.astype(np.float32), m=mask); say('painted', k, 'mean', c[mask].mean(0).round(3), 'lift', lift.min().round(1), lift.max().round(1))
-@par
-def faced(H, P, O):
-    for i in nb.prange(P.shape[0]):
-        for j in range(P.shape[1]): O[i, j] = face(H, P[i, j, 0], P[i, j, 1], P[i, j, 2])
+    if inn.any(): fall = np.exp(np.minimum(relief, 0) / np.select([K == 2, K == 3], [230., 46.], 60.)); E = np.where(inn[..., None], E * (.20 + .80 * fall)[..., None], E)
+    c = np.clip(alb * E, 0, 4); mask = q['D'] < 0; np.savez(f'{WORK}/plate{k}.npz', c=c.astype(np.float32), n=N2.astype(np.float32), h=H2.astype(np.float32), g=gloss.astype(np.float32), a=ao.astype(np.float32), m=mask, d=q['D']); say('painted', k, 'mean', c[mask].mean(0).round(3), 'lift', lift.min().round(1), lift.max().round(1))
 def sheet(ks, px=640):
     A = []
     for k in ks: q = got(k, 'plate'); A.append(Image.fromarray((np.clip(film_(q['c'] * q['m'][..., None]), 0, 1) * 255).astype(np.uint8)).resize((px, px), Image.LANCZOS))
@@ -380,23 +418,78 @@ def tufts():
             for _ in range(12): y -= skin(F_, x, y, z)
             G[a, b] = y
     say('cells that bear hairs', len(T), 'the lining round them', G.min().round(1), G.max().round(1)); return T, G
-def packed(q=(58, 48)):
-    """data/ns_cut.bin: as models/lv_cut.py has it (packed); where a plate shows what belongs to the other stack its gleam is nought"""
-    im = {}; arr = {}; meta = {'net': NET, 'plates': [], 'floor': FLOOR}
+# ------------------------------------------------------------------- the lining's own pictures --
+def rolls(n, wave, seed, p=2.):
+    """a soft noise that repeats: n points a turn, `wave` of them long; mean 0, spread 1"""
+    r = np.random.default_rng(seed).normal(size=(n, n)); f = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.fftfreq(n)[None]); a = np.real(np.fft.ifft2(np.fft.fft2(r) * np.exp(-(f * wave) ** p))); return (a - a.mean()) / a.std()
+def facing(h, um):
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * um); gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * um); return norm(np.stack([-gx, -gy, np.ones_like(h)], -1))   # (across, back into the picture)
+def branches(n, seed, trees, wide, long_):
+    """vessels that fork as they grow finer, in a square that repeats (0 to 1)"""
+    from PIL import ImageDraw
+    r = np.random.default_rng(seed); I = Image.new('L', (n, n), 0); d = ImageDraw.Draw(I)
+    def grow(x, y, a, w, left):
+        way = a; off = 0.; turn = r.normal() * .0025
+        while left > 0:
+            s = 5.; off += -.045 * off + r.normal() * .085; way += turn; a = way + off; u, v = x + s * np.cos(a), y + s * np.sin(a); left -= s
+            for p in (-n, 0, n):
+                for q in (-n, 0, n):
+                    if -20 < x + p < n + 20 and -20 < y + q < n + 20: d.line((x + p, y + q, u + p, v + q), fill=int(np.clip(70 + 60 * w, 70, 255)), width=max(1, int(round(w)))); d.ellipse((u + p - w / 2, v + q - w / 2, u + p + w / 2, v + q + w / 2), fill=int(np.clip(70 + 60 * w, 70, 255))) if w > 1.6 else None
+            x, y = u, v
+            if r.random() < .055 and w > .55: k = r.choice([-1, 1]) * r.uniform(.45, 1.05); grow(x, y, a + k, w * r.uniform(.5, .75), left * r.uniform(.5, .95)); way -= .25 * k; w *= .88
+    for _ in range(trees): grow(*(r.random(2) * n), r.random() * 6.283, wide * r.uniform(.6, 1.1), long_ * r.uniform(.6, 1.2))
+    return np.asarray(I) / 255.
+def tiles():
+    """two that repeat, each a share of the mean colour (a half: as it is) and which way it faces, how wet: `far` 8 mm a turn, the mucous membrane with its net of fine vessels; `near` 256 um, its cells from above, tufted ones and domed slime cells"""
+    n = 1024; um = 8000 / n; h = .5 * rolls(n, 40, 1) + .25 * rolls(n, 14, 2); j, i = np.mgrid[0:n, 0:n]
+    v = np.clip(ndimage.gaussian_filter(branches(n, 3, 26, 3.4, 620), .7, mode='wrap') + .6 * ndimage.gaussian_filter(branches(n, 9, 60, 1.6, 300), .6, mode='wrap'), 0, 1); deep = ndimage.gaussian_filter(branches(n, 14, 12, 9., 800), 5., mode='wrap')   # (fine ones near the surface; broad ones that shine through from below)
+    c = np.ones((n, n, 3)) * (1 + .055 * rolls(n, 120, 31) + .04 * rolls(n, 26, 32))[..., None]; c *= np.array([1., 1., 1.]) + (.05 * rolls(n, 70, 33))[..., None] * np.array([.4, 1., 1.]); c = c * (1 - v[..., None] * np.array([.34, .74, .66])) * (1 - deep[..., None] * np.array([.42, .50, .26])) * (1 + rolls(n, 200, 35)[..., None] * np.array([.04, .11, .11])); r = np.random.default_rng(5); d = np.full((n, n), 1e3)   # (the glands' mouths: small dimples, a pale rim round each)
+    for _ in range(150): y, x = r.random(2) * n; dy = (j - y + n / 2) % n - n / 2; dx = (i - x + n / 2) % n - n / 2; d = np.minimum(d, np.hypot(dx, dy) * um / r.uniform(.8, 1.2))
+    pit = np.exp(-(d / 26) ** 2); rim = np.exp(-((d - 52) / 24) ** 2); c = c * (1 - .42 * pit[..., None] * np.array([.8, 1, 1])) * (1 + .07 * rim[..., None]); z = 9 * h + 1.2 * rolls(n, 9, 41) + 5 * rolls(n, 24, 42) - 5 * v - 16 * pit + 3 * rim; far = (c / c.mean((0, 1)), facing(z, um), .80 + .14 * np.clip(rolls(n, 50, 51), -1, 1) - .3 * pit)
+    m = 512; H_ = giver(); um = 256 / m; v_, u_ = (np.mgrid[0:m, 0:m] + .5) / m; q = tile(H_['cells'], u_, v_, um * 2.); gb = smoothstep(.45, .75, q[..., 3]); dx, dz = (q[..., 0] - .5) * 16, (q[..., 1] - .5) * 16; edge = q[..., 2] * 3; fu = tile(H_['fur'], u_ * 10 + .2 * np.sin(6.2832 * v_), v_ * 10, um * 21.); tuft = np.clip(.62 * fu[..., 2] + .20 * smoothstep(0, 1.6, edge) + .10 * rolls(m, 5, 61) - .04, 0, 1); dome_ = np.sqrt(np.clip(1 - (dx * dx + dz * dz) / 13., 0, 1))
+    lawn = mixc(np.array([.30, .075, .060]), np.array([.74, .40, .31]), smoothstep(.12, .85, tuft)) * (.82 + .32 * fu[..., 3])[..., None]; own = .5 + .5 * np.sin(dx * 0 + rolls(m, 30, 62)); lawn = lawn * (.92 + .16 * own)[..., None]; gob = mixc(np.array([.42, .17, .125]), np.array([.80, .53, .39]), dome_); a = lawn * (1 - gb)[..., None] + gob * gb[..., None]; near = (a / a.mean((0, 1)), facing(gb * dome_ * 2.6 + (1 - gb) * tuft * 1.5, um), .55 + .4 * gb)
+    np.savez(f'{WORK}/tiles.npz', **{f'{k}{q}': a.astype(np.float32) for k, t in (('far', far), ('near', near)) for q, a in zip('cng', t)}); say('tiles')
+def lining_paint():
+    """the colour of each corner of that net, its light in it: that story's own of its walls (so that ours takes over unseen), warmer and redder towards our cell"""
+    z = np.load(f'{WORK}/lining.npz'); K = np.load(f'{WORK}/field.npz')['K'].astype(float); no = Noise(5); R = {}
+    for n in 'hwp':
+        P, N, O = z[n + 'pos'].astype(float), z[n + 'nrm'].astype(float), z[n + 'o']; q = np.stack([(P[:, 0] - LEAN * P[:, 2] - LO[0]), P[:, 1] - LO[1], P[:, 2] - LO[2]]) / STEP / 4; hc = np.stack([ndimage.map_coordinates(ndimage.gaussian_filter(K[..., c], 1.), q, order=1, mode='nearest') for c in range(3)], -1); r = np.linalg.norm(P, axis=1)
+        slow = .6 * no(P / 2600.) + .4 * no(P / 900. + 3); side = smoothstep(-400, 1500, P[:, 2]); c = hc * (1 + .12 * slow)[:, None] * mixc(np.array([.94, .80, .78]), np.array([.80, .56, .52]), side); c = mixc(c, np.array([.60, .235, .185]) * (1 + .14 * slow)[:, None], .8 * smoothstep(3800, 700, r))
+        ao, fr, sun = O[:, 0], O[:, 1], O[:, 2]; nk = np.clip((N @ KEY + .30) / 1.30, 0, 1) * sun; nr = np.clip(N @ RIM, 0, 1) * ao; up = .5 + .5 * N[:, 1]; face_ = np.clip(N[:, 2] * .8 + .35, 0, 1)
+        E = nk[:, None] * np.array([1.62, 1.46, 1.34]) + (ao ** 1.2 * up)[:, None] * np.array([.40, .34, .33]) + nr[:, None] * np.array([.22, .20, .21]) + (fr * face_)[:, None] * np.array([1.05, .93, .88]) + ((1 - ao) * .10)[:, None] * np.array([1., .22, .15])
+        R[n] = np.clip(c * E, 0, 4); say('lining', n, 'that story\'s', hc.mean(0).round(3), 'ours', R[n].mean(0).round(3), 'light', E.mean(0).round(2))
+    return z, R
+NET = 129; FLAT = 3   # (FLAT: so many of the widest have no heights: a pool's depth is nothing there)
+def packed(q=(44, 26)):
+    """data/ns_cut.bin (sets/ns_cut.js, NOSEPLATES): of each plate c, colour with its light (square root of its share of 1.55), n, how it faces and how wet it is (half as fine), h, heights as steps from corner to corner, d, how far out of the lining (a fortieth of a corner's step, at most three)"""
+    im = {}; arr = {}; meta = {'net': NET, 'plates': []}
     def pic(a, quality): b = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(b, 'WEBP', method=6, quality=quality); return b.getvalue()
-    for k in range(LAST):
-        z = got(k, 'plate'); n = z['h'].shape[0]; B = basis(k); m = z['m']; idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True) if not m.all() else None; fill = (lambda a: a[idx[0], idx[1]]) if idx is not None else (lambda a: a)
-        im[f'c{k}'] = pic(np.sqrt(np.clip(fill(z['c']) / 1.55, 0, 1)), q[0]); N = fill(z['n']) @ B.T; m = ndimage.binary_erosion(m, border_value=1); g = np.where(m, np.maximum(z['g'] * (.35 + .65 * z['a']), .30), 0.); im[f'n{k}'] = pic(np.stack([N[..., 0] * .5 + .5, N[..., 1] * .5 + .5, g], -1), q[1])
-        t = np.linspace(0, n - 1, NET); h = ndimage.map_coordinates(ndimage.gaussian_filter(fill(z['h']).astype(float), n / NET * .35), np.meshgrid(t, t, indexing='ij'), order=1); h = eased(h, 1.6 * WIDE[k] / (NET - 1)); lo, hi = float(h.min()), float(h.max()); v = np.round((h - lo) / (hi - lo) * 65535).astype(np.int64); d = np.diff(v, axis=0, prepend=0); d = np.diff(d, axis=1, prepend=0); arr[f'h{k}'] = (d & 65535).astype(np.uint16).ravel(); meta['plates'].append({'k': k, 'w': WIDE[k], 'tilt': TILT[k], 'lo': lo, 'hi': hi})
+    half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
+    from ns_cell import FINE   # (the cells and what is in them: ns_cell.py)
+    for k in [*range(LAST), *FINE]:
+        z = got(k, 'plate' if k != 7 else 'cells'); n = z['h'].shape[0]; w, cx, cy = PLATE[k] if k < LAST else FINE[k]; m = z['m'] | (z['d'] < 3 * w / n); idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True) if not m.all() else None; fill = (lambda a: a[idx[0], idx[1]]) if idx is not None else (lambda a: a)
+        fine = k > 10; im[f'c{k}'] = pic(np.sqrt(np.clip(fill(z['c']) / 1.55, 0, 1)), q[0] - 8 * fine); N = norm(half(fill(z['n']))); im[f'n{k}'] = pic(np.stack([N[..., 0] * .5 + .5, N[..., 1] * .5 + .5, half(fill(np.maximum(z['g'] * (.35 + .65 * z['a']), .05)))], -1), q[1] - 12 * fine)
+        t = (np.arange(NET) / (NET - 1)) * n - .5; at = np.meshgrid(t, t, indexing='ij'); step = w / (NET - 1); d = ndimage.map_coordinates(z['d'].astype(float), at, order=1, mode='nearest'); arr[f'd{k}'] = np.round(np.clip(d / step, -3, 3) * 40).astype(np.int8).ravel(); lo = hi = 0.
+        if FLAT <= k < LAST:
+            h = ndimage.map_coordinates(ndimage.gaussian_filter(fill(z['h']).astype(float), n / NET * .35), at, order=1, mode='nearest'); h = eased(h, 1.6 * step); lo, hi = float(h.min()), float(h.max()); v = np.round((h - lo) / (hi - lo) * 4095).astype(np.int64); e = np.diff(v, axis=0, prepend=0); e = np.diff(e, axis=1, prepend=0); arr[f'h{k}'] = e.astype(np.int16).ravel()
+        meta['plates'].append({'k': k, 'w': w, 'x': cx, 'y': cy, 'lo': lo, 'hi': hi})
+    z = np.load(f'{WORK}/tiles.npz')
+    for k, qc, qn in (('far', 46, 30), ('near', 40, 30)): im['c' + k] = pic(np.sqrt(np.clip(z[k + 'c'] / 4, 0, 1)), qc); t = np.stack([z[k + 'n'][..., 0] * .5 + .5, z[k + 'n'][..., 1] * .5 + .5, z[k + 'g']], -1); im['n' + k] = pic(half(t) if k == 'far' else t, qn)
+    z, R = lining_paint(); meta['nets'] = {}
+    for n in 'hwp':
+        m = Mesh(z[n + 'pos'], z[n + 'idx'], z[n + 'nrm'], c=R[n], a=z[n + 'a'], o=z[n + 'o']); m = cache_order(m); lo = m.pos.min(0); s = m.pos.max(0) - lo; s = np.where(s > 0, s, 1); arr[n + 'P'] = np.round((m.pos - lo) / s * 65535).astype(np.uint16).T.ravel(); N = np.round(np.asarray(m.nrm) * 127).astype(np.int8); arr[n + 'N'] = N.T.ravel(); arr[n + 'C'] = np.concatenate([np.round(np.sqrt(np.clip(m.at['c'] / 1.55, 0, 1)) * 255).astype(np.uint8).T.ravel(), np.round(np.clip(m.at['o'][:, 0], 0, 1) * 255).astype(np.uint8)]); arr[n + 'A'] = np.round(np.clip(m.at['a'], -65000, 65000) / 2).astype(np.int16); i = m.idx.ravel().astype(np.int64); arr[n + 'I'] = (np.diff(i, prepend=0) & 65535).astype(np.uint16); meta['nets'][n] = {'lo': lo.tolist(), 'size': s.tolist(), 'n': len(m.pos)}
     T, G = tufts(); arr['tufts'] = np.round(T / 256 * 65535).astype(np.uint16).ravel(); arr['ground'] = np.round(G * 10).astype(np.int16).ravel(); film(data_file(__file__, 'ns_cut'), arrays=arr, images=im, meta=meta)
 if __name__ == '__main__' and len(sys.argv) > 1:
     a, ks = sys.argv[1], [int(q) for q in sys.argv[2:] if q.isdigit()]
     if a == 'seams': print(json.dumps(seams(), separators=(',', ':')))
     if a == 'field': field()
-    if a == 'slit': _z = dict(np.load(f'{WORK}/field.npz')); _z['S'] = between(_z['F']); np.savez(f'{WORK}/field.npz', **_z)   # (that sheet alone anew)
     if a == 'section': section()
-    if a == 'cut': [(bare(k), quick(k)) for k in ks or range(LAST)]
+    if a == 'lining': lining()
+    if a == 'tiles': tiles()
+    if a == 'cut': [bare(k) for k in ks or range(LAST)]
     if a == 'paint': [paint(k) for k in ks or range(LAST)]; sheet(ks or range(LAST))
     if a == 'sheet': sheet(ks or range(LAST))
     if a == 'tufts': tufts()
+    if a == 'net': tiles(); lining(); packed()
+    if a == 'all': section(); lining(); tiles(); [bare(k) for k in range(LAST)]; [paint(k) for k in range(LAST)]; sheet(range(LAST)); packed()
     if a == 'pack': packed()

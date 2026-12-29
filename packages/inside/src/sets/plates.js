@@ -9,7 +9,7 @@
 //   update(unit, glint, few)   unit: micrometres a view unit; glint: how strongly the lamp shines back, 0 to 1; few: at most so many of the coarser round the finest; thrift: while a finer one comes in, it has half its lines. (The finest plate is drawn with half its lines once one stands so near that most of it lies beside the picture: o.lean, 8 pictures wide.)
 //   U.uAir                     0 to 1: how far the haze is no even colour but the hollow the cut lies in, out of focus (air(), the nose's passage);  U.uOwn: a cell of ours (middle, half its size) that another set draws: the plate sinks away under it
 const PLATES = (() => {
-  const TYPE = { u8: Uint8Array, s16: Int16Array, i16: Int16Array, u16: Uint16Array };
+  const TYPE = { u8: Uint8Array, s8: Int8Array, s16: Int16Array, i16: Int16Array, u16: Uint16Array };
   function open(file, say) {
     const f = { ready: false, error: null, pics: {} }, ask = () => fetch(HOST.pkgUrl('inside', 'data/' + file + '.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
     ask().catch(ask).then(b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }).then(ab => {
