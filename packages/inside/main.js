@@ -418,7 +418,7 @@ function handOf(TREE,o={}){
 const ROOT={w:null,m:null};
 for(const w of['w','m'])ROOT[w]={x:FITS[w].x,y:FITS.plinth,z:0,turn:0,q:[0,0,0,1],on:1};
 const TRIP=wayPath([[0,[0,.97,0],Math.pow(10,.02),wayPath.ground(3.5)],[10,[0,.97,0],Math.pow(10,.02),wayPath.ground(3.5)]],{far:40});
-TRIP.view={P:null,end:'hall',who:'',organ:'',fork:'',lw:.02,netOn:0,xr:false,root:ROOT};
+TRIP.view={P:null,end:'hall',who:'',organ:'',fork:'',lw:.02,netOn:0,xr:false,root:ROOT,lent:new Set()};
 const figureAt=(w,g)=>{const r=ROOT[w];g.position.set(r.x,r.y,r.z);g.quaternion.set(r.q[0],r.q[1],r.q[2],r.q[3]);};
 const mountOf=(()=>{
  const v=[0,0,0],D=Math.PI/180;
@@ -940,6 +940,7 @@ const WINGS=(()=>{
  busy(end,lw){const[,o,f]=end.split('.'),n=PLACE[o];if(!n||lw>.3)return miss(lw);const w=wing(n),L=wants(w,f||'').filter(k=>lw<w.D.sets[k].lw[0]&&lw>w.D.sets[k].lw[3]),up=L.filter(k=>w.up[k]).length;return up===L.length?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/L.length));},
  failed(organ){if(organ){const w=on.get(PLACE[organ]);return w&&w.fail&&!w.soon?w.name:'';}for(const o of OUT){const w=on.get(o);if(w&&w.fail&&!w.soon)return w.name;}return'';},again(n){const w=on.get(n);if(w){w.fail='';w.soon=false;w.asked=w.make?1:0;}},
  drive(S,V,dt){
+ for(const f of TRIP.view.lent)f();TRIP.view.lent.clear();
  for(const w of on.values()){
  if(!w.W)continue;const d=w.D;let any=false;if(d.place){outdoors(w,S,V,dt);continue;}if(V.organ===d.organ){w.who=V.who;w.past=false;}else if(V.organ&&!WAYS[d.organ].opens)w.past=true;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=d.sets[k].lw;if(V.lw<l[0]&&V.lw>l[3])any=true;}
  if(!any||!w.who||w.past)continue;const M=mountOf(w.who,d.organ,w.M||(w.M={at:[0,0,0],q:[0,0,0,1],k:1})),O=TRIP.own,q=w.V||(w.V={f:[0,0,0],q:[0,0,0,1],lw:0,t:0,dt:0,netOn:0});

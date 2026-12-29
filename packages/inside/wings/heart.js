@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/heart.mjs and packages/muscle/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'heart', make: (function* (O) {
 'use strict';
-const { FX, GL, HOST, KEY, LOOK, NETSHOW, PORTER, T, TEXT, THREE, TURN, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
+const { FX, GL, HOST, KEY, LOOK, NETSHOW, PORTER, T, TEXT, THREE, TURN, VIEW, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('muscle', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -1392,11 +1392,11 @@ else { m.col = c0; m.n = n0; m.rough = r0; m.wrap = w0; ${HT.skin.SIDE} }
  const mid=(yield*(function*(){const r=P9.bed.attributes.aRest.array;if(late())yield;const U=P9.bed.attributes.aU.array;if(late())yield;let best=0;if(late())yield;let d=1e9;if(late())yield;yield*(function*(){for(let i=0;i<r.length/3;i++){if(late())yield;const q=r[3*i]**2+r[3*i+1]**2+(r[3*i+2]+deep)**2;if(q<d){d=q;best=i;}}})();if(late())yield;return Array.from(U.subarray(4*best,4*best+4));})());if(late())yield;const FP=AT.clone().addScaledVector(ou,-deep);if(late())yield;
  const go=(o,P,b)=>{const x=P.x+mid[0]*b.x/500,y=P.y+mid[1]*b.x/500,z=P.z+mid[2]*b.x/500,w=-mid[3]*b.y/1000,c=Math.cos(w),s=Math.sin(w);return o.set(c*x-s*y,s*x+c*y,z);};if(late())yield;
  const FLAP=[[-.985,0],[-1.05,17],[-1.1,28],[-1.2,40],[-1.3,51],[-1.365,60],[-1.372,50]];if(late())yield;const along=(L,x)=>{for(let i=1;i<L.length;i++)if(x>L[i][0]){const[a,u]=L[i-1],[b,v]=L[i];return x>a?u:u+(v-u)*(x-a)/(b-a);}return L[L.length-1][1];};if(late())yield;const NET=-3.0;if(late())yield;
- let was=0;if(late())yield;const shade=(x,y)=>{if(!x&&!y&&!was)return;was=x+y;for(const k of['organs','shell']){const f=GL.sets[k]&&GL.sets[k].fx,q=f&&f.uFogK.value;if(!f)continue;if(!f.htFog)f.htFog=[q.x,q.y];f.uGain.value.w=1-(LOOK.o.ar? .996:.72)*x;q.x=f.htFog[0]*(1-y);q.y=f.htFog[1]+(.95-f.htFog[1])*y*y;}};if(late())yield;
+ const lit=back=>{for(const k of['organs','shell']){const f=GL.sets[k]&&GL.sets[k].fx,q=f&&f.uFogK.value;if(!f)continue;if(!f.htFog)f.htFog=[q.x,q.y];const[x,y]=back;f.uGain.value.w=1-(LOOK.o.ar? .996:.72)*x;q.x=f.htFog[0]*(1-y);q.y=f.htFog[1]+(.95-f.htFog[1])*y*y;}};if(late())yield;const NONE=[0,0];if(late())yield;const dim=[0,0];if(late())yield;const giveBack=()=>lit(NONE);if(late())yield;const shade=(x,y)=>{if(!x&&!y)return;dim[0]=x;dim[1]=y;lit(dim);VIEW.lent.add(giveBack);};if(late())yield;
  set.focus=(yield*(function*(){const v=new THREE.Vector3();if(late())yield;return(eye,at)=>{if(heart.visible&&u.uFront.value>0)at.addScaledVector(v.copy(eye).sub(at).normalize(),u.uFront.value);};})());if(late())yield;
  set.wallAt=(v,x,y,z)=>v.copy(AT).addScaledVector(al,x).addScaledVector(ac,y).addScaledVector(ou,z).applyMatrix4(heart.matrixWorld);if(late())yield;
  set.update=(S,t)=>{
- if(!L.put(S)){shade(0,0);return;}const lw=L.lw,far=lw>-.965,who=S.who==='m'?'m':'w';heart.visible=!far&&lw>-3.95;net.g.visible=lw<NET;set.mood=FLESH.air(lw<-4.1?HT.cave:HT.mood);const ar=LOOK.o.ar,dusk=sm((-1.23-lw)/.11),gone=ar?sm((-1.335-lw)/.02):sm((-1.25-lw)/.105);shade(far?0:dusk,far?0:gone);if(far)return;
+ if(!L.put(S))return;const lw=L.lw,far=lw>-.965,who=S.who==='m'?'m':'w';heart.visible=!far&&lw>-3.95;net.g.visible=lw<NET;set.mood=FLESH.air(lw<-4.1?HT.cave:HT.mood);const ar=LOOK.o.ar,dusk=sm((-1.23-lw)/.11),gone=ar?sm((-1.335-lw)/.02):sm((-1.25-lw)/.105);shade(far?0:dusk,far?0:gone);if(far)return;
  const own=sm((-1.52-lw)/.22),q=(t*70/60)%1;H.curves(B,t,62);{const a=up(.16,.40,q)*(1-up(.46,.72,q)),e=up(0,.12,q)*(1-up(.16,.34,q));u.uB.value.set(a+(B.c-a)*own,a+(B.w*TW-a)*own,e+(B.a-e)*own);}
  const g=sm((-1.52-lw)/.42),p=pose[who],e=_m.elements;_q.copy(p.q).slerp(qw,g);for(let i=0;i<16;i++)e[i]=p.left[i]+(I16[i]-p.left[i])*g;heart.matrix.makeRotationFromQuaternion(_q).multiply(_m);_v.copy(AT).applyMatrix4(heart.matrix);_w.copy(p.t).multiplyScalar(1-g).sub(_v);
  {const f=g*(1-.35*(1-sm((-1.9-lw)/.5)));go(_v,FP,u.uB.value).sub(FP).multiplyScalar(-f);const x=_v.x,y=_v.y,z=_v.z,h=heart.matrix.elements;_w.x+=h[0]*x+h[4]*y+h[8]*z;_w.y+=h[1]*x+h[5]*y+h[9]*z;_w.z+=h[2]*x+h[6]*y+h[10]*z;}heart.matrix.setPosition(_w);heart.matrixWorldNeedsUpdate=true;

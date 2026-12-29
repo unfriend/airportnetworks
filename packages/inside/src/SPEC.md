@@ -178,7 +178,7 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
 - The params of section 3 are written **every frame** into `S`; do not ease them again. `w_open`, `m_open` and the rest are 0 to 1; the openings run evenly in time (line, then lid: `notes/shell.md`).
 - **Where a figure stands now: `ROOT.w`, `ROOT.m`**: `{ x, y, z, turn, q, on }`: the middle under its feet, its base's turn (degrees, and as a quaternion), and `on`, 1 to 0: how much of it is there (one figure leaves as you go
   into the other: draw it with `part`, and `visible = on > 0`). `figureAt('w', group)` puts a group whose children stand in the figure's own frame (feet at 0, metres, +x its left, +z its front) there. The base's top is at `ROOT.w.y`: it rises in a headset's *As figurines*.
-- **`TRIP.view`**: `{ P, end, who, organ, fork, lw, xr, look, net, root }`: what the view goes to now (`who` and `organ` empty in the hall).
+- **`TRIP.view`**: `{ P, end, who, organ, fork, lw, xr, look, net, root }`: what the view goes to now (`who` and `organ` empty in the hall). `lent`: a set of functions, each run once at the start of the next frame: what a wing takes of our own things for a frame (the heart: the light of the figure round it) it writes, and adds the function that gives it back; so nothing stays taken after a jump, or when the wing is put away.
 - `FITS.w`, `FITS.m`: `{ x, tall, site: { liver: [x, y, z], ... } }`, from `models/fit.json`.
 - Names in the picture: `const N = tagsOf(TRIP)(L, [[key, [x, y, z], from, to], ...])`, shown between two lw (from the wider), words `lbl.<key>` and `lbl.<key>.is` in `text.json`; give the set `anchors: N.anchors, labels: N.labels`.
 

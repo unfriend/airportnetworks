@@ -271,6 +271,7 @@ const WINGS = (() => {
     // the wing that could not be had, of an organ, or ('') of the world outside: its name, or ''; again(name): once more
     failed(organ) { if (organ) { const w = on.get(PLACE[organ]); return w && w.fail && !w.soon ? w.name : ''; } for (const o of OUT) { const w = on.get(o); if (w && w.fail && !w.soon) return w.name; } return ''; }, again(n) { const w = on.get(n); if (w) { w.fail = ''; w.soon = false; w.asked = w.make ? 1 : 0; } },
     drive(S, V, dt) {
+      for (const f of TRIP.view.lent) f(); TRIP.view.lent.clear();     // (TRIP.view.lent: what a set of a wing took of our own for one frame, the figures' light, is given back here before it takes it again; a set that is not asked any more, after a jump, could not)
       for (const w of on.values()) {
         if (!w.W) continue; const d = w.D; let any = false; if (d.place) { outdoors(w, S, V, dt); continue; } if (V.organ === d.organ) { w.who = V.who; w.past = false; } else if (V.organ && !WAYS[d.organ].opens) w.past = true; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = d.sets[k].lw; if (V.lw < l[0] && V.lw > l[3]) any = true; }
         if (!any || !w.who || w.past) continue; const M = mountOf(w.who, d.organ, w.M || (w.M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 })), O = TRIP.own, q = w.V || (w.V = { f: [0, 0, 0], q: [0, 0, 0, 1], lw: 0, t: 0, dt: 0, netOn: 0 });
