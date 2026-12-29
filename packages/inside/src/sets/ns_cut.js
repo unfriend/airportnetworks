@@ -19,7 +19,7 @@ const NOSEHEAD = (() => {
       const g = H.from, B = g.userData.box, P = g.attributes.position, a = P.array, st = P.data ? P.data.stride : P.itemSize, n = P.count, F = new Float32Array(n), A = new Uint8Array(n), k = P.normalized ? 1 / (a instanceof Uint16Array ? 65535 : 1) : 1, I = g.index.array, J = [];
       for (let i = 0; i < n; i++) {
         const x = a[st * i] * k * B[1][0] + B[0][0] - AT[0], y = a[st * i + 1] * k * B[1][1] + B[0][1] - AT[1], z = a[st * i + 2] * k * B[1][2] + B[0][2] - AT[2], near = Math.abs(x) < 4 && Math.abs(y) < 4;
-        F[i] = near ? Math.min(z - wall(x, y), y + 1.33, TOP - .9 * Math.max(x * ALONG[0] + z * ALONG[2] - .6, 0) - y, 1.7 - x) : -1; A[i] = F[i] > 0 && x * OUT[0] + z * OUT[2] > 0 ? 1 : 0; if (i % 6000 === 5999) yield;
+        F[i] = near ? Math.min(z - wall(x, y), y + 1.33, TOP - .9 * Math.max(x * ALONG[0] + z * ALONG[2] - .6, 0) - .13 * sm(.32, .39, x * OUT[0] + z * OUT[2]) - y, 1.7 - x) : -1; A[i] = F[i] > 0 && x * OUT[0] + z * OUT[2] > 0 ? 1 : 0; if (i % 6000 === 5999) yield;
       }
       yield; for (let i = 0; i < I.length; i += 3) { if (A[I[i]] | A[I[i + 1]] | A[I[i + 2]]) J.push(I[i], I[i + 1], I[i + 2]); if (i % 60000 === 59997) yield; }
       const f = new THREE.BufferAttribute(F, 1); g.setAttribute('aFold', f); H.to.setAttribute('aFold', f); H.to.setIndex(new THREE.BufferAttribute(new I.constructor(J), 1));
@@ -122,7 +122,7 @@ vec2 u = abs(vUv - 0.5) * 2.0; float e = max(u.x, u.y) + 0.018 * sin(vUv.x * 61.
 if (w > 0.002) { c = texture2D(uCk, vUv).rgb * w; t = texture2D(uNk, vUv).rgb * w; }
 if (w < 0.998) { c += texture2D(uCp, vUp).rgb * (1.0 - w); t += texture2D(uNp, vUp).rgb * (1.0 - w); }
 highp float d = length(vV); vec3 V = vV / d; vec2 n = t.xy * 2.0 - 1.0; vec3 N = normalize(uTurn * vec3(n, sqrt(max(1.0 - dot(n, n), 0.03))));
-if (uBowl > 0.0) c = mix(c, vec3(0.40, 0.20, 0.17), min(uBowl * 6.0, 1.0) * smoothstep(-0.01, 0.03, vIn));   // (on the way into the nucleus the cut draws back from it, and the whole one comes out: sets/core.js)
+if (uBowl > 0.0) c = mix(c, mix(vec3(0.62, 0.35, 0.30), vec3(0.19, 0.075, 0.070), smoothstep(0.0, 0.10, vIn)), min(uBowl * 6.0, 1.0) * smoothstep(-0.014, 0.0, vIn));   // (on the way into the nucleus the cut draws back from it, and the whole one comes out: sets/core.js)
 gl_FragColor = done(wetted(c * c * 1.55, N, V, t.b, uMix.y), V, d);
 }
 `,
@@ -177,11 +177,11 @@ gl_FragColor = done(wetted(c, normalize(uTurn * N), V, g * (0.4 + 0.6 * vC.a), u
     // (what stands behind all of it in a room of our own: one square of the lining's own kind, so far off that it is haze alone)
     const gw = new THREE.BufferGeometry(), wm = FX.shader(set, 'lining', NOSEPLATES.LV, NOSEPLATES.LF, head, Object.assign({}, own, { uLawn: v1(new THREE.Vector3(0, 1000, 0)), uMuch: v1(new THREE.Vector4(0, 0, 0, 0)), uGround: v1(new THREE.Vector4(0, 1, 0, 0)), uFlat: v1(new THREE.Vector2(0, 40)) })); gw.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); gw.setAttribute('normal', new THREE.BufferAttribute(new Int8Array([0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0]), 4, true)); gw.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(16).fill(90), 4, true)); gw.setAttribute('aLong', new THREE.BufferAttribute(new Float32Array(4), 1)); gw.setIndex([0, 1, 2, 1, 3, 2]); wm.side = THREE.DoubleSide; wm.transparent = true; wm.blending = THREE.NormalBlending; const wall = hang(gw, wm, 'wall', 6);
     const m4 = new THREE.Matrix4();
-    return { all, skin, healed: A[0][5].length, wall, U, own, bowl, update(unit, glint, back, inward) {   // (back: how much further off all the plates count, for a network that hangs in the cell behind them; inward: on the way to the nucleus, whose own plate follows on the eighth)
+    return { all, skin, healed: A[0][5].length, wall, U, own, bowl, C, N, sink: 0, update(unit, glint, back, inward) {   // (back: how much further off all the plates count, for a network that hangs in the cell behind them; inward: on the way to the nucleus, whose own plate follows on the eighth)
       const W = WAY[inward ? 1 : 0]; let k = 0; while (k + 1 < W.length && P[W[k + 1]].w > unit * 1.15) k++; if (P[2].w < unit * 1.15) k = -1;   // (the finest that is wide enough)
       const top = k < 0 ? 0 : W[k], mix = k < 0 ? 1 : sm(1.15, 1.75, P[top].w / unit); for (const e of all) e.visible = false;
-      const show = (i, m, more, hole) => { const e = all[i], u = e.material.uniforms; e.visible = true; u.uMix.value.set(m, glint); u.uHi.value.z = back + 1e-4 * more; e.geometry.setIndex(e.userData.lists[(hole ? 2 : 0) + ((more > 1 || P[i].w > 9 * unit) && i > 2 ? 1 : 0)]); };
-      if (k >= 0) { for (let j = Math.max(0, unit > 700 ? 0 : k - 3); j <= k; j++) show(W[j], j === k ? mix : 1, k - j, j < k && !(inward && W[j] === 8)); if (unit > 700) { show(0, 1, k + 1, true); show(1, sm(1.15, 1.75, P[1].w / unit), 0, false); } } else show(0, 1, 0, false);
+      const show = (i, m, more, hole) => { const e = all[i], u = e.material.uniforms; e.visible = true; u.uMix.value.set(m, glint); u.uHi.value.z = back + 1e-4 * more; u.uHi.value.x = P[i].lo - this.sink; u.uAt.value.y = P[i].y - .3 * this.sink; e.geometry.setIndex(e.userData.lists[(hole ? 2 : 0) + ((more > 1 || P[i].w > 9 * unit || P[i].hi <= P[i].lo) && i > 2 && i < LAST ? 1 : 0)]); };
+      if (k >= 0) { let j0 = k; while (j0 > (unit > 700 ? 0 : Math.max(0, k - 3)) && P[W[j0]].w < 15 * unit) j0--; for (let j = j0; j <= k; j++) show(W[j], j === k ? mix : 1, k - j, j < k && !(inward && W[j] === 8)); if (unit > 700) { show(0, 1, k + 1, true); show(1, sm(1.15, 1.75, P[1].w / unit), 0, false); } } else show(0, 1, 0, false);
       L.g.updateMatrixWorld(true); m4.copy(set.group.matrixWorld).invert().multiply(L.g.matrixWorld); U.uTurn.value.setFromMatrix4(m4); { const t = U.uTurn.value.elements, s = Math.hypot(t[0], t[1], t[2]) || 1; for (let i = 0; i < 9; i++) t[i] /= s; }
       skin.visible = true; wall.scale.set(150 * unit, 150 * unit, 1); wall.position.z = -26 * unit;
     } };
@@ -191,14 +191,14 @@ SETS.ns_cut = function (K) { const g = SETS.ns_cut.bits(K); let r = g.next(); wh
 SETS.ns_cut.prep = () => NOSECUT.FILE.prep();
 SETS.ns_cut.bits = function* (K) {
   const set = K.newSet('ns_cut'), pale = { value: 0 }, flat = new THREE.Vector2(0, 40), lawn = new THREE.Vector3(0, 1000, 0), give = new THREE.Vector4(0, 0, 100, -1e6), L = TRIP.level(set, SETS.ns_cut.world), F = NOSECUT.FILE.F, Q = yield* NOSEPLATES.make(K, set, L, F, flat, lawn, pale), sm = PLATES.sm;
-  const hairs = yield* NOSELAWN.make(set, L, F, give, flat, Q.U), every = Q.all.concat(hairs.all, Q.skin, Q.wall); set.prime = [...every.map(e => e.geometry), ...Q.all.flatMap(e => e.userData.lists.map(l => { const g = new THREE.BufferGeometry(); g.setAttribute('position', e.geometry.attributes.position); g.setIndex(l); g.boundingSphere = e.geometry.boundingSphere; return g; }))]; NOSEHEAD.ready = true;
+  const hairs = yield* NOSELAWN.make(set, L, F, give, flat, Q.U), shore = yield* NOSESHORE.make(set, L, F.arr('feet'), Q.U, [Q.C[12], Q.N[12]], []), every = Q.all.concat(hairs.all, shore.all, Q.skin, Q.wall); set.prime = [...every.map(e => e.geometry), ...Q.all.flatMap(e => e.userData.lists.map(l => { const g = new THREE.BufferGeometry(); g.setAttribute('position', e.geometry.attributes.position); g.setIndex(l); g.boundingSphere = e.geometry.boundingSphere; return g; }))]; NOSEHEAD.ready = true;
   return Object.assign(set, { all: Q.all, anchors: { origin: [0, 0, 0] }, labels: [], params: { trip_at: 0 }, mood: NOSECUT.MOOD, U: Q.U, place: (x, y, z, v) => v.set(x, y, z).applyMatrix4(L.g.matrixWorld),   // (a place of the cut in the world: for its names)
     update(S) {
-      if (!L.put(S)) return; const unit = L.w * 1e6, D = Q.own.uMuch.value; if (L.lw > -1.5) { for (const e of every) e.visible = false; return; }   // (before the folds' ends go, all of it is hidden behind them)
-      const inward = S.ns_inward > 0; if (inward && L.lw < -5.72) { for (const e of every) e.visible = false; return; } Q.bowl.value = inward ? sm(4.66, 5.12, -L.lw) : 0;
+      if (!L.put(S)) return; const unit = L.w * 1e6, D = Q.own.uMuch.value; if (L.lw > -1.5) { for (const e of every) e.visible = false; NOSESHORE.ON.value = 0; return; }   // (before the folds' ends go, all of it is hidden behind them)
+      const inward = S.ns_inward > 0; if (inward && L.lw < -5.72) { for (const e of every) e.visible = false; return; } Q.bowl.value = inward ? sm(4.66, 5.12, -L.lw) : 0; Q.sink = inward ? 0 : .046 * sm(6.12, 6.42, -L.lw); shore.update(unit, !inward || L.lw > -5.3);
       Q.update(unit, (1 - .6 * sm(1000, 1800, unit)) * (.12 + .88 * sm(110, 250, unit)), .02 * sm(0, .2, S.ns_net || 0), inward); D.set(1 - sm(1500, 2600, unit), .25 + .75 * sm(250, 900, unit), .3 + .7 * sm(110, 250, unit), 0);
       Q.U.uAir.value = FX.u.uAR.value < .5 ? 1 - sm(170, 520, unit) : 0; { const o = 1 - sm(5.2, 5.7, -L.lw); Q.wall.visible = unit < 2300 && o > .003 && FX.u.uAR.value < .5; Q.wall.material.uniforms.uMuch.value.w = 1 - o; }
-      give.set(NOSECUT.ours(unit), 0, unit, 0); pale.value = 1 - sm(34, 90, unit); flat.set(1 - sm(300, 640, unit), 3 + 37 * sm(60, 190, unit)); { const [on, r] = hairs.update(unit); lawn.set(on, r, 1 - sm(240, 560, unit)); } { const t = sm(2.32, 2.62, -L.lw); Q.own.uTone.value.set(.60 + .40 * t, .62 + .38 * t, .68 + .32 * t); }   // (in the shade of that story's walls as long as they are there)
+      give.set(NOSECUT.ours(unit), 0, unit, 0); pale.value = 1 - sm(34, 90, unit); flat.set(1 - sm(300, 640, unit), 3 + 37 * sm(60, 190, unit)); { const [on, r] = hairs.update(unit); lawn.set(on, r, 1 - sm(240, 560, unit)); } { const t = sm(2.32, 2.62, -L.lw), e = 1 - sm(2.02, 2.22, -L.lw); Q.own.uTone.value.set(.60 + .40 * t + .50 * e, .62 + .38 * t + .75 * e, .68 + .32 * t + .75 * e); }   // (in the shade of that story's walls as long as they are there)
       Q.skin.geometry.setDrawRange(0, L.lw > -NOSEHEAD.WHOLE ? Q.healed : Infinity); Q.own.uGround.value.set(give.x > .02 ? 4 : 0, Math.max(1, give.x), 0, 0); if (give.x > 40 * unit) Q.skin.visible = false;
     } });
 };
