@@ -1477,7 +1477,7 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "d08bcdff8a734ceb",
+      "fp": "74c807e4d9002d68",
       "bytes": 59428814,
       "files": {
         "NOTICE.txt": "b076c9efcd31afa6",
@@ -1532,7 +1532,7 @@
         "data/weather.bin": "0ef3b9e3d044776e",
         "licences/freesurfer.txt": "77c2dad2abdd5219",
         "licences/mni.txt": "8e3ac4c50310effb",
-        "main.js": "2386fe6ac00c9c59",
+        "main.js": "d97e3e3ada5606b8",
         "story.json": "df534b2146023bea",
         "wings/brain.js": "5665252e8393d161",
         "wings/globe.js": "edc9abf3c5229425",
