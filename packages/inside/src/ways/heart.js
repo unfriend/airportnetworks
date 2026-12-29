@@ -13,7 +13,7 @@
     hand: -1.2, rest: -.75, turn: 0,
     // (what one comes to see stands straight ahead: in a headset the panel hangs low on the left, the scale low on the right. From one cell to the pulling piece it stands a fifth to a third of a view unit higher, over the panel's edge)
     keys: [[-.7, [0, 0, 0], 2, 0], [-1.1, [0, 0, 0], 2, 0], [-1.5, [0, 0, -.2e-3], 1, 0], [-1.9, [0, 0, -.5e-3], 0, 0], [-2.5, [0, .8e-3, -1.2e-3], 3, 0], [-3, at(0, 0, 0), 1, 0], [-3.5, at(-8, -1, 0), 1, 4], [-4, at(-19, -2.4, 6), 4, 8], [-4.5, at(-20.9, -8.5, 6), 6, 14], [-5, end(-.61, -1.9, .1), 8, 20], [-5.6, end(.28, -.40, 0), 12, 24], [-6, end(.30, -.33, .02), 12, 22], [-6.35, end(.12, -.05, .02), 11, 28], [-6.8, end(.02, -.01, 0), 10, 30], [-7.25, end(1e-3, -4e-3, 0), 8, 24],
-      [-7.6, end(2e-3, -2.6e-3, 0), 5, 14], [-7.95, end(3e-3, -1.2e-3, 0), 4, 10], [-8.05, end(3e-3, -1.2e-3, 0), 4, 10]],
+      [-7.6, end(2e-3, -2.6e-3, 0), 5, 14], [-8.0, end(2e-3, -3e-3, 0), 5, 12], [-8.2, end(1e-3, -4e-3, 0), 5, 12]],
     marks: [['heart', .12], ['heartcell', 1.1e-4], ['sarcomere', 2.2e-6], ['motor', 1.9e-8]],
     // (names on the things themselves, in the picture as it stands at the stop: sets/tags.js)
     tags: {
@@ -24,7 +24,7 @@
       motors: [['ht_rods', on(-215, -14, 8), 'motor', 1, -.34], ['ht_rods', on(-250, 0, 4), 'thin', 1, .42], ['ht_rods', on(-345, 27, 11), 'thick', 1, .30]],
       motor: [['ht_motor', motorAt, 'motor', -1, -.2], ['ht_rods', on(-268, 0, 4), 'thin', 1, -.55], ['ht_rods', on(-275.8, 6.3, 1), 'swing', -1, .22]],
     },
-    stops: { wall: -1.9, net: -3.35, cell: -4.5, rod: -6, motors: -6.85, motor: -7.97 },
+    stops: { wall: -1.9, net: -3.35, cell: -4.5, rod: -6.12, motors: -6.85, motor: -8.12 },
     cards: [[-1.6, 'heart.wall'], [-2.75, 'heart.net'], [-4.1, 'heart.cell'], [-5.55, 'heart.rod'], [-6.4, 'heart.motors'], [-7.15, 'heart.motor']],
   };
 }

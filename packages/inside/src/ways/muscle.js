@@ -2,9 +2,10 @@
 // window in its skin and along one rod to one motor protein; or, beside the window, to where the nerve ends on the same fibre (the fork `nerve`). Its frame: the origin on the muscle's skin, +z out of the arm, +y up along it
 // (sets/flesh.js, MU: where the fall ends, how the fibre lies there: the same three numbers stand here).
 {
-  const F = [2.3195e-3, -4.6314e-3, -5.9817e-3], X = [-.0024, .9989, -.0461], Z = [.0175, .0462, .9988], Y = [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]], mix = (a, b, c) => [0, 1, 2].map(i => X[i] * a + Y[i] * b + Z[i] * c);
+  const F = [2.2511e-3, 2.8543e-3, -7.6771e-3], X = [-.0005, 1, -.0015], Z = [0, .0015, 1], Y = [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]], mix = (a, b, c) => [0, 1, 2].map(i => X[i] * a + Y[i] * b + Z[i] * c);
   const end = (x, y, z) => [F[0] + x, F[1] + y, F[2] + z], um = (x, y, z) => mix(x, y, z + 1.75).map((v, i) => F[i] + v * 1e-6 - Z[i] * 1.75e-6);     // (um: from the fibre's skin over the fall's end, in the fibre's own frame: x along it, z out of it; deep: from the fall's end itself, the top of a rod, 1.75 um under the skin)
   const deep = (x, y, z) => um(x, y, z - 1.75);
+  const side = (lw, d, x = 0) => { const w = 4.4e6 * Math.pow(10, lw); return um(x - .05 * w, .13 * w, -d); };     // (a place so far aside of the fall that this stands at the right: um)
   // from where one looks at the fibre: so many degrees up along it, so many across it, from straight before it
   const D = Math.PI / 180, from = (up, over = 0) => { const n = mix(Math.sin(up * D) * Math.cos(over * D), Math.sin(over * D), Math.cos(up * D) * Math.cos(over * D)); return [Math.atan2(n[1], Math.hypot(n[0], n[2])) / D, -Math.atan2(n[0], n[2]) / D]; };
   const TURN = 28, on = (lw, p, look) => [lw, p, ...look];     // (the figure stands turned by TURN, and the branch with it, so that the arm is before nothing but the hall)
@@ -12,12 +13,13 @@
   const spot = (x, y, z) => (s, v) => (s.level ? v.set(x, y, z).applyMatrix4(s.level.g.matrixWorld) : null);     // (a place in a set's own frame, for a name)
   WAYS.muscle = {
     hand: -1.0, rest: -.75, opens: 'arm', turn: TURN,
-    keys: [on(-.55, [0, 0, 0], [2, 0]), on(-.95, [0, 0, 0], [2, 0]), on(-1.3, [0, -2e-3, -4e-3], [14, 0]), on(-1.8, [1e-3, -8e-3, -8e-3], [30, -6]), on(-2.4, end(0, .5e-3, -.8e-3), [34, -14]), on(-3, end(0, .1e-3, 0), [4, -16]), on(-3.6, um(0, 0, 0), from(4, 8)),
-      on(-4.4, deep(0, 0, 0), from(8, 6)), on(-5, deep(0, 0, .1), from(20, -8)), on(-5.6, deep(.28, 0, 0), from(30, -10)), on(-5.95, deep(.30, 0, .02), from(30, -10)), on(-6.35, deep(.10, 0, .02), from(32, -10)), on(-6.8, deep(.02, -.01, 0), from(30, -10)), on(-7.25, deep(1e-3, -4e-3, 0), from(24, -8)),
-      on(-7.6, deep(1.8e-3, -3e-3, 0), from(16, -5)), on(-7.95, deep(1.5e-3, -1.2e-3, 0), from(12, -4)), on(-8.05, deep(1.5e-3, -1.1e-3, 0), from(12, -4))],
-    forks: { nerve: { from: -3.6, keys: [on(-3.6, um(0, 0, 0), from(4, 8)), [-4.15, um(52, 0, 2.5), ...from(-2, -16)], [-4.6, um(63.5, 0, .8), ...from(-4, -42)], [-5.7, um(64, 0, -.1), ...from(-3, -58)], [-6.6, um(64.05, 0, -.42), ...from(-2, -62)], [-7.1, um(...by(.16)), ...from(-2, -63)], [-7.5, um(...by(.030)), ...from(0, -64)], [-7.95, um(...by(.007)), ...from(2, -64)]] } },     // (from the right, where the ending is cut open)
+    // (what one comes to see stands right of the panel and over its middle: aside, so far to the left and down one looks, in widths of the picture, 4.4 units)
+    keys: [on(-.55, [-.02, -.02, 0], [2, 0]), on(-.95, [-.012, -.02, 0], [4, 0]), on(-1.25, [-7e-3, -8e-3, -6e-3], [16, -2]), on(-1.75, [-8e-3, -5e-3, -14e-3], [38, -6]), on(-2.05, end(-3.2e-3, -2e-3, -3e-3), [40, -10]), on(-2.5, end(-1.5e-3, -.4e-3, -.6e-3), [30, -14]), on(-3, side(-3, 0), [8, -12]), on(-3.6, side(-3.6, 0), from(4, 8)),
+      on(-4.4, side(-4.4, 1.75), from(8, 6)), on(-5, side(-5, 1.75), from(20, -8)), on(-5.6, side(-5.6, 1.75), from(30, -10)), on(-6.05, side(-6.05, 1.75, .20), from(30, -10)), on(-6.4, side(-6.4, 1.75, .05), from(32, -10)), on(-6.8, deep(.02, .01, 0), from(30, -10)), on(-7.25, deep(1e-3, -1e-3, 0), from(24, -8)),
+      on(-7.6, deep(1.8e-3, -1e-3, 0), from(16, -5)), on(-8.0, deep(1.5e-3, -3e-3, 0), from(12, -4)), on(-8.2, deep(1e-3, -4e-3, 0), from(12, -4))],
+    forks: { nerve: { from: -3.6, keys: [on(-3.6, side(-3.6, 0), from(4, 8)), [-4.15, um(52, 0, 2.5), ...from(-2, -16)], [-4.6, um(63.5, 0, .8), ...from(-4, -42)], [-5.7, um(64, 0, -.1), ...from(-3, -58)], [-6.6, um(64.05, 0, -.42), ...from(-2, -62)], [-7.1, um(...by(.16)), ...from(-2, -63)], [-7.5, um(...by(.030)), ...from(0, -64)], [-7.95, um(...by(.007)), ...from(2, -64)]] } },     // (from the right, where the ending is cut open)
     marks: [['biceps', .2], ['bundle', 2.6e-3], ['fibre', 5.3e-5], ['sarcomere', 2.6e-6], ['motor', 1.9e-8]],
-    stops: { cut: -1.75, bundle: -2.55, fibre: -3.5, inside: -4.6, rod: -5.95, motors: -6.75, motor: -7.97, 'nerve/nerve': -4.9, 'nerve/channel': -7.75 },
+    stops: { cut: -1.75, bundle: -2.55, fibre: -3.7, inside: -4.6, rod: -6.05, motors: -6.75, motor: -8.12, 'nerve/nerve': -4.9, 'nerve/channel': -7.75 },
     // (names on the things themselves: sets/tags.js; at the motor the heart's way has the place, whose set is the same)
     tags: {
       cut: [['', [.105, .196, .05], 'bundle', 1, .36], ['', [-.158, -.237, 0], 'fat', 1, -.5]],
