@@ -259,7 +259,7 @@ vec3 wet_(vec3 n, vec3 V, highp mat3 B) { float w = dot(reflect(-V, n), B * vec3
  const EDGE=[-.829,-.559],edge=lw=>{const t=Math.max(0,Math.min(1,(-5.135-lw)/.235));return-27+54*(t*(1.35-.35*t));};
  let low=null;const sink=THREE=>{if(low)return low;const M=MODELS.meta('br_cell'),[LN,LW,L0,LH]=M.lie,half=new Uint16Array(LN*LN),raw=MODELS.arr('br_cell','lie'),f=x=>x.toFixed(5),A=12*D;for(let i=0;i<half.length;i++)half[i]=THREE.DataUtils.toHalfFloat(L0+LH*raw[i]/65535);
  const t=new THREE.DataTexture(half,LN,LN,THREE.RedFormat,THREE.HalfFloatType),uCut={value:-99};t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
- return low={u:{uCut,uLie:{value:t}},head:'uniform highp float uCut; uniform highp sampler2D uLie; varying highp float vLow;',move:at=>`vLow = 0.0; if (uCut > -90.0) { vec3 q = p.xyz - ${at||`vec3(${f(T[0])}, ${f(T[1])}, ${f(M.thorn[2])})`}; float h = q.z / ${f(Math.cos(A))}; vec2 g = vec2(q.x, q.y - q.z * ${f(Math.tan(A))}); float d = min(0.0, textureLod(uLie, g / ${LW.toFixed(1)} * ${f((LN-1)/LN)} + 0.5, 0.0).r - 0.14 + max(0.0, dot(g, vec2(${f(EDGE[0])}, ${f(EDGE[1])})) - uCut) * 1.3 + max(0.0, max(abs(g.x), abs(g.y)) - 23.5) * 1.3 - h); p.y += ${f(Math.sin(A))} * d; p.z += ${f(Math.cos(A))} * d; vLow = -d; }`,
+ return low={u:{uCut,uLie:{value:t}},head:'uniform highp float uCut; uniform highp sampler2D uLie; varying highp float vLow;',move:at=>`vLow = 0.0; if (uCut > -90.0) { vec3 q = p.xyz - ${at||`vec3(${f(T[0])}, ${f(T[1])}, ${f(M.thorn[2])})`}; float h = q.z / ${f(Math.cos(A))}; vec2 g = vec2(q.x, q.y - q.z * ${f(Math.tan(A))}); float d = min(0.0, textureLod(uLie, g / ${LW.toFixed(1)} * ${f((LN-1)/LN)} + 0.5, 0.0).r - 0.14 + max(0.0, dot(g, vec2(${f(EDGE[0])}, ${f(EDGE[1])})) - uCut) * 1.3 + max(0.0, max(abs(g.x), abs(g.y)) - 23.5) * 1.3 - h) * 0.996; p.y += ${f(Math.sin(A))} * d; p.z += ${f(Math.cos(A))} * d; vLow = -d; }`,
  tune(lw){uCut.value=lw>-5.135?-99:edge(lw);}};};
  return{UM,q,of,T,hi,cel,lean,RIND,rind,LINE,THICK,lines,sink,EDGE,edge};
 })();
@@ -439,7 +439,7 @@ SETS.br_grove.world={unit:1e-6,at:[0,0,0],q:BR.q,lw:[-3.2,-3.24,-5.52,-5.55]};
 SETS.br_grove.prep=ms=>MODELS.prep('br_grove',ms)&&MODELS.prep('br_cell',ms);
 SETS.br_cell=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('br_cell');if(late())yield;const L=TRIP.level(set,SETS.br_cell.world);if(late())yield;const M=MODELS.meta('br_cell');if(late())yield;const A=n=>MODELS.arr('br_cell',n);if(late())yield;const T=BR.T;if(late())yield;const V3=v=>`vec3(${v.map(x=>x.toFixed(3)).join(', ')})`;if(late())yield;const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};if(late())yield;
- FX.of(set).gain(1.28,.50,.85);if(late())yield;
+ const light=FX.of(set);if(late())yield;light.gain(1.28,.50,.85);if(late())yield;
  const S_=BR.sink(THREE);if(late())yield;const uWave={value:-9};if(late())yield;const uGlow={value:.45};if(late())yield;const WARM='m.emi += m.col * vec3(0.13, 0.085, 0.05);';if(late())yield;const GO=far=>`m.emi += vec3(1.0, 0.56, 0.16) * (exp2(-abs(${far} - uWave) * 26.0) * uGlow);`;if(late())yield;const LAID='{ float l_ = smoothstep(0.02, 0.30, vLow); m.col *= 1.0 - l_; m.emi = mix(m.emi, vec3(0.69, 0.299, 0.060), l_); m.n = normalize(mix(m.n, V, l_)); }';if(late())yield;
  const uG={value:1};if(late())yield;const uNeck={value:0};if(late())yield;const uRich={value:0};if(late())yield;const uWall={value:-1e6};if(late())yield;const rope=(least,uGrown)=>FX.solid(set,{col:'#ffffff',rough:.50,coat:.16,thin:.4,wrap:.34,near:1,uniforms:{uG:uGrown,uLeast:{value:least},uNeck,uRich,uWall,uWave,uGlow,...S_.u},head:BR.LINE+'uniform highp float uG, uLeast, uNeck, uRich, uWave, uWall, uGlow; varying highp float vT, vFar;'+S_.head,
  move:`vFar = length(p - ${V3(M.soma)}) / 330.0; float by_ = distance(p, ${V3(T)}); { float d_ = uWall + 1.3 - p.z; if (d_ > 0.0) p.z += d_ * (1.0 - smoothstep(9.0, 17.0, d_)); } `+BR.THICK('uLeast','uG * mix(1.0, 0.45 + 0.55 * smoothstep(13.0, 15.0, by_), uNeck)')+' vT = thin_; vCol.rgb = aC.rgb * aC.rgb; '+S_.move(),body:'m.col = mix(m.col, vec3(0.98, 0.46, 0.06), uRich); m.emi += m.col * (0.42 * uRich); m.col *= mix(0.66, 1.0, vT); '+WARM+GO('vFar')+LAID});if(late())yield;
@@ -458,7 +458,7 @@ SETS.br_cell=inSlices(function*(K){
  update(S){
  if(!L.put(S))return;const lw=L.lw,t=FX.u.uT.value%9/9,r=lw>-4.52?0:lw>-4.86?1:2,s=lw>-3.36?-1:lw>-4.10?0:lw>-4.50?1:lw>-4.80?2:3;S_.tune(lw);
  ropes.forEach((m,k)=>{m.visible=k===r;});spines.forEach((m,k)=>{m.visible=k===s;});body.visible=lw>-4.78;arm[0].visible=lw<-4.78&&lw>-5.42;arm[1].visible=lw<-4.50&&lw>=-4.78;
- uG.value=Math.min(1,Math.max(0,(-2.34-lw)/.4));uTG.value=smooth(-3.36,-3.7,lw);uNeck.value=smooth(-4.50,-4.56,lw);uRich.value=Math.max(0,Math.min(1,(lw+3.75)/.45));uWall.value=lw<-4.2&&SETS.br_block.base!==undefined?SETS.br_block.base:-1e6;uWave.value=1.1-2.2*t;uGlow.value=.45-.36*smooth(-4.3,-4.8,lw);
+ uG.value=Math.min(1,Math.max(0,(-2.34-lw)/.4));uTG.value=smooth(-3.36,-3.7,lw);uNeck.value=smooth(-4.50,-4.56,lw);uRich.value=Math.max(0,Math.min(1,(lw+3.75)/.45));uWall.value=lw<-4.2&&SETS.br_block.base!==undefined?SETS.br_block.base:-1e6;uWave.value=1.1-2.2*t;uGlow.value=.45-.36*smooth(-4.3,-4.8,lw);light.gain(1.28,.50,.85-.73*smooth(-4.45,-4.8,lw));
  },
  });
 });

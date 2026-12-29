@@ -4,7 +4,7 @@
 //   SETS.br_cell.touch()   the places where others touch it, for the network at a cell's size: Float32Array x, y, z in the block's micrometres (BR.of), 900 of its 10,893 (packages/cdk5live, data/neuron.bin: syn)
 SETS.br_cell = function (K) {
   const { THREE } = K, set = K.newSet('br_cell'), L = TRIP.level(set, SETS.br_cell.world), M = MODELS.meta('br_cell'), A = n => MODELS.arr('br_cell', n), T = BR.T, V3 = v => `vec3(${v.map(x => x.toFixed(3)).join(', ')})`, smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  FX.of(set).gain(1.28, .50, .85);   // (the one lit thing in its forest; the studio's cold strip light made grey-green pipes of the ropes' upper sides)
+  const light = FX.of(set); light.gain(1.28, .50, .85);   // (the one lit thing in its forest; the studio's cold strip light made grey-green pipes of the ropes' upper sides)
   const S_ = BR.sink(THREE), uWave = { value: -9 }, uGlow = { value: .45 }, WARM = 'm.emi += m.col * vec3(0.13, 0.085, 0.05);', GO = far => `m.emi += vec3(1.0, 0.56, 0.16) * (exp2(-abs(${far} - uWave) * 26.0) * uGlow);`, LAID = '{ float l_ = smoothstep(0.02, 0.30, vLow); m.col *= 1.0 - l_; m.emi = mix(m.emi, vec3(0.69, 0.299, 0.060), l_); m.n = normalize(mix(m.n, V, l_)); }';   // (the signal: soft light that gathers along the branches into the body. Where the cut has taken a thing, it is the cut's own gold)
   // the ropes and the thorns: one program. uG: how far they have grown; uNeck: thinner about the one thorn, where a whole skin stands round them; uRich: the strong tone from afar; uWall: how far the wall behind has come (what dips a little under it lies on it)
   const uG = { value: 1 }, uNeck = { value: 0 }, uRich = { value: 0 }, uWall = { value: -1e6 }, rope = (least, uGrown) => FX.solid(set, { col: '#ffffff', rough: .50, coat: .16, thin: .4, wrap: .34, near: 1, uniforms: { uG: uGrown, uLeast: { value: least }, uNeck, uRich, uWall, uWave, uGlow, ...S_.u }, head: BR.LINE + 'uniform highp float uG, uLeast, uNeck, uRich, uWave, uWall, uGlow; varying highp float vT, vFar;' + S_.head,
@@ -26,7 +26,8 @@ SETS.br_cell = function (K) {
     update(S) {
       if (!L.put(S)) return; const lw = L.lw, t = FX.u.uT.value % 9 / 9, r = lw > -4.52 ? 0 : lw > -4.86 ? 1 : 2, s = lw > -3.36 ? -1 : lw > -4.10 ? 0 : lw > -4.50 ? 1 : lw > -4.80 ? 2 : 3; S_.tune(lw);
       ropes.forEach((m, k) => { m.visible = k === r; }); spines.forEach((m, k) => { m.visible = k === s; }); body.visible = lw > -4.78; arm[0].visible = lw < -4.78 && lw > -5.42; arm[1].visible = lw < -4.50 && lw >= -4.78;
-      uG.value = Math.min(1, Math.max(0, (-2.34 - lw) / .4)); uTG.value = smooth(-3.36, -3.7, lw); uNeck.value = smooth(-4.50, -4.56, lw); uRich.value = Math.max(0, Math.min(1, (lw + 3.75) / .45)); uWall.value = lw < -4.2 && SETS.br_block.base !== undefined ? SETS.br_block.base : -1e6; uWave.value = 1.1 - 2.2 * t; uGlow.value = .45 - .36 * smooth(-4.3, -4.8, lw);
+      uG.value = Math.min(1, Math.max(0, (-2.34 - lw) / .4)); uTG.value = smooth(-3.36, -3.7, lw); uNeck.value = smooth(-4.50, -4.56, lw); uRich.value = Math.max(0, Math.min(1, (lw + 3.75) / .45)); uWall.value = lw < -4.2 && SETS.br_block.base !== undefined ? SETS.br_block.base : -1e6; uWave.value = 1.1 - 2.2 * t; uGlow.value = .45 - .36 * smooth(-4.3, -4.8, lw); light.gain(1.28, .50, .85 - .73 * smooth(-4.45, -4.8, lw));   // (near to, a headset's eye sees the ends of the branches from the side: there the cold strip light burnt them white)
+     
     },
   });
 };
