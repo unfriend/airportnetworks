@@ -1,20 +1,20 @@
-# The wall of the heart and the net of its cells (`sets/ht_wall.js`)
+# The heart, from the open chest to its cells (`sets/ht_wall.js`, `sets/ht_skin.js`, `sets/ht_chest.js`)
 
-Widths lw -1.2 to -5.2. packages/muscle's `heart` (its wall in sheets and the net of its cells: src/notes/heart.md there), hung at its true size on the front wall of the left chamber.
+Widths lw -1.215 to -5.9. One heart all the way: packages/muscle's (after Rodero et al. 2021, CC BY 4.0; its own notes there), drawn by shaders of our own. Built anew on 29 December 2026; before, the giver's whole set was hung here with its texts
+changed one by one, in its own place and pose, and the figure, the giver's heart and a dark midriff were faded through one another: ghosts of ribs and of the arm hung in the picture from lw -1.35 to -1.6, and the chip was full (.98, every frame missed).
 
-What we change of it, by text put in its shaders' place when the set is made (each is looked for and has to be there):
+What happens, by width (every number stands in `set.update`):
 
-- the window torn into the skin of the cell we go into (`HT.TEAR`, the same edge as models/ht_cell.py's `tear`);
-- its green dusk is ours, warm (`HT.mood`), in the cells' own haze too;
-- nothing near the face: what stands up from the place we look at is pressed back towards it, softly and in its order (`FLESH.LOWED`), so that nothing is nearer than some .9 m in a headset, and what lies far to the side goes
-  into the dusk. The wall stood nearer than the panel there, a flat blurred flap;
-- the collagen hairs are left out: they were thin pink lines across the picture near by, dotted lines before the panel further off;
-- the cells' printed picture (their stripes, their skin's grain) fills the whole view from lw -3.8 to -3.3, not only a patch in the middle; near by the clear coat of their skin is held down, where a pixel is wider than its grain;
-- our own cell's window opens from lw -3.86 on (`ht_cell` comes in there): earlier it was a speckled spot.
-- what of the giver's heart never shows on this way (its chambers, valves, ghost, the bands round it, its sheets and round windows) is taken out of the set: no graphics program is made for it.
+- **-1.215, the figure's heart is ours.** The figure's heart (sets/organs.js) has the same shape. Ours takes its place in the same pose (`HT.pit.frame().stands`: a straight map for each figure, right to a tenth of a millimetre), colour and beat (70 a minute),
+  and counts its depth 1.3 view units before itself (`uFront`), so that nothing of the figure stands in it. Its great vessels are cut short where the figure's own go behind what lies before them (`HT.pit.over`); else a whole arch with three branches would spring up.
+- **-1.225 to -1.38, its bag opens** (`HT.chest`, the pericardium): a tough greyish skin with fine vessels and fat, laid open round the heart as a surgeon does. It comes out from behind the heart and covers the figure: nothing is faded. It is a shallow bowl,
+  its rim nearer to us, so that the liver does not come through it. At -1.40 it covers the whole view, a headset's too, and the figure goes at once behind it (`melt` in ways/heart.js). Drawn, from the heart's own outline; no atlas, no file.
+- **-1.52 to -1.94, the heart turns** until the bare muscle on its left front lies before us, grows to its full size (the figures' are a little smaller) and takes up the beat that runs through all levels below.
+- **-1.58 to -1.88, the window opens** (notes/ht_pit.md), a slit first. Nearer than -1.95 the skin and the cut get a grain finer than their pictures.
+- **-2.25 to -3, the middle floor wears the picture of the net of cells**, its bundles still standing in it as light and dark; the picture lies there in three layers that take turns, so that no eye finds its pattern. The floor goes with the cells' own beat (`uFit`).
+- **-3 to -3.18, the net rises out of that picture** (notes/ht_net.md). -3.95: what is left of the heart is not drawn any more. -4 to -4.2: the window in our own cell (`HT.TEAR`); `ht_cell` comes in there.
 
-- **What a pixel costs here** (Quest 3, 27 December 2026, 90 Hz, the graphics chip's share; at most .88 so that 72 frames hold on a hot headset): .96 at lw -2.2 and -2.5, .93 at -3.5. Taken apart in the headset, a part hidden or drawn with a plain material at a time: the way through the wall's shader about 29 points at -2.5, the net's cells' about 50 at -3.5, their triangles next to nothing. The reason: each of the three shaders held a `discard`, and with one the chip works out every layer in full, whatever hides it.
-- Since then only the triangles at an edge that is cut out have it (500 of the net's 151,000, 300 of the skin's 59,000, the middle of the last floor), the others have the same material without it (`FLESH.whole`); the net's nearest cells are drawn first; the skin's triangles inside the open window are not drawn, nor its back; the way through the wall has no second mirror look (`coat`) and looks up one grain in place of two. NOT YET MEASURED: the headset was away.
-- The net's picture holds cells to 1.44 mm off the fall, up and down; past that it was its last row drawn out into long stripes. `deep` turns back there.
-- From lw -2.95 to -3.9 our own cell is a third paler than its neighbours, so that the eye has one to hold on to (drawn).
-- The skin close up: no threads of muscle woven over the fat, a grain of lobules instead (`FLESH.tile`), no clear coat where it turns away from the eye. The giver's picture is .1 mm a point: that is all there is of it at lw -2.
+Colours: muscle brick to wine, fat straw, arteries tile red, veins violet, membranes pale; what lies deeper or further out is darker and cooler. Seen from its side the flesh mirrors no sky (`HT.skin.SIDE`: that was ice, or cling film, on it).
+
+**What it costs** (Quest 3, 90 Hz, the chip's share, 29 December 2026; the state before in brackets): see the end of notes/ht_net.md for the net; -1.28 .96 (.98), -1.35 .84 (.98), -1.45 .77 (.98), -1.65 .74 (.93), -1.90 .77 (.86), -2.20 .81 (.85), -2.40 .78, -2.60 .76. At -1.20, where only the
+figure is drawn and nothing of ours, it is .97. The rules that brought it down: no `discard` on anything that fills the view, no loops in a pixel (the bag's vessels are a picture worked out once, as distances, so that they stay sharp), the figure not drawn once it is covered.

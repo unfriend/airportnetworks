@@ -26,20 +26,21 @@ HT.net = (() => {
   // the numbers a frame gives: uGo: squeeze along and across, the relief (0 flat, 1 in the round), how much it wears the picture; uC: the bands' breadth, the net goes on in pieces of its own kind (1) or its rim sinks (0),
   // how much far cells differ in colour and lose themselves in the dusk, seen from very near; uOurs: our own cell a little paler, blood on its way
   net.put = (set, { uPress, uDim }) => {
-    const v4 = (...a) => ({ value: new THREE.Vector4(...a) }), k = M.meta.q.toFixed(5), [X, Y] = M.meta.size, [MX, MY] = M.meta.tile, G9 = SETS.heart.got, uGo = v4(1, 1, 1, 0), uC = v4(.62, 1, 1, 0), uOurs = { value: new THREE.Vector3() }, uOpenK = v4(...HT.open), uFlip = { value: new THREE.Vector4(1, 1, 0, 0) };
+    const v4 = (...a) => ({ value: new THREE.Vector4(...a) }), k = M.meta.q.toFixed(5), [X, Y] = M.meta.size, [MX, MY] = M.meta.tile, G9 = SETS.heart.got, uGo = v4(1, 1, 1, 0), uC = v4(.62, 1, 1, 0), uOurs = { value: new THREE.Vector3() }, uOpenK = v4(...HT.open), uLive = { value: new THREE.Vector2(-9, -8) }, c9 = Math.cos(HT.roll * FLESH.D), s9 = Math.sin(HT.roll * FLESH.D), uRim = v4(c9, s9, 1, 1), uBow = { value: new THREE.Vector3() }, BOW = FLESH.file('ht_pit').meta.bend;
     const skin = new THREE.DataTexture(G9.skin, 256, 512, THREE.RGBAFormat); skin.wrapS = skin.wrapT = THREE.RepeatWrapping; skin.magFilter = THREE.LinearFilter; skin.minFilter = THREE.LinearMipmapLinearFilter; skin.generateMipmaps = true; skin.anisotropy = 4; skin.needsUpdate = true;
     const TORN = 'if (tear < 0.0) discard;', S = HT.skin, g = new THREE.Group(); g.matrixAutoUpdate = false;
-    const m = FX.solid(set, { geo: net.cel, rough: .42, uniforms: { uGo, uC, uOurs, uOpenK, uPress, uDim, tSkin: { value: skin }, tDeep: { value: net.tex }, uTile: { value: FLESH.tile() }, uFur: { value: FLESH.fur() } }, head: `#ifdef attribute
+    const m = FX.solid(set, { geo: net.cel, rough: .42, uniforms: { uGo, uC, uOurs, uOpenK, uPress, uDim, uLive, uRim, uBow, tSkin: { value: skin }, tDeep: { value: net.tex }, uTile: { value: FLESH.tile() }, uFur: { value: FLESH.fur() } }, head: `#ifdef attribute
 attribute vec4 aNN, aS, aBk;
 #endif
-uniform vec4 uGo, uC; uniform vec3 uOurs; varying vec4 vS, vT, vL, vHero; varying vec3 vAmb, vX; varying float vTurn;
+uniform vec4 uGo, uC, uRim; uniform vec3 uOurs, uBow; uniform vec2 uLive; varying vec4 vS, vT, vL, vHero; varying vec3 vAmb, vX; varying float vTurn;
 ${FLESH.LOW}`, move: `p = position.xyz * ${k}; n = normalize(aNN.xyz); vHero = vec4(p, 1.0 - step(0.5, abs(aS.w - 66.0))); vec2 uw = (aBk.xy - 0.5) * 2.5; float other = abs(aNN.w) * 127.0 - 1.0; vec2 q2 = p.xy * 0.001, b = abs(p.xy) - vec2(${(X - 4).toFixed(1)}, ${(Y - 6).toFixed(1)});
   vT = vec4(p.x / 64.0 + aS.w * 0.37, (uw.x * 9.0 + uw.y * 5.0) / 32.0 + aS.w * 0.31, uw); vX = vec3(0.70 + 0.50 * fract(aS.w * 0.073), 0.70 + 0.50 * fract(other * 0.073), aNN.w); vS = vec4(aS.xyz * ${k}, aS.w); vTurn = (uw.x * 9.0 + uw.y * 5.0) * 0.19635 + (vS.x - vS.y) * 0.37;
-  p.z -= (1.0 - uC.y) * 27.0 * smoothstep(-70.0, -4.0, max(b.x + 38.0 * (0.5 + 0.5 * sin(p.y * 0.19 + sign(p.x)) * sin(p.y * 0.071 + 2.0 * p.x / (abs(p.x) + 1.0))), b.y)); p *= vec3(uGo.x, uGo.y, uGo.y * uGo.z); n = normalize(n / vec3(1.0, 1.0, max(uGo.z, 0.05)));`,
+  p.z -= (1.0 - uC.y) * 27.0 * smoothstep(-70.0, -4.0, max(b.x + 38.0 * (0.5 + 0.5 * sin(p.y * 0.19 + sign(p.x)) * sin(p.y * 0.071 + 2.0 * p.x / (abs(p.x) + 1.0))), b.y)); p *= vec3(uGo.x, uGo.y, uGo.y * uGo.z); { vec2 a9 = (uSI * modelMatrix * vec4(p, 1.0)).xy, b9 = abs(vec2(uRim.x * a9.x + uRim.y * a9.y, uRim.x * a9.y - uRim.y * a9.x)) * uRim.zw; float e9 = max(b9.x, b9.y); p.z = p.z * (1.0 - smoothstep(0.50, 0.88, e9)) + (dot(uBow, vec3(a9.x * a9.x, a9.x * a9.y, a9.y * a9.y)) - 157.0) * smoothstep(0.50, 0.93, e9) - 14.0 * smoothstep(0.93, 1.0, e9); }     // (the outermost rim of all the pieces lies down on the floor of the wall that goes on under them, bent as that is: uBow)
+  n = normalize(n / vec3(1.0, 1.0, max(uGo.z, 0.05)));`,
       last: `{ vec4 n1 = vec4(vN, 1.0); float op = 0.06 + 0.94 * aBk.z * aBk.z, r = uOurs.z * length(q2) * 4.606; vAmb = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0) * (op / (1.0 - 0.85 * (1.0 - op) * vec3(0.28, 0.07, 0.05)) * uGain.y); vL = vec4(0.45 * d / (uPx * projectionMatrix[1][1] * length(A[0])) + 0.02, aBk.w, op, (0.10 + 0.90 / (1.0 + r * r)) * uGain.w); } ${FLESH.LOWED}`,
       fhead: 'uniform vec4 uOpenK; uniform sampler2D tSkin, tDeep, uTile, uFur;\n' + FLESH.FUR + net.deep() + HT.TEAR });
     const f = m.fragmentShader; m.fragmentShader = f.slice(0, f.lastIndexOf('void main() {')) + `void main() {
-  vec3 c; if (uGo.w > 0.995) c = htDeep(vHero.xy * 0.001, uGain.w); else {
+  vec3 c; float w9 = max(uGo.w, smoothstep(uLive.x, uLive.y, max(abs(vHero.x) * ${(1 / MX).toFixed(6)}, abs(vHero.y) * ${(1 / MY).toFixed(6)}))); if (w9 > 0.995) c = htDeep(vHero.xy * 0.001, uGain.w); else {     // (its picture is as sharp as the view there: lit pixel by pixel only where one looks)
   float cell = step(0.0, vS.w), tear = cell > 0.5 && vHero.z > (vHero.w > 0.99 ? 0.0 : -4.0) ? htTear(vHero.xy, uOpenK) : 9.0; ${TORN}
   vec3 V = normalize(vV), N = normalize(vN), n; vec4 k = texture2D(tSkin, vT.xy); float aa = max(vL.x, 0.06), bar = 0.0, far = uC.z;
   if (cell > 0.5) {
@@ -58,21 +59,23 @@ ${FLESH.LOW}`, move: `p = position.xyz * ${k}; n = normalize(aNN.xyz); vHero = v
   n = normalize(n); if (uC.w > 0.0) { vec2 u = vHero.xy; float px = length(fwidth(vHero.xyz)) * 0.6; vec4 a = texture2D(uTile, u * 0.13), l = flFur(uFur, u, px); c *= 1.0 + uC.w * (0.34 * (a.a - 0.5) + 0.22 * (l.b - 0.5)); n = mix(n, n + vec3(l.rg - 0.5, 0.0) * 0.45 + vec3(a.rg - 0.5, 0.0) * 0.30, uC.w); }     // (from very near its skin is a smooth one, a little uneven, and the bands lie under it)
   n = mix(n, N, (1.0 - smoothstep(0.10, 0.45, dot(N, V))) * min(uC.w * 4.0, 1.0)); n.xy *= 1.0 + 0.55 * (1.0 - uC.w); n = normalize(n);     // (from further off the light comes more from the side)
   float nv = clamp(dot(n, V), 0.0, 1.0), e1 = 1.0 - nv, e2 = e1 * e1, down = smoothstep(4.0, -80.0, vHero.z) * far; const vec3 W = 0.22 * vec3(1.0, 0.45, 0.3);
-  c *= uKeyC * clamp((vec3(dot(n, uKey)) + W) / (1.0 + W), 0.0, 1.0) * ((0.34 + 0.66 * vL.y) * uGain.x * 1.12) + vAmb * 0.80;
-  c += textureLod(uEnv, 2.0 * nv * n - V, 2.8).rgb * ((0.0383 + 0.10 * e2 * e2 * e1) * clamp(vL.z * 1.25 - e1 * (1.0 - vL.z), 0.0, 1.0) * (0.55 + 0.45 * vL.y) * uGain.z * (1.0 - 0.6 * down));
-  c += vec3(0.045, 0.0153, 0.0090) * (e2 * e1 * vL.z); c *= mix(vec3(1.0), vec3(0.34, 0.30, 0.52), down); c = mix(c, vec3(0.034, 0.011, 0.008), 0.27 * smoothstep(-30.0, -85.0, vHero.z) * (1.0 - far));     // (what lies deeper is darker and cooler)
-  c *= mix(1.0, 1.40, uOurs.x * vHero.w); c *= vL.w; if (uGo.w > 0.0) c = mix(c, htDeep(vHero.xy * 0.001, uGain.w), uGo.w); }     // (our own cell a little paler than its neighbours, so that the eye has one to hold on to all the way down)
+  c *= uKeyC * clamp((vec3(dot(n, uKey)) + W) / (1.0 + W), 0.0, 1.0) * ((0.34 + 0.66 * vL.y) * uGain.x * 1.12) + vAmb * mix(vec3(0.80), vec3(0.80, 0.46, 0.42), e2);     // (seen from its side it is flesh with light in it, not a grey edge)
+ 
+  c += textureLod(uEnv, 2.0 * nv * n - V, 2.8).rgb * ((0.0383 + 0.035 * e2 * e2 * e1) * (1.0 - 0.6 * e2) * clamp(vL.z * 1.25 - e1 * (1.0 - vL.z), 0.0, 1.0) * (0.55 + 0.45 * vL.y) * uGain.z * (1.0 - 0.6 * down));
+  c += vec3(0.045, 0.0153, 0.0090) * (e2 * e1 * vL.z); c *= mix(vec3(1.0), vec3(0.34, 0.30, 0.52), down) * mix(vec3(1.0), mix(vec3(0.44, 0.36, 0.52), vec3(1.14, 1.16, 1.12), smoothstep(-52.0, 30.0, vHero.z)), far); c = mix(c, vec3(0.034, 0.011, 0.008), 0.27 * smoothstep(-30.0, -85.0, vHero.z) * (1.0 - far));     // (what lies deeper is darker and cooler)
+  c *= mix(1.0, 1.40, uOurs.x * vHero.w); c *= vL.w; if (w9 > 0.0) c = mix(c, htDeep(vHero.xy * 0.001, uGain.w), w9); }     // (our own cell a little paler than its neighbours, so that the eye has one to hold on to all the way down)
   gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);
 }
 `;
     // (every pixel worked out once: only the triangles at our own cell's window, a thing of their own while it stands open, may drop one)
     const whole = FLESH.whole(set, m, [TORN]), few = net.few.map(a => { const h = FLESH.part(net.cel, new THREE.BufferAttribute(a, 1), 0, a.length / 3); h.name = 'ht_net'; h.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1040); return h; }), add = (h, mat) => { const e = new THREE.Mesh(h, mat); e.frustumCulled = false; e.renderOrder = -1; e.name = 'ht_net'; g.add(e); return e; };
+    const plain = whole.clone(); plain.uniforms = Object.assign({}, whole.uniforms, { uLive: { value: new THREE.Vector2(-9, -8) } });     // (the pieces round it wear their picture always)
     const mid = add(net.cel, whole), torn = add(FLESH.part(net.cel, net.cel.index, 0, net.win), m), about = [];
     // its own neighbours: the same piece eight times round it, turned over at its rims, where every row of cells goes on into its own likeness. So real cells fill the view
-    for (const sy of [0, -1, 1]) for (const sx of [0, -1, 1]) if (sx || sy) { const e = add(few[1], whole); e.matrixAutoUpdate = false; e.matrix.makeScale(sx ? -1 : 1, sy ? -1 : 1, 1); e.userData.side = [sx, sy]; about.push(e); }
-    return { g, uGo, uC, uOurs, uOpenK, prime: few, put(wide, many, from, w) {
+    for (const sy of [0, -1, 1]) for (const sx of [0, -1, 1]) if (sx || sy) { const e = add(few[1], plain); e.matrixAutoUpdate = false; e.matrix.makeScale(sx ? -1 : 1, sy ? -1 : 1, 1); e.userData.side = [sx, sy]; about.push(e); }
+    return { g, uGo, uC, uOurs, uOpenK, uLive, prime: few, put(wide, many, from, w) {
       mid.geometry = wide ? few[wide - 1] : net.cel; if (!wide) net.cel.setDrawRange(from, net.within(9e6 * w) - from); torn.visible = from > 0; const x = 2 * MX * uGo.value.x, y = 2 * MY * uGo.value.y;
-      const um = w * 1e6; for (const e of about) { const [sx, sy] = e.userData.side; e.visible = many && !(sx && MX > SIGHT * um) && !(sy && MY > SIGHT * um);     // (beside the view, 64 degrees off, a piece may go)
+      const um = w * 1e6; uRim.value.z = um / (3 * MX); uRim.value.w = um / (3 * MY); uBow.value.set(BOW[0], BOW[1], BOW[2]).multiplyScalar(um * um * 1e-3); for (const e of about) { const [sx, sy] = e.userData.side; e.visible = many && !(sx && MX > SIGHT * um) && !(sy && MY > SIGHT * um);     // (beside the view, 64 degrees off, a piece may go)
         e.matrix.elements[12] = sx * x; e.matrix.elements[13] = sy * y; e.matrixWorldNeedsUpdate = true; } } };
   };
   return net;

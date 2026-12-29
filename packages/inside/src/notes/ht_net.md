@@ -1,17 +1,21 @@
 # The net of the heart's cells (`models/ht_net.py`, `models/ht_far.py`, `sets/ht_net.js`)
 
-Widths lw -2.6 to -5.2. It stands in the place of packages/muscle's own net (its `cel`, `deep` and strands): that one had cells of one width and one zigzag, and from afar it read as noodles. The giver's set still draws it, with its own shader; six words of that shader are changed (`sets/ht_wall.js`: how far the net reaches, how much its cells differ in tone), and its skins are ours (`sets/ht_skin.js`: the discs as filled dark seams in steps, the stripes, a nucleus inside each cell, a thin-walled vessel with red cells in single file).
+Widths lw -3 to -5.9. A net and a shader of our own; until 29 December 2026 the giver's set (packages/muscle, its `cel`, `deep` and strands) drew it, with words of its shader changed.
 
 What it shows, after scanning electron micrographs of the heart's working muscle:
 
-- cells 13 to 29 thousandths of a millimetre wide (middle 19) and 66 to 128 long. Textbooks give 10 to 25 wide and 50 to 150 long; the spread here is drawn, not counted;
-- nearly straight, each now and then joined to a neighbour: the two run into one trunk that ends at one disc, and to both sides of it the trunk forks. About one join to a cell and side; in life a cell touches some ten others end to end and side to side;
-- gaps of 1 to 3 thousandths, and clefts between bundles up to 25 wide, some 0.4 to 0.7 mm long: through them one sees the next layer, which runs at a small angle (4 and 9 degrees);
-- a fine vessel in three of four grooves, 5.4 thick, going over a trunk where two cells are one: about one to a cell, as counted in life;
-- strands of collagen: short struts from cell to cell, long wavy ones along them (drawn).
+- cells 11 to 28 thousandths of a millimetre wide (middle 17.5) and 66 to 128 long. Textbooks give 10 to 25 wide and 50 to 150 long; the spread here is drawn, not counted;
+- nearly straight, each now and then joined to a neighbour: the two run into one trunk that ends at one disc, and to both sides of it the trunk forks. About one join to a cell and side near our own cell, more further out; in life a cell touches some ten others end to end and side to side;
+- the discs as dark seams in steps, the stripes, a nucleus inside each cell (`sets/ht_skin.js`);
+- gaps of 1 to 3 thousandths; the cells lie in bundles of ten to twenty with round backs (`bulk`), up to 80 thousandths higher than the clefts between them, through which one sees two further layers, at small angles (4 and 9 degrees);
+- a fine vessel in three of four grooves, 5.4 thick, going over a trunk where two cells are one: about one to a cell, as counted in life; 41 larger ones, arteries with rings of muscle round them and veins, in the clefts;
+- strands of collagen that tie cell to cell and bundle to bundle (drawn).
 
-Our own cell (tone 66) lies as `models/ht_cell.py` has its inside: 21.8 wide, 20 high, its disc at x = -40, its nucleus at x = 2.
+Each cell has a tone of its own, between brick and wine; what lies deep is darker and cooler. Our own cell (tone 66) lies as `models/ht_cell.py` has its inside: 21.8 wide, 20 high, its disc at x = -40, its nucleus at x = 2. It is a little paler than its neighbours, so that the eye has one to hold on to.
 
-The body is 1.6 by 1.2 mm (151,000 triangles, those near our own cell first, so that close by only they are drawn: `HT.net.within`); beyond it, to 4 mm across, the net is a picture (`deep`): in the middle the body itself seen from above, further out the same chains as numbers, lit with the giver's light. From afar, and far from our own cell at any height, the body wears the picture's light too: so the picture and the body have the same cells in the same places, and one takes the other's place unseen.
+The body is 1.63 by 1.15 mm (182,000 triangles, those near our own cell first, so that close by only they are drawn). It is also a picture, lit beforehand (`deep`, 2432 points across), which goes on mirrored.
 
-**Round it, the same again** (27 December 2026). While the whole net is in view (lw -3.1 to -3.9) the body stands in the middle of eight of its own kind, turned over at its rims, so that every row of cells goes on into its own likeness (`about` in `sets/ht_wall.js`): real cells to 2.4 by 1.7 mm from the middle, where there was a blurred picture round a card. The eight have 15,300 triangles each and the one in the middle 45,700 (`data/ht_far.bin`: what no eye above sees left out; the corners are the net's own); nearer than lw -3.62 the whole net is drawn. In life no two pieces are alike: drawn.
+**How it takes the wall's place, unseen.** The floor of the wall wears the picture from lw -2.25 on. At -3 the net itself comes in, flat and in the same picture, and rises out of it until -3.14 (`uGo.z`): from there on every cleft is a real one. The body stands in the middle of eight of its own kind, turned over at its rims, so that every row of cells goes on into its own likeness: 4.9 by 3.4 mm.
+Their outermost rim lies down on the wall's floor, as bent as that is (`uBow`), so no seam is seen. From -3.36 to -3.72 the light worked out for each pixel (stripes, steps, wet skin) takes the picture's place, from the middle outwards (`uLive`); the eight wear the picture always. In life no two pieces are alike: drawn.
+
+**What is drawn when**: three nets of the middle piece, coarse to -3.42, middling to -3.861, then the whole one; the eight pieces (coarse) until -3.98, those only that the view reaches (`SIGHT`). At most 249,000 triangles an eye. What brought it under the limit was not fewer triangles but fewer heavy pixels: small triangles under a long shader cost most (Quest 3: .97 of the chip at -3.45 with every pixel lit, .85 so).

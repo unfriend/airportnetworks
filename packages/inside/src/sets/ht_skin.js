@@ -12,11 +12,11 @@ vec4 htFront(vec4 a, vec4 b) { a.z = b.z / b.w * a.w; return a; }
 #endif
 `,
   CUT: `n = normalize(aNo.xyz); p = htBeat(p, aU, vec3(0.0), n) + aShut.xyz * (uOpen / 1000.0); vRest = aRest; vBake.xy = aBk.xy; { float w9 = uNigh.x * (1.0 - smoothstep(9.0, 19.0, length(aRest.xy))); if (w9 > 0.0) p = mix(p, (uFit * vec4(aRest - vec3(0.0, 0.0, 0.16 * smoothstep(0.5, 1.0, uNigh.w) * smoothstep(-2.4, -2.55, aRest.z)), 1.0)).xyz, w9); }`,     // (the last: the middle floor sinks a hair's breadth under the cells that come)
-  SIDE: '{ float e9 = smoothstep(0.04, 0.62, dot(m.n, V)) * smoothstep(0.04, 0.50, dot(normalize(vN), V)); m.rough = mix(0.86, m.rough, e9); }',     // (seen from its side it mirrors no sky: that was ice on the flesh)
+  SIDE: '{ float e9 = smoothstep(0.04, 0.62, dot(m.n, V)) * smoothstep(0.04, 0.50, dot(normalize(vN), V)); m.rough = mix(0.86, m.rough, e9); m.open *= smoothstep(-0.12, 0.40, dot(m.n, V)); }',     // (seen from its side it mirrors no sky: that was ice on the flesh)
   front: m => { const end = 'gl_Position = on > 0.5 ? fxClip(vP)', s = m.vertexShader.replace(end, 'gl_Position = on > 0.5 ? htFront(fxClip(vP), fxClip(vP + uFront * normalize(eye - vP)))'); if (s === m.vertexShader) throw new Error('HT.skin.front'); m.vertexShader = s; return m; },
   // the net from straight above, its own light on it (models/ht_net.py): one piece, turned over at its rims, so that it goes on for ever. p: the wall's own x and y, mm
   //   uDim: from further off its clefts are only a little darker than the rest, so that no eye counts the pieces
-  DEEP: 'uniform float uDim; vec3 htDeep(vec2 p, float k) { vec3 c = texture2D(tDeep, p * HT_TILE + 0.5).rgb; c *= c; return c * mix(vec3(1.0), vec3(1.07, 0.84, 0.82), uDim) * ((1.0 + uDim * (clamp(HT_MEAN / max(dot(c, vec3(0.60, 0.25, 0.15)), 0.01), 1.0, 6.0) - 1.0)) * k); }\n',
+  DEEP: 'uniform float uDim; vec3 htDeep(vec2 p, float k) { vec3 c = texture2D(tDeep, p * HT_TILE + 0.5).rgb; c *= c; c.gb = mix(c.gb, min(c.gb, c.r * vec2(0.29, 0.34)), uDim); return c * mix(vec3(1.0), vec3(1.07, 0.84, 0.82), uDim) * ((1.0 + uDim * (clamp(HT_MEAN / max(dot(c, vec3(0.60, 0.25, 0.15)), 0.01), 1.0, 6.0) - 1.0)) * k); }\n',
   //   the cells, seen from .6 mm down to 20 um:
   //   STEPS and DARK the discs where one cell ends and the next begins: a dark band right across, about 1 um thick, that runs in steps, each some 2.4 um broad and one or two stripes long
   //   BANDS          the stripes, one every sarcomere, in register across the whole cell: dark, pale, and in the middle of the pale a fine dark line

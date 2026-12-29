@@ -1,23 +1,15 @@
-# The way through the heart's wall and what lies round the heart (`models/ht_pit.py`, `sets/ht_pit.js`, `sets/ht_chest.js`)
+# The window in the heart's wall (`models/ht_pit.py`, `sets/ht_pit.js`)
 
-Widths lw -1.5 to -3.3. The giver's wall opens in four flat sheets, one under the other: seen from a headset, a whirl of terraces. A bowl of 26 torn layers stood here next (straw round a button), then five rings whose layers turned with them (a
-target). Now it is an oblong window cut cleanly into the wall, along the cells' own way: steep on two sides, where one sees the cut ends of every layer, broad steps on the two others, and a floor as wide as the view when the floor becomes the net.
+Widths lw -1.58 to -3.95. A knife has taken an oblong piece out of the front wall of the left chamber, 12 by 23 mm, three floors like broad stairs, 1.05, 2.6 and 4.4 mm deep. Thrown out for it: whirling terraces, a bowl of torn layers, five rings, and on 29 December 2026 three flat
+steps with raised rims that read as a quarry.
 
-- Three broad flat faces, as a knife leaves them, 0.50, 1.42 and 2.58 mm under the skin, the walls between them steep, their edges hardly rounded (five narrow terraces read as a quarry, then as picture frames laid in one another; 27 December 2026).
-  Their bundles are 0.46, 0.34 and 0.10 mm broad (drawn: real sheetlets are some four to six cells thick, about 0.1 mm; nearer the skin ours are broader so that they can be seen from further off). Where a wall crosses the fibres it shows their cut
-  ends, where it runs along them it shows their flank. The window's edge is about 14 by 12 mm and uneven (`WAVES`); the hole in the giver's skin is cut by the same outline (`HOLE` in sets/ht_pit.js), in place of its torn one.
-- What was cut out is gone (a flap hung there until 27 December 2026: out of focus, a pink smear before the one place one looks at).
-- The same twice: `pit`, and `afar` with a sixth of its triangles, drawn while the window is a small thing on the heart (farther than lw -1.95).
-- The turn: the muscle of each step runs another way: 84, 42 and 0 degrees from the cells' at the bottom (the skin's own way, the giver's, is 101). In a real wall it turns by about 120 degrees, +60 to -60, from the outer to the inner
-  skin, over some 10 mm: in the outer 2.6 mm we go through it turns by a third of that. Ours is more, so that each face can be told from the next; the card says nothing of a number. The window itself does not turn: that made the whirl.
-- Every place of the cut is worked out from one block of solid muscle (`bundles`): crowded columns that sway, join and part, their walls pale; a floor shows them from above, a bevel shows their cut ends. The finest threads are drawn in the pixel.
-- Five small vessels, 0.08 to 0.22 mm, lie on the steps (drawn).
-- It opens as the giver's hole does (its `pit` matrix) and moves with the beat as the wall there does (the giver's field): at the bottom as a straight map about the place we go in, at the skin as a curved sheet through eight places of the giver's skin round the window (`uFit`; a straight map alone was up to .8 mm off there, and the window slid under its skin with every beat; now at most .05 mm).
-- Nearer than lw -2.55 the floor's bundles go over, from the middle outwards, into the picture of the net of cells (baked, on the floor itself: one body, so nothing stands before or behind it), and from -3.1 they part and the net itself lies there,
-  whose strands run the same way.
+- **The wall is one solid** (`tissue`): sheets of bundles .27 mm thick, each sheet turned a little on the last. Every floor and every wall of the cut is painted from that one solid: from above one sees the bundles' backs, on a wall their cut ends (or their flanks where it runs along them), and
+  from floor to floor they turn, smoothly. So nothing is stretched or smeared, and what one sees on a wall goes on in the floor below it.
+- **The turn**: -72 to -60 degrees at the outer floor, 0 (round the heart) in the middle, +60 at the inner floor, about 120 degrees in all, as measured since Streeter and others (Circ. Res. 1969;24:339) in every ventricle. The sign is that of our frame, seen from outside with x to the viewer's right: it is the
+  left-handed outer helix usually written as "+60 outside" or "-60 outside" after the writer's own frame. In life the turn takes the whole wall, some 10 mm: ours takes 4.4 mm (drawn; the card says no number). Real sheets are four to six cells thick: ours are broader, so that they can be seen from further off.
+- **On top** a pale membrane and fat, thicker towards the furrow; small arteries and veins, .08 to .15 mm, lie in the cut where the knife has met them.
+- **The skin round it** (to 22.5 mm from the middle): the giver's colours made sharper, fat as cushions that stand up as a shape, muscle that shines through, fine vessels that branch from the giver's larger ones. Laid out by the skin's own length (`to_uv`), not by its shadow. Further out it is the giver's own picture, .1 mm a point.
+- **It opens by its corners**, as a slit does (`aShut`): no pixel is dropped. **It beats** as the giver's heart does there: its field of movement written as one smooth curve (powers up to the sixth of the place: at most .06 mm off).
+- The middle floor lies as deep as the cells of the net and runs their way (`HT.roll`, 17.8 degrees up to the right).
 
-Round the heart, dark and soft: the bag's cut rim folded back, the edges of both lungs (they breathe, 13 times a minute), above fat, and below the midriff: a pale sheet of sinew in the middle, from it muscle outwards, folded, with veins under a thin
-wet skin. No atlas: drawn round the outline of the giver's heart, worked out when the set is made. It is there from -1.2 (out of the dusk) to -2.4.
-
-What the set does with it (`sets/ht_pit.js`): the model's rim follows a parabola; in the wing's twin it is laid onto the giver's real skin, whose height is read from its shape a point a millimetre. It hangs in the branch, not in the giver's heart,
-so that it is still there when the giver changes its wall for its net (lw -3.1), and goes when it has left the picture (-3.36).
+The frame: millimetres, x round the heart, y to its base, z out of it; its middle is SPOT, 1 and -9 mm from the giver's own place, a bare part between two vessels. 26,000 triangles the cut, 24,000 the skin.

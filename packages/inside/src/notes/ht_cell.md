@@ -1,6 +1,6 @@
 # Inside a heart cell (`sets/ht_cell.js`, `flesh_cell.js`, `models/ht_cell.py`, `data/ht_cell.bin`)
 
-Widths lw -3.83 to -7.05. Its frame is packages/muscle's cell (`heart_cells` 1): thousandths of a millimetre, x along the cell, z out of the wall. The threads in the break: `ht_rods.md`.
+Widths lw -4 to -7.05 (its outside is the net's own cell: notes/ht_net.md). Its frame is packages/muscle's cell (`heart_cells` 1): thousandths of a millimetre, x along the cell, z out of the wall. The threads in the break: `ht_rods.md`.
 
 ## Real
 

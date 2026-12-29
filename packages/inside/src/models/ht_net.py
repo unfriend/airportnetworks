@@ -33,7 +33,7 @@ WIN = (-20.5, -2.25, 27., 7.9, .11); own_y = lambda x: 19.4 * np.sin(np.asarray(
 def calm(x): t = np.clip((np.abs(x) - 520.) / 295., 0, 1); return np.sign(x) * (np.minimum(np.abs(x), 520.) + 295. * (t - .5 * t * t))     # (the rows run level into the rims of the piece, where it goes on into its own likeness: no zigzag there)
 def wave(x, y): x = calm(x); a = (19.4 + 10 * np.sin(y / 610.)) * (1 - ss(np.abs(y), 400, 566)); return a * np.sin(x / 176. * (1 - .22 * np.sin(y / 830.) ** 2) + 1.5 * np.sin(y / 540.)) - 1.5 * np.sin(y / 540.) * 6
 def bulk(x, y):     # how high a bundle's back stands
-    x, y = np.broadcast_arrays(np.asarray(x, D8), np.asarray(y, D8)); far = ss(np.hypot(x / 1.6, y), 90, 330); return far * 44. * fb(np.stack([x / 760. + 3.1, y / 150. + 7.7, 0. * x], -1).reshape(-1, 3), 91).reshape(x.shape)
+    x, y = np.broadcast_arrays(np.asarray(x, D8), np.asarray(y, D8)); far = ss(np.hypot(x / 1.6, y), 90, 330); q = np.stack([x / 1250. + 3.1, y / 165. + 7.7, 0. * x], -1).reshape(-1, 3); n = fb(q, 91).reshape(x.shape); m = fb(q * 1.9 + 5.3, 92).reshape(x.shape); return far * (54. * (1 - np.exp(-(n / .19) ** 2)) * (1 - .35 * np.exp(-(m / .16) ** 2)) - 32. + 24. * n)     # (round backs, narrow deep clefts between them, where they part: bundles of ten to twenty cells)
 class Row: pass
 def under(r, x, y): return DROP * r * (1 + .85 * ss(np.hypot(np.asarray(x) / 1.6, y), 100, 330))     # (how far the layer r lies below the first: further, away from our own cell, so that one sees down into the clefts)
 WIDE = []     # (the wide clefts of the first layer: chain, where, half as long, how wide)
@@ -164,7 +164,7 @@ for n_, (j, x, L, W) in enumerate(sorted(WIDE, key=lambda q: np.hypot(q[1] / 1.4
 say('wide clefts', len(WIDE), 'larger vessels', len(BIG), 'ties', len(TIES))
 if '--plan' in sys.argv: raise SystemExit
 # ----------------------------------------------- the middle piece as a body --
-X, Y, Z0, Z1 = (820., 580., -100., 44.)     # (half its length and breadth, its bottom and its top)
+X, Y, Z0, Z1 = (820., 580., -124., 56.)     # (half its length and breadth, its bottom and its top)
 @nb.njit(parallel=True, fastmath=True)
 def chains(CY, CZ, RY, RZ, PW, y, z, MATE, ONE):
     n, NX = CY.shape; D = np.empty((NX, len(y), len(z)), np.float32); I = np.empty((NX, len(y), len(z)), np.int16)
@@ -239,7 +239,7 @@ def zone(X, Y, H, inner, count):     # a piece of the net so long and broad, H f
     cel = right(tidy(Mesh(v, f, slope(v)))); say('skin', cel.tris)
     cel = tidy(Mesh(cel.pos, cel.idx[cel.nrm[cel.idx].mean(1)[:, 2] > -.4], cel.nrm)); g = 1.9 * max(X, Y); cel = shown(cel, Scene([cel, Mesh(np.array([[-g, -g, Z0], [g, -g, Z0], [g, g, Z0], [-g, g, Z0]], F), np.array([[0, 1, 2], [0, 2, 3]]))]), 24 if QUICK else 40); say('seen', cel.tris)
     i9 = tuple(np.clip(np.round((cel.pos - lo) / H).astype(int), 0, np.array(D.shape) - 1).T); h9 = I[i9].astype(np.int64); joined = np.maximum(np.where(MATE[h9] >= 0, ONE[h9, i9[0]], 0), np.where(np.isin(h9 - 1, np.where(MATE >= 0)[0]), ONE[h9 - 1, i9[0]], 0)).astype(F)
-    cel = fewer(cel, 110., .64 if H > 2 else .26, count, joined); cel.nrm = slope(cel.pos); say('thinned', cel.tris, len(cel.pos))
+    cel = fewer(cel, 110., .69 if H > 2 else .26, count, joined); cel.nrm = slope(cel.pos); say('thinned', cel.tris, len(cel.pos))
     v, f, N = cel.pos.astype(D8), cel.idx, cel.nrm
     def mid(h, ix):     # where two are one, the middle and the half breadth of both together
         yc, zc, ry, rz = CY[h, ix].copy(), CZ[h, ix].copy(), WY[h, ix].copy(), WZ[h, ix].copy()
@@ -274,17 +274,18 @@ say('corners', len(al.pos), 'triangles', al.tris, 'of them vessels', ves.tris, '
 # ------------------------------------------------- the net from above, a picture --
 # straight down on the piece that is drawn (sets/ht_wall.js lays it eight times round itself, turned over at its rims): lit beforehand, a tile that goes on mirrored. The wall's middle face is papered with it, so that the cells one comes to are
 # the threads one saw in the wall; and the net wears it as it takes that face's place. The colours: PAINT here and in sets/ht_skin.js, the same numbers
-MX, MY = 815., 573.; CO = 1024 if QUICK else 2048; NR = int(round(CO * MY / MX / 8)) * 8; SS = 2; sc = Scene([al]); tri = al.pos[al.idx]
+MX, MY = 815., 573.; CO = 1024 if QUICK else 2432; NR = int(round(CO * MY / MX / 8)) * 8; SS = 2; sc = Scene([al]); tri = al.pos[al.idx]
 def paint(tone, u, x, y, dep, dd, mm, kind, idn):
     n = len(x); warm = ((np.maximum(tone, 0) * .37) % 1)[:, None]; col = np.array([.335, .058, .052]) * warm + np.array([.262, .036, .066]) * (1 - warm); col = col * (.70 + .50 * ((np.maximum(tone, 0) * .073) % 1))[:, None]
     ang = u * 9; col *= (1 + .26 * fbm(np.c_[ang * 1.1 + idn * 31, x * .05, idn].astype(D8), 5, 1) + .30 * fbm(np.c_[ang * 3. + idn * 9, x * .045, idn].astype(D8), 6, 1))[:, None]
-    nu = 1 - ss(np.hypot(mm / 8.5, (u - .10) / .36), .70, 1.05); col += (np.array([.205, .135, .275]) - col) * (nu * .72)[:, None]; st = 5. * fbm(np.c_[np.floor(u * 3.2 + 7) * 2.7 + idn * 5.3, idn * .77, 0 * x].astype(D8), 8, 1); col *= (1 - .46 * (1 - ss(np.abs(dd + st), .4, 1.3)))[:, None]
+    nu = 1 - ss(np.hypot(mm / 8.5, (u - .10) / .36), .70, 1.05); col += (np.array([.205, .135, .275]) - col) * (nu * .72)[:, None]; st = 5. * fbm(np.c_[np.floor(u * 3.2 + 7) * 2.7 + idn * 5.3, idn * .77, 0 * x].astype(D8), 8, 1); col *= (1 - .82 * (1 - ss(np.abs(dd + st), .45, 1.5)))[:, None]
     cap, art, vein, tie = (np.abs(kind - k) < .5 for k in (-1, -2, -3, -4)); red = ss(np.sin(x / 1.31 + 3 * np.sin(x / 31.)), -.2, .5)[:, None]; col[cap] = (np.array([.360, .150, .125]) * (1 - .62 * red) + np.array([.40, .024, .022]) * .62 * red)[cap]
     ring = (.92 + .16 * np.sin(x / 2.9 + 3 * np.sin(x / 13.) + 2 * np.sin(x / 5.3) + 3 * u))[:, None]; col[art] = (np.array([.500, .190, .150]) * ring)[art]; col[vein] = (np.array([.215, .055, .105]) * (.9 + .1 * ring))[vein]; col[tie] = np.array([.470, .330, .240]); return col
 def rows_(r):
     PX = np.tile((np.arange(CO * SS) + .5) / (CO * SS) * 2 * MX - MX, len(r)); PY = np.repeat((r + .5) / (NR * SS) * 2 * MY - MY, CO * SS); o = np.stack([PX, PY, np.full(len(PX), 90.)], 1).astype(F); h = sc.e.run(o, np.broadcast_to(np.array([0, 0, -1], F), o.shape).copy(), query='INTERSECT', output=1); p = np.maximum(h['primID'].astype(np.int64), 0); W_ = np.stack([1 - h['u'] - h['v'], h['u'], h['v']], 1).astype(F); t = al.idx[p]
     g = lambda V_: np.einsum('ij,ij...->i...', W_, V_[t]); at = al.at; n0 = norm(g(al.nrm)); z = g(al.pos[:, 2]); kind = np.where(at['id'][t[:, 0]] < 0, at['id'][t[:, 0]], 9.); tone = at['id'][t[:, 0]]; u = g(at['uu']); dep = np.clip(6. - z + bulk(PX, PY), 0, None)
-    c = paint(tone, u, PX, PY, dep, g(at['dd']), g(at['mm']), kind, tone * 1.7); c *= (1 - ss(dep, 16, 85)[:, None] * (1 - np.array([.34, .30, .50]))); A = np.zeros((len(PX), 3), F); op, su = g(at['ao']), g(at['key'])
+    c = paint(tone, u, PX, PY, dep, g(at['dd']), g(at['mm']), kind, tone * 1.7); c *= (1 - ss(dep, 16, 85)[:, None] * (1 - np.array([.34, .30, .50]))); hh = ss(z, -52, 30)[:, None]; c *= np.array([.44, .36, .52]) * (1 - hh) + np.array([1.14, 1.16, 1.12]) * hh;     # (deep between the bundles it is darker and cooler: the same in sets/ht_net.js)
+    A = np.zeros((len(PX), 3), F); op, su = g(at['ao']), g(at['key'])
     for dx, dy in ((-.16, .08), (0, -.06), (.16, .04)): n1 = norm(n0 + np.stack([np.full(len(n0), dx), dy * n0[:, 2], -dy * n0[:, 1]], 1)); A += lit(c, n1, .05 + .95 * op ** 2, su) / 3
     return A.reshape(-1, SS, CO, SS, 3).mean((1, 3))
 A = np.concatenate([rows_(np.arange(a, min(a + 240, NR * SS))) for a in range(0, NR * SS, 240)]) * np.array([.98, 1.27, 1.26]);     # (measured beside the net itself, half worn: the same red)

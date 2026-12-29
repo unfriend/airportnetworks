@@ -35,5 +35,6 @@ export default {
     net_small: { lw: [-5.55, -5.75, -7.45, -7.6], net: true },
   },
   // (their long preparations are gone through in a Worker beside the picture: MODELS.away in heart.js and head.js)
+  params(S, V, k) { if (k === 'ht_wall') S.who = V.who; },     // (whose heart it is: his stands a little otherwise)
   twin: ['ht_wall', 'ht_cell', 'ht_rods', 'ht_motor'],
 };

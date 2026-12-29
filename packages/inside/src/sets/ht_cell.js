@@ -1,4 +1,4 @@
-// Inside one heart cell (lw -3.6 to -5.9): its skin stands torn open (sets/ht_wall.js), and in the break lie the rods of muscle in step with one another, the power plants between them, the skin's own tubes at every
+// Inside one heart cell (lw -4 to -5.9): its skin stands torn open (sets/ht_wall.js), and in the break lie the rods of muscle in step with one another, the power plants between them, the skin's own tubes at every
 // Z line, the nucleus, and at the left the stepped joint to the next cell. Its frame: the giver's cell, thousandths of a millimetre, x along the cell.
 // Everything goes with the beat about the fall's end (HT.beat). How it is drawn: flesh_cell.js.
 SETS.ht_cell = function (K) { return FLESH.cell(K, 'ht_cell', { model: 'ht_cell', sar: 2, beat: HT.beat, mood: HT.cave }); };
