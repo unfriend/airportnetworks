@@ -210,7 +210,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
 }
 {
  const B=(x,y,z=.3)=>{const a=40*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return[x*1e-6,(y*c-z*s)*1e-6,(y*s+z*c)*1e-6];},T=[110.1,-774.6];
- const at=(x,y,h,word,side,dy)=>['br_cell',(s,v)=>s.spot(v,x,y,h),word,side,dy],on=(x,y,word,side,dy)=>['br_rim',(s,v)=>s.spot(v,x,y,20),word,side,dy];
+ const at=(x,y,h,word,side,dy)=>[h<.1?'br_block':'br_cell',(s,v)=>s.spot(v,x,y,h),word,side,dy],on=(x,y,word,side,dy)=>['br_rim',(s,v)=>s.spot(v,x,y,20),word,side,dy];
  WAYS.brain={
  hand:-1.0,rest:-.72,opens:'skull',turn:-105,face:105,size:{w:.948,m:.954},
  keys:[[-.7,[0,-.012,-.02],8],[-1.0,[0,-.004,-.006],9],[-1.3,B(-1400,-2600,5200),4],[-1.6,B(-2400,-2200,3600),-5],[-1.9,B(-2800,-4000,600),-15],[-2.2,B(-2300,-3500),-24],[-2.45,B(-900,-2250),-27],[-2.65,B(-100,-1400),-28],[-2.9,B(20,-930),-28],[-3.2,B(6,-880),-28],[-3.7,B(4,-845),-28],[-3.95,B(2,-816),-28],[-4.25,B(8,-790),-28],[-4.45,B(52,-786),-28],[-4.68,B(112,-785),-28],[-4.95,B(112.2,-780.4),-28],[-5.15,B(111,-777.2),-28],[-5.4,B(...T),-28],[-6.4,B(...T),-28],[-7.0,B(T[0]-.035,T[1]+.004,.27),-24],[-7.5,B(T[0]-.035,T[1]+.003,.246),-21]],
@@ -619,12 +619,12 @@ const LADDER=(()=>{
  };
  return API;
 })();
-const TAGS={want:'',lw:0,at:[],near(r){for(const c of TAGS.at){const x=c[0]-r.origin.x,y=c[1]-r.origin.y,z=c[2]-r.origin.z,d=Math.hypot(x,y,z);if(d>.1&&(x*r.direction.x+y*r.direction.y+z*r.direction.z)/d>.985)return true;}return false;}};
+const TAGS={want:'',lw:0,at:[]};
 TAGS.make=function(K,set){
  const{THREE}=K,MOST=4,U=NETKIT.uni(),say=NETKIT.names(set,4,U,{cols:2,order:52,lines:2*MOST+2,ground:true}),_v=new THREE.Vector3(),_p=new THREE.Vector3(),_m=new THREE.Matrix4(),WHITE=[1,1,1];set.group.add(say);say.visible=false;say.material.uniforms.uA={value:1};U.uNet.value.set(1,1,1,0);
  let key='',L=[],on=0,size=0,said=false;
- const RECT=new Float64Array(16),SIDE=[1,1,1,1],WANT=[1,1,1,1],SEEN=[0,0,0,0],_to=[0,0,0];let boards=0,looked=0;
- TAGS.now={RECT,SIDE,WANT,SEEN,get boards(){return boards;}};
+ const RECT=new Float64Array(16),SIDE=[1,1,1,1],WANT=[1,1,1,1],SEEN=[0,0,0,0],_to=[0,0,0],OFF=[0,0,0,0],NOFF=[0,0,0,0],BOX=new Float64Array(16),_box=[0,0,0,0],UP=[0,.2,-.2,.4,-.4,.65,-.65];let boards=0,looked=0;
+ TAGS.now={RECT,SIDE,WANT,SEEN,OFF,BOX,get boards(){return boards;}};
  const flat=(v,xr)=>{if(!xr){v.applyMatrix4(set.group.matrixWorld).project(GL.camera);return v;}const d=Math.max(.05,NETKIT.seat()-v.z);return v.set(v.x/d,v.y/d,0);};
  const board=(x0,y0,x1,y1)=>{if(boards<4)RECT.set([x0,y0,x1,y1],4*boards++);};
  function boardsNow(xr){
@@ -636,15 +636,17 @@ TAGS.make=function(K,set){
  TAGS.clear=(x0,y0,x1,y1,z)=>{const xr=TRIP.view.xr;flat(_p.set(x0,y0,z),xr);const a=_p.x,b=_p.y;flat(_p.set(x1,y1,z),xr);return!under(Math.min(a,_p.x),Math.min(b,_p.y),Math.max(a,_p.x),Math.max(b,_p.y),.008)&&(xr?Math.max(Math.abs(b),Math.abs(_p.y))<.62:Math.max(Math.abs(a),Math.abs(_p.x))<.985&&Math.max(Math.abs(b),Math.abs(_p.y))<.97);};
  TAGS.free=(obj,x,y,z,r,side,letters,high)=>{const k=obj.matrixWorld.getMaxScaleOnAxis()*_m.getMaxScaleOnAxis();_v.set(x,y,z).applyMatrix4(obj.matrixWorld).applyMatrix4(_m);const h=high*Math.max(.35,Math.min(1.2,(NETKIT.seat()-_v.z)/3.6)),w=.47*letters*h,X=_v.x,Y=_v.y,Z=_v.z,R=r*k+.2*h,l=side===1?X+R:side===-1?X-R-w:X-w/2,y0=Math.abs(side)===2?Y+Math.sign(side)*(R+.22*h):Y;return TAGS.clear(l,y0-.36*h,l+w,y0+.36*h,Z);};
  TAGS.seen=(obj,x,y,z,out,j)=>{const k=obj.matrixWorld.getMaxScaleOnAxis()*_m.getMaxScaleOnAxis();_v.set(x,y,z).applyMatrix4(obj.matrixWorld).applyMatrix4(_m);const d=Math.max(.3,NETKIT.seat()-_v.z);out[j]=_v.x/d;out[j+1]=_v.y/d;out[j+2]=k/d;};
- function place(q,c,side,xr,to){
- const zt=Math.max(c[2],-.7),away=NETKIT.seat()-zt,f=away/Math.max(.3,NETKIT.seat()-c[2]);to[0]=c[0]*f+side*.20;to[1]=c[1]*f+(q[4]===undefined? .14:q[4]);to[2]=zt;const h=say.uName.x*Math.max(.35,Math.min(1.2,away/3.6)),long=side*(.4+.50*T('tag.'+q[2]).length)*h;
+ function place(q,c,side,xr,to,off){
+ const rise=(q[4]===undefined? .14:q[4])+(off||0),zt=Math.max(c[2],-.7),away=NETKIT.seat()-zt,f=away/Math.max(.3,NETKIT.seat()-c[2]);to[0]=c[0]*f+side*.20;to[1]=c[1]*f+rise;to[2]=zt;const h=say.uName.x*Math.max(.35,Math.min(1.2,away/3.6)),long=side*(.4+.50*T('tag.'+q[2]).length)*h;
  if(!xr){
  const cam=GL.camera,nx=x=>_p.set(x,to[1],to[2]).applyMatrix4(set.group.matrixWorld).project(cam).x,x0=nx(to[0]+long),k1=(nx(to[0]+long+.1)-x0)/.1,over=Math.abs(x0)-.95;if(over>0&&x0*side>0&&k1>0)to[0]-=side*over/k1;
- const px=c[0]*f,dy=q[4]===undefined? .14:q[4];if(side*(to[0]-px)<.05)to[1]=c[1]*f+(dy<0?-1:1)*Math.max(Math.abs(dy),.05+.95*h);
+ const px=c[0]*f,dy=rise;if(side*(to[0]-px)<.05)to[1]=c[1]*f+(dy<0?-1:1)*Math.max(Math.abs(dy),.05+.95*h);
  const top=1-2*74/Math.max(300,innerHeight),ny=y=>_p.set(to[0],y,to[2]).applyMatrix4(set.group.matrixWorld).project(cam).y,y0=ny(to[1]),up=(ny(to[1]+.1)-y0)/.1;if(y0>top&&up>0)to[1]-=(y0-top)/up;
  }
- flat(_p.set(to[0],to[1]-.4*h,zt),xr);const ax=_p.x,ay=_p.y;flat(_p.set(to[0]+long,to[1]+.4*h,zt),xr);return!under(Math.min(ax,_p.x),Math.min(ay,_p.y),Math.max(ax,_p.x),Math.max(ay,_p.y),.012);
+ flat(_p.set(to[0],to[1]-.4*h,zt),xr);const ax=_p.x,ay=_p.y;flat(_p.set(to[0]+long,to[1]+.4*h,zt),xr);_box[0]=Math.min(ax,_p.x);_box[1]=Math.min(ay,_p.y);_box[2]=Math.max(ax,_p.x);_box[3]=Math.max(ay,_p.y);return!under(_box[0],_box[1],_box[2],_box[3],.012);
  }
+ const alone=i=>{for(let k=0;k<i;k++)if(WANT[k]&&_box[2]>BOX[4*k]-.008&&_box[0]<BOX[4*k+2]+.008&&_box[3]>BOX[4*k+1]-.006&&_box[1]<BOX[4*k+3]+.006)return false;return true;};
+ function seek(q,c,i,xr){for(let t=-1;t<UP.length;t++)for(let s=0;s<2;s++){const side=s?-SIDE[i]:SIDE[i],off=t<0?NOFF[i]:UP[t];if(place(q,c,side,xr,_to,off)&&alone(i)){NOFF[i]=off;for(let k=0;k<4;k++)BOX[4*i+k]=_box[k];return side;}}return 0;}
  const HOME=[0,0,0],_h=[0,0,0],_u=[0,0,0];
  function home(S){
  const lw=TRIP.own.lw,s=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};let a=.85*s((lw-2.75)/.3)*(1-(TRIP.view.netOn||0));if(a<=0)return 0;
@@ -655,7 +657,7 @@ TAGS.make=function(K,set){
  const words=()=>say.say(L.length?L.map((q,i)=>[T('tag.'+q[2]),[0,0,0],0,SIDE[i],1]):[['',[0,0,0],0,1,0]]);
  return(S,dt)=>{
  const want=(S.tags_on||0)>.01?TAGS.want:key,h=Math.min(.1,dt||.016);on=Math.max(0,Math.min(1,on+(want===key&&(S.tags_on||0)>.5?h/.5:-h/.3)));
- if(on<=0&&want!==key){key=want;size=TAGS.lw;L=listOf(key).slice(0,MOST);L.forEach((q,i)=>{SIDE[i]=WANT[i]=q[3];SEEN[i]=0;});looked=0;words();}
+ if(on<=0&&want!==key){key=want;size=TAGS.lw;L=listOf(key).slice(0,MOST);L.forEach((q,i)=>{SIDE[i]=WANT[i]=q[3];SEEN[i]=OFF[i]=NOFF[i]=0;});looked=0;words();}
  const show=on>0&&L.length>0,spot=home(S);if(spot>0&&key===''&&!said){said=true;words();}say.visible=show||spot>0;TAGS.at.length=0;if(!show&&!L.length&&!spot)return;
  const xr=TRIP.view.xr,wing=WINGS.on.get(WINGS.PLACE[key.split('.')[0]]),e=on*on*(3-2*on);say.uName.x=xr?NETKIT.degrees(1.6):Math.max(NETKIT.degrees(.74),NETKIT.pixels(15));say.uName.z=show?e:1;set.group.updateWorldMatrix(true,false);_m.copy(set.group.matrixWorld).invert();let shows=false;if(wing)for(const k in wing.up)if(wing.up[k].group.visible){shows=true;break;}
  const now=performance.now(),look=now-looked>200;if(look){looked=now;boardsNow(xr);}let turned=false;
@@ -663,9 +665,9 @@ TAGS.make=function(K,set){
  const s=wing&&wing.up[q[0]],g=s&&s.group;let there=q[0]?!!g&&g.visible:shows;
  if(there&&!q[0]){const k=Math.pow(10,size-TRIP.view.lw);_v.set(k*q[1][0],k*q[1][1],k*q[1][2]);}else if(there){g.updateWorldMatrix(true,false);if(typeof q[1]==='function'){const p=q[1](s,_v);there=!!p;if(p)_v.applyMatrix4(_m);}else _v.set(q[1][0],q[1][1],q[1][2]).applyMatrix4(g.matrixWorld).applyMatrix4(_m);}
  const c=[_v.x,_v.y,_v.z],f=(NETKIT.seat()-Math.max(c[2],-.7))/Math.max(.3,NETKIT.seat()-c[2]);if(there)TAGS.at.push(c);
- if(there&&look){flat(_p.set(c[0],c[1],c[2]),xr);const lost=under(_p.x,_p.y,_p.x,_p.y,-.006)||!xr&&(Math.abs(_p.x)>1||_p.y>1.02-2*74/Math.max(300,innerHeight));WANT[i]=lost?0:place(q,c,SIDE[i],xr,_to)?SIDE[i]:place(q,c,-SIDE[i],xr,_to)?-SIDE[i]:0;}
- SEEN[i]=Math.max(0,Math.min(1,SEEN[i]+(WANT[i]===SIDE[i]?h/.25:-h/.2)));if(WANT[i]===-SIDE[i]&&SEEN[i]<=0){SIDE[i]=WANT[i];turned=true;}
- const to=[0,0,0],a=there?e*SEEN[i]:0;place(q,c,SIDE[i],xr,to);
+ if(there&&look){flat(_p.set(c[0],c[1],c[2]),xr);const lost=under(_p.x,_p.y,_p.x,_p.y,-.006)||!xr&&(Math.abs(_p.x)>1||_p.y>1.02-2*74/Math.max(300,innerHeight));WANT[i]=lost?0:seek(q,c,i,xr);}
+ SEEN[i]=Math.max(0,Math.min(1,SEEN[i]+(WANT[i]===SIDE[i]?h/.25:-h/.2)));if(WANT[i]===-SIDE[i]&&SEEN[i]<=0){SIDE[i]=WANT[i];OFF[i]=NOFF[i];turned=true;}if(WANT[i]===SIDE[i])OFF[i]=SEEN[i]<=.02+h/.25?NOFF[i]:OFF[i]+(NOFF[i]-OFF[i])*(1-Math.exp(-h/.12));
+ const to=[0,0,0],a=there?e*SEEN[i]:0;place(q,c,SIDE[i],xr,to,OFF[i]);
  say.line(i,c,to,.0025,WHITE,a);say.dot(MOST+i,c,.0115/Math.min(1,f),WHITE,a);const j=4*(say.base+i);say.at.iPos[j]=to[0];say.at.iPos[j+1]=to[1];say.at.iPos[j+2]=to[2];say.at.iAux[j+1]=Math.round(255*+(there&&a>0));
  });
  if(turned)words();
@@ -2706,7 +2708,7 @@ function bodyStep(S,dt){
  S[w+'_glass']=glass;S['plinth_'+w]=R.turn;
  });
  NETSHOW.glass=glass;V.nets=NETSHOW.step(V,X.net,X.net?X.sel||(BODY.over&&(!BODY.xr||performance.now()-BODY.overAt<250)?BODY.over:''):'',dt);Object.assign(S,V.nets);
- {const go=goingTo(),s=stopsOf(HAND.end)[BODY.stop],here=!go&&s&&s.end!=='hall'&&Math.abs(lw-s.lw)<.16&&!X.net&&APP.mode==='explore'?s.key:'';if(here!==BODY.tagged||BODY.waits>0){BODY.tagged=here;BODY.tagsFor=0;}else BODY.tagsFor+=Math.min(dt,.1);if(here){TAGS.want=here;TAGS.lw=s.lw;}{S.tags_on=here&&BODY.tagsFor>.35&&BODY.tagsFor<20?1:0;}}
+ {const go=goingTo(),s=stopsOf(HAND.end)[BODY.stop],here=!go&&s&&s.end!=='hall'&&Math.abs(lw-s.lw)<.16&&!X.net&&APP.mode==='explore'?s.key:'';if(here!==BODY.tagged||BODY.waits>0){BODY.tagged=here;BODY.tagsFor=0;}else BODY.tagsFor+=Math.min(dt,.1);if(here){TAGS.want=here;TAGS.lw=s.lw;}{S.tags_on=here&&BODY.tagsFor>.35?1:0;}}
  {const away=lw<-1.34||lw>3.34;if(away&&!BODY.away)FX.hide(false);BODY.away=away;}
  WINGS.drive(S,V,dt);S.hall_glass=glass;S.hall_roof=sm01((lw-.1)/.25)*(1-sm01((lw-.8)/.4));bodyPick(S,r,lw,dt);
  const h=Math.min(TREE.home,.02),shown=APP.mode==='explore'?sm01((lw-h+.22)/.12)*(1-sm01((lw-.12)/.13))*(1-(V.nets.net_body||0)):0;
@@ -2737,7 +2739,7 @@ const _ray=new THREE.Ray(),_pm=new THREE.Matrix4(),_po=new THREE.Vector3(),_pd=n
 function seen(p,o){const Q=TRIP.own,w=Math.pow(10,Q.lw);_pq[0]=(p[0]-Q.f[0])/w;_pq[1]=(p[1]-Q.f[1])/w;_pq[2]=(p[2]-Q.f[2])/w;return TRIP.turn(Q.q,_pq,o);}
 function pickWith(rc){
  if(BODY.dark>.2)return null;const g=GL.sets.trip.group;g.updateWorldMatrix(true,false);_pm.copy(g.matrixWorld).invert();if(X.net){const h=NETCARD.hit(rc.ray);if(h){if(h.sel.startsWith('body:')){BODY.over=h.sel;BODY.overAt=performance.now();}h.at.applyMatrix4(_pm);return{net:h.sel,at:[h.at.x,h.at.y,h.at.z]};}}
- if(!BODY.xr)BODY.over='';if(BODY.tagged&&BODY.tagsFor>12){_ray.origin.copy(rc.ray.origin).applyMatrix4(_pm);_ray.direction.copy(rc.ray.direction).transformDirection(_pm);if(TAGS.near(_ray))BODY.tagsFor=12;}
+ if(!BODY.xr)BODY.over='';
  if(TRIP.own.lw>ABOVE||TRIP.own.lw<-1)return null;_po.copy(rc.ray.origin).applyMatrix4(_pm);_pd.copy(rc.ray.direction).transformDirection(_pm);
  const c=[0,0,0],w0=Math.pow(10,TRIP.own.lw);let best=null,least=1,by=1e9;const off=(c,r)=>{const x=c[0]-_po.x,y=c[1]-_po.y,z=c[2]-_po.z,t=x*_pd.x+y*_pd.y+z*_pd.z;return t>0?Math.sqrt(Math.max(0,x*x+y*y+z*z-t*t))/r:9;};
  for(const w of['w','m'])if(ROOT[w].on>.5){
