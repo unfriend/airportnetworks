@@ -1,3 +1,4 @@
+// (the body of a function, not a module: the bench runs it so; .txt because it does not parse by itself)
 // The script a headset runs for shoot.mjs (a bench script job: api and args are the bench's, tools/bench/SPEC.md 14). It stands at each place of Inside us in turn, waits until all of it is there, measures, and takes a picture.
 //   args: { at: [[end, lw or null, 'closed' | 'open' | 'glass', network?], ...], sec, pics, w, from? } ; with ride: true each place is ridden to from the one before (at the pace named) and the ride itself is measured
 const J = s => api.peek(s), rows = [], err = [], on = e => err.push(String((e.error && e.error.stack) || e.message || e.reason || e).slice(0, 400)); addEventListener('error', on); addEventListener('unhandledrejection', on);
