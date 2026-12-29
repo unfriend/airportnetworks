@@ -713,7 +713,7 @@ if (uB.y > 0.0) { float two = v - 0.42 * sin(tw), up = two > 0.0 ? 1.0 : -1.0; v
 { float fine = 1.0 - smoothstep(0.9, 2.2, px), g = abs(sin(0.5 * (w - 2.0 * tw) + 0.6)), cord = 1.0 - smoothstep(0.16, 0.26, g), kn = 1.0 - smoothstep(5.0, 7.0, abs(fract(s0 / 38.5 + vI.y * 7.0) - 0.5) * 38.5 + 5.0 * v * v); c = mix(c, ${C.cord}, fine * max(cord * 0.85, kn * 0.8)); n1 = normalize(n1 + fine * cord * vSide * cos(0.5 * (w - 2.0 * tw) + 0.6) * 0.4); }
 m.col = c; m.n = n1;
 } else m.n = normalize(n0 + ax * sin(vI.z * 9.0 + id) * 0.25);
-if (vCap.x > 0.5) { m.n = normalize(ax * sign(dot(ax, V)) + n0 * 0.25 * abs(vCap.y)); m.col = kd < 0.5 ? ${C.thick} * 1.9 : ${C.thin} * 1.15; m.open = max(m.open, 0.55); m.sun = max(m.sun, 0.45); }
+if (vCap.x > 0.5) { m.n = normalize(ax * sign(dot(ax, V)) + n0 * 0.25 * abs(vCap.y)); m.col = kd < 0.5 ? ${C.thick} * 1.9 : ${C.thin} * mix(0.30, 1.15, uB.y); m.open = max(m.open, 0.55); m.sun = max(m.sun, 0.45); }
 m.open *= 0.62 + 0.38 * clamp(m.n.z * 0.7 + 0.3, 0.0, 1.0);
 if (uG.w > 0.0) { vec2 d9 = vec2(0.45 * (vI.x - uH.y), length((vPl - vec2(-13.0, 4.0)) * vec2(0.9, 1.0))); float far9 = uG.w * (1.0 - exp2(-max(length(d9) - 15.0, 0.0) / 17.0)); m.col = mix(m.col, vec3(dot(m.col, vec3(0.3, 0.6, 0.1))) * vec3(0.55, 0.80, 1.15), 0.55 * far9); m.emi += vBk * (0.62 * far9); m.open *= 1.0 - 0.72 * far9; m.sun *= 1.0 - 0.80 * far9; }
 `});
