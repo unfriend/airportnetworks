@@ -52,9 +52,9 @@ FLESH.unit = (() => {
     } yield;
     for (const [q, [y, z]] of thins) {
       if (!lit(y, z)) continue; const dl = deepL(y, z), dr = deepR(y, z), id = hs(y, z), mine = six.has(q), left = dl > 15 || mine;
-      // (from the left disc: whole where the lattice stands and for the six round our own; those two of the six that would hang before it end early; of the ones taken out a stump stands on the disc)
+      // (from the left disc: whole where the lattice stands and for the six round our own; those two of the six that would hang before it end early)
       if (y === 0 && z === 0) { put(L.thin, -1, [0, y, z], [thin, y, z], 1, id, 0, 0, 4); put(L.thin, -1, [0, y, z], [thin, y, z], 1, id, 0, 0, 5); }     // (the one we end on: in two, since its measured self takes the place between)
-      else if (left ? Math.min(dl, dr) < SHOW || mine : dl > -60) put(L.thin, -1, [0, y, z], [!left ? 34 + 26 * id : mine && z > 1 ? thin - 610 : thin, y, z], 1, id, mine ? 0 : Math.max(dl, 0), dr, !left || mine && z > 1 ? 2 : 0);
+      else if (left && (Math.min(dl, dr) < SHOW || mine)) put(L.thin, -1, [0, y, z], [mine && z > 1 ? thin - 610 : thin, y, z], 1, id, mine ? 0 : Math.max(dl, 0), dr, mine && z > 1 ? 2 : 0);
       if (dr < SHOW || !left || mine) put(L.thin, 1, [-thin, y, z], [dr < SHOW ? 0 : 200 - thin, y, z], 1, id, mine ? 0 : Math.max(dl, 0), dr);
     } yield;
     // ---- the zigzag of the discs: threads from either side end in it one between two, and short stout links run from each to the next, there and back. Along the rod's round, three deep, three side by side

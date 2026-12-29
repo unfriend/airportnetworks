@@ -18,6 +18,9 @@ FLESH.rods = function (K, name, o) {
   const NEAR = [-1, -.6, -.38, -.24, -.14, -.07, 0, .07, .14, .24, .38, .6, .8, 1], AT = [-800, -745, -640, -450, -350, -280, -210, -98, -70, 70, 98, 640, 745, 800], EVEN = NEAR.map(v => .5 + .5 * v);
   const geo = ([P, E, I], T) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(E, 3)); g.setIndex(I); g.setAttribute('iA', new THREE.InstancedBufferAttribute(T.A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(T.B, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(T.C, 4)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); return g; };
   const G = [geo(strip(AT, NEAR, true), U9.thick), geo(strip([0, 3, 5, 6, 7, 8, 10, 13].map(i => EVEN[i]), [0, 3, 5, 6, 7, 8, 10, 13].map(i => NEAR[i]), true), U9.thin), geo(strip([0, 1], [-1, 1], false), U9.tie)], D = [U9.thick.D, U9.thin.D, U9.tie.D];
+  // (from further off than lw -5.95, where a thread is a pixel or a few across: the same threads with fewer corners, and no round ends. A tenth of the triangles)
+  const slim = (at, near, g) => { const [P, E, I] = strip(at, near, false), o = new THREE.InstancedBufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(E, 3)); o.setIndex(I); for (const q of ['iA', 'iB', 'iC']) o.setAttribute(q, g.attributes[q]); o.boundingSphere = g.boundingSphere; return o; };
+  const SLIM = [slim([-800, -640, -84, 84, 640, 800], [-1, -.8, -.1, .1, .8, 1], G[0]), slim([0, 1], [-1, 1], G[1]), G[2]];
   const mat = FX.solid(set, { geo: G[0], rough: .58, wrap: .30, side: THREE.DoubleSide, uniforms: { uB, uG, uH, uPress, uRope, uTile }, head: FLESH.LOW + `uniform vec4 uB, uG, uH; varying vec4 vR, vI; varying vec3 vSide, vFace; varying vec2 vCap, vPl;
 #ifdef attribute
 attribute vec4 iA, iB, iC; vec4 vEnd;
@@ -25,10 +28,11 @@ attribute vec4 iA, iB, iC; vec4 vEnd;
 `,
     move: `float kd = iB.w, an = iA.w * 0.5 * uB.x, id = iC.x / 255.0; vec3 a9 = iA.xyz, b9 = iB.xyz; a9.x += an; b9.x += an; if (iC.w > 4.5) a9.x = max(a9.x, uH.y + uH.x); else if (iC.w > 3.5) b9.x = min(b9.x, uH.y - uH.x);     // (the measured thread takes its place there)
 bool tie = kd > 1.5; float s = p.x, along; if (tie) along = mix(a9.x, b9.x, s); else { along = kd < 0.5 && uG.x < 0.5 ? s : uH.y + uG.y * p.z; along = clamp(along, a9.x, b9.x); } if (abs(b9.x - a9.x) + (tie ? 9.0 : 0.0) < 4.0 || !tie && b9.x < a9.x) on = 0.0;
-float X9 = abs(along), r = kd < 0.5 ? mix(8.5, mix(13.0, 4.5, smoothstep(640.0, 800.0, X9)), smoothstep(68.0, 98.0, X9)) : kd < 1.5 ? 4.1 : kd < 2.5 ? 5.6 : 2.6; if (kd < 0.5 && iC.w > 0.5 && n.z < 0.0) r = 13.0; if (iC.w > 3.5 && uH.x > 1.0) r *= smoothstep(0.0, 11.0, iC.w > 4.5 ? along - uH.y - uH.x : uH.y - uH.x - along);     // (beside the measured one it begins as a point)
+float X9 = abs(along), r = kd < 0.5 ? mix(8.5, mix(13.0, 4.5, smoothstep(640.0, 800.0, X9)), smoothstep(68.0, 98.0, X9)) : kd < 1.5 ? 4.1 : kd < 2.5 ? 5.6 : 2.6; if (kd < 0.5 && iC.w > 0.5 && n.z < 0.0) r = 13.0; if (kd < 0.5) r *= mix(1.20, 1.0, uB.y);     // (from further off a thick one counts with the heads round it: 31 nm across)
+ if (iC.w > 3.5 && uH.x > 1.0) r *= smoothstep(0.0, 11.0, iC.w > 4.5 ? along - uH.y - uH.x : uH.y - uH.x - along);     // (beside the measured one it begins as a point)
 vec3 h9 = tie ? mix(a9, b9, s) : vec3(along, a9.yz); vR = vec4(along - an, p.y, r, kd); vI = vec4(along, id, tie ? s : 0.0, 0.0); vPl = h9.yz; vEnd = vec4(n.z, n.x, n.y, 0.0); vCap = vec2(0.0);
 float side = smoothstep(uH.z - 12.0, uH.z + 8.0, along); vBake.x = mix(iC.y, iC.z, side) / 255.0; vBake.y = vBake.x * vBake.x; vBake.z = 0.0; vBake.w = 0.0;
-vCol.rgb = kd < 0.5 ? ${C.thick} * (0.84 + 0.32 * id) : kd < 1.5 ? ${C.thin} * (0.86 + 0.28 * id) : kd < 2.5 ? ${C.disc} * (0.85 + 0.30 * id) : ${C.line}; if (kd > 0.5 && kd < 1.5) vCol.rgb *= mix(mix(0.42, 1.0, smoothstep(765.0, 825.0, X9)), 1.0, 0.7 * uB.y); p = h9;`,     // (from further off, where thin ones run between the thick, these have the light: so the dark band is dark and the pale one pale)
+vCol.rgb = kd < 0.5 ? ${C.thick} * (0.84 + 0.32 * id) : kd < 1.5 ? ${C.thin} * (0.86 + 0.28 * id) : kd < 2.5 ? ${C.disc} * (0.85 + 0.30 * id) : ${C.line}; if (kd > 0.5 && kd < 1.5) vCol.rgb *= mix(mix(0.30, 1.0, smoothstep(765.0, 825.0, X9)), 1.0, 0.7 * uB.y); p = h9;`,     // (from further off, where thin ones run between the thick, these have the light: so the dark band is dark and the pale one pale)
     last: `vec3 a0 = tie ? normalize(A * (b9 - a9)) : normalize(A[0]), te = normalize(eye - vP); vSide = normalize(cross(a0, te)); vFace = cross(vSide, a0); if (dot(vFace, te) < 0.0) vFace = -vFace; float k = length(A[0]), c = dot(a0, te) * vEnd.x, ac = min(abs(c), 0.9), r9 = max(vR.z, 0.80 * length(eye - vP) / (uPx * projectionMatrix[1][1] * k)), ext = r9 * ac / sqrt(1.0 - ac * ac);
 if (vEnd.y > 0.0) { if (c > 0.0) { vCap = vec2(1.0, vEnd.z > 1.5 ? -vEnd.y : vEnd.y); vP += (a0 * (vEnd.x * vCap.y * ext) + te * (0.5 * r9)) * k; } else if (vEnd.z < 1.5) vP += a0 * (vEnd.x * vEnd.y * ext * k); } else if (vEnd.z > 0.5 && c > 0.0) vCap.x = 1.0;
 vP += vSide * (vR.y * r9 * k); ` + FLESH.LOWED,
@@ -55,7 +59,7 @@ if (uG.w > 0.0) { vec2 d9 = vec2(0.45 * (vI.x - uH.y), length((vPl - vec2(-13.0,
   set.update = (S, t) => {
     if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const lw = L.lw, b = o.beat(t, lw), nm = L.w * 1e9, sm = FLESH.smooth;     // (nm: nanometres a view unit)
     uB.value.set(o.sar * b[0], sm((-6.45 - lw) / .4), o.glide(t) % 145.08, t); uPress.value.set(1, 1, 2.9, 5.0); uG.value.set(lw < -7.1 ? 1 : 0, lw < -7.1 ? 9 * nm : Math.max(9 * nm, 2000), 0, sm((-6.7 - lw) / .5)); uH.value.set(96 * sm((-6.62 - lw) / .12), F, FLESH.unit.WALL, 0);
-    const far = Math.max(5.2 * nm, 260); G.forEach((g, i) => { g.instanceCount = upTo(D[i], far); }); near.update(S, t, lw, nm, o.act(t)); fx.gain(1.25, 1.05, .8).fog(3.75, .42);
+    const far = Math.max(5.2 * nm, 260); M.forEach((e, i) => { const g = lw > -5.95 ? SLIM[i] : G[i]; if (e.geometry !== g) e.geometry = g; g.instanceCount = upTo(D[i], far); }); near.update(S, t, lw, nm, o.act(t)); fx.gain(1.25, 1.05, .8).fog(3.75, .42);
   };
   return set;
 };

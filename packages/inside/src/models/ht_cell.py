@@ -272,7 +272,7 @@ tubm = join([tube(C, r * (1 + .16 * np.sin(np.arange(len(C)) * 1.3 + i)), 9) for
 def phase(p): return (p[:, 0] - ZPH - register(p[:, 0], p[:, 1], p[:, 2])) / SAR + 32.
 out = []
 for m in parts:
-    i, (a, b, o) = m.job; q = thin(m, TOL if KIND[i] == 0 else .8 * TOL)
+    i, (a, b, o) = m.job; away = 1 + 1.3 * np.clip((np.hypot(*(m.pos.mean(0) - np.asarray(FALL))[:2]) - 5) / 8, 0, 1); q = thin(m, (TOL if KIND[i] == 0 else .8 * TOL) * away)     # (far from where one goes on, nothing is ever looked at close by)
     y, z = at(i, q.pos[:, 0]); ang = np.arctan2(q.pos[:, 1] - y, q.pos[:, 2] - z) * RAD[i]; end = (np.abs(q.nrm[:, 0]) > .50) if KIND[i] == 0 else (o is not None) & (q.nrm[:, 2] > .55) & (q.pos[:, 2] > (o or 0) - .025)
     lie = (np.abs(q.pos[:, 2] - face(i, q.pos[:, 0], q.pos[:, 1])) < .020) & (q.nrm[:, 2] > .55) & (i != own) if KIND[i] == 0 else 0. * y     # (the knife's face along a rod)
     q.set(kind=np.stack([np.full(len(q.pos), KIND[i] * 1.), end * 255., np.full(len(q.pos), CH[i] * 255), 255. * (np.abs(q.pos[:, 0] - MLINE) < .5 * SAR - .04) * (q.nrm[:, 2] > .2) if i == own else 128. * lie], 1), uv=np.stack([phase(q.pos) / 64 if KIND[i] == 0 else (q.pos[:, 0] + 64) / 128, np.clip(ang / 8 + .5, 0, 1)], 1)); out.append(q)
@@ -289,7 +289,11 @@ sc2 = Scene([al]); ctr = al.pos[al.idx].mean(1); fn = norm(np.cross(al.pos[al.id
 for k in range(16):     # (a long triangle may show no more than a sliver of itself: so many places of it are asked)
     w = R.dirichlet((.7, .7, .7), len(ctr)).astype(F) if k else np.full((len(ctr), 3), 1 / 3, F); O = (al.pos[al.idx] * w[:, :, None]).sum(1) + fn * .004
     for d in UP: s = (fn @ d > 0) & ~ok; ok[np.where(s)[0][~sc2.hit(O[s], np.broadcast_to(d, (s.sum(), 3)), 60.)]] = True
-wn = tear(ctr[:, 0], ctr[:, 1]) < .32; out9 = (ctr[:, 2] > skin(ctr[:, 0], ctr[:, 1]) - .12) & (al.at['kind'][al.idx[:, 0], 0] != 5) & (tear(ctr[:, 0], ctr[:, 1]) > -.9); wn &= ~out9; ok &= wn; v = np.zeros(len(al.pos), bool); v[al.idx[ok]] = True; al.idx = al.idx[ok | ((v[al.idx].sum(1) >= 3) & wn)]; al = tidy(al)
+# (and what a lens near by sees, from wherever one may look: a long sliver of a rod's flank in a cleft was missed by the rays above, and stood open as a black slot)
+for up_, ov_, wide in [(u, v, q) for q in (7., 16., 44.) for u in (-34, -12, 10, 32) for v in (-34, -12, 10, 32)]:
+    a9, b9 = np.radians(up_), np.radians(ov_); n9 = np.array([np.sin(a9) * np.cos(b9), np.sin(b9), np.cos(a9) * np.cos(b9)]); X9 = norm(np.array([1., 0, 0]) - n9 * n9[0]); Y9 = np.cross(X9, n9); U, V = np.meshgrid(np.linspace(-.6, .6, 760) * wide, np.linspace(-.6, .6, 760) * wide); eye9 = np.asarray(FALL) + n9 * wide * .82; D = norm(np.asarray(FALL) + U[..., None] * Y9 + V[..., None] * X9 - eye9).reshape(-1, 3).astype(F)
+    p9 = sc2.e.run(np.broadcast_to(eye9.astype(F), D.shape).copy(), D, output=1)['primID']; h9 = p9 >= 0; p9, D = p9[h9], D[h9]; ok[p9[(fn[p9] * D).sum(1) < 0]] = True
+wn = tear(ctr[:, 0], ctr[:, 1]) < .32; out9 = (ctr[:, 2] > skin(ctr[:, 0], ctr[:, 1]) - .12) & (al.at["kind"][al.idx[:, 0], 0] != 5) & (tear(ctr[:, 0], ctr[:, 1]) > -.10); wn &= ~out9; ok &= wn; v = np.zeros(len(al.pos), bool); v[al.idx[ok]] = True; al.idx = al.idx[ok | ((v[al.idx].sum(1) >= 3) & wn)]; al = tidy(al)
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 _, w_ = np.unique(np.round(al.pos * 500).astype(np.int64), axis=0, return_inverse=True); w_ = w_.ravel(); e_ = w_[al.idx]; n_, c_ = connected_components(coo_matrix((np.ones(2 * len(e_)), (np.r_[e_[:, 0], e_[:, 1]], np.r_[e_[:, 1], e_[:, 2]])), shape=(w_.max() + 1,) * 2), directed=False); f_ = c_[e_[:, 0]]; e8 = np.linalg.norm(np.cross(al.pos[al.idx[:, 1]] - al.pos[al.idx[:, 0]], al.pos[al.idx[:, 2]] - al.pos[al.idx[:, 0]]), axis=1) * .5; al.idx = al.idx[(np.bincount(f_, minlength=n_)[f_] >= 24) | (np.bincount(f_, e8, minlength=n_)[f_] > .12)]; al = tidy(al)     # (no loose scraps; but what is seen of a rod down in a cleft stays, however few its triangles)

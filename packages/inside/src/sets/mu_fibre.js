@@ -4,13 +4,13 @@
 FLESH.FINE = x => Math.max(8, .5 * Math.abs(x));     // (how long an edge of the fibre with the window may be, by how far along it from the fall it lies)
 SETS.mu_fibre = function (K) {
   const { THREE } = K, set = K.newSet('mu_fibre'), fx = FX.of(set), L = TRIP.level(set, SETS.mu_fibre.world), file = FLESH.file('mu_fibre'), val = v => ({ value: v }), sm = FLESH.smooth;
-  set.mood = MU.mood; const uPull = val(new THREE.Vector4(1, 1, 0, 0)), uPress = val(new THREE.Vector4(1, 1, 4.0, 7.0)), uOpen = val(1);
+  set.mood = MU.mood; const uPull = val(new THREE.Vector4(1, 1, 0, 0)), uPress = val(new THREE.Vector4(1, 1, 4.0, 7.0)), uOpen = val(1), uFar = val(0);
   // (two meshes: the fibre with the window, whose torn edge is cut in the pixel, and all else, of which no pixel is left out: so what it hides costs nothing)
-  const make = (name, hero) => { const G = hero ? FLESH.finer(file.geo(name), FLESH.FINE) : file.geo(name), m = FX.solid(set, { geo: G, uv: true, soft: hero || undefined, rough: .38, coat: .60, wrap: .16, thin: .5, uniforms: { uPull, uPress, uOpen, uTile: val(FLESH.tile()), uFur: val(FLESH.fur()) }, head: `#ifdef attribute
+  const make = (name, hero) => { const G = hero ? FLESH.finer(file.geo(name), FLESH.FINE) : file.geo(name), m = FX.solid(set, { geo: G, uv: true, soft: hero || undefined, rough: .38, coat: .60, wrap: .16, thin: .5, uniforms: { uPull, uPress, uOpen, uFar, uTile: val(FLESH.tile()), uFur: val(FLESH.fur()) }, head: `#ifdef attribute
 attribute vec4 aKind;
 #endif
 ${FLESH.LOW}uniform vec4 uPull; varying vec4 vKn; varying vec3 vRest; flat varying vec3 vAx;
-`, fhead: 'uniform sampler2D uTile, uFur; uniform float uOpen;\n' + FLESH.FUR + HT.TEAR.replace('0.110', '0.050') + MU.SKIN, move: 'vKn = aKind; vRest = p; p *= vec3(uPull.x, uPull.y, uPull.y);', last: 'vAx = normalize(A[0]); ' + FLESH.LOWED,
+`, fhead: 'uniform sampler2D uTile, uFur; uniform float uOpen, uFar;\n' + FLESH.FUR + HT.TEAR.replace('0.110', '0.050') + MU.SKIN, move: 'vKn = aKind; vRest = p; p *= vec3(uPull.x, uPull.y, uPull.y);', last: 'vAx = normalize(A[0]); ' + FLESH.LOWED,
     body: `
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(vAx, N) + 1e-4); float px = length(fwidth(vRest)) * 0.0006, kd = vKn.x, chance = vKn.z / 255.0, more = vKn.w / 255.0; vec2 q = vec2(vUv.x * 2.4, vUv.y * 2.4 - 1.3);
 if (kd > 6.5 && kd < 8.5) {
@@ -25,9 +25,9 @@ if (kd > 6.5 && kd < 8.5) {
 if (kd > 6.5 && kd < 8.5) { float e9 = smoothstep(0.25, 0.95, dot(N, V)); m.coat *= 0.42 * e9 * e9; m.rough = mix(0.98, max(m.rough, 0.46), e9); }     // (as in the cut: no white edges)
 m.n = normalize(m.n + Ng); if (kd > 6.5) m.sun = mix(m.sun, 0.72, 0.88);     // (the shadow is worked out at the corners, and a fibre's triangles are long: at full strength it lay on them in sharp dark patches)
 m.coat *= smoothstep(0.12, 0.65, m.open); m.col *= mix(1.0, ${hero ? '1.30' : 'kd > 6.5 ? 0.36 : 0.90'}, uPull.z);${hero ? '' : ' if (kd > 6.5) m.col = mix(m.col, vec3(0.022, 0.020, 0.032), 0.30 * uPull.z);'}     // (the one we go into has the light)
-` }), e = new THREE.Mesh(G, m); e.frustumCulled = false; if (hero) e.renderOrder = -1; L.g.add(e); };
-  make('hero', true); make('fibres', false);
-  set.update = (S, t) => { if (!L.put(S)) return; set.mood = FLESH.air(MU.mood); const b = MU.beat(t, L.lw); uOpen.value = MU.open(L.lw); uPull.value.set(b[0], b[1], sm((-2.5 - L.lw) / .6), t * .7); fx.gain(1.30, 1.10, .7).fog(4.2, .30); };
+${hero ? '' : '{ float k9 = uFar; if (k9 > 0.0) { m.col *= 1.0 - k9; m.coat *= 1.0 - k9; m.sun *= 1.0 - k9; m.emi = mix(m.emi, vBk, k9); } }     // (the others go into the dusk before they are drawn no more)\n'}` }), e = new THREE.Mesh(G, m); e.frustumCulled = false; if (hero) e.renderOrder = -1; L.g.add(e); return e; };
+  make('hero', true); const rest = make('fibres', false);
+  set.update = (S, t) => { if (!L.put(S)) return; set.mood = FLESH.air(MU.mood); const b = MU.beat(t, L.lw); uOpen.value = MU.open(L.lw); uFar.value = sm((-4.55 - L.lw) / .33); rest.visible = uFar.value < 1; uPull.value.set(b[0], b[1], sm((-2.5 - L.lw) / .6), t * .7); fx.gain(1.30, 1.10, .7).fog(4.2, .30); };
   return set;
 };
 SETS.mu_fibre.world = { unit: 1e-6, at: MU.fall.map(x => x * 1e-3), q: MU.q, lw: [-2.92, -3.04, -5.2, -5.35] };
