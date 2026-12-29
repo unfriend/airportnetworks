@@ -6,7 +6,7 @@ Our own shape, grown from numbers: no scan and nobody's picture is in it. The fr
 the disc at which the next cell begins at x = -40; its skin is a half-round some 10.6 by 9.9 from the middle line.
 How it is made: the rods of muscle (myofibrils) and the rows of power plants (mitochondria) between them share the room as crowded things do: each has a middle line and a size, and the wall between two stands where both are equally
 far off in their own sizes, less a thin gap. So everything fits against its neighbours, as in the electron microscope. Then the cut: a clean level face through all of it, as a knife leaves it (the look of a block face in the electron microscope, but
-in relief), in a few terraces: from one to the next every rod ends at a Z line of its own, and one looks at its cut end. Round the fall it is a trench, and there the rods lie whole. One mesh, finest at the place the fall ends (the simplifier works in a space drawn together about it)."""
+in relief), in a few terraces: from one to the next every rod ends at a Z line of its own, and one looks at its cut end. The knife went through the power plants; the rods lie whole, round and firm, as in a broken cell. Round the fall it is a trench. One mesh, finest at the place the fall ends (the simplifier works in a space drawn together about it)."""
 import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
 from kit import *
 import pickle
@@ -100,7 +100,7 @@ stepx = {}                       # at which step of the disc a rod ends
 for i in range(NC):
     if KIND[i] == 0:
         if SPAN[i][0] > 90: continue
-        y, z = at(i, XS); keep = z - .42 * RAD[i] < level(XS, y, KS[i], OFF[i]); t_ = in_trench(XS, np.full(NX, np.interp(FALL[0], XS, y)) + WIN[4] * (XS - FALL[0])); keep = np.where(t_, z + .62 * RAD[i] < TRENCH[3], keep) | ((i == own) & (np.abs(XS - FALL[0]) < 9)); q = np.array([[P[i][0] / 3.4, P[i][1] / 3.4, 4.]], F); k = int(np.round(float(N1(q)[0]) * 3.4)); stepx[i] = DISC + SAR * k
+        y, z = at(i, XS); keep = (z + .36 * RAD[i] < level(XS, y, KS[i], OFF[i])) & (z + 1.12 * RAD[i] < skin(XS, y) - .13); t_ = in_trench(XS, np.full(NX, np.interp(FALL[0], XS, y)) + WIN[4] * (XS - FALL[0])); keep = np.where(t_, z + .62 * RAD[i] < TRENCH[3], keep) | ((i == own) & (np.abs(XS - FALL[0]) < 9)); q = np.array([[P[i][0] / 3.4, P[i][1] / 3.4, 4.]], F); k = int(np.round(float(N1(q)[0]) * 3.4)); stepx[i] = DISC + SAR * k
         # its ends go to the nearest Z line, its short pieces fall out
         runs = []; a = None
         for m in range(NX):
@@ -123,7 +123,7 @@ for i in range(NC):
         elif over < .42: NEXT[i] = [(a, b, f)]
 def seen_(i, a, b):     # nothing deep under the others, and nothing under the whole skin
     if min(b, 14) - max(a, -54) < .3: return False     # (it lies beyond the ends of what is made)
-    x = np.linspace(max(a, -54), min(b, 14), 12); y, z = at(i, x); f_ = floor(x, y); return bool(((z + RAD[i] > f_ - 2.3) & (tear(x, y) < .30)).any())
+    x = np.linspace(max(a, -54), min(b, 14), 12); y, z = at(i, x); f_ = floor(x, y); return bool(((z + RAD[i] > f_ - pick(2.3, 3.6)) & (tear(x, y) < .30)).any())
 NEXT = {i: [p for p in v if seen_(i, p[0], p[1])] for i, v in NEXT.items()}
 say('left standing', sum(len(v) for v in NEXT.values()))
 # (who stands next to whom: points along every line, and the pairs of them that lie near one another)
@@ -160,8 +160,8 @@ def disc_x(y, z):
     ids = np.array(sorted(stepx)); d = np.stack([np.hypot(y - np.interp(DISC, XS, L[i, :, 0]), z - np.interp(DISC, XS, L[i, :, 1])) / RAD[i] for i in ids], 1); w = np.exp(-(d - d.min(1, keepdims=True)) * 16.); w /= w.sum(1, keepdims=True); s = w @ np.array([stepx[i] for i in ids], F)
     q = np.stack([y * 1.5, z * 1.5, 0 * y], 1).astype(F); return s + .26 * N2(q) + .12 * N3(q * 2.1)
 def face(i, x, y):
-    """The knife's face through a rod, um; far up where it lies whole."""
-    y0 = float(np.interp(FALL[0], XS, L[i, :, 0])); return np.where(in_trench(x, y0 + WIN[4] * (x - FALL[0])), 90., level(x, y, KS[i], OFF[i]))
+    """The knife's face through a rod, um: far up, since every rod lies whole."""
+    return np.full(np.shape(x), 90., F)
 def component(i, piece):
     a, b, open_ = piece; js = near(i)
     def f(X):
@@ -212,7 +212,7 @@ if '--fresh' not in sys.argv and os.path.exists(_raw):
         while True:
             try: k_, g_ = pickle.load(fh); got[k_] = g_
             except Exception: break
-key = lambda j: repr((j, round(float(RAD[j[0]]), 4), [round(float(v), 3) for v in L[j[0], ::40].ravel()][:12], H0) + ((2, round(float(MOD[j[0], 3]), 3)) if KIND[j[0]] else (2,) if j[0] == own else ()) + ('cut 2', KS[j[0]], round(float(OFF[j[0]]), 3), GAP, STEPS, TRENCH) + ((grain(j[0], *j[1][:2]),) if grain(j[0], *j[1][:2]) < H0 else ()))
+key = lambda j: repr((j, round(float(RAD[j[0]]), 4), [round(float(v), 3) for v in L[j[0], ::40].ravel()][:12], H0) + ((2, round(float(MOD[j[0], 3]), 3)) if KIND[j[0]] else (2,) if j[0] == own else ()) + ('cut 3', KS[j[0]], round(float(OFF[j[0]]), 3), GAP, STEPS, TRENCH) + ((grain(j[0], *j[1][:2]),) if grain(j[0], *j[1][:2]) < H0 else ()))
 todo = [j for j in JOBS if key(j) not in got]; say(len(JOBS), 'pieces', len(todo), 'to make')
 with open(_raw, 'wb') as fh:
     for q in got.items(): pickle.dump(q, fh)
@@ -256,7 +256,7 @@ def height(x, y): o = np.stack([x, y, np.full_like(x, 12.)], 1).astype(F); d = s
 for zl in (ZL if not ARM else np.sort(np.concatenate([ZL - .5 * SAR + .80, ZL - .5 * SAR - .80]))):     # (in the heart at the Z line, in the arm twice a sarcomere, where the bands meet)
     ys = np.arange(-9.6, 9.6, .09) + yc(zl); xs = zl + register(np.full_like(ys, zl), ys, np.full_like(ys, 6.)) + .05 * np.sin(ys * 3 + zl); inside = (tear(xs, ys) < -.05)
     if inside.sum() < 20: continue
-    h = height(xs, ys); inside &= (h < level(xs, ys) - .30) | in_trench(xs, ys); inside &= ~((np.abs(xs - MLINE) < .62 * SAR) & (np.abs(ys - FALL[1]) < 1.05))     # (only where the rods lie whole: elsewhere the knife took it)
+    h = height(xs, ys); inside &= (h < level(xs, ys) + .45) & (in_trench(xs, ys) | (N2(np.stack([xs / 5., ys / 2.6, 0 * xs], 1).astype(F)) > .16)); inside &= ~((np.abs(xs - MLINE) < .62 * SAR) & (np.abs(ys - FALL[1]) < 1.05))     # (here and there over the rods, and all of them where the fall ends)
     if inside.sum() < 8: continue
     k = np.ones(9) / 9; h2 = np.maximum(np.convolve(np.pad(h, 4, mode='edge'), k, 'valid'), h - .02); h2 = np.convolve(np.pad(h2, 2, mode='edge'), np.ones(5) / 5, 'valid')
     a = 0
@@ -286,13 +286,13 @@ for q in out:      # (every face looks the way its field says)
 al = join(out); say('thinned', al.tris)
 # what no eye above the wall can see goes
 sc2 = Scene([al]); ctr = al.pos[al.idx].mean(1); fn = norm(np.cross(al.pos[al.idx[:, 1]] - al.pos[al.idx[:, 0]], al.pos[al.idx[:, 2]] - al.pos[al.idx[:, 0]])); ok = np.zeros(len(ctr), bool)
-for k in range(3):
-    w = R.dirichlet((1, 1, 1), len(ctr)).astype(F) if k else np.full((len(ctr), 3), 1 / 3, F); O = (al.pos[al.idx] * w[:, :, None]).sum(1) + fn * .004
+for k in range(16):     # (a long triangle may show no more than a sliver of itself: so many places of it are asked)
+    w = R.dirichlet((.7, .7, .7), len(ctr)).astype(F) if k else np.full((len(ctr), 3), 1 / 3, F); O = (al.pos[al.idx] * w[:, :, None]).sum(1) + fn * .004
     for d in UP: s = (fn @ d > 0) & ~ok; ok[np.where(s)[0][~sc2.hit(O[s], np.broadcast_to(d, (s.sum(), 3)), 60.)]] = True
 wn = tear(ctr[:, 0], ctr[:, 1]) < .32; out9 = (ctr[:, 2] > skin(ctr[:, 0], ctr[:, 1]) - .12) & (al.at['kind'][al.idx[:, 0], 0] != 5) & (tear(ctr[:, 0], ctr[:, 1]) > -.9); wn &= ~out9; ok &= wn; v = np.zeros(len(al.pos), bool); v[al.idx[ok]] = True; al.idx = al.idx[ok | ((v[al.idx].sum(1) >= 3) & wn)]; al = tidy(al)
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-_, w_ = np.unique(np.round(al.pos * 500).astype(np.int64), axis=0, return_inverse=True); w_ = w_.ravel(); e_ = w_[al.idx]; n_, c_ = connected_components(coo_matrix((np.ones(2 * len(e_)), (np.r_[e_[:, 0], e_[:, 1]], np.r_[e_[:, 1], e_[:, 2]])), shape=(w_.max() + 1,) * 2), directed=False); f_ = c_[e_[:, 0]]; al.idx = al.idx[np.bincount(f_, minlength=n_)[f_] >= 24]; al = tidy(al)     # (no loose scraps)
+_, w_ = np.unique(np.round(al.pos * 500).astype(np.int64), axis=0, return_inverse=True); w_ = w_.ravel(); e_ = w_[al.idx]; n_, c_ = connected_components(coo_matrix((np.ones(2 * len(e_)), (np.r_[e_[:, 0], e_[:, 1]], np.r_[e_[:, 1], e_[:, 2]])), shape=(w_.max() + 1,) * 2), directed=False); f_ = c_[e_[:, 0]]; e8 = np.linalg.norm(np.cross(al.pos[al.idx[:, 1]] - al.pos[al.idx[:, 0]], al.pos[al.idx[:, 2]] - al.pos[al.idx[:, 0]]), axis=1) * .5; al.idx = al.idx[(np.bincount(f_, minlength=n_)[f_] >= 24) | (np.bincount(f_, e8, minlength=n_)[f_] > .12)]; al = tidy(al)     # (no loose scraps; but what is seen of a rod down in a cleft stays, however few its triangles)
 say('seen', al.tris, len(al.pos))
 full = Scene([m for m in parts + [nuc, dis, tubm, roof, lp] if m]); bake(al, full, SOFTBOX, rays=48 if QUICK else 110, reach=1.5, soft=.30, thick=.25, eps=.006)
 even(al, 'ao', 1); even(al, 'key', 2)

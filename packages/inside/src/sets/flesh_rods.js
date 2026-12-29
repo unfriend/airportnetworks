@@ -25,7 +25,7 @@ attribute vec4 iA, iB, iC; vec4 vEnd;
 `,
     move: `float kd = iB.w, an = iA.w * 0.5 * uB.x, id = iC.x / 255.0; vec3 a9 = iA.xyz, b9 = iB.xyz; a9.x += an; b9.x += an; if (iC.w > 4.5) a9.x = max(a9.x, uH.y + uH.x); else if (iC.w > 3.5) b9.x = min(b9.x, uH.y - uH.x);     // (the measured thread takes its place there)
 bool tie = kd > 1.5; float s = p.x, along; if (tie) along = mix(a9.x, b9.x, s); else { along = kd < 0.5 && uG.x < 0.5 ? s : uH.y + uG.y * p.z; along = clamp(along, a9.x, b9.x); } if (abs(b9.x - a9.x) + (tie ? 9.0 : 0.0) < 4.0 || !tie && b9.x < a9.x) on = 0.0;
-float X9 = abs(along), r = kd < 0.5 ? mix(8.5, mix(13.0, 4.5, smoothstep(640.0, 800.0, X9)), smoothstep(68.0, 98.0, X9)) : kd < 1.5 ? 4.1 : kd < 2.5 ? 5.6 : 2.6; if (kd < 0.5 && iC.w > 0.5 && n.z < 0.0) r = 13.0;
+float X9 = abs(along), r = kd < 0.5 ? mix(8.5, mix(13.0, 4.5, smoothstep(640.0, 800.0, X9)), smoothstep(68.0, 98.0, X9)) : kd < 1.5 ? 4.1 : kd < 2.5 ? 5.6 : 2.6; if (kd < 0.5 && iC.w > 0.5 && n.z < 0.0) r = 13.0; if (iC.w > 3.5 && uH.x > 1.0) r *= smoothstep(0.0, 11.0, iC.w > 4.5 ? along - uH.y - uH.x : uH.y - uH.x - along);     // (beside the measured one it begins as a point)
 vec3 h9 = tie ? mix(a9, b9, s) : vec3(along, a9.yz); vR = vec4(along - an, p.y, r, kd); vI = vec4(along, id, tie ? s : 0.0, 0.0); vPl = h9.yz; vEnd = vec4(n.z, n.x, n.y, 0.0); vCap = vec2(0.0);
 float side = smoothstep(uH.z - 12.0, uH.z + 8.0, along); vBake.x = mix(iC.y, iC.z, side) / 255.0; vBake.y = vBake.x * vBake.x; vBake.z = 0.0; vBake.w = 0.0;
 vCol.rgb = kd < 0.5 ? ${C.thick} * (0.84 + 0.32 * id) : kd < 1.5 ? ${C.thin} * (0.86 + 0.28 * id) : kd < 2.5 ? ${C.disc} * (0.85 + 0.30 * id) : ${C.line}; if (kd > 0.5 && kd < 1.5) vCol.rgb *= mix(mix(0.42, 1.0, smoothstep(765.0, 825.0, X9)), 1.0, 0.7 * uB.y); p = h9;`,     // (from further off, where thin ones run between the thick, these have the light: so the dark band is dark and the pale one pale)
@@ -48,7 +48,7 @@ if (kd < 0.5) {
 } else m.n = normalize(n0 + ax * sin(vI.z * 9.0 + id) * 0.25);
 if (vCap.x > 0.5) { m.n = normalize(ax * sign(dot(ax, V)) + n0 * 0.25 * abs(vCap.y)); m.col = kd < 0.5 ? ${C.thick} * 1.9 : ${C.thin} * 1.15; m.open = max(m.open, 0.55); m.sun = max(m.sun, 0.45); }
 m.open *= 0.62 + 0.38 * clamp(m.n.z * 0.7 + 0.3, 0.0, 1.0);
-if (uG.w > 0.0) { vec2 d9 = vec2(0.45 * (vI.x - uH.y), length((vPl - vec2(-13.0, 4.0)) * vec2(0.9, 1.0))); float far9 = uG.w * (1.0 - exp2(-max(length(d9) - 24.0, 0.0) / 34.0)); m.col = mix(m.col, vec3(dot(m.col, vec3(0.3, 0.6, 0.1))) * vec3(0.55, 0.80, 1.15), 0.55 * far9); m.emi += vBk * (0.62 * far9); m.open *= 1.0 - 0.72 * far9; m.sun *= 1.0 - 0.80 * far9; }     // (the others stand back, cool and dim)
+if (uG.w > 0.0) { vec2 d9 = vec2(0.45 * (vI.x - uH.y), length((vPl - vec2(-13.0, 4.0)) * vec2(0.9, 1.0))); float far9 = uG.w * (1.0 - exp2(-max(length(d9) - 15.0, 0.0) / 17.0)); m.col = mix(m.col, vec3(dot(m.col, vec3(0.3, 0.6, 0.1))) * vec3(0.55, 0.80, 1.15), 0.55 * far9); m.emi += vBk * (0.62 * far9); m.open *= 1.0 - 0.72 * far9; m.sun *= 1.0 - 0.80 * far9; }     // (the others stand back, cool and dim)
 ` });
   const M = G.map(g => new THREE.Mesh(g, mat)); for (const e of M) { e.frustumCulled = false; e.renderOrder = -2; } L.g.add(...M);     // (before all else: what they hide need not be worked out)
   const near = FLESH.near(K, set, L, { F, uB, uG, uH, uPress, rest: o.rest });

@@ -4,15 +4,15 @@
 FLESH.cell = function (K, name, o) {
   const { THREE } = K, INK = FLESH.INK, set = K.newSet(name), fx = FX.of(set), L = TRIP.level(set, SETS[name].world), G = FLESH.unit(o.model).G, val = v => ({ value: v });
   set.mood = o.mood;
-  const uBeat = val(new THREE.Vector4(1, 1, 0, 0)), uSink = val(0), uEdge = val(o.soft ? 1 : 0), uFall = val(new THREE.Vector3(HT.mline, HT.fall[1], HT.fall[2])), uPress = val(new THREE.Vector4(1, 1, 2.4, 3.8));
-  // (the model takes the arm's fibre for a half-round about the fall; the fibre itself (mu_fibre) is rounder far off and lies aslant there: up to .6 um lower on one side, 4 higher on the other. So all but the rod of the fall and its neighbours is laid to its true skin)
-  const LIE = '{ vec2 d9 = p.xy - uFall.xy; float y9 = clamp(d9.y, -11.0, 14.0), w9 = max(smoothstep(1.3, 4.5, abs(d9.y)), smoothstep(6.0, 12.0, abs(d9.x))); p.z += w9 * (0.05 + 0.2135 * y9 + 0.01746 * y9 * y9); n = normalize(n - vec3(0.0, w9 * (0.2135 + 0.0349 * y9) * n.z, 0.0)); if (aKind.x < 4.5 && w9 > 0.0) p.z -= 0.8 * w9 * smoothstep(-0.25, 0.9, htTear(vRest.xy, vec4(-21.0, -2.6, 27.0, 11.0))); } ';     // (and what lies past the torn edge goes under the whole skin: it stood through it)
-  const m = FX.solid(set, { geo: G, uv: true, rough: .45, coat: .40, wrap: .18, thin: .5, grain: { tile: 5, scale: 6, bump: .22 }, uniforms: { uBeat, uFall, uSink, uEdge, uPress, uTile: val(FLESH.tile()), uFur: val(FLESH.fur()), uStore: val(FLESH.store(!!o.arm, 1e9)) },
+  const uBeat = val(new THREE.Vector4(1, 1, 0, 0)), uSink = val(0), uOpen = val(1), uEdge = val(o.soft ? 1 : 0), uFall = val(new THREE.Vector3(HT.mline, HT.fall[1], HT.fall[2])), uPress = val(new THREE.Vector4(1, 1, 2.4, 3.8));
+  // (the model takes the arm's fibre for a half-round about the fall; the fibre itself (mu_fibre) lies a little aslant there. So all but the rod of the fall and its neighbours is laid to its true skin: models/mu_cut.py, the section through hero at the fall)
+  const LIE = 'if (aKind.x > 4.5 && aKind.x < 5.5) { float y8 = p.y - uFall.y, m8 = 0.35 + 0.05 * (p.x + 21.0); p.x = -21.0 + (p.x + 21.0) * (0.30 + 0.70 * uOpen); p.y = uFall.y + m8 + (y8 - m8) * uOpen; float y7 = p.y - uFall.y; p.z += (y8 * y8 - y7 * y7) / 56.0; if (uOpen < 0.02) on = 0.0; } { vec2 d9 = p.xy - uFall.xy; float y9 = clamp(d9.y, -11.0, 14.0), w9 = max(smoothstep(1.3, 4.5, abs(d9.y)), smoothstep(6.0, 12.0, abs(d9.x))); p.z += w9 * (-0.08 + 0.0500 * y9 + 0.00436 * y9 * y9); n = normalize(n - vec3(0.0, w9 * (0.0500 + 0.0087 * y9) * n.z, 0.0)); if (aKind.x < 4.5 && w9 > 0.0) p.z -= 0.8 * w9 * smoothstep(-0.25, 0.9, htTear(vRest.xy, vec4(-21.0, -2.6, 27.0, 11.0))); } ';     // (and what lies past the torn edge goes under the whole skin: it stood through it)
+  const m = FX.solid(set, { geo: G, uv: true, rough: .45, coat: .40, wrap: .18, thin: .5, grain: { tile: 5, scale: 6, bump: .22 }, uniforms: { uBeat, uFall, uSink, uOpen, uEdge, uPress, uTile: val(FLESH.tile()), uFur: val(FLESH.fur()), uStore: val(FLESH.store(!!o.arm, 1e9)) },
     head: `#ifdef attribute
 attribute vec4 aKind;
 ${o.arm ? HT.TEAR.replace('0.110', '0.050') : ''}
 #endif
-${FLESH.LOW}uniform vec4 uBeat; uniform vec3 uFall; flat varying vec3 vAx; varying float vSunk; varying vec4 vKn; varying vec3 vRest;
+${FLESH.LOW}uniform float uOpen; uniform vec4 uBeat; uniform vec3 uFall; flat varying vec3 vAx; varying float vSunk; varying vec4 vKn; varying vec3 vRest;
 `, fhead: `uniform sampler2D uTile, uFur, uStore; uniform float uSink, uEdge;
 ${FLESH.FUR}float bandAt(float x, float w, float a) { return clamp((w - abs(x)) / a + 0.5, 0.0, 1.0); }
 `, move: 'vKn = aKind; vRest = p; vSunk = aKind.w / 255.0; ' + (o.arm ? LIE : '') + 'p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); n = normalize(n / vec3(uBeat.x, uBeat.y, uBeat.y));', last: 'vAx = normalize(A[0]); ' + FLESH.LOWED,
@@ -21,17 +21,17 @@ vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(N, vAx)); float px = l
       // (close: a pixel is a few millionths of a millimetre: then every skin has its own fine fur)
 if (vKn.x < 0.5) {
   // (a rod. lie: the knife went along it: one looks at its threads and its bands as in the electron microscope; else it lies whole, its calcium store round it)
-  float ph = vUv.x * 64.0, f = fract(ph), L = uBeat.z, z = min(f, 1.0 - f) * L, mid = 0.5 * L - z, v = across, a = max(px, 0.010), lie = smoothstep(0.22, 0.40, vSunk) * smoothstep(0.35, 0.65, N.z), fine = 1.0 - smoothstep(0.007, 0.018, px), far9 = smoothstep(0.030, 0.10, px);
+  float ph = vUv.x * 64.0, f = fract(ph), L = uBeat.z, z = min(f, 1.0 - f) * L, mid = 0.5 * L - z, v = across, a = max(px, 0.010), lie = smoothstep(0.22, 0.40, vSunk) * smoothstep(0.35, 0.65, N.z), fine = 1.0 - smoothstep(0.007, 0.018, px), far9 = smoothstep(0.013, 0.050, px);
   vec4 t = texture2D(uTile, vec2(ph * 1.1, v * 0.55)), t2 = texture2D(uTile, vec2(ph * 0.13 + chance, v * 0.071 + 0.3)); float jag = (t.a - 0.5) * 0.020;
   float A = bandAt(mid, 0.80 + jag, a + 0.012), Z = bandAt(z + jag, 0.050, a) * min(1.0, 0.10 / a), M = bandAt(mid, 0.026, a) * min(1.0, 0.052 / a), H = bandAt(mid, max(0.5 * L - ${o.arm ? '1.24' : '1.0'}, 0.0), a + 0.010) * A;
-  vec3 c = mix(${INK.pale}, ${INK.dark}, A); c = mix(c, ${INK.mid}, H * 0.75); c = mix(c, ${INK.line} * 0.55, M * 0.8); c = mix(c, ${INK.disc}, Z * 0.95); c = mix(c, vec3(0.240, 0.060, 0.072), 0.58 * far9); vec3 band = c;     // (from further off the bands run together a little: flesh, finely striped)
+  vec3 c = mix(${INK.pale}, ${INK.dark}, A); c = mix(c, ${INK.mid}, H * 0.75); c = mix(c, ${INK.line} * 0.55, M * 0.8); c = mix(c, ${INK.disc}, Z * 0.95); c = mix(c, vec3(0.240, 0.060, 0.072), 0.66 * far9); vec3 band = c;     // (from further off the bands run together a little: flesh, finely striped)
   // (its threads, 39 millionths of a millimetre apart: thick and dark in the dark band, thin and pale in the pale one)
   if (fine > 0.0) { float w9 = 0.010 * (t2.a - 0.5), l9 = 0.5 + 0.5 * cos((v + w9) * 161.0), l8 = 0.5 + 0.5 * cos((v + w9) * 322.0); c *= mix(1.0, mix(0.55 + 0.75 * l8, 0.42 + 1.00 * l9, A) + 0.10, fine * (1.0 - 0.7 * Z)); m.n = normalize(N + T * (sin((v + w9) * 161.0) * 0.45 * fine * A)); }
   c *= (0.86 + 0.28 * t.b) * (0.88 + 0.24 * chance); m.coat = 0.10 * lie; m.rough = 0.62;
-  float skin9 = (1.0 - cut) * (1.0 - lie) * (1.0 - smoothstep(0.55, 0.75, vSunk)), store = 0.0, tube9 = 0.0, shade = 1.0; vec2 lean = vec2(0.0), q = vec2(ph, (vUv.y - 0.5) * 5.333), qx = dFdx(q), qy = dFdy(q);
+  float skin9 = (1.0 - cut) * (1.0 - lie) * (1.0 - smoothstep(0.55, 0.75, vSunk)), store = 0.0, tube9 = 0.0, shade = 1.0; { float r9 = length((vRest.xy - vec2(-20.3, -2.9)) * vec2(0.55, 1.0)), left9 = smoothstep(0.40, 0.56, texture2D(uTile, vec2(ph * 0.031 + chance * 3.0, v * 0.021 + chance)).a + 0.22 * (chance - 0.5)); skin9 *= max(left9, 1.0 - smoothstep(2.2, 4.6, r9)); } vec2 lean = vec2(0.0), q = vec2(ph, (vUv.y - 0.5) * 5.333), qx = dFdx(q), qy = dFdy(q);
   if (skin9 > 0.01) {     // (the calcium store: read from its picture (FLESH.store), a little deeper or higher as one looks along it, so that it stands off the rod)
     float nv = max(dot(N, V), 0.25); vec2 up9 = vec2(dot(V, vAx) / L, dot(V, T) / 1.5) / nv; q.y += chance * 7.0 + floor(q.x) * 0.37;
-    float h9 = textureGrad(uStore, q, qx, qy).b; vec4 s9 = textureGrad(uStore, q - up9 * (1.0 - h9) * 0.030, qx, qy); float k9 = skin9 * mix(1.0, 0.45, far9);
+    float h9 = textureGrad(uStore, q, qx, qy).b; vec4 s9 = textureGrad(uStore, q - up9 * (1.0 - h9) * 0.030, qx, qy); float k9 = skin9 * mix(1.0, 0.30, far9);
     store = s9.b * k9; shade = mix(1.0, 0.34 + 0.66 * s9.a, k9); lean = (s9.rg - 0.498) * (3.2 * smoothstep(0.02, 0.45, nv - 0.24)); tube9 = ${o.arm ? 'bandAt(abs(z - (0.5 * L - 0.80)), 0.030, a)' : 'bandAt(z, 0.075, a)'};
   }
   // (its cut end, at a disc: the ends of its threads, in sixes)
@@ -41,10 +41,10 @@ if (vKn.x < 0.5) {
 } else if (vKn.x < 1.5) {
   // (no two cut alike: the folds lie another way, wider or closer)
   vec2 q = vec2(vRest.x, across); float w = 1.2 + (chance - 0.5) * 3.4, wide = 0.10 + 0.09 * fract(chance * 7.3); vec2 d = vec2(cos(w), sin(w)); vec4 t = texture2D(uTile, vec2(dot(q, d), dot(q, vec2(-d.y, d.x))) * wide), g1 = texture2D(uTile, q * 0.31 + chance), g2 = texture2D(uTile, q * 1.7 + chance), g3 = texture2D(uTile, q.yx * 5.3);
-  vec3 skin = mix(${INK.power[0]}, ${INK.power[1]}, chance) * (0.74 + 0.52 * g1.a); float fine = 1.0 - smoothstep(0.003, 0.012, px), lit9 = smoothstep(0.42, 0.62, N.z);
+  vec3 skin = mix(${INK.power[0]}, ${INK.power[1]}, 0.75 * chance) * (0.52 + 0.56 * g1.a); float fine = 1.0 - smoothstep(0.003, 0.012, px), lit9 = smoothstep(0.42, 0.62, N.z);
   // (cut open: a dark, fine-grained inside, and in it the folds: each two thin pale walls with a dark slit between, side by side, some of them short; round it all its own double wall)
   float s9 = t.g, e9 = fwidth(s9) * 0.8 + 0.02, slit = smoothstep(0.84 - e9, 0.84 + e9, s9) * (1.0 - smoothstep(0.012, 0.030, px)), wall9 = smoothstep(0.50 - e9, 0.50 + e9, s9), there = smoothstep(0.16, 0.32, g1.a + 0.12), near9 = 1.0 - smoothstep(0.040, 0.100, px), rim = 1.0 - smoothstep(0.55, 0.95, vKn.y / 255.0 * lit9);
-  vec3 dark9 = ${INK.power[0]} * (0.34 + 0.40 * g2.a), fold = mix(dark9, ${INK.fold}, wall9 * there * near9); fold = mix(fold, ${INK.power[0]} * 0.30, slit * there * near9); fold = mix(fold, mix(dark9, ${INK.fold}, 0.40), 1.0 - near9); fold = mix(fold, ${INK.fold}, rim * 0.85);
+  vec3 dark9 = ${INK.power[0]} * (0.34 + 0.40 * g2.a), fold = mix(dark9, ${INK.fold}, wall9 * there * near9); fold = mix(fold, ${INK.power[0]} * 0.30, slit * there * near9); fold = mix(fold, mix(dark9, ${INK.fold}, 0.40), 1.0 - near9); fold = mix(fold, ${INK.fold}, rim * 0.85 * near9);
   float cut9 = smoothstep(0.30, 0.55, vKn.y / 255.0) * lit9; m.col = mix(skin, fold, cut9); m.n = normalize(N + T * ((g1.a - 0.5) * 0.35) + (T * (g3.a - 0.5) + vAx * (g2.a - 0.5)) * 0.22 * fine * (1.0 - cut9) + cut9 * vec3(d.y, -d.x, 0.0) * cos(6.2832 * clamp(s9, 0.0, 1.0)) * 0.22 * near9); m.coat = 0.12 * (1.0 - cut9); m.thin = max(m.thin, 0.5); m.rough = 0.66; m.open *= 1.0 - 0.35 * cut9 * (1.0 - wall9) * near9;
 } else if (vKn.x < 2.5) {
   vec2 q = vRest.xy; vec4 t = texture2D(uTile, q * 0.17), g = texture2D(uTile, q * 0.06 + 0.4); float dx = texture2D(uTile, q * 0.17 + vec2(0.004, 0.0)).a - t.a, dy = texture2D(uTile, q * 0.17 + vec2(0.0, 0.004)).a - t.a;
@@ -68,7 +68,7 @@ if (close > 0.0 && (vKn.x > 0.5 || vSunk < 0.2 && cut < 0.5)) { vec4 f = flFur(u
 ` });
   const e = new THREE.Mesh(G, m); e.frustumCulled = false; L.g.add(e);
   set.update = (S, t) => {
-    if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const b = o.beat(t, L.lw); uBeat.value.set(b[0], b[1], o.sar * b[0], 0); { const f = FLESH.smooth((-5.75 - L.lw) / .5); uPress.value.set(1, 1, 3.2 - .7 * f, 5.8 - .8 * f); } uSink.value = FLESH.smooth((-5.5 - L.lw) / .25); const far = FLESH.smooth((L.lw + 5.0) / .7); fx.gain(1.12 + .45 * far, 1.05 + .15 * far, .8 - .35 * far).fog(3.75, .42 * FLESH.smooth((-4.6 - L.lw) / .7));
+    if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const b = o.beat(t, L.lw); if (o.arm) uOpen.value = MU.open(L.lw); uBeat.value.set(b[0], b[1], o.sar * b[0], 0); { const f = FLESH.smooth((-5.75 - L.lw) / .5); uPress.value.set(1, 1, 3.2 - .7 * f, 5.8 - .8 * f); } uSink.value = FLESH.smooth((-5.5 - L.lw) / .25); const far = FLESH.smooth((L.lw + 5.0) / .7); fx.gain(1.12 + .45 * far, 1.05 + .15 * far, .8 - .35 * far).fog(3.75, .42 * FLESH.smooth((-4.6 - L.lw) / .7));
   };
   return set;
 };

@@ -75,12 +75,13 @@ def fan():
 SHEET = fan()
 # nothing stands out of the skin but the biceps itself in its opening: what does is pressed back in, a little under it (her skin; his is thicker)
 def skin(w):
-    l = H_['meshes'][w][0]; a = {n: np.frombuffer(b_, dict(u8='u1', u16='<u2', s16='<i2', u32='<u4')[t], c, BASE + o).astype(float) for n, (o, c, t) in l['arrays'].items()}; J = joints(w); p = a['position'].reshape(-1, 3) / 65535 * np.array(l['box'][1]) + np.array(l['box'][0]); on = (np.linalg.norm(p - J['s'], axis=1) < .42) & (p[:, 0] < -.09); I = a['index'].astype(int).reshape(-1, 3); I = I[on[I].all(1)]
+    l = H_['meshes'][w][0]; a = {n: np.frombuffer(b_, dict(u8='u1', u16='<u2', s16='<i2', u32='<u4')[t], c, BASE + o).astype(float) for n, (o, c, t) in l['arrays'].items()}; J = joints(w); p = a['position'].reshape(-1, 3) / 65535 * np.array(l['box'][1]) + np.array(l['box'][0]); on = (np.linalg.norm(p - J['s'], axis=1) < .62) & (p[:, 0] < -.09); I = a['index'].astype(int).reshape(-1, 3); I = I[on[I].all(1)]
     q = ((p - J['el']) @ J['fore'] + .04).clip(0, .08) / .08; p = J['el'] + Rotation.from_rotvec(J['hinge'][None] * (q * q * (3 - 2 * q))[:, None]).apply(p - J['el']); return tidy(Mesh(((p - J['s']) * 1000).astype(F), I))
 def pressed(m, w='w', to=None):
     J = joints(w); P = m.pos.astype(float); fa = smoothstep(-15, 30, (P - J['E']) @ J['f'])[:, None]; up = J['S'] + (J['E'] - J['S']) * np.clip((P - J['S']) @ (J['E'] - J['S']) / ((J['E'] - J['S']) @ (J['E'] - J['S'])), 0, 1)[:, None]; lo = J['E'] + J['f'] * np.maximum((P - J['E']) @ J['f'], 0)[:, None]; c = up * (1 - fa) + lo * fa; d = P - c; l = np.linalg.norm(d, axis=1); d /= np.maximum(l, 1e-6)[:, None]; r = to.e.run(c.astype(F), d.astype(F), query='DISTANCE'); r = np.where(r > 1e3, 1e3, r); bi = (m.at['kind'][:, 0] >= 7) & (P[:, 1] < 74); lim = np.where(bi, 1e3, r - 3.2 - .08 * np.minimum(r, 60)); k = np.minimum(l, np.where(l > lim - 4, lim - 4 * np.exp(-np.maximum(l - lim + 4, 0) / 4), l)); return (c + d * k[:, None]).astype(F), float((l > lim).mean())
 SK = Scene([skin('w')])
 for m in B + [SHEET]: m.pos, much = pressed(m, 'w', SK); m.normals() if much > 0 else None
+for k, m in enumerate(B): t = ((m.pos - JW['E']) @ JW['f'])[m.idx.reshape(-1, 3)].max(1); B[k] = tidy(Mesh(m.pos, m.idx.reshape(-1, 3)[t < 134], m.nrm, **m.at)) if (t >= 134).any() else m     # (past the opening's end nobody sees them)
 say(len(B), 'bodies', sum(m.tris for m in B), 'triangles')
 
 # ------------------------------------------------------------------------------------------ the bed --
@@ -96,7 +97,8 @@ def his(P):
     w = lambda a, b, y: smoothstep(a, b, y)[:, None]; y = P[:, 1]; t = (P - JW['E']) @ JW['f']; g = smoothstep(-15, 45, t)[:, None]; U = P + w(28, 130, y) * (JM['S'] - JW['S']) + w(-28, -105, y) * (JM['E'] - JW['E']); q = P - JW['E']; k = JM['long'] / JW['long']; V = JM['E'] + (q @ JW['f'])[:, None] * k * JM['f'] + (q @ JW['lat'])[:, None] * 1.08 * JM['lat'] + (q @ JW['n'])[:, None] * 1.08 * JM['n']; return (U * (1 - g) + V * g).astype(F)
 
 # ----------------------------------------------------------------- what is seen, and its light --
-KEYL = norm(np.array([-.45, .62, .64], F)); al = join(B); al = seen(al, Scene(B), 60); say('seen', al.tris); sc = Scene(B + [SHEET, BED['w']]); m = join([al, SHEET]); bake(m, sc, KEYL, rays=110, reach=22., soft=.22, thick=5., eps=.05); even(m, 'ao', 2); even(m, 'key', 2)
+KEYL = norm(np.array([-.45, .62, .64], F)); deep = [m for m in B if m.at['kind'][0, 0] < 7]; al = join([seen(join([m for m in B if m.at['kind'][0, 0] >= 7]), Scene(B), 60), seen(join(deep), Scene(deep), 60)]);     # (what the biceps hides comes to light when its upper half is lifted away)
+say('seen', al.tris); sc = Scene(B + [SHEET, BED['w']]); m = join([al, SHEET]); bake(m, sc, KEYL, rays=110, reach=22., soft=.22, thick=5., eps=.05); even(m, 'ao', 2); even(m, 'key', 2)
 for w in 'wm': other = [Mesh(his(q.pos), q.idx) for q in B] if w == 'm' else B; bake(BED[w], Scene(other + [BED[w]]), KEYL, rays=70, reach=22., soft=.22, thick=5., eps=.05); even(BED[w], 'ao', 2); even(BED[w], 'key', 2)
 def packed(m, scale=260.): m.set(uv=np.clip(m.at['uv'] / scale, 0, 1)); return cache_order(m)
 sh = m.at['kind'][m.idx.reshape(-1, 3)[:, 0], 0] == 1; of = lambda ok: tidy(Mesh(m.pos, m.idx.reshape(-1, 3)[ok], m.nrm, **m.at))

@@ -44,7 +44,7 @@ const FLESH = (() => {
     // (its things in the order it makes them, known by what they carry: iQ0 the other heads; iN0 the necks, the first is ours; iR2 its own rods; the threads of the others share one shape of 14)
     let necks = 0, hero = null; root.traverse(m => {
       const u = m.material && m.material.uniforms, g = m.geometry && m.geometry.attributes; if (!u) return; for (const k of ['uHaze', 'uSpot', 'uSpotR', 'uGlowH', 'uTone', 'uHero']) if (u[k]) U[k] = u[k]; if (u.uPt) pts.add(u.uPt);
-      if (m.isPoints || u.uLt || (u.uLine && !g.iB) || g.iQ0 || g.iR2 || g.iS2 || (g.iA && g.aKind) || (g.iN0 && necks++)) hide.push(m); if (m.at && m.max && !g.iN0) hide.push(m); if (u.uHero && u.uBone && !g.iN0) hero = m;
+      if (m.isPoints || u.uLt || (u.uLine && !g.iB) || g.iQ0 || g.iR2 || g.iS2 || (g.iN0 && necks++)) hide.push(m); if (m.at && m.max && !g.iN0) hide.push(m); if (u.uHero && u.uBone && !g.iN0) hero = m;
       if (u.uPal) for (const c of u.uPal.value) if (c.x > 2.6 * c.z && c.y > .45 * c.x && c.x > c.y * 1.2) c.set(...FX.lin('#6b4a36').map(x => 2 * x));
       // (the thin thread in the colour thin threads have in every picture before; the two cords round it, whose place on the thread decides whether a motor may take hold, pale gold)
       if (u.uFil && u.uPal) { const two = u.uPal.value.length < 3; u.uPal.value.forEach((c, i) => (two ? c.set(.80 * (i ? .84 : 1.06), 1.08 * (i ? .84 : 1.06), 1.50 * (i ? .84 : 1.06)) : i < 2 ? c.set(1.30, .92, .34) : c.set(.62, .50, .66))); }
@@ -96,7 +96,7 @@ const FLESH = (() => {
   // one colour for each kind of thing, whatever the width and whichever of the two ways (light as the card reckons it): the dark band and the thick threads it is made of; the pale band and the thin ones; the disc and the middle line; the calcium
   // store; the skin's own tubes; the power plants, their folds; the motors. (Our colours: none of these has one of its own that an eye could see, but the power plants, which are brownish)
   const rgb = (...v) => `vec3(${v.map(x => x.toFixed(3)).join(', ')})`, INK = { dark: rgb(.215, .026, .034), mid: rgb(.300, .062, .070), pale: rgb(.275, .275, .375), disc: rgb(.170, .066, .235), line: rgb(.330, .105, .200), thick: rgb(.270, .028, .040), thin: rgb(.420, .560, .780), cord: rgb(.640, .470, .180), store: rgb(.066, .165, .162), tube: rgb(.560, .455, .290), power: [rgb(.205, .098, .036), rgb(.375, .215, .092)], fold: rgb(.560, .345, .140), head: [rgb(.440, .160, .058), rgb(.530, .215, .080), rgb(.355, .118, .046)] };
-  return { pull, slide, INK, FUR, D, smooth, heart, arm, quat, about, times, fitTo, motor, dark, air, whole, part, LOW, LOWED };
+  return { pull, slide, INK, FUR, D, smooth, heart, arm, quat, about, times, fitTo, motor, soft, dark, air, whole, part, LOW, LOWED };
 })();
 // the heart's way. roll: how far the wall's fibres are turned from the branch's x (degrees; reckoned from the giver's focus and its turn in the chest). deep: how far under the skin the last sheet's cells lie (m).
 // open: the window torn into our own cell, in its own frame (x along it, z out of the wall, um, the giver's `tis`): middle, half axes; at: where the fall ends, on one rod of its muscle
@@ -135,8 +135,8 @@ void muFibre(vec2 at, float px, float chance, float nuc, vec3 N, vec3 T, vec3 ax
   vec3 c = mix(vec3(0.270, 0.024, 0.023), vec3(0.430, 0.066, 0.052), clamp(chance * 0.6 + 0.5 * t.a, 0.0, 1.0)) * (0.90 + 0.20 * smoothstep(0.3, 0.7, t2.b)) * (1.0 + 0.26 * k2 * (t3.b - 0.5)); c = mix(c, vec3(0.500, 0.130, 0.100), 0.34 * smoothstep(0.62, 0.90, fract(chance * 7.3)));     // (now and then a paler one)
   { float r9 = 1.0 - clamp(dot(N, V), 0.0, 1.0); c += vec3(0.210, 0.052, 0.044) * r9 * r9; }     // (light that goes in at its side glows in it, and its thin pale sheath is seen edge on)
   // (its bands: each rod a little out of step with the next, some of them faint)
-  float lane = at.x * 900.0 + 1.3 * (t.a - 0.5), l0 = floor(lane), step9 = fract(sin(l0 * 12.99 + chance * 40.0) * 437.5) - 0.5; float s = at.y / ${sarc.toFixed(4)} + 1.1 * (t.a - 0.5) + 0.26 * step9 * k2, on9 = (1.0 - smoothstep(0.0007, 0.0014, px)) * (0.55 + 0.55 * t.a), f = abs(fract(s) - 0.5) * 2.0, a9 = clamp(px / ${sarc.toFixed(4)} * 2.0, 0.10, 0.5), dark = smoothstep(0.38 - a9, 0.38 + a9, 1.0 - f), z = smoothstep(0.06 + a9, 0.0, 1.0 - f);
-  col = mix(c, mix(c * vec3(1.30, 1.9, 1.9), c * 0.74, dark) * (1.0 - 0.35 * z), on9 * 0.85); n = N + T * ((t2.b - 0.5) * 0.28 * k1 + (t3.b - 0.5) * 0.45 * k2) + ax * ((dark - 0.5) * 0.14 * on9 + (t3.a - 0.5) * 0.12 * k2); rough = 0.38;
+  float s = at.y / ${sarc.toFixed(4)} + 0.80 * (t.a - 0.5) + 0.42 * (t2.b - 0.5) + 0.34 * (t3.b - 0.5) * k2, on9 = (1.0 - smoothstep(0.0007, 0.0014, px)) * (0.45 + 0.50 * t.a), f = abs(fract(s) - 0.5) * 2.0, a9 = clamp(px / ${sarc.toFixed(4)} * 2.0, 0.10, 0.5), dark = smoothstep(0.38 - a9, 0.38 + a9, 1.0 - f), z = smoothstep(0.06 + a9, 0.0, 1.0 - f);
+  col = mix(c, mix(c * vec3(1.22, 1.65, 1.65), c * 0.80, dark) * (1.0 - 0.25 * z), on9 * 0.80); n = N + T * ((t2.b - 0.5) * 0.28 * k1 + (t3.b - 0.5) * 0.45 * k2) + ax * ((dark - 0.5) * 0.14 * on9 + (t3.a - 0.5) * 0.12 * k2); rough = 0.38;
   col = mix(col, vec3(0.52, 0.29, 0.24), 0.07 * k2 * smoothstep(0.45, 0.80, t3.r) + 0.10 * smoothstep(0.55, 0.80, t2.a)); { float in9 = smoothstep(0.30, 0.62, nuc); col = mix(col, mix(vec3(0.135, 0.115, 0.390), vec3(0.300, 0.270, 0.640), 0.55 * t3.a + 0.45 * smoothstep(0.55, 1.0, nuc)), 0.90 * in9); rough = mix(rough, 0.46, in9); }
   n = normalize(mix(n, N, 0.85 * (1.0 - smoothstep(0.10, 0.50, dot(N, V)))));     // (seen from the side it is smooth: no glints between two fibres)
 }
@@ -144,5 +144,7 @@ void muFibre(vec2 at, float px, float chance, float nuc, vec3 N, vec3 T, vec3 ax
   // where the nerve ends on the same fibre, in its frame (um along it, across it, out of it, from the fall's end on its skin; how round the fibre is there), and how packages/muscle's ending is turned: its x along the fibre,
   // its y out of it, so that its cut looks to the right
   const gap = { at: [64, 0, 0], r: 30 }, gapAt = () => { const [a, b, c] = gap.at; return place(HT.fall[0] + a, HT.fall[1] + b, HT.fall[2] + 1.75 + c); }, h = Math.SQRT1_2, gapQ = FLESH.times(q, [h, 0, 0, h]);
-  return { fall, axis, out, sarc, mood, cave, night, beat, q, place, turns, glide, act, gap, gapAt, gapQ, SKIN };
+  // (the window in the fibre's skin opens as one comes: a slit first, that parts)
+  const open = lw => FLESH.smooth((-3.62 - lw) / .62);
+  return { fall, axis, out, sarc, mood, cave, night, open, beat, q, place, turns, glide, act, gap, gapAt, gapQ, SKIN };
 })();

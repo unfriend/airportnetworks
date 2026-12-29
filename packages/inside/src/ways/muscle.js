@@ -14,9 +14,9 @@
   WAYS.muscle = {
     hand: -1.0, rest: -.75, opens: 'arm', turn: TURN,
     // (what one comes to see stands right of the panel and over its middle: aside, so far to the left and down one looks, in widths of the picture, 4.4 units)
-    keys: [on(-.55, [-.02, -.02, 0], [2, 0]), on(-.95, [-.012, -.02, 0], [4, 0]), on(-1.25, [-7e-3, -8e-3, -6e-3], [16, -2]), on(-1.75, [-8e-3, -5e-3, -14e-3], [38, -6]), on(-2.05, end(-3.2e-3, -2e-3, -3e-3), [40, -10]), on(-2.5, end(-1.5e-3, -.4e-3, -.6e-3), [30, -14]), on(-3, side(-3, 0), [8, -12]), on(-3.6, side(-3.6, 0), from(4, 8)),
+    keys: [on(-.55, [-.02, -.02, 0], [2, 0]), on(-.95, [-.012, -.02, 0], [4, 0]), on(-1.25, [-7e-3, -8e-3, -6e-3], [16, -2]), on(-1.75, [-8e-3, -5e-3, -14e-3], [38, -6]), on(-2.05, end(-3.2e-3, -2e-3, -3e-3), [40, -10]), on(-2.5, end(-1.5e-3, -.4e-3, -.6e-3), [30, -14]), on(-3, side(-3, 0, -400), [8, -12]), on(-3.6, side(-3.6, 0), from(4, 8)),
       on(-4.4, side(-4.4, 1.75), from(8, 6)), on(-5, side(-5, 1.75), from(20, -8)), on(-5.6, side(-5.6, 1.75), from(30, -10)), on(-6.05, side(-6.05, 1.75, .20), from(30, -10)), on(-6.4, side(-6.4, 1.75, .05), from(32, -10)), on(-6.8, deep(.02, .01, 0), from(30, -10)), on(-7.25, deep(1e-3, -1e-3, 0), from(24, -8)),
-      on(-7.6, deep(1.8e-3, -1e-3, 0), from(16, -5)), on(-8.0, deep(1.5e-3, -3e-3, 0), from(12, -4)), on(-8.2, deep(1e-3, -4e-3, 0), from(12, -4))],
+      on(-7.6, deep(1.8e-3, -1e-3, 0), from(16, -5)), on(-8.0, deep(-.6e-3, -1.4e-3, 0), from(12, -4)), on(-8.2, deep(-1e-3, -2e-3, 0), from(12, -4))],
     forks: { nerve: { from: -3.6, keys: [on(-3.6, side(-3.6, 0), from(4, 8)), [-4.15, um(52, 0, 2.5), ...from(-2, -16)], [-4.6, um(63.5, 0, .8), ...from(-4, -42)], [-5.7, um(64, 0, -.1), ...from(-3, -58)], [-6.6, um(64.05, 0, -.42), ...from(-2, -62)], [-7.1, um(...by(.16)), ...from(-2, -63)], [-7.5, um(...by(.030)), ...from(0, -64)], [-7.95, um(...by(.007)), ...from(2, -64)]] } },     // (from the right, where the ending is cut open)
     marks: [['biceps', .2], ['bundle', 2.6e-3], ['fibre', 5.3e-5], ['sarcomere', 2.6e-6], ['motor', 1.9e-8]],
     stops: { cut: -1.75, bundle: -2.55, fibre: -3.7, inside: -4.6, rod: -6.05, motors: -6.75, motor: -8.12, 'nerve/nerve': -4.9, 'nerve/channel': -7.75 },

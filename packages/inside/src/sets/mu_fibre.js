@@ -4,17 +4,17 @@
 FLESH.FINE = x => Math.max(8, .5 * Math.abs(x));     // (how long an edge of the fibre with the window may be, by how far along it from the fall it lies)
 SETS.mu_fibre = function (K) {
   const { THREE } = K, set = K.newSet('mu_fibre'), fx = FX.of(set), L = TRIP.level(set, SETS.mu_fibre.world), file = FLESH.file('mu_fibre'), val = v => ({ value: v }), sm = FLESH.smooth;
-  set.mood = MU.mood; const uPull = val(new THREE.Vector4(1, 1, 0, 0)), uPress = val(new THREE.Vector4(1, 1, 4.0, 7.0));
+  set.mood = MU.mood; const uPull = val(new THREE.Vector4(1, 1, 0, 0)), uPress = val(new THREE.Vector4(1, 1, 4.0, 7.0)), uOpen = val(1);
   // (two meshes: the fibre with the window, whose torn edge is cut in the pixel, and all else, of which no pixel is left out: so what it hides costs nothing)
-  const make = (name, hero) => { const G = hero ? FLESH.finer(file.geo(name), FLESH.FINE) : file.geo(name), m = FX.solid(set, { geo: G, uv: true, soft: hero || undefined, rough: .38, coat: .60, wrap: .16, thin: .5, uniforms: { uPull, uPress, uTile: val(FLESH.tile()), uFur: val(FLESH.fur()) }, head: `#ifdef attribute
+  const make = (name, hero) => { const G = hero ? FLESH.finer(file.geo(name), FLESH.FINE) : file.geo(name), m = FX.solid(set, { geo: G, uv: true, soft: hero || undefined, rough: .38, coat: .60, wrap: .16, thin: .5, uniforms: { uPull, uPress, uOpen, uTile: val(FLESH.tile()), uFur: val(FLESH.fur()) }, head: `#ifdef attribute
 attribute vec4 aKind;
 #endif
 ${FLESH.LOW}uniform vec4 uPull; varying vec4 vKn; varying vec3 vRest; flat varying vec3 vAx;
-`, fhead: 'uniform sampler2D uTile, uFur;\n' + FLESH.FUR + HT.TEAR.replace('0.110', '0.050') + MU.SKIN, move: 'vKn = aKind; vRest = p; p *= vec3(uPull.x, uPull.y, uPull.y);', last: 'vAx = normalize(A[0]); ' + FLESH.LOWED,
+`, fhead: 'uniform sampler2D uTile, uFur; uniform float uOpen;\n' + FLESH.FUR + HT.TEAR.replace('0.110', '0.050') + MU.SKIN, move: 'vKn = aKind; vRest = p; p *= vec3(uPull.x, uPull.y, uPull.y);', last: 'vAx = normalize(A[0]); ' + FLESH.LOWED,
     body: `
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(vAx, N) + 1e-4); float px = length(fwidth(vRest)) * 0.0006, kd = vKn.x, chance = vKn.z / 255.0, more = vKn.w / 255.0; vec2 q = vec2(vUv.x * 2.4, vUv.y * 2.4 - 1.3);
 if (kd > 6.5 && kd < 8.5) {
-  ${hero ? `{ float e9 = htTear(vRest.xy + vec2(${HT.fall[0].toFixed(3)}, ${HT.fall[1].toFixed(3)}), vec4(-21.0, -2.6, 27.0, 11.0)); if (vRest.z > -8.0) { fxCov *= clamp(e9 / max(fwidth(e9), 1e-4) + 0.5, 0.0, 1.0); m.open *= 0.75 + 0.25 * smoothstep(0.0, 1.5, e9); } }` : ''}
+  ${hero ? `{ float e9 = htTear(vRest.xy + vec2(${HT.fall[0].toFixed(3)}, ${HT.fall[1].toFixed(3)}), vec4(-21.0, -2.6, 27.0 * (0.30 + 0.70 * uOpen), 0.01 + 10.99 * uOpen)); if (vRest.z > -8.0 && uOpen > 0.004) { fxCov *= clamp(e9 / max(fwidth(e9), 1e-4) + 0.5, 0.0, 1.0); m.open *= 0.75 + 0.25 * smoothstep(0.0, 1.5, e9); } }` : ''}
   if (vKn.y > 127.0) { vec4 t = texture2D(uTile, vRest.yz * 0.012 + chance), t2 = texture2D(uTile, vRest.yz * 0.09 + chance), t3 = texture2D(uTile, vRest.yz * 0.31); m.col = mix(vec3(0.230, 0.017, 0.016), vec3(0.440, 0.070, 0.052), 0.5 * chance + 0.5 * t.a) * (0.75 + 0.35 * t2.a + 0.35 * t3.r); m.n = normalize(N + 0.8 * vec3(0.0, t3.a - 0.5, t3.b - 0.5) + 0.6 * vec3(0.0, t2.a - 0.5, t2.b - 0.5)); m.rough = 0.42; }
   else { muFibre(q, px, chance, more, N, T, vAx, V, m.col, m.n, m.rough); m.thin = max(m.thin, 0.4); float k9 = 1.0 - smoothstep(0.00012, 0.00045, px); if (k9 > 0.0) { vec4 f = flFur(uFur, vRest.xy, px * 1000.0), a = texture2D(uTile, vRest.xy * 0.11); m.n = normalize(m.n + k9 * (vec3(f.rg - 0.5, 0.0) * 0.45 + vec3(a.a - 0.5, a.b - 0.5, 0.0) * 0.4)); m.col *= mix(1.0, (0.68 + 0.52 * f.b) * (0.80 + 0.40 * a.a), k9); m.coat *= 1.0 - 0.80 * k9; m.rough = max(m.rough, 0.58 * k9); m.open *= mix(1.0, 0.6 + 0.5 * f.b, k9); } }     // (from very near: a skin set with small things, as fine as the picture)
 } else if (kd < 4.5) {
@@ -27,7 +27,7 @@ m.n = normalize(m.n + Ng); if (kd > 6.5) m.sun = mix(m.sun, 0.72, 0.88);     // 
 m.coat *= smoothstep(0.12, 0.65, m.open); m.col *= mix(1.0, ${hero ? '1.30' : 'kd > 6.5 ? 0.36 : 0.90'}, uPull.z);${hero ? '' : ' if (kd > 6.5) m.col = mix(m.col, vec3(0.022, 0.020, 0.032), 0.30 * uPull.z);'}     // (the one we go into has the light)
 ` }), e = new THREE.Mesh(G, m); e.frustumCulled = false; if (hero) e.renderOrder = -1; L.g.add(e); };
   make('hero', true); make('fibres', false);
-  set.update = (S, t) => { if (!L.put(S)) return; set.mood = FLESH.air(MU.mood); const b = MU.beat(t, L.lw); uPull.value.set(b[0], b[1], sm((-2.5 - L.lw) / .6), t * .7); fx.gain(1.30, 1.10, .7).fog(4.2, .30); };
+  set.update = (S, t) => { if (!L.put(S)) return; set.mood = FLESH.air(MU.mood); const b = MU.beat(t, L.lw); uOpen.value = MU.open(L.lw); uPull.value.set(b[0], b[1], sm((-2.5 - L.lw) / .6), t * .7); fx.gain(1.30, 1.10, .7).fog(4.2, .30); };
   return set;
 };
 SETS.mu_fibre.world = { unit: 1e-6, at: MU.fall.map(x => x * 1e-3), q: MU.q, lw: [-2.92, -3.04, -5.2, -5.35] };

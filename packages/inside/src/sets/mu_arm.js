@@ -14,10 +14,11 @@ ${MU.OPEN}vec3 maTurn(vec3 v, vec3 r) { float a = length(r); if (a < 1e-5) retur
 ${FLESH.LOW}uniform vec3 uFall, uAxis, uSho, uElb, uFor, uHinge; uniform vec4 uPull; uniform vec2 uGo; varying vec4 vKn; varying vec3 vRest; varying vec3 vAx;
 `, fhead: 'uniform sampler2D uTile, uFur;\n' + FLESH.FUR, move: `vKn = aKind; vRest = p; vec3 ax9 = vec3(0.0, 1.0, 0.0); float fa9 = smoothstep(-15.0, 45.0, dot(p - uElb, uFor)), bi = step(6.5, aKind.x); ax9 = normalize(mix(ax9, uFor, fa9));
 { vec3 d9 = p - uFall; float a9 = dot(d9, uAxis), w9 = bi * (1.0 - smoothstep(60.0, 112.0, abs(p.y))); p = mix(p, uFall + (d9 - uAxis * a9) * uPull.z + uAxis * (a9 * uPull.y), w9); }
+if (aKind.x > 5.5 && aKind.x < 6.5) { p.z -= 58.0 * smoothstep(0.10, 0.90, uPull.x); if (uPull.x > 0.985) on = 0.0; }     // (the bed goes back behind everything as the figure it lines goes)
 if (aKind.x > 6.5 && aKind.x < 7.5) p = muOpen(p, 1.0, uPull.x);
 // (while the arm is not open yet its flesh lies closer to the bone and the forearm hangs down)
 { vec3 b9 = uSho + (uElb - uSho) * clamp(dot(p - uSho, uElb - uSho) / dot(uElb - uSho, uElb - uSho), 0.0, 1.0); p = mix(p, b9 + (p - b9) * mix(0.74, 1.0, uGo.x), 1.0 - fa9); float w8 = smoothstep(-40.0, 40.0, dot(p - uElb, uFor)) * (uGo.y - 1.0); p = uElb + maTurn(p - uElb, uHinge * w8); n = maTurn(n, uHinge * w8); }`,
-      last: 'vAx = normalize(A * ax9); ' + FLESH.LOWED,
+      last: 'vAx = normalize(A * ax9); if (aKind.x > 5.5 && aKind.x < 6.5) vOn *= 1.0 - smoothstep(0.55, 1.0, uPull.x); ' + FLESH.LOWED,
       body: `
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(vAx, N) + 1e-4), Bn = cross(N, T); float px = length(fwidth(vRest)) * 0.6, kd = vKn.x, red = vKn.y / 255.0, ch = vKn.z / 255.0; vec2 q = vUv * ${D.scale.toFixed(1)};
 float near9 = 1.0 - smoothstep(0.05, 0.22, px), e9 = smoothstep(0.10, 0.80, dot(N, V));
@@ -32,7 +33,7 @@ if (kd < 1.5 || kd > 6.5) {
 } else if (kd < 3.5) { vec4 t = texture2D(uTile, q * vec2(0.20, 0.06) + ch); m.col = mix(vec3(0.440, 0.066, 0.050), vec3(0.640, 0.230, 0.170), smoothstep(0.35, 0.75, t.a)); m.n = normalize(N + T * (t.b - 0.5) * 0.25); m.rough = 0.32;
 } else if (kd < 4.5) { vec4 t = texture2D(uTile, q * vec2(0.20, 0.06) + ch); m.col = mix(vec3(0.110, 0.045, 0.105), vec3(0.250, 0.130, 0.215), smoothstep(0.35, 0.75, t.a)); m.n = normalize(N + T * (t.b - 0.5) * 0.25); m.rough = 0.30;
 } else if (kd < 5.5) { vec4 g = texture2D(uTile, vec2(q.y * 0.030, q.x * 0.50 + ch)), g2 = texture2D(uTile, vec2(q.y * 0.10, q.x * 1.3 + ch)); m.col = mix(vec3(0.560, 0.420, 0.220), vec3(0.860, 0.760, 0.520), smoothstep(0.25, 0.70, 0.6 * g.b + 0.4 * g2.b)); m.n = normalize(N + T * ((g.b - 0.5) * 0.7 + (g2.b - 0.5) * 0.4)); m.rough = 0.34;
-} else { float dn = vKn.w / 255.0; vec4 t = texture2D(uTile, vRest.xy * vec2(0.055, 0.040)), t2 = texture2D(uTile, vRest.yz * vec2(0.19, 0.21) + 0.3), g = texture2D(uTile, vec2(q.y * 0.012, q.x * 0.09)); float lob = smoothstep(0.42, 0.62, t.a + 0.35 * (t2.a - 0.5)) * (1.0 - smoothstep(0.10, 0.60, dn)); m.col = mix(vec3(0.150, 0.034, 0.032), vec3(0.330, 0.120, 0.095), smoothstep(0.25, 0.75, 0.6 * g.b + 0.4 * t2.b)); m.col = mix(m.col, mix(vec3(0.560, 0.380, 0.190), vec3(0.760, 0.590, 0.360), t2.a), 0.85 * lob); m.col *= mix(1.0, 0.55, dn); m.n = normalize(N + T * (t2.a - 0.5) * 0.9 + Bn * (t2.b - 0.5) * 0.8); m.rough = 0.46; m.coat *= 0.6;     // (the bed: fascia, and fat towards the opening's edge)
+} else { float dn = vKn.w / 255.0; vec4 t = texture2D(uTile, vRest.xy * vec2(0.055, 0.040)), t2 = texture2D(uTile, vRest.yz * vec2(0.19, 0.21) + 0.3), g = texture2D(uTile, vec2(q.y * 0.012, q.x * 0.09)); float lob = smoothstep(0.42, 0.62, t.a + 0.35 * (t2.a - 0.5)) * (1.0 - smoothstep(0.10, 0.60, dn)); m.col = mix(vec3(0.150, 0.034, 0.032), vec3(0.330, 0.120, 0.095), smoothstep(0.25, 0.75, 0.6 * g.b + 0.4 * t2.b)); m.col = mix(m.col, mix(vec3(0.560, 0.380, 0.190), vec3(0.760, 0.590, 0.360), t2.a), 0.85 * lob); m.col *= mix(1.0, 0.45, dn); m.col = mix(m.col, vec3(0.062, 0.017, 0.019) * (0.7 + 0.6 * g.b), 0.90 * uPull.x); m.open *= 1.0 - 0.5 * uPull.x; m.n = normalize(N + T * (t2.a - 0.5) * 0.9 + Bn * (t2.b - 0.5) * 0.8); m.rough = 0.46; m.coat *= 0.6;     // (the bed: fascia, and fat towards the opening's edge)
 }
 m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.10, 0.60, m.open) * e9 * e9; m.rough = mix(0.96, m.rough, e9);     // (what is seen from its side mirrors no sky)
 ` });
@@ -56,5 +57,5 @@ m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.10, 0.60, m.open) * e9 * e9; m
   };
   return set;
 };
-SETS.mu_arm.world = { unit: 1e-3, at: [0, 0, 0], q: [0, 0, 0, 1], lw: [-.26, -.27, -2.95, -3.1] };
+SETS.mu_arm.world = { unit: 1e-3, at: [0, 0, 0], q: [0, 0, 0, 1], lw: [-.26, -.27, -2.62, -2.8] };
 SETS.mu_arm.prep = ms => FLESH.file('mu_arm').prep() && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8);
