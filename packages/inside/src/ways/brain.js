@@ -11,7 +11,7 @@
     // (names on the things themselves, in the picture as it stands at the stop: sets/tags.js)
     tags: {
       layers: [on(1300, -1500, 'grey', 1), on(1100, -3700, 'white', 1)],
-      cell: [at(2, -752, 6, 'gold', 1, .30), at(173, -563, 52, 'beside', 1, .22)],
+      cell: [at(2, -752, 6, 'gold', 1, .30), at(173, -563, 52, 'beside', -1, .12)],
       thorn: [at(110.1, -775, .1, 'thorn', 1, .32)],
       synapse: [at(110.42, -774.05, .02, 'bags', 1, .1), at(110.35, -775.2, .02, 'thorn', 1, -.2), at(111.27, -774.07, .02, 'power', 1, .2)],
       gap: [['br_syn', (s, v) => s.spot(0, v), 'bag', 1, .16], ['br_syn', (s, v) => s.spot(1, v), 'receptor', 1, .2]],

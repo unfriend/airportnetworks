@@ -144,7 +144,7 @@ def ground(S, pl, base, amp, r, seed=3, res=None, deep=0., kinds=None):
 ZT = .3                                   # (the plane the lines of sight are told by: the thorn's own)
 THORN = np.array([110.1, -774.6, ZT])     # (the giver's touch point 339, turned with the cell: notes/br_cell.md)
 #         middle x, y, width, height, how far under the plane its lowest point, how far over it its highest (micrometres)
-PLATES = {'Z': (0, -7600, 28000, 20000), 'A': (0, -1650, 9000, 5400), 'B': (70, -820, 2640, 1980), 'C': (72, -745, 760, 570), 'D': (80, -768, 290, 217.5), 'E': (109, -774.6, 96, 72), 'F': (110.1, -774.6, 27, 22), 'G': (110.1, -775.0, 9.6, 8.8), 'H': (110.1, -774.6, 1.7, 1.5), 'I': (110.065, -774.575, .50, .42), 'J': (110.065, -774.59, .19, .15)}
+PLATES = {'A': (0, -1650, 9000, 5400), 'B': (70, -820, 2640, 1980), 'C': (72, -745, 760, 570), 'D': (80, -768, 290, 217.5), 'E': (109, -774.6, 96, 72), 'F': (110.1, -774.6, 27, 22), 'G': (110.1, -775.0, 9.6, 8.8), 'H': (110.1, -774.6, 1.7, 1.5), 'I': (110.065, -774.575, .50, .42), 'J': (110.065, -774.59, .19, .15)}
 def plate(k, px): x, y, w, h = PLATES[k]; return Plate(x, y, w, h, px, ZT)
 def keep(k, R, px):
     c, n, h, kind = R; np.savez(os.path.join(WORK, f'plate_{k}.npz'), c=c.astype(np.float16), n=n.astype(np.float16), h=h.astype(F), kind=kind, px=px); say(f'plate {k} kept')
@@ -266,8 +266,6 @@ def whole(q, w, h, tris, net=560, small=0, most=9e9, at=None, low=None):
 def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000, wide={}, fnet=620):
     """data/<name>.bin: the plates' pictures (colour as its square root; the way of the skin and how far it stands out), and what they are"""
     import io; ks = [k for k in PLATES if os.path.exists(os.path.join(WORK, f'plate_{k}.npz'))]; P = nest(relit({k: take(k) for k in ks})); im = {}; arr = {}; from br_cut import FACE; meta = {'zt': ZT, 'pitch': PITCH, 'face': FACE, 'plates': []}
-    if 'Z' in P:   # (its tones by depth, for the floor of the cut: br_open.py)
-        c = P['Z']['c'][::2, ::2]; x, y, w, h = PLATES['Z']; H, W = c.shape[:2]; X, Y = np.meshgrid(x + ((np.arange(W) + .5) / W - .5) * w, y + (.5 - (np.arange(H) + .5) / H) * h); k = (np.abs(X) < 4300) & (Y > -4200) & (Y < 200); d = down(np.stack([X[k], Y[k], 0 * X[k]], 1))[0]; e = np.linspace(40, THICK * 1.35, 44); v = c[k]; np.savez(os.path.join(WORK, 'ztone.npz'), e=e, c=np.array([np.median(v[np.abs(d - q) < 70], 0) if (np.abs(d - q) < 70).sum() > 50 else [np.nan] * 3 for q in e]))
     if os.environ.get('LOOK_AT'):
         for k in ks: i_ = Image.fromarray((np.sqrt(np.clip(P[k]['c'], 0, 1)) * 255).astype(np.uint8)); i_.thumbnail((1200, 1200)); i_.save(os.path.join(os.environ['LOOK_AT'], f'n_{k}.jpg'), quality=92)
     for k in ks:
@@ -282,7 +280,7 @@ def packed(name, px, qual=(80, 82), npx=None, folder=None, tris=42000, wide={}, 
         if far is None: far = ndimage.gaussian_filter(np.where(none, np.median(real), hh), hh.shape[1] / 90); far = np.asarray(Image.fromarray(far.astype(np.float32)).resize((155, int(round(155 * h / w))), Image.BILINEAR)); hh = np.asarray(Image.fromarray(far).resize(hh.shape[::-1], Image.BILINEAR)); lo, hi = float(far.min()) - 1, float(far.max()) + 1; arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
         else: lo = min(lo, float(far.min())); hi = max(hi, float(m.pos[:, 2].max())); pos, arr['i' + k] = close_(cache_order(m)); arr['s' + k] = steep(pos, arr['i' + k]); c_ = np.clip((pos * [1 / w, -1 / h, 1 / (hi - lo)] - [0, 0, lo / (hi - lo)]) * 65535 + .5, 0, 65535).astype(np.int64); arr['q' + k] = (np.diff(c_, axis=0, prepend=0) & 65535).astype(np.uint16).T.ravel(); arr['f' + k] = np.clip((far - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel()
         n = norm(shrink(q['n'], W2, H2)); there = shrink((~none).astype(F), W2, H2)
-        if k in 'ZAB': import br_open as O_; X_ = (x + ((np.arange(W2) + .5) / W2 - .5) * w) / 1000; Y_ = (y + (.5 - (np.arange(H2) + .5) / H2) * h) / 1000; there = np.clip((O_.chart_y(X_, X_ * 0)[0][None] + .010 - Y_[:, None]) / (h / H2 / 1000) + .5, 0, 1).astype(F)   # (the wall ends where the painted skin lies over it, in the grooves too)
+        if k in 'AB': X_ = x + ((np.arange(W2) + .5) / W2 - .5) * w; Y_ = y + (.5 - (np.arange(H2) + .5) / H2) * h; there = np.clip((crown(X_)[None] + 10 - Y_[:, None]) / (h / H2) + .5, 0, 1).astype(F)   # (the wall ends at the skin)
         fore = shrink(((on if on is not None else none * False) & ~none).astype(F), W2, H2)
         im[f'n{k}'] = f((np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, there * (.5 + .5 * fore)], -1) * 255 + .5).astype(np.uint8), quality=qual[1]); meta['plates'].append({'k': k, 'x': x, 'y': y, 'w': w, 'h': h, 'lo': float(lo), 'hi': float(hi), 'far': list(far.shape[::-1]), 'front': 0 if on is None else 2})
     film(os.path.join(folder or os.path.join(HERE, '..', '..', 'data'), name + '.bin'), arrays=arr, images=im, meta=meta)
@@ -341,15 +339,7 @@ def threads(S, pl, z0, z1, n, seed, col, rad=(.16, .30), every=(4, 9), big=(.38,
     """thin bare axons with their swellings, the boutons, strung along them"""
     r = rng(seed); O = np.stack([r.uniform(pl.x - pl.w / 2 - m, pl.x + pl.w / 2 + m, n), r.uniform(pl.y - pl.h / 2 - m, pl.y + pl.h / 2 + m, n), r.uniform(z0, z1, n)], 1); D = norm(r.normal(size=(n, 3)) * [1, 1, .35]); L = length or pl.w * 1.2; ra = r.uniform(*rad, n); W = walks(O - D * L / 2, D, L, ra, ra, D, .008, .05, .45 if pl.w < 100 else .8, mix_(np.arange(n), seed), 1); P, off, R, T, key = W; n_ = np.diff(off); st = .45 if pl.w < 100 else .8; k = (np.arange(len(P)) - np.repeat(off[:-1], n_)) * st; ev = np.repeat(r.uniform(*every, n), n_); x = k / ev + np.repeat(r.random(n), n_); j = np.floor(x); f = (x - j - .5 + .5 * (u_(j, np.repeat(key, n_)) - .5)) * ev; b = big[0] + (big[1] - big[0]) * u_(j, np.repeat(key, n_), 3); on = u_(j, np.repeat(key, n_), 4) < .8; R = np.maximum(R, np.where(on, b * np.exp(-(f / (b * 1.25)) ** 2), 0)); P[:, 2] = z1 - np.abs(z1 - P[:, 2]); S.lines((P, off, R, T, key), sides, np.asarray(col) * r.uniform(.7, 1.1, (n, 1)), 5); return W
 TILES = dict(A=(4, 2), B=(2, 2), C=(2, 1))
-def gyrus(px):
-    """plate Z: the whole crown cut across, down to the grooves' floors, from the giver's folds (br_skin.py): grey rind, white core, its tones those of plate A by depth"""
-    from br_skin import Left, to_g
-    H = Left(); x, y, w, h = PLATES['Z']; py = int(round(px * h / w)); X, Y = np.meshgrid(x + ((np.arange(px) + .5) / px - .5) * w, y + (.5 - (np.arange(py) + .5) / py) * h); lift_ = np.where(abs(X) < 5000, 0, 0); G = to_g(np.stack([X.ravel() / 1e3, (Y.ravel() - lift_.ravel()) / 1e3, np.zeros(X.size)], 1)); f = H.at(H.phi, G).reshape(X.shape); hu = H.at(H.hull, G).reshape(X.shape); near = S_(5200, 3800, abs(X)) * S_(-6000, -4000, Y); dd = down(np.stack([X.ravel(), Y.ravel(), np.zeros(X.size)], 1))[0].reshape(X.shape); q = (-f * 1e3) * (1 - near) + dd * near
-    from br_open import tissue, bumps, groove
-    q = ndimage.gaussian_filter(q, .10 / (w / px / 1e3)); P = np.stack([X, Y, 0 * X], -1) / 1e3; c, Hh = tissue(q, P, w / px / 1e3, 4); csf = q < 0; c = np.where(csf[..., None], groove(q, P, w / px / 1e3, 5), c); c *= (1 - .55 * np.exp(-np.abs(q) / 90) * (1 - near))[..., None]
-    kind = np.where((hu > -1.2) & csf | (dd < 0) & (abs(X) < 5000), 255, 1).astype(np.uint8); return [np.clip(c, 0, None).astype(F), bumps(Hh, .42).astype(F), np.where(csf, -250., 0).astype(F), kind]
 def make(k, px, ss=2, **o):
-    if k == 'Z': return gyrus(px)
     if k in 'EFGH': from br_pil import fine; return fine(k, px, ss)
     if k in 'IJ': from br_mol import cleft; return cleft(k, px, ss)
     pl = plate(k, px); nx, ny = TILES.get(k, (1, 1))

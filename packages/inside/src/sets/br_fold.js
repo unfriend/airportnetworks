@@ -1,7 +1,7 @@
 // The brain's folded skin over the hand area, and how it opens: a wedge lifted out across one fold, whose far side is the cortex's own edge (br_rim.js), with the brain running on to
 // all sides (the way down the brain: src/notes/br_fold.md). Two nets of corners laid over a ball, one behind the cut's line and one before it; how far the skin stands out, its colour and its
-// vessels are pictures one inside the other (models/br_skin.py). The opening is a wedge whose upright far side is the cut (br_rim.js);
-// its floor, rising towards us, and its sides are a net of their own (models/br_open.py). Lengths here: millimetres; the level: micrometres.
+// vessels are pictures one inside the other (models/br_skin.py). The floor of the opening, rising towards us,
+// and its sides are a net of their own (models/br_open.py). Lengths here: millimetres; the level: micrometres.
 SETS.br_fold = function (K) {
   const { THREE } = K, smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, set = K.newSet('br_fold'), L = TRIP.level(set, SETS.br_fold.world), FILE = SETS.br_fold.file(), M = MODELS.meta(FILE), P = M.plates, R0 = M.r0;
   FX.of(set).gain(1, 1, .32, 1).fog(9, .05);   // (as the whole brain: sets/organs_brain.js)

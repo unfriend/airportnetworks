@@ -65,7 +65,7 @@ m.emi = c0 * c0; vec2 t = n0.xy * 2.0 - 1.0; float tz = sqrt(max(1.0 - dot(t, t)
       if (i !== now) { now = i; SL.forEach((q, n) => { const z = [i, j, o][n]; U['uC' + q].value = C[z]; U['uH' + q].value = H[z]; U['uF' + q].value = Q[z]; }); }
       if (L.lw < -6.5 || L.lw > -4.85) wall.geometry.setDrawRange(few, ix2); else wall.geometry.setDrawRange(0, few);
       near.forEach((m, n) => { if (!m) return; m.visible = n === i ? !(mix > .99 && w < b.w * .5) && U.uSink.value < .999 : n === j && j !== i && mix > .2; m.renderOrder = n === j ? -2 : -1; if (m.visible) m.material = mats[n === i ? 0 : 1]; });
-      lay('a', a, x, y, k); lay('b', b, x, y, k); lay('m', P[o], x, y, k); U.uStr.value.set(i ? 0 : 1, base * k, i ? 1 : smooth(-4.42, -4.62, L.lw), 0); U.uBowl.value = .2 * smooth(-3.85, -4.45, L.lw); { const l = p => Math.max(0, Math.log2(.10 * C[0].image.width / (k * p.w))); U.uLd.value.set(0, l(a), l(b), 0); } U.uBr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));
+      lay('a', a, x, y, k); lay('b', b, x, y, k); lay('m', P[o], x, y, k); U.uStr.value.set(i ? 0 : 1, base * k, i ? 1 : smooth(-4.5, -4.68, L.lw), 0); U.uBowl.value = .2 * smooth(-3.85, -4.45, L.lw); { const l = p => Math.max(0, Math.log2(.10 * C[0].image.width / (k * p.w))); U.uLd.value.set(0, l(a), l(b), 0); } U.uBr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));
     },
   });
 };
