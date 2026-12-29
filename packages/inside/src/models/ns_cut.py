@@ -195,8 +195,11 @@ def flat(F, C, W, n, w, cx, cy, P, K, D):
                 m = marrow(x, y, 0., bo)
                 if m > 0.: h = 34. * (1 - np.exp(-m / 16.)); K[iy, ix] = 5
             P[iy, ix, 2] = -h
+def blunt(D, um, R=300.):
+    """no sliver where the cut thins out to nothing: what is narrower than twice R is not cut open"""
+    core = ndimage.distance_transform_edt(D < 0) * um > R; return np.maximum(D, ndimage.distance_transform_edt(~core) * um - R - um)
 def bare(k):
-    n = N0; w, cx, cy = PLATE[k]; P = np.zeros((n, n, 3)); K = np.zeros((n, n), np.int32); D = np.zeros((n, n)); flat(F_, SC_, W_, n, w, cx, cy, P, K, D); np.savez(f'{WORK}/bare{k}.npz', P=P.astype(np.float32), K=K.astype(np.uint8), D=D.astype(np.float32)); say('cut', k, w, 'kinds', np.bincount(K.ravel(), minlength=6)); return P, K, D
+    n = N0; w, cx, cy = PLATE[k]; P = np.zeros((n, n, 3)); K = np.zeros((n, n), np.int32); D = np.zeros((n, n)); flat(F_, SC_, W_, n, w, cx, cy, P, K, D); D = blunt(D, w / n) if k < 3 else D; np.savez(f'{WORK}/bare{k}.npz', P=P.astype(np.float32), K=K.astype(np.uint8), D=D.astype(np.float32)); say('cut', k, w, 'kinds', np.bincount(K.ravel(), minlength=6)); return P, K, D
 def got(k, f='bare'): z = np.load(f'{WORK}/plate{k}c.npz' if f == 'cells' else f'{WORK}/{f}{k}.npz'); return {q: z[q] for q in z.files}
 
 # --------------------------------------------------------------- the lining, as a net of its own --

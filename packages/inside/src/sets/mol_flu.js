@@ -59,8 +59,8 @@ highp float d = length(vV); vec3 V = vV / d; bool hair = vB.y > 0.5; float h = v
 #ifdef FUR
 c = mix(vec3(0.58, 0.27, 0.21), vec3(0.93, 0.68, 0.50), min(vB.w * 0.3, 1.0)) * (0.8 + 0.4 * vB.x); if (vZ > 0.004) discard; float g = 0.2;
 #else
-vec2 gu = vec2(asin(clamp(vA.x, -1.0, 1.0)) * vA.w * 2.3 + vB.x * 7.0, vA.y * 2.3 + vB.x * 3.0), gu1 = vec2(0.30, 0.62) + vec2(0.40, 0.33) * abs(fract(gu * 0.5) * 2.0 - 1.0); vec3 t = texture2D(uGrain, gu1).rgb, t2 = texture2D(uGrainN, gu1).rgb; float l = dot(t, vec3(0.8, 0.5, 0.4)), g = 0.45; { vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0)) - n * n.x), Y = cross(n, X); n = normalize(n + (X * (t2.x * 2.0 - 1.0) + Y * (t2.y * 2.0 - 1.0)) * 0.55 * uShow.z); }
-c = hair ? mix(vec3(0.60, 0.205, 0.165), vec3(0.93, 0.555, 0.44), smoothstep(0.0, 0.85, h)) : mix(vec3(0.66, 0.285, 0.225), vec3(0.90, 0.52, 0.41), smoothstep(0.1, 1.0, h)); c *= (0.80 + 0.30 * vB.x) * mix(1.0, 0.42 + 0.90 * l, uShow.z);
+vec2 gu = vec2(asin(clamp(vA.x, -1.0, 1.0)) * vA.w * 2.3 + vB.x * 7.0, vA.y * 2.3 + vB.x * 3.0), gu1 = vec2(0.30, 0.62) + vec2(0.40, 0.33) * abs(fract(gu * 0.5) * 2.0 - 1.0); vec3 t = texture2D(uGrain, gu1).rgb, t2 = texture2D(uGrainN, gu1).rgb; float l = dot(t, vec3(0.8, 0.5, 0.4)), g = 0.45; { vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0)) - n * n.x), Y = cross(n, X); n = normalize(n + (X * (t2.x * 2.0 - 1.0) + Y * (t2.y * 2.0 - 1.0)) * 0.34 * uShow.z); }
+c = hair ? mix(vec3(0.60, 0.205, 0.165), vec3(0.93, 0.555, 0.44), smoothstep(0.0, 0.85, h)) : mix(vec3(0.66, 0.285, 0.225), vec3(0.90, 0.52, 0.41), smoothstep(0.1, 1.0, h)); c *= (0.80 + 0.30 * vB.x) * mix(1.0, 0.68 + 0.50 * l, uShow.z);
 #endif
 float cut = 0.0;
 #ifndef FUR
@@ -74,13 +74,13 @@ if (vZ > 0.0) {   // the cut face: a double skin, in a hair nine pairs of staves
 vec3 N = normalize(uTurn * n); float k = dot(N, uKey), nv = clamp(dot(N, V), 0.0, 1.0), low = cut > 0.5 ? 1.0 : mix(0.34, 1.0, smoothstep(0.0, hair ? 0.35 : 0.6, h)) * mix(0.45, 1.0, back);
 vec3 E = uKeyC * (0.62 * pow(clamp(0.5 + 0.5 * k, 0.0, 1.0), 1.7) * low) + vec3(0.34, 0.24, 0.215) * ((0.6 + 0.4 * N.y) * low) + vec3(0.10, 0.034, 0.024); if (cut < 0.5) E *= 0.42 + 0.66 * sqrt(nv);
 c = c * E + (cut > 0.5 ? vec3(0.0) : vec3(0.62, 0.27, 0.20) * (pow(1.0 - nv, 2.5) * 0.40 * low));   // (light that comes through where it is thin)
-gl_FragColor = done(wetted(c, N, V, g, 0.7), V, d);
+gl_FragColor = done(wetted(c, N, V, g, 0.7), V, d, 0.02);
 }
 `,
   * make(set, L, feet, U, grain, clear) {
     const S = NOSESHORE, [grain0, grainN] = grain, v1 = v => ({ value: v }), sm = PLATES.sm, all = [], ball = new THREE.Sphere(new THREE.Vector3(), 1e9), calm = v1(0); let q = 4711; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
     const tube = (rows, n) => { const P = [], I = []; for (const y of rows) for (let i = 0; i <= n; i++) P.push(6.28319 * i / n, y, 0); for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } return { P, I }; };
-    const fur = n => { const P = [], I = [], X = []; for (let i = 0; i < n; i++) { const a = 6.28319 * rnd(), y = i % 5 ? .12 + .88 * Math.sqrt(rnd()) : 1 + rnd(), l = .009 + .022 * rnd() * rnd() + .006 * rnd(), t = 6.28319 * rnd(), o = 5 * i; for (const k of [0, 1, 2, 3, 4]) { P.push(a, y, k); X.push(l, t); } I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); } return { P, I, X }; };
+    const fur = n => { const P = [], I = [], X = []; for (let i = 0; i < n; i++) { const a = 6.28319 * rnd(), y = i % 5 ? .12 + .88 * Math.sqrt(rnd()) : 1 + rnd(), l = .007 + .015 * rnd() * rnd() + .005 * rnd(), t = 6.28319 * rnd(), o = 5 * i; for (const k of [0, 1, 2, 3, 4]) { P.push(a, y, k); X.push(l, t); } I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); } return { P, I, X }; };
     const mesh = (name, base, list, FUR) => {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(base.P, 3)); if (base.X) g.setAttribute('aFur', new THREE.Float32BufferAttribute(base.X, 2)); g.setIndex(base.I); g.boundingSphere = ball;
       g.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(e => e.slice(0, 4))), 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(e => e.slice(4, 8))), 4)); g.instanceCount = list.length;
@@ -93,7 +93,7 @@ gl_FragColor = done(wetted(c, N, V, g, 0.7), V, d);
     const put = [], taken = hairs.map(h => [h[0], h[1], .20]); for (let i = 0; i < clear.length; i += 2) taken.push([clear[i], clear[i + 1], .21]); taken.push([0, .02, .135]);
     for (let i = 0; i < 9000 && put.length < 420; i++) { const z = .035 - 5.4 * Math.pow(rnd(), 1.6), x = (rnd() * 2 - 1) * 2.75, w = .125 + .012 * -z + .05 * rnd(); if (z > -5.4 && taken.every(t => (t[0] - x) ** 2 + (t[1] - z) ** 2 > ((t[2] + w) / 2 + (t[2] > .13 && t[2] < .14 ? .035 : 0)) ** 2)) { const r = Math.hypot(x, z), out = .16 * Math.exp(-r / .5); taken.push([x, z, w]); put.push([x, z, .046 + .010 * rnd(), (.30 + .55 * rnd() * rnd() + .22 * rnd()) * (.50 + .50 * sm(.12, .75, r)), .30 * (rnd() - .5) + out * x / r, .30 * (rnd() - .5) + out * z / r - .06, rnd(), 0]); } if (i % 300 === 299) yield; }
     put.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1])); const near = put.filter(e => Math.hypot(e[0], e[1]) < 1.1), far = put.filter(e => Math.hypot(e[0], e[1]) >= 1.1);
-    const N = mesh('bristles', tube([0, .03, .09, .2, .45, .75, 1, 1.4, 1.75, 1.98], 10), near); yield; const A = mesh('bristles behind', tube([0, .08, .4, 1, 1.5, 1.98], 7), far); yield; const W = mesh('fur', fur(90), near, true); yield; const V = mesh('fur close to', fur(380), near.slice(0, 14), true); yield;
+    const N = mesh('bristles', tube([0, .03, .09, .2, .45, .75, 1, 1.4, 1.75, 1.98], 10), near); yield; const A = mesh('bristles behind', tube([0, .08, .4, 1, 1.5, 1.98], 7), far); yield; const W = mesh('fur', fur(110), near, true); yield; const V = mesh('fur close to', fur(480), near.slice(0, 14), true); yield;
     const upTo = (M, r) => { let n = 0; const l = M.list; while (n < l.length && Math.hypot(l[n][0], l[n][1]) < r) n++; M.g.instanceCount = n; };
     return { all, update(unit, on) {
       const s = on ? 1 - sm(7, 8, unit) : 0, r = 4.4 * unit + .3; S.ON.value = s > 0 ? 1 : 0; calm.value = 1 - sm(2.2, 8, unit); for (const M of [H, N, A]) { M.e.visible = s > 0; M.show.set(M === H ? 1 : .2 + .8 * s, 1, 1 - sm(.35, .9, unit)); } if (s <= 0) { W.e.visible = V.e.visible = false; return; }
