@@ -262,12 +262,12 @@ def bags():
 def actin():
     """the thorn's fine net: threads that come up the neck and branch, 70 degrees at a time, till under the felt: lists of points (x, y, z)"""
     if 'act' in _w: return _w['act']
-    r = np.random.default_rng(7); O = []; q = [(np.array([x, y]), w, 0, z) for x, y, w, z in ((.10, -.98, 1.75, -.01), (.06, -.92, 1.68, -.03), (.13, -1.05, 1.9, -.05), (.03, -.70, 1.62, .0), (.05, -.64, 1.45, -.04), (.0, -.60, 1.8, -.02), (.07, -.62, 1.2, -.06), (-.02, -.58, 2.1, -.05))] + [(np.array([x, y]), w, 1, z) for x, y, w, z in ((-.20, -.27, 1.3, -.008), (-.10, -.30, 1.9, -.022), (.02, -.26, 1.45, -.012), (.12, -.30, 1.75, -.030), (.21, -.25, 1.6, -.010), (-.27, -.22, 1.1, -.035), (-.04, -.22, 1.2, -.040))]; ok = lambda p: thorn(np.array([[p[0]]], F), np.array([[p[1]]], F))[0, 0] < -.012 and over(np.array([p[0]], F), np.array([p[1]], F))[0] < -.045
-    while q and len(O) < 260:
-        p, w, g, z = q.pop(0); P = [(*p, z)]; bend = r.normal(0, 1.5); n = int(r.integers(9, 26)); dz = r.normal(0, .12)
+    r = np.random.default_rng(7); O = []; q = [(np.array([x, y]), w, 0, z) for x, y, w, z in ((.10, -.98, 1.75, -.01), (.06, -.92, 1.68, -.03), (.13, -1.05, 1.9, -.05), (.03, -.70, 1.62, .0), (.05, -.64, 1.45, -.04), (.0, -.60, 1.8, -.02), (.07, -.62, 1.2, -.06), (-.02, -.58, 2.1, -.05))] + [(np.array([x, y]), w, 1, z) for x, y, w, z in ((-.20, -.27, 1.3, -.008), (-.10, -.30, 1.9, -.022), (.02, -.26, 1.45, -.012), (.12, -.30, 1.75, -.030), (.21, -.25, 1.6, -.010), (-.27, -.22, 1.1, -.035), (-.04, -.22, 1.2, -.040))]; ok = lambda p, top: thorn(np.array([[p[0]]], F), np.array([[p[1]]], F))[0, 0] < -.012 and over(np.array([p[0]], F), np.array([p[1]], F))[0] < top   # (one thread in four comes up to the felt, the others end lower: beneath the gap it is nearly empty)
+    while q and len(O) < 210:
+        p, w, g, z = q.pop(0); P = [(*p, z)]; bend = r.normal(0, 1.5); n = int(r.integers(9, 26)); dz = r.normal(0, .12); top = -.045 if r.random() < .25 else -.135
         for i in range(n):
             p = p + .012 * np.array([np.cos(w), np.sin(w)]); w += bend * .012 * 4 * .2 + r.normal(0, .02); z += dz * .012
-            if not ok(p): break
+            if not ok(p, top): break
             P.append((*p, z))
             if i > 2 and g < 7 and r.random() < .20: q.append((p.copy(), w + 1.22 * r.choice([-1, 1]) + r.normal(0, .08), g + 1, z))
         if len(P) > 3: O.append(np.array(P))

@@ -401,6 +401,7 @@ m.emi = c0 * c0; m.n = normalize(uBr * vec3(0.0, ${s.toFixed(5)}, ${c.toFixed(5)
  U.uMix.value=mix;{const u=BR.edge(L.lw),g=U.uEdge.value;g.set(BR.EDGE[0],BR.EDGE[1],((BR.T[0]-x)*BR.EDGE[0]+(BR.T[1]-y)*BR.EDGE[1]+u)*k,1.7*k);}
  {const w=1-smooth(-3.7,-4.5,L.lw);U.uTone.value.set(1+.045*w,1-.015*w,1-.02*w,0);}
  {const lw=L.lw,a=smooth(-2.5,-3.2,lw),b=smooth(-4.5,-5.1,lw),c=smooth(-5.7,-6.3,lw),at=(p,q,r,s)=>p+(q-p)*a+(r-q)*b+(s-r)*c;U.uWet.value=1-.72*smooth(-2.2,-2.9,lw)*(1-smooth(-5.2,-5.7,lw));U.uPool_.value.set(at(.9,1.6,1.0,2.0),at(4.2,4.6,4.0,7.0),at(.52,.84,.66,.74));U.uLamp.value.set(-.8*(1-a),.6*(1-a)+.1*a*(1-b),.13*smooth(-1.1,-1.5,lw)*(1-.9*a*(1-b))*(1-.5*b)*(1-c),.040*smooth(-1.1,-1.5,lw)*(1-a));}
+ U.uHush.value=P[N-1].deep?1-.15*smooth(-6.72,-7.05,L.lw):1;
  U.uOut.value=1-.25*smooth(0,.6,Math.log(a.w*.5/w)/Math.LN2);
  if(i!==now){now=i;SL.forEach((q,n)=>{const z=[i,j,o][n];U['uC'+q].value=C[z];U['uF'+q].value=Q[z];});}
  if(L.lw<-6.5||L.lw>-5.38)wall.geometry.setDrawRange(few,ix2);else wall.geometry.setDrawRange(0,few);
@@ -474,7 +475,7 @@ SETS.br_syn.bits=function*(K){
  const UP=36.1,b0=on(0,UP),lean=b0[2],box=new THREE.Group();box.position.set(b0[0],b0[1],0);box.rotation.z=-lean;L.g.add(box);SETS.br_syn.bag=[b0[0]/1e3,b0[1]/1e3];
  const inBox=(x,y,z)=>{const c=Math.cos(lean),s=Math.sin(lean),u=x-b0[0],v=y-b0[1];return[u*c-v*s,u*s+v*c,z];};
  const uFire={value:new THREE.Vector4()},uGo={value:new THREE.Vector4()},uBr={value:new THREE.Matrix3()},uSet={value:0},sq=c=>Math.round(255*Math.sqrt(clamp(c,0,1))),vary=(c,k)=>{const v=1+(r()-.5)*k;return c.map(e=>clamp(e*v,0,255));},add=(m,name,to=L.g)=>{m.frustumCulled=false;m.name=name;m.renderOrder={heads:-6,messenger:-5,ampa:-4,nmda:-4,'the crowd':-3,'the bag':-2,'the skins':-1}[name]||0;for(const c of m.children)c.renderOrder=m.renderOrder;to.add(m);return m;};
- const FAR=M.far,side=(x,y)=>{const q=clamp((x-mid[1])/(mid[4*(nm-1)+1]-mid[1]),0,1)*(nm-1),i=Math.min(nm-2,Math.floor(q));return y-mid[4*i+2]*(1-q+i)-mid[4*i+6]*(q-i);},in_=(x,y)=>{const h=side(x,y);return h<-HALF?0:h>HALF?2:1;},fog=(c,z,k)=>{const t=.94*smooth(-5,-50,z),f=FAR[k];return c.map((v,i)=>v*(1-t)+f[i]*t);};
+ const FAR=M.far.map(c=>c.map(v=>v*.74)),side=(x,y)=>{const q=clamp((x-mid[1])/(mid[4*(nm-1)+1]-mid[1]),0,1)*(nm-1),i=Math.min(nm-2,Math.floor(q));return y-mid[4*i+2]*(1-q+i)-mid[4*i+6]*(q-i);},in_=(x,y)=>{const h=side(x,y);return h<-HALF?0:h>HALF?2:1;},fog=(c,z,k)=>{const t=.94*smooth(-5,-50,z),f=FAR[k];return c.map((v,i)=>v*(1-t)+f[i]*t);};
  const TIER=[[[1.03,1.2,1.25],[.967,.818,.633],[.75,.557,.42]],[[1.10,1.336,1.256],[.94,.716,.814],[.668,.455,.583]]],tier=(nmda,y,i)=>{const T=TIER[+nmda],a=smooth(8.1,9.1,y),b=smooth(2.6,3.4,y);return(T[2][i]*(1-b)+T[1][i]*b)*(1-a)+T[0][i]*a;};
  {
  const sv=A('sv'),sn=A('sn'),si=A('si'),ip=A('ip'),iq=A('iq'),ic=A('ic'),ik=A('ik'),il=A('il'),rv=A('rv'),rn=A('rn'),rc=A('rc'),ri=A('ri'),rl=A('rl'),n=ik.length,nv=il.length+rl.length;let nt=ri.length;for(let i=0;i<n;i++)nt+=M.shapes[ik[i]][3];
