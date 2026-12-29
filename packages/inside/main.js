@@ -322,7 +322,7 @@ WAYS.liver={
  cards:[[-1.0,'muscle.whole'],[-1.5,'muscle.cut'],[-2.2,'muscle.bundle'],[-3.0,'muscle.fibre'],[-4.1,'muscle.inside'],[-5.45,'muscle.rod'],[-6.35,'muscle.motors'],[-7.15,'muscle.motor'],[-4.0,'muscle.nerve','nerve'],[-6.42,'muscle.channel','nerve']],
  };
 }
-const SEEN={"lungs":{"w":[-0.005,1.231,0.205,0.213],"m":[0.003,1.369,0.21,0.241]},"stomach":{"w":[0.008,1.112,0.19,0.263],"m":[0.029,1.249,0.201,0.251]},"spleen":{"w":[0.031,1.132,0.152,0.069],"m":[0.058,1.286,0.154,0.075]},"pancreas":{"w":[0,1.053,0.148,0.118],"m":[0.022,1.249,0.149,0.129]},"kidneys":{"w":[-0.006,1.004,0.163,0.217],"m":[0.01,1.172,0.165,0.233]},"gut":{"w":[-0.015,0.981,0.178,0.243],"m":[0.011,1.107,0.179,0.267]},"colon":{"w":[-0.024,0.996,0.192,0.271],"m":[0.029,1.162,0.204,0.369]},"bladder":{"w":[-0.037,0.942,0.166,0.088],"m":[0.022,1.055,0.163,0.088]},"uterus":{"w":[-0.034,0.958,0.145,0.118]},"prostate":{"m":[0.024,1.068,0.169,0.111]}};
+const SEEN={"lungs":{"w":[-0.005,1.231,0.205,0.213],"m":[0.003,1.369,0.21,0.241]},"stomach":{"w":[0.008,1.112,0.19,0.263],"m":[0.029,1.249,0.201,0.251]},"spleen":{"w":[0.031,1.132,0.152,0.069],"m":[0.058,1.286,0.154,0.075]},"pancreas":{"w":[0,1.053,0.148,0.118],"m":[0.022,1.249,0.149,0.129]},"kidneys":{"w":[-0.006,1.004,0.163,0.217],"m":[0.01,1.172,0.165,0.233]},"gut":{"w":[0.002,0.992,0.175,0.245],"m":[0.023,1.096,0.178,0.246]},"colon":{"w":[-0.024,1.006,0.192,0.271],"m":[0.029,1.162,0.204,0.369]},"bladder":{"w":[-0.037,0.952,0.166,0.088],"m":[0.022,1.055,0.163,0.088]},"uterus":{"w":[-0.034,0.968,0.145,0.118]},"prostate":{"m":[0.024,1.068,0.169,0.111]}};
 for(const k in SEEN){
  const f=SEEN[k],figs=['w','m'].filter(w=>f[w]),size=Math.max(...figs.map(w=>f[w][3])),lw=Math.max(-1.2,Math.log10(size/1.35));
  for(const w of figs)FITS[w].site[k]=[f[w][0],f[w][1],f[w][2]];
@@ -1387,10 +1387,9 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  const mesh=new THREE.Mesh(near,(late()?(yield):0,skin)),inner=new THREE.Mesh(hollow,(late()?(yield):0,lined));g.add(mesh);inner.visible=false;g.add(inner);
  const part=(name,hid)=>{const g0=MODELS.geo('shell',w+name),q=new THREE.BufferGeometry();if(hid!==undefined&&!g0.attributes.aHid)g0.setAttribute('aHid',new THREE.BufferAttribute(MODELS.arr('shell',w+'_hid'+hid),1,true));for(const n in g0.attributes)q.setAttribute(n,g0.attributes[n]);q.setIndex(g0.index);q.userData=g0.userData;q.boundingBox=g0.boundingBox;q.boundingSphere=g0.boundingSphere;return q;};
  const G={near:1,part:share},back=part('_night'),dark=new THREE.Mesh(back,(late()?(yield):0,FX.solid(set,{...G,geo:back,col:'#080e1a',rough:.95,wrap:.2,soft:true,side:THREE.BackSide,move:DARK,body:DARKBODY}))),forms=[dark];dark.userData.form=-1;mesh.geometry=part('');mesh.geometry.setAttribute('aStage',near.attributes.aStage);mesh.geometry.setAttribute('aHem',new THREE.BufferAttribute(MODELS.arr('shell',w+'_hem'),1,true));mesh.geometry.setAttribute('aLift',new THREE.BufferAttribute(MODELS.arr('shell',w+'_lift'),2,true));mesh.geometry.setAttribute('aSoft',new THREE.BufferAttribute(MODELS.arr('shell',w+'_soft'),2,true));
- for(const[f,sk,bo,h]of[[0,'_clear','_bones',0],[1,'_far','_bones1',2]]){if(late8())yield;
- const a=part(sk,h),b=part(bo,h+1),clear=new THREE.Mesh(a,(late()?(yield):0,FX.glass(set,{...G,geo:a,col:'#cfe2f6',rough:.30,cover:.03,edge:.40,shine:.2,emi:[.46,.66,.92],head:CLEARHEAD,move:CLEAR,body:CLEARBODY}))),bones=new THREE.Mesh(b,(late()?(yield):0,FX.glass(set,{...G,geo:b,col:'#c3d6ea',rough:.5,cover:.05,edge:.62,shine:.12,emi:[.34,.46,.60],head:CLEARHEAD,move:CLEAR,body:CLEARBODY})));
- bones.renderOrder=30;clear.renderOrder=31;for(const e of[bones,clear]){if(late8())yield;e.userData.form=f;forms.push(e);}
- }
+ const see=(a,f,order,o)=>{const e=new THREE.Mesh(a,FX.glass(set,{...G,geo:a,...o,head:CLEARHEAD,move:CLEAR,body:CLEARBODY}));e.renderOrder=order;e.userData.form=f;forms.push(e);};
+ see(part('_clear',0),-1,31,{col:'#cfe2f6',rough:.30,cover:.03,edge:.40,shine:.2,emi:[.46,.66,.92]});
+ for(const f of[0,1]){if(late8())yield;see(part(f?'_bones1':'_bones',f+1),f,30,{col:'#c3d6ea',rough:.5,cover:.05,edge:.62,shine:.12,emi:[.34,.46,.60]});}
  for(const a of forms){if(late8())yield;a.visible=false;g.add(a);}
  const r16=MODELS.arr('shell',w+'_ring'),f=new Float32Array(r16.length);for(let i=0;i<f.length;i++){if(late8())yield;const c=i%12;f[i]=r16[i]/32767*(c<3? .5:c<6? .1:1);}
  const ring=new THREE.DataTexture(f,NU*3,NO*4,THREE.RGBAFormat,THREE.FloatType);ring.needsUpdate=true;

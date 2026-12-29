@@ -217,6 +217,7 @@ if __name__ == '__main__':
         p = f'{WORK}/body_{k}.pkl'
         if k in who and '--pack' not in sys.argv: B[k] = body(k); pickle.dump(B[k], open(p, 'wb'), 4)
         elif os.path.exists(p) and '--only' not in sys.argv: B[k] = pickle.load(open(p, 'rb'))
+    if '--only' in sys.argv: raise SystemExit   # (kept: --pack writes the files)
     [seen_behind(o) for o in B.values()]; B = {k: settled(k, o) for k, o in B.items()}
     t = np.load(WORK + '/tiles.npy'); n = len(t); im = np.concatenate([np.concatenate([t[..., :3], np.repeat(t[..., 3:], 3, 3)], 2)[i] for i in range(n)], 0); b = io.BytesIO(); Image.fromarray(im).save(b, 'webp', quality=80, method=2 if '--wall' in sys.argv or FAST else 6); fine, more, late = {}, {}, {}; meshes, arrays, meta = {}, {}, {'keys': KEYS, 'paint': [dict(tile=[q['t'], 1000 / __import__('organs_tiles').SPAN[q['t']]], pale=(lin(q['p']) / np.maximum(lin(q['c']), .02)).round(3).tolist(), dark=(lin(q['d']) / np.maximum(lin(q['c']), .02)).round(3).tolist()) for q in PAINT.values()], 'names': list(PAINT)}
     pics = {}

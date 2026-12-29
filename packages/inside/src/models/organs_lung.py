@@ -12,7 +12,7 @@ def grown(L, m, r):
 def lungs(s):
     """{name: (box, distances)}: five lobes that lie on each other, at their full size."""
     k, w, A, L = s.k, s.w, s.A, s.L; no = Noise(23); X = L.xyz(); x, y, z = X[..., 0], X[..., 1], X[..., 2]
-    def of(q): b, d = pickle.load(open(f'{WORK}/g_{q}_{k}.pkl', 'rb')); a = np.full(L.n, 40.0, F); a[b] = d; return a
+    def of(q): b, d = s.O[q] if q == 'spleen' else pickle.load(open(f'{WORK}/g_{q}_{k}.pkl', 'rb')); a = np.full(L.n, 40.0, F); a[b] = d; return a
     side = {}
     for q in 'RL': G = grid(A.parts(f'_lungs/.*({q}_lung|lungs_{q})_(upper|middle|lower)_lobe/', 'hilum'), H, 6, 5.0, False, 1.6); b = L.box(G.lo - 9, G.hi + 9); a = np.full(L.n, 40.0, F); a[b] = G(X[b]) - 1.5; side[q] = a
     spine = grid([(q[0], boned(k, q[1]), q[2]) for q in s.B.parts('thoracic vertebra')], H, 6, 3.0, False, 1.0); M = np.minimum.reduce([of('heart') - 2.0, of('aorta'), of('cava'), of('pulm') * .5 + 4, of('gullet'), spine(X) - 1]); M = grown(L, M < 0, 13.0); M = ndi.gaussian_filter(M, 1.2)

@@ -154,11 +154,10 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
     // (a mesh of its own over the same numbers)
     const part = (name, hid) => { const g0 = MODELS.geo('shell', w + name), q = new THREE.BufferGeometry(); if (hid !== undefined && !g0.attributes.aHid) g0.setAttribute('aHid', new THREE.BufferAttribute(MODELS.arr('shell', w + '_hid' + hid), 1, true)); for (const n in g0.attributes) q.setAttribute(n, g0.attributes[n]); q.setIndex(g0.index); q.userData = g0.userData; q.boundingBox = g0.boundingBox; q.boundingSphere = g0.boundingSphere; return q; };
     const G = { near: 1, part: share }, back = part('_night'), dark = new THREE.Mesh(back, FX.solid(set, { ...G, geo: back, col: '#080e1a', rough: .95, wrap: .2, soft: true, side: THREE.BackSide, move: DARK, body: DARKBODY })), forms = [dark]; dark.userData.form = -1; mesh.geometry = part(''); mesh.geometry.setAttribute('aStage', near.attributes.aStage); mesh.geometry.setAttribute('aHem', new THREE.BufferAttribute(MODELS.arr('shell', w + '_hem'), 1, true)); mesh.geometry.setAttribute('aLift', new THREE.BufferAttribute(MODELS.arr('shell', w + '_lift'), 2, true)); mesh.geometry.setAttribute('aSoft', new THREE.BufferAttribute(MODELS.arr('shell', w + '_soft'), 2, true));
-    // (0: the figure one goes to; 1: the two at home, a third of the triangles)
-    for (const [f, sk, bo, h] of [[0, '_clear', '_bones', 0], [1, '_far', '_bones1', 2]]) {
-      const a = part(sk, h), b = part(bo, h + 1), clear = new THREE.Mesh(a, FX.glass(set, { ...G, geo: a, col: '#cfe2f6', rough: .30, cover: .03, edge: .40, shine: .2, emi: [.46, .66, .92], head: CLEARHEAD, move: CLEAR, body: CLEARBODY })), bones = new THREE.Mesh(b, FX.glass(set, { ...G, geo: b, col: '#c3d6ea', rough: .5, cover: .05, edge: .62, shine: .12, emi: [.34, .46, .60], head: CLEARHEAD, move: CLEAR, body: CLEARBODY }));
-      bones.renderOrder = 30; clear.renderOrder = 31; for (const e of [bones, clear]) { e.userData.form = f; forms.push(e); }
-    }
+    // (the clear skin serves both; bones 0: the figure one goes to, 1: the two at home, a third of the triangles)
+    const see = (a, f, order, o) => { const e = new THREE.Mesh(a, FX.glass(set, { ...G, geo: a, ...o, head: CLEARHEAD, move: CLEAR, body: CLEARBODY })); e.renderOrder = order; e.userData.form = f; forms.push(e); };
+    see(part('_clear', 0), -1, 31, { col: '#cfe2f6', rough: .30, cover: .03, edge: .40, shine: .2, emi: [.46, .66, .92] });
+    for (const f of [0, 1]) see(part(f ? '_bones1' : '_bones', f + 1), f, 30, { col: '#c3d6ea', rough: .5, cover: .05, edge: .62, shine: .12, emi: [.34, .46, .60] });
     for (const a of forms) { a.visible = false; g.add(a); }
     // the rings as numbers a corner can read
     const r16 = MODELS.arr('shell', w + '_ring'), f = new Float32Array(r16.length); for (let i = 0; i < f.length; i++) { const c = i % 12; f[i] = r16[i] / 32767 * (c < 3 ? .5 : c < 6 ? .1 : 1); }
