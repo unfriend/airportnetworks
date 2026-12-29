@@ -72,11 +72,12 @@ function wordsNow() {
   const more = o && !endOf(id)[2] && WAYS[o].forks ? 1 : 0, kick = go ? T('x.going') : o && i >= 0 ? (S.length > 1 ? T('x.of', bodyOf(w, o), i + 1, S.length + more) : bodyOf(w, o)) : j >= 0 ? T('x.of', T('x.wayin'), j + 1, out.length + 1) : T(BODY.card === 'austria' ? 'x.wayin' : 'stop.hall');
   const N = X.net && !NETSHOW.off && !go && NETCARD.words(X.sel); if (N) return { kick, ...N };      // (a network on show, or one of its nodes: sets/net_card.js)
   const k = BODY.card || 'hall', c = 'card.' + k, t = (...K) => { for (const x of K) if (hasT(x)) return T(x); return ''; };
-  if (k === 'close') { const x = 'card.close.' + o; return { kick, title: bodyOf(X.who, o), text: t(x + '.text', 'card.close.text'), fact: t(x + '.fact'), is: t(x + '.is', 'card.close.is'), src: t(x + '.src', 'card.close.src') }; }
+  if (k === 'close') { const x = 'card.close.' + o; const own = SHAPED.includes(o) ? '' : 'card.close.own'; return { kick, title: bodyOf(X.who, o), text: t(x + '.text', 'card.close.text'), fact: t(x + '.fact'), is: t(x + '.is', own + '.is', 'card.close.is'), src: t(x + '.src', own + '.src', 'card.close.src') }; }
   if (k === 'hall' && stopsOf(id)[BODY.stop].key === 'figurines') return { kick: go ? kick : T('stop.figurines'), title: T(c + '.title'), text: T('card.figurines.text'), fact: '', is: T(c + '.is'), src: T(c + '.src') };
   return { kick, title: t(c + '.title', 'stop.' + k) || (WAYS[k] ? bodyOf(X.who, k) : ''), text: t(c + '.text'), fact: t(c + '.fact'), is: t(c + '.is'), src: t(c + '.src') };
 }
 // ---- its rows, each twice: for the page (html, acts) and for the headset (draw: 1,024 wide, a pixel is a 37th of a degree there, so the words are over a degree and a button nearly three)
+const SHAPED = ['stomach', 'gut', 'colon'];   // (of the organs one only sees close: those whose shape is a measured one; the others are our own shapes, notes/organs.md)
 const LIGHT = '#c9d4e3', fits = (ctx, t, W, px, least, weight) => { while (px > least && (setFont(ctx, vfont(px, weight)), textW(ctx, t) > W)) px -= 2; return px; };
 const oneLine = (ctx, t, x, y, W, px, least, col, weight) => { px = fits(ctx, t, W, px, least, weight); return textBlock(ctx, t, x, y, W, px, Math.round(px * 1.32), col, weight, 2); };
 const zoomed = () => (nextNow().kind !== 'hall' ? 1.14 : X.net ? 1 : 1.08);   // (in the hall the organs' buttons need the room)
