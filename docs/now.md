@@ -48,7 +48,7 @@ Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here
   opening left in the page's memory (a listener the shell never takes away; `docs/body-explorer/README.md`, step 1). Running, each in a checkout of its own on this machine (`.claude/worktrees/inside-*`,
   branches of the same names, joined into `fullbodyexplorer` as each stands): the nose with its cut folds and beating hairs, the heart, the muscle fibres and the arm, the brain, the two figures' clothes and
   organs; after them the liver and nucleus, the flight and hall, the synapse, the networks and words. Each is judged by a fresh critic and mended once. Both Quest 3 give the pictures and numbers.
-  **Joined so far (29 December, 18:00 UTC): the brain down to a thorn.** `programs.mjs --only brain` is still to be run, once, after the synapse is joined too.
+  **Joined so far (29 December, 19:05 UTC): the brain down to a thorn; the arm's muscle and the heart's rods down to one motor.** `programs.mjs` is still to be run, once for all, after the last join.
 - **The 3D stories measured on v407 on q3x** (plan row MR3's next step, against headset runs part 157), by another session:
   no bench job of ours meanwhile. Its branch `claude/pensive-albattani-fhxyj7` holds two commits `dev` lacks (`72b0c388`,
   `515f60ab`: the soil's load limit in the smoke test, the bench's line on two eye sizes).
@@ -121,6 +121,9 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
+- **2026-12-29 19:05 UTC** **The body explorer: the arm's muscle and the heart's rods are mended and joined** (plan row FB; branch `inside-fibres`). Smooth banded rods in place of the brown bricks, motor heads in pairs in
+  their measured rows, the arm cut with nerves, vessels and a round rim. After the join eight places on both Quest 3, networks on: .78 to .85 of the chip, 247,000 triangles at most, 2 late frames at most. Pushed
+  before it: the brain, the memory leak, the sources of all claims (6dfe3f23a; the push tier 5 of 5).
 - **2026-12-29 17:50 UTC** **The body explorer: the way into the brain is mended and joined** (plan row FB; branch `inside-brain`). The opened head slides away whole; the brain is opened slice by slice down to its
   grey rim and white core; the measured cell lies in packed tissue of real strands, with some 5,100 thorns. All 13 findings of the critic answered; the brain's data 10.6 MB (14.7 before). On both Quest 3 every
   place to -5.12 is at .86 of the chip or under; -5.25 is .96, in the synapse builder's range. Also today: every claim on the story's cards checked against its source
