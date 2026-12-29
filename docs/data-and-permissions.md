@@ -153,14 +153,15 @@ scientist.
 Witzner (MIT), no code copied.
 `future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d`, `mutation3d`, `pass3d`, `ovary3d`, `exposome3d` and `soil3d` (the
 remakes on the Experiments set) have their rows above. Each reuses the first story's data, so that story's row below applies; their packages record no further permission. `soil3d` waits for `soil`'s open line (may the unpublished field
-trial be public?) as the first story does. `infection` is no remake: all its outside data is open, under the terms its row and README name.
+trial be public?) as the first story does. `infection` is no remake: its outside data is open, under the terms its row and README name, but for the interactome of Menche et al. (below).
 **The owner's answers, 24 December 2026** (by dialog, before `main`): whether each first story's authors (`lbi`, `nmd`, `topo`, `qubits`,
 `endo`, `cdk5`, `pet`, `micro`, `mutation`, `ovary`) agree to the remake: *Ask the authors first*. A remake goes to `main` once its
 authors have agreed; ten messages were written for the owner to send that day, no answer yet (each one goes into the record above with
 its name and day). `cdk5live`'s H01 nerve cells: *Keep it, credited*; its map's colours, which are ours and not the authors' textures:
 *Ask the authors first*. The German synthetic voice of `pass` and `pass3d`: *Keep it, say so* (below).
 **TO FILL (owner):** `pass3d`: who checked the German text; `cdk5live` (and `inside`, which shows the same averages): the terms of OPM, and a yes to FreeSurfer's and the MNI's (read on 26 December 2026: FreeSurfer's part B allows changed copies, sold ones too, if its text goes with every copy and the change is said; the MNI asks for its notice in every copy; `inside` ships both in `packages/inside/licences/`, `cdk5live` ships neither yet); `ppicell3d`: whether Jörg Menche's permission for `ppicell`, which its README cites, was asked for the remake
-too (`future` uses that interactome as well); the Complex Portal's terms (to
+too (`future`, `infection` and `inside` use that interactome as well; it is under no open licence, © AAAS 2015, read on 29 December 2026:
+the permission is all it rests on, and "CC BY 4.0" in `packages/infection/README.md` and in entry 13 of `packages/inside/NOTICE.txt` is wrong); the Complex Portal's terms (to
 confirm before `main`, as for `ppicell`); `future`: whether the CC BY-NC 4.0 table of Guthrie et al. may be shown where it
 is hosted. Each outside source, its terms and its credit words: the package's `src/notes/`, `src/SPEC.md` or `README.md`.
 `drawlab` (the draw lab, on the Experiments set since 10 December 2026, hidden before: `#drawlab`, developer mode, the bench)
