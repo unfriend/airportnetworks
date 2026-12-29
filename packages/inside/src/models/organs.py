@@ -23,7 +23,7 @@ PAINT = {
 OTHER = {'bed': 'lining', 'diaphragm': 'tendon', 'cage': 'bone', 'ends': 'bone'}   # (parts of two kinds)
 def paint_of(n): return PAINT[next(k for k in sorted(PAINT, key=len, reverse=True) if n.startswith(k))]
 # how many triangles each part may keep: finest (a page), (a headset)
-SHARE = {'lung': (10400, 3400), 'liver': (9000, 3000), 'gall': (1500, 600), 'spleen': (2600, 700), 'pancreas': (3600, 900), 'kidney': (2600, 700), 'bladder': (1600, 500), 'duo': (3200, 900), 'colon': (17000, 6000), 'gut': (37000, 12500), 'uterus': (1800, 600), 'tubes': (1200, 400), 'ovaries': (700, 240), 'prostate': (1400, 460), 'stomach': (9000, 2600), 'gullet': (1000, 340), 'aorta': (3400, 1000), 'cava': (3000, 900), 'pulm': (1800, 500), 'airway': (3600, 1000), 'appendix': (700, 220), 'lining': (1400, 600), 'falx': (2400, 1000), 'cord': (900, 400), 'cage': (7000, 1600), 'rim': (6000, 1500), 'mesentery': (7000, 1500), 'ends': (8000, 2600), 'bag': (3600, 1100), 'diaphragm': (7000, 2400), 'bed': (11000, 4500), 'thymus': (2600, 900), 'omentum': (5200, 1800), 'art': (7000, 1700), 'vein': (6000, 1500), 'tags': (4600, 1700), 'cardiac': (2600, 900)}
+SHARE = {'lung': (10400, 3400), 'liver': (9000, 3000), 'gall': (1500, 600), 'spleen': (2600, 700), 'pancreas': (3600, 900), 'kidney': (2600, 700), 'bladder': (1600, 500), 'duo': (3200, 900), 'colon': (17000, 6000), 'gut': (37000, 12500), 'uterus': (1800, 600), 'tubes': (1200, 400), 'ovaries': (700, 240), 'prostate': (1400, 460), 'stomach': (9000, 2600), 'gullet': (1000, 340), 'aorta': (3400, 1000), 'cava': (3000, 900), 'pulm': (1800, 500), 'airway': (3600, 1000), 'appendix': (700, 220), 'falx': (2400, 1000), 'cord': (900, 400), 'cage': (3200, 900), 'rim': (6000, 1500), 'mesentery': (7000, 1500), 'ends': (8000, 2600), 'bag': (3600, 1100), 'diaphragm': (7000, 2400), 'bed': (11000, 4500), 'thymus': (2600, 900), 'omentum': (5200, 1800), 'art': (7000, 1700), 'vein': (6000, 1500), 'tags': (4600, 1700), 'cardiac': (2600, 900)}
 def share_of(n): return SHARE[next(k for k in sorted(SHARE, key=len, reverse=True) if n.startswith(k))]
 
 def skinned(s, name, d, b, tris):
@@ -62,7 +62,8 @@ def tint(m, name, no, s):
         f = ndi.map_coordinates(s.fatty, ((X[:, :2] - [s.F2.x[0], s.F2.y[0]]) / H).T, order=1, mode='nearest'); m.other = 1 - f - .2 * b; pk = PAINT['lining']; g2 = .6 * a + .5 * b + .3 * e; c2, p2, d2 = lin(pk['c']), lin(pk['p']), lin(pk['d']); pink = np.where(g2[:, None] > 0, c2 + (p2 - c2) * np.clip(g2, 0, 1)[:, None], c2 + (d2 - c2) * np.clip(-g2, 0, 1)[:, None]); f = smoothstep(.30, .62, f + .22 * b)[:, None]; col = pink + (col - pink) * f
     if name in ('omentum', 'bed', 'tags'):   # (from cream to deep butter, in fields; pink where it is thin)
         t = np.clip(n(38, 80) * 1.6, -1, 1); col = col * (1 + np.clip(t, 0, 1)[:, None] * (np.array([.96, .80, .52]) - 1)) + (lin('#f3e6d0') - col) * (np.clip(-t, 0, 1) * .26)[:, None]
-    if name == 'lining': t = smoothstep(*((1120, 1160) if s.w else (1260, 1300)), X[:, 1])[:, None] * .6; col = col + (lin('#a4594c') * (1 + .2 * e[:, None]) - col) * t
+    if name in ('pulm', 'aorta'):   # (where a great vessel leaves the heart it has the colour of what the measured heart has of it)
+        import organs_chest as CH_; q = CH_.roots(s.k, name); t = smoothstep(40, 14, np.linalg.norm(X - q[0, :3], axis=1)) * (.85 if name == 'pulm' else .4); col = col + (lin('#dcae9e') * (1 + .12 * e[:, None]) - col) * t[:, None]
     if name == 'omentum': col = col * (1 - .30 * np.clip(.5 - e, 0, 1)[:, None] * [.25, .6, .9])
     if name in ('cage', 'ends'): col = cage_colour(m, s, no, col, name == 'ends')
     if name == 'diaphragm':   # (tendon, white and shining, over the height; its flesh in bundles below)
@@ -78,8 +79,8 @@ def cage_colour(m, s, no, col, rim=False):
     return c + (film * (.92 if rim else 1.0) - c) * (.88 if rim else .66)   # (over all of it the wet skin that lines the chest: the ribs show through it, paler; at the wall hardly: there the wall itself shows them sawn through)
 
 def rim_colour(m, col):
-    """Wet dark pink flesh; a rib under it paler."""
-    t = m.at['near'][:, None]; m.at['col'] = (col * (1 - .62 * t) + lin('#e0bfa8') * .62 * t).astype(F)
+    """Wet dark pink flesh in the chest, a rib under it paler; in the belly the lining's own lighter pink."""
+    low = m.at['belly'][:, None]; col = col + (col * np.array([1.24, 1.30, 1.28]) - col) * low; t = m.at['near'][:, None] * (1 - low); m.at['col'] = np.clip(col * (1 - .62 * t) + lin('#e0bfa8') * .62 * t, 0, 1).astype(F)
 def by_colour(m, tris):
     """Fewer triangles that keep where one colour meets another."""
     i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); a = np.column_stack([m.nrm, np.sqrt(np.clip(m.at['col'], 0, 1))]).astype(F); n = simplify_attr(o, i, m.pos, a, [.4, .4, .4, 2.0, 2.0, 2.0], int(tris) * 3, .05); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm, **m.at))
@@ -92,7 +93,7 @@ def heart_of(k):
     from organs_way import along
     import organs_chest as CH_
     Q = (P @ M.T + t)[m.idx]; gone = np.zeros(len(m.idx), bool)
-    for n_ in CH_.ROOTS: c = along(CH_.roots(k, n_), 1.0); d_, i_ = cKDTree(c[:, :3]).query(Q.reshape(-1, 3)); gone |= ((d_ < c[i_, 3] + 2.0) & (i_ > 13)).reshape(-1, 3).all(1)
+    for n_ in CH_.ROOTS: c = along(CH_.roots(k, n_), 1.0); d_, i_ = cKDTree(c[:, :3]).query(Q.reshape(-1, 3)); gone |= ((d_ < c[i_, 3] + 2.0 + np.clip((i_ - 16) * .6, 0, 6)) & (i_ > 13)).reshape(-1, 3).all(1)
     m.idx = m.idx[~gone]
     # (corners that share a place but not a picture: one normal)
     _, inv = np.unique(np.round(P, 2), axis=0, return_inverse=True); inv = inv.ravel(); N_ = np.zeros((inv.max() + 1, 3)); fn = np.cross(P[m.idx[:, 1]] - P[m.idx[:, 0]], P[m.idx[:, 2]] - P[m.idx[:, 0]]); [np.add.at(N_, inv[m.idx[:, j]], fn) for j in range(3)]; m.nrm = norm(N_)[inv].astype(F); m = tidy(m)
@@ -164,8 +165,7 @@ def body(k):
         if n == 'cage': tint(m, n, no, s); m = by_colour(m, share_of(n)[0] // 2)
         ms.append((n, m))
     for n, Z, keep in [('bed', s.bed, (s.inside < 7) & (s.F2.Y < np.interp(s.F2.X, s.crest[0], s.crest[1]) + 3))]: m = pieces(drape(s, Z, keep), 300); ms.append((n, simplify(m, share_of(n)[0] // 2)))
-    # the lining that runs from the wall's inner edge back into the depth
-    I = s.I; n_ = len(I); d_ = norm((I - s.C) * [1, 1, 0]); R = [I - d_ * o_ - [0, 0, z_] for z_, o_ in ((.4, .2), (4, -.6), (10, -2.6), (20, -6), (34, -8), (55, -6), (90, 0))]; i_ = np.arange(n_); T = np.concatenate([np.column_stack([a, b, c]) for r_ in range(len(R) - 1) for a, b, c in ((r_ * n_ + i_, r_ * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + i_), (r_ * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + (i_ + 1) % n_, (r_ + 1) * n_ + i_))]); m = Mesh(np.concatenate(R).astype(F), T); inw = (m.nrm[:n_] * (I.mean(0) - I)).sum(1).mean() > 0; m = m if inw else Mesh(m.pos, m.idx[:, ::-1]); ms.append(('lining', simplify(m, 1400)))
+    # (what lines chest and belly from within, from the wall's inner edge back into the depth: the one sheet `rim`)
     ms.append(('rim', S.CH.rim(s))); M_ = dict(ms); s.lines = laid(S.strands(s), {'stomach': M_['stomach']})
     fa, cord = S.falx(s); ms += [('falx', fa), ('cord', cord)]
     for kind in ('art', 'vein'):

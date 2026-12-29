@@ -270,7 +270,7 @@ void main() {
         // (pale limestone, sawn and honed: soft clouds, a fine grain, a few small shells; it turns with whoever stands on it. The side a shade darker, so the bevel reads as an edge)
         if (kd > 0.5 && (kd < 1.5 || kd > 2.5)) { vec2 u = vNo.y > 0.4 ? q : vec2(atan(o.x, o.y) * ${fx(DR)}, vMet.y - uUp) + 3.0; float n1 = hNo(u * 7.0 + 2.0), n2 = hNo(u * vec2(34.0, 27.0) + 11.0), fine = smoothstep(0.008, 0.002, px), n3 = fine > 0.0 ? hNo(u * 190.0) : 0.5, s = fine > 0.0 ? smoothstep(0.80, 0.90, hNo(u * vec2(58.0, 83.0) + 31.0)) * fine : 0.0;
           c *= vec3(1.03, 0.985, 0.915) * (0.90 + 0.13 * n1 + 0.09 * (n2 - 0.5) + 0.16 * (n3 - 0.5) * fine) * (1.0 - 0.10 * s); c *= mix(0.70, 1.0, smoothstep(0.1, 0.6, vNo.y)); }
-        if (kd > 2.5 && up > 0.5) { float a = textureLod(uFeet, vec2((q.x + (vPl.x < 0.5 ? 0.5 : 1.5)) * 0.5, 0.5 + q.y), clamp(log2(px * 256.0), 0.0, 4.0)).r; c *= mix(1.0, a * a * (0.35 + 0.65 * a), uFigs); c += H_NIGHT * uDim.w * 0.06 * smoothstep(${fx(DR - .05)}, ${fx(DR)}, r); }
+        if (kd > 2.5 && up > 0.5) { float a = textureLod(uFeet, vec2((q.x + (vPl.x < 0.5 ? 0.5 : 1.5)) * 0.5, 0.5 + q.y), clamp(log2(px * 256.0), 0.0, 4.0)).r; c *= mix(1.0, a * a * (0.35 + 0.65 * a), uFigs); c += H_NIGHT * uDim.w * (0.06 * smoothstep(${fx(DR - .05)}, ${fx(DR)}, r) + 0.20 * a * exp(-r * r / 0.034)); }   // (in glass: the stone's edge, and what the lit legs throw on it)
         c *= vPl.x < 0.5 ? uStand.x : uStand.y;   // (whose organs one goes to stands there alone: the other's stone goes dark with the other)
         c *= mix(vec3(1.0), uBack, 0.7); ${END.replace('c * uBack','c')}` }), 1, 'plinths');
 

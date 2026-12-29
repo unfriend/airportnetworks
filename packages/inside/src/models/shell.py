@@ -399,7 +399,7 @@ def pack():   # both figures' forms, sheets and openings into data/shell.bin
         M[k] = L; src, kept = os.path.join(TMP, f'made-{k}.pkl'), os.path.join(TMP, f'sheet-{k}-87.webp')
         if not os.path.exists(kept) or os.path.getmtime(kept) < os.path.getmtime(src): open(kept, 'wb').write(web(pic[:, :, :4], quality=87, exact=True, alpha_quality=84))
         half = lambda a: a.reshape(SHEET // 2, 2, SHEET // 2, 2).mean((1, 3)).astype(np.uint8); I[k + '_cloth'] = web(np.stack([half(pic[:, :, 4]), half(pic[:, :, 5]), half(pic[:, :, 4])], 2), quality=92)
-        I[k] = open(kept, 'rb').read(); ring, st, hid, rb, A[k + '_hem'], more, X[k], fit[k] = O.opened(k, L, kit, nude, calm); A.update({f'{k}_hid{i}': a for i, a in enumerate(hid)}); M.update({k + '_' + n: g for n, g in more.items()}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
+        I[k] = open(kept, 'rb').read(); ring, st, hid, rb, A[k + '_hem'], more, X[k], fit[k] = O.opened(k, L, kit, nude, calm); A.update({f'{k}_hid{i}': a for i, a in enumerate(hid)}); A.update({k + '_' + n: g for n, g in more.items() if isinstance(g, np.ndarray)}); M.update({k + '_' + n: g for n, g in more.items() if not isinstance(g, np.ndarray)}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
         for i, t in enumerate(st): A[f'{k}_stage{i}'] = t
         s_ = np.asarray(L[0].at['soft'], float); A[k + '_soft'] = np.where(abs(s_).sum(1)[:, None] > .5, np.clip(np.round((kit.octa(nz(s_ + 1e-9)) / 32767. * .5 + .5) * 254) + 1, 1, 255), 0).astype(np.uint8)   # (the cloth's own direction under each hem: from far away a hem takes its light from there, or its thin sides would flicker)
         A[k + '_lift'] = lifted(L[0], X[k]['move']['arm'])

@@ -144,6 +144,10 @@ def shape(k):
 def round_front(s, n, b, f):
     """A lung's front as the opening shows it: domed under the wall and falling away to its own edges, not planed flat along it."""
     X = s.L.xyz(b); sg = -1 if n[4] == 'R' else 1; cx, cy = (62.0, 1258.0) if s.w else (68.0, 1400.0); x = (X[..., 0] * sg - cx) / 46.0; y = (X[..., 1] - cy) / 62.0; return smax(f, s.cave[b] + np.minimum(6.5 * x * x + 5.0 * y * y, 16.0), 14.0)
+def even(s, b, f):
+    """A lung's outline as one sees it from the front, evened: what is thinner than a finger's nail or juts out less than a finger is off, no shreds along the heart."""
+    z = s.L.xyz(b)[0, 0, :, 2]; a = z[(f < 0).any((0, 1))]; z0 = a.min() + .42 * (a.max() - a.min()); A = np.pad((f[:, :, z > z0] < 0).sum(2) * H > 5.0, 20); r = 11.0; o = ndi.distance_transform_edt(~(ndi.distance_transform_edt(A) * H > r)) * H - r; o = ndi.gaussian_filter(o, 1.6)[20:-20, 20:-20, None]
+    return smax(f, o - 40.0 * smoothstep(z0, z0 - 14, z)[None, None], 4.0)
 def contact(s, gap=.7):
     """Neighbours pressed flat on each other: half way between two of them runs a thin gap; hard ones give no way."""
     L = s.L; soft = [n for n in s.O if s.at[n] == 'soft']; hard = s.union([n for n in s.O if s.at[n] == 'hard']); d1 = np.full(L.n, 60, F); d2 = d1.copy(); own = np.full(L.n, -1, np.int16)
@@ -153,7 +157,7 @@ def contact(s, gap=.7):
         b, d = s.O[n]; other = np.where(own[b] == i, d2[b], d1[b]); f = smax(d, (d - other) / 2 + gap / 2, 2.0); f = smax(f, -hard[b] + .8, 1.5); f = smax(f, s.cave[b], 5.0) if n not in s.fis else round_front(s, n, b, f); f = s.within(b, f)
         if n in CHEST: f = smax(f, -dm[b], 3.0); f = smax(f, (y0[b] - X[b][..., 1]) * .9 * rise[b] - 40 * (1 - rise[b]), 8.0)
         elif n != 'gullet': f = smax(f, (d - chest[b]) / 2 + 2.0, 2.0)
-        if n in s.fis: f = f + s.fis[n]
+        if n in s.fis: f = even(s, b, f) + s.fis[n]
         s.O[n] = (b, f.astype(F))
         # (what is hard gives way only to the skin and to the wall)
     for n in s.O:

@@ -8,7 +8,7 @@ import pickle, sys, gzip, json, struct
 from organs import *
 import organs_shape as S
 import organs_alone as AL
-import organs_cage as CAGE, shell_skull as SKULL
+import organs_chest as CHEST, organs_cage as CAGE, shell_skull as SKULL
 ART = r'aortic_arch|ascending_aorta|descending_aorta|common_carotid|subclavian_artery|brachiocephalic_artery|celiac|hepatic_artery|splenic_artery|mesenteric_artery|colic_artery|Drummond|sigmoid_artery|rectal_artery|uterine_artery|pulmonary_(trunk|artery)'
 VEIN = r'vena_cava|portal|hepatic_vein|splenic_vein|mesenteric_vein|colic_vein|sigmoid_vein|rectal_vein|sacral_vein|uterine_vein|pulmonary_vein|pancreaticoduodenal_vein'
 NOT = r'ophthalm|opthalm|retinal|ciliary|cystic|kidney|lacent|valve|Allen'
@@ -240,14 +240,25 @@ def solid_of(k): V, T = shell_of(k, '_clear'); return grid([('skin', home(k, V),
 def banded(m, step=20.0):
     """Its triangles from the top down, in bands: while the glass comes down a figure only the bands over its line are drawn (all the rest pressed flat into the line would lie round head and neck as a disc of red threads). -> the skin, [height of the first band's top, a band's height, triangles' corners down to each band's end]"""
     y = m.pos[:, 1][m.idx].max(1); y0 = float(y.max()); b = np.floor((y0 - y) / step).astype(int); o = np.argsort(b, kind='stable'); t = m.idx[o]; _, first = np.unique(t.ravel(), return_index=True); seq = t.ravel()[np.sort(first)]; to = np.zeros(len(m.pos), int); to[seq] = np.arange(len(seq)); q = Mesh(m.pos[seq], to[t], m.nrm[seq]); q.at = {a: v[seq] for a, v in m.at.items()}; return q, [round(y0, 1), step, (np.cumsum(np.bincount(b)) * 3).tolist()]
+def coarse(m, tris, whole=None, step=20.0):
+    """A second, coarser list of triangles over the same corners, for the figure one does not go up to; whole: triangles that stay as they are. -> (the list, its bands as `banded` has them)"""
+    stay = np.zeros(len(m.idx), bool) if whole is None else whole; i = m.idx[~stay].astype(np.uint32).ravel(); o = np.zeros_like(i); n = simplify_attr(o, i, m.pos, np.column_stack([m.nrm, m.at['kind'][:, :1] * .5]).astype(F), [.15, .15, .15, 1.], 3 * tris, .2); t = np.concatenate([m.idx[stay], o[:n].reshape(-1, 3).astype(np.int64)])
+    y = m.pos[:, 1][t].max(1); y0 = float(m.pos[:, 1].max()); b = np.maximum(np.floor((y0 - y) / step).astype(int), 0); a = np.argsort(b, kind='stable'); return t[a].ravel().astype(np.uint16 if len(m.pos) < 65536 else np.uint32), [round(y0, 1), step, (np.cumsum(np.bincount(b)) * 3).tolist()]
 def build(k):
     A, P3 = Atlas(k), Parts3D(); B = Long(k); out = {}; T = []; end = []; mx = home(k, np.array([[0, 1200., 0]]))[0, 0]
-    for i, (rx, n) in enumerate(((ART, 3400), (VEIN, 2700))):
-        q = share(welded(A.parts(rx, NOT)), n); m = join(q); t_ = Scene([m]).e.run((m.pos - m.nrm * .06).astype(F), (-m.nrm).astype(F), query='DISTANCE'); t_ = np.where(t_ > 60, np.median(t_[t_ < 60]), t_) / 2; m.set(calibre=t_.astype(F)); even(m, 'calibre', 6); m.set(kind=np.column_stack([np.full(len(m.pos), i), np.clip(m.at.pop('calibre') * 20, 6, 250), np.zeros(len(m.pos)), np.zeros(len(m.pos))])); T.append(placed(k, m)); e = {}
+    # (at the heart the vessels are the opened body's own, organs_chest.py's `courses`: they lie round what the measured heart has of them. The atlas's left its stumps standing open beside them)
+    from organs_way import along
+    OWN_ = (r'|aortic_arch|ascending_aorta|pulmonary_trunk', r'|superior_vena_cava'); G_ = CHEST.courses(k); up_ = G_['cava'][0].copy(); up_[0] += [2, 0, 0, 4]; up_[-1] += [6, 0, -9, -1]; up_[-2] += [2, 0, -4, 0]; near_ = ([G_['aorta'][0][:10]], [up_, *G_['pulm']])   # (the lungs' trunk carries used blood: blue, as on every such model; the hollow vein's upper end keeps behind the lung)
+    for i, (rx, n) in enumerate(((ART, 3000), (VEIN, 2500))):
+        q = share(welded(A.parts(rx, NOT + OWN_[i])), n); m = join(q); t_ = Scene([m]).e.run((m.pos - m.nrm * .06).astype(F), (-m.nrm).astype(F), query='DISTANCE'); t_ = np.where(t_ > 60, np.median(t_[t_ < 60]), t_) / 2; at_ = np.cumsum([0] + [len(a.pos) for a in q]); t_ = np.concatenate([np.maximum(t_[x:y], .8 * np.median(t_[x:y])) for x, y in zip(at_, at_[1:]) if y > x]);   # (a piece's rounded end is not a thinner vessel: thin ones are drawn dark)
+        m.set(calibre=t_.astype(F)); even(m, 'calibre', 6); m.set(kind=np.column_stack([np.full(len(m.pos), i), np.clip(m.at.pop('calibre') * 20, 6, 250), np.zeros(len(m.pos)), np.zeros(len(m.pos))])); T.append(placed(k, m)); e = {}
         tip = lambda rx, up: (lambda V: V[np.argsort(-up * V[:, 1])[:14]].mean(0))(home(k, np.concatenate([a[1] for a in A.parts(rx, NOT)])))
         if i: S_, I_ = tip('superior_vena_cava', 1), tip('inferior_vena_cava_b', -1); e = {(n_, s): [S_, np.array([S_[0] * .5 + mx * .5 + s * 34, S_[1] + 26, S_[2] - 2])] for n_ in ('arm', 'neck') for s in (1, -1)}; e.update({('leg', s): [I_] for s in (1, -1)})
         else: R_, C_, U_, D_ = tip('brachiocephalic_artery_b', 1), tip('left_common_carotid_artery_b', 1), tip('left_subclavian_artery_b', 1), tip('descending_aorta_b', -1); e = {('arm', 1): [U_], ('arm', -1): [R_], ('neck', 1): [C_], ('neck', -1): [R_], ('leg', 1): [D_], ('leg', -1): [D_]}
         end.append(e); print(k, 'vein' if i else 'artery', 'ends', {a: b[-1].round().astype(int).tolist() for a, b in e.items()})
+    for v, L_ in enumerate(near_):
+        for q in L_:
+            q = along(q, 3.0); q = np.column_stack([ndi.gaussian_filter1d(q[:, j], 2, mode='nearest') for j in range(4)]); p, r_ = fewer_points(home(k, q[:, :3]), q[:, 3], .5); m = tube(p.astype(F), r_.astype(F), sides=9, caps=True); m.set(kind=np.tile([v, 200, 0, 0], (len(m.pos), 1))); T.append(m)
     for p, r_, v in limbs(k, B, end): p, r_ = fewer_points(p, r_, .8 if np.max(r_) > 1.6 else 1.1 if r_[0] > 1.3 else 2.0); m = tube(p.astype(F), np.maximum(r_, .5).astype(F), sides=5 if r_[0] > 3 else 4 if r_[0] > 1.3 else 3, caps=False); m.set(kind=np.column_stack([np.full(len(m.pos), v), np.repeat(np.clip(r_ * 20, 0, 255), len(m.pos) // len(p))[:len(m.pos)] if len(m.pos) % len(p) == 0 else np.full(len(m.pos), r_.mean() * 20), np.zeros(len(m.pos)), np.zeros(len(m.pos))])); T.append(m)
     for m in T: m.at = {'kind': m.at['kind']}
     out['tree_' + k] = cache_order(join(T))
@@ -261,12 +272,12 @@ def build(k):
         q = [(p[0], boned(k, p[1]), p[2]) for n in ('clavicle', 'scapula') for p in P3.parts(n)]; q = [p for p in q if (p[1][:, 0].mean() - 0) * s > 0]; a = np.concatenate([p[1] for p in q]); arm = back(k, B.at('humerus', s, .93)[None])[0]; tip = a[np.argsort(-a[:, 0] * s)[:40]].mean(0); go = arm + [s * 2, 20, -6] - tip; x0 = np.abs(a[:, 0]).min(); print(k, side, 'shoulder moved', go.round()); B_ += [(a, 0.) for a in share(welded([(p[0], p[1] + go * smoothstep(x0 + 8, np.abs(tip[0]), np.abs(p[1][:, 0]))[:, None], p[2]) for p in q]), 1500)]
     B_ += [(a, 0.) for a in share(welded(A.parts(r'_pelvis/|sacrum|coccyx', NOT) + (hips(A) if k == 'w' else [])), 3000 if k == 'w' else 2600)]; [m.set(kind=np.tile([100 * g, 255 * {0.: .24, 1.: .10, .15: .60, .35: .30}[g], 0, 0], (len(m.pos), 1)).astype(F)) for m, g in B_]; [setattr(m, 'at', {'kind': m.at['kind']}) for m, _ in B_]; m = join([m for m, _ in B_]); out['bones_' + k] = cache_order(placed(k, m)); print(k, {a: len(b.idx) for a, b in out.items()}, flush=True); return out
 if __name__ == '__main__':
-    near, M, meta = {}, {}, {'from': 'Human Reference Atlas v1.10 (CC BY 4.0); BodyParts3D 4.0 (CC BY 4.0)'}; who = next((a for a in sys.argv[1:] if a in ('w', 'm')), 'wm')
+    A_ = {}; near, M, meta = {}, {}, {'from': 'Human Reference Atlas v1.10 (CC BY 4.0); BodyParts3D 4.0 (CC BY 4.0)'}; who = next((a for a in sys.argv[1:] if a in ('w', 'm')), 'wm')
     for k in 'wm':   # (each body's parts are kept: one letter alone is quick)
         if '--only' in sys.argv and k not in who: continue   # (w --only and m --only side by side, then --pack: both from what is kept)
         p = f'{WORK}/clear_{k}.pkl'
         if (k in who and '--pack' not in sys.argv) or not os.path.exists(p[:-4] + '_all.pkl'): o, many, close = pickle.load(open(p, 'rb')) if '--lines' in sys.argv else (lambda s: organs(k, s, SHARES) + (organs(k, s, CLOSE),))(whole(k)); pickle.dump((o, many, close), open(p, 'wb'), 4); q = build(k); q['organs_' + k] = o; pickle.dump((q, many), open(p[:-4] + '_all.pkl', 'wb'), 4)
-        q, meta[k] = (lambda a: (a[0], dict(many=a[1])))(pickle.load(open(p[:-4] + '_all.pkl', 'rb'))); of = solid_of(k); q['organs_' + k] = tucked(k, throat(k, q['organs_' + k], of), of, 5., 24., ('liver',)); q['bones_' + k] = tucked(k, q['bones_' + k], of, 3., 9.); q = {a: banded(m) for a, m in q.items()}; meta[k]['bands'] = [q[a + k][1] for a in ('organs_', 'tree_', 'bones_')]; M.update({a: m for a, (m, _) in q.items()}); near[k] = pickle.load(open(p, 'rb'))[2]
+        q, meta[k] = (lambda a: (a[0], dict(many=a[1])))(pickle.load(open(p[:-4] + '_all.pkl', 'rb'))); of = solid_of(k); q['organs_' + k] = tucked(k, throat(k, q['organs_' + k], of), of, 5., 24., ('liver',)); q['bones_' + k] = tucked(k, q['bones_' + k], of, 3., 9.); q = {a: banded(m) for a, m in q.items()}; meta[k]['bands'] = [q[a + k][1] for a in ('organs_', 'tree_', 'bones_')]; b_ = q['bones_' + k][0]; neck = np.abs(b_.at['kind'][b_.idx[:, 0], 1] - 255 * .6) < 2; far_ = {a: coarse(q[a + k][0], n, w) for a, n, w in (('organs_', 13000, None), ('tree_', 5200, None), ('bones_', 5200, neck))}; A_.update({a + k + '_far': l for a, (l, _) in far_.items()}); meta[k]['bands1'] = [far_[a][1] for a in far_]; print(k, 'from afar', {a: len(l) // 3 for a, (l, _) in far_.items()}, 'the neck', int(neck.sum())); M.update({a: m for a, (m, _) in q.items()}); near[k] = pickle.load(open(p, 'rb'))[2]
     if '--only' in sys.argv: raise SystemExit
     for k in 'wm': film(data_file(__file__, 'organs_whole_' + k), meshes={'close': near[k][0]}, arrays=(lambda f: {'close_1': f, 'hole_1': hollows(k, near[k][0], f, near[k][1])})(fewer_each(near[k][0], near[k][1])), meta={'from': meta['from'], 'many': near[k][2], 'at': near[k][1]}, order=lambda m: m)   # (a file a body: one goes up to one of them)
-    film(data_file(__file__, 'organs_glass'), meshes=M, meta=meta, order=lambda m: m)
+    film(data_file(__file__, 'organs_glass'), meshes=M, arrays=A_, meta=meta, order=lambda m: m)
