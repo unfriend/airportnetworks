@@ -19,10 +19,14 @@ Looked at for look alone, nothing traced or shipped: scanning electron micrograp
 ## Drawn
 
 - Everything's place. Bundles, larger bundles and fibres are cells of crowded points (Voronoi), rounded, set apart by the tissue between them and drawn along the muscle as prisms.
+- The cut is one clean face with continuous pale walls: every bundle and every wall ends in the same slightly domed plane, small soft lobules of fat in the seams (.2 to .5 mm, a fat cell's hundredfold: a lobule holds hundreds).
+- Its rim is round (`EDGE`, `ROUND`, `SINK`: 1.9 mm deep over the outer fifth): soft as it is, a cut muscle has no edge like a table's. The sheath round it is drawn .1 mm thin. `sets/mu_cut.js` (`muWound`) and `sets/mu_arm.js` (`MU.OPEN`) keep the same three numbers.
+- **Nerves and vessels** (`SITES`): at six places where larger bundles meet, a bundle or two is left out, and in loose pale tissue and fat lie a nerve, an artery and one or two veins side by side, cut flush with the face. A nerve is 1 to 1.8 mm thick and holds three to six round cords, each in its pale ring; an artery has a thick pale wall and a round opening, a vein a thin bluish one and lies flatter. That they run together in the larger seams is textbook; how many there are here, how thick and where is ours. (For the size of a cord: a fascicle of the median nerve in the upper arm measured .8 mm, PubMed 34741973; those inside a muscle are finer, ours .4 to .5.)
 - One bundle stands out of the cut, its sleeve let down: so that one can go down its flank to one fibre. No surgeon leaves one so.
 - Our muscle is broader than the slimmer figure's flesh there: from the middle outwards it is drawn in to what her skin covers (`edge_w`, `edge_m`; `aside` in the set), so nothing of it stands past her arm.
 - The cut's triangles are written in rings round the fall (`upto` in the meta): close by only the near ones are drawn.
-- Every corner keeps its way back (`cutGo` ..., in 16 mm / 32767): the wound opens as one comes nearer, and shuts.
+- The corners are written with the wound shut; the shader opens it as one comes nearer, and shuts it. The arm's own mantle is opened first and drawn together after, in the same order as the cut: the other way round the lifted half and its face came apart by a millimetre with each pull.
+- The chance numbers of the fibres (`R.bit_generator.state`) are set where the one bundle begins: what is changed above that line leaves the fibres, and all that is laid on them further down, where they stood.
 - The small ends of fibres on the other bundles are a pattern in the pixel (`FLESH.meat`, a tile of 24 by 24 cells); on the one bundle they are shapes. The two change over at lw -2.15 to -2.45.
 - Colours: wet red meat, cream tissue, yellow fat, arteries paler than veins.
 
