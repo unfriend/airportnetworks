@@ -2,7 +2,9 @@
 #   HRA=.. HALL_SRC=.. SHELL_TMP=.. node tools/forms/python.mjs packages/inside/src/models/shell.py
 # Sources: MakeHuman's base mesh and morphs (CC0 1.0), laid onto the skins of the Human Reference Atlas's united female and male (v1.10, CC BY 4.0) so that its organs fit; bones BodyParts3D 4.0
 # (CC BY 4.0) as packages/future has them. Hair, clothes, relief and pose are our own numbers. notes/shell.md tells how it is made.
-import os, sys, functools, numpy as np
+import os, sys, functools
+for a in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'): os.environ.setdefault(a, '1')   # (the same sums every time: shell_cloth.py, worn)
+import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shell_body as B, shell_fine as F, shell_hair as H, shell_cloth as C
 from shell_body import nz, sm
@@ -345,7 +347,9 @@ def made(k, tris=(58000,)):
     # without their clothes, for the figures of glass: what is cloth in clay would stand there as a bowl round the hips and rings round neck and thighs
     x = F.Quads(q.bare, q.f, t, q.ft, q.W)
     for _ in range(3): x = x.finer()
-    n_b = B.normals(x.v, T3); bare = x.v + n_b * e[:, None]; bare = np.where((cin > .004)[:, None], bare, v3); S_ = bare.copy()
+    n_b = B.normals(x.v, T3); bare = x.v + n_b * e[:, None]; off = np.where((cin < 0)[:, None], v3 - bare, 0)
+    for _ in range(160): off = np.where((cin < 0)[:, None], off, .985 * (off - L @ off))
+    print('   skin under a hem beside the form %.1f mm at most' % (1000 * np.linalg.norm(v3 - bare, axis=1)[cin < 0].max()), flush=True); bare += off; S_ = bare.copy()   # (the skin runs on under the hem with no step: a step stood in the glass as a ragged line over the shoulders)
     for _ in range(4): S_ -= .5 * (L @ S_)
     nb_ = B.normals(S_, T3)[a]; pb = bare[a]; S = I.astype(np.uint32).ravel(); o = np.zeros_like(S); z = K.simplify_attr(o, S, pb.astype(np.float32), (nb_ * weigh[:, None]).astype(np.float32), [.30, .30, .30], 52000 * 3, .05); g = K.tidy(K.Mesh(pb, o[:z].reshape(-1, 3), nb_, uv=uv, arm=arm))
     if kn is not None: a2, b2, I2 = split(kn['f'], kn['ft']); S = I2.astype(np.uint32).ravel(); o = np.zeros_like(S); z = K.simplify_attr(o, S, kn['v'][a2].astype(np.float32), kn['n'][a2].astype(np.float32), [.2, .2, .2], 5000 * 3, .05); g = K.join([g, K.tidy(K.Mesh(kn['v'][a2], o[:z].reshape(-1, 3), kn['n'][a2], uv=KNOT_AT(kn['t'])[b2], arm=np.zeros(len(a2))))])
@@ -389,10 +393,10 @@ def pack():   # both figures' forms, sheets and openings into data/shell.bin
         R_, c_ = O.head_frame(k)
         for g in forms: z_ = (g.pos - c_) @ R_ / B.WHO[k]['head']['size']; g.at['thick'] = np.where((z_[:, 1] > -.10) & (np.linalg.norm(z_, axis=1) < .22) & (abs(z_[:, 0]) < .069) & ~((z_[:, 2] > .100) & (abs(z_[:, 1]) < .035)), .05, g.at['thick'])   # (a head is no lamp: only ears and nostrils let light through, not the cheek over the mouth's hollow)
         for g in forms: s_ = np.asarray(g.at['soft'], float); on = (abs(s_).sum(1) > .5)[:, None]; p_, n_ = np.where(on, g.pos + s_ * .004, g.pos), np.where(on, s_, g.nrm); nb = np.where(on, s_, nz(calm(g, np.asarray(g.nrm, float), 14))); q = calm(g, np.stack([R.key(p_, n_, turnkey(i), eps=.002) * sm(-.25, .06, n_ @ turnkey(i)) * sm(-.16, .10, nb @ turnkey(i)) for i in range(8)], 1)); L.append(kit.cache_order(kit.Mesh(g.pos, g.idx, g.nrm, uv=g.at['uv'], col=q[:, :3] ** 2, rough=q[:, 3], kind=np.round(q[:, 4:8] * 255), ao=g.at['ao'], key=np.asarray(g.at['arm']) * (g.pos[:, 0] < 0), arm=g.at['arm'], soft=s_, thin=np.exp(-np.maximum(g.at['thick'] - .003, 0) / .011) * np.maximum(sm(.835, .865, g.pos[:, 1] / g.pos[:, 1].max()), (np.asarray(g.at['arm']) > .5) * sm(.56, .53, g.pos[:, 1] / g.pos[:, 1].max())))))   # (light comes through ears, nose and fingers; elsewhere a thin place is only a hem's edge)
-        M[k] = L; src, kept = os.path.join(TMP, f'made-{k}.pkl'), os.path.join(TMP, f'sheet-{k}.webp')
-        if not os.path.exists(kept) or os.path.getmtime(kept) < os.path.getmtime(src): open(kept, 'wb').write(web(pic[:, :, :4], quality=88, exact=True, alpha_quality=84))
+        M[k] = L; src, kept = os.path.join(TMP, f'made-{k}.pkl'), os.path.join(TMP, f'sheet-{k}-87.webp')
+        if not os.path.exists(kept) or os.path.getmtime(kept) < os.path.getmtime(src): open(kept, 'wb').write(web(pic[:, :, :4], quality=87, exact=True, alpha_quality=84))
         half = lambda a: a.reshape(SHEET // 2, 2, SHEET // 2, 2).mean((1, 3)).astype(np.uint8); I[k + '_cloth'] = web(np.stack([half(pic[:, :, 4]), half(pic[:, :, 5]), half(pic[:, :, 4])], 2), quality=92)
-        I[k] = open(kept, 'rb').read(); ring, st, hid, rb, A[k + '_hem'], more, X[k], fit[k] = O.opened(k, L, kit, nude); A.update({f'{k}_hid{i}': a for i, a in enumerate(hid)}); M.update({k + '_' + n: g for n, g in more.items()}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
+        I[k] = open(kept, 'rb').read(); ring, st, hid, rb, A[k + '_hem'], more, X[k], fit[k] = O.opened(k, L, kit, nude, calm); A.update({f'{k}_hid{i}': a for i, a in enumerate(hid)}); M.update({k + '_' + n: g for n, g in more.items()}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
         for i, t in enumerate(st): A[f'{k}_stage{i}'] = t
         s_ = np.asarray(L[0].at['soft'], float); A[k + '_soft'] = np.where(abs(s_).sum(1)[:, None] > .5, np.clip(np.round((kit.octa(nz(s_ + 1e-9)) / 32767. * .5 + .5) * 254) + 1, 1, 255), 0).astype(np.uint8)   # (the cloth's own direction under each hem: from far away a hem takes its light from there, or its thin sides would flicker)
         A[k + '_lift'] = lifted(L[0], X[k]['move']['arm'])

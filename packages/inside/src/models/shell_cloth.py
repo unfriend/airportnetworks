@@ -85,8 +85,9 @@ def spread(p, L, n, rounds):   # a piece's moves, known where it is, carried on 
     return M
 def worn(k, q, legs, edges, cut):
     """q: the cage with its skin pulled tight; legs: over 0 the left leg's points; edges(v, n, arm): how far inside top, shorts, over the top's lower edge; cut: the garments' numbers (shell.py, CLOTH).
-    Back: q divided three times, and there how far top and shorts have moved from the tight skin (metres, six numbers a point; known a little beyond their edges too)."""
-    arm = q.W[:, 0]; o = type(q)(q.v, q.f, q.t, q.ft, np.c_[arm, legs]); key = hashlib.sha1(b''.join([q.v.tobytes(), repr(sorted(cut.items())).encode(), open(__file__, 'rb').read()])).hexdigest()[:12]; at = os.path.join(os.environ.get('SHELL_TMP', '.'), f'cloth-{k}-{key}.npz')
+    Back: q divided three times, and there how far top and shorts have moved from the tight skin (metres, six numbers a point; known a little beyond their edges too).
+    (Cloth buckles: a difference in the fifteenth place of its start, as two runs of the same sums have, moved a fold and with it the opening's line by 5 mm. So it starts from rounded places.)"""
+    arm = q.W[:, 0]; o = type(q)(np.round(q.v, 6), q.f, q.t, q.ft, np.c_[arm, legs]); key = hashlib.sha1(b''.join([o.v.tobytes(), repr(sorted(cut.items())).encode(), open(__file__, 'rb').read()])).hexdigest()[:12]; at = os.path.join(os.environ.get('SHELL_TMP', '.'), f'cloth-{k}-{key}.npz')
     tall = B.WHO[k]['tall']; hip = cut['hip']; lo = np.array([-.36, hip[1] - .44, -.27]); hi = np.array([.36, tall * .885, .27]); old = None
     if os.path.exists(at): o = o.finer().finer(); w3 = o.finer(); return w3, w3.S(np.load(at)['m'].astype(float))
     for l in (1, 2):
