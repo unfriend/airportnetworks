@@ -4,18 +4,7 @@ export default {
   organ: 'heart', giver: 'muscle',
   files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'heart', 'own:ht_net', 'own:ht_pit', 'own:ht_chest', 'own:ht_skin', 'own:ht_wall', 'own:ht_cell', 'own:ht_rods', 'head', 'own:ht_motor', 'own:net_heart'],
   data: ['heart', 'head'], allow: ['k', 'j'],     // (k, j: loops' own numbers in head.js, which the build's reader takes for names from outside)
-  // (what lies round the heart is made a little at a time like the wall itself, not in one go of 37 ms on a Quest 3)
-  cuts: { 'own:ht_chest': ['chest'] },
   edits: [
-    ['own:ht_wall', 'const chest = HT.chest(set, L.g);', 'const chest = yield* HT.chest.bits(set, L.g);'],
-    // (its normals as computeVertexNormals makes them, two thousand triangles a turn)
-    ['own:ht_chest', 'g.setIndex(I); g.computeVertexNormals();', `g.setIndex(I); const W = new Float32Array(P.length);
-  for (let from = 0; from < I.length; from += 6000) {
-    for (let i = from; i < Math.min(I.length, from + 6000); i += 3) { const a = 3 * I[i], b = 3 * I[i + 1], c = 3 * I[i + 2], ux = P[c] - P[b], uy = P[c + 1] - P[b + 1], uz = P[c + 2] - P[b + 2], vx = P[a] - P[b], vy = P[a + 1] - P[b + 1], vz = P[a + 2] - P[b + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const q of [a, b, c]) { W[q] += x; W[q + 1] += y; W[q + 2] += z; } }
-  }
-  for (let i = 0; i < W.length; i += 3) { const l = Math.hypot(W[i], W[i + 1], W[i + 2]) || 1; W[i] /= l; W[i + 1] /= l; W[i + 2] /= l; } g.setAttribute('normal', new THREE.BufferAttribute(W, 3));`],
-    // (its cells stand in the round from half a millimetre on, not only from a third: a picture is flat in a headset)
-    ['heart', 'const NEAR = 0.79', 'const NEAR = 0.66'],
     // (its round windows into the engine never open here: their rope's picture, and with it the arm's file of 0.8 MB, stays away)
     ['heart', '{ value: SETS.sarco.rope() }', '{ value: null }'],
     ['heart', "MODELS.twin ? 'heart' : 'heart sarco'", "'heart'"],
@@ -42,12 +31,13 @@ export default {
     ['head', '4.6 * grip, 2.7 * grip, 1.4 * grip', '1.5 * grip, .85 * grip, .45 * grip'],
   ],
   sets: {
-    ht_wall: { lw: [-1.02, -1.2, -5.85, -6.0] },
+    ht_wall: { lw: [-.94, -.96, -5.85, -6.0] },
     ht_cell: { lw: [-3.83, -3.95, -6.85, -7.05] },
     ht_rods: { lw: [-5.3, -5.5, -99, -100] },
     ht_motor: { lw: [-6.72, -6.74, -99, -100] },
     net_small: { lw: [-5.55, -5.75, -7.45, -7.6], net: true },
   },
   // (their long preparations are gone through in a Worker beside the picture: MODELS.away in heart.js and head.js)
+  params(S, V, k) { if (k === 'ht_wall') S.who = V.who; },     // (whose heart it is: his stands a little otherwise)
   twin: ['ht_wall', 'ht_cell', 'ht_rods', 'ht_motor'],
 };
