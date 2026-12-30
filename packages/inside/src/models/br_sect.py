@@ -5,7 +5,7 @@ micrograph at 6 nanometres a point, the authors' reconstruction of who is who, a
 (ODC-By), https://neurodata.io/data/kasthuri15/. Read from storage.googleapis.com/neuroglancer-public-data/kasthuri2011 and bossdb-open-data.s3.amazonaws.com/kasthuri2015. Not a person's tissue.
 Ours: the colours; the measured human cell's two branches (gold; H01, models/br_gold.py) laid over it: the lower one wears the inside of a real dendrite that lay there, turned by 6 degrees and brought to its
 outline, the upper one that of the dendrite beside it; the tissue gives way by up to half a micrometre along them. Drawn by us after micrographs: the thorn with its neck, the blue ending on it and
-all that is in the two (bags of 40 nm, the dark density, threads of actin, the sac of smooth reticulum, a power station), and the gap of 20 nm.
+all that is in the two (bags of 40 nm, the dark density, threads of actin, the sac of smooth reticulum, a power station: its outline is a real one's of this section, its folds are ours), and the gap of 20 nm.
 
   node br_sect-fetch.mjs             the section out of the published volume -> $BR_WORK/em_*.npy, each held to its sha256 in raw.json
   python br_sect.py lay              it laid under the branches, who is who, their kinds -> $BR_WORK/sect.npz
