@@ -311,8 +311,8 @@ function bodyStep(S, dt) {
   // (behind its closed walls the hall leaves the backdrop out; who leaps from it is asked by no hall any more to bring it back)
   { const away = lw < -1.34 || lw > 3.34; if (away && !BODY.away) FX.hide(false); BODY.away = away; }
   WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25) * (1 - sm01((lw - .8) / .4)); bodyPick(S, r, lw, dt);
-  // the names beside the figure one points at, or whose body it is: while one stands before the two
-  const h = Math.min(TREE.home, .02), shown = APP.mode === 'explore' ? sm01((lw - h + .22) / .12) * (1 - sm01((lw - .12) / .13)) * (1 - (V.nets.net_body || 0)) : 0;      // (the body's network has its organs' names itself)
+  // the names beside the figure one points at, or whose body it is: while one stands before the two (gone where the first organ's stop is, the liver's at -.55: half there they were ghosts)
+  const h = Math.min(TREE.home, .02), shown = APP.mode === 'explore' ? sm01((lw - h + .16) / .10) * (1 - sm01((lw - .12) / .13)) * (1 - (V.nets.net_body || 0)) : 0;      // (the body's network has its organs' names itself)
   if (r.organ && lw < h - .05) BODY.near = ''; for (const w of ['w', 'm']) { BODY.names[w] = toward(BODY.names[w], (BODY.near || X.who) === w ? 1 : 0, dt / .3); S['names_' + w] = sm01(BODY.names[w]) * shown; }
   // the organ one is on the way to: lit at the press, a ring round it while one waits, until its inside is there
   const to = BODY.next && BODY.next[0] !== 'hall' ? BODY.next[0] : HAND.end, [w1, o1] = endOf(to), i1 = o1 ? NAMES.list.indexOf(o1) : -1, going = i1 >= 0 && APP.mode === 'explore' && lw > -.5 && (HAND.held !== null || !!BODY.next || (HAND.riding && HAND.goal < lw - .02)); if (going) BODY.goes = (i1 + 1) * (w1 === 'm' ? -1 : 1); else if (BODY.lit <= 0) BODY.goes = 0;
