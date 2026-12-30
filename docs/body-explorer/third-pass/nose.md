@@ -1,0 +1,10 @@
+# The way into the nose (worktree inside-nose, branch inside-nose, log, look, src `nose3`)
+
+**Your order** is the section "the nose" of `docs/body-explorer/second-pass.md`, whole: what was decided, then what four critics found (their list too: `$FB/p2/nose.md`). It was begun and stopped after an hour.
+**State.** One commit saved half way (f1f4e35c9): tissue broken open (`models/ns_tissue.py`, `ns_head.py`, `ns_lines.py`, `sets/ns_cut.js`). First `git merge fullbodyexplorer` (the liver's builder has since rebuilt the nucleus: `mol_nuc.js`, `ns_nuc.js` are theirs and stand; generated files take either side, then build), all quick checks green, a commit; then look at the whole way on the headset, w.nose.virus from -.6 to -7.1 in 24 pictures, and decide what of the half-done work to keep.
+**Worst first, as it stands on `dev` now:**
+1. -1.6 to -2.2: a disc grows into a block with a black slot through it. What one should see: the airway itself, a warm, wet, pink cleft between two folds, light falling in from the nostril; we fly into it and come down on the fold's skin. No plate, no slot, no edge of a block at any width; the cut face only where a cut is meant.
+2. -3.6 to -4.6: the lawn of hairs is even. In life: tufts of some 200 hairs a cell, bent one way in waves that run over the field, bare cells and goblet cells between them, a clear film resting on the tips, caught specks.
+3. -3.8 to -6: the lining as tissue broken open (cells as standing columns with rounded sides, nuclei at different heights, bulging goblet cells, wavy base), its far edge going into the dim, moist wall behind.
+4. The cut head at -.6 to -1.2: a true midline of the brain, a clean neck, no loose white pieces; and the closing of the head (nothing of the nose's inside floats over the lips).
+References beside every round: endoscopy of a healthy nose, scanning electron micrographs of ciliated airway lining (Wellcome, PMC), sagittal section plates. Data may grow by 300 kB. Another builder has made a network `flu` on the virus (branch inside-nets): keep the virus's anchors and names as they are.
