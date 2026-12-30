@@ -301,15 +301,14 @@ WAYS.liver={
  const side=(lw,d,x=0)=>{const w=4.4e6*Math.pow(10,lw);return um(x-.05*w,.13*w,-d);};
  const D=Math.PI/180,from=(up,over=0)=>{const n=mix(Math.sin(up*D)*Math.cos(over*D),Math.sin(over*D),Math.cos(up*D)*Math.cos(over*D));return[Math.atan2(n[1],Math.hypot(n[0],n[2]))/D,-Math.atan2(n[0],n[2])/D];};
  const TURN=28,on=(lw,p,look)=>[lw,p,...look];
- const CH=[64.09,-.2258,-.2290],by=d=>[CH[0],CH[1],CH[2]+d];
  const spot=(x,y,z)=>(s,v)=>(s.level?v.set(x,y,z).applyMatrix4(s.level.g.matrixWorld):null);
- const NERVE=from(4,-30),END=[64,0,1.39834],NTIP={page:[-3.62,-4.9,100],xr:[-3.62,-4.9,100]};
+ const NERVE=from(4,-30),END=[64,0,1.39834],ONE=[64.256,-24.997,-4.6],hero=(x,y)=>um(END[0]+(ONE[0]+x)/1e3,-ONE[2]/1e3,END[2]+(ONE[1]+y)/1e3),NTIP={page:[-3.62,-4.9,100],xr:[-3.62,-4.9,100]};
  WAYS.muscle={
  hand:-1.0,rest:-.75,opens:'arm',turn:TURN,
  keys:[on(-.55,[-.02,-.02,0],[2,0]),on(-.95,[-.012,-.02,0],[4,0]),on(-1.25,[-7e-3,-8e-3,-6e-3],[16,-2]),on(-1.75,[-8e-3,-5e-3,-14e-3],[38,-6]),on(-2.05,end(-3.2e-3,-2e-3,-3e-3),[40,-10]),on(-2.5,end(-1.5e-3,-.4e-3,-.6e-3),[30,-14]),on(-3,side(-3,0,-400),[8,-26]),on(-3.6,side(-3.6,0),from(4,-30)),
  on(-4.4,side(-4.4,1.75),from(8,-22)),on(-5,side(-5,1.75),from(20,-14)),on(-5.6,side(-5.6,1.75),from(30,-10)),on(-6.05,side(-6.05,1.75,.20),from(30,-10)),on(-6.4,side(-6.4,1.75,.05),from(22,-12)),on(-6.8,deep(.02,.01,0),from(16,-13)),on(-7.25,deep(1e-3,-1e-3,0),from(16,-10)),
  on(-7.6,deep(1.8e-3,-1e-3,0),from(16,-5)),on(-8.0,deep(-.6e-3,-1.4e-3,0),from(12,-4)),on(-8.2,deep(-1e-3,-2e-3,0),from(12,-4))],
- forks:{nerve:{from:-3.6,stand:NERVE,tip:NTIP,keys:[[-3.6,side(-3.6,0),...NERVE],[-4.2,um(58,0,0),...NERVE],[-4.9,um(62,2,1),...NERVE],[-5.5,um(...END),...NERVE],[-8.05,um(...END),...NERVE]]}},
+ forks:{nerve:{from:-3.6,stand:NERVE,tip:NTIP,keys:[[-3.6,side(-3.6,0),...NERVE],[-4.2,um(58,0,0),...NERVE],[-4.9,um(62,2,1),...NERVE],[-5.5,um(...END),...NERVE],[-6.6,um(...END),...NERVE],[-7.0,hero(-28,4),...NERVE],[-7.5,hero(-7,1),...NERVE],[-8.05,hero(0,1),...NERVE]]}},
  marks:[['biceps',.2],['bundle',2.6e-3],['fibre',5.3e-5],['sarcomere',2.6e-6],['motor',1.9e-8]],
  stops:{cut:-1.75,bundle:-2.55,fibre:-3.7,inside:-4.6,rod:-6.05,motors:-6.62,motor:-8.12,'nerve/nerve':-4.9,'nerve/channel':-7.75},
  tags:{
@@ -320,10 +319,10 @@ WAYS.liver={
  rod:[['mu_rods',spot(-1235,-60,60),'disc',1,-.16],['mu_rods',spot(400,-200,20),'thick',1,.1],['mu_rods',spot(1010,-240,20),'thin',1,.1],['mu_rods',spot(0,-330,10),'middle',1,.06]],
  motors:[['mu_rods',spot(-340,-14,8),'motor',1,-.2],['mu_rods',spot(-235,0,4),'thin',1,.22],['mu_rods',spot(-270,-27,11),'thick',1,.05]],
  motor:[['mu_motor',WAYS.heart.tags.motor[0][1],'motor',1,-.2],['mu_rods',spot(-290,0,4),'thin',-1,-.12],['mu_rods',spot(-275.8,6.3,1),'swing',-1,.40]],
- nerve:[['',[-.42,-.71,.05],'nerve',1,-.12],['',[-.2,.29,.05],'ending',1,.3]],
- channel:[['',[.12,-.04,0],'channel',1,.42]],
+ nerve:[['mu_gap',spot(-19.5,8.4,-17.5),'nerve',1,.22],['mu_gap',spot(10.8,1.75,-5.6),'ending',1,.30]],
+ channel:[['mu_gap',spot(ONE[0]/1e3,(ONE[1]+5)/1e3,0),'channel',1,.30]],
  },
- cards:[[-1.0,'muscle.whole'],[-1.5,'muscle.cut'],[-2.2,'muscle.bundle'],[-3.0,'muscle.fibre'],[-4.1,'muscle.inside'],[-5.45,'muscle.rod'],[-6.35,'muscle.motors'],[-7.5,'muscle.motor'],[-4.0,'muscle.nerve','nerve'],[-6.42,'muscle.channel','nerve']],
+ cards:[[-1.0,'muscle.whole'],[-1.5,'muscle.cut'],[-2.2,'muscle.bundle'],[-3.0,'muscle.fibre'],[-4.1,'muscle.inside'],[-5.45,'muscle.rod'],[-6.35,'muscle.motors'],[-7.5,'muscle.motor'],[-4.0,'muscle.nerve','nerve'],[-7.0,'muscle.channel','nerve']],
  };
 }
 const SEEN={"lungs":{"w":[-0.005,1.231,0.205,0.213],"m":[0.003,1.369,0.21,0.241]},"stomach":{"w":[0.008,1.112,0.189,0.263],"m":[0.03,1.25,0.201,0.252]},"spleen":{"w":[0.031,1.132,0.152,0.069],"m":[0.058,1.286,0.154,0.075]},"pancreas":{"w":[0,1.053,0.148,0.118],"m":[0.022,1.249,0.149,0.129]},"kidneys":{"w":[-0.006,1.004,0.163,0.217],"m":[0.01,1.172,0.165,0.233]},"gut":{"w":[0,0.983,0.174,0.244],"m":[0.028,1.092,0.177,0.24]},"colon":{"w":[-0.024,0.998,0.19,0.271],"m":[0.029,1.162,0.202,0.369]},"bladder":{"w":[-0.037,0.944,0.166,0.088],"m":[0.022,1.055,0.163,0.088]},"uterus":{"w":[-0.034,0.96,0.145,0.118]},"prostate":{"m":[0.024,1.068,0.169,0.111]}};

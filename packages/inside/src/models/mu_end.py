@@ -329,14 +329,14 @@ def clump(p, n, R_, r, kind, sq=(1, 1, 1)):
     for k in range(n): u = qn.normal(0, 1, 3); u /= np.linalg.norm(u); q = p + u * R_ * qn.random() ** .4 * np.array(sq); PB.append([*q, r * qn.uniform(.8, 1.2), kind + .98 * t])
 for k in range(1500):
     p = np.array([qn.uniform(-330, 390), qn.uniform(-345, -34), -qn.random() ** 1.2 * 74 - 3]); d = -p[1] - 25
-    if not prep_.contains(shapely.Point(p[0], p[1])) or qn.random() > .30 + .7 * np.exp(-d / 70): continue
+    if not prep_.contains(shapely.Point(p[0], p[1])) or qn.random() > (.06 + .94 * np.exp(-d / 80)) * smoothstep(1., .5, abs(p[0] - 40) / 370): continue
     clump(p, qn.integers(3, 8), qn.uniform(2.0, 4.6), qn.uniform(1.5, 2.3), 0)
 for r in REC[(np.abs(REC[:, 0] - 40) < 260) & (REC[:, 2] > -80)]:
     n = np.array([-np.sin(r[3]), np.cos(r[3]), 0]); 
     if r[5] == 0: clump(r[:3] - n * 12.4, 4, 2.2, 1.9, 1, (1.3, .6, 1.3))
 for k in range(1500):
     p = np.array([qn.uniform(-330, 390), 32 + 330 * qn.random() ** 1.4, -qn.random() ** 1.1 * 95 - 3])
-    if kn.query(p)[0] < 30.5 or qn.random() > .45: continue
+    if kn.query(p)[0] < 30.5 or qn.random() > .5 * smoothstep(1., .5, abs(p[0] - 40) / 370) * smoothstep(1., .5, (p[1] - 32) / 330): continue
     clump(p, qn.integers(3, 7), qn.uniform(1.8, 4.0), qn.uniform(1.4, 2.2), 2)
 for b in BAR[1:4]:
     b *= 1e3; yb = float(bot0(b / 1e3, 0)) * 1e3 + 4.8
