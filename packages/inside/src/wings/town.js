@@ -42,14 +42,15 @@ const TOWN = (() => {
     yield; g.setIndex(new THREE.BufferAttribute(yield* as(n > 65535 ? Uint32Array : Uint16Array, I), 1)); yield; g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1, tris: I.length / 3 }; let r = 0; const c = [0, 0]; for (let q = 0; q < 2; q++) { let lo = 1e9, hi = -1e9; for (let i = 2 * q; i < 3 * n; i += 3) { lo = min(lo, P[i]); hi = max(hi, P[i]); } c[q] = (lo + hi) / 2; r = hypot(r, (hi - lo) / 2); } g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c[0], 0, c[1]), r + 90 / CITY_U); return g; }
   // the houses of one sector: from [first, last) of the list. Lists of whole decimetres: town/town_out.py
   let T = null; const lists = () => (T = T || (() => { const t = {}; for (const k of ['P', 'R', 'F', 'X', 'W', 'cuts', 'towers', 'rings']) t[k] = FORMS.table('town.' + k); let r = 0, f = 0, x = 0, w = 0; const S = t.start = []; for (let p = 0; p * 5 < t.P.length; p++) { S.push([r, f, x, w]); const tree = t.P[5 * p + 4] >= 32; for (let k = t.P[5 * p + 2]; k--; r++) { const n = t.R[2 * r + 1]; x += 2 * n; if (!tree && !t.R[2 * r]) w += 3 * n; } for (let k = t.P[5 * p + 3]; k--;) f += 1 + t.F[f]; } S.push([r, f, x, w]); return t; })());
+  const FAIR = [[.40, .050, .032], [.48, .46, .43], [.050, .22, .25], [.62, .38, .050], [.50, .44, .32], [.060, .12, .34], [.32, .040, .09], [.44, .42, .38], [.11, .27, .10], [.52, .17, .035]];
   const PLASTER = [[.66, .57, .42], [.60, .54, .44], [.70, .64, .52], [.62, .50, .34], [.56, .53, .48], [.68, .60, .47], [.58, .47, .38], [.64, .62, .57]];
-  function* houses(from, to, park) {
+  function* houses(runs, park) {
     net(); const t = lists(), P = [], U = [], A = [], C = [], N = [], B = [], each = [], uv = [0, 0]; let turn = 0, had = 0;
     const corner = (e, n, y, along, h, sh, kind, c, nx, nn) => { P.push(e / CITY_U, y / CITY_U, -n / CITY_U); if (park) { uv[0] = (e - REAL[0]) / REAL[2]; uv[1] = (REAL[1] - n) / REAL[3]; } else at(e, n, uv); U.push(uv[0], uv[1]); A.push(along, h, sh, kind); C.push(c[0], c[1], c[2]); N.push(nx, nn); return P.length / 3 - 1; };
-    for (let p = from; p < to; p++) {
-      if (++turn % 24 === 0 || P.length > had + 900) { had = P.length; yield; } let [r, f, x, w] = t.start[p]; const eave = t.P[5 * p] / 10, ridge = t.P[5 * p + 1] / 10, nr = t.P[5 * p + 2], nf = t.P[5 * p + 3], kt = t.P[5 * p + 4], k = .86 + .26 * ((kt * 7919 % 32) / 31), tint = PLASTER[kt % 8].map(v => v * k), R = [], top = eave, F = [], I = []; if (kt >= 32) continue; each.push([ridge, F, I]);   // (32 and over: a clump of trees; they stand as trees, vienna.js)
+    for (const [from, to] of runs) for (let p = from; p < to; p++) {
+      if (++turn % 24 === 0 || P.length > had + 900) { had = P.length; yield; } let [r, f, x, w] = t.start[p]; const eave = t.P[5 * p] / 10, ridge = t.P[5 * p + 1] / 10, nr = t.P[5 * p + 2], nf = t.P[5 * p + 3], kt = t.P[5 * p + 4], k = .86 + .26 * ((kt * 7919 % 32) / 31), tint = PLASTER[kt % 8].map(v => v * k), R = [], top = eave, F = [], I = []; if (kt >= 32) continue; let fair = 0; each.push([ridge, F, I]);   // (32 and over: a clump of trees; they stand as trees, vienna.js)
       for (let q = 0; q < nr; q++, r++) { const kind = t.R[2 * r], n = t.R[2 * r + 1], L = []; let e = 0, m = 0; for (let i = 0; i < n; i++, x += 2) { e += t.X[x]; m += t.X[x + 1]; L.push(new THREE.Vector2(e / 10, m / 10)); }
-        L.first = P.length / 3; for (const v of L) corner(v.x, v.y, kind ? ridge : top, 0, 0, 0, 0, tint, 0, 0); R.push(L);
+        if (park && !q && L[0].x > 40 && L[0].x < 900 && L[0].y > -70 && L[0].y < 340 && ridge < 16 && hypot(L[0].x - 80, L[0].y - 190) > 60) fair = 1 + floor(Math.abs(sin(L[0].x * 12.9898 + L[0].y * 78.233) * 43758.5453) % 1 * FAIR.length); L.first = P.length / 3; for (const v of L) corner(v.x, v.y, kind ? ridge : top, fair ? 1 : 0, 0, 0, 0, fair ? FAIR[fair - 1] : tint, 0, 0); R.push(L);
         if (kind) continue; let s = 0; for (let i = 0; i < n; i++, w += 3) { const a = L[i], b = L[(i + 1) % n], l = hypot(b.x - a.x, b.y - a.y); if (t.W[w]) { const nx = (b.y - a.y) / l, nn = -(b.x - a.x) / l, h0 = t.W[w + 1] === 255 ? 999 : t.W[w + 1] / 2, h1 = t.W[w + 2] === 255 ? 999 : t.W[w + 2] / 2, q0 = corner(a.x, a.y, -2, s, -2, h0, 1, tint, nx, nn); corner(b.x, b.y, -2, s + l, -2, h1, 1, tint, nx, nn); corner(b.x, b.y, eave, s + l, eave, h1, 1, tint, nx, nn); corner(a.x, a.y, eave, s, eave, h0, 1, tint, nx, nn); (t.W[w] === 1 ? F : B).push(q0, q0 + 1, q0 + 2, q0, q0 + 2, q0 + 3); } s += l; } }
       // (its roof: each face between one ring and those in it)
       for (let q = 0; q < nf; q++) { const n = t.F[f++], S = []; for (let i = 0; i < n; i++) S.push(R[t.F[f++]]); const all = [].concat(...S.map(L => L.map((v, i) => L.first + i))); let up = 0; { const L = S[0]; for (let i = 0, j = L.length - 1; i < L.length; j = i++) up += L[j].x * L[i].y - L[i].x * L[j].y; }
@@ -101,16 +102,17 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vRag = vec4(1.3 - 2.3 * r - 1.25 * r * (1.0 - r), 5.0 * r * (1.0 - r), (1.0 - aKind.z) * uWhole, w); if (aJ.x == 0.0 && aJ.y == 0.0) vRag.xy = vec2(1.0, 0.0);
   vec2 e = -V.xz / max(V.y, 0.12) * 6.5 * (1.0 - smoothstep(2.6, 4.5, w)); vQuay = vec3(aJ.x * e.x - aJ.y * e.y, aJ.z * e.x - aJ.w * e.y, 0.0); vQuay.z = step(1e-7, dot(vQuay.xy, vQuay.xy));
   // (vBnk: what stands in the water where one looks, so far beyond it and so high as a bank with its trees; and what lies between it and the sun)
-  float far = 1.0 - smoothstep(18.0, 40.0, w); vec2 o = -V.xz / max(V.y, 0.12) * clamp(0.8 * w, 11.0, 24.0) * far, z = normalize(uKey.xz) * clamp(1.1 * w, 26.0, 44.0) * far; vBnk = vec4(aJ.x * o.x - aJ.y * o.y, aJ.z * o.x - aJ.w * o.y, aJ.x * z.x - aJ.y * z.y, aJ.z * z.x - aJ.w * z.y);
+  float far = 1.0 - smoothstep(2.5, 9.0, w); vec2 o = -V.xz / max(V.y, 0.12) * clamp(0.8 * w, 11.0, 24.0) * far, z = normalize(uKey.xz) * clamp(1.1 * w, 26.0, 44.0) * far; vBnk = vec4(aJ.x * o.x - aJ.y * o.y, aJ.z * o.x - aJ.w * o.y, aJ.x * z.x - aJ.y * z.y, aJ.z * z.x - aJ.w * z.y);
   vWat = vec4((uEyeC - uDraw[3].xyz) * mat3(uDraw) / dot(uDraw[0].xyz, uDraw[0].xyz) - p, V.w); vMet = vec3(p.xz * 15000.0, w);
 }`;
 const TOWN_GROUND = `varying highp vec3 vAir, vHaze, vQuay, vMet; varying highp vec4 vRag, vWat, vBnk; uniform sampler2D uPic; uniform highp vec3 uSun;
 ${WATER_LIT}
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uPic, vUv); float k = smoothstep(0.38, 0.62, c.a) * (1.0 - step(0.5, vKind.x)), g = vRag.x;   // (the park's picture has no water)
+  vec4 c = texture2D(uPic, vUv); float z = 0.30 * smoothstep(1.2, 4.5, vMet.z), k = smoothstep(0.38 - z, 0.62 + z, c.a) * (1.0 - step(0.5, vKind.x)), g = vRag.x;   // (z: from far off the bank is no knife's edge but as wide as a pixel, or it goes in steps)
+    // (the park's picture has no water)
    vec3 wet = vec3(0.0);
   if (k > 0.002) {
-    float b = 1.0; vec3 own = c.rgb; if (vQuay.z > 0.5) { vec4 d = texture2D(uPic, vUv + vQuay.xy); b = smoothstep(0.38, 0.62, d.a); own = mix(own, d.rgb, b); }
+    float b = 1.0; vec3 own = c.rgb; if (vQuay.z > 0.5) { vec4 d = texture2D(uPic, vUv + vQuay.xy); b = smoothstep(0.38 - z, 0.62 + z, d.a); own = mix(own, d.rgb, b); }
     float open = smoothstep(0.20, 0.62, texture2D(uPic, vUv + vBnk.xy).a), sunny = smoothstep(0.20, 0.62, texture2D(uPic, vUv + vBnk.zw).a) * clamp(own.g * 34.0, 0.45, 1.0);
     wet = waterLit(normalize(vWat.xyz), vMet.xy, vMet.z, open, sunny) * vWat.w + vHaze;
     wet = mix(vec3(0.098, 0.088, 0.070) * (vAir + vBake.x * 0.8) + vHaze, wet, b);   // (the wall of the quay)
@@ -136,6 +138,7 @@ void d3Body(inout Surf s, vec3 L) {
     vec3 t = up > 0.03 ? mix(vec3(0.200, 0.098, 0.066), vec3(0.150, 0.128, 0.112), step(0.62, k)) * (0.80 + 0.40 * h.r) * (1.0 - 0.12 * row * smoothstep(0.25, 0.08, vKind.x)) : vec3(0.165, 0.158, 0.146) * (0.90 + 0.2 * h.r);
     t *= (vec3(2.06, 1.75, 1.13) * max(dot(n, vec3(-0.927, 0.375, 0.0)), 0.0) + vec3(0.226, 0.348, 0.576) * n.y) * (0.72 + 0.55 * H.g) * clamp(y / 0.13, 0.7, 1.15); c = mix(c, 0.82 * t, near);
   }
+  if (vW.w < 0.5 && vW.x > 0.5) { vec3 n = normalize(cross(dFdx(L), dFdy(L))); n *= sign(n.y); c = mix(c, vCol.rgb * (0.58 + 0.30 * texture2D(uNoise, L.xz * 4000.0).r) * (vec3(1.92, 1.72, 1.24) * max(dot(n, vec3(-0.927, 0.375, 0.0)), 0.0) + vec3(0.226, 0.348, 0.576) * n.y) * clamp(0.35 + dot(c, vec3(0.3, 0.6, 0.1)) / 0.16, 0.5, 1.1), 0.86 * smoothstep(5.0, 1.5, vKind.x)); }   // (the fair: booths and rides, each of its own colour)
   if (vW.w > 0.5) {
     float h = vW.y, soft = 1.2 + vKind.x, low = clamp(h / 16.0, 0.0, 1.0); vec3 a = vSunny * clamp(0.5 + (h - vW.z) / (2.0 * soft), 0.0, 1.0) + vShady * (vW.w > 1.5 ? 1.7 : 0.35 + 0.85 * low);
     if (vW.w < 1.5) {
@@ -164,7 +167,8 @@ SETS.city = function (K) {
     for (const k of ['P', 'R', 'F', 'X', 'W', 'cuts', 'towers', 'rings']) { FORMS.table('town.' + k); yield; } TOWN.lists(); yield;
     { const g = yield* TOWN.core(); yield; add('ground', g, laid(g, 'park.real'), { up: 1.2, from: HAND, to: 2.90, order: 8, share: Z => .5 * disc(600, Z) }); yield; }
     { const g = yield* TOWN.ground(); yield; add('ground', g, laid(g, 'town.round'), { up: .8, from: HAND, to: zAt(2300), order: 8, share: Z => .5 * disc(2600, Z) }); yield; }
-    const c = TOWN.lists().cuts; for (let i = 0; i + 3 < c.length; i += 3) { const park = c[i] === 6, g = yield* TOWN.houses(c[i + 2], c[i + 5], park); yield; add('houses ' + c[i] + ' ' + c[i + 1], g, stuff(g, false, park ? 'park.real' : 'town.round'), { from: CITY_UP[0], to: c[i + 1] ? 2.2 : 1.2, cull: true, share: .05, over: 1.2 }); yield; }
+    const c = TOWN.lists().cuts; const D = new Map(); for (let i = 0; i + 3 < c.length; i += 3) { const park = c[i] === 6, far = c[i + 1], n = park ? 'park' : (c[i] === 3 || c[i] === 4 ? c[i] : far ? 'rest' : c[i] === 5 ? 5 : 'east') + ' ' + far; if (!D.has(n)) D.set(n, { park, far, runs: [] }); D.get(n).runs.push([c[i + 2], c[i + 5]]); }   // (the thin sectors in one piece: a drawing each for eight hundred triangles was a waste)
+    for (const [n, { park, far, runs }] of D) { const g = yield* TOWN.houses(runs, park); yield; add('houses ' + n, g, stuff(g, false, park ? 'park.real' : 'town.round'), { from: CITY_UP[0], to: far ? 2.2 : 1.2, cull: true, share: .05, over: 1.2 }); yield; }
     { const g = yield* TOWN.towers(); yield; add('towers', g, stuff(g, false, 'town.round'), { from: CITY_UP[0], to: 1.0, share: .01 }); yield; } TOWN.drop();
   };
   return Object.assign(set, {

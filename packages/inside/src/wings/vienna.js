@@ -12,10 +12,10 @@ function viennaMood(rows) {
   const T = [[7.3, '#ffe9d0', '#3a5a9c', '#1a2440'], [6.4, '#ffe2bf', '#5c7fb8', '#3c4450'], [6.0, '#ffdcb2', '#6688bc', '#4a5250'], [5.0, '#ffd6a8', '#6d8fc4', '#54584c'], [4.0, '#ffd09c', '#7492c8', '#5e5c46']];
   // (what lies behind: seen from 1,000 km up it is black, from 100 km nearly; blue only once one is in the air. [Z, low, overhead])
   // (and it is evening all the way: the rim over the skyline is warm from the first, and only grows wider and lighter as one comes down; never a noon's blue)
-  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070c17', '#03060d'], [5.2, '#111b30', '#060d1e'], [4.8, '#3a4c6c', '#0f2243'], [4.6, '#5f6d8a', '#1a3664'], [4.15, '#9296a2', '#2c5387'], [3.7, '#ada5a6', '#3b699a'], [2.6, '#bcaea8', '#4680b2'], [.4, '#c6b5aa', '#5088b8']];
+  const S = [[6.32, '#010101', '#010101'], [5.85, '#04070f', '#03060d'], [5.6, '#070c17', '#03060d'], [5.2, '#111b30', '#060d1e'], [4.8, '#3a4c6c', '#0f2243'], [4.6, '#5f6d8a', '#1a3664'], [4.15, '#9296a2', '#2c5387'], [3.7, '#ada5a6', '#3b699a'], [2.6, '#bcaea8', '#4680b2'], [.4, '#c6b5aa', '#5088b8']];
   // (rows of its own where the sky changes faster than the giver's have it)
   { const mid = (a, b, Z) => { const k = (a.Z - Z) / (a.Z - b.Z), n = (p, q) => p + (q - p) * k, c = (p, q) => '#' + new THREE.Color(p).lerp(new THREE.Color(q), k).getHexString(), two = (p, q) => p.map((v, i) => (typeof v === 'number' ? n(v, q[i]) : c(v, q[i]))), o = { Z }; for (const j in a) if (j !== 'Z') o[j] = typeof a[j] === 'number' ? n(a[j], b[j]) : typeof a[j] === 'string' ? c(a[j], b[j]) : two(a[j], b[j]); return o; };
-    rows = rows.slice(); for (const Z of [5.1, 4.85, 4.2]) { const i = rows.findIndex(m => m.Z < Z); rows.splice(i, 0, mid(rows[i - 1], rows[i], Z)); } }
+    rows = rows.slice(); for (const Z of [6.32, 5.85, 5.1, 4.85, 4.2]) { const i = rows.findIndex(m => m.Z < Z); rows.splice(i, 0, mid(rows[i - 1], rows[i], Z)); } }
   const behind = (Z, j) => { if (Z >= S[0][0]) return S[0][j]; let i = 0; while (i < S.length - 2 && Z < S[i + 1][0]) i++; const a = S[i], b = S[i + 1]; return '#' + new THREE.Color(a[j]).lerp(new THREE.Color(b[j]), Math.min(1, (a[0] - Z) / (a[0] - b[0]))).getHexString(); };
   return rows.map(m => {
     if (m.Z < .4) return m; const r = Object.assign({}, m, { key: m.key.slice() }); r.key[2] = OUTSIDE.SUN[0]; r.key[3] = OUTSIDE.SUN[1]; { r.med = behind(m.Z, 1); r.top = behind(m.Z, 2); if (m.Z < 4) r.key[0] = '#ffcc94'; if (m.Z === 2.6) r.exp = .68; }   // (over the park the giver's film is darkest, between two brighter places: here one goes up and down through it)
@@ -34,7 +34,8 @@ let viennaOurs = null;
 function* viennaTown(c) {
   const L = yield* TOWN.trees(); TOWN.drop(); const n = L.length, GO = 1.25, h = (a, b) => { const s = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return s - Math.floor(s); }; let at = 0; while (at < c.n && c.win[2 * at + 1] < GO) at++; yield;
   const put = { pos: 4, quat: 4, tint: 4, win: 2 }; for (const k in put) { const w = put[k], a = new Float32Array(w * (c.n + n)), q = c[k] instanceof Float32Array ? 1 : k === 'tint' ? 255 : 32767; for (let i = 0; i < w * at; i++) a[i] = c[k][i] / q; yield; for (let i = w * at; i < w * c.n; i++) a[i + w * n] = c[k][i] / q; put[k] = a; yield; }
-  for (let i = 0; i < n; i++) { if (i % 64 === 63) yield; const [e, m, H] = L[i], j = at + i, lime = h(e, m) > .55, s = H / 17.5, tone = .72 + .5 * h(m, e); put.pos.set([e, PL.ground(e, m) + (lime ? 9.8 : 8.7) * s, -m, (lime ? 21.5 : 20) * s], 4 * j); put.quat.set([.1 * h(e, 3) - .05, lime ? .25 : h(m, 5) > .5 ? .125 : 0, .1 * h(e, 7), h(e, 9) > .5 ? 1 : -1], 4 * j); put.tint.set([.078 * tone, .118 * tone, .026 * tone, 1], 4 * j); put.win.set([3.34 - .3 * h(m, 11), GO], 2 * j); }
+  for (let i = 0; i < n; i++) { if (i % 64 === 63) yield; const [e, m, H] = L[i], j = at + i, lime = h(e, m) > .55, s = H / 17.5, tone = .88 + .24 * h(m, e); put.pos.set([e, PL.ground(e, m) + (lime ? 9.8 : 8.7) * s, -m, (lime ? 21.5 : 20) * s], 4 * j); put.quat.set([.1 * h(e, 3) - .05, lime ? .25 : h(m, 5) > .5 ? .125 : 0, .1 * h(e, 7), h(e, 9) > .5 ? 1 : -1], 4 * j); put.tint.set([.262 * tone, .338 * tone, .148 * tone, 1], 4 * j);   // (the file's tints are roots)
+    put.win.set([3.34 - .3 * h(m, 11), GO], 2 * j); }
   Object.assign(c, put); c.n += n;
 }
 function* viennaCopper(c, name = '') { if (!c.plum && name === 'park.wood.cards') yield* viennaTown(c); const t = c.tint; if (!t || c.plum) return c; c.plum = true;

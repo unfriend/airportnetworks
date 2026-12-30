@@ -12,7 +12,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 }`;
 const SHEET_BODY = WEATHER_IN + `varying highp vec3 vSun, vAmb, vOver; varying highp vec4 vWe; varying highp vec2 vCut; uniform sampler2D uWea;
 ` + WEATHER_LIT + `void d3Body(inout Surf s, vec3 L) {
-  vec4 w = weWhole(texture2D(uWea, vWe.xy), vWe.xy); s.sun = 0.0; s.ao = 0.0; float a = weAt(w, vWe.z); s.glow = weLit(w, vSun, vAmb) * vCut.y + vOver; d3Hz.y *= (vCut.x > 0.0 ? smoothstep(vCut.x, vCut.x + 0.26, a * w.r) : a) * vWe.w;
+  vec4 w = weWhole(weTex(vWe.xy), vWe.xy, vWe.z); s.sun = 0.0; s.ao = 0.0; float a = weAt(w, vWe.z); s.glow = weLit(w, vSun, vAmb) * vCut.y + vOver; d3Hz.y *= (vCut.x > 0.0 ? smoothstep(vCut.x, vCut.x + 0.26, a * w.r) : a) * vWe.w;
 }`;
 function* viennaSheet(set, UNIT) {
   const T = FORMS.table('evening.cells'), G = FORMS.anchor('evening.cells'), n = G.n, P = G.step, half = n / 2, B = OUTSIDE.HEAD * Math.PI / 180, s = Math.sin(B), c = Math.cos(B), S = [[], [], []], turn = { k: 0 };

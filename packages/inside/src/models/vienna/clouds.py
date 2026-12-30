@@ -38,11 +38,14 @@ c = nd.map_coordinates(T, [(62-la)*px-.5, (lo+6)*px-.5], order=1, mode='constant
 q = np.hypot(E-2000, Z-3000)/1e3; way = np.clip((q-46)/34, 0, 1); way = way*way*(3-2*way); c *= way
 inside = (la < 61.6) & (la > 34.4) & (lo > -5.6) & (lo < 39.6); c *= nd.gaussian_filter(inside.astype('f4'), 3)
 # (banks, not a veil of flecks: where the real sky was a quarter clouded or less there is none, where it was half clouded a field stands whole)
-c = np.clip(c, 0, 1); c = .5*nd.gaussian_filter(c, 2.0)+.5*nd.gaussian_filter(c, 6.0); c = np.clip((c-.11)/.42, 0, 1)**.9*.92; print('cover', c.mean(), 'tile', (R > .35).mean(), K.min(), K.max())
+# (their rims forty to eighty kilometres wide, for the billows to thin out in: a rim of ten was an edge cut with scissors)
+c = np.clip(c, 0, 1); c = .45*nd.gaussian_filter(c, 2.6)+.55*nd.gaussian_filter(c, 8.0); c = np.clip((c-.07)/.50, 0, 1)*.94; print('cover', c.mean(), 'tile', (R > .35).mean(), K.min(), K.max())
 np.savez(out+'/clouds.npz', tile=tile, cover=c.astype('f4'))
 def at(A, x, y, wr): return nd.map_coordinates(A, [y, x], order=1, mode='wrap' if wr else 'nearest')
-def on(E, Z, s=0):   # how much cloud stands at a place, as the shader has it
-    gg = np.stack([E, -Z])/HALF; uu = (gg/(1+np.abs(gg))+.5)*C-.5; cc = np.clip(at(c, uu[0], uu[1], False), 0, .94); x = (E/3.6e5)*S-.5; y = (-Z/3.6e5)*S-.5; k = np.maximum(.05, 2.2*(at(K, x, y, True)-cc)+.10); r = at(R, x, y, True); v = np.clip((r-k)/.62, 0, 1); return v*v*(3-2*v), r
+st = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
+Rb, Kb = nd.gaussian_filter(R, 3, **wrap), nd.gaussian_filter(K, 3, **wrap); Rs, Ks = np.maximum(R*st(.06, .26, Rb), .92*Rb), .2*K+.8*Kb   # (the shader takes the picture and, three sizes smaller, once more: weTex, wings/outer.mjs)
+def on(E, Z, s=0):   # how much cloud stands at a place, as the shader has it; where the sky was all but shut, a sheet
+    gg = np.stack([E, -Z])/HALF; uu = (gg/(1+np.abs(gg))+.5)*C-.5; cc = np.clip(at(c, uu[0], uu[1], False), 0, .94); x = (E/3.6e5)*S-.5; y = (-Z/3.6e5)*S-.5; k = np.maximum(.05, 2.2*(at(Ks, x, y, True)-cc)+.10); r = at(Rs, x, y, True); r = np.maximum(r, np.clip(1.35*cc-.38+.62*st(.12, .50, cc), 0, 1)); return st(k, k+.74, r), r
 P = 4800.; m = int(330e3/P); I = (np.arange(-m, m)+.5)*P; EE, ZZ = np.meshgrid(I, I[::-1]); most = np.zeros(EE.shape)
 for a1 in np.linspace(-.55, .55, 13):
     for b1 in np.linspace(-.55, .55, 13): most = np.maximum(most, on(EE+a1*P, ZZ+b1*P)[0])
