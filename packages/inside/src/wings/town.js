@@ -95,7 +95,8 @@ void d3Body(inout Surf s, vec3 L) {
    vec3 wet = vec3(0.0);
   if (k > 0.002) {
     float b = 1.0; vec3 own = c.rgb; if (vQuay.z > 0.5) { vec4 d = texture2D(uPic, vUv + vQuay.xy); b = smoothstep(0.38, 0.62, d.a); own = mix(own, d.rgb, b); }
-    vec4 h = texture2D(uNoise, vec2(vWat.w, vGl.z)); vec2 q = vGl.xy + 1.1 * (h.rg - 0.5);
+    vec4 h = mix(vec4(0.5), texture2D(uNoise, vec2(vWat.w, vGl.z)), smoothstep(4.0, 1.0, vRag.w)); vec2 q = vGl.xy + 1.1 * (h.rg - 0.5);
+    // (its ripples only as long as one is more than a pixel: from three kilometres up they were a comb of stripes across the sun's light)
     wet = vWat.rgb * (0.93 + 0.14 * h.r) * clamp(own.g * 34.0, 0.35, 1.0) + uSun * vec3(1.0, 0.80, 0.50) * (vGl.w * exp2(2.6 * h.b - 0.6 - dot(q, q))) * b;
     wet = mix(vec3(0.125, 0.108, 0.082) * (vAir + vBake.x * 0.8) + vHaze, wet, b);   // (the wall of the quay)
   }

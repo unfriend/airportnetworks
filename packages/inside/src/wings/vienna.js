@@ -97,16 +97,17 @@ const VIENNA = (() => {
     v0.set(o.cam[0], o.cam[1], o.cam[2]); if (root.parent) root.parent.localToWorld(v0); v0.applyMatrix4(U.uCI.value); e[0] = e.x = v0.x; e[1] = e.y = v0.y; e[2] = e.z = v0.z;
     DIVE.az = G.az = xr ? 0 : P.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear; G.near = (o.near || .05) / s; G.far = (o.far || 50) / s;
     U.uRise.value = Math.min(1, Math.max(.28, 1 - e.y * unit / 11000));
-    { const k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(OUTSIDE.R / unit, .0076, k * k * (3 - 2 * k) * P.swapc, 0); }   // (the other Earth brings its own air: no more of ours than that one has given up)
+    { const k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(OUTSIDE.R / unit, .0076, k * k * (3 - 2 * k) * P.swapc, DIVE.ar ? Math.min(1, Math.max(0, (P.lw - .66) / .2)) * P.swapc : 0); }   // (the other Earth brings its own air: no more of ours than that one has given up)
     // (in a real room: see outer.mjs, uEnd)
-    { const h = Math.max(2, e.y * unit), l = P.lw, k = Math.min(1, Math.max(0, (l - .47) / .13)); U.uEnd.value.set(unit, DIVE.ar && l < .6 ? 14 + 400 * k * k : 1e12, DIVE.ar ? Math.max(1400, 9 * h) : 1e12, DIVE.ar ? Math.max(5200, 42 * h) : 2e12); }
+    { const l = P.lw, k = Math.min(1, Math.max(0, (l - .47) / .19)); U.uEnd.value.set(unit, DIVE.ar && l < .66 ? 14 * Math.pow(10, 3.3 * k) : 1e12, 0, 0); }
     D3.apply(Z, t, G);
+    if (DIVE.ar) { U.uMed.value.w = D3.out.uMed.value.w = D3.dim.med.w = 0; U.uEdge.value.x = 1; U.uEdge.value.y = 0; }   // (the giver lets far land fade into the room: through it one saw the wall as a black hill, and the wheel as a black wheel. Here it fades into its own air, as in front of a sky; what has not come yet is held back by uEnd alone)
     // (what belongs together shows together: the Earth with the region, the city with its park, which leave room for each other; till those two stand the region is whole. But only what is asked for at this
     // height, vienna.mjs `widths`: low over the hall nobody has made the region and the Earth yet, and the park must not wait for them)
     const land = !API.ahead || (up.region && (up.globe || P.lw < 3)), town = !API.ahead || (up.park && (up.city || P.lw < .4)); REGION_CITY.alone(!town);
     let any = false;
     for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = (k === 'globe' || k === 'region' ? land : town) && up[k] && P.w < 4e6 && P.lw > AWAY && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
-    if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar;
+    if (DIVE.bg) { DIVE.bg.visible = any && (!DIVE.ar || U.uLimb.value.w > 0); DIVE.bg.geometry.setDrawRange(DIVE.ar ? 72 + 144 * 5 : 0, DIVE.ar ? 144 * (Z > 4.6 ? 7 : 4) : Infinity); }   // (a sphere of 24 by 16: in a real room only its rows from 22 degrees over the level down)
     // (a page's lens: all sharp from space, a little depth over the city, the hall's own at its door)
     { let w = .5 * D3.mood(Z).aperture / .25; w += (1 - w) * OUTSIDE.on([2.1, 1.3], P.Z, OUTSIDE.step); for (const k of LEVELS) if (things[k]) { things[k].stop = on[k] ? w : 1; if (on[k]) w = 1; } }
   }
