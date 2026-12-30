@@ -14,7 +14,7 @@ WAYS.liver = {
   // (names on the things themselves: sets/tags.js)
   tags: {
     lobule: [['lv_cut', cut(35, -20, -365), 'vein', 1, .2], ['lv_cut', spot('pv'), 'portal', 1, -.16], ['lv_cut', spot('ha'), 'artery', 1, .2], ['lv_cut', spot('bd'), 'bile', -1, .1]],
-    cell: [['lv_cut', cut(-2.9, .1, -4.2), 'nucleus', -1], ['lv_cut', spot('power'), 'power', 1]],
+    cell: [['lv_cut', cut(-2.9, .1, -4.2), 'nucleus', -1], ['lv_cut', spot('power'), 'power', -1, -.2]],
     nucleus: [['mol_nuc', cut(2.117, .03, -1.199), 'gate', -1, .1], ['mol_nuc', spot('thread'), 'chr4', -1]],
     spools: [['mol_fibre', spot('spool'), 'spool', 1, .2], ['mol_gene', spot('enzyme'), 'enzyme', 1, -.16]],
     helix: [['mol_gene', spot('dna'), 'dna', 1, .24], ['mol_gene', spot('face'), 'enzyme', 1, -.1], ['mol_gene', spot('rna'), 'rna', -1, -.1]],

@@ -29,7 +29,7 @@ float s = clamp(dot(N, normalize(uKey + V)), 0.0, 1.0); c += uKeyC * (pow(s, 48.
 float x = max(d - uHaze.w, 0.0); c = mix(c, uHaze.rgb, 1.0 - exp2(-x * x * 0.020)); gl_FragColor = vec4(fxFin(c * uGain.w), uA); if (uAR > 0.5) gl_FragColor *= 1.0 - smoothstep(0.40, 0.96, 1.0 - exp2(-x * x * 0.020));
 }
 `;
-  const disc = () => { const p = [], n = 9; for (let i = 0; i < n; i++) { const a = Math.PI * (i / (n - 1) - .5), r = Math.cos(a), q = r * r; p.push(new THREE.Vector2(Math.max(r, 0), Math.sign(Math.sin(a)) * 2 * Math.sqrt(Math.max(1 - q, 0)) * (.0518 + .50065 * q - .2807 * q * q))); } p[4].y = 0; const g = new THREE.LatheGeometry(p, 14); g.computeVertexNormals(); return g; };
+  const disc = () => { const p = [], n = 11; for (let i = 0; i < n; i++) { const a = Math.PI * (i / (n - 1) - .5), r = Math.cos(a), q = r * r; p.push(new THREE.Vector2(Math.max(r, 0), Math.sign(Math.sin(a)) * 2 * Math.sqrt(Math.max(1 - q, 0)) * (.0518 + .50065 * q - .2807 * q * q))); } p[n >> 1].y = 0; const g = new THREE.LatheGeometry(p, 26); g.computeVertexNormals(); return g; };
   // the window: what is beyond its edge is drawn in to the edge (no triangle is left there, so nothing need be thrown away), and it is nowhere deeper than its edge is far. uRim: how wide it stands (1: as it was
   // cut, more: skin beyond it), how steep the way down is, how much of the edge's own look, 1: only the lid; vRim: how far inside the edge, micrometres
   const WINDOW = { vhead: `uniform highp vec4 uRim, uLie[3]; varying highp float vRim;
