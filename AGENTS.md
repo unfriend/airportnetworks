@@ -20,7 +20,7 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | Cards | Stories by key (titles: `packages/index.json`; each one's section: `docs/agents/stories.md`) |
 | --- | --- |
 | main | `airports` (the globe stories' template), `lbi`, `nmd` (the authors' data stays out of the repository), `endo`, `pet`, `micro`, `ovary`, `qubits` (example networks only, `QMATH`), `mutation`, `topo` (`TDATA`), `pass`, `soil` (`SDATA`), `spatial`, `ppicell`, `tutorial` (`intro: true`, last in the list) |
-| Experiments | `airports3d`, `dive3`, `infection`, and the remakes in 3D: `future` (of `lbi`), `muscle` (`nmd`), `endo3d`, `pet3d`, `micro3d`, `ovary3d`, `qubits3d`, `mutation3d`, `topo3d`, `pass3d` (English and German), `soil3d` (`SDATA`), `ppicell3d`, `cdk5live` (`cdk5`), `exposome3d` |
+| Experiments | `inside` (first; no clock, `docs/body-explorer/`), `airports3d`, `dive3`, `infection`, and the remakes in 3D: `future` (of `lbi`), `muscle` (`nmd`), `endo3d`, `pet3d`, `micro3d`, `ovary3d`, `qubits3d`, `mutation3d`, `topo3d`, `pass3d` (English and German), `soil3d` (`SDATA`), `ppicell3d`, `cdk5live` (`cdk5`), `exposome3d` |
 | Earlier | `cdk5` (`CDATA`, the authors' layouts), `exposome`, `proteins`, `flock` and `robots` (live simulations), `crowds`, `zoom`, `dive`, `dive2` and `picnic` (tests of the look), `drawlab`, `greenleaf` (the guide's trial), `hello` (the example package), `exring`, `exhubs` (a review's examples), `cellstress`, `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data`, `-film` (one from each starter, `tools/packages/template-*/`) |
 
 Besides the stories there is one page that is not a story (`STORY_EXTRA` in `stories/list.js`, on no Stories

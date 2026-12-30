@@ -1,14 +1,14 @@
 # The full body explorer: how to go on with it
 
 Written on 27 December 2026 for whoever takes this over, a person or an agent. The story is the package `packages/inside` (*Inside us*).
-It is hidden from the Stories screen: open the app with `#inside`. Branch: `fullbodyexplorer`, cut from `dev` at networks-v407, `dev` merged in
-up to networks-v409. It is not on `dev`: that waits for the owner's word.
+It is on `dev` since networks-v410 (30 December 2026, the owner's word), the first card under *Experiments*; `#inside` opens it too. Built on the branch `fullbodyexplorer`.
+Not on `main`: that waits for the owner's word and for the permissions named in `docs/data-and-permissions.md`.
 
 ## Read first
 
 1. This page.
 2. `packages/inside/src/README.md` (the files), then `packages/inside/src/SPEC.md` (the contract between the parts; binding).
-3. `packages/inside/src/notes/open.md` (what is weak or unchecked) and `notes/headset-list.md` (what to measure).
+3. `owners-round.md` beside this page: what the owner said on wearing it, how notes come in, and where more networks could stand; then `packages/inside/src/notes/open.md` (what is weak or unchecked) and `notes/headset-list.md` (what to measure).
 4. For the part you touch: its page in `packages/inside/src/notes/` (`organs.md`, `shell.md`, `ns_cut.md` ...), then its diary here.
 
 ## What the owner asked for
@@ -26,7 +26,7 @@ up to networks-v409. It is not on `dev`: that waits for the owner's word.
 **30 December 2026, wrapped up for tokens.** Everything that is finished is joined on this branch: the first pass's seven parts, and of the second pass the liver, the synapse, the flight, the networks, the heart's
 wall and the nerve's ending. What is weak, over our measure or unchecked is `packages/inside/src/notes/open.md`, the worst first. Half done and not joined, on GitHub: `inside-brain`, `inside-shell` (the figures),
 `inside-nose`. Not begun: the arm's upper half; the panel, the page and the phone. `second-pass.md` beside this file says for each what was found and decided. Next, as tokens allow: the figures, the nose,
-the brain's block, then the panel and the page; merge this branch into theirs first. Both Quest 3 are the measure: every part was photographed and timed there, nobody has worn it yet.
+the brain's block, then the panel and the page; merge this branch into theirs first. Both Quest 3 are the measure: every part was photographed and timed there; the owner wore it once, for a quick look, that day.
 
 ## What to do next, in this order
 

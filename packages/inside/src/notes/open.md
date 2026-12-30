@@ -13,6 +13,7 @@ Everything finished is joined on `fullbodyexplorer`: brain, heart (its wall new)
 - The heart: many small cells with hard dark slits at -3.5 to -3.6; the fat at the lung artery's root swells with the beat; "one cell" could stand out more at -3.75.
 - The arm: empty on the right at -3.1 to -3.9; the ending small at -4.45; the swellings beside the cut one glare white at -5.7; its network small and dim over the gap.
 - The flight: weakest at 5.75, 5.2, 5.0 and 2.3.
+- More networks (the owner, 30 December): where one could stand is listed in `docs/body-explorer/owners-round.md`.
 - The sharp final pictures were never made: the headsets' own pictures (`docs/body-explorer/tools/headset/shoot.mjs`) are the last look taken.
 
 ## Over our own measure on a Quest 3 (chip .88, 250,000 triangles an eye, 30 draws; all of these still hold 90 pictures a second)
@@ -36,4 +37,4 @@ Everything finished is joined on `fullbodyexplorer`: brain, heart (its wall new)
 
 ## Not checked by anybody
 
-Anything worn: comfort, the ride's speed, reach of the panel, how it looks in stereo; how it sounds; two real headsets in one room; walking through a network with a headset on; a hot headset; a phone in a hand.
+The owner wore it once for a quick look (30 December: "great work so far, just needs some polishing and more networks"; `docs/body-explorer/owners-round.md`). Still open: comfort over a longer time, the ride's speed, reach of the panel; how it sounds; two real headsets in one room; walking through a network with a headset on; a hot headset; a phone in a hand.

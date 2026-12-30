@@ -3,7 +3,7 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 32: The folder (2.1 KB)
 - 54: The index: `tools/packages/scan.mjs` (1.8 KB)
-- 75: The shell (`index.html`, `HOST.packages`) (7.9 KB)
+- 75: The shell (`index.html`, `HOST.packages`) (8.0 KB)
 - 142: The service worker (`sw.js`) (8.0 KB)
 - 218: The relay (`relay/watch.mjs`, `relay/api/files.mjs`) (0.8 KB)
 - 229: Shared rooms (1.2 KB)
@@ -121,7 +121,7 @@ keeps").
   show, opens the Stories screen (a link to it lands there).
 - `HOST.pkgUrl(key, path)` is `packages/<key>/<path>?v=<the file's fp>`, plain for a file the index does not list. A
   package loads its data, models and narration through it (`HOST.audio.narration` takes any address).
-- The Stories screen on the page: a package's card is a story's card with a picture at its top right, `icon.png` or a
+- The Stories screen on the page: a package's card is a story's card with a picture at its top right (since v410 on a story with an `order` too, where it has an `icon.png`), `icon.png` or a
   plain tile in its colour; its text is escaped. In developer mode (`HOST.dev`) the hidden packages follow the list,
   dashed and marked *hidden package*; switching developer mode draws the cards again.
 - The headset's Stories screen is each story's own code (`tools/engine/e6_panels.js`, `drawLandCard`): it reads
