@@ -17,33 +17,27 @@ SETS.net_limb = function (K) {
     const pe = NETKIT.pearls(set, n, U, { ...LK.pearls, uniforms: { uLit, uLook } }); D.nodes.forEach((q, j) => NETKIT.pearl(pe, j, at[j], R, FX.lin(TINT[q[3]]), .55, .05 + .08 * j, j, 0));
     g.add(th, pe); L.g.add(g); set[w] = { th, pe, at, ends: ends.map(e => [e[0], e[1], FX.lin(e[2]), e[3]]) };
   }
-  // the names, beside their nodes, in the picture's own plane: what lies on the arm's inner side to its left or right as one sees it, and none on another
-  const say = NETKIT.names(set, NETDATA.body.organs.length, U, { cols: 2, lines: NETDATA.body.organs.length }), now = D.nodes.map((q, k) => ({ k, c: [0, 0, 0], x: 0, y: 0, s: 1 })), ys = [], C = [[], []], _a = [0, 0, 0], _b = [0, 0, 0], _e = new THREE.Vector3(); set.group.add(say); let key = '';
-  const seenAt = (r, p, o) => { const a = r.turn * Math.PI / 180, s = Math.sin(a), c = Math.cos(a); o[0] = r.x + p[0] * c + p[2] * s; o[1] = r.y + p[1]; o[2] = r.z - p[0] * s + p[2] * c; return NAMES.seen(o, o); }, lit = new Float32Array(n);
-  function tell(w, sel) {
-    const r = ROOT[w], at = set[w].at, zs = NETKIT.seat(); let zn = -9; for (const q of now) { seenAt(r, at[q.k], q.c); zn = Math.max(zn, q.c[2]); } zn = Math.min(zs - 1.2, zn + .05); const mid = (now[2].c[0] + now[5].c[0]) / 2, is = w + sel + now.map(q => +(q.c[0] >= mid)).join('');
-    if (is !== key) { key = is; C[0].length = C[1].length = 0; for (const q of now) { const j = +(D.nodes[q.k][0] === 'mc' || D.nodes[q.k][0] === 'bi' || (D.nodes[q.k][0] === 'br')); q.s = j ? 1 : -1; C[j].push(q); } for (const c of C) c.sort((a, b) => a.c[1] - b.c[1]); say.say(now.map(q => [D.nodes[q.k][1], q.c, 0, q.s, 1])); }
-    const gap = NETKIT.room(say.uName.x, zs - zn, 1.12); for (const q of now) { const f = (zs - zn) / Math.max(.3, zs - q.c[2]); q.x = q.c[0] * f + q.s * (1.25 * R * U.uNetB.value.y / Math.pow(10, TRIP.own.lw) + .25 * say.uName.x); q.y = q.c[1] * f;
-      // (on a narrow page a long name comes in as far as it must)
-      if (!TRIP.view.xr) { const nx = x => _e.set(x, q.y, zn).applyMatrix4(set.group.matrixWorld).project(GL.camera).x, e1 = q.x + q.s * .50 * D.nodes[q.k][1].length * say.uName.x * Math.max(.35, Math.min(1.2, (zs - zn) / 3.6)), x0 = nx(e1), k1 = (nx(e1 + .1) - x0) / .1, over = Math.abs(x0) - .97; if (over > 0 && x0 * q.s > 0 && k1 > 0) q.x -= q.s * over / k1; } }
-    C.forEach(c => { c.forEach((q, i) => { ys[i] = q.y; }); ys.length = c.length; NETKIT.apart(ys, gap); c.forEach((q, i) => { q.y = ys[i]; }); });
-    now.forEach((q, i) => { const j = 4 * (say.base + i), A = say.at.iPos, f = lit[q.k]; A[j] = q.x; A[j + 1] = q.y; A[j + 2] = zn; say.at.iAux[j + 1] = Math.round(255 * (.50 + .50 * f)); }); 
-    // (an arrow's head where a nerve's line comes to its muscle, in the picture's plane)
-    const k9 = Math.pow(10, -TRIP.own.lw); set[w].ends.forEach(([p, q, col, l], i) => { seenAt(r, p, _a); seenAt(r, q, _b); let x = _b[0] - _a[0], y = _b[1] - _a[1]; const d = Math.hypot(x, y) || 1, R1 = 1.15 * R * U.uNetB.value.y * k9, h = 1.35 * R * U.uNetB.value.x * k9; x /= d; y /= d; const c = [_a[0] + x * R1, _a[1] + y * R1, _a[2] + R * k9]; for (const s of [-1, 1]) say.line(2 * i + (s > 0), c, [c[0] + h * (.90 * x - s * .43 * y), c[1] + h * (.90 * y + s * .43 * x), c[2]], .0015 * U.uNetB.value.x * k9, col, Math.min(1, uOn.value[l])); }); say.none(2 * set[w].ends.length);
-    say.visible = true; say.sent('iPos', 'iAux', 'iTo', 'iCol');
+  // the names, in two columns beside the arm (sets/net_say.js), and an arrow's head where a nerve's line comes to its muscle, in the picture's plane
+  const say = NETKIT.names(set, 1, U, { cols: 2, lines: 2 * D.links.length }), _a = [0, 0, 0], _b = [0, 0, 0], lit = new Float32Array(n); set.group.add(say); say.say([['', [0, 0, 0], 0, 1, 0]]);
+  const seenAt = (r, p, o) => { const a = r.turn * Math.PI / 180, s = Math.sin(a), c = Math.cos(a); o[0] = r.x + p[0] * c + p[2] * s; o[1] = r.y + p[1]; o[2] = r.z - p[0] * s + p[2] * c; return NAMES.seen(o, o); };
+  let who = 'w'; const DOES = D.nodes.map(q => (q[3] === 'bends' ? 'bends the elbow' : q[3] === 'stretches' ? 'stretches it' : D.links.some(l => l[0] === q[0] && l[2] > 0 && D.nodes[id(l[1])][3] === 'stretches') ? 'serves both sides' : 'serves two that bend')), plates = { key: 'limb', n, all: n, a: 0, dt: 0, name: i => D.nodes[i][1], what: i => DOES[i], col: i => FX.lin(TINT[D.nodes[i][3]]), lit: i => lit[i], at(i, to) { seenAt(ROOT[who], set[who].at[i], to); to[3] = R * U.uNetB.value.y / Math.pow(10, TRIP.own.lw); } };
+  function tell(w, a, dt) {
+    const r = ROOT[w], k9 = Math.pow(10, -TRIP.own.lw); who = w; set[w].ends.forEach(([p, q, col, l], i) => { seenAt(r, p, _a); seenAt(r, q, _b); let x = _b[0] - _a[0], y = _b[1] - _a[1]; const d = Math.hypot(x, y) || 1, R1 = 1.15 * R * U.uNetB.value.y * k9, h = 1.35 * R * U.uNetB.value.x * k9; x /= d; y /= d; const c = [_a[0] + x * R1, _a[1] + y * R1, _a[2] + R * k9]; for (const s of [-1, 1]) say.line(2 * i + (s > 0), c, [c[0] + h * (.90 * x - s * .43 * y), c[1] + h * (.90 * y + s * .43 * x), c[2]], .0015 * U.uNetB.value.x * k9, col, Math.min(1, uOn.value[l])); }); say.none(2 * set[w].ends.length); say.visible = true; say.sent('iPos', 'iTo', 'iCol');
+    plates.key = 'limb' + w; plates.a = a; plates.dt = dt; NETSAY.show(plates);
   }
   // the pull goes to and fro: which = 1 those that bend, 0 the one that stretches; the other side at half its light
   const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, turn = t => { const p = t % 6.4 / 6.4; return sm(p / .10) * (1 - sm((p - .44) / .10)); };
   return Object.assign(set, {
     params: { net_limb: 0, net_node: 0, net_link: 0, net_sel: '' }, U, facts: { nodes: D.nodes, links: D.links },
     hit(ray) { let best = null, least = 1; const w = TRIP.view.who || 'w', g = fig[w]; if (!g.visible) return null; g.updateWorldMatrix(true, false); const sc = g.matrixWorld.getMaxScaleOnAxis(); set[w].at.forEach((p, i) => { const v = new THREE.Vector3(...p).applyMatrix4(g.matrixWorld), d = Math.sqrt(ray.distanceSqToPoint(v)) / (sc * .022); if (d < least) { least = d; best = { sel: 'limb:' + D.nodes[i][0], at: v }; } }); return best; },
-    update(S, t) {
-      const a = S.net_limb || 0; if (!L.put(S) || a <= 0) { L.g.visible = say.visible = false; key = ''; return; }
-      const V = TRIP.view, who = V.who || 'w', sel = /^limb:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30), f = turn(t), has = (l, k) => id(D.links[l][0]) === k || id(D.links[l][1]) === k, side = k => (D.nodes[k][3] === 'stretches' ? 1 - f : D.nodes[k][3] === 'bends' ? f : 1);
+    plateOf: i => 'limb:' + D.nodes[i][0],
+    update(S, t, dt) {
+      const a = S.net_limb || 0; if (!L.put(S) || a <= 0) { L.g.visible = say.visible = false; return; }
+      const V = TRIP.view, at1 = V.who || 'w', sel = /^limb:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30), f = turn(t), has = (l, k) => id(D.links[l][0]) === k || id(D.links[l][1]) === k, side = k => (D.nodes[k][3] === 'stretches' ? 1 - f : D.nodes[k][3] === 'bends' ? f : 1);
       for (let k = 0; k < n; k++) { lit[k] = sel < 0 ? .60 + .40 * side(k) : k === sel || D.links.some((q, l) => has(l, k) && has(l, sel)) ? 1 : .15; uLit.value[k] = a * (.4 + .6 * lit[k]); }
       D.links.forEach((q, l) => { uOn.value[l] = a * (sel < 0 ? (q[2] > 0 ? .62 + .38 * side(id(q[1])) : .75) : has(l, sel) ? 1 : .10); });
       u.x = S.net_node; u.y = S.net_link; b.x = Math.max(.5, Math.min(1.6, Math.pow(W / .4, .6))); b.y = Math.max(.6, Math.min(1.5, Math.pow(W / .4, .4))); b.z = V.xr ? 1.35 : 1; b.w = 1.25;
-      say.uName.x = NETKIT.degrees(V.xr ? 1.25 : (GL.wide ? .62 : .80) * SEAT.z); say.uName.z = a; tell(who, sel); for (const w of ['w', 'm']) { fig[w].visible = w === who && ROOT[w].on > .01; if (fig[w].visible) figureAt(w, fig[w]); }
+      say.uName.z = a; tell(at1, a * Math.min(1, 1.5 * S.net_node), Math.min(.1, dt || .016)); for (const w of ['w', 'm']) { fig[w].visible = w === at1 && ROOT[w].on > .01; if (fig[w].visible) figureAt(w, fig[w]); }
     },
   });
 };

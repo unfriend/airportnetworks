@@ -6,7 +6,7 @@ SETS.net_small.with = () => {
   const mid = MODELS.arr('br_syn', 'mid'), n = mid.length / 4, S0 = mid[0], S1 = mid[4 * (n - 1)];
   // the gap's middle line at x nanometres along it, and y across it (the line of br_syn.js: along, x, y, its turn)
   const bend = (x, y, z) => { const q = Math.max(0, Math.min(n - 1.001, (x - S0) / (S1 - S0) * (n - 1))), i = Math.floor(q), f = q - i, g = k => mid[4 * i + k] * (1 - f) + mid[4 * i + 4 + k] * f, a = g(3); return [g(1) + y * Math.sin(a), g(2) + y * Math.cos(a), z]; };
-  return { TRIP, net: 'synapse', front: 45, bend, world: SETS.net_small.world };
+  return { TRIP, net: 'synapse', fill: [.2, 3], front: 45, bend, world: SETS.net_small.world };
 };
-SETS.net_small.world = Object.assign({}, SETS.br_syn.world, { lw: [-5.35, -5.6, -7.2, -7.4] });
+SETS.net_small.world = Object.assign({}, SETS.br_syn.world, { lw: [-5.35, -5.6, -7.62, -7.8] });
 SETS.net_small.prep = ms => MODELS.prep('br_syn', ms);

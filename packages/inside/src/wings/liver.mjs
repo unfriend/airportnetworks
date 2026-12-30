@@ -21,6 +21,8 @@ const EDITS = [
   ['liver', 'mesh.renderOrder = open ? .05 : -1.95;', 'mesh.renderOrder = open ? -.05 : -1.95;'],
   // (how far one face yields to another is said in steps of the depth buffer, for that story's nearest distance, .05; ours is .01, and five times the way it was: its walls lay behind what they hide, and the nucleus came open in rags)
   ['look', '+ 2.6e-5 D3_YIELD;', '+ 5.2e-4 * uNearD D3_YIELD;'], ['look', '`+ ${(1.2e-5 * o.under).toFixed(7)}`', '`+ ${(2.4e-4 * o.under).toFixed(7)} * uNearD`'], ['nucleus', 'gl_FragDepth -= vBake.w;', 'gl_FragDepth -= 20.0 * uNearD * vBake.w;'],
+  // (six nets of its round things made in one go were 4 ms here, 8 and more on a Quest 3; and so were five hundred of those things between two rests)
+  ['cell', 'nets = TUBES.map(t => tubeNet(t.net)),', 'nets = yield* (function* () { const l = []; for (const t of TUBES) { l.push(tubeNet(t.net)); yield; } return l; })(),'], ['cell', '++turn % 500 === 0', '++turn % 150 === 0'],
   // (the number format by hand, as that story's own build has it)
   ['dive/facts', "const fmt = n => Math.round(n).toLocaleString('en-GB');", "const fmt = n => String(Math.round(n)).replace(/\\B(?=(?:\\d{3})+$)/g, ',');"],
 ];

@@ -9,7 +9,7 @@ const ROOT = { w: null, m: null };
 for (const w of ['w', 'm']) ROOT[w] = { x: FITS[w].x, y: FITS.plinth, z: 0, turn: 0, q: [0, 0, 0, 1], on: 1 };
 // (a story needs a way from the script's side too: it stands still in the hall)
 const TRIP = wayPath([[0, [0, .97, 0], Math.pow(10, .02), wayPath.ground(3.5)], [10, [0, .97, 0], Math.pow(10, .02), wayPath.ground(3.5)]], { far: 40 });
-TRIP.view = { P: null, end: 'hall', who: '', organ: '', fork: '', lw: .02, netOn: 0, xr: false, root: ROOT };
+TRIP.view = { P: null, end: 'hall', who: '', organ: '', fork: '', lw: .02, netOn: 0, xr: false, root: ROOT, lent: new Set() };
 const figureAt = (w, g) => { const r = ROOT[w]; g.position.set(r.x, r.y, r.z); g.quaternion.set(r.q[0], r.q[1], r.q[2], r.q[3]); };
 const mountOf = (() => {
   const v = [0, 0, 0], D = Math.PI / 180;

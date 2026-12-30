@@ -141,7 +141,10 @@ ${WEATHER_IN}${WEATHER_LIT}`],
     // (the far town goes into the same air as the land round it, or it is a brown island in a blue country)
     // (the city's woods: greener, tree by tree lighter and darker, with lawns between the trees)
     // (a copper beech is a dark thing, plum and brown: not red)
-    ['all=FORMS.crowd(name),FOUR', 'all=viennaCopper(FORMS.crowd(name),name),FOUR'],
+    ['all=FORMS.crowd(name),FOUR', 'all=yield*viennaCopper(FORMS.crowd(name),name),FOUR'],
+    // (the clock's rates each as it is first asked for: all 158 of them were 8 ms in the middle of the program)
+    ['if(!WZ[0])for(let i=0;i<158;i++){const z=Math.max(-8.4,7.3-i*.1);WZ[i]=Math.min(.035,Math.max(.008,MELT_S*diveRate(diveTAt(z))));}', 'const w_=i=>WZ[i]||(WZ[i]=Math.min(.035,Math.max(.008,MELT_S*diveRate(diveTAt(Math.max(-8.4,7.3-i*.1))))));'],
+    ['i=Math.floor(x);return WZ[i]+(WZ[i+1]-WZ[i])*(x-i);', 'i=Math.floor(x);return w_(i)+(w_(i+1)-w_(i))*(x-i);'],
     ['uLawn:{value:FORMS.tex(name)}', "uLawn:{value:FORMS.tex(name)},uHall:{value:FORMS.tex('park.hall')},uWest:{value:FORMS.tex('park.west')},uPark:{value:FORMS.tex('park.real')},uReal:parkReal,uWst:name==='P0'||turf?{get value(){const Z=D3.u.uZ.value,s=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t));return s((2.86-Z)/.36)*s((Z-1.45)/.4);}}:{value:0},uAway:{get value(){const t=Math.min(1,Math.max(0,(D3.u.uZ.value-2.7)/.7));return t*t*(3-2*t);}}"],
     ['HAND=1.8,OUT=PARK_OUT', 'HAND=-9,OUT=PARK_OUT'],
     // (the real park's picture over the painted ground: x how much of it, all of it from high up, less among the trees, none on foot; y how much of the painted evening's shade it takes away)
@@ -165,6 +168,8 @@ ${WEATHER_IN}${WEATHER_LIT}`],
     ['const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(', 'const r=some?Math.hypot(all.pos[4*i],all.pos[4*i+2]):0;if(OUTSIDE.clear(all.pos[4*i],all.pos[4*i+2])>=OUTSIDE.CLEAR&&!viennaFill(all.pos[4*i],-all.pos[4*i+2])&&('],
     ['r<some[1]))I.push(i);}', 'r<some[1])))I.push(i);}'],
     ["const all=FORMS.geo('park.people'),", "const all=yield*viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),"],
+    // (2 ms here and 5 on a Quest 3 between two rests)
+    ['if(i%1536===1533)yield;L[i>=whole', 'if(i%384===381)yield;L[i>=whole'],
     ["whole=3*FORMS.anchor('park.whole'),", 'whole=all.userData.whole,'],
     ["const g=FORMS.geo('park.specks');", "const g=yield*viennaClear(FORMS.geo('park.specks'));"],
   ],
@@ -175,8 +180,36 @@ ${WEATHER_IN}${WEATHER_LIT}`],
     ['const earth = EARTH(W), ports = PORTS(W), routes = ROUTES(W), planes = PLANES(W), life = LIFE(W),', 'const earth = EARTH(yield* balls(W)), ports = PORTS(yield* rest(W)), routes = ROUTES(yield* rest(W)), planes = PLANES(yield* rest(W)), life = LIFE(yield* rest(W)),'],
     // (each part's turn to prepare by itself, and the longest of their pieces in two; which airports a closure cuts off, worked out a step a turn before the airports are made)
     ['SETS.world.prep = ms => LG.prep(ms) && ARCS.prep(Math.min(ms || 10, 12)) && [PORTS, ROUTES, PLANES, LIFE].every(p => p.prep(Math.min(ms || 10, 12)));',
-      'SETS.world.prep = (() => { let cut = null; const L = [LG, ARCS, PORTS, ROUTES, PLANES, LIFE, { prep: () => (cut = cut || NETGL.shuts()).next().done }]; return ms => { if (L.length && L[0].prep(Math.min(ms || 10, 12))) L.shift(); return !L.length; }; })();'],
-    ['ms => { D.jets = JETS.make(PAGE); D.hero = JETS.hero(PAGE); D.air', 'ms => { D.jets = JETS.make(PAGE); return true; }, ms => { D.hero = JETS.hero(PAGE); D.air'],
+      'SETS.world.prep = (() => { let cut = null; const L = [LG, ARCS, PORTS, ROUTES, PLANES, LIFE, { prep: () => (cut = cut || NETGL.shuts()).next().done }]; return ms => { const t = performance.now(), e = .4 * Math.min(ms || 10, 12); do if (L.length && L[0].prep(Math.max(1, Math.min(ms || 10, 12) - performance.now() + t))) L.shift(); while (L.length && L[0] !== LG && performance.now() - t < e); return !L.length; }; })();'],
+    // (each looks at the clock more often: 512 triangles between two looks were 5 ms)
+    ['if (!(D.tri & 511) && performance.now()', 'if (!(D.tri & 63) && performance.now()'], ['if (!(D.k & 63) && performance.now()', 'if (!(D.k & 15) && performance.now()'], ['if (!(D.tries & 31) && performance.now()', 'if (!(D.tries & 3) && performance.now()'], ['if (!(tri & 511) && late())', 'if (!(tri & 63) && late())'], ['if (!(i0 & 31) && late())', 'if (!(i0 & 7) && late())'],
+    // (the stars, the ground's height under what smokes, the steep routes, the small models: each was one piece of 5 to 14 ms on a headset)
+    ['  function prep() {\n    if (D.P) return true;', '  let run = null; function prep() { return (run = run || fill()).next().done; }\n  function* fill() {'], ['N = 3400, r = AIRNET.mulberry(41), P = D.P = new Float32Array(3 * N), C = D.C = new Float32Array(4 * N);\n    for (let i = 0; i < N; i++) {', 'N = 3400, r = AIRNET.mulberry(41), P = D.P = new Float32Array(3 * N), C = D.C = new Float32Array(4 * N);\n    for (let i = 0; i < N; i++) { if (i % 400 === 0) yield;'],
+    ["() => {   // the drawn ground's height at the places that stand on it: its nearest corner", 'inPieces(function* () {'], ['for (let i = 0; i < H.length; i++) for (let k = 0; k < spots.length; k++) {', 'for (let i = 0; i < H.length; i++) for (let k = i & 4095 ? 0 : (yield, 0); k < spots.length; k++) {'], ['D.high[k] = H[i]; } }\n      return true;\n    },', 'D.high[k] = H[i]; } }\n      return true;\n    }),'],
+    ['  function steep() {', '  const steep = inPieces(steeps); function* steeps() { let n = 0;'], ['for (const { e, end, d, h } of D.near) {', 'for (const { e, end, d, h } of D.near) { if (!(++n & 127)) yield;'],
+    ['.slice(all.length, all.length + 3)', '.slice(all.length, all.length + 1)'],
+    // (its network and what is counted in it: a rest after each count. The two held a headset's picture up for 18 ms each)
+    ['const AIRNET = (() => {', '// (a long piece of a preparation, a part a call: true once all of it is done)\nconst inPieces = f => { let g = null; return () => (g = g || f()).next().done; };\nconst AIRNET = yield* (function* () {'], ['const NET = (() => {\n  const u8 = bytes(NET_B64), dv', 'const NET = yield* (function* () {\n  const u8 = bytes(NET_B64); yield; const dv'], ['const parts = new TextDecoder()', 'yield; const parts = new TextDecoder()'], ['const cnt = new Int32Array(N + 1);', 'yield; const cnt = new Int32Array(N + 1);'],
+    ['const dR = rankOf(deg), bR = rankOf(btw);', 'yield; const dR = rankOf(deg); yield; const bR = rankOf(btw); yield;'],
+    ['const AIRPORTS3D_DATA = (() => {', 'const AIRPORTS3D_DATA = yield* (function* () {'], ["const path = bestPath(A('USH'), A('IKS')).path,", "yield; const path = bestPath(A('USH'), A('IKS')).path,"],
+    ['const rob = { base: closed([]), rnd: connectivity(NET.rndFlag).pairs, tgt: [25, 50, 75, 100].map(k => closed(NET.btwOrd.slice(0, k))) };', 'const rob = { base: 0, rnd: 0, tgt: [] }; yield; rob.base = closed([]); yield; rob.rnd = connectivity(NET.rndFlag).pairs; for (const k of [25, 50, 75, 100]) { yield; rob.tgt.push(closed(NET.btwOrd.slice(0, k))); } yield;'],
+    // (whether the card is a real one is asked of the story's own drawing surface: another one made for the question alone is 10 ms and more)
+    ["const g = document.createElement('canvas').getContext('webgl2'), i = g &&", "const g = GL.renderer && GL.renderer.getContext(), i = g &&"], [" : '', x = g && g.getExtension('WEBGL_lose_context');\n    if (x) x.loseContext(); return", " : ''; return"],
+    // (the routes' preparation in smaller steps. Which are the trunk routes: only the first 700 of the order count, so only those are put in order)
+    ['den[at(e, (k + 0.5) / n)] += th[e] / n; e++; if (!(e & 255) && late()) return false; }', 'den[at(e, (k + 0.5) / n)] += th[e] / n; e++; if (!(e & 31) && late()) return false; } if (e === E) { e++; return false; }'],
+    ['ord = Array.from({ length: E }, (_, i) => i), v = Float32Array.from(ord, of_);\n      ord.sort(', 'v = sums || new Float32Array(E); if (!sums) { for (let i = 0; i < E; i++) v[i] = of_(i); sums = v; return false; } const cut = v.slice().sort()[Math.max(0, E - 700)], ord = []; for (let i = 0; i < E; i++) if (v[i] >= cut) ord.push(i);\n      ord.sort('],
+    ['D = ROUTES.D; let e = 0, step = 0,', 'D = ROUTES.D; let row = 0, one = 0, sums = null, m = null, e = 0, step = 0,'], ['soft = new Float32Array(den.length); const area', 'soft = soft || new Float32Array(den.length); const area'],
+    ['for (let f = 0; f < 6; f++) for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {\n        let s = 0, c = 0;', 'for (; row < 6 * G; row++) { if (!(row & 15) && late()) return false; const f = Math.floor(row / G), j = row % G; for (let i = 0; i < G; i++) {\n        let s = 0, c = 0;'], ['+ i] = s / c / area;\n      }', '+ i] = s / c / area;\n      } }'],
+    ['w = new Uint8Array(E); of = new Uint32Array(E); const m = NS.map(() => 0);\n      for (let i = 0; i < E; i++) {', 'if (!m) { w = new Uint8Array(E); of = new Uint32Array(E); m = NS.map(() => 0); }\n      for (; one < E; one++) { if (!(one & 255) && late()) return false; const i = one;'], ['      D.b = NS.map((n, k) => ({ n, m: m[k]', '      if (one === E) { one++; return false; }\n      D.b = NS.map((n, k) => ({ n, m: m[k]'],
+    // (the airports' order, then the cells they stand in; their sizes, then their lists)
+    ['D.h[i] = NETGL.h1(i);\n      nrm', 'D.h[i] = NETGL.h1(i);\n      step = .5; return false;\n    }\n    if (step === .5) {\n      nrm'], ['      const lmax = Math.log1p(maxDeg), rng', '      if (i0 === N) { i0++; return false; }\n      const lmax = Math.log1p(maxDeg), rng'], ['D.lanes = lanes(D.lanes, 4);', 'D.lanes = lanes(D.lanes, 2);'],
+    ['trunk[i] = x * x * (3 - 2 * x); });', 'trunk[i] = x * x * (3 - 2 * x); }); step = 1.5; return false;\n    }\n    if (step === 1.5) {'],
+    ['e++; if (!(e & 255) && late()) return false;\n      }\n      soft', 'e++; if (!(e & 15) && late()) return false;\n      }\n      soft'],
+    ['ms => { D.jets = JETS.make(PAGE); D.hero = JETS.hero(PAGE); D.air', 'inPieces(function* () { D.jets = yield* JETS.make(PAGE); }), ms => { D.hero = JETS.hero(PAGE); D.air'],
+    ['  function make(page) {\n    const foil', '  function* make(page) {\n    const foil'], ['const N = KINDS.map(k => mesh(k, q)), F = KINDS.map(k => farMesh(k, !page)), n =', 'const N = [], F = []; for (const k of KINDS) { yield; N.push(mesh(k, q)); yield; F.push(farMesh(k, !page)); } yield; const n ='],
+    // (the noise of its clouds and waters, a row at a time; its ground's corners)
+    ['while (vol.k < 2 * N && performance.now() - t0 < ms) {\n      const z = vol.k % N, first = vol.k < N; vol.k++;\n      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {', 'while (vol.k < 2 * N * N && performance.now() - t0 < .8 * ms) {\n      const row = vol.k++, y = row % N, z = Math.floor(row / N) % N, first = row < N * N;\n      for (let x = 0; x < N; x++) {'], ['if (vol.k < 2 * N) return false;', 'if (vol.k < 2 * N * N) return false;'],
+    ["() => {   // the ground's mesh: directions folded", 'inPieces(function* () {   // the ground\'s mesh: directions folded'], ['for (let i = 0; i < n; i++) {\n        let x = a[3 * i] / 32767', 'for (let i = 0; i < n; i++) { if (!(i & 4095)) yield;\n        let x = a[3 * i] / 32767'], ['1.06); L.ground = null; return true;\n    },', '1.06); L.ground = null; return true;\n    }),'],
     ['const a = cuts(rnd), b = cuts(tgt); for (let i = 0; i < N; i++) { d[at(i) + 2]', 'yield; const a = cuts(rnd); yield; const b = cuts(tgt); yield; for (let i = 0; i < N; i++) { d[at(i) + 2]'],
     ['LOST.tgt[q + 1] = lost(m); }', 'LOST.tgt[q + 1] = lost(m); yield; }'],
     ['  function prep() {\n    const { N, rndFlag } = NET, rnd', '  function prep() { for (const _ of shuts()); }\n  function* shuts() {\n    if (base) return; const { N, rndFlag } = NET, rnd'],

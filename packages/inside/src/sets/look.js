@@ -16,5 +16,5 @@ const hallLight = (() => {
   }, { of: HL });
 })();
 // a file wanted only later (glass, a level near an organ): in, or not yet; one that cannot be fetched is said once and left out, and the picture goes on without it (MODELS.prep throws, and a throw in a frame is
-// an empty picture: seen on q3x, 26 December 2026)
-const LATE_BAD = new Set(), lateFile = (name, ms) => { if (LATE_BAD.has(name)) return false; try { return MODELS.prep(name, ms); } catch (e) { LATE_BAD.add(name); console.error(e); return false; } };
+// an empty picture: seen on q3x, 26 December 2026). Read and unpacked in a Worker (MODELS.open): on the page a file of 9 MB was one step of 50 ms
+const LATE_BAD = new Set(), LATE_ASKED = new Set(), lateFile = (name, ms) => { if (LATE_BAD.has(name)) return false; if (!LATE_ASKED.has(name)) { LATE_ASKED.add(name); MODELS.open([name]); } try { return MODELS.prep(name, ms); } catch (e) { LATE_BAD.add(name); console.error(e); return false; } };

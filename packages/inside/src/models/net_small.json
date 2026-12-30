@@ -1,7 +1,8 @@
 {
-"about": "The six machines of the switch: which proteins, and where each stands. rooms: [x0, x1, y0, y1, z0, z1, with the disc 1 or the middle 0], nanometres of the machine's own frame (net_small.mjs says which); words: what the panel says of the place. nodes: [name, room, what it is, where its place is told (PubMed numbers; U: its own UniProt entry)]. links (arm, ending): [one, other, by whose word: UniProt's own text of the protein named, a complex of the Complex Portal, a paper or review in PubMed]: every one read there on 27 December 2026. Where a machine has no links here, net_small.mjs takes them from the map (Menche and others 2015).",
+"about": "The six machines of the switch: which proteins, and where each stands. rooms: [x0, x1, y0, y1, z0, z1, with the disc 1 or the middle 0], nanometres of the machine's own frame (net_small.mjs says which); words: what the panel says of the place. nodes: [name, room, what it is, where its place is told (PubMed numbers; U: its own UniProt entry)]. links (arm, ending): [one, other, by whose word: UniProt's own text of the protein named, a complex of the Complex Portal, a paper or review in PubMed]: every one read there on 27 December 2026. more (heart): links the map lacks, read in the same way on 29 December 2026. Where a machine has no links here, net_small.mjs takes them from the map (Menche and others 2015).",
 "heart": {
- "gap": 118, "alone": ["MYH7"],
+ "gap": 118,
+ "more": [["MYH7", "MYBPC3", "UniProt Q14896"], ["ACTC1", "MYBPC3", "UniProt Q14896"], ["ACTC1", "MYH7", "UniProt P12883"], ["MYH7", "MYL2", "UniProt P12883"], ["MYH7", "MYOM1", "UniProt P52179"], ["MYH7", "MYOM2", "UniProt P54296"], ["MYH7", "TTN", "UniProt Q8WZ42"], ["ACTC1", "TPM1", "UniProt P09493"], ["ACTC1", "TNNI3", "UniProt P19429"], ["TNNI3", "TPM1", "UniProt P19429"], ["ACTC1", "ACTN2", "UniProt P35609"]],
  "rooms": { "disc": [-1130, -1070, -400, 400, 50, 110, 1, "On the disc the thin threads hang from"],
   "rim": [-1130, -1070, 430, 560, 0, 90, 1, "At the disc's rim, where rod is tied to rod"],
   "spring": [-960, -880, -330, 330, 60, 190, 1, "Its ball stands on titin's stretching part"],

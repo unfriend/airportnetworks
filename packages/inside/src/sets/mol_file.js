@@ -2,12 +2,7 @@
 // solid stuff everything of theirs but the letters and the beads is made of, so that all of it is one graphics program.
 const MOL = (() => {
   const files = {}, geos = {}, TYPE = { u8: Uint8Array, s8: Int8Array, u16: Uint16Array, s16: Int16Array, u32: Uint32Array, f32: Float32Array }, ATTR = { position: [3, true], aN: [2, true], aCol: [4, true], aBake: [4, true] };
-  function open(name) {
-    if (files[name]) return files[name]; const f = files[name] = { ready: false, error: null }, ask = () => fetch(HOST.pkgUrl('inside', 'data/' + name + '.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
-    ask().catch(ask).then(b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; })
-      .then(ab => { const n = new DataView(ab).getUint32(4, true); f.head = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, n))); f.base = Math.ceil((8 + n) / 4) * 4; f.ab = ab; f.ready = true; }).catch(e => { f.error = new Error(`the molecules of '${name}' could not be read: ${e.message}`); });
-    return f;
-  }
+  const open = name => files[name] || (files[name] = PORTER.read(HOST.pkgUrl('inside', 'data/' + name + '.bin'), `the molecules of '${name}'`));
   const prep = name => { const f = open(name); if (f.error) throw f.error; return f.ready; }, view = (f, [o, len, t]) => new TYPE[t](f.ab, f.base + o, len), arr = (name, k) => view(files[name], files[name].head.arrays[k]), meta = name => files[name].head.meta;
   const levels = (name, mesh) => files[name].head.meshes[mesh].length;
   function geo(name, mesh, level = 0) {

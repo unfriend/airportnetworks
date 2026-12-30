@@ -8,7 +8,8 @@ A woman and a man, life size, as unglazed porcelain: closed, opened at four plac
 | --- | --- | --- |
 | Base form, targets, rig | MakeHuman (read by `packages/infection/src/models/hall_mh.py`) | CC0 |
 | Organs the trunks are fitted round | Human Reference Atlas, united female and male v1.10 | CC BY 4.0 |
-| Ribs in the wall, skull, arm and leg bones in glass | BodyParts3D 4.0, as `packages/future/data/body.bin` has it | CC BY 4.0 |
+| Ribs in the wall, arm and leg bones in glass | BodyParts3D 4.0, as `packages/future/data/body.bin` has it | CC BY 4.0 |
+| Skull, lower jaw, teeth and the seven bones of the neck in glass (`shell_skull.py`) | BodyParts3D 4.0, its own parts | CC BY 4.0 |
 | Section through the head | `packages/infection/data/head.bin` (its sources: that story's notes) | as there |
 | Hair, faces' cuts, cloth, folds, relief, pose, meat's pattern | our own numbers | ours |
 
@@ -21,11 +22,13 @@ Reference for the stance: Muybridge, a plate of standing figures (Wellcome Colle
 3. `shell.py w` and `shell.py m`: from that a form of 58,000 triangles, a sheet of 2048 x 2048 (how the fine normal differs, open sky) and a small one (where cloth is; `tone()`: lips, elbows, knees and knuckles a little darker and rougher).
 4. `shell.py pack`: openings (`shell_open.py`), light and data file. It also writes what only the finished form can tell into `fit.json`: head, brain, skull, lifted forearm, true height, the way into the brain.
 
+`shell_skull.py` comes before the first of them: skull, jaw and neck as smooth closed forms, kept in `$INSIDE_WORK/skull.pkl`; `fit.json`'s `cranium` says how the skull stands in each head (as large as leaves 4.5 mm of skin over it).
+
 Run: `HRA=<atlas> HALL_SRC=<makehuman> SHELL_TMP=<scratch> node tools/forms/python.mjs packages/inside/src/models/shell.py w m pack`.
 
 `fit.json`'s atlas, bend, bones and cut are settled: organs, ribs and the zoom stand on them. `shell_fit.py` writes them; `shell_fit.py brain` only the height and the way into the brain.
 
-**After every new `shell.py w`, `m` or `pack`, the insides have to be made anew**, even when only the cloth changed: the wall's inner line moves with the skin, and an organ made for the old one stands through the wall or leaves a black gap. In this order, each from the shared Python (`tools/forms/python.mjs`): `organs.py` (they are fitted to the skin and the opening), `organs_glass.py` (its vessels lie along the bones), then `hall-figures.py` and `hall-place.py` (the people's shade and the plinths: `notes/hall.md`), and `programs.mjs --only nose` if the head's words changed.
+**After every new `shell.py w`, `m` or `pack`, the insides have to be made anew**, even when only the cloth changed: the wall's inner line moves with the skin, and an organ made for the old one stands through the wall or leaves a black gap. In this order, each from the shared Python (`tools/forms/python.mjs`): `organs_brain.py --seat` (the brain's place and its tough skin follow the skull's rim; the brain itself stays as it is), `organs.py` (they are fitted to the skin and the opening), `organs_glass.py` (its vessels lie along the bones), then `hall-figures.py` and `hall-place.py` (the people's shade and the plinths: `notes/hall.md`), and `programs.mjs --only nose` if the head's words changed.
 
 ## The openings
 
@@ -42,7 +45,9 @@ An opening has its whole outline from the first moment; it never grows out of a 
 - **The wall's second skin** never leaves a pixel out, and is worn where nothing of it can come near the seat (`userData.skins`; why: `notes/organs.md`). The wall has no glaze (`coat`): it cost a look into the picture of the room at every pixel, for nothing one saw.
 - **Head.** It opens as a cone from the cheek that flattens until it is the head's own middle plane (`middle()`). So the last line is the true outline of forehead, nose, lips and chin, with no wall and no second rim. In that plane lies the flu story's section, brought to this head's outline (`plate()`); round the palate (42 mm) it keeps its own size. Hair is cut through as clay (its kind: `X.cut.hair`).
 - **On to the nose** the flu story's own head comes in as a ball round the palate (`wings/nose.mjs`), and the same ball is cut out of ours (`noseBall`, FX's `hole`): one face, never two. `CUTTINT` (here) and `TINT` (there) are the same words: change both.
-- **Arm.** The window goes down to the muscles as they lie there (`muscles()`: two-headed biceps, the muscle under it, a strip of the bare bone, the sinew's fan at the elbow, the forearm's bellies). While the forearm lifts, the shade it was baked with goes (`aLift`).
+- **The skull's rim** is a stair of what one saws through: skin, fat, bone with its spongy middle, the tough skin (`skull()`, `thick()`). It follows the brain at a finger's nail all round and stands higher at the back; a level cut left a black trench.
+- **What the opening takes** well inside its line lies up to 5 cm behind the front (`trunk_stage`): with 12 mm everywhere a dent under his vest's hem was left standing in the cut fat.
+- **Arm.** The window goes down to the muscles as they lie there (`muscles()`: spindles between their sinews: two-headed biceps, the muscle under it, a strip of the bare bone, the sinew's fan at the elbow, the forearm's bellies). Its inner edge stays on the arm's own front: further round it ran over on to the vest and tore. In glass the same muscle stands in the glass arm, its ends fading into it. While the forearm lifts, the shade it was baked with goes (`aLift`).
 - The trunk shuts on the way into head, brain or arm (`engine/e4_explore.js`, `bodyStep`).
 
 ## Params (`w_` and `m_`, each 0 to 1; `open`, `skull` and `arm` run evenly in time, the set eases them)
@@ -53,11 +58,24 @@ An opening has its whole outline from the first moment; it never grows out of a 
 | `skull` | the cap from brow to nape, for the brain |
 | `head` | the head's left half; it straightens as it is cut |
 | `arm` | the right arm from under the shoulder to the middle of the forearm, which lifts |
-| `glass` | the porcelain clears evenly before the glass that already stands there: the far half solid night blue, skull and limb bones as an outline, one clear layer in front |
+| `glass` | the porcelain clears evenly before the glass that already stands there: the far half solid night blue, the bones as milky glass, one clear layer in front |
 
 Every opening is a family of closed lines worked out beforehand (`ring`), of which the head uses all and the others the last: the wall's band is laid along the line in the vertex shader.
 
+## Glass
+
+- **Bones are milky glass** (`SETS.shell.milk`; the organs' ribs and spine wear it too): drawn twice, first into the depth alone, then in colour, so that of all bones one behind the other only the foremost skin shows. As outlines every edge of every bone lay over every other: a face of shards.
+- **The skull fits face and brain.** `skeleton` lays it by three things: its upper front teeth 33 mm and its chin 67 mm under the nose's tip, 7 mm outside the brain as it lies in this head (`brain_of`), 4.5 mm under the skin. By the skin alone hers sat 25 mm too high, with the teeth behind the nose. When a head or the brain's seat changes: `shell.py pack`, then `organs_glass.py` (vessels and neck bones hang on `fit.json`, `cranium`).
+- **One leaf in front.** What of the clear skin lies inside the body (an arm's inner side, a fold) keeps the veil and loses the bright rim (`buried()`, `aHid`); the rims of folds before the chest are held back while one goes to an organ there (`uFront`).
+- **Two lists of triangles** (`_clear1`, `_bones1`, and `_far` in `organs_glass.bin`), the coarser for the figure one is not at and for both in the hall. A second list over the same corners costs only its numbers.
+- **Down to where it is sent** (`SETS.shell.foot`): close to an organ the figure fades out some 65 degrees below the eye, over a hand's breadth. Cut off by rows of triangles, nearer, it had a torn edge in the headset.
+- `SETS.shell.beyond` says whether a figure lies wholly beyond the near cut: then all its skins are the ones without `discard`.
+
 ## Traps
+
+- What looks down (jaw, armpit, the underside of an arm) gets the sunlit floor's light in the shader (`BODY`): the studio's picture is dark below, and every such place looked like soot. The light's red wrap is for ears and fingers only.
+- A hem runs along the smoothed edge of the cloth, the paper along the exact one: inside a thigh they part by up to 5 mm, and the skin between them stood out as a pale tear. `tuck` draws it in behind the hem.
+- `FX.glass` takes the rim from the angle between the normal and the eye: a normal turned to the eye takes the rim away and leaves the veil.
 
 - A triangle whose corners are folded away one by one is a spike across the room: leave it out of the index instead.
 - The lining is a surface of its own, a finger's breadth inside the skin. The skin's own form moved inwards pokes through every cleft.
@@ -70,6 +88,6 @@ Every opening is a family of closed lines worked out beforehand (`ring`), of whi
 
 ## Measured
 
-- Quest 3, 29 December 2026, 90 Hz, 60 places in all: both figures closed .63 of the graphics chip, opened .83, glass .50 to .61; his liver at -.95, closed, .82 to .85 (.91 on 27 December), hers .78 to .81; the numbers by organ: `notes/organs.md`. Nearly all a place in the opened
+- Quest 3, 29 December 2026, 90 Hz, 48 places in the last two runs: both figures closed .69 of the graphics chip, opened .84 to .85, glass .77 (as figurines); his liver at -.95, closed, .85; the numbers by organ: `notes/organs.md`. Nearly all a place in the opened
   trunk costs is fill, not triangles: that is why the wall lost its glaze and got a second skin.
 - Nearest to the headset's own seat (`LOOKER`, `tools/story/near.mjs`, `seated`; seven places, 27 December): her skin, .82 m, at the nose, -.95. A page's camera stands much farther off: do not measure it there.

@@ -25,7 +25,8 @@ The floor plan's rules: nothing coloured but the evening outside, the oak and th
 - `hall_roof` 0 to 1: the roof opens. The roof light is one lid, a deep dark steel frame with nine panes in it, that lies on a kerb and runs back over the planting on two rails, 8.75 m, in one piece; the view comes in through the opening, and
   nothing else of the house gives way. What one passes is the roof's real thickness: the kerb, a shaft lined with the ceiling's oak stood on end, a thin ledge in it with a line of light. (Until 29 December 2026 two leaves slid apart and the roof parted layer by layer: a
   technical drawing, with the figures cut by its edges.)
-- `plinth_w`, `plinth_m` degrees; the plinths stand as high as the figures' feet (`ROOT.w.y`, or `plinth_up`): raised, they are fluted drums.
+- `plinth_w`, `plinth_m` degrees; the plinths stand as high as the figures' feet (`ROOT.w.y`, or `plinth_up`): raised, they are fluted drums. Each is .69 m wide (`DR`, as narrow as their feet let it be) and of a pale limestone, lighter than the floor's resin, with a round edge, the feet's own shade on it (`hFigure`) and the figure's turned with it.
+  In glass, when the hall is dark, the edge has a line of light and under the feet lies a soft blue pool of it (`H_NIGHT`).
 - The board has a row for each of the five organs one can go all the way into, by the word on the panel's button (`organ.<key>`) and its true size: letters of some .9 of a degree from a headset's seat. `SETS.hall.board` = rows `[organ, size]` replaces them (`HALL.rows`). Until 27 December 2026 it had sixteen in three groups, which nobody could read.
 - Not a parameter, but the place: below `lw` -.42 the hall steps back as in a photograph (`uStep`): the same white, a quarter darker, a little cooler, and out of
   focus (the page's lens; in a headset the pictures' smaller copies). It was dimmed warmly at first, and looked brown and closed. From outside it is
@@ -84,6 +85,7 @@ view reads a few pictures and reckons little:
 
 ## What was thrown out
 
+- Plinths of the floor's own grey, .90 m wide: from the door two plain ovals on which the feet did not stand.
 - A ceiling lit all over (white on white: the figures' heads were lost in it).
 - Figures as capsules in shadow and mirror (their own outlines now).
 - One see-through pane over the whole view in a headset (half of the hall's cost).

@@ -4,7 +4,7 @@
 // these go on round and behind it, in the dusk.
 // The threads as the model writes them (`thA`, `thB`, `moA`, `moB`): flat pieces that face you, round only in the pixel. They come out of the painted rod one by one, from the break outwards.
 SETS.ht_rods = function (K) {
-  return FLESH.rods(K, 'ht_rods', { model: 'ht_cell', at: HT.fall[0] - HT.mline, sar: 2000, rest: 2200, beat: HT.beat, glide: HT.glide, act: HT.act, mood: HT.night });
+  return /*cut*/ FLESH.rods(K, 'ht_rods', { model: 'ht_cell', at: HT.fall[0] - HT.mline, sar: 2000, rest: 2200, beat: HT.beat, glide: HT.glide, act: HT.act, mood: HT.night });
 };
 SETS.ht_rods.world = { unit: 1e-9, at: HT.place(HT.mline, HT.fall[1], HT.fall[2]), q: FLESH.about([0, 0, 1], HT.roll), lw: [-5.3, -5.5, -12, -12.1] };
-SETS.ht_rods.prep = ms => FLESH.file('ht_cell').prep() && !!FLESH.unit('ht_cell', ms || 8) && !!FLESH.tile(ms || 8) && !!FLESH.ropes(ms || 8);
+SETS.ht_rods.prep = ms => FLESH.file('ht_cell').prep() && !!FLESH.unit('ht_cell', ms || 8) && !!FLESH.tile(ms || 8) && !!FLESH.ropes(ms || 8) && MODELS.prep('head', ms) && FLESH.near.prep(ms || 8);

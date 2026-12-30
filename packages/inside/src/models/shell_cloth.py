@@ -83,6 +83,37 @@ def spread(p, L, n, rounds):   # a piece's moves, known where it is, carried on 
     M = np.zeros((n, 3)); kn = np.zeros(n); M[p.id] = p.X - p.x; kn[p.id] = 1; P = identity(n) - L
     for _ in range(rounds): a, u = P @ (M * kn[:, None]), P @ kn; new = (kn == 0) & (u > 0); M[new] = a[new] / u[new][:, None]; kn[new] = 1
     return M
+def arch(a, z):   # the least arch over a line of heights
+    i = np.where(np.isfinite(z))[0]; o = np.array(z, float); H = []
+    if len(i) < 3: return o
+    for t in i:
+        while len(H) > 1 and (z[H[-1]] - z[H[-2]]) * (a[t] - a[H[-2]]) <= (z[t] - z[H[-2]]) * (a[H[-1]] - a[H[-2]]): H.pop()
+        H.append(t)
+    o[i] = np.interp(a[i], a[H], z[H]); return o
+def front(p, z0, x0, half, y0, y1, st=.004):   # a hung piece's front as a picture of depths: the picture, its two scales, which of its points it holds and how much
+    from scipy.interpolate import griddata
+    x = p.X; n = B.normals(x, tri(p.f)); m = (n[:, 2] > -.05) & (x[:, 2] > z0) & (abs(x[:, 0] - x0) < half + .03) & (x[:, 1] > y0 - .03) & (x[:, 1] < y1 + .03); xs, ys = x0 + np.arange(-half, half + 1e-6, st), np.arange(y0, y1, st); X, Y = np.meshgrid(xs, ys); Z = griddata(x[m][:, :2], x[m][:, 2], (X, Y), 'linear'); return Z, xs, ys, sm(-.25, .30, n[:, 2]) * (x[:, 2] > z0)
+def put(p, D, xs, ys, w):   # that picture's changes back onto the piece
+    from scipy.ndimage import map_coordinates as mc
+    p.X = p.X + (mc(np.nan_to_num(D), [(p.X[:, 1] - ys[0]) / (ys[1] - ys[0]), (p.X[:, 0] - xs[0]) / (xs[1] - xs[0])], order=1, mode='constant') * w)[:, None] * np.array([0, 0, 1.])
+def even(D, sy, sx):   # smoothed where it is known
+    from scipy.ndimage import gaussian_filter as g
+    k = np.isfinite(D) * 1.; return g(np.nan_to_num(D), (sy, sx)) / np.maximum(g(k, (sy, sx)), 1e-3)
+def lap(p, F0, hip):   # shorts hang from thigh to thigh as one plain panel that narrows down to the fork: nothing of what is under them shows. The panel is a straight line across, whatever stood out or fell in there
+    y0, y1 = F0[1] - .004, hip[1] + .10; Z, xs, ys, w = front(p, hip[2] - .01, hip[0], .13, y0, y1); D = np.zeros_like(Z)
+    for i, y in enumerate(ys):
+        h = .088 * float(sm(y0 - .012, hip[1] + .015, y)) ** .75; c = F0[0] + (hip[0] - F0[0]) * float(sm(F0[1], hip[1], y)); z = Z[i]; k = np.isfinite(z)
+        if k.sum() < 8: continue
+        a, b = np.interp([c - h, c + h], xs[k], z[k]); u = (xs - c) / h; D[i] = np.where(abs(u) < 1, a + (b - a) * (u + 1) / 2 - .0025 * (1 - u * u) - z, 0)
+    D *= (1 - sm(y1 - .05, y1 - .01, ys))[:, None]; D = even(np.where(np.isfinite(Z), D, np.nan), 2.2, 2.0); put(p, D, xs, ys, w); print('   the lap lies straight: mm', np.round(1e3 * np.array([np.nanmin(D), np.nanmax(D)]), 1))
+def fork(p, F0, hip, l):   # where the legs part the cloth is one smooth saddle, not the gathers of the many small squares the body has there
+    L = B.laplace(p.f, len(p.X)); d = p.X - [F0[0], F0[1] + .030, (F0[2] + hip[2] + .05) / 2]; w = np.exp(-(np.linalg.norm(d * [1, .85, .62], axis=1) / .060) ** 2); w = np.where(w > .02, np.minimum(1, 1.6 * w), 0)[:, None]
+    for _ in range((60, 240)[l - 1]): p.X = p.X - .55 * w * (L @ p.X)
+def plumb(p, x0, z0, bust, low, k):   # the top falls plumb from the chest: straight over from side to side and from the collar over the breast down to its hem, then a few folds, none before the breast and deepest at the hem
+    y1 = bust + .14; Z, xs, ys, w = front(p, z0, x0, .15, low, y1); A = np.stack([arch(xs, z) for z in Z]); A = np.stack([arch(ys, z) for z in A.T], 1); A = np.stack([arch(xs, z) for z in A]); D = even(A - Z, 3., 2.5) + even(Z, 1.6, 1.6) - Z; down = np.clip((bust - .01 - ys) / (bust - low), 0, 1)[:, None]; X = (xs - x0)[None]
+    folds = dict(w=[(-.092, .016, .0052, -.05, .00), (-.040, .011, .0036, .02, .30), (.034, .013, .0050, .03, .10), (.080, .017, .0058, .07, .00)], m=[(-.098, .017, .0050, -.06, .05), (-.030, .012, .0040, -.02, .28), (.052, .014, .0052, .05, .08), (.108, .017, .0050, .06, .15)])[k]
+    for at, wd, much, lean, first in folds: u = (X - at - lean * (down - .5) * .5) / (wd * (1.25 - .35 * down)); D = D + much * sm(first, 1.0, down) * (np.exp(-u * u) - .55 * np.exp(-((u - 1.7) / 1.2) ** 2) - .35 * np.exp(-((u + 1.9) / 1.3) ** 2))
+    e = (1 - sm(y1 - .06, y1 - .01, ys))[:, None] * (1 - sm(.115, .145, abs(X))); D = D * e; put(p, D, xs, ys, w); print('   the top falls plumb: mm', np.round(1e3 * np.array([np.nanmin(D), np.nanmax(D)]), 1))
 def worn(k, q, legs, edges, cut):
     """q: the cage with its skin pulled tight; legs: over 0 the left leg's points; edges(v, n, arm): how far inside top, shorts, over the top's lower edge; cut: the garments' numbers (shell.py, CLOTH).
     Back: q divided three times, and there how far top and shorts have moved from the tight skin (metres, six numbers a point; known a little beyond their edges too).
@@ -95,11 +126,11 @@ def worn(k, q, legs, edges, cut):
         # the shorts: from the waist, under the top; the fork a hand's breadth lower than the body's
         p = Piece(v, f, (leg > -.010) & (v[:, 1] < cut['belt'] + .012) & (arm < .5), l); x, i = p.x, p.id; lb = np.where(lr[i] > 0, 1., -1.); e = B.edges(p.f); e = e[(lb[e[:, 0]] != lb[e[:, 1]]) & (x[e][:, :, 1].max(1) < hip[1] - .03)]; F = x[e].mean(1); y = F[:, 1].min(); m = F[F[:, 1] < y + .006]; F0 = np.array([m[:, 0].mean(), y, (m[:, 2].min() + m[:, 2].max()) / 2])
         inf = cut['wide'] * sm(cut['belt'], cut['belt'] - .09, x[:, 1]); r = np.linalg.norm((x - F0) * [1, .8, .55], axis=1); R = x + p.N * inf[:, None]; R[:, 1] -= cut['fork'] * np.exp(-(r / .055) ** 2); w = np.where(x[:, 1] > cut['belt'], 0, light(x, p.f)); X = x + p.N * (GAP + .9 * inf[:, None]) + p.N * (.0016 * ripple(x, 0))[:, None] if start is None else x + start[i, 3:]; X[w == 0] = (x + p.N * .0022)[w == 0]
-        a = x[:, 1] < y - .03; mx = (np.quantile(x[a & (lb > 0)][:, 0], .02) + np.quantile(x[a & (lb < 0)][:, 0], .98)) / 2; mid = np.array([F0, nz(np.array([1, (mx - F0[0]) / max(y - x[a][:, 1].mean(), .02), 0]))]); p.hang(R, X, w, S, lo, mid, lb * (x[:, 1] < y - .006)); shorts = p
+        a = x[:, 1] < y - .03; mx = (np.quantile(x[a & (lb > 0)][:, 0], .02) + np.quantile(x[a & (lb < 0)][:, 0], .98)) / 2; mid = np.array([F0, nz(np.array([1, (mx - F0[0]) / max(y - x[a][:, 1].mean(), .02), 0]))]); p.hang(R, X, w, S, lo, mid, lb * (x[:, 1] < y - .006)); shorts = p; F1 = np.array([F0[0], p.X[e.ravel()][:, 1].min(), F0[2]]); fork(p, F1, hip, l); lap(p, F1, hip); fork(p, F1, hip, 1)
         # the top: over the body and the shorts; as wide at the waist as a straight cut makes it, or nearly; taut from breast to breast
         b = v.copy(); m = wa[p.id] > -.002; b[p.id[m]] = p.X[m]; S = away(b, f, lo, hi); p = Piece(v, f, (top > -.004) & (wa > -.010) & (arm < .5), l); x, i = p.x, p.id; t = top[i]; ys = np.arange(x[:, 1].min() + .01, x[:, 1].max(), .01); C = girth(x, ys); A = cut['pit']; low = ys < A; want = C + cut['box'] * np.maximum(np.interp(ys, [ys[0], A], [C[:6].max() * 1.02, C[low][-6:].max()]) - C, 0) + .01
         inf = np.interp(x[:, 1], ys, (want - C) / 6.283) * sm(A + .05, A - .05, x[:, 1]) + .005 * sm(.005, .05, t) * sm(A - .02, A - .12, x[:, 1]) - .0012 * np.exp(-((x[:, 1] - cut['bust']) / .05) ** 2) * sm(.02, .06, t); R = x + p.N * inf[:, None]; w = np.where(t > .007, light(x, p.f), 0); X = x + p.N * (.0040 + .9 * inf[:, None]) + p.N * (.0016 * ripple(x, 1))[:, None] if start is None else x + start[i, :3]; X[w == 0] = (x + p.N * .0022)[w == 0]
-        p.hang(R, X, w, S, lo, np.array([[0., 0, 0], [1, 0, 0]]), np.zeros(len(x))); n_ = 4 * l; old = np.c_[spread(p, L, len(v), n_), spread(shorts, L, len(v), n_)]; print(k, 'cloth, fineness', l, ':', len(shorts.id), 'and', len(p.id), 'points; stands off by mm', *[np.round(1e3 * np.quantile(np.linalg.norm(z.X - z.x, axis=1), [.1, .5, .9, 1]), 1).tolist() for z in (shorts, p)], flush=True)
+        p.hang(R, X, w, S, lo, np.array([[0., 0, 0], [1, 0, 0]]), np.zeros(len(x))); plumb(p, float(np.median(x[:, 0])), float(np.median(x[:, 2])), cut['bust'], float(p.X[:, 1].min()), k); n_ = 4 * l; old = np.c_[spread(p, L, len(v), n_), spread(shorts, L, len(v), n_)]; print(k, 'cloth, fineness', l, ':', len(shorts.id), 'and', len(p.id), 'points; stands off by mm', *[np.round(1e3 * np.quantile(np.linalg.norm(z.X - z.x, axis=1), [.1, .5, .9, 1]), 1).tolist() for z in (shorts, p)], flush=True)
     np.savez(at, m=old.astype(np.float32)); w3 = o.finer(); return w3, w3.S(old)
 def moved(d, top, leg, wa, arm):   # the two garments' moves put together at any places: each ends in a step that lies behind its hem
     legs = d[:, 3:] * sm(.0008, .0052, leg)[:, None]; on = sm(.0008, .0052, wa)[:, None]; up = d[:, :3] * sm(.0002, .0034, top)[:, None]; return (legs + (up - legs) * on) * np.where((arm > .5) | (top < -.001), 0, 1)[:, None]
