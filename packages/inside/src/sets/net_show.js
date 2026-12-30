@@ -23,14 +23,16 @@ const NETSHOW = (() => {
     const C = NETMAP.come(young); now.net_node = C.node; now.net_link = C.link; now.net_dim = dim * C.dim; now.net_sel = sel || ''; return now;
   };
   // how much of its light a place keeps under each network, and a set of it that stands closer to the network or farther from it (before the body's network the organs go grey, SETS.organs.grey, and dark; the wood of the brain goes dark round its one cell, the nose's pale tissue round the map's specks)
-  const KEEP = { cells: .20, touch: .16, unit: .14, heart: .18, arm: .18, gate: .20, gene: .22, map: .20, synapse: .15, ending: .18 }, OWN = { 'brain:br_cell': ['net_touch', .42], 'brain:br_block': ['net_touch', .10], 'nose:ns_cut': ['net_map', .085], 'nose:core': ['net_map', .11] }, keep = k => (KEEP[k] === undefined ? Z.LEFT : KEEP[k]);
+  const KEEP = { cells: .20, touch: .16, unit: .14, heart: .18, arm: .18, gate: .50, gene: .16, map: .16, synapse: .15, ending: .18 }, OWN = { 'brain:br_cell': ['net_touch', .42], 'brain:br_block': ['net_touch', .10], 'nose:ns_cut': ['net_map', .085], 'nose:ns_nuc': ['net_map', .11], 'muscle:mu_fibre': ['net_unit', .42, -3.02, -3.3] }, keep = k => (KEEP[k] === undefined ? Z.LEFT : KEEP[k]);
+  // (own: from there on a width to there, where a set is the same thing as the one it takes over from)
+  const ownOf = (O, lw) => (O[2] === undefined ? O[1] : O[1] + (keep(O[0].slice(4)) - O[1]) * Math.min(1, Math.max(0, (lw - O[3]) / (O[2] - O[3]))));
   // (a set may say its exposure anew in any frame: what it said last is kept beside what we made of it)
   Z.glass = 0; let laid = 1;
   Z.lay = sets => {
     const body = now.net_dim * Math.min(1, now.net_body), all = Z.light(now.net_dim, 1), organs = 1 - now.net_dim * Math.min(1, now.net_body) * (.45 + .20 * Z.glass); if (typeof SETS !== 'undefined' && SETS.organs) SETS.organs.grey.value = body; if (all === 1 && laid === 1) return; laid = all;
     for (const id in sets) {
       const f = sets[id].fx; if (!f) continue; if (f.netOwn === undefined) f.netOwn = /(^|:)net_/.test(id); if (f.netOwn) continue;
-      const k = id === 'organs' ? Math.min(all, organs) : OWN[id] !== undefined && now[OWN[id][0]] > 0 ? 1 - (1 - OWN[id][1]) * now.net_dim : all, g = f.uGain.value; if (g.w !== f.netW) f.net0 = g.w; g.w = f.netW = f.net0 * k;
+      const k = id === 'organs' ? Math.min(all, organs) : OWN[id] !== undefined && now[OWN[id][0]] > 0 ? 1 - (1 - ownOf(OWN[id], seenW)) * now.net_dim : all, g = f.uGain.value; if (g.w !== f.netW) f.net0 = g.w; g.w = f.netW = f.net0 * k;
     }
   };
   Z.light = (dim, gain) => { let s = 0, l = 0; for (const k of IDS) { const a = now['net_' + k]; s += a; l += a * keep(k); } return gain * (1 - (1 - (s > 0 ? l / s : Z.LEFT)) * dim); };

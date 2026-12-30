@@ -26,15 +26,21 @@ const comes = to => { const L = stopsOf(to[0]), lw = HAND.lw, down = to[1] < lw;
 // (the place that the card is about; between two cards' places, the nearer one)
 const stopOf = (L, card, o, lw) => { const k = card === 'close' ? o : card, i = k === 'hall' ? -1 : L.findIndex(s => s.key === k); return i < 0 ? stopAt(L, lw) : i; };
 const stopAt = (L, lw) => { let i = 0; while (i + 1 < L.length && lw < (L[i].lw + L[i + 1].lw) / 2) i++; return i; };
-function stopGo(s) { bodyGo(s.end === 'hall' ? 'hall' : HAND.end.startsWith(s.end) ? HAND.end : s.end, s.lw); }
+// (with the network on, a stop is where its network fills the view: a little on or back from the place itself, never nearer to another stop than to its own)
+function lwOf(s) {
+  if (!X.net || s.end === 'hall') return s.lw; const e = HAND.end.startsWith(s.end) ? HAND.end : s.end, [, o, f] = endOf(e), R = NETMAP.at({ at: o, fork: f || '', organ: '' }, s.lw + .30), p = R.on.find(q => q[1] >= .5), n = R.off && R.off.near, k = p ? p[0] : n && n.at === o && (n.fork || '') === (f || '') ? n.net : ''; if (!k || k === 'body') return s.lw; if (k === 'unit' && s.lw < -3.3) return s.lw + (pageIs() ? .17 : 0);     // (five fibres with a nerve's end on each, side by side: a page has its card and its scale before two of them)
+ 
+  const b = NETMAP.bestOf(k, o, pageIs(), f) - .30, d = Math.abs(b - s.lw); return d < .45 && !stopsOf(e).some(q => q !== s && Math.abs(q.lw - b) < d) ? b : s.lw;
+}
+function stopGo(s) { bodyGo(s.end === 'hall' ? 'hall' : HAND.end.startsWith(s.end) ? HAND.end : s.end, lwOf(s)); }
 // Out and In: to the next named place
 function bodyStep1(d) {
-  const L = stopsOf(HAND.end), at = HAND.riding ? HAND.goal : HAND.lw; let to = null; if (d < 0) { for (const s of L) if (s.lw > at + .04) to = s; } else to = L.find(s => s.lw < at - .04) || null;
+  const L = stopsOf(HAND.end), at = HAND.riding ? HAND.goal : HAND.lw; let to = null; if (d < 0) { for (const s of L) if (lwOf(s) > at + .04) to = s; } else to = L.find(s => lwOf(s) < at - .04) || null;
   if (!to && d > 0 && HAND.end === 'hall') return goPress(X.sel && WAYS[X.sel] ? X.sel : DEEP5[0]); if (to) stopGo(to);
 }
 const DEEP5 = Object.keys(WAYS).filter(o => !WAYS[o].short), DOWN = DEEP5.filter(o => !WAYS[o].building), CLOSE = Object.keys(WAYS).filter(o => WAYS[o].building || WAYS[o].short);   // (a way that is not built past its organ counts as seen close)
 // to the nearest place that has a network
-function bodyNear(n) { const [, o] = endOf(HAND.end), at = n.at === 'hall' ? 'hall' : (X.who + '.' + n.at + (n.fork ? '.' + n.fork : '')); try { bodyGo(at, (NETMAP.NETS[n.net] ? NETMAP.bestOf(n.net, n.at, pageIs()) : n.w) - .30); } catch (e) { bodyGo('hall', TREE.home); } }
+function bodyNear(n) { const [, o] = endOf(HAND.end), at = n.at === 'hall' ? 'hall' : (X.who + '.' + n.at + (n.fork ? '.' + n.fork : '')); try { bodyGo(at, (NETMAP.NETS[n.net] ? NETMAP.bestOf(n.net, n.at, pageIs(), n.fork) : n.w) - .30); } catch (e) { bodyGo('hall', TREE.home); } }
 
 // ------------------------------------------------------------ the panel --
 // One thing at a time: what one sees here (a title, at most three short sentences, one fact in one line, what is measured and what is drawn), then one large button for what comes next. All the rest stands behind a
@@ -57,7 +63,7 @@ function nextNow() {
   // (the network of a body: an organ chosen on it is gone into; else one chooses, and the way back is the hall)
   const home = { id: 'hall', label: T('go.back.hall'), act: () => bodyGo('hall', TREE.home) }, so = X.net && at > -1.05 && at < -.2 && X.sel.startsWith('body:') ? { intestine: 'gut' }[X.sel.slice(5)] || X.sel.slice(5) : ''; if (so && o && so !== o) return WAYS[so] && (!WAYS[so].figs || WAYS[so].figs.includes(X.who)) ? { kind: 'way', main: { id: 'into:' + so, label: T('go.on', T('organ.' + so).toLowerCase()), act: () => goPress(so) }, side: home } : { kind: 'end1', main: home, side: null }; if (trunkNow()) return { kind: 'hall', trunk: true, main: home, side: null };
   // (at the place itself, though a little wide of it: what comes after it; from farther off, nearer to it first)
-  const F0 = s => s.key !== 'austria' && s.key !== 'figurines', here = L[BODY.stop], close = here && here.lw < at - .35 && F0(here), down = L.find(s => s.lw < at - .06 && F0(s) && (s !== here || close)), up = L.filter(s => s.lw > at + .06 && s.key !== 'austria' && s.key !== 'figurines').pop(), to = s => ({ id: 'next:' + s.key, label: s === here ? T('go.closer') : goName(s), act: () => stopGo(s) }), hall = { id: 'hall', label: T('go.back.hall'), act: () => bodyGo('hall', TREE.home) };
+  const F0 = s => s.key !== 'austria' && s.key !== 'figurines', here = L[BODY.stop], close = here && here.lw < at - .35 && F0(here), down = L.find(s => lwOf(s) < at - .06 && F0(s) && (s !== here || close)), up = L.filter(s => lwOf(s) > at + .06 && s.key !== 'austria' && s.key !== 'figurines').pop(), to = s => ({ id: 'next:' + s.key, label: s === here ? T('go.closer') : goName(s), act: () => stopGo(s) }), hall = { id: 'hall', label: T('go.back.hall'), act: () => (X.net && o && at < -1.05 ? bodyGo(X.who + '.heart', NETMAP.bestOf('body', 'hall', pageIs()) - .30, '') : bodyGo('hall', TREE.home)) };     // (with the network on, back before her whole trunk or his: the two as they stand there would have theirs a hand wide)
   const back = !up ? null : up.end === 'hall' && o ? hall : { id: 'back', label: T('x.back'), act: () => stopGo(up) };
   // (wherever the two stand whole before one, one chooses an organ: in the hall, a little back from it, and as figurines; there a step into the hall is one button more, and nothing lies behind one)
   // (a step back from them they are too small to choose an organ on: there one goes in or out)
@@ -82,7 +88,7 @@ function wordsNow() {
 const SHAPED = ['stomach', 'gut', 'colon'];   // (of the organs one only sees close: those whose shape is a measured one; the others are our own shapes, notes/organs.md)
 const LIGHT = '#c9d4e3', fits = (ctx, t, W, px, least, weight) => { while (px > least && (setFont(ctx, vfont(px, weight)), textW(ctx, t) > W)) px -= 2; return px; };
 const oneLine = (ctx, t, x, y, W, px, least, col, weight) => { px = fits(ctx, t, W, px, least, weight); return textBlock(ctx, t, x, y, W, px, Math.round(px * 1.32), col, weight, 2); };
-const LAID = { z: 1, bare: false, gap: 0 }, zoomed = () => (nextNow().kind !== 'hall' ? 1.14 : 1.08) * LAID.z;   // (in the hall the organs' buttons need the room; LAID: drawExplorePane, engine/e6_panels.js)
+const LAID = { z: 1, bare: false, gap: 0, low: 716 }, zoomed = () => (nextNow().kind !== 'hall' ? 1.14 : 1.08) * LAID.z;   // (in the hall the organs' buttons need the room; LAID: drawExplorePane, engine/e6_panels.js)
 const wordsRow = {
   html() {
     const c = wordsNow(), line = (col, dash) => `<svg width="34" height="8" style="flex:none"><line x1="2" y1="4" x2="32" y2="4" stroke="${col}" stroke-width="3" stroke-linecap="round"${dash ? ' stroke-dasharray="6 6"' : ''}/></svg>`;
@@ -101,7 +107,8 @@ const wordsRow = {
   }, gap: 22,
 };
 // (the button to press next keeps its place from card to card, so that one can press it again without aiming anew)
-const settle = { only: 'xr', gap: 0, draw: (ctx, P, x, y) => Math.max(0, 716 - y) };
+// (where a card is so full that its last button would pass the panel's edge, it gives way: LAID.low, engine/e6_panels.js)
+const settle = { only: 'xr', gap: 0, draw: (ctx, P, x, y) => Math.max(0, LAID.low - y) };
 // buttons on one line, each as wide as its share (part); big: the one to press next. n: that many a line, all alike
 const PX = { big: 46, side: 40 };
 const buttons = (items, o = {}) => ({
@@ -136,7 +143,8 @@ const SHEETS = {
 function troubles() {
   const o = endOf(HAND.end)[1], lost = WINGS.failed(o), off = X.net && !goingTo() && NETSHOW.off, R = [];
   if (lost) R.push(says(() => T('x.failed', o ? bodyOf(X.who, o) : T('stop.' + (lost === 'globe' ? 'earth' : 'vienna'))), { px: 34, lh: 46 }), buttons(() => [press('again', T('x.retry'), () => { WINGS.again(lost); paneled(); })], { h: 90 }));
-  if (off) R.push(says(() => T(off.near && off.near.w < HAND.lw + .30 ? 'x.net.deeper' : 'x.net.none'), { px: 40, lh: 54, weight: 700, lines: 1, size: 16 }), says(() => off.why || '', { px: 34, lh: 46 }), ...(off.near && off.near.at ? [buttons(() => [press('near', T('x.net.near', off.near.label || ''), () => bodyNear(off.near))], { h: 104, gap: 24 })] : []));
+  // (the reason in a line or two, the way there under it; that there is none here says the switch itself, in the foot)
+  if (off) R.push(says(() => off.why || '', { px: 34, lh: 46 }), ...(off.near && off.near.at ? [buttons(() => [press('near', T('x.net.near', off.near.label || ''), () => bodyNear(off.near))], { h: 96, gap: 24 })] : []));
   return R;
 }
 // (until the first press: how one presses, first of all and large, with the hand's ray and its trigger drawn beside it)
@@ -149,11 +157,11 @@ const PANES = {
   body: () => {
     if (SHEETS[BODY.sheet]) return SHEETS[BODY.sheet]();
     const N = nextNow(), o = endOf(HAND.end)[1], R = [aimRow, wordsRow, ...(X.net && !NETSHOW.off && !goingTo() ? NETCARD.more(X.sel, netPress).map(r => (r.words ? says(() => r.words, { px: 32, lh: 44, col: LIGHT }) : buttons(() => r.items.map(b => press(b.id, b.label, b.act, { on: b.on })), { n: r.n, h: r.h || 84, px: 30 }))) : [])];
-    if (N.kind === 'hall') R.push(says(() => T(N.trunk ? 'x.choose.net' : 'x.choose'), { px: 40, lh: 54, weight: 700, size: 16 }), Object.assign(buttons(() => [...goes(DEEP5).map(big), press('more', T('x.more'), sheet('more'))], { n: 3, h: 112, px: 40, under: 14 }), { when: () => !N.trunk || pageIs() < 2 }), buttons(() => [N.main, N.side].filter(Boolean).map(b => press(b.id, b.label, b.act)), { h: 84, gap: 20 }));
+    if (N.kind === 'hall') R.push(says(() => T(N.trunk ? (pageIs() < 2 ? 'x.choose.net' : 'x.choose.tap') : 'x.choose'), { px: 40, lh: 54, weight: 700, size: 16 }), Object.assign(buttons(() => [...goes(DEEP5).map(big), press('more', T('x.more'), sheet('more'))], { n: 3, h: 112, px: 40, under: 14 }), { when: () => !N.trunk || pageIs() < 2 }), buttons(() => [N.main, N.side].filter(Boolean).map(b => press(b.id, b.label, b.act)), { h: 84, gap: 20 }));
     else {
       R.push(settle); const B = [N.main, N.alt].filter(Boolean).map(b => ({ ...big(press(b.id, b.label, b.act)), big: N.kind !== 'ride', part: 2 })), S = N.side && press(N.side.id, N.side.label, N.side.act, { part: 1 });
       if (N.alt || N.kind === 'out') R.push(buttons(() => B, { h: 130 }), ...(S ? [buttons(() => [S], { h: 96 })] : [])); else R.push(buttons(() => (S ? [...B, S] : B), { h: 130, gap: 22 }));
-      if (N.kind === 'end') R.push(says(() => T('x.another'), { px: 36, size: 15 }), buttons(() => goes(DEEP5.filter(k => k !== o)), { n: 4, h: 96, px: 36, under: 14 }));
+      if (N.kind === 'end' && !(X.net && X.sel)) R.push(buttons(() => goes(DEEP5.filter(k => k !== o)), { n: 4, h: 96, px: 36, under: 14 }));
     }
     R.push(...troubles());
     R.push(buttons(() => [press('sources', T('x.sources'), sheet('sources')), press('options', T('x.options'), sheet('options'))], { only: 'page', n: 2 }));
@@ -168,9 +176,10 @@ const PANES = {
   ],
 };
 // (what kind of network one would see: no newcomer can know what "Network" shows)
-const netWord = () => { const [e, lw] = placed(), [, o, f] = endOf(e), on = NETMAP.at({ at: o || 'hall', fork: f || '', organ: '' }, lw + .30).on.find(p => p[1] >= .5), k = 'x.net.is.' + (on ? on[0] : ''); return hasT(k) ? T(k) : T('x.net'); };
+// (and where there is none, that: here or at the place one is on the way to)
+const netWord = () => { const [e, lw] = placed(), [, o, f] = endOf(e), N = NETMAP.at({ at: o || 'hall', fork: f || '', organ: '' }, lw + .30), on = N.on.reduce((a, b) => (a && a[1] >= b[1] ? a : b), null), k = 'x.net.is.' + (on ? on[0] : ''); return hasT(k) ? T(k) : N.off ? T(N.off.near && N.off.near.w < lw + .30 ? 'x.net.deeper' : 'x.net.none') : T('x.net'); };
 function looks() { return LOOKS.map(k => press('look:' + k, T('x.look.' + k), () => bodyLook(k), { on: lookSeen() === k })); }
-function footItems() { return [...(atBodies() ? looks() : []), ...(X.net || (placed()[1] < ABOVE && netHere()) ? [press('net', T(X.net && !goingTo() && NETSHOW.off ? (NETSHOW.off.near && NETSHOW.off.near.w < HAND.lw + .30 ? 'x.net.further' : 'x.net.nothing') : netWord()), () => bodyNet(!X.net), { on: X.net, apart: true })] : []), press('sources', T('x.sources'), sheet('sources'), { right: true, on: BODY.sheet === 'sources' }), press('options', T('x.options'), sheet('options'), { right: true, on: BODY.sheet === 'options' })]; }
+function footItems() { return [...(atBodies() ? looks() : []), ...(X.net || (placed()[1] < ABOVE && netHere()) ? [press('net', netWord(), () => bodyNet(!X.net), { on: X.net, apart: true })] : []), press('sources', T('x.sources'), sheet('sources'), { right: true, on: BODY.sheet === 'sources' }), press('options', T('x.options'), sheet('options'), { right: true, on: BODY.sheet === 'options' })]; }
 //#use segHtml itemAttrs
 //#use @explore-std -pickWith -pickPos -pickText -choosePick -bindCanvas -X -collabState -collabApply -collabView -collabSetView
 const X = { tw: 0, tm: 0, tab: TABS[0][0], scene: SCENES[0][0], ctl: {}, t0: 0, turn: 'off', ...xFirst() };
@@ -209,7 +218,7 @@ function bodyDown(fork) { const [w, o, f] = endOf(HAND.end); if (!DOWN.includes(
 // (on: the view goes to where this place's network fills it; from the hall to her trunk or his, for on the two as they stand there it would be a hand wide. Before an organ its own links are bright)
 function bodyNet(v) {
   if (X.net === v) return; X.net = v; X.sel = ''; sfxAct(v ? 'rise' : 'whoosh', 'trip', null, { dur: 1.2 }); if (v && !BODY.next) {
-    const [e, lw] = placed(), [, o, f] = endOf(e), on = NETMAP.at({ at: o || 'hall', fork: f || '', organ: '' }, lw + .30).on.find(p => p[1] >= .5), k = on && on[0], to = k ? NETMAP.bestOf(k, o || 'hall', pageIs()) - .30 : 0;
+    const [e, lw] = placed(), [, o, f] = endOf(e), on = NETMAP.at({ at: o || 'hall', fork: f || '', organ: '' }, lw + .30).on.find(p => p[1] >= .5), k = on && on[0], to = k ? NETMAP.bestOf(k, o || 'hall', pageIs(), f) - .30 : 0;
     if (k === 'body' && !(o && lw < -.3)) { if (lw < ABOVE + .3) { bodyGo(X.who + '.heart', to, ''); return; } } else if (k) { if (k === 'body' && NETDATA.body.organs.includes(o)) X.sel = 'body:' + o; if (k !== 'routes' && k !== 'vienna' && Math.abs(lw - to) > .08) { bodyGo(e, to, ''); return; } }
   } paneled();
 }
