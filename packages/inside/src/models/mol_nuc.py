@@ -1,4 +1,5 @@
-"""Inside the nucleus (sets/mol_nuc.js, data/mol_nuc.bin), round the thread of mol_fibre.py: DNA on its spools packed into dense masses with open channels between them, as sections of a cell show it
+"""NOT USED ANY MORE (30 December 2026): data/mol_nuc.bin is written by lv_cut.py now (the nucleus as a cut face, lv_nuc.py; notes/lv_cut.md). Do not run it. What it was:
+Inside the nucleus (sets/mol_nuc.js, data/mol_nuc.bin), round the thread of mol_fibre.py: DNA on its spools packed into dense masses with open channels between them, as sections of a cell show it
 (masses some 100 to 300 nm thick; Ou and others, Science 2017: chains of 5 to 24 nm packed to different densities; Cremer and others 2015: masses and channels). Ours: where each lies.
 The masses are one skin in three nested pieces, finer nearer to the gene; what lies in the skin, spool by spool at true size (the measured one of mol_fibre.py), is one small picture laid on from three sides.
 And the nucleus's own skin, a ball with a window in it that you come in by, and what hangs over it in the dark: a few power stations cut open, threads of the skeleton. Lengths nm, the frame of mol_gene.py: the gene that is copied lies at 0."""
