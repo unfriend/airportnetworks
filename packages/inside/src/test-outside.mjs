@@ -1,9 +1,10 @@
 // The outdoors' own test: the way from the globe to the roof (wings/outside.js) and each level of the two outer wings with its own files and no others, as a view that comes straight there has it.
-// usage: node packages/inside/src/test-outside.mjs [--way | --alone]        exits 1 on a failure; the last line sums it up
-import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
+// and the house as it comes and goes over a real room: no picture of its way changes by a jump.
+// usage: node packages/inside/src/test-outside.mjs [--way | --alone | --house]        exits 1 on a failure; the last line sums it up
+import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { spawnSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..'), { OUTSIDE: O } = createRequire(import.meta.url)('./wings/outside.js'), args = process.argv.slice(2); let bad = 0, n = 0;
 const ok = (c, what, got) => { n++; if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${what}${got === undefined ? '' : ': ' + got}`); }, deg = 180 / Math.PI;
-if (!args.includes('--alone')) {
+if (!args.includes('--alone') && !args.includes('--house')) {
   for (const xr of [false, true]) {
     const who = xr ? 'headset' : 'page'; let near = 1e9, nearAt = 0, turn = 0, turnAt = 0, step = 0, stepAt = 0, last = null; const d = .01;
     for (let Z = xr ? O.AT.topXR : O.AT.top; Z > 1.9; Z -= d) {
@@ -20,7 +21,7 @@ if (!args.includes('--alone')) {
   // (where it is evening: the sun's height over some places; the night begins east of Vienna)
   { const up = (a, o) => Math.asin(O.dir(a, o).reduce((s, v, i) => s + v * O.sun[i], 0)) * deg, say = (w, a, o, lo, hi) => ok(up(a, o) > lo && up(a, o) < hi, `the sun over ${w}, degrees`, up(a, o).toFixed(0)); say('Lisbon', 38.7, -9.1, 35, 60); say('the Black Sea', 43, 35, 0, 14); say('Tehran', 35.7, 51.4, -8, 6); say('Delhi', 28.6, 77.2, -40, -10); }
 }
-if (!args.includes('--way')) {
+if (!args.includes('--way') && !args.includes('--house')) {
   const tool = f => import(pathToFileURL(path.join(root, 'tools/lib', f)).href), { bundle } = await import('./wings/bundle.mjs'), made = await bundle(); process.on('exit', () => fs.writeFileSync(made, ''));   // (emptied when done: what lies in the folder counts towards the package's 64 MB)
   const srv = await (await tool('serve.mjs')).serve(root), b = await (await (await tool('browser.mjs')).chromium()).launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const [w, k, Z] of [['vienna', 'globe', 5.9], ['vienna', 'region', 5.2], ['vienna', 'city', 3.6], ['vienna', 'park', 2.4], ['globe', 'world', 6.8]]) {
@@ -45,5 +46,13 @@ if (!args.includes('--way')) {
   }
   [5.75, 4.6, 3.6, 3, 2.2].forEach((Z, i) => { let s = 0, l = 0; pics[0][i].forEach((v, j) => { s += Math.abs(v - pics[1][i][j]); l += v; }); const n = pics[0][i].length; ok(s / n < .6 && l / n > 70, `Z ${Z}: the same picture made from above and from below, 0 to 255 apart`, (s / n).toFixed(2)); });
   await b.close(); await srv.close();
+}
+// (over a real room the house goes in one order, tied to the width: the ceiling up and out of the picture, the walls into the floor, the floor in to the two stones. A thing put away at a threshold shows as one picture that
+// changes far more than those beside it. The test page draws the room but does not say it is one, LOOK.o.ar: said here, or the park outside stands as in a closed headset and goes by a switch)
+if (!args.includes('--way') && !args.includes('--alone')) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'house-')), r = spawnSync(process.execPath, [path.join(here, 'look.mjs'), '--way', 'hall', '--from=.44', '--to=.04', '--step', '.01', '--headset', '--ar', '--size', '480x320', '--out', dir, '--eval', "Object.defineProperty(LOOK.o, 'ar', { configurable: true, get: () => true, set() {} })"], { cwd: root, encoding: 'utf8' });
+  let L = []; try { L = JSON.parse(fs.readFileSync(path.join(dir, 'report.json'), 'utf8')); L = Array.isArray(L) ? L : L.frames || L.R || []; } catch (e) { console.log((r.stderr || r.stdout || '').slice(-600)); }
+  let most = 0, at = 0; for (let i = 1; i < L.length; i++) { const k = L[i].mean / Math.max(.004, ...[i - 2, i - 1, i + 1, i + 2].filter(j => j > 0 && j < L.length).map(j => L[j].mean)); if (k > most) { most = k; at = L[i].lw; } }
+  ok(L.length > 35 && most < 1.5, 'over a real room the house comes and goes without a jump: the greatest change from one hundredth to the next against its neighbours', `${most.toFixed(2)} times at lw ${at.toFixed(2)}`);
 }
 console.log(bad ? `${n - bad} of ${n} checks passed, ${bad} FAILED` : `${n} of ${n} checks passed`); process.exit(bad ? 1 : 0);

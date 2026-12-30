@@ -1,3 +1,4 @@
+// NO LONGER USED (29 December 2026): the land comes from vienna/around_pic.py and around_mix.py.
 // The land within some twenty-five kilometres of the hall as an aeroplane sees it, for the wing `vienna` (src/wings/): dive3's round picture has 60 metres a texel ten kilometres off, and just
 // there somebody in a headset hangs over it, seven kilometres up. This one has eleven under that seat, fewer further out (WARP), in the giver's own colours: every district keeps the mean that picture
 // has there, and takes from the photograph what stands in it, the streets, the vineyards, the woods and fields.

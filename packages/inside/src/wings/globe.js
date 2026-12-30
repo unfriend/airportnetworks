@@ -22,9 +22,9 @@ const LIVING = (() => {
   // (as it goes it is a sheet over the other Earth and all that is on it: drawn after it, a hair nearer to the eye, thinner and thinner)
   // (each thing by its own place in the row, between the other Earth's last, 8.7, and the names, 10. Not by its group's: that would put it after all there is, the panel and the pointer's ray too)
   const lift = () => set.group.traverse(o => { if (o.isGroup || o.userData.lifted) return; o.userData.lifted = true; if (o.renderOrder >= 0) o.renderOrder = 8.8 + .1 * o.renderOrder; });
-  let night = null;
+  let night = null, soil = null;
   function* bits() {
-    set = yield* SETS.world(K); yield; root.add(set.group); { const s = set.group.getObjectByName('sky'); night = s && s.parent; } Object.assign(S.world, set.params, { world_a: 1 }); set.uA.value = 1;
+    set = yield* SETS.world(K); yield; root.add(set.group); { const s = set.group.getObjectByName('sky'); night = s && s.parent; soil = set.group.getObjectByName('ground'); } Object.assign(S.world, set.params, { world_a: 1 }); set.uA.value = 1;
     lift(); set.group.traverse(o => { if (/^(clouds|air)$/.test(o.name)) o.material.uniforms.uA = over; if (o.material) { o.material.polygonOffset = true; o.material.polygonOffsetFactor = 0; o.material.polygonOffsetUnits = -9000; plain(o.material); } }); return set;
   }
   // (a page's lens finishes the whole picture, by the film layer's own curve: what is drawn here is finished already, so there it is given as the light that will show as it is meant)
@@ -71,7 +71,8 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
     WING.uOpen1.value.copy(CLEAR[0]); WING.uOpen2.value.copy(CLEAR[1]);
     root.scale.setScalar(OUTSIDE.R / P.w); root.quaternion.set(P.q[0], P.q[1], P.q[2], P.q[3]); v.set(-P.f[0], -OUTSIDE.R - P.f[1], -P.f[2]).multiplyScalar(1 / P.w).applyQuaternion(root.quaternion); root.position.copy(v); root.quaternion.multiply(own);
     S.world.world_life = P.life; S.world.world_planes = P.life * (P.xr ? .55 : 1); NETS.put(P, o.net || 0, t); root.updateMatrixWorld(true);
-    set.setAlpha(1 - P.swap); over.value = 1 - P.swapc; set.update(S.world, t); NETS.after(P, o.net || 0); U.uSun.value.set(sun[0], sun[1], sun[2]);
+    set.setAlpha(Math.max(1 - P.swap, .004)); over.value = 1 - P.swapc; set.update(S.world, t); if (soil) soil.visible = P.swap < 1;   // (a set with no share left is not drawn at all, and its clouds and its air, which stay longer than its ground, went out in one frame)
+    NETS.after(P, o.net || 0); U.uSun.value.set(sun[0], sun[1], sun[2]);
     { let a = (t * .0012) % (2 * Math.PI); a += (CLOUDS - a) * k; U.uCl.value.set(Math.cos(a), Math.sin(a)); } U.uClear.value.w = P.like;
   }
   // ---- the stars: far away, turning with the view, few and faint beside a lit Earth; gone before the ground fills the picture
