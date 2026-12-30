@@ -1,4 +1,8 @@
-//#extend film -frameSets
+//#extend film -frameSets -slidesOn -slideDOM
+// no slideshow here: the short opening would wait at its end for a Next that this page does not show. The switch reads off and does nothing in this story, and the page's row for it is hidden (its mark is left so that the
+// next story's slideDOM shows the row again)
+function slidesOn() { return false; }
+function slideDOM() { const row = $('#slides'); if (!row || row.dataset.s === KEY) return; row.dataset.s = KEY; row.hidden = true; const bar = $('#btnNextBar'); if (bar) bar.hidden = true; }
 // explore mode turns the world, not the camera (engine/e4_explore.js): the camera is always at rest
 function frameView(v, dt, xr) { bodyMove(dt); return REST; }
 // before the sets are laid: where one stands and what is open there, then which scales of the one world show; after: the bench's switch (benchHide, below)

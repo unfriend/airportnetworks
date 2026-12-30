@@ -12,7 +12,7 @@ function drawMain(ctx, P) {
   if (AUD && AUD.state !== 'none') hb('sound', audioLabel(), () => audioToggle(), { on: AUD.on() });
   if (!HOST.anchor.on) hb('recenter', 'Recenter', xrRecenterAsk);
   if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) { if (xrHomeOK()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }); }
-  else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack());
+  else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (130, the engine's width: the line is every story's; here the word sets the width)
   if (!XR.stories && !story) hb('mode', xrModeBtn(story)[0], () => APP.enterStory(0));
   if (x > 170) fitTitle(ctx, XR_TITLE, 40, 36, x - 40, 34, 40, VC.ink, 700, 24);
   ctx.fillStyle = VC.line; ctx.fillRect(36, 104, P.w - 72, 2); if (XR.stories) drawStoriesPane(ctx, P, 44, 136, P.w - 88); else if (story) drawStoryPane(ctx, P, 44, 136, P.w - 88); else drawExplorePane(ctx, P, 40, 120, P.w - 80);

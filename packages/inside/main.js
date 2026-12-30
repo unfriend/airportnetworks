@@ -1447,9 +1447,9 @@ c = S * F; a = F + 0.05; c = mix(c, vec3(0.62, 0.545, 0.42), uSolid); a = mix(a,
 else { float F = 0.05 + 0.55 * pow(1.0 - o, 4.0); vec3 R = reflect(D, vNo), iv = 1.0 / (abs(R) + 1e-5), to = vec3((R.x < 0.0 ? vMet.x + 16.0 : 16.0 - vMet.x) * iv.x, (R.y < 0.0 ? vMet.y : 6.9 - vMet.y) * iv.y, (R.z < 0.0 ? vMet.z + 14.0 : 18.0 - vMet.z) * iv.z); float t = min(min(to.x, to.y), to.z); vec3 h = vMet + R * t; c = R.y < 0.0 && t == to.y ? vec3(0.16, 0.16, 0.165) * uDim.z : textureLod(uRoom, h - vec3(${HC.map(fx).join(', ')}), 2.0).rgb * uSeen; c *= F; a = F * 0.9; }
 gl_FragColor = vec4(fxFin(c * uBack), a) * uMelt; return;`})),9,'facade');if(late())yield;
  const all=[things,fit,panes,floorN,thrown,shell,out,wood,birch,facade,plinthsN];if(late())yield;let seen=[-9,-9,-9];if(late())yield;let last=seen;if(late())yield;const _s=new THREE.Vector3();if(late())yield;
- const FACES=[0,1,4,5,2];if(late())yield;let face=5;if(late())yield;let rise=0;if(late())yield;
+ const FACES=[0,1,4,5,2];if(late())yield;let face=5;if(late())yield;let rise=0;if(late())yield;let came=0;if(late())yield;
  function look6(r){
- const d=U.uDim.value,now=[d.x,d.z,U.uDark.value];if(face>4){const off=max(...now.map((v,i)=>abs(v-seen[i]))),run=max(...now.map((v,i)=>abs(v-last[i])));last=now;if(off<.02||run>.0005&&off<.3){rise=min(1,rise+.04);U.uSeen.value=max(U.uSeen.value,rise*rise*(3-2*rise));return;}face=0;seen=now;}
+ const d=U.uDim.value,now=[d.x,d.z,U.uDark.value];if(face>4){const off=max(...now.map((v,i)=>abs(v-seen[i]))),run=max(...now.map((v,i)=>abs(v-last[i])));last=now;if(off<.02||run>.0005&&off<.3){const t=performance.now();rise=min(1,rise+min(.25,max(.04,came?(t-came)/400:0)));came=t;U.uSeen.value=max(U.uSeen.value,rise*rise*(3-2*rise));return;}face=0;seen=now;}
  const hide=G.children.filter(e=>e.visible&&(e===floorN||e===thrown||e===facade||e===plinthsN)),fin=FX.u.uFin.value,melt=set.fx.uMelt.value,ar=FX.u.uAR.value,bk=U.uBack.value.clone(),st=U.uStep.value,sh=U.uSheet.value;for(const e of hide)e.visible=false;FX.u.uFin.value=0;set.fx.uMelt.value=1;FX.u.uAR.value=0;U.uBack.value.set(1,1,1);U.uSheet.value=1;U.uBare.value=1;const gl=U.uGloss.value,ru=[out,fit].map(o=>o.material.uniforms.uRoom);U.uGloss.value=0;for(const u of ru)u.value=null;
  G.updateWorldMatrix(true,false);set.group.updateMatrixWorld(true);G.matrixWorld.decompose(eye6.position,eye6.quaternion,_s);eye6.position.set(...HC).applyMatrix4(G.matrixWorld);if(eye6.coordinateSystem!==r.coordinateSystem){eye6.coordinateSystem=r.coordinateSystem;eye6.updateCoordinateSystem();}const k=FACES[face++],c=eye6.children[k];c.near=.1*_s.x;c.far=400*_s.x;c.updateProjectionMatrix();eye6.updateMatrixWorld(true);room.texture.generateMipmaps=face===5;
  const was=r.getRenderTarget(),wf=r.getActiveCubeFace(),wm=r.getActiveMipmapLevel(),xr=r.xr.enabled,ac=r.autoClear;r.xr.enabled=false;r.autoClear=true;
@@ -2755,7 +2755,7 @@ function wordsNow(){
  const N=X.net&&!NETSHOW.off&&!go&&NETCARD.words(X.sel);if(N)return{kick,...N};
  const k=BODY.card||'hall',c='card.'+k,t=(...K)=>{for(const x of K)if(hasT(x))return T(x);return'';};
  if(k==='close'){const x='card.close.'+o;const own=SHAPED.includes(o)?'':'card.close.own';return{kick,title:bodyOf(X.who,o),text:t(x+'.text','card.close.text'),fact:t(x+'.fact'),is:t(x+'.is',own+'.is','card.close.is'),src:t(x+'.src',own+'.src','card.close.src')};}
- if(k==='hall'&&stopsOf(id)[BODY.stop].key==='figurines')return{kick:go?kick:T('stop.figurines'),title:T(c+'.title'),text:T('card.figurines.text'),fact:'',is:T(c+'.is'),src:T(c+'.src')};
+ if(k==='hall'&&(stopsOf(id)[BODY.stop]||{}).key==='figurines')return{kick:go?kick:T('stop.figurines'),title:T(c+'.title'),text:T('card.figurines.text'),fact:'',is:T(c+'.is'),src:T(c+'.src')};
  return{kick,title:t(c+'.title','stop.'+k)||(WAYS[k]?bodyOf(X.who,k):''),text:t(c+'.text'),fact:t(c+'.fact'),is:t(c+'.is'),src:t(c+'.src')};
 }
 const SHAPED=['stomach','gut','colon'];
@@ -3057,7 +3057,7 @@ function drawMain(ctx,P){
  if(AUD&&AUD.state!=='none')hb('sound',audioLabel(),()=>audioToggle(),{on:AUD.on()});
  if(!HOST.anchor.on)hb('recenter','Recenter',xrRecenterAsk);
  if(!(HOST.room&&HOST.room.placing())&&!xrRoomOnly()){if(xrHomeOK())hb('stories','Stories',()=>{XR.stories=true;XR.kbd.open=false;APP.playing=false;});}
- else if(xrAllHere()&&!XR.stories&&xrHomeOK())hb('stories','Stories',()=>HOST.room.allBack());
+ else if(xrAllHere()&&!XR.stories&&xrHomeOK())hb('stories','Stories',()=>HOST.room.allBack(),130);
  if(!XR.stories&&!story)hb('mode',xrModeBtn(story)[0],()=>APP.enterStory(0));
  if(x>170)fitTitle(ctx,XR_TITLE,40,36,x-40,34,40,VC.ink,700,24);
  ctx.fillStyle=VC.line;ctx.fillRect(36,104,P.w-72,2);if(XR.stories)drawStoriesPane(ctx,P,44,136,P.w-88);else if(story)drawStoryPane(ctx,P,44,136,P.w-88);else drawExplorePane(ctx,P,40,120,P.w-80);
@@ -3075,8 +3075,8 @@ function panelsOver(){XR.main.tick=[40,118,944,132];for(const P of[XR.main,XR.fo
 //#from e7_app
 //#use AUD
 //#use narrationName narrationFile~2 hasNarration~2 audioInit~2 audioLang
-//#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
-//#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
+//#use audioSync audioFollow audioLabel audioToggle SLIDE slideStop slideVoice slideStep slideTail slideSound
+//#use slideNext slideToggle slideSig SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 //#use sfxPos
 const APP={
  mode:'story',t:0,playing:true,
@@ -3147,6 +3147,8 @@ LOAD.t=setTimeout(init,40);
 //#use storyReturn
 //#use frameDraw labelEnd benchHide
 //#use loadTurns loadSend loadFilm
+function slidesOn(){return false;}
+function slideDOM(){const row=$('#slides');if(!row||row.dataset.s===KEY)return;row.dataset.s=KEY;row.hidden=true;const bar=$('#btnNextBar');if(bar)bar.hidden=true;}
 function frameView(v,dt,xr){bodyMove(dt);return REST;}
 function frameSets(at,S,t,dt,xr){
  if(at==='before'){bodyStep(S,dt);TRIP.drive(S);STALLS.part('the view');}
