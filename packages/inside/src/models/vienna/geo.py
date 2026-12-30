@@ -7,11 +7,11 @@
 #   python3 fetch.py sheets; python3 fetch.py ortho 18|17|16|15|13 <west> <south> <east> <north> (18: -1600 -1500 250 350; 17: -3000 -3000 3000 3000; 16: -4700 -4300 3500 3700; 15: -14000 -14000 10000 10000; 13: -28000 -28000 24000 24000); python3 fetch.py wfs FMZKGEWOGD 2500 -6000 -6000 6500 6500; python3 fetch.py sky
 #   python3 sheets.py; python3 houses.py; python3 mosaic.py 18 17 16 15 13      what was fetched as plain numbers
 #   python3 town_pic.py; python3 town_geo.py; python3 town_geo.py in; python3 town_out.py; python3 town_out.py in      the town: its picture in the evening's light, its houses (in: those within the park's edge)
-#   python3 around_pic.py; python3 around_mix.py     the land 48 km across
+#   python3 around_pic.py; python3 evened.py 12 13; python3 around_mix.py     the land 48 km across, the photograph's flights in one light (land.py: how a photograph becomes an August evening)
 #   python3 wide.py                                  the grain of the land south-west of it, 100 km across (its own first line says what to fetch)
 #   node lawn.mjs <VIENNA>/lawn                     the meadow as the story draws it from near, for pack.py (lawn.py) to lay into the city's picture of the park
 #   python3 clouds.py                                the weather
-#   python3 pack.py <out> 60 62 50 40; python3 pack_sky.py <the weather.bin there is> <out> 58 50 50      -> town.bin, around.bin; weather.bin (its sky as it was: ../weather.mjs), clouds.bin
+#   python3 pack.py <out> 60 62 62 60; python3 pack_sky.py <the weather.bin there is> <out> 58 56 55      -> town.bin, around.bin; weather.bin (its sky as it was: ../weather.mjs), clouds.bin
 import numpy as np, struct, zipfile, os, glob, re, math
 D = os.environ['VIENNA']; LAT, LON = 48.2155, 16.39464; KY = 111195.0; KX = KY*math.cos(LAT*math.pi/180)
 def tm(lat, lon):   # WGS84 -> EPSG:31256 (east, north), Bessel, 7 parameters backwards

@@ -23,7 +23,7 @@ def joined(a, b):   # the town's houses and after them those in the park (sector
 def had(f, k):   # (a picture's alpha as the file in the story has it: how much of the real park lies there was painted once, by hand and plan)
     d = gzip.decompress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../data', f), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; a = json.loads(d[8:8+n])['maps'][k]['alpha']; o = 8+n+(4-(8+n) % 4) % 4; return d[o+a[0]:o+a[0]+a[1]]
 if __name__ == '__main__':
-    import polar, lawn; to = sys.argv[1]; q = dict(zip(('round', 'real', 'around', 'wide'), map(int, (sys.argv[2:6]+['56', '60', '50', '40'][len(sys.argv[2:6]):])))); D = geo.D
+    import polar, lawn; to = sys.argv[1]; q = dict(zip(('round', 'real', 'around', 'wide'), map(int, (sys.argv[2:6]+['60', '62', '62', '60'][len(sys.argv[2:6]):])))); D = geo.D
     if os.path.exists(D+'/town3/round.npy'):
         P = np.load(D+'/town3/round.npy'); R = lawn.on(np.load(D+'/town3/real.npy'), SAT); G = joined(np.load(D+'/town/geo.npz'), np.load(D+'/town/geo_in.npz'))
         write(to+'/town.bin', {'town.round': picture(P, q['round'], 50), 'park.real': dict(picture(R[..., :3], q['real']), alpha=had('town.bin', 'park.real'))}, {'town.edge': np.round(polar.edge*10).astype('u2'), **{'town.'+k: G[k] for k in G}})
