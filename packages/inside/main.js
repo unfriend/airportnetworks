@@ -229,7 +229,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  const UM=1e-6,NM=1e-9,T=[-.024714,.011473284,-.010532],at=(x,y,z)=>[T[0]+x,T[1]+y,T[2]+z];
  const cut=(x,y,z)=>(s,v)=>(s.place?s.place(x,y,z,v):null);
  WAYS.nose={
- hand:-.6,opens:'head',turn:-90,face:90,clear:-.6,melt:[-1.15,-1.27],
+ hand:-.6,opens:'head',turn:-90,face:90,clear:-.6,melt:[-1.262,-1.33],
  keys:[[-.62,[-.045,-.012,0],3],[-1.02,[-.035,-.010,0],3],[-1.36,[-.027,.006,-.004],5],[-1.62,at(0,.0008,.001),7],[-1.85,at(0,.0006,.001),9],[-2.2,at(0,-.0006,0),14],[-2.7,at(0,-.00028,0),17],[-3.2,at(0,-80*UM,0),17],[-3.7,at(0,-20*UM,0),14],[-4.1,at(0,-7*UM,0),14],[-4.42,at(0,1*UM,0),18],[-4.68,at(0,6*UM,0),23]],
  forks:{
  virus:{from:-4.45,keys:[[-4.7,at(0,5*UM,0),23],[-5.6,at(0,.4*UM,0),16],[-6.6,at(6*NM,80*NM,0),12],[-7.1,at(12*NM,72*NM,0),10]]},
@@ -1570,10 +1570,11 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  for(const a of[plate,flesh,vault]){if(late8())yield;a.visible=a.frustumCulled=false;g.add(a);}
  L.g.add(g);plate.name='plate '+w;vault.name='vault '+w;mesh.name='skin '+w;yield*inTurn(walls,function*(a,i){a.name='wall '+OPS[i]+' '+w;});Object.assign(g.userData,{share,bare,meat,low,front,foot,go,ink,inkY,lids,calm,ball,turn,turnM,mesh,forms,open,walls,inner,plate,flesh,ends,vault,move});
  }if(late())yield;
+ const opened=set.opened={w:0,m:0};if(late())yield;let nosed='';if(late())yield;
  const noseBall=(w,g,b)=>{
- const N=TRIP.view.who===w&&TRIP.view.organ==='nose'&&GL.sets['nose:head'];b.set(0,0,0,0);if(!N||!N.level||!N.level.on)return;
- const cl=x=>Math.max(0,Math.min(1,x)),o=cl((-.62-L.lw)/.34),W=WAYS.nose;if(o<.02)return;
- v3.fromArray(FITS[w].site.nose).applyMatrix4(g.matrixWorld);b.set(v3.x,v3.y,v3.z,Math.max(0,(.041*Math.pow(o*o*(3-2*o),.8)+.34*cl((-1.142-L.lw)/.12)**1.5)*((W.size&&W.size[w])||1)*.985-.0008)*L.k);
+ if(TRIP.view.organ==='nose')nosed=TRIP.view.who;const N=nosed===w&&GL.sets['nose:head'];b.set(0,0,0,0);if(!N||!N.level||!N.level.on)return;
+ const cl=x=>Math.max(0,Math.min(1,x)),W=WAYS.nose,e=cl((opened[w]-.80)/.18),o=cl((-.62-L.lw)/.34);if(o<.02||e<.02)return;
+ v3.fromArray(FITS[w].site.nose).applyMatrix4(g.matrixWorld);b.set(v3.x,v3.y,v3.z,Math.max(0,(.041*Math.pow(o*o*(3-2*o)*e*e*(3-2*e),.8)+.34*e*cl((-1.142-L.lw)/.12)**1.5)*((W.size&&W.size[w])||1)*.985-.0008)*L.k);
  };if(late())yield;
  return Object.assign(set,{
  mood:{top:'#2a2d33',low:'#1c1e22',pool:'#5b6068',size:1.4},params:Object.fromEntries(['w','m'].flatMap(w=>['open','glass','head','skull','arm'].map(k=>[w+'_'+k,0])).concat([['shell_a',1]])),
@@ -1584,19 +1585,19 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  figureAt(w,g);u.share.value=on;u.turn.value.x=(((r.turn/360)%1)+1)%1;g.updateMatrixWorld();u.turnM.value.setFromMatrix4(g.matrix);
  const gl=Math.max(0,Math.min(1,S[w+'_glass']||0));u.bare.value=on*(1-sm(gl));u.mesh.visible=gl<.999;if(u.clears!==gl>.001){u.clears=gl>.001;for(const m of[u.mesh,u.inner,...u.walls,u.plate,u.flesh,u.vault])m.renderOrder=u.clears?40:m===u.inner?1:0;}
  const own=TRIP.view.who===w&&L.lw<(u.near?-.10:-.16);u.near=own;{const q=TRIP.view.who===w&&TRIP.view.organ?Math.min(1,Math.max(0,(-.30-L.lw)/.28)):0;u.calm.value=q*q*(3-2*q);const o=TRIP.view.organ,head=o==='brain'||o==='nose';u.low.value=1-(head?0:.62)*u.calm.value;if(S.org_pick>0&&(!TRIP.view.who||TRIP.view.who===w))u.low.value=Math.min(u.low.value,1-.62*(S.org_lift||0));}
- noseBall(w,g,u.ball.value);
+ opened[w]=Math.max(0,Math.min(1,S[w+'_head']||0));noseBall(w,g,u.ball.value);const hv=/^(nose|brain|)$/.test(TRIP.view.organ||'')?opened[w]:Math.max(0,Math.min(1,(opened[w]-.35)/.5));
  const O_=TRIP.view.organ,foot=u.foot.value=own?SETS.shell.foot(w):-9;
  for(const e of u.forms){e.visible=gl>.001&&(e.userData.form<-2||e.userData.form===(own?0:1)||e.userData.form===(own?-1:-2));if(e.visible){const q=e.userData.rows.find(q=>q[0]<foot);e.geometry.setDrawRange(0,q?3*q[2]:Infinity);}}
  {const e=L.g.matrix.elements,f=g.matrix.elements,z=e[2]*f[8]+e[6]*f[9]+e[10]*f[10],l=Math.hypot(e[0],e[1],e[2])*Math.hypot(f[8],f[9],f[10]);u.front.value=.8*sm(gl)*sm((z/Math.max(l,1e-9)-.3)/.3);}
  const arm=own&&O_==='muscle'?sm(gl)*sm((-.20-L.lw)/.22):0;u.meat.value=Math.max(u.bare.value,on*arm);
  OPS.forEach((o,i)=>{
- const v=gl<.999?Math.max(0,Math.min(1,S[w+'_'+o]||0)):0,W=u.walls[i],l=u.lids[i];
+ const v=gl<.999?i===2?hv:Math.max(0,Math.min(1,S[w+'_'+o]||0)):0,W=u.walls[i],l=u.lids[i];
  if(!l){const is=v>.004;u.go.value.setComponent(i,1);u.open.value.setComponent(i,is?v+.012*Math.max(0,(v-.97)/.03):-1);W.visible=is;if(W.userData.skins){const clean=gl<.01&&u.bare.value>.999&&(SETS.shell.beyond(L,g,u.reach[0],u.reach[1])||(S.org_pick>0&&S.org_lift>0))?1:0;W.material=W.userData.skins[clean];u.inner.material=u.inner.userData.skins[clean&&!u.ball.value.w?1:0];}W.userData.at.value.x=v;return;}
  const t=Math.max(0,(v-LINE)/(1-LINE)),off=t>0,k=sm(v/LINE),m=off&&t<1;W.visible=off;u.go.value.setComponent(i,off?1:0);u.open.value.setComponent(i,1.012);
  u.ink.value.setComponent(i,v>.002?1-sm(t/.2):0);u.inkY.value.setComponent(i,v>.002?l.y1+.01-k*(l.y1-l.y0+.02):9);
  l.top.visible=l.side.visible=m;if(m){const f=.0006+sm(t)*l.far;l.q.x=l.n.x*f;l.q.y=l.n.y*f;l.q.z=l.n.z*f;l.part.value=u.bare.value*(1-sm((t-.12)/.88));}
  });
- const hv=Math.max(0,Math.min(1,S[w+'_head']||0)),av=Math.max(0,Math.min(1,S[w+'_arm']||0));u.inner.visible=u.walls[0].visible;u.plate.visible=hv>.004&&gl<.999;u.flesh.visible=u.walls[3].visible||arm>.001;if(arm>.001)u.flesh.renderOrder=0;u.ends.value=arm;u.vault.visible=u.walls[1].visible;u.move.value.set(sm(hv*2),sm(av*(1-gl)));
+ const av=Math.max(0,Math.min(1,S[w+'_arm']||0));u.inner.visible=u.walls[0].visible;u.plate.visible=hv>.004&&gl<.999;u.flesh.visible=u.walls[3].visible||arm>.001;if(arm>.001)u.flesh.renderOrder=0;u.ends.value=arm;u.vault.visible=u.walls[1].visible;u.move.value.set(sm(hv*2),sm(av*(1-gl)));
  }
  },
  cam:SETS.shell.cams,

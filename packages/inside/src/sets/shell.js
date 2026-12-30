@@ -47,6 +47,9 @@ ${INK} ${CUT}
   const DARK = `vCol = vec4(uCol, uRM.x); vBake = vec4(0.7, 0.0, 0.0, 0.0); n = -n;`, CLEAR = `vCol = vec4(uCol, uRM.x); vBake = vec4(1.0, 1.0 - aHid, 0.0, 0.0);`;
   const DARKBODY = `{ float e = 1.0 - clamp(dot(m.n, V), 0.0, 1.0); m.emi += vec3(0.020, 0.048, 0.090) * e * e * e; }`, FOOT = 'varying float vFt;\n#ifdef attribute\nuniform float uFoot;\n#endif\n', FOOTED = ' vFt = (p.y - uFoot) * 8.0;', FEET = 'fxCov *= clamp(vFt, 0.0, 1.0); ', CLEARHEAD = 'uniform float uFaded;\n#ifdef attribute\nattribute float aHid;\n#endif\n', CLEARBODY = `m.n = normalize(mix(V, m.n, m.sun)); m.sun = 1.0; { float e = 1.0 - abs(dot(m.n, V)); m.emi *= e * e; }`;
   const X = MODELS.meta('shell');
+  // the brain's midline over that section (models/ns_head.py: its own colours and slopes, in the section's plane, cm): the head cut for the nose shows it, and the flu story's own head as it takes over (src/wings/nose.mjs), by the same words
+  const MID = set.midline = { uniforms: { uMid: { value: MODELS.tex('ns_head', 'mid') }, uMids: { value: MODELS.tex('ns_head', 'mids') }, uMidB: { value: new THREE.Vector4(...MODELS.meta('ns_head').box) } }, head: 'uniform sampler2D uMid, uMids; uniform vec4 uMidB; ',
+    body: at => `{ vec2 u = (${at} - uMidB.xy) / uMidB.zw, e = min(u, 1.0 - u) * uMidB.zw; float w = k > 4 && k < 11 ? smoothstep(0.0, 0.10, e.x) * smoothstep(0.0, u.y < 0.5 ? 0.7 : 0.05, e.y) : 0.0; vec3 c = texture2D(uMid, u).rgb; m.col = mix(m.col, c * c * (0.80 + 0.20 * c), w); s = mix(s, vec3(0.0, texture2D(uMids, u).gb * 2.0 - 1.0), w); }` };
   // the wall round an opening: a band along its line (ring: C, where the skin ends, and E, to the wall's inner edge; a row for each stage). aW: metres along E, then shares of the fat and of the muscle, then how far it stands out; aS: how it tilts there
   const WALL = `
 attribute vec4 aW; attribute vec3 aS; uniform highp sampler2D uRing; uniform vec4 uAt, uTurn, uLid; uniform vec3 uMid; varying vec4 vS; varying vec3 vF, vT; varying float vL0;
@@ -135,6 +138,7 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
   const SECTION = `
 { fxCov *= smoothstep(0.004, 0.014, abs(dot(m.n, V))); vec3 s = mix(vec3(0.5), texture2D(uCut, vUv).rgb, smoothstep(0.02, 0.26, vFlat)) * 2.0 - 1.0; int k = int(vK + 0.5); if (k == ${X.cut.hair}) { s = vec3(0.0); float q = vUv.x * 26.0 + vUv.y * 2.2 + 0.7 * sin(vUv.x * 9.0) + 0.25 * sin(vUv.x * 41.0 + vUv.y * 3.0), a = min(fract(q), 1.0 - fract(q)), w = fwidth(q); m.col *= mix(0.90, 0.80 + 0.20 * smoothstep(0.0, 0.40, a), smoothstep(0.7, 0.2, w)); m.coat = 0.0; }
   ${CUTTINT} m.col *= s.r > 0.0 ? mix(vec3(1.0), uPale[k], s.r) : mix(vec3(1.0), uDark[k], -s.r);
+  ${MID.body('vUv * vec2(24.5, 38.0) - vec2(10.0, 20.0)')}
   vec3 q1 = dFdx(vP), q2 = dFdy(vP), a = cross(q2, m.n), b = cross(m.n, q1); vec2 u1 = dFdx(vUv), u2 = dFdy(vUv); vec3 tu = a * u1.x + b * u2.x, tv = a * u1.y + b * u2.y; float iv = inversesqrt(max(max(dot(tu, tu), dot(tv, tv)), 1e-20)); m.n = normalize(m.n - (tu * s.g + tv * s.b) * iv * 0.42); m.rough = clamp(m.rough * (1.0 - 0.18 * s.r), 0.08, 1.0);
   float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = max(m.open, 0.46 + 0.42 * fc); m.sun = max(m.sun, 0.34 * fc * fc); m.emi += m.col * 0.09; m.coat *= smoothstep(0.32, 0.85, fc); m.rough = mix(max(m.rough, 0.95), m.rough, look); }
 `;
@@ -178,7 +182,7 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
       const a = new THREE.Mesh(lid.value.w ? rim : band, mat); a.frustumCulled = false; a.visible = false; a.userData.at = at; g.add(a); if (!i && !lid.value.w) { a.userData.skins = [mat, made({})]; const x = new THREE.Mesh(a.geometry, a.userData.skins[1]); x.visible = false; x.name = 'wall ' + w + ', never cut'; g.add(x); } /* (organs.js, CUTS) */ return a;
     }, walls = OPS.map((o, i) => wall(i, bare, U.uLid));
     // what lies in the opened head's middle, and under the arm's skin
-    const cutGeo = MODELS.geo('shell', w + '_head'), plate = new THREE.Mesh(cutGeo, FX.solid(set, { geo: cutGeo, hole: ball, rough: .42, coat: .34, wrap: .26, uv: true, near: 1, part: bare, side: THREE.DoubleSide, uniforms: { ...M, uAcross: V(x.axes.slice(0, 3)), uCut: { value: MODELS.tex('shell', 'cut') }, uPale: { value: X.cut.pale.map(a => new THREE.Vector3(...a)) }, uDark: { value: X.cut.dark.map(a => new THREE.Vector3(...a)) } }, head: VS + '\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vK; varying float vFlat;\n#ifdef attribute\nuniform vec3 uAcross;\n#endif\n', fhead: `uniform sampler2D uCut; uniform vec3 uPale[${X.cut.pale.length}], uDark[${X.cut.pale.length}]; `, move: 'vK = aKind.x; vFlat = abs(dot(n, uAcross)); sway(p, n, 0.0);', body: SECTION }));
+    const cutGeo = MODELS.geo('shell', w + '_head'), plate = new THREE.Mesh(cutGeo, FX.solid(set, { geo: cutGeo, hole: ball, rough: .42, coat: .34, wrap: .26, uv: true, near: 1, part: bare, side: THREE.DoubleSide, uniforms: { ...M, ...MID.uniforms, uAcross: V(x.axes.slice(0, 3)), uCut: { value: MODELS.tex('shell', 'cut') }, uPale: { value: X.cut.pale.map(a => new THREE.Vector3(...a)) }, uDark: { value: X.cut.dark.map(a => new THREE.Vector3(...a)) } }, head: VS + '\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vK; varying float vFlat;\n#ifdef attribute\nuniform vec3 uAcross;\n#endif\n', fhead: `${MID.head}uniform sampler2D uCut; uniform vec3 uPale[${X.cut.pale.length}], uDark[${X.cut.pale.length}]; `, move: 'vK = aKind.x; vFlat = abs(dot(n, uAcross)); sway(p, n, 0.0);', body: SECTION }));
     const flesh = new THREE.Mesh(MODELS.geo('shell', w + '_arm'), FX.solid(set, { geo: MODELS.geo('shell', w + '_arm'), rough: .4, coat: .2, wrap: .35, uv: true, near: 1, soft: true, part: meat, uniforms: { ...M, uEnds: ends, uMeat: { value: MODELS.tex('shell', 'meat', { repeat: true }) } }, head: VS, fhead: 'uniform sampler2D uMeat; uniform float uEnds; ', move: 'sway(p, n, 1.0);', body: FIBRES }));
     const vault = !x.sign ? new THREE.Group() : new THREE.Mesh(MODELS.geo('shell', w + '_vault'), FX.solid(set, { geo: MODELS.geo('shell', w + '_vault'), coat: .2, wrap: .3, near: 1, soft: true, part: bare, uniforms: { ...M, uOpen: open }, head: VS + 'varying float vGo;\n', fhead: 'uniform vec4 uOpen; ', move: 'vGo = aBake.y * 2.0; vBake.y = 0.15; sway(p, n, 0.0);', body: 'fxCov *= fxEdge(vGo - uOpen.y);' }));
     // the lids: of the skin's triangles only those that reach inside the line (corners read once), each with its rim
@@ -194,10 +198,12 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
     L.g.add(g); plate.name = 'plate ' + w; vault.name = 'vault ' + w; mesh.name = 'skin ' + w; walls.forEach((a, i) => { a.name = 'wall ' + OPS[i] + ' ' + w; }); Object.assign(g.userData, { share, bare, meat, low, front, foot, go, ink, inkY, lids, calm, ball, turn, turnM, mesh, forms, open, walls, inner, plate, flesh, ends, vault, move });
   }
   // on the way to the nose the flu story's own cut head comes in round the palate and grows over ours (src/wings/nose.mjs: its ball, the same numbers); where it stands, nothing of ours is drawn: one face, never two
+  // (`opened`: how far each head's lid is off, which that wing reads: on the way to another part of the body its head draws in before the face is over it, and ours is whole again as it goes)
+  const opened = set.opened = { w: 0, m: 0 }; let nosed = '';
   const noseBall = (w, g, b) => {
-    const N = TRIP.view.who === w && TRIP.view.organ === 'nose' && GL.sets['nose:head']; b.set(0, 0, 0, 0); if (!N || !N.level || !N.level.on) return;
-    const cl = x => Math.max(0, Math.min(1, x)), o = cl((-.62 - L.lw) / .34), W = WAYS.nose; if (o < .02) return;
-    v3.fromArray(FITS[w].site.nose).applyMatrix4(g.matrixWorld); b.set(v3.x, v3.y, v3.z, Math.max(0, (.041 * Math.pow(o * o * (3 - 2 * o), .8) + .34 * cl((-1.142 - L.lw) / .12) ** 1.5) * ((W.size && W.size[w]) || 1) * .985 - .0008) * L.k)   /* (a breath smaller than theirs, and on its last way out two centimetres behind: both are the same cut there, so what lies double is not seen, but a slit between would be) */;
+    if (TRIP.view.organ === 'nose') nosed = TRIP.view.who; const N = nosed === w && GL.sets['nose:head']; b.set(0, 0, 0, 0); if (!N || !N.level || !N.level.on) return;
+    const cl = x => Math.max(0, Math.min(1, x)), W = WAYS.nose, e = cl((opened[w] - .80) / .18), o = cl((-.62 - L.lw) / .34); if (o < .02 || e < .02) return;
+    v3.fromArray(FITS[w].site.nose).applyMatrix4(g.matrixWorld); b.set(v3.x, v3.y, v3.z, Math.max(0, (.041 * Math.pow(o * o * (3 - 2 * o) * e * e * (3 - 2 * e), .8) + .34 * e * cl((-1.142 - L.lw) / .12) ** 1.5) * ((W.size && W.size[w]) || 1) * .985 - .0008) * L.k)   /* (a breath smaller than theirs, and on its last way out two centimetres behind: both are the same cut there, so what lies double is not seen, but a slit between would be) */;
   };
   return Object.assign(set, {
     mood: { top: '#2a2d33', low: '#1c1e22', pool: '#5b6068', size: 1.4 }, params: Object.fromEntries(['w', 'm'].flatMap(w => ['open', 'glass', 'head', 'skull', 'arm'].map(k => [w + '_' + k, 0])).concat([['shell_a', 1]])),
@@ -208,7 +214,7 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
         figureAt(w, g); u.share.value = on; u.turn.value.x = (((r.turn / 360) % 1) + 1) % 1; g.updateMatrixWorld(); u.turnM.value.setFromMatrix4(g.matrix);
         const gl = Math.max(0, Math.min(1, S[w + '_glass'] || 0)); u.bare.value = on * (1 - sm(gl)); u.mesh.visible = gl < .999; if (u.clears !== gl > .001) { u.clears = gl > .001; for (const m of [u.mesh, u.inner, ...u.walls, u.plate, u.flesh, u.vault]) m.renderOrder = u.clears ? 40 : m === u.inner ? 1 : 0; }   // (the glass stands there whole, and the clay clears before it, evenly)
         const own = TRIP.view.who === w && L.lw < (u.near ? -.10 : -.16); u.near = own; { const q = TRIP.view.who === w && TRIP.view.organ ? Math.min(1, Math.max(0, (-.30 - L.lw) / .28)) : 0; u.calm.value = q * q * (3 - 2 * q); const o = TRIP.view.organ, head = o === 'brain' || o === 'nose'; u.low.value = 1 - (head ? 0 : .62) * u.calm.value; if (S.org_pick > 0 && (!TRIP.view.who || TRIP.view.who === w)) u.low.value = Math.min(u.low.value, 1 - .62 * (S.org_lift || 0)); }
-        noseBall(w, g, u.ball.value);
+        opened[w] = Math.max(0, Math.min(1, S[w + '_head'] || 0)); noseBall(w, g, u.ball.value); const hv = /^(nose|brain|)$/.test(TRIP.view.organ || '') ? opened[w] : Math.max(0, Math.min(1, (opened[w] - .35) / .5));   // (on the way to another part of the body the face is whole again before the view has turned: half a second, not one)
         // (what lies far below the picture is not sent: the forms are sorted from the crown down)
         const O_ = TRIP.view.organ, foot = u.foot.value = own ? SETS.shell.foot(w) : -9;
         for (const e of u.forms) { e.visible = gl > .001 && (e.userData.form < -2 || e.userData.form === (own ? 0 : 1) || e.userData.form === (own ? -1 : -2)); if (e.visible) { const q = e.userData.rows.find(q => q[0] < foot); e.geometry.setDrawRange(0, q ? 3 * q[2] : Infinity); } }
@@ -216,13 +222,13 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
         { const e = L.g.matrix.elements, f = g.matrix.elements, z = e[2] * f[8] + e[6] * f[9] + e[10] * f[10], l = Math.hypot(e[0], e[1], e[2]) * Math.hypot(f[8], f[9], f[10]); u.front.value = .8 * sm(gl) * sm((z / Math.max(l, 1e-9) - .3) / .3); }   // (seen from the front the fold under a breast is no edge of the figure: its light stays low)
         const arm = own && O_ === 'muscle' ? sm(gl) * sm((-.20 - L.lw) / .22) : 0; u.meat.value = Math.max(u.bare.value, on * arm);
         OPS.forEach((o, i) => {   // (a figure all of glass is whole)
-          const v = gl < .999 ? Math.max(0, Math.min(1, S[w + '_' + o] || 0)) : 0, W = u.walls[i], l = u.lids[i];
+          const v = gl < .999 ? i === 2 ? hv : Math.max(0, Math.min(1, S[w + '_' + o] || 0)) : 0, W = u.walls[i], l = u.lids[i];
           if (!l) { const is = v > .004; u.go.value.setComponent(i, 1); u.open.value.setComponent(i, is ? v + .012 * Math.max(0, (v - .97) / .03) : -1); W.visible = is; if (W.userData.skins) { const clean = gl < .01 && u.bare.value > .999 && (SETS.shell.beyond(L, g, u.reach[0], u.reach[1]) || (S.org_pick > 0 && S.org_lift > 0)) ? 1 : 0; W.material = W.userData.skins[clean]; u.inner.material = u.inner.userData.skins[clean && !u.ball.value.w ? 1 : 0]; } W.userData.at.value.x = v; return; }
           const t = Math.max(0, (v - LINE) / (1 - LINE)), off = t > 0, k = sm(v / LINE), m = off && t < 1; W.visible = off; u.go.value.setComponent(i, off ? 1 : 0); u.open.value.setComponent(i, 1.012);
           u.ink.value.setComponent(i, v > .002 ? 1 - sm(t / .2) : 0); u.inkY.value.setComponent(i, v > .002 ? l.y1 + .01 - k * (l.y1 - l.y0 + .02) : 9);
           l.top.visible = l.side.visible = m; if (m) { const f = .0006 + sm(t) * l.far; l.q.x = l.n.x * f; l.q.y = l.n.y * f; l.q.z = l.n.z * f; l.part.value = u.bare.value * (1 - sm((t - .12) / .88)); }
         });
-        const hv = Math.max(0, Math.min(1, S[w + '_head'] || 0)), av = Math.max(0, Math.min(1, S[w + '_arm'] || 0)); u.inner.visible = u.walls[0].visible; u.plate.visible = hv > .004 && gl < .999; u.flesh.visible = u.walls[3].visible || arm > .001; if (arm > .001) u.flesh.renderOrder = 0; u.ends.value = arm; u.vault.visible = u.walls[1].visible; u.move.value.set(sm(hv * 2), sm(av * (1 - gl)));
+        const av = Math.max(0, Math.min(1, S[w + '_arm'] || 0)); u.inner.visible = u.walls[0].visible; u.plate.visible = hv > .004 && gl < .999; u.flesh.visible = u.walls[3].visible || arm > .001; if (arm > .001) u.flesh.renderOrder = 0; u.ends.value = arm; u.vault.visible = u.walls[1].visible; u.move.value.set(sm(hv * 2), sm(av * (1 - gl)));
       }
     },
     cam: SETS.shell.cams,
@@ -235,7 +241,7 @@ SETS.shell.beyond = (() => { let m = null; return (L, g, x, z) => { m = m || L.g
 // how far down a glass figure is sent once one is close to one of its organs, metres over its soles: some sixty-five degrees below the eye it has faded out (what stands there cost a third of all the triangles). -9: all of it
 SETS.shell.foot = w => { const V = TRIP.view, s = V.who === w && V.lw < -.6 && V.organ && FITS[w].site[V.organ]; return s ? Math.max(-9, s[1] - Math.pow(10, V.lw) * 6.0 - .18) : -9; };
 SETS.shell.milk = `{ float e = 1.0 - abs(dot(m.n, V)), f = MILK * (0.80 + 0.35 * e), rim = e * e * e * min(1.0, 0.2 + 1.3 * f) * LOW; vec4 n1 = vec4(m.n, 1.0); vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0), c = m.col * f * (all * 0.62 + uKeyC * (0.05 + 0.34 * max(dot(m.n, uKey), 0.0))) + m.emi * rim * 0.62; float a = clamp(f + 0.30 * rim, 0.0, 0.92); gl_FragColor = vec4(fxFin(c * uGain.w * LOW), a * LOW) * vOn * fxCov; return; }`;
-SETS.shell.prep = ms => MODELS.prep('shell', ms);
+SETS.shell.prep = ms => MODELS.prep('shell ns_head', ms);
 SETS.shell.world = { unit: 1, at: [0, 0, 0], lw: [2.2, 1.6, -1.35, -1.6] };
 // (the set alone, tools/engine/shot.mjs: from the front, three quarters, behind; faces and hands close by. Metres of the hall, as the view has them at lw .02)
 SETS.shell.cams = (() => {

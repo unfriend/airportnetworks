@@ -8,15 +8,21 @@ export default {
     // (the way goes to the upper side of the lower fold, under the middle one, not to the soft palate: 2.5 cm further forward, 1.1 up, 10 mm towards the side wall, which is where our cut lies (models/ns_cut.py, field). The head stays where it is, and turns about that place: NOSEHEAD, sets/ns_cut.js)
     ['world', 'SITE: [0.2500, 1.5230, 0]', 'SITE: [0.225286, 1.534473284, -0.010532]'], ['head', 'SETS.head.world = { unit: .01, at: WORLD.SITE,', 'SETS.head.world = { unit: .01, at: [0.2500, 1.5230, 0],'],
     // (the folds' rear ends are drawn off, a piece of its own; its pictures hold, for what is near is ours; what drifts in the air goes before one comes near)
-    ['head', 'const U = { uPale:', 'const U = { uBite: NOSEHEAD.bite, uPale:'], ['head', 'uPic0, uPic1, uPic2; uniform float uFine;', 'uPic0, uPic1, uPic2; uniform float uFine;'],
+    ['head', 'const U = { uPale:', 'const U = { ...GL.sets.shell.midline.uniforms, uBite: NOSEHEAD.bite, uPale:'], ['head', 'uPic0, uPic1, uPic2; uniform float uFine;', 'uPic0, uPic1, uPic2; uniform float uFine; ${GL.sets.shell.midline.head}'], ['head', 'vec3 g = vec3(s.gb * RELIEF, 0.0);', '${GL.sets.shell.midline.body("vCm.xy")} vec3 g = vec3(s.gb * RELIEF, 0.0);'],   // (the brain's midline is ours, as in the figure's own head: sets/shell.js, MID)
     ['head', 'attribute vec4 aKind;\n#endif\nflat varying vec4 vK;', 'attribute vec4 aKind; attribute float aFold;\n#endif\nvarying float vFold; uniform highp vec3 uBite; flat varying vec4 vK;'], ['head', "last: 'vK = aKind;", "last: 'vK = aKind; vFold = aFold; vP -= vV * uBite.y;"],
     ['head', "light = skin(MODELS.geo('head', 'wall', 1));", "light = skin(MODELS.geo('head', 'wall', 1)), tail = NOSEHEAD.tail = skin(NOSEHEAD.tails(MODELS.geo('head', 'wall', 0), MODELS.geo('head', 'wall', 1)), { uniforms: Object.assign({}, U, { uBite: NOSEHEAD.tip }) }); tail.visible = false;"],
-    // (its haze stays at its place in the head as one comes nearer: in the wearer's room it thinned the floor and the nostril out in a pattern of dots)
-    ['head', 'if (!L.put(S)) return;', 'if (!L.put(S)) return; NOSEHEAD.turn(L); { const k = Math.pow(10, Math.max(0, -1.9 - L.lw)); f.fog(5 * k, .09 / k); }'], ['head', "SETS.head.prep = () => MODELS.prep('head');", "SETS.head.prep = () => MODELS.prep('head'); SETS.head.bits = NOSEHEAD.bits;"],
+    // (no haze in it: in the wearer's room it thinned the neck, the floor and the nostril out in a pattern of dots)
+    ['head', 'if (!L.put(S)) return;', 'if (!L.put(S)) return; NOSEHEAD.turn(L); f.fog(5, 0);'], ['head', "SETS.head.prep = () => MODELS.prep('head');", "SETS.head.prep = () => MODELS.prep('head'); SETS.head.bits = NOSEHEAD.bits;"],
     ['head', '  { vec2 u0 = (vCm.xy - uPicB[0].xy)', '  ${NOSEHEAD.HEAD}\n  { vec2 u0 = (vCm.xy - uPicB[0].xy)'],
     ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'fine.value = 1;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.15, -1.5)'],
     // (of its lawn the hairs, the skin they stand on and the slime; its cut face is ours all the way down: sets/ns_cut.js. Its hairs beat from further off. No pollen, no fluff, no soot: nothing lies on it)
-    ['carpet', 'const U = { uW: v1(100),', 'const U = { uFar: NOSECUT.FAR, uShore: NOSESHORE.ON, uW: v1(100),'], ['carpet', 'uniform highp float uW, uBeat,', 'uniform highp float uFar, uShore, uW, uBeat,'],
+    ['carpet', 'const U = { uW: v1(100),', 'const U = { uFar: NOSECUT.FAR, uShore: NOSESHORE.ON, uTopT: NOSELAWN.TOPT, uAirT: NOSECUT.AIRT, uTurn: NOSECUT.TURN, uAirW: NOSECUT.AIRW, uW: v1(100),'],
+    // (its ground and its hairs lie and stand on our hills, each cell's hairs beat in their own time, and far off they go over into the passage behind: NOSELAWN)
+    ['carpet', 'vec2 swell(vec2 p) {', '${NOSELAWN.HILL}${NOSELAWN.AIRY}vec2 swell(vec2 p) {'], ['carpet', 'return vec2(uT * 1.15 + dot(p, vec2(0.0370, 0.0165)) + 0.42 * a,', 'return vec2(uT * 1.15 + dot(p, vec2(0.0222, 0.0099)) + 0.42 * a + ${NOSELAWN_PATCH},'],
+    ['carpet', 'vec3 P3 = vec3(r0.x, -0.05, r0.y) + q * len;', 'vec3 P3 = vec3(r0.x, -0.05, r0.y) + q * len; float up0 = P3.y; P3.y += hill(r0);'], ['carpet', 'vHair = vec4(position.x * FUZZ, min(P3.y / 6.2, 1.2), iHair.w, stub);', 'vHair = vec4(position.x * FUZZ, min(up0 / 6.2, 1.2), iHair.w, stub);'],
+    ['carpet', '{ vec3 e = fxEye() - vP; vBk = fxBack(normalize(mat3(uS) * -e)); vOn = uA * mix(1.0, fxFog(length(e)), uFogK.z); }', '${NOSELAWN.HAZE}'], ['carpet', 'm.emi += uShut * ((0.04 * vFate.z + 0.34 * vFate.w) * h); }', 'm.emi += uShut * ((0.04 * vFate.z + 0.34 * vFate.w) * h); ${NOSELAWN.FADE} }'],
+    ['carpet', "head: LAWN + GOB + 'uniform vec2 uEdge;", "last: NOSELAWN.HAZE, head: LAWN + GOB + 'uniform vec2 uEdge;"], ['carpet', 'cn), g.y); vW = vec4(p, cn); }', 'cn), g.y); vW = vec4(p, cn); p.y += hill(g); }'], ['carpet', 'm.col = mix(m.col, uShut * 0.45, 0.5 * fl.z); } }', 'm.col = mix(m.col, uShut * 0.45, 0.5 * fl.z); } ${NOSELAWN.FADE} }'],
+    ['carpet', 'f.fog(4.2, .13 + .17 * g - .035 * d);', 'f.fog(4.2, 0);'], ['carpet', 'uniform highp float uW, uBeat,', 'uniform highp float uFar, uShore, uW, uBeat,'],
     ['carpet', '  { vec2 p = vW.xz; vec4 cm', '  if (length(vW.xz) * (1.0 + 0.11 * sin(vW.x * 0.13 + 2.0 * sin(vW.z * 0.09)) + 0.07 * sin(vW.z * 0.31 + 1.7 * sin(vW.x * 0.23))) > uFar) discard;\n  { vec2 p = vW.xz; vec4 cm'],
     ['carpet', 'ground.visible = !pall.visible;', 'ground.visible = !pall.visible && w < 46.9 && (w > .45 || S.core_open !== undefined);'],
     ['carpet', "put('face', new THREE.Mesh(g1, FX.solid(set, Object.assign({ geo: g1 }, faceO))), 2); parts.siteShare = v1(1); put('site', new THREE.Mesh(g2, FX.solid(set, Object.assign({ geo: g2 }, faceO, { part: parts.siteShare }))), 2);", 'parts.siteShare = v1(1);'], ['carpet', 'uFace: v1(tex(\'face\')), uTissue: v1(tex(\'tissue\'))', ''], ['carpet', 'parts.site.visible = parts.siteShare.value > .003;', ''],
@@ -29,7 +35,7 @@ export default {
     ['carpet', 'beatT.needsUpdate = true;', 'beatT.needsUpdate = true; NOSELAWN.BEAT.value = beatT;'], ['carpet', '1.12 * (1 - sm(95, 210, w))', '1.12 * (1 - sm(40, 47, w))'], ['carpet', '1.12 * (1 - sm(330, 700, w))', '0'],
     ['carpet', "stuck('hazel', 0, mk(3, 30, 95, .82, 1, 1)); stuck('alder', 1, mk(3, 60, 150, .8, .95, 1)); ", ''], ['carpet', "stuck('soot', 0, mk(4, 7, 60, .55, 1, .6)); stuck('soot', 2, mk(26, 1, 80, .10, .34, .4)); stuck('flake', 1, mk(6, 16, 110, .45, .9, .5).map(e => ({ ...e, a: .3 * Math.sin(e.a), c: .3 * Math.sin(e.c) }))); stuck('fibre', 1, mk(2, 40, 100, .75, 1, 1).map(e => ({ ...e, a: 0, b: .5 * Math.sin(e.b), c: .06 })));", ''],
     // (the figure's own cut head carries the same section, brought to its outline; round the palate it is left as it is (models/shell_open.py, STILL), so this one comes in there, inside four centimetres, and takes the rest once that fills the view)
-    ['head', 'NOSE = [-7.5, .6, 0]', 'NOSE = [0, 0, 0]'], ['head', '34 * Math.pow(o, 1.25) * L.k', '(4.1 * Math.pow(o, .8) + 34 * Math.max(0, Math.min(1, (-1.13 - L.lw) / .12)) ** 1.5) * L.k'],
+    ['head', 'NOSE = [-7.5, .6, 0]', 'NOSE = [0, 0, 0]'], ['head', '34 * Math.pow(o, 1.25) * L.k', '(4.1 * Math.pow(o, .8) + 34 * Math.min(1, o * 1.02) * Math.max(0, Math.min(1, (-1.13 - L.lw) / .12)) ** 1.5) * L.k'],
     // (its tissues told apart from further off, as sets/shell.js CUTTINT has them for the figure's own: the same words)
     // (no white patches with torn edges on the walls: a wide soft sheen in their place)
     ['head', 'float look = smoothstep(0.30, 0.92, fc);', 'float look = 0.35 * smoothstep(0.30, 0.92, fc);'],
@@ -47,7 +53,7 @@ export default {
     // (its nucleus gives way to the set core's own as we come near, and the wall behind has room for that one: seen through its window, it stood in it)
     // (the rails' other shape goes to the card ahead, and leaves with the level)
     // (the lawn is not drawn while it stands over the picture; the cells beside ours are cut faces of the same set, and stay)
-    ['carpet', 'float show = smoothstep(0.0, 0.10, uLod.x - iHair.x)', 'float show = smoothstep(0.0, 0.10, uLod.x - iHair.x) * (stub < 0.5 && z0 > -0.42 ? 1.0 - smoothstep(0.0, 0.6, uShore) : 1.0)'], ['carpet', 'Math.max(1, w / 14), 1, 0);', 'Math.max(1, w / 14), NOSESHORE.ON.value > 0 ? 0 : 1, NOSESHORE.ON.value > 0 ? 2.45 : 0);'],
+    ['carpet', 'float show = smoothstep(0.0, 0.10, uLod.x - iHair.x)', 'float show = smoothstep(0.0, 0.10, uLod.x - iHair.x) * mix(1.0, brow(r0).y, smoothstep(-9.0, -5.0, z0)) * (stub < 0.5 && z0 > -0.42 ? 1.0 - smoothstep(0.0, 0.6, uShore) : 1.0)'], ['carpet', 'Math.max(1, w / 14), 1, 0);', 'Math.max(1, w / 14), NOSESHORE.ON.value > 0 ? 0 : 1, NOSESHORE.ON.value > 0 ? 2.45 : 0);'],
     ['carpet', 'g.setDrawRange(0, U.uCut.value > .01 ? g.index.count : g.userData.half);', '{ const lip = w < 5 ? g.userData.lip : 0; g.setDrawRange(lip, (U.uCut.value > .01 ? g.index.count : g.userData.half) - lip); }'], ['carpet', 'h.userData.half = L.length + g.userData.half;', 'h.userData.half = L.length + g.userData.half; h.userData.lip = L.length;'],
     ['virus', 'U.uSk.value.w = mix(6000, 450, sm(-6.45, -6.25, pull));', 'U.uSk.value.w = mix(6000, 2400, sm(-6.45, -6.25, pull));'],
     ['virus', 'near_ * mine * (1 - sm(-6.45, -6.15, pull))', 'near_ * mine * (1 - sm(-6.80, -6.38, pull))'],
@@ -117,7 +123,8 @@ export default {
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'ns_cut') { S.ns_inward = V.fork === 'nucleus' ? 1 : 0; S.ns_net = V.netOn || 0; }
-    if (k === 'head') { S.head_open = sm((-.62 - V.lw) / .34); S.head_air = 1; S.head_catch = 0; }
+    // (and it is gone before the face closes over it, on the way to another part of the body: the lid's own share, sets/shell.js `opened`; the breath comes in only once the head is open)
+    if (k === 'head') { const lid = GL.sets.shell && GL.sets.shell.opened, q = lid ? sm((lid[V.who] - .80) / .18) : 1; S.head_open = sm((-.62 - V.lw) / .34) * q; S.head_air = q * sm((-.78 - V.lw) / .3); S.head_catch = 0; }
     // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
     if (k === 'core') { S.core_gate = S.core_copy = 0; S.core_rise = sm((-4.68 - V.lw) / .44); S.core_open = sm((-5.36 - V.lw) / .3); S.core_side = sm((-5.42 - V.lw) / .5); S.core_net = S.core_grab = 0; }
   },

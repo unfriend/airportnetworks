@@ -56,7 +56,7 @@ def field():
         j, k = [q.ravel() for q in np.meshgrid(np.arange(DIM[1]), np.arange(DIM[2]), indexing='ij')]; e = ndimage.map_coordinates(R, [np.full(j.shape, i / 4), j / 4, k / 4], order=1, mode='nearest'); m = np.abs(e) < .2; e[m] = ask(np.full(m.sum(), i), j[m], k[m])[0]; s[i] = e.reshape(DIM[1:])
     F = s * 1e4; F = ndimage.gaussian_filter(F, .8)
     np.savez(f'{WORK}/field.npz', F=F.astype(np.float32), at=at, W=(W * 1e4).astype(np.float32), K=K); say('field', F.min().round(), F.max().round())
-_f = f'{WORK}/field.npz'; _z = np.load(_f) if os.path.exists(_f) else {}; F_, W_ = [_z[q].astype(np.float64) for q in 'FW'] if 'K' in _z else (np.zeros(DIM), np.zeros((WALL[2], WALL[1])))
+_f = f'{WORK}/field.npz'; _z = np.load(_f) if os.path.exists(_f) and not os.environ.get('NS_SMALL') else {}; F_, W_ = [_z[q].astype(np.float64) for q in 'FW'] if 'K' in _z else (np.zeros(DIM), np.zeros((WALL[2], WALL[1])))
 @jit
 def big(F, x, y, z):
     """that shape, smooth (a quadratic spline over its grid)"""
@@ -370,7 +370,7 @@ def paint(k):
         W = np.array([1 / 46., 1 / 7., 1 / 46.]); w_ = Q + np.stack([0 * x, 26 * no(P / 210. + 3) + 9 * no(P / 62.), 0 * x], -1); co = (.6 * no(w_ * W) + .4 * n2(w_ * W * 2.3 + 7)) * min(1, 6 / um); lp = mixc(C_('#86392f'), C_('#b57463'), .5 + .55 * co + .6 * slow + .35 * mid); lp = mixc(lp, C_('#c98f78'), smoothstep(.25, .7, no(w_ * np.array([1 / 150., 1 / 26., 1 / 150.]) + 19)) * .5); lp = lp * (1 - .22 * smoothstep(260, 40, dl))[..., None]; lp = mixc(lp, C_('#96382f') * (1 + .5 * slow + .35 * mid)[..., None], .62 * smoothstep(900, 4200, r)); lift += cutf * co * 1.5 * min(1, 5 / um)
         if um < 5: d = spots(P * np.array([.8, 1.25, .8]), 15.); crowd = np.clip(.25 + .75 * smoothstep(240, 50, dl) + .5 * no(P / 90. + 2), 0, 1); hit = smoothstep(.20 + .13 * um / 4, .12, d - .10 * crowd) * smoothstep(-.35, .1, no(P / 24. + 40) + crowd - .55); lp = mixc(lp, C_('#4c2a45'), hit * .80 * min(1, 2.6 / um)); lift += cutf * hit * .9
         c_ = spots2((al * .40 + 9 * no(P / 60.)) / 44., (dl + 7 * no(P / 45. + 9)) / 44.); near_v = smoothstep(56, 62, dl) * smoothstep(420, 150, dl); cap = smoothstep(.115 + .4 * um / 44, .085, c_) * near_v; rim_ = smoothstep(.165 + .4 * um / 44, .135, c_) * near_v; lp = mixc(lp, C_('#cf9a86'), rim_ * .7 * min(1, 5 / um)); lp = mixc(lp, C_('#640f10'), cap * .92 * min(1, 7 / um)); lift += cutf * (rim_ * .8 - cap * 2.4)
-        alb = lp
+        alb = lp; loose_ = lp.copy()
         # ---- the bone: ivory, in fine layers, its cells as dark specks; a pale skin round it; its hollows full of red marrow and fat
         bn = T(bo) * cutf; lay = no(np.stack([al / 260., (bo + 26 * no(P / 120.)) / 13., z / 260.], -1)); ivory = mixc(C_('#9f7259'), C_('#c99f82'), .5 + .7 * lay * min(1, 9 / um) + .4 * no(P / 210.)); ivory = mixc(ivory, C_('#6f4334'), smoothstep(.16, .09, spots(P * np.array([.6, 1.6, .8]), 26.)) * min(1, 5 / um) * .75); alb = mixc(alb, ivory, bn); lift += bn * 5; peri = np.exp(-((bo + 20) / (22 + .5 * um)) ** 2) * cutf; alb = mixc(alb, C_('#7d342c'), np.exp(-((bo + 62) / (34 + .6 * um)) ** 2) * cutf * .55); alb = mixc(alb, C_('#dcb39c'), peri * .75)
         mr = (K == 5); fat = spots(P, 58.); fd = smoothstep(.52, .40, fat); marrow_ = mixc(C_('#7a1f1a') * (1 + .5 * n2(P / 8.) * min(1, 8 / um))[..., None], C_('#cf9f72'), fd * .75 * min(1, 14 / um)); alb = np.where(mr[..., None], marrow_, alb); lift += mr * fd * 6; gloss = np.where(mr, .8, gloss)
@@ -408,7 +408,7 @@ def paint(k):
     for c, s_ in enumerate((8., 3., 2.)):
         g = min(s_ / um, 26); E[..., c] = .62 * E[..., c] + .38 * ndimage.gaussian_filter(E[..., c], g) if g > .4 else E[..., c]
     if inn.any(): fall = np.exp(np.minimum(relief, 0) / np.select([K == 2, K == 3], [230., 46.], 60.)); E = np.where(inn[..., None], E * (.20 + .80 * fall)[..., None], E)
-    c = np.clip(alb * E, 0, 4); mask = q['D'] < 0; np.savez(f'{WORK}/plate{k}.npz', c=c.astype(np.float32), n=N2.astype(np.float32), h=H2.astype(np.float32), g=gloss.astype(np.float32), a=ao.astype(np.float32), m=mask, d=q['D']); say('painted', k, 'mean', c[mask].mean(0).round(3), 'lift', lift.min().round(1), lift.max().round(1))
+    c = np.clip(alb * E, 0, 4); mask = q['D'] < 0; np.savez(f'{WORK}/plate{k}.npz', c=c.astype(np.float32), n=N2.astype(np.float32), h=H2.astype(np.float32), g=gloss.astype(np.float32), a=ao.astype(np.float32), m=mask, d=q['D'], b=alb.astype(np.float32), l=np.clip(np.abs(alb - loose_).sum(-1) * 40, 0, 1).astype(np.float32)); say('painted', k, 'mean', c[mask].mean(0).round(3), 'lift', lift.min().round(1), lift.max().round(1))
 def sheet(ks, px=640):
     A = []
     for k in ks: q = got(k, 'plate'); A.append(Image.fromarray((np.clip(film_(q['c'] * q['m'][..., None]), 0, 1) * 255).astype(np.uint8)).resize((px, px), Image.LANCZOS))
@@ -485,12 +485,13 @@ def packed(q=(41, 22)):
     im = {}; arr = {}; meta = {'net': NET, 'plates': []}
     def pic(a, quality): b = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(b, 'WEBP', method=6, quality=quality); return b.getvalue()
     half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
-    from ns_cell import FINE   # (the cells and what is in them: ns_cell.py)
+    import ns_tissue as T_   # (the cells, what is in them and what they stand on)
+    FINE = T_.FINE
     for k in [*range(LAST), *FINE]:
-        z = got(k, 'cells' if k in (5, 6, 7) else 'plate'); n = z['h'].shape[0]; w, cx, cy = PLATE[k] if k < LAST else FINE[k]; m = z['m'] | (z['d'] < 3 * w / n); idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True) if not m.all() else None; fill = (lambda a: a[idx[0], idx[1]]) if idx is not None else (lambda a: a)
+        z = np.load(f'{WORK}/plate{k}t.npz') if k > 4 else got(k, 'plate'); z = {q: z[q] for q in (z.files if k > 4 else z)}; n = z['h'].shape[0]; w, cx, cy = PLATE[k] if k < LAST else FINE[k]; m = z['m'] | (z['d'] < 3 * w / n); idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True) if not m.all() else None; fill = (lambda a: a[idx[0], idx[1]]) if idx is not None else (lambda a: a)
         fine = k > 10; im[f'c{k}'] = pic(np.sqrt(np.clip(fill(z['c']) / 1.55, 0, 1)), q[0] - 8 * fine); N = norm(half(fill(z['n']))); im[f'n{k}'] = pic(np.stack([N[..., 0] * .5 + .5, N[..., 1] * .5 + .5, half(fill(np.maximum(z['g'] * (.35 + .65 * z['a']), .05)))], -1), q[1] - 12 * fine)
         t = (np.arange(NET) / (NET - 1)) * n - .5; at = np.meshgrid(t, t, indexing='ij'); step = w / (NET - 1); d = ndimage.map_coordinates(z['d'].astype(float), at, order=1, mode='nearest'); arr[f'd{k}'] = np.round(np.clip(d / step, -3, 3) * 40).astype(np.int8).ravel(); lo = hi = 0.
-        if FLAT <= k < LAST:
+        if k >= FLAT:
             h = ndimage.map_coordinates(ndimage.gaussian_filter(fill(z['h']).astype(float), n / NET * .35), at, order=1, mode='nearest'); h = eased(h, 1.6 * step); lo, hi = float(h.min()), float(h.max()); v = np.round((h - lo) / (hi - lo) * 4095).astype(np.int64); e = np.diff(v, axis=0, prepend=0); e = np.diff(e, axis=1, prepend=0); arr[f'h{k}'] = e.astype(np.int16).ravel()
         meta['plates'].append({'k': k, 'w': w, 'x': cx, 'y': cy, 'lo': lo, 'hi': hi})
     z = np.load(f'{WORK}/tiles.npz')
@@ -499,7 +500,7 @@ def packed(q=(41, 22)):
     for n in 'hwp':
         i = z[n + 'idx']; i = i[~(np.linalg.norm(z[n + 'pos'], axis=1)[i] < 2050).all(1)] if n == 'w' else i   # (nothing of the wide net under the patch: a gland's open duct showed it as a bar across)
         m = Mesh(z[n + 'pos'], i, z[n + 'nrm'], c=R[n], a=z[n + 'a'], o=z[n + 'o']); m = cache_order(m); lo = m.pos.min(0); s = m.pos.max(0) - lo; s = np.where(s > 0, s, 1); arr[n + 'P'] = np.round((m.pos - lo) / s * 65535).astype(np.uint16).T.ravel(); N = np.round(np.asarray(m.nrm) * 127).astype(np.int8); arr[n + 'N'] = N.T.ravel(); arr[n + 'C'] = np.concatenate([np.round(np.sqrt(np.clip(m.at['c'] / 1.55, 0, 1)) * 255).astype(np.uint8).T.ravel(), np.round(np.clip(m.at['o'][:, 0], 0, 1) * 255).astype(np.uint8)]); arr[n + 'A'] = np.round(np.clip(m.at['a'], -65000, 65000) / 2).astype(np.int16); i = m.idx.ravel().astype(np.int64); arr[n + 'I'] = (np.diff(i, prepend=0) & 65535).astype(np.uint16); meta['nets'][n] = {'lo': lo.tolist(), 'size': s.tolist(), 'n': len(m.pos)}
-    b = np.load(f'{WORK}/cell.npz')['base']; arr['feet'] = np.round(b[np.abs(b[:, 0]) < 13][:, [0, 2]] * 2000).astype(np.int16).ravel()
+    b = np.load(f'{WORK}/things.npz')['base']; arr['feet'] = np.round(b[(np.abs(b[:, 0]) < 13) & (np.abs(b[:, 2]) < .9)][:, [0, 2]] * 2000).astype(np.int16).ravel(); arr['brow'] = np.stack(T_.brow(), -1).ravel(); im['air'] = pic(np.sqrt(T_.behind() / .25), 50)
     T, G = tufts(); arr['tufts'] = np.round(T / 256 * 65535).astype(np.uint16).ravel(); arr['ground'] = np.round(G * 10).astype(np.int16).ravel(); film(data_file(__file__, 'ns_cut'), arrays=arr, images=im, meta=meta)
 if __name__ == '__main__' and len(sys.argv) > 1:
     a, ks = sys.argv[1], [int(q) for q in sys.argv[2:] if q.isdigit()]

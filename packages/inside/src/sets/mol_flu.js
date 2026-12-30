@@ -51,7 +51,7 @@ bool hair = iB.w > 0.5 && iB.w < 1.5; R *= there; R *= hair ? (1.0 - 0.20 * exp(
 #ifdef FUR
 { float k = position.z, l = aFur.x * uShow.y, e = floor(k * 0.5), b = k - 2.0 * e; vec3 d = normalize(n + 0.8 * (X * cos(aFur.y) + T * sin(aFur.y))), d2 = X * sin(aFur.y * 3.0) + T * cos(aFur.y * 5.0), sd = normalize(cross(d, vec3(0.2, 0.3, 1.0))); p += d * (l * 0.5 * e) + d2 * (l * 0.34 * e * e * 0.5) + sd * (e > 1.5 ? 0.0 : (b - 0.5) * uShow.z * (1.0 - 0.3 * e)); }
 #endif
-float free = hair ? 0.17 * smoothstep(-0.03, 0.13, up) : 0.0; vZ = hair ? -1.0 : p.z; p.z = min(p.z, free);   // (a hair of the cut's own row: out of the barrel the picture shows, through a short neck, it stands whole, its full length)
+float free = hair ? 0.17 * smoothstep(-0.03, 0.13, up) : 0.0; vZ = hair ? -1.0 : p.z; p.z = min(p.z, free); p.y += hill(iA.xy);   // (a hair of the cut's own row: out of the barrel the picture shows, through a short neck, it stands whole, its full length)
  vA = vec4(cos(a) * cos(over), up + R * over, iA.y, R); vB = vec4(iB.z, hair ? 1.0 : 0.0, clamp((up + R * sin(over)) / H, 0.0, 1.0), position.z);
 mat4 M = uSI * modelMatrix; vN = n; highp vec3 P = (M * vec4(p, 1.0)).xyz; vV = fxEye() - P; gl_Position = fxClip(P);
 }
@@ -99,7 +99,7 @@ gl_FragColor = done(wetted(c, N, V, g, 0.7), V, d, 0.02);
     const mesh = (name, base, list, FUR) => {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(base.P, 3)); if (base.X) g.setAttribute('aFur', new THREE.Float32BufferAttribute(base.X, 2)); g.setIndex(base.I); g.boundingSphere = ball;
       g.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(e => e.slice(0, 4))), 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(e => e.slice(4, 8))), 4)); g.instanceCount = list.length;
-      const show = v1(new THREE.Vector3(1, 1, 1)), m = FX.shader(set, 'shore', S.TUBE.replace('POSED', NOSELAWN.POSE).replace('attribute vec4 iA', (FUR ? 'attribute vec2 aFur; ' : '') + 'attribute vec4 iA'), S.FRAG, { head: NOSELAWN.SWELL, fhead: NOSEPLATES.AIR }, { uBeatT: NOSELAWN.BEAT, uCells: NOSELAWN.CELLS, uGrain: skin, uCalm: calm, uShow: show, uTurn: U.uTurn, uHaze: U.uHaze, uAir: U.uAir }, FUR ? { FUR: 1 } : undefined); m.blending = THREE.NoBlending; if (FUR) m.side = THREE.DoubleSide;
+      const show = v1(new THREE.Vector3(1, 1, 1)), m = FX.shader(set, 'shore', S.TUBE.replace('POSED', NOSELAWN.POSE).replace('attribute vec4 iA', (FUR ? 'attribute vec2 aFur; ' : '') + 'attribute vec4 iA'), S.FRAG, { head: NOSELAWN.HILL + NOSELAWN.SWELL, fhead: NOSEPLATES.AIR }, { uBeatT: NOSELAWN.BEAT, uTopT: NOSELAWN.TOPT, uCells: NOSELAWN.CELLS, uGrain: skin, uCalm: calm, uShow: show, uTurn: U.uTurn, uHaze: U.uHaze, uAir: U.uAir, uAirT: U.uAirT }, FUR ? { FUR: 1 } : undefined); m.blending = THREE.NoBlending; if (FUR) m.side = THREE.DoubleSide;
       const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.visible = false; e.name = 'ns_cut ' + name; e.renderOrder = -1.5; L.g.add(e); all.push(e); return { e, g, show: show.value, list }; };
     // the hairs in the cut
     const skin = v1(S.studs(rnd)); yield; const hairs = []; for (let i = 0; i < feet.length; i += 2) hairs.push([feet[i] / 2000, .03 * feet[i + 1] / 2000, .121, 5.55 + 1.15 * rnd(), 2 * rnd() - 1, 2 * rnd() - 1, rnd(), 1]); hairs.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]));
