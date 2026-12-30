@@ -34,7 +34,7 @@ const NETMAP = (() => {
     body: { label: 'the body\'s network', best: -.45, page: [-.24, -.08], at: { muscle: .3, brain: .45 } },
     limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
     map: { label: 'the proteins of a cell', best: -4.7, at: { nose: -5, 'nose.virus': -4.87, liver: -4.7 } },
-    gate: { label: 'the gate of the nucleus', best: -6.75, page: [-6.65, -6.65], from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.2, from: -6.93 }, synapse: { label: 'the synapse', best: -6.95, from: -6.4 },
+    gate: { label: 'the gate of the nucleus', best: -6.62, page: [-6.50, -6.48], from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.2, from: -6.93 }, synapse: { label: 'the synapse', best: -6.95, from: -6.4 },
     ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.95, page: [-5.78, -5.80], from: -5.49 }, heart: { label: 'the heart\'s engine', best: -5.93, page: [-5.82, -5.82], from: -5.56 },
   };
   const RULE = {

@@ -23,7 +23,7 @@ const NETSHOW = (() => {
     const C = NETMAP.come(young); now.net_node = C.node; now.net_link = C.link; now.net_dim = dim * C.dim; now.net_sel = sel || ''; return now;
   };
   // how much of its light a place keeps under each network, and a set of it that stands closer to the network or farther from it (before the body's network the organs go grey, SETS.organs.grey, and dark; the wood of the brain goes dark round its one cell, the nose's pale tissue round the map's specks)
-  const KEEP = { cells: .20, touch: .16, unit: .14, heart: .18, arm: .18, gate: .50, gene: .16, map: .16, synapse: .15, ending: .18 }, OWN = { 'brain:br_cell': ['net_touch', .42], 'brain:br_block': ['net_touch', .10], 'nose:ns_cut': ['net_map', .085], 'nose:core': ['net_map', .11], 'muscle:mu_fibre': ['net_unit', .42, -3.02, -3.3] }, keep = k => (KEEP[k] === undefined ? Z.LEFT : KEEP[k]);
+  const KEEP = { cells: .20, touch: .16, unit: .14, heart: .18, arm: .18, gate: .50, gene: .16, map: .16, synapse: .15, ending: .18 }, OWN = { 'brain:br_cell': ['net_touch', .42], 'brain:br_block': ['net_touch', .10], 'nose:ns_cut': ['net_map', .085], 'nose:ns_nuc': ['net_map', .11], 'muscle:mu_fibre': ['net_unit', .42, -3.02, -3.3] }, keep = k => (KEEP[k] === undefined ? Z.LEFT : KEEP[k]);
   // (own: from there on a width to there, where a set is the same thing as the one it takes over from)
   const ownOf = (O, lw) => (O[2] === undefined ? O[1] : O[1] + (keep(O[0].slice(4)) - O[1]) * Math.min(1, Math.max(0, (lw - O[3]) / (O[2] - O[3]))));
   // (a set may say its exposure anew in any frame: what it said last is kept beside what we made of it)

@@ -58,7 +58,7 @@ if __name__ == '__main__':
     arm2 = simplify(arm, 16000); A = simplify(arm, 30000); 
     for m in (A, arm2):
         i = cKDTree(arm.pos).query(m.pos)[1]; m.at = {k: v[i] for k, v in arm.at.items()}
-    g_ = np.linspace(-46, 46, 93); from br_pil import dip; ar = {'far': far, 'path': (path(lo.pos) * 255 + .5).astype(np.uint8), 'lie': np.clip((dip(*np.meshgrid(g_, g_)) + 65) / 71 * 65535 + .5, 0, 65535).astype(np.uint16).ravel()}   # (how high the wall's cut stands about the thorn, 92 micrometres wide, y upwards: from -65 to 6 over its plane; its skin is taken down to that)
+    g_ = np.linspace(-46, 46, 93); from br_sect import dip; ar = {'far': far, 'path': (path(lo.pos) * 255 + .5).astype(np.uint8), 'lie': np.clip((dip(*np.meshgrid(g_, g_)) + 65) / 71 * 65535 + .5, 0, 65535).astype(np.uint16).ravel()}   # (how high the wall's cut stands about the thorn, 92 micrometres wide, y upwards: from -65 to 6 over its plane; its skin is taken down to that)
     meta = {'soma': SOMA.tolist(), 'thorn': T.tolist(), 'levels': [], 'lie': [93, 92, -65, 71]}
     for i, a in enumerate(L):
         import meshoptimizer as mo; f_ = a.astype(np.uint32).ravel(); o = np.zeros_like(f_); mo.optimize_vertex_cache(o, f_, len(f_), len(lo.pos)); ar[f'l{i}'] = o.astype(np.uint32); meta['levels'].append(len(a))
