@@ -71,10 +71,6 @@ export default {
     ['virus', 'else if (uKind < 6.5) { float k', '#ifdef NEVER\nelse if (uKind < 6.5) { float k'], ['virus', 'n = fxTurn(qq, n); aSky = 0.8; }\nelse {', 'n = fxTurn(qq, n); aSky = 0.8; }\n#endif\nelse {'],
     // (the nucleus and its gate are ours, a cut like the cell's own: sets/ns_nuc.js. So the cell's plates keep their places and their light on the way there, and are not drawn once ours fills the view)
     ['own:ns_cut', 'Q.bowl.value = inward ? (.5 * sm(4.80, 5.10, -L.lw) + .5 * sm(5.14, 5.24, -L.lw) + sm(5.65, 6.2, -L.lw) + sm(6.10, 6.34, -L.lw)) : 0;', 'if (inward && unit < .72) { for (const e of every) e.visible = false; NOSESHORE.ON.value = 0; return; }'],
-    // (who is at home in the nucleus lies on that cut like all the others, the nearer the nearer)
-    ['own:net_nose', 'q[2] = C[2] + C[3] * 1.015 * Math.sqrt(1 - Math.min(.94, d * d)) + .03; },', 'q[2] = .30 + .18 * Math.max(-1, Math.min(1, (q[2] - C[2]) / C[3])); },'], ['own:net_nose', '[2.6, -15, 3], [.3, -16.8, 3.2]]', '[2.6, -15, .4], [.3, -16.8, .4]]'],
-    // (and the gate's network stands on our gate, seen from the side)
-    ['own:net_nose', 'q: [q.x, q.y, q.z, q.w], lw: [-5.7', 'q: [0, 0, 0, 1], lw: [-5.7'], ['own:net_nose', 'TRIP.at(1.5e-6, -13.2e-6, 1.35e-6)', 'TRIP.at(1.3e-6, -12.86e-6, .1e-6)'],
   ],
   // (what is long in one piece, in a headset beside a running picture; the calls inside a map() become loops, for only a call of the set's own is cut)
   cuts: { carpet: ['roots', 'front', 'rim', 'hairs', 'half', 'disc', 'lipped'] },
