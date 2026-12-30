@@ -1,3 +1,4 @@
+// NO LONGER USED (29 December 2026): the town is measured (vienna/, wings/town.js). What it painted last and is still in town.bin: how much of the real park lies where (park.real's alpha).
 // The town round the park, for the wing `vienna` (src/wings/): one town from the park's middle outwards. Dive3's own town (packages/dive3, models/city*.mjs) is made for a park that is seen from the ground: from two
 // kilometres up the park was a round hole in it with an aerial photograph at the bottom, and a ring of wood round that. Here:
 //   town.fill   the closed blocks between the park and the town (town-plan.mjs), made by that town's own block maker, in its colours and light;

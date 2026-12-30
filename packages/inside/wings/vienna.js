@@ -13,11 +13,12 @@ yield;const OUTSIDE=(()=>{
  relief:[6.72,6.36],
  like:[6.70,6.34],
  life:[6.40,6.33],
- swap:[6.30,6.21],swapc:[6.26,6.11],
+ swap:[6.30,6.21],swapc:[6.27,6.03],
  roof:3.4,lid:[1.5,1.1],
  park:.68,
  stop:.32,stopXR:.30,
  };
+ const WHOLE=.383;
  const step=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),ease=x=>(x<=0?0:x>=1?1:x*x*x*(x*(6*x-15)+10));
  const on=(r,Z,f=ease)=>f((r[0]-Z)/(r[0]-r[1]));
  const UNIT=Math.log10(2),GIVER=Math.log10(.45/.36),lw=Z=>Z-UNIT,z=l=>l+UNIT;
@@ -73,9 +74,9 @@ yield;const OUTSIDE=(()=>{
  const SUN=[270,22];
  const bearing=(brg,up)=>{const b=brg*D,e=up*D,s=Math.cos(e)*Math.sin(b),c=Math.cos(e)*Math.cos(b),u=Math.sin(e);return V.E.map((x,i)=>x*s+V.N[i]*c+V.U[i]*u);},sun=bearing(...SUN);
  const HOUSE=[-18.4,18.4,-16.4,20.4],CLEAR=18,clear=(e,s)=>{const x=e*ch+s*sh,z=-e*sh+s*ch,u=Math.max(HOUSE[0]-x,x-HOUSE[1]),v=Math.max(HOUSE[2]-z,z-HOUSE[3]);return u>0&&v>0?Math.hypot(u,v):Math.max(u,v);};
- return{HOUSE,CLEAR,clear,BACK,eyeOf,stands,CLEARS,seen,keys,R,LAT,LON,HEAD,AT,D,dir,frame,face,toHall,toEarth,X,Y,W,lw,z,pose,SUN,sun,bearing,apart,tilt,az,on,step,ease,mul,about,rot,slerp};
+ return{WHOLE,HOUSE,CLEAR,clear,BACK,eyeOf,stands,CLEARS,seen,keys,R,LAT,LON,HEAD,AT,D,dir,frame,face,toHall,toEarth,X,Y,W,lw,z,pose,SUN,sun,bearing,apart,tilt,az,on,step,ease,mul,about,rot,slerp};
 })();
-yield;const VIENNA_FILL = [[[-548,230],[-440,72],[-396,98],[-396,262],[-452,316]],[[-692,84],[-640,16],[-524,14],[-462,52],[-574,214],[-632,172]],[[-762,-26],[-712,-88],[-648,-92],[-652,2],[-698,62]],[[-622,-106],[-530,-148],[-520,-28],[-544,-44]],[[-496,-34],[-388,-24],[-392,58],[-498,-12]],[[-502,-60],[-508,-166],[-466,-190],[-396,-192],[-386,-50]],[[-478,-262],[-438,-300],[-410,-306],[-402,-218],[-478,-216]],[[-328,14],[-258,10],[-246,106],[-318,108]],[[-338,-122],[-272,-130],[-258,-14],[-328,-8]],[[-350,-254],[-286,-240],[-276,-152],[-342,-144]],[[-366,-366],[-316,-392],[-300,-302],[-358,-304]],[[-626,420],[-520,382],[-486,408],[-624,506]],[[-572,498],[-484,440],[-474,508],[-508,548]],[[-214,-186],[-160,-184],[-84,-132],[-84,-74],[-206,-128]]];
+yield;const VIENNA_FILL = [[[-548,230],[-440,72],[-396,98],[-396,262],[-452,316]],[[-692,84],[-640,16],[-524,14],[-462,52],[-574,214],[-632,172]],[[-762,-26],[-712,-88],[-648,-92],[-652,2],[-698,62]],[[-622,-106],[-530,-148],[-520,-28],[-544,-44]],[[-496,-34],[-388,-24],[-392,58],[-498,-12]],[[-502,-60],[-508,-166],[-466,-190],[-396,-192],[-386,-50]],[[-478,-262],[-438,-300],[-410,-306],[-402,-218],[-478,-216]],[[-328,14],[-258,10],[-246,106],[-318,108]],[[-338,-122],[-272,-130],[-258,-14],[-328,-8]],[[-350,-254],[-286,-240],[-276,-152],[-342,-144]],[[-366,-366],[-316,-392],[-300,-302],[-358,-304]],[[-626,420],[-520,382],[-486,408],[-624,506]],[[-572,498],[-484,440],[-474,508],[-508,548]]];
 const fileUrl = f => HOST.pkgUrl(/(^|\/)data\/(meadow|town|grove|weather|clear|clouds|around|outside_sh)\.bin$/.test(f) ? 'inside' : 'dive3', f);
 // src/build.mjs --harness: the kit and the sets, for src/harness.html (never committed)
 // Shared helpers for the 3D sets (the tour's kit): makeKit(THREE) returns K.
@@ -729,7 +730,7 @@ const FORMS=(()=>{
  const t=tables[name];if(!t)throw new Error(`FORMS: the table '${name}' is not in yet (files: ${Object.keys(files).join(', ')||'none'}): ask for it in the set's build, not where the set is made`);
  const make=v=>{
  if(Array.isArray(v))return v.map(make);if(!v||typeof v!=='object')return v;if(!v.$){const o={};for(const k in v)o[k]=make(v[k]);return o;}
- const a=Array.from(t.view(v.$));if(!v.n)return a;let at=0;return Array.from(t.view(v.n),n=>a.slice(at,at+=n));
+ if(!v.n&&name.startsWith('town.'))return t.view(v.$).slice();const a=Array.from(t.view(v.$));if(!v.n)return a;let at=0;return Array.from(t.view(v.n),n=>a.slice(at,at+=n));
  };
  return t.is||(t.is=make(t.v));
  }
@@ -1145,7 +1146,7 @@ void main() {
 vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vFar = vec4(0.0); vV = vP - uSeat; vL = vP; vLV = vP; vN = vP - uEyeC; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
 vec4 g = uShow * vec4(vP, 1.0);
 g.z = g.w * 0.9999999;
-gl_Position = uMed.w > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : g;
+gl_Position = g;
 }
 `;
  const VLAMP=`
@@ -1376,7 +1377,7 @@ gl_FragColor.a *= d3Cov;
 `;
  const FBACK=`uniform sampler2D uClouds; uniform highp float uRise; uniform highp vec4 uLimb;
 void main() {
-vec3 c = d3Far(normalize(vV)); if (uLimb.z > 0.0) { vec3 D = normalize(vN); float e = max(D.y + uLimb.x, 0.0) / uLimb.y, k = dot(D, uKey) * 0.5 + 0.5; c += (vec3(0.20, 0.40, 0.88) * exp2(-1.6 * e) + vec3(0.62, 0.52, 0.42) * exp2(-6.0 * e)) * (uLimb.z * (0.45 + 0.75 * k)); }
+vec3 D = normalize(vN); highp vec3 o = uEyeC + vec3(0.0, uLimb.x, 0.0); highp float l = length(o), q = uLimb.x / l, dip = sqrt(max(1.0 - q * q, 1.0e-6)); float h = dot(D, o) / l + dip; if (h < (uLimb.y > 0.0 ? -0.06 : -0.012)) discard; vec3 c = d3Far(normalize(vV)); if (uLimb.z + uLimb.w > 0.0) { vec3 g = vec3(0.0); h = max(h, 0.0); float e = h * max(0.03, dip) / abs(uLimb.y), m = dot(o + D * (l * dip), uKey) / uLimb.x, k = smoothstep(-0.16, 0.34, m), r = smoothstep(0.30, 0.02, m); g = (mix(vec3(0.20, 0.40, 0.88), vec3(0.34, 0.30, 0.50), r) * exp2(-1.6 * e) + mix(vec3(0.62, 0.52, 0.42), vec3(0.66, 0.34, 0.16), r) * exp2(-6.0 * e)) * (uLimb.z * k); if (uLimb.w > 0.0) { float a = exp2(-24.0 * h) * smoothstep(0.32, 0.0, h) * (1.0 - 0.8 * min(uLimb.z, 1.0)), A = clamp(a + max(g.r, max(g.g, g.b)), 0.0, 1.0); c = (c * a + g) / max(A, 0.001); c = uFin > 0.5 ? d3Curve(c) : min(c, vec3(8.0)); gl_FragColor = vec4(c * A, A) * uLimb.w; return; } c += g; }
 if (uEve.w > 0.0) {
 vec3 D = normalize(vN); vec3 E = normalize(vec3(D.x * uRise, D.y, D.z * uRise)); vec4 a = texture2D(uClouds, E.xz * (0.47 / (1.0001 + E.y)) + 0.5); a.a *= mix(smoothstep(0.42, 0.84, uRise), 1.0, 0.7 * smoothstep(0.16, 0.03, abs(D.y)) * smoothstep(0.02, 0.45, uRise)); vec4 g = vec4(5.8, 23.0, 138.0, 1900.0) * (dot(D, uKey) - 1.0);
 float low = clamp(9.0 - 36.0 * D.y, 0.0, 1.0), k = 0.86 * uEve.w * a.w, m = uMead.w * low * a.y, r = a.y, o = 1.0 - m; g.w = clamp(17.4 * g.w + 1.7, 0.0, 1.0) * 14.0 + 6.0 * exp2(g.w); g.xyz = exp2(g.xyz);
@@ -1763,10 +1764,10 @@ vec3 T = exp2(X * low) * day, sky = uAmb * mix(uSh.rgb, vec3(1.0), pool) * ((0.0
 lSun = uSun * T * (mix(uSh.w, 1.0, pool) * 4.0 * o * uGr.z * (up + 0.04) / (up + 0.30)) + sky * vec3(0.52, 0.30, 0.0), lAmb = sky * vec3(0.80, 0.94, 1.16) + (band * uSun * 0.17 + vec3(0.030, 0.056, 0.118) * (1.0 - day)) * o;
 `;
  const MOVE=WATER+`varying highp vec3 vSun, vAmb, vRef; varying highp vec4 vOver, vG, vQ, vLs;
-uniform highp vec4 uAirR, uGr, uTi, uWe; varying highp vec4 vWe;
+uniform highp vec4 uAirR, uGr, uTi, uWe; varying highp vec4 vWe, vEs; varying highp vec2 vSh;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 ${EYE}
-vSun = vec3(0.0); vAmb = vec3(0.0); vRef = vec3(0.0); vLs = vec4(0.0); { vec2 m = p.xz * (sqrt(m2) * exp2(3.3219281 * uZ) * 0.5); float r = length(m); vWe = vec4(m / 3.6e5, uWe.x * (1.0 - smoothstep(8.0e5, 1.3e6, r)), uWe.z * (1.0 - smoothstep(8.0e5, 1.3e6, r)) * smoothstep(5.2e4, 7.0e4, r)); } vQ = vec4(0.0); vG = vUv.xyxy; float h = vUv.y * vUv.y;
+vSun = vec3(0.0); vAmb = vec3(0.0); vRef = vec3(0.0); vLs = vec4(0.0); vEs = vec4(0.0, 1.0, 0.0, 0.0); if (vKind.x < 0.5) { float k = sqrt(m2) * exp2(3.3219281 * uZ) * 0.5, r = dot(p.xz, p.xz), x = smoothstep(12000.0, 60000.0, sqrt(r) * k); if (r * k * k < 1.6e11) p.y -= (p.y + 0.5 * r / uAirR.y) * (x / (1.0 + x)) * 1.1 * smoothstep(6.0, 5.1, uZ) * smoothstep(3.9e5, 2.6e5, sqrt(r) * k); } { vec2 m = p.xz * (sqrt(m2) * exp2(3.3219281 * uZ) * 0.5); float r = length(m); float all = uWe.x * (1.0 - smoothstep(8.0e5, 1.3e6, r)); vSh = vec2(all * smoothstep(4.2e4, 5.0e4, r), 0.0); vWe = vec4(m / 3.6e5, all * (1.0 - uWe.y * smoothstep(3.3e5, 2.9e5, r)), uWe.z * (1.0 - smoothstep(8.0e5, 1.3e6, r)) * smoothstep(5.2e4, 7.0e4, r)); if (vKind.x < 0.5) p.y -= 60.0 * smoothstep(2700.0, 1700.0, r) * smoothstep(3.95, 3.7, uZ) / (sqrt(m2) * exp2(3.3219281 * uZ) * 0.5); } vQ = vec4(0.0); vG = vUv.xyxy; float h = vUv.y * vUv.y;
 if (vKind.x > 2.5) {
 
 float d = 27.0 / sqrt(m2), s = d * 0.0011; vec3 r = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
@@ -1792,72 +1793,80 @@ ${LAID}    vOver = vec4(lOver, 1.0); { float r = uReach.x * dot(p.xz, p.xz) * m2
 { float f = (1.0 - exp2(-25.0 * uReach.x * dot(p.xz, p.xz) * m2)) * clamp(1.25 - 1.25 * uSh.w, 0.0, 1.0); vec3 c = mix(vec3(1.0), vec3(0.50, 0.80, 1.12), f); vAmb = (vAmb + 0.17 * f * vSun) * c; vSun *= (1.0 - 0.68 * f) * c; }
 vRef = d3Sky(nv) * T * (1.3 * o); vec3 vHalf = normalize(V + uKey); { float k = 1.0 - max(dot(vHalf, V), 0.0); k = k * k * k * k * k; vLs.x = 3.43 * uEs.y * day * o * (0.02 + 0.98 * k) / max(0.25, 0.35 * (up + nv)); }
 if (uGr.x > 0.0) { vG = vec4(p.xz, uTi.x * p.x - uTi.y * p.z, uTi.y * p.x + uTi.x * p.z) * uGr.x; float f = uGr.y * (0.40 + 0.60 * smoothstep(0.08, 0.18, vUv.y)), near = smoothstep(1.5, 5.0, 8.0 * nv * length(p.xz) / distance(p, e)) * smoothstep(4.9, 4.5, uZ); vLs.zw = near * vec2(1.0, 0.00015); vec2 k = f * vec2(1.0 + near * (0.8 - 1.2 * uTi.z), uTi.z * (1.0 + 1.0 * near)); vQ.xyz = vec3(k, 0.5 * (k.x + k.y)); } else vQ.w = (1.0 - smoothstep(-0.10, 0.06, mu)) * uEs.z * o;
-vHalf -= n; vLs.y = -24.0 * dot(vHalf, vHalf); if (abs(uGl.x) + abs(uGl.y) > 0.0) { vec2 g = d3Glint(V); float k = smoothstep(5.95, 5.45, uZ); vLs.y = mix(vLs.y, -0.5 * dot(g, g), k); vLs.x *= 1.0 + 0.5 * k; } { vec2 z = p.xz * sqrt(m2); float f = uWe.z * smoothstep(6.16, 5.9, uZ) * (0.09 * smoothstep(0.3, 1.9, length(z)) + 0.15 * smoothstep(0.1, -1.4, z.y)); vSun *= 1.0 - f; vAmb *= 1.0 - f; vRef *= 1.0 - f; vOver.rgb += uAir * mix(vec3(1.0, 0.98, 0.94), vec3(0.87, 0.95, 1.07), clamp((uZ - 4.0) * 2.0, 0.0, 1.0)) * (f * day); } { float w = smoothstep(4.9, 4.2, uZ); if (w > 0.0) { float k = sqrt(m2) * exp2(3.3219281 * uZ) * 0.5, up = (length(p + vec3(0.0, uAirR.y, 0.0)) - uAirR.y) * k, f = 1.0 - exp(-max(distance(p, e) * k * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0 * exp(-clamp((up - 190.0) / 420.0, 0.0, 0.8))); vec3 c = uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)); f *= w; vSun *= 1.0 - f; vAmb *= 1.0 - f; vRef *= 1.0 - f; vLs.x *= 1.0 - f; vOver.rgb += c * (f * day); } }
+vEs = vec4(e - p, o); vHalf -= n; vLs.y = -24.0 * dot(vHalf, vHalf); if (abs(uGl.x) + abs(uGl.y) > 0.0) { vec2 g = d3Glint(V); float k = smoothstep(5.95, 5.45, uZ); vLs.y = mix(vLs.y, -0.5 * dot(g, g), k); vLs.x *= 1.0 + 0.5 * k; } { vec2 z = p.xz * sqrt(m2); float f = uWe.z * smoothstep(6.16, 5.9, uZ) * (0.09 * smoothstep(0.3, 1.9, length(z)) + 0.15 * smoothstep(0.1, -1.4, z.y)); vSun *= 1.0 - f; vAmb *= 1.0 - f; vRef *= 1.0 - f; vEs.w *= 1.0 - f; vOver.rgb += uAir * mix(vec3(1.0, 0.98, 0.94), vec3(0.87, 0.95, 1.07), clamp((uZ - 4.0) * 2.0, 0.0, 1.0)) * (f * day); } { float w = smoothstep(4.9, 4.2, uZ); if (w > 0.0) { float k = sqrt(m2) * exp2(3.3219281 * uZ) * 0.5, up = (length(p + vec3(0.0, uAirR.y, 0.0)) - uAirR.y) * k, f = 1.0 - exp(-max(distance(p, e) * k * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0 * exp(-clamp((up - 190.0) / 420.0, 0.0, 0.8) * smoothstep(1.0e5, 3.5e4, distance(p, e) * k))); vec3 c = uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)); f *= w; vSun *= 1.0 - f; vAmb *= 1.0 - f; vRef *= 1.0 - f; vEs.w *= 1.0 - f; vLs.x *= 1.0 - f; vOver.rgb += c * (f * day); } }
 }
 }`;
- const LAND_BODY=`varying highp vec3 vSun, vAmb, vRef; varying highp vec4 vOver, vG, vQ, vLs; uniform sampler2D uDay, uFine, uDusk; uniform highp vec3 uSun; uniform highp vec4 uTi, uWe; uniform highp float uSoft; varying highp vec4 vWe; uniform sampler2D uWea, uLandC, uFineC, uAround, uWood; uniform highp vec2 uRing; uniform highp float uBy;
-float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); return smoothstep(k, k + 0.62, w.r); }
+ const LAND_BODY=`varying highp vec3 vSun, vAmb, vRef; varying highp vec4 vOver, vG, vQ, vLs; uniform sampler2D uDay, uFine, uDusk; uniform highp vec3 uSun; uniform highp vec4 uTi, uWe; uniform highp float uSoft; varying highp vec4 vWe, vEs; uniform sampler2D uWea, uLandC, uFineC, uAround; uniform highp vec2 uRing; uniform highp float uBy, uByW; uniform sampler2D uWide; varying highp vec2 vSh;
+uniform sampler2D uCov; float weCover(highp vec2 m) { highp vec2 g = m / 1.4e6; return texture2D(uCov, 0.5 + g / (1.0 + abs(g))).r; }
+float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); return smoothstep(k, k + 0.74, w.r); }
+// (its lumps, finer than the picture has them; and where the sky was all but shut a sheet between the heaps, in billows and with holes, its slopes to the sun and from it: one flat white lay there like plaster)
+float weBank(highp vec2 u) { return 0.52 * texture2D(uNoise, u * 1.1).r + 0.48 * texture2D(uNoise, u * 4.1).g; }   // (heaps from eighty kilometres across to three)
+vec4 weWhole(vec4 w, highp vec2 u, float c) { w.r += 0.30 * (texture2D(uNoise, u * 131.0).r - 0.5) * smoothstep(0.04, 0.35, w.r); 
+  if (c > 0.12) { vec2 k = uKey.xz / max(length(uKey.xz), 0.01); float n = weBank(u), m = weBank(u + 0.012 * k), s = clamp(1.35 * c - 0.38 + 3.0 * (n - 0.5) * smoothstep(0.12, 0.50, c), 0.0, 1.0), t = smoothstep(-0.15, 0.25, s - w.r); w.gb = clamp(w.gb + t * 1.6 * k * clamp(n - m, -0.22, 0.22), 0.05, 0.95); w.r = max(w.r, s * (0.80 + 0.20 * w.r)); } return w; }
+vec4 weTex(highp vec2 u) { float far = smoothstep(5.45, 5.95, uZ); vec4 w = texture2D(uWea, u), b = texture2D(uWea, u, 3.0 + 1.6 * far); w.r = mix(max(w.r * smoothstep(0.06, 0.26, b.r), 0.92 * b.r), b.r, far); w.a = mix(w.a, b.a, 0.8); return w; }   // (its rim thins out over a mile or two, and what stands alone and is small is none: it was torn paper)
+vec3 weLit(vec4 w, vec3 sun, vec3 sky) { vec3 n = vec3(w.g - 0.5, 0.0, w.b - 0.5) * 2.0; n.y = sqrt(max(1.0 - dot(n, n), 0.04)); float l = clamp((dot(n, uKey) + 0.04) * 1.05 + 0.10, 0.0, 1.0) * (0.50 + 0.60 * w.r);
+  return sun * vec3(1.0, 0.98, 0.94) * (0.020 + 0.31 * l) + sky * (0.26 + 0.16 * n.y); }
+uniform highp vec3 uAir, uAmb; uniform highp vec4 uGl;
+vec3 waterLit(highp vec3 V, highp vec2 m, float px, float open, float sunny) {
+  vec2 r = vec2(dot(m, vec2(0.8, 0.6)), dot(m, vec2(-0.6, 0.8))); float near = smoothstep(36.0, 5.0, px), c = texture2D(uNoise, r / vec2(310.0, 90.0)).b - 0.5, wind = clamp(0.5 + 1.7 * (texture2D(uNoise, m / 2900.0).r - 0.5) + 1.5 * (texture2D(uNoise, r / vec2(1900.0, 430.0)).g - 0.5) + 0.9 * near * c, 0.0, 1.0);
+  float k = 1.0 - clamp(V.y + 0.03 * near * c, 0.015, 1.0), f = 0.02 + mix(0.80, 0.44, wind) * pow(k, mix(4.8, 3.9, wind)), h = 1.0 - clamp(V.y + 0.05 + 0.13 * wind, 0.0, 1.0), s = 0.5 + 0.5 * dot(normalize(vec2(1e-5) - V.xz), normalize(uKey.xz));
+  vec3 sky = uAir * mix(vec3(0.34, 0.66, 1.16), vec3(0.88, 1.06, 1.30), h * h * h * h) * (0.66 + 0.62 * s * s) + uSun * vec3(0.30, 0.17, 0.070) * (s * s * s * s * s * k * k * (0.5 + 0.8 * wind)); sky = mix(vec3(0.036, 0.046, 0.028) * (0.30 * uSun + uAmb), sky, open);
+  vec3 H = normalize(V + uKey); vec2 q = H.xz / H.y - uGl.xy; float v = 0.004 + 0.020 * wind, g = exp2(-0.72 * dot(q, q) / v) * smoothstep(0.42, 0.72, texture2D(uNoise, r / vec2(46.0, 21.0)).a * near + (0.5 + c) * (1.0 - near) + 0.10);
+  return vec3(0.0105, 0.0225, 0.0245) * (uAmb * 0.75 + uSun * (0.30 + 1.1 * uKey.y) * sunny) * (1.0 - f) + sky * f + uSun * vec3(1.0, 0.80, 0.50) * (0.30 * g * sunny * open);
+}
+
 void d3Body(inout Surf s, vec3 L) {
 float b = texture2D(uDusk, vG.xy).r, c = texture2D(uDusk, vG.zw).r, q = b * vQ.x + c * vQ.y - vQ.z; vec2 u = vUv + (vec2(b, c) - 0.5) * vLs.w; vec4 a = texture2D(uDay, u); float d = texture2D(uFine, u, uSoft).r, cv = 0.0;
   if (vWe.w > 0.004) { vec2 e = vec2(u.x, (u.y - uRing.x) * uRing.y); a = mix(a, texture2D(uLandC, e), vWe.w); vec2 f = texture2D(uFineC, e, uSoft).rg; d = mix(d, f.r, vWe.w); cv = f.g; } d = 5.0 * d - 2.5;
-  // (the land under the seat, from an aeroplane: src/models/around.mjs, WARP)
-  float by = 0.0, tw = 0.0, wd = 0.0; if (uBy > 0.002) { vec2 g = (vWe.xy * 3.6e5 - vec2(-3600.0, 3400.0)) / 24000.0, h = abs(g); by = uBy * smoothstep(1.0, 0.76, max(h.x, h.y)); { vec2 w = 0.5 + 1.1 * g / (1.0 + 1.2 * h); vec3 c = texture2D(uAround, w).rgb, m = texture2D(uAround, w, 3.5).rgb; const vec3 Y = vec3(0.3, 0.6, 0.1); a.rgb = mix(a.rgb, c * pow(clamp((dot(c, Y) + 0.002) / (dot(m, Y) + 0.002), 0.35, 2.6), 0.60), by); }   // (it was taken at noon, and has little light and shade: more of its own)
-    d *= 1.0 - by;
-    // (its woods crown by crown, laid twice; a wood from above is dark and even, and what stands dark in a town is no wood: greener than it is red)
-    float y = dot(a.rgb, vec3(0.3, 0.6, 0.1)), gr = a.g / (a.r + 0.0006); wd = by * smoothstep(0.050, 0.030, y) * smoothstep(1.0, 1.25, gr);
-    // (what is not green is town: its roofs and streets keep the photograph's own hues, a little further apart, and near the middle it is as dark as the town that stands there in the round)
-    tw = by * smoothstep(1.24, 1.06, gr); a.rgb = mix(a.rgb, max(mix(y * vec3(1.03, 0.99, 0.96), a.rgb * vec3(1.03, 0.99, 0.96), 1.55), vec3(0.0)) * (1.0 - 0.30 * smoothstep(16.0, 8.0, length(vWe.xy * 360.0 - vec2(-1.5, 1.0)))), tw);
-    a.rgb = mix(a.rgb, y * vec3(0.72, 1.10, 0.50), 0.5 * wd); { vec2 m = vWe.xy * 3.6e5; float t = texture2D(uWood, m / 407.0).g * (0.4 + 1.2 * texture2D(uWood, vec2(0.8 * m.x + 0.6 * m.y, 0.8 * m.y - 0.6 * m.x) / 1730.0).g); a.rgb *= mix(vec3(1.0), 0.45 + 1.15 * t * vec3(1.0, 1.06, 0.8), wd); } }
-a.rgb *= exp2(mix(d, clamp(1.7 * d, -0.48, 0.48), vLs.z) * (1.0 - 0.45 * uWe.w) + q * (1.0 - 0.72 * uWe.w) * (1.0 - 0.80 * by) * clamp(9.0 * a.g, 0.25, 1.0)) + vec3(0.60, 0.12, -0.32) * (q * uTi.w);
+  { float q = (1.0 - vWe.w) * smoothstep(1.5, 2.6, length(vWe.xy)) * smoothstep(0.10, 0.42, min(a.r, min(a.g, a.b))); if (q > 0.01) { vec4 n = texture2D(uNoise, vWe.xy * 7.1), m = texture2D(uNoise, (vWe.xy + 0.010 * uKey.xz / max(length(uKey.xz), 0.01)) * 7.1); a.rgb *= 1.0 + q * clamp(1.15 * (0.5 * texture2D(uNoise, vWe.xy * 2.3).g + 0.7 * n.r + 0.5 * n.b - 0.85) + 2.6 * (n.r - m.r) + 1.7 * (n.b - m.b), -0.62, 0.32); } }   // (its painted clouds in billows with a lit side)
+  // (the land under the seat as it was photographed, its woods, fields and towns told apart, in our evening: src/models/vienna/wide.py, 104 km across, its alpha how much of it is there; around_mix.py, 48 km across, its alpha water)
+  float wd = 0.0; if (uByW > 0.002) { vec2 g = (vWe.xy * 3.6e5 - vec2(-22000.0, 22000.0)) / 52000.0, h = abs(g); if (max(h.x, h.y) < 1.0) { vec4 c = texture2D(uWide, 0.5 + g / (1.0 + h)); wd = uByW * c.a; a.rgb = mix(a.rgb, c.rgb, wd); d *= 1.0 - 0.94 * wd; } }
+  float by = 0.0, wa = 0.0; if (uBy > 0.002) { vec2 g = (vWe.xy * 3.6e5 - vec2(-2600.0, 2300.0)) / 24000.0, h = abs(g); by = uBy * smoothstep(0.96, 0.62, max(h.x, h.y)); vec4 c = texture2D(uAround, 0.5 + 2.0 * g / (1.0 + 3.0 * h)); a.rgb = mix(a.rgb, c.rgb, by); wa = by * smoothstep(0.24, 0.76, c.a); d *= 1.0 - by; wd *= 1.0 - by; }
+a.rgb *= exp2(mix(d, clamp(1.7 * d, -0.48, 0.48), vLs.z) * (1.0 - 0.45 * uWe.w) + q * (1.0 - 0.72 * uWe.w) * (1.0 - 0.80 * max(by, wd)) * clamp(9.0 * a.g, 0.25, 1.0)) + vec3(0.60, 0.12, -0.32) * (q * uTi.w);
 vec3 cl = vec3(0.0); float on = 0.0, sh = 0.0;
-  { vec2 m = vWe.xy * 360.0 - vec2(-1.5, 1.0); float t = uWe.w * (1.0 - by) * smoothstep(14.0, 8.0, length(m)) * smoothstep(0.90, 1.0, a.r / (a.g + 0.0001)), y = clamp(dot(a.rgb, vec3(0.3, 0.6, 0.1)) / 0.105, 0.66, 1.25);
+  { vec2 m = vWe.xy * 360.0 - vec2(-1.5, 1.0); float t = uWe.w * (1.0 - max(by, wd)) * smoothstep(14.0, 8.0, length(m)) * smoothstep(0.90, 1.0, a.r / (a.g + 0.0001)), y = clamp(dot(a.rgb, vec3(0.3, 0.6, 0.1)) / 0.105, 0.66, 1.25);
     a.rgb = mix(a.rgb, y * mix(vec3(0.046, 0.076, 0.030), mix(vec3(0.205, 0.100, 0.068), vec3(0.155, 0.142, 0.122), smoothstep(0.40, 0.60, b)), smoothstep(-0.35, 0.45, d + 1.2 * (c - 0.5))), 0.92 * t);
     // (an August plain under an evening sun: straw and green, not khaki; the fields' own colours a little further apart, their brightest ones held back)
-    y = dot(a.rgb, vec3(0.3, 0.6, 0.1)); a.rgb = mix(a.rgb, max(mix(vec3(y), a.rgb, 1.30), vec3(0.0)) * vec3(0.90, 1.03, 0.84) / (0.86 + 0.14 * max(y / 0.12, 1.0)), uWe.w * (1.0 - max(tw, 0.7 * wd))); }
-  if (vWe.z > 0.004) {
-    float hi = texture2D(uWea, vWe.xy * 0.21 + vec2(0.61, 0.15), 5.2).r, c = clamp(3.0 * (hi - 0.17) + 1.0 * cv, 0.0, 0.94); vec4 w = texture2D(uWea, vWe.xy); { float b = texture2D(uWea, vWe.xy, 2.6).r, h = texture2D(uWea, vWe.xy, 3.9).r; on = weAt(w, c) * (0.30 + 0.62 * smoothstep(0.10, 0.60, b)) + 0.34 * weAt(vec4(1.5 * h, 0.0, 0.0, w.a), c) * (1.0 - smoothstep(0.10, 0.60, b)); } vec2 q = uKey.xz / max(length(uKey.xz), 0.01) * uWe.y;
-    sh = max(weAt(texture2D(uWea, vWe.xy + q, 1.3), c), max(0.85 * weAt(texture2D(uWea, vWe.xy + 1.7 * q, 2.0), c), 0.6 * weAt(texture2D(uWea, vWe.xy + 2.6 * q, 2.6), c))) * vWe.z;
-    vec3 n = vec3(w.g - 0.5, 0.0, w.b - 0.5) * 2.0; n.y = sqrt(max(1.0 - dot(n, n), 0.04)); float l = clamp((dot(n, uKey) + 0.02) * 1.3, 0.0, 1.0) * (0.50 + 0.75 * w.r), t = texture2D(uWea, vWe.xy * 0.21 + 0.37, 2.5).r * smoothstep(0.10, 0.55, cv) * 0.55;
-    cl = vSun * vec3(0.98, 1.02, 1.0) * (0.02 + 0.38 * l) + vAmb * (0.30 + 0.16 * n.y); cl = mix(vSun * 0.16 + vAmb * 0.52, cl, on / max(on + t * (1.0 - on), 0.001)); on = (on + t * (1.0 - on)) * vWe.z;
+    y = dot(a.rgb, vec3(0.3, 0.6, 0.1)); a.rgb = mix(a.rgb, max(mix(vec3(y), a.rgb, 1.30), vec3(0.0)) * vec3(0.90, 1.03, 0.84) / (0.86 + 0.14 * max(y / 0.12, 1.0)), uWe.w * (1.0 - max(by, wd))); }
+  if (vSh.x > 0.004) {   // (the clouds, or only their shadows where they stand as a sheet: weather.js. The sun is 22 degrees high, so what is a kilometre up lies in the shade two and a half to the east)
+    float c = min(weCover(vWe.xy * 3.6e5), 0.94); vec2 q = vec2(uKey.x, uKey.z) / max(length(uKey.xz), 0.01) * 0.0060;
+    sh = max(weAt(texture2D(uWea, vWe.xy + q, 2.0), c), 0.9 * weAt(texture2D(uWea, vWe.xy + 1.8 * q, 2.8), c)); sh = max(sh, 0.62 * smoothstep(0.76, 0.96, c)) * vSh.x;
+    if (vWe.z > 0.004) { vec4 w = weWhole(weTex(vWe.xy), vWe.xy, c); on = weAt(w, c) * vWe.z; cl = weLit(w, vSun, vAmb); }
   }
-  a.rgb *= mix(vec3(1.0), vec3(0.90, 1.0, 1.06), uWe.z);
-  s.sun = 0.0; s.ao = 0.0; float hl = a.a * a.a; hl = mix(hl, sqrt(hl * 0.25), 0.85 * by);   // (the giver's hills are steeper than hills are, to be seen from space: from near they are not)
-  s.glow = a.rgb * (vSun * (hl * (1.0 - 0.90 * sh)) + vAmb * (1.0 - 0.2 * sh)) + (vRef + uSun * (vLs.x * exp2(vLs.y))) * clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w); s.glow = mix(s.glow, cl, on) + vOver.rgb; d3Hz.x *= vOver.a;
+  a.rgb *= mix(vec3(1.0), vec3(0.90, 1.0, 1.06), uWe.z * (1.0 - max(by, wd * smoothstep(4.95, 4.45, uZ))));
+  s.sun = 0.0; s.ao = 0.0; float hl = a.a * a.a; hl = mix(hl, 0.115 + 0.27 * a.a, 0.85 * smoothstep(6.05, 5.35, uZ)); hl = mix(hl, 0.25, max(by, 0.82 * wd));   // (the giver's hills are steeper than hills are, to be seen from space: from near they are not)
+  s.glow = a.rgb * (vSun * (hl * (1.0 - 0.90 * sh)) + vAmb * (1.0 - 0.2 * sh)) + (vRef + uSun * (vLs.x * exp2(vLs.y))) * clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) * (1.0 - wd) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w); if (wa > 0.004) s.glow = mix(s.glow, waterLit(normalize(vEs.xyz), vWe.xy * 3.6e5, 40.0, 1.0, 1.0 - 0.8 * sh) * vEs.w, wa); s.glow = mix(s.glow, cl, on) + vOver.rgb; d3Hz.x *= vOver.a;
 }`;
- const RIVER_MOVE=WATER+`varying highp vec4 vRiv, vWat, vTell, vBank, vAt, vVeil; varying highp vec3 vBar, vGl; uniform highp vec4 uWide, uBand, uWe; uniform highp float uLift, uWind; varying highp vec3 vWr;
+ const RIVER_MOVE=WATER+`varying highp vec4 vRiv, vWat, vTell, vBank, vAt, vVeil; varying highp vec3 vBar, vGl; uniform highp vec4 uWide, uBand, uWe; uniform highp float uLift, uWind; varying highp vec3 vWr; varying highp vec4 vWv;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 ${EYE}
-vec3 t = d3Tan(n, aBake.w); p += n * (aBake.z * uThickMax * uLift); { vec2 m = p.xz * (sqrt(m2) * exp2(3.3219281 * uZ) * 0.5); vWr = vec3(m / 3.6e5, uWe.x * (1.0 - smoothstep(8.0e5, 1.3e6, length(m)))); } float d = distance(p, e), side = dot(cross(n, t), (e - p) / d), px = max(uWide.y, sqrt(m2) / (uPx * projectionMatrix[1][1])) * d / max(sqrt(1.0 - side * side), 0.12) / uWide.x, own = 600.0 * vKind.w, W = max(max(own, px) + px, uBand.x * vKind.z);
+vec3 t = d3Tan(n, aBake.w); p += n * (aBake.z * uThickMax * uLift); { float k = sqrt(m2) * exp2(3.3219281 * uZ) * 0.5, r = dot(p.xz, p.xz), x = smoothstep(12000.0, 60000.0, sqrt(r) * k), R = 6371000.0 / k; if (r * k * k < 1.6e11) p.y -= (p.y + 0.5 * r / R) * (x / (1.0 + x)) * 1.1 * smoothstep(6.0, 5.1, uZ) * smoothstep(3.9e5, 2.6e5, sqrt(r) * k); } { vec2 m = p.xz * (sqrt(m2) * exp2(3.3219281 * uZ) * 0.5); float r = length(m); vWr = vec3(m / 3.6e5, uWe.x * (1.0 - smoothstep(8.0e5, 1.3e6, r)) * (1.0 - uWe.y * smoothstep(3.3e5, 2.9e5, r))); } float d = distance(p, e), side = dot(cross(n, t), (e - p) / d), px = max(uWide.y, sqrt(m2) / (uPx * projectionMatrix[1][1])) * d / max(sqrt(1.0 - side * side), 0.12) / uWide.x, own = 600.0 * vKind.w, W = max(max(own, px) + px, uBand.x * vKind.z);
 vec3 V = normalize(e - p); float air = d3Thick(max(dot(n, V), 0.0));
 float pool = d3Pool(p.xz * sqrt(m2)), gold = min(uReach.z, 1.0); vWat = vec4(d3Water(V, n, pool) * ((1.0 - air) * (1.0 + mix(0.15, -0.8, gold) * smoothstep(60.0, 200.0, px))), 0.0); vVeil = vec4(uAir * air, 0.0); { vec2 g = d3Glint(V); vWat.a = g.x; vVeil.a = g.y; }
 vBar = (uAmb * mix(uSh.rgb, vec3(1.0), pool) * vec3(0.020, 0.034, 0.020) + uSun * mix(uSh.w, 1.0, pool) * vec3(0.040, 0.054, 0.018)) * (1.0 - air); vGl = uSun * mix(vec3(1.0, 0.83, 0.56), vec3(1.0, 0.55, 0.23), gold) * (uGl.w * 0.006 * (1.0 - air)); float x = (vKind.y * 2.0 - 1.0) * W, l = max(own, px), k = vKind.z * smoothstep(120.0, 60.0, px), b = 0.35 * k * px / (20.0 + 2.5 * px);
 vRiv = vec4(x, l / px + 0.5, 1.0 / px, k); vTell = vec4(vec3(2.0 * uBand.z, 5.0, -uBand.z - 2.5) / px + vec3(0.0, 0.0, 0.5 + 2.5 / px), 0.55 * k); vBank = vec4(1.0 - 0.35 * k - 0.5 * b, b, min(46.0 / px, 6.0), smoothstep(170.0, 50.0, px));
-p += cross(n, t) * (x * uWide.x); p = mix(p, e, uWide.z); vAt = vec4(vUv.x, vUv.y + x / uBand.x * uBand.y, vec2(dot(p.xz, vec2(0.8, 0.6)) * 3.0, dot(p.xz, vec2(-0.6, 0.8))) * uWind); vBank.x = max(vBank.x, 0.5); vUv = vec2(sqrt(own / l), 10.0 / uBand.x); { float f = (1.0 - exp(-max(d * sqrt(m2) * exp2(3.3219281 * uZ) * 0.5 * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ); vWat.rgb *= 1.0 - f; vGl *= (1.0 - f) * (1.0 - f); vBar *= 1.0 - f; vVeil.rgb = vVeil.rgb * (1.0 - f) + uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f; }
+p += cross(n, t) * (x * uWide.x); p = mix(p, e, uWide.z); vAt = vec4(vUv.x, vUv.y + x / uBand.x * uBand.y, vec2(dot(p.xz, vec2(0.8, 0.6)) * 3.0, dot(p.xz, vec2(-0.6, 0.8))) * uWind); vBank.x = max(vBank.x, 0.5); vUv = vec2(sqrt(own / l), 10.0 / uBand.x); { float f = (1.0 - exp(-max(d * sqrt(m2) * exp2(3.3219281 * uZ) * 0.5 * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ); vWat.rgb *= 1.0 - f; vGl *= (1.0 - f) * (1.0 - f); vBar *= 1.0 - f; vWv = vec4(e - p, (1.0 - air) * (1.0 - f)); vVeil.rgb = vVeil.rgb * (1.0 - f) + uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f; }
 }`;
- const RIVER_BODY=`varying highp vec4 vRiv, vWat, vTell, vBank, vAt, vVeil; varying highp vec3 vBar, vGl; uniform sampler2D uRiver, uWea; uniform highp vec4 uWide; varying highp vec3 vWr; float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); return smoothstep(k, k + 0.62, w.r); }
+ const RIVER_BODY=`varying highp vec4 vRiv, vWat, vTell, vBank, vAt, vVeil; varying highp vec3 vBar, vGl; uniform sampler2D uRiver, uWea; uniform highp float uBy; uniform highp vec4 uWide; uniform highp vec3 uSun; varying highp vec3 vWr; varying highp vec4 vWv; uniform sampler2D uCov; float weCover(highp vec2 m) { highp vec2 g = m / 1.4e6; return texture2D(uCov, 0.5 + g / (1.0 + abs(g))).r; }
+float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); return smoothstep(k, k + 0.74, w.r); }
+// (its lumps, finer than the picture has them; and where the sky was all but shut a sheet between the heaps, in billows and with holes, its slopes to the sun and from it: one flat white lay there like plaster)
+float weBank(highp vec2 u) { return 0.52 * texture2D(uNoise, u * 1.1).r + 0.48 * texture2D(uNoise, u * 4.1).g; }   // (heaps from eighty kilometres across to three)
+vec4 weWhole(vec4 w, highp vec2 u, float c) { w.r += 0.30 * (texture2D(uNoise, u * 131.0).r - 0.5) * smoothstep(0.04, 0.35, w.r); 
+  if (c > 0.12) { vec2 k = uKey.xz / max(length(uKey.xz), 0.01); float n = weBank(u), m = weBank(u + 0.012 * k), s = clamp(1.35 * c - 0.38 + 3.0 * (n - 0.5) * smoothstep(0.12, 0.50, c), 0.0, 1.0), t = smoothstep(-0.15, 0.25, s - w.r); w.gb = clamp(w.gb + t * 1.6 * k * clamp(n - m, -0.22, 0.22), 0.05, 0.95); w.r = max(w.r, s * (0.80 + 0.20 * w.r)); } return w; }
+uniform highp vec3 uAir, uAmb; uniform highp vec4 uGl;
+vec3 waterLit(highp vec3 V, highp vec2 m, float px, float open, float sunny) {
+  vec2 r = vec2(dot(m, vec2(0.8, 0.6)), dot(m, vec2(-0.6, 0.8))); float near = smoothstep(36.0, 5.0, px), c = texture2D(uNoise, r / vec2(310.0, 90.0)).b - 0.5, wind = clamp(0.5 + 1.7 * (texture2D(uNoise, m / 2900.0).r - 0.5) + 1.5 * (texture2D(uNoise, r / vec2(1900.0, 430.0)).g - 0.5) + 0.9 * near * c, 0.0, 1.0);
+  float k = 1.0 - clamp(V.y + 0.03 * near * c, 0.015, 1.0), f = 0.02 + mix(0.80, 0.44, wind) * pow(k, mix(4.8, 3.9, wind)), h = 1.0 - clamp(V.y + 0.05 + 0.13 * wind, 0.0, 1.0), s = 0.5 + 0.5 * dot(normalize(vec2(1e-5) - V.xz), normalize(uKey.xz));
+  vec3 sky = uAir * mix(vec3(0.34, 0.66, 1.16), vec3(0.88, 1.06, 1.30), h * h * h * h) * (0.66 + 0.62 * s * s) + uSun * vec3(0.30, 0.17, 0.070) * (s * s * s * s * s * k * k * (0.5 + 0.8 * wind)); sky = mix(vec3(0.036, 0.046, 0.028) * (0.30 * uSun + uAmb), sky, open);
+  vec3 H = normalize(V + uKey); vec2 q = H.xz / H.y - uGl.xy; float v = 0.004 + 0.020 * wind, g = exp2(-0.72 * dot(q, q) / v) * smoothstep(0.42, 0.72, texture2D(uNoise, r / vec2(46.0, 21.0)).a * near + (0.5 + c) * (1.0 - near) + 0.10);
+  return vec3(0.0105, 0.0225, 0.0245) * (uAmb * 0.75 + uSun * (0.30 + 1.1 * uKey.y) * sunny) * (1.0 - f) + sky * f + uSun * vec3(1.0, 0.80, 0.50) * (0.30 * g * sunny * open);
+}
+
 void d3Body(inout Surf s, vec3 L) {
 vec3 h = (texture2D(uNoise, vAt.zw).rgb - 0.5) * vBank.w; float o = abs(vRiv.x), d = texture2D(uRiver, vAt.xy).r * vTell.x + h.b * vTell.y + vTell.z; vec2 g = vec2(vWat.a, vVeil.a) + h.rg;
 s.sun = 0.0; s.ao = 0.0; vec3 c = (vWat.rgb * (0.99 + 0.50 * h.r) + vGl * exp2(2.4 * h.r - 0.44 - dot(g, g))) * min(vBank.x + d * vBank.y, 1.0);
-s.glow = mix(vBar, c, mix(1.0, clamp(d, 0.0, 1.0), vRiv.w)) + vVeil.rgb; d += vBank.z * clamp(3.0 * h.g + 0.6, 0.0, 1.0);
-d3Hz.y *= mix(clamp(vRiv.y - o * vRiv.z, 0.0, 1.0) * vUv.x, clamp(min(d, 10.0 - o * vUv.y), 0.0, 1.0), vRiv.w) * uWide.w; if (vWr.z > 0.004) d3Hz.y *= 1.0 - vWr.z * smoothstep(0.10, 0.50, weAt(texture2D(uWea, vWr.xy), clamp(3.0 * (texture2D(uWea, vWr.xy * 0.21 + vec2(0.61, 0.15), 5.2).r - 0.17), 0.0, 0.94)));
-}`;
- const PUFF_MOVE=`varying highp vec3 vK, vC, vD, vE; uniform highp vec4 uPuff; uniform highp vec3 uSun, uAmb, uAir;
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-${EYE}
-if (uPuff.y < 0.0) p.xz -= normalize(uKey.xz) * uPuff.z;
-vec3 V = e - p; float d = length(V), a = aCol.a * 6.2831853, s = uPuff.x * aCol.b * aCol.b; V /= d; vec2 c = vec2(mod(vKind.x, 2.0), floor(vKind.x * 0.5)) * vec2(2.0, -2.0) + vec2(-1.0, 1.0);
-
-float f = vKind.y, tall = mix(1.0 - 0.70 * f, 1.0 + 0.9 * f, V.y * V.y);
-vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), V)), u = cross(V, r), x = r * cos(a) + u * sin(a), y = u * cos(a) - r * sin(a), o = (r * ((cos(a) * c.x - sin(a) * c.y) * (1.0 + 0.9 * f)) + u * ((sin(a) * c.x + cos(a) * c.y) * tall)) * s; p += o;
-vK = vec3(dot(uKey, x), dot(uKey, y), dot(uKey, V)); float air = 1.0 - exp2(-d * uPuff.z), z = max(-vK.z, 0.0); { float w = smoothstep(4.9, 4.2, uZ), h = exp2(3.3219281 * uZ - 12.5508); if (w > 0.0) air = max(air, w * (1.0 - exp(-0.55 * max(d * sqrt(m2) * exp2(3.3219281 * uZ) * 0.5 * (1.0 - exp(-h)) / h - 13500.0, 0.0) / 30000.0))); }
-vC = uSun * vec3(3.7, 2.95, 2.05) * (aCol.r * aCol.r * (1.0 - air)); vD = (uAmb * vec3(0.44, 0.64, 0.66) * (aCol.g * aCol.g) + uSun * vec3(0.12, 0.09, 0.06)) * (1.0 - air) + uAir * (0.9 * air);
-vE = vec3((aBake.x * 3.0 + o.y / s) / tall, abs(uPuff.y) * aBake.z * smoothstep(0.7, 1.6, s / (uPuff.w * d)), z * z);
-if (uPuff.y < 0.0) { vC = vec3(0.0); vD = uAir * 0.12; vE.xz = vec2(3.0, 0.0); }
-}`;
- const PUFF_BODY=`varying highp vec3 vK, vC, vD, vE; uniform sampler2D uSkin;
-void d3Body(inout Surf s, vec3 L) {
-vec4 m = texture2D(uSkin, vUv); float a = m.a * smoothstep(-0.10, 0.42, vE.x) * vE.y, l = clamp(0.18 + dot(m.rg - 0.5, vK.xy) * 2.9 + 0.14 * vK.z + 0.16 * min(vE.x, 1.0), 0.02, 1.35);
-s.sun = 0.0; s.ao = 0.0; s.glow = vC * (l * (0.55 + 0.45 * m.b) + vE.z * (1.0 - m.a)) + vD * (0.42 + 0.34 * m.b + 0.35 * min(vE.x, 1.0)); d3Hz.y *= a;
+{ float k = smoothstep(5.5, 5.0, uZ); if (k > 0.0) c = mix(c, waterLit(normalize(vWv.xyz), vWr.xy * 3.6e5, 1.0 / vRiv.z, 1.0, 1.0) * vWv.w, k); } s.glow = mix(vBar, c, mix(1.0, clamp(d, 0.0, 1.0), vRiv.w)) + vVeil.rgb; d += vBank.z * clamp(3.0 * h.g + 0.6, 0.0, 1.0);
+d3Hz.y *= mix(clamp(vRiv.y - o * vRiv.z, 0.0, 1.0) * vUv.x, clamp(min(d, 10.0 - o * vUv.y), 0.0, 1.0), vRiv.w) * uWide.w; { vec2 m = abs(vWr.xy * 3.6e5); d3Hz.y *= 1.0 - uBy * smoothstep(6200.0, 5200.0, max(m.x, m.y)); } if (vWr.z > 0.004) d3Hz.y *= 1.0 - vWr.z * smoothstep(0.10, 0.50, weAt(texture2D(uWea, vWr.xy), min(weCover(vWr.xy * 3.6e5), 0.94)));
 }`;
  const LAMP_MOVE=`uniform highp vec4 uOn; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 ${EYE}
@@ -1867,11 +1876,11 @@ vCol.rgb *= smoothstep(0.02, -0.07, mu + 0.05 * (vKind.y - 0.5)) * smoothstep(0.
  let U=null,zU=NaN;
  function shared(){
  if(U)return U;const day=FORMS.tex('earth.day'),fine=FORMS.tex('earth.fine.r'),dusk=FORMS.tex('earth.dusk.r'),grain=FORMS.tex('earth.grain.r');grain.wrapT=THREE.RepeatWrapping;for(const t of[day,fine,dusk,grain])t.wrapS=THREE.RepeatWrapping;day.anisotropy=fine.anisotropy=grain.anisotropy=16;
- for(const n of['evening.clouds','evening.land','evening.fine']){const w=FORMS.tex(n);w.wrapS=THREE.RepeatWrapping;if(n==='evening.clouds')w.wrapT=THREE.RepeatWrapping;w.anisotropy=n==='evening.clouds'?8:16;if(n!=='evening.land'){if('colorSpace'in w)w.colorSpace=THREE.NoColorSpace;else w.encoding=THREE.LinearEncoding;}w.needsUpdate=true;}U={uWe:{value:new THREE.Vector4()},uBy:{value:0},uAround:{get value(){return FORMS.has('tex','evening.around')?FORMS.tex('evening.around'):null;}},uWood:{get value(){if(!FORMS.has('tex','evening.wood'))return null;const w=FORMS.tex('evening.wood');if(!w.vWood){w.vWood=1;w.wrapS=w.wrapT=THREE.RepeatWrapping;w.anisotropy=8;if('colorSpace'in w)w.colorSpace=THREE.NoColorSpace;else w.encoding=THREE.LinearEncoding;w.needsUpdate=true;}return w;}},uWea:{value:FORMS.tex('evening.clouds')},uLandC:{value:FORMS.tex('evening.land')},uFineC:{value:FORMS.tex('evening.fine')},uRing:{value:(a=>new THREE.Vector2(a.v0,1/(a.v1-a.v0)))(FORMS.anchor('evening.land'))},uDay:{value:day},uFine:{value:fine},uDusk:{value:dusk},uEs:{value:new THREE.Vector4()},uGr:{value:new THREE.Vector4(0,0,1,1)},uAirR:{value:new THREE.Vector4(.016,1,0,0)},uSun:{value:new THREE.Vector3()},uAmb:{value:new THREE.Vector3()},uAir:{value:new THREE.Vector3()},uGl:{value:new THREE.Vector4(0,0,.03,0)},uHz:{value:new THREE.Vector4(.1,.055,0,1)},uPl:{value:new THREE.Vector4(0,0,1,1)},uSh:{value:new THREE.Vector4(1,1,1,1)},uReach:{value:new THREE.Vector3()},uTi:{value:new THREE.Vector4(0,0,0,0)},uSoft:{value:.35}};U.uDusk.pics=[dusk,grain];U.uLater={value:grain};return U;
+ for(const n of['evening.clouds','evening.cover','evening.land','evening.fine']){const w=FORMS.tex(n);w.wrapS=THREE.RepeatWrapping;if(n==='evening.clouds')w.wrapT=THREE.RepeatWrapping;w.anisotropy=n==='evening.clouds'?4:n==='evening.cover'?1:16;if(n!=='evening.land'){if('colorSpace'in w)w.colorSpace=THREE.NoColorSpace;else w.encoding=THREE.LinearEncoding;}w.needsUpdate=true;}U={uWe:{value:new THREE.Vector4()},uBy:{value:0},uAround:{get value(){return FORMS.has('tex','evening.around')?FORMS.tex('evening.around'):null;}},uByW:{value:0},uWide:{get value(){return FORMS.has('tex','evening.wide')?FORMS.tex('evening.wide'):null;}},uWea:{value:FORMS.tex('evening.clouds')},uCov:{value:FORMS.tex('evening.cover')},uLandC:{value:FORMS.tex('evening.land')},uFineC:{value:FORMS.tex('evening.fine')},uRing:{value:(a=>new THREE.Vector2(a.v0,1/(a.v1-a.v0)))(FORMS.anchor('evening.land'))},uDay:{value:day},uFine:{value:fine},uDusk:{value:dusk},uEs:{value:new THREE.Vector4()},uGr:{value:new THREE.Vector4(0,0,1,1)},uAirR:{value:new THREE.Vector4(.016,1,0,0)},uSun:{value:new THREE.Vector3()},uAmb:{value:new THREE.Vector3()},uAir:{value:new THREE.Vector3()},uGl:{value:new THREE.Vector4(0,0,.03,0)},uHz:{value:new THREE.Vector4(.1,.055,0,1)},uPl:{value:new THREE.Vector4(0,0,1,1)},uSh:{value:new THREE.Vector4(1,1,1,1)},uReach:{value:new THREE.Vector3()},uTi:{value:new THREE.Vector4(0,0,0,0)},uSoft:{value:.35}};U.uDusk.pics=[dusk,grain];U.uLater={value:grain};return U;
  }
  const at=(T,Z)=>{for(let i=1;i<T.length;i++)if(Z>=T[i][0]){const a=T[i-1],b=T[i],f=Math.min(1,Math.max(0,(a[0]-Z)/(a[0]-b[0])));return a[1]+(b[1]-a[1])*f*f*(3-2*f);}return T[T.length-1][1];};
- const SHEEN=[[7.3,.55],[6.4,.5],[5.8,.40],[2,.4]],LAMPS=[[7.3,2.0],[6.4,1.9],[6.0,1.2],[5.72,0]],VEIL=[[7.3,.5],[6.1,.5],[5.4,.6],[4.6,.9],[4.4,1],[3.4,.95],[2.6,.5]];
- const LIT=[[7.3,1.45],[6.4,2.75],[6.25,2.95],[6.1,2.85],[5.7,3.15],[5.3,2.85],[4.6,2.75],[4.2,2.75],[3.6,2.75],[3.3,2.4],[3,2.05],[2.6,2.05]],SKYLIT=[[6.4,1],[6.1,1.08],[5.7,.95],[5.4,.95],[4.6,1.1],[4.2,1.0],[3.6,1.05],[3.3,1.8],[3,2.6]],
+ const SHEEN=[[7.3,.55],[6.4,.5],[5.8,.40],[2,.4]],LAMPS=[[7.3,2.0],[6.4,1.9],[6.0,1.2],[5.72,0]],VEIL=[[7.3,.5],[6.1,.5],[5.4,.6],[4.6,.75],[4.2,.72],[3.4,.62],[2.6,.5]];
+ const LIT=[[7.3,1.45],[6.4,2.75],[6.25,2.95],[6.1,2.85],[5.7,3.15],[5.3,2.85],[4.6,2.75],[4.2,2.55],[3.6,2.3],[3.3,2.1],[3,1.95],[2.6,1.95]],SKYLIT=[[6.4,1],[6.1,1.08],[5.7,.95],[5.4,.95],[4.6,1.1],[4.2,1.0],[3.6,1.05],[3.3,1.5],[3,2.1]],
  GOLD=[[6.3,0],[5.6,1]],REDDEN=[[6.36,1],[5.95,.1]],GLOW=[[6.3,34],[5.3,11]],AIR=[[5.4,.10],[4.4,.028]],NEAR=[[5.4,.055],[4.4,.0056]],HAZE=[[5.1,0],[4.2,1]];
  const POOL=[7000,1000,.66],WIDE=[[5.9,330000],[5.0,150000],[4.2,110000]],SHADY=[[6.36,1],[5.9,.999]],SHADE=[1,1,1],EMBER=[[6.2,0],[2.6,0]];
  const FIELDS=[[5.7,.40],[4.9,.42],[4.3,.66],[3.8,.85],[2,.85]],WIDER=[[5.4,0],[4.9,.7],[4.4,.9],[4.15,0]],FINER=[[4.15,0],[3.95,1.0],[3.7,1.0],[2,1.0]],DYE=[[4.2,1],[3.8,.25]],GLINT=[[6.1,0],[5.6,1.5],[3.6,1.5],[3.1,.3],[2.4,0]],RIPPLE=.045,GOLDEN=[[6.25,0],[5.8,3.0],[5.4,1.9],[4.9,.95],[4.4,.75],[3.6,.75],[3.38,0]],WIND=[[5.9,.035],[5.4,.016],[4.9,.012],[4.4,.0045]],BAND=[[6.4,1],[5.9,.2],[5.7,.04]],TILE=5.7;
@@ -1890,7 +1899,7 @@ vCol.rgb *= smoothstep(0.02, -0.07, mu + 0.05 * (vKind.y - 0.5)) * smoothstep(0.
  {const f=at(GOLD,Z),e=at(EMBER,Z),v=pale(U.uSun.value,k,.56*(1-f),1);v.set(v.x*(1+.26*e),v.y*(1-.13*e),v.z*(1-.34*e));}pale(U.uAmb.value,D.uFillA.value,.22*(1-at(HAZE,Z)),at(SKYLIT,Z));if(eve){const k=at(DFULL,Z),tint=(v,c,k)=>v.set(v.x*(1+(c[0]*k-1)*eve),v.y*(1+(c[1]*k-1)*eve),v.z*(1+(c[2]*k-1)*eve));tint(U.uSun.value,DSUN,k);tint(U.uAmb.value,DSKY,Math.max(k,1));}U.uAir.value.set(.21*(1+(DVEIL[0]-1)*eve),.27*(1+(DVEIL[1]-1)*eve),.37*(1+(DVEIL[2]-1)*eve)).multiplyScalar(y);
  {const f=at(HAZE,Z),m=D.uMed.value,v=U.uAir.value;v.set(v.x+(m.x*1.08-v.x)*f,v.y+(m.y*1.08-v.y)*f,v.z+(m.z*1.08-v.z)*f);const h=Math.pow(10,Z)/2,w=(at(WIDE,Z)+(at(DWIDE,Z)-at(WIDE,Z))*eve)/h;U.uHz.value.set(at(AIR,Z)+(page?at(DAIR,Z):0),at(NEAR,Z),at(REDDEN,Z),at(GLOW,Z));U.uPl.value.set((POOL[0]+(DPOOL[0]-POOL[0])*eve)/h,(POOL[1]+(DPOOL[1]-POOL[1])*eve)/h,1/w,1/w/POOL[2]);
  const left=at(SHADY,Z)*(1+(DSHADY-1)*eve),q=(1-left)/(1-SHADY[1][1]);U.uSh.value.set(...SHADE.map(c=>1+(c-1)*q),left);U.uReach.value.set((h/3500000)**2,(h/8500)**2,page?at(PATCH,Z):0);}
- U.uBy.value=FORMS.has('tex','evening.around')?at([[5.0,0],[4.5,1]],Z):0;U.uWe.value.set(at([[6.12,0],[5.8,1],[5.35,1],[4.98,0]],Z),at([[6.0,.020],[5.2,.010],[4.7,.007]],Z),at([[4.9,1],[4.2,.75],[3.6,.35],[3.2,0]],Z),at([[4.7,0],[4.2,1]],Z));{const w=U.uGl.value;const flat=!DIVE.xr;w.set(0,0,flat?at(WIND,Z):RIPPLE,at(GLINT,Z)*(flat?at(GOLDEN,Z):1));if(flat&&w.w>0){const e=D.uSeat.value,b=bend(.28,Math.pow(10,Z)/2,e),v=_glv.set(e.x-b[0],e.y,e.z-b[1]).normalize().add(D.uKey.value);w.x=v.x/v.y;w.y=v.z/v.y;}}
+ U.uBy.value=FORMS.has('tex','evening.around')?at([[5.0,0],[4.5,1]],Z):0;U.uByW.value=FORMS.has('tex','evening.wide')?at([[5.45,0],[5.05,1]],Z):0;U.uWe.value.set(at([[6.26,0],[6.02,1],[4.3,1],[3.95,0]],Z),at([[5.5,0],[5.42,1]],Z),at([[4.9,1],[4.2,.75],[3.6,.35],[3.2,0]],Z),at([[4.7,0],[4.2,1]],Z));{const w=U.uGl.value;const flat=!DIVE.xr;w.set(0,0,flat?at(WIND,Z):RIPPLE,at(GLINT,Z)*(flat?at(GOLDEN,Z):1));if(flat&&w.w>0){const e=D.uSeat.value,b=bend(.28,Math.pow(10,Z)/2,e),v=_glv.set(e.x-b[0],e.y,e.z-b[1]).normalize().add(D.uKey.value);w.x=v.x/v.y;w.y=v.z/v.y;}}
  }
  const street=(f,v)=>{const up=Math.max(D3.u.uKey.value.y,0),a=U.uAmb.value,c=U.uSun.value,n=U.uGr.value.z*(up+.04)/(up+.30),to=(i,warm,all)=>1-f*(c[i]*n+1.03*a[i]*warm)/(c[i]*n+1.03*a[i]*all);return v.set(to('x',.13,.93),to('y',.075,1.015),to('z',0,1.16));};
  const level=(Z,v)=>{
@@ -1900,15 +1909,15 @@ vCol.rgb *= smoothstep(0.02, -0.07, mu + 0.05 * (vKind.y - 0.5)) * smoothstep(0.
  const over=(m,whole)=>{m.transparent=true;m.depthWrite=false;m.premultipliedAlpha=true;m.blending=THREE.CustomBlending;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor;if(whole){m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor;}return m;};
  const some=(...n)=>{const u=shared(),o={};for(const k of n)o[k]=u[k];return o;};
  const ground=(geo,own)=>D3.mat('dry',{geo,pull:true,move:MOVE,body:LAND_BODY,uniforms:Object.assign({},shared(),own)});
- const river=(geo,own)=>over(D3.mat('dry',{geo,pull:true,side:'both',move:RIVER_MOVE,body:RIVER_BODY,uniforms:Object.assign(some('uEs','uSun','uAmb','uAir','uGl','uHz','uPl','uSh','uReach','uWe','uWea'),{uRiver:{value:FORMS.tex('earth.strip.r')}},own)}),true);
- const puff=(geo,own)=>over(D3.mat('dry',{geo,pull:true,side:'both',move:PUFF_MOVE,body:PUFF_BODY,uniforms:Object.assign(some('uSun','uAmb','uAir'),{uSkin:{value:FORMS.tex('earth.puff')}},own)}));
+ const river=(geo,own)=>over(D3.mat('dry',{geo,pull:true,side:'both',move:RIVER_MOVE,body:RIVER_BODY,uniforms:Object.assign(some('uEs','uSun','uAmb','uAir','uGl','uHz','uPl','uSh','uReach','uWe','uWea','uCov','uBy'),{uRiver:{value:FORMS.tex('earth.strip.r')}},own)}),true);
+ 
  const lamps=(geo,own)=>D3.mat('lamp',{geo,pull:true,move:LAMP_MOVE,uniforms:own});
  const air=(geo,own)=>{const m=over(ground(geo,own),true);m.blendDst=THREE.OneFactor;return m;};
  function mesh(set,geo,mat,name,order=0,points){const o=new(points?THREE.Points:THREE.Mesh)(geo,mat),u=ZF(DIVE_LKEY[set.key])/2;o.name=name;o.frustumCulled=false;o.renderOrder=order;const q=dqInv(DIVE.Q[set.key]);o.quaternion.set(q[0],q[1],q[2],q[3]);o.position.set(...dqRot(q,[0,(PL.body.blanketTop-PL.body.Fo[2]-.012)/u,0]));set.group.add(o);set.mats.push(mat);set.prime.push(geo);return o;}
- return{onPage,street,WATER,LIGHT,LAID,ground,air,puff,river,lamps,light,level,mesh,shared,over,some,at,TILE,get up(){return !!U;},forget(){U=null;zU=NaN;}};
+ return{onPage,street,WATER,LIGHT,LAID,ground,air,river,lamps,light,level,mesh,shared,over,some,at,TILE,get up(){return !!U;},forget(){U=null;zU=NaN;}};
 })();
 SETS.globe=function(K){
- const set=K.newSet('globe'),L=ZL('size_earth'),OFF=5.7,STARS=[[6.9,.9],[6.4,.5],[5.85,0]],RIM=[[7.3,1.5],[6.2,1.5],[5.4,.75],[4.4,.20],[3.3,0]];
+ const set=K.newSet('globe'),L=ZL('size_earth'),OFF=5.7,STARS=[[6.9,.9],[6.4,.5],[5.85,0]],RIM=[[7.3,0],[3.3,0]];
  const share=Z=>Math.min(.75,.35*Math.pow(10,7.1-Z)**2);let ball=null,air=null,ring=null;
  return Object.assign(set,{
  L,Lkey:'size_earth',child:diveChild('globe'),files:['earth'],far:null,prime:[],labels:[],
@@ -1927,19 +1936,19 @@ SETS.globe=function(K){
  cover(Z,view=1){const s=Math.pow(10,L-Z),F=dqRot(DIVE.Q.globe,set.F||[0,0,0]);return diveDiscCover(Math.hypot(F[0],F[2])*s,s,view);},
  });
 };
-yield;const REGION_CITY={solid:3.95,from:4.42,hand:4.9,slow:.1,edge:8000,under:3300,fade:[3700,5500]};
+yield;const REGION_CITY={solid:3.95,from:4.42,hand:4.9,slow:.1,edge:8000,under:1300,fade:[3700,5500]};
 SETS.region=function(K){
  const set=K.newSet('region'),L=ZL('size_region'),UNIT=ZF('size_region')/2,STEP=[6.55,6.0,5.5,5.0,4.4,3.0];
- const RIVER=[[6.35,0],[5.8,1]],CLOUD=[[5.35,0],[5.0,1],[4.35,1],[3.98,0]],THIN=[[5.5,1.1e6],[4.4,1.7e5]],LAMP=[[6.75,0],[6.35,1],[5.6,.7],[5.0,.4]];
+ const RIVER=[[6.35,0],[5.8,1]],CLOUD=[[5.4,0],[4.9,1]],SHEET=[[5.5,0],[5.42,1],[4.3,1],[3.95,0]],THIN=[[5.5,1.1e6],[4.4,1.7e5]],LAMP=[[6.75,0],[6.35,1],[5.6,.7],[5.0,.4]];
  const GONE=REGION_CITY.hand-REGION_CITY.slow;REGION_CITY.alone=x=>{REGION_CITY.solid=x?-99:3.95;};let land=null,river=null,R=null,puffs=null,shade=null,lamps=null,ring=null,runs=null;const LV=[];
- const here={river:Z=>Z<6.35&&Z>2.2,puffs:Z=>Z<5.35&&Z>3.98,lamps:Z=>Z<6.75&&Z>4.66,ring:Z=>Z<=GONE&&Z>1.65};
+ const here={river:Z=>Z<6.35&&Z>2.2,puffs:Z=>Z<5.5&&Z>3.95,lamps:Z=>Z<6.75&&Z>4.66,ring:Z=>Z<=GONE&&Z>1.65};
  const level=Z=>{const i=STEP.findIndex(z=>Z>z);return i<0?STEP.length:i;};
  const part=Z=>{const r=R[level(Z)];return[r.start,Z<=GONE?r.hole:r.count];};
  const share=Z=>Math.min(.75,.35*Math.pow(10,6.5-Z)**2),run=Z=>(Z<=REGION_CITY.solid?runs.out:runs.all);
  return Object.assign(set,{
  L,Lkey:'size_region',child:diveChild('region'),files:['earth'],far:null,prime:[],labels:[],
  *build(){
- const G={};for(const k of['land','river','clouds','lamps']){G[k]=FORMS.geo(k==='clouds'?'evening.puffs':'earth.'+k);yield;}const{land:g,river:r,clouds:c,lamps:s}=G;R=FORMS.anchor('earth.land');LV.length=0;
+ const G={};for(const k of['land','river','lamps']){G[k]=FORMS.geo('earth.'+k);yield;}const{land:g,river:r,lamps:s}=G;R=FORMS.anchor('earth.land');LV.length=0;
  for(const q of R){const l=new THREE.BufferGeometry();l.name=g.name+' '+LV.length;for(const k in g.attributes)l.setAttribute(k,g.attributes[k]);l.setIndex(new THREE.BufferAttribute(g.index.array.subarray(q.start,q.start+q.count),1));l.boundingSphere=g.boundingSphere;l.boundingBox=g.boundingBox;l.userData=Object.assign({},g.userData,{tris:q.count/3});LV.push(l);set.prime.push(l);}
  yield;land=EARTH.mesh(set,LV[LV.length-1],EARTH.ground(g),'ground');yield;
  const outer=function*(g,I,to=1e9){const A=g.attributes.position,P=A.array,w=A.itemSize,b=g.userData.box,k=REGION_CITY.under/UNIT,at=(i,c)=>b[0][c]+b[1][c]*P[w*i+c]/(A.normalized?65535:1),far=[],near=[];for(let t=0;t<I.length;t+=3){if(t%768===765)yield;const r=Math.hypot(at(I[t],0),at(I[t],2));if(r<to/UNIT)(r>k?far:near).push(I[t],I[t+1],I[t+2]);}return[far,near];};
@@ -1949,183 +1958,213 @@ SETS.region=function(K){
  {const b=FORMS.anchor('earth.river'),t=FORMS.tex('earth.strip.r');t.anisotropy=8;river=EARTH.mesh(set,r,EARTH.river(r,{uWide:{value:new THREE.Vector4()},uBand:{value:new THREE.Vector4(b.half,b.tall,b.tell,0)},uLift:{value:1},uWind:{value:UNIT/5200}}),'river',2);}
  yield;const p=new THREE.BufferGeometry();for(const k in s.attributes)p.setAttribute(k,s.attributes[k]);p.userData=s.userData;p.boundingSphere=s.boundingSphere;
  lamps=EARTH.mesh(set,p,EARTH.lamps(p,{uOn:{value:new THREE.Vector4(6371000/UNIT,0,0,0)},uDot:{value:new THREE.Vector4()}}),'lamps',9,true);
- yield;puffs=EARTH.mesh(set,c,EARTH.puff(c,{uPuff:{value:new THREE.Vector4()}}),'cloud',10);shade=EARTH.mesh(set,c,EARTH.puff(c,{uPuff:{value:new THREE.Vector4()}}),'cloud shade',3);shade.material.depthTest=false;
+ yield;puffs=yield*viennaSheet(set,UNIT);
  },
  drawn:Z=>Z>Math.log10(2*REGION_CITY.edge/DIVE.air),
  update(S){
  const Z=S.dz,r=R[level(Z)],px=1/(DIVE_PX*3.859),u=Math.pow(10,Z)/2;EARTH.light(Z);{const l=LV[level(Z)];l.setDrawRange(0,Z<=GONE?r.hole:r.count);land.geometry=l;}if((ring.visible=here.ring(Z))){const q=ring.geometry,d=q.userData;q.setDrawRange(0,Z<=REGION_CITY.solid?d.far:d.all);}{const m=land.material,w=ring.material.polygonOffsetUnits=Math.min(7e4*250/u,19*u);m.polygonOffset=Z<=REGION_CITY.from&&(Z>GONE||Z<2.9);m.polygonOffsetUnits=Z>GONE?w:w+900;}
  if((river.visible=here.river(Z))){river.geometry.setDrawRange(0,run(Z));river.material.uniforms.uWide.value.set(1/UNIT,px,.02,EARTH.at(RIVER,Z));river.material.uniforms.uLift.value=Z>STEP[2]?1:0;}
- if((puffs.visible=here.puffs(Z)))puffs.material.uniforms.uPuff.value.set(1.35*FORMS.anchor('evening.puffs').size,EARTH.at(CLOUD,Z),UNIT/EARTH.at(THIN,Z),px);
- if((shade.visible=puffs.visible))shade.material.uniforms.uPuff.value.set(1.35*FORMS.anchor('evening.puffs').size,-.5*EARTH.at(CLOUD,Z),Math.min(6500,Math.max(2200,.085*u))/UNIT,px);
+ for(const o of puffs.list)if((o.visible=here.puffs(Z)))o.material.uniforms.uPuff.value.set(EARTH.at(SHEET,Z),EARTH.at(CLOUD,Z),0,0);
+ 
  if((lamps.visible=here.lamps(Z))){const m=lamps.material.uniforms;m.uOn.value.w=EARTH.at(LAMP,Z);m.uDot.value.set(Math.max(2.4*px*3.859,210/u),2.4,4.5,.8);}
  },
- load(Z){const f=m=>D3.ops(m.material).f;return!land?[{family:'dry',share:share(Z),over:1.1,ops:130,name:'ground'}]:[{family:'dry',share:share(Z),over:1.1,ops:f(land),name:'ground'},{family:'dry',share:here.river(Z)? .012:0,over:1,ops:f(river),name:'river'},{family:'dry',share:here.puffs(Z)? .08:0,over:4,ops:f(puffs),name:'cloud'},{family:'lamp',share:here.lamps(Z)? .02:0,over:1,ops:f(lamps),name:'lamps'}];},
- counts(Z){const c={draws:0,tris:0,points:0,segs:0,glass:0,models:[]};if(!land||!set.drawn(Z))return c;c.draws=1;c.tris=part(Z)[1]/3;if(here.ring(Z)){c.draws++;c.tris+=ring.geometry.userData.tris;}if(here.river(Z)){c.draws++;c.tris+=run(Z)/3;}if(here.puffs(Z)){c.glass=Math.max(c.glass,.05);c.draws++;c.tris+=puffs.geometry.userData.tris;if(EARTH.onPage()){c.draws++;c.tris+=puffs.geometry.userData.tris;}}if(here.lamps(Z)){c.draws++;c.points=lamps.geometry.attributes.position.count;}return c;},
+ load(Z){const f=m=>D3.ops(m.material).f;return!land?[{family:'dry',share:share(Z),over:1.1,ops:130,name:'ground'}]:[{family:'dry',share:share(Z),over:1.1,ops:f(land),name:'ground'},{family:'dry',share:here.river(Z)? .012:0,over:1,ops:f(river),name:'river'},{family:'dry',share:here.puffs(Z)? .06:0,over:1,ops:D3.ops(puffs.mats[0]).f,name:'cloud'},{family:'lamp',share:here.lamps(Z)? .02:0,over:1,ops:f(lamps),name:'lamps'}];},
+ counts(Z){const c={draws:0,tris:0,points:0,segs:0,glass:0,models:[]};if(!land||!set.drawn(Z))return c;c.draws=1;c.tris=part(Z)[1]/3;if(here.ring(Z)){c.draws++;c.tris+=ring.geometry.userData.tris;}if(here.river(Z)){c.draws++;c.tris+=run(Z)/3;}if(here.puffs(Z)){c.glass=Math.max(c.glass,.05);c.draws+=3;c.tris+=puffs.tris;}if(here.lamps(Z)){c.draws++;c.points=lamps.geometry.attributes.position.count;}return c;},
  sdf:p=>Math.hypot(p[0],p[1],p[2])-1,contains:(p,r=0)=>set.sdf(p)+r<=1e-12,
  cover(Z,view=1){const F=dqRot(DIVE.Q.region,set.F||[0,0,0]);return diveDiscCover(Math.hypot(F[0],F[2])*Math.pow(10,L-Z),4.281e6/UNIT*Math.pow(10,L-Z),view);},
  });
 };
-const CITY_U=15000,CITY_LIFT=`uniform sampler2D uHigh;
+yield;const WATER_LIT = "uniform highp vec3 uAir, uAmb; uniform highp vec4 uGl;\nvec3 waterLit(highp vec3 V, highp vec2 m, float px, float open, float sunny) {\n  vec2 r = vec2(dot(m, vec2(0.8, 0.6)), dot(m, vec2(-0.6, 0.8))); float near = smoothstep(36.0, 5.0, px), c = texture2D(uNoise, r / vec2(310.0, 90.0)).b - 0.5, wind = clamp(0.5 + 1.7 * (texture2D(uNoise, m / 2900.0).r - 0.5) + 1.5 * (texture2D(uNoise, r / vec2(1900.0, 430.0)).g - 0.5) + 0.9 * near * c, 0.0, 1.0);\n  float k = 1.0 - clamp(V.y + 0.03 * near * c, 0.015, 1.0), f = 0.02 + mix(0.80, 0.44, wind) * pow(k, mix(4.8, 3.9, wind)), h = 1.0 - clamp(V.y + 0.05 + 0.13 * wind, 0.0, 1.0), s = 0.5 + 0.5 * dot(normalize(vec2(1e-5) - V.xz), normalize(uKey.xz));\n  vec3 sky = uAir * mix(vec3(0.34, 0.66, 1.16), vec3(0.88, 1.06, 1.30), h * h * h * h) * (0.66 + 0.62 * s * s) + uSun * vec3(0.30, 0.17, 0.070) * (s * s * s * s * s * k * k * (0.5 + 0.8 * wind)); sky = mix(vec3(0.036, 0.046, 0.028) * (0.30 * uSun + uAmb), sky, open);\n  vec3 H = normalize(V + uKey); vec2 q = H.xz / H.y - uGl.xy; float v = 0.004 + 0.020 * wind, g = exp2(-0.72 * dot(q, q) / v) * smoothstep(0.42, 0.72, texture2D(uNoise, r / vec2(46.0, 21.0)).a * near + (0.5 + c) * (1.0 - near) + 0.10);\n  return vec3(0.0105, 0.0225, 0.0245) * (uAmb * 0.75 + uSun * (0.30 + 1.1 * uKey.y) * sunny) * (1.0 - f) + sky * f + uSun * vec3(1.0, 0.80, 0.50) * (0.30 * g * sunny * open);\n}\n";
+yield;const CITY_U=15000,CITY_UP=[4.0,3.5],cityBorn=Z=>{const t=Math.min(1,Math.max(0,(Z-CITY_UP[0])/(CITY_UP[1]-CITY_UP[0])));return t*t*(3-2*t);};
+const cityUnder=(m,Z)=>{const h=Z<=CITY_UP[0]?12*(1-cityBorn(Z)):0;m.polygonOffset=h>0;m.polygonOffsetUnits=14e4*h/Math.pow(10,Z);};
+yield;const TOWN=(()=>{
+ const TH=128,RV=16,R1=2600,DENSE=.4,FACE=227*Math.PI/180,{PI,sin,cos,floor,hypot,atan2,log,min,max}=Math;let edge=null,E=null,N=null;
+ const r0=b=>{const d=((b*180/PI)%360+360)%360,i=floor(d),f=d-i;return(edge[i%360]*(1-f)+edge[(i+1)%360]*f)/10;};
+ const bearing=u=>{const a=(u-.5)*2*PI;let x=a;for(let i=0;i<30;i++)x-=(x+DENSE*sin(x)-a)/(1+DENSE*cos(x));return x+FACE;};
+ function net(){if(E)return;edge=FORMS.table('town.edge');E=new Float64Array((TH+1)*(RV+1));N=new Float64Array(E.length);for(let i=0;i<=TH;i++){const b=bearing(i/TH),a=r0(b);for(let j=0;j<=RV;j++){const r=a*Math.pow(R1/a,j/RV),k=j*(TH+1)+i;E[k]=r*sin(b);N[k]=r*cos(b);}}}
+ function at(e,n,o){
+ let x=(atan2(e,n)-FACE+PI)%(2*PI);if(x<0)x+=2*PI;x-=PI;const b=x+FACE,a=r0(b);let i=min(TH-1,max(0,floor((.5+(x+DENSE*sin(x))/2/PI)*TH))),j=min(RV-1,max(0,floor(log(hypot(e,n)/a)/log(R1/a)*RV))),f=0,g=0;
+ for(let q=0;q<6;q++){
+ const A=j*(TH+1)+i,B=A+1,C=A+TH+1,D=C+1,two=(O,P,Q)=>{const px=E[P]-E[O],py=N[P]-N[O],qx=E[Q]-E[O],qy=N[Q]-N[O],w=px*qy-py*qx,X=e-E[O],Y=n-N[O];f=(X*qy-Y*qx)/w;g=(px*Y-py*X)/w;};
+ two(A,B,C);if(f+g>1){two(D,C,B);f=1-f;g=1-g;}
+ const s=f<0?-1:f>1?1:0,t=g<0?-1:g>1?1:0,I=min(TH-1,max(0,i+s)),J=min(RV-1,max(0,j+t));if(I===i&&J===j)break;i=I;j=J;
+ }
+ o[0]=(i+f)/TH;o[1]=(j+g)/RV;return o;
+ }
+ function*ground(){
+ net();yield;const w=TH+1,n=w*(RV+1),P=new Float32Array(3*n),U=new Float32Array(2*n),J=new Float32Array(4*n),R=new Uint8Array(4*n),I=[],a=[0,0],b=[0,0];
+ for(let j=0;j<=RV;j++,yield)for(let i=0;i<w;i++){const k=j*w+i,e=E[k],m=N[k];P[3*k]=e/CITY_U;P[3*k+2]=-m/CITY_U;U[2*k]=i/TH;U[2*k+1]=j/RV;const s=i>TH/2?-9:9,l=hypot(e,m),x=e/l,y=m/l,d=j<RV?9:-9;
+ at(e+y*s,m-x*s,a);at(e+x*d,m+y*d,b);const tu=(a[0]-i/TH)/s,tv=(a[1]-j/RV)/s,ru=(b[0]-i/TH)/d,rv=(b[1]-j/RV)/d;J[4*k]=tu*y+ru*x;J[4*k+1]=-tu*x+ru*y;J[4*k+2]=tv*y+rv*x;J[4*k+3]=-tv*x+rv*y;R[4*k+1]=j?0:255;R[4*k+2]=j===RV?255:j===RV-1?0:0;}
+ for(let j=0;j<RV;j++)for(let i=0;i<TH;i++){const A=j*w+i,B=A+1,C=A+w,D=C+1;I.push(A,B,C,D,C,B);}
+ yield;return yield*made('town ground',P,U,R,{aJ:[J,4]},I);
+ }
+ const REAL=[-632,688,1640,1366.667];
+ function*core(){
+ net();yield;const Q=6,w=TH+1,n=w*Q+1,P=new Float32Array(3*n),U=new Float32Array(2*n),R=Uint8Array.from({length:4*n},(_,i)=>(i%4?0:255)),J=new Float32Array(4*n),I=[],put=(k,e,m)=>{P[3*k]=e/CITY_U;P[3*k+2]=-m/CITY_U;U[2*k]=(e-REAL[0])/REAL[2];U[2*k+1]=(REAL[1]-m)/REAL[3];};
+ put(n-1,0,0);for(let j=0;j<Q;j++)for(let i=0;i<w;i++){const s=(j+1)/Q,k=j*w+i;put(k,E[i]*s,N[i]*s);if(i<TH){if(j){const A=k-w;I.push(A,A+1,k,k+1,k,A+1);}else I.push(n-1,k+1,k);}}
+ yield;return yield*made('town core',P,U,R,{aJ:[J,4]},I);
+ }
+ function*as(Kind,a,f){const n=a.length,o=new Kind(n);for(let i=0;i<n;){const m=min(n,i+6000);if(f)for(;i<m;i++)o[i]=f(a[i]);else for(;i<m;i++)o[i]=a[i];if(i<n)yield;}return o;}
+ function*made(name,P,U,K,more,I){const g=new THREE.BufferGeometry(),n=P.length/3;g.name=name;g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aUv',new THREE.BufferAttribute(yield*as(Uint16Array,U,v=>Math.round(65535*min(1,max(0,v)))),2,true));g.setAttribute('aKind',new THREE.BufferAttribute(K,4,true));for(const k in more)g.setAttribute(k,new THREE.BufferAttribute(more[k][0],more[k][1],!!more[k][2]));
+ yield;g.setIndex(new THREE.BufferAttribute(yield*as(n>65535?Uint32Array:Uint16Array,I),1));yield;g.userData={box:[[0,0,0],[1,1,1]],thickMax:1,tris:I.length/3};let r=0;const c=[0,0];for(let q=0;q<2;q++){let lo=1e9,hi=-1e9;for(let i=2*q;i<3*n;i+=3){lo=min(lo,P[i]);hi=max(hi,P[i]);}c[q]=(lo+hi)/2;r=hypot(r,(hi-lo)/2);}g.boundingSphere=new THREE.Sphere(new THREE.Vector3(c[0],0,c[1]),r+90/CITY_U);return g;}
+ let T=null;const lists=()=>(T=T||(()=>{const t={};for(const k of['P','R','F','X','W','cuts','towers','rings'])t[k]=FORMS.table('town.'+k);let r=0,f=0,x=0,w=0;const S=t.start=[];for(let p=0;p*5<t.P.length;p++){S.push([r,f,x,w]);const tree=t.P[5*p+4]>=32;for(let k=t.P[5*p+2];k--;r++){const n=t.R[2*r+1];x+=2*n;if(!tree&&!t.R[2*r])w+=3*n;}for(let k=t.P[5*p+3];k--;)f+=1+t.F[f];}S.push([r,f,x,w]);return t;})());
+ const FAIR=[[.40,.050,.032],[.48,.46,.43],[.050,.22,.25],[.62,.38,.050],[.50,.44,.32],[.060,.12,.34],[.32,.040,.09],[.44,.42,.38],[.11,.27,.10],[.52,.17,.035]];
+ const PLASTER=[[.66,.57,.42],[.60,.54,.44],[.70,.64,.52],[.62,.50,.34],[.56,.53,.48],[.68,.60,.47],[.58,.47,.38],[.64,.62,.57]];
+ function*houses(runs,park){
+ net();const t=lists(),P=[],U=[],A=[],C=[],N=[],B=[],each=[],uv=[0,0];let turn=0,had=0;
+ const corner=(e,n,y,along,h,sh,kind,c,nx,nn)=>{P.push(e/CITY_U,y/CITY_U,-n/CITY_U);if(park){uv[0]=(e-REAL[0])/REAL[2];uv[1]=(REAL[1]-n)/REAL[3];}else at(e,n,uv);U.push(uv[0],uv[1]);A.push(along,h,sh,kind);C.push(c[0],c[1],c[2]);N.push(nx,nn);return P.length/3-1;};
+ for(const[from,to]of runs)for(let p=from;p<to;p++){
+ if(++turn%24===0||P.length>had+900){had=P.length;yield;}let[r,f,x,w]=t.start[p];const eave=t.P[5*p]/10,ridge=t.P[5*p+1]/10,nr=t.P[5*p+2],nf=t.P[5*p+3],kt=t.P[5*p+4],k=.86+.26*((kt*7919%32)/31),tint=PLASTER[kt%8].map(v=>v*k),R=[],top=eave,F=[],I=[];if(kt>=32)continue;let fair=0;each.push([ridge,F,I]);
+ for(let q=0;q<nr;q++,r++){const kind=t.R[2*r],n=t.R[2*r+1],L=[];let e=0,m=0;for(let i=0;i<n;i++,x+=2){e+=t.X[x];m+=t.X[x+1];L.push(new THREE.Vector2(e/10,m/10));}
+ if(park&&!q&&L[0].x>40&&L[0].x<900&&L[0].y>-70&&L[0].y<340&&ridge<16&&hypot(L[0].x-80,L[0].y-190)>60)fair=1+floor(Math.abs(sin(L[0].x*12.9898+L[0].y*78.233)*43758.5453)%1*FAIR.length);L.first=P.length/3;for(const v of L)corner(v.x,v.y,kind?ridge:top,fair?1:0,0,0,0,fair?FAIR[fair-1]:tint,0,0);R.push(L);
+ if(kind)continue;let s=0;for(let i=0;i<n;i++,w+=3){const a=L[i],b=L[(i+1)%n],l=hypot(b.x-a.x,b.y-a.y);if(t.W[w]){const nx=(b.y-a.y)/l,nn=-(b.x-a.x)/l,h0=t.W[w+1]===255?999:t.W[w+1]/2,h1=t.W[w+2]===255?999:t.W[w+2]/2,q0=corner(a.x,a.y,-2,s,-2,h0,1,tint,nx,nn);corner(b.x,b.y,-2,s+l,-2,h1,1,tint,nx,nn);corner(b.x,b.y,eave,s+l,eave,h1,1,tint,nx,nn);corner(a.x,a.y,eave,s,eave,h0,1,tint,nx,nn);(t.W[w]===1?F:B).push(q0,q0+1,q0+2,q0,q0+2,q0+3);}s+=l;}}
+ for(let q=0;q<nf;q++){const n=t.F[f++],S=[];for(let i=0;i<n;i++)S.push(R[t.F[f++]]);const all=[].concat(...S.map(L=>L.map((v,i)=>L.first+i)));let up=0;{const L=S[0];for(let i=0,j=L.length-1;i<L.length;j=i++)up+=L[j].x*L[i].y-L[i].x*L[j].y;}
+ for(const c of THREE.ShapeUtils.triangulateShape(S[0],S.slice(1))){const[a,b,d]=c.map(i=>all[i]),z=(P[3*b]-P[3*a])*(P[3*d+2]-P[3*a+2])-(P[3*b+2]-P[3*a+2])*(P[3*d]-P[3*a]);if(z<0)I.push(a,b,d);else I.push(a,d,b);}void up;}
+ }
+ yield;each.sort((a,b)=>b[0]-a[0]);yield;const all=[],steps=[];had=0;for(const[h,F,I]of each){for(const i of F)all.push(i);for(const i of I)all.push(i);steps.push(h,all.length);if(all.length>had+6000){had=all.length;yield;}}yield;const g=yield*whole('town houses',P,U,A,C,N,all,B);g.userData.steps=steps;return g;
+ }
+ function*trees(){
+ const t=lists(),o=[];let turn=0;const h=(a,b)=>{const s=sin(a*12.9898+b*78.233)*43758.5453;return s-floor(s);};
+ for(let p=0;p*5<t.P.length;p++){
+ if(t.P[5*p+4]<32)continue;let[r,,x]=t.start[p];const n=t.R[2*r+1],L=[];let e=0,m=0,a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<n;i++,x+=2){e+=t.X[x];m+=t.X[x+1];L.push([e/10,m/10]);a=min(a,e/10);b=max(b,e/10);c=min(c,m/10);d=max(d,m/10);}
+ const high=max(7,t.P[5*p+1]/10),S=9.5,deep=(e,m)=>{let q=1e9,s=false;for(let i=0,j=n-1;i<n;j=i++){const[x0,y0]=L[i],[x1,y1]=L[j],u=x1-x0,v=y1-y0,k=min(1,max(0,((e-x0)*u+(m-y0)*v)/(u*u+v*v+1e-9)));q=min(q,hypot(e-x0-k*u,m-y0-k*v));if((y0>m)!==(y1>m)&&e<u*(m-y0)/v+x0)s=!s;}return s?q:-q;};let had=0;
+ for(let j=floor(c/S);j*S<d;j++)for(let i=floor(a/S);i*S<b;i++){if((turn+=n+20)>1600){turn=0;yield;}const e=(i+.5+.7*(h(i,j)-.5))*S,m=(j+.5+.7*(h(j,i+7)-.5))*S;if(deep(e,m)>2.4){o.push([e,m,high*(.72+.5*h(i+3,j))]);had++;}}
+ if(!had){let e=0,m=0;for(const q of L){e+=q[0]/n;m+=q[1]/n;}if(deep(e,m)>.5)o.push([e,m,high*.85]);}
+ }
+ return o;
+ }
+ function*towers(){
+ net();const t=lists(),P=[],U=[],A=[],C=[],N=[],I=[],uv=[0,0];let k=0;
+ for(const m of t.towers){yield;const L=[];for(let i=0;i<m;i++,k+=4)L.push([0,1,2,3].map(q=>t.rings[k+q]/10));const top=L[m-1][0],slim=L[0][1]<9,c=slim?[.40,.37,.32]:[.36,.40,.36],b=P.length/3;at(L[0][2],L[0][3],uv);
+ L.forEach(([y,r,e,n])=>{for(let i=0;i<6;i++){const a=(i+.5)*Math.PI/3;P.push((e+r*1.05*cos(a))/CITY_U,y/CITY_U,-(n+r*1.05*sin(a))/CITY_U);U.push(uv[0],uv[1]);A.push(0,y,0,2);C.push(...c);N.push(cos(a),sin(a));}});
+ for(let j=0;j+1<m;j++)for(let i=0;i<6;i++){const a=b+6*j+i,d=b+6*j+(i+1)%6;I.push(a,d,d+6,a,d+6,a+6);}void top;}
+ yield;return yield*whole('town towers',P,U,A,C,N,I,[]);
+ }
+ function*whole(name,P,U,A,C,N,I,back){const n=P.length/3,K=new Uint8Array(4*n),H=new Int8Array(2*n),c=new Uint8Array(4*n);for(let i=0;i<n;i++){if(i%1500===1499)yield;H[2*i]=Math.round(127*N[2*i]);H[2*i+1]=Math.round(127*N[2*i+1]);for(let q=0;q<3;q++)c[4*i+q]=Math.round(255*Math.sqrt(C[3*i+q]));}
+ yield;const p=yield*as(Float32Array,P);yield;const a=yield*as(Float32Array,A);yield;const g=yield*made(name,p,U,K,{aW:[a,4],aNo:[H,2,true],aCol:[c,4,true]},I.concat(back));g.userData.front=I.length;return g;}
+ return{ground,core,houses,towers,trees,lists,REAL,drop(){T=null;}};
+})();
+yield;const TOWN_LAND=EARTH.WATER+`uniform sampler2D uHigh; varying highp vec3 vAir, vHaze; uniform highp vec4 uGr; uniform highp vec3 uDusk; uniform highp float uFar;
 float cityLift(inout vec3 p) {
 vec3 m = p * 15000.0; m.y += texture2D(uHigh, m.xz / 16500.0 + 0.5).r * 400.0 - dot(m.xz, m.xz) / 12742000.0; p = m / 15000.0;
 return distance((uDraw * vec4(p, 1.0)).xyz, uSeat) * exp2(3.3219281 * uZ) / 2856.0;
 }
 
-float cityFar(float w) { return w * 2856.0 * length(modelMatrix[0].xyz) / (uPx * projectionMatrix[1][1]); }
-`;
-yield;const CITY_LAND=EARTH.WATER+CITY_LIFT+`varying highp vec3 vAir, vHaze; uniform highp vec4 uGr; uniform highp vec3 uDusk; uniform highp float uFar;
-
-vec4 cityLand(vec3 p, float own, vec2 lit, out float so) {
-mat3 B = mat3(uDraw); vec3 n = vec3(0.0, 1.0, 0.0), V = normalize((uEyeC - uDraw[3].xyz) * B / dot(B[0], B[0]) - p);
-${EARTH.LIGHT} ${EARTH.LAID} float r = max(own, uFar); vAir = mix(uDusk, (0.25 * lit.x * lSun + lit.y * lAmb) * vec3(0.44, 0.45, 0.48) * (1.0 - 0.22 * smoothstep(3.5, 4.0, uZ)), r); vHaze = lOver * r; so = 1.0 - r; { float f = r * (1.0 - exp(-max(length((uEyeC - uDraw[3].xyz) * B / dot(B[0], B[0]) - p) * length(B[0]) * exp2(3.3219281 * uZ) * 0.5 * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ); vAir *= 1.0 - f; o *= 1.0 - f; vHaze = vHaze * (1.0 - f) + uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f; } return vec4(V, o);
+vec4 cityLand(vec3 p, float own, out float so) {
+mat3 B = mat3(uDraw); vec3 n = vec3(0.0, 1.0, 0.0), E = (uEyeC - uDraw[3].xyz) * B / dot(B[0], B[0]) - p, V = normalize(E);
+${EARTH.LIGHT} ${EARTH.LAID} float r = max(own, uFar); vAir = mix(uDusk, (0.25 * lSun + lAmb) * uTown3, r); vHaze = lOver * r; so = 1.0 - r;
+float f = r * (1.0 - exp(-max(length(E) * length(B[0]) * exp2(3.3219281 * uZ) * 0.5 * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ);
+vAir *= 1.0 - f; o *= 1.0 - f; vHaze = vHaze * (1.0 - f) + uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f; return vec4(V, o);
 }
-float citySun() { return 7.14 * (max(uKey.y / length(uKey.xz), 0.30) + 0.75) + 3.70; }
-
-float cityEdge() { return mix(24.0, 10.0, smoothstep(3.05, 3.35, uZ)); }
-
-float cityShade() { float e = cityEdge(); return 0.04386 * e * citySun() + 0.5 - 0.05 * e; }
-`;
-yield;const CITY_UP=[4.05,3.35],cityBorn=Z=>{const t=Math.min(1,Math.max(0,(Z-CITY_UP[0])/(CITY_UP[1]-CITY_UP[0])));return t*t*(3-2*t);};
-const cityUnder=(m,Z)=>{const h=Z<=CITY_UP[0]?12*(1-cityBorn(Z)):0;m.polygonOffset=h>0;m.polygonOffsetUnits=14e4*h/Math.pow(10,Z);};
-yield;const CITY_MOVE=CITY_LAND+`varying highp vec3 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear, uSink;
+`.replace('uniform highp float uFar;','uniform highp float uFar; uniform highp vec3 uTown3;');
+yield;const TOWN_GMOVE=TOWN_LAND+`attribute highp vec4 aJ; varying highp vec4 vRag, vWat, vBnk; varying highp vec3 vQuay, vMet; uniform highp float uWhole;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-{ vec2 g = p.xz * 15000.0; p.y *= 1.0 - uSink * 0.85 * smoothstep(2500.0, 4100.0, length(g) + 420.0 * sin(g.x * 0.0049 + 1.3 * sin(g.y * 0.0031)) + 330.0 * sin(g.y * 0.0083 + 0.6)); }
-vec2 own = p.xz; { vec2 c = vec2(-1601.0, 780.0) / 15000.0, d = p.xz - c; if (dot(d, d) < 4.6e-5) { float s = 1.0 + 0.55 * smoothstep(2.9, 3.4, uZ); p.xz = c + d * s; p.y *= s; } } float low = p.y * 15000.0, w = cityLift(p), k = vKind.x, dark = 1.0 - vBake.x, so; vec2 m = p.xz * 15000.0;
-float far = cityFar(w), gone = max(smoothstep(0.4, 1.1, w), smoothstep(3.0, 5.0, far));
-vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) - vBake.y * 2.75 + 0.75) + 0.5;
-vWorn = vec3(max(smoothstep(2.0, 4.8, w), smoothstep(7.0, 22.0, far)) * step(0.5, uWear) * step(k, 5.5), 1.0, 0.0);
-if (k > 5.5) {
-vKind.x = 3.0; vUv *= vec2(9.0, 23.0); vBake.z = 0.26 * (1.0 - smoothstep(0.8, 3.0, w)); n = vec3(0.0, 1.0, 0.0);
-} else if (k < 0.5 || k > 3.5 && k < 4.5) {
-vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
-vUv = (vUv * vec2(512.0, 256.0) - vec2(0.0, 1.0)) * z; float o = k < 0.5 ? 0.22 : 0.62; vKind.w = 1.0 / (z.y * w + 0.02); vBake.w = 0.5 + (k < 0.5 ? 0.25 : 0.42) * vKind.w; vKind.y *= 0.36; vKind.x = 0.0; vBake.y = 1.0 - gone; vBake.z = dark * (1.0 - gone); vCol.a = (4.0 * o * vKind.y + 0.19 * dark) * gone;
-if (k > 3.5) vCol.rgb *= 0.7 + 0.006 * p.y * 15000.0;
-vKind.y *= 1.0 - smoothstep(0.35, 0.75, w); vCol.rgb *= (1.0 - 0.72 * o * gone - 0.10 * smoothstep(0.5, 1.4, w)) * (1.0 - 0.22 * smoothstep(1.2, 3.2, w)) * mix(vec3(1.0), vec3(1.16, 1.12, 1.02), smoothstep(0.5, 1.6, w)) * mix(1.0, mix(0.40, 1.0, smoothstep(0.0, 18.0, low)), smoothstep(0.4, 1.2, w));
-} else {
-bool strip = k < 1.5 && vKind.y > 0.5; if (k > 4.5 && aKind.z * D3_KINDK < 0.5) p = vec3(0.0, -0.01, 0.0); vKind.x = strip ? 4.0 : k > 4.5 ? 2.0 : 1.0; vCol.rgb *= strip ? vec3(1.36, 1.44, 1.36) : k > 4.5 ? vec3(2.55, 2.55, 2.45) : vec3(k > 2.5 ? 1.0 - 0.35 * smoothstep(2.0, 5.0, w) : 1.0);
-if (k > 2.5 && k < 3.5) vCol.rgb = mix(vCol.rgb, vec3(0.095, 0.100, 0.050), 0.8 * (1.0 - smoothstep(4.6, 6.0, low)) * smoothstep(0.9, 2.4, w));
-vUv = strip ? vUv * vec2(2.0, 1.6842105) : m * (k > 4.5 ? 0.00390625 : 0.0041); if (strip) { vBake.w = 1.0 * smoothstep(0.9, 3.0, w); float y = dot(vCol.rgb, vec3(0.3, 0.6, 0.1)); vCol.rgb = mix(vCol.rgb, y * vec3(1.08, 0.99, 0.90), 0.66); }
+float so, w = cityLift(p), r = vKind.y; vec4 V = cityLand(p, 1.0, so); vBake.x = so;
+vRag = vec4(1.3 - 2.3 * r - 1.25 * r * (1.0 - r), 5.0 * r * (1.0 - r), (1.0 - aKind.z) * uWhole, w); if (aJ.x == 0.0 && aJ.y == 0.0) vRag.xy = vec2(1.0, 0.0);
+vec2 e = -V.xz / max(V.y, 0.12) * 6.5 * (1.0 - smoothstep(2.6, 4.5, w)); vQuay = vec3(aJ.x * e.x - aJ.y * e.y, aJ.z * e.x - aJ.w * e.y, 0.0); vQuay.z = step(1e-7, dot(vQuay.xy, vQuay.xy));
 
-vCol.a = dot(vCol.rgb, vec3(0.5, 0.4, 0.1)) * (strip ? dark * 0.25 : k > 2.5 && k < 3.5 ? mix(vKind.y * (2.4 + 3.6 * exp2(-p.y * 330.0)), 0.6, vWorn.x) : k > 4.5 ? 0.0 : k > 1.5 ? dark * 0.6 : dark * 2.0);
-}
-if (uZ < 3.3 && k < 5.5) vCol.rgb = uGround.rgb + (vCol.rgb - uGround.rgb) / max(uBorn, 0.05);
-vPic = own * uWin.x + uWin.yz; vAir = uDusk; vHaze = vec3(0.0);
-if (k > 5.5 || vWorn.x > 0.0) {
-bool wet = k > 5.5; float x = vWorn.x, wall = 1.0 - smoothstep(0.15, 0.5, n.y), f = clamp(dot(n, uKey) / max(uKey.y, 0.13), 0.0, 2.6), y = x * (1.0 - wall * (1.0 - smoothstep(1.5, 4.5, w)));
-vec4 V = cityLand(p, wet ? 0.0 : smoothstep(3000.0, 4800.0, length(m)), mix(vec2(1.0), vec2(mix(clamp(f, 0.42, 1.7), 0.12 + 0.75 * f, wall), 0.62 + 0.38 * n.y), wet ? 0.0 : uBorn * (k > 4.5 ? 0.6 : 1.0) * (1.0 - smoothstep(1.2, 3.6, w))), so);
-if (wet) {
-vec2 gl = d3Glint(V.xyz); vCol.rgb = vCol.rgb * d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 1.0) * V.w + uAir * (1.0 - V.w) + uSun * vec3(1.0, 0.83, 0.56) * (0.012 * V.w * uGl.w * exp2(-dot(gl, gl)));
-vCol.rgb = uGround.rgb + (vCol.rgb - uGround.rgb) / max(uBorn, 0.02);
-vAir = uDusk; vHaze = vec3(0.0);
-} else {
-n = normalize(mix(n, vec3(0.0, 1.0, 0.0), y)); vWorn = vec3(y, mix(1.0, so, x), cityEdge() * y); vAir = mix(uDusk, vAir, x); vHaze *= x; vKind.z = mix(vKind.z, cityShade(), y); vBake.x = mix(vBake.x, 0.93, y); if (vKind.x < 0.5 || k < 2.5) vCol.a *= 1.0 - x;
-}
-}
+float far = 1.0 - smoothstep(2.5, 9.0, w); vec2 o = -V.xz / max(V.y, 0.12) * clamp(0.8 * w, 11.0, 24.0) * far, z = normalize(uKey.xz) * clamp(1.1 * w, 26.0, 44.0) * far; vBnk = vec4(aJ.x * o.x - aJ.y * o.y, aJ.z * o.x - aJ.w * o.y, aJ.x * z.x - aJ.y * z.y, aJ.z * z.x - aJ.w * z.y);
+vWat = vec4((uEyeC - uDraw[3].xyz) * mat3(uDraw) / dot(uDraw[0].xyz, uDraw[0].xyz) - p, V.w); vMet = vec3(p.xz * 15000.0, w);
 }`;
-yield;const CITY_BODY=`varying highp vec3 vAir, vHaze, vWorn; varying highp vec2 vPic; vec3 vTile(vec3 c, vec3 L) { float y = dot(c, vec3(0.3, 0.6, 0.1)), r = length(L.xz * 15000.0 - vec2(-1600.0, 780.0)), o = smoothstep(820.0, 540.0, r); c = mix(c, y * vec3(1.22, 0.95, 0.83), min(0.52 + 0.24 * o, 0.74) * clamp(1.6 * (c.r / (y + 0.001) - 1.2), 0.0, 1.0)); return c * (1.0 + 0.35 * o) * (1.0 - 0.38 * smoothstep(0.17, 0.27, y) * smoothstep(540.0, 700.0, r) * smoothstep(1300.0, 1050.0, r)); } uniform sampler2D uPic, uTown, uRoof; uniform vec3 uLit; uniform highp float uWear; uniform highp vec3 uStreet;
+yield;const TOWN_GROUND=`varying highp vec3 vAir, vHaze, vQuay, vMet; varying highp vec4 vRag, vWat, vBnk; uniform sampler2D uPic; uniform highp vec3 uSun;
+${WATER_LIT}
 void d3Body(inout Surf s, vec3 L) {
-vec4 c = vec4(0.0), h = c; if (uWear > 0.5) c = texture2D(uTown, vPic, uWear);
-vec3 b = vec3(1.0); if (vKind.x > 3.5) b = texture2D(uRoof, vUv, vBake.w).rgb; else if (vKind.x > 1.5 && vKind.x < 2.5) b = texture2D(uPic, vUv).rgb;
-else { vec2 q = vUv; if (vKind.x < 0.5) q = floor(vUv * vec2(0.5, 1.0)) * 0.00390625 + s.wet * 0.7; h = textureLod(uNoise, q, 0.0); }
-if (vKind.x > 2.5 && vKind.x < 3.5) { s.sun = 0.0; s.glow = s.alb * (1.0 + vBake.z * (h.g + h.b - 1.0)); s.alb = vec3(0.0); }
-else if (vWorn.y < 0.999 || vWorn.x > 0.0) {
-s.alb = vTile(mix(s.alb * b, c.rgb, vWorn.x), L); s.sun = clamp(vKind.z - vWorn.z * c.a, 0.0, 1.0 + 0.25 * vWorn.x);
-s.glow = uLit * s.rough + s.alb * vAir * (uStreet + (1.0 - uStreet) * s.sun) + vHaze; s.alb *= vWorn.y;
-} else {
-s.sun = clamp(vKind.z, 0.0, 1.0); s.alb = vTile(s.alb * b, L);
-if (vKind.x < 0.5) {
-vec2 f = clamp(vBake.w - abs(fract(vUv) - 0.5) * vKind.w, 0.0, 1.0);
-float pane = f.x * f.y * vBake.y, foot = max(1.0 - 0.36 * vUv.y, 0.0);
-s.alb *= 1.0 - 0.72 * pane; s.glow = uLit * (step(1.0 - s.wet, h.a) * pane * h.b * 8.0 + foot * foot * vBake.z + s.rough);
-} else s.glow = uLit * s.rough;
-s.glow += s.alb * vAir;
+vec4 c = texture2D(uPic, vUv); float z = 0.30 * smoothstep(1.2, 4.5, vMet.z), k = smoothstep(0.38 - z, 0.62 + z, c.a) * (1.0 - step(0.5, vKind.x)), g = vRag.x;
+
+vec3 wet = vec3(0.0);
+if (k > 0.002) {
+float b = 1.0; vec3 own = c.rgb; if (vQuay.z > 0.5) { vec4 d = texture2D(uPic, vUv + vQuay.xy); b = smoothstep(0.38 - z, 0.62 + z, d.a); own = mix(own, d.rgb, b); }
+float open = smoothstep(0.20, 0.62, texture2D(uPic, vUv + vBnk.xy).a), sunny = smoothstep(0.20, 0.62, texture2D(uPic, vUv + vBnk.zw).a) * clamp(own.g * 34.0, 0.45, 1.0);
+wet = waterLit(normalize(vWat.xyz), vMet.xy, vMet.z, open, sunny) * vWat.w + vHaze;
+wet = mix(vec3(0.098, 0.088, 0.070) * (vAir + vBake.x * 0.8) + vHaze, wet, b);
 }
+if (vRag.y > 0.004) g += vRag.y * texture2D(uNoise, L.xz * 210.0).b;
+s.sun = 1.0; s.ao = 1.0; s.glow = mix(c.rgb * vAir + vHaze, wet, k); s.alb = c.rgb * (vBake.x * (1.0 - k)); d3Hz.y *= clamp(g, 0.0, 1.0) * vRag.z;
 }
 `;
-yield;const CITY_GMOVE=CITY_LAND+`varying highp vec4 vWater, vGl, vN2, vMix, vRag; varying highp vec3 vLow; uniform highp vec4 uOut; uniform highp vec3 uPi, uStreet;
+yield;const TOWN_MOVE=TOWN_LAND+`attribute highp vec4 aW; attribute highp vec2 aNo; varying highp vec4 vW; varying highp vec3 vSunny, vShady; uniform highp float uRise;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-vUv = vUv * uPi.x + uPi.yz; { float r = vKind.y, b = 5.0 * r * (1.0 - r); vRag = vec4(1.3 - 2.3 * r - 0.5 * b, b, 0.0, 0.0); }
-float w = cityLift(p); vKind.z = cityShade(); vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.3 * max(smoothstep(1.0, 3.0, w), smoothstep(4.0, 12.0, cityFar(w))) - 0.3 * smoothstep(9.0, 18.0, w); vKind.w = mix(12.0, 5.5, smoothstep(1.5, 4.0, w));
-{ float o = clamp(uOut.x - uOut.y * dot(p.xz, p.xz) + uOut.z * (sin(19.0 * p.x + 5.0 * p.z) + sin(23.0 * p.z - 7.0 * p.x)), 0.0, 1.0); vBake.w = o * o * (3.0 - 2.0 * o) * uOut.w; }
-
-vec4 V = cityLand(p, vCol.r, vec2(1.0), vBake.x); vWater = vec4(d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 1.0) * V.w + uAir * (1.0 - V.w), p.z * 6.1); vRag.zw = d3Glint(V.xyz); vBake.z += 0.7 * min(abs(uGl.x), 1.0) * exp2(-0.4 * dot(vRag.zw, vRag.zw)); vBake.z += 0.75 * smoothstep(3.2, 3.6, uZ); vRag.zw -= 0.5; vGl = vec4(uSun * vec3(1.0, 0.83, 0.56) * (0.004 * V.w * uGl.w), p.x * 6.1);
-vAir *= mix(vec3(1.0), vec3(1.55, 1.30, 1.65), vCol.g * smoothstep(3.6, 4.0, uZ)) * (1.0 - 0.45 * smoothstep(0.0, 0.3, vKind.y) * smoothstep(3.22, 3.02, uZ)); vLow = vAir * (1.0 - uStreet); vAir *= uStreet;
-vN2 = vec4(dot(p.xz, vec2(0.8, 0.6)) * 8.6, dot(p.xz, vec2(-0.6, 0.8)) * 2.9, p.xz * 210.0); float k = 0.6 * smoothstep(2200.0, 4200.0, 15000.0 * length(p.xz)) * smoothstep(0.2, 0.7, w) * (1.0 - smoothstep(4.0, 7.0, w)); vMix = vec4(k, vBake.y, 1.0 - 0.5 * (k + vBake.y), 0.168 + 0.2277 * vKind.w); vBake.y = cityEdge();
+p.y *= uRise; float so, w = cityLift(p); cityLand(p, 1.0, so); vBake.x = so; vW = aW; n = vec3(0.0, 1.0, 0.0); vKind = vec4(w, smoothstep(1.5, 0.5, w), 0.0, 0.0);
+if (aW.w > 0.5) { float t = clamp(-0.927 * aNo.x + (aW.w > 1.5 ? 0.12 : 0.0), 0.0, 1.0); vSunny = vCol.rgb * vec3(1.92, 1.72, 1.24) * (0.47 * t); vShady = vCol.rgb * (vec3(0.226, 0.348, 0.576) * 0.34 + vec3(0.040, 0.032, 0.023)); }
+else { vSunny = vShady = vec3(0.0); }
 }`;
-yield;const CITY_GROUND=`varying highp vec3 vAir, vHaze, vLow; varying highp vec4 vWater, vGl, vN2, vMix, vRag; vec3 vTile(vec3 c, vec3 L) { float y = dot(c, vec3(0.3, 0.6, 0.1)), r = length(L.xz * 15000.0 - vec2(-1600.0, 780.0)), o = smoothstep(820.0, 540.0, r); c = mix(c, y * vec3(1.22, 0.95, 0.83), min(0.52 + 0.24 * o, 0.74) * clamp(1.6 * (c.r / (y + 0.001) - 1.2), 0.0, 1.0)); return c * (1.0 + 0.35 * o) * (1.0 - 0.38 * smoothstep(0.17, 0.27, y) * smoothstep(540.0, 700.0, r) * smoothstep(1300.0, 1050.0, r)); } uniform sampler2D uPic, uTile;
+yield;const TOWN_BODY=`varying highp vec3 vAir, vHaze, vSunny, vShady; varying highp vec4 vW; uniform sampler2D uPic;
 void d3Body(inout Surf s, vec3 L) {
-float t = texture2D(uTile, vec2(vGl.w, vWater.w)).r; vec4 c = texture2D(uPic, vUv + vMix.x * 0.0008 * (t - 0.5), vBake.z), h = texture2D(uNoise, c.a < 0.11 ? vN2.xy : vN2.zw); float k = clamp(vMix.w - vKind.w * c.a, 0.0, 1.0), sun = clamp(vKind.z - vBake.y * c.a, 0.0, 1.25); vec2 q = vRag.zw + h.rg;
-c.rgb = vTile(c.rgb, L) * (vMix.x * t + vMix.y * h.b + vMix.z); s.sun = sun; s.ao = 1.0;
-s.glow = mix(c.rgb * (vAir + vLow * sun) + vHaze, vWater.rgb * (0.72 + 0.54 * h.r) + vGl.rgb * (max(1.0 - 4.5 * c.a, 0.0) * exp2(2.8 * h.r + 0.2 - dot(q, q))), k);
-s.alb = c.rgb * (vBake.x * (1.0 - k));
-d3Hz.y *= vBake.w * clamp(vRag.x + vRag.y * h.b, 0.0, 1.0);
+vec3 c = texture2D(uPic, vUv).rgb; float near = smoothstep(0.75, 0.25, vKind.x);
+
+if (vW.w < 0.5 && near > 0.0) {
+vec3 n = normalize(cross(dFdx(L), dFdy(L))); n *= sign(n.y); vec2 m = L.xz * 15000.0; float k = fract(vCol.r * 91.0 + vCol.b * 37.0), up = 1.0 - n.y, row = 0.5 + 0.5 * sin(17.0 * L.y * 15000.0), y = dot(texture2D(uPic, vUv, 2.0).rgb, vec3(0.3, 0.6, 0.1)); vec4 h = texture2D(uNoise, m / 9.0), H = texture2D(uNoise, m / 57.0);
+vec3 t = up > 0.03 ? mix(vec3(0.200, 0.098, 0.066), vec3(0.150, 0.128, 0.112), step(0.62, k)) * (0.80 + 0.40 * h.r) * (1.0 - 0.12 * row * smoothstep(0.25, 0.08, vKind.x)) : vec3(0.165, 0.158, 0.146) * (0.90 + 0.2 * h.r);
+t *= (vec3(2.06, 1.75, 1.13) * max(dot(n, vec3(-0.927, 0.375, 0.0)), 0.0) + vec3(0.226, 0.348, 0.576) * n.y) * (0.72 + 0.55 * H.g) * clamp(y / 0.13, 0.7, 1.15); c = mix(c, 0.82 * t, near);
+}
+if (vW.w < 0.5 && vW.x > 0.5) { vec3 n = normalize(cross(dFdx(L), dFdy(L))); n *= sign(n.y); c = mix(c, vCol.rgb * (0.58 + 0.30 * texture2D(uNoise, L.xz * 4000.0).r) * (vec3(1.92, 1.72, 1.24) * max(dot(n, vec3(-0.927, 0.375, 0.0)), 0.0) + vec3(0.226, 0.348, 0.576) * n.y) * clamp(0.35 + dot(c, vec3(0.3, 0.6, 0.1)) / 0.16, 0.5, 1.1), 0.86 * smoothstep(5.0, 1.5, vKind.x)); }
+if (vW.w > 0.5) {
+float h = vW.y, soft = 1.2 + vKind.x, low = clamp(h / 16.0, 0.0, 1.0); vec3 a = vSunny * clamp(0.5 + (h - vW.z) / (2.0 * soft), 0.0, 1.0) + vShady * (vW.w > 1.5 ? 1.7 : 0.35 + 0.85 * low);
+if (vW.w < 1.5) {
+vec2 f = abs(fract(vec2(vW.x / 3.2, (h - 0.7) / 3.9)) - vec2(0.5, 0.55)); float e = 0.5 * vKind.x, pane = clamp((0.20 - f.x) * 3.2 / (e + 0.05) + 0.5, 0.0, 1.0) * clamp((0.27 - f.y) * 3.9 / (e + 0.05) + 0.5, 0.0, 1.0);
+a = mix(a * 0.80, mix(a, vec3(0.055, 0.066, 0.085), 0.80 * pane), vKind.y); a *= h < 4.2 ? 0.78 : 1.0;
+}
+c = a;
+}
+s.sun = 1.0; s.ao = 1.0; s.glow = c * vAir + vHaze; s.alb = c * vBake.x;
 }
 `;
-function*cityFans(g){
- const K=g.attributes.aKind.array,P=g.attributes.position.array,b=g.userData.box,n=K.length/4-2,lo=[9,9,9],hi=[-9,-9,-9];let m=0,w=0,k=0;
- for(let i=0;i<n;k++){if(k%8192===8191)yield;const c=K[4*i+2];m+=c-2;i+=c;}yield;
- const id=new(n>65535?Uint32Array:Uint16Array)(3*m);
- for(let i=0;i<n;k++){if(k%4096===4095)yield;const c=K[4*i+2];for(let q=1;q+1<c;q++){id[w++]=i;id[w++]=i+q;id[w++]=i+q+1;}i+=c;}
- for(let i=0;i<3*n;i++){if(i%24576===24575)yield;const v=P[i]/65535,q=i%3;if(v<lo[q])lo[q]=v;if(v>hi[q])hi[q]=v;}
- g.setIndex(new THREE.BufferAttribute(id,1));g.userData.tris=m;
- const e=b[1],v=q=>b[0][q]+(lo[q]+hi[q])/2*e[q];g.userData.reach=[lo,hi].map(L=>L.map((v,q)=>b[0][q]+v*e[q]));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(v(0),v(1),v(2)),Math.hypot(...[0,1,2].map(q=>(hi[q]-lo[q])*e[q]))/2+60/CITY_U);return g;
-}
-yield;const CITY_FINE=[-650,350,2400];
-function*cityParted(g){
- const I=g.index.array,A=g.attributes.position,b=g.userData.box,n=A.count,fine=new Uint8Array(n),id=new I.constructor(I.length);let w=0,cut=0;
- const P=A.array,near=(i,q)=>Math.abs((b[0][2*q]+P[A.itemSize*i+2*q]/65535*b[1][2*q])*CITY_U-CITY_FINE[q])<CITY_FINE[2]-12;
- for(let i=0;i<n;i++){if(i%8192===8191)yield;fine[i]=near(i,0)&&near(i,1)?1:0;}yield;
- for(const k of[1,0]){for(let i=0;i<I.length;i+=3){if(i%24576===24573)yield;if((fine[I[i]]&fine[I[i+1]]&fine[I[i+2]])===k){id[w++]=I[i];id[w++]=I[i+1];id[w++]=I[i+2];}}if(k)cut=w;yield;}
- g.setIndex(new THREE.BufferAttribute(id,1));return cut;
-}
-function cityGeo(name){
- const g=FORMS.geo(name),b=g.userData.box;if(g.userData.laid)return g;g.userData.laid=true;
- g.userData.box=[0,1].map(i=>b[i].map(v=>v/CITY_U));g.boundingSphere.center.divideScalar(CITY_U);g.boundingSphere.radius/=CITY_U;return g;
-}
 SETS.city=function(K){
- const set=K.newSet('city'),Lkey=DIVE_LKEY.city,L=ZL(Lkey),U=ZF(Lkey)/2,sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},P=[];
- const zAt=r=>Math.log10(2*r/DIVE.air),FINE=3.0,UP=CITY_UP,DOWN=[2.92,2.62],AWAY=[3.32,3.04],OUT=[3.55,3.35],LAST=[2.98,2.72],SKYLINE=1.95,high={value:null},HAND=REGION_CITY.from;
+ const set=K.newSet('city'),Lkey=DIVE_LKEY.city,L=ZL(Lkey),U=ZF(Lkey)/2,sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},P=[],zAt=r=>Math.log10(2*r/DIVE.air),HAND=REGION_CITY.from,high={value:null};
  const heights=function*(){const n=96,d=new Uint8Array(4*n*n);for(let j=0;j<n;j++,yield)for(let i=0;i<n;i++){const e=((i+.5)/n-.5)*16500,s=((j+.5)/n-.5)*16500;d[4*(j*n+i)]=Math.max(0,Math.min(255,Math.round(255*PL.ground(e,-s)/400)));d[4*(j*n+i)+3]=255;}const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;t.name='city heights';return t;};
  function add(name,geo,mat,o){const m=new THREE.Mesh(geo,mat),f=diveRotP([PL.body.Fo[0],PL.body.Fo[1],0]);m.name=name;m.position.set(-f[0]/U,(diveFoot()+(o.up||0))/U,-f[2]/U);m.visible=false;m.renderOrder=o.order||0;m.frustumCulled=!!o.cull;set.group.add(m);set.mats.push(mat);set.prime.push(geo);P.push(Object.assign({name,mesh:m,mat,geo},o));}
- const uLit={value:new THREE.Vector3()},uDusk={value:new THREE.Vector3()},uFar={value:0},uStreet={value:new THREE.Vector3(1,1,1)},uWear={value:0};
- const FADE=REGION_CITY.fade.map(r=>(r/CITY_U)**2),uOut={value:new THREE.Vector4(FADE[1]/(FADE[1]-FADE[0]),1/(FADE[1]-FADE[0]),.13,1)};
- function light(Z){EARTH.light(Z);const u=D3.u,l=.30*sm(2.5,3.0,Z)*(1-sm(3.3,3.7,Z));uLit.value.set(l,.56*l,.24*l);
- uFar.value=sm(2.95,3.45,Z);EARTH.street(.90*uFar.value,uStreet.value);uWear.value=Z>2.4? .45+.2*sm(3.2,3.4,Z)+.4*sm(3.55,3.95,Z)+.9*Math.max(0,1-u.uPx.value/300):0;
- uOut.value.w=Math.min(1,Math.max(0,(HAND-Z)/(HAND-REGION_CITY.solid)));
- const c=u.uKeyC.value,h=.8+.5*sm(3.5,4.1,Z);uDusk.value.set((.06*c.x+.11)*h,(.06*c.y+.095)*h,(.06*c.z+.06)*h);}
- const disc=(r,Z)=>Math.min(1,.063*Math.pow(2*r/Math.pow(10,Z),2));
- const worn=geo=>{const b=geo.userData.reach,C=[CITY_FINE,[0,0,5900]],i=b&&[0,1].every(q=>Math.max(Math.abs(b[0][2*q]*CITY_U-C[0][q]),Math.abs(b[1][2*q]*CITY_U-C[0][q]))<C[0][2])?0:1,[x,z,r]=C[i];return{uWear,uTown:{value:FORMS.tex(i?'C1':'town.near')},uWin:{value:new THREE.Vector3(CITY_U/2/r,.5-x/2/r,.5-z/2/r)}};};
- const solid=(geo,ground,dirt=[.20,.165,.135],sink=0)=>D3.mat('dry',{geo,pull:true,move:ground?CITY_GMOVE:CITY_MOVE,body:ground?CITY_GROUND:CITY_BODY,uniforms:Object.assign({uHigh:high,uLit,uDusk,uFar,uStreet,uOut},EARTH.some('uSun','uAmb','uAir','uEs','uGr','uGl','uHz','uPl','uSh','uReach'),ground?null:Object.assign(worn(geo),{uSink:{value:sink}}),{uGround:{value:new THREE.Vector4(...dirt,1)}},{uPic:{value:FORMS.tex(ground||'crowns')}},ground?null:{uRoof:{value:FORMS.tex('town.roofs')}},ground?{uTile:{value:FORMS.tex('earth.grain.r')},uPi:{value:new THREE.Vector3(1,0,0)}}:null)});
- const laid=(geo,pic)=>{const m=EARTH.over(solid(geo,pic));m.depthWrite=true;lay.push(m);return m;},lay=[];
- const born=cityBorn,here=(p,Z)=>Z<=(p.from===undefined?99:p.from)&&Z>p.to-(p.melt?D3.meltW(Z):0),count=(p,Z)=>Math.min(p.geo.drawRange.count,(p.geo.index?p.geo.index.count:p.geo.attributes.position.count)-(p.first?p.first(Z):p.geo.drawRange.start));
+ const uDusk={value:new THREE.Vector3()},uFar={value:0},uTown3={value:new THREE.Vector3(1,1,1)},uWhole={value:1},uCore={value:1},uRise={value:1};
+ function light(Z){EARTH.light(Z);const c=D3.u.uKeyC.value,h=.8+.5*sm(3.5,4.1,Z);uFar.value=sm(2.95,3.45,Z);uDusk.value.set((.06*c.x+.11)*h,(.06*c.y+.095)*h,(.06*c.z+.06)*h);uTown3.value.set(1,1,1);uWhole.value=Math.min(1,Math.max(0,(HAND-Z)/(HAND-REGION_CITY.solid)));uCore.value=uWhole.value*sm(2.90,3.10,Z);uRise.value=Math.max(.02,cityBorn(Z));}
+ const LOW=[[1.3,30],[1.6,20],[1.95,0],[2.2,0],[2.6,-2]],seen=(S,Z)=>{let i=0;while(i<LOW.length-2&&Z>LOW[i+1][0])i++;const[a,b]=[LOW[i],LOW[i+1]],h=a[1]+(b[1]-a[1])*Math.min(1,Math.max(0,(Z-a[0])/(b[0]-a[0])));let lo=0,hi=S.length/2;while(lo<hi){const m=lo+hi>>1;if(S[2*m]>=h)lo=m+1;else hi=m;}return lo?S[2*lo-1]:0;};
+ const disc=(r,Z)=>Math.min(1,.063*Math.pow(2*r/Math.pow(10,Z),2)),lay=[];
+ const stuff=(geo,ground,pic)=>D3.mat('dry',{geo,pull:true,move:ground?TOWN_GMOVE:TOWN_MOVE,body:ground?TOWN_GROUND:TOWN_BODY,uniforms:Object.assign({uHigh:high,uDusk,uFar,uTown3,uPic:{value:FORMS.tex(pic)}},EARTH.some('uSun','uAmb','uAir','uEs','uGr','uGl','uHz','uPl','uSh','uReach'),ground?{uWhole:pic==='park.real'?uCore:uWhole}:{uRise})});
+ const laid=(geo,pic)=>{const m=EARTH.over(stuff(geo,true,pic));m.depthWrite=true;lay.push(m);return m;},here=(p,Z)=>Z<=p.from&&Z>p.to,count=p=>Math.min(p.geo.drawRange.count,p.geo.index.count);
  const built=function*(){
- high.value=yield*heights();yield;
- for(const[n,from,to]of[['core',HAND,2.6],['ground',HAND,zAt(2300)]]){const g=cityGeo('city.'+n);yield;const m=laid(g,n==='core'?'town.park':'town.near');if(n==='core')m.uniforms.uPi.value.set(3,-1.525,-.78125);add('ground',g,m,{fine:true,up:n==='core'?-5:.8,from,to,order:8,share:Z=>.08*disc(2300,Z)});yield;}
- {const h=cityGeo('city.land');yield;add('ground',h,laid(h,'C1'),{up:.8,from:HAND,to:zAt(2300),order:8,share:Z=>.24*disc(8000,Z)});yield;}
- for(const n of['crowns','town.roofs']){const t=FORMS.tex(n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;}FORMS.tex('town.roofs').anisotropy=8;
- for(const[n,d]of[['mid0',DOWN],['mid1',AWAY],['mid2',AWAY],['outer',OUT],['south',LAST]]){const g=yield*cityFans(cityGeo('city.'+n));add(n,g,solid(g,null,undefined,1),{from:UP[0],to:d[1],share:Z=>.05*disc(5000,Z),cull:d===LAST,born:Z=>born(Z)*(1-.88*sm(d[0],d[1],Z))});yield;}
- for(let i=0;FORMS.has('mesh','city.near'+i);i++){const g=yield*cityFans(cityGeo('city.near'+i));add('near '+i,g,solid(g),{from:FINE,to:i?1.2:1.94,cull:true,share:.05,over:1.25,melt:true});yield;}
- {const g=cityGeo('town.fill');g.userData.reach=[[-.06,0,-.04],[-.004,0,.04]];yield;add('fill',g,solid(g),{from:UP[0],to:.9,share:.02,over:1.2,born});yield;}{const c=yield*cityFans(cityGeo('city.coarse'));add('coarse',c,solid(c),{from:UP[0],to:FINE,share:Z=>.15*disc(3000,Z),born,melt:true});yield;}
- {const g=cityGeo('city.marks'),n=yield*cityParted(g),s=new THREE.BufferGeometry(),o={from:UP[0],born},dirt=[.055,.085,.04],r=CITY_FINE[2],at=q=>CITY_FINE[q]/CITY_U,b=g.userData.box;
- for(const k in g.attributes)s.setAttribute(k,g.attributes[k]);s.setIndex(g.index);s.setDrawRange(0,n);s.boundingSphere=g.boundingSphere;
- s.userData={...g.userData,reach:[[at(0)-.9*r/CITY_U,0,at(1)-.9*r/CITY_U],[at(0)+.9*r/CITY_U,0,at(1)+.9*r/CITY_U]]};g.userData.reach=[b[0],b[0].map((v,q)=>v+b[1][q])];
- add('sights',s,solid(s,null,dirt),{...o,to:SKYLINE,share:Z=>.02*disc(4000,Z)});yield;add('marks',g,solid(g,null,dirt),{...o,to:.9,share:Z=>.085*disc(4000,Z),first:Z=>(Z>SKYLINE?n:0)});yield;}
+ high.value=yield*heights();yield;for(const k of['town.round','park.real']){const t=FORMS.tex(k);t.anisotropy=4;if(k==='town.round'){t.wrapS=THREE.RepeatWrapping;t.needsUpdate=true;}}
+ for(const k of['P','R','F','X','W','cuts','towers','rings']){FORMS.table('town.'+k);yield;}TOWN.lists();yield;
+ {const g=yield*TOWN.core();yield;add('ground',g,laid(g,'park.real'),{up:1.2,from:HAND,to:2.90,order:8,share:Z=>.5*disc(600,Z)});yield;}
+ {const g=yield*TOWN.ground();yield;add('ground',g,laid(g,'town.round'),{up:.8,from:HAND,to:zAt(2300),order:8,share:Z=>.5*disc(2600,Z)});yield;}
+ const c=TOWN.lists().cuts;const D=new Map();for(let i=0;i+3<c.length;i+=3){const park=c[i]===6,far=c[i+1],n=park?'park':(c[i]===3||c[i]===4?c[i]:far?'rest':c[i]===5?5:'east')+' '+far;if(!D.has(n))D.set(n,{park,far,runs:[]});D.get(n).runs.push([c[i+2],c[i+5]]);}
+ for(const[n,{park,far,runs}]of D){const g=yield*TOWN.houses(runs,park);yield;add('houses '+n,g,stuff(g,false,park?'park.real':'town.round'),{from:CITY_UP[0],to:far?2.2:1.2,cull:true,share:.05,over:1.2});yield;}
+ {const g=yield*TOWN.towers();yield;add('towers',g,stuff(g,false,'town.round'),{from:CITY_UP[0],to:1.0,share:.01});yield;}TOWN.drop();
  };
  return Object.assign(set,{
- L,Lkey,child:diveChild('city'),files:['city'],far:'C1',prime:[],labels:[],
+ L,Lkey,child:diveChild('city'),files:[],far:'town.round',prime:[],labels:[],
  build(){P.length=0;return built();},
  drawn:Z=>Z<=HAND&&Z>zAt(480),
- update(S){const Z=S.dz;light(Z);for(const p of P){const on=p.mesh.visible=here(p,Z);if(!on)continue;if(p.born)p.mat.uniforms.uBorn.value=p.born(Z);if(p.first)p.geo.setDrawRange(p.first(Z),Infinity);
- if(p.fine){const u=p.mat.uniforms,far=Z>3.72,k=p.up<0;u.uPic.value=FORMS.tex(far?'C1':k?'town.park':'town.near');if(far)u.uPi.value.set(4800/11800,2850/11800,3850/11800);else if(k)u.uPi.value.set(3,-1.525,-.78125);else u.uPi.value.set(1,0,0);}
- if(p.melt)D3.melt(p.mat,p.from===FINE?FINE-Z:Infinity,p.to===FINE?FINE-Z:-Infinity,D3.meltW(Z),0);
- p.mesh.renderOrder=p.mat.userData.d3.melts?p.from===FINE?8.7:8.6:p.order||0;}
- for(const m of lay)cityUnder(m,Z);},
+ update(S){const Z=S.dz;light(Z);for(const p of P){if(!(p.mesh.visible=here(p,Z)))continue;const u=p.geo.userData;if(u.front)p.geo.setDrawRange(0,DIVE.xr?u.steps?seen(u.steps,Z):u.front:Infinity);}for(const m of lay)cityUnder(m,Z);},
  load(Z){return P.filter(p=>here(p,Z)).map(p=>({family:p.mat.userData.d3.family,share:typeof p.share==='function'?p.share(Z):p.share,over:p.over||1.05,ops:D3.ops(p.mat).f,name:p.name}));},
- counts(Z){const c={draws:0,tris:0,points:0,segs:0,glass:0,models:[]};if(!set.drawn(Z))return c;for(const p of P)if(here(p,Z)){c.draws++;c.tris+=count(p,Z)/3;}return c;},
+ counts(Z){const c={draws:0,tris:0,points:0,segs:0,glass:0,models:[]};if(!set.drawn(Z))return c;for(const p of P)if(here(p,Z)){c.draws++;c.tris+=count(p)/3;}return c;},
  sdf:p=>Math.hypot(p[0],p[1],p[2])-1,contains(p,r=0){return set.sdf(p)+r<=1e-12;},
  cover(Z,view=1){const s=Math.pow(10,L-Z),F=dqRot(DIVE.Q.city,set.F||[0,0,0]);return diveDiscCover(Math.hypot(F[0],F[2])*s,s,view);},
  });
 };
+yield;const WEATHER_IN = "uniform sampler2D uCov; float weCover(highp vec2 m) { highp vec2 g = m / 1.4e6; return texture2D(uCov, 0.5 + g / (1.0 + abs(g))).r; }\nfloat weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); return smoothstep(k, k + 0.74, w.r); }\n// (its lumps, finer than the picture has them; and where the sky was all but shut a sheet between the heaps, in billows and with holes, its slopes to the sun and from it: one flat white lay there like plaster)\nfloat weBank(highp vec2 u) { return 0.52 * texture2D(uNoise, u * 1.1).r + 0.48 * texture2D(uNoise, u * 4.1).g; }   // (heaps from eighty kilometres across to three)\nvec4 weWhole(vec4 w, highp vec2 u, float c) { w.r += 0.30 * (texture2D(uNoise, u * 131.0).r - 0.5) * smoothstep(0.04, 0.35, w.r); \n  if (c > 0.12) { vec2 k = uKey.xz / max(length(uKey.xz), 0.01); float n = weBank(u), m = weBank(u + 0.012 * k), s = clamp(1.35 * c - 0.38 + 3.0 * (n - 0.5) * smoothstep(0.12, 0.50, c), 0.0, 1.0), t = smoothstep(-0.15, 0.25, s - w.r); w.gb = clamp(w.gb + t * 1.6 * k * clamp(n - m, -0.22, 0.22), 0.05, 0.95); w.r = max(w.r, s * (0.80 + 0.20 * w.r)); } return w; }\n";
+yield;const WEATHER_LIT = "vec4 weTex(highp vec2 u) { float far = smoothstep(5.45, 5.95, uZ); vec4 w = texture2D(uWea, u), b = texture2D(uWea, u, 3.0 + 1.6 * far); w.r = mix(max(w.r * smoothstep(0.06, 0.26, b.r), 0.92 * b.r), b.r, far); w.a = mix(w.a, b.a, 0.8); return w; }   // (its rim thins out over a mile or two, and what stands alone and is small is none: it was torn paper)\nvec3 weLit(vec4 w, vec3 sun, vec3 sky) { vec3 n = vec3(w.g - 0.5, 0.0, w.b - 0.5) * 2.0; n.y = sqrt(max(1.0 - dot(n, n), 0.04)); float l = clamp((dot(n, uKey) + 0.04) * 1.05 + 0.10, 0.0, 1.0) * (0.50 + 0.60 * w.r);\n  return sun * vec3(1.0, 0.98, 0.94) * (0.020 + 0.31 * l) + sky * (0.26 + 0.16 * n.y); }\n";
+yield;const SHEET_MOVE=EARTH.WATER+WEATHER_IN+`varying highp vec3 vSun, vAmb, vOver; varying highp vec4 vWe; varying highp vec2 vCut; uniform highp vec4 uPuff, uGr;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+mat3 B = mat3(uDraw); float k = length(B[0]) * exp2(3.3219281 * uZ) * 0.5, i = floor(vKind.x + 0.5); vec2 m = p.xz * k; float r = length(m);
+p.y += uPuff.y * (1000.0 + 260.0 * i) / k; vWe = vec4(m / 3.6e5, min(weCover(m), 0.94), uPuff.x * smoothstep(3.3e5, 2.9e5, r)); vCut = vec2(0.16 * i, 0.62 + 0.095 * i); n = vec3(0.0, 1.0, 0.0);
+vec3 E = (uEyeC - uDraw[3].xyz) * B / dot(B[0], B[0]) - p, V = normalize(E); ${EARTH.LIGHT} ${EARTH.LAID}
+float h = exp2(3.3219281 * uZ - 12.5508), f = (1.0 - exp(-0.8 * max(length(E) * k * (1.0 - exp(-h)) / h - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ);
+vSun = lSun * (1.0 - f); vAmb = lAmb * (1.0 - f); vOver = lOver * (1.0 - f) + uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f;
+}`;
+yield;const SHEET_BODY=WEATHER_IN+`varying highp vec3 vSun, vAmb, vOver; varying highp vec4 vWe; varying highp vec2 vCut; uniform sampler2D uWea;
+`+WEATHER_LIT+`void d3Body(inout Surf s, vec3 L) {
+vec4 w = weWhole(weTex(vWe.xy), vWe.xy, vWe.z); s.sun = 0.0; s.ao = 0.0; float a = weAt(w, vWe.z); s.glow = weLit(w, vSun, vAmb) * vCut.y + vOver; d3Hz.y *= (vCut.x > 0.0 ? smoothstep(vCut.x, vCut.x + 0.26, a * w.r) : a) * vWe.w;
+}`;
+function*viennaSheet(set,UNIT){
+ const T=FORMS.table('evening.cells'),G=FORMS.anchor('evening.cells'),n=G.n,P=G.step,half=n/2,B=OUTSIDE.HEAD*Math.PI/180,s=Math.sin(B),c=Math.cos(B),S=[[],[],[]],turn={k:0};
+ for(let j=0;j<n;j++,yield)for(let i=0;i<n;i++){const o=j*n+i;if(!(T[o>>3]>>(o&7)&1))continue;const e=(i+.5-half)*P,u=(half-j-.5)*P,x=e*c-u*s;S[x<-7e4?0:x>7e4?2:1].push([e*s+u*c,i,j]);}
+ const mats=[],out=[];for(const L of S){
+ L.sort((a,b)=>b[0]-a[0]);const at=new Map(),pos=[],K=[],I=[];const v=(i,j,h)=>{const k=(j*(n+1)+i)*5+h;let q=at.get(k);if(q===undefined){q=pos.length/3;at.set(k,q);const e=(i-half)*P,z=(j-half)*P;pos.push(e/UNIT,(Math.sqrt(6371000*6371000-e*e-z*z)-6371000)/UNIT,z/UNIT);K.push(h,0,0,0);}return q;};
+ for(const[,i,j]of L){if(++turn.k%200===0)yield;for(let h=0;h<5;h++){const a=v(i,j,h),b=v(i+1,j,h),d=v(i,j+1,h),e=v(i+1,j+1,h);I.push(a,d,b,b,d,e);}}
+ const g=new THREE.BufferGeometry(),m=pos.length/3;g.name='evening sheet';g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(pos),3));g.setAttribute('aUv',new THREE.BufferAttribute(new Uint16Array(2*m),2,true));g.setAttribute('aKind',new THREE.BufferAttribute(Uint8Array.from(K),4));
+ g.setIndex(new THREE.BufferAttribute(m>65535?Uint32Array.from(I):Uint16Array.from(I),1));g.userData={box:[[0,0,0],[1,1,1]],thickMax:1,tris:I.length/3};g.computeBoundingSphere();g.boundingSphere.radius+=5000/UNIT;yield;
+ const mat=EARTH.over(D3.mat('dry',{geo:g,pull:true,side:'both',move:SHEET_MOVE,body:SHEET_BODY,uniforms:Object.assign({uPuff:{value:new THREE.Vector4()}},EARTH.some('uEs','uSun','uAmb','uAir','uGl','uHz','uPl','uSh','uReach','uGr','uWea','uCov'))})),o=EARTH.mesh(set,g,mat,'cloud',10);o.frustumCulled=true;mats.push(mat);out.push(o);yield;
+ }
+ return{list:out,mats,tris:out.reduce((t,o)=>t+o.geometry.userData.tris,0)};
+}
 yield;const PARK_LEAF_MOVE=`uniform vec4 uWind;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 if (vKind.x > 4.5) {
@@ -2172,18 +2211,18 @@ d3Hz.x = max(0.64 * d3Hz.x, 2.44 * d3Hz.x - 1.44);
 `;
 yield;const PARK_PX={get value(){return D3.u.uPx.value;}};
 yield;const PARK_WHEEL_MOVE=`void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-float k = vKind.x, a = uT * 0.02464; vec2 h = vec2(0.0, 34.27), r = vec2(cos(a), sin(a));
+float k = vKind.x, a = uT * 0.02464, hi = max(vCol.r, max(vCol.g, vCol.b)), wire = 0.0; vec2 h = vec2(0.0, 34.27), r = vec2(cos(a), sin(a)); if (hi < 0.075 && vCol.r > vCol.b && (k < 0.5 || vCol.r > 0.030)) { wire = 1.0; vCol.rgb = vec3(0.500, 0.495, 0.475) * mix(0.82, 1.0, smoothstep(0.036, 0.055, vCol.r)); } else if (k > 0.5 && k < 16.0) vCol.rgb = vCol.r > 3.0 * vCol.g ? vec3(0.520, 0.036, 0.022) * mix(0.72, 1.0, smoothstep(0.2, 0.4, vCol.r)) : vCol.b > vCol.r && hi < 0.10 ? vec3(0.235, 0.265, 0.290) : abs(vCol.r - vCol.b) < 0.09 ? vec3(0.060, 0.052, 0.050) : vCol.rgb;
 if (k < 0.5) { vec2 d = p.xy - h; p.xy = vec2(d.x * r.x - d.y * r.y, d.x * r.y + d.y * r.x) + h; n.xy = vec2(n.x * r.x - n.y * r.y, n.x * r.y + n.y * r.x); }
-else if (k < 16.0) { float b = (k - 1.0) * 0.4188790, w = 0.026 * sin(uT * 1.3 + k * 2.1), c = cos(w), s = sin(w); vec2 d = p.xy - h - 30.48 * vec2(cos(b), sin(b)); p.xy = vec2(d.x * c - d.y * s, d.x * s + d.y * c) + h + 30.48 * vec2(cos(a + b), sin(a + b)); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); }
+else if (k < 16.0) { float b = (k - 1.0) * 0.4188790, w = 0.026 * sin(uT * 1.3 + k * 2.1), c = cos(w), s = sin(w); vec2 d = 1.4 * (p.xy - h - 30.48 * vec2(cos(b), sin(b))); p.z *= 1.4; p.xy = vec2(d.x * c - d.y * s, d.x * s + d.y * c) + h + 30.48 * vec2(cos(a + b), sin(a + b)); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); }
 mat3 A = mat3(uDraw); vec3 c = (uDraw * vec4(p, 1.0)).xyz, e = uEyeC - c;
-float t = (1.0 - vBake.z) * uThickMax, d = smoothstep(0.02, 0.20, normalize(e).y), v = abs((viewMatrix * (uRootW * vec4(c, 1.0))).z) / (t * length(A[0]) * uPx * projectionMatrix[1][1]), w = max(v * (1.0 + 0.8 * d), 1.0);
+float t = (1.0 - vBake.z) * uThickMax, d = smoothstep(0.02, 0.20, normalize(e).y), v = abs((viewMatrix * (uRootW * vec4(c, 1.0))).z) / (t * length(A[0]) * uPx * projectionMatrix[1][1]), w = max(v * (1.0 + 0.8 * d) * (t < 0.12 && k < 0.5 ? 0.62 : 1.0), 1.0);
 float o = 1.0 - 1.0 / w; p += n * t * (v > 7.0 - 4.2 * d ? -1.0 : w - 1.0);
-vCol.rgb = mix(vCol.rgb, vec3(0.076, 0.070, 0.052), max(o, smoothstep(1.1, 2.6, v)) * d); vBake.x = mix(vBake.x, 1.0, o); vBake.z = 0.55 * o * (1.0 - d);
+vCol.rgb = mix(vCol.rgb, mix(vec3(0.076, 0.070, 0.052), vec3(0.250, 0.246, 0.232), wire), max(o, smoothstep(1.1, 2.6, v)) * d); vBake.x = mix(vBake.x, 1.0, o); vBake.z = (t < 0.12 && k < 0.5 ? 0.80 : 0.45) * o * (1.0 - d);
 }`;
 yield;const PARK_WHEEL='void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x * 0.42, 1.0, smoothstep(0.6, 1.0, d3Hz.x)), 1.0, s.thin); s.thin = 0.0; }\n';
 yield;const PARK_LAWN=`uniform sampler2D uLawn, uTurf, uTuft, uHall, uWest, uPark; uniform float uWst, uAway; uniform vec2 uReal; uniform vec4 uLie, uSpan; uniform vec3 uTrim;
 void d3Body(inout Surf s, vec3 L) {
-vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); { vec2 m; if (uWst > 0.0) { m = abs((L.xz - vec2(-240.0, 20.0)) / 800.0); c = mix(c, texture2D(uWest, (L.xz + vec2(640.0, 380.0)) / 800.0), uWst * smoothstep(0.499, 0.475, max(m.x, m.y))); } m = L.xz - vec2(62.0, -90.0) * clamp(dot(L.xz, vec2(0.00519, -0.00754)), 0.0, 1.0); c = mix(c, texture2D(uHall, clamp((L.xz + vec2(78.0, 134.0)) / 212.0, 0.0, 1.0)), smoothstep(5000.0, 3300.0, dot(m, m))); } vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a, w, t = uLie.y * s.wet, e = clamp(10.0 * c.g / c.r - 8.6, 0.0, 1.0); vec4 k = texture2D(uTuft, q * 2.2);
+vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); { vec2 m; if (uWst > 0.0) { m = abs((L.xz - vec2(-240.0, 20.0)) / 800.0); c = mix(c, texture2D(uWest, (L.xz + vec2(640.0, 380.0)) / 800.0), uWst * smoothstep(0.499, 0.475, max(m.x, m.y))); } m = L.xz - vec2(62.0, -90.0) * clamp(dot(L.xz, vec2(0.00519, -0.00754)), 0.0, 1.0); c = mix(c, texture2D(uHall, clamp((L.xz + vec2(78.0, 134.0)) / 212.0, 0.0, 1.0)), smoothstep(5000.0, 3300.0, dot(m, m))); { float a = smoothstep(1.2, 2.2, uZ) * smoothstep(7200.0, 4200.0, dot(m, m)); if (a > 0.0) { vec4 n = texture2D(uNoise, L.xz / 67.0), k = texture2D(uNoise, L.zx / 23.0 + 0.3); float row = sin(0.75 * dot(L.xz, vec2(0.84, 0.54)) + 3.0 * n.r); c.rgb *= mix(vec3(1.0), mix(vec3(0.70, 0.84, 0.72), vec3(1.30, 1.16, 1.02), smoothstep(0.30, 0.72, 0.6 * n.g + 0.4 * k.b + 0.045 * row)), a); c.rgb = mix(c.rgb, vec3(0.20, 0.165, 0.105), a * 0.55 * smoothstep(0.66, 0.80, 0.5 * n.b + 0.5 * k.r)); } } } vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a, w, t = uLie.y * s.wet, e = clamp(10.0 * c.g / c.r - 8.6, 0.0, 1.0); vec4 k = texture2D(uTuft, q * 2.2);
 w = t * clamp(50.0 * (0.46 * c.g - c.r) + k.a + g - 0.5, 0.0, 1.0); c.r = min(c.r + 0.034 * w, 1.20 * c.g); { float y = dot(c.rgb, vec3(0.3, 0.6, 0.1)); c.rgb = mix(vec3(y), c.rgb, 0.76) * vec3(1.08, 0.97, 0.88); c.rgb = mix(c.rgb, y * mix(vec3(1.0, 1.0, 0.84), vec3(0.50, 0.86, 0.36), uAway), (0.8 + 0.2 * uAway) * clamp(9.0 * (c.r - 1.06 * c.g) / y, 0.0, 1.0) * smoothstep(1.85, 1.55, c.r / (c.g + 0.001)) * smoothstep(0.48, 0.58, c.b / (c.g + 0.001))); } if (uReal.x > 0.0) { vec4 r = texture2D(uPark, vec2((L.x + 632.0) / 1640.0, (L.z + 688.0) / 1366.667)); vec2 m = abs((L.xz - vec2(-240.0, 20.0)) / 800.0); c = mix(c, vec4(r.rgb, mix(c.a, 1.0, uReal.y)), r.a * uReal.x * (1.0 - uWst * smoothstep(0.499, 0.475, max(m.x, m.y)))); } f = mix(f, k.rgb, w); f.r *= 0.80 + 0.40 * g;
 s.alb = mix(s.alb, c.rgb, s.thin) * (f * ((8.0 * g - 2.0) * (e * t)) + (((1.6 * k.a - 0.07) * (1.0 - e) - 1.0) * t + 1.0)); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin);
 d3Hz.y = clamp(uTrim.x * d3Hz.y + uTrim.y * g - uTrim.z, 0.0, 1.0);
@@ -2213,8 +2252,8 @@ else if (vBake.z > 0.5) vCol.a = mix(vCol.a, 0.70, f);
 else { p.xz += n.xz * clamp(w - 0.07, 0.0, 0.16); p.y += (0.1 + 0.2 * step(0.9995, n.y)) * w; vCol.rgb = mix(clamp(vCol.rgb, vec3(0.045), vec3(0.62, 0.56, 0.48)), uSlim.rgb, 0.34 * f); }
 }
 }`;
-yield;const parkReal={v:new THREE.Vector2(),get value(){const Z=D3.u.uZ.value,s=(a,b)=>{const t=Math.min(1,Math.max(0,(Z-a)/(b-a)));return t*t*(3-2*t);};return this.v.set(s(1.3,2.2)*(.78+.16*s(2.6,3.3)),.10+.30*s(2.6,3.3));}};const parkTrim={v:new THREE.Vector3(),get value(){const t=Math.min(1,Math.max(0,(1-D3.u.uZ.value)/.2));return this.v.set(1+15*t,7*t,11*t);}};
-const parkLawn=(geo,name,wide,turf)=>{const f=FORMS.tex('park.turf'),k=FORMS.tex('park.clover');f.wrapS=f.wrapT=k.wrapS=k.wrapT=THREE.RepeatWrapping;return D3.mat('dry',{geo,pull:true,move:PARK_PIN,body:PARK_LAWN,uniforms:{...PARK_LIGHT,uPx:PARK_PX,uPin:{value:new THREE.Vector4(0,0,0,0)},uSlim:{value:new THREE.Vector4(.108,.176,.042,0)},uLawn:{value:FORMS.tex(name)},uHall:{value:FORMS.tex('park.hall')},uWest:{value:FORMS.tex('park.west')},uPark:{value:FORMS.tex('park.real')},uReal:parkReal,uWst:name==='P0'||turf?{get value(){const Z=D3.u.uZ.value,s=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t));return s((3.24-Z)/.22)*s((Z-1.45)/.4);}}:{value:0},uAway:{get value(){const t=Math.min(1,Math.max(0,(D3.u.uZ.value-2.7)/.7));return t*t*(3-2*t);}},uTurf:{value:f},uTuft:{value:k},uSpan:{value:name==='P0'?new THREE.Vector4(1/1640,1/1366.667,632/1640,688/1366.667):new THREE.Vector4(1/wide,1/wide,.5,.5)},uLie:{value:new THREE.Vector4(1/1.2,turf,.1,0)},uTrim:turf?parkTrim:{value:new THREE.Vector3(1,0,0)}}});};
+yield;const parkReal={v:new THREE.Vector2(),get value(){const Z=D3.u.uZ.value,s=(a,b)=>{const t=Math.min(1,Math.max(0,(Z-a)/(b-a)));return t*t*(3-2*t);};return this.v.set(s(1.3,2.2)*(.78+.22*s(2.5,2.95)),.10+.90*s(2.4,2.95));}};const parkTrim={v:new THREE.Vector3(),get value(){const t=Math.min(1,Math.max(0,(1-D3.u.uZ.value)/.2));return this.v.set(1+15*t,7*t,11*t);}};
+const parkLawn=(geo,name,wide,turf)=>{const f=FORMS.tex('park.turf'),k=FORMS.tex('park.clover');f.wrapS=f.wrapT=k.wrapS=k.wrapT=THREE.RepeatWrapping;return D3.mat('dry',{geo,pull:true,move:PARK_PIN,body:PARK_LAWN,uniforms:{...PARK_LIGHT,uPx:PARK_PX,uPin:{value:new THREE.Vector4(0,0,0,0)},uSlim:{value:new THREE.Vector4(.108,.176,.042,0)},uLawn:{value:FORMS.tex(name)},uHall:{value:FORMS.tex('park.hall')},uWest:{value:FORMS.tex('park.west')},uPark:{value:FORMS.tex('park.real')},uReal:parkReal,uWst:name==='P0'||turf?{get value(){const Z=D3.u.uZ.value,s=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t));return s((2.86-Z)/.36)*s((Z-1.45)/.4);}}:{value:0},uAway:{get value(){const t=Math.min(1,Math.max(0,(D3.u.uZ.value-2.7)/.7));return t*t*(3-2*t);}},uTurf:{value:f},uTuft:{value:k},uSpan:{value:name==='P0'?new THREE.Vector4(1/1640,1/1366.667,632/1640,688/1366.667):new THREE.Vector4(1/wide,1/wide,.5,.5)},uLie:{value:new THREE.Vector4(1/1.2,turf,.1,0)},uTrim:turf?parkTrim:{value:new THREE.Vector3(1,0,0)}}});};
 function*parkCopies(name,of,level,some,part=1){
  const s0=FORMS.geo(of,level),s=part===1?s0:Object.assign(s0.clone(),{index:new THREE.BufferAttribute(s0.index.array.slice(0,3*Math.round(part*s0.index.count/3)),1),userData:Object.assign({},s0.userData,{tris:Math.round(part*s0.index.count/3)}),boundingSphere:s0.boundingSphere});
  const all=yield*viennaCopper(FORMS.crowd(name),name),FOUR=[['iPos','pos',4],['iQuat','quat',4],['iTint','tint',4],['iWin','win',2]],I=[];
@@ -2257,13 +2296,13 @@ function parkSet(K,key,o){
 const parkOut=()=>(DIVE.ar?BODY_LEFT[0]:DIVE.xr?PARK_OUT:-1.1);
 const PARK_OUT=-1.515,PARK_LAST=-1.8;
 SETS.park=function(K){
- const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},BORN=4.05,LAND=3.05,NEARER=2.88,WIDE=.2,HAND=-9,OUT=PARK_OUT,soon=D3.meltW||(()=>0);
+ const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},BORN=4.05,LAND=3.16,NEARER=2.88,WIDE=.2,HAND=-9,OUT=PARK_OUT,soon=D3.meltW||(()=>0);
  const wheelPx=Z=>{const u=Math.pow(10,Z)/2;return 65*1428/Math.hypot(86,122+3.333*u,34-1.944*u);};const sward=(Z,U)=>{U.uLie.value.y=sm(3.2,2.4,Z);};
  const set=parkSet(K,'park',{far:'P1',drawn:Z=>Z<=BORN&&Z>(DIVE.xr&&!DIVE.ar?PARK_LAST:parkOut()),steps:(add,{U,at})=>[
  ()=>{},
- ()=>{const g=FORMS.geo('park.woods');add({name:'ground',geo:g,mat:parkLawn(g,'P0',0,1),from:LAND,to:.55,melt:Z=>[LAND-Z,-Infinity],slow:()=>.3,share:Z=>.5*sm(1.6,3,Z)+.05,set:sward});},
+ ()=>{const g=FORMS.geo('park.woods');add({name:'ground',geo:g,mat:parkLawn(g,'P0',0,1),from:LAND,to:.55,melt:Z=>[1,-Infinity],share:Z=>.5*sm(1.6,3,Z)+.05,set:sward});},
  ...[['ground',OUT,Z=>.7*sm(-.6,.8,Z)+.1,Z=>-Infinity],['middle',HAND-soon(HAND),Z=>.8*sm(2.6,1.2,Z),Z=>HAND-Z]].flatMap(([k,to,share,gone])=>[
- ()=>{const g=FORMS.geo('park.'+k);add({name:'ground',geo:g,pin:true,mat:parkLawn(g,'P0',0,1),from:LAND,to:NEARER-WIDE,melt:Z=>[LAND-Z,NEARER-Z],slow:Z=>(Z>LAND-.1?.3:WIDE),share,set:sward});},
+ ()=>{const g=FORMS.geo('park.'+k);add({name:'ground',geo:g,pin:true,mat:parkLawn(g,'P0',0,1),from:LAND,to:NEARER-WIDE,melt:Z=>[1,NEARER-Z],slow:()=>WIDE,share,set:sward});},
  ()=>{const g=FORMS.geo('park.'+k);add({name:'ground',geo:g,pin:true,even:true,mat:parkLawn(g,'P1',512,1),from:NEARER,to,melt:Z=>[NEARER-Z,gone(Z)],slow:Z=>(Z>2.5?WIDE:0),share,set:sward});}]),
  function*(){
  const[w,s]=[geoLocal(...PL.geo.wheel),geoLocal(...PL.geo.spot)],e=(w[0]-s[0])*1e3,n=(w[1]-s[1])*1e3,px=FORMS.stats('park.wheel').px,from=px.map(p=>{let a=-.5,b=5;for(let i=0;i<40;i++){const m=(a+b)/2;if(wheelPx(m)>=.97*p)a=m;else b=m;}return a;});
@@ -2271,9 +2310,9 @@ SETS.park=function(K){
  },
  ()=>{
  const geo=FORMS.geo('park.houses'),fair=3*FORMS.anchor('park.fair'),all=geo.index.count,END=1.3,LAST=.6,RIDE=2.48,street=m=>{m.uniforms.uSlim.value.set(.16,.138,.108,2);return m;},one=Z=>Z<=RIDE-.2&&Z>END+soon(1),up=from=>Z=>sm(from,from-.15,Z);
- add({name:'houses',geo,mat:street(parkLawn(geo,'P1',512,0)),from:3.9,to:END,melt:Z=>[3.9-Z,END+soon(1)-Z],share:Z=>.10*sm(1.6,2.4,Z),rise:Z=>.35+.65*sm(3.9,3.5,Z),count:Z=>(one(Z)?all:fair)});
+ 
  const g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex(new THREE.BufferAttribute(geo.index.array.slice(fair),1));g.userData=Object.assign({},geo.userData,{tris:(all-fair)/3});g.boundingSphere=geo.boundingSphere;g.name='park.rides';
- add({name:'rides',geo:g,mat:street(parkLawn(g,'P1',512,0)),from:RIDE,to:LAST,on:Z=>!one(Z),melt:Z=>[RIDE-Z,LAST+soon(1)-Z],share:.01,rise:up(RIDE)});
+ add({name:'rides',geo:g,mat:street(parkLawn(g,'P1',512,0)),from:RIDE,to:LAST,melt:Z=>[RIDE-Z,LAST+soon(1)-Z],share:.01,rise:up(RIDE)});
  },
  function*(){
  const all=yield*viennaClear(FORMS.geo('park.people'),3*FORMS.anchor('park.whole')),I=all.index.array,A=all.attributes.position,b=all.userData.box,v=(i,k)=>b[0][k]+A.array[A.itemSize*i+k]/(A.normalized?65535:1)*b[1][k],L=[[],[],[],[]],BODY=2.3,FINE=1.55,whole=all.userData.whole,green={value:new THREE.Vector4(.108,.176,.042,1)};
@@ -2283,7 +2322,7 @@ SETS.park=function(K){
  for(const[l,o]of[[L[3].concat(L[1],L[2]),{from:BODY,to:FINE-soon(FINE),melt:Z=>[BODY-Z,FINE-Z]}],[L[0].concat(L[1],L[2]),{from:FINE,to:OUT,count:Z=>L[0].length+(Z>-.3?L[1].length:0)+(Z>.3?L[2].length:0),melt:Z=>[FINE-Z,-Infinity]}],[L[2],{from:.3,to:.02,born:Z=>1-sm(.3,.03,Z)}],[L[1],{from:-.3,to:-.46,born:Z=>1-sm(-.3,-.45,Z)}]]){yield;const geo=new THREE.BufferGeometry();for(const k in all.attributes)geo.setAttribute(k,all.attributes[k]);geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(l),1));geo.userData=Object.assign({},all.userData,{tris:l.length/3});geo.boundingSphere=all.boundingSphere;geo.name=all.name;
  folk(geo,{born:()=>1,thin:1,...o});}
  },
- function*(){for(const k of['a','b','c','s','o']){if(!FORMS.has('crowd','grove.at.'+k))continue;const geo=yield*parkCopies('grove.at.'+k,'grove.'+k,0),mat=parkGreen(geo,null,null);add({name:'near '+k,geo,mat,crowd:true,order:-1,to:1,share:.03,over:1.6});yield;}},function*(){for(const[n,of]of[['cards','card'],['b0','tree.b'],['d0','tree.d'],['solo0','solitary']]){if(!FORMS.has('crowd','park.wood.'+n))continue;const far=n==='cards',geo=yield*parkCopies('park.wood.'+n,'park.'+of,0),mat=parkGreen(geo,null,far?'park.trees':null);add({name:'wood '+n,geo,mat,crowd:true,order:far?0:-1,to:OUT,share:far?Z=>.06+.34*sm(1.0,2.3,Z):n==='solo0'? .06:.025,over:far?2.2:1.6,...(n==='solo0'?{to:PARK_LAST}:null)});yield;}},
+ function*(){for(const k of['a','b','c','s','o']){if(!FORMS.has('crowd','grove.at.'+k))continue;const geo=yield*parkCopies('grove.at.'+k,'grove.'+k,0),mat=parkGreen(geo,null,'grove.leaf');for(const G of[geo,geo.userData.born]){const w=G.userData.win;for(let i=0;i<w.length;i+=2)w[i]-=k==='o'?.3:.12;}add({name:'near '+k,geo,mat,crowd:true,order:-1,to:1,share:.03,over:1.6});yield;}},function*(){for(const[n,of]of[['cards','card'],['b0','tree.b'],['d0','tree.d'],['solo0','solitary']]){if(!FORMS.has('crowd','park.wood.'+n))continue;const far=n==='cards',geo=yield*parkCopies('park.wood.'+n,'park.'+of,0),mat=parkGreen(geo,null,far?'park.trees':null);add({name:'wood '+n,geo,mat,crowd:true,order:far?0:-1,to:OUT,share:far?Z=>.06+.34*sm(1.0,2.3,Z):n==='solo0'? .06:.025,over:far?2.2:1.6,...(n==='solo0'?{to:PARK_LAST}:null)});yield;}},
  ]});
  return set;
 };
@@ -2438,9 +2477,9 @@ DIVE_PROBES.tris={make:pbTris,over:.51};
 
 function viennaMood(rows){
  const T=[[7.3,'#ffe9d0','#3a5a9c','#1a2440'],[6.4,'#ffe2bf','#5c7fb8','#3c4450'],[6.0,'#ffdcb2','#6688bc','#4a5250'],[5.0,'#ffd6a8','#6d8fc4','#54584c'],[4.0,'#ffd09c','#7492c8','#5e5c46']];
- const S=[[6.0,'#04070f','#03060d'],[5.6,'#070c17','#03060d'],[5.2,'#111b30','#060d1e'],[4.8,'#3a4c6c','#0f2243'],[4.6,'#66748f','#1a3664'],[4.15,'#a9a5a4','#325a8d'],[3.7,'#cbbba1','#457097'],[2.6,'#d8c4a5','#5088b6'],[.4,'#ddc8a7','#588eb8']];
+ const S=[[6.32,'#010101','#010101'],[5.85,'#04070f','#03060d'],[5.6,'#070c17','#03060d'],[5.2,'#111b30','#060d1e'],[4.8,'#3a4c6c','#0f2243'],[4.6,'#5f6d8a','#1a3664'],[4.15,'#9296a2','#2c5387'],[3.7,'#ada5a6','#3b699a'],[2.6,'#bcaea8','#4680b2'],[.4,'#c6b5aa','#5088b8']];
  {const mid=(a,b,Z)=>{const k=(a.Z-Z)/(a.Z-b.Z),n=(p,q)=>p+(q-p)*k,c=(p,q)=>'#'+new THREE.Color(p).lerp(new THREE.Color(q),k).getHexString(),two=(p,q)=>p.map((v,i)=>(typeof v==='number'?n(v,q[i]):c(v,q[i]))),o={Z};for(const j in a)if(j!=='Z')o[j]=typeof a[j]==='number'?n(a[j],b[j]):typeof a[j]==='string'?c(a[j],b[j]):two(a[j],b[j]);return o;};
- rows=rows.slice();for(const Z of[5.1,4.85,4.2]){const i=rows.findIndex(m=>m.Z<Z);rows.splice(i,0,mid(rows[i-1],rows[i],Z));}}
+ rows=rows.slice();for(const Z of[6.32,5.85,5.1,4.85,4.2]){const i=rows.findIndex(m=>m.Z<Z);rows.splice(i,0,mid(rows[i-1],rows[i],Z));}}
  const behind=(Z,j)=>{if(Z>=S[0][0])return S[0][j];let i=0;while(i<S.length-2&&Z<S[i+1][0])i++;const a=S[i],b=S[i+1];return'#'+new THREE.Color(a[j]).lerp(new THREE.Color(b[j]),Math.min(1,(a[0]-Z)/(a[0]-b[0]))).getHexString();};
  return rows.map(m=>{
  if(m.Z<.4)return m;const r=Object.assign({},m,{key:m.key.slice()});r.key[2]=OUTSIDE.SUN[0];r.key[3]=OUTSIDE.SUN[1];{r.med=behind(m.Z,1);r.top=behind(m.Z,2);if(m.Z<4)r.key[0]='#ffcc94';if(m.Z===2.6)r.exp=.68;}
@@ -2451,11 +2490,19 @@ function viennaMood(rows){
 function viennaFill(e,n){if(e>-60||n<-420||n>570)return false;
  for(const P of VIENNA_FILL){let s=false;for(let a=0,b=P.length-1;a<P.length;b=a++){const p=P[a],q=P[b],x=q[0]-p[0],y=q[1]-p[1],t=Math.max(0,Math.min(1,((e-p[0])*x+(n-p[1])*y)/(x*x+y*y)));if(Math.hypot(e-p[0]-t*x,n-p[1]-t*y)<5)return true;if((p[1]>n)!==(q[1]>n)&&e<x*(n-p[1])/y+p[0])s=!s;}if(s)return true;}return false;}
 yield;let viennaOurs=null;
-function*viennaCopper(c,name=''){const t=c.tint;if(!t||c.plum)return c;c.plum=true;
+function*viennaTown(c){
+ const L=yield*TOWN.trees();TOWN.drop();const n=L.length,GO=1.25,h=(a,b)=>{const s=Math.sin(a*91.7+b*47.3)*43758.5453;return s-Math.floor(s);};let at=0;while(at<c.n&&c.win[2*at+1]<GO)at++;yield;
+ const put={pos:4,quat:4,tint:4,win:2};for(const k in put){const w=put[k],a=new Float32Array(w*(c.n+n)),q=c[k]instanceof Float32Array?1:k==='tint'?255:32767;for(let i=0;i<w*at;i++)a[i]=c[k][i]/q;yield;for(let i=w*at;i<w*c.n;i++)a[i+w*n]=c[k][i]/q;put[k]=a;yield;}
+ for(let i=0;i<n;i++){if(i%64===63)yield;const[e,m,H]=L[i],j=at+i,lime=h(e,m)>.55,s=H/17.5,tone=.88+.24*h(m,e);put.pos.set([e,PL.ground(e,m)+(lime?9.8:8.7)*s,-m,(lime?21.5:20)*s],4*j);put.quat.set([.1*h(e,3)-.05,lime? .25:h(m,5)>.5? .125:0,.1*h(e,7),h(e,9)>.5?1:-1],4*j);put.tint.set([.262*tone,.338*tone,.148*tone,1],4*j);
+ put.win.set([3.34-.3*h(m,11),GO],2*j);}
+ Object.assign(c,put);c.n+=n;
+}
+function*viennaCopper(c,name=''){if(!c.plum&&name==='park.wood.cards')yield*viennaTown(c);const t=c.tint;if(!t||c.plum)return c;c.plum=true;
  if(name.startsWith('park.wood.')){if(!viennaOurs){viennaOurs=new Set();for(const k of'abc')if(FORMS.has('crowd','grove.at.'+k)){const g=FORMS.crowd('grove.at.'+k);for(let i=0;i<g.n;i++){if(i%1024===1023)yield;viennaOurs.add(g.pos[4*i]+','+g.pos[4*i+2]);}}}
  for(let i=0;i<c.n;i++){if(i%1024===1023)yield;if(viennaOurs.has(c.pos[4*i]+','+c.pos[4*i+2])){c.pos[4*i+3]*=.8;if(name==='park.wood.cards')c.pos[4*i+1]*=.92;}}}
- for(let i=0;i<c.n;i++){if(i%1024===1023)yield;const r=t[4*i],g=t[4*i+1];if(r>1.3*g){t[4*i]=r*.56;t[4*i+1]=g*.84;t[4*i+2]*=.72;}
- else{const x=c.pos[4*i],z=c.pos[4*i+2],k=.78+.38*(.5+.5*Math.sin(1.7*x+2.3*Math.sin(1.1*z))),w=.5*Math.sin(1.3*z+1.9*Math.sin(.9*x+2)),most=t instanceof Float32Array?9:255;t[4*i]=Math.min(most,r*k*(1+.26*Math.min(.18,w)));t[4*i+1]=Math.min(most,g*k);t[4*i+2]=Math.min(most,t[4*i+2]*k*(1-.34*w));}}return c;}
+ if(name==='park.wood.cards')for(let i=0;i<c.n;i++){if(i%1024===1023)yield;if(Math.round(8*c.quat[4*i+1]/(c.quat instanceof Float32Array?1:32767))===3){t[4*i]*=.74;t[4*i+1]*=.82;t[4*i+2]*=.52;}}
+ for(let i=0;i<c.n;i++){if(i%1024===1023)yield;const r=t[4*i],g=t[4*i+1];if(r>1.3*g){t[4*i]=r*.52;t[4*i+1]=g*.92;t[4*i+2]*=.78;}
+ else{const x=c.pos[4*i],z=c.pos[4*i+2],k=.78+.38*(.5+.5*Math.sin(1.7*x+2.3*Math.sin(1.1*z))),w=.5*Math.sin(1.3*z+1.9*Math.sin(.9*x+2)),most=t instanceof Float32Array?9:255;t[4*i]=Math.min(most,r*k*(1+.26*Math.min(.18,w)),g*k*.93);t[4*i+1]=Math.min(most,g*k);t[4*i+2]=Math.min(most,t[4*i+2]*k*(1-.34*w));}}return c;}
 yield;const VIENNA_WALK=[[27.5,-15.2,-24,38,-1.5],[47,-27.5,-4,50.5,-13.4],[104,96,7,-39,32.4],[3.45,2.25,0,-37.4,28.6]];
 function*viennaWalk(A,b){
  const P=new THREE.BufferAttribute(A.array.slice(),A.itemSize,A.normalized),a=P.array,w=A.itemSize,q=A.normalized?65535:1,H=OUTSIDE.HEAD*Math.PI/180,c=Math.cos(H),s=Math.sin(H),to=(v,k)=>(b?Math.round((v-b[0][k])*q/b[1][k]):v),at=(i,k)=>(b?b[0][k]+a[w*i+k]/q*b[1][k]:a[w*i+k]);
@@ -2504,16 +2551,19 @@ yield;const VIENNA=(()=>{
  v0.set(o.cam[0],o.cam[1],o.cam[2]);if(root.parent)root.parent.localToWorld(v0);v0.applyMatrix4(U.uCI.value);e[0]=e.x=v0.x;e[1]=e.y=v0.y;e[2]=e.z=v0.z;
  DIVE.az=G.az=xr?0:P.az;G.xr=xr;G.ar=DIVE.ar;G.linear=!!o.linear;G.near=(o.near||.05)/s;G.far=(o.far||50)/s;
  U.uRise.value=Math.min(1,Math.max(.28,1-e.y*unit/11000));
- {const q=OUTSIDE.R/(OUTSIDE.R+Math.max(1,e.y*unit)),dip=Math.sqrt(1-q*q),k=Math.min(1,Math.max(0,(Z-4.2)/.9));U.uLimb.value.set(dip,.0071/Math.max(.03,dip),k*k*(3-2*k),0);}
+ const first=P.lw>.5;
+ {const k=Math.min(1,Math.max(0,(Z-4.2)/.9));U.uLimb.value.set(OUTSIDE.R/unit,first? .0076:-.0076,k*k*(3-2*k)*P.swapc,DIVE.ar?Math.min(1,Math.max(0,(P.lw-OUTSIDE.WHOLE)/.06))*P.swapc:0);}
  D3.apply(Z,t,G);
+ if(DIVE.ar){U.uMed.value.w=D3.out.uMed.value.w=D3.dim.med.w=0;U.uEdge.value.x=1;U.uEdge.value.y=0;}
  const land=!API.ahead||(up.region&&(up.globe||P.lw<3)),town=!API.ahead||(up.park&&(up.city||P.lw<.4));REGION_CITY.alone(!town);
  let any=false;
- for(const k of LEVELS){const l=sets[k],sc=Math.pow(10,l.L-Z),x=(k==='globe'||k==='region'?land:town)&&up[k]&&P.w<4e6&&P.lw>AWAY&&diveOn(DIVE_CHAIN.indexOf(k),Z);on[k]=x?1:0;l.group.visible=!!x;l.group.scale.setScalar(sc);l.f=sc;if(l.mats)divePx(l,sc*s);if(x){any=true;l.update(S.at,t);}}
- if(DIVE.bg)DIVE.bg.visible=any&&!DIVE.ar;
+ for(const k of LEVELS){const l=sets[k],sc=Math.pow(10,l.L-Z),x=(k==='globe'||k==='region'?land:town)&&up[k]&&P.w<4e6&&P.lw>(DIVE.ar?OUTSIDE.WHOLE:AWAY)&&diveOn(DIVE_CHAIN.indexOf(k),Z);on[k]=x?1:0;l.group.visible=!!x;l.group.scale.setScalar(sc);l.f=sc;if(l.mats)divePx(l,sc*s);if(x){any=true;l.update(S.at,t);}}
+ if(DIVE.bg){DIVE.bg.visible=any&&(!DIVE.ar||U.uLimb.value.w>0);DIVE.bg.geometry.setDrawRange(DIVE.ar?72+144*5:0,DIVE.ar?144*(Z>4.6?7:4):Infinity);DIVE.bg.renderOrder=first?-1:1000;DIVE.bg.material.depthWrite=!first;}
  {let w=.5*D3.mood(Z).aperture/.25;w+=(1-w)*OUTSIDE.on([2.1,1.3],P.Z,OUTSIDE.step);for(const k of LEVELS)if(things[k]){things[k].stop=on[k]?w:1;if(on[k])w=1;}}
  }
  const AWAY=.30,CAM=[0,0,0],opt={cam:CAM};
- function drive(V){CAM[2]=V.xr?2.8:3.6;const P=OUTSIDE.seen(V);D3.u.uPx.value=STORY_PX.value;opt.ar=V.ar;opt.linear=FX.u.uFin.value<.5;opt.near=GL.camera.near;opt.far=GL.camera.far/Math.max(1,GL.world.scale.x);if(P.swap<=0){for(const k of LEVELS){on[k]=0;sets[k].group.visible=false;}if(DIVE.bg)DIVE.bg.visible=false;return;}put(P,V.t,opt);}
+ function drive(V){CAM[2]=V.xr?2.8:3.6;const P=OUTSIDE.seen(V);D3.u.uPx.value=STORY_PX.value;opt.ar=V.ar;opt.linear=FX.u.uFin.value<.5;opt.near=GL.camera.near;opt.far=GL.camera.far/Math.max(1,GL.world.scale.x);if(P.swap<=0){for(const k of LEVELS){on[k]=0;sets[k].group.visible=false;}if(DIVE.bg)DIVE.bg.visible=false;behind(false);return;}put(P,V.t,opt);behind(!V.ar&&DIVE.bg&&DIVE.bg.visible);}
+ function behind(sky){sky=!!sky;if(sky||FX.sky)FX.hide(sky);FX.sky=sky;}
  const counts=Z=>Object.fromEntries(LEVELS.filter(k=>sets[k].group.visible&&sets[k].counts).map(k=>{const c=sets[k].counts(Z);return[k,[c.draws,Math.round(c.tris)]];}));
  return Object.assign(API,{order:LEVELS,S,on,up,SETS:give,models:null,root,drive,put,counts,K,D3,DIVE,PL,FORMS,EARTH,sets,dispose(){if(DIVE.bg){DIVE.bg.geometry.dispose();DIVE.bg.material.dispose();}if(FORMS.dispose)FORMS.dispose();}});
 })();
