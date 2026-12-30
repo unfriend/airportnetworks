@@ -747,7 +747,7 @@ const NETSAY=(()=>{
  for(let i=0;i<4*TAGS.now.boards;i+=4){if(R[i+3]<=lo||R[i+1]>=hi)continue;if(R[i+2]<=mid)l=Math.max(l,R[i+2]+g);else if(R[i]>=mid)r=Math.min(r,R[i]-g);}FREE[0]=(l-KX[0])/KX[2];FREE[1]=(r-KX[0])/KX[2];return FREE;
  }
  function looks(x,y){
- const R=TAGS.now.RECT,xr=TRIP.view.xr,u=KX[0]+KX[2]*x,v=KX[1]+KX[3]*y,w=xr? .50:1,h=xr? .52:1;let s=Math.min(1,Math.max(0,Math.min(w-Math.abs(u),h-Math.abs(v))/(.05*w)));
+ const R=TAGS.now.RECT,xr=TRIP.view.xr,u=KX[0]+KX[2]*x,v=KX[1]+KX[3]*y,w=xr? .50:1,h=xr? .62:1;let s=Math.min(1,Math.max(0,Math.min(w-Math.abs(u),h-Math.abs(v))/(.05*w)));
  for(let i=0;i<4*TAGS.now.boards;i+=4)s=Math.min(s,Math.max(0,Math.max(R[i]-u,u-R[i+2],R[i+1]-v,v-R[i+3])/(.03*w)));return s;
  }
  Z.from=(obj,to)=>{obj.updateWorldMatrix(true,false);set.group.updateWorldMatrix(true,false);inv.copy(set.group.matrixWorld).invert();const m=(to||new THREE.Matrix4()).multiplyMatrices(inv,obj.matrixWorld);m.size=m.getMaxScaleOnAxis();return m;};
@@ -2383,7 +2383,7 @@ netSmallSet.bits=function*(K,o){
  yield true;LINK.forEach(([a,b,st,by,bold],k)=>{
  const p=V(a),q=V(b),d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],s=Math.hypot(...d)||1,t=d.map(v=>v/s);let up=gene?[0,1,.3]:[0,0,1];if(round){const x=p[0]+q[0],z=p[2]+q[2]+30,r=Math.hypot(x,z)||1;up=[x/r,0,z/r];}
  const e=up[0]*t[0]+up[1]*t[1]+up[2]*t[2];up=up.map((v,i)=>v-t[i]*e);const ul=Math.hypot(...up)||1;up=up.map(v=>v/ul);const x=[t[1]*up[2]-t[2]*up[1],t[2]*up[0]-t[0]*up[2],t[0]*up[1]-t[1]*up[0]],y=(rnd()-.5)*(bold? .3:.7),z=(bold? .5:1.05)/(1+.8*s/far),T=f=>[0,1,2].map(i=>t[i]+f*(up[i]*z+x[i]*y)),ca=tint(a).map(v=>v*.9),cb=tint(b).map(v=>v*.9);
- const j=4*k,E=th.at,w=one*(bold? .36:.11);E.iA.set([...p,w],j);E.iB.set([...q,w],j);E.iTa.set([...T(1),0],j);E.iTb.set([...T(-1),0],j);E.iOa.set([...ca,0],j);E.iOb.set([...cb,0],j);E.iCol.set([255,255,255,NETKIT.b8(bold? .85:.30)],j);E.iAux.set([0,255,255*Math.min(.6,when([(p[0]+q[0])/2,(p[1]+q[1])/2])),by<0?255:0],j);E.iSee[k]=255;E.iMid.set([255*D.nodes[a][6],255*D.nodes[b][6],Math.round(255*st/16),bold?255:told.has(a)||told.has(b)?0:2],j);
+ const j=4*k,E=th.at,w=one*(bold?(PATH? .62:.36):.11);E.iA.set([...p,w],j);E.iB.set([...q,w],j);E.iTa.set([...T(1),0],j);E.iTb.set([...T(-1),0],j);E.iOa.set([...ca,0],j);E.iOb.set([...cb,0],j);E.iCol.set([255,255,255,NETKIT.b8(bold?(PATH? .62:.85):.30)],j);E.iAux.set([0,255,255*Math.min(.6,when([(p[0]+q[0])/2,(p[1]+q[1])/2])),by<0?255:0],j);E.iSee[k]=255;E.iMid.set([255*D.nodes[a][6],255*D.nodes[b][6],Math.round(255*st/16),bold?255:told.has(a)||told.has(b)?0:2],j);
  });
  const glow=BAND.length?netBands(THREE,BAND):null,inn=new THREE.Group(),dna=gene?netDna(set,{ride,uniforms:more,head:HEAD,last:'D = P + V * (uFront * sc);'}):null;if(glow)inn.add(glow);if(dna)inn.add(dna);inn.add(th,pe);L.g.add(inn);yield true;
  const upper=c=>PLAIN[c]?PLAIN[c][0]:c,MOST=12;let was=null,kept=0,wave=0,first=-1,NOW=TOLD,m=null,mine=null;const mat=new THREE.Matrix4(),FREE=[0,0];

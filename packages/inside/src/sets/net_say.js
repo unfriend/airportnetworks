@@ -34,7 +34,7 @@ const NETSAY = (() => {
   }
   // (how much a ball is where one can look at it, 0 to 1: outside the picture, or behind one of our boards, not at all. Its plate, its line and its ring come and go with it)
   function looks(x, y) {
-    const R = TAGS.now.RECT, xr = TRIP.view.xr, u = KX[0] + KX[2] * x, v = KX[1] + KX[3] * y, w = xr ? .50 : 1, h = xr ? .52 : 1; let s = Math.min(1, Math.max(0, Math.min(w - Math.abs(u), h - Math.abs(v)) / (.05 * w)));
+    const R = TAGS.now.RECT, xr = TRIP.view.xr, u = KX[0] + KX[2] * x, v = KX[1] + KX[3] * y, w = xr ? .50 : 1, h = xr ? .62 : 1; let s = Math.min(1, Math.max(0, Math.min(w - Math.abs(u), h - Math.abs(v)) / (.05 * w)));
     for (let i = 0; i < 4 * TAGS.now.boards; i += 4) s = Math.min(s, Math.max(0, Math.max(R[i] - u, u - R[i + 2], R[i + 1] - v, v - R[i + 3]) / (.03 * w))); return s;
   }
   Z.from = (obj, to) => { obj.updateWorldMatrix(true, false); set.group.updateWorldMatrix(true, false); inv.copy(set.group.matrixWorld).invert(); const m = (to || new THREE.Matrix4()).multiplyMatrices(inv, obj.matrixWorld); m.size = m.getMaxScaleOnAxis(); return m; };
