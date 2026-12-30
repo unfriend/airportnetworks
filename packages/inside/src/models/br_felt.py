@@ -103,7 +103,9 @@ if __name__ == '__main__':
     if 'pack' in sys.argv:
         import io, json, gzip, struct; D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')
         def webp(n, q, dim=None): f = io.BytesIO(); a = Image.open(os.path.join(o, n + '.png')); a.save(f, 'WEBP', quality=q, method=6); return f.getvalue()
-        for file, put, out in (('br_rim', dict(tangle=webp('tangle', 66)), ''), ('br_wall', dict(felt=webp('felt2', 68)), 'E'), ('br_wall_s', dict(felt=webp('felt2', 60)), 'E')):
+        for file, n, q_, out in (('br_rim', 'tangle', 66, ''), ('br_wall', 'felt', 68, 'E'), ('br_wall_s', 'felt', 60, 'E')):
+            if len(sys.argv) > 2 and file not in sys.argv: continue   # (python br_felt.py pack br_rim: that one alone)
+            put = {n: webp('felt2' if n == 'felt' else n, q_)}
             p = os.path.join(D, file + '.bin'); d = gzip.decompress(open(p, 'rb').read()); k = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + k]); base = (8 + k + 3) // 4 * 4; b = bytearray(); size = dict(u8=1, s8=1, u16=2, s16=2, u32=4, f32=4)
             for part in ('arrays', 'images'):
                 for a in list(h[part]):

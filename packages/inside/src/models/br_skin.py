@@ -7,7 +7,7 @@ from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra, connected_components
 from PIL import Image
-import resource, functools
+import resource, functools, br_tone as TN
 resource.setrlimit(resource.RLIMIT_DATA, (int(3.9e9), resource.getrlimit(resource.RLIMIT_DATA)[1]))
 WORK = os.environ.get('BR_WORK', '.'); J = json.load(open(os.path.join(HERE, 'br_site.json'))); C0 = np.array(J['site']); FR = np.array(J['frame']); G2S = np.stack([FR[0], FR[2], -FR[1]]); R0 = 62.; CEN = np.array([0, -R0, 0.])
 S_ = lambda a, b, x: smoothstep(a, b, x)
@@ -17,11 +17,13 @@ def lay(P): q = np.asarray(P, float) - CEN; r = np.linalg.norm(q, axis=-1); a = 
 def lift(u, v, h): a = np.hypot(u, v); th = a / R0; s = np.where(a > 1e-6, np.sin(th) / np.maximum(a, 1e-6), 1 / R0); r = R0 + h; return np.stack([u * s * r, np.cos(th) * r - R0, v * s * r], -1)
 
 # ------------------------------------------------------------------- the surface: folds, and the arachnoid over them --
-VOX = .6; HULL = 17.; SAG = 2.1; DEEP = 6.2   # (DEEP: a groove's floor, millimetres: beyond, the slit is closed)
+VOX = .6; HULL = 17.; SAG = 2.1; DEEP = 3.2   # (DEEP: a groove's floor under the crowns, millimetres: the clear skin bridges it there)
 class Half:
     """one half of the brain: how far a place (giver's axes, millimetres) lies outside its pia (phi), its hull (hull), and the surface one sees (skin)"""
     def __init__(s, m):
         # (inside or out by the winding number, solved on the voxels from the faces' own area and way: the giver's shell is open at its inner wall and where its parts meet, so no crossings can be counted)
+        kept = os.path.join(WORK, f"half_{'l' if m.pos[:, 0].mean() > 0 else 'r'}.npz")
+        if os.path.exists(kept): z = np.load(kept); s.lo, s.n, s.phi, s.hull = z['lo'], z['n'], z['phi'].astype(F), z['hull'].astype(F); s.grooves(m); return
         import scipy.fft as fft; P = m.pos * MM; s.lo = P.min(0) - 21; s.n = np.ceil((P.max(0) + 21 - s.lo) / VOX).astype(int); I = m.idx; a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; g = np.cross(b - a, c - a) / 2; g *= np.sign((g * m.nrm[I].sum(1)).sum(1))[:, None]; ar = np.linalg.norm(g, axis=1); r = np.random.default_rng(3); n = np.maximum(1, np.ceil(ar / .03)).astype(int); t = np.repeat(np.arange(len(I)), n); u, v = r.random((2, len(t))); f = u + v > 1; u[f], v[f] = 1 - u[f], 1 - v[f]; Q = (a[t] + (b - a)[t] * u[:, None] + (c - a)[t] * v[:, None] - s.lo) / VOX - .5; w = g[t] / n[t][:, None] / VOX ** 2
         N = [fft.next_fast_len(int(q * 1.5), True) for q in s.n]; k = [fft.fftfreq(N[0]) * 2 * np.pi, fft.fftfreq(N[1]) * 2 * np.pi, fft.rfftfreq(N[2]) * 2 * np.pi]; k = [q.astype(F).reshape([-1 if i == j else 1 for j in range(3)]) for i, q in enumerate(k)]; k2 = k[0] ** 2 + k[1] ** 2 + k[2] ** 2; k2[0, 0, 0] = 1; X = 0
         for ax in range(3):
@@ -30,21 +32,52 @@ class Half:
             X = X + fft.rfftn(V.reshape(N)) * k[ax]; del V
         X = fft.irfftn(X * 1j / k2, s=N)[:s.n[0], :s.n[1], :s.n[2]].astype(F); X -= np.median(X[:3]); say('  the winding number runs from', np.percentile(X, .1).round(2), 'to', np.percentile(X, 99.9).round(2)); s.X = X
         ins = ndimage.binary_fill_holes(X > .5); lab, _ = ndimage.label(ins); ins = lab == np.argmax(np.bincount(lab.ravel())[1:]) + 1; edt = ndimage.distance_transform_edt; f = np.where(ins, .5 - edt(ins), edt(~ins) - .5).astype(F) * VOX; s.phi = ndimage.gaussian_filter(f, .8); dil = s.phi < HULL
-        s.hull = ndimage.gaussian_filter((HULL - edt(dil) * VOX).astype(F), 1.6)
+        s.hull = ndimage.gaussian_filter((HULL - edt(dil) * VOX).astype(F), 1.6); np.savez(kept, lo=s.lo, n=s.n, phi=s.phi.astype(np.float16), hull=s.hull.astype(np.float16)); s.grooves(m)
+    def grooves(s, m):
         # the grooves' middle sheets: where the way out of the folds turns over; from there each groove is told anew, by how far a place lies from its middle (slit). A gap wider than some 15 mm gets a fold of its own
-        p = ndimage.gaussian_filter(s.phi, .6); g = np.sqrt(sum(q * q for q in np.gradient(p, VOX))); band = (s.hull < 1.2) & (s.hull > -8); mid = (g < .62) & (p > .5) & band; lab, _ = ndimage.label(mid, np.ones((3, 3, 3))); mid &= np.bincount(lab.ravel())[lab] > 60; D, ix = edt(~mid, return_indices=True); W = ndimage.gaussian_filter(np.minimum(p[tuple(ix)], 14), 2.); D = np.maximum(D - .6, 0) * VOX; k = S_(7., 8.5, W); s.slit = ndimage.gaussian_filter((D * (1 - k) + np.abs(p - 2.2) * k).astype(F), .5)
-        d = np.full(s.phi.shape, 0, F); j = np.nonzero((np.abs(s.hull + 3) < 5)); q = s.lo + (np.stack(j, 1) + .5) * VOX; d[j] = furrow(s.slit[j], q, .8); s.skin = (s.hull + d).astype(F); s.over = (s.hull + np.minimum(d, 1.25)).astype(F)   # (over: where the larger vessels run)
+        p = ndimage.gaussian_filter(s.phi, .6); g = np.sqrt(sum(q * q for q in np.gradient(p, VOX))); band = (s.hull < 1.2) & (s.hull > -8); mid = (g < .62) & (p > .5) & band; lab, _ = ndimage.label(mid, np.ones((3, 3, 3))); mid &= np.bincount(lab.ravel())[lab] > 60; w = ndimage.gaussian_filter(mid.astype(F), 3.2 / VOX); full = np.percentile(w[mid], 60)
+        s.much = np.where(mid, .25 + .75 * S_(.30 * full, .80 * full, w), 0).astype(F); s.p = p; s.mid = mid   # (much: how deep a groove is there: towards its end it runs out)
+        if m.pos[:, 0].mean() > 0: by_hand(s)
+        spurs(s, 3 if m.pos[:, 0].mean() > 0 else 4); s.told()
+    def told(s):
+        edt = ndimage.distance_transform_edt; D, ix = edt(~s.mid, return_indices=True); W = ndimage.gaussian_filter(np.minimum(s.p[tuple(ix)], 14), 2.); D = np.maximum(D - .6, 0) * VOX; k = S_(7., 8.5, W); s.slit = ndimage.gaussian_filter((D * (1 - k) + np.abs(s.p - 2.2) * k).astype(F), .5); s.much = ndimage.gaussian_filter(s.much[tuple(ix)], 1.2)
+        d = np.full(s.phi.shape, 0, F); j = np.nonzero((np.abs(s.hull + 3) < 5)); q = s.lo + (np.stack(j, 1) + .5) * VOX; d[j] = furrow(s.slit[j], q, s.much[j], .9); s.skin = (s.hull + d).astype(F); s.over = (s.hull + np.minimum(d, 1.6)).astype(F)   # (over: where the larger vessels run)
     def at(s, f, g): return ndimage.map_coordinates(f, ((np.asarray(g, float) - s.lo) / VOX - .5).T, order=1, mode='nearest')
     def mesh(s, f, h=.6):
         import skimage.measure as sm; v, i, _, _ = sm.marching_cubes(f, 0.); v = s.lo + (v + .5) * VOX; m = Mesh(v, i[:, ::-1]); g = np.stack([s.at(f, v + d) - s.at(f, v - d) for d in np.eye(3) * .5], 1); m.nrm = norm(g).astype(F); a, b, c = m.pos[m.idx[:, 0]], m.pos[m.idx[:, 1]], m.pos[m.idx[:, 2]]
         if (np.cross(b - a, c - a) * m.nrm[m.idx[:, 0]]).sum() < 0: m.idx = m.idx[:, ::-1].copy()
         return m
-def furrow(slit, P, sharp=.5):
-    """how deep under the hull the skin lies, millimetres: round shoulders, then the slit; and the shallow short dimples of our own on the crowns"""
-    d = np.maximum(slit - .1, 0); o = 2.0 * np.exp(-(d / 2.2) ** 1.3) + 4.2 * np.exp(-(d / sharp) ** 1.3); P = np.asarray(P, F); E = np.eye(3, dtype=F) * .5
-    for sd, f, a in ((21, .040, 1.), (22, .062, .7)):
-        nz = Noise(sd); n = nz.fbm(P, f, 2, .3); g = np.sqrt(sum((nz.fbm(P + e, f, 2, .3) - n) ** 2 for e in E)) / .5; m = Noise(sd + 9).fbm(P, .05, 2); w = np.abs(n) / np.maximum(g, .045); o = np.maximum(o, o * .5 + a * S_(.10, .30, m) * S_(1., 4., d) * (1.3 * np.exp(-(w / 1.7) ** 1.3) + 1.9 * np.exp(-(w / max(.45, sharp * .9)) ** 1.5)))
-    return o - .30 * np.clip(Noise(33).fbm(P, .09, 2) / .3, -1.5, 1.5) * S_(1, 4, d)
+def furrow(slit, P, much=1., sharp=.6):
+    """how deep under the hull the skin lies, millimetres: the clear skin over the folds goes from one to the next, so a groove is a soft valley with a narrow crease along its middle, never a gap; and the shallow short dimples of our own on the crowns"""
+    d = np.maximum(slit - .1, 0); o = much * (1.55 * np.exp(-(d / 3.1) ** 1.5) + 1.65 * np.exp(-(d / sharp) ** 1.25)); P = np.asarray(P, F); E = np.eye(3, dtype=F) * .5
+    for sd, f, a in ((22, .062, .6),):
+        nz = Noise(sd); n = nz.fbm(P, f, 2, .3); g = np.sqrt(sum((nz.fbm(P + e, f, 2, .3) - n) ** 2 for e in E)) / .5; m = Noise(sd + 9).fbm(P, .05, 2); w = np.abs(n) / np.maximum(g, .045); o = np.maximum(o, o * .5 + a * S_(.10, .30, m) * S_(1.5, 4., d) * (.9 * np.exp(-(w / 2.0) ** 1.4) + .5 * np.exp(-(w / .6) ** 1.4)))
+    return o - .34 * np.clip(Noise(33).fbm(P, .09, 2) / .3, -1.5, 1.5) * S_(1, 4, d)
+KEEP = (-31., 24., 3.5)   # (about the cut nothing more of ours is added: its grooves are told by hand, br_open.py)
+SHORT = np.array([(-9.6, -10.), (-8.0, -6.), (-6.9, -2.5), (-6.4, 0.), (-6.2, 3.), (-6.6, 6.), (-7.4, 9.)])   # (the chart's u, v, millimetres: the short groove that parts the broad fold under the hand into two, as folds are: ours. The cut goes through it)
+def by_hand(s):
+    from scipy.interpolate import CubicSpline; t = np.linspace(0, 1, 60); q = CubicSpline(np.linspace(0, 1, len(SHORT)), SHORT)(t); mu = .95 * S_(0, .22, t) * S_(1., .72, t) + .02; P = to_g(lift(q[:, 0], q[:, 1], 0 * t)); e = np.eye(3) * .8; n = norm(np.stack([s.at(s.hull, P + d) - s.at(s.hull, P - d) for d in e], 1)); P = P - n * s.at(s.hull, P)[:, None]
+    for z in np.arange(-.6, 7, .4): j = np.floor((P - n * z - s.lo) / VOX).astype(int); s.mid[tuple(j.T)] = True; s.much[tuple(j.T)] = mu
+def spurs(s, seed, wide=6.4):
+    """the short grooves a mean of forty brains has lost: from the middle of every fold that is too broad one runs to the nearest groove, winding a little, and on the other way until it runs out. s.mid, s.much grow by them"""
+    r = rng(seed); m = s.mesh(s.hull); m = simplify(m, 60000); m.nrm = norm(np.stack([s.at(s.hull, m.pos + d) - s.at(s.hull, m.pos - d) for d in np.eye(3) * .8], 1)); V, N = m.pos.astype(float), m.nrm.astype(float); at0 = s.lo + (np.stack(np.nonzero(s.mid & (np.abs(s.hull + 1.5) < 1.2)), 1) + .5) * VOX; T = cKDTree(V); D = cKDTree(at0).query(V)[0]; side = 1 if V[:, 0].mean() > 0 else -1
+    ok = (V[:, 0] * side > 7) & (V[:, 1] > -42); u, v, _ = lay(to_s(V)); ok &= ~((u > KEEP[0]) & (u < KEEP[1]) & (np.abs(v) < KEEP[2] + 4) & (side > 0)); lim = wide * np.exp(.16 * Noise(seed + 50).fbm(V.astype(F), .03, 2) / .3); n = 0; add, mu = [], []
+    grad = lambda q: (lambda i, w: (D[i] * w).sum())(*(lambda d, i: (i, (1 / (d + .3)) / (1 / (d + .3)).sum()))(*T.query(q, k=6)))
+    while n < 900:
+        x = np.where(ok, D / lim, 0); i = int(np.argmax(x)); 
+        if x[i] < 1: break
+        n += 1; w = norm(N[i][None])[0]; e = np.linalg.svd(w[None])[2][1:]; a = np.linspace(0, 2 * np.pi, 24, endpoint=False); ring_ = V[i] + 1.8 * (np.cos(a)[:, None] * e[0] + np.sin(a)[:, None] * e[1]); f = np.array([grad(q) for q in ring_]); j = int(np.argmin(f + r.uniform(0, .5, len(a)))); way = norm((ring_[j] - V[i])[None])[0]; path = {}
+        for sg, most in ((1, D[i] * 1.7 + 2), (-1, D[i] * r.uniform(.15, .75))):
+            q, t, L = V[i].copy(), way * sg, 0.; bend = r.uniform(-.07, .07); out = []
+            while L < most:
+                k = int(T.query(q)[1]); nn = N[k]; t = t - nn * (t @ nn); t /= np.linalg.norm(t); b = np.cross(nn, t); d1, d2 = grad(q + t * 1.5 + b * 1.1), grad(q + t * 1.5 - b * 1.1); bend = .86 * bend + r.normal(0, .028) - (.040 * np.clip(d1 - d2, -1, 1) if sg > 0 else -.02 * np.clip(d1 - d2, -1, 1)); t = t + b * bend * 1.6; t /= np.linalg.norm(t); q = q + t * .6; q = q - nn * float(s.at(s.hull, q[None])[0]); L += .6; out.append((q.copy(), nn.copy(), L / most)); g = D[int(T.query(q)[1])]
+                if sg > 0 and g < .7: break
+                if sg < 0 and (g < 2.2): break
+            path[sg] = out
+        P = path[-1][::-1] + [(V[i].copy(), N[i].copy(), 0.)] + path[1]; m_ = np.r_[[1 - .75 * o[2] ** 1.5 for o in path[-1][::-1]], np.ones(1 + len(path[1]))]; Q = np.array([o[0] for o in P]); nn = np.array([o[1] for o in P]); m_ = m_ * r.uniform(.62, 1.)
+        for z in np.arange(-.6, 6, .5): add.append(Q - nn * z); mu.append(m_ * (1 - .02 * z))
+        D = np.minimum(D, cKDTree(Q).query(V)[0]); ok[i] = False
+    j = np.floor((np.concatenate(add) - s.lo) / VOX).astype(int); w = np.concatenate(mu); good = np.all((j >= 0) & (j < np.array(s.mid.shape)), 1); j, w = j[good], w[good]; new = np.zeros(s.mid.shape, F); np.maximum.at(new, tuple(j.T), w.astype(F)); s.much = np.where(s.mid, s.much, new); s.mid = s.mid | (new > 0); say('  short grooves of ours', n, 'the widest fold is now', round(float((D / lim)[ok].max() * wide * 2), 1), 'mm')
 def halves():
     B, h = giver('brain_hi', 'brain'); G = bare(B); n = len(G.pos); e = np.concatenate([G.idx[:, [0, 1]], G.idx[:, [1, 2]]]); _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), directed=False); t = lab[G.idx[:, 0]]; out = []
     for k in np.argsort(-np.bincount(t))[:6]: q = tidy(Mesh(G.pos, G.idx[t == k], G.nrm)); say('part', k, q.tris, 'middle', (q.pos.mean(0) * MM).round(1), 'size', (np.ptp(q.pos, axis=0) * MM).round(1)); out.append(q)
@@ -111,21 +144,21 @@ def vessels(m, H, left, seed):
         return out
     A_ = [near(np.array(q, float)) for q in ((-46, 16, 0), (-54, 4, 4), (-60, -10, 8), (-62, -24, 14), (-62, -40, 20), (-54, -50, 26), (-52, 0, -14), (-60, -20, -10), (-62, -40, -2), (-6, 50, 40), (-6, 25, 58), (-6, 0, 70), (-6, -25, 74), (-6, -50, 66), (-8, -72, 48), (-14, -96, 8))]
     V_ = [near(np.array(q, float)) for q in ((-5, 58, 30), (-5, 40, 50), (-5, 18, 64), (-5, -8, 73), (-5, -22, 77), (-5, -45, 72), (-5, -68, 56), (-6, -88, 30), (-44, 12, -8), (-58, -46, -16), (-30, 30, -18))]
-    a = strands(m, H, tree(m, cost(1.5, 1), A_, spread((30, 17, 10, 6.4, 4.4), 2), .085, .85, 2.7), .35, .35, seed + 1); v = strands(m, H, tree(m, cost(2.0, 2), V_, spread((34, 20, 12, 7.6), 2), .15, 1.55, 2.5), .55, .2, seed + 2)
+    a = strands(m, H, tree(m, cost(1.5, 1), A_, spread((27, 15, 9, 5.6, 3.6), 2), .070, .92, 2.6), .35, .40, seed + 1); v = strands(m, H, tree(m, cost(2.0, 2), V_, spread((32, 18, 11, 7), 2), .13, 1.45, 2.5), .50, .25, seed + 2)
     return a, v
 def grow():
     out = {}
     for m in halves():
         left = m.pos[:, 0].mean() > 0; k = 'l' if left else 'r'; H = Half(m); say(k, 'field', H.n); f = H.mesh(H.skin); say('  surface', f.tris); g = simplify(f, 110000); g.nrm = norm(np.stack([H.at(H.skin, g.pos + d) - H.at(H.skin, g.pos - d) for d in np.eye(3) * .4], 1)).astype(F); a, v = vessels(g, H, left, 5 if left else 9); say('  arteries', len(a[1]) - 1, 'veins', len(v[1]) - 1)
         out.update({k + '_pos': g.pos.astype(F), k + '_idx': g.idx.astype(np.int32), k + '_nrm': g.nrm.astype(F), k + '_groove': np.clip(-H.at(H.hull, g.pos) / DEEP, 0, 1).astype(F)}); out.update({f'{k}_{n}_{q}': w for n, z in (('art', a), ('vein', v)) for q, w in zip(('P', 'off', 'R'), z)})
-        if left: np.savez(os.path.join(WORK, 'skin_l.npz'), lo=H.lo, **{n: getattr(H, n).astype(np.float16) for n in ('phi', 'hull', 'skin', 'slit')})
+        if left: np.savez(os.path.join(WORK, 'skin_l.npz'), lo=H.lo, **{n: getattr(H, n).astype(np.float16) for n in ('phi', 'hull', 'skin', 'slit', 'much')})
     os.makedirs(os.path.join(WORK, '..', 'share'), exist_ok=True); np.savez(os.path.join(WORK, '..', 'share', 'skin.npz'), **out); say('kept')
 
 # ------------------------------------------------------------------- the pictures: what the skin looks like, in the chart --
 PL = dict(O=(0., 0., 176.), P=(0., 0., 72.), Q=(0., -1.5, 28.), R=(0., -2.0, 8.4)); EDGE = 66.; MASKW = 176.; GRID = .3
 class Left:
-    lo = hull = phi = skin = slit = None; at = Half.at
-    def __init__(s): z = np.load(os.path.join(WORK, 'skin_l.npz')); s.lo = z['lo']; s.phi, s.hull, s.skin, s.slit = [z[k].astype(F) for k in ('phi', 'hull', 'skin', 'slit')]
+    lo = hull = phi = skin = slit = much = None; at = Half.at
+    def __init__(s): z = np.load(os.path.join(WORK, 'skin_l.npz')); s.lo = z['lo']; s.phi, s.hull, s.skin, s.slit, s.much = [z[k].astype(F) for k in ('phi', 'hull', 'skin', 'slit', 'much')]
 @functools.lru_cache(None)
 def ground():
     """heights over the ball on an even net of the chart, and how deep in a groove; 0 at SITE"""
@@ -135,7 +168,7 @@ def ground():
     for _ in range(5): P = to_g(lift(U, V, h).reshape(-1, 3)); f = H.at(H.skin, P).reshape(U.shape); h -= np.clip(f, -.4, .4) * .9 * ours
     e = lift(U, V, h); up = h.copy()
     for _ in range(14): P = to_g(lift(U, V, up).reshape(-1, 3)); f = H.at(H.hull, P).reshape(U.shape); up -= np.clip(f, -.6, .6) * .8
-    P = to_g(lift(U, V, up).reshape(-1, 3)); d = furrow(H.at(H.slit, P), P, .5).reshape(U.shape); g = np.clip(d / DEEP, 0, 1); h = np.where(ours & (np.abs(up - d - h) < 3), up - d, h)   # (the grooves again, finer than the voxels have them)
+    P = to_g(lift(U, V, up).reshape(-1, 3)); d = furrow(H.at(H.slit, P), P, H.at(H.much, P), .45).reshape(U.shape); g = np.clip(d / DEEP, 0, 1); h = np.where(ours & (np.abs(up - d - h) < 3), up - d, h)   # (the grooves again, finer than the voxels have them)
     wide = ndimage.gaussian_filter(np.maximum(h, ndimage.gaussian_filter(h, 6 / GRID) - 3), 5 / GRID); split = S_(5.5, 8.5, wide - h) * (V < -8); h = np.maximum(h, wide - 8.5)   # (between the two halves a cleft without a floor: closed, and dark)
     h = ndimage.gaussian_filter(h, .30 / GRID); o = np.argmin(abs(x)); h = h - h[o, o] * np.exp(-(U ** 2 + V ** 2) / 24. ** 2)
     P = lift(U, V, h).reshape(-1, 3); q = ~ours.ravel(); g[~ours] = k['r_groove'][cKDTree(to_s(k['r_pos'])).query(P[q])[1]]; g = np.maximum(g, split); return x, h, ndimage.gaussian_filter(g, .5)
@@ -211,15 +244,15 @@ def mask():
 def paint(k, px):
     u0, v0, w = PL[k]; q = ((np.arange(px) + .5) / px - .5) * w; U, V = np.meshgrid(q + u0, q + v0); x, h0, g0 = ground(); h = on(h0, U, V); g = np.clip(on(g0, U, V), 0, 1).astype(F); A, B = pial()[k]; s = w / px; G3 = to_g(lift(U, V, h).reshape(-1, 3)).astype(F); nz = Noise(41); P3 = np.stack([U, V, 0 * U], -1).reshape(-1, 3); fb = lambda f, n=3, o=0.: nz.fbm(P3 + o, f, n).reshape(U.shape).astype(F); gb = lambda sd, f, n: Noise(sd).fbm(G3, f, n).reshape(U.shape).astype(F)
     ia, ra, ea = stamp(A, U, V, s); ib, rb, eb = stamp(B, U, V, s); say(k, 'vessels laid')
-    mix = lambda a, b, t: a * (1 - np.clip(t, 0, 1)[..., None]) + b * np.clip(t, 0, 1)[..., None]; L = lambda c: lin(c)[None, None]; dd = g * DEEP; deep = np.minimum(dd, 2.1); fine = gb(8, .30, 3); near = k in 'QR'
-    c = mix(L('#c9a297'), L('#ddc3b7'), .5 + .9 * gb(5, .035, 3)); c = mix(c, L('#b5665f'), .14 + .50 * gb(8, .06, 3) + .12 * S_(.3, 1.6, dd)); c = c * (1 + .10 * fine)[..., None]
+    mix = lambda a, b, t: a * (1 - np.clip(t, 0, 1)[..., None]) + b * np.clip(t, 0, 1)[..., None]; L = lambda c: lin(c)[None, None]; dd = g * DEEP; fine = gb(8, .30, 3); near = k in 'QR'
+    c = TN.crown(gb(5, .035, 3), gb(8, .06, 3), fine)
     if k != 'O': c = c * (1 + .06 * fb(1.7, 3, 9.) + (.05 * fb(6., 2, 29.) if near else 0))[..., None]; c = mix(c, L('#b5665a'), .16 * np.clip(.4 + fb(.9, 3, 31.) + .5 * fb(3.3, 2, 5.), 0, 1))   # (a blush where the finest vessels are too fine to see)
-    c = c * (1 - .22 * S_(.3, 1.7, dd))[..., None]; t = S_(1.3, 3.0, dd); c = mix(c, mix(L('#84504c'), L('#38191f'), S_(1.7, 3.2, dd)), .95 * t); milk = S_(-.05, .55, gb(5, .05, 2) + .35 * np.exp(-(np.abs(G3[:, 0].reshape(U.shape)) / 16) ** 2)) * S_(.4, 1.4, dd) * (1 - t); c = mix(c, L('#c4aaa2'), .20 * milk)
+    c = TN.groove(c, dd); milk = S_(-.05, .55, gb(5, .05, 2) + .35 * np.exp(-(np.abs(G3[:, 0].reshape(U.shape)) / 16) ** 2)) * S_(.3, 1.5, dd); c = mix(c, L(TN.MILK), .24 * milk)
     rel = 0
-    for ins, r, e, col, thin, dark, big in ((ib, rb, eb, '#4a1f2c', '#94565a', .38, BODY['vein']), (ia, ra, ea, '#a3241c', '#a8564a', .30, BODY['art'])):
+    for ins, r, e, col, thin, dark, big in ((ib, rb, eb, *TN.VES['vein'], BODY['vein']), (ia, ra, ea, *TN.VES['art'], BODY['art'])):
         d = 1 + np.clip(e, -1, 9); body = S_(big * .8, big * 1.1, r); on_ = np.where(r > 0, 1., 0.); halo = np.exp(-(d * r / (1.7 * r + np.minimum(.25, 2.5 * r) + 1e-6)) ** 2) * on_; c = c * (1 - dark * halo * (.32 + .93 * body))[..., None]
         cov = np.clip(ins * 3.2, 0, 1) * np.clip(r * 2 / s, .12, 1); full = np.clip(.35 + 1.6 * r + (.35 * S_(.5, 3., r / s) if k != 'O' else 0), 0, .92); c = mix(c, mix(L(thin), L(col), S_(.08, .40, r)) * (.80 + .30 * np.sqrt(ins))[..., None], cov * (full * (1 - body) + body)); rel = np.maximum(rel, np.sqrt(ins) * r * .74 + .30 * r * np.clip(ins * 6, 0, 1) * body)
-    mic = .035 * fine + .016 * gb(9, .85, 2) + (.006 * fb(2.6, 2, 90.) if k != 'O' else 0) + (.0016 * fb(7., 2, 95.) if near else 0) + (.0005 * fb(26., 2, 99.) if k == 'R' else 0); H_ = np.maximum(h + rel, over(h, U, V)) + mic; Q = lift(U, V, H_); sm = ndimage.gaussian_filter(h, .9 / s); Q0 = lift(U, V, sm); n0 = norm(np.cross(np.gradient(Q0, axis=0), np.gradient(Q0, axis=1))); n0 = n0 * np.sign(n0[..., 1:2] + 1e-9); du = np.gradient(Q, axis=1); dv = np.gradient(Q, axis=0); n = np.cross(dv, du); n = norm(n); n = n * np.sign(n[..., 1:2] + 1e-9); big_ = S_(.05, .6, H_ - h)[..., None]; k_ = (S_(1.2, 2.6, dd)[..., None] * .92) * (1 - big_); n = norm(n * (1 - k_) + norm(n0 + np.array([0, 1.2, 0])) * k_); c = c * (1 - (.62 * S_(2.0, 4.4, dd))[..., None] * (1 - big_))   # (deep in a slit it is dark, and its steep sides throw no sparks)
+    mic = .035 * fine + .016 * gb(9, .85, 2) + (.006 * fb(2.6, 2, 90.) if k != 'O' else 0) + (.0016 * fb(7., 2, 95.) if near else 0) + (.0005 * fb(26., 2, 99.) if k == 'R' else 0); H_ = np.maximum(h + rel, over(h, U, V)) + mic; Q = lift(U, V, H_); sm = ndimage.gaussian_filter(h, .9 / s); Q0 = lift(U, V, sm); n0 = norm(np.cross(np.gradient(Q0, axis=0), np.gradient(Q0, axis=1))); n0 = n0 * np.sign(n0[..., 1:2] + 1e-9); du = np.gradient(Q, axis=1); dv = np.gradient(Q, axis=0); n = np.cross(dv, du); n = norm(n); n = n * np.sign(n[..., 1:2] + 1e-9); big_ = S_(.05, .6, H_ - h)[..., None]; k_ = (S_(2.0, 3.1, dd)[..., None] * .55) * (1 - big_); n = norm(n * (1 - k_) + norm(n0 + np.array([0, 1.2, 0])) * k_)   # (along the crease its steep sides throw no sparks)
     return np.clip(c, 0, 1).astype(F), n.astype(F), H_.astype(F)
 def r_of(e, r, s): return np.where(e < 8, 1., 0.)
 def pack(px, npx, name='br_fold'):
