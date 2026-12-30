@@ -17,6 +17,10 @@ for (const [at, fork = '', organ = ''] of PLACES) {
   }
   ok(whole, `${id}: one whole network, two that change over, or a reason`); ok(off, `${id}: every reason is said, and short`); ok(near, `${id}: beside a reason a network that is really there`); ok(jump < .07 && count <= 2, `${id}: they change over softly (${jump.toFixed(3)} in a hundredth of a tenfold)`);
 }
+// (a network goes whole before the picture is of something else: the cell's map before the nucleus fills the view, the motors' before one motor does)
+{ const left = (q, lw) => { const L = []; for (let w = lw; w > -9; w -= .01) for (const [k, a] of N.at(q, w + .30).on) if (a > 0) L.push(k); return [...new Set(L)]; };
+  ok(!left({ at: 'liver' }, -5.55).includes('map'), 'liver: no map of the cell from -5.55 in'); ok(left({ at: 'liver' }, -5.55).join() === 'gene', 'liver: further in only the gene has one');
+  for (const at of ['heart', 'muscle']) ok(!left({ at, fork: '' }, -6.58).length, `${at}: no network from -6.58 in: ${left({ at, fork: '' }, -6.58)}`); }
 ok(Object.keys(N.NETS).every(k => met.has(k)), 'every network has a place: ' + Object.keys(N.NETS).filter(k => !met.has(k)).join(' '));
 { const c = [0, .3, .7, 1.4].map(N.come); ok(c[0].dim === 0 && c[3].dim === 1 && c[3].node === 1 && c[3].link === 1 && c[1].node > c[1].link && c[2].node > c[2].link, 'the light falls, then the nodes, then the links, in 1.4 s'); ok(N.go(0) === 1 && N.go(N.OUT) === 0, 'gone in .5 s'); }
 

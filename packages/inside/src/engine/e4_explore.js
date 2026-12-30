@@ -82,7 +82,7 @@ function wordsNow() {
 const SHAPED = ['stomach', 'gut', 'colon'];   // (of the organs one only sees close: those whose shape is a measured one; the others are our own shapes, notes/organs.md)
 const LIGHT = '#c9d4e3', fits = (ctx, t, W, px, least, weight) => { while (px > least && (setFont(ctx, vfont(px, weight)), textW(ctx, t) > W)) px -= 2; return px; };
 const oneLine = (ctx, t, x, y, W, px, least, col, weight) => { px = fits(ctx, t, W, px, least, weight); return textBlock(ctx, t, x, y, W, px, Math.round(px * 1.32), col, weight, 2); };
-const LAID = { z: 1, bare: false, gap: 0 }, zoomed = () => (nextNow().kind !== 'hall' ? 1.14 : 1.08) * LAID.z;   // (in the hall the organs' buttons need the room; LAID: drawExplorePane, engine/e6_panels.js)
+const LAID = { z: 1, bare: false, gap: 0, low: 716 }, zoomed = () => (nextNow().kind !== 'hall' ? 1.14 : 1.08) * LAID.z;   // (in the hall the organs' buttons need the room; LAID: drawExplorePane, engine/e6_panels.js)
 const wordsRow = {
   html() {
     const c = wordsNow(), line = (col, dash) => `<svg width="34" height="8" style="flex:none"><line x1="2" y1="4" x2="32" y2="4" stroke="${col}" stroke-width="3" stroke-linecap="round"${dash ? ' stroke-dasharray="6 6"' : ''}/></svg>`;
@@ -101,7 +101,8 @@ const wordsRow = {
   }, gap: 22,
 };
 // (the button to press next keeps its place from card to card, so that one can press it again without aiming anew)
-const settle = { only: 'xr', gap: 0, draw: (ctx, P, x, y) => Math.max(0, 716 - y) };
+// (where a card is so full that its last button would pass the panel's edge, it gives way: LAID.low, engine/e6_panels.js)
+const settle = { only: 'xr', gap: 0, draw: (ctx, P, x, y) => Math.max(0, LAID.low - y) };
 // buttons on one line, each as wide as its share (part); big: the one to press next. n: that many a line, all alike
 const PX = { big: 46, side: 40 };
 const buttons = (items, o = {}) => ({
@@ -136,7 +137,8 @@ const SHEETS = {
 function troubles() {
   const o = endOf(HAND.end)[1], lost = WINGS.failed(o), off = X.net && !goingTo() && NETSHOW.off, R = [];
   if (lost) R.push(says(() => T('x.failed', o ? bodyOf(X.who, o) : T('stop.' + (lost === 'globe' ? 'earth' : 'vienna'))), { px: 34, lh: 46 }), buttons(() => [press('again', T('x.retry'), () => { WINGS.again(lost); paneled(); })], { h: 90 }));
-  if (off) R.push(says(() => T(off.near && off.near.w < HAND.lw + .30 ? 'x.net.deeper' : 'x.net.none'), { px: 40, lh: 54, weight: 700, lines: 1, size: 16 }), says(() => off.why || '', { px: 34, lh: 46 }), ...(off.near && off.near.at ? [buttons(() => [press('near', T('x.net.near', off.near.label || ''), () => bodyNear(off.near))], { h: 104, gap: 24 })] : []));
+  // (the reason in a line or two, the way there under it; that there is none here says the switch itself, in the foot)
+  if (off) R.push(says(() => off.why || '', { px: 34, lh: 46 }), ...(off.near && off.near.at ? [buttons(() => [press('near', T('x.net.near', off.near.label || ''), () => bodyNear(off.near))], { h: 96, gap: 24 })] : []));
   return R;
 }
 // (until the first press: how one presses, first of all and large, with the hand's ray and its trigger drawn beside it)
@@ -153,7 +155,7 @@ const PANES = {
     else {
       R.push(settle); const B = [N.main, N.alt].filter(Boolean).map(b => ({ ...big(press(b.id, b.label, b.act)), big: N.kind !== 'ride', part: 2 })), S = N.side && press(N.side.id, N.side.label, N.side.act, { part: 1 });
       if (N.alt || N.kind === 'out') R.push(buttons(() => B, { h: 130 }), ...(S ? [buttons(() => [S], { h: 96 })] : [])); else R.push(buttons(() => (S ? [...B, S] : B), { h: 130, gap: 22 }));
-      if (N.kind === 'end') R.push(says(() => T('x.another'), { px: 36, size: 15 }), buttons(() => goes(DEEP5.filter(k => k !== o)), { n: 4, h: 96, px: 36, under: 14 }));
+      if (N.kind === 'end') R.push(buttons(() => goes(DEEP5.filter(k => k !== o)), { n: 4, h: 96, px: 36, under: 14 }));
     }
     R.push(...troubles());
     R.push(buttons(() => [press('sources', T('x.sources'), sheet('sources')), press('options', T('x.options'), sheet('options'))], { only: 'page', n: 2 }));
@@ -168,9 +170,10 @@ const PANES = {
   ],
 };
 // (what kind of network one would see: no newcomer can know what "Network" shows)
-const netWord = () => { const [e, lw] = placed(), [, o, f] = endOf(e), on = NETMAP.at({ at: o || 'hall', fork: f || '', organ: '' }, lw + .30).on.find(p => p[1] >= .5), k = 'x.net.is.' + (on ? on[0] : ''); return hasT(k) ? T(k) : T('x.net'); };
+// (and where there is none, that: here or at the place one is on the way to)
+const netWord = () => { const [e, lw] = placed(), [, o, f] = endOf(e), N = NETMAP.at({ at: o || 'hall', fork: f || '', organ: '' }, lw + .30), on = N.on.reduce((a, b) => (a && a[1] >= b[1] ? a : b), null), k = 'x.net.is.' + (on ? on[0] : ''); return hasT(k) ? T(k) : N.off ? T(N.off.near && N.off.near.w < lw + .30 ? 'x.net.deeper' : 'x.net.none') : T('x.net'); };
 function looks() { return LOOKS.map(k => press('look:' + k, T('x.look.' + k), () => bodyLook(k), { on: lookSeen() === k })); }
-function footItems() { return [...(atBodies() ? looks() : []), ...(X.net || (placed()[1] < ABOVE && netHere()) ? [press('net', T(X.net && !goingTo() && NETSHOW.off ? (NETSHOW.off.near && NETSHOW.off.near.w < HAND.lw + .30 ? 'x.net.further' : 'x.net.nothing') : netWord()), () => bodyNet(!X.net), { on: X.net, apart: true })] : []), press('sources', T('x.sources'), sheet('sources'), { right: true, on: BODY.sheet === 'sources' }), press('options', T('x.options'), sheet('options'), { right: true, on: BODY.sheet === 'options' })]; }
+function footItems() { return [...(atBodies() ? looks() : []), ...(X.net || (placed()[1] < ABOVE && netHere()) ? [press('net', netWord(), () => bodyNet(!X.net), { on: X.net, apart: true })] : []), press('sources', T('x.sources'), sheet('sources'), { right: true, on: BODY.sheet === 'sources' }), press('options', T('x.options'), sheet('options'), { right: true, on: BODY.sheet === 'options' })]; }
 //#use segHtml itemAttrs
 //#use @explore-std -pickWith -pickPos -pickText -choosePick -bindCanvas -X -collabState -collabApply -collabView -collabSetView
 const X = { tw: 0, tm: 0, tab: TABS[0][0], scene: SCENES[0][0], ctl: {}, t0: 0, turn: 'off', ...xFirst() };
