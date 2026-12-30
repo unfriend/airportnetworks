@@ -7,7 +7,7 @@ MU.OPEN = 'vec3 muOpen(vec3 p, float up, float k, float sd) { return vec3(p.x, p
 SETS.mu_arm = function (K) {
   const { THREE } = K, set = K.newSet('mu_arm'), fx = FX.of(set), L = TRIP.level(set, SETS.mu_arm.world), file = FLESH.file('mu_arm'), D = file.meta, val = v => ({ value: v }), sm = FLESH.smooth, V3 = a => new THREE.Vector3(...a); set.mood = MU.mood;
   const uFall = val(V3(MU.fall)), uAxis = val(V3(MU.axis)), uPull = val(new THREE.Vector4(0, 1, 1, 0)), uPress = val(new THREE.Vector4(1, 1, 6, 9)), uTile = val(FLESH.tile()), uFur = val(FLESH.fur()), uSho = val(new THREE.Vector3()), uElb = val(new THREE.Vector3()), uFor = val(new THREE.Vector3()), uHinge = val(new THREE.Vector3()), uGo = val(new THREE.Vector2(1, 1)), kept = {}, home = {};
-  const make = (G, tag) => {
+  const make = /*cut*/ (G, tag) => {
     const m = FX.solid(set, { geo: G, uv: true, rough: .42, coat: .45, wrap: .22, thin: .45, uniforms: { uFall, uAxis, uPull, uPress, uTile, uFur, uSho, uElb, uFor, uHinge, uGo }, head: `#ifdef attribute
 attribute vec4 aKind;
 ${MU.OPEN}vec3 maTurn(vec3 v, vec3 r) { float a = length(r); if (a < 1e-5) return v; vec3 k = r / a; return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
@@ -41,13 +41,8 @@ m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.10, 0.60, m.open) * e9 * e9; m
     const e = new THREE.Mesh(G, m); e.frustumCulled = false; e.renderOrder = -1; e.name = tag; L.g.add(e); return e;
   };
   // his arm is a little longer and thicker: the same bodies, drawn out between his joints (models/mu_arm.py, `his`)
-  const his = name => {
-    const G = file.geo(name), A = G.attributes.position.array, [lo, size] = G.userData.box, n = A.length / 3, o = new Float32Array(3 * n), W = D.w, M = D.m, d3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], st = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, dS = sub(M.S, W.S), dE = sub(M.E, W.E), k = M.long / W.long;
-    for (let i = 0; i < n; i++) { const p = [0, 1, 2].map(c => lo[c] + A[3 * i + c] / 65535 * size[c]), v = sub(p, W.E), f = d3(v, W.f), l = 1.08 * d3(v, W.lat), u = 1.08 * d3(v, W.n), g = st(-15, 45, f), a = st(28, 130, p[1]), b = st(-28, -105, p[1]); for (let c = 0; c < 3; c++) o[3 * i + c] = (p[c] + a * dS[c] + b * dE[c]) * (1 - g) + (M.E[c] + f * k * M.f[c] + l * M.lat[c] + u * M.n[c]) * g; }
-    const l2 = [1e9, 1e9, 1e9], h2 = [-1e9, -1e9, -1e9]; for (let i = 0; i < 3 * n; i++) { const c = i % 3; if (o[i] < l2[c]) l2[c] = o[i]; if (o[i] > h2[c]) h2[c] = o[i]; } const s2 = h2.map((v, c) => v - l2[c]), q = new Uint16Array(3 * n); for (let i = 0; i < 3 * n; i++) q[i] = Math.round((o[i] - l2[i % 3]) / s2[i % 3] * 65535);
-    const H = new THREE.BufferGeometry(); for (const a in G.attributes) H.setAttribute(a, G.attributes[a]); H.setAttribute('position', new THREE.BufferAttribute(q, 3, true)); H.setIndex(G.index); H.userData = { ...G.userData, box: [l2, s2] }; H.boundingSphere = G.boundingSphere; H.name = name + '_m'; return H;
-  };
-  const body = w => home[w] || (home[w] = w === 'm' ? [make(his('arm'), 'arm'), make(his('sheet'), 'sheet'), make(file.geo('bed_m'), 'bed')] : [make(file.geo('arm'), 'arm'), make(file.geo('sheet'), 'sheet'), make(file.geo('bed_w'), 'bed')]); body('w'); body('m');
+  const his = name => { const G = file.geo(name), h = SETS.mu_arm.his()[name], H = new THREE.BufferGeometry(); for (const a in G.attributes) H.setAttribute(a, G.attributes[a]); H.setAttribute('position', new THREE.BufferAttribute(h.q, 3, true)); H.setIndex(G.index); H.userData = { ...G.userData, box: h.box }; H.boundingSphere = G.boundingSphere; H.name = name + '_m'; return H; };
+  for (const [w, L] of [['w', [[file.geo('arm'), 'arm'], [file.geo('sheet'), 'sheet'], [file.geo('bed_w'), 'bed']]], ['m', [[his('arm'), 'arm'], [his('sheet'), 'sheet'], [file.geo('bed_m'), 'bed']]]]) { home[w] = []; for (const [G, tag] of L) { const e = make(G, tag); home[w].push(e); } }
   // the relief the shell draws under the arm's skin, laid aside while ours is there; it knows, too, how far the arm is open (sets/shell.js: a figure's parts are named in its group)
   const figure = w => { if (!kept[w]) { const s = GL.sets.shell; if (s) s.group.traverse(o => { const u = o.userData; if (u && u.flesh && u.move && u.mesh) kept[u.mesh.name.slice(-1)] = u; }); } return kept[w] || null; };
   const aside = (w, on) => { const u = figure(w); if (!u) return; const r = u.flesh, G = r.geometry; if (r.userData.all === undefined) r.userData.all = G.drawRange.count; const c = on ? 0 : r.userData.all; if (G.drawRange.count !== c) G.setDrawRange(0, c); };
@@ -59,4 +54,15 @@ m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.10, 0.60, m.open) * e9 * e9; m
   return set;
 };
 SETS.mu_arm.world = { unit: 1e-3, at: [0, 0, 0], q: [0, 0, 0, 1], lw: [-.26, -.27, -2.62, -2.8] };
-SETS.mu_arm.prep = ms => FLESH.file('mu_arm').prep() && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8);
+// (his arm's corners, worked out beside the page: { arm, sheet }, of each its places and the box they lie in)
+SETS.mu_arm.his = FLESH.beside('flesh/mu_arm his', function* () {
+  const file = FLESH.file('mu_arm'), D = file.meta, out = {};
+  for (const name of ['arm', 'sheet']) {
+    const G = file.geo(name), A = G.attributes.position.array, [lo, size] = G.userData.box, n = A.length / 3, o = new Float32Array(3 * n), W = D.w, M = D.m, d3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], st = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, dS = sub(M.S, W.S), dE = sub(M.E, W.E), k = M.long / W.long;
+    for (let i = 0; i < n; i++) { if (i % 1024 === 1023) yield; const p = [0, 1, 2].map(c => lo[c] + A[3 * i + c] / 65535 * size[c]), v = sub(p, W.E), f = d3(v, W.f), l = 1.08 * d3(v, W.lat), u = 1.08 * d3(v, W.n), g = st(-15, 45, f), a = st(28, 130, p[1]), b = st(-28, -105, p[1]); for (let c = 0; c < 3; c++) o[3 * i + c] = (p[c] + a * dS[c] + b * dE[c]) * (1 - g) + (M.E[c] + f * k * M.f[c] + l * M.lat[c] + u * M.n[c]) * g; }
+    const l2 = [1e9, 1e9, 1e9], h2 = [-1e9, -1e9, -1e9]; yield; for (let i = 0; i < 3 * n; i++) { if (i % 12288 === 12287) yield; const c = i % 3; if (o[i] < l2[c]) l2[c] = o[i]; if (o[i] > h2[c]) h2[c] = o[i]; } const s2 = h2.map((v, c) => v - l2[c]), q = new Uint16Array(3 * n); yield; for (let i = 0; i < 3 * n; i++) { if (i % 12288 === 12287) yield; q[i] = Math.round((o[i] - l2[i % 3]) / s2[i % 3] * 65535); }
+    out[name] = { q, box: [l2, s2] }; yield;
+  }
+  return out;
+});
+SETS.mu_arm.prep = ms => FLESH.file('mu_arm').prep() && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8) && !!SETS.mu_arm.his(ms || 8);

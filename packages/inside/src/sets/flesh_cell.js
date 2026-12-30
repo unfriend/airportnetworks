@@ -1,7 +1,7 @@
 // The inside of a muscle cell, for both ways (ht_cell.js, mu_cell.js say what they show). A maker, not a set. One mesh (models/ht_cell.py), finest where the fall ends; the bands, the threads, the lace of the calcium store
 // and the folds in a broken power plant are painted in the pixel, so they are as sharp at any width. Its frame: thousandths of a millimetre, x along the cell, the fall's end at HT.fall in both.
 // o: model, sar: how long a sarcomere is in the mesh (um), beat(t, lw) -> [length, thickness] against that, mood
-FLESH.cell = function (K, name, o) {
+FLESH.cell = /*cut*/ (K, name, o) => {
   const { THREE } = K, INK = FLESH.INK, set = K.newSet(name), fx = FX.of(set), L = TRIP.level(set, SETS[name].world), G = FLESH.unit(o.model).G, val = v => ({ value: v });
   set.mood = o.mood;
   const uBeat = val(new THREE.Vector4(1, 1, 0, 0)), uSink = val(0), uOpen = val(1), uEdge = val(o.soft ? 1 : 0), uFall = val(new THREE.Vector3(HT.mline, HT.fall[1], HT.fall[2])), uPress = val(new THREE.Vector4(1, 1, 2.4, 3.8));

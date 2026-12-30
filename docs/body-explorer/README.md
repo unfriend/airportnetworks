@@ -22,6 +22,9 @@ up to networks-v409. It is not on `dev`: that waits for the owner's word.
 
 ## Where it stands
 
+
+**30 December, 04:25 UTC, paused for tokens:** the second pass (four fresh critics, seven areas) is half done: `second-pass.md` beside this file says for each area what was found, what was decided, its branch and how far it is. All working branches (`inside-heart`, `inside-nerve`, `inside-brain`, `inside-shell`, `inside-nose`, and the first pass's `inside-synapse`, `inside-nets`, `inside-flight`, `inside-liver`) are on GitHub. Next, in this order: join flight, synapse, networks and liver; then finish the heart's wall and the nerve's ending; the rest as tokens allow.
+
 30 December 2026: every part is being taken through one more pass, each in a checkout of its own, judged by a fresh critic, mended once and then joined here. What is joined so far, and what is still
 on its own branch, is the line *Joined so far* in `docs/now.md`. Joined: the brain down to a thorn, the arm and the fibres, the heart, the two figures, the nose, the quiet loading. Still apart (branches
 `inside-synapse`, `inside-nets`, `inside-flight`, `inside-liver`, on this machine only until they are joined): the way into the synapse, the networks with all the words, the flight with the hall, the liver.
