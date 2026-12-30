@@ -38,7 +38,7 @@ export function small() {
       let e = 0; for (const [a, b] of links) e += Math.hypot(on(p[a], 0) - on(p[b], 0), on(p[a], 1) - on(p[b], 1)) / G; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { const l = Math.hypot(on(p[b], 0) - on(p[a], 0), on(p[b], 1) - on(p[a], 1)) / far(a, b); if (l < 1) e += 60 * (1 - l) ** 2; } if (M.swing) for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (R[a][6] && !R[b][6]) { const l = Math.hypot(on(p[b], 0) - on(p[a], 0) - M.swing * E[0][0], on(p[b], 1) - on(p[a], 1) - M.swing * E[1][0]) / (.8 * G); if (l < 1) e += 60 * (1 - l) ** 2; } if (e < least) { least = e; best = p; }
     }
     if (M.at) for (const [i, q] of M.nodes.entries()) { if (!M.at[q[0]]) throw Error(`${k}: ${q[0]} has no place`); best[i] = M.at[q[0]]; }      // (at: laid by hand on the thing as it is drawn)
-    out[k] = { ...(M.eye ? { eye: M.eye } : {}), ...(M.at ? { hand: 1 } : {}), nodes: M.nodes.map(([a, room, what, src], i) => [a, `${what.charAt(0).toUpperCase() + what.slice(1)}. ${R[i][7] || R[i][R[i].length - 1]}.`, /^\d/.test(src) ? 'PubMed ' + src : src, r1(best[i][0]), r1(best[i][1]), r1(best[i][2] + (TOP[k] ? TOP[k](best[i][0], best[i][1]) : 0)), M.round ? 0 : R[i][6], room]), links };
+    out[k] = { ...(M.eye ? { eye: M.eye } : {}), ...(M.at ? { hand: 1 } : {}), nodes: M.nodes.map(([a, room, what, src, where], i) => [a, `${what.charAt(0).toUpperCase() + what.slice(1)}. ${where || R[i][7] || R[i][R[i].length - 1]}.`, /^\d/.test(src) ? 'PubMed ' + src : src, r1(best[i][0]), r1(best[i][1]), r1(best[i][2] + (TOP[k] ? TOP[k](best[i][0], best[i][1]) : 0)), M.round ? 0 : R[i][6], room]), links };
   }
   return out;
 }

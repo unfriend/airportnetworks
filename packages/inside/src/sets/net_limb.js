@@ -23,7 +23,7 @@ SETS.net_limb = function (K) {
   let who = 'w'; const DOES = D.nodes.map(q => (q[3] === 'bends' ? 'bends the elbow' : q[3] === 'stretches' ? 'stretches it' : D.links.some(l => l[0] === q[0] && l[2] > 0 && D.nodes[id(l[1])][3] === 'stretches') ? 'serves both sides' : 'serves two that bend')), plates = { key: 'limb', n, all: n, a: 0, dt: 0, name: i => D.nodes[i][1], what: i => DOES[i], col: i => FX.lin(TINT[D.nodes[i][3]]), lit: i => lit[i], at(i, to) { seenAt(ROOT[who], set[who].at[i], to); to[3] = R * U.uNetB.value.y / Math.pow(10, TRIP.own.lw); } };
   function tell(w, a, dt) {
     const r = ROOT[w], k9 = Math.pow(10, -TRIP.own.lw); who = w; set[w].ends.forEach(([p, q, col, l], i) => { seenAt(r, p, _a); seenAt(r, q, _b); let x = _b[0] - _a[0], y = _b[1] - _a[1]; const d = Math.hypot(x, y) || 1, R1 = 1.15 * R * U.uNetB.value.y * k9, h = 1.35 * R * U.uNetB.value.x * k9; x /= d; y /= d; const c = [_a[0] + x * R1, _a[1] + y * R1, _a[2] + R * k9]; for (const s of [-1, 1]) say.line(2 * i + (s > 0), c, [c[0] + h * (.90 * x - s * .43 * y), c[1] + h * (.90 * y + s * .43 * x), c[2]], .0015 * U.uNetB.value.x * k9, col, Math.min(1, uOn.value[l])); }); say.none(2 * set[w].ends.length); say.visible = true; say.sent('iPos', 'iTo', 'iCol');
-    plates.key = 'limb' + w; plates.a = a; plates.dt = dt; NETSAY.show(plates);
+    plates.key = 'limb' + w; plates.mode = TRIP.view.xr ? 'near' : undefined; plates.a = a; plates.dt = dt; NETSAY.show(plates);
   }
   // the pull goes to and fro: which = 1 those that bend, 0 the one that stretches; the other side at half its light
   const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, turn = t => { const p = t % 6.4 / 6.4; return sm(p / .10) * (1 - sm((p - .44) / .10)); };

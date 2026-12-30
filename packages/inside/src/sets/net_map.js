@@ -83,9 +83,9 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
   const pi = silk(PICK * 2, U2, { lit: 1, order: 46.5 }); pi.name = 'net-chosen'; pi.visible = false; pi.geometry.instanceCount = 0;
   yield true;
   // the names (sets/net_say.js): the nine's, numbered, each with what it does; or the chosen one's and its best known partners'
-  const inn = new THREE.Group(), mat = new THREE.Matrix4(), WORD = NETMAP.WAY.who, rank = new Map(WAY.map((i, r) => [i, r])), back = v => (v / 255 - .5) * 2 * half, _q = [0, 0, 0]; inn.add(pi, pe, arc); L.g.add(inn); let was = null, grow = 0, tint = 0, kept = 0, wave = 0, NOW = WAY, one = -1, m1 = null;
+  const inn = new THREE.Group(), mat = new THREE.Matrix4(), WORD = NETMAP.WAY.who, rank = new Map(WAY.map((i, r) => [i, r])), back = v => (v / 255 - .5) * 2 * half, _q = [0, 0, 0]; inn.add(pi, pe, arc); L.g.add(inn); let was = null, grow = 0, tint = 0, kept = 0, wave = 0, NOW = WAY, one = -1, m1 = null, k9 = 0;
   const lit = new Float32Array(12).fill(1), plates = { key: '', n: 0, a: 0, dt: 0, mode: 'near', path: 0, rise: o.rise || .95, name: k => { const i = NOW[k], r = rank.has(i) ? rank.get(i) : -1; return one < 0 ? `${k + 1}  ${WORD[r][3]}` : r >= 0 && WORD[r][3] !== D.name(i) ? `${D.name(i)}, ${WORD[r][3]}` : D.name(i); }, what: k => { const r = rank.has(NOW[k]) ? rank.get(NOW[k]) : -1; return one < 0 || (!k && r >= 0) ? WORD[r][1] : ''; }, col: k => (one < 0 ? PALE : FX.lin(NET_ROOM[D.home[NOW[k]]])), lit: k => lit[k],
-    at(k, to) { if (one < 0) { to[0] = N[0] + ARC[k][0]; to[1] = N[1] + ARC[k][1]; to[2] = .01; to[3] = BALL; return; } seen9(NOW[k], to); to[3] = size(NOW[k]) * uBig.value * m1.size * (k ? 1 : 2); } };
+    at(k, to) { if (one < 0) { to[0] = N[0] + ARC[k][0] * k9; to[1] = N[1] + ARC[k][1] * k9; to[2] = .01; to[3] = BALL * k9; return; } seen9(NOW[k], to); to[3] = size(NOW[k]) * uBig.value * m1.size * (k ? 1 : 2); } };
   // (where one sees a protein of the dust: its place, bent as the cell is, in view units)
   function seen9(i, to) { const a = mid(i); _q[0] = pos[3 * i]; _q[1] = pos[3 * i + 1]; _q[2] = pos[3 * i + 2]; if (o.ride && o.ride.place) o.ride.place(_q, back(a[0]), back(a[1])); const e = m1.elements, [x, y, z] = _q; to[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; to[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; to[2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
   function choose(sel) {
@@ -116,7 +116,7 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
       U.uNetB.value.x = Math.pow(We / 11, .7); if (o.each) o.each(S, U);
       if (o.ride && o.ride.now) o.ride.now(); m1 = NETSAY.from(inn, mat);
       // (the path: about the middle of the nucleus as one sees it, facing you; a page as large as it has room. It goes when one protein is chosen, or what the flu holds)
-      { const z = NETKIT.seat(); let x = 0, y = 0; for (const i of IN9) { seen9(i, O); const f = z / Math.max(.3, z - O[2]); x += O[0] * f; y += O[1] * f; } N[0] = x / IN9.length; N[1] = y / IN9.length; const v = UA.uNet.value; path9 += Math.max(-h / .3, Math.min(h / .3, +way - path9)); v.x = S.net_node; v.y = S.net_link; v.z = 0; v.w = 1 - path9; arc.visible = path9 > .01; arc.matrix.copy(m1).invert().multiply(_a.makeTranslation(N[0], N[1], 0)); arc.matrixWorldNeedsUpdate = true; }
+      { const z = NETKIT.seat(); let x = 0, y = 0; for (const i of IN9) { seen9(i, O); const f = z / Math.max(.3, z - O[2]); x += O[0] * f; y += O[1] * f; } N[0] = x / IN9.length; N[1] = y / IN9.length; const v = UA.uNet.value; path9 += Math.max(-h / .3, Math.min(h / .3, +way - path9)); v.x = S.net_node; v.y = S.net_link; v.z = 0; v.w = 1 - path9; { const Q = NETSAY.room(), k = TRIP.view.xr ? 1 : Math.max(.6, Math.min(1, (Q[2] - Q[0] - (GL.wide ? .42 : .22)) / 1.83)); k9 = k9 ? k9 + (k - k9) * Math.min(1, h / .25) : k; } arc.visible = path9 > .01; arc.matrix.copy(m1).invert().multiply(_a.makeTranslation(N[0], N[1], 0).scale(_d.setScalar(k9))); arc.matrixWorldNeedsUpdate = true; }
       plates.a = a * (way ? Math.min(1, 1.4 * S.net_link) : mine ? u.w : 0); plates.dt = h; if (plates.a > .004 && NOW.length) NETSAY.show(plates);
     },
   });

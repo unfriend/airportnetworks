@@ -48,6 +48,7 @@
     "x.body.w": {"en":"Her body"},
     "x.body.m": {"en":"His body"},
     "x.choose.net": {"en":"Point at an organ for its links, or go in:"},
+    "x.choose.tap": {"en":"Tap an organ to see its links."},
     "x.net.on": {"en":"On"},
     "x.net.off": {"en":"Off"},
     "x.net.none": {"en":"Network: none here"},
