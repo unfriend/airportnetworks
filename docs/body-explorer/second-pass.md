@@ -4,7 +4,7 @@ The joined story got 4.5 (stills), 5 (motion), 6 (truth) and 4.5 (use) of 10; th
 
 ## the heart, whole way
 
-Branch: `inside-heart`, half done: the wall carved anew, the bag. Range: w.heart from -.95 to -8.2, open (m.heart at -1.05 and -1.5).
+Branch: `inside-heart`, **done and joined on 30 December**: the wall carved in three rows, the bag as two flaps, the vessels' colours. Range: w.heart from -.95 to -8.2, open (m.heart at -1.05 and -1.5).
 
 The heart, all of its way (w.heart -.95 to -8.2). Your files: sets/ht_*.js, models/ht_*.py, their data and notes, ways/heart.js, wings/heart.mjs, and the heart's bag wherever it is drawn (ht_skin.js, ht_chest.js; a line in organs.js if it must be); mu_motor.js together with ht_motor.js (you own the pose of the one motor for heart and arm).
 
@@ -78,7 +78,7 @@ Decided by the client's representative, in this order:
 
 ## the ending of the nerve on the muscle
 
-Branch: `inside-nerve`, half done: one new scene (sets/mu_end.js, models/mu_end.py). Range: w.muscle.nerve from -3.7 to -7.9, open.
+Branch: `inside-nerve`, **done and joined on 30 December**: one scene from the nerve's sheath to one channel. Range: w.muscle.nerve from -3.7 to -7.9, open.
 
 The way from one muscle fibre to the ending of its nerve and one channel (w.muscle.nerve -3.7 to -7.9). Your files: sets/mu_gap.js and whatever draws the ending (Grep the wing's list), the nerve and its branches in mu_fibre.js and flesh*.js as far as only this way shows them, models/mu_gap or its like, data and notes, the nerve's keys and tags in ways/muscle.js and wings/muscle.mjs. Another builder has the rest of the arm in the worktree inside-fibres at the same time: touch nothing that the straight way (w.muscle) shows, or say so in your report. The networks' builder has just made the nerve cell's branches end on drawn fibres (sets/net_unit.js, inside-nets): not yours.
 
