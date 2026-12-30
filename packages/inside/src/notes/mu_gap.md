@@ -14,6 +14,6 @@ One scene in one frame, G (`MUE`): thousandths of a millimetre, the origin in th
 
 **A bag's cycle** (`update`, forwards only): comes from the crowd (6.8 s), stands docked, touches, its mouth opens, the messenger runs out, two of it land on the one channel, that opens and salt runs in, the bag lies down flat into the skin; the next one starts deep in the crowd. No other bag lies on its way (`BAG.way`).
 
-**What is drawn when** keeps it under 250,000 triangles an eye: the fibre's skin in three lots (`skinLots`), the nerve without its sheath once that is out of view, the folds only as far as the picture reaches (`crestNear`), cut bags coarse until -6.85, channels as single balls until -6.6, in 84 triangles until -6.92, then the nearest 15 in 1,600 and the one in 8,800.
+**What is drawn when** keeps it under 250,000 triangles an eye: the fibre's skin in five lots (`skinLots`), the nerve without its sheath once that is out of view, the folds only as far as the picture reaches (`crestNear`), only the patch of it while `mu_fibre` still draws the fibre (to -4.93), cut bags coarse until -6.85, channels as single balls until -6.6, in 84 triangles until -6.92, the nearest finer from there and finest from -7.25, the one in 8,800. What lies behind (the swelling's wall, the folds going back, the fibre's skin, the neighbours) is drawn last, and the balls of fat only where a dot is finer than they are: that took the chip from .96 to .84.
 
 **The network** (`net_end.js`) lies in the same frame, over the middle of the gap.

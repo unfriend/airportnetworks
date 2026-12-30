@@ -40,5 +40,5 @@ export default {
     net_end: { lw: [-5.88, -6.0, -7.45, -7.6], fork: 'nerve', net: true },
   },
   twin: ['mu_arm', 'mu_cut', 'mu_fibre', 'mu_cell', 'mu_rods', 'mu_motor', 'mu_gap'],
-  params(S, V, k) { MUE.still = V.fork === 'nerve' ? FLESH.smooth((-3.6 - V.lw) / .7) : 0; if (V.fork === 'nerve') MUE.roll(TRIP.own, V.lw); if (k === 'mu_cut' || k === 'mu_arm') S.who = V.who; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.12; },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
+  params(S, V, k) { MUE.still = V.fork === 'nerve' ? FLESH.smooth((-3.6 - V.lw) / .7) : 0; if (V.fork === 'nerve') MUE.roll(TRIP.own, V.lw); if (k === 'mu_cut' || k === 'mu_arm') S.who = V.who; if (k === 'mu_fibre') S.aside = V.fork === 'nerve' && V.lw < -4.93; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.12; },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
 };

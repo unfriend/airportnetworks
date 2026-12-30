@@ -30,7 +30,8 @@ m.coat *= smoothstep(0.12, 0.65, m.open); m.col *= mix(1.0, ${hero ? '1.30' : 'k
 { float d9 = smoothstep(uDusk.x, uDusk.y, vFar) * 0.86, k9 = ${name === 'fibres' ? 'max(d9, uFar)' : 'd9'}; if (k9 > 0.0) { m.col *= 1.0 - k9; m.coat *= 1.0 - k9; m.sun *= 1.0 - k9; m.emi = mix(m.emi, vBk * ${name === 'fibres' ? 'mix(vec3(0.80, 0.40, 0.40), vec3(1.0), smoothstep(0.6, 1.0, uFar))' : 'vec3(0.80, 0.40, 0.40)'}, k9); } }     // (what lies far off goes into the dusk, smoothly, pixel by pixel and whole: worked out at the corners it stood there in dark peaks)
 ` }), e = new THREE.Mesh(G, m); e.frustumCulled = false; if (hero) e.renderOrder = -1; L.g.add(e); return e; };
   make('hero', true); const rest = make('fibres', false), mate = make('mate', false);
-  set.update = (S, t) => { if (!L.put(S)) return; set.mood = FLESH.air(MU.mood); const b = MU.beat(t, L.lw); uOpen.value = MU.open(L.lw); uFar.value = sm((-4.55 - L.lw) / .33); rest.visible = uFar.value < 1; mate.visible = L.lw > -5.33; uPull.value.set(b[0], b[1], sm((-2.5 - L.lw) / .6), t * .7); fx.gain(1.30, 1.10, .7).fog(4.2, .06); };
+  set.update = (S, t) => { if (!L.put(S)) return; if (S.aside) { L.g.visible = false; return; }     // (on the way to the nerve's end sets/mu_gap.js draws this fibre, cut open)
+    set.mood = FLESH.air(MU.mood); const b = MU.beat(t, L.lw); uOpen.value = MU.open(L.lw); uFar.value = sm((-4.55 - L.lw) / .33); rest.visible = uFar.value < 1; mate.visible = L.lw > -5.33; uPull.value.set(b[0], b[1], sm((-2.5 - L.lw) / .6), t * .7); fx.gain(1.30, 1.10, .7).fog(4.2, .06); };
   return set;
 };
 SETS.mu_fibre.world = { unit: 1e-6, at: MU.fall.map(x => x * 1e-3), q: MU.q, lw: [-2.92, -3.04, -5.2, -5.35] };
