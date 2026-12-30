@@ -1501,7 +1501,7 @@ float hot = tint.a < 0.6 ? 0.0 : (1.0 - tint.a) * 2.55; vec3 bb = tint.a < 0.6 ?
  for(const q of NL){q.g.instanceCount=q.n;q.e.visible=q.n>0;for(const k of['iPos','iQuat','iTint'])q.g.attributes[k].needsUpdate=true;}
  }
  yield;const ease=x=>(x<=0?0:x>=1?1:x*x*x*(x*(6*x-15)+10));
- return Object.assign(set,{mood:MOOD,params:{},anchors:{},labels:[],spot:MOL.spots(L.g,{dna:place(1,37),rna:place(2,37),enzyme:M.name}),all,
+ return Object.assign(set,{mood:MOOD,params:{},anchors:{},labels:[],spot:MOL.spots(L.g,{dna:place(1,37),rna:place(2,57),enzyme:M.name,face:[-3.58,-1.97,3.11]}),all,
  update(S){
  L.put(S);const lw=L.lw,t=FX.u.uT.value,step=Math.floor(t/PACE),unit=Math.pow(10,lw+9),reach=unit>9?0:Math.min(3.6*unit,16),next=unit>22?0:4.6*unit+4,key=step+'/'+Math.round(20*lw);uGo.value=ease((t/PACE-step)/GO);if(key!==was){was=key;o.eye(eye);deal(step,reach,next);}
  const k=unit<5.6?0:unit<34?1:2;E.forEach((e,i)=>{e.visible=i===k;});
@@ -1631,7 +1631,7 @@ else if ((uLv.x > 0.5 && max(abs(vUc.x), abs(vUc.y)) < 0.465) || (uLv.y > 0.5 &&
  for(const[first,last,round,calm,least]of stacks){
  let k=first;while(k<last&&P[k+1].w>unit*1.15)k++;
  const mix=k>first||UP?sm(1.15,1.75,P[k].w/unit):1,kidOn=!!KID&&k===last&&KID.w>unit*1.15&&KID.on(unit);if(first===0){at=k;mixed=mix;}
- for(let i=first;i<=last;i++){const e=all[i];e.visible=i<=k&&i>=k-Math.min(round,few)&&!(unit<least)&&mix>0&&!((i<k||kidOn)&&(i<last?P[i+1].w:KID.w)>reach*unit);if(!e.visible)continue;const u=e.material.uniforms;u.uLv.value.w=glint;if(o.calm)u.uCalm.value.z=1092*o.calm/unit;u.uK.value.z=i===k?mix:1;u.uLv.value.x=i<k||kidOn?1:0;u.uLv.value.y=i===k&&k>first&&clear.has(i)&&unit>=5000?1:0;const few9=calm||(i===k&&(P[k].w>(o.lean||8)*unit||P[k].w<(o.small||0)*unit||(thrift&&mix<1)))?1:i===k||(i===k-1&&mix<1)?0:i<k-2?2:1;e.geometry.setIndex(o.holes&&(i<k||kidOn)?lists[i][few9]:[full,half,wide][few9]);}
+ for(let i=first;i<=last;i++){const e=all[i];e.visible=i<=k&&i>=k-Math.min(round,few)&&!(unit<least)&&mix>0&&!((i<k||kidOn)&&(i<last?P[i+1].w:KID.w)>reach*unit);if(!e.visible)continue;const u=e.material.uniforms;u.uLv.value.w=glint;if(o.calm)u.uCalm.value.z=1092*o.calm/unit;u.uK.value.z=i===k?mix:1;u.uLv.value.x=i<k||kidOn?1:0;u.uLv.value.y=i===k&&k>first&&clear.has(i)&&unit>=5000?1:0;const few9=calm||(i===k&&(P[k].w>(o.lean||8)*unit||(thrift&&mix<1)))||(P[i].w<(o.small||0)*unit&&!(o.keen&&i===last))?1:i===k||(i===k-1&&mix<1)?0:i<k-2?2:1;e.geometry.setIndex(o.holes&&(i<k||kidOn)?lists[i][few9]:[full,half,wide][few9]);}
  }
  L.g.updateMatrixWorld(true);m4.copy(set.group.matrixWorld).invert().multiply(L.g.matrixWorld);U.uTurn.value.setFromMatrix4(m4);{const t=U.uTurn.value.elements,s=Math.hypot(t[0],t[1],t[2])||1;for(let i=0;i<9;i++)t[i]/=s;}
  return[at,mixed];

@@ -462,7 +462,7 @@ else if ((uLv.x > 0.5 && max(abs(vUc.x), abs(vUc.y)) < 0.465) || (uLv.y > 0.5 &&
  for(const[first,last,round,calm,least]of stacks){
  let k=first;while(k<last&&P[k+1].w>unit*1.15)k++;
  const mix=k>first||UP?sm(1.15,1.75,P[k].w/unit):1,kidOn=!!KID&&k===last&&KID.w>unit*1.15&&KID.on(unit);if(first===0){at=k;mixed=mix;}
- for(let i=first;i<=last;i++){const e=all[i];e.visible=i<=k&&i>=k-Math.min(round,few)&&!(unit<least)&&mix>0&&!((i<k||kidOn)&&(i<last?P[i+1].w:KID.w)>reach*unit);if(!e.visible)continue;const u=e.material.uniforms;u.uLv.value.w=glint;if(o.calm)u.uCalm.value.z=1092*o.calm/unit;u.uK.value.z=i===k?mix:1;u.uLv.value.x=i<k||kidOn?1:0;u.uLv.value.y=i===k&&k>first&&clear.has(i)&&unit>=5000?1:0;const few9=calm||(i===k&&(P[k].w>(o.lean||8)*unit||P[k].w<(o.small||0)*unit||(thrift&&mix<1)))?1:i===k||(i===k-1&&mix<1)?0:i<k-2?2:1;e.geometry.setIndex(o.holes&&(i<k||kidOn)?lists[i][few9]:[full,half,wide][few9]);}
+ for(let i=first;i<=last;i++){const e=all[i];e.visible=i<=k&&i>=k-Math.min(round,few)&&!(unit<least)&&mix>0&&!((i<k||kidOn)&&(i<last?P[i+1].w:KID.w)>reach*unit);if(!e.visible)continue;const u=e.material.uniforms;u.uLv.value.w=glint;if(o.calm)u.uCalm.value.z=1092*o.calm/unit;u.uK.value.z=i===k?mix:1;u.uLv.value.x=i<k||kidOn?1:0;u.uLv.value.y=i===k&&k>first&&clear.has(i)&&unit>=5000?1:0;const few9=calm||(i===k&&(P[k].w>(o.lean||8)*unit||(thrift&&mix<1)))||(P[i].w<(o.small||0)*unit&&!(o.keen&&i===last))?1:i===k||(i===k-1&&mix<1)?0:i<k-2?2:1;e.geometry.setIndex(o.holes&&(i<k||kidOn)?lists[i][few9]:[full,half,wide][few9]);}
  }
  L.g.updateMatrixWorld(true);m4.copy(set.group.matrixWorld).invert().multiply(L.g.matrixWorld);U.uTurn.value.setFromMatrix4(m4);{const t=U.uTurn.value.elements,s=Math.hypot(t[0],t[1],t[2])||1;for(let i=0;i<9;i++)t[i]/=s;}
  return[at,mixed];
@@ -1566,7 +1566,7 @@ SETS.ns_nuc.FILE=PLATES.file('ns_nuc',"the nucleus of the nose's cell");
 SETS.ns_nuc.prep=()=>SETS.ns_nuc.FILE.prep();
 SETS.ns_nuc.bits=function*(K){
  const{THREE}=K,set=K.newSet('ns_nuc'),L=TRIP.level(set,SETS.ns_nuc.world),F=SETS.ns_nuc.FILE.F,LAST=F.meta.plates.length-1;
- const Q=yield*PLATES.bits(K,set,L,F,{name:'ns_nuc',clear:[0],holes:true,fade:.62,small:2.1,stacks:[[0,LAST,3]],reach:40,haze:[.046,.0135,.0115,3.6]});set.prime=Q.all.map(e=>e.geometry);Q.U.uSee.value.set(9.7,2.6,0,1);
+ const Q=yield*PLATES.bits(K,set,L,F,{name:'ns_nuc',clear:[0],holes:true,fade:.62,small:5.4,keen:true,stacks:[[0,LAST,3]],reach:40,haze:[.046,.0135,.0115,3.6]});set.prime=Q.all.map(e=>e.geometry);Q.U.uSee.value.set(9.7,2.6,0,1);
  return Object.assign(set,{all:Q.all,U:Q.U,anchors:{origin:[0,0,0]},labels:[],params:{trip_at:0},mood:{top:'#33161c',low:'#1c0b10',pool:'#7c4850',size:1.1,up:.2},place:(x,y,z,v)=>v.set(x,y,z).applyMatrix4(L.g.matrixWorld),
  update(S){if(L.put(S))Q.update(L.w*1e6,.8);}});
 };
