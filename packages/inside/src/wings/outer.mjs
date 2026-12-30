@@ -129,10 +129,10 @@ ${WEATHER_IN}${WEATHER_LIT}`],
     ['r = mix(a.y, 0.6, low),', 'r = a.y,'],
     ['+ 0.25 * m * g.x);', '+ 0.25 * m * g.x); c *= mix(vec3(1.0), vec3(0.52, 0.62, 0.76), texture2D(uClouds, D.xz * (0.47 / (1.0001 + D.y)) + 0.5).b * smoothstep(0.9945, 0.9968, uRise));'],
     // (one town from its edge to the park's middle: src/models/town.mjs. Its painted ground has the real park in it, and lies there until one is near enough for standing trees; blocks where the giver keeps a ring
-    // of wood round the park; the park's own houses from as far off as the town's. LAND: where the park's own ground takes over from the painted town)
-    ['BORN=4.05,NEARER=2.88,WIDE=.2,', 'BORN=4.05,LAND=3.05,NEARER=2.88,WIDE=.2,'],
-    ["mat:parkLawn(g,'P0',0,1),to:.55,melt:Z=>[BORN-Z,-Infinity],", "mat:parkLawn(g,'P0',0,1),from:LAND,to:.55,melt:Z=>[LAND-Z,-Infinity],slow:()=>.3,"],
-    ["from:9,to:NEARER-WIDE,melt:Z=>[BORN-Z,NEARER-Z],slow:Z=>(Z>3.5?0:WIDE),", "from:LAND,to:NEARER-WIDE,melt:Z=>[LAND-Z,NEARER-Z],slow:Z=>(Z>LAND-.1?.3:WIDE),"],
+    // of wood round the park; the park's own houses from as far off as the town's. LAND: where the park's own ground takes over from the painted town. It comes at once, a step under the town's picture of the same place, and only then that picture goes, town.js: with both half there one looked through them at the coarse land from space)
+    ['BORN=4.05,NEARER=2.88,WIDE=.2,', 'BORN=4.05,LAND=3.16,NEARER=2.88,WIDE=.2,'],
+    ["mat:parkLawn(g,'P0',0,1),to:.55,melt:Z=>[BORN-Z,-Infinity],", "mat:parkLawn(g,'P0',0,1),from:LAND,to:.55,melt:Z=>[1,-Infinity],"],
+    ["from:9,to:NEARER-WIDE,melt:Z=>[BORN-Z,NEARER-Z],slow:Z=>(Z>3.5?0:WIDE),", "from:LAND,to:NEARER-WIDE,melt:Z=>[1,NEARER-Z],slow:()=>WIDE,"],
     ["from:3.2,to:END,melt:Z=>[3.2-Z,END+soon(1)-Z]", "from:3.9,to:END,melt:Z=>[3.9-Z,END+soon(1)-Z]"], ['rise:Z=>.35+.65*up(3.2)(Z)', 'rise:Z=>.35+.65*sm(3.9,3.5,Z)'],
     // (Vienna's roofs are old tiles, browner than bricks, on the houses as in the ground's picture of them; the old town inside its ring no darker than the rest, and the ring a street, no band of gold)
     // (from three kilometres up its roofs would be a glitter of single points: the picture's smaller copies; and Saint Stephen's, by which one knows the town, half as large again from up there)

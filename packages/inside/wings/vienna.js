@@ -2074,14 +2074,14 @@ SETS.city=function(K){
  const heights=function*(){const n=96,d=new Uint8Array(4*n*n);for(let j=0;j<n;j++,yield)for(let i=0;i<n;i++){const e=((i+.5)/n-.5)*16500,s=((j+.5)/n-.5)*16500;d[4*(j*n+i)]=Math.max(0,Math.min(255,Math.round(255*PL.ground(e,-s)/400)));d[4*(j*n+i)+3]=255;}const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;t.name='city heights';return t;};
  function add(name,geo,mat,o){const m=new THREE.Mesh(geo,mat),f=diveRotP([PL.body.Fo[0],PL.body.Fo[1],0]);m.name=name;m.position.set(-f[0]/U,(diveFoot()+(o.up||0))/U,-f[2]/U);m.visible=false;m.renderOrder=o.order||0;m.frustumCulled=!!o.cull;set.group.add(m);set.mats.push(mat);set.prime.push(geo);P.push(Object.assign({name,mesh:m,mat,geo},o));}
  const uDusk={value:new THREE.Vector3()},uFar={value:0},uTown3={value:new THREE.Vector3(1,1,1)},uWhole={value:1},uCore={value:1},uRise={value:1};
- function light(Z){EARTH.light(Z);const c=D3.u.uKeyC.value,h=.8+.5*sm(3.5,4.1,Z);uFar.value=sm(2.95,3.45,Z);uDusk.value.set((.06*c.x+.11)*h,(.06*c.y+.095)*h,(.06*c.z+.06)*h);uTown3.value.set(1,1,1);uWhole.value=Math.min(1,Math.max(0,(HAND-Z)/(HAND-REGION_CITY.solid)));uCore.value=uWhole.value*sm(2.92,3.16,Z);uRise.value=Math.max(.02,cityBorn(Z));}
+ function light(Z){EARTH.light(Z);const c=D3.u.uKeyC.value,h=.8+.5*sm(3.5,4.1,Z);uFar.value=sm(2.95,3.45,Z);uDusk.value.set((.06*c.x+.11)*h,(.06*c.y+.095)*h,(.06*c.z+.06)*h);uTown3.value.set(1,1,1);uWhole.value=Math.min(1,Math.max(0,(HAND-Z)/(HAND-REGION_CITY.solid)));uCore.value=uWhole.value*sm(2.90,3.10,Z);uRise.value=Math.max(.02,cityBorn(Z));}
  const LOW=[[1.3,30],[1.6,20],[1.95,0],[2.2,0],[2.6,-2]],seen=(S,Z)=>{let i=0;while(i<LOW.length-2&&Z>LOW[i+1][0])i++;const[a,b]=[LOW[i],LOW[i+1]],h=a[1]+(b[1]-a[1])*Math.min(1,Math.max(0,(Z-a[0])/(b[0]-a[0])));let lo=0,hi=S.length/2;while(lo<hi){const m=lo+hi>>1;if(S[2*m]>=h)lo=m+1;else hi=m;}return lo?S[2*lo-1]:0;};
  const disc=(r,Z)=>Math.min(1,.063*Math.pow(2*r/Math.pow(10,Z),2)),lay=[];
  const stuff=(geo,ground,pic)=>D3.mat('dry',{geo,pull:true,move:ground?TOWN_GMOVE:TOWN_MOVE,body:ground?TOWN_GROUND:TOWN_BODY,uniforms:Object.assign({uHigh:high,uDusk,uFar,uTown3,uPic:{value:FORMS.tex(pic)}},EARTH.some('uSun','uAmb','uAir','uEs','uGr','uGl','uHz','uPl','uSh','uReach'),ground?{uWhole:pic==='park.real'?uCore:uWhole}:{uRise})});
  const laid=(geo,pic)=>{const m=EARTH.over(stuff(geo,true,pic));m.depthWrite=true;lay.push(m);return m;},here=(p,Z)=>Z<=p.from&&Z>p.to,count=p=>Math.min(p.geo.drawRange.count,p.geo.index.count);
  const built=function*(){
  high.value=yield*heights();yield;for(const k of['town.round','park.real']){const t=FORMS.tex(k);t.anisotropy=4;if(k==='town.round'){t.wrapS=THREE.RepeatWrapping;t.needsUpdate=true;}}
- {const g=TOWN.core();yield;add('ground',g,laid(g,'park.real'),{up:1.2,from:HAND,to:2.92,order:8,share:Z=>.5*disc(600,Z)});yield;}
+ {const g=TOWN.core();yield;add('ground',g,laid(g,'park.real'),{up:1.2,from:HAND,to:2.90,order:8,share:Z=>.5*disc(600,Z)});yield;}
  {const g=TOWN.ground();yield;add('ground',g,laid(g,'town.round'),{up:.8,from:HAND,to:zAt(2300),order:8,share:Z=>.5*disc(2600,Z)});yield;}
  const c=TOWN.lists().cuts;for(let i=0;i+3<c.length;i+=3){const park=c[i]===6,g=yield*TOWN.houses(c[i+2],c[i+5],park);yield;add('houses '+c[i]+' '+c[i+1],g,stuff(g,false,park?'park.real':'town.round'),{from:CITY_UP[0],to:c[i+1]?2.2:1.2,cull:true,share:.05,over:1.2});yield;}
  {const g=yield*TOWN.towers();yield;add('towers',g,stuff(g,false,'town.round'),{from:CITY_UP[0],to:1.0,share:.01});yield;}TOWN.drop();
@@ -2254,13 +2254,13 @@ function parkSet(K,key,o){
 const parkOut=()=>(DIVE.ar?BODY_LEFT[0]:DIVE.xr?PARK_OUT:-1.1);
 const PARK_OUT=-1.515,PARK_LAST=-1.8;
 SETS.park=function(K){
- const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},BORN=4.05,LAND=3.05,NEARER=2.88,WIDE=.2,HAND=-9,OUT=PARK_OUT,soon=D3.meltW||(()=>0);
+ const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},BORN=4.05,LAND=3.16,NEARER=2.88,WIDE=.2,HAND=-9,OUT=PARK_OUT,soon=D3.meltW||(()=>0);
  const wheelPx=Z=>{const u=Math.pow(10,Z)/2;return 65*1428/Math.hypot(86,122+3.333*u,34-1.944*u);};const sward=(Z,U)=>{U.uLie.value.y=sm(3.2,2.4,Z);};
  const set=parkSet(K,'park',{far:'P1',drawn:Z=>Z<=BORN&&Z>(DIVE.xr&&!DIVE.ar?PARK_LAST:parkOut()),steps:(add,{U,at})=>[
  ()=>{},
- ()=>{const g=FORMS.geo('park.woods');add({name:'ground',geo:g,mat:parkLawn(g,'P0',0,1),from:LAND,to:.55,melt:Z=>[LAND-Z,-Infinity],slow:()=>.3,share:Z=>.5*sm(1.6,3,Z)+.05,set:sward});},
+ ()=>{const g=FORMS.geo('park.woods');add({name:'ground',geo:g,mat:parkLawn(g,'P0',0,1),from:LAND,to:.55,melt:Z=>[1,-Infinity],share:Z=>.5*sm(1.6,3,Z)+.05,set:sward});},
  ...[['ground',OUT,Z=>.7*sm(-.6,.8,Z)+.1,Z=>-Infinity],['middle',HAND-soon(HAND),Z=>.8*sm(2.6,1.2,Z),Z=>HAND-Z]].flatMap(([k,to,share,gone])=>[
- ()=>{const g=FORMS.geo('park.'+k);add({name:'ground',geo:g,pin:true,mat:parkLawn(g,'P0',0,1),from:LAND,to:NEARER-WIDE,melt:Z=>[LAND-Z,NEARER-Z],slow:Z=>(Z>LAND-.1?.3:WIDE),share,set:sward});},
+ ()=>{const g=FORMS.geo('park.'+k);add({name:'ground',geo:g,pin:true,mat:parkLawn(g,'P0',0,1),from:LAND,to:NEARER-WIDE,melt:Z=>[1,NEARER-Z],slow:()=>WIDE,share,set:sward});},
  ()=>{const g=FORMS.geo('park.'+k);add({name:'ground',geo:g,pin:true,even:true,mat:parkLawn(g,'P1',512,1),from:NEARER,to,melt:Z=>[NEARER-Z,gone(Z)],slow:Z=>(Z>2.5?WIDE:0),share,set:sward});}]),
  function*(){
  const[w,s]=[geoLocal(...PL.geo.wheel),geoLocal(...PL.geo.spot)],e=(w[0]-s[0])*1e3,n=(w[1]-s[1])*1e3,px=FORMS.stats('park.wheel').px,from=px.map(p=>{let a=-.5,b=5;for(let i=0;i<40;i++){const m=(a+b)/2;if(wheelPx(m)>=.97*p)a=m;else b=m;}return a;});
@@ -2509,7 +2509,7 @@ yield;const VIENNA=(()=>{
  const land=!API.ahead||(up.region&&(up.globe||P.lw<3)),town=!API.ahead||(up.park&&(up.city||P.lw<.4));REGION_CITY.alone(!town);
  let any=false;
  for(const k of LEVELS){const l=sets[k],sc=Math.pow(10,l.L-Z),x=(k==='globe'||k==='region'?land:town)&&up[k]&&P.w<4e6&&P.lw>AWAY&&diveOn(DIVE_CHAIN.indexOf(k),Z);on[k]=x?1:0;l.group.visible=!!x;l.group.scale.setScalar(sc);l.f=sc;if(l.mats)divePx(l,sc*s);if(x){any=true;l.update(S.at,t);}}
- if(DIVE.bg){DIVE.bg.visible=any&&(!DIVE.ar||U.uLimb.value.w>0);DIVE.bg.geometry.setDrawRange(DIVE.ar?72+144*5:0,DIVE.ar?144*(Z>4.6?7:4):Infinity);}
+ if(DIVE.bg){DIVE.bg.visible=any&&(!DIVE.ar||U.uLimb.value.w>0);DIVE.bg.geometry.setDrawRange(DIVE.ar?72+144*5:0,DIVE.ar?144*(Z>4.6?7:4):Infinity);const first=P.lw>.66;DIVE.bg.renderOrder=first?-1:1000;DIVE.bg.material.depthWrite=!first;}
  {let w=.5*D3.mood(Z).aperture/.25;w+=(1-w)*OUTSIDE.on([2.1,1.3],P.Z,OUTSIDE.step);for(const k of LEVELS)if(things[k]){things[k].stop=on[k]?w:1;if(on[k])w=1;}}
  }
  const AWAY=.30,CAM=[0,0,0],opt={cam:CAM};

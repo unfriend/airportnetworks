@@ -107,7 +107,8 @@ const VIENNA = (() => {
     const land = !API.ahead || (up.region && (up.globe || P.lw < 3)), town = !API.ahead || (up.park && (up.city || P.lw < .4)); REGION_CITY.alone(!town);
     let any = false;
     for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = (k === 'globe' || k === 'region' ? land : town) && up[k] && P.w < 4e6 && P.lw > AWAY && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
-    if (DIVE.bg) { DIVE.bg.visible = any && (!DIVE.ar || U.uLimb.value.w > 0); DIVE.bg.geometry.setDrawRange(DIVE.ar ? 72 + 144 * 5 : 0, DIVE.ar ? 144 * (Z > 4.6 ? 7 : 4) : Infinity); }   // (a sphere of 24 by 16: in a real room only its rows from 22 degrees over the level down)
+    if (DIVE.bg) { DIVE.bg.visible = any && (!DIVE.ar || U.uLimb.value.w > 0); DIVE.bg.geometry.setDrawRange(DIVE.ar ? 72 + 144 * 5 : 0, DIVE.ar ? 144 * (Z > 4.6 ? 7 : 4) : Infinity); const first = P.lw > .66; DIVE.bg.renderOrder = first ? -1 : 1000; DIVE.bg.material.depthWrite = !first; }   // (a sphere of 24 by 16: in a real room only its rows from 22 degrees over the level down)
+    // (outdoors the sky is painted first and the land over it: the giver pushes its land so far back that a headset's depth holds it no nearer than the sky, and a sky that came last cut pieces out of the hills. In the hall it comes last, behind the few panes one sees it through)
     // (a page's lens: all sharp from space, a little depth over the city, the hall's own at its door)
     { let w = .5 * D3.mood(Z).aperture / .25; w += (1 - w) * OUTSIDE.on([2.1, 1.3], P.Z, OUTSIDE.step); for (const k of LEVELS) if (things[k]) { things[k].stop = on[k] ? w : 1; if (on[k]) w = 1; } }
   }

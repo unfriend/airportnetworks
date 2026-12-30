@@ -33,7 +33,8 @@ The floor plan's rules: nothing coloured but the evening outside, the oak and th
 - The arrivals board on a page is whole in the picture or not there (`stand`: farther back where the picture is narrow; `beside`: out of it once one is close to a figure);
   in a headset it stands a little aside (`HALL.aside`). When it is dark a small pool of light lies round each plinth (`hPool`) and the far floor stays nearly black.
 - With the real room behind it (AR) one is at home as long as the two are figurines: only the plinths' shade lies on one's own floor (`shade`). On the way out (`lw` .18 to .47) the house grows out of the plinths before the seat rises through its
-  roof (`uFront`, `hPart`): the floor, the walls, the ceiling back to the rim of the roof light, each solid from the first behind a soft moving edge; then the meadow comes in from its walls outwards (`uEnd`, wings/outer.mjs). Never two grounds at once; coming down the same way back.
+  roof (`uFront`, `hPart`): the floor, the walls, the ceiling back to the rim of the roof light, each solid from the first behind a soft moving edge, a plain circle on the floor; the ceiling is whole by .41, before the seat is in it; then the meadow comes in from its walls outwards (`uEnd`, wings/outer.mjs). Never two grounds at once; coming down the same way back.
+- The reading room's dark (`hall_glass`) lifts by itself on the way out (`lw` .02 to .30): one leaves through the roof into the evening, and a black hall in a sunlit park looked like a fault.
 - `set.stop`: the page's lens is closed down in the hall (figures and board both sharp) and opens as one comes close.
 
 ## How it is drawn
