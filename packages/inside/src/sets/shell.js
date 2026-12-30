@@ -197,7 +197,7 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
   const noseBall = (w, g, b) => {
     const N = TRIP.view.who === w && TRIP.view.organ === 'nose' && GL.sets['nose:head']; b.set(0, 0, 0, 0); if (!N || !N.level || !N.level.on) return;
     const cl = x => Math.max(0, Math.min(1, x)), o = cl((-.62 - L.lw) / .34), W = WAYS.nose; if (o < .02) return;
-    v3.fromArray(FITS[w].site.nose).applyMatrix4(g.matrixWorld); b.set(v3.x, v3.y, v3.z, Math.max(0, (.041 * Math.pow(o * o * (3 - 2 * o), .8) + .34 * cl((-1.2 - L.lw) / .3) ** 2) * ((W.size && W.size[w]) || 1) * .985 - .0008) * L.k)   /* (a breath smaller than theirs: no slit between) */;
+    v3.fromArray(FITS[w].site.nose).applyMatrix4(g.matrixWorld); b.set(v3.x, v3.y, v3.z, Math.max(0, (.041 * Math.pow(o * o * (3 - 2 * o), .8) + .34 * cl((-1.142 - L.lw) / .12) ** 1.5) * ((W.size && W.size[w]) || 1) * .985 - .0008) * L.k)   /* (a breath smaller than theirs, and on its last way out two centimetres behind: both are the same cut there, so what lies double is not seen, but a slit between would be) */;
   };
   return Object.assign(set, {
     mood: { top: '#2a2d33', low: '#1c1e22', pool: '#5b6068', size: 1.4 }, params: Object.fromEntries(['w', 'm'].flatMap(w => ['open', 'glass', 'head', 'skull', 'arm'].map(k => [w + '_' + k, 0])).concat([['shell_a', 1]])),

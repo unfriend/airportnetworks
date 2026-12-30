@@ -10,7 +10,7 @@
 //   NETKIT.names(set, n, U, o)    n names beside their nodes, one drawing for all, never hidden by what stands before them. .say([[name, [x, y, z], radius, side (-1 left of it, 1 right, 2 above, -2 below), light, iMid's two], ...]) writes them.
 //                                 o.lines: so many fine lines, dots and rings in the same one drawing, under the names, each with a dark rim of its own (so that they read on porcelain as in the dark): .line(i, a, b, half width, colour, share),
 //                                 .dot(i, at, radius, colour (linear), share, half the width of its line: a ring; none: a full one), .none(from) no more of them; the names' own places in .at begin at .base
-//                                 o.ground: each on a dark ground of its own;  o: ride, move (as the pearls'), high: how high a line is (NETKIT.degrees(1.5): letters of 1.5 degrees), cols: how many beside one another in its picture (4; 2: words of up to twenty letters), order
+//                                 o.ground: each on a dark ground of its own;  o.two: 'name\nwhat it does', two lines on a plate (sets/net_say.js; .long: each plate's share of its room);  o: ride, move (as the pearls'), high: how high a line is (NETKIT.degrees(1.5): letters of 1.5 degrees), cols: how many beside one another in its picture (4; 2: words of up to twenty letters), order
 //   NETKIT.apart(y, gap)          heights in order, from the lowest: moved as little as it takes until each has its room (gap)
 //   NETKIT.lay(e, i, c)           writes one thread into pieces i ..: c: { pts, off, lift, w, col, light, when, seed, mid }; gives the next free piece
 const NETKIT = (() => {
@@ -179,7 +179,7 @@ gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
   // (and on a page never smaller than so many of its pixels, for a name in the middle of the picture: a phone's whole width is a hand's)
   const pixels = p => { const d = seat(); return p * d / (.75 * Math.max(.35, Math.min(1.2, d / 3.6)) * GL.camera.projectionMatrix.elements[5] * Math.max(200, innerHeight) / 2); };
   function names(set, n, U, o = {}) {
-    const COLS = o.cols || 4, CW = 1024 / COLS, CH = 56, rowsN = Math.ceil(n / COLS), cv = document.createElement('canvas'), g = flat(0), c = cv.getContext('2d'), NL = o.lines || 0, all = NL + n; let told = ''; cv.width = 1024; cv.height = CH * rowsN; const tx = new THREE.CanvasTexture(cv); tx.premultiplyAlpha = true; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4;
+    const COLS = o.cols || 4, WIDE = o.two ? 1536 : 1024, CW = WIDE / COLS, CH = WIDE * 7 / 128, rowsN = Math.ceil(n / COLS), cv = document.createElement('canvas'), g = flat(0), c = cv.getContext('2d'), NL = o.lines || 0, all = NL + n; let told = ''; cv.width = WIDE; cv.height = CH * rowsN; const tx = new THREE.CanvasTexture(cv); tx.premultiplyAlpha = true; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4;
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); put(g, 'iPos', 4, Float32Array, all, true); put(g, 'iAux', 4, Uint8Array, all, true); put(g, 'iNo', 1, Float32Array, all); if (NL) { put(g, 'iTo', 4, Float32Array, all, true); put(g, 'iCol', 4, Uint8Array, all, true).fill(255); }
     const uName = v4(o.high || .05, rowsN, 1, COLS), m = over(vertexOnly(extra(FX.shader(set, 'net-names', VNAME, FNAME, asked(o), Object.assign({ uName, uSay: { value: tx } }, U, o.uniforms, o.ride && o.ride.uniforms)), o), o)); if (NL) m.defines.NET_LINES = 1; m.depthTest = false; m.depthWrite = false; m.side = THREE.DoubleSide;
     const e = mesh(g, m, o.order === undefined ? 49 : o.order); e.name = 'net-names'; for (let i = 0; i < n; i++) e.at.iNo[NL + i] = i; e.base = NL; e.uName = uName.value; behind(e, g, depthOnly(set, m, { side: THREE.DoubleSide, depthFunc: THREE.AlwaysDepth }));      // (a name has the sky behind it as often as not: without a depth of its own the lens would smear it)
@@ -192,10 +192,21 @@ gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
     e.say = L => {
       // (written anew only when a word or its side changed: else only the places are)
       const now = L.map(q => q[3] + q[0]).join('|'), same = now === told; told = now; if (same) { for (let i = 0; i < Math.min(n, L.length); i++) { const [, p, r, side, light = 1, a = 0, b = 0] = L[i], j = 4 * (NL + i); e.at.iPos.set([p[0], p[1], p[2], r], j); e.at.iAux.set([side === 1 ? 85 : side === -1 ? 0 : side > 0 ? 170 : 255, b8(light), a, b], j); } e.visible = L.length > 0; e.sent('iPos', 'iAux'); return e; }
-      c.clearRect(0, 0, cv.width, cv.height); c.font = '600 42px B612, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const m = Math.min(n, L.length);
+      c.clearRect(0, 0, cv.width, cv.height); c.font = '600 42px B612, sans-serif'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const m = Math.min(n, L.length); if (o.two) return plates(L, m);
       for (let i = 0; i < m; i++) { const [s, p, r, side, light = 1, a = 0, b = 0] = L[i], in1 = o.ground ? 13 : 8, x = CW * (i % COLS) + (side === 1 ? in1 : side === -1 ? CW - in1 : CW / 2), y = CH * Math.floor(i / COLS) + CH / 2 + 1; c.textAlign = side === 1 ? 'left' : side === -1 ? 'right' : 'center'; if (o.ground) { const w = Math.min(CW - 4, c.measureText(s).width + 26), a = side === 1 ? 0 : side === -1 ? CW - w : (CW - w) / 2; c.fillStyle = 'rgba(6,12,22,.74)'; c.beginPath(); c.roundRect(CW * (i % COLS) + a, y - 27, w, 52, 17); c.fill(); } c.strokeStyle = 'rgba(0,0,0,.80)'; c.lineWidth = 11; c.strokeText(s, x, y, CW - 18); c.fillStyle = '#fff'; c.fillText(s, x, y, CW - 18); e.at.iPos.set([p[0], p[1], p[2], r], 4 * (NL + i)); e.at.iAux.set([side === 1 ? 85 : side === -1 ? 0 : side > 0 ? 170 : 255, b8(light), a, b], 4 * (NL + i)); }
       g.instanceCount = NL + m; e.visible = m > 0; tx.needsUpdate = true; e.sent('iPos', 'iAux'); return e;
-    }; e.visible = false; return e;
+    };
+    // (two lines on a plate of its own: the name, and smaller what it does; long: how much of its room in the picture each plate takes)
+    e.long = new Float32Array(n); const F1 = '700 33px B612, sans-serif', F2 = '400 26px B612, sans-serif';
+    function plates(L, m) {
+      for (let i = 0; i < m; i++) {
+        const [s, p, r, side, light = 1] = L[i], [a, b] = s.split('\n'), x0 = CW * (i % COLS), y0 = CH * Math.floor(i / COLS); c.font = F1; let w = c.measureText(a).width; if (b) { c.font = F2; w = Math.max(w, c.measureText(b).width); } w = Math.min(CW - 4, Math.ceil(w) + 30); e.long[i] = w / CW; const h = b ? 78 : 48, x = x0 + (side === 1 ? 1 : side === -1 ? CW - w - 1 : (CW - w) / 2), y = y0 + (CH - h) / 2;
+        c.fillStyle = 'rgba(5,10,19,.86)'; c.beginPath(); c.roundRect(x, y, w, h, 13); c.fill(); c.textAlign = 'left'; c.font = F1; c.fillStyle = '#fff'; c.fillText(a, x + 15, y + (b ? 25 : 25), w - 28); if (b) { c.font = F2; c.fillStyle = '#cfcfcf'; c.fillText(b, x + 15, y + 56, w - 28); }
+        e.at.iPos.set([p[0], p[1], p[2], r], 4 * (NL + i)); e.at.iAux.set([side === 1 ? 85 : side === -1 ? 0 : side > 0 ? 170 : 255, b8(light), 0, 0], 4 * (NL + i));
+      }
+      g.instanceCount = NL + m; e.visible = m > 0; tx.needsUpdate = true; e.sent('iPos', 'iAux'); return e;
+    }
+    e.visible = false; return e;
   }
   // (exactly, in one pass: those that would touch stand as one block round the middle of where they want to be, and blocks that touch become one)
   const AM = new Float64Array(64), AN = new Int32Array(64);
@@ -227,5 +238,5 @@ gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
   // what is chosen, handed to the card: ids of the pearls and of the threads' links that stay
   function choose(U, pe, th, nodes, links) { U.uNet.value.w = nodes ? 1 : 0; if (pe) { const a = pe.at.iAux; for (let i = 0; i < a.length / 4; i++) a[4 * i + 1] = !nodes || nodes(i) ? 255 : 0; pe.sent('iAux'); } if (th) { const a = th.at.iSee; for (let i = 0; i < a.length; i++) a[i] = !links || links(i) ? 255 : 0; th.sent('iSee'); } }
   const dice = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  return { uni, silk, pearls, names, degrees, pixels, apart, room, seat, lay, pearl, through, choose, dice, sq, b8 };
+  return { uni, silk, pearls, names, degrees, pixels, apart, room, seat, lay, pearl, through, choose, dice, sq, b8, say: NETSAY };
 })();
