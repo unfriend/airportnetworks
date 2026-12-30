@@ -1,7 +1,7 @@
 // The net of the heart's cells (models/ht_net.py, notes/ht_net.md): short forked cells end to end, their stepped discs, the fine vessels between them, the clefts between bundles of them.
 //   HT.net(ms)      true once its numbers are there; HT.net.tex: the piece from straight above, in its own light; HT.net.high: how high it stands there, softened; HT.net.meta(): its sizes (tile: half the piece that is laid side by side, um)
 //   HT.net.deep()   the text that reads that picture (HT.skin.DEEP), for the wall's floors; HT.net.unit(): what a millimetre is in it
-//   HT.net.put(set) its mesh: { g: its group, in thousandths of a millimetre, x along the cells, z out of the wall; put(o): every frame }. Round the piece the wall's middle floor goes on, which wears its picture (sets/ht_pit.js)
+//   HT.net.mesh(set) its mesh: { g: its group, in thousandths of a millimetre, x along the cells, z out of the wall; put(o): every frame }. Round the piece the wall's middle floor goes on, which wears its picture (sets/ht_pit.js)
 HT.net = (() => {
   const M = FLESH.file('ht_net'); let done = false, got = null, upTo = null; const NEAR = [45, 90, 180, 330, 520], DEEP = 28;
   // the numbers, kept as steps, a column at a time (in the wing's twin where there is one)
@@ -24,7 +24,7 @@ HT.net = (() => {
   net.within = um => { let c = 0; while (c < NEAR.length && um > NEAR[c]) c++; return 3 * upTo[c]; };     // (how much of its index reaches so far from our own cell)
   // the numbers a frame gives: uGo: squeeze along and across, the relief (0 as the floor it takes the place of, 1 its own), how much it wears the picture; uC: the bands' breadth, -, how much far cells differ in colour and lose themselves in
   // the dusk, seen from very near; uOurs: our own cell paler, blood on its way, how dark it is round it
-  net.put = (set, { uPress }) => {
+  net.mesh = /*cut*/ (set, { uPress }) => {
     const v4 = (...a) => ({ value: new THREE.Vector4(...a) }), k = M.meta.q.toFixed(5), [MX, MY] = M.meta.tile, G9 = SETS.heart.got, uGo = v4(1, 1, 1, 0), uC = v4(.62, 1, 1, 0), uOurs = { value: new THREE.Vector3() }, uOpenK = v4(...HT.open), uLive = { value: new THREE.Vector2(-9, -8) }, BOW = FLESH.file('ht_pit').meta.bend.map(v => (v * 1e-3).toExponential(4));
     const skin = new THREE.DataTexture(G9.skin, 256, 512, THREE.RGBAFormat); skin.wrapS = skin.wrapT = THREE.RepeatWrapping; skin.magFilter = THREE.LinearFilter; skin.minFilter = THREE.LinearMipmapLinearFilter; skin.generateMipmaps = true; skin.anisotropy = 4; skin.needsUpdate = true;
     const TORN = 'if (tear < 0.0) discard;', S = HT.skin, g = new THREE.Group(); g.matrixAutoUpdate = false;

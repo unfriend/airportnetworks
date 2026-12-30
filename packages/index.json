@@ -1477,8 +1477,8 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "258a37eb8f73bc15",
-      "bytes": 57975895,
+      "fp": "9b4ea54fec415024",
+      "bytes": 57988414,
       "files": {
         "NOTICE.txt": "b076c9efcd31afa6",
         "data/around.bin": "807f6eb73f331dbd",
@@ -1533,13 +1533,13 @@
         "data/weather.bin": "0ef3b9e3d044776e",
         "licences/freesurfer.txt": "77c2dad2abdd5219",
         "licences/mni.txt": "8e3ac4c50310effb",
-        "main.js": "123e22de165af293",
+        "main.js": "b007fe1cf0d87238",
         "story.json": "df534b2146023bea",
         "wings/brain.js": "c7ceffe268c5e708",
         "wings/globe.js": "e55268cd00aec713",
-        "wings/heart.js": "14283ce9fba7b2bc",
+        "wings/heart.js": "a02323b5d86de4a9",
         "wings/liver.js": "94683655f4750b42",
-        "wings/muscle.js": "20f39db75898380c",
+        "wings/muscle.js": "14e448a63d252eb2",
         "wings/nose.js": "9e036c9fb11dfdf3",
         "wings/vienna.js": "262a793cf3c362e0"
       }

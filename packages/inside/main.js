@@ -759,7 +759,7 @@ const WINGS=(()=>{
  function*make(w,k){
  const W=w.W,id=w.name+':'+k,d=W.SETS[k],ms=()=>Math.max(1,TURN.end-performance.now());API.at=id+' files';while(w.due&&w.due.has(k)){yield LOAD_WAIT;API.at=id+' files (its twin)';}
  while(d.prep&&!d.prep(ms())){yield LOAD_WAIT;API.at=id+' files';}
- API.at=id+' made';const g=d.bits?d.bits(K):null;let s;if(g){let r;while(!(r=g.next()).done){yield true;API.at=id+' made';}s=r.value;}else s=d(K);
+ yield true;API.at=id+' made';const g=d.bits?d.bits(K):null;let s;if(g){let r;while(!(r=g.next()).done){yield true;API.at=id+' made';}s=r.value;}else s=d(K);
  s.group.visible=false;w.half.add(s);if(s.params)for(const p in s.params)if(W.S[k][p]===undefined)W.S[k][p]=s.params[p];if(W.made)W.made(k,s);
  const up=s.update,X=W.S[k];s.update=(S,t,dt)=>{if(!w.broke)try{up.call(s,X,t,dt);}catch(e){w.broke=e;}};s.setAlpha(0);s.wing=w.name;return s;
  }

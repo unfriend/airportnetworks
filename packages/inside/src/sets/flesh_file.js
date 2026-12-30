@@ -14,6 +14,8 @@ FLESH.file = (() => {
           const t = new THREE.Texture(b); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.name = name + '/' + k; p[k] = t;
         }).catch(e => { f.error = new Error(`the picture '${k}' of '${name}' could not be read: ${e.message}`); }); return null;
       },
+      // (several, for a prep: one asked for a turn, since its bytes are copied out of the file for that, up to 2 ms of a Quest 3. Whether all are there)
+      pics(L) { const next = L.find(k => !f.pics || f.pics[k] === undefined); if (next) { this.pic(next); return false; } return L.every(k => !!this.pic(k)); },
       geo(mesh) {
         if (f.geos[mesh]) return f.geos[mesh]; const l = f.head.meshes[mesh][0], g = f.geos[mesh] = new THREE.BufferGeometry(), [a, b] = l.box; g.name = name + '/' + mesh;
         for (const at in l.arrays) { const v = view(l.arrays[at]); if (at === 'index') g.setIndex(new THREE.BufferAttribute(v, 1)); else if (ATTR[at]) g.setAttribute(at, new THREE.BufferAttribute(v, ATTR[at][0], ATTR[at][1] && !(v instanceof Float32Array))); }
@@ -40,6 +42,12 @@ FLESH.halve = function* (g, far) {
     I = O;
   }
   const f = new THREE.BufferGeometry(); f.name = g.name; f.userData = { box: g.userData.box, thickMax: g.userData.thickMax, tris: I.length / 3 }; f.boundingBox = g.boundingBox; f.boundingSphere = g.boundingSphere; for (const q of names) f.setAttribute(q, new THREE.BufferAttribute(new at[q].array.constructor(A[q]), at[q].itemSize, at[q].normalized)); f.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); return f;
+};
+// the places of a list of numbers, the smallest first, and of two alike the earlier one: what a sort of its places by them gives, but a turn at a time (/*cut*/ FLESH.order(..), src/wings.mjs)
+FLESH.order = /*cut*/ (v) => {
+  const n = v.length; let a = new Uint32Array(n), b = new Uint32Array(n); for (let i = 0; i < n; i++) a[i] = i;
+  for (let w = 1; w < n; w *= 2) { for (let i = 0; i < n; i += 2 * w) { const m = Math.min(n, i + w), e = Math.min(n, i + 2 * w); let p = i, q = m; for (let o = i; o < e; o++) b[o] = p < m && (q >= e || v[a[p]] <= v[a[q]]) ? a[p++] : a[q++]; } const c = a; a = b; b = c; }
+  return Array.from(a);
 };
 // a pattern of ours, worked out by make (a generator that returns it): in the wing's twin, a Worker, where there is one (MODELS.away; src/wings/<name>.mjs, twin), else here, a turn at a time. Returned: ms => the pattern once it is there, or null
 FLESH.beside = (name, make) => { const away = MODELS.away(name, make); let got = null, job = null; return (ms = 1e9) => { const t0 = performance.now(); if (!got && ms < 1e9 && t0 > TURN.end) return null; if (!got) job = job || away(); while (!got && performance.now() - t0 < ms) { const r = job.next(); if (r.done) got = r.value; if (got && ms < 1e9 && performance.now() - t0 > 1) return null; } return got; }; };   // (what has just been handed over, or made, and took its time: that was this turn's piece, the next takes it up; and where what a set waits for before this has used up the turn, it is not begun in it: five of them in one were 6 ms)
