@@ -12,7 +12,7 @@ import numba as nb
 from scipy import ndimage
 from scipy.spatial import cKDTree
 from PIL import Image
-from lv_cut import hs, ss, tap, sky, lamp, spots, eased, film_, C_, mixc, KEY, RIM, DEG
+from cut_light import hs, ss, tap, sky, lamp, spots, eased, film_, C_, mixc, KEY, RIM, DEG
 WORK = os.environ.get('NS_WORK') or os.path.join(tempfile.gettempdir(), 'ns-work'); os.makedirs(WORK, exist_ok=True); GIVER = os.path.join(HERE, '..', '..', '..', 'infection', 'data')
 # the plates: how wide each is and where its middle lies in the cut's plane (um). Each lies whole inside the one before it; the second is the end of the middle fold, where one looks before the cells
 PLATE = [(29000., 1500., 1200.), (9400., -5300., 5400.), (14600., -1700., -5400.), (5200., 0., -1700.), (2000., 0., -650.), (800., 0., -280.), (320., 0., -115.), (125., 0., -47.)]

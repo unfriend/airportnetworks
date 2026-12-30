@@ -12,10 +12,10 @@ function viennaMood(rows) {
   const T = [[7.3, '#ffe9d0', '#3a5a9c', '#1a2440'], [6.4, '#ffe2bf', '#5c7fb8', '#3c4450'], [6.0, '#ffdcb2', '#6688bc', '#4a5250'], [5.0, '#ffd6a8', '#6d8fc4', '#54584c'], [4.0, '#ffd09c', '#7492c8', '#5e5c46']];
   // (what lies behind: seen from 1,000 km up it is black, from 100 km nearly; blue only once one is in the air. [Z, low, overhead])
   // (and it is evening all the way: the rim over the skyline is warm from the first, and only grows wider and lighter as one comes down; never a noon's blue)
-  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070c17', '#03060d'], [5.2, '#111b30', '#060d1e'], [4.8, '#3a4c6c', '#0f2243'], [4.6, '#66748f', '#1a3664'], [4.15, '#a9a5a4', '#325a8d'], [3.7, '#cbbba1', '#457097'], [2.6, '#d8c4a5', '#5088b6'], [.4, '#ddc8a7', '#588eb8']];
+  const S = [[6.32, '#010101', '#010101'], [5.85, '#04070f', '#03060d'], [5.6, '#070c17', '#03060d'], [5.2, '#111b30', '#060d1e'], [4.8, '#3a4c6c', '#0f2243'], [4.6, '#5f6d8a', '#1a3664'], [4.15, '#9296a2', '#2c5387'], [3.7, '#ada5a6', '#3b699a'], [2.6, '#bcaea8', '#4680b2'], [.4, '#c6b5aa', '#5088b8']];
   // (rows of its own where the sky changes faster than the giver's have it)
   { const mid = (a, b, Z) => { const k = (a.Z - Z) / (a.Z - b.Z), n = (p, q) => p + (q - p) * k, c = (p, q) => '#' + new THREE.Color(p).lerp(new THREE.Color(q), k).getHexString(), two = (p, q) => p.map((v, i) => (typeof v === 'number' ? n(v, q[i]) : c(v, q[i]))), o = { Z }; for (const j in a) if (j !== 'Z') o[j] = typeof a[j] === 'number' ? n(a[j], b[j]) : typeof a[j] === 'string' ? c(a[j], b[j]) : two(a[j], b[j]); return o; };
-    rows = rows.slice(); for (const Z of [5.1, 4.85, 4.2]) { const i = rows.findIndex(m => m.Z < Z); rows.splice(i, 0, mid(rows[i - 1], rows[i], Z)); } }
+    rows = rows.slice(); for (const Z of [6.32, 5.85, 5.1, 4.85, 4.2]) { const i = rows.findIndex(m => m.Z < Z); rows.splice(i, 0, mid(rows[i - 1], rows[i], Z)); } }
   const behind = (Z, j) => { if (Z >= S[0][0]) return S[0][j]; let i = 0; while (i < S.length - 2 && Z < S[i + 1][0]) i++; const a = S[i], b = S[i + 1]; return '#' + new THREE.Color(a[j]).lerp(new THREE.Color(b[j]), Math.min(1, (a[0] - Z) / (a[0] - b[0]))).getHexString(); };
   return rows.map(m => {
     if (m.Z < .4) return m; const r = Object.assign({}, m, { key: m.key.slice() }); r.key[2] = OUTSIDE.SUN[0]; r.key[3] = OUTSIDE.SUN[1]; { r.med = behind(m.Z, 1); r.top = behind(m.Z, 2); if (m.Z < 4) r.key[0] = '#ffcc94'; if (m.Z === 2.6) r.exp = .68; }   // (over the park the giver's film is darkest, between two brighter places: here one goes up and down through it)
@@ -29,12 +29,23 @@ function viennaFill(e, n) { if (e > -60 || n < -420 || n > 570) return false;
 // the red trees of a crowd, their red taken down (once)
 // (and a tree that has one of ours in the round about it, grove.mjs, is a fifth smaller than that: two of one size in one place shone through one another)
 let viennaOurs = null;
-function* viennaCopper(c, name = '') { const t = c.tint; if (!t || c.plum) return c; c.plum = true;
+// (the town's own trees among those of the park: the same pictures of trees, two triangles or four each, chestnuts and limes, a darker green; they go when the town's houses do. The list lies in the order in which its trees
+// go, park.js: all of these go at once, so they are put in in one piece)
+function* viennaTown(c) {
+  const L = yield* TOWN.trees(); TOWN.drop(); const n = L.length, GO = 1.25, h = (a, b) => { const s = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return s - Math.floor(s); }; let at = 0; while (at < c.n && c.win[2 * at + 1] < GO) at++; yield;
+  const put = { pos: 4, quat: 4, tint: 4, win: 2 }; for (const k in put) { const w = put[k], a = new Float32Array(w * (c.n + n)), q = c[k] instanceof Float32Array ? 1 : k === 'tint' ? 255 : 32767; for (let i = 0; i < w * at; i++) a[i] = c[k][i] / q; yield; for (let i = w * at; i < w * c.n; i++) a[i + w * n] = c[k][i] / q; put[k] = a; yield; }
+  for (let i = 0; i < n; i++) { if (i % 64 === 63) yield; const [e, m, H] = L[i], j = at + i, lime = h(e, m) > .55, s = H / 17.5, tone = .88 + .24 * h(m, e); put.pos.set([e, PL.ground(e, m) + (lime ? 9.8 : 8.7) * s, -m, (lime ? 21.5 : 20) * s], 4 * j); put.quat.set([.1 * h(e, 3) - .05, lime ? .25 : h(m, 5) > .5 ? .125 : 0, .1 * h(e, 7), h(e, 9) > .5 ? 1 : -1], 4 * j); put.tint.set([.262 * tone, .338 * tone, .148 * tone, 1], 4 * j);   // (the file's tints are roots)
+    put.win.set([3.34 - .3 * h(m, 11), GO], 2 * j); }
+  Object.assign(c, put); c.n += n;
+}
+function* viennaCopper(c, name = '') { if (!c.plum && name === 'park.wood.cards') yield* viennaTown(c); const t = c.tint; if (!t || c.plum) return c; c.plum = true;
   if (name.startsWith('park.wood.')) { if (!viennaOurs) { viennaOurs = new Set(); for (const k of 'abc') if (FORMS.has('crowd', 'grove.at.' + k)) { const g = FORMS.crowd('grove.at.' + k); for (let i = 0; i < g.n; i++) { if (i % 1024 === 1023) yield; viennaOurs.add(g.pos[4 * i] + ',' + g.pos[4 * i + 2]); } } }
     for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; if (viennaOurs.has(c.pos[4 * i] + ',' + c.pos[4 * i + 2])) { c.pos[4 * i + 3] *= .8; if (name === 'park.wood.cards') c.pos[4 * i + 1] *= .92; } } }
-  for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; const r = t[4 * i], g = t[4 * i + 1]; if (r > 1.3 * g) { t[4 * i] = r * .56; t[4 * i + 1] = g * .84; t[4 * i + 2] *= .72; }
+  // (its white poplars, two in every wood of green, looked frosted in the evening: greener)
+  if (name === 'park.wood.cards') for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; if (Math.round(8 * c.quat[4 * i + 1] / (c.quat instanceof Float32Array ? 1 : 32767)) === 3) { t[4 * i] *= .74; t[4 * i + 1] *= .82; t[4 * i + 2] *= .52; } }
+  for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; const r = t[4 * i], g = t[4 * i + 1]; if (r > 1.3 * g) { t[4 * i] = r * .52; t[4 * i + 1] = g * .92; t[4 * i + 2] *= .78; }
   // (and no two trees are of one green: lighter and darker, warmer and cooler, by where each stands, so that a tree in the round and its picture are of the same)
-    else { const x = c.pos[4 * i], z = c.pos[4 * i + 2], k = .78 + .38 * (.5 + .5 * Math.sin(1.7 * x + 2.3 * Math.sin(1.1 * z))), w = .5 * Math.sin(1.3 * z + 1.9 * Math.sin(.9 * x + 2)), most = t instanceof Float32Array ? 9 : 255; t[4 * i] = Math.min(most, r * k * (1 + .26 * Math.min(.18, w))); t[4 * i + 1] = Math.min(most, g * k); t[4 * i + 2] = Math.min(most, t[4 * i + 2] * k * (1 - .34 * w)); } } return c; }
+    else { const x = c.pos[4 * i], z = c.pos[4 * i + 2], k = .78 + .38 * (.5 + .5 * Math.sin(1.7 * x + 2.3 * Math.sin(1.1 * z))), w = .5 * Math.sin(1.3 * z + 1.9 * Math.sin(.9 * x + 2)), most = t instanceof Float32Array ? 9 : 255; t[4 * i] = Math.min(most, r * k * (1 + .26 * Math.min(.18, w)), g * k * .93);   /* (August: a warm green, never mustard) */ t[4 * i + 1] = Math.min(most, g * k); t[4 * i + 2] = Math.min(most, t[4 * i + 2] * k * (1 - .34 * w)); } } return c; }
 // a mesh of the park's people without the groups that lay where the house is and round it: each group whole (its corners are its own, so a group is what hangs together). from: where its
 // index begins another part, kept right in userData.whole
 // Who walks on dive3's paths walks on ours: [where they are there, metres east and north; how far they turn, degrees; where they go to, in the hall's frame]. Two and two, one alone, and the bicycle
@@ -95,20 +106,25 @@ const VIENNA = (() => {
     v0.set(o.cam[0], o.cam[1], o.cam[2]); if (root.parent) root.parent.localToWorld(v0); v0.applyMatrix4(U.uCI.value); e[0] = e.x = v0.x; e[1] = e.y = v0.y; e[2] = e.z = v0.z;
     DIVE.az = G.az = xr ? 0 : P.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear; G.near = (o.near || .05) / s; G.far = (o.far || 50) / s;
     U.uRise.value = Math.min(1, Math.max(.28, 1 - e.y * unit / 11000));
-    { const q = OUTSIDE.R / (OUTSIDE.R + Math.max(1, e.y * unit)), dip = Math.sqrt(1 - q * q), k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(dip, .0071 / Math.max(.03, dip), k * k * (3 - 2 * k), 0); }
+    const first = P.lw > .5;
+    { const k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(OUTSIDE.R / unit, first ? .0076 : -.0076, k * k * (3 - 2 * k) * P.swapc, DIVE.ar ? Math.min(1, Math.max(0, (P.lw - OUTSIDE.WHOLE) / .06)) * P.swapc : 0); }   // (the other Earth brings its own air: no more of ours than that one has given up)
     D3.apply(Z, t, G);
+    if (DIVE.ar) { U.uMed.value.w = D3.out.uMed.value.w = D3.dim.med.w = 0; U.uEdge.value.x = 1; U.uEdge.value.y = 0; }   // (the giver lets far land fade into the room: through it one saw the wall as a black hill, and the wheel as a black wheel. Here it fades into its own air, as in front of a sky. In a real room all of it comes at once, behind the walls of the house that stands by then: OUTSIDE.WHOLE)
     // (what belongs together shows together: the Earth with the region, the city with its park, which leave room for each other; till those two stand the region is whole. But only what is asked for at this
     // height, vienna.mjs `widths`: low over the hall nobody has made the region and the Earth yet, and the park must not wait for them)
     const land = !API.ahead || (up.region && (up.globe || P.lw < 3)), town = !API.ahead || (up.park && (up.city || P.lw < .4)); REGION_CITY.alone(!town);
     let any = false;
-    for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = (k === 'globe' || k === 'region' ? land : town) && up[k] && P.w < 4e6 && P.lw > AWAY && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
-    if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar;
+    for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = (k === 'globe' || k === 'region' ? land : town) && up[k] && P.w < 4e6 && P.lw > (DIVE.ar ? OUTSIDE.WHOLE : AWAY) && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
+    if (DIVE.bg) { DIVE.bg.visible = any && (!DIVE.ar || U.uLimb.value.w > 0); DIVE.bg.geometry.setDrawRange(DIVE.ar ? 72 + 144 * 5 : 0, DIVE.ar ? 144 * (Z > 4.6 ? 7 : 4) : Infinity); DIVE.bg.renderOrder = first ? -1 : 1000; DIVE.bg.material.depthWrite = !first; }   // (a sphere of 24 by 16: in a real room only its rows from 22 degrees over the level down)
+    // (above the roof the sky is painted first and the land over it: the giver pushes its land so far back that a headset's depth holds it no nearer than the sky, and a sky that came last cut pieces out of the hills. In the hall it comes last, behind the few panes one sees it through)
     // (a page's lens: all sharp from space, a little depth over the city, the hall's own at its door)
     { let w = .5 * D3.mood(Z).aperture / .25; w += (1 - w) * OUTSIDE.on([2.1, 1.3], P.Z, OUTSIDE.step); for (const k of LEVELS) if (things[k]) { things[k].stop = on[k] ? w : 1; if (on[k]) w = 1; } }
   }
   // (inside the hall its glass front has its own picture of the meadow)
   const AWAY = .30, CAM = [0, 0, 0], opt = { cam: CAM };
-  function drive(V) { CAM[2] = V.xr ? 2.8 : 3.6; const P = OUTSIDE.seen(V); D3.u.uPx.value = STORY_PX.value; opt.ar = V.ar; opt.linear = FX.u.uFin.value < .5; opt.near = GL.camera.near; opt.far = GL.camera.far / Math.max(1, GL.world.scale.x); if (P.swap <= 0) { for (const k of LEVELS) { on[k] = 0; sets[k].group.visible = false; } if (DIVE.bg) DIVE.bg.visible = false; return; } put(P, V.t, opt); }
+  function drive(V) { CAM[2] = V.xr ? 2.8 : 3.6; const P = OUTSIDE.seen(V); D3.u.uPx.value = STORY_PX.value; opt.ar = V.ar; opt.linear = FX.u.uFin.value < .5; opt.near = GL.camera.near; opt.far = GL.camera.far / Math.max(1, GL.world.scale.x); if (P.swap <= 0) { for (const k of LEVELS) { on[k] = 0; sets[k].group.visible = false; } if (DIVE.bg) DIVE.bg.visible = false; behind(false); return; } put(P, V.t, opt); behind(!V.ar && DIVE.bg && DIVE.bg.visible); }
+  // (while our sky stands, the story's backdrop need not be drawn: it is a room's grey, and comes after the land. FX.sky: the hall asks for it too, sets/hall.js)
+  function behind(sky) { sky = !!sky; if (sky || FX.sky) FX.hide(sky); FX.sky = sky; }
   const counts = Z => Object.fromEntries(LEVELS.filter(k => sets[k].group.visible && sets[k].counts).map(k => { const c = sets[k].counts(Z); return [k, [c.draws, Math.round(c.tris)]]; }));
   return Object.assign(API, { order: LEVELS, S, on, up, SETS: give, models: null, root, drive, put, counts, K, D3, DIVE, PL, FORMS, EARTH, sets, dispose() { if (DIVE.bg) { DIVE.bg.geometry.dispose(); DIVE.bg.material.dispose(); } if (FORMS.dispose) FORMS.dispose(); } });
 })();

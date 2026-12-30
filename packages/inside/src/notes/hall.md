@@ -6,11 +6,11 @@ Set `hall` (`sets/hall.js`), the hall's light on the two figures (`sets/look.js`
 ## What it is
 
 A pavilion of one room on the Prater meadow in Vienna, 32 x 32 m inside (x -16 to 16, z -14 to 18), 6.9 m high, under a flat roof that reaches out
-2.4 m all round (its upper side at 7.5 m). Everything sits on a module of 4 m: posts, etched panes, the lights; the glass has a slim bar every 2 m. Glass
-stands in front, behind and round the two corners behind you; on the left, further on, etched panes with clear slots between them; on the right one
+2.4 m all round (its upper side at 7.5 m). Everything sits on a module of 4 m: posts, printed panes, the lights; the glass has a slim bar every 2 m. Glass
+stands in front, behind and round the two corners behind you; on the left, further on, panes with a fine white print that breaks the sun, the park pale behind them, and clear slots between them; on the right one
 white wall of panels 2 m wide. An arrivals hall by its bones (the glass, a sliding door behind you, one board, five joined seats, one suitcase), a clinic by its
-manner (a seamless floor of ground resin, thin shadow gaps). The ceiling is of pale oak and is the roof's underside outside too; six long lights are
-let into it, and over your shoulder there is a roof light of 8 x 8 m. It is one building: what one sees of it from the air is what one stands in.
+manner (a floor of large ground slabs, thin shadow gaps, light from above that shows no lamp). The ceiling is of pale oak and is the roof's underside outside too; six long lights are
+let into it, each a trough a forearm deep with thin blades across, and eight slim round columns carry it in two rows, and over your shoulder there is a roof light of 8 x 8 m. It is one building: what one sees of it from the air is what one stands in.
 
 One time of day: a summer evening, 18:40, the sun low behind you on the left. One bearing everywhere (270), three heights: 10.5 degrees in the hall (it has to
 come in under the roof and lie long on the floor), 15 where the park is painted, 22 outdoors and on the roof (`H_SUNO`), as the city's sun is. It comes through the
@@ -22,9 +22,9 @@ The floor plan's rules: nothing coloured but the evening outside, the oak and th
 
 - `hall_glass` 0 the clinic in evening sun, 1 the reading room for the glass figures. The windows go first, then the lights, and when it is dark a thin
   line shines along the floor and round the plinths.
-- `hall_roof` 0 to 1: the roof opens. The two leaves of the roof light slide first; then, on the way through it (`lw` 1.34 to .76), the roof itself parts layer by
-  layer, the planting, the slab, the beams, the oak, each a hand further than the one under it, so that its cut edge reads as an architect's section (`uCut`,
-  `hHole`, `PART`); it closes again over one's head, the oak first (`lw` .40 to .10, `SHUT`). Which layer is where follows the place (`lw`), not the clock: seeking works.
+- `hall_roof` 0 to 1: the roof opens. The roof light is one lid, a deep dark steel frame with nine panes in it, that lies on a kerb and runs back over the planting on two rails, 8.75 m, in one piece; the view comes in through the opening, and
+  nothing else of the house gives way. What one passes is the roof's real thickness: the kerb, a shaft lined with the ceiling's oak stood on end, a thin ledge in it with a line of light. (Until 29 December 2026 two leaves slid apart and the roof parted layer by layer: a
+  technical drawing, with the figures cut by its edges.)
 - `plinth_w`, `plinth_m` degrees; the plinths stand as high as the figures' feet (`ROOT.w.y`, or `plinth_up`): raised, they are fluted drums. Each is .69 m wide (`DR`, as narrow as their feet let it be) and of a pale limestone, lighter than the floor's resin, with a round edge, the feet's own shade on it (`hFigure`) and the figure's turned with it.
   In glass, when the hall is dark, the edge has a line of light and under the feet lies a soft blue pool of it (`H_NIGHT`).
 - The board has a row for each of the five organs one can go all the way into, by the word on the panel's button (`organ.<key>`) and its true size: letters of some .9 of a degree from a headset's seat. `SETS.hall.board` = rows `[organ, size]` replaces them (`HALL.rows`). Until 27 December 2026 it had sixteen in three groups, which nobody could read.
@@ -33,8 +33,8 @@ The floor plan's rules: nothing coloured but the evening outside, the oak and th
   as bright as inside and a little warmer: a lit house in the evening. `set.lit` (0 to 1) says how much of the light on the figures is the hall's; it is gone at `lw` -1.
 - The arrivals board on a page is whole in the picture or not there (`stand`: farther back where the picture is narrow; `beside`: out of it once one is close to a figure);
   in a headset it stands a little aside (`HALL.aside`). When it is dark a small pool of light lies round each plinth (`hPool`) and the far floor stays nearly black.
-- With the real room behind it (AR) the house stands whole on its meadow as long as one is outside; the roof goes from `lw` .95 to .56, walls and floor from .56 to .34, with the park, and at home the two
-  stand on their plinths in the room one is in, with only the plinths' shade on its floor (`uHouse`, `uRoomy`, `shade`).
+- With the real room behind it (AR) one is at home as long as the two are figurines: only the plinths' shade lies on one's own floor (`shade`). On the way out the house comes in one order, tied to `lw` alone (`uFront`): the floor grows out of the stone under the two (.04 to .24), the walls, columns, seats and the board rise out of it (`hSink`, from .215), and the roof comes down on them from far above; all of it stands at `OUTSIDE.WHOLE` (.383), before the seat reaches the ceiling (.405), and only then the park itself stands round it. Till then one sees the painted park, and only through the windows (`hWin`). `test-outside.mjs --house` holds it: no hundredth of the way changes more than half as much again as those beside it. Never two grounds at once; coming down the same way back.
+- The reading room's dark (`hall_glass`) lifts by itself on the way out (`lw` .02 to .30): one leaves through the roof into the evening, and a black hall in a sunlit park looked like a fault.
 - `set.stop`: the page's lens is closed down in the hall (figures and board both sharp) and opens as one comes close.
 
 ## How it is drawn
@@ -50,6 +50,9 @@ view reads a few pictures and reckons little:
 - the evening is sheets at their real distances, all the way round: sky and far trees 190 m, the wheel 146 m (its ring turns, its cabins hang), the nearer trees and the few people 74 m, the lawn as it lies. Three birches
   before the front glass are in the round, so that something near moves against it all. As one comes close to a figure everything grows, and the wood and the sky would pass the
   far limit of the eye's picture: whatever is far is drawn in along its own ray, its order kept (`PULL`, `uFar`);
+- the slabs are laid by hand, as far as one sees: a joint nine millimetres wide, each slab a hair out of level (what it mirrors breaks at the joints) and a little more or less polished than the next;
+- what makes it a building is one mesh in the round (`fitOf`): eight columns with their shadows in the painted floor (`hRow`) and a soft contact shade (`hFeet`), the white steel over the glass, a long oak seat let into
+  the white wall with a line of light under its top, two pairs of oak doors with their bars. The wall is washed from a slot under the ceiling's edge. From `lw` 1.3 on, under a closed roof, none of it is drawn;
 - the glass itself is drawn from outside (sky and lawn in it) and, on a page, from inside (a faint picture of the room); in a headset no pane lies over the view from inside, only posts and bars;
 - the roof seen from above is one mesh (`shellOf`): its shader draws planting, gravel, slabs, the section's faces, the oak edge, the metal cap, the paving.
 
@@ -85,16 +88,20 @@ view reads a few pictures and reckons little:
 - A ceiling lit all over (white on white: the figures' heads were lost in it).
 - Figures as capsules in shadow and mirror (their own outlines now).
 - One see-through pane over the whole view in a headset (half of the hall's cost).
-- The roof's planting as patches of noise (camouflage, from above), and cushions of stonecrop after them (a pattern from 20 m): a thin dry meadow now, `hRoofSkin`, with real tufts in it.
+- The roof's planting as patches of noise (camouflage, from above), cushions of stonecrop after them (a pattern from 20 m), and a thin dry meadow (the meadow's own colour: the roof read as a pit in it): low rust and grey-green stonecrop now, `hRoofSkin`, behind a pale parapet, with the house's shade on the grass.
+- Etched panes on the left wall that let light through and nothing else: from a headset's seat above the floor only grass was behind them, and they read as murk.
 - A warm dusk behind an open body (brown; the hall is white now, and soft).
 - The figures in the shade between two bands of sun: they stood in a flat noon with an evening outside. They stand in the sun now, and what they stood in is their own long shadow.
 - A house that was a pavilion inside and a white box outside, seen into through a window: a grey tray with two pegs.
 - A park of its own colour through the glass (pale, hazy, 19 dots a degree): the outdoors' own evening now, 25 dots a degree.
 - Ray-traced glass and floor for the page alone.
 
+- Two roof leaves that slid apart while the roof parted in layers (panels in halves, the figures cut by their edge): one lid on a kerb over an oak shaft.
+- A seamless floor, a bare white wall and lamps as flat white strips: a room with no size.
+
 ## Still weak
 
-- The leaves' shade on the etched panes comes again every 9.6 m, and the trees behind the house are paler than those before it (they stand against the sun's side in the haze).
+- The leaves' shade on the printed panes comes again every 9.6 m, and the trees behind the house are paler than those before it (they stand against the sun's side in the haze).
 - The birches and the lawn's sheet are lit once, for one evening: with `hall_glass` they only darken.
 - The outdoors' own shadow of the house on its meadow is that of a solid box; the house lets the sun through under its roof.
 - What the front glass gives back of the room is laid on the evening in a headset (no pane lies over the view), so posts have none of it.

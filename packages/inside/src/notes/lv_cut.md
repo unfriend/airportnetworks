@@ -1,45 +1,47 @@
-# The liver cut open (set `lv_cut`)
+# The liver: one cut from its skin to the DNA (sets `lv_cut`, `mol_nuc`), and the nose's nucleus (`ns_nuc`)
 
-A window cut into the figure's own liver (the organs' set), 4 cm wide, in shelves, down to one cell 9 mm under the skin: one unbroken cut, in place of All the way in 3's liver, lobules and rows of cells. It opens from
-10^-1.02 to 10^-1.44 m a view unit, and is shown to 10^-5.7.
+A clean window in the figure's own liver, 4 cm wide; at its foot one even cut, from there without a break down to the threads of DNA in one cell's nucleus. Thirteen plates, one inside the other, each a picture of 1024 points
+(the two widest 512) with its heights: 42 mm, 18.5, 7.1, 2.7, 1.05, .4 mm, 155 um, 60, 23, 8.8, 3.4, 1.3, .5 um. They all draw **the same things in the same places**: a block's edge, a cord, a cell, its power stations, a gate, a
+spool stand where they stood on the wider plate, so nothing is swapped for another drawing of itself on the way.
 
-- `src/models/lv_cut.py`: grows and paints it: `cut`, `cells`, `ways`, `paint`, `pack` (numpy, scipy, numba, pillow, scikit-image; some 5 min; its work in `$LV_WORK`). Writes `data/lv_cut.bin`: eight plates,
-  4.8 cm to 0.1 mm wide, one inside the other, each a net of heights (193 x 193; the wider ones drawn with a half, a quarter and an eighth of its lines), a picture of colour and light and one of the way the skin faces with its wetness; and the rows of red cells.
-- `src/sets/plates.js` draws such plates (the nose's cut too), `src/sets/lv_cut.js` hangs the liver's and lets the red cells flow; `src/wings/liver.js` (CUT) lays it so that our cell is the giver's own cell.
+It took the place (30 December 2026) of three things: stairs of hexagons cut out of the liver, from above an even orange grain; All the way in 3's own liver cell, whose parts lay evenly sprinkled in it; and a hollow nucleus with
+purple masses standing round its wall.
+
+- `src/models/cut_light.py`, `lv_light.py`: the light on such a cut (heights, colours and wetness in, a lit picture out) and how plates are written; `lv_cut.py`: window, blocks, vessels, and `pack`; `lv_cell.py`: the cells and what fills
+  them; `lv_nuc.py`: the nucleus and its thread; `ns_nuc.py`: the nose's. Work in `$LV_WORK`. From nothing: `lv_nuc.py grow`, `lv_cell.py world`, `lv_cut.py paint 0 1 .. 12`, `lv_cut.py pack` (some 25 minutes).
+- `src/sets/plates.js` draws the plates (the nose's cut too); `lv_cut.js` the first nine and the red cells; `mol_nuc.js` the last four; `ns_nuc.js` the nose's five; `src/wings/liver.js` hangs them.
 
 ## How it is made
-- The shape (27 December 2026, the second one; a cleft with smooth sides until then, in which no lobule could be told, opening as an orange disc on a second liver): whole blocks are taken out. Each lobule stands
-  upright, an uneven hexagon (`seed`, `two`), as high as its shelf (`level`): three shelves under the clean edge of the window (`rim`), then a stair of single blocks round ours, which stands a little higher than its six neighbours, whole.
-  At each corner a cord of three vessels holds to the highest block there (`tract`). `high` is all of that as a height over the plane; `march` goes down to it from where the way's eyes stand, and into the bores of the vessels.
-- The window lies as each figure's own liver lies: `lies` reads that liver's skin from `data/organs_fine.bin` and writes how far it stands from ours (ten numbers each). **Whoever changes the liver's shape there runs `lv_cut.py lies` and `pack` again**,
-  and looks whether the colour of the skin beyond the edge (`sk` in `paint`) is still the organs' own.
-- The window opens in the vertices alone (`WINDOW` in lv_cut.js): what lies beyond its edge is drawn in to the edge, and it is nowhere deeper than its edge is far. A lid that writes only depth keeps the organs' liver out of it.
-  That liver goes from -2.24 to -2.42, when nothing of it is in the picture any more; then our own skin goes on beyond the edge.
-- The plates of cells (27 December 2026; stripes grown by a rule until then, which read as a fingerprint at every size): the cells first, scattered over the cut some 25 um apart and evened out, then the blood's channels between them
-  (`cells`, `net_`): most of the sides that run along the way to the middle vein lie on a channel, few of those across it. So a plate is short, one or two cells thick, breaks off and joins the next; a channel is 5 to 14 um wide,
-  wider near the middle vein, and ends round. The same cells on every plate.
-- The cells: middles sown in the plates, each cell the places nearest to its middle. The middle one has the outline of the giver's cell, and that cell's own skin wears our picture until it opens.
-- The channels' lining, its windows, the short hairs towards the blood, the fine channel for the bile between two cells: worked out from how far a place is from the plate's edge and from the next cell.
-- From far off one sees the houses, not the cells: dark round the middle vein, pale at the corners; of the cells a grain, whose strength sinks from our cell outwards (`eased_`); on the 1 cm plate and wider no cell is drawn at all.
-- And where one cell would take up fewer than some twenty points of a headset's picture it sinks by up to two thirds into the mean colour round it (`uCalm` in plates.js: worked out from size and distance, never from the card's own sharpness, which foveation changes).
-- Round the cut the liver's skin goes on in one even colour as far as the picture reaches (`skin` in plates.js, on a ball of 85 mm), once the figure's liver has gone; not where the real room is to be seen.
-- Where our own cell opens, the plate sinks away under it into the dark of the blood (`uOwn`): no hole to look through.
-- The haze and the wall behind are warm from -1.7 to -5.7: `src/wings/liver.js` sets that story's violet dark (`uMed`, `uTop`) to our own there.
-- Two plates hand over by the picture: at its border the finer one has the coarser one's colours, its broad tone is the coarser one's altogether (`packed`), and it comes in over it. Where the finer lies the coarser has no triangles.
+- **The window** opens late (view width 58 to 24 mm, -1.24 to -1.62), when it is large in the view, so that one sees an opening and not a badge on the organ. It opens in the vertices alone (`WINDOW` in lv_cut.js): what lies beyond its edge is
+  drawn in to the edge. Its outline sways as a cut by hand does (`WAVY`, the same numbers in lv_cut.py and lv_cut.js); a pale rim is the liver's capsule; the sides go down into shade and show the same blocks, cut down their length (`unrolled`); two
+  great veins open in it. A lid that writes only depth keeps the organs' liver out of it (in a headset it stands a third nearer, or red skin poked through at the lower edge). `lies` reads each figure's own liver from
+  `data/organs_fine.bin` and writes how far its skin stands from ours. **Whoever changes the liver's shape there runs `lv_cut.py pack` again.** The figure's liver goes when nothing of it is in the picture any more.
+- **The blocks** are the cells of an uneven six-sided net. A vein in each one's middle, named, and so are the three vessels of the corner nearest the way (`names` in the data, `spot` in lv_cut.js); at most corners a wide thin portal vein, a small thick artery and a duct lined with cubes; pale borders. Dark round the middle vein, paler outwards.
+- **The cords**: cells first, laid along the way to the middle vein, then the blood's channels between the cords; one or two cells thick; they fork, break off and join.
+- **A cell**: rough reticulum in stacks round the power stations, glycogen in fields of its own and in the gaps the stacks leave (bare ground there read as holes in the drawing), bile channels where two cells meet, fingers and a gap behind the channel's thin wall with its holes, fat drops, lysosomes. A thing knows its
+  neighbours: no two lie in one another. From afar the same things are drawn plainer: no plate has a pattern of its own.
+- **The nucleus**: the thread is grown, spool after spool, 2.6 million of them in the upper third of a micrometre, each at its true size and where a field says how dense it should be: dense under the wall, but for a clear way behind each gate, and round
+  the nucleoli; loose in the middle; a soft tone for each chromosome's neighbourhood. The wall: two membranes, 40 nm in all, which turn into one another at each gate; a thin mesh inside.
+- Two plates hand over by the picture: at its border the finer one has the coarser one's colours (`packed`), and it comes in over it. Where the finer lies the coarser has no triangles, and dips under its border.
+- **In the wearer's room** (AR) the cut's far horizon thins out into the room (`melt` in plates.js): it ended there in a ragged black line.
+- A pattern too fine for a headset's points sinks into its mean (`uCalm` in plates.js: worked out from size and distance).
+- **The gene's place** is a clear pocket in the nucleus, 380 by 260 nm; the thread that is copied hangs in it as bodies (`mol_fibre.py`), over the plate's own spools.
+
+## The nose's nucleus (`ns_nuc`)
+- An egg of 6.3 by 8.3 um where the drawn cell has its own (`ns_cell.py`), with a thread of its own grown for it by the same rules, rose and plum as that cell is. Its widest plate is the drawn cell's picture with this nucleus in it, so that it
+  comes in over the other unseen. All round the nucleus, as far as its own cell goes (`cell_`), what a cell holds there is drawn finer: rough reticulum along the wall, power stations, free ribosomes, threads of keratin. Before (30 December 2026) half a ball rose out of the cut there and opened: the flu story's nucleus with its yarn.
+- **The gate** is the measured one: every amino acid of 7R5J (Mosalaganti and others 2022; 0.2 million places behind the cut), cut through its middle, so that one looks into its way through. Drawn: the loose threads in it, the arms outside, the basket within.
 
 ## True to size
-- A lobule 1 to 1.5 mm across, its middle vein 50 to 100 um; portal tracts at its corners with a wide thin vein, a small thick artery and one or two ducts lined by cubes of cells (Ross and Pawlina, Histology; Junqueira's
-  Basic Histology).
-- Liver cells 20 to 30 um, in plates one cell thick; channels 7 to 15 um wide (the same). The windows in their lining 0.1 to 0.2 um, in groups: Braet and Wisse, Comparative Hepatology 1:1 (2002). We draw them
-  0.2 to 0.35 um, or none could be seen.
-- Red cells 7.8 um, the disc of Evans and Fung, Microvascular Research 4:335 (1972), a little bent, one behind the other.
-- The nuclei 7 to 8 um; one cell in five has two. The bile's channel 1 to 2 um.
+- A block 1 to 1.3 mm across, its middle vein .1 mm (Ross and Pawlina; Junqueira). Liver cells 20 to 30 um, channels 7 to 15 um.
+- Power stations a fifth of a cell's room, a thousand and more in each (Weibel and others 1969; Blouin and others 1977). In one thin cut one sees a few hundred.
+- The holes in the channels' wall .1 to .2 um (Braet and Wisse 2002). Red cells 7.8 um (Evans and Fung 1972). Bile channels about 1 um.
+- Spools 11 by 5.5 nm; chains 5 to 24 nm thick, disordered, packed to different densities (Ou and others 2017); dense masses with channels between (Cremer and others 2015). Gates 120 nm across, one every .28 um.
 
 ## Illustrative
-- In people the borders between lobules are hardly marked; in a pig's liver each has a fine pale skin of collagen round it, and there blocks can be broken out whole. We draw that skin (some 15 um), or no block could be told from the next: the card says so.
-  That the liver parts along these borders in shelves is ours too.
-- Where everything lies is chance; the lamps; how dark the blood is. The red cells go some 4 um a second: in life 50 to 200.
-- The cells and channels are laid by a rule, not taken from a scan; no stellate or Kupffer cells are drawn, and the net of fibres round the plates is left out.
+- In people the borders between blocks are hardly marked; in a pig's liver they are plain. We draw them: the card says so.
+- Where everything lies is ours; so are the colours, the lamps and the pace of the red cells (4 um a second: in life 50 to 200). No stellate or Kupffer cells.
+- How deep the cut's relief is: a cut face is flat; the things in it stand out a little, so that two eyes have something to hold on to.
 
 ## Looked at, not copied
-Wellcome Collection's liver sections (H and E) and electron micrographs of its windows, CC BY. Nothing of them is in the files; nobody's tissue is shown.
+Wellcome Collection's liver sections and electron micrographs of liver, kidney and pancreas cells, CC BY. Nothing of them is in the files; nobody's tissue is shown.

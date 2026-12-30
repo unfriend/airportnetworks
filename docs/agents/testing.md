@@ -105,7 +105,8 @@ when the push changes only docs (a file under `docs/`, a `.md` file at the top t
 `tools/app-files.mjs`'s files are never docs, save `architecture.html`, which the docs check `arch` holds) since the
 remote's branch, a commit on its `dev` or `main` or a pushed commit that passed, and the docs checks pass on the pushed
 commit (`node tools/checks.mjs --docs`: the rows of `tools/lib/manifest.mjs` marked `readsDocs`, `[d]` in `--list`,
-about 4 s; run on the commit's files written from git into a temporary folder, so uncommitted files never decide).
+about 4 s; run on the commit's files written from git into a temporary folder, so uncommitted files never decide), or
+when it goes to a branch that is neither `dev` nor `main` (below).
 Anything else is refused with one line saying what to run. So: commit, run the tier, push; docs committed after a pass
 (the md files after a release) and a merge that brings only docs on top of a passed commit need no second run, and a
 `whatsnew.json` or code change does. The docs checks run the maps' lint and facts (`maps`, `node tools/docs/maps.mjs
@@ -117,11 +118,10 @@ docs checks. The hook is on in a clone once `git config core.hooksPath tools/git
 too). `git push --no-verify` skips the hook: the owner's call only. A session never uses it: a red tier is fixed, or
 said to the owner, never pushed round.
 
-A backup push of a building branch (`git push origin <commit>:refs/heads/wip/<branch>`, only on the owner's say:
-`CLAUDE.md`) goes through the hook like any other push, so it is refused (*the push tier has not passed on its tree*)
-unless the tier passed on that commit's tree or its commits are on the remote's `dev` or `main` already. Then: run the
-tier in the branch's worktree on that commit (the stamps are shared by every worktree; a red tier is a reason to ask the
-owner first, not to push round it), or the owner pushes it with `--no-verify` themselves. Its test: `node
+**A working branch goes up without the tests** (30 December 2026, the owner: *if its not on dev or main it can go there
+without the tests*). A push to any branch but `dev` and `main` passes the hook unchecked, and its line says so; a tag is
+judged like `dev`. The tests guard what others and the headsets run, and a commit on such a branch still counts as
+unchecked: `dev` and `main` take it only once the tier passed on it. Its test: `node
 tools/test-prepush.mjs` (in `tools/test-own.mjs`; below, "Every own test in one run").
 
 **On GitHub too** (20 December 2026, the owner: *Add it, required*). `.github/workflows/push-tier.yml` runs the same
