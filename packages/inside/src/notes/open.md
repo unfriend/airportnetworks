@@ -18,6 +18,7 @@ Everything finished is joined on `fullbodyexplorer`: brain, heart (its wall new)
 ## Over our own measure on a Quest 3 (chip .88, 250,000 triangles an eye, 30 draws; all of these still hold 90 pictures a second)
 
 - The nerve's ending -4.2 to -4.45: .91 to .94. The heart -5.3: .91; -1.14: .89 to .94; -6.73 with the network: .89 and 253,000 triangles, 6 late of 266.
+- The liver at -5.2: .93. The brain at -3.3: 11 late of 83 in the first second on one headset (2 of 1262 when stood at for longer).
 - The nerve's ending with its network: 32 draws. The brain at -3.4: 257,000 triangles. The hall with the network: 11 late of 261.
 
 ## While other organs load behind the scene

@@ -128,7 +128,3 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
   grey rim and white core; the measured cell lies in packed tissue of real strands, with some 5,100 thorns. All 13 findings of the critic answered; the brain's data 10.6 MB (14.7 before). On both Quest 3 every
   place to -5.12 is at .86 of the chip or under; -5.25 is .96, in the synapse builder's range. Also today: every claim on the story's cards checked against its source
   (`packages/inside/src/notes/facts.md`: 142 right, 20 to correct, in the words builder's hands), and the cause of the late frames found (the next organ is made while one stands and looks).
-- **2026-12-29 09:15 UTC** **The body explorer goes on: the memory leak is mended, the two unfinished pieces run** (plan row FB; `fullbodyexplorer` 0c35311f). An opening of *Inside us* leaves nothing behind any
-  more (four openings: 6.1 MB of arrays each time; before 15 MB more each). Both Quest 3 photographed and measured the whole story at once (`docs/body-explorer/tools/headset/shoot.mjs`): seven places over the
-  chip's limit of 88 %, w.heart -1.3 and -3.35, w.liver -1.2, w.nose -4.65 and -5.1, w.brain -3.2 and -1.35. The nose's cut folds and beating hairs were generated and seen on a headset for the first time,
-  both figures with hanging clothes were built in full. Nine areas are being improved, five at a time.
