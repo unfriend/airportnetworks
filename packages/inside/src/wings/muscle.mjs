@@ -1,15 +1,10 @@
-// The arm's muscle: the cut through the biceps down to single fibres and into one (ours: sets/mu_*.js, on the makers the heart's way has too: flesh*.js), and packages/muscle's nerve ending and motor protein at its two ends
-// (its gap.js, its head.js: as they are, but for the motor's points of light).
+// The arm's muscle: the cut through the biceps down to single fibres and into one (ours: sets/mu_*.js, on the makers the heart's way has too: flesh*.js), and, at its two ends, where its nerve
+// ends on it (ours: sets/mu_end.js, mu_gap.js) and packages/muscle's motor protein (its head.js, as it is, but for the motor's points of light).
 export default {
   organ: 'muscle', giver: 'muscle', eager: true,
-  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'own:mu_arm', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'gap', 'own:mu_gap', 'own:net_unit', 'own:net_arm', 'own:net_end'],
-  data: ['head', 'gap'], allow: ['k', 'j'],
-  // (the nerve's end is made on the page, beside a running picture: its long helpers a turn at a time, and its three sorts too, which one went on for up to 5 ms)
-  cuts: { gap: ['split', 'nearFirst', 'aroundHole', 'sheetOf', 'opensOf', 'chan'] },
+  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'own:mu_arm', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'own:mu_end', 'own:mu_gap', 'own:net_unit', 'own:net_arm', 'own:net_end'],
+  data: ['head'], allow: ['k', 'j'],
   edits: [
-    ['gap', 'byNear = Array.from({ length: NS }, (_, i) => i).sort((a, b) => dist(a) - dist(b))', 'byNear = /*cut*/ FLESH.order(Float64Array.from({ length: NS }, (_, i) => dist(i)))'],
-    ['gap', 'by3 = Array.from({ length: N_ }, (_, i) => i).sort((a, b) => P[4 * b + 2] - P[4 * a + 2] || a - b)', 'by3 = /*cut*/ FLESH.order(Float64Array.from({ length: N_ }, (_, i) => -P[4 * i + 2]))'],
-    ['gap', 'last = Array.from({ length: NM }, (_, i) => i).sort((a, b) => Q[4 * b + 3] - Q[4 * a + 3] || a - b)', 'last = /*cut*/ FLESH.order(Float64Array.from({ length: NM }, (_, i) => -Q[4 * i + 3]))'],
     // (none of its points of light, 80,000 places to work out: mu_motor shows the one motor)
     ['head', "!!made('lights', litJob, Math.max(4, ms || 8)) && ", ''],
     // (our motor's thread runs on past the edges of the view: five lengths of it in place of three)
@@ -45,5 +40,5 @@ export default {
     net_end: { lw: [-5.88, -6.0, -7.45, -7.6], fork: 'nerve', net: true },
   },
   twin: ['mu_arm', 'mu_cut', 'mu_fibre', 'mu_cell', 'mu_rods', 'mu_motor', 'mu_gap'],
-  params(S, V, k) { if (k === 'mu_cut' || k === 'mu_arm') S.who = V.who; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.4; },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
+  params(S, V, k) { MUE.still = V.fork === 'nerve' ? FLESH.smooth((-3.6 - V.lw) / .7) : 0; if (V.fork === 'nerve') MUE.roll(TRIP.own, V.lw); if (k === 'mu_cut' || k === 'mu_arm') S.who = V.who; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.4; },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
 };

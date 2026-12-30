@@ -76,7 +76,7 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
         o[3] = lw; return o;
       } };
     // (how far the branch's own levels have tipped at lw, degrees: W.tip { page, xr: [from, to, degrees] })
-    { const T = W && W.tip && W.tip[xr ? 'xr' : 'page']; r.tip = T ? lw => T[2] * sm((T[0] - lw) / (T[0] - T[1])) : () => 0; }
+    { const f = fork && W && W.forks && W.forks[fork], t = (f && f.tip) || (W && W.tip), T = t && t[xr ? 'xr' : 'page']; r.tip = T ? lw => T[2] * sm((T[0] - lw) / (T[0] - T[1])) : () => 0; }
     rails.set(id, r); return r;
   }
 

@@ -11,13 +11,14 @@
   const TURN = 28, on = (lw, p, look) => [lw, p, ...look];     // (the figure stands turned by TURN, and the branch with it, so that the arm is before nothing but the hall)
   const CH = [64.09, -.2258, -.2290], by = d => [CH[0], CH[1], CH[2] + d];     // the one channel (um), as the ending is laid on our fibre (sets/mu_gap.js); by: so far before it, to the left in the picture
   const spot = (x, y, z) => (s, v) => (s.level ? v.set(x, y, z).applyMatrix4(s.level.g.matrixWorld) : null);     // (a place in a set's own frame, for a name)
+  const NERVE = from(4, -30), END = [64, 0, 1.39834], NTIP = { page: [-3.62, -4.9, 100], xr: [-3.62, -4.9, 100] };     // (the nerve's end: how the way stands, where the ending's own frame lies, um, and how far it turns)
   WAYS.muscle = {
     hand: -1.0, rest: -.75, opens: 'arm', turn: TURN,
     // (what one comes to see stands right of the panel and over its middle: aside, so far to the left and down one looks, in widths of the picture, 4.4 units)
     keys: [on(-.55, [-.02, -.02, 0], [2, 0]), on(-.95, [-.012, -.02, 0], [4, 0]), on(-1.25, [-7e-3, -8e-3, -6e-3], [16, -2]), on(-1.75, [-8e-3, -5e-3, -14e-3], [38, -6]), on(-2.05, end(-3.2e-3, -2e-3, -3e-3), [40, -10]), on(-2.5, end(-1.5e-3, -.4e-3, -.6e-3), [30, -14]), on(-3, side(-3, 0, -400), [8, -26]), on(-3.6, side(-3.6, 0), from(4, -30)),
       on(-4.4, side(-4.4, 1.75), from(8, -22)), on(-5, side(-5, 1.75), from(20, -14)), on(-5.6, side(-5.6, 1.75), from(30, -10)), on(-6.05, side(-6.05, 1.75, .20), from(30, -10)), on(-6.4, side(-6.4, 1.75, .05), from(22, -12)), on(-6.8, deep(.02, .01, 0), from(16, -13)), on(-7.25, deep(1e-3, -1e-3, 0), from(16, -10)),
       on(-7.6, deep(1.8e-3, -1e-3, 0), from(16, -5)), on(-8.0, deep(-.6e-3, -1.4e-3, 0), from(12, -4)), on(-8.2, deep(-1e-3, -2e-3, 0), from(12, -4))],
-    forks: { nerve: { from: -3.6, keys: [on(-3.6, side(-3.6, 0), from(4, -30)), [-4.15, um(52, 0, 2.5), ...from(-2, -14)], [-4.6, um(63.5, -.1, 1.2), ...from(-4, -34)], [-5.7, um(64, -.24, .56), ...from(-3, -49)], [-6.6, um(64.05, -.24, .24), ...from(-2, -53)], [-7.1, um(...by(.16)), ...from(-2, -54)], [-7.5, um(...by(.030)), ...from(0, -55)], [-7.95, um(...by(.007)), ...from(2, -55)]] } },     // (from the right, where the ending is cut open)
+    forks: { nerve: { from: -3.6, stand: NERVE, tip: NTIP, keys: [[-3.6, side(-3.6, 0), ...NERVE], [-4.2, um(58, 0, 0), ...NERVE], [-4.9, um(62, 2, 1), ...NERVE], [-5.5, um(...END), ...NERVE], [-8.05, um(...END), ...NERVE]] } },     // (the turn from there on is the ending's own: sets/mu_end.js)
     marks: [['biceps', .2], ['bundle', 2.6e-3], ['fibre', 5.3e-5], ['sarcomere', 2.6e-6], ['motor', 1.9e-8]],
     stops: { cut: -1.75, bundle: -2.55, fibre: -3.7, inside: -4.6, rod: -6.05, motors: -6.62, motor: -8.12, 'nerve/nerve': -4.9, 'nerve/channel': -7.75 },
     // (names on the things themselves: sets/tags.js; at the motor the heart's way has the place, whose set is the same)
