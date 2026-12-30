@@ -177,7 +177,7 @@ def votes(L, z, px):
 
 # ------------------------------------------------------------------ colours --
 GOLD, BLUE = lin('#e39c49') * .90, lin('#8c9dca') * .76
-KIND = {'dend': ('#c9a79c', '#c4a4a0', '#cbb0a4', '#bf9f9c'), 'axon': ('#a898b0', '#b3a1a8', '#a39aae', '#b5a6a0', '#9b95ab', '#ae9ca6'), 'glia': ('#8b9b9b', '#93a09c'), 'coat': ('#54404f',), 'blood': ('#b9a7a0',)}   # (blood: the empty space of a fine vessel, washed clear when the tissue was fixed)
+KIND = {'dend': ('#c9a79c', '#c4a4a0', '#cbb0a4', '#bf9f9c'), 'axon': ('#a898b0', '#b3a1a8', '#a39aae', '#b5a6a0', '#9b95ab', '#ae9ca6'), 'glia': ('#8b9b9b', '#93a09c'), 'coat': ('#54404f',), 'blood': ('#8a6d6c',)}   # (blood: the hollow of a fine vessel, washed clear when the tissue was fixed: a dusky opening, darkest along its wall)
 MITO, LINE, GAPC, DENSE = lin('#a5705f') * .74, lin('#3a2830') * .55, lin('#8f7f7c') * .55, lin('#5a2138') * .55
 def tints(z):
     r = np.random.default_rng(5); n = len(z['area']); a, br, tex, w, pe = z['area'], z['br'], z['tex'], z['wide'], z['peri']; rnd = 4 * np.pi * a / np.maximum(pe, .1) ** 2; kind = np.full(n, 'axon', object); kind[(w > .5) & (br > np.percentile(br, 45)) & (rnd > .16)] = 'dend'; kind[(rnd < .20) & (a > .12) & (br > np.percentile(br, 35)) & (w < .6)] = 'glia'; kind[(br < 95) & (a > .05)] = 'coat'; kind[(rnd > .2) & ((w > 2.2) & (tex < 5) | (w > 3.3))] = 'blood'
@@ -216,6 +216,9 @@ def face():
         if ((np.abs(x) < 24) & (np.abs(y) < 24) & (h > -6)).sum() > 8: Q.append(np.stack([x, y, h], 1)[k & (h > -8) & (h < 9)])
     Q = np.concatenate(Q); A = np.c_[Q[:, :2], np.ones(len(Q))]; w = np.exp(-(np.hypot(Q[:, 0], Q[:, 1]) / 18) ** 2); a = np.linalg.lstsq(A * w[:, None], Q[:, 2] * w, rcond=None)[0]; g = np.linspace(-46, 46, 93); X, Y = np.meshgrid(g, g); f = a[0] * X + a[1] * Y + a[2]; e = Q[:, 2] - A @ a; d = np.hypot(X[..., None] - Q[:, 0], Y[..., None] - Q[:, 1]); q = np.exp(-(d / 2.6) ** 2); f = f + nd.gaussian_filter((q * e).sum(-1) / (q.sum(-1) + .25), .7); f = np.clip(f, -14, 5.9); f0 = nd.map_coordinates(f, [[46], [46]], order=1)[0]; near = fall((np.hypot(X, Y) - 1.6) / 2.6); f = f * (1 - near); say('the cut: tilt', a.round(3), 'from', f.min().round(1), 'to', f.max().round(1), 'at the thorn it was', round(float(f0), 2))
     p = os.path.join(DATA, 'br_cell.bin'); d = bytearray(gzip.decompress(open(p, 'rb').read())); n_ = struct.unpack('<I', d[4:8])[0]; H = json.loads(bytes(d[8:8 + n_])); o_, c, _ = H['arrays']['lie']; b = (8 + n_ + 3) // 4 * 4 + o_; m, w_, lo, hi = H['meta']['lie']; d[b:b + 2 * c] = np.clip((f - lo) / hi * 65535 + .5, 0, 65535).astype('<u2').tobytes(); open(p, 'wb').write(gzip.compress(bytes(d), 9, mtime=0)); _t.pop('lie', None)
+def niche(x, y):
+    """how much of its depth the ground behind the bodies has at a place (nanometres from their middle: br_near.py, C0): at the gap it is up again where the two skins end, above and below it comes up gently, so that what is painted on it is not drawn out"""
+    return S_(1.0 + .9 * S_(18, 95, np.abs(y)), .80, np.abs(x) / 236) * S_(1.80, .92, np.abs(y) / np.where(y < 0, 120, 132))
 def write():
     """data/br_wall.bin: the pictures, how high each lies, and the felt that goes on beyond them (br_felt.py's, as it stands in the file). One file for a computer and for a headset"""
     sys.path[:0] = [os.path.join(HERE, *['..'] * 4, 'tools', 'forms')]; from kit import film, film_read
@@ -227,7 +230,7 @@ def write():
         for k in PLATES:
             if not os.path.exists(W_(f'pl_{k}.npz')): continue
             z = np.load(W_(f'pl_{k}.npz')); x, y, w, h = PLATES[k]; c = z['c'].astype(F); i = Image.fromarray((np.sqrt(c) * 255 + .5).astype(np.uint8)); m = min(px, 1024 if 'deep' in z else px); i = i if m == i.width else i.resize((m, int(round(m * i.height / i.width))), Image.LANCZOS); im['c' + k] = web(np.asarray(i), Q.get(k, 82 if name == 'br_wall' else 78)); X, Y = np.meshgrid(x + (np.arange(64) / 63 - .5) * w, y - (np.arange(60) / 59 - .5) * h)
-            u = dip(X.astype(F), Y.astype(F)) - (float(z['deep']) * S_(1.0, .70, ((X * 1e3 + 37) / 236) ** 2 + ((Y * 1e3 - 10) / np.where(Y * 1e3 < 10, 120, 132)) ** 2) if 'deep' in z else 0);   # (br_near.py, within)
+            u = dip(X.astype(F), Y.astype(F)) - (float(z['deep']) * niche(X * 1e3 + 37, Y * 1e3 - 10) if 'deep' in z else 0);
             lo, hi = float(u.min()) - .001, float(u.max()) + .001; arr['f' + k] = np.clip((u - lo) / (hi - lo) * 255 + .5, 0, 255).astype(np.uint8).ravel(); meta['plates'].append({'k': k, 'x': x + THORN[0], 'y': y + THORN[1], 'w': w, 'h': h, 'lo': lo, 'hi': hi, 'far': [64, 60], 'deep': int('deep' in z)}); say(name, k, i.size, len(im['c' + k]))
         film(os.path.join(DATA, name + '.bin'), arrays=arr, images=im, meta=meta)
 
@@ -278,6 +281,11 @@ def mito(X, Y):
     d, v, a0, c = station(); D, V = np.full(X.shape, .3, F), np.zeros(X.shape, F)
     for (x, y), w in MITO_: ca, sa = np.cos(w + a0), np.sin(w + a0); u, t = X - x, Y - y; q = [c[1] + (u * sa - t * ca) / .00075, c[0] + (u * ca + t * sa) / .00075]; e = nd.map_coordinates(d, q, order=1, mode='constant', cval=.3); k = e < D; D[k] = e[k]; V[k] = nd.map_coordinates(v, q, order=1, mode='nearest')[k]
     return D, V
+def folds(X, Y, D):
+    """its inner skin: how far outside the space between its two skins and within its folds (micrometres). The folds are flat sacs side by side across it, each hanging on one side, as thin and as near to each other as in the micrographs; which way it lies and its outline are the section's"""
+    r = np.random.default_rng(5); (x, y), w = MITO_[0]; s, t = (X - x) * np.cos(w) + (Y - y) * np.sin(w), (Y - y) * np.cos(w) - (X - x) * np.sin(w); o = -(D + .0165); s = s + .010 * np.sin(17 * t + 1.1) + .004 * np.sin(46 * t + 9 * s)
+    for i in range(-5, 6): side = 1 if i % 2 else -1; lo = -.2 if side > 0 or r.random() < .30 else r.uniform(-.075, -.02); hi = .2 if side < 0 or r.random() < .30 else r.uniform(.02, .075); a = s + t * r.uniform(-.16, .16) - i * .0370 - r.uniform(-.005, .005); o = np.minimum(o, np.hypot(np.maximum(np.maximum(t - hi, lo - t), 0), np.maximum(np.abs(a) - .0012, 0)) - .0030 - .0016 * np.sin(31 * t + 2.3 * i))
+    return o
 _g = [Grain(3), Grain(4)]
 def hero(X, Y, p, c, gold_c, ins, dT, dE):
     """the thorn and the ending over the tissue, in the section's own hand: a grey grain under the colour, dark skins, bags as rings. gold_c: what the gold is at each place; ins: how far outside the gold, branch and thorn in one"""
@@ -303,14 +311,14 @@ def hero(X, Y, p, c, gold_c, ins, dT, dE):
     # under the skin of the thorn the dense layer: dark, thick, all along; granular, uneven, with a sharp upper and a loose lower edge
     end = S_(ACT + .014, ACT - .018, np.abs(s) + .006 * g3); low = -GAP / 2 - SKIN; dn = low - h; f = end * band(dn, -.002, .030 + .006 * _g[1](X, Y, 26.) + .004 * _g[0](X, Y, 90.), max(p, .007)) * np.clip(.86 + .10 * g1 + .08 * g2, 0, 1); c = lay_on(c, f, DENSE); c = lay_on(c, end * (h < 0) * .24 * np.exp(-np.maximum(dn - .030, 0) / .030) * (dn > .026) * np.clip(1 + .5 * g1, 0, 2), DENSE * 1.6)
     # the power station, traced from the section
-    d, v = mito(X, Y); v = v + 2.5 * g1; m = lay_on(np.broadcast_to(MITO * .80, c.shape), S_(2., 11., v), MITO * 1.42 + .03); m = lay_on(m, S_(-3., -12., v) * .8, LINE * 1.2 + .012); c = lay_on(c, .5 - d / p, m); c = lay_on(c, band(d, -.0165, -.0095, max(p, .002)) * .55 * (p < .004), MITO * 1.3); c = lay_on(c, band(d, -.0095, .0010, max(p, .0025)), LINE)
-    # the bags: rings all of one kind, a dark skin, a clear rim, the messenger's amber within, as wide as the cut has it; those behind the cut paler. Between those at the skin and it the small dark tufts of the zone
+    d, v = mito(X, Y); o = folds(X, Y, d); m = MITO[None, None] * (.92 + .10 * g1 + .06 * g2)[..., None]; u_ = np.clip(.78 + .30 * _g[0](X, Y, 21.) + .10 * g1, .30, 1); m = m * (1 - .16 * np.exp(-np.maximum(o, 0) / .007))[..., None]; m = lay_on(m, (.5 - o / max(p, .0022)) * u_, MITO * 1.34 + .030); m = lay_on(m, band(o, -.0002, .0040, max(p, .0020)) * np.clip(.0070 / p, .35, 1) * .80 * u_, LINE * 1.25 + .014); c = lay_on(c, .5 - d / p, m); c = lay_on(c, band(d, -.0085, .0008, max(p, .0022)), LINE)
+    # the bags, all of one kind and in the light the bodies have later (br_mol.py): whole ones are pale balls, those the cut goes through a pale rim about the messenger's amber, as wide as the cut has it; those behind the cut fainter. Between those at the skin and it the small dark tufts of the zone
     B = bags(); up = h - GAP / 2 - SKIN; x_ = _g[1](X, 0 * Y, 26.); tuft = end * np.exp(-np.maximum(up, 0) / (.008 + .005 * S_(0, 1.2, x_))) * (up > -.001) * S_(-.3, .8, x_) * .8; c = lay_on(c, tuft * (dE < 0), lin('#343868') * .5)
     for x, y, z, _, k in B[np.argsort(B[:, 2])]:
         if z < -.058: continue
         i0, i1, j0, j1 = [int(v) for v in ((Y[0, 0] - y - .03) / p, (Y[0, 0] - y + .03) / p + 2, (x - .03 - X[0, 0]) / p, (x + .03 - X[0, 0]) / p + 2)]
         if i1 < 1 or j1 < 1 or i0 >= X.shape[0] or j0 >= X.shape[1]: continue
-        q = (slice(max(i0, 0), i1), slice(max(j0, 0), j1)); d = np.hypot(X[q] - x, Y[q] - y); R = RV * k; a = float(S_(-.062, -.012, z)) * .85 + .10; w = lay_on(c[q], .5 - (d - R) / p, lin('#b7c1da') * .60); core = float(np.sqrt(max(0., (R - .0060) ** 2 - z * z))); w = lay_on(w, np.clip(.5 - (d - core) / max(p, .0016), 0, 1) * .84 * float(S_(-.0165, -.0125, z)) * (1 + .10 * g1[q] + .08 * (g2[q] if near else 0)), lin('#e2a043') * .70); w = lay_on(w, band(d - R, -.0052, 0, max(p, .0018)) * .88, lin('#33385a') * .46); c[q] = c[q] * (1 - a) + w * a
+        q = (slice(max(i0, 0), i1), slice(max(j0, 0), j1)); d = np.hypot(X[q] - x, Y[q] - y); R = RV * k; a = float(S_(-.066, -.022, z)) * .80 + .18; n_ = np.sqrt(np.clip(1 - (d / R) ** 2, 0, 1)); sun = .50 + .62 * np.clip(-.42 * (X[q] - x) / R + .55 * (Y[q] - y) / R + .72 * n_, 0, 1) ** 1.3; w = lay_on(c[q], band(d - R, -.001, .0035, max(p, .002)) * .28, lin('#3b4470') * .5); w = lay_on(w, .5 - (d - R) / p, (lin('#c2c8dc') * .60) * (sun * (1 + .05 * g1[q]))[..., None]); core = float(np.sqrt(max(0., (R - .0060) ** 2 - z * z))); w = lay_on(w, np.clip(.5 - (d - core) / max(p, .0016), 0, 1) * .94 * float(S_(-.0165, -.0125, z)), lin('#e6a63e') * .62 * (1 + .12 * g1[q] + (.20 * _g[1](X[q], Y[q], 300.) if near else 0))[..., None]); w = lay_on(w, band(d - core, -.0004, .0016, max(p, .0012)) * .45 * float(S_(-.0165, -.0125, z)), lin('#5d5a72') * .5); c[q] = c[q] * (1 - a) + w * a
     # the skins of the two, and what lies between them: it ends where they part
     m = np.maximum(dT, dE); cleft = (1 - S_(.011, .024, m)) * (np.minimum(dT, dE) > -.0006); c = lay_on(c, cleft, lin('#d9c9bb') * .60 * (1 + .05 * np.broadcast_to(np.asarray(g2, F), X.shape))[..., None]); c = skin_on(c, dE, p, lin('#23274e') * .42, lin('#a3aecd') * .50); return skin_on(c, ins, p, lin('#4a2816') * .40, lin('#e0b98a') * .55)
 def skin_on(c, d, p, dark, pale):
@@ -321,7 +329,7 @@ def paint(k):
     X, Y, p, (E, M), (Ei, Mi), who, t, C, kind, low = tissue(k); g = gold_line(X, Y); dT, dE = thorn(X, Y), ending(X, Y); ins = smin(g, dT, .16); T = tone(E); near = p < .0045; mine = np.minimum(ins, dE); s1 = lambda a, q: nd.gaussian_filter(a, q / p)
     # the profiles: from close to the electron picture has no more to say, and its blurred dark borders come off: each keeps its own calm tone, its coarse marks and a fine grain; its skin is a line
     if near: w = S_(.016, .030, t) + 1e-3; b = s1(E * w, .045) / s1(w, .045); T = tone(b + (E - s1(E, .03)) * S_(.014, .034, t) * (.75 if p > .0018 else .5 if p > .0009 else .3)) * (1 + .050 * _g[0](X, Y, 62.) + .035 * _g[1](X, Y, 180.)); M = M * S_(.010, .020, t)
-    lumen = (kind[who] == 'blood'); T = np.where(lumen, .97 + .035 * _g[0](X, Y, 7.) + .02 * _g[1](X, Y, 23.), T); c = C[who] * T[..., None]; c = lay_on(c, M * .60, MITO * T[..., None] * 1.15)
+    lumen = (kind[who] == 'blood'); T = np.where(lumen, .62 + .30 * S_(.0, .50, t) + .030 * _g[0](X, Y, 7.) + .020 * _g[1](X, Y, 23.), T); c = C[who] * T[..., None]; c = lay_on(c, M * .60, MITO * T[..., None] * 1.15)
     # what the gold is: the borrowed dendrite's own inside, its threads and power stations, brighter in the middle than along its skin
     Ti = tone(Ei); D = np.clip((Ei - nd.gaussian_filter(Ei, .11 / p)) / 40, -1.2, .6) * S_(.12, -.10, g); G = GOLD * ((.80 + .20 * S_(-.02, -.55, g)) * (1 + .34 * D) * (.93 + .07 * _g[0](X, Y, .8)))[..., None]; G = lay_on(G, Mi * .62, lin('#a9743c') * .72 * (Ti * 1.2)[..., None])
     # skins: a dark line on each side with a pale one between where the picture can hold them; one where it cannot. Those that lie against the gold and the blue have theirs along it

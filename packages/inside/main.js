@@ -220,7 +220,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  cell:[at(2,-752,6,'gold',1,.30),['br_grove',(s,v)=>s.spot(v,'beside'),'beside',1,.20],['br_grove',(s,v)=>s.spot(v,'vessel'),'smallvessel',1,-.2],['br_grove',(s,v)=>s.spot(v,'star'),'support',1,.2]],
  thorn:[at(110.44,-774.96,.1,'thorn',1,-.24),at(110.46,-773.94,.1,'axon',1,.34),['br_cell',(s,v)=>(TRIP.own.lw>-5.15?s.spot(v,103.5,-774.9,1.2):null),'branch',-1,-.42]],
  synapse:[cut(110.36,-774.46,'bags',1,.02),cut(109.82,-773.99,'power',-1,.2)],
- gap:[['br_syn',(s,v)=>s.spot(0,v),'bag',1,.16],['br_syn',(s,v)=>s.spot(1,v),'receptor',1,.2]],
+ gap:[['br_syn',(s,v)=>s.spot(0,v),'bag',-1,.20],['br_syn',(s,v)=>s.spot(1,v),'receptor',1,.2]],
  },
  cards:[[-2.1,'brain.layers'],[-3.5,'brain.cell'],[-4.5,'brain.thorn'],[-5.35,'brain.synapse'],[-6.6,'brain.gap']],
  };
