@@ -24,6 +24,8 @@ FLESH.file = (() => {
     });
   };
 })();
+// a prep of several parts, one a turn: put together with && all that had come by then was taken over in one turn, small things that made 6 ms of a Quest 3. Begun anew once it has said that all is there
+FLESH.each = L => { let i = 0; return ms => { if (!L[i](ms || 8) || ++i < L.length) return false; i = 0; return true; }; };
 // a mesh with corners enough: every edge longer than far(x) (its middle's first number, in the mesh's own measure) is halved, on both sides of it alike, until none is left. What stands high is pressed down corner by corner (FLESH.LOWED):
 // a triangle far longer than the picture went down as a whole with its far corners, and what lies under it stood through it. A turn at a time, ms long; returned: the mesh once it is there, or null
 FLESH.finer = (g, far, ms = 1e9) => { const u = g.userData; if (u.finer) return u.finer; const t0 = performance.now(), job = u.job || (u.job = FLESH.halve(g, far)); do { const r = job.next(); if (r.done) { u.job = null; return u.finer = r.value; } } while (performance.now() - t0 < ms); return null; };
