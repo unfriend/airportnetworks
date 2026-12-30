@@ -112,7 +112,7 @@ ${WEATHER_IN}${WEATHER_LIT}${WATER_LIT}`],
     sh = max(weAt(texture2D(uWea, vWe.xy + q, 2.0), c), 0.9 * weAt(texture2D(uWea, vWe.xy + 1.8 * q, 2.8), c)); sh = max(sh, 0.62 * smoothstep(0.76, 0.96, c)) * vSh.x;
     if (vWe.z > 0.004) { vec4 w = weWhole(weTex(vWe.xy), vWe.xy, c); on = weAt(w, c) * vWe.z; cl = weLit(w, vSun, vAmb); }
   }
-  a.rgb *= mix(vec3(1.0), vec3(0.90, 1.0, 1.06), uWe.z * (1.0 - max(by, wd)));
+  a.rgb *= mix(vec3(1.0), vec3(0.90, 1.0, 1.06), uWe.z * (1.0 - max(by, wd * smoothstep(4.95, 4.45, uZ))));
   s.sun = 0.0; s.ao = 0.0; float hl = a.a * a.a; hl = mix(hl, 0.115 + 0.27 * a.a, 0.85 * smoothstep(6.05, 5.35, uZ)); hl = mix(hl, 0.25, max(by, 0.82 * wd));   // (the giver's hills are steeper than hills are, to be seen from space: from near they are not)
   s.glow = a.rgb * (vSun * (hl * (1.0 - 0.90 * sh)) + vAmb * (1.0 - 0.2 * sh))`],
     ['clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w) + vOver.rgb;', 'clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) * (1.0 - wd) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w); if (wa > 0.004) s.glow = mix(s.glow, waterLit(normalize(vEs.xyz), vWe.xy * 3.6e5, 40.0, 1.0, 1.0 - 0.8 * sh) * vEs.w, wa); s.glow = mix(s.glow, cl, on) + vOver.rgb;'],
