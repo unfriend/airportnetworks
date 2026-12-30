@@ -1,8 +1,8 @@
 """DNA on its spools (sets/mol_fibre.js, data/mol_fibre.bin): the thread that is copied (mol_gene.py) goes on to both sides, straight, onto a spool, off it, straight again. Measured: the spool, its eight
-proteins with their tails and the 147 letters round it (1KX5). Ours: how the spools lie: each hangs where its thread leads, the stretches between them 20 to 80 letters long and a little bent, no spool
-in another's place, in loose groups with bare stretches between (as in cells: Ricci and others, Cell 2015). Lengths nm, the frame of mol_gene.py."""
+proteins with their tails and the 147 letters round it (1KX5). Ours: how the spools lie: each hangs where its thread leads, the stretches between them 20 to 70 letters long and a little bent, no spool
+in another's place: a loose row across the clear pocket the gene lies in (lv_nuc.py), as where genes are read, closer where it runs into the thick of it on both sides (Ricci and others, Cell 2015). Lengths nm, the frame of mol_gene.py."""
 from mol_gene import *
-HIST = {'A': 'H3', 'E': 'H3', 'B': 'H4', 'F': 'H4', 'C': 'H2A', 'G': 'H2A', 'D': 'H2B', 'H': 'H2B'}; TONE = {'H3': '#6f86b8', 'H4': '#5f9aa6', 'H2A': '#b0788f', 'H2B': '#8d74a8'}; IVORY = '#dcc7a2'
+HIST = {'A': 'H3', 'E': 'H3', 'B': 'H4', 'F': 'H4', 'C': 'H2A', 'G': 'H2A', 'D': 'H2B', 'H': 'H2B'}; TONE = {'H3': '#6a5cb4', 'H4': '#7c6cc4', 'H2A': '#6354a8', 'H2B': '#7363bc'}
 def around(NU):
     """the spool in its own frame, z its axis: its letters' frames on both strands, the frames of the first and the last pair, the turn and the middle that bring the measured atoms there"""
     st = entry('1kx5'); Fr = Frames(NU); F0, F1 = ({n: (Fr.of(k, A), k) for n, k, A in residues(st, ch)} for ch in 'IJ'); P = {n: pair_frame(F0[n][0][0], F1[-n][0][0]) for n in F0 if -n in F1}; ks = sorted(P); C = np.array([P[n][1] for n in ks]); c = C.mean(0); ax = np.linalg.svd(C - c)[2][2]
@@ -20,11 +20,7 @@ def lobes(st, M, c, h, s, iso, tail, tris):
         a = np.round((q.lo - lo) / h).astype(int); g = q.G; sl = tuple(slice(a[k], min(n[k], a[k] + g.shape[k])) for k in range(3)); g = g[tuple(slice(0, x.stop - x.start) for x in sl)]; near = g < G[sl]; G[sl] = np.where(near, g, G[sl]); W[sl] = np.where(near, i, W[sl])
     m = pieces(skinned(G, lo, h), 400); k = np.round((m.pos - m.nrm * h * .6 - lo) / h).astype(int); who = W[tuple(np.clip(k, 0, n - 1).T)]; T = np.array([lin(TONE[HIST[ch]]) for ch in 'ABCDEFGH']); c4 = T[who]
     e = np.concatenate([m.idx[:, [0, 1]], m.idx[:, [1, 2]], m.idx[:, [2, 0]]]); seam = np.zeros(len(m.pos)); np.maximum.at(seam, e[:, 0], (who[e[:, 0]] != who[e[:, 1]]).astype(float)); m.set(col=c4 * (1 - .35 * seam)[:, None]); return lean(m, tris)
-def lean(m, tris, w=.35, wc=.5, err=1.):
-    """fewer corners, the light and the colours minded"""
-    if m.tris <= tris: return m
-    i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); n = simplify_attr(o, i, m.pos, np.hstack([m.nrm, m.at['col']]).astype(F), [w] * 3 + [wc] * 3, int(tris) * 3, err); r = Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm); r.at = dict(m.at); return tidy(r)
-GROOVE = '#6d5160'
+GROOVE = '#8f7458'
 MATE = dict(A='T', T='A', G='C', C='G')
 def rope(fr, n, fat=1., seq=None, bump=0., pale=0.):
     """DNA from further off, along the frames of its pairs (z on, x to the wide groove): two pale ridges and between them the two grooves with the letters' own colours (seq: one a frame, whole numbers the pair's), dim.
@@ -55,7 +51,7 @@ def _try(R, t, n, ang, b, rise, twist, A, pts):
     for i in range(n): Q = B @ Q; pts[i] = p; p = p + Q[:, 2] * (5 * rise); Q = Q @ T
     pts[n] = p; return Q, p, Q @ A[:3, :3], p + Q @ A[:3, 3]
 @numba.njit(cache=True)
-def _next(R, t, A, goal, S, nS, L, nL, rnd, lo, hi, bmax, rise, twist, ray, open_):
+def _next(R, t, A, goal, S, nS, L, nL, rnd, lo, hi, bmax, rise, twist, ray, open_, face, fw):
     best, out = 1e18, (0, 0., 0.); pts = np.zeros((40, 3))
     for k in range(len(rnd)):
         n = lo + int(rnd[k, 0] * (hi - lo + 1)); ang = rnd[k, 1] * 6.2832; b = rnd[k, 2] ** 1.5 * bmax * min(1., n / 8); Q, p, Rn, c = _try(R, t, n, ang, b, rise, twist, A, pts); ok = 0.
@@ -72,34 +68,46 @@ def _next(R, t, A, goal, S, nS, L, nL, rnd, lo, hi, bmax, rise, twist, ray, open
         h = c @ ray; r2 = np.sqrt(max(c @ c - h * h, 0.))
         if h > 0 and r2 < 9 + h * open_: ok += 40 * (9 + h * open_ - r2)
         if c @ c < 260.: ok += 300.
+        if fw > 0: ok += fw * abs(abs(Rn[0, 2] * ray[0] + Rn[1, 2] * ray[1] + Rn[2, 2] * ray[2]) - face)
         s = ok * 4 + np.sqrt((c[0] - goal[0]) ** 2 + (c[1] - goal[1]) ** 2 + (c[2] - goal[2]) ** 2) + b * 4
         if s < best: best = s; out = (n, ang, b)
     return best, out
 RAY = norm(seat(1.))
-def chain(R, t, A, E, way, count, S, L, r, tries=400, step=8.5, near=0.):
-    """a thread of count spools from (R, t) along way (points it leans towards), in groups; S, L: what stands already, grown. Gives [spools (R, c)], [fives (R, t)]"""
-    from scipy.interpolate import CubicSpline
-    W = np.vstack([t[None], np.array(way, float)]); q = np.r_[0, np.cumsum(np.linalg.norm(np.diff(W, axis=0), axis=1))]; cs = CubicSpline(q, W); at, left = 14., 0; spools, fives = [], []; Ai = np.eye(4); Ai[:3, :3] = A[0]; Ai[:3, 3] = A[1]
-    for i in range(count):
-        jump = left == 0
-        if jump: left = int(r.integers(4, 9)); at += step * 2.2 if i else 0
-        left -= 1; at += step * .7
-        if at > q[-1]: break
-        goal = cs(at); bad, (n, ang, b) = _next(R, t, Ai, goal, S['p'], S['n'], L['p'], L['n'], r.random((tries, 3)), 9 if jump and i else 4, 18 if jump else 12, np.radians(85), RISE, TWIST, RAY, .36); pts = np.zeros((40, 3)); d = np.cos(ang) * R[:, 0] + np.sin(ang) * R[:, 1]; B = _rot(np.cross(R[:, 2], d), b / n); T = _rot(np.array([0., 0., 1.]), 5 * TWIST)
+def chain(R, t, A, E, way, S, L, r, tries=9000):
+    """a thread of spools from (R, t), one near each place of way: (x, y, z in the picture's frame: right, up, to your eye; from and to how many fives of thread before it; how open its face, 0 edge on, 1 full, or -1). S, L: what stands already, grown. Gives [spools (R, c)], [fives (R, t)]"""
+    spools, fives = [], []; Ai = np.eye(4); Ai[:3, :3] = A[0]; Ai[:3, 3] = A[1]
+    for x, y, z, lo, hi, face in way:
+        goal = SEE @ np.array([x, y, z], float); bad, (n, ang, b) = _next(R, t, Ai, goal, S['p'], S['n'], L['p'], L['n'], r.random((tries, 3)), lo, hi, np.radians(75), RISE, TWIST, RAY, .30, max(face, 0.), 60. if face >= 0 else 0.); d = np.cos(ang) * R[:, 0] + np.sin(ang) * R[:, 1]; B = _rot(np.cross(R[:, 2], d), b / n); T = _rot(np.array([0., 0., 1.]), 5 * TWIST)
         for _ in range(n): R = B @ R; fives.append((R.copy(), t.copy())); L['p'][L['n']] = t; L['n'] += 1; t = t + R[:, 2] * 5 * RISE; R = R @ T
-        c = t + R @ A[1]; Rn = R @ A[0]; spools.append((Rn, c)); S['p'][S['n']] = c; S['n'] += 1; R, t = Rn @ E[0], c + Rn @ E[1]
+        c = t + R @ A[1]; Rn = R @ A[0]; spools.append((Rn, c)); S['p'][S['n']] = c; S['n'] += 1; R, t = Rn @ E[0], c + Rn @ E[1]; say('spool at', (SEE.T @ c).round(0).tolist(), 'wanted', [x, y, z], 'face', round(abs(float(Rn[:, 2] @ RAY)), 2), 'fives', n, 'off', round(float(bad), 1))
     return spools, fives
-def pack(L): return np.array([np.r_[t, quat(R)] for R, t in L], F)
+def rows(L): return np.array([np.r_[t, quat(R)] for R, t in L], F)
 def lay(NU):
     """the thread of the gene and those round it: [[spools], [fives], how deep in the dark] each"""
     _, _, (Ri, ti), (Ro, to), _, _ = around(NU); Z = Rot.from_rotvec([0, 0, TWIST]).as_matrix(); up1 = np.array([0, 0, RISE])
     # (from the thread's running frame, a letter on, to the spool's; from the spool's to the letter after it)
-    A = (Ri.T, -Ri.T @ ti); E = (Ro @ Z, to + Ro[:, 2] * RISE); ends = json.load(open(os.path.join(WORK, 'ends.json'))); S = {'p': np.zeros((9000, 3)), 'n': 0}; L = {'p': np.zeros((120000, 3)), 'n': 0}; r = rng(11)
+    A = (Ri.T, -Ri.T @ ti); E = (Ro @ Z, to + Ro[:, 2] * RISE); ends = json.load(open(os.path.join(WORK, 'ends.json'))); S = {'p': np.zeros((40000, 3)), 'n': 0}; R3 = rim(S); L = {'p': np.zeros((120000, 3)), 'n': 0}; r = rng(11)
     f = lambda k, flip: (np.array(ends[k][0]) @ (FLIP if flip else np.eye(3)), np.array(ends[k][1])); go = lambda R, t: (R @ Z, t + R[:, 2] * RISE); Rd, td = go(*f('down', True)); Ru, tu = go(*f('up', False))
     for p in np.linspace(0, 1, 30): L['p'][L['n']] = td * p; L['n'] += 1; L['p'][L['n']] = tu * p; L['n'] += 1
-    out = [[*chain(Ru, tu, A, E, UP, 90, S, L, r), 0], [*chain(Rd, td, A, E, DOWN, 90, S, L, r), 0]]; say('the near thread:', sum(len(o[0]) for o in out), 'spools,', sum(len(o[1]) for o in out), 'fives'); return out, S, L, A, E, r
-UP = [(44, 24, -30), (84, 44, -52), (112, 84, -84), (84, 116, -112), (24, 128, -132), (-50, 116, -140), (-120, 90, -160), (-196, 70, -210), (-292, 84, -300), (-400, 60, -440)]
-DOWN = [(-46, 24, -14), (-68, -8, -26), (-52, -46, -36), (-6, -68, -40), (54, -66, -42), (112, -48, -64), (166, -8, -108), (214, 40, -160), (300, 50, -250), (430, 10, -380), (560, 20, -500)]
+    say('arms end at', (SEE.T @ tu).round(1), (SEE.T @ td).round(1)); out = [[*chain(Ru, tu, A, E, UP, S, L, r), 0], [*chain(Rd, td, A, E, DOWN, S, L, r), 0]]; say('the near thread:', sum(len(o[0]) for o in out), 'spools,', sum(len(o[1]) for o in out), 'fives'); return out, S, L, A, E, R3
+LEAN = np.radians(32); CUTF = Rot.from_euler('x', -LEAN).as_matrix(); PIC = CUTF @ SEE      # (how this frame lies in the cut's, src/wings/liver.js LOOK; the picture's right, up and out in the cut's)
+def rope_way(side, n, u):
+    """the places of one arm's spools: across the clear pocket, 21 nm apart, a few nm over the cut's own height, in slow waves (u: how high in the picture at so many nm out)"""
+    o = []
+    for i in range(n):
+        x = 31 + 21.5 * i; h = 9 + 5 * np.sin(1.9 * i + side); v = u(x) + 7 * (-1) ** i; w = (h - v * PIC[1, 1]) / PIC[1, 2]; inn = x < 195; o.append((side * x, v, max(w, -9 * i - 6), 4, 13 if inn else 9, [.62, .5, .72, .45][i % 4] if i < 6 else -1))
+    return o
+UP = rope_way(1, 12, lambda x: 20 + 34 * np.sin(x / 95) - .10 * x); DOWN = rope_way(-1, 12, lambda x: 24 + 30 * np.sin(x / 80 + .3) - .16 * x)
+def rim(S):
+    """the spools of the nucleus's own thread (lv_nuc.py) that stand round the clear pocket, where one sees them: [[(R, c)], [the short stretches between two of one chain (R, t)]]; all near ones to S, that nothing of ours goes through them"""
+    z = np.load(os.path.join(os.environ['LV_WORK'], 'spools.npz')); X, A, C = z['X'] * 1000., z['A'].astype(float), z['C']; near = np.flatnonzero((np.hypot(X[:, 0], X[:, 2]) < 330) & (X[:, 1] > -75)); T = cKDTree(X[near])
+    top = np.array([i for i in near if np.hypot(X[i, 0], X[i, 2]) < 300 and len([j for j in T.query_ball_point(X[i] + [0, 9.5, 0], 7.2) if near[j] != i]) < 2]); r = rng(8); sp, fv = [], []; say('round the pocket', len(near), 'on top', len(top)); on = set(top.tolist())
+    for i in top:
+        a = A[i] / np.linalg.norm(A[i]); e = norm(np.cross(a, r.normal(size=3))); sp.append((CUTF.T @ np.stack([e, np.cross(a, e), a], 1), CUTF.T @ X[i]))
+        if i + 1 < len(X) and C[i + 1] == C[i] and i + 1 in on:
+            d = X[i + 1] - X[i]; l = np.linalg.norm(d); d = d / l; e = norm(np.cross(d, r.normal(size=3))); m = int((l - 9.0) / (5 * RISE))
+            for k in range(m): fv.append((CUTF.T @ np.stack([e, np.cross(d, e), d], 1), CUTF.T @ (X[i] + d * (l / 2 + (k - m / 2) * 5 * RISE))))
+    q = X[near[X[near, 1] > -40]] @ CUTF; S['p'][:len(q)] = q; S['n'] = len(q); return sp, fv
 def deep(out, S):
     """how far each stands in the others' shade: what lies between it and the light, 0 to 1"""
     C = np.concatenate([np.array([c for _, c in o[0]]) for o in out]); T = cKDTree(C); k = KEY
@@ -144,13 +152,13 @@ def dots(path, out, unit, size=(960, 600), eye=None):
         else: d.ellipse([x - rad, y - rad, x + rad, y + rad], fill=q(80, 160, 180) if k else q(235, 220, 190))
     im.save(path)
 if __name__ == '__main__':
-    args = sys.argv[1:]; NU = nucleotide(); out, S, L, A, E, r = lay(NU)
+    args = sys.argv[1:]; NU = nucleotide(); out, S, L, A, E, R3 = lay(NU)
     if 'dots' in args:
-        for lw in (-8.1, -7.4, -6.9): dots(os.path.join(os.environ.get('MOL_LOOK', WORK), f'd{lw}.jpg'), out, 10 ** (lw + 9))
+        for lw in (-8.1, -7.5, -7.0): dots(os.path.join(os.environ.get('MOL_LOOK', WORK), f'd{lw}.jpg'), out + [[*R3, .5]], 10 ** (lw + 9))
         sys.exit()
     _, whole = letters(NU, 560); say('letters'); W = spools(NU, whole); V = fives(whole); D = deep(out, S)
-    a = np.concatenate([np.c_[pack(o[0]), np.minimum(1, o[2] + .45 * d[0])] for o, d in zip(out, D)]).astype(F); b = np.concatenate([np.c_[pack(o[1]), np.minimum(1, o[2] + .45 * d[1])] for o, d in zip(out, D)]).astype(F)
-    film(data_file(__file__, 'mol_fibre'), meshes={'spool': W, 'five': V}, arrays={'spools': a, 'fives': b}, meta={'name': named(a[:, :3] + [0, 6.5, 0], 36, (4, 26), (-30, 0)), 'from': 'PDB 1KX5, 355D (CC0)'}); say('done')
+    a = np.concatenate([np.c_[rows(o[0]), np.minimum(1, o[2] + .45 * d[0])] for o, d in zip(out, D)]).astype(F); b = np.concatenate([np.c_[rows(o[1]), np.minimum(1, o[2] + .45 * d[1])] for o, d in zip(out, D)]).astype(F)
+    film(data_file(__file__, 'mol_fibre'), meshes={'spool': W, 'five': V}, arrays={'spools': np.concatenate([a, np.c_[rows(R3[0]), np.full(len(R3[0]), .22)]]).astype(F), 'fives': np.concatenate([b, np.c_[rows(R3[1]), np.full(len(R3[1]), .22)]]).astype(F)}, meta={'name': named(a[:, :3] + [0, 6.5, 0], 36, (4, 26), (-14, 10)), 'from': 'PDB 1KX5, 355D (CC0)'}); say('done')
     if 'look' in args:
         T = [W[0].moved(np.eye(3), (0, 0, 0)), W[1].moved(np.eye(3), (13, 0, 0)), W[2].moved(np.eye(3), (26, 0, 0)), W[3].moved(np.eye(3), (39, 0, 0))]; tip = Rot.from_euler('x', -62, degrees=True).as_matrix(); T += [w.moved(tip, (13 * i, -10, 0)) for i, w in enumerate(W)] + [v.moved(Rot.from_euler('y', 90, degrees=True).as_matrix(), (13 * i + k * 5 * RISE, 8, 0)) for i, v in enumerate(V) for k in (0,)]
         picture(os.path.join(os.environ.get('MOL_LOOK', WORK), 's_lods.jpg'), T, (19.5, 0, 36), at=(19.5, 0, 0), fov=62, size=(1600, 800), ss=2)

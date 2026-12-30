@@ -111,7 +111,7 @@ def draw(k):
         if u < .02: h, alb, wet, s = NU.nucleus(p); p.h = (p.h * (1 - s) + h * s).astype(F); p.alb = mixc(p.alb, alb, s).astype(F); p.wet = (p.wet * (1 - s) + wet * s).astype(F)
     near, wide, bl = (max(6, 9 * u), max(60, 60 * u), 2.) if u > .25 else (1.0, 6., .25) if u > .05 else (.35, 2.4, .10) if u > .02 else (.16, 1.1, .05) if u > .006 else (.07, .4, .02) if u > .003 else (.02, .25, .006); light(p, near, wide, bleed=bl); return p
 Q = {0: (74, 60, 512), 1: (62, 50, 512), 2: (56, 50, 1024), 3: (56, 50, 1024), 4: (56, 50, 1024), 5: (54, 48, 1024), 6: (54, 48, 1024), 7: (54, 48, 1024), 8: (54, 48, 1024), 9: (54, 46, 1024), 10: (54, 46, 1024), 11: (54, 46, 1024), 12: (56, 48, 1024)}
-def pack():
+def written():
     T, C, _ = world(); im, arr, meta = packed(range(0, 9), Q); W = ways(C); arr['ways'] = np.round(np.c_[W[:, :3] * 100, W[:, 3:4] * 1000, W[:, 4:7] * 100, W[:, 7:8] * 1000, W[:, 8:14] * 1000, W[:, 14:20] * 10000]).astype(np.int16).ravel(); z = got(0); t = (np.arange(1024) + .5) * WIDE[0] / 1024 - WIDE[0] / 2; X, Z = np.meshgrid(t, t); far = rim(X, Z) < -1500
     W2 = CE.Inside(C, None).O; W2 = W2[(W2[:, 7] == 3) & (W2[:, 8] < .62)]; q = W2[np.argmin(np.hypot(W2[:, 0] - 4.6, W2[:, 1] - 2.6))]; v = T.v[np.argsort(np.hypot(*(T.v - VEIN).T))[:6]]; v = v[np.argmax(v[:, 0] + .5 * v[:, 1])]
     names = {'corner': [round(float(v[0]), 1), 0., round(float(v[1]), 1)], 'power': [round(float(q[0]), 2), .08, round(float(q[1]), 2)]}
@@ -121,5 +121,5 @@ def main(a):
     if a[0] == 'try': [show(draw(int(k)), f't{k}') or say('drawn', k, WIDE[int(k)]) for k in a[1:]]
     if a[0] == 'paint':
         for k in a[1:]: p = draw(int(k)); keep(p, int(k)); show(p, f't{k}'); say('painted', k, WIDE[int(k)])
-    if a[0] == 'pack': pack()
+    if a[0] == "pack": written()
 if __name__ == '__main__': main(sys.argv[1:])

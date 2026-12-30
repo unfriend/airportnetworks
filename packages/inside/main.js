@@ -279,9 +279,9 @@ const IN=[.0009,.0134,-.0032];
 const cut=(x,y,z)=>(s,v)=>(s.place?s.place(x,y,z,v):null),spot=k=>(s,v)=>(s.spot?s.spot(k,v):null);
 WAYS.liver={
  hand:-1.7,melt:[-2.24,-2.42],rest:-.55,turn:0,
- keys:[[-.75,[0,0,0],2],[-1.05,IN,0],[-1.6,IN,0],[-8.7,IN,0]],
+ keys:[[-.75,[0,0,0],2],[-1.05,IN,0],[-1.6,IN,0],[-8.6,IN,0]],
  marks:[['liver',.16],['lobule',1.1e-3],['cell',2.5e-5],['nucleus',7e-6],['nucleosome',1.1e-8],['helix',2e-9]],
- tip:{page:[-1.6,-2.8,35],xr:[-2.1,-3.4,54]},sink:[-2.1,-3.2,1.08,.1],
+ tip:{page:[-1.6,-2.8,35],xr:[-2.1,-3.4,46]},sink:[-2.1,-3.2,1.08,.1],
  cards:[[-1.75,'liver.lobule'],[-4.25,'liver.cell'],[-5.6,'liver.nucleus'],[-6.85,'liver.spools'],[-7.9,'liver.helix']],
  tags:{
  lobule:[['lv_cut',cut(35,-20,-365),'vein',1,-.12],['lv_cut',spot('corner'),'corner',1]],
@@ -290,7 +290,7 @@ WAYS.liver={
  spools:[['mol_fibre',spot('spool'),'spool',1,.2],['mol_gene',spot('enzyme'),'enzyme',1,-.16]],
  helix:[['mol_gene',spot('dna'),'dna',1,.24],['mol_gene',spot('rna'),'rna',1,-.12],['mol_gene',spot('enzyme'),'enzyme',-1,-.2]],
  },
- stops:{lobule:-3.05,cell:-4.95,nucleus:-6.1,spools:-7.5,helix:-8.7},
+ stops:{lobule:-3.05,cell:-4.95,nucleus:-6.1,spools:-7.5,helix:-8.15},
 };
 }
 {

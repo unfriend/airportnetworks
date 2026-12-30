@@ -2,7 +2,8 @@
 // the light of All the way in 3, driven by our view. What it is for the story: what src/wing.js is for a wing of the film layer's sets (order, S, on, SETS, drive, dispose), and one group, root, in which all of it hangs, for
 // its light is worked out in that group's frame.
 //   All of it holds one point still, the gene that is copied, 9 mm under the skin (F), and lies in one frame, the cut's: x right, y out of it. The cut lies at first as the figure's own liver lies about it, and turns out of that
-//   once nothing of that liver is to be seen (LIES); it tips (V.tip, degrees: sets/tree.js) till one looks down on it, and at the end once more, till one looks along the thread (ALONG).
+//   once nothing of that liver is to be seen (LIES); it tips (V.tip, degrees:
+//   sets/tree.js) till one looks down on it. The gene's thread hangs across a clear pocket of the nucleus, turned about its own length so that one sees it as it was laid (LOOK).
 const LIVER = yield* (function* () {
   const PARTS = [], K1 = diveKit(makeKit(THREE)), root = new THREE.Group(), S = {}, on = {}, up = {}, give = {}, D = Math.PI / 180, LOG = Math.log10; root.name = 'liver';
   yield; DIVE.root = root;
@@ -28,7 +29,7 @@ const LIVER = yield* (function* () {
     net_small: function* () { return yield* netSmallSet.bits(K, Object.assign(hung('net_small', 1e-9), { net: 'gene', front: 9, fill: [.8, 1.5], ride })); } };
   for (const k in NETS) part(k, ms => (k === 'net_map' ? NETPROT.load(ms) && !!up[CUT] : k === 'net_small' ? !!up.mol_gene : netCellsSet.prep(ms)), NETS[k]);
   // how the liver's skin lies over our cell, in the figure's frame: its up is that skin's (models/lv_cut.py, OUTW). AIM: at their stop our whole block stands in the middle of the view, not our cell (micrometres)
-  const LIES = (() => { const o = new THREE.Vector3(-.277, .060, .959).normalize(), z = new THREE.Vector3(0, -1, 0).addScaledVector(o, o.y).normalize(), x = new THREE.Vector3().crossVectors(o, z); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, o, z)); })(), AIM = [35, 0, -300], pc = new THREE.Vector3(), qc = new THREE.Quaternion(), sc = new THREE.Vector3(), qv = new THREE.Quaternion(), dusk = new THREE.Color(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3();
+  const LIES = (() => { const o = new THREE.Vector3(-.277, .060, .959).normalize(), z = new THREE.Vector3(0, -1, 0).addScaledVector(o, o.y).normalize(), x = new THREE.Vector3().crossVectors(o, z); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, o, z)); })(), AIM = [35, 0, -300], LOOK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -32 * D), pc = new THREE.Vector3(), qc = new THREE.Quaternion(), sc = new THREE.Vector3(), qv = new THREE.Quaternion(), dusk = new THREE.Color(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3();
   function lay(V) {
     const n = Math.pow(10, -9 - V.lw), s = S[CUT], a = CUTS.share(V.lw), B = FX.u, k = soft(-4.5, -5.5, V.lw); lwNow = V.lw; xrNow = !!V.xr; I.copy(root.matrix).invert();
     // (what all goes over into far off: the warm dark of the tissue, then the nucleus's own dusk, which is behind all from there on)
@@ -38,7 +39,7 @@ const LIVER = yield* (function* () {
     on[CUT] = up[CUT] && a > 0 && V.lw > CUTS.OFF ? 1 : 0; on[NUC] = up[NUC] && V.lw < -4.6 ? 1 : 0; for (const g in GENE) { on[g] = up[g] && V.lw < FROM_G[g] ? 1 : 0; if (!on[g] && its[g]) its[g].on = false; } if (V.lw < -5.9) FX.hide(false);
     for (const p in lies) {
       if (!on[p]) continue; const k = n * (p === CUT || p === NUC || p === 'net_cells' || p === 'net_map' ? 1000 : 1); um[p].matrix.copy(I); um[p].matrixWorldNeedsUpdate = true; if (p === 'net_small') continue;
-      M.makeBasis(ex.set(1, 0, 0), ey.set(0, 1, 0), ez.set(0, 0, 1)); lies[p].matrix.compose(root.position, root.quaternion, sc.setScalar(k)); lies[p].matrixWorldNeedsUpdate = true;
+      M.makeBasis(ex.set(1, 0, 0), ey.set(0, 1, 0), ez.set(0, 0, 1)); lies[p].matrix.compose(root.position, p in GENE ? qv.copy(root.quaternion).multiply(LOOK) : root.quaternion, sc.setScalar(k)); lies[p].matrixWorldNeedsUpdate = true;
     }
     if (on[CUT]) {   // (from the way it lies in the figure over to that)
       const m = lies[CUT].matrix, e = 1 - soft(-2.25, -3.0, V.lw), g = soft(-2.3, -2.75, V.lw) * (1 - soft(-3.2, -3.75, V.lw)); if (e > 0) { m.decompose(pc, qc, sc); qv.set(V.q[0], V.q[1], V.q[2], V.q[3]).multiply(LIES); m.compose(pc.lerp(root.position, e), qc.slerp(qv, e), sc); } if (g > 0) m.multiply(M.makeTranslation(-AIM[0] * g, -AIM[1] * g, -AIM[2] * g));
@@ -56,11 +57,10 @@ const LIVER = yield* (function* () {
     // (this story's light is its own: the place falls to 45 % by it)
     const k = NETSHOW.light(N.net_dim || 0, 1), U = D3.u; if (k < 1) { for (const c of ['uKeyC', 'uSky', 'uRim', 'uThruC', 'uFillA', 'uFillB', 'uTop']) U[c].value.multiplyScalar(k); U.uExp.value *= k; const m = U.uMed.value; m.set(m.x * k, m.y * k, m.z * k, m.w); }
   }
-  // (ALONG: on the last stretch one comes down beside the thread: how much further it tips, a page and a headset, degrees)
-  const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), v = new THREE.Vector3(), ALONG = { page: 27, xr: 32, lw: [-6.5, -7.7] }, FROM = -1.52;   // (from there on the whole picture is liver: its own edge and the wall behind it stand outside)
+  const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), v = new THREE.Vector3(), FROM = -1.52;   // (from there on the whole picture is liver: its own edge and the wall behind it stand outside)
   function drive(V) {
     const xr = !!V.xr, u = UNIT(xr), w = Math.pow(10, V.lw), Z = V.lw + LOG(2 * u), U = D3.u, G = DIVE.light, e = G.eye; DIVE.z = Z; DIVE.xr = DIVE.sur.on = xr; DIVE.ar = !!(xr && V.ar);
-    const E = 90 - V.tip - ALONG[xr ? 'xr' : 'page'] * soft(...ALONG.lw, V.lw); DIVE.E = E; DIVE.az = 0;
+    const E = 90 - V.tip; DIVE.E = E; DIVE.az = 0;
     q1.set(V.q[0], V.q[1], V.q[2], V.q[3]); root.quaternion.copy(q1).multiply(q0.setFromAxisAngle(X, E * D)); root.position.set(F[0] - V.f[0], F[1] - V.f[1], F[2] - V.f[2]).multiplyScalar(1 / w).applyQuaternion(q1); root.scale.setScalar(u); root.updateMatrixWorld(true);
     U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert(); v.set(0, 0, xr ? 2.8 : 3.6); if (root.parent) root.parent.localToWorld(v); v.applyMatrix4(U.uCI.value); e[0] = e.x = v.x; e[1] = e.y = v.y; e[2] = e.z = v.z;
     U.uPx.value = K.U.uPx.value * u; G.az = 0; G.xr = xr; G.ar = DIVE.ar; G.linear = FX.u.uFin.value < .5; G.near = GL.camera.near; G.far = GL.camera.far; D3.apply(Z, V.t, G);   // (as the camera has them, whatever the root's size: a cut writes its depth by them)
