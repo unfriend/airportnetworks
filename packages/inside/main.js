@@ -270,8 +270,8 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  motors:[['ht_rods',on(-215,-14,8),'motor',1,-.34],['ht_rods',on(-250,0,4),'thin',1,.42],['ht_rods',on(-345,27,11),'thick',1,.30]],
  motor:[['ht_motor',motorAt,'motor',-1,-.2],['ht_rods',on(-268,0,4),'thin',1,-.55],['ht_rods',on(-275.8,6.3,1),'swing',-1,.22]],
  },
- stops:{wall:-1.9,net:-3.55,cell:-4.5,rod:-6.12,motors:-6.62,motor:-8.12},
- cards:[[-1.6,'heart.wall'],[-3.12,'heart.net'],[-4.1,'heart.cell'],[-5.55,'heart.rod'],[-6.4,'heart.motors'],[-7.5,'heart.motor']],
+ stops:{wall:-1.9,net:-3.75,cell:-4.5,rod:-6.12,motors:-6.62,motor:-8.12},
+ cards:[[-1.6,'heart.wall'],[-3.34,'heart.net'],[-4.1,'heart.cell'],[-5.55,'heart.rod'],[-6.4,'heart.motors'],[-7.5,'heart.motor']],
  };
 }
 {
@@ -1685,6 +1685,7 @@ LIT GREY }`.replace('LIT',LIT).replace('GREY',GREY).replace('WETS',ROOM).replace
  for(const F of figs){if(late())yield;F.far=dress(F,'organs',0);F.reach=[0,0];for(const k in F.M.where){if(late8())yield;const q=F.M.where[k];F.reach[0]=Math.max(F.reach[0],.001*(Math.abs(q.mid[0])+q.size[0]/2));F.reach[1]=Math.max(F.reach[1],.001*(q.mid[2]+q.size[2]/2));}}if(late())yield;
  {const F=figs[0];if(late())yield;const g=F.far.G[0];if(late())yield;const o={uLine:F.line,uThin:{value:0}};if(late())yield;const W=[vessels(g,F.share,o),lines(g,F.share,o,new THREE.Vector4(1,-1,0,1),{col:'#c3d6ea',emi:[.24,.33,.45]})].map(m=>new THREE.Mesh(g,m));if(late())yield;yield*inTurn(W,function*(m,i){m.visible=m.frustumCulled=false;m.name=['vessels','bones'][i]+', the program';F.inn.add(m);});}
  let fine=null;if(late())yield;const fines=()=>{if(!fine&&lateFile('organs_fine')){fine=MODELS.meta('organs_fine');for(const F of figs)F.all=dress(F,'organs_fine',1);WINGS.send('organs_fine',set.group);}return fine&&WINGS.sent('organs_fine')?fine:null;};if(late())yield;
+ let laid=null;if(late())yield;const bag=()=>{if(!laid&&lateFile('ht_bag')){laid={};for(const F of figs)laid[F.k]=['flaps','vessels'].map(n=>{const g=MODELS.geo('ht_bag',F.k+'_'+n),U=Object.assign({},SK,F.U),m=new THREE.Mesh(g,skin(g,F.share,U,0));m.userData.skins=[m.material,skin(g,F.share,U,0,WHOLE)];m.frustumCulled=m.visible=false;m.name=`the heart's bag, ${n} ${F.k}`;F.inn.add(m);return m;});WINGS.send('ht_bag',set.group);}return laid&&WINGS.sent('ht_bag')?laid:null;};if(late())yield;
  const down=(b,y)=>{const n=Math.ceil((b[0]-y)/b[1]);return n<=0?0:b[2][Math.min(n,b[2].length)-1];};if(late())yield;
  let clear=null;if(late())yield;const thin={value:0};if(late())yield;let stood=0;if(late())yield;let was=0;if(late())yield;
  function glassy(){
@@ -1738,7 +1739,7 @@ LIT GREY }`.replace('LIT',LIT).replace('GREY',GREY).replace('WETS',ROOM).replace
  if(F.near){if(out){const T=out.turn||[0,0,0],a=T[0]*Math.PI/180*S01(.12,1,lift);F.U.uTurn.value.set(Math.cos(a),Math.sin(a),T[1],T[2]);}F.near.visible=!!out;F.ghost.visible=!!out&&glass>.5;F.hole.visible=!!out&&glass<=.5;if(out){const few=V.lw>-.9&&!W_FULL.has(D.keys[pick]),m=F.near;m.geometry=m.userData.forms[few?1:0];m.userData.forms[0].setDrawRange(out.at[0],out.at[1]);m.userData.forms[1].setDrawRange(out.few[0],out.few[1]);F.hole.geometry.setDrawRange(out.hole[0],out.hole[1]);inGlass.value=glass>.5?1:0;ghost.x=lift*.3;}}
  const inside=V.organ&&V.who===F.k&&!W_OUT.has(V.organ)&&V.lw<(F.fine?-.22:-.28),still=glass<.01&&!P;F.fine=inside;const seen=open>.001&&glass<.999&&F.line.value>F.M.low-30,far=!all||(still&&!inside);
  const clean=glass<.01&&r.on>.999&&(P||SETS.shell.beyond(L,F.g,F.reach[0],F.reach[1]));for(const q of[F.far,F.all])if(q){worn(q.body,clean);worn(q.heart,clean);if(q.more)worn(q.more,clean);}
- F.far.body.visible=seen&&far;F.far.heart.visible=far;
+ F.far.body.visible=seen&&far;F.far.heart.visible=far;{const B=bag();if(B)for(const m of B[F.k]){worn(m,clean);m.visible=seen&&glass<.01&&!(P&&D.keys[pick]==='lungs');}}
  if(F.all){const A=F.all,e=inside?0:1,h=glass>.999&&(!inside||V.organ==='brain'||V.organ==='nose')?2:e;A.body.visible=seen&&!far;A.heart.visible=!far;const b=!far&&P&&glass<.01&&e?all[F.k].out[D.keys[pick]]||all[F.k].out.spleen:null;A.more.visible=seen&&!!b;if(!far){A.body.geometry=A.G[e];A.heart.geometry=A.H[h];const N=all[F.k];A.G[e].setDrawRange(0,glass>=.01?Infinity:e?N.far:N.front);A.H[h].setDrawRange(0,glass>=.01||h?Infinity:N.heart);if(b)A.more.geometry.setDrawRange(b[0],b[1]);}}
  }
  },

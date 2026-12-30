@@ -28,6 +28,10 @@ export default {
     // (and they stand on it at any width, five lengths of them: they are what lets a motor take hold, or not)
     ['head', 'for (let k = -L0; k <= L0; k++) for (let j = 0; j < 2; j++)', 'for (let k = -2 * L0; k <= 2 * L0; k++) for (let j = 0; j < 2; j++)'],
     ['head', 'upto(cordA, solo > .99 ? 0 : ca); upto(cordB, solo > .99 ? 0 : cb);', 'upto(cordA, ca); upto(cordB, cb);'],
+    // (the covering strand lies aside: 16 degrees further round into the thread's groove than it is measured under a motor, so that one sees the head's tip sit on its two beads; the strands' knots stand to either side of our motor, not on it (which bead one takes
+    // hold of is chance); and each strand's two ends reach the next one's, as they do in life: the measured pieces end 2 nm short of one another)
+    ['head', 'const cs = ((13 * w) % 14 + 14) % 14', 'const cs = ((13 * w + 6) % 14 + 14) % 14'],
+    ['head', 'q = qX(${TWs} * iA + ${A0s}); p = turnBy(q, p); p.x += uFil.z + ${RISE} * iA;', 'if (pal < 2) { float e9 = 1.7 * (smoothstep(17.0, 25.0, p.x) - smoothstep(-7.0, -14.0, p.x)); q = qX(0.0866 * e9); p = turnBy(q, p); n = turnBy(q, n); p.x += e9; } q = qX(${TWs} * iA + ${A0s} - 0.28); p = turnBy(q, p); p.x += uFil.z + ${RISE} * iA;'],
     // (what the motor holds stays a thing: less glow in it and on it)
     ['head', 'vHot = 0.30 * uHold.y', 'vHot = 0.04 * uHold.y'],
     ['head', '4.6 * grip, 2.7 * grip, 1.4 * grip', '1.5 * grip, .85 * grip, .45 * grip'],

@@ -27,7 +27,7 @@ def ss(x, a, b): t = np.clip((np.asarray(x, D8) - a) / (b - a), 0, 1); return t 
 def fb(q, s, o=2): return fbm(np.asarray(q, D8), int(s), o)
 def n2(a, b, s, o=2): a, b = np.broadcast_arrays(np.asarray(a, D8), np.asarray(b, D8)); return np.asarray(fb(np.stack([a.ravel(), b.ravel(), np.full(a.size, .37)], 1), s, o)).reshape(a.shape)
 # ------------------------------------------------------ the net as numbers --
-RX, RY, ST = 1500., 1090., 4.; xs = np.arange(-RX, RX + 1, ST); M = len(xs); PITCH = 14.2; LONG = 105.; DROP = 19.; TILT = (0., -5., 8.); MX, MY = 1000., 700.; X, Y, Z0, Z1 = MX + 5, MY + 5, -124., 40.     # (the weave's rows; the picture's half size; the body's)
+RX, RY, ST = 2700., 1760., 4.; xs = np.arange(-RX, RX + 1, ST); M = len(xs); PITCH = 14.2; LONG = 105.; DROP = 19.; TILT = (0., -5., 8.); MX, MY = 2000., 1400.; BX, BY = 1000., 700.; X, Y, Z0, Z1 = BX + 5, BY + 5, -172., 34.     # (the weave's rows; the picture's half size; the body's)
 own_y = lambda x: 19.4 * np.sin(np.asarray(x) / 176.) - .6     # (our own cell lies as sets/ht_cell.js has it: its slope .11, its half breadth 10.9, its half height 10)
 def calm(x): t = np.clip((np.abs(x) - MX + 300.) / 300., 0, 1); return np.sign(x) * (np.minimum(np.abs(x), MX - 300.) + 300. * (t - .5 * t * t))     # (the rows run level into the rims of the piece, where it goes on into its own likeness)
 def wave(x, y): x = calm(x); a = (19.4 + 9 * np.sin(y / 610.)) * (1 - ss(np.abs(y), MY - 190, MY - 15)); return a * np.sin(x / 176. * (1 - .30 * np.sin(y / 830.) ** 2) + 1.5 * np.sin(y / 540.)) - 9. * np.sin(y / 540.)
@@ -39,12 +39,17 @@ def row(r):
     near = lambda s: np.exp(-(js / s) ** 2); lean = np.cumsum(g.normal(0, 19., N)); lean -= nd.gaussian_filter1d(lean, 18.) * .70; lean -= lean[J]; END = np.zeros((N, NC)); xi = np.arange(NC) - K0
     for k in range(NC): END[:, k] = xi[k] * LONG - 40 + lean + 34. * n2(js / 4.2, k * 3.71, 11 + r) + g.uniform(-8, 8, N)
     # which cells: from below, two threads or now and then one, so that the ends of a column's cells do not lie where the last one's lay; and between bundles no cell reaches across
-    CL = []; g2 = np.random.default_rng(90 + r); y0 = js * PITCH; base = int(g2.integers(4, 12))
-    while base < N - 4:
-        x = -RX + g2.uniform(-500, 0)
-        while x < RX: L = g2.uniform(260, 620); j = int(np.clip(base + g2.integers(-3, 4), 2, N - 4)); CL.append([j, x + L, L, g2.uniform(22, 52) * (1, .8, .7)[r]]); x += 2 * L + g2.uniform(-260, 20)
-        base += int(g2.integers(13, 23))
-    CL = [c for c in CL if not (own and abs(c[0] + .5 - J - .5) * PITCH < 110 + 60 * (abs(c[1]) > 500) and abs(c[1]) < c[2] + 260)]; R.CL = CL
+    CL = []; g2 = np.random.default_rng(90 + r)
+    def line(base, wide=1.):     # (one cleft after the other along the wall, each beginning beside where the last one ends: there two strands are one)
+        x = -RX + g2.uniform(-900, 0)
+        while x < RX: L = g2.uniform(420, 980); j = int(np.clip(base + g2.integers(-2, 3), 2, N - 4)); CL.append([j, x + L, L, g2.uniform(30, 58) * wide * (1, .7, .6)[r]]); x += 2 * L - g2.uniform(60, 330)
+    if own: line(J + 6); line(J - 7, .9); up, down = J + 6 + int(g2.integers(9, 13)), J - 7 - int(g2.integers(8, 12))
+    else: up = J + int(g2.integers(0, 9)); down = up - int(g2.integers(9, 14))
+    while up < N - 4: line(up); up += int(g2.integers(8, 14))
+    while down > 3: line(down); down -= int(g2.integers(8, 14))
+    if own:     # (our own cell lies in the middle of a strand of its own: whole for half a millimetre, wide clefts on either side of it)
+        CL = [c for c in CL if not (abs(c[0] - J) < 13 and abs(c[1]) < c[2] + 620)]; CL += [[J + 6, 40., 760., 46.], [J - 6, -120., 700., 40.]]
+    R.CL = CL
     PAIR = np.zeros((N, NC), bool); last = np.zeros(N, bool)
     for k in range(NC):
         xm = END[:, k] + .5 * LONG; shut = np.zeros(N, bool)
@@ -75,8 +80,8 @@ def row(r):
     KC = np.stack([np.clip(np.searchsorted(END[j], xs) - 1, 0, NC - 2) for j in range(N)]); at = lambda A: np.take_along_axis(A, KC, 1); e0, e1 = at(END), np.take_along_axis(END, KC + 1, 1); q = np.clip((xs[None] - e0) / np.maximum(e1 - e0, 1), 0, 1); so = lambda A, um: nd.gaussian_filter1d(A, um / ST, axis=1)
     hw = so(.5 * at(W) * at(share), 9.) * (.955 + .07 * np.sin(np.pi * q) ** .7); hz = so(np.clip(.27 * at(W) + 2.3, 7.4, 10.8), 9.) * (.965 + .05 * np.sin(np.pi * q) ** .7); z = so(at(up), 11.)
     # ONE: how much a thread and its upper neighbour are one body: from where the arms on the left have come together to where those on the right part. An arm: 14 to 34 um; where the next cell lies over the same two threads, none
-    ONE = np.zeros((N, M)); arm = g.uniform(13, 34, (N, NC, 2)); EYE = np.zeros((N, M)); wide = np.clip(g.gamma(2.6, 1.75, (N, NC, 2)), .8, 13.)
-    if own: arm[J, K0, 1] = 21; arm[J, K0 - 1, 0] = 24; wide[J, K0, 1] = 9
+    ONE = np.zeros((N, M)); arm = g.uniform(13, 34, (N, NC, 2)); EYE = np.zeros((N, M)); wide = np.clip(g.gamma(2.2, .95, (N, NC, 2)), .6, 7.)
+    if own: arm[J, K0, 1] = 21; arm[J, K0 - 1, 0] = 24; wide[J, K0, 1] = 7
     for j in range(N - 1):
         for k in np.where(PAIR[j, :-1])[0]:
             a0, a1, b0, b1 = END[j, k], END[j + 1, k], END[j, k + 1], END[j + 1, k + 1]; l, r_ = max(a0, a1), min(b0, b1); lk, rk = k > 0 and PAIR[j, k - 1], k < NC - 2 and PAIR[j, k + 1]
@@ -86,7 +91,7 @@ def row(r):
             if not rk: x1 = r_ - arm[j, k, 1] * s; f *= 1 - ss(xs, x1 - 11, x1 + 5); EYE[j] = np.maximum(EYE[j], wide[j, k, 1] * np.clip(1 - np.abs((xs - (max(b0, b1) + 10)) / (max(b0, b1) - x1 + 26 + 3 * wide[j, k, 1])) ** 2.4, 0, 1))
             else: f *= xs < max(b0, b1) + 2
             ONE[j] = np.maximum(ONE[j], f)
-    ONE = so(ONE, 2.5); ONE[ONE < .004] = 0; R.CLEFT = np.zeros((N, M)); gap = 1.1 + 1.7 * np.clip(.5 + 1.3 * n2(xs[None] / 95., js[:, None] * 7.31 + 3, 40 + r), 0, 2) + EYE
+    ONE = so(ONE, 2.5); ONE[ONE < .004] = 0; R.CLEFT = np.zeros((N, M)); gap = .8 + 1.2 * np.clip(.5 + 1.3 * n2(xs[None] / 95., js[:, None] * 7.31 + 3, 40 + r), 0, 2) + EYE
     for j, x, L, W_ in CL: b = np.clip(1 - ((xs - x) / L) ** 2, 0, 1) ** 1.3; gap[j] = gap[j] + W_ * b; R.CLEFT[j] = np.maximum(R.CLEFT[j], b)
     if own: k_ = np.exp(-(xs / 95.) ** 4); gap[J - 1] = gap[J - 1] * (1 - k_) + 3.4 * k_; gap[J + 1] = gap[J + 1] * (1 - k_) + 3.4 * k_
     gap *= 1 - ONE
@@ -101,9 +106,15 @@ def row(r):
     top = np.zeros((N, M))
     for j in range(N):
         for jj in range(max(0, j - 9), min(N, j + 9)):
-            if R.CLEFT[jj].any(): d_ = np.abs(c[j] - .5 * (c[jj] + c[min(jj + 1, N - 1)])); top[j] -= (1, .7, .6)[r] * R.CLEFT[jj] * 50. * np.exp(-(d_ / 46.) ** 1.5)
-    far = ss(np.hypot(xs[None] / 1.6, c), 100, 330); top += far * 15. * n2(xs[None] / 520. + 5, c / 210., 91 + r); R.over = np.maximum(top, -66); R.cy, R.cz, R.hw, R.hz, R.ONE, R.K, R.gap = c, z - DROP * r * (1 + .5 * far) + R.over, hw, hz, ONE, KC, gap; return R
-R3 = [row(r) for r in range(3)]; own = R3[0]; J0 = own.J; real = np.abs(xs) < MX
+            if R.CLEFT[jj].any(): d_ = np.maximum(np.abs(c[j] - .5 * (c[jj] + c[min(jj + 1, N - 1)])) - .5 * R.CLEFT[jj] * gap[jj], 0); top[j] -= (1, .7, .6)[r] * R.CLEFT[jj] ** .7 * 84. * np.exp(-(d_ / 34.) ** 1.35)
+    far = ss(np.hypot(xs[None] / 1.6, c), 100, 330); top += far * 15. * n2(xs[None] / 520. + 5, c / 210., 91 + r); R.lay = None
+    if own: top *= 1 - np.exp(-(xs[None] / 190.) ** 4) * np.exp(-(c / 30.) ** 4)
+    else:     # (the sheets below follow the first: a strand is round right through)
+        T0 = R0_.over; top = .35 * top + np.stack([np.interp(c[:, i], R0_.cy[:, i], T0[:, i]) for i in range(M)], 1)
+    R.over = np.maximum(top, -100); R.cy, R.cz, R.hw, R.hz, R.ONE, R.K, R.gap = c, z - DROP * r * (1 + .5 * far) + R.over, hw, hz, ONE, KC, gap; return R
+R0_ = None; R3 = []
+for r_ in range(3): R3.append(row(r_)); R0_ = R3[0]
+own = R3[0]; J0 = own.J; real = np.abs(xs) < MX
 say('threads', [R.N for R in R3], 'cells of two', [round(float((2 * R.PAIR.sum()) / R.PAIR.size), 2) for R in R3], 'gaps', np.percentile(own.gap[own.ONE < .05], [2, 25, 50, 75, 98]).round(1), 'our own', own.END[J0, [own.PAIR.shape[1] // 2, own.PAIR.shape[1] // 2 + 1]].round(1), own.cy[J0:J0 + 2, M // 2].round(2))
 # the finest vessels: each finds its way from eye to eye, over an arm where it must (the cheapest way through a field of what lies in its path); the one beside our own cell lies where sets/ht_cell.js opens it
 RC = 2.7; CAPS = []; near_own = lambda x: np.exp(-(np.maximum(np.abs(x + 14) - 26, 0) / 42.) ** 2)
@@ -115,7 +126,7 @@ def top_at(y, R=own, rad=RC):     # how high the sheet stands at y(x), a tube's 
         if j < R.N - 1 and R.ONE[j].any(): h = .5 * (R.cy[j + 1] + R.hw[j + 1] - R.cy[j] + R.hw[j]); m = .5 * (R.cy[j + 1] + R.hw[j + 1] + R.cy[j] - R.hw[j]); d = np.abs(y - m) / (h + rad); z = np.maximum(z, np.where((d < 1) & (R.ONE[j] > .5), .5 * (R.cz[j] + R.cz[j + 1]) + (.5 * (R.hz[j] + R.hz[j + 1]) + rad) * np.sqrt(np.clip(1 - d * d, 0, 1)), -99))
     return z
 def find(j0, a, b, used, mine=False):
-    xi = np.arange(max(0, int((a + RX) / ST)), min(M, int((b + RX) / ST)), 2); lo, hi = max(1, j0 - 5), min(own.N - 3, j0 + 6); C = np.where(own.ONE[lo:hi][:, xi] > .3, 5., np.clip(1.4 - .16 * own.gap[lo:hi][:, xi], .1, 2)) + 2.2 * used[lo:hi][:, xi] + .10 * np.abs(np.arange(lo, hi) - j0)[:, None] + 3. * own.CLEFT[lo:hi][:, xi]
+    xi = np.arange(max(0, int((a + RX) / ST)), min(M, int((b + RX) / ST)), 2); lo, hi = max(1, j0 - 5), min(own.N - 3, j0 + 6); C = np.where(own.ONE[lo:hi][:, xi] > .3, 5., np.clip(1.4 - .16 * own.gap[lo:hi][:, xi], .1, 2)) + 2.2 * used[lo:hi][:, xi] + .10 * np.abs(np.arange(lo, hi) - j0)[:, None] + .4 * own.CLEFT[lo:hi][:, xi]
     if mine: C += 9. * (np.abs(xs[xi] + 14) < 150) * (np.arange(lo, hi)[:, None] != J0 + 1)
     n = hi - lo; D = np.zeros((n, len(xi))); B = np.zeros((n, len(xi)), int); D[:, 0] = C[:, 0]
     for i in range(1, len(xi)):
@@ -142,8 +153,8 @@ for j in range(4, own.N - 6, 5):
 say('vessels', len(CAPS))
 BIG = []
 for n_, (j, x, L, W) in enumerate(sorted(own.CL, key=lambda q: np.hypot(q[1] / 1.4, (q[0] - J0) * PITCH))):
-    if n_ % 2 or W < 24: continue
-    lo_, hi_ = own.cy[j] + own.hw[j], own.cy[j + 1] - own.hw[j + 1]; mid_ = nd.gaussian_filter1d(.5 * (lo_ + hi_), 6.); zm = nd.gaussian_filter1d(.5 * (own.cz[j] + own.cz[j + 1]), 8.); R_ = min(.34 * W, 13.); e = np.abs(xs - x); ok = e < L * .95; BIG.append((R_, n_ % 4 == 0, np.stack([xs, mid_ + 2.5 * np.sin(xs / 60. + n_), zm - R_ * .55 - 2 - 62 * ss(e, .42 * L, .95 * L)], 1)[ok]))
+    if n_ % 3 or W < 34: continue
+    lo_, hi_ = own.cy[j] + own.hw[j], own.cy[j + 1] - own.hw[j + 1]; mid_ = nd.gaussian_filter1d(.5 * (lo_ + hi_), 6.); zm = nd.gaussian_filter1d(.5 * (own.cz[j] + own.cz[j + 1]), 8.); R_ = min(.30 * W, 15.); e = np.abs(xs - x); ok = e < L * .95; BIG.append((R_, n_ % 2 == 0, np.stack([xs, mid_ + 5. * np.sin(xs / 90. + n_), zm - R_ * .3 - 8 - 62 * ss(e, .42 * L, .95 * L)], 1)[ok]))
 say('wide clefts', len(own.CL), 'larger vessels', len(BIG))
 if '--plan' in sys.argv:
     # (the first sheet as a flat picture, to judge the weave: a few seconds)
@@ -166,7 +177,7 @@ E3, NU3, TW3, TO3 = (stack3(q, p) for q, p in (('END', 1e6), ('NUC', 1e6), ('TWO
 CO = 1280 if '--quick' in sys.argv else 2560; NR = int(round(CO * MY / MX / 8)) * 8; SS = 2; mir = lambda A, s: nd.gaussian_filter(A, s, mode='reflect')
 @nb.njit(parallel=True, fastmath=True)
 def from_above(px, py, CY, CZ, RY, RZ, ONE, R0, PW, NEXT):
-    n, NX = CY.shape; H = np.full((len(py), len(px)), -140., np.float32); I = np.full((len(py), len(px)), -1, np.int16); U = np.zeros((len(py), len(px)), np.float32)
+    n, NX = CY.shape; H = np.full((len(py), len(px)), -168., np.float32); I = np.full((len(py), len(px)), -1, np.int16); U = np.zeros((len(py), len(px)), np.float32)
     for a in nb.prange(len(px)):
         f = (px[a] + R0) / 4.; i0 = int(f); f -= i0; w = np.empty((5, n))
         for j in range(n):
@@ -200,12 +211,12 @@ def shade(H, px, K, far):     # how much of the lamp gets to a place: along the 
     return o
 def seam(dd, um, idn):     # how far a place lies from the disc in which its cell ends: across the cell in steps, each some 3.4 um broad, its foot along the cell (sets/ht_skin.js, STEPS, draws the same)
     f = um / 3.4; i = np.floor(f); f = f - i; k = np.floor(idn * 7.) * .731; h = lambda j: 3.4 * np.floor((np.sin(j * 12.9898 + k) * 43758.5453 % 1) * 2.99) - 3.4; o, p = h(i), np.where(f < .5, h(i - 1), h(i + 1)); d = dd + o; away = np.where(f < .5, f, 1 - f) * 3.4; run = np.maximum(np.maximum(-dd - np.maximum(o, p), dd + np.minimum(o, p)), 0); return np.minimum(np.abs(d), np.hypot(away, run))
-def paint(tone, u, x, y, dd, mm, kind, idn, um, pair):
-    n = len(x); t9 = np.maximum(tone, 0); warm = ((t9 * .37) % 1)[:, None]; col = np.array([.350, .068, .058]) * warm + np.array([.262, .040, .064]) * (1 - warm); col = col * (.62 + .66 * ((t9 * .073) % 1))[:, None]
-    ang = u * 13; col *= (1 + .20 * fbm(np.c_[ang * 1.1 + idn * 31, x * .03, idn].astype(D8), 5, 1) + .16 * fbm(np.c_[ang * 3. + idn * 9, x * .04, idn].astype(D8), 6, 1))[:, None]
-    nu = 1 - ss(np.hypot(mm / 9., (u - .05) / .34), .55, 1.15); col += (np.array([.170, .075, .150]) - col) * (nu * .34)[:, None]; col *= (1 - .90 * (1 - ss(seam(dd, um, pair), .75, 1.7)))[:, None]
-    cap, art, vein = (np.abs(kind - k) < .5 for k in (-1, -2, -3)); red = ss(np.sin(x / 1.31 + 3 * np.sin(x / 31.)), .1, .9)[:, None]; col[cap] = (np.array([.400, .175, .145]) * (1 - .30 * red) + np.array([.36, .040, .034]) * .30 * red)[cap]
-    ring = (.92 + .16 * np.sin(x / 2.9 + 3 * np.sin(x / 13.) + 2 * np.sin(x / 5.3) + 3 * u))[:, None]; col[art] = (np.array([.500, .190, .150]) * ring)[art]; col[vein] = (np.array([.215, .055, .105]) * (.9 + .1 * ring))[vein]; return col
+def paint(tone, u, x, y, dd, mm, kind, idn, um, pair, one):     # what each place is made of, no light in it
+    n = len(x); t9 = np.maximum(tone, 0); warm = ((t9 * .37) % 1)[:, None]; col = np.array([.400, .082, .066]) * warm + np.array([.310, .058, .072]) * (1 - warm); col = col * (.74 + .44 * ((t9 * .073) % 1))[:, None]
+    ang = u * 13; col *= (1 + .16 * fbm(np.c_[ang * 1.1 + idn * 31, x * .03, idn].astype(D8), 5, 1) + .10 * fbm(np.c_[ang * 3. + idn * 9, x * .04, idn].astype(D8), 6, 1))[:, None]
+    nu = (1 - ss(np.hypot(mm / 8.6, (u - .05) / .36), .62, 1.08)) * one; col += (np.array([.520, .300, .350]) - col) * (nu * .60)[:, None]; col *= (1 - .80 * (1 - ss(seam(dd, um, pair), .8, 2.6)))[:, None]
+    cap, art, vein = (np.abs(kind - k) < .5 for k in (-1, -2, -3)); red = ss(np.sin(x / 1.31 + 3 * np.sin(x / 31.)), .1, .9)[:, None]; col[cap] = (np.array([.560, .270, .220]) * (1 - .30 * red) + np.array([.46, .060, .050]) * .30 * red)[cap]
+    ring = (.94 + .10 * np.sin(x / 4.9 + 3 * np.sin(x / 13.) + 3 * u))[:, None]; col[art] = (np.array([.620, .285, .225]) * ring)[art]; col[vein] = (np.array([.300, .080, .150]) * (.9 + .1 * ring))[vein]; return col
 def picture():
     n, m = NR * SS, CO * SS; pxs, pys = (np.arange(m) + .5) / m * 2 * MX - MX, (np.arange(n) + .5) / n * 2 * MY - MY; st = pxs[1] - pxs[0]; SR = np.concatenate([np.full(R.N, R.r) for R in R3]); SJ = np.concatenate([np.arange(R.N) for R in R3]); NEXT = np.array([i + 1 if i + 1 < len(SR) and SR[i + 1] == SR[i] else -1 for i in range(len(SR))]); C = lambda q: np.concatenate([getattr(R, q) for R in R3]); CY, CZ, RY_, RZ, ONE = (C(q) for q in ('cy', 'cz', 'hw', 'hz', 'ONE'))
     mine = (SR == 0) & ((SJ == J0) | (SJ == J0 + 1)); PW = np.where(mine[:, None], 2.6 - .6 * (1 - ss(np.abs(xs), 56, 96))[None], 2.6); H, I, U = from_above(pxs, pys, CY, CZ, RY_, RZ, ONE, RX, PW, NEXT); PX, PY = np.meshgrid(pxs, pys); H += .85 * np.asarray(fbm(np.stack([PX.ravel() / 44, PY.ravel() / 11, H.ravel() / 11.], 1).astype(D8), 5, 2)).reshape(n, m).astype(F)
@@ -217,20 +228,21 @@ def picture():
         for i in range(int(np.ceil(2.4 * R_ / st)) + 1):
             for s_ in (-1, 1):
                 b = np.round((yy + MY) / st - .5).astype(int) + s_ * i; ok = (b >= 0) & (b < n); a = np.arange(a0, a1)[ok]; b = b[ok]; d = (pys[b] - yy[ok]) / rr[ok]; k = np.abs(d) < 1; a, b, d = a[k], b[k], d[k]; z = zz[ok][k] + R_ * np.sqrt(1 - d * d); up = z > H[b, a]; H[b[up], a[up]] = z[up]; KIND[b[up], a[up]] = kind; U[b[up], a[up]] = d[up]
-    say('seen from above'); gy, gx = np.gradient(np.maximum(H, -100), st); N0 = norm(np.stack([-gx, -gy, np.full_like(gx, 1.)], -1)); N0 = norm(N0 + np.array([0, 0, .10])); K = norm(np.array([-.62, .66, .58]))
-    soft = np.maximum(H, -90); op = np.ones_like(H)
-    for s, k in ((1.6, .55), (4., .55), (10., .60), (26., .45)): op *= np.exp(-k * np.maximum(mir(soft, s / st) - soft, 0) / s)     # (how open a place lies: under how much of what is round it, near and far)
-    su = mir(shade(soft, st, K, 150.), .8); TOPZ = mir(nd.maximum_filter(soft[::4, ::4], 9, mode='reflect'), 7. / st / 1.); TOPZ = np.repeat(np.repeat(TOPZ, 4, 0), 4, 1); dep = np.clip(TOPZ - H, 0, None); say('open', op.mean().round(3), 'lit', su.mean().round(3))
-    A = np.zeros((n, m, 3), F)
+    say('seen from above'); LOW_ = -160.; soft = np.maximum(H, LOW_); grd = lambda A: (lambda g: norm(np.stack([-g[1], -g[0], np.ones_like(A)], -1)))(np.gradient(A, st)); N0, N1_ = grd(mir(soft, .8 / st)), grd(mir(soft, 11. / st)); K = norm(np.array([-.39, .82, .85]))
+    op = np.ones_like(H)
+    for s, k in ((2.2, .16), (5., .26), (12., .42), (30., .50), (62., .42)): op *= np.exp(-k * np.maximum(mir(soft, s / st) - soft, 0) / s)     # (how open a place lies: under how much of what is round it, near and far)
+    turned = np.clip((.40 + .60 * np.clip(N0 @ K, 0, 1)) / (.40 + .60 * np.clip(N1_ @ K, 0, 1)), .55, 1.35); TOPZ = nd.zoom(mir(nd.maximum_filter(mir(soft, 3.)[::8, ::8], 25, mode='reflect'), 40. / st / 8.), 8, order=1, grid_mode=True, mode='reflect')[:n, :m]; dep = np.clip(TOPZ - H, 0, None); say('open', op.mean().round(3), np.percentile(op, [2, 20, 50, 80]).round(2), 'under the highest', np.percentile(dep, [20, 50, 80, 98]).round(0))
+    A = np.zeros((n, m, 3), F); W9 = np.zeros((n, m), F)
     for a in range(0, n, 256):
         s = slice(a, a + 256); i = np.maximum(I[s].ravel(), 0); px, py = PX[s].ravel(), PY[s].ravel(); r_, j_ = SR[i], SJ[i]; k = (E3[r_, j_] < px[:, None]).sum(1) - 1; e0, e1 = E3[r_, j_, k], E3[r_, j_, k + 1]; dd = np.where(px - e0 < e1 - px, px - e0, px - e1); tone = np.where(I[s].ravel() < 0, 9, TO3[r_, j_, k]); mm = px - NU3[r_, j_, k]; mm = np.where(TW3[r_, j_, k] > 0, np.abs(mm) - TW3[r_, j_, k], mm); kind = KIND[s].ravel(); u = U[s].ravel(); left = px - e0 < e1 - px; past = TO3[r_, j_, np.clip(k + np.where(left, -1, 1), 0, E3.shape[2] - 1)]
-        c = paint(tone, u, px, py, np.where(kind < 0, 900, dd), np.where(r_ > 0, 900, mm), kind, tone * 1.7, py - CY[i, np.clip(((px + RX) / ST + .5).astype(int), 0, M - 1)], tone + past); c *= (1 - ss(dep[s].ravel(), 9, 62)[:, None] * (1 - np.array([.42, .36, .54]))); n0 = N0[s].reshape(-1, 3); B = 0
-        for dx, dy in ((-.16, .08), (0, -.06), (.16, .04)): B = B + lit(c, norm(n0 + np.stack([np.full(len(n0), dx), dy * n0[:, 2], -dy * n0[:, 1]], 1)), .06 + .94 * op[s].ravel(), su[s].ravel()) / 3
-        A[s] = B.reshape(-1, m, 3)
-    HIGH = np.maximum(H, -64); q = (NR * SS // 224, CO * SS // 320); HIGH = nd.zoom(mir(HIGH, 7. / st)[::4, ::4], (224 / (n / 4), 320 / (m / 4)), order=1, grid_mode=True, mode='reflect'); say('how high, softened', HIGH.shape, HIGH.min().round(1), HIGH.max().round(1)); return A.reshape(NR, SS, CO, SS, 3).mean((1, 3)), HIGH
-A, HIGH = picture(); A = A * np.array([.98, 1.20, 1.18]); hx, hy = 320, 224     # (measured beside the net itself, half worn: the same red)
+        ix_ = np.clip(((px + RX) / ST + .5).astype(int), 0, M - 1); c = paint(tone, u, px, py, np.where(kind < 0, 900, dd), np.where(r_ > 0, 900, mm), kind, tone * 1.7, py - CY[i, ix_], tone + past, ss(np.maximum(ONE[i, ix_], np.where(i > 0, ONE[i - 1, ix_] * (SR[i - 1] == r_), 0)), .75, .97) + 0. * mm); d = dep[s].ravel()[:, None]
+        c = c + (np.array([.56, .30, .25]) - c) * (.30 * ss(d, 12, 26) * (1 - ss(d, 34, 62))) * (kind[:, None] > 0)     # (the thin pale skin of a strand, seen where its back turns down into the cleft)
+        c *= 1 - ss(d, 22, 105) * (1 - np.array([.40, .34, .52])); o = .05 + .95 * op[s].ravel()[:, None]; c = c * o / (1 - .8 * c * (1 - o)); A[s] = (c * turned[s].ravel()[:, None]).reshape(-1, m, 3)     # (light goes from wall to wall in a cleft, redder each time)
+    HIGH = np.maximum(H, LOW_); q = (n // hy, m // hx); HIGH = mir(HIGH, 4.5 / st).reshape(hy, q[0], hx, q[1]).mean((1, 3)); say('how high, softened', HIGH.shape, HIGH.min().round(1), HIGH.max().round(1)); return A.reshape(NR, SS, CO, SS, 3).mean((1, 3)), HIGH
+hx, hy = 640, 448
+A, HIGH = picture()
 say('the picture', A.shape, 'mean', A.mean((0, 1)).round(4), 'the lightest', np.percentile(A, 99.5, (0, 1)).round(3))
-im = Image.fromarray((np.sqrt(np.clip(A, 0, 1)) * 255 + .5).astype(np.uint8)); im.save(WORK + '/ht_net/deep.png'); b = io.BytesIO(); im.save(b, 'webp', quality=80, method=6)
+im = Image.fromarray((np.sqrt(np.clip(A, 0, 1)) * 255 + .5).astype(np.uint8)); im.save(WORK + '/ht_net/deep.png'); np.save(WORK + '/ht_net/high.npy', HIGH); b = io.BytesIO(); im.save(b, 'webp', quality=80, method=6)
 if '--picture' in sys.argv: raise SystemExit
 # ----------------------------------------------- the middle piece as a body --
 @nb.njit(parallel=True, fastmath=True)
@@ -327,6 +339,6 @@ say('corners', len(al.pos), 'triangles', al.tris, 'of them vessels', ves.tris, '
 # ------------------------------------------------------------------- the file --
 al = cache_order(al); Q = .04; a = al.at; s16 = lambda V_: np.clip(np.round(V_), -32767, 32767).astype(np.int64); steps = lambda V_: ((np.diff(V_, axis=0, prepend=0) + 32768) % 65536 - 32768).astype(np.int16).T.ravel(); step8 = lambda V_: (np.diff(V_, axis=0, prepend=0) % 256).astype(np.uint8).T.ravel()     # (a column at a time, each number as its step from the last)
 X9 = np.round(al.pos[:, 0] / Q).astype(np.int64); S = np.c_[np.round(a['sx'] / Q) - X9, X9 - np.round(a['dd'] / Q), X9 - np.round(a['mm'] / Q), np.round(a['id'])].astype(np.int64);     # (sets/ht_net.js puts them together again; whole numbers of 16 bits that go round)
-N8 = np.clip(np.round(np.c_[al.nrm * 127, a['past']]), -127, 127).astype(np.int64); B8 = np.clip(np.round(np.c_[a['uu'] / 2.5 + .5, a['ww'] / 2.5 + .5, a['ao'], a['key']] * 255), 0, 255).astype(np.int64); ix = al.idx.ravel(); hi = np.maximum.accumulate(np.r_[-1, ix[:-1]]) + 1 - ix; HI = np.clip(np.round((HIGH + 64) * 2), 0, 255).astype(np.int64)
+N8 = np.clip(np.round(np.c_[al.nrm * 127, a['past']]), -127, 127).astype(np.int64); B8 = np.clip(np.round(np.c_[a['uu'] / 2.5 + .5, a['ww'] / 2.5 + .5, a['ao'], a['key']] * 255), 0, 255).astype(np.int64); ix = al.idx.ravel(); hi = np.maximum.accumulate(np.r_[-1, ix[:-1]]) + 1 - ix; HI = np.clip(np.round((HIGH + 160) * 1.35), 0, 255).astype(np.int64)
 film(data_file(__file__, 'ht_net'), arrays={'p': steps(s16(al.pos / Q)), 's': steps(S), 'n': step8(N8), 'b': step8(B8), 'i': hi.astype(np.uint32), 'high': (np.diff(HI, axis=1, prepend=0) % 256).astype(np.uint8).ravel()},
-     images={'deep': b.getvalue()}, meta={'q': Q, 'corners': len(al.pos), 'tris': al.tris, 'mean': [float(v) for v in A.mean((0, 1))], 'tile': [MX, MY], 'size': [X, Y], 'high': [hx, hy, 64, 2]})
+     images={'deep': b.getvalue()}, meta={'q': Q, 'corners': len(al.pos), 'tris': al.tris, 'mean': [float(v) for v in A.mean((0, 1))], 'tile': [MX, MY], 'size': [X, Y], 'high': [hx, hy, 160, 1.35], 'body': [BX, BY]})
