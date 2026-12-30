@@ -198,6 +198,7 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
 | `building` | `true` while the way ends at the organ: the panel then lists it under *See it close*. Take it out when the first level below stands |
 | `look` | `[round, down, up]`: how far one may turn by hand deep inside (degrees; else 32, 20, 20) |
 | `size` | `{ w, m }`: the branch's size in each figure, within 8 % |
+| `leave` | `[from, to]`: over which lw the hall goes on this way (else -1.15 to -1.35): before the figure does, where that goes early |
 | `melt` | `[from, to]`: over which lw the figure and its organs give way to the branch's first level (else -1.35 to -1.6). That level is there and whole before `from`; two of the same organ are never seen side by side |
 | `on` | `'arm'`: it hangs on the limb's pose, not on the trunk (then SITE and `face` are the resting arm's; the pose comes from `ROOT.<w>.arm`) |
 | `tags` | `{ <stop>: [[set, place, word, side, dy], ...] }`: up to four names on the things themselves at a stop (four only where a figure must be named whole; else three) (`sets/tags.js`). *set*: the set of the way's wing it belongs to and its *place* `[x, y, z]` in that set's own frame; `''` and the place in the picture as it stands at the stop, view units (for a way whose levels do not turn: not the liver's); or a set and a function of it that gives the place in the world (what drifts). `tag.<word>` in `text.json` (22 letters), the side its name stands on (-1 left, 1 right), how much higher it stands (view units, .14) |

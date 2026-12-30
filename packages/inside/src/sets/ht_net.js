@@ -61,7 +61,7 @@ ${S.TONE}${S.MARK}${FLESH.LOW}`, move: `p = position.xyz * ${k}; n = normalize(a
   c *= uKeyC * clamp((vec3(dot(n, uKey)) + W) / (1.0 + W), 0.0, 1.0) * ((0.34 + 0.66 * vL.y) * uGain.x * 1.12) + vAmb * mix(vec3(0.80), vec3(0.80, 0.46, 0.42), e2);     // (seen from its side it is flesh with light in it, not a grey edge)
  
   c += textureLod(uEnv, 2.0 * nv * n - V, 2.8).rgb * ((0.0383 + 0.035 * e2 * e2 * e1) * (1.0 - 0.6 * e2) * clamp(vL.z * 1.25 - e1 * (1.0 - vL.z), 0.0, 1.0) * (0.55 + 0.45 * vL.y) * uGain.z * (1.0 - 0.6 * down));
-  c += vec3(0.045, 0.0153, 0.0090) * (e2 * e1 * vL.z); c *= mix(vec3(1.0), vec3(0.36, 0.28, 0.34), down) * mix(vec3(1.0), mix(vec3(0.42, 0.33, 0.37), vec3(1.62, 1.52, 1.40), smoothstep(-46.0, 20.0, vHero.z)), far); c = mix(c, vec3(0.034, 0.011, 0.008), 0.27 * smoothstep(-30.0, -85.0, vHero.z) * (1.0 - far));     // (what lies deeper is darker and cooler)
+  c += vec3(0.045, 0.0153, 0.0090) * (e2 * e1 * vL.z); c *= mix(vec3(1.0), vec3(0.50, 0.38, 0.42), down) * mix(vec3(1.0), mix(vec3(0.58, 0.45, 0.47), vec3(1.62, 1.52, 1.40), smoothstep(-46.0, 20.0, vHero.z)), far); c = mix(c, vec3(0.034, 0.011, 0.008), 0.27 * smoothstep(-30.0, -85.0, vHero.z) * (1.0 - far));     // (what lies deeper is darker and cooler)
   c *= mix(vec3(1.0), mix(vec3(0.74, 0.71, 0.72), vec3(1.62, 1.76, 1.56), own9), uOurs.x) * vTone * vL.w; if (w9 > 0.0) c = mix(c, htWall(htDeep(vHero.xy * 0.001, uSoft) * vTone * own8, N, V, vAmb, vL.y, vL.z * (0.5 + 0.5 * vL.y)) * (vL.w / uGain.w), w9); c *= mark; }     // (our own cell a little paler than its neighbours, so that the eye has one to hold on to all the way down)
   gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);
 }

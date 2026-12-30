@@ -259,7 +259,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  const on=(x,y,z)=>(s,v)=>(s.level?v.set(x,y,z).applyMatrix4(s.level.g.matrixWorld):null);
  const wall=(x,y,z)=>(s,v)=>(s.wallAt&&TRIP.view.lw<-1.83?s.wallAt(v,x,y,z):null);
  WAYS.heart={
- hand:-.97,melt:[-1.315,-1.32],rest:-.75,turn:0,
+ hand:-.97,melt:[-1.188,-1.192],leave:[-1.02,-1.17],rest:-.75,turn:0,
  keys:[[-.7,[0,0,0],2,0],[-1.1,[-6e-3,-4e-3,0],2,0],[-1.5,[-9e-3,-7e-3,-.2e-3],1,0],[-1.9,[-4.6e-3,-4.2e-3,-.5e-3],0,0],[-2.2,[-2.0e-3,-2.6e-3,-.8e-3],1,0],[-2.5,[-.7e-3,-.9e-3,-1.2e-3],3,0],[-3,at(0,0,0),1,0],[-3.5,at(-8,-1,0),1,4],[-4,at(-19,-2.4,6),4,8],[-4.5,at(-20.9,-8.5,6),6,14],[-5,end(-.61,-1.9,.1),8,20],[-5.6,end(.28,-.40,0),12,24],[-6,end(.30,-.33,.02),12,22],[-6.35,end(.12,-.05,.02),11,28],[-6.8,end(.02,-.01,0),10,30],[-7.25,end(1e-3,-4e-3,0),8,24],
  [-7.6,end(2e-3,-2.6e-3,0),5,14],[-8.0,end(3.6e-3,-3.6e-3,0),5,12],[-8.2,end(3.4e-3,-4.6e-3,0),5,12]],
  marks:[['heart',.12],['heartcell',1.1e-4],['sarcomere',2.2e-6],['motor',1.9e-8]],
@@ -2891,7 +2891,7 @@ function bodyMove(dt){
  const F=HOST.focus;if(!XR.on&&F&&F.on&&F.on()){if(APP.mode==='story')F.text(true);else F.drawer(true);}}
  else if(APP.mode==='story'&&!(HOST.room&&HOST.room.inRoom&&HOST.room.inRoom())){if(XR.on)APP.enterExplore();else if(APP.playing&&APP.t>2.4)APP.playing=false;}
 }
-const _ln=[0,0,0],_lq=[0,0,0,1],MELT=[-1.35,-1.6],LIDS=.95;
+const _ln=[0,0,0],_lq=[0,0,0,1],MELT=[-1.35,-1.6],LEAVE=[-1.15,-1.35],LIDS=.95;
 function bodyStep(S,dt){
  const P=HAND.pose,lw=P[3],O=TRIP.own,V=TRIP.view,r=HAND.rail,a=P[4]*D2R/2,b=P[5]*D2R/2,sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b);
  O.u=1;O.n++;O.f[0]=P[0];O.f[1]=P[1];O.f[2]=P[2];O.lw=lw;O.q[0]=sa*cb;O.q[1]=ca*sb;O.q[2]=sa*sb;O.q[3]=ca*cb;
@@ -2899,7 +2899,7 @@ function bodyStep(S,dt){
  V.P=P;V.end=HAND.end;V.who=r.who;V.organ=r.organ;V.fork=r.fork;V.lw=lw;V.xr=BODY.xr;V.ar=!!LOOK.o.ar;V.tip=r.tip(lw);V.look=X.look;V.net=X.net;
  const clear=X.look==='glass'||(X.net&&X.look==='closed');BODY.open=toward(BODY.open,X.look==='open'&&BODY.glass<.02?1:0,dt/LIDS);BODY.glass=clear&&BODY.open>.02?BODY.glass:toward(BODY.glass,clear?1:0,BODY.glass<.02||X.look==='open'||(X.look==='closed'&&!X.net)||WINGS.sent('organs_glass')?dt/1.4:0);
  BODY.net=toward(BODY.net,X.net?1:0,dt/2.2);V.netOn=sm01(BODY.net);
- {const m=r.organ&&r.W.melt||MELT;for(const k of['shell','organs']){const l=SETS[k].world.lw;l[2]=m[0];l[3]=m[1];}}
+ {const m=r.organ&&r.W.melt||MELT;for(const k of['shell','organs']){const l=SETS[k].world.lw;l[2]=m[0];l[3]=m[1];}const h=r.organ&&r.W.leave||LEAVE,l=SETS.hall.world.lw;l[2]=h[0];l[3]=h[1];}
  const goal=BODY.next?BODY.next[1]:HAND.riding?HAND.goal:lw,still=stillNow(goal,r.organ),near=!still&&(lw<-.5||(HAND.riding?HAND.goal<-.3:lw<-.22)),kind=r.organ?r.who+(r.W.opens||'open'):'',leave=sm01((-.5-lw)/.15),glass=sm01(BODY.glass);
  ['w','m'].forEach((w,i)=>{
  const R=ROOT[w],on=P[8+i],other=P[9-i];R.turn=P[6+i];R.y=FITS.plinth+P[10];R.q[1]=Math.sin(R.turn*D2R/2);R.q[3]=Math.cos(R.turn*D2R/2);R.on=lw>1.21?0:1-leave*sm01(other*1.2);
