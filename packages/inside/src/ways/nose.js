@@ -19,7 +19,7 @@
       carpet: [['ns_cut', cut(9, 3.4, -.2), 'hairs', 1, .2], ['ns_cut', cut(34, -12, 0), 'goblet', 1, -.12]],
       virus: [['virus', (s, v) => v.fromArray(s.anchors.hook()).applyMatrix4(s.group.matrixWorld), 'hook', -1, .02], ['', [.32, -.70, .12], 'sugar', 1, .02]],
       nucleus: [['ns_nuc', cut(1.1, -4.6, 0), 'nucleus', 1, .1], ['ns_cut', cut(3.66, -6.95, 0), 'power', 1, .08]],
-      gate: [['ns_nuc', cut(.02, .055, .02), 'gate', 1, .22], ['ns_nuc', cut(-.11, .045, .02), 'skin', -1, .14]],
+      gate: [['ns_nuc', cut(-.015, .055, .02), 'gate', -1, .24], ['ns_nuc', cut(.082, .045, .02), 'skin', 1, .2]],
     },
     stops: { palate: -1.3, lining: -3.1, carpet: -4.5, 'virus/virus': -7.1, 'nucleus/nucleus': -5.3, 'nucleus/gate': -6.95 },
   };

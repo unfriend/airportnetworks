@@ -22,6 +22,15 @@ def drawn():
         w = smoothstep(0., .8, o[0][1])[..., None]; return (o[0][0] * w + o[1][0] * (1 - w)).astype(F)
     return f
 N1, N2 = Noise(201), Noise(202)
+CELL_ = None
+def cell_(x, z):
+    """how far inside our own cell (um): its borders are the drawn picture's dark lines"""
+    global CELL_
+    if CELL_ is None:
+        n = 980; g = (np.arange(n) + .5) * .02 - n * .01; X, Z = np.meshgrid(g, g); c = drawn()(X, Z).mean(-1); ours = np.hypot(X / EGG[0], (Z - EGG[1]) / EGG[1]) < 1.02; lab, m = ndimage.label(ndimage.binary_closing(c < .15, iterations=2) & ~ours); long = np.array([0] + [(q[0].stop - q[0].start) > 130 for q in ndimage.find_objects(lab)]); D = long[lab] > 0; e = []
+        for s in (-1, 1): q = np.where(D & (s * X > .3) & ~ours, s * X, 99.); b = np.min(q, 1); ok = b < 50; b = np.interp(g, g[ok], b[ok]); e.append(ndimage.gaussian_filter1d(ndimage.median_filter(b, 25), 5))
+        CELL_ = np.minimum(X + e[0][:, None], e[1][:, None] - X)
+    return ndimage.map_coordinates(CELL_, [(z + 9.8) / .02 - .5, (x + 9.8) / .02 - .5], order=1, mode='nearest').astype(F)
 WALL_, LUM, RIBO, CYT = [C_(h) for h in ('#e8b2a4', '#7a3a40', '#5e2a3c', '#b8735e')]
 def line(p, D, w, h, alb, wet, col, up, k=1.):
     m = smoothstep(w + .35 * p.um, w - .35 * p.um, D) * k; return h * (1 - m) + np.maximum(h, up) * m, mixc(alb, np.broadcast_to(col, alb.shape), m), wet
@@ -36,17 +45,17 @@ def outside(p, r, a, ground):
     for i, (r0, sh) in enumerate(((.17, 1.), (.31, 9.), (.45, 17.), (.62, 25.))):
         w = .030 * N1(np.stack([a * R0 / .5, 0 * r + sh, 0 * r], -1).astype(F)) + .012 * N2(np.stack([a * R0 / .16, 0 * r + sh, 0 * r], -1).astype(F)); m = N2(np.stack([a * R0 / .62, 0 * r + sh, 0 * r + 5], -1).astype(F)) + .16 - .06 * i; hw = .026 * smoothstep(0., .16, m); d = np.abs(r - r0 - w); on = hw > .006; lum = smoothstep(.5 * p.um, -.5 * p.um, d - hw) * on; h = h * (1 - lum) - .045 * lum; alb = mixc(alb, np.broadcast_to(LUM, alb.shape), lum); h, alb, wet = line(p, np.abs(d - hw), .0042, h, alb, wet, WALL_, .022, on * 1.)
         # (its ribosomes: on both faces, 30 to 45 nm apart)
-        t = np.cumsum(rr.uniform(.026, .046, 400)) - 6.; an = -np.pi / 2 + t / R0; for_ = np.stack([an * R0 / .5, 0 * an + sh, 0 * an], -1).astype(F); w1 = .030 * N1(for_) + .012 * N2(np.stack([an * R0 / .16, 0 * an + sh, 0 * an], -1).astype(F)); m1 = N2(np.stack([an * R0 / .62, 0 * an + sh, 0 * an + 5], -1).astype(F)) + .16 - .06 * i; h1 = .026 * smoothstep(0., .16, m1)
-        for side in (-1, 1): k = (h1 > .012) & (rr.random(400) < .86); ro = (r0 + w1 + side * (h1 + .013))[k]; X.append(polar(an[k], ro))
+        t = np.cumsum(rr.uniform(.026, .046, 660)) - 11.3; t = t[t < 11.3]; an = -np.pi / 2 + t / R0; for_ = np.stack([an * R0 / .5, 0 * an + sh, 0 * an], -1).astype(F); w1 = .030 * N1(for_) + .012 * N2(np.stack([an * R0 / .16, 0 * an + sh, 0 * an], -1).astype(F)); m1 = N2(np.stack([an * R0 / .62, 0 * an + sh, 0 * an + 5], -1).astype(F)) + .16 - .06 * i; h1 = .026 * smoothstep(0., .16, m1)
+        for side in (-1, 1): k = (h1 > .012) & (rr.random(len(t)) < .86); ro = (r0 + w1 + side * (h1 + .013))[k]; X.append(polar(an[k], ro))
     # (and on the wall's own outer face, but for the gates)
-    t = np.cumsum(rr.uniform(.028, .060, 300)) - 6.; an = -np.pi / 2 + t / R0; k = np.min(np.abs(np.angle(np.exp(1j * (an[:, None] - NU.cutgates()[None])))), 1) * R0 > .085; X.append(polar(an[k], np.full(k.sum(), .058)))
+    t = np.cumsum(rr.uniform(.028, .060, 560)) - 11.3; t = t[t < 11.3]; an = -np.pi / 2 + t / R0; k = np.min(np.abs(np.angle(np.exp(1j * (an[:, None] - NU.cutgates()[None])))), 1) * R0 > .085; X.append(polar(an[k], np.full(k.sum(), .058)))
     # power stations
     for x, z, l, w, q in MITO:
         c, s = np.cos(q), np.sin(q); u, v = (p.x - x) * c + (p.z - z) * s, -(p.x - x) * s + (p.z - z) * c; v = v - .10 * w * np.sin(u / l * 2.6); d = np.hypot(np.maximum(np.abs(u) - l + w, 0), v) - w * (1 + .05 * N1(np.stack([u / .2, 0 * u + x, v / .2], -1).astype(F)))
         inn = smoothstep(p.um, -p.um, d); body = np.broadcast_to(C_('#8f4526'), alb.shape) * (.95 + .3 * N2(P / .05)[..., None]); h = h * (1 - inn) + inn * (.050 * np.sqrt(np.clip(-d / w, 0, 1)) - .012); alb = mixc(alb, body, inn); f = np.abs(np.sin(u / .046 * 1.571 + 1.6 * N1(np.stack([u / .5, 0 * u + 7 + x, v / .16], -1).astype(F)))); side = np.sign(N2(np.stack([np.round(u / .13), 0 * u + x, 0 * u], -1).astype(F))); k = smoothstep(.34, .12, f) * smoothstep(-.022, -.034, d) * smoothstep(-.35, -.05, v / w * side + .55); h = h + .012 * k; alb = mixc(alb, np.broadcast_to(C_('#e3ae7c'), alb.shape), k * .9)
         for o in (.0, .020): h, alb, wet = line(p, np.abs(d + o), .0050, h, alb, wet, C_('#e8b894'), .035, inn if o else smoothstep(.02, .0, d))
     # free ribosomes, in little chains and rosettes
-    G = rr.uniform(-2.4, 2.4, (5200, 2)); G = G[N2(np.stack([G[:, 0] / .4, 0 * G[:, 0], G[:, 1] / .4], -1).astype(F)) > -.25]; q = rr.integers(1, 7, len(G)); C = np.repeat(G, q, 0); an = rr.uniform(0, 6.28, len(C)); C = C + np.stack([np.cos(an), np.sin(an)], 1) * .034; fr = C[free(C)]; X.append(np.c_[fr[:, 0], np.full(len(fr), -.012), fr[:, 1]])
+    G = np.stack([rr.uniform(-5.6, 5.6, 34000), rr.uniform(-3.2, 10.6, 34000)], 1); G = G[np.hypot(G[:, 0] / (EGG[0] + 2.4), (G[:, 1] - EGG[1]) / (EGG[1] + 2.9)) < 1]; G = G[N2(np.stack([G[:, 0] / .4, 0 * G[:, 0], G[:, 1] / .4], -1).astype(F)) > -.25]; q = rr.integers(1, 7, len(G)); C = np.repeat(G, q, 0); an = rr.uniform(0, 6.28, len(C)); C = C + np.stack([np.cos(an), np.sin(an)], 1) * .034; fr = C[free(C)]; X.append(np.c_[fr[:, 0], np.full(len(fr), -.012), fr[:, 1]])
     X = np.concatenate(X); H, I = balls(p, X, .0125, np.arange(len(X))); b = (H > h) & (H > -8); h = np.where(b, H, h); alb = np.where(b[..., None], RIBO * (.9 + .5 * NU.hash1(np.maximum(I, 0))[..., None]), alb); return h.astype(F), alb.astype(F), wet
 def polar(an, r): e = np.stack([np.cos(an) * EGG[0], np.sin(an) * EGG[1]], 1); n = np.stack([np.cos(an) / EGG[0], np.sin(an) / EGG[1]], 1); n = n / np.linalg.norm(n, axis=1, keepdims=True); w = NU.NW(np.stack([np.cos(an) * 1.7, np.sin(an) * 1.7, an * 0 + 4], -1).astype(F)) * .035 + .012 * NU.NW(np.stack([np.cos(an) * 9, np.sin(an) * 9, an * 0 + 9], -1).astype(F)); q = e + n * (r + w)[:, None]; return np.c_[q[:, 0], np.full(len(q), .010), q[:, 1] + EGG[1] * N0[1] / R0]
 def free(C):
@@ -96,7 +105,8 @@ def gate(p, h, alb, wet, c0, n0, seed):
     P = np.concatenate([X] + L); r = np.concatenate([np.full(len(X), .50)] + R); c = np.concatenate([c] + C); Y = np.c_[-n0[1] * P[:, 0] + n0[0] * P[:, 1] + c0[0] * 1000, P[:, 2], n0[0] * P[:, 0] + n0[1] * P[:, 1] + c0[1] * 1000] * .001; H, J = balls(p, Y, mn(r) * .001, np.arange(len(Y))); H = np.where(H > -8, np.minimum(H, .002), H); b = H > np.where(hole > .5, h, -.30) ; b &= H > -.2
     far = np.clip(np.exp(H / .060), .25, 1)[..., None]; h = np.where(b, np.maximum(H, -.055), h); alb = np.where(b[..., None], c[np.maximum(J, 0)] * far, alb); return h.astype(F), alb.astype(F), np.where(b, .35, wet)
 def draw(k):
-    p = Plate(WIDE[k]); h, alb, wet, s = NU.nucleus(p); r, a, _ = NU.ring(p); c13 = drawn()(p.x, p.z); g13 = np.stack([ndimage.gaussian_filter(c13[..., c], .45 / p.um if .45 / p.um < 60 else 60) for c in range(3)], -1) / np.array([2.35, 2.2, 2.1], F); hO, aO, wO = outside(p, r, a, np.clip(g13, .02, .9).astype(F)); t = smoothstep(1.75, 1.15, np.hypot(p.x, (p.z + .35) * 1.05) + .25 * N1(p.P(0.) / .5)); near = smoothstep(.30, .16, r + .05 * N2(p.P(0.) / .3)); p.h = (h * s + (hO * t - .02 * (1 - t)) * (1 - s)).astype(F); p.alb = (alb * s[..., None] + (aO * t[..., None] + g13 * (1 - t[..., None])) * (1 - s[..., None])).astype(F); p.wet = wet * s + (1 - s) * wO; p.h, p.alb, p.wet, at = gates(p, p.h, p.alb, p.wet, r); s = np.maximum(s, smoothstep(.13, .10, at)); light(p, .05 if k < 2 else .02, .25, bleed=.006)
+    # (t: where what we draw takes the drawn cell's place: all round our nucleus, as far as our cell goes, and over it the farthest)
+    p = Plate(WIDE[k]); h, alb, wet, s = NU.nucleus(p); r, a, _ = NU.ring(p); c13 = drawn()(p.x, p.z); g13 = np.stack([ndimage.gaussian_filter(c13[..., c], .45 / p.um if .45 / p.um < 60 else 60) for c in range(3)], -1) / np.array([2.35, 2.2, 2.1], F); hO, aO, wO = outside(p, r, a, np.clip(g13, .02, .9).astype(F)); up = smoothstep(-.1, .85, -np.sin(a)); t = smoothstep(1.75 + .7 * up, .75 + .65 * up, r + .45 * N1(p.P(0.) / .7)) * smoothstep(.05, .22, cell_(p.x, p.z)); near = smoothstep(.30, .16, r + .05 * N2(p.P(0.) / .3)); p.h = (h * s + (hO * t - .02 * (1 - t)) * (1 - s)).astype(F); p.alb = (alb * s[..., None] + (aO * t[..., None] + g13 * (1 - t[..., None])) * (1 - s[..., None])).astype(F); p.wet = wet * s + (1 - s) * wO; p.h, p.alb, p.wet, at = gates(p, p.h, p.alb, p.wet, r); s = np.maximum(s, smoothstep(.13, .10, at)); light(p, .05 if k < 2 else .02, .25, bleed=.006)
     low = ndimage.gaussian_filter(p.c.mean(-1), 40); own = np.maximum(s, t)[..., None]; rim_ = smoothstep(.0, .22, r)[..., None] * (1 - s[..., None]); p.c = p.c * own + c13 * (1 - own) * (.72 + .28 * smoothstep(.02, .30, r))[..., None]; return p
 Q = {0: (58, 48, 1024), 1: (54, 46, 1024), 2: (54, 46, 1024), 3: (54, 46, 1024), 4: (56, 48, 1024)}
 def written():
@@ -109,5 +119,6 @@ def main(a):
     if a[0] == 'paint':
         for k in a[1:]: p = draw(int(k)); keep(p, int(k)); show(p, f'n{k}'); say('painted', k, WIDE[int(k)])
     if a[0] == 'pore': pore()
+    if a[0] == 'cell': g = (np.arange(980) + .5) * .02 - 9.8; X, Z = np.meshgrid(g, g); Image.fromarray((np.clip(cell_(X, Z) / 2, 0, 1) * 200 + 55 * (cell_(X, Z) > 0)).astype(np.uint8)).save(HOME + '/cell.png')
     if a[0] == 'pack': written()
 if __name__ == '__main__': main(sys.argv[1:])

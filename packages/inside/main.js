@@ -243,7 +243,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  carpet:[['ns_cut',cut(9,3.4,-.2),'hairs',1,.2],['ns_cut',cut(34,-12,0),'goblet',1,-.12]],
  virus:[['virus',(s,v)=>v.fromArray(s.anchors.hook()).applyMatrix4(s.group.matrixWorld),'hook',-1,.02],['',[.32,-.70,.12],'sugar',1,.02]],
  nucleus:[['ns_nuc',cut(1.1,-4.6,0),'nucleus',1,.1],['ns_cut',cut(3.66,-6.95,0),'power',1,.08]],
- gate:[['ns_nuc',cut(.02,.055,.02),'gate',1,.22],['ns_nuc',cut(-.11,.045,.02),'skin',-1,.14]],
+ gate:[['ns_nuc',cut(-.015,.055,.02),'gate',-1,.24],['ns_nuc',cut(.082,.045,.02),'skin',1,.2]],
  },
  stops:{palate:-1.3,lining:-3.1,carpet:-4.5,'virus/virus':-7.1,'nucleus/nucleus':-5.3,'nucleus/gate':-6.95},
  };
@@ -282,15 +282,15 @@ WAYS.liver={
  keys:[[-.75,[0,0,0],2],[-1.05,IN,0],[-1.6,IN,0],[-8.6,IN,0]],
  marks:[['liver',.16],['lobule',1.1e-3],['cell',2.5e-5],['nucleus',7e-6],['nucleosome',1.1e-8],['helix',2e-9]],
  tip:{page:[-1.6,-2.8,35],xr:[-2.1,-3.4,46]},sink:[-2.1,-3.2,1.08,.1],
- cards:[[-1.9,'liver.lobule'],[-4.25,'liver.cell'],[-5.6,'liver.nucleus'],[-6.85,'liver.spools'],[-7.9,'liver.helix']],
+ cards:[[-1.9,'liver.lobule'],[-4.25,'liver.cell'],[-5.6,'liver.nucleus'],[-6.85,'liver.spools'],[-7.7,'liver.helix']],
  tags:{
  lobule:[['lv_cut',cut(35,-20,-365),'vein',1,.2],['lv_cut',spot('pv'),'portal',1,-.16],['lv_cut',spot('ha'),'artery',1,.2],['lv_cut',spot('bd'),'bile',-1,.1]],
  cell:[['lv_cut',cut(-2.9,.1,-4.2),'nucleus',-1],['lv_cut',spot('power'),'power',1]],
- nucleus:[['mol_nuc',spot('gate'),'gate',1],['mol_nuc',spot('thread'),'chr4',-1]],
+ nucleus:[['mol_nuc',cut(2.117,.03,-1.199),'gate',-1,.1],['mol_nuc',spot('thread'),'chr4',-1]],
  spools:[['mol_fibre',spot('spool'),'spool',1,.2],['mol_gene',spot('enzyme'),'enzyme',1,-.16]],
  helix:[['mol_gene',spot('dna'),'dna',1,.24],['mol_gene',spot('rna'),'rna',1,-.12],['mol_gene',spot('enzyme'),'enzyme',1,-.2]],
  },
- stops:{lobule:-3.25,cell:-4.95,nucleus:-6.1,spools:-7.5,helix:-8.15},
+ stops:{lobule:-3.15,cell:-4.95,nucleus:-6.1,spools:-7.4,helix:-8},
 };
 }
 {
