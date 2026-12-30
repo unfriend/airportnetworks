@@ -8,7 +8,7 @@ const CLOSENAMES = {
   prostate: [[[.12, -.24, .9], 'organ.prostate', 1, -.10], [[.35, .50, .8], 'tag.bladder', 1, .16]],
 };
 for (const k in SEEN) {
-  const f = SEEN[k], figs = ['w', 'm'].filter(w => f[w]), size = Math.max(...figs.map(w => f[w][3])), lw = Math.max(-1.2, Math.log10(size / 1.35));
+  const f = SEEN[k], figs = ['w', 'm'].filter(w => f[w]), size = Math.max(...figs.map(w => f[w][3])), lw = Math.max(-1.24, Math.log10(size / 1.62));
   for (const w of figs) FITS[w].site[k] = [f[w][0], f[w][1], f[w][2]];
   WAYS[k] = { short: true, figs, hand: lw, rest: lw, turn: 0, keys: [[lw + .12, [0, 0, -.02], 4], [lw, [0, 0, -.02], 4]], marks: [], stops: {}, tags: { [k]: (CLOSENAMES[k] || []).map(q => ['organs', (s, v) => s.where(k, q[0], v), q[1], q[2], q[3]]) } };
 }

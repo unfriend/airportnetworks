@@ -136,18 +136,18 @@ def shape(k):
     rm = room(); G = Grid(L.lo, rm, H); r0 = 9.4 if w else 10.4; say('room for the bowel, litres', round((rm < 0).sum() * H ** 3 / 1e6, 2))
     st, en = ((14, 1048, 30), (-62, 905, 30)) if w else ((24, 1190, 40), (-60, 1030, 40)); P = kept(k, 'gut', lambda: grown(st, en, G, r0, 7600 if w else 9600, seed=11, fwd=.30)); s.cl['gut'] = np.column_stack([along(P, 1.0)[:, :3]]); s.gutr = r0
     def loops():
-        C = s.cl['gut']; n = len(C); lo, hi = C.min(0) - 24, C.max(0) + 24; b = L.box(lo, hi); Y = L.xyz(b); sh = Y.shape[:3]; Y = Y.reshape(-1, 3); t = cKDTree(C[::3]); dd, ii = t.query(Y, k=48, distance_upper_bound=26, workers=3); ii = np.minimum(ii, len(C[::3]) - 1); far = np.abs(ii - ii[:, :1]) * 3 > 40; d2 = np.where(far & np.isfinite(dd), dd, 99).min(1); d1 = np.minimum(dd[:, 0], 26); sa = ii[:, 0] * 3.0; R = r0 * (1.44 + .40 * no.fbm(np.column_stack([sa / 44, 0 * sa, 0 * sa]).astype(F), 1.0, 2) - .34 * np.clip(2.4 * no.fbm(np.column_stack([sa / 21, 9 + 0 * sa, 0 * sa]).astype(F), 1.0, 1) - .55, 0, 1)); ring = .9 * no.fbm(np.column_stack([sa / 10, 3 + 0 * sa, 0 * sa]).astype(F), 1.0, 2) + .8 * no.fbm(Y / 11, 1.0, 2); d = smax(d1 - R - ring, (d1 - d2) / 2 + .25, 3.0); return b, ndi.gaussian_filter(d.reshape(sh).astype(F), .6)
+        C = s.cl['gut']; n = len(C); lo, hi = C.min(0) - 24, C.max(0) + 24; b = L.box(lo, hi); Y = L.xyz(b); sh = Y.shape[:3]; Y = Y.reshape(-1, 3); t = cKDTree(C[::3]); dd, ii = t.query(Y, k=48, distance_upper_bound=26, workers=3); ii = np.minimum(ii, len(C[::3]) - 1); far = np.abs(ii - ii[:, :1]) * 3 > 40; d2 = np.where(far & np.isfinite(dd), dd, 99).min(1); d1 = np.minimum(dd[:, 0], 26); sa = ii[:, 0] * 3.0; R = r0 * (1.42 + .46 * no.fbm(np.column_stack([sa / 150, 5 + 0 * sa, 0 * sa]).astype(F), 1.0, 1) + .44 * no.fbm(np.column_stack([sa / 44, 0 * sa, 0 * sa]).astype(F), 1.0, 2) - .42 * np.clip(2.4 * no.fbm(np.column_stack([sa / 21, 9 + 0 * sa, 0 * sa]).astype(F), 1.0, 1) - .55, 0, 1)); ring = .9 * no.fbm(np.column_stack([sa / 10, 3 + 0 * sa, 0 * sa]).astype(F), 1.0, 2) + .8 * no.fbm(Y / 11, 1.0, 2); d = smax(d1 - R - ring, (d1 - d2) / 2 + .25, 3.0); return b, ndi.gaussian_filter(d.reshape(sh).astype(F), .6)
     b, d = kept(k, 'loops', loops); s.put('gut', b, d)
     contact(s); sheets(s)
     return s
 
 def round_front(s, n, b, f):
     """A lung's front as the opening shows it: domed under the wall and falling away to its own edges, not planed flat along it."""
-    X = s.L.xyz(b); sg = -1 if n[4] == 'R' else 1; cx, cy = (62.0, 1258.0) if s.w else (68.0, 1400.0); x = (X[..., 0] * sg - cx) / 46.0; y = (X[..., 1] - cy) / 62.0; return smax(f, s.cave[b] + np.minimum(6.5 * x * x + 5.0 * y * y, 16.0), 14.0)
+    X = s.L.xyz(b); sg = -1 if n[4] == 'R' else 1; cx, cy = (62.0, 1258.0) if s.w else (68.0, 1400.0); x = (X[..., 0] * sg - cx) / 46.0; y = (X[..., 1] - cy) / 62.0; return smax(f, s.cave[b] + np.minimum(10.0 * x * x + 8.0 * y * y, 26.0), 18.0)
 def even(s, b, f):
     """A lung's outline as one sees it from the front, evened: what is thinner than a finger's nail or juts out less than a finger is off, no shreds along the heart."""
-    z = s.L.xyz(b)[0, 0, :, 2]; a = z[(f < 0).any((0, 1))]; z0 = a.min() + .42 * (a.max() - a.min()); A = np.pad((f[:, :, z > z0] < 0).sum(2) * H > 5.0, 20); r = 11.0; o = ndi.distance_transform_edt(~(ndi.distance_transform_edt(A) * H > r)) * H - r; o = ndi.gaussian_filter(o, 1.6)[20:-20, 20:-20, None]
-    return smax(f, o - 40.0 * smoothstep(z0, z0 - 14, z)[None, None], 4.0)
+    z = s.L.xyz(b)[0, 0, :, 2]; a = z[(f < 0).any((0, 1))]; z0 = a.min() + .42 * (a.max() - a.min()); A = np.pad((f[:, :, z > z0] < 0).sum(2) * H > 5.0, 20); r = 15.0; o = ndi.distance_transform_edt(~(ndi.distance_transform_edt(A) * H > r)) * H - r; q = ndi.distance_transform_edt(~(o < 0)) * H; q = -(ndi.distance_transform_edt(~(q > 12.0)) * H - 12.0); o = ndi.gaussian_filter(np.minimum(o, q), 3.0)[20:-20, 20:-20, None]   # (a bay narrower than two fingers is filled as well, a corner rounded: its edge is one long soft line)
+    return ndi.gaussian_filter(smax(f, o - 40.0 * smoothstep(z0, z0 - 14, z)[None, None], 8.0), .9)
 def contact(s, gap=.7):
     """Neighbours pressed flat on each other: half way between two of them runs a thin gap; hard ones give no way."""
     L = s.L; soft = [n for n in s.O if s.at[n] == 'soft']; hard = s.union([n for n in s.O if s.at[n] == 'hard']); d1 = np.full(L.n, 60, F); d2 = d1.copy(); own = np.full(L.n, -1, np.int16)
@@ -194,7 +194,7 @@ def sheets(s):
     lo_ = s.wallz - 56 + .8 * fat - 300 * smoothstep(.02, .5, chest); Zb = np.maximum(Zb, lo_) + 5 * np.exp(-np.abs(Zb - lo_) / 5) * (chest < .3)   # (nowhere in the belly a hole deeper than this: fat fills it)
     k = smoothstep(30, 0, -inside); k2 = smoothstep(11, 0, -inside); Zb = Zb * (1 - k) + np.maximum(Zb, np.minimum(s.rimz - 3, Zh - 3)) * k; Zb = Zb * (1 - k2) + np.maximum(Zb, s.rimz - 3) * k2; Zb = np.where(inside > 0, np.minimum(Zb, s.wallz - 1.5), Zb); s.bed = Zb.astype(F); s.chesty = chest
     s.Zh = Zh
-    s.sheets = {}; fringe(s)
+    s.sheets = {}; fringe(s); apron(s)
 
 def tree2(R, p, a, w, length, ok, turn, split, least=.30, wig=.16, spread=(.45, .95), kids=(.5, .75)):
     """A vessel and its branches in the plane: [(places n x 2, radius n)]."""
@@ -218,6 +218,23 @@ def fringe(s):
     B = np.array(B); b = s.L.box(B[:, :3].min(0) - 9, B[:, :3].max(0) + 9); Y = s.L.xyz(b); d = np.full(Y.shape[:3], 30.0, F); o0 = np.array([v.start for v in b])
     for x, y, z_, a in B: c_ = np.round((np.array([x, y, z_]) - s.L.lo) / H).astype(int) - o0; k = int(a / H) + 5; w = tuple(slice(max(v - k, 0), v + k + 1) for v in c_); d[w] = smin(d[w], np.linalg.norm(Y[w] - np.array([x, y, z_], F), axis=-1) - a, 1.5)
     d = s.within(b, d + .45 * no.fbm(Y / 5.5, 1.0, 2) - .2, 2.0, 1.5); s.put('omentum', b, d, 'hard'); print('fat along the long curve:', len(B), 'lobes', flush=True)
+
+def apron(s):
+    """The apron of fat (the greater omentum), drawn up as a surgeon lays it: a hand's breadth of it hangs from the crosswise bowel over the first loops, thin as cloth between its lobes, ragged below, with windows in it."""
+    f, L, w = s.F2, s.L, s.w; X, Y = f.X, f.Y; no = Noise(133); c = front_of(L, s.union(['colon'], 9.0)); m = c > -900; mx = s.I[:, 0].mean(); xs = f.x; yb = np.full(len(xs), np.nan); yt = yb.copy()
+    for i, x in enumerate(xs):
+        j = np.where(m[i])[0]
+        if abs(x - mx) > (78 if w else 88) or not len(j): continue
+        e = len(j) - 1
+        while e and j[e] - j[e - 1] == 1: e -= 1
+        if (j[-1] - j[e]) * H < 75: yb[i] = f.y[j[e]]; yt[i] = f.y[j[-1]]
+    ok = np.isfinite(yb)
+    if ok.sum() < 30: print('no crosswise bowel to hang the apron on'); return
+    yb = ndi.gaussian_filter1d(ndi.median_filter(np.interp(xs, xs[ok], yb[ok]), 15), 7, mode='nearest'); a, b_ = xs[ok].min(), xs[ok].max(); one = lambda t, o: no.fbm(np.column_stack([t, 0 * t + o, 0 * t]).astype(F), 1.0, 2)
+    long = (46 if w else 54) + 20 * one(xs / 46, 1) + 13 * one(xs / 15, 5); low = yb - np.maximum(long, 12.0)
+    Z = ndi.gaussian_filter(ndi.grey_closing(np.where(s.Zf > -900, s.Zf, s.Zh), size=(13, 13)), 2.4); Z = np.maximum(Z, ndi.gaussian_filter(np.where(s.Zf > -900, s.Zf, s.Zh), 1.2) + .3); lob = lumps(X, Y, 10, 21); lob2 = lumps(X, Y, 5, 22); n2 = lambda q, o: no.fbm(np.column_stack([X.ravel() / q, Y.ravel() / q, 0 * X.ravel() + o]).astype(F), 1.0, 2).reshape(X.shape)
+    h = np.clip((Y - low[:, None]) / np.maximum(yb - low, 1)[:, None], 0, 1.4); edge = np.minimum(Y - low[:, None], np.minimum(X - a, b_ - X) * .8 + 5 * n2(11, 2)); T = .55 + (1.5 * lob + .7 * lob2) * (.55 + .6 * h) + 1.2 * n2(30, 8); T = T - 2.6 * smoothstep(.10, .55, n2(17, 4)) * smoothstep(1.0, .35, h); T = np.where(T > 0, T, T * 2) * smoothstep(0, 5, edge) - 3.0 * smoothstep(4, -2, edge); T = T - 6 * smoothstep(yb[:, None] + 4, yb[:, None] + 13, Y)
+    Z = Z + .5 + .45 * np.maximum(T, 0); k = T > -2.5; q = np.argwhere(k); z = Z[k]; box = L.box([xs[q[:, 0].min()] - 3, f.y[q[:, 1].min()] - 3, z.min() - 6], [xs[q[:, 0].max()] + 3, f.y[q[:, 1].max()] + 3, z.max() + 6]); zz = L.lo[2] + np.arange(box[2].start, box[2].stop) * H; d = np.abs(zz[None, None] - Z[box[0], box[1]][..., None]) - T[box[0], box[1]][..., None]; d = np.maximum(d, s.cave[box] - 4.0); d = s.within(box, ndi.gaussian_filter(d.astype(F), .55), 2.0, 1.5); s.put('omentum_apron', box, d, 'hard'); s.apron = (np.where(T > .1, Z + np.maximum(T, 0), -999), T > .35, yb, (a, b_)); print('apron: long', np.round(np.quantile(long[ok], [0, .5, 1])).tolist(), 'mm', flush=True)
 
 def curves(s, M=None):
     """The stomach's short curve and its long one, as lines in the front's plane, from the gullet to the bowel; how high its front lies there; its middle. M: how far forward it comes. Kept: what is joined to it later does not move them."""
@@ -279,6 +296,9 @@ def strands(s):
             P, W = np.array(P), np.array(W); h = ndi.gaussian_filter1d(z(M, P), 1.2, mode='nearest'); dip = ndi.gaussian_filter1d(R.normal(size=len(P) + 40), 5)[20:-20] * (1.5 if who == 'fat' else .9); h = h + W * lift + dip - 1.6 * smoothstep(.65, 1, np.arange(len(P)) / len(P)); out.append((np.column_stack([P, h]), W, kinds, who))
         for k in kids: walk(M, *k, ok, None, kinds, who, least, split * .8, wig, lift)
     out += arcades(s, lambda q: own('stomach', q), R)
+    if hasattr(s, 'apron'):   # (the apron's own vessels: straight down from the crosswise bowel, forking, an artery and its vein by turns)
+        Z, on, yb, (a, b) = s.apron; Zs = np.where(Z > -900, Z, ndi.gaussian_filter(np.where(Z > -900, Z, 0), 3) / np.maximum(ndi.gaussian_filter((Z > -900).astype(F), 3), 1e-3)); in_ = lambda q: ndi.map_coordinates(on.astype(F), ((np.asarray(q) - [f.x[0], f.y[0]]) / H).T, order=1) > .5
+        for i, x in enumerate(np.arange(a + 9, b - 6, 13.0)): x = x + R.normal() * 3; p = np.array([x, np.interp(x, f.x, yb) - 3.0]); walk(Zs, p, -np.pi / 2 + R.normal() * .2, R.uniform(.75, 1.05), R.uniform(34, 60), in_, lambda p, g: .10 * np.sin(-np.pi / 2 - g), 'art' if i % 2 else 'vein', 'fat', .30, 13.0, .14)
     return out
 
 def falx(s):
