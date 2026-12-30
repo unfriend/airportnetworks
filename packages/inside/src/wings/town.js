@@ -41,7 +41,9 @@ const TOWN = (() => {
   function* made(name, P, U, K, more, I) { const g = new THREE.BufferGeometry(), n = P.length / 3; g.name = name; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aUv', new THREE.BufferAttribute(yield* as(Uint16Array, U, v => Math.round(65535 * min(1, max(0, v)))), 2, true)); g.setAttribute('aKind', new THREE.BufferAttribute(K, 4, true)); for (const k in more) g.setAttribute(k, new THREE.BufferAttribute(more[k][0], more[k][1], !!more[k][2]));
     yield; g.setIndex(new THREE.BufferAttribute(yield* as(n > 65535 ? Uint32Array : Uint16Array, I), 1)); yield; g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1, tris: I.length / 3 }; let r = 0; const c = [0, 0]; for (let q = 0; q < 2; q++) { let lo = 1e9, hi = -1e9; for (let i = 2 * q; i < 3 * n; i += 3) { lo = min(lo, P[i]); hi = max(hi, P[i]); } c[q] = (lo + hi) / 2; r = hypot(r, (hi - lo) / 2); } g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c[0], 0, c[1]), r + 90 / CITY_U); return g; }
   // the houses of one sector: from [first, last) of the list. Lists of whole decimetres: town/town_out.py
-  let T = null; const lists = () => (T = T || (() => { const t = {}; for (const k of ['P', 'R', 'F', 'X', 'W', 'cuts', 'towers', 'rings']) t[k] = FORMS.table('town.' + k); let r = 0, f = 0, x = 0, w = 0; const S = t.start = []; for (let p = 0; p * 5 < t.P.length; p++) { S.push([r, f, x, w]); const tree = t.P[5 * p + 4] >= 32; for (let k = t.P[5 * p + 2]; k--; r++) { const n = t.R[2 * r + 1]; x += 2 * n; if (!tree && !t.R[2 * r]) w += 3 * n; } for (let k = t.P[5 * p + 3]; k--;) f += 1 + t.F[f]; } S.push([r, f, x, w]); return t; })());
+  // (the town's lists, walked once: where each house's corners, faces and walls begin. A piece at a time, since the whole walk is a long step on a headset; lists() gives them, or makes what is left of them at once)
+  let T = null; const walk = function* () { const t = {}; for (const k of ['P', 'R', 'F', 'X', 'W', 'cuts', 'towers', 'rings']) t[k] = FORMS.table('town.' + k); let r = 0, f = 0, x = 0, w = 0; const S = t.start = []; for (let p = 0; p * 5 < t.P.length; p++) { if (p % 256 === 255) yield; S.push([r, f, x, w]); const tree = t.P[5 * p + 4] >= 32; for (let k = t.P[5 * p + 2]; k--; r++) { const n = t.R[2 * r + 1]; x += 2 * n; if (!tree && !t.R[2 * r]) w += 3 * n; } for (let k = t.P[5 * p + 3]; k--;) f += 1 + t.F[f]; } S.push([r, f, x, w]); T = t; };
+  const lists = () => { if (!T) for (const g = walk(); !g.next().done;); return T; };
   const FAIR = [[.40, .050, .032], [.48, .46, .43], [.050, .22, .25], [.62, .38, .050], [.50, .44, .32], [.060, .12, .34], [.32, .040, .09], [.44, .42, .38], [.11, .27, .10], [.52, .17, .035]];
   const PLASTER = [[.66, .57, .42], [.60, .54, .44], [.70, .64, .52], [.62, .50, .34], [.56, .53, .48], [.68, .60, .47], [.58, .47, .38], [.64, .62, .57]];
   function* houses(runs, park) {
@@ -80,7 +82,7 @@ const TOWN = (() => {
   }
   function* whole(name, P, U, A, C, N, I, back) { const n = P.length / 3, K = new Uint8Array(4 * n), H = new Int8Array(2 * n), c = new Uint8Array(4 * n); for (let i = 0; i < n; i++) { if (i % 1500 === 1499) yield; H[2 * i] = Math.round(127 * N[2 * i]); H[2 * i + 1] = Math.round(127 * N[2 * i + 1]); for (let q = 0; q < 3; q++) c[4 * i + q] = Math.round(255 * Math.sqrt(C[3 * i + q])); }
     yield; const p = yield* as(Float32Array, P); yield; const a = yield* as(Float32Array, A); yield; const g = yield* made(name, p, U, K, { aW: [a, 4], aNo: [H, 2, true], aCol: [c, 4, true] }, I.concat(back)); g.userData.front = I.length; return g; }
-  return { ground, core, houses, towers, trees, lists, REAL, drop() { T = null; } };
+  return { ground, core, houses, towers, trees, lists, walk, REAL, drop() { T = null; } };
 })();
 const TOWN_LAND = EARTH.WATER + `uniform sampler2D uHigh; varying highp vec3 vAir, vHaze; uniform highp vec4 uGr; uniform highp vec3 uDusk; uniform highp float uFar;
 float cityLift(inout vec3 p) {
@@ -164,7 +166,7 @@ SETS.city = function (K) {
   const laid = (geo, pic) => { const m = EARTH.over(stuff(geo, true, pic)); m.depthWrite = true; lay.push(m); return m; }, here = (p, Z) => Z <= p.from && Z > p.to, count = p => Math.min(p.geo.drawRange.count, p.geo.index.count);
   const built = function* () {
     high.value = yield* heights(); yield; for (const k of ['town.round', 'park.real']) { const t = FORMS.tex(k); t.anisotropy = 4; if (k === 'town.round') { t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; } }
-    for (const k of ['P', 'R', 'F', 'X', 'W', 'cuts', 'towers', 'rings']) { FORMS.table('town.' + k); yield; } TOWN.lists(); yield;
+    for (const k of ['P', 'R', 'F', 'X', 'W', 'cuts', 'towers', 'rings']) { FORMS.table('town.' + k); yield; } yield* TOWN.walk(); yield;
     { const g = yield* TOWN.core(); yield; add('ground', g, laid(g, 'park.real'), { up: 1.2, from: HAND, to: 2.90, order: 8, share: Z => .5 * disc(600, Z) }); yield; }
     { const g = yield* TOWN.ground(); yield; add('ground', g, laid(g, 'town.round'), { up: .8, from: HAND, to: zAt(2300), order: 8, share: Z => .5 * disc(2600, Z) }); yield; }
     const c = TOWN.lists().cuts; const D = new Map(); for (let i = 0; i + 3 < c.length; i += 3) { const park = c[i] === 6, far = c[i + 1], n = park ? 'park' : (c[i] === 3 || c[i] === 4 ? c[i] : far ? 'rest' : c[i] === 5 ? 5 : 'east') + ' ' + far; if (!D.has(n)) D.set(n, { park, far, runs: [] }); D.get(n).runs.push([c[i + 2], c[i + 5]]); }   // (the thin sectors in one piece: a drawing each for eight hundred triangles was a waste)

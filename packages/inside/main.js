@@ -2013,7 +2013,7 @@ const NETMAP=(()=>{
  gate:['The gate of the nucleus',['Cargo carriers, and the gate they pass through.'],[['cargo','carriers'],['out','ring and outer threads'],['mesh','the mesh'],['in','the basket'],['home','on the DNA']]],
  gene:['Where the albumin gene starts',['What holds the start of the gene, and what reads it.'],[['far','opens the DNA'],['near','switches'],['bridge','bridges'],['start','the start'],['read','the reader']]],
  synapse:['Who meets whom at the gap',['Above the gap what sends, under it what listens.'],[['zone','sends'],['to','listens'],['mat','holds the listeners']]],
- ending:['The proteins where nerve meets muscle',['The nerve on the left lets its messenger out; the muscle on the right feels it. The bright path keeps them face to face: agrin crosses the gap, LRP4 and MuSK hear it, and rapsyn packs the receptors there.'],[['nerve','lets the messenger out'],['felt','in the gap'],['skin','feels it']],[['#f0835f',false,'they hold on to each other'],['#f0835f',true,'joined by way of others not shown']],'Found to bind in the lab; our choice of proteins, the gap drawn wide.'],
+ ending:['The proteins where nerve meets muscle',['The nerve above lets its messenger out; the muscle below feels it. The bright path keeps them face to face: agrin crosses the gap, LRP4 and MuSK hear it, and rapsyn packs the receptors there.'],[['nerve','lets the messenger out'],['felt','in the gap'],['skin','feels it']],[['#f0835f',false,'they hold on to each other'],['#f0835f',true,'joined by way of others not shown']],'Found to bind in the lab; our choice of proteins, the gap drawn wide.'],
  arm:['What holds the threads',['Half of one engine: from the disc that the thin threads hang on to the middle line that ties the thick ones. When the motors pull, the disc comes nearer.'],[['disc','the disc'],['spring','the spring'],['thin','thin threads'],['thick','thick threads'],['mid','the middle line']],null,'Found to bind in lab experiments. The choice of proteins is ours.'],
  heart:['The parts of one pulling piece',['From the disc on the left to the middle line, where the thick threads are tied. The spring, titin, reaches the whole way.'],[['disc','the disc'],['spring','the spring'],['thin','thin threads'],['thick','thick threads'],['mid','the middle line']],null,'Found to bind in lab experiments. The choice of proteins is ours.']};
  const READ={ending:1,arm:1};
@@ -2030,12 +2030,12 @@ const NETMAP=(()=>{
  const L=[];for(let k=G.off[i];k<G.off[i+1];k++)if(G.to[k]!==i)L.push([G.to[k],G.link[k]]);
  const by=o.by||(j=>G.deg[j]);L.sort((x,y)=>by(y[0],y[1])-by(x[0],x[1])||x[0]-y[0]);return{all:L.length,some:L.slice(0,o.most||12)};
  }
- function balls(P,n,step){
+ function*balls(P,n,step){
  const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<3*n;i++){const c=i%3,v=P[i];if(v<lo[c])lo[c]=v;if(v>hi[c])hi[c]=v;}
  const N=lo.map((v,c)=>Math.max(1,Math.ceil((hi[c]-v)/step+1e-6))),id=i=>Math.min(N[0]-1,(P[3*i]-lo[0])/step|0)+N[0]*(Math.min(N[1]-1,(P[3*i+1]-lo[1])/step|0)+N[1]*Math.min(N[2]-1,(P[3*i+2]-lo[2])/step|0));
- const m=N[0]*N[1]*N[2],many=new Uint32Array(m+1);for(let i=0;i<n;i++)many[id(i)+1]++;for(let k=0;k<m;k++)many[k+1]+=many[k];
- const go=many.slice(),list=new Uint32Array(n);for(let i=0;i<n;i++)list[go[id(i)]++]=i;
- const at=[],off=[];for(let k=0;k<m;k++){const p=many[k],q=many[k+1];if(p===q)continue;let x=0,y=0,z=0,r=0;for(let j=p;j<q;j++){const i=3*list[j];x+=P[i];y+=P[i+1];z+=P[i+2];}x/=q-p;y/=q-p;z/=q-p;for(let j=p;j<q;j++){const i=3*list[j];r=Math.max(r,Math.hypot(P[i]-x,P[i+1]-y,P[i+2]-z));}at.push(x,y,z,r);off.push(p,q);}
+ const m=N[0]*N[1]*N[2],many=new Uint32Array(m+1);for(let i=0;i<n;i++)many[id(i)+1]++;for(let k=0;k<m;k++)many[k+1]+=many[k];yield true;
+ const go=many.slice(),list=new Uint32Array(n);for(let i=0;i<n;i++)list[go[id(i)]++]=i;yield true;
+ const at=[],off=[];for(let k=0;k<m;k++){if(k%512===511)yield true;const p=many[k],q=many[k+1];if(p===q)continue;let x=0,y=0,z=0,r=0;for(let j=p;j<q;j++){const i=3*list[j];x+=P[i];y+=P[i+1];z+=P[i+2];}x/=q-p;y/=q-p;z/=q-p;for(let j=p;j<q;j++){const i=3*list[j];r=Math.max(r,Math.hypot(P[i]-x,P[i+1]-y,P[i+2]-z));}at.push(x,y,z,r);off.push(p,q);}
  return{at:new Float64Array(at),off:new Uint32Array(off),list};
  }
  function pick(o,d,P,n,k=.02,ok,B){
@@ -2365,7 +2365,7 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
  else if(flu)NETKIT.choose(U,pe,null,k=>D.held[k]);
  else{NETKIT.choose(U,pe,null);kept=0;}
  }
- yield true;const balls=NETMAP.balls(pos,n,2.5);let path9=0;
+ yield true;const balls=yield*NETMAP.balls(pos,n,2.5);let path9=0;
  const _a=new THREE.Matrix4(),_r=typeof THREE==='undefined'?null:new THREE.Vector3(),_d=new THREE.Vector3(),O=[0,0,0,0],FLAT=new Float32Array([...WAY.map((_,k)=>ARC[k]),...SIDE.map(q=>q[3])].flatMap(p=>[p[0],p[1],0]));
  return Object.assign(set,{
  balls,most:PICK,lines:WAY.length-1+SIDE.length,way:WAY,params:{net_map:0,net_node:0,net_link:0,net_sel:'',net_xr:0},U,pos,pe,th,pi,trip:o.TRIP,world0:o.world,plateOf:k=>'map:'+D.name(NOW[k]),
