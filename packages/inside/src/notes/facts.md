@@ -230,3 +230,7 @@ Five readers took every key of `text.json` and the networks' words against paper
 - card.liver.helix.src '20 to 60 letters a second' was not checked here (not a network or licence claim).
 - card.earth.src (NASA, JAXA, NOAA, Natural Earth), fsaverage and MNI terms, Human Reference Atlas v1.10 licence (only a search result for CC BY, not the v1.10 page) were not opened at the owner's own page.
 - CARD.unit 'other ways of counting give several times as many' (notes) and the card's 'some are higher': no second count was opened.
+
+## The sources a card names (added on 30 December 2026)
+
+Every level of heart, arm and nose, and the brain's synapse, names whom its picture follows. Molecules: which entry stands where is in `packages/muscle/src/notes/head.md` and `gap.md`; titles, authors and journals were read from data.rcsb.org (30 December 2026). Papers, looked up in PubMed: Streeter et al. 1969 (https://doi.org/10.1161/01.res.24.3.339, dogs), Sulkin et al. 2014 (https://doi.org/10.1016/j.jsb.2014.08.005, 27.9 % of a human heart cell is mitochondria), Nelson et al. 2016 (https://doi.org/10.1016/j.jbiomech.2016.03.040, biceps), Walker and Schrodt 1974 (PubMed 4202806), Beule 2010 (PubMed 20352568 and 22073111, the German and the English print), AlSharhan et al. 2024 (PubMed 39208472). Berger et al. 2003, Takamori et al. 2006 and Wilhelm et al. 2014 stand in `ns_cut.md` and `br_syn.md`. Whoever rebuilds a level and follows another paper changes its `card.<way>.<level>.src` with it.

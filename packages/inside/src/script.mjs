@@ -9,7 +9,7 @@ export default {
       words: `
         title @ begin+.3 = Inside us
         lede @ begin+.3 = A woman and a man, and everything inside them at its true size
-        two @ begin+.8 = Choose an organ and go in, down to a single molecule. Or go out, to the whole Earth.
+        two @ begin+.8 = Choose an organ and go in: five of them lead down to a single molecule. Or go out, to the whole Earth.
         go @ begin+1.8 = Start
         credits @ begin+2 = Made from open data. The Sources button on every card says whose.
       `,

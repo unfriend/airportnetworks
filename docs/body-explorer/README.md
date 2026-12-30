@@ -22,10 +22,10 @@ up to networks-v409. It is not on `dev`: that waits for the owner's word.
 
 ## Where it stands
 
-All parts are joined at 01e87b88 (later commits are documents only). There the whole push tier passed (56 packages opened, 108 own tests). By hand: all wings
-there and back, long visits, the shared room with three pages, all ways without a late program but one (below). Nothing of the last pass has run on
-a headset: the Quest 3 left for about 36 hours at 07:50 UTC on 27 December. Fresh critics gave 5 to 6 of 10 before the last pass; nobody has
-judged it since.
+30 December 2026: every part is being taken through one more pass, each in a checkout of its own, judged by a fresh critic, mended once and then joined here. What is joined so far, and what is still
+on its own branch, is the line *Joined so far* in `docs/now.md`. Joined: the brain down to a thorn, the arm and the fibres, the heart, the two figures, the nose, the quiet loading. Still apart (branches
+`inside-synapse`, `inside-nets`, `inside-flight`, `inside-liver`, on this machine only until they are joined): the way into the synapse, the networks with all the words, the flight with the hall, the liver.
+Both Quest 3 are the measure: every part was photographed and timed there, nobody has worn it yet. The places that are still weak are named in `packages/inside/src/notes/open.md` and, after the last join, here.
 
 ## What to do next, in this order
 
@@ -36,10 +36,10 @@ judged it since.
 2. **Measure on the Quest 3**: `notes/headset-list.md`, places and what each should hold. Quickest: `tools/headset/shoot.mjs` here (pictures and numbers of up to 38 places from two
    headsets at once, in two or three minutes; its first lines say how). How else: `docs/agents/bench.md`. Name the headset
    (`--hs q3x`), and never cancel its own automatic jobs.
-3. **Take the over-full places down** to 250,000 triangles an eye: the hall from above at 1.1 (328,000; the figures under the roof are still drawn: hiding
-   them there is the quick win), the brain at -3.2 (284,000), Vienna at 1.6 (256,000).
-4. **Finish the nose's way in**, then **the figures' clothes** (next section). *Under way since 29 December, with the heart, the fibres and the brain, each on a branch of its own
-   (`inside-nose`, `inside-heart`, `inside-fibres`, `inside-brain`, `inside-shell`); the patches below are then history.*
+   **A headset leaves bench mode by itself twelve hours after it was put there** and then answers nothing: `node tools/bench/bench.mjs send open --to adb --hs q3x --wait 120` brought both back at the first try.
+3. **Join what is still apart** (*Where it stands*): merge, take either side of the generated files (`packages/index.json`, `main.js`, `wings/*.js`, `src/program.json`), `build.mjs`, `scan.mjs`, the story's own tests,
+   some twenty places on both headsets, the architecture page (`node tools/docs/arch.mjs`), then the push check. After the **last** join run `programs.mjs --only <wing>` for every wing that changed, once.
+4. **Take the over-full places down** to 250,000 triangles an eye and a chip share of .88: the opened heart from -1.0 to -1.36, the liver at -1.2 (its cut has 78,000 triangles), the brain at -3.5, the heart at -3.9.
 5. **The one late program**: the brain's `br_syn` makes one while the view moves at -.98 (`test-links.mjs --to w.brain`), though its list says it is complete
    (`programs.mjs --check --only brain`). Cause not found.
 6. The rest of `notes/open.md`, a fresh critic after that, and only then the sharp final pictures, which were never made.
@@ -47,7 +47,7 @@ judged it since.
    target, and leaving the story then throws in `HOST.teardown` (`tools/shell/index/14-starting-and-swapping-stories.js`, `t.removeEventListener`) and leaves `HOST.busy` on for good: no story
    opens after it until the page is loaded again. Our own picture script did it until 3ee795add. Always write `window.addEventListener`; the lasting cure is one guard in the shell.
 
-## The two unfinished pieces
+## The two unfinished pieces of 27 December (history: both were taken up and finished on 29 December, by other ways)
 
 Both are here as patches because neither runs as it is: the push checks rightly refuse them as branches. They hold sources only; what a build writes was left out.
 `notes/open.md` names them by their branches, `inside-tissue` and `inside-shell`: those were only on the old machine, the patches are all of them. `--3way` needs the whole history (no shallow clone).

@@ -83,7 +83,7 @@ NETWORKS
 
 13. Protein contacts: J. Menche and others, Uncovering disease-disease relationships through the incomplete
     interactome, Science 347, 1257601 (2015). https://doi.org/10.1126/science.1257601
-    CC BY 4.0 as packages/infection records it; packages/ppicell also records Jörg Menche's permission.
+    © AAAS 2015. Used with the permission of Jörg Menche, an author.
     In: data/net_map.bin, main.js, wings (through packages/ppicell). Changed: a chosen part is drawn; places are ours.
 
 14. Where each protein is found: the Human Protein Atlas. https://www.proteinatlas.org
@@ -94,6 +94,10 @@ NETWORKS
 
 15. Which proteins the flu's own proteins hold: IntAct, Del Toro and others, Nucleic Acids Research 50, D648 (2022).
     CC BY 4.0. In: data/net_map.bin (through packages/infection). Changed: kept as a yes or no for each protein.
+
+    Which proteins bind, in the arm's threads and at the nerve's ending: UniProt (CC BY 4.0), https://www.uniprot.org ,
+    and EBI Complex Portal (CC0), https://www.ebi.ac.uk/complexportal . In: main.js. Changed: a chosen part; places are
+    ours.
 
 THE EARTH, VIENNA AND THE HALL
 
@@ -108,7 +112,7 @@ THE EARTH, VIENNA AND THE HALL
     "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of
     NASA's Earth Science Data and Information System (ESDIS)."
 
-18. Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016).
+18. Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017).
     CC BY 4.0. In: data/clear.bin. Lent: packages/dive3.
     Changed: brought to the colour of the Blue Marble, reprojected, lit anew, some ground recoloured.
 
