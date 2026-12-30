@@ -374,6 +374,7 @@ yield;FLESH.file=(()=>{
  });
  };
 })();
+FLESH.each=L=>{let i=0;return ms=>{if(!L[i](ms||8)||++i<L.length)return false;i=0;return true;};};
 FLESH.finer=(g,far,ms=1e9)=>{const u=g.userData;if(u.finer)return u.finer;const t0=performance.now(),job=u.job||(u.job=FLESH.halve(g,far));do{const r=job.next();if(r.done){u.job=null;return u.finer=r.value;}}while(performance.now()-t0<ms);return null;};
 FLESH.halve=function*(g,far){
  const at=g.attributes,names=Object.keys(at),[a,b]=g.userData.box,k=at.position.array instanceof Float32Array?null:1/65535,A={},have=new Map();let I=Array.from(g.index.array),n=at.position.count,more=true;for(const q of names)A[q]=Array.from(at[q].array);

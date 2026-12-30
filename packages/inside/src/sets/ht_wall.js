@@ -58,5 +58,5 @@ else { m.col = c0; m.n = n0; m.rough = r0; m.wrap = w0; ${HT.skin.SIDE} }
   return set;
 };
 SETS.ht_wall.world = { unit: 1e-3, lw: [-.952, -.964, -5.9, -6.05] };
-SETS.ht_wall.prep = ms => FLESH.file('ht_net').prep() && FLESH.file('ht_pit').prep() && SETS.heart.prep(ms) && HT.net(ms || 8) && !!HT.pit.make(ms || 8) && !!HT.chest.make(ms || 8) && (MODELS.twin || FLESH.file('ht_pit').pics(['skin', 'skinR', 'fat', 'grain'])) && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8);
+SETS.ht_wall.prep = FLESH.each([() => FLESH.file('ht_net').prep() && FLESH.file('ht_pit').prep(), ms => SETS.heart.prep(ms), ms => HT.net(ms), ms => HT.pit.make(ms), ms => HT.chest.make(ms), () => MODELS.twin || FLESH.file('ht_pit').pics(['skin', 'skinR', 'fat', 'grain']), ms => FLESH.tile(ms), ms => FLESH.fur(ms)]);
 SETS.ht_wall.heavy = true;

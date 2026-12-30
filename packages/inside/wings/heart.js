@@ -375,6 +375,7 @@ yield;FLESH.file=(()=>{
  });
  };
 })();
+FLESH.each=L=>{let i=0;return ms=>{if(!L[i](ms||8)||++i<L.length)return false;i=0;return true;};};
 FLESH.finer=(g,far,ms=1e9)=>{const u=g.userData;if(u.finer)return u.finer;const t0=performance.now(),job=u.job||(u.job=FLESH.halve(g,far));do{const r=job.next();if(r.done){u.job=null;return u.finer=r.value;}}while(performance.now()-t0<ms);return null;};
 FLESH.halve=function*(g,far){
  const at=g.attributes,names=Object.keys(at),[a,b]=g.userData.box,k=at.position.array instanceof Float32Array?null:1/65535,A={},have=new Map();let I=Array.from(g.index.array),n=at.position.count,more=true;for(const q of names)A[q]=Array.from(at[q].array);
@@ -1420,7 +1421,7 @@ else { m.col = c0; m.n = n0; m.rough = r0; m.wrap = w0; ${HT.skin.SIDE} }
  return set;
 });
 SETS.ht_wall.world={unit:1e-3,lw:[-.952,-.964,-5.9,-6.05]};
-SETS.ht_wall.prep=ms=>FLESH.file('ht_net').prep()&&FLESH.file('ht_pit').prep()&&SETS.heart.prep(ms)&&HT.net(ms||8)&&!!HT.pit.make(ms||8)&&!!HT.chest.make(ms||8)&&(MODELS.twin||FLESH.file('ht_pit').pics(['skin','skinR','fat','grain']))&&!!FLESH.tile(ms||8)&&!!FLESH.fur(ms||8);
+SETS.ht_wall.prep=FLESH.each([()=>FLESH.file('ht_net').prep()&&FLESH.file('ht_pit').prep(),ms=>SETS.heart.prep(ms),ms=>HT.net(ms),ms=>HT.pit.make(ms),ms=>HT.chest.make(ms),()=>MODELS.twin||FLESH.file('ht_pit').pics(['skin','skinR','fat','grain']),ms=>FLESH.tile(ms),ms=>FLESH.fur(ms)]);
 SETS.ht_wall.heavy=true;
 SETS.ht_cell=inSlices(function*(K){const set=yield*FLESH.cell.bits(K,'ht_cell',{model:'ht_cell',sar:2,beat:HT.beat,mood:HT.cave});if(late())yield;const was=set.update;if(late())yield;const file=yield*HT.file.bits(K,set);if(late())yield;set.update=(S,t)=>{was(S,t);file.update(t,set.level.lw);};if(late())yield;return set;});
 HT.skin.BANDS='float soft8 = 1.0 - smoothstep(0.034, 0.070, vL.x); c = mix(mix(vec3(0.420, 0.180, 0.180), vec3(0.310, 0.100, 0.092), soft8), mix(vec3(0.180, 0.021, 0.021), vec3(0.232, 0.056, 0.054), soft8), dark) * ((1.0 - mix(0.52, 0.14, soft8) * z) * mix(1.0, k.g * 1.4, mix(0.45, 0.10, soft8)) * tone);';
