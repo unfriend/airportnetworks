@@ -178,7 +178,7 @@ const X = { tw: 0, tm: 0, tab: TABS[0][0], scene: SCENES[0][0], ctl: {}, t0: 0, 
 // ----------------------------------------------------- where one stands --
 const handOn = t => handOf(t, { gate: WINGS.gate, wide: WINGS.wide, clock: () => performance.now() < HANDS.till }), HANDS = { till: 0 }; let TREE = TREES.page, HAND = handOn(TREE);
 // open, glass: how far the switch has got (0 to 1); kind: how much each figure's own opening (round the organ one goes to) counts; dark: the short dark of a skip; next: what it hides
-const BODY = { xr: false, eye: 0, open: 0, glass: 0, net: 0, kind: {}, dark: 0, next: null, veil: null, told: '', sent: 0, hands: { page: HAND }, first: true, waited: 0, say: {}, mode: '' };
+const BODY = { xr: false, eye: 0, open: 0, glass: 0, net: 0, kind: {}, dark: 0, next: null, veil: null, told: '', sent: 0, hands: { page: HAND }, first: true, waited: 0, say: {}, mode: '', lift: 0, up: '', snap: false };
 BODY.stop = 0; BODY.card = 'hall'; BODY.head = ''; BODY.sheet = ''; BODY.knows = false; BODY.looked = 0; BODY.going = false; BODY.opened = false; BODY.lwas = 0; BODY.near = ''; BODY.names = { w: 0, m: 0 }; BODY.goes = 0; BODY.lit = 0; BODY.ring = 0; const KINDS = ['open', 'head', 'skull', 'arm']; for (const w of ['w', 'm']) for (const k of KINDS) BODY.kind[w + k] = 0;
 const sm01 = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), toward = (a, b, d) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
 // a headset has a tree of its own (its places at life size, at one's own eyes' height): the place stays
@@ -196,7 +196,7 @@ function paneled() { WINGS.view.turned = performance.now() + 1500; if (XR.on) { 
 function bodyGo(end, lw, sound = 'whoosh') { const t0 = performance.now(); HAND.go(end, lw); STALLS.did('the way to ' + end, t0); told(); if (sound) sfxAct(sound, 'trip', null, { dur: .8 }); }
 // there at once, behind a short dark
 function bodySkip(end, lw) { BODY.next = [end, lw]; }
-function bodyJump(end, lw) { const t0 = performance.now(); HAND.jump(end, lw); BODY.unmet = true; STALLS.did('there at once, ' + end, t0); for (const k in BODY.kind) BODY.kind[k] = 0; const [w, o] = endOf(end); if (o) BODY.kind[w + (WAYS[o].opens || 'open')] = 1; told(); }
+function bodyJump(end, lw) { const t0 = performance.now(); HAND.jump(end, lw); BODY.unmet = BODY.snap = true; STALLS.did('there at once, ' + end, t0); for (const k in BODY.kind) BODY.kind[k] = 0; const [w, o] = endOf(end); if (o) BODY.kind[w + (WAYS[o].opens || 'open')] = 1; told(); }
 // (for a picture, look.mjs: stood at a place, everything as it is there; twist: the base turned by so many degrees and the view with it)
 function bodyStand(end, lw, twist) { bodyHand(); HAND.twist = twist || 0; BODY.next = null; bodyJump(end, lw); BODY.dark = 0; }
 // an organ pressed: there, so that it fills the picture; pressed again on the way: there at once; pressed when there: all the way down
@@ -285,7 +285,7 @@ function bodyMove(dt) {
   else if (APP.mode === 'story' && !(HOST.room && HOST.room.inRoom && HOST.room.inRoom())) { if (XR.on) APP.enterExplore(); else if (APP.playing && APP.t > 2.4) APP.playing = false; }
 }
 // ... and before the world is laid: the pose for every level, and what is open, by time (a lid is never left hanging half way)
-const _ln = [0, 0, 0], _lq = [0, 0, 0, 1], MELT = [-1.35, -1.6], LIDS = .95;   // (LIDS: seconds of an opening, its line and its lid, sets/shell.js)
+const _ln = [0, 0, 0], _lq = [0, 0, 0, 1], MELT = [-1.35, -1.6], LIDS = .95, ASIDE = 1.1;   // (ASIDE: how far, metres, the one of the two whom one does not go to glides out of the picture on its plinth as one comes near the other: solid all the way, and gone once no eye at the seat can turn that far; LIDS: seconds of an opening, its line and its lid, sets/shell.js)
 function bodyStep(S, dt) {
   const P = HAND.pose, lw = P[3], O = TRIP.own, V = TRIP.view, r = HAND.rail, a = P[4] * D2R / 2, b = P[5] * D2R / 2, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
   O.u = 1; O.n++; O.f[0] = P[0]; O.f[1] = P[1]; O.f[2] = P[2]; O.lw = lw; O.q[0] = sa * cb; O.q[1] = ca * sb; O.q[2] = sa * sb; O.q[3] = ca * cb;
@@ -298,29 +298,32 @@ function bodyStep(S, dt) {
   // (the body goes where the way inside begins to fill the picture: melt, src/ways/<organ>)
   { const m = r.organ && r.W.melt || MELT; for (const k of ['shell', 'organs']) { const l = SETS[k].world.lw; l[2] = m[0]; l[3] = m[1]; } }
   // (a body opens at once on a press that leads into it, and by hand as one comes within two metres; it shuts on the way out, further off than one metre)
-  const goal = BODY.next ? BODY.next[1] : HAND.riding ? HAND.goal : lw, still = stillNow(goal, r.organ), near = !still && (lw < -.5 || (HAND.riding ? HAND.goal < -.3 : lw < -.22)), kind = r.organ ? r.who + (r.W.opens || 'open') : '', leave = sm01((-.5 - lw) / .15), glass = sm01(BODY.glass);
+  const goal = BODY.next ? BODY.next[1] : HAND.riding ? HAND.goal : lw, still = stillNow(goal, r.organ), near = !still && (lw < -.5 || (HAND.riding ? HAND.goal < -.3 : lw < -.22)), kind = r.organ ? r.who + (r.W.opens || 'open') : '', leave = sm01((-.24 - lw) / .34), glass = sm01(BODY.glass);
   ['w', 'm'].forEach((w, i) => {
-    const R = ROOT[w], on = P[8 + i], other = P[9 - i]; R.turn = P[6 + i]; R.y = FITS.plinth + P[10]; R.q[1] = Math.sin(R.turn * D2R / 2); R.q[3] = Math.cos(R.turn * D2R / 2); R.on = lw > 1.21 ? 0 : 1 - leave * sm01(other * 1.2);   // (over the shut roof nobody sees them, and they are a third of what a headset draws there)
+    const R = ROOT[w], on = P[8 + i], other = P[9 - i]; R.turn = P[6 + i]; R.y = FITS.plinth + P[10]; R.q[1] = Math.sin(R.turn * D2R / 2); R.q[3] = Math.cos(R.turn * D2R / 2); { const g = leave * sm01(other * 1.2); R.x = FITS[w].x + Math.sign(FITS[w].x - FITS[w === 'w' ? 'm' : 'w'].x) * ASIDE * g; R.on = lw > 1.21 || (g > .999 && lw < -.62) ? 0 : 1; }   // (over the shut roof nobody sees them, and they are a third of what a headset draws there)
     // (opened is the part one goes to: on the way into the head or the arm the trunk shuts as that opens, whatever the switch says)
     let shut = 0; for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind && near ? 1 : 0, dt / LIDS); const by = S[w + '_' + k] = BODY.kind[n]; if (k !== 'open') shut = Math.max(shut, by); }
     S[w + '_open'] = Math.max(BODY.open * (1 - shut), S[w + '_open']);
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });
   NETSHOW.glass = glass; V.nets = NETSHOW.step(V, X.net, X.net ? X.sel || (BODY.over && (!BODY.xr || performance.now() - BODY.overAt < 250) ? BODY.over : '') : '', dt); Object.assign(S, V.nets);
-  { const go = goingTo(), s = stopsOf(HAND.end)[BODY.stop], here = !go && s && s.end !== 'hall' && Math.abs(lw - s.lw) < .16 && !X.net && APP.mode === 'explore' ? s.key : ''; if (here !== BODY.tagged || BODY.waits > 0) { BODY.tagged = here; BODY.tagsFor = 0; } else BODY.tagsFor += Math.min(dt, .1); if (here) { TAGS.want = here; TAGS.lw = s.lw; } { S.tags_on = here && BODY.tagsFor > .35 ? 1 : 0; } }   // (they stay as long as one stands there: who reads the card first finds them still; a third of a second late: the panel is painted anew in the frame one arrives)
+  { const go = goingTo(), s = stopsOf(HAND.end)[BODY.stop], only = r.organ && r.W.short ? r.organ : '', here = X.net || APP.mode !== 'explore' ? '' : only ? (lw < -.12 && BODY.lift > .5 && r.organ === BODY.up ? only : '') : !go && s && s.end !== 'hall' && Math.abs(lw - s.lw) < .16 ? s.key : ''; if (here !== BODY.tagged || BODY.waits > 0) { BODY.tagged = here; BODY.tagsFor = 0; } else BODY.tagsFor += Math.min(dt, .1); if (here) { TAGS.want = here; TAGS.lw = only ? restOf(only) : s.lw; } { S.tags_on = here && BODY.tagsFor > .35 ? 1 : 0; } }   // (they stay as long as one stands there: who reads the card first finds them still; a third of a second late: the panel is painted anew in the frame one arrives)
   // (behind its closed walls the hall leaves the backdrop out; who leaps from it is asked by no hall any more to bring it back)
   { const away = lw < -1.34 || lw > 3.34; if (away && !BODY.away) FX.hide(false); BODY.away = away; }
   WINGS.drive(S, V, dt); S.hall_glass = glass; S.hall_roof = sm01((lw - .1) / .25) * (1 - sm01((lw - .8) / .4)); bodyPick(S, r, lw, dt);
   // the names beside the figure one points at, or whose body it is: while one stands before the two (gone where the first organ's stop is, the liver's at -.55: half there they were ghosts)
   const h = Math.min(TREE.home, .02), shown = APP.mode === 'explore' ? sm01((lw - h + .16) / .10) * (1 - sm01((lw - .12) / .13)) * (1 - (V.nets.net_body || 0)) : 0;      // (the body's network has its organs' names itself)
-  if (r.organ && lw < h - .05) BODY.near = ''; for (const w of ['w', 'm']) { BODY.names[w] = toward(BODY.names[w], (BODY.near || X.who) === w ? 1 : 0, dt / .3); S['names_' + w] = sm01(BODY.names[w]) * shown; }
+  if (r.organ && lw < h - .05) BODY.near = ''; for (const w of ['w', 'm']) { BODY.names[w] = toward(BODY.names[w], (BODY.near || X.who) === w ? 1 : 0, dt / .3); S['names_' + w] = sm01(BODY.names[w]) * shown * (1 - sm01(BODY.lift * 2)); }
   // the organ one is on the way to: lit at the press, a ring round it while one waits, until its inside is there
   const to = BODY.next && BODY.next[0] !== 'hall' ? BODY.next[0] : HAND.end, [w1, o1] = endOf(to), i1 = o1 ? NAMES.list.indexOf(o1) : -1, going = i1 >= 0 && APP.mode === 'explore' && lw > -.5 && (HAND.held !== null || !!BODY.next || (HAND.riding && HAND.goal < lw - .02)); if (going) BODY.goes = (i1 + 1) * (w1 === 'm' ? -1 : 1); else if (BODY.lit <= 0) BODY.goes = 0;
   BODY.lit = toward(BODY.lit, going ? 1 : 0, dt / (going ? .12 : .4)); BODY.ring = toward(BODY.ring, going && BODY.waits > 0 ? 1 : 0, dt / .25); S.names_go = BODY.goes; S.names_lit = sm01(BODY.lit) * sm01((lw + .6) / .15); S.names_ring = sm01(BODY.ring);
 }
 
-// an organ seen close comes a little forward out of its neighbours, and goes back as one leaves
-function bodyPick(S, r, lw, dt) { const K = BODY.keys || (BODY.keys = MODELS.meta('organs').keys), o = r.organ && r.W.short ? r.organ : '', up = o ? sm01((-.2 - lw) / .3) : 0; if (up > 0) BODY.pick = K.indexOf(o) + 1; S.org_lift = up; S.org_pick = up > 0 ? BODY.pick : 0; }
+// an organ of the list comes forward out of its neighbours, lit alone, from the moment one is on the way to it; it goes back first where one goes to another (BODY.up: which, BODY.lift: how far)
+function bodyPick(S, r, lw, dt) {
+  const K = BODY.keys || (BODY.keys = MODELS.meta('organs').keys), o = r.organ && r.W.short ? r.organ : '', to = o ? sm01((-.08 - lw) / .2) : 0, met = !BODY.up || BODY.up === o; if (BODY.snap) { BODY.snap = false; BODY.up = o; BODY.lift = to; } if (met && to > 0) BODY.up = o;
+  BODY.lift = toward(BODY.lift, met ? to : 0, dt / .7); if (BODY.lift <= 0 && !met) BODY.up = ''; S.org_lift = sm01(BODY.lift); S.org_pick = BODY.up && BODY.lift > 0 ? K.indexOf(BODY.up) + 1 : 0;
+}
 
 // the address: #inside&at=w.liver&lw=-4&look=open&turn=20; a name alone (at=liver) is the woman's; nothing: the hall
 // (whether what shows here is still on its way: for look.mjs and the measurements; what holds a visitor's hand is BODY.waits, for the levels of the way itself, never for those below)

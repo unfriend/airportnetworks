@@ -1,7 +1,7 @@
 // The two figures: unglazed porcelain, closed, opened and as glass (models/shell*.py makes them; notes/shell.md). Params: SPEC.md, section 3; where each stands: ROOT (world.js).
 SETS.shell = function (K) {
   const { THREE } = K, set = K.newSet('shell'), L = TRIP.level(set, SETS.shell.world), fig = {}, v4 = () => ({ value: new THREE.Vector4() }), v3 = new THREE.Vector3();
-  FX.of(set).gain(.92, .84, .6);
+  const F_ = FX.of(set).gain(.92, .84, .6);
   const OPS = ['open', 'skull', 'head', 'arm'], NU = 192, NO = 17;
   // (sway: the forearm lifts as the arm opens, the head straightens as it is cut through its middle)
   // An opening has its whole outline from the first moment. A thin line draws itself on the figure (LINE of the way), then the piece inside it, cloth, skin and wall, comes loose as a lid, goes a hand's breadth forward and clears evenly.
@@ -202,12 +202,12 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
   return Object.assign(set, {
     mood: { top: '#2a2d33', low: '#1c1e22', pool: '#5b6068', size: 1.4 }, params: Object.fromEntries(['w', 'm'].flatMap(w => ['open', 'glass', 'head', 'skull', 'arm'].map(k => [w + '_' + k, 0])).concat([['shell_a', 1]])),
     update(S) {
-      if (!L.put(S)) return; GLEAM.value.w = hallLight.now || 0;
+      if (!L.put(S)) return; { const d = 1 - .72 * (S.org_pick > 0 ? S.org_lift || 0 : 0); F_.gain(.92 * d, .84 * d, .6 * d); GLEAM.value.w = (hallLight.now || 0) * d; }   // (an organ picked from the list has the light to itself: the figures stand in the half dark)
       for (const w of ['w', 'm']) {
         const g = fig[w], u = g.userData, r = ROOT[w], on = r.on; g.visible = on > 0; if (!g.visible) continue;
         figureAt(w, g); u.share.value = on; u.turn.value.x = (((r.turn / 360) % 1) + 1) % 1; g.updateMatrixWorld(); u.turnM.value.setFromMatrix4(g.matrix);
         const gl = Math.max(0, Math.min(1, S[w + '_glass'] || 0)); u.bare.value = on * (1 - sm(gl)); u.mesh.visible = gl < .999; if (u.clears !== gl > .001) { u.clears = gl > .001; for (const m of [u.mesh, u.inner, ...u.walls, u.plate, u.flesh, u.vault]) m.renderOrder = u.clears ? 40 : m === u.inner ? 1 : 0; }   // (the glass stands there whole, and the clay clears before it, evenly)
-        const own = TRIP.view.who === w && L.lw < (u.near ? -.10 : -.16); u.near = own; { const q = TRIP.view.who === w && TRIP.view.organ ? Math.min(1, Math.max(0, (-.30 - L.lw) / .28)) : 0; u.calm.value = q * q * (3 - 2 * q); const o = TRIP.view.organ, head = o === 'brain' || o === 'nose'; u.low.value = 1 - (head ? 0 : .62) * u.calm.value; if (S.org_pick > 0 && (!TRIP.view.who || TRIP.view.who === w)) u.low.value = Math.min(u.low.value, 1 - .62 * (S.org_lift || 0)); }
+        const own = TRIP.view.who === w && L.lw < (u.near ? -.10 : -.16); u.near = own; { const q = TRIP.view.who === w && TRIP.view.organ ? Math.min(1, Math.max(0, (-.30 - L.lw) / .28)) : 0; u.calm.value = q * q * (3 - 2 * q); const o = TRIP.view.organ, head = o === 'brain' || o === 'nose'; u.low.value = 1 - (head ? 0 : .62) * u.calm.value; if (S.org_pick > 0 && (!TRIP.view.who || TRIP.view.who === w)) u.low.value = Math.min(u.low.value, 1 - .72 * (S.org_lift || 0)); }
         noseBall(w, g, u.ball.value);
         // (what lies far below the picture is not sent: the forms are sorted from the crown down)
         const O_ = TRIP.view.organ, foot = u.foot.value = own ? SETS.shell.foot(w) : -9;
