@@ -30,7 +30,7 @@
       motors: [['mu_rods', spot(-340, -14, 8), 'motor', 1, -.2], ['mu_rods', spot(-235, 0, 4), 'thin', 1, .22], ['mu_rods', spot(-270, -27, 11), 'thick', 1, .05]],
       motor: [['mu_motor', WAYS.heart.tags.motor[0][1], 'motor', 1, -.2], ['mu_rods', spot(-290, 0, 4), 'thin', -1, -.12], ['mu_rods', spot(-275.8, 6.3, 1), 'swing', -1, .40]],
       nerve: [['mu_gap', spot(-19.5, 8.4, -17.5), 'nerve', 1, .22], ['mu_gap', spot(10.8, 1.75, -5.6), 'ending', 1, .30]],
-      channel: [['mu_gap', spot(ONE[0] / 1e3, (ONE[1] + 5) / 1e3, 0), 'channel', 1, .30]],
+      channel: [['mu_gap', spot(ONE[0] / 1e3, (ONE[1] + 5) / 1e3, 0), 'channel', 1, .62]],
     },
     cards: [[-1.0, 'muscle.whole'], [-1.5, 'muscle.cut'], [-2.2, 'muscle.bundle'], [-3.0, 'muscle.fibre'], [-4.1, 'muscle.inside'], [-5.45, 'muscle.rod'], [-6.35, 'muscle.motors'], [-7.5, 'muscle.motor'], [-4.0, 'muscle.nerve', 'nerve'], [-7.0, 'muscle.channel', 'nerve']],
   };
