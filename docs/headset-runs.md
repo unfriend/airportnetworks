@@ -9000,3 +9000,6 @@ wore the headsets.
 
 **While other organs load**: the brain's ten late frames at -5.3 are gone since the graphics programs are made ahead for every part again. Building steps of 80 to 215 ms (timed on a computer slowed four times) are cut
 up. What is left is one stop of 120 to 360 ms, once a visit, as the city's pictures reach the card (the script takes 2 to 4 ms of it): `packages/inside/src/notes/open.md` says what was seen.
+
+**On `dev` (networks-v410), the copy from the test site**: the headsets' own round after a release opened every listed story, *Inside us* now among them, on both: explore mode in the hall, five seconds at 120 Hz, 8.48 ms and
+8.39 ms a frame, 1 and 0 frames missed, 123 draws, 2.54 million triangles, no error. Loading took 20.8 s and 20.6 s (building 12.7 s and 12.6 s); in the same round `ovary3d` 28 to 31 s, `soil3d` 30 s, `future` 22 s, `muscle` 20 s, `infection` 18 s.

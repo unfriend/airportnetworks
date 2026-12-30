@@ -13,6 +13,7 @@ Everything finished is joined on `fullbodyexplorer`: brain, heart (its wall new)
 - The heart: many small cells with hard dark slits at -3.5 to -3.6; the fat at the lung artery's root swells with the beat; "one cell" could stand out more at -3.75.
 - The arm: empty on the right at -3.1 to -3.9; the ending small at -4.45; the swellings beside the cut one glare white at -5.7; its network small and dim over the gap.
 - The flight: weakest at 5.75, 5.2, 5.0 and 2.3.
+- Loading takes 21 seconds in a headset (networks-v410, both Quest 3, building 12.7 of them; among the slower stories: the aging ovary remade 28 to 31, soil remade 30, the future remade 22, muscle remade 20); what of it could wait until somebody goes there has not been looked at.
 - More networks (the owner, 30 December): where one could stand is listed in `docs/body-explorer/owners-round.md`.
 - The sharp final pictures were never made: the headsets' own pictures (`docs/body-explorer/tools/headset/shoot.mjs`) are the last look taken.
 
