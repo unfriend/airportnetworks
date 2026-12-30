@@ -97,7 +97,8 @@ const VIENNA = (() => {
     v0.set(o.cam[0], o.cam[1], o.cam[2]); if (root.parent) root.parent.localToWorld(v0); v0.applyMatrix4(U.uCI.value); e[0] = e.x = v0.x; e[1] = e.y = v0.y; e[2] = e.z = v0.z;
     DIVE.az = G.az = xr ? 0 : P.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear; G.near = (o.near || .05) / s; G.far = (o.far || 50) / s;
     U.uRise.value = Math.min(1, Math.max(.28, 1 - e.y * unit / 11000));
-    { const k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(OUTSIDE.R / unit, .0076, k * k * (3 - 2 * k) * P.swapc, DIVE.ar ? Math.min(1, Math.max(0, (P.lw - .66) / .2)) * P.swapc : 0); }   // (the other Earth brings its own air: no more of ours than that one has given up)
+    const first = P.lw > .5;
+    { const k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(OUTSIDE.R / unit, first ? .0076 : -.0076, k * k * (3 - 2 * k) * P.swapc, DIVE.ar ? Math.min(1, Math.max(0, (P.lw - .66) / .2)) * P.swapc : 0); }   // (the other Earth brings its own air: no more of ours than that one has given up)
     // (in a real room: see outer.mjs, uEnd)
     { const l = P.lw, k = Math.min(1, Math.max(0, (l - .47) / .19)); U.uEnd.value.set(unit, DIVE.ar && l < .66 ? 14 * Math.pow(10, 3.3 * k) : 1e12, 0, 0); }
     D3.apply(Z, t, G);
@@ -107,14 +108,16 @@ const VIENNA = (() => {
     const land = !API.ahead || (up.region && (up.globe || P.lw < 3)), town = !API.ahead || (up.park && (up.city || P.lw < .4)); REGION_CITY.alone(!town);
     let any = false;
     for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = (k === 'globe' || k === 'region' ? land : town) && up[k] && P.w < 4e6 && P.lw > AWAY && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
-    if (DIVE.bg) { DIVE.bg.visible = any && (!DIVE.ar || U.uLimb.value.w > 0); DIVE.bg.geometry.setDrawRange(DIVE.ar ? 72 + 144 * 5 : 0, DIVE.ar ? 144 * (Z > 4.6 ? 7 : 4) : Infinity); const first = P.lw > .66; DIVE.bg.renderOrder = first ? -1 : 1000; DIVE.bg.material.depthWrite = !first; }   // (a sphere of 24 by 16: in a real room only its rows from 22 degrees over the level down)
-    // (outdoors the sky is painted first and the land over it: the giver pushes its land so far back that a headset's depth holds it no nearer than the sky, and a sky that came last cut pieces out of the hills. In the hall it comes last, behind the few panes one sees it through)
+    if (DIVE.bg) { DIVE.bg.visible = any && (!DIVE.ar || U.uLimb.value.w > 0); DIVE.bg.geometry.setDrawRange(DIVE.ar ? 72 + 144 * 5 : 0, DIVE.ar ? 144 * (Z > 4.6 ? 7 : 4) : Infinity); DIVE.bg.renderOrder = first ? -1 : 1000; DIVE.bg.material.depthWrite = !first; }   // (a sphere of 24 by 16: in a real room only its rows from 22 degrees over the level down)
+    // (above the roof the sky is painted first and the land over it: the giver pushes its land so far back that a headset's depth holds it no nearer than the sky, and a sky that came last cut pieces out of the hills. In the hall it comes last, behind the few panes one sees it through)
     // (a page's lens: all sharp from space, a little depth over the city, the hall's own at its door)
     { let w = .5 * D3.mood(Z).aperture / .25; w += (1 - w) * OUTSIDE.on([2.1, 1.3], P.Z, OUTSIDE.step); for (const k of LEVELS) if (things[k]) { things[k].stop = on[k] ? w : 1; if (on[k]) w = 1; } }
   }
   // (inside the hall its glass front has its own picture of the meadow)
   const AWAY = .30, CAM = [0, 0, 0], opt = { cam: CAM };
-  function drive(V) { CAM[2] = V.xr ? 2.8 : 3.6; const P = OUTSIDE.seen(V); D3.u.uPx.value = STORY_PX.value; opt.ar = V.ar; opt.linear = FX.u.uFin.value < .5; opt.near = GL.camera.near; opt.far = GL.camera.far / Math.max(1, GL.world.scale.x); if (P.swap <= 0) { for (const k of LEVELS) { on[k] = 0; sets[k].group.visible = false; } if (DIVE.bg) DIVE.bg.visible = false; return; } put(P, V.t, opt); }
+  function drive(V) { CAM[2] = V.xr ? 2.8 : 3.6; const P = OUTSIDE.seen(V); D3.u.uPx.value = STORY_PX.value; opt.ar = V.ar; opt.linear = FX.u.uFin.value < .5; opt.near = GL.camera.near; opt.far = GL.camera.far / Math.max(1, GL.world.scale.x); if (P.swap <= 0) { for (const k of LEVELS) { on[k] = 0; sets[k].group.visible = false; } if (DIVE.bg) DIVE.bg.visible = false; behind(false); return; } put(P, V.t, opt); behind(!V.ar && DIVE.bg && DIVE.bg.visible); }
+  // (while our sky stands, the story's backdrop need not be drawn: it is a room's grey, and comes after the land. FX.sky: the hall asks for it too, sets/hall.js)
+  function behind(sky) { sky = !!sky; if (sky || FX.sky) FX.hide(sky); FX.sky = sky; }
   const counts = Z => Object.fromEntries(LEVELS.filter(k => sets[k].group.visible && sets[k].counts).map(k => { const c = sets[k].counts(Z); return [k, [c.draws, Math.round(c.tris)]]; }));
   return Object.assign(API, { order: LEVELS, S, on, up, SETS: give, models: null, root, drive, put, counts, K, D3, DIVE, PL, FORMS, EARTH, sets, dispose() { if (DIVE.bg) { DIVE.bg.geometry.dispose(); DIVE.bg.material.dispose(); } if (FORMS.dispose) FORMS.dispose(); } });
 })();

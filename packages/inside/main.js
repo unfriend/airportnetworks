@@ -1284,7 +1284,7 @@ gl_FragColor = vec4(fxFin(c * uBack), a) * (uMelt * hPart()); return;`})),9,'fac
  near.floor.onBeforeRender=(r,sc,cam)=>{_e.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(_i.copy(G.matrixWorld).invert());const u=near.sides,t=U.uTurn.value,a=(x,d)=>((Math.atan2(x-_e.x,-_e.z)/(2*PI)*32-d*32/360)%32+32)%32;u.x=a(-.55,t.x);u.y=a(.55,t.y);};if(late())yield;
  return Object.assign(set,{params:{hall_glass:0,hall_roof:0,plinth_w:0,plinth_m:0,plinth_up:.06},mood:{top:'#8f9499',low:'#a9a8a4',pool:'#c9c6bf',size:1.2},scene:'world',
  update(S,t){
- if(!L.put(S)){if(set.lit!==null)FX.hide(false);set.lit=null;return;}const eyeY=L.eye(EYE)[1],rows=SETS.hall.board||HALL.rows;if(rows!==shown)paint(rows);const g=S.hall_glass*(1-sm(.02,.30,L.lw));
+ if(!L.put(S)){if(set.lit!==null)FX.hide(!!FX.sky);set.lit=null;return;}const eyeY=L.eye(EYE)[1],rows=SETS.hall.board||HALL.rows;if(rows!==shown)paint(rows);const g=S.hall_glass*(1-sm(.02,.30,L.lw));
  U.uDark.value=sm(0,.62,g);U.uDim.value.set(1-sm(0,.40,g),.70*(1-.97*sm(.05,.60,g)),(1-.965*sm(.22,.80,g))*.52,sm(.62,1,g));U.uSpin.value=-t*2*PI/255;{const l=L.lw,on=min(1,4*S.hall_roof);U.uSlide.value=l>.7?on*(1-sm(.80,1.03,l)):S.hall_roof;}U.uTurn.value.set(S.plinth_w,S.plinth_m);U.uUp.value=max(.06,S.plinth_up,ROOT.w?ROOT.w.y:0);
  {const k=sm(-.42,-.85,L.lw),d=U.uDim.value;U.uStep.value=k;U.uBack.value.set(1-.27*k,1-.23*k,1-.19*k);d.x*=1-.45*k;}
  {const k=sm(6.2,16,eyeY),b=U.uBack.value;b.x*=1+.06*k;b.y*=1-.03*k;b.z*=1-.16*k;}
@@ -1292,7 +1292,7 @@ gl_FragColor = vec4(fxFin(c * uBack), a) * (uMelt * hPart()); return;`})),9,'fac
  set.stop=.1+.9*sm(-.15,-.7,L.lw);
  set.lit=sm(-1,-.35,L.lw)*L.share*(1-sm(0,.7,g));
  const ar=XR.on?!XR.clear:FX.u.uAR.value>.5,far=L.lw>2.2,up=eyeY>6.4;
- FX.hide(!ar&&!far&&!up&&L.lw>-1.1&&L.share>.999);
+ FX.hide(!ar&&(!!FX.sky||!far&&!up&&L.lw>-1.1&&L.share>.999));
  U.uSolid.value=sm(1.75,2.15,L.lw);{const o=GL.sets['vienna:park'];U.uSheet.value=o&&o.group.visible?1-sm(4.9,6.3,eyeY):1;}
  const r=sm(.18,.47,L.lw),room=ar?r:1,whole=room;U.uFront.value.set(-2+49*r*r,42*(1-sm(.31,.41,L.lw))-9,1.2+5*r,ar&&L.lw<.62?1:0);
  U.uGloss.value=XR.on||HALL.hs?1:0;near.shell.visible=near.birch.visible=whole>0;U.uLawn.value=ar?sm(.475,.51,L.lw):1;near.birch.geometry.setDrawRange(0,up?Infinity:near.birch.geometry.userData.trees);near.panes.visible=near.floor.visible=room>0&&!far;near.things.visible=near.fit.visible=room>0&&L.lw<1.3;near.plinths.visible=L.lw<1.3;near.thrown.visible=room>.8&&!up;near.out.visible=near.wood.visible=!ar&&!up;ceiling.visible=room>0&&eyeY<7.1;near.facade.visible=whole>0&&(up||!XR.on&&!HALL.hs);shade.visible=ar&&room<1;

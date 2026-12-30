@@ -1376,7 +1376,7 @@ gl_FragColor.a *= d3Cov;
 `;
  const FBACK=`uniform sampler2D uClouds; uniform highp float uRise; uniform highp vec4 uLimb;
 void main() {
-vec3 D = normalize(vN); highp vec3 o = uEyeC + vec3(0.0, uLimb.x, 0.0); highp float l = length(o), q = uLimb.x / l, dip = sqrt(max(1.0 - q * q, 1.0e-6)); float h = dot(D, o) / l + dip; if (h < -0.012) discard; vec3 c = d3Far(normalize(vV)); if (uLimb.z + uLimb.w > 0.0) { vec3 g = vec3(0.0); h = max(h, 0.0); float e = h * max(0.03, dip) / uLimb.y, m = dot(o + D * (l * dip), uKey) / uLimb.x, k = smoothstep(-0.16, 0.34, m), r = smoothstep(0.30, 0.02, m); g = (mix(vec3(0.20, 0.40, 0.88), vec3(0.34, 0.30, 0.50), r) * exp2(-1.6 * e) + mix(vec3(0.62, 0.52, 0.42), vec3(0.66, 0.34, 0.16), r) * exp2(-6.0 * e)) * (uLimb.z * k); if (uLimb.w > 0.0) { float a = exp2(-24.0 * h) * smoothstep(0.32, 0.0, h) * (1.0 - 0.8 * min(uLimb.z, 1.0)), A = clamp(a + max(g.r, max(g.g, g.b)), 0.0, 1.0); c = (c * a + g) / max(A, 0.001); c = uFin > 0.5 ? d3Curve(c) : min(c, vec3(8.0)); gl_FragColor = vec4(c * A, A) * uLimb.w; return; } c += g; }
+vec3 D = normalize(vN); highp vec3 o = uEyeC + vec3(0.0, uLimb.x, 0.0); highp float l = length(o), q = uLimb.x / l, dip = sqrt(max(1.0 - q * q, 1.0e-6)); float h = dot(D, o) / l + dip; if (h < (uLimb.y > 0.0 ? -0.06 : -0.012)) discard; vec3 c = d3Far(normalize(vV)); if (uLimb.z + uLimb.w > 0.0) { vec3 g = vec3(0.0); h = max(h, 0.0); float e = h * max(0.03, dip) / abs(uLimb.y), m = dot(o + D * (l * dip), uKey) / uLimb.x, k = smoothstep(-0.16, 0.34, m), r = smoothstep(0.30, 0.02, m); g = (mix(vec3(0.20, 0.40, 0.88), vec3(0.34, 0.30, 0.50), r) * exp2(-1.6 * e) + mix(vec3(0.62, 0.52, 0.42), vec3(0.66, 0.34, 0.16), r) * exp2(-6.0 * e)) * (uLimb.z * k); if (uLimb.w > 0.0) { float a = exp2(-24.0 * h) * smoothstep(0.32, 0.0, h) * (1.0 - 0.8 * min(uLimb.z, 1.0)), A = clamp(a + max(g.r, max(g.g, g.b)), 0.0, 1.0); c = (c * a + g) / max(A, 0.001); c = uFin > 0.5 ? d3Curve(c) : min(c, vec3(8.0)); gl_FragColor = vec4(c * A, A) * uLimb.w; return; } c += g; }
 if (uEve.w > 0.0) {
 vec3 D = normalize(vN); vec3 E = normalize(vec3(D.x * uRise, D.y, D.z * uRise)); vec4 a = texture2D(uClouds, E.xz * (0.47 / (1.0001 + E.y)) + 0.5); a.a *= mix(smoothstep(0.42, 0.84, uRise), 1.0, 0.7 * smoothstep(0.16, 0.03, abs(D.y)) * smoothstep(0.02, 0.45, uRise)); vec4 g = vec4(5.8, 23.0, 138.0, 1900.0) * (dot(D, uKey) - 1.0);
 float low = clamp(9.0 - 36.0 * D.y, 0.0, 1.0), k = 0.86 * uEve.w * a.w, m = uMead.w * low * a.y, r = a.y, o = 1.0 - m; g.w = clamp(17.4 * g.w + 1.7, 0.0, 1.0) * 14.0 + 6.0 * exp2(g.w); g.xyz = exp2(g.xyz);
@@ -2502,18 +2502,20 @@ yield;const VIENNA=(()=>{
  v0.set(o.cam[0],o.cam[1],o.cam[2]);if(root.parent)root.parent.localToWorld(v0);v0.applyMatrix4(U.uCI.value);e[0]=e.x=v0.x;e[1]=e.y=v0.y;e[2]=e.z=v0.z;
  DIVE.az=G.az=xr?0:P.az;G.xr=xr;G.ar=DIVE.ar;G.linear=!!o.linear;G.near=(o.near||.05)/s;G.far=(o.far||50)/s;
  U.uRise.value=Math.min(1,Math.max(.28,1-e.y*unit/11000));
- {const k=Math.min(1,Math.max(0,(Z-4.2)/.9));U.uLimb.value.set(OUTSIDE.R/unit,.0076,k*k*(3-2*k)*P.swapc,DIVE.ar?Math.min(1,Math.max(0,(P.lw-.66)/.2))*P.swapc:0);}
+ const first=P.lw>.5;
+ {const k=Math.min(1,Math.max(0,(Z-4.2)/.9));U.uLimb.value.set(OUTSIDE.R/unit,first? .0076:-.0076,k*k*(3-2*k)*P.swapc,DIVE.ar?Math.min(1,Math.max(0,(P.lw-.66)/.2))*P.swapc:0);}
  {const l=P.lw,k=Math.min(1,Math.max(0,(l-.47)/.19));U.uEnd.value.set(unit,DIVE.ar&&l<.66?14*Math.pow(10,3.3*k):1e12,0,0);}
  D3.apply(Z,t,G);
  if(DIVE.ar){U.uMed.value.w=D3.out.uMed.value.w=D3.dim.med.w=0;U.uEdge.value.x=1;U.uEdge.value.y=0;}
  const land=!API.ahead||(up.region&&(up.globe||P.lw<3)),town=!API.ahead||(up.park&&(up.city||P.lw<.4));REGION_CITY.alone(!town);
  let any=false;
  for(const k of LEVELS){const l=sets[k],sc=Math.pow(10,l.L-Z),x=(k==='globe'||k==='region'?land:town)&&up[k]&&P.w<4e6&&P.lw>AWAY&&diveOn(DIVE_CHAIN.indexOf(k),Z);on[k]=x?1:0;l.group.visible=!!x;l.group.scale.setScalar(sc);l.f=sc;if(l.mats)divePx(l,sc*s);if(x){any=true;l.update(S.at,t);}}
- if(DIVE.bg){DIVE.bg.visible=any&&(!DIVE.ar||U.uLimb.value.w>0);DIVE.bg.geometry.setDrawRange(DIVE.ar?72+144*5:0,DIVE.ar?144*(Z>4.6?7:4):Infinity);const first=P.lw>.66;DIVE.bg.renderOrder=first?-1:1000;DIVE.bg.material.depthWrite=!first;}
+ if(DIVE.bg){DIVE.bg.visible=any&&(!DIVE.ar||U.uLimb.value.w>0);DIVE.bg.geometry.setDrawRange(DIVE.ar?72+144*5:0,DIVE.ar?144*(Z>4.6?7:4):Infinity);DIVE.bg.renderOrder=first?-1:1000;DIVE.bg.material.depthWrite=!first;}
  {let w=.5*D3.mood(Z).aperture/.25;w+=(1-w)*OUTSIDE.on([2.1,1.3],P.Z,OUTSIDE.step);for(const k of LEVELS)if(things[k]){things[k].stop=on[k]?w:1;if(on[k])w=1;}}
  }
  const AWAY=.30,CAM=[0,0,0],opt={cam:CAM};
- function drive(V){CAM[2]=V.xr?2.8:3.6;const P=OUTSIDE.seen(V);D3.u.uPx.value=STORY_PX.value;opt.ar=V.ar;opt.linear=FX.u.uFin.value<.5;opt.near=GL.camera.near;opt.far=GL.camera.far/Math.max(1,GL.world.scale.x);if(P.swap<=0){for(const k of LEVELS){on[k]=0;sets[k].group.visible=false;}if(DIVE.bg)DIVE.bg.visible=false;return;}put(P,V.t,opt);}
+ function drive(V){CAM[2]=V.xr?2.8:3.6;const P=OUTSIDE.seen(V);D3.u.uPx.value=STORY_PX.value;opt.ar=V.ar;opt.linear=FX.u.uFin.value<.5;opt.near=GL.camera.near;opt.far=GL.camera.far/Math.max(1,GL.world.scale.x);if(P.swap<=0){for(const k of LEVELS){on[k]=0;sets[k].group.visible=false;}if(DIVE.bg)DIVE.bg.visible=false;behind(false);return;}put(P,V.t,opt);behind(!V.ar&&DIVE.bg&&DIVE.bg.visible);}
+ function behind(sky){sky=!!sky;if(sky||FX.sky)FX.hide(sky);FX.sky=sky;}
  const counts=Z=>Object.fromEntries(LEVELS.filter(k=>sets[k].group.visible&&sets[k].counts).map(k=>{const c=sets[k].counts(Z);return[k,[c.draws,Math.round(c.tris)]];}));
  return Object.assign(API,{order:LEVELS,S,on,up,SETS:give,models:null,root,drive,put,counts,K,D3,DIVE,PL,FORMS,EARTH,sets,dispose(){if(DIVE.bg){DIVE.bg.geometry.dispose();DIVE.bg.material.dispose();}if(FORMS.dispose)FORMS.dispose();}});
 })();

@@ -16,7 +16,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 const scene = new THREE.Scene(), world = new THREE.Group(), camera = new THREE.PerspectiveCamera(2 * Math.atan(1.1 / 3.6) * 180 / Math.PI, W / H, .05, 60); scene.add(world); scene.add(camera);
 const url = k => f => new URL(`packages/${k}/${f.replace(/^\//, '')}`, document.baseURI).href, GL = { sets: {}, renderer, camera, scene, world }, XR = { on: false, viewH: 1600, R: .45, head: new THREE.Vector3() };
 // (what the story hands a wing, as much of it as these two take)
-const FX = { u: { uFin: { value: 1 } } }, HK = makeKit(THREE), GIVEN = { THREE, GL, XR, FX, K: HK, makeKit, HOST: { pkgUrl: (k, f) => url(k)(f), session: null, bench: null }, late: () => false, late8: () => false, TURN: { end: Infinity } }, W_ = {};
+const FX = { u: { uFin: { value: 1 } }, hide() {} }, HK = makeKit(THREE), GIVEN = { THREE, GL, XR, FX, K: HK, makeKit, HOST: { pkgUrl: (k, f) => url(k)(f), session: null, bench: null }, late: () => false, late8: () => false, TURN: { end: Infinity } }, W_ = {};
 for (const w of WING_PROGRAMS) if (!ONLY || w.name === ONLY) { const g = w.make(GIVEN); let r; while (!(r = g.next()).done); W_[w.name] = r.value; }   // (made in steps: src/wings.mjs)
 const V = W_.vienna, G = W_.globe; if (V && ALONE) V.ahead = false; if (V) world.add(V.root); if (G) world.add(G.root);
 const wait = ms => new Promise(r => setTimeout(r, ms));
