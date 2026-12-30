@@ -3,17 +3,17 @@
 // open from the skin down, and as we fall the view tips by 38 degrees until it looks level at that cut, 12 degrees from above; the one cell stands in the middle from lw -2.9 on. Places: micrometres of the block (sets/br.js).
 {
   const B = (x, y, z = .3) => { const a = 40 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * 1e-6, (y * c - z * s) * 1e-6, (y * s + z * c) * 1e-6]; }, T = [110.1, -774.6];
-  const at = (x, y, h, word, side, dy) => ['br_cell', (s, v) => s.spot(v, x, y, h), word, side, dy], on = (x, y, word, side, dy) => ['br_rim', (s, v) => s.spot(v, x, y, 20), word, side, dy];   // (a thing among the cells, or on the cut across the fold: where it lies, micrometres, and how high)
+  const at = (x, y, h, word, side, dy) => ['br_cell', (s, v) => s.spot(v, x, y, h), word, side, dy], cut = (x, y, word, side, dy) => ['br_block', (s, v) => s.spot(v, x, y, .02), word, side, dy], on = (x, y, word, side, dy) => ['br_rim', (s, v) => s.spot(v, x, y, 20), word, side, dy];   // (a thing among the cells, or on the cut across the fold: where it lies, micrometres, and how high)
   WAYS.brain = {
     hand: -1.0, rest: -.72, opens: 'skull', turn: -105, face: 105, size: { w: .948, m: .954 },
-    keys: [[-.7, [0, -.012, -.02], 8], [-1.0, [0, -.004, -.006], 9], [-1.3, B(-1400, -2600, 5200), 4], [-1.6, B(-2400, -2200, 3600), -5], [-1.9, B(-2800, -4000, 600), -15], [-2.2, B(-2300, -3500), -24], [-2.45, B(-900, -2250), -27], [-2.65, B(-100, -1400), -28], [-2.9, B(20, -930), -28], [-3.2, B(6, -880), -28], [-3.7, B(4, -845), -28], [-3.95, B(2, -816), -28], [-4.25, B(8, -790), -28], [-4.45, B(52, -786), -28], [-4.68, B(112, -785), -28], [-4.95, B(112.2, -780.4), -28], [-5.15, B(111, -777.2), -28], [-5.4, B(...T), -28], [-6.4, B(...T), -28], [-7.0, B(T[0] - .035, T[1] + .004, .27), -24], [-7.5, B(T[0] - .035, T[1] + .003, .246), -21]],
+    keys: [[-.7, [0, -.012, -.02], 8], [-1.0, [0, -.004, -.006], 9], [-1.3, B(-1400, -2600, 5200), 4], [-1.6, B(-2400, -2200, 3600), -5], [-1.9, B(-2800, -4000, 600), -15], [-2.2, B(-2300, -3500), -24], [-2.45, B(-900, -2250), -27], [-2.65, B(-100, -1400), -28], [-2.9, B(20, -930), -28], [-3.2, B(6, -880), -28], [-3.7, B(4, -845), -28], [-3.95, B(2, -816), -28], [-4.25, B(8, -790), -28], [-4.45, B(52, -786), -28], [-4.68, B(112, -785), -28], [-4.95, B(112.2, -780.4), -28], [-5.15, B(111, -777.2), -28], [-5.4, B(...T), -28], [-5.95, B(T[0] - .02, T[1]), -28], [-6.45, B(T[0] - .085, T[1] - .030), -28], [-7.0, B(T[0] - .062, T[1] - .012, .27), -24], [-7.5, B(T[0] - .042, T[1] - .0015, .246), -21]],
     marks: [['brain', .16], ['layers', 3e-3], ['cell', 2e-5], ['thorn', 1.2e-6], ['bag', 4e-8], ['receptor', 1.3e-8]], stops: { layers: -2.6, cell: -3.95, thorn: -5.12, synapse: -5.95, gap: -7.25 },
     // (names on the things themselves, in the picture as it stands at the stop: sets/tags.js)
     tags: {
       layers: [on(1300, -1500, 'grey', 1), on(1100, -3700, 'white', 1)],
       cell: [at(2, -752, 6, 'gold', 1, .30), ['br_grove', (s, v) => s.spot(v, 'beside'), 'beside', 1, .20], ['br_grove', (s, v) => s.spot(v, 'vessel'), 'smallvessel', 1, -.2], ['br_grove', (s, v) => s.spot(v, 'star'), 'support', 1, .2]],
-      thorn: [at(110.3, -774.75, .2, 'thorn', 1, -.24), ['br_grove', (s, v) => s.spot(v, 'axon'), 'axon', 1, .34], at(103.5, -774.9, 1.2, 'branch', -1, -.42)],
-      synapse: [at(110.26, -774.34, .02, 'bags', 1, .1), at(110.30, -774.90, .02, 'thorn', 1, -.2), at(109.83, -773.94, .02, 'power', -1, .2)],
+      thorn: [at(110.44, -774.96, .1, 'thorn', 1, -.24), at(110.46, -773.94, .1, 'axon', 1, .34), ['br_cell', (s, v) => (TRIP.own.lw > -5.15 ? s.spot(v, 103.5, -774.9, 1.2) : null), 'branch', -1, -.42]],
+      synapse: [cut(110.36, -774.46, 'bags', 1, .02), cut(109.82, -773.99, 'power', -1, .2)],
       gap: [['br_syn', (s, v) => s.spot(0, v), 'bag', 1, .16], ['br_syn', (s, v) => s.spot(1, v), 'receptor', 1, .2]],
     },
     cards: [[-2.1, 'brain.layers'], [-3.5, 'brain.cell'], [-4.5, 'brain.thorn'], [-5.35, 'brain.synapse'], [-6.6, 'brain.gap']],

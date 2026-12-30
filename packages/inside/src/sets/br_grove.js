@@ -17,7 +17,7 @@ SETS.br_grove = function (K) {
   // the packed tissue, told from the thorn: far out, in the middle, next to it, and what touches the branch
   const f = BR.lines(THREE, { p: A('mp'), r: A('mr'), n: A('mn'), s: A('ms'), c: A('mc'), step: M.fine }), of = A('mg'), four = () => ({ value: new THREE.Vector4(0, 0, 0, 0) }), G = [four(), four(), four()], D = [0, 1, 2].map(() => ({ value: new THREE.Vector2(-20, 6) })), coat = G.map((u, i) => skin(u, D[i])), R = Math.hypot;
   const mat = [hang(f, coat[0], (x, y, z, l) => (of[l] === 0 && l % 4 ? 1 : 0), 'tissue, far out'), hang(f, coat[1], (x, y, z, l) => (of[l] === 4 && l % 7 ? 1 : 0), 'tissue, below'), hang(f, coat[1], (x, y, z, l) => (of[l] === 1 ? 2 : 0), 'tissue'), hang(f, coat[1], (x, y, z, l) => (of[l] === 1 ? (R(x, y) < 24 ? 1 : R(x, y) < 47 ? 2 : 0) : 0), 'tissue, nearer'), hang(f, coat[1], (x, y, z, l) => (of[l] === 1 && R(x, y) < 24 ? 1 : 0), 'tissue, near'), hang(f, coat[2], (x, y, z, l) => (of[l] === 2 ? 1 : 0), 'tissue about the thorn'), hang(f, coat[2], (x, y, z, l) => (of[l] === 3 ? 1 : 0), 'what touches the branch')];
-  for (const m of mat) m.position.set(...T);
+  for (const m of mat) m.position.set(...T); for (const k of [4, 5, 6]) BR.sweep(mat[k], T);
   const spot = (v, x, y, z) => { L.g.updateWorldMatrix(true, false); return v.set(x, y, z).applyMatrix4(L.g.matrixWorld); };
   return Object.assign(set, {
     // (places of things, for the names: a vessel, a star-shaped cell near it, the ending on the branch's thorns: ways/brain.js)
@@ -28,7 +28,7 @@ SETS.br_grove = function (K) {
       uG.value.x = 1500 * smooth(-3.26, -3.92, lw); uG.value.y = 60 * smooth(-4.32, -4.55, lw); uSpan.value.x = wall; part.forEach((m, k) => { m.visible = k === i; });
       { const a = 1 - smooth(-3.3, -3.75, lw), b = smooth(-3.9, -4.4, lw); uHz.value.set(.110 + .220 * a + .090 * b, .068 + .112 * a + .055 * b, .064 + .101 * a + .049 * b); }   // (thin ones take the wall's own tone: br.js, tune)
       G[0].value.x = 440 * smooth(-4.06, -4.42, lw); G[1].value.x = 320 * smooth(-4.30, -4.60, lw); G[2].value.x = 290 * smooth(-4.66, -4.84, lw); D[0].value.set(Math.max(wall - 1, -24), 7); D[1].value.set(Math.max(wall - 1, -8), 4.5); D[2].value.set(Math.max(wall - .4, -4), 2.6);
-      const on = [lw < -4.06 && lw > -4.70, lw < -4.46 && lw > -4.81, lw < -4.30 && lw >= -4.80, lw < -4.80 && lw >= -5.02, lw < -5.02, lw <= -4.70 && lw > -5.46, lw < -4.44 && lw > -5.46]; mat.forEach((m, k) => { m.visible = on[k]; });
+      const on = [lw < -4.06 && lw > -4.70, lw < -4.46 && lw > -4.81, lw < -4.30 && lw >= -4.80, lw < -4.80 && lw >= -5.02, lw < -5.02 && lw > -5.375, lw <= -4.70 && lw > -5.375, lw < -4.44 && lw > -5.375]; mat.forEach((m, k) => { m.visible = on[k]; if (on[k] && m.userData.sweep) m.userData.sweep(S_.u.uCut.value); });
     },
   });
 };
