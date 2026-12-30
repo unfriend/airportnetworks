@@ -9003,3 +9003,4 @@ up. What is left is one stop of 120 to 360 ms, once a visit, as the city's pictu
 
 **On `dev` (networks-v410), the copy from the test site**: the headsets' own round after a release opened every listed story, *Inside us* now among them, on both: explore mode in the hall, five seconds at 120 Hz, 8.48 ms and
 8.39 ms a frame, 1 and 0 frames missed, 123 draws, 2.54 million triangles, no error. Loading took 20.8 s and 20.6 s (building 12.7 s and 12.6 s); in the same round `ovary3d` 28 to 31 s, `soil3d` 30 s, `future` 22 s, `muscle` 20 s, `infection` 18 s.
+Four places of the same copy at 90 Hz (q3x): the hall .67 of the chip, 3 frames missed of 141; the heart's wall -3.2 .83, 0 of 143; the liver's blocks -3.3 with the network switched on .81, 2 of 142; the arm's engine -6.2 with its network .82, 0 of 144.
