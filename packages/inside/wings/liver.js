@@ -1511,7 +1511,7 @@ float hot = tint.a < 0.6 ? 0.0 : (1.0 - tint.a) * 2.55; vec3 bb = tint.a < 0.6 ?
  return{prep:()=>MOL.prep('mol_gene'),bits,mood:MOOD};
 })();
 yield;const molFibreSet=(()=>{
- const FROM={spool:[.26,.10,.042,.0125],five:[.075,.034,.013,.0045]},MOST={spool:[2,6,14,60],five:[10,40,130,500]},LAST={spool:[0,3,10,40],five:[6,20,60,300]},SIZE={spool:11,five:2};
+ const FROM={spool:[.26,.10,.042,0],five:[.075,.034,.013,0]},MOST={spool:[2,6,14,99],five:[10,40,130,999]},LAST={spool:[0,3,10,99],five:[6,20,60,999]},SIZE={spool:11,five:2};
  function*bits(K,o){
  const set=K.newSet('mol_fibre'),L=o.TRIP.level(set,o.world),eye=new THREE.Vector3(),all=[];FX.of(set).gain(1.05,.85,.6).fog(9,.03);
  const kind={};for(const k of['spool','five']){
@@ -1521,7 +1521,7 @@ yield;const molFibreSet=(()=>{
  let was=9,wx=9;const tone=i=>{const v=Math.sin(i*12.9898)*43758.5453;return v-Math.floor(v);};
  function deal(unit){
  for(const k in kind){
- const{A,n,d,order,e}=kind[k],f=FROM[k],m=(unit<4.4?LAST:MOST)[k],c=f.map(()=>0);for(let i=0;i<n;i++){const x=A[8*i]-eye.x,y=A[8*i+1]-eye.y,z=A[8*i+2]-eye.z;d[i]=SIZE[k]/Math.sqrt(x*x+y*y+z*z);}order.sort((a,b)=>d[b]-d[a]);let l=0;
+ const{A,n,d,order,e}=kind[k],f=FROM[k],m=(unit<9?LAST:MOST)[k],c=f.map(()=>0);for(let i=0;i<n;i++){const x=A[8*i]-eye.x,y=A[8*i+1]-eye.y,z=A[8*i+2]-eye.z;d[i]=SIZE[k]/Math.sqrt(x*x+y*y+z*z);}order.sort((a,b)=>d[b]-d[a]);let l=0;
  for(const i of order){while(l<f.length&&(d[i]<f[l]||c[l]>=m[l]))l++;if(l>=f.length)break;const a=e[l].at,j=c[l]++;a.iPos.set([A[8*i],A[8*i+1],A[8*i+2],1],4*j);a.iQuat.set(A.subarray(8*i+3,8*i+7),4*j);const t=236+19*tone(i);a.iTint.set([t,t,t,Math.round(255*A[8*i+7])],4*j);}
  e.forEach((x,l)=>x.sent(c[l]));
  }
@@ -1589,7 +1589,7 @@ gl_FragColor = vec4(fxFin(c * uGain.w), uA * smoothstep(uSee.x, uSee.x - uSee.y,
  const HOLES=`if (uLv.z > 0.5) { if (length(vT.xz - vec2(0.0, uLv.y)) < uLv.x) discard; }   // (the skin that goes on: open where the plates lie)
 else if ((uLv.x > 0.5 && max(abs(vUc.x), abs(vUc.y)) < 0.465) || (uLv.y > 0.5 && max(u.x, u.y) > 0.93)) discard;   // (there lies the finer one)`;
  const frag=o=>{const e=o.open||{};return FRAG.replace('CUT_HOLES',()=>(o.holes?'':HOLES)).replace('CUT_FADE',(o.fade||.84).toFixed(2)).replace('CUT_PLAIN',()=>(o.skin&&o.skin.col?`vec3(${o.skin.col.map(x=>x.toFixed(4)).join(', ')})`:'textureLod(uCp, vUp, l).rgb')).replace('CUT_MASK',o.mask?`if (g < ${o.mask.toFixed(2)}) discard;`:'').replace('CUT_HEAD',()=>e.head||'').replace('CUT_OPEN',()=>e.first||'').replace('CUT_LIP',()=>e.last||'').replace('CUT_SEE',()=>(e.see?'* '+e.see:''));};
- const nigh=(t,o)=>t.replace('CUT_NIGH',((o.open&&o.open.clip)||'')+(o.ride?o.ride.depth:'')).replace('CUT_UNDER',o.holes?'if (uLv.x > 0.5 && max(abs(vUc.x), abs(vUc.y)) < 0.487) T.y -= 0.008 * uWc;':'').replace('CUT_START',()=>(o.open&&o.open.start)||'').replace('CUT_MOVE',()=>(o.open&&o.open.move)||'').replace('FX_HEAD',()=>'FX_HEAD\n'+(o.ride?'uniform highp float uNigh;':'')+((o.open&&o.open.vhead)||'')),sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
+ const nigh=(t,o)=>t.replace('CUT_NIGH',((o.open&&o.open.clip)||'')+(o.ride?o.ride.depth:'')).replace('CUT_UNDER',o.holes?'if (uLv.x > 0.5 && max(abs(vUc.x), abs(vUc.y)) < 0.487) T -= uBk[2] * (0.008 * uWc);':'').replace('CUT_START',()=>(o.open&&o.open.start)||'').replace('CUT_MOVE',()=>(o.open&&o.open.move)||'').replace('FX_HEAD',()=>'FX_HEAD\n'+(o.ride?'uniform highp float uNigh;':'')+((o.open&&o.open.vhead)||'')),sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
  function*bits(K,set,L,F,o){
  const{THREE}=K,M=F.meta,P=M.plates,NN=M.net,v1=v=>({value:v}),D=Math.PI/180,stacks=o.stacks||[[0,P.length-1,3]],FLAT=new THREE.Matrix3().set(1,0,0,0,0,1,0,-1,0),UP=o.coarser||null,KID=o.finer||null,reach=o.reach||1e9,clear=new Set(o.clear||[0,1]);
  const tex=k=>{const t=new THREE.Texture(F.pics[k]);t.flipY=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;t.name=o.name+'/'+k;if(set.own)set.own(t);return t;};

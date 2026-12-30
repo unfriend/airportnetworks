@@ -100,16 +100,21 @@ def leaned(H, step):
 def got(k): z = np.load(f'{WORK}/plate{k}.npz'); return {q: z[q] for q in z.files}
 def packed(ks, q):
     """these plates as sets/plates.js reads them: each one's picture (the root of its light: the shader squares it), the way its skin faces with how wet it is, its heights at the net's corners (steps from corner to
-    corner). q: how finely each is written, a pair a plate. A plate's broad tone is the coarser one's, wholly at its border: where one goes over into the other nothing of it is seen"""
-    im, arr, meta, above, w0 = {}, {}, [], None, 0
+    corner). q: how finely each is written, a pair a plate (the faces half as large: the lamp's light is in the colours, they carry the glints alone). A plate's broad tone is the coarser one's, wholly at its border: where one goes over into the other nothing of it is seen"""
+    im, arr, meta, above, w0, low_ = {}, {}, [], None, 0, None
     def pic(a, quality, px=None):
         a = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); a = a if px is None or a.size[0] == px else a.resize((px, px), Image.LANCZOS); b = io.BytesIO(); a.save(b, 'WEBP', method=6, quality=quality); return b.getvalue()
-    if ks[0]: above, w0 = np.load(f'{WORK}/tone{ks[0] - 1}.npy'), WIDE[ks[0] - 1]
+    if ks[0]: above, w0, low_ = np.load(f'{WORK}/tone{ks[0] - 1}.npy'), WIDE[ks[0] - 1], np.load(f'{WORK}/net{ks[0] - 1}.npy')
     for k in ks:
         z = got(k); n = z['h'].shape[0]; c = z['c'].astype(float); w = WIDE[k]
         if above is not None:
             t = (np.arange(n) + .5) * w / n - w / 2; m = above.shape[0]; i = (t + w0 / 2) / w0 * m - .5; P0 = np.stack([ndimage.map_coordinates(above[..., j], np.meshgrid(i, i, indexing='ij'), order=1, mode='nearest') for j in range(3)], -1); g = n * .04; t = np.abs(np.linspace(-1, 1, n)); e = np.maximum(t[:, None], t[None]); f = np.maximum(smoothstep(.40, .82, e), BROAD.get(k, .35))[..., None]; low = lambda a: np.stack([ndimage.gaussian_filter(a[..., j], g, mode='nearest') for j in range(3)], -1) + 1e-4; c = c * np.clip(low(P0) / low(c), .5, 2.) ** f
-        above, w0 = c, w; np.save(f'{WORK}/tone{k}.npy', c.astype(np.float32)); a, b, px = q[k]; im[f'c{k}'] = pic(np.sqrt(np.clip(c / 1.55, 0, 1)), a); N = z['n']; g = z['g'] * (.35 + .65 * z['a']); im[f'n{k}'] = pic(np.stack([N[..., 0] * .5 + .5, -N[..., 2] * .5 + .5, g], -1), b, px)
-        t = np.linspace(0, n - 1, NET); h = ndimage.map_coordinates(ndimage.gaussian_filter(z['h'].astype(float), n / NET * .42), np.meshgrid(t, t, indexing='ij'), order=1); h = leaned(h, 1.15 * w / (NET - 1)); lo, hi = float(h.min()), float(h.max()); v = np.round((h - lo) / (hi - lo) * 65535).astype(np.int64); d = np.diff(v, axis=0, prepend=0); d = np.diff(d, axis=1, prepend=0); arr[f'h{k}'] = (d & 65535).astype(np.uint16).ravel(); meta.append({'k': k, 'w': w, 'tilt': 90, 'lo': lo, 'hi': hi}); say(k, w, 'um: picture', len(im[f'c{k}']) // 1024, 'KB, faces', len(im[f'n{k}']) // 1024, 'KB, heights', round(lo, 2), round(hi, 2))
+        wide_ = w0; above, w0 = c, w; np.save(f'{WORK}/tone{k}.npy', c.astype(np.float32)); a, b, px = q[k]; im[f'c{k}'] = pic(np.sqrt(np.clip(c / 1.55, 0, 1)), a); N = z['n']; g = z['g'] * (.35 + .65 * z['a']); im[f'n{k}'] = pic(np.stack([N[..., 0] * .5 + .5, -N[..., 2] * .5 + .5, g], -1), b + 6, px // 2)
+        t = np.linspace(0, n - 1, NET); h = ndimage.map_coordinates(ndimage.gaussian_filter(z['h'].astype(float), max(n / NET * .42, SOFT.get(w, 0) * n / w)), np.meshgrid(t, t, indexing='ij'), order=1); h = leaned(h, 1.15 * w / (NET - 1)) * FLAT
+        if low_ is not None:     # (at its border it lies as high as the coarser one's net does there: no step where one goes over into the other)
+            u = np.linspace(-.5, .5, NET); i = (u * w / wide_ + .5) * (NET - 1); e = 2 * np.maximum(np.abs(u[:, None]), np.abs(u[None])); e = smoothstep(.66, .95, e); h = h * (1 - e) + e * ndimage.map_coordinates(low_, np.meshgrid(i, i, indexing='ij'), order=1, mode='nearest')
+        low_ = h; np.save(f'{WORK}/net{k}.npy', h); lo, hi = float(h.min()), float(h.max()); v = np.round((h - lo) / (hi - lo) * 65535).astype(np.int64); d = np.diff(v, axis=0, prepend=0); d = np.diff(d, axis=1, prepend=0); arr[f'h{k}'] = (d & 65535).astype(np.uint16).ravel(); meta.append({'k': k, 'w': w, 'tilt': 90, 'lo': lo, 'hi': hi}); say(k, w, 'um: picture', len(im[f'c{k}']) // 1024, 'KB, faces', len(im[f'n{k}']) // 1024, 'KB, heights', round(lo, 2), round(hi, 2))
     return im, arr, meta
+FLAT = 1.
+SOFT = {3.4: .022, 3.2: .022, 1.3: .013, 1.2: .013, .5: .0045, .4: .003}     # (um: finer than this the net does not follow the heap of spools: their picture tells them apart, and a net that catches one here, one there is a field of splinters)
 BROAD = {1: .8, 2: .7, 3: .7, 4: .7, 5: .6}

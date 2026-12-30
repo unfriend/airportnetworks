@@ -108,7 +108,7 @@ def enzyme(X, R, C, A, at, h=.08, B=1.05):
     w = cKDTree(X).query(X, k=20)[0][:, -1]; k = w < .75; Y, r, Ck = X[k], R[k], C[k]; f = Cloud(Y, r, h, B=B, grow=.05, pad=.6); n = f.G.shape; big = ndimage.binary_closing(np.pad(f.G < .02, 8), ndimage.generate_binary_structure(3, 1), int(round(.30 / h)))[8:-8, 8:-8, 8:-8]; inner = ndimage.gaussian_filter(ndimage.binary_fill_holes(big).astype(F), 2.0); G = np.minimum(f.G, (.80 - inner) * .3).astype(F)
     P = np.stack(np.meshgrid(*[f.lo[i] + h * np.arange(n[i]) for i in range(3)], indexing='ij'), -1).reshape(-1, 3); g = G.reshape(-1); tubes, (p0, d0) = ways(at)
     for q, rad in tubes: g = np.maximum(g, rad - cKDTree(q).query(P, distance_upper_bound=rad + 1)[0].clip(0, rad + 1)).astype(F)
-    v = P - p0; t = v @ d0; g = np.maximum(g, np.where((t > -.3), .55 + .22 * np.clip(t - .8, 0, 5) - np.linalg.norm(v - np.clip(t, 0, None)[:, None] * d0, axis=1), -1)).astype(F)
+    v = P - p0; t = v @ d0; g = np.maximum(g, np.where((t > -.3), .50 + .10 * np.clip(t - .8, 0, 5) - np.linalg.norm(v - np.clip(t, 0, None)[:, None] * d0, axis=1), -1)).astype(F)
     whole = Soft_(g.reshape(n), f.lo, h); off = P @ FACE[:, 2] - DEPTH; g = np.maximum(g, off).astype(F); m = skinned(g.reshape(n), f.lo, h); m = pieces(m, m.tris // 6); say('enzyme', m.tris); col = np.array([lin(PAL[c]) for c in 'ABCDEFGHIJKL']); i = cKDTree(Y).query(m.pos, k=24)[1]; c = col[Ck[i]].mean(1); d = np.abs(m.pos @ FACE[:, 2] - DEPTH); k = smoothstep(.9 * h, .25 * h, d) * smoothstep(.75, .92, m.nrm @ FACE[:, 2])
     # (its flesh: darker along its own outline and, as a fine line, where two of its twelve chains meet)
     D = np.stack([cKDTree(Y[Ck == q]).query(m.pos, distance_upper_bound=3.)[0].clip(0, 3) for q in range(12)], 1); D.sort(1); seam = smoothstep(.16, .05, D[:, 1] - D[:, 0]) * smoothstep(.5, .3, D[:, 0]); e = smoothstep(-.30, -.06, whole(m.pos)); face = lerp(np.broadcast_to(lin(CUTC), c.shape), np.broadcast_to(lin(EDGE), c.shape), np.maximum(.42 * seam, .75 * e)[:, None]); m.set(col=lerp(c, face, k[:, None]), cut=k); return m
@@ -135,12 +135,12 @@ def lit(at, scene):
 def quat(R): q = Rot.from_matrix(R).as_quat(); return q
 def table(at, L):
     """what the story's shader reads: a row for each strand's part (T, N, R; base, sugar, phosphate), two texels a place: the turn; the place and its light (open + 2 * round(100 sun))"""
-    w = R1 - D0 + 2; A = np.zeros((9, w, 2, 4), F)
+    w = max(R1, D1) - D0 + 2; A = np.zeros((9, w, 2, 4), F)
     for i, s in enumerate('TNR'):
         rs = sorted(at[s])
         for k in range(3):
             last = None
-            for r in range(D0, R1 + 2):
+            for r in range(D0, D0 + w):
                 q = min(max(r, rs[0]), rs[-1]); R, t = at[s][q][k]; Q = quat(R); Q = -Q if last is not None and Q @ last < 0 else Q; last = Q; a, b = L[s][q][k]; A[3 * i + k, r - D0] = [Q, [*t, a * .999 + 2 * round(100 * b)]]
     return A
 if __name__ == '__main__':
