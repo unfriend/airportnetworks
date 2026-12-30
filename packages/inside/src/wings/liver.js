@@ -21,11 +21,11 @@ const LIVER = yield* (function* () {
   // on it, from where they are to be seen: the DNA's spools as things of their own, and the gene that is copied (nanometres)
   const GENE = { mol_fibre: molFibreSet, mol_gene: molGeneSet }, FROM_G = { mol_fibre: -5.98, mol_gene: -6.7 }, M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), I = new THREE.Matrix4();
   for (const k in GENE) part(k, ms => GENE[k].prep(ms), () => GENE[k].bits(K, Object.assign(hung(k, 1e-9), { xr: () => xrNow, eye: v => v.set(0, 0, xrNow ? 2.8 : 3.6).applyMatrix4(M.copy(lies[k].matrix).invert()) })));
-  // the switch's networks on this way (sets/net_cells.js, net_map.js, net_small.js): the slice lies on the cut, over our block; the map on the cut through our cell, who is at home in the nucleus over ours; the start of the gene along the thread
+  // the switch's networks on this way (sets/net_cells.js, net_map.js, net_small.js): the slice is held up before it; the map on the cut through our cell, who is at home in the nucleus over ours; the start of the gene along the thread
   const CELL = [-.4, .2], CORE = [-1.72, -2.02, 3.86], NETS = { net_cells: function* () { return yield* netCellsSet.bits(K, Object.assign(hung('net_cells'), { ride })); },
     net_map: () => netMapSet.bits(K, Object.assign(hung('net_map'), { cell: 'liver', ride, ahead: .1, put(q, inside, C) { const x = q[0] - C[0], z = q[2] - C[2], h = q[1]; if (inside) { const d = Math.hypot(x, z) / C[3], k = CORE[2] / C[3] * (d > .96 ? .96 / d : 1); q[0] = CORE[0] + x * k; q[2] = CORE[1] + z * k; q[1] = .34 + .05 * Math.max(-4, Math.min(2, h)); return; } q[0] += CELL[0]; q[2] += CELL[1]; { const a = q[0] - CORE[0], b = q[2] - CORE[1], d = Math.hypot(a, b) || 1, r = CORE[2] + .35; if (d < r) { q[0] = CORE[0] + a * r / d; q[2] = CORE[1] + b * r / d; } } q[1] = .42 + .05 * Math.max(-6, Math.min(2, h)); },
-      core: [0, 0, 0], sides: [1, -1, 1, 1, -1, -1, -1, -1, 1], way: [[9.6, .4, -6], [7.8, .4, -1.2], [5.4, .4, -4.6], [3.9, .4, -.4], [.6, .4, 3.6], [-4, .4, 3.4], [-7, .4, -.6], [-3.2, .4, -2.6], [-.6, .4, -.8]] })),
-    net_small: function* () { return yield* netSmallSet.bits(K, Object.assign(hung('net_small', 1e-9), { net: 'gene', fat: 1.35, front: 9, ride })); } };
+      core: [0, 0, 0], way: [[9.6, .4, -6], [7.8, .4, -1.2], [5.4, .4, -4.6], [3.9, .4, -.4], [.6, .4, 3.6], [-4, .4, 3.4], [-7, .4, -.6], [-3.2, .4, -2.6], [-.6, .4, -.8]] })),
+    net_small: function* () { return yield* netSmallSet.bits(K, Object.assign(hung('net_small', 1e-9), { net: 'gene', front: 9, fill: [.8, 1.5], ride })); } };
   for (const k in NETS) part(k, ms => (k === 'net_map' ? NETPROT.load(ms) && !!up[CUT] : k === 'net_small' ? !!up.mol_gene : netCellsSet.prep(ms)), NETS[k]);
   // how the liver's skin lies over our cell, in the figure's frame: its up is that skin's (models/lv_cut.py, OUTW). AIM: at their stop our whole block stands in the middle of the view, not our cell (micrometres)
   const LIES = (() => { const o = new THREE.Vector3(-.277, .060, .959).normalize(), z = new THREE.Vector3(0, -1, 0).addScaledVector(o, o.y).normalize(), x = new THREE.Vector3().crossVectors(o, z); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, o, z)); })(), AIM = [35, 0, -300], pc = new THREE.Vector3(), qc = new THREE.Quaternion(), sc = new THREE.Vector3(), qv = new THREE.Quaternion(), dusk = new THREE.Color(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3();
@@ -43,7 +43,6 @@ const LIVER = yield* (function* () {
     if (on[CUT]) {   // (from the way it lies in the figure over to that)
       const m = lies[CUT].matrix, e = 1 - soft(-2.25, -3.0, V.lw), g = soft(-2.3, -2.75, V.lw) * (1 - soft(-3.2, -3.75, V.lw)); if (e > 0) { m.decompose(pc, qc, sc); qv.set(V.q[0], V.q[1], V.q[2], V.q[3]).multiply(LIES); m.compose(pc.lerp(root.position, e), qc.slerp(qv, e), sc); } if (g > 0) m.multiply(M.makeTranslation(-AIM[0] * g, -AIM[1] * g, -AIM[2] * g));
     }
-    if (on.net_cells) lies.net_cells.matrix.multiply(M.makeScale(.5, .5, .5).setPosition(0, 3, 0));
   }
   function nets(V) {
     const N = V.nets || {}; for (const k in NETS) { Object.assign(S[k], N); on[k] = up[k] && N[k === 'net_small' ? 'net_gene' : k] > 0 ? 1 : 0; } return N;

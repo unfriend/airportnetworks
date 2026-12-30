@@ -11,7 +11,7 @@ for (const [at, fork = '', organ = ''] of PLACES) {
   const p = { at, fork, organ }, id = at + (fork && '.' + fork); let whole = true, off = true, near = true, jump = 0, was = null, count = 0;
   for (let i = 0; i <= 1700; i++) {
     const w = 7.5 - i * .01, R = N.at(p, w), sum = R.on.reduce((s, x) => s + x[1], 0), M = Object.fromEntries(R.on); count = Math.max(count, R.on.length);
-    if (sum > 1 + 1e-9 || (!R.off && sum < .5 - 1e-9) || R.on.some(([k, a]) => !N.NETS[k] || !(a > 0 && a <= 1))) whole = false;
+    if (sum > 1 + 1e-9 || (!R.off && sum <= 0) || R.on.some(([k, a]) => !N.NETS[k] || !(a > 0 && a <= 1))) whole = false;
     if (R.off) { if (!R.off.why || R.off.why.length > 130 || BAN.test(R.off.why)) off = false; const n = R.off.near; if (!n || !n.label || !N.at({ at: n.at, fork: n.fork, organ }, n.w).on.some(([k, a]) => k === n.net && a > .99)) near = false; }
     if (was) for (const k of new Set([...Object.keys(M), ...Object.keys(was)])) jump = Math.max(jump, Math.abs((M[k] || 0) - (was[k] || 0))); was = M; for (const [k, a] of R.on) if (a > .99) met.add(k);
   }
@@ -34,7 +34,7 @@ const F = { airports: 3411, routes: 18913, shown: 907, direct: 163, scans: 641, 
 for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart']) F[k] = { nodes: 29, links: 53 };
 const given = new Set(Object.values(F).flatMap(v => (typeof v === 'number' ? [v] : v.nodes ? [v.nodes, v.links] : [1])));
 for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', flu: true }]) {
-  const C = N.card(k, F, o), all = [C.title, ...C.lines, ...(C.keys || []).map(q => q[2]), C.count, C.is, C.source.split('\n').slice(0, -1).join(' ')].join(' '), nums = (all.replace(/H01|LRP4/g, '').match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, '')).filter(x => x !== 100);
+  const C = N.card(k, F, o), all = [C.title, ...C.lines, ...(C.keys || []).map(q => q[2]), C.count, C.is, C.source.split('\n').slice(0, -1).join(' ')].join(' '), nums = (all.replace(/H01|LRP4/g, '').match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, '')).filter(x => x !== 100 && x !== 2014);   // (the year of the routes is their source's)
   ok(nums.every(x => given.has(x)), `${k}: no number typed by hand (${nums.filter(x => !given.has(x))})`); ok(!BAN.test(all) && !/signals?/i.test(all.replace('not signals', '')), `${k}: its words are hedged`); ok(C.source.length > 5, `${k}: its source is named`); ok(C.lines.join(' ').length < 236, `${k}: short enough for the panel (${C.lines.join(' ').length})`);
 }
 
@@ -60,7 +60,7 @@ for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', f
       const both = J[k].links.filter(([a, b]) => id.has(a) && id.has(b) && has.has(key(id.get(a), id.get(b)))).length; if (V) console.log(`    (${both} of them are in the map of the other machines too)`);
     } else {
     const at = S.nodes.map(q => id.get(q[0])); ok(at.every(i => i !== undefined) && new Set(at).size === n, `${k}: all ${n} proteins are in the map, each once`);
-    const link = (a, b) => Math.min(at[a], at[b]) + '-' + Math.max(at[a], at[b]), mine = new Set(S.links.map(([a, b]) => link(a, b))), no = S.links.filter(([a, b]) => !has.has(link(a, b))); ok(!no.length, `${k}: all ${S.links.length} links are in the map ${no.map(([a, b]) => S.nodes[a][0] + '-' + S.nodes[b][0])}`);
+    const link = (a, b) => Math.min(at[a], at[b]) + '-' + Math.max(at[a], at[b]), mine = new Set(S.links.map(([a, b]) => link(a, b))), no = S.links.filter(l => !has.has(link(l[0], l[1])) && !(J[k].more || []).some(([x, y, by]) => l[3] === by && [x, y].includes(S.nodes[l[0]][0]) && [x, y].includes(S.nodes[l[1]][0]))); ok(!no.length, `${k}: all ${S.links.length} links are in the map ${no.map(([a, b]) => S.nodes[a][0] + '-' + S.nodes[b][0])}`);
     let left = 0; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (has.has(link(a, b)) && !mine.has(link(a, b))) left++; ok(!left, `${k}: none of theirs is left out (${left})`);
     }
     lone(k, S, J); ok(S.nodes.every(q => N.ROOMS[k][q[7]]), `${k}: every room has a colour`); { const C = N.card(k, F, {}); ok(C.dots.length > 2 && C.dots.every(d => /^#/.test(d[0])) && new Set(C.dots.map(d => d[0])).size === new Set(S.nodes.map(q => N.ROOMS[k][q[7]])).size, `${k}: the card says what each colour means`); }

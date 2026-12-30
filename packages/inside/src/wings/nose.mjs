@@ -35,6 +35,7 @@ export default {
     ['head', 'float look = smoothstep(0.30, 0.92, fc);', 'float look = 0.35 * smoothstep(0.30, 0.92, fc);'],
     ['head', 'm.coat *= vK.y * (1.0 / 255.0);', 'm.coat *= vK.y * (0.45 / 255.0); m.rough += 0.10;'],
     ['head', 'm.col *= s.r > 0.0 ?', TINT + ' m.col *= s.r > 0.0 ?'],
+    // (the virus's threads one after the other: together they were one step of 14 ms on a Quest 3)
     ['virus', 'const rods = [0, 2].map(l => { const m = merged(threadsOf(l)); for (const _ of m.run()) { /* (one at a time) */ } return add(m.g, solid(m.g, 6, { rough: .6 })); });', 'const rods = [], mA = merged(threadsOf(0)), mB = merged(threadsOf(2)); for (const _ of mA.run()) { /* (one at a time) */ } rods.push(add(mA.g, solid(mA.g, 6, { rough: .6 }))); for (const _ of mB.run()) { /* (one at a time) */ } rods.push(add(mB.g, solid(mB.g, 6, { rough: .6 })));'],
     ['virus', 'for (let i = 0; i < n; i++) { const j = v0 + i; for (let k = 0; k < 3; k++) P[3 * j + k]', 'for (let i = 0; i < n; i++) { if (i && !(i & 1023)) yield; const j = v0 + i; for (let k = 0; k < 3; k++) P[3 * j + k]'],
     // (the lawn's hairs put in order by how far out they stand: the distance and the hair's number in one number, which the browser sorts by itself; asked hair by hair it was 7 ms, twice)

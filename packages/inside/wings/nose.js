@@ -865,7 +865,7 @@ SETS.ns_cut.bits=function*(K){
  update(S){
  if(!L.put(S))return;const unit=L.w*1e6,D=Q.own.uMuch.value;if(L.lw>-1.5){for(const e of every)e.visible=false;NOSESHORE.ON.value=0;return;}
  const inward=S.ns_inward>0;Q.bowl.value=inward?(.5*sm(4.80,5.10,-L.lw)+.5*sm(5.14,5.24,-L.lw)+sm(5.65,6.2,-L.lw)+sm(6.10,6.34,-L.lw)):0;Q.sink=inward?0:.031*sm(6.12,6.42,-L.lw);shore.update(unit,!inward||L.lw>-5.3);
- Q.update(unit,(1-.6*sm(1000,1800,unit))*(.12+.88*sm(110,250,unit)),.02*sm(0,.2,S.ns_net||0),inward);D.set(1-sm(1500,2600,unit),(.25+.75*sm(250,900,unit))*(1-.9*sm(5500,9500,unit)),.3+.7*sm(110,250,unit),0);
+ Q.update(unit,(1-.6*sm(1000,1800,unit))*(.12+.88*sm(110,250,unit)),0,inward);D.set(1-sm(1500,2600,unit),(.25+.75*sm(250,900,unit))*(1-.9*sm(5500,9500,unit)),.3+.7*sm(110,250,unit),0);
  const room=FX.u.uAR.value>.5,thick=.02+.06*(1-sm(170,700,unit))*sm(35,90,unit);Q.U.uAir.value.set(room?0:1-sm(170,520,unit),thick,room?sm(5,12,unit):0);Q.own.uFar.value=Math.sqrt(7/thick);{const o=1-sm(5.2,5.7,-L.lw);Q.wall.visible=unit<2300&&o>.003&&FX.u.uAR.value<.5;Q.wall.material.uniforms.uMuch.value.w=1-o;}{const o=inward?0:sm(5.95,6.25,-L.lw);Q.dusk.visible=o>.003;Q.dusk.material.uniforms.uMuch.value.w=1-o;}
  give.set(NOSECUT.ours(unit),NOSECUT.edgeOf(unit),unit,0);pale.value=1-sm(34,90,unit);flat.set(1-sm(300,640,unit),3+37*sm(60,190,unit));{const[on,r]=hairs.update(unit);lawn.set(on,r,1-sm(240,560,unit));}{const t=sm(2.32,2.62,-L.lw),e=1-sm(2.02,2.22,-L.lw);Q.own.uTone.value.set(.60+.40*t+.10*e,.62+.38*t+.18*e,.68+.32*t+.18*e);}
  Q.skin.renderOrder=-2;Q.skin.geometry.setDrawRange(unit<150?Q.patch:0,Infinity);Q.own.uGround.value.set(give.x>.02?4:0,Math.max(1,give.x),0,0);if(give.x>40*unit||L.lw>-NOSEHEAD.WHOLE)Q.skin.visible=false;
@@ -1703,16 +1703,17 @@ SETS.core.prep=ms=>MODELS.prep('core',ms);
 SETS.core.world={unit:1e-6,at:TRIP.at(1.3e-6,-17e-6,-.05e-6),lw:[-5.4,-5.6,-12,-12],near:4.6e-6,far:18,when:[[MARK.gate-13.4,MARK.out+2]]};
 SETS.net_map=inSlices(function*(K){return netMapSet(K,SETS.net_map.with());});
 SETS.net_map.bits=function*(K){return yield*netMapSet.bits(K,SETS.net_map.with());};
-SETS.net_map.with=()=>({TRIP,cell:'airway',world:SETS.net_map.world,fill:{at:[.6,-13,0],grow:.058},sides:[-1,-1,-1,1,1,1,1,1,-1],
- way:[[-4,-12.6,-.5],[-3.2,-9,-.5],[-1.8,-5.8,-.5],[.6,-4.2,-.5],[3.2,-5,-.5],[4.2,-8,-.5],[4.1,-11.2,-.5],[2.7,-14.6,-1.5],[.5,-17.4,-1.5]]});
+SETS.net_map.with=()=>({TRIP,cell:'airway',world:SETS.net_map.world,fill:{at:[.6,-13,0],grow:.058},ahead:.1,core:[0,0,3.95],
+ put(q,inside,C,tall){if(!inside){q[2]=.12+.06*Math.max(-6,Math.min(0,q[2]+.3))+.36;return;}const x=(q[0]-C[0])/C[3],y=(q[1]-C[1])/C[3]/tall,d=Math.hypot(x,y),k=d>.97? .97/d:1;q[0]=C[0]+C[3]*x*k;q[1]=C[1]+C[3]*tall*y*k;q[2]=C[2]+C[3]*1.015*Math.sqrt(1-Math.min(.94,d*d))+.03;},
+ way:[[-4.3,-14.2,.3],[-3.9,-11.3,.3],[-2.5,-9,.3],[.2,-8,.3],[2.8,-8.6,.3],[4.2,-10.6,.3],[4.1,-13,.3],[2.6,-15,3],[.3,-16.8,3.2]]});
 SETS.net_map.world={unit:1e-6,at:WORLD.SITE,lw:[-4.3,-4.55,-6.0,-6.25]};
 SETS.net_map.prep=ms=>NETPROT.load(ms);
 SETS.net_small=inSlices(function*(K){return netSmallSet(K,SETS.net_small.with());});
-SETS.net_small.with=()=>({TRIP,net:'gate',world:SETS.net_small.world,front:62});
+SETS.net_small.with=()=>({TRIP,net:'gate',world:SETS.net_small.world,front:62,fill:[.5,2]});
 SETS.net_small.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_small.with());};
 {
  const y=new THREE.Vector3(.0815716,.81688651,.57100132),e=new THREE.Vector3(0,-.342,.940),z=e.addScaledVector(y,-e.dot(y)).normalize(),x=new THREE.Vector3().crossVectors(y,z),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
- SETS.net_small.world={unit:1e-9,at:TRIP.at(1.5e-6,-13.2e-6,-2.6e-6),q:[q.x,q.y,q.z,q.w],lw:[-5.7,-5.95,-12,-12]};
+ SETS.net_small.world={unit:1e-9,at:TRIP.at(1.5e-6,-13.2e-6,1.35e-6),q:[q.x,q.y,q.z,q.w],lw:[-5.7,-5.95,-12,-12]};
 }
 yield;const WING_D = { sets: {"head":{"lw":[-0.45,-0.7,-2.7,-2.8],"at":150},"ns_cut":{"lw":[-1.36,-1.46,-12,-12],"at":160},"carpet":{"lw":[-3.3,-3.7,-12,-12],"at":160},"virus":{"lw":[-5.72,-5.95,-12,-12],"at":202.95,"fork":"virus"},"core":{"lw":[-4.6,-4.62,-12,-12],"at":299.54,"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6.3,-6.5],"net":true,"at":203},"net_small":{"lw":[-6.1,-6.35,-12,-12],"net":true,"at":203,"fork":"nucleus"}}, tracks: {"head_open":[0,[124.03,2.73,0,1],[321.65,2.27,1,0],[330.67,1.09,0,1],[353.59,1.55,1,0]],"head_air":[0,[124.75,8.18,0,1]],"head_catch":[0,[138.44,4.55,0,1],[311.65,0.09,1,0],[330.04,1.09,0,1],[344.23,0.09,1,0]],"carpet_whole":[0,[311.65,0.09,0,1],[322.55,0.09,1,0],[344.68,0.09,0,1],[354.36,0.09,1,0]],"carpet_ring":[0,[312.01,2.36,0,0.07],[314.37,5.82,0.07,0.8],[344.95,0.91,0,0.024],[347.77,4.18,0.024,0.34]],"carpet_alarm":[0,[346.59,3.45,0,1]],"virus_anti":[0,[336.77,4.91,0,0.74],[341.68,3.09,0.74,1]],"virus_out":[0,[302.45,7.73,0,1]],"virus_in":[0,[185.76,13.18,0,0.17],[201.49,5.09,0.17,0.4],[211.55,6.36,0.4,1]],"core_copy":[0,[271.76,6.36,0,1]],"core_net":[0,[277.95,6.36,0,1]],"core_grab":[0,[292.26,5.45,0,1]],"core_gate":[0,[262.42,11.95,0,1]]}, site: [0.2500, 1.5230, 0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) {
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));

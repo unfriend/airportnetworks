@@ -1646,7 +1646,7 @@ yield;const molNucSet=(()=>{
  const mood=lw=>MOODS[Math.round(20*sm(-6.3,-7.2,lw))];
  function*bits(K,o){
  const{THREE}=K,set=K.newSet('mol_nuc'),L=o.TRIP.level(set,o.world),F=FILE.F,M=F.meta,LAST=M.plates.length-1;
- const Q=yield*PLATES.bits(K,set,L,F,{name:'mol_nuc',ride:o.ride,clear:[],holes:true,fade:.62,stacks:[[0,LAST,3]],reach:26,coarser:o.coarser}),U=Q.U;set.prime=Q.all.map(e=>e.geometry);
+ const Q=yield*PLATES.bits(K,set,L,F,{name:'mol_nuc',ride:o.ride,clear:[],holes:true,fade:.62,stacks:[[0,LAST,3]],reach:40,coarser:o.coarser}),U=Q.U;set.prime=Q.all.map(e=>e.geometry);
  return Object.assign(set,{mood:mood(-6),params:{},anchors:{},labels:[],all:Q.all,U,place:(x,y,z,v)=>v.set(x,y,z).applyMatrix4(L.g.matrixWorld),spot:(k,v)=>{const p=M.names[k];return v.set(p[0],p[1],p[2]).applyMatrix4(L.g.matrixWorld);},
  dusk(c){U.uHaze.value.set(c.r,c.g,c.b,3.3);},
  update(S){L.put(S);set.mood=mood(L.lw);Q.update(Math.pow(10,L.lw+6),.8);}});
@@ -1686,7 +1686,7 @@ T.y += cutLie(T.xz) * smoothstep(0.0, SKIN9, T.y);`,
  function*bits(K,o){
  const{THREE}=K,set=K.newSet('lv_cut'),L=o.TRIP.level(set,o.world),F=FILE.F,M=F.meta,LAST=M.plates.length-1,ROW=M.plates.findIndex(p=>p.w<200),v1=v=>({value:v}),RIM=new THREE.Vector4(99,60,0,0),LIE=M.lie.map(a=>[0,4,8].map(k=>new THREE.Vector4(...a.slice(k,k+4))));
  const num=t=>t.replace(/SKIN9/g,M.out[3].toFixed(1)).replace(/OUT9/g,`vec3(${M.out[0].toFixed(1)}, ${M.out[1].toFixed(1)}, ${M.out[2].toFixed(3)})`).replace('highp vec2 a9','highp vec3 b9; highp vec2 a9'),W9={uRim:v1(RIM),uLie:v1(LIE[0])};
- const Q=yield*PLATES.bits(K,set,L,F,{name:'lv_cut',ride:o.ride,calm:34,clear:[],holes:true,fade:.62,stacks:[[0,LAST,3]],reach:26,small:1.7,finer:o.finer,skin:{r:85000,z:0,top:M.out[3],w:280000,open:M.out[0]*1.02,col:M.skin},open:{uniforms:W9,vhead:num(WINDOW.vhead),start:num(WINDOW.start),clip:WINDOW.clip,head:WINDOW.head,last:WINDOW.last}}),U=Q.U,RED=new THREE.Vector4().copy(U.uHaze.value),DUSK=new THREE.Vector4();
+ const Q=yield*PLATES.bits(K,set,L,F,{name:'lv_cut',ride:o.ride,calm:34,clear:[],holes:true,fade:.62,stacks:[[0,LAST,4]],reach:40,small:1.7,finer:o.finer,skin:{r:85000,z:0,top:M.out[3],w:280000,open:M.out[0]*1.02,col:M.skin},open:{uniforms:W9,vhead:num(WINDOW.vhead),start:num(WINDOW.start),clip:WINDOW.clip,head:WINDOW.head,last:WINDOW.last}}),U=Q.U,RED=new THREE.Vector4().copy(U.uHaze.value),DUSK=new THREE.Vector4();
  const lid=(()=>{const a=Q.all[0],g=new THREE.BufferGeometry();for(const k in a.geometry.attributes)g.setAttribute(k,a.geometry.attributes[k]);g.setIndex(Q.nets[2]);g.boundingSphere=a.geometry.boundingSphere;const n=a.material,m=new THREE.ShaderMaterial({name:n.name,defines:n.defines,uniforms:Object.assign({},n.uniforms,{uRim:v1(new THREE.Vector4(99,0,0,1))}),vertexShader:n.vertexShader,fragmentShader:n.fragmentShader});m.toneMapped=false;set.mats.push(m);m.side=THREE.DoubleSide;m.blending=THREE.NormalBlending;m.transparent=false;m.colorWrite=false;m.depthWrite=true;m.depthFunc=THREE.AlwaysDepth;const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.visible=false;e.name='lv lid';L.g.add(e);return e;})();yield;
  Q.skin.material.uniforms.uRim=v1(new THREE.Vector4(99,0,0,0));
  const W=F.arr('ways'),nW=M.ways,G=new THREE.InstancedBufferGeometry(),d0=disc();G.setIndex(d0.index);G.setAttribute('position',d0.attributes.position);G.setAttribute('normal',d0.attributes.normal);G.instanceCount=nW;G.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e9);
@@ -1723,8 +1723,8 @@ yield;const LIVER=yield*(function*(){
  for(const k in GENE)part(k,ms=>GENE[k].prep(ms),()=>GENE[k].bits(K,Object.assign(hung(k,1e-9),{xr:()=>xrNow,eye:v=>v.set(0,0,xrNow?2.8:3.6).applyMatrix4(M.copy(lies[k].matrix).invert())})));
  const CELL=[-.4,.2],CORE=[-1.72,-2.02,3.86],NETS={net_cells:function*(){return yield*netCellsSet.bits(K,Object.assign(hung('net_cells'),{ride}));},
  net_map:()=>netMapSet.bits(K,Object.assign(hung('net_map'),{cell:'liver',ride,ahead:.1,put(q,inside,C){const x=q[0]-C[0],z=q[2]-C[2],h=q[1];if(inside){const d=Math.hypot(x,z)/C[3],k=CORE[2]/C[3]*(d>.96? .96/d:1);q[0]=CORE[0]+x*k;q[2]=CORE[1]+z*k;q[1]=.34+.05*Math.max(-4,Math.min(2,h));return;}q[0]+=CELL[0];q[2]+=CELL[1];{const a=q[0]-CORE[0],b=q[2]-CORE[1],d=Math.hypot(a,b)||1,r=CORE[2]+.35;if(d<r){q[0]=CORE[0]+a*r/d;q[2]=CORE[1]+b*r/d;}}q[1]=.42+.05*Math.max(-6,Math.min(2,h));},
- core:[0,0,0],sides:[1,-1,1,1,-1,-1,-1,-1,1],way:[[9.6,.4,-6],[7.8,.4,-1.2],[5.4,.4,-4.6],[3.9,.4,-.4],[.6,.4,3.6],[-4,.4,3.4],[-7,.4,-.6],[-3.2,.4,-2.6],[-.6,.4,-.8]]})),
- net_small:function*(){return yield*netSmallSet.bits(K,Object.assign(hung('net_small',1e-9),{net:'gene',fat:1.35,front:9,ride}));}};
+ core:[0,0,0],way:[[9.6,.4,-6],[7.8,.4,-1.2],[5.4,.4,-4.6],[3.9,.4,-.4],[.6,.4,3.6],[-4,.4,3.4],[-7,.4,-.6],[-3.2,.4,-2.6],[-.6,.4,-.8]]})),
+ net_small:function*(){return yield*netSmallSet.bits(K,Object.assign(hung('net_small',1e-9),{net:'gene',front:9,fill:[.8,1.5],ride}));}};
  for(const k in NETS)part(k,ms=>(k==='net_map'?NETPROT.load(ms)&&!!up[CUT]:k==='net_small'?!!up.mol_gene:netCellsSet.prep(ms)),NETS[k]);
  const LIES=(()=>{const o=new THREE.Vector3(-.277,.060,.959).normalize(),z=new THREE.Vector3(0,-1,0).addScaledVector(o,o.y).normalize(),x=new THREE.Vector3().crossVectors(o,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,o,z));})(),AIM=[35,0,-300],pc=new THREE.Vector3(),qc=new THREE.Quaternion(),sc=new THREE.Vector3(),qv=new THREE.Quaternion(),dusk=new THREE.Color(),ex=new THREE.Vector3(),ey=new THREE.Vector3(),ez=new THREE.Vector3();
  function lay(V){
@@ -1740,7 +1740,6 @@ yield;const LIVER=yield*(function*(){
  if(on[CUT]){
  const m=lies[CUT].matrix,e=1-soft(-2.25,-3.0,V.lw),g=soft(-2.3,-2.75,V.lw)*(1-soft(-3.2,-3.75,V.lw));if(e>0){m.decompose(pc,qc,sc);qv.set(V.q[0],V.q[1],V.q[2],V.q[3]).multiply(LIES);m.compose(pc.lerp(root.position,e),qc.slerp(qv,e),sc);}if(g>0)m.multiply(M.makeTranslation(-AIM[0]*g,-AIM[1]*g,-AIM[2]*g));
  }
- if(on.net_cells)lies.net_cells.matrix.multiply(M.makeScale(.5,.5,.5).setPosition(0,3,0));
  }
  function nets(V){
  const N=V.nets||{};for(const k in NETS){Object.assign(S[k],N);on[k]=up[k]&&N[k==='net_small'?'net_gene':k]>0?1:0;}return N;
