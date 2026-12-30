@@ -2,7 +2,7 @@
 // from it, holds on above, where the great vessels go through, and below on the diaphragm; a little fat clings to its foot and along the fold. As one comes nearer it is spread a little further, always within the chest's opening, until the opening has
 // left the picture by itself and there is only the bag's own smooth back behind the heart, darker the further out. Worked out here from the heart's own outline: no file.
 //   HT.chest.make(ms)   its shape, once it is there        HT.chest(set, u)   { mesh, uSac, uDusk }: in the giver's own millimetres; uDusk: how far it goes over, further out, into what is round it, and into the dark; uSac: x how long its flaps lie (mm), y how far it goes round above and below as well (0 to 1), z how dark it is further out, w how far it has come out from behind the heart
-HT.chest = (set, u) => {
+HT.chest = /*cut*/ (set, u) => {
   const g = HT.chest.make(), { axes } = g.userData, uSac = { value: new THREE.Vector4(0, 0, 0, 0) }, uDusk = { value: new THREE.Vector2() }, [c, e1, e2, e3] = axes.map(v => `vec3(${v.map(x => x.toFixed(5)).join(', ')})`);
   const m = FX.solid(set, { geo: g, rough: .4, wrap: .30, thin: .3, uniforms: Object.assign({}, u, { uSac, uDusk, uTile: { value: FLESH.tile() }, uFur: { value: FLESH.fur() }, tFat: HT.pit.pics.tFat }), head: 'uniform vec4 uSac; uniform float uFront, uOld; uniform vec2 uDusk; varying vec4 vSac; varying vec3 vTx, vTy; varying float vUp;\n#ifdef attribute\nattribute vec4 aSac;\nvec4 htFront(vec4 a, vec4 b) { a.z = b.z / b.w * a.w; return a; }\n' + `
 // a place of it: a the way round, R the heart's outline there, v from behind the heart (0) over the fold to the flap's edge (1): how far out, and how high

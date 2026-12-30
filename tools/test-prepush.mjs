@@ -17,6 +17,7 @@
 //   h. the docs-only rule (DOCS) on paths: a file the app serves (NOTICE.md) is never docs
 //   i. a commit only on a fetched branch of the remote other than dev and main (a wip/ backup) is refused, and docs on top
 //      of it too; once on the remote's main it goes through
+//      a branch that is neither dev nor main takes it unchecked, with a line that says so; dev, main, a tag never do
 //   j. a part that leaves a process holding its output: one that hangs (and ignores SIGTERM) is stopped at its timeout,
 //      one that exits is not waited for; the tier ends, the processes gone
 //   k. the tier's deadline: the part running stopped, the rest not run, nothing stamped
@@ -35,7 +36,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { DOCS } from './prepush.mjs';
+import { DOCS, unguarded } from './prepush.mjs';
 
 // the folders the sparse checkout holds (with every file at the top and directly in each folder above them): the story the
 // tier's real part checks, what check.mjs reads and runs for it, the tools the tier and the hook run, the docs the cases
@@ -179,6 +180,13 @@ try {
   const before_i = remote();
   edit('packages/hello/README.md', t => t + 'A line only on a wip branch.\n');
   const W = commit('hello: a line on a wip branch');
+  r = git(['push', 't', 'HEAD:refs/heads/wip/y'], { env: {} });
+  ok(r.status === 0 && /pre-push: wip\/y \([0-9a-f]{9}\): a working branch, not dev or main: goes up unchecked/.test(both(r)) && out(['rev-parse', 'wip/y'], { cwd: R }) === W, 'i. a working branch takes it unchecked, and the line says so', both(r));
+  r = git(['push', 't', 'HEAD:refs/heads/main'], { env: {} });
+  ok(r.status !== 0 && /pre-push: main \([0-9a-f]{9}\) refused: the push tier has not passed/.test(both(r)), 'i. main does not', both(r));
+  r = git(['push', 't', 'HEAD:refs/heads/wip/z', 'HEAD:refs/heads/dev'], { env: {} });
+  ok(r.status !== 0 && /refused/.test(both(r)) && remote() === before_i, 'i. nor does dev beside a working branch in one push', both(r));
+  ok(['refs/heads/wip/x', 'refs/heads/fullbodyexplorer', 'refs/heads/dev-2'].every(unguarded) && !['refs/heads/dev', 'refs/heads/main', 'refs/tags/x', 'refs/heads/', 'dev', '', undefined].some(unguarded), 'i. unguarded: a branch other than dev and main, no tag, nothing without its full name');
   out(['update-ref', 'refs/heads/wip/x', W], { cwd: R }); out(['fetch', '-q', 't']);
   ok(out(['rev-parse', 'refs/remotes/t/wip/x']) === W, 'i. the commit is on the fetched t/wip/x');
   r = push();

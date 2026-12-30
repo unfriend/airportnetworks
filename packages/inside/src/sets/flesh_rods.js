@@ -2,7 +2,7 @@
 // the discs come nearer, the thin ones slide in between the thick, the pale bands and the middle gap close, the dark band stays as it is. The one thick thread that stands clear, with its motors: flesh_near.js.
 // o: model (whose unit), at (um: the fall's end from the M line), sar, rest: a sarcomere as the beat counts it and at rest (nm), beat(t, lw) -> its [length, thickness] against sar, glide(t) nm the thin threads have been drawn along,
 // act(t) 0 to 1 how many motors hold, mood
-FLESH.rods = function (K, name, o) {
+FLESH.rods = /*cut*/ (K, name, o) => {
   const { THREE } = K, set = K.newSet(name), fx = FX.of(set), L = TRIP.level(set, SETS[name].world), val = v => ({ value: v }), F = o.at * 1000, U9 = FLESH.unit(o.model), C = FLESH.INK;     // (F: the fall's end, nm from the M line)
   set.mood = o.mood; const upTo = (a, v) => { let i = 0, j = a.length; while (i < j) { const m = i + j >> 1; if (a[m] < v) i = m + 1; else j = m; } return i; };
   const uB = val(new THREE.Vector4()), uG = val(new THREE.Vector4()), uH = val(new THREE.Vector4()), uPress = val(new THREE.Vector4()), uRope = val(FLESH.ropes()), uTile = val(FLESH.tile()), uAct = val(new THREE.Vector2(0, 0));
@@ -16,7 +16,7 @@ FLESH.rods = function (K, name, o) {
     return [P, E, I];
   };
   const NEAR = [-1, -.6, -.38, -.24, -.14, -.07, 0, .07, .14, .24, .38, .6, .8, 1], AT = [-800, -745, -640, -450, -350, -280, -210, -98, -70, 70, 98, 640, 745, 800], EVEN = NEAR.map(v => .5 + .5 * v);
-  const geo = ([P, E, I], T) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(E, 3)); g.setIndex(I); g.setAttribute('iA', new THREE.InstancedBufferAttribute(T.A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(T.B, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(T.C, 4)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); return g; };
+  const geo = /*cut*/ ([P, E, I], T) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(E, 3)); g.setIndex(I); g.setAttribute('iA', new THREE.InstancedBufferAttribute(T.A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(T.B, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(T.C, 4)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); return g; };
   const G = [geo(strip(AT, NEAR, true), U9.thick), geo(strip([0, 3, 5, 6, 7, 8, 10, 13].map(i => EVEN[i]), [0, 3, 5, 6, 7, 8, 10, 13].map(i => NEAR[i]), true), U9.thin), geo(strip([0, 1], [-1, 1], false), U9.tie)], D = [U9.thick.D, U9.thin.D, U9.tie.D];
   // (from further off than lw -5.95, where a thread is a pixel or a few across: the same threads with fewer corners, and no round ends. A tenth of the triangles)
   const slim = (at, near, g) => { const [P, E, I] = strip(at, near, false), o = new THREE.InstancedBufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(E, 3)); o.setIndex(I); for (const q of ['iA', 'iB', 'iC']) o.setAttribute(q, g.attributes[q]); o.boundingSphere = g.boundingSphere; return o; };
@@ -56,7 +56,7 @@ m.open *= 0.62 + 0.38 * clamp(m.n.z * 0.7 + 0.3, 0.0, 1.0);
 if (uG.w > 0.0) { vec2 d9 = vec2(0.45 * (vI.x - uH.y), length((vPl - vec2(-13.0, 4.0)) * vec2(0.9, 1.0))); float far9 = uG.w * (1.0 - exp2(-max(length(d9) - 15.0, 0.0) / 34.0)), r9 = v * v; m.col = mix(m.col, vec3(dot(m.col, vec3(0.3, 0.6, 0.1))) * vec3(0.62, 0.84, 1.12), 0.42 * far9); m.emi += vec3(0.020, 0.036, 0.062) * (far9 * r9 * r9) + m.col * (0.05 * far9); m.open *= 1.0 - 0.27 * far9; m.sun *= 1.0 - 0.42 * far9; }     // (the others stand back, cooler and in less light, each with a cool rim)
 ` });
   const M = G.map(g => new THREE.Mesh(g, mat)); for (const e of M) { e.frustumCulled = false; e.renderOrder = -2; } L.g.add(...M);     // (before all else: what they hide need not be worked out)
-  const near = FLESH.near(K, set, L, { F, uB, uG, uH, uPress, uAct, thick: U9.thick });
+  const near = /*cut*/ FLESH.near(K, set, L, { F, uB, uG, uH, uPress, uAct, thick: U9.thick });
   set.update = (S, t) => {
     if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const lw = L.lw, b = o.beat(t, lw), nm = L.w * 1e9, sm = FLESH.smooth;     // (nm: nanometres a view unit)
     uB.value.set(o.sar * b[0], sm((-6.45 - lw) / .4), o.glide(t) % 145.08, t); uPress.value.set(1, 1, 2.9, 5.0); uG.value.set(lw < -7.1 ? 1 : 0, lw < -7.1 ? 9 * nm : Math.max(9 * nm, 2000), 0, sm((-6.7 - lw) / .5)); uH.value.set(96 * sm((-6.76 - lw) / .12), F, FLESH.unit.WALL, 250 * sm((-6.92 - lw) / .42));

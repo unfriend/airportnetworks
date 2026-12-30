@@ -53,7 +53,9 @@
 //      since a base: the remote branch's commit, a pushed commit whose tree passed, or a commit on the remote's dev or
 //      main where the new ones start; and the docs checks (node tools/checks.mjs --docs: the rows of
 //      tools/lib/manifest.mjs that read a doc) pass on the pushed commit, its files written from git into a temporary
-//      folder (a few seconds), so uncommitted files never decide;
+//      folder (a few seconds), so uncommitted files never decide, or
+//   5. it goes to a branch that is neither dev nor main (the owner, 30 December 2026: a working branch goes up without the
+//      tests); the line says that nothing was checked, and such a commit still needs the tier before dev or main takes it;
 // else it is refused with a line saying what to run. A deleted ref goes through. git push --no-verify skips the hook:
 // the owner's call, never a session's (docs/agents/testing.md, "When the suites run").
 // Node built-ins only (the hook imports nothing of the tree but tools/lib/args.mjs and, in a try, tools/app-files.mjs:
@@ -162,6 +164,8 @@ const fits = (e, table) => !!e && (e.table || null) === (table || null);
 export const TRUSTED = ['dev', 'main'];
 export const trusted = (root, remote) => !remote ? [] : TRUSTED.map(b => `refs/remotes/${remote}/${b}`)
   .filter(r => git(root, ['rev-parse', '--verify', '--quiet', `${r}^{commit}`]).status === 0);
+// a branch the tests do not guard: any but those two. Only a branch: a tag, or a ref of another kind, is judged like dev
+export const unguarded = ref => /^refs\/heads\/./.test(ref || '') && !TRUSTED.includes(ref.slice(11));
 
 // ---- the hook's judgement of one ref: { ok, how, ... }; how: delete, not a commit, stamp, on a remote (its dev or main),
 // same tree (as a base's: nothing changed), docs (ok then waits for the docs checks: the caller runs them), or none.
@@ -411,6 +415,7 @@ function hookRef(l, stamps, table, docsDone, remote) {
   if (j.how === 'stamp') return { ok: true, line: `pre-push: ${at}: the push tier passed on its tree (${j.at})` };
   if (j.how === 'on a remote') return { ok: true, line: `pre-push: ${at}: every commit is already on ${j.on}` };
   if (j.how === 'same tree') return { ok: true, line: `pre-push: ${at}: its tree is that of ${j.what} (${short(j.base)}): nothing changed` };
+  if (unguarded(rref)) return { ok: true, line: `pre-push: ${at}: a working branch, not dev or main: goes up unchecked (the push tier has not passed on its tree)` };
   if (j.how === 'docs') {
     if (!docsDone.has(lsha)) docsDone.set(lsha, docsChecks(ROOT, lsha));
     const d = docsDone.get(lsha), n = j.files.length;
@@ -476,8 +481,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       docs: j.base ? `goes through if the docs checks pass: only docs changed since ${j.what} (${short(j.base)}); the hook runs them (a few seconds)` : '',
       none: `refused: the push tier has not passed on HEAD's tree (${short(j.tree)}): run node tools/prepush.mjs`,
     };
-    say(`a push of HEAD (${short(head)}) to ${name} ${says[j.how] || j.how}`);
-    process.exitCode = j.ok ? 0 : 1;
+    // (where a push would go: the branch's upstream, else a branch of the same name)
+    const ref = git(ROOT, ['rev-parse', '--symbolic-full-name', '@{u}']).stdout.trim().replace(/^refs\/remotes\/[^/]+\//, 'refs/heads/') || git(ROOT, ['symbolic-ref', '-q', 'HEAD']).stdout.trim();
+    const open = !j.ok && unguarded(ref);
+    say(`a push of HEAD (${short(head)}) to ${name} ${open ? `goes through unchecked: a working branch, not dev or main (the push tier has not passed on HEAD's tree, ${short(j.tree)})` : says[j.how] || j.how}`);
+    process.exitCode = j.ok || open ? 0 : 1;
   } else {
     let parts = table ? (await import(pathToFileURL(table).href)).PARTS : PARTS;
     const refuse = l => { say(`tools/prepush.mjs: ${l}`); process.exit(2); };
