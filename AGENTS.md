@@ -330,8 +330,8 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 There is no unit-test suite. Every suite a change touches runs before `main` moves, the smoke test always; a push to
 `dev` passes the push tier first: `node tools/prepush.mjs` (the cheap checks, every package's story rules, the contract,
-the own tests, the changed stories opened; 6 to 16 min, in the background); its hook refuses an unpassed push (docs alone: the docs
-checks) where `git config core.hooksPath` says `tools/githooks` (set it if not); GitHub runs it on pushes and pull
+the own tests, the changed stories opened; 6 to 16 min, in the background); its hook refuses an unpassed push to `dev` or `main` (docs alone: the
+docs checks; any other branch goes up untested) where `git config core.hooksPath` says `tools/githooks` (set it if not); GitHub runs it on pushes and pull
 requests to `dev` and `main` only (the check `push tier`). A builder may run its own block or round once (`--only`).
 Which suite after which change, how to run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
 file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a

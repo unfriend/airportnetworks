@@ -248,8 +248,8 @@ has the commands; `tools/three/vendor.mjs` still runs `three.mjs`.
   since a passed commit, the remote's branch or its `dev` or `main`, and the docs checks pass: the md files after a
   release go through on those. The stamps are shared by every worktree of the clone: a branch that passed in its
   worktree goes through once fast-forwarded into `dev`, or merged where `dev` has only docs of its own since; a merge
-  where `dev` has code of its own since is a tree no run has seen: run the tier on `dev`. A backup push of a building
-  branch (`wip/<branch>`) is refused like any other until the tier passed on it (testing.md says what then). Never `git
+  where `dev` has code of its own since is a tree no run has seen: run the tier on `dev`. A push to a branch
+  that is neither `dev` nor `main` goes up without the tests (the owner, 30 December 2026; testing.md). Never `git
   push --no-verify` from a session: that is the owner's call.
 - `main` moves only to a commit whose GitHub check *push tier* passed, once the owner's branch rule on `main` is on (20
   December 2026, the owner: *Add it, required*; set by the owner in GitHub's settings, since a session's proxy refuses
