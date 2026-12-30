@@ -33,9 +33,9 @@ const NETMAP = (() => {
     routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 },
     body: { label: 'the body\'s network', best: -.45, page: [-.24, -.08], at: { muscle: .3, brain: .45 } },
     limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
-    map: { label: 'the proteins of a cell', best: -4.7, at: { nose: -5, liver: -4.7 } },
+    map: { label: 'the proteins of a cell', best: -4.7, at: { nose: -5, 'nose.virus': -4.87, liver: -4.7 } },
     gate: { label: 'the gate of the nucleus', best: -6.75, from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.2, from: -6.93 }, synapse: { label: 'the synapse', best: -6.95, from: -6.4 },
-    ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.95, from: -5.49 }, heart: { label: 'the heart\'s engine', best: -6, from: -5.56 },
+    ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.95, from: -5.49 }, heart: { label: 'the heart\'s engine', best: -5.93, from: -5.56 },
   };
   const RULE = {
     liver: { organ: '!organ.close', tissue: 'cells', cell: 'map', machine: 'gene' },
@@ -47,7 +47,7 @@ const NETMAP = (() => {
   };
   // (an engine is gone before one stands among its motors: there its nodes lie outside the picture and before the panel; the map before one goes into the nucleus)
   // an edge that lies elsewhere in one place: the nerve cell is a millimetre tall and its touch points are followed down to one stretch of a branch; an engine is 2.6 thousandths of a millimetre long and is a network as soon as one is seen whole
-  const EDGE = { brain: { organ: .15, cell: -4.55, molecule: -7.25 }, muscle: { organ: .01, tissue: -1.85, cell: -3.65, machine: -5.2, molecule: -6.28, 'molecule.nerve': -7 }, heart: { machine: -5.2, molecule: -6.28 }, nose: { cell: -4.4, machine: -5.65 }, liver: { cell: -4.15, machine: -5.25, molecule: -7.6 } };
+  const EDGE = { brain: { organ: .15, cell: -4.55, molecule: -7.25 }, muscle: { organ: .01, tissue: -1.85, cell: -3.65, machine: -5.2, molecule: -6.28, 'molecule.nerve': -7 }, heart: { machine: -5.2, molecule: -6.28 }, nose: { cell: -4.4, machine: -5.65, 'machine.virus': -5.12 }, liver: { cell: -4.15, machine: -5.25, molecule: -7.6 } };
   // (the liver's cell opens on the way in: until it is open there is nothing of its proteins to see; sets/net_map.js)
   const FROM = { liver: { map: ['!shut', -4.43], gene: ['!gone', -6.93] }, nose: { map: ['!shut', -4.62], gate: ['!gone', -6.2] } };
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
@@ -71,10 +71,10 @@ const NETMAP = (() => {
   function nearest(place, w) {
     let best = null, d = 1e9;
     for (const s of sizes(place)) { if (s.what[0] === '!' || (place.at === 'brain' && s.what === 'body')) continue; const x = Math.max(s.b - w, w - s.a, 0); if (x < d - 1e-9) { d = x; best = s.what; } }
-    if (!best) return null; const N = NETS[best]; return { net: best, label: N.label, at: place.at, fork: place.fork || '', w: bestOf(best, place.at) };
+    if (!best) return null; const N = NETS[best]; return { net: best, label: N.label, at: place.at, fork: place.fork || '', w: bestOf(best, place.at, 0, place.fork) };
   }
   // (the width a network is best seen at in a place; a page, which shows less of a body's height, may have its own: page 1, a wide one, 2, a phone's, whose picture is a band over the sheet)
-  function bestOf(net, at, page) { const N = NETS[net]; return N.at && N.at[at] !== undefined ? N.at[at] : page && N.page ? N.page[page - 1] : N.best; }
+  function bestOf(net, at, page, fork) { const N = NETS[net]; if (fork && N.at && N.at[at + '.' + fork] !== undefined) return N.at[at + '.' + fork]; return N.at && N.at[at] !== undefined ? N.at[at] : page && N.page ? N.page[page - 1] : N.best; }
   function at(place, w) {
     const L = sizes(place), on = []; let why = null, most = 0;
     L.forEach((s, i) => {
@@ -131,7 +131,7 @@ const NETMAP = (() => {
   const CARD = {
     routes: f => ({ title: 'The airline routes', lines: ['This is how a flu travels. Press an airport, and its flights light up.'], count: `${nf(f.airports)} airports, ${nf(f.routes)} routes`, is: f.shown < f.routes ? `As they were in 2014. The ${nf(f.shown)} busiest are drawn.` : 'As they were in 2014.', source: 'OpenFlights, 2014, ODbL.' }),
     vienna: f => ({ title: 'Vienna\'s own routes', lines: ['One flight away: whoever coughs there today may sit here tonight.'], count: `${nf(f.direct)} airports, one flight away`, is: 'Real routes, as of 2014; the arcs are drawn.', source: 'OpenFlights, 2014, ODbL.' }),
-    body: f => ({ title: 'The body\'s network', lines: [`Many people were scanned and compared. Whoever's ${f.most[0]} takes up more sugar tends to take up more in the ${f.most[1]} too.`, 'A line is such a pattern between people. It is no wire, and nobody was watched over time.'],
+    body: f => ({ title: 'The body\'s network', lines: [`Many people were scanned and compared. Whoever's ${f.most[0]} takes up more sugar tends to take up more in the ${f.most[1]} too.`, 'A line is such a pattern between people, not a wire.'],
       keys: [[GREEN, false, 'more in one, more in the other'], [PINK, true, 'more in one, less in the other']], count: `${nf(f.organs)} organs, ${nf(f.links)} links, ${nf(f.scans)} scans`, is: `Bright: the ${nf(f.bold)} strongest. Point at an organ for its own.`, source: `${SCANS(f)}\n${PET}` }),
     organ: (f, o) => ({ title: `${f.name(o.organ)}: ${many(f.of(o.organ).length, 'link', 'links')}`, lines: ['Compare many people: more sugar here tends to go with more, or less, in these.'], keys: f.say(o.organ).map(([up, t]) => [up ? GREEN : PINK, !up, t]), count: '', is: `${nf(f.of(o.organ).length)} of the body's ${nf(f.links)} links.`, source: PET }),
     cells: f => ({ title: 'Neighbours in the liver', lines: ['Real cells from a healthy liver, another person\'s. A line joins near neighbours. The slice is held up on its glass before our drawn liver.'],
