@@ -197,10 +197,10 @@ def cellular(p, W, h, alb, wet, k0=1.):
     for q in W.nuc:
         if max(abs(q[0] - p.at[0]), abs(q[1] - p.at[1])) < p.w / 2 + 8: nr = np.minimum(nr, np.hypot(x - q[0], z - q[1]) - q[2])
     # the stuff between the parts, by zones: stacks of sheets, or glycogen
-    fine = float(smoothstep(.040, .022, um)); fer = float(smoothstep(.09, .055, um)); wob = ndimage.zoom(N2(P2(x / .9, z / .9, 11)[::2, ::2]), 2, order=1)[:n, :n]; rer = rersof(x, z, one, nr) * smoothstep(.14, .26, deep)
+    fine = float(smoothstep(.040, .022, um)); fer = float(smoothstep(.09, .055, um)); wob = ndimage.zoom(N2(P2(x / .9, z / .9, 11)[::2, ::2]), 2, order=1)[:n, :n]; br = ndimage.zoom(N3(P2(x / 1.1, z / 1.1, 60)[::2, ::2]), 2, order=1)[:n, :n]; rer = rersof(x, z, one, nr) * smoothstep(.14, .26, deep) * smoothstep(-.42, -.36, br)     # (here and there among the stacks a pocket of glycogen)
     if fer > 0: st = max(1, int(.012 / um)); C9, S9 = up(lambda a, b: W.W(a, b), st); f = np.arctan2(S9, C9) / 6.283; sh = np.abs(f) * PIT; amp = np.hypot(C9, S9)
     else: sh = np.full(x.shape, .05, F); f = sh; amp = sh * 0 + 1
-    br = ndimage.zoom(N3(P2(x / 1.1, z / 1.1, 60)[::2, ::2]), 2, order=1)[:n, :n]; there = rer * smoothstep(-.40, -.34, br) * smoothstep(.10, .25, amp); s0 = smoothstep(.030 + um * .6, .024 - um * .2, sh) * there     # (sh: how far from a sheet's middle)
+    there = rer * smoothstep(.10, .25, amp); s0 = smoothstep(.030 + um * .6, .024 - um * .2, sh) * there     # (sh: how far from a sheet's middle)
     g1 = np.clip(.5 + .5 * N2(P2(x / .16, z / .16, 3)), 0, 1) if um < .12 else np.full(x.shape, .5, F); gl = (1 - rer) * inc; sand = mixc(c(GLY * .62), c(GLY), g1 * .8 + .2 * hs1); mean_er = ERC * .40 + CYT * .60
     base = mixc(c(CYT), sand, gl * .8); base = mixc(base, c(mean_er), rer * (1 - fer)); hh = -.20 + .10 * gl * g1; col = mixc(base, c(ERC), s0 * fer); hh = hh + s0 * fer * .17; ww = .3 + .25 * s0
     if fine > 0 and um < .03:   # (between a sheet's two membranes its hollow; on them the ribosomes; the glycogen's grains)

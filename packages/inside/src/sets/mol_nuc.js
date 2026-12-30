@@ -9,7 +9,7 @@ const molNucSet = (() => {
   const mood = lw => MOODS[Math.round(20 * sm(-6.3, -7.2, lw))];
   function* bits(K, o) {
     const { THREE } = K, set = K.newSet('mol_nuc'), L = o.TRIP.level(set, o.world), F = FILE.F, M = F.meta, LAST = M.plates.length - 1;
-    const Q = yield* PLATES.bits(K, set, L, F, { name: 'mol_nuc', ride: o.ride, clear: [], holes: true, fade: .62, stacks: [[0, LAST, 3]], reach: 40, coarser: o.coarser }), U = Q.U; set.prime = Q.all.map(e => e.geometry);
+    const Q = yield* PLATES.bits(K, set, L, F, { name: 'mol_nuc', ride: o.ride, melt: true, clear: [], holes: true, fade: .62, stacks: [[0, LAST, 3]], reach: 40, coarser: o.coarser }), U = Q.U; set.prime = Q.all.map(e => e.geometry);
     return Object.assign(set, { mood: mood(-6), params: {}, anchors: {}, labels: [], all: Q.all, U, place: (x, y, z, v) => v.set(x, y, z).applyMatrix4(L.g.matrixWorld), spot: (k, v) => { const p = M.names[k]; return v.set(p[0], p[1], p[2]).applyMatrix4(L.g.matrixWorld); },
       dusk(c) { U.uHaze.value.set(c.r, c.g, c.b, 3.3); },
       update(S) { L.put(S); set.mood = mood(L.lw); Q.update(Math.pow(10, L.lw + 6), .8); } });

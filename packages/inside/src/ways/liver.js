@@ -10,15 +10,15 @@ WAYS.liver = {
   // (the levels turn to face you: a page looks down on them at 55 degrees, a headset's wearer from as high, for the cut comes up towards the far side. sink: how far what is held still goes down and out from where it is
   // looked at, view units)
   tip: { page: [-1.6, -2.8, 35], xr: [-2.1, -3.4, 46] }, sink: [-2.1, -3.2, 1.08, .1],
-  cards: [[-1.75, 'liver.lobule'], [-4.25, 'liver.cell'], [-5.6, 'liver.nucleus'], [-6.85, 'liver.spools'], [-7.9, 'liver.helix']],
+  cards: [[-1.9, 'liver.lobule'], [-4.25, 'liver.cell'], [-5.6, 'liver.nucleus'], [-6.85, 'liver.spools'], [-7.9, 'liver.helix']],
   // (names on the things themselves: sets/tags.js)
   tags: {
-    lobule: [['lv_cut', cut(35, -20, -365), 'vein', 1, -.12], ['lv_cut', spot('corner'), 'corner', 1]],
+    lobule: [['lv_cut', cut(35, -20, -365), 'vein', 1, .2], ['lv_cut', spot('pv'), 'portal', 1, -.16], ['lv_cut', spot('ha'), 'artery', 1, .2], ['lv_cut', spot('bd'), 'bile', -1, .1]],
     cell: [['lv_cut', cut(-2.9, .1, -4.2), 'nucleus', -1], ['lv_cut', spot('power'), 'power', 1]],
     nucleus: [['mol_nuc', spot('gate'), 'gate', 1], ['mol_nuc', spot('thread'), 'chr4', -1]],
     spools: [['mol_fibre', spot('spool'), 'spool', 1, .2], ['mol_gene', spot('enzyme'), 'enzyme', 1, -.16]],
-    helix: [['mol_gene', spot('dna'), 'dna', 1, .24], ['mol_gene', spot('rna'), 'rna', 1, -.12], ['mol_gene', spot('enzyme'), 'enzyme', -1, -.2]],
+    helix: [['mol_gene', spot('dna'), 'dna', 1, .24], ['mol_gene', spot('rna'), 'rna', 1, -.12], ['mol_gene', spot('enzyme'), 'enzyme', 1, -.2]],
   },
-  stops: { lobule: -3.05, cell: -4.95, nucleus: -6.1, spools: -7.5, helix: -8.15 },
+  stops: { lobule: -3.25, cell: -4.95, nucleus: -6.1, spools: -7.5, helix: -8.15 },
 };
 }

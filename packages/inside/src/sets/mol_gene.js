@@ -44,8 +44,8 @@ float hot = tint.a < 0.6 ? 0.0 : (1.0 - tint.a) * 2.55; vec3 bb = tint.a < 0.6 ?
     yield; const ease = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10));
     return Object.assign(set, { mood: MOOD, params: {}, anchors: {}, labels: [], spot: MOL.spots(L.g, { dna: place(1, 37), rna: place(2, 37), enzyme: M.name }), all,
       update(S) {
-        L.put(S); const lw = L.lw, t = FX.u.uT.value, step = Math.floor(t / PACE), unit = Math.pow(10, lw + 9), reach = unit > 9 ? 0 : Math.min(4.4 * unit, 21), next = unit > 22 ? 0 : 4.6 * unit + 4, key = step + '/' + Math.round(20 * lw); uGo.value = ease((t / PACE - step) / GO); if (key !== was) { was = key; o.eye(eye); deal(step, reach, next); }
-        const k = unit < 9 ? 0 : unit < 34 ? 1 : 2; E.forEach((e, i) => { e.visible = i === k; });
+        L.put(S); const lw = L.lw, t = FX.u.uT.value, step = Math.floor(t / PACE), unit = Math.pow(10, lw + 9), reach = unit > 9 ? 0 : Math.min(3.6 * unit, 16), next = unit > 22 ? 0 : 4.6 * unit + 4, key = step + '/' + Math.round(20 * lw); uGo.value = ease((t / PACE - step) / GO); if (key !== was) { was = key; o.eye(eye); deal(step, reach, next); }
+        const k = unit < 5.6 ? 0 : unit < 34 ? 1 : 2; E.forEach((e, i) => { e.visible = i === k; });
       },
     });
   }

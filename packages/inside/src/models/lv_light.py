@@ -10,7 +10,7 @@ from cut_light import jit, par, C_, tap, hs, mixc, film_
 nb.set_num_threads(int(os.environ.get('LV_CPU', 3)))
 WORK = os.environ.get('LV_WORK') or os.path.join(tempfile.gettempdir(), 'lv-work'); os.makedirs(WORK, exist_ok=True)
 # the plates, all in the cut's own plane, one inside the other (um); a picture of PX points, drawn twice as fine and brought down
-WIDE = [48000., 18500., 7100., 2700., 1050., 400., 155., 60., 23., 8.8, 3.4, 1.3, .5]; LAST = len(WIDE) - 1; PX = int(os.environ.get('LV_PX', 1024)); SS = 2
+WIDE = [42000., 18500., 7100., 2700., 1050., 400., 155., 60., 23., 8.8, 3.4, 1.3, .5]; LAST = len(WIDE) - 1; PX = int(os.environ.get('LV_PX', 1024)); SS = 2
 class Plate:
     """a plate's points: x, z (um), heights h, colour alb (linear), wet, and what else is said of them. at: its middle"""
     def __init__(s, w, at=(0., 0.), n=None):

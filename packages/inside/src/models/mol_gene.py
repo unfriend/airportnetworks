@@ -152,7 +152,7 @@ if __name__ == '__main__':
     seq = 'ATGC' * 60; ms = [laid(whole[seq[r - D0]] if 0 else fewer(whole[seq[r - D0]], 300), at[s][r]) for s in 'TNR' for r in at[s] if -30 < r < 80]; occ = Scene([big] + ms)
     for m, n in ((near, 72), (mid, 72), (low, 72)): bake(m, occ, KEY, rays=n, reach=2.4, eps=.02, soft=.25, key_rays=14); even(m, 'ao'); even(m, 'key'); m.at['thin'] = np.zeros(len(m.pos), F); m.at['rough'] = (.56 + .2 * m.at['cut']).astype(F)
     say('baked'); T = table(at, light)
-    film(os.environ.get('MOL_OUT') or data_file(__file__, 'mol_gene'), meshes={'enzyme': [near, mid, low], **{'n' + k: [L[k], *far[k]] for k in 'ATGC'}}, arrays={'path': T.ravel()}, meta={'d0': D0, 'd1': D1, 'r1': R1, 'w': T.shape[1], 'copy': [21, 29], 'name': named(near.pos, 7., (2, 9), (-40, -34)), 'from': 'PDB 5OIK, 5C4J, 355D (CC0)'})
+    film(os.environ.get('MOL_OUT') or data_file(__file__, 'mol_gene'), meshes={'enzyme': [near, mid, low], **{'n' + k: [L[k], *far[k]] for k in 'ATGC'}}, arrays={'path': T.ravel()}, meta={'d0': D0, 'd1': D1, 'r1': R1, 'w': T.shape[1], 'copy': [21, 29], 'name': named(near.pos, 7., (-1, 4), (-44, -40)), 'from': 'PDB 5OIK, 5C4J, 355D (CC0)'})
     ends = {k: [at['T'][r][0][0].tolist(), at['T'][r][0][1].tolist()] for k, r in (('down', D0), ('up', D1))}; json.dump(ends, open(os.path.join(WORK, 'ends.json'), 'w')); say('ends', {k: np.round(v[1], 1).tolist() for k, v in ends.items()})
     if 'look' in args:
         mate = dict(A='T', T='A', G='C', C='G'); qs = []; r_ = rng(2); sq = {r: 'ATGC'[r_.integers(4)] for r in range(D0, D1 + 1)}
