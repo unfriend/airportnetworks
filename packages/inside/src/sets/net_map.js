@@ -95,7 +95,7 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
     else if (flu) NETKIT.choose(U, pe, null, k => D.held[k]);
     else { NETKIT.choose(U, pe, null); kept = 0; }
   }
-  yield true; const balls = NETMAP.balls(pos, n, 2.5); let path9 = 0;
+  yield true; const balls = yield* NETMAP.balls(pos, n, 2.5); let path9 = 0;
   const _a = new THREE.Matrix4(), _r = typeof THREE === 'undefined' ? null : new THREE.Vector3(), _d = new THREE.Vector3(), O = [0, 0, 0, 0], FLAT = new Float32Array([...WAY.map((_, k) => ARC[k]), ...SIDE.map(q => q[3])].flatMap(p => [p[0], p[1], 0]));
   return Object.assign(set, {
     balls, most: PICK, lines: WAY.length - 1 + SIDE.length, way: WAY, params: { net_map: 0, net_node: 0, net_link: 0, net_sel: '', net_xr: 0 }, U, pos, pe, th, pi, trip: o.TRIP, world0: o.world, plateOf: k => 'map:' + D.name(NOW[k]),

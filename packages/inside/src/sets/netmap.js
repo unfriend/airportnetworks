@@ -171,12 +171,12 @@ const NETMAP = (() => {
     const by = o.by || (j => G.deg[j]); L.sort((x, y) => by(y[0], y[1]) - by(x[0], x[1]) || x[0] - y[0]); return { all: L.length, some: L.slice(0, o.most || 12) };
   }
   // The node under the finger: of two the nearer to the ray wins, by angle. Two trembling hands ask this in every frame, so thousands of nodes are first put into balls (once, one walk over them), and a ray passes a ball it cannot meet as a whole
-  function balls(P, n, step) {
+  function* balls(P, n, step) {   // (a step at a time: once for ten thousand of them)
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < 3 * n; i++) { const c = i % 3, v = P[i]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
     const N = lo.map((v, c) => Math.max(1, Math.ceil((hi[c] - v) / step + 1e-6))), id = i => Math.min(N[0] - 1, (P[3 * i] - lo[0]) / step | 0) + N[0] * (Math.min(N[1] - 1, (P[3 * i + 1] - lo[1]) / step | 0) + N[1] * Math.min(N[2] - 1, (P[3 * i + 2] - lo[2]) / step | 0));
-    const m = N[0] * N[1] * N[2], many = new Uint32Array(m + 1); for (let i = 0; i < n; i++) many[id(i) + 1]++; for (let k = 0; k < m; k++) many[k + 1] += many[k];
-    const go = many.slice(), list = new Uint32Array(n); for (let i = 0; i < n; i++) list[go[id(i)]++] = i;
-    const at = [], off = []; for (let k = 0; k < m; k++) { const p = many[k], q = many[k + 1]; if (p === q) continue; let x = 0, y = 0, z = 0, r = 0; for (let j = p; j < q; j++) { const i = 3 * list[j]; x += P[i]; y += P[i + 1]; z += P[i + 2]; } x /= q - p; y /= q - p; z /= q - p; for (let j = p; j < q; j++) { const i = 3 * list[j]; r = Math.max(r, Math.hypot(P[i] - x, P[i + 1] - y, P[i + 2] - z)); } at.push(x, y, z, r); off.push(p, q); }
+    const m = N[0] * N[1] * N[2], many = new Uint32Array(m + 1); for (let i = 0; i < n; i++) many[id(i) + 1]++; for (let k = 0; k < m; k++) many[k + 1] += many[k]; yield true;
+    const go = many.slice(), list = new Uint32Array(n); for (let i = 0; i < n; i++) list[go[id(i)]++] = i; yield true;
+    const at = [], off = []; for (let k = 0; k < m; k++) { if (k % 512 === 511) yield true; const p = many[k], q = many[k + 1]; if (p === q) continue; let x = 0, y = 0, z = 0, r = 0; for (let j = p; j < q; j++) { const i = 3 * list[j]; x += P[i]; y += P[i + 1]; z += P[i + 2]; } x /= q - p; y /= q - p; z /= q - p; for (let j = p; j < q; j++) { const i = 3 * list[j]; r = Math.max(r, Math.hypot(P[i] - x, P[i + 1] - y, P[i + 2] - z)); } at.push(x, y, z, r); off.push(p, q); }
     return { at: new Float64Array(at), off: new Uint32Array(off), list };
   }
   function pick(o, d, P, n, k = .02, ok, B) {
