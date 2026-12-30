@@ -29,7 +29,15 @@ function viennaFill(e, n) { if (e > -60 || n < -420 || n > 570) return false;
 // the red trees of a crowd, their red taken down (once)
 // (and a tree that has one of ours in the round about it, grove.mjs, is a fifth smaller than that: two of one size in one place shone through one another)
 let viennaOurs = null;
-function* viennaCopper(c, name = '') { const t = c.tint; if (!t || c.plum) return c; c.plum = true;
+// (the town's own trees among those of the park: the same pictures of trees, two triangles or four each, chestnuts and limes, a darker green; they go when the town's houses do. The list lies in the order in which its trees
+// go, park.js: all of these go at once, so they are put in in one piece)
+function* viennaTown(c) {
+  const L = yield* TOWN.trees(); TOWN.drop(); const n = L.length, GO = 1.25, h = (a, b) => { const s = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return s - Math.floor(s); }; let at = 0; while (at < c.n && c.win[2 * at + 1] < GO) at++; yield;
+  const put = { pos: 4, quat: 4, tint: 4, win: 2 }; for (const k in put) { const w = put[k], a = new Float32Array(w * (c.n + n)), q = c[k] instanceof Float32Array ? 1 : k === 'tint' ? 255 : 32767; for (let i = 0; i < w * at; i++) a[i] = c[k][i] / q; yield; for (let i = w * at; i < w * c.n; i++) a[i + w * n] = c[k][i] / q; put[k] = a; yield; }
+  for (let i = 0; i < n; i++) { if (i % 64 === 63) yield; const [e, m, H] = L[i], j = at + i, lime = h(e, m) > .55, s = H / 17.5, tone = .72 + .5 * h(m, e); put.pos.set([e, PL.ground(e, m) + (lime ? 9.8 : 8.7) * s, -m, (lime ? 21.5 : 20) * s], 4 * j); put.quat.set([.1 * h(e, 3) - .05, lime ? .25 : h(m, 5) > .5 ? .125 : 0, .1 * h(e, 7), h(e, 9) > .5 ? 1 : -1], 4 * j); put.tint.set([.078 * tone, .118 * tone, .026 * tone, 1], 4 * j); put.win.set([3.34 - .3 * h(m, 11), GO], 2 * j); }
+  Object.assign(c, put); c.n += n;
+}
+function* viennaCopper(c, name = '') { if (!c.plum && name === 'park.wood.cards') yield* viennaTown(c); const t = c.tint; if (!t || c.plum) return c; c.plum = true;
   if (name.startsWith('park.wood.')) { if (!viennaOurs) { viennaOurs = new Set(); for (const k of 'abc') if (FORMS.has('crowd', 'grove.at.' + k)) { const g = FORMS.crowd('grove.at.' + k); for (let i = 0; i < g.n; i++) { if (i % 1024 === 1023) yield; viennaOurs.add(g.pos[4 * i] + ',' + g.pos[4 * i + 2]); } } }
     for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; if (viennaOurs.has(c.pos[4 * i] + ',' + c.pos[4 * i + 2])) { c.pos[4 * i + 3] *= .8; if (name === 'park.wood.cards') c.pos[4 * i + 1] *= .92; } } }
   // (its white poplars, two in every wood of green, looked frosted in the evening: greener)
@@ -98,16 +106,14 @@ const VIENNA = (() => {
     DIVE.az = G.az = xr ? 0 : P.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear; G.near = (o.near || .05) / s; G.far = (o.far || 50) / s;
     U.uRise.value = Math.min(1, Math.max(.28, 1 - e.y * unit / 11000));
     const first = P.lw > .5;
-    { const k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(OUTSIDE.R / unit, first ? .0076 : -.0076, k * k * (3 - 2 * k) * P.swapc, DIVE.ar ? Math.min(1, Math.max(0, (P.lw - .66) / .2)) * P.swapc : 0); }   // (the other Earth brings its own air: no more of ours than that one has given up)
-    // (in a real room: see outer.mjs, uEnd)
-    { const l = P.lw, k = Math.min(1, Math.max(0, (l - .47) / .19)); U.uEnd.value.set(unit, DIVE.ar && l < .66 ? 14 * Math.pow(10, 3.3 * k) : 1e12, 0, 0); }
+    { const k = Math.min(1, Math.max(0, (Z - 4.2) / .9)); U.uLimb.value.set(OUTSIDE.R / unit, first ? .0076 : -.0076, k * k * (3 - 2 * k) * P.swapc, DIVE.ar ? Math.min(1, Math.max(0, (P.lw - OUTSIDE.WHOLE) / .06)) * P.swapc : 0); }   // (the other Earth brings its own air: no more of ours than that one has given up)
     D3.apply(Z, t, G);
-    if (DIVE.ar) { U.uMed.value.w = D3.out.uMed.value.w = D3.dim.med.w = 0; U.uEdge.value.x = 1; U.uEdge.value.y = 0; }   // (the giver lets far land fade into the room: through it one saw the wall as a black hill, and the wheel as a black wheel. Here it fades into its own air, as in front of a sky; what has not come yet is held back by uEnd alone)
+    if (DIVE.ar) { U.uMed.value.w = D3.out.uMed.value.w = D3.dim.med.w = 0; U.uEdge.value.x = 1; U.uEdge.value.y = 0; }   // (the giver lets far land fade into the room: through it one saw the wall as a black hill, and the wheel as a black wheel. Here it fades into its own air, as in front of a sky. In a real room all of it comes at once, behind the walls of the house that stands by then: OUTSIDE.WHOLE)
     // (what belongs together shows together: the Earth with the region, the city with its park, which leave room for each other; till those two stand the region is whole. But only what is asked for at this
     // height, vienna.mjs `widths`: low over the hall nobody has made the region and the Earth yet, and the park must not wait for them)
     const land = !API.ahead || (up.region && (up.globe || P.lw < 3)), town = !API.ahead || (up.park && (up.city || P.lw < .4)); REGION_CITY.alone(!town);
     let any = false;
-    for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = (k === 'globe' || k === 'region' ? land : town) && up[k] && P.w < 4e6 && P.lw > AWAY && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
+    for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = (k === 'globe' || k === 'region' ? land : town) && up[k] && P.w < 4e6 && P.lw > (DIVE.ar ? OUTSIDE.WHOLE : AWAY) && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
     if (DIVE.bg) { DIVE.bg.visible = any && (!DIVE.ar || U.uLimb.value.w > 0); DIVE.bg.geometry.setDrawRange(DIVE.ar ? 72 + 144 * 5 : 0, DIVE.ar ? 144 * (Z > 4.6 ? 7 : 4) : Infinity); DIVE.bg.renderOrder = first ? -1 : 1000; DIVE.bg.material.depthWrite = !first; }   // (a sphere of 24 by 16: in a real room only its rows from 22 degrees over the level down)
     // (above the roof the sky is painted first and the land over it: the giver pushes its land so far back that a headset's depth holds it no nearer than the sky, and a sky that came last cut pieces out of the hills. In the hall it comes last, behind the few panes one sees it through)
     // (a page's lens: all sharp from space, a little depth over the city, the hall's own at its door)

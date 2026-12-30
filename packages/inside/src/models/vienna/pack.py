@@ -27,4 +27,4 @@ if __name__ == '__main__':
     if os.path.exists(D+'/town3/round.npy'):
         P = np.load(D+'/town3/round.npy'); R = lawn.on(np.load(D+'/town3/real.npy'), SAT); G = joined(np.load(D+'/town/geo.npz'), np.load(D+'/town/geo_in.npz'))
         write(to+'/town.bin', {'town.round': picture(P, q['round'], 50), 'park.real': dict(picture(R[..., :3], q['real']), alpha=had('town.bin', 'park.real'))}, {'town.edge': np.round(polar.edge*10).astype('u2'), **{'town.'+k: G[k] for k in G}})
-    if os.path.exists(D+'/around/around.npy'): W = np.load(D+'/around/wide.npy'); write(to+'/around.bin', {'evening.around': picture(np.load(D+'/around/around.npy'), q['around'], 50), 'evening.wide': {'w': W.shape[1], 'h': W.shape[0], 'col': webp((np.clip(W, 0, 1)*255+.5).astype('u1'), q['wide']), 'alpha': None, 'nrm': None}}, {})
+    if os.path.exists(D+'/around/around.npy'): write(to+'/around.bin', {'evening.around': picture(np.load(D+'/around/around.npy'), q['around'], 50), 'evening.wide': picture(np.load(D+'/around/wide.npy'), q['wide'], 40)}, {})

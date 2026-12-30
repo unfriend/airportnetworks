@@ -22,8 +22,10 @@ wrap = dict(mode='wrap')
 # thickness: heaps are domes as wide as they are, with the picture's own lumps on them; thin cloud stays thin
 B = t > .42; d = nd.distance_transform_edt(np.tile(B, (3, 3)))[N:2*N, N:2*N]; dome = np.clip(nd.gaussian_filter(d, 1.2, **wrap)/13, 0, 1)**.7; fine = t-nd.gaussian_filter(t, 5, **wrap)
 h = np.clip(t, 0, 1)**.9*(.34+.66*dome)+.55*fine*(t > .3)+.05*noise(N, 160, 8, 2)*np.clip(t*2, 0, 1)*dome; h = np.clip(.72*nd.gaussian_filter(h, 1.0, **wrap)+.40*nd.gaussian_filter(h, 4.2, **wrap), 0, 1)   # (a rim that thins out)
+# (what is smaller than three kilometres is no cloud from here but a fleck, a pixel or two of white: hundreds of them were a rash on the land. They go, each whole, with the thin rag round it)
+L, k = nd.label(t > .30); size = nd.sum(np.ones_like(t), L, np.arange(k+1)); near = nd.distance_transform_edt(np.tile(L, (3, 3)) == 0, return_distances=False, return_indices=True)[:, N:2*N, N:2*N]; near = L[near[0] % N, near[1] % N]; keep = np.clip((size-110)/160, 0, 1); keep[0] = 0; h = h*nd.gaussian_filter(keep[near].astype('f4'), 1.6, **wrap); print('clouds', k, 'kept', (keep > .5).sum())
 # its number: fields come and go together, and in them the small ones last
-L, k = nd.label(np.pad(t > .30, 0)); size = nd.sum(np.ones_like(t), L, np.arange(k+1)); r = rng.random(k+1); rn = r[L]; rn[L == 0] = 0; w = (L > 0).astype('f4'); own = nd.gaussian_filter(rn*w, 5, **wrap)/np.maximum(nd.gaussian_filter(w, 5, **wrap), 1e-3); f = noise(N, 14, 21, 3); f = np.clip(.5+.30*f, 0, 1); num = np.clip(.08+.84*(.62*f+.38*own), .02, .98)
+r = .45*rng.random(k+1)+.55*np.clip(1-np.log10(np.maximum(size, 70)/70)/1.9, 0, 1); rn = r[L]; rn[L == 0] = 0; w = (L > 0).astype('f4'); own = nd.gaussian_filter(rn*w, 5, **wrap)/np.maximum(nd.gaussian_filter(w, 5, **wrap), 1e-3); f = noise(N, 14, 21, 3); f = np.clip(.5+.30*f, 0, 1); num = np.clip(.26+.68*(.62*f+.38*own), .02, .98)
 def small(x): return np.asarray(Image.fromarray(np.pad(x, 24, mode='wrap').astype('f4')).resize((round((N+48)*S/N),)*2, 1))[round(24*S/N):][:S, round(24*S/N):round(24*S/N)+S]
 R, K = small(h), np.clip(small(num), 0, 1); H = nd.gaussian_filter(R, .9, **wrap)*8.5; gx = (np.roll(H, -1, 1)-np.roll(H, 1, 1))/2; gy = (np.roll(H, -1, 0)-np.roll(H, 1, 0))/2; l = np.sqrt(gx*gx+gy*gy+1)
 tile = np.stack([R, .5-.5*gx/l, .5-.5*gy/l, K], -1).astype('f4')
@@ -35,7 +37,8 @@ W = np.asarray(Image.open(D+'/wide.jpg')).astype('f4'); T = thick(W, 120); T = n
 c = nd.map_coordinates(T, [(62-la)*px-.5, (lo+6)*px-.5], order=1, mode='constant', cval=0)
 q = np.hypot(E-2000, Z-3000)/1e3; way = np.clip((q-46)/34, 0, 1); way = way*way*(3-2*way); c *= way
 inside = (la < 61.6) & (la > 34.4) & (lo > -5.6) & (lo < 39.6); c *= nd.gaussian_filter(inside.astype('f4'), 3)
-c = np.clip((np.clip(c, 0, 1)**.85-.13)/.87, 0, 1); print('cover', c.mean(), 'tile', (R > .35).mean(), K.min(), K.max())
+# (banks, not a veil of flecks: where the real sky was a quarter clouded or less there is none, where it was half clouded a field stands whole)
+c = np.clip(c, 0, 1); c = .5*nd.gaussian_filter(c, 2.0)+.5*nd.gaussian_filter(c, 6.0); c = np.clip((c-.11)/.42, 0, 1)**.9*.92; print('cover', c.mean(), 'tile', (R > .35).mean(), K.min(), K.max())
 np.savez(out+'/clouds.npz', tile=tile, cover=c.astype('f4'))
 def at(A, x, y, wr): return nd.map_coordinates(A, [y, x], order=1, mode='wrap' if wr else 'nearest')
 def on(E, Z, s=0):   # how much cloud stands at a place, as the shader has it
