@@ -982,7 +982,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 409, id: 'cc09ae617562a2c4', format: 'networks-80' },
+  shell: { n: 410, id: '88831f1c5e08a087', format: 'networks-80' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -7068,7 +7068,7 @@ HOST.cards = function () {
   const card = s => (s.pkg && !s.app ? `<button class="card pkg${s.key === this.curKey ? ' here' : ''}${s.list === 'hidden' ? ' hid' : ''}${s.refused ? ' old' : ''}" type="button" data-story="${esc(s.key)}">
     ${pic(s)}<span class="k" style="color:${esc(s.col)}">${esc(s.kick)}</span><b>${esc(s.title)}</b><span class="d">${esc(s.desc)}</span><em>${esc(s.list === 'hidden' ? (s.len ? s.len + ' · ' : '') + 'hidden package' : s.len)}</em></button>`
     : `<button class="card${s.key === this.curKey ? ' here' : ''}${s.menu ? ' menu' : ''}${s.back ? ' back' : ''}" type="button" data-story="${s.key}">
-    ${s.svg ? `<i class="pk svg">${s.svg}</i>` : ''}<span class="k" style="color:${s.col}">${s.kick}</span><b>${s.title}</b><span class="d">${s.desc}</span><em>${s.len}</em></button>`);
+    ${s.svg ? `<i class="pk svg">${s.svg}</i>` : s.iconUrl ? pic(s) : ''}<span class="k" style="color:${s.col}">${s.kick}</span><b>${s.title}</b><span class="d">${s.desc}</span><em>${s.len}</em></button>`);
   // (the set on show, HOST.menu: its last cards open the others; developer mode's hidden packages on the main one)
   // (AC: a hidden package switched off at this shared room's circles is left out too; the hidden ones are not on the tick list,
   // a developer's own cards, so they stay otherwise)

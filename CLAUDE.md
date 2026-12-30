@@ -39,9 +39,9 @@ session and every agent and workflow it starts avoid them, and every agent promp
 - If a prompt still comes, find which command caused it and add a line here so the next session avoids it too.
 - Never `node tools/bench/bench.mjs cancel <id>` for the headset's own automatic jobs (`from auto`): Auto mode refused it;
   queue `send reload` and let the plan fail or run out (its stories do not start on an old shell).
-- Only `dev` is pushed unless the owner names the branch: a backup push of a building branch (`git push origin
-  <commit>:refs/heads/wip/<branch>`) was refused by Auto mode; ask first (multiple choice) and say the worktrees live
-  only on this machine.
+- Only `dev` is pushed unless the owner names the branch: ask first (multiple choice) before a backup push of a building
+  branch and say the worktrees live only on this machine. A branch that is neither `dev` nor `main` goes up without the
+  tests (the owner, 30 December 2026).
 - Leave the session's scratch folders alone (the container is reclaimed with them): an `rm -rf` of them was refused by
   Auto mode even with the owner's leave. `git worktree remove` of a clean, merged worktree and `git branch -d` of a
   merged branch went through, as did `git rm` of a tracked file the owner named.

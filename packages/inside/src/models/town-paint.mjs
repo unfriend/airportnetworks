@@ -1,3 +1,4 @@
+// NO LONGER USED (29 December 2026): town.mjs's painter; see there.
 // The town's ground from above, painted: dive3's own painter (packages/dive3/src/models/city-paint.mjs, our own work, whose notes say how the light is kept in it) with the park let in. That one paints a wood where the park
 // is, since its own park lies over it from close by; here the park is painted as it is and in the town's own hand: every way (S.floor), every tree at its place (S.crowns), the fair's roofs, the hall on its meadow; the
 // streets of the park run out through the wood round it into the town's, and that wood has clearings, so nowhere is there a rim. A crown's place and tone come from where it stands, not from a row of dice: the

@@ -20,7 +20,7 @@ for l in range(-1, 4):
         while abs(q - FALL[1]) < 11.5: nxt = 0 if was else (1 if R.random() < .86 or abs(q - FALL[1]) < 3 else 0); q += s * ((RW if was == 0 else MW) + (RW if nxt == 0 else MW)) / 2; row.append((q, nxt)); was = nxt
     for q, kd in row: P.append((q, 5.6 + NOTCH - .70 + l * DEEP + (.02 if kd == 0 else .10))); LAY.append(l); KIND.append(kd)
 P = np.array(P); LAY, KIND = np.array(LAY), np.array(KIND); n = len(P); own = int(np.argmin(np.hypot(P[:, 0] - FALL[1], P[:, 1] - 5.02))); keep = np.hypot(*(P - P[own]).T); P = P + R.normal(0, 1, P.shape) * np.array([.09, .06]) * np.clip((keep - .3) / 2., 0, 1)[:, None]
-SZ = np.where(KIND == 0, RW, MW) / 2; RAD = np.where(KIND == 0, np.clip(R.normal(.80, .04, n), .70, .88), .52); P[own, 1] = 5.6 + NOTCH - .70; RAD[own] = .72; CH = np.round(R.random(n) * 200 + 20); m_ = (KIND == 0) & (keep < 2.9); CH[m_] = 243. + np.arange(m_.sum()) % 7; CH[own] = 250.; OFF = R.normal(0, .035, n); OFF[own] = 0
+SZ = np.where(KIND == 0, RW, MW) / 2; RAD = np.where(KIND == 0, np.clip(R.normal(.80, .04, n), .70, .88), .52); P[own, 1] = 5.6 + NOTCH - .70; RAD[own] = .72; CH = np.round(R.random(n) * 200 + 20); m_ = (KIND == 0) & (keep < 2.9); CH[m_] = 243. + np.arange(m_.sum()) % 7; CH[own] = 250.; OFF = np.clip(R.normal(0, .10, n), -.2, .2); OFF[keep < 1.9] *= .35; OFF[own] = 0     # (each rod a little out of step with the next; close round the one we go on into hardly)
 S = Rods(P, SZ, RAD, place, ZL, SAR, MLINE, gap=.03, p=9); out = []; NUC, NR = np.array([2.6, FALL[1] + .4, 4.9]), np.array([5.6, 2.3, 2.35])
 top = float(S.outline(own, np.array([np.pi / 2]))[0]); P[own, 1] += 5.6 + NOTCH - (P[own, 1] + top); say('the rod of the fall: its top at', round(P[own, 1] + float(S.outline(own, np.array([np.pi / 2]))[0]), 3))
 def ends_(i):
@@ -44,6 +44,25 @@ for i in np.where(KIND == 0)[0]:
         for x in [ZL(round((DISC + 2.0 * float(N1(np.array([[P[i][0] / 1.7, P[i][1] / 1.7, 7.]], F))[0]) * 1.6 - ZL(0)) / SAR))]:
             if a + .4 < x < b - .4: out.append(S.plate(i, x))
 say(len(out), 'rods', sum(m.tris for m in out), 'triangles'); o0 = len(out)
+W_ = np.linspace(-np.pi / 2, np.pi / 2, 61)
+def plant(i, c, half, chance, cut=None, fat=1., waist=None, lean=0., bend=0., rise=0., y=0., z=0., nu=11, nv=14, pw=3.0):
+    """One power plant (mitochondrion) of the heart, seated between its rods: across the cell it has the outline the crowd leaves it (as a rod has: Rods.outline), a hair more, so it touches them; along it a long soft oval, now and then waisted or bent.
+    cut: open at this share of its height, a flat face; its corners carry what the folds are drawn by (sets/ht_cell.js, HT.plants): how far out (uv y, 1 at the rim) and where across it (kind's last, 0 to 255)."""
+    y0, z0 = P[i][0] + y, P[i][1] + z; full = lambda a: np.maximum(1 - np.abs(a) ** pw, 0) ** .5 * (1 - (.20 * np.exp(-((a - waist) / .22) ** 2) if waist is not None else 0)) * (1 + .05 * np.sin(4 * a + chance))
+    v = np.arange(nv) * 2 * np.pi / nv; r = S.outline(i, v) * 1.035 * fat; u = np.linspace(-1, 1, nu); u = np.sign(u) * np.abs(u) ** .80; rn = lambda w: np.interp(np.mod(w, 2 * np.pi), np.r_[v, 2 * np.pi], np.r_[r, r[0]])
+    def at(a, w): q = full(a) * rn(w); return np.stack([a * half, q * np.cos(w) + bend * a * a * half, q * np.sin(w)], -1)
+    a, w = np.meshgrid(u, v, indexing='ij'); V = at(a, w); e = 2e-2; q = np.clip(a, -.985, .985); N = norm(np.cross(at(q, w + e) - at(q, w - e), at(q + e / 4, w) - at(q - e / 4, w))); N[0] = [-1, 0, 0]; N[-1] = [1, 0, 0]
+    if (N[nu // 2] * (V[nu // 2] - [0, bend * u[nu // 2] ** 2 * half, 0])).sum() < 0: N[1:-1] = -N[1:-1]
+    V, N = V.reshape(-1, 3), N.reshape(-1, 3); g = np.arange(nu - 1)[:, None] * nv; j = np.arange(nv)[None]; k = (j + 1) % nv; I = np.stack([g + j, g + nv + j, g + k, g + k, g + nv + j, g + nv + k], -1).reshape(-1, 3); K = np.zeros(len(V)); F9 = np.zeros(len(V)); X9 = np.zeros(len(V))
+    if cut is not None:
+        zr, yr, zl, yl = rn(W_) * np.sin(W_), rn(W_) * np.cos(W_), rn(np.pi - W_) * np.sin(W_), rn(np.pi - W_) * np.cos(W_); zr, zl = np.maximum.accumulate(zr), np.maximum.accumulate(zl); high = min(zr[-1], zl[-1]); C = cut * high
+        s9 = np.linspace(-1, 1, 801); ok = np.where(full(s9) * high > C * 1.0005)[0]; xa, xb = s9[ok[0]], s9[ok[-1]]; n = 15 if nu < 16 else 25; t = np.linspace(0, np.pi, n); xx = (xa + xb) / 2 - (xb - xa) / 2 * np.cos(t); fz = np.maximum(C / np.maximum(full(xx), 1e-3), C); right, left = np.interp(fz, zr, yr) * full(xx), -np.interp(fz, zl, yl) * full(xx); right[[0, -1]] = left[[0, -1]] = 0
+        x_ = np.r_[xx, xx[-2:0:-1]]; y_ = np.r_[right, left[-2:0:-1]]; n = len(x_); gone = V[I][:, :, 2].min(1) > C - 1e-6; I = I[~gone]; V[:, 2] = np.minimum(V[:, 2], C); o = len(V); wide = max(np.abs(right).max(), np.abs(left).max()); xm = (xa + xb) / 2
+        L = [np.array([[xm * half, bend * xm ** 2 * half, C + .004]])] + [np.stack([(xm + f * (x_ - xm)) * half, f * y_ + bend * (xm + f * (x_ - xm)) ** 2 * half, np.full(n, C + h)], 1) for f, h in ((.60, .004), (.985, .004), (1., -.012))]; j = np.arange(n); k = (j + 1) % n
+        f = [np.stack([0 * j + o, o + 1 + j, o + 1 + k], 1)] + [g for q in (0, 1) for g in (np.stack([o + 1 + n * q + j, o + 1 + n + n * q + j, o + 1 + n * q + k], 1), np.stack([o + 1 + n * q + k, o + 1 + n + n * q + j, o + 1 + n + n * q + k], 1))]
+        V = np.concatenate([V] + L); N = np.concatenate([N, np.tile([0, 0, 1.], (1 + 2 * n, 1)), norm(np.stack([(x_ - xm), y_ / wide, np.full(n, 1.)], 1))]); I = np.concatenate([I] + f); K = np.r_[K, np.full(1 + 3 * n, 255.)]; F9 = np.r_[F9, 0, np.full(n, .60), np.full(n, .985), np.full(n, 1.)]; X9 = np.r_[X9, 127.5, *[127.5 + 127.5 * np.clip(f * y_ / wide, -1, 1) for f in (.60, .985, 1.)]]
+    A = np.array([[np.cos(lean), -np.sin(lean), 0], [np.sin(lean), np.cos(lean), 0], [0, 0, 1]]); V, N = V @ A.T, N @ A.T; V[:, 2] += rise * V[:, 0]; V = V + [c, y0, z0]; I = faced(V, I, N); up = (N[I][:, :, 2] > -.40).any(1); V = place(V[:, 0], V[:, 1], V[:, 2])
+    m = tidy(Mesh(V, I[up], N, k=K, f=F9, x=X9)); K, F9, X9 = m.at.pop('k'), m.at.pop('f'), m.at.pop('x'); return m.set(kind=np.stack([np.ones(len(m.pos)), K, np.full(len(m.pos), float(chance)), X9], 1), uv=np.stack([(m.pos[:, 0] + 64) / 128, F9], 1))
 def plants(i, y, z, x0, x1, ry, rz, near):
     """A column of power plants: nearly one to a sarcomere, between its two discs; now and then a short one, or one that goes on into the next."""
     k = int(np.ceil((x0 - ZL(0)) / SAR))
@@ -51,7 +70,7 @@ def plants(i, y, z, x0, x1, ry, rz, near):
         u = R.random(); w = 1 if u < .80 else 2 if u < .90 else .55; a, b = ZL(k) + R.uniform(.06, .20), ZL(k) + w * SAR - R.uniform(.06, .22); k += max(1, int(w)); c = (a + b) / 2; h = (b - a) / 2; g = R.uniform(.90, 1.08)
         if R.random() < .02 or b > x1 + .5 or tear(c, y + WIN[4] * (c - FALL[0])) > .30 or in_nuc(c, y, z, .55): continue
         if near and abs(c - FALL[0]) < 3.2 and R.random() < .15: continue
-        op = R.random() < .34; out.append(pod([c, y + R.normal(0, .035), z + R.normal(0, .05)], h, ry * g, rz * g, np.round(R.uniform(20, 235)), place, lean=R.normal(0, .035), bend=R.normal(0, .035), rise=R.normal(0, .025), cut=rz * R.uniform(.05, .45) if op else None, nu=23 if (close := near and abs(c - FALL[0]) < 3.4 and abs(y - FALL[1]) < 3.) else 13 if near else 9, nv=26 if close else 14 if near else 10, pw=3.0))
+        close = near and abs(c - FALL[0]) < 3.4 and abs(y - FALL[1]) < 3.; op = R.random() < (.60 if near else .42); out.append(plant(i, c, h, np.round(R.uniform(20, 235)), cut=R.uniform(.30, .72) if op else None, fat=g * R.uniform(.94, 1.03), waist=R.uniform(-.35, .35) if R.random() < .24 else None, lean=R.normal(0, .030), bend=R.normal(0, .035), rise=R.normal(0, .02), y=R.normal(0, .015), z=.09 + R.normal(0, .035), nu=23 if close else 13 if near else 9, nv=26 if close else 14 if near else 10))
 for i in np.where(KIND == 1)[0]:
     if LAY[i] < 0 or not fits(i, -20): continue
     for a, b in runs(i): plants(i, P[i][0], P[i][1] + .10, a, b, .515, .60, LAY[i] == 0 and abs(P[i][0] - FALL[1]) < 5)
@@ -59,5 +78,8 @@ for k in range(34):     # (they crowd at the nucleus's end)
     t = R.uniform(0, 1); x = NUC[0] - NR[0] - R.uniform(-.6, 3.4) * (1 - .5 * t); y = NUC[1] + R.uniform(-1.6, 1.6) * (1 - .35 * abs(x - NUC[0] + NR[0]) / 3.4); z = 5.55 + R.uniform(-.1, .75)
     if not in_nuc(x, y, z, .35): out.append(pod([x, y, z], R.uniform(.45, .85), R.uniform(.28, .38), R.uniform(.28, .38), np.round(R.uniform(20, 235)), place, lean=R.normal(0, .35), rise=R.normal(0, .12), cut=.05 if R.random() < .25 else None, pw=2.6))
 say(len(out) - o0, 'power plants', sum(m.tris for m in out[o0:]), 'triangles')
-out += [nucleus(NUC, NR, place, .02, -.004), tear.lip(high=1.25, tuck=True)]
+lip = tear.lip(high=1.25, tuck=True)
+# (the torn edge goes under the vessel that runs over the cell (sets/ht_cell.js, HT.file): it stood up beside it as a grey rag)
+x_, y_, z_ = lip.pos.T.astype(float); a = y_ - (8.75 + .0725 * x_ + .0004 * x_ ** 2); r_ = 3.3; under = 7.35 + .057 * x_ - np.sqrt(np.maximum(r_ ** 2 - a ** 2, 0)) - .1; k = (np.abs(a) < r_) & (z_ > under); lip.pos[k, 2] = under[k]
+out += [nucleus(NUC, NR, place, .02, -.004), lip]
 finish(__file__, 'ht_cell', out, tear, FALL, KEY, {'mline': MLINE, 'fall': FALL.tolist(), 'notch': NOTCH, 'win': WIN}, reach=1.3)

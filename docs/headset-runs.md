@@ -8980,3 +8980,27 @@ probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 
 
 **What only the headset showed**: it sees far past the edge of a flat picture. The panel covers the left half of the scene; the heart cell's neighbour hangs in front of the panel; the cut chest has holes
 where the bones should be; the park floats as an island in the sky; Vienna came more than fifteen seconds late, with empty dark until then. All are with their builders. Nobody has worn it yet.
+
+## Part 161: the body explorer with the heart's wall, the nerve's ending and the networks new, on both Quest 3 (q3x, q3u, 30 December 2026)
+
+*Inside us* on `fullbodyexplorer` (fc571de4b), each place opened for itself and stood at for 2 to 14 s at 90 Hz (full speed 11.11 ms) with `docs/body-explorer/tools/headset/shoot.mjs`. Triangles for one eye. Nobody
+wore the headsets.
+
+| place | chip | late | draws | triangles |
+| --- | --- | --- | --- | --- |
+| hall; with the network | .83; .81 | 4 of 269; 11 of 261 | 21; 29 | 209k; 228k |
+| brain -3.4; -5.3 | .72; .68 | 2 of 1262; 0 of 540 | 15; 15 | 257k; 74k |
+| heart -1.14; -4.5; -5.3 | .89; .86; .91 | 2 of 269; 5 of 2526; 0 of 279 | 17; 11; 10 | 180k; 152k; 108k |
+| heart -6.73 with the network | .89 | 6 of 266 | 24 | 253k |
+| nose -4.68 | .86 | 0 of 549 | 15 | 120k |
+| liver -2.4 | .84 | 0 of 270 | 17 | 244k |
+| nerve's ending -3.9; -4.2; -4.45 | .82; .91; .94 | 0; 1; 1 of 188 | 15 | 178k |
+| nerve's ending -4.9 to -7.9 (eight places) | .79 to .84 | 0 to 5 of 180 | 13 to 29 | 102k to 236k |
+| nerve's ending -6.7 and -6.6 with its network | .79 to .84 | 0 to 3 of 362 | 32 | 237k to 242k |
+
+**While other organs load**: the brain's ten late frames at -5.3 are gone since the graphics programs are made ahead for every part again. Building steps of 80 to 215 ms (timed on a computer slowed four times) are cut
+up. What is left is one stop of 120 to 360 ms, once a visit, as the city's pictures reach the card (the script takes 2 to 4 ms of it): `packages/inside/src/notes/open.md` says what was seen.
+
+**On `dev` (networks-v410), the copy from the test site**: the headsets' own round after a release opened every listed story, *Inside us* now among them, on both: explore mode in the hall, five seconds at 120 Hz, 8.48 ms and
+8.39 ms a frame, 1 and 0 frames missed, 123 draws, 2.54 million triangles, no error. Loading took 20.8 s and 20.6 s (building 12.7 s and 12.6 s); in the same round `ovary3d` 28 to 31 s, `soil3d` 30 s, `future` 22 s, `muscle` 20 s, `infection` 18 s.
+Four places of the same copy at 90 Hz (q3x): the hall .67 of the chip, 3 frames missed of 141; the heart's wall -3.2 .83, 0 of 143; the liver's blocks -3.3 with the network switched on .81, 2 of 142; the arm's engine -6.2 with its network .82, 0 of 144.

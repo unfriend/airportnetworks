@@ -20,7 +20,7 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | Cards | Stories by key (titles: `packages/index.json`; each one's section: `docs/agents/stories.md`) |
 | --- | --- |
 | main | `airports` (the globe stories' template), `lbi`, `nmd` (the authors' data stays out of the repository), `endo`, `pet`, `micro`, `ovary`, `qubits` (example networks only, `QMATH`), `mutation`, `topo` (`TDATA`), `pass`, `soil` (`SDATA`), `spatial`, `ppicell`, `tutorial` (`intro: true`, last in the list) |
-| Experiments | `airports3d`, `dive3`, `infection`, and the remakes in 3D: `future` (of `lbi`), `muscle` (`nmd`), `endo3d`, `pet3d`, `micro3d`, `ovary3d`, `qubits3d`, `mutation3d`, `topo3d`, `pass3d` (English and German), `soil3d` (`SDATA`), `ppicell3d`, `cdk5live` (`cdk5`), `exposome3d` |
+| Experiments | `inside` (first; no clock, `docs/body-explorer/`), `airports3d`, `dive3`, `infection`, and the remakes in 3D: `future` (of `lbi`), `muscle` (`nmd`), `endo3d`, `pet3d`, `micro3d`, `ovary3d`, `qubits3d`, `mutation3d`, `topo3d`, `pass3d` (English and German), `soil3d` (`SDATA`), `ppicell3d`, `cdk5live` (`cdk5`), `exposome3d` |
 | Earlier | `cdk5` (`CDATA`, the authors' layouts), `exposome`, `proteins`, `flock` and `robots` (live simulations), `crowds`, `zoom`, `dive`, `dive2` and `picnic` (tests of the look), `drawlab`, `greenleaf` (the guide's trial), `hello` (the example package), `exring`, `exhubs` (a review's examples), `cellstress`, `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data`, `-film` (one from each starter, `tools/packages/template-*/`) |
 
 Besides the stories there is one page that is not a story (`STORY_EXTRA` in `stories/list.js`, on no Stories
@@ -330,8 +330,8 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 There is no unit-test suite. Every suite a change touches runs before `main` moves, the smoke test always; a push to
 `dev` passes the push tier first: `node tools/prepush.mjs` (the cheap checks, every package's story rules, the contract,
-the own tests, the changed stories opened; 6 to 16 min, in the background); its hook refuses an unpassed push (docs alone: the docs
-checks) where `git config core.hooksPath` says `tools/githooks` (set it if not); GitHub runs it on pushes and pull
+the own tests, the changed stories opened; 6 to 16 min, in the background); its hook refuses an unpassed push to `dev` or `main` (docs alone: the
+docs checks; any other branch goes up untested) where `git config core.hooksPath` says `tools/githooks` (set it if not); GitHub runs it on pushes and pull
 requests to `dev` and `main` only (the check `push tier`). A builder may run its own block or round once (`--only`).
 Which suite after which change, how to run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
 file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a

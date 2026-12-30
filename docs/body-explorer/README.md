@@ -1,14 +1,14 @@
 # The full body explorer: how to go on with it
 
 Written on 27 December 2026 for whoever takes this over, a person or an agent. The story is the package `packages/inside` (*Inside us*).
-It is hidden from the Stories screen: open the app with `#inside`. Branch: `fullbodyexplorer`, cut from `dev` at networks-v407, `dev` merged in
-up to networks-v409. It is not on `dev`: that waits for the owner's word.
+It is on `dev` since networks-v410 (30 December 2026, the owner's word), the first card under *Experiments*; `#inside` opens it too. Built on the branch `fullbodyexplorer`.
+Not on `main`: that waits for the owner's word and for the permissions named in `docs/data-and-permissions.md`.
 
 ## Read first
 
 1. This page.
 2. `packages/inside/src/README.md` (the files), then `packages/inside/src/SPEC.md` (the contract between the parts; binding).
-3. `packages/inside/src/notes/open.md` (what is weak or unchecked) and `notes/headset-list.md` (what to measure).
+3. `owners-round.md` beside this page: what the owner said on wearing it, how notes come in, and where more networks could stand; then `packages/inside/src/notes/open.md` (what is weak or unchecked) and `notes/headset-list.md` (what to measure).
 4. For the part you touch: its page in `packages/inside/src/notes/` (`organs.md`, `shell.md`, `ns_cut.md` ...), then its diary here.
 
 ## What the owner asked for
@@ -22,10 +22,11 @@ up to networks-v409. It is not on `dev`: that waits for the owner's word.
 
 ## Where it stands
 
-30 December 2026: every part is being taken through one more pass, each in a checkout of its own, judged by a fresh critic, mended once and then joined here. What is joined so far, and what is still
-on its own branch, is the line *Joined so far* in `docs/now.md`. Joined: the brain down to a thorn, the arm and the fibres, the heart, the two figures, the nose, the quiet loading. Still apart (branches
-`inside-synapse`, `inside-nets`, `inside-flight`, `inside-liver`, on this machine only until they are joined): the way into the synapse, the networks with all the words, the flight with the hall, the liver.
-Both Quest 3 are the measure: every part was photographed and timed there, nobody has worn it yet. The places that are still weak are named in `packages/inside/src/notes/open.md` and, after the last join, here.
+
+**30 December 2026, wrapped up for tokens.** Everything that is finished is joined on this branch: the first pass's seven parts, and of the second pass the liver, the synapse, the flight, the networks, the heart's
+wall and the nerve's ending. What is weak, over our measure or unchecked is `packages/inside/src/notes/open.md`, the worst first. Half done and not joined, on GitHub: `inside-brain`, `inside-shell` (the figures),
+`inside-nose`. Not begun: the arm's upper half; the panel, the page and the phone. `second-pass.md` beside this file says for each what was found and decided. Next, as tokens allow: the figures, the nose,
+the brain's block, then the panel and the page; merge this branch into theirs first. Both Quest 3 are the measure: every part was photographed and timed there; the owner wore it once, for a quick look, that day.
 
 ## What to do next, in this order
 
@@ -37,11 +38,10 @@ Both Quest 3 are the measure: every part was photographed and timed there, nobod
    headsets at once, in two or three minutes; its first lines say how). How else: `docs/agents/bench.md`. Name the headset
    (`--hs q3x`), and never cancel its own automatic jobs.
    **A headset leaves bench mode by itself twelve hours after it was put there** and then answers nothing: `node tools/bench/bench.mjs send open --to adb --hs q3x --wait 120` brought both back at the first try.
-3. **Join what is still apart** (*Where it stands*): merge, take either side of the generated files (`packages/index.json`, `main.js`, `wings/*.js`, `src/program.json`), `build.mjs`, `scan.mjs`, the story's own tests,
+3. **Finish and join the three half-done branches** (*Where it stands*): merge, take either side of the generated files (`packages/index.json`, `main.js`, `wings/*.js`, `src/program.json`), `build.mjs`, `scan.mjs`, the story's own tests,
    some twenty places on both headsets, the architecture page (`node tools/docs/arch.mjs`), then the push check. After the **last** join run `programs.mjs --only <wing>` for every wing that changed, once.
-4. **Take the over-full places down** to 250,000 triangles an eye and a chip share of .88: the opened heart from -1.0 to -1.36, the liver at -1.2 (its cut has 78,000 triangles), the brain at -3.5, the heart at -3.9.
-5. **The one late program**: the brain's `br_syn` makes one while the view moves at -.98 (`test-links.mjs --to w.brain`), though its list says it is complete
-   (`programs.mjs --check --only brain`). Cause not found.
+4. **Take the over-full places down** to 250,000 triangles an eye and a chip share of .88: the list is in `notes/open.md`.
+5. **The one stop left while other organs load**: the city coming onto the card (`notes/open.md`, with what was seen and what was not tried).
 6. The rest of `notes/open.md`, a fresh critic after that, and only then the sharp final pictures, which were never made.
 7. **For the shell, on the owner's word** (no shell file is changed on this branch): a story or a bench script that calls a bare `addEventListener(...)` on the page is recorded with no
    target, and leaving the story then throws in `HOST.teardown` (`tools/shell/index/14-starting-and-swapping-stories.js`, `t.removeEventListener`) and leaves `HOST.busy` on for good: no story

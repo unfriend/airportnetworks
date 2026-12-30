@@ -1,6 +1,5 @@
 {
   "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",
-  "draft": true,
   "v": 2,
   "fields": [["who","str"], ["look","str"], ["net","bool"], ["sel","str"], ["at","str"], ["lw","str"]],
   "ctl": {"trip":[]}

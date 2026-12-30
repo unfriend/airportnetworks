@@ -96,7 +96,7 @@ def make():
     say('near pyramids', np.round(near_).astype(int).tolist()); return (P2, R2, C2, S2), SHIP
 def names_(P, SHIP, touched):
     """places for the names in the picture at -3.95 and at the thorn: a vessel low on the right, a star-shaped cell, the axon's swelling on the thorn"""
-    v = np.concatenate(P[:SHIP]); v = v[v[:, 2] > -110]; a = v[np.argmin(np.linalg.norm(v - (STARS[0] - [17, 21, 14]), axis=1))]; s = np.array(STARS); b = s[0]; say('named: vessel', a.round(), 'star', b.round(), 'touches', np.round(touched[:4], 1).tolist()); return dict(beside=[NEXT[0], NEXT[1] - 4, NEXT[2] + 9], vessel=a.round(1).tolist(), star=b.round(1).tolist(), axon=(THORN + [-.4, .95, .1]).round(2).tolist())
+    v = np.concatenate(P[:SHIP]); v = v[v[:, 2] > -110]; a = v[np.argmin(np.linalg.norm(v - (STARS[0] - [17, 21, 14]), axis=1))]; s = np.array(STARS); b = s[0]; say('named: vessel', a.round(), 'star', b.round(), 'touches', np.round(touched[:4], 1).tolist()); return dict(beside=[NEXT[0], NEXT[1] - 4, NEXT[2] + 9], vessel=a.round(1).tolist(), star=b.round(1).tolist(), axon=(THORN + [-.42, .74, .3]).round(2).tolist())
 STARS = []
 def pack():
     import io; (P, R, C, S), SHIP = make(); mt, touched = mat(); tris = sum((len(p) - 1) * s * 2 for p, s in zip(P, S)); say('neighbours: lines', len(P), 'points', sum(map(len, P)), 'triangles', tris); q = lambda A: np.clip(np.round(np.concatenate(A) * 20), -32767, 32767).astype(np.int16); half = lambda A: np.concatenate(A).astype(np.float16).view(np.uint16)
