@@ -40,7 +40,7 @@ export function small() {
     if (M.at) for (const [i, q] of M.nodes.entries()) { if (!M.at[q[0]]) throw Error(`${k}: ${q[0]} has no place`); best[i] = M.at[q[0]]; }      // (at: laid by hand on the thing as it is drawn)
     // (ours: how many of our own proteins each of the virus's was caught holding on to, and how many all together: counted in that list)
     const O = M.ours && Object.values(JSON.parse(fs.readFileSync(new URL('../../../' + M.ours, import.meta.url), 'utf8')).genes), held = c => O.filter(v => v[0].includes(c)).length;
-    out[k] = { ...(O ? { ours: O.filter(v => v[0].some(c => M.nodes.some(q => q[0] === c))).length } : {}), ...(M.eye ? { eye: M.eye } : {}), ...(M.at ? { hand: 1 } : {}), nodes: M.nodes.map(([a, room, what, src, where], i) => [a, `${what.charAt(0).toUpperCase() + what.slice(1)}. ${where || R[i][7] || R[i][R[i].length - 1]}.`, /^\d/.test(src) ? 'PubMed ' + src : src, r1(best[i][0]), r1(best[i][1]), r1(best[i][2] + (TOP[k] ? TOP[k](best[i][0], best[i][1]) : 0)), M.round ? 0 : R[i][6], room, ...(O ? [held(a)] : [])]), links };
+    out[k] = { ...(O ? { ours: O.filter(v => v[0].some(c => M.nodes.some(q => q[0] === c))).length } : {}), ...(M.eye ? { eye: M.eye } : {}), ...(M.at ? { hand: 1 } : {}), ...(M.close ? { close: { lw: M.close.lw, at: M.nodes.map((q, i) => M.close.at[q[0]] || best[i]) } } : {}), nodes: M.nodes.map(([a, room, what, src, where], i) => [a, `${what.charAt(0).toUpperCase() + what.slice(1)}. ${where || R[i][7] || R[i][R[i].length - 1]}.`, /^\d/.test(src) ? 'PubMed ' + src : src, r1(best[i][0]), r1(best[i][1]), r1(best[i][2] + (TOP[k] ? TOP[k](best[i][0], best[i][1]) : 0)), M.round ? 0 : R[i][6], room, ...(O ? [held(a)] : [])]), links };
   }
   return out;
 }

@@ -33,7 +33,7 @@ const NETMAP = (() => {
     limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
     map: { label: 'the proteins of a cell', best: -4.7, at: { nose: -5, 'nose.virus': -4.87, liver: -4.7 } },
     gate: { label: 'the gate of the nucleus', best: -6.62, page: [-6.50, -6.48], from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.2, from: -6.93 }, synapse: { label: 'the synapse', best: -6.95, from: -6.4 },
-    beat: { label: 'the heart\'s net of cells', best: -3.6, from: -2.75 }, seam: { label: 'the seam between two heart cells', best: -6.2, from: -5.75 }, skin: { label: 'the ties of a fibre\'s skin', best: -6.75, page: [-6.55, -6.55], from: -6.3 }, flu: { label: 'the flu virus\'s own proteins', best: -6.98, page: [-6.9, -6.86], from: -6.5 },
+    beat: { label: 'the heart\'s net of cells', best: -3.6, from: -2.75 }, seam: { label: 'the seam between two heart cells', best: -6.2, from: -5.65 }, skin: { label: 'the ties of a fibre\'s skin', best: -6.75, page: [-6.55, -6.55], from: -5.9 }, flu: { label: 'the flu virus\'s own proteins', best: -6.98, page: [-6.9, -6.86], from: -6.5 },
     ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.95, page: [-5.78, -5.80], from: -5.49 }, heart: { label: 'the heart\'s engine', best: -5.93, page: [-5.82, -5.82], from: -5.56 },
   };
   const RULE = {

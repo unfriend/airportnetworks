@@ -18,7 +18,7 @@
       [-7.6, end(2e-3, -2.6e-3, 0), 5, 14], [-8.0, end(3.6e-3, -3.6e-3, 0), 5, 12], [-8.2, end(3.4e-3, -4.6e-3, 0), 5, 12]],
     // (beside our own cell, on the one under it: the seam between two of them, torn open and then cut; the heart stands still there. sets/ht_seam.js, whose corner stands in the picture's lower left)
     through: true,     // (pressed again when there: down the trunk, not aside)
-    forks: { seam: { from: -4.0, keys: [[-4.0, at(-19, -2.4, 6), 4, 8], [-4.35, SEAM(.3, .2, 1), 4, 12], [-4.8, SEAM(-1.4, -3, 0), 2, 16], [-5.3, SEAM(-1.0, -1.6, 0), -4, 20], [-5.8, SEAM(-.02, -.38, 0), -10, 24], [-6.2, SEAM(.20, .01, 0), -14, 26], [-6.5, SEAM(.15, .01, 0), -15, 27], [-6.9, SEAM(.125, 0, 0), -15, 28]] } },
+    forks: { seam: { from: -4.0, keys: [[-4.0, at(-19, -2.4, 6), 4, 8], [-4.35, SEAM(.3, .2, 1), 4, 12], [-4.8, SEAM(-1.2, -2.0, 0), 2, 16], [-5.3, SEAM(-.1, .2, 0), -4, 20], [-5.6, SEAM(.25, .75, 0), -8, 23], [-5.9, SEAM(.25, .22, 0), -11, 25], [-6.2, SEAM(.19, .04, 0), -14, 26], [-6.5, SEAM(.105, .09, 0), -15, 27], [-6.75, SEAM(.06, .11, 0), -15, 28]] } },
     marks: [['heart', .12], ['heartcell', 1.1e-4], ['sarcomere', 2.2e-6], ['motor', 1.9e-8]],
     // (names on the things themselves, in the picture as it stands at the stop: sets/tags.js)
     tags: {
@@ -26,12 +26,12 @@
       net: [['', [.14, .02, .03], 'one', 1, .30]],
       cell: [['', [-.25, .49, .126], 'vessel', 1, .26], ['', [-.24, 0, -.029], 'powers', 1, -.46]],
       rod: [['ht_rods', on(1000, 250, 40), 'disc', 1, .30], ['ht_rods', on(260, 60, 20), 'thick', 1, .62], ['ht_rods', on(850, -110, 20), 'thin', 1, -.22], ['ht_rods', on(0, -330, 10), 'middle', 1, -.36]],
-      seam: [['ht_seam', on(.04, 1.75, 0), 'seam', 1, .34], ['ht_seam', on(-1.5, 1.32, 0), 'powers', -1, .22], ['ht_seam', on(3.0, -.56, -.2), 'rods', 1, -.34]],
+      seam: [['ht_seam', on(-.02, 2.05, 0), 'seam', -1, .30], ['ht_seam', on(1.12, .0, -.13), 'step', 1, -.30], ['ht_seam', on(-1.5, 1.32, 0), 'powers', -1, .22], ['ht_seam', on(3.0, -.56, -.2), 'rods', 1, -.34]],
       doors: [['ht_seam', on(-.05, .37, 0), 'rivet', -1, .20], ['ht_seam', on(-.09, .11, 0), 'rope', -1, .05], ['ht_seam', on(.32, .004, -.08), 'doors', 1, .34]],
       motors: [['ht_rods', on(-215, -14, 8), 'motor', 1, -.34], ['ht_rods', on(-250, 0, 4), 'thin', 1, .42], ['ht_rods', on(-345, 27, 11), 'thick', 1, .30]],
       motor: [['ht_motor', motorAt, 'motor', -1, -.2], ['ht_rods', on(-268, 0, 4), 'thin', 1, -.55], ['ht_rods', on(-275.8, 6.3, 1), 'swing', -1, .22]],
     },
-    stops: { wall: -1.9, net: -3.9, cell: -4.5, rod: -6.12, motors: -6.62, motor: -8.12, 'seam/seam': -5.3, 'seam/doors': -6.7 },
-    cards: [[-1.6, 'heart.wall'], [-3.42, 'heart.net'], [-4.1, 'heart.cell'], [-5.55, 'heart.rod'], [-6.4, 'heart.motors'], [-7.5, 'heart.motor'], [-4.45, 'heart.seam', 'seam'], [-5.9, 'heart.doors', 'seam']],
+    stops: { wall: -1.9, net: -3.9, cell: -4.5, rod: -6.12, motors: -6.62, motor: -8.12, 'seam/seam': -5.6, 'seam/doors': -6.55 },
+    cards: [[-1.6, 'heart.wall'], [-3.42, 'heart.net'], [-4.1, 'heart.cell'], [-5.55, 'heart.rod'], [-6.4, 'heart.motors'], [-7.5, 'heart.motor'], [-4.95, 'heart.seam', 'seam'], [-5.9, 'heart.doors', 'seam']],
   };
 }
