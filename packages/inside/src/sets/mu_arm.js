@@ -49,6 +49,7 @@ m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.10, 0.60, m.open) * e9 * e9; m
   set.update = (S, t) => {
     const on = L.put(S), who = S.who === 'm' ? 'm' : 'w', R = figure(who), body9 = GL.sets.shell && GL.sets.shell.group.visible, av = R && body9 ? R.move.value.y : 1, here = on && (!R || !body9 || R.flesh.visible); for (const w of ['w', 'm']) { const mine = here && w === who; aside(w, mine); for (const e of home[w]) e.visible = mine && !(S.mu_alone > .5); } if (!on) return;     // (mu_alone: with the network of one nerve cell on, close to one bundle, the arm over it is a dark smear at the picture's top, and not drawn)
     set.mood = FLESH.air(MU.mood); const lw = L.lw, b = MU.beat(t, lw), J = D[who], far = sm((lw + 1.9) / .4); uPull.value.set(MU.lift(lw), b[0], b[1], 0); uSho.value.set(...J.S); uElb.value.set(...J.E); uFor.value.set(...J.f); uHinge.value.set(...J.hinge); uGo.value.set(sm(av * 1.3), av); const net = sm((-1.4 - lw) / .4); uPress.value.set(net, 1, 4.2 + 1.8 * (1 - net), 7.5 + 1.3 * (1 - net));
+    const slim = 1 - .10 * sm((lw + 1.45) / .4); for (let i = 0; i < 2; i++) { home.w[i].scale.x = slim; home.w[i].position.x = -40 * (1 - slim); }     // (seen whole, her arm is slimmer than these bodies are: they stay behind its edges)
     home[who][1].visible = here && lw > -2.0; fx.gain(1.30 - .38 * far, 1.10 - .26 * far, .7 - .1 * far).fog(4.2, .30 * sm((-2.6 - lw) / .7));
   };
   return set;

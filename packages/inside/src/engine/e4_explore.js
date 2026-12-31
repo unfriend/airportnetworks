@@ -336,7 +336,8 @@ function bodyPick(S, r, lw, dt) {
 
 // the address: #inside&at=w.liver&lw=-4&look=open&turn=20; a name alone (at=liver) is the woman's; nothing: the hall
 // (whether what shows here is still on its way: for look.mjs and the measurements; what holds a visitor's hand is BODY.waits, for the levels of the way itself, never for those below)
-BODY.wait = () => !!BODY.next || BODY.waits > 0 || (!WINGS.failed(endOf(HAND.end)[1]) && WINGS.busy(HAND.end, HAND.lw) > 0);
+BODY.late = () => { const [who, o] = endOf(HAND.end), O = GL.sets.organs; return !!(o && WAYS[o] && WAYS[o].short && HAND.lw < -.2 && O && O.ready && !O.ready(who, o)); };     // (an organ of the list comes forward once its own file is there)
+BODY.wait = () => !!BODY.next || BODY.waits > 0 || BODY.late() || (!WINGS.failed(endOf(HAND.end)[1]) && WINGS.busy(HAND.end, HAND.lw) > 0);
 // (there at once; what is not made yet is waited for in the hall)
 function bodyPut(at, lw) { BODY.open = +(X.look === 'open'); BODY.glass = +(X.look === 'glass'); BODY.next = null; bodyJump(at, lw); if (WINGS.busy(at, lw)) { bodyJump('hall', TREE.home); BODY.next = [at, lw]; told(true); } }
 function bodyFirst() {
