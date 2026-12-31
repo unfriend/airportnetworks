@@ -60,8 +60,9 @@ ${CUT}
 attribute vec4 aW; attribute vec3 aS; uniform highp sampler2D uRing; uniform vec4 uAt, uTurn; uniform vec3 uMid; varying vec4 vS; varying vec3 vF, vT; varying float vL0;
 vec4 rg(float i, float j, int q) { return texelFetch(uRing, ivec2(3 * int(mod(i, ${NU}.0)) + q, int(j)), 0); }
 vec4 rat(float i, int q) { float a = uAt.x * ${NO - 1}.0, j = min(floor(a), ${NO - 2}.0); return mix(rg(i, j + uAt.y, q), rg(i, j + 1.0 + uAt.y, q), a - j); }
+float leaps(float i) { float a = uAt.x * ${NO - 1}.0, j = min(floor(a), ${NO - 2}.0); vec3 d = rg(i, j + uAt.y, 0).xyz - rg(i, j + 1.0 + uAt.y, 0).xyz; return dot(d, d); }
 `, WALLED = `
-{ float iu = p.x; vec4 c = rat(iu, 0), e = rat(iu, 1); vec3 tn = rat(iu + 1.0, 0).xyz - rat(iu - 1.0, 0).xyz, E = vec3(c.w, e.xy); if (KIND == 2 && uAt.x < 0.995 && dot(tn, tn) > 0.0005) E *= 0.001; tn = normalize(tn); float L = length(E);   // (where a head's opening has run out over its outline, its line leaps from one end of what is left to the other: there is no wall there, or bars as long as the head stood across the brain while it opened and shut)
+{ float iu = p.x; vec4 c = rat(iu, 0), e = rat(iu, 1); vec3 tn = rat(iu + 1.0, 0).xyz - rat(iu - 1.0, 0).xyz, E = vec3(c.w, e.xy); if (KIND == 2 && uAt.x < 0.995 && (dot(tn, tn) > 0.0005 || leaps(iu) > 0.0013)) E *= 0.001; tn = normalize(tn); float L = length(E);   // (where a head's opening has run out over its outline, its line leaps from one end of what is left to the other: there is no wall there, or bars as long as the head stood across the brain while it opened and shut)
   vec3 h = E / L, f = normalize(cross(tn, h)) * uAt.z, sk = -e.z * h + sqrt(max(0.0, 1.0 - e.z * e.z)) * f, tg = normalize(h - sk * dot(h, sk));
   float in0 = min(1.0, L / 0.012), rest = max(L - 0.0046 * in0, 0.0), fat = rest * e.w, mus = rest - fat, s = aW.x * in0 + aW.y * fat + aW.z * mus, big = min(1.0, L / 0.02);
   float stp = 0.0;
