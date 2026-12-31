@@ -175,14 +175,16 @@ const NETMAP = (() => {
   // D: cell (x y z of each), pair (the two cells of each joint: the one that ends there, the one that begins), way (nine numbers a joint; its own place are the middle three). From the middle of the
   // cell `from` along the cells and over the joints: how far it is to the middle of each cell and to each joint, the shortest way, in the measure the places are in. Only the way along a cell counts: a cell's
   // whole width is awake at once, and to run sideways a beat must zigzag from joint to joint. That alone makes it slow across (Clerc, 1976, PubMed 1255523)
-  function wave(D, from) {
-    const n = D.cell.length / 3, m = D.pair.length / 2, cell = new Float32Array(n).fill(1e9), joint = new Float64Array(m).fill(1e9), of = Array.from({ length: n }, () => []), X = i => D.cell[3 * i], jx = j => D.way[9 * j + 3], jy = j => D.way[9 * j + 4]; for (let j = 0; j < m; j++) { of[D.pair[2 * j]].push([j]); of[D.pair[2 * j + 1]].push([j]); }
+  function wave(D, from) { const it = wave.bits(D, from); let r; do r = it.next(); while (!r.done); return r.value; }
+  // (the same a piece at a time, for the making between two frames)
+  wave.bits = function* (D, from) {
+    const n = D.cell.length / 3, m = D.pair.length / 2, cell = new Float32Array(n).fill(1e9), joint = new Float64Array(m).fill(1e9), of = Array.from({ length: n }, () => []), X = i => D.cell[3 * i], jx = j => D.way[9 * j + 3], jy = j => D.way[9 * j + 4]; for (let j = 0; j < m; j++) { of[D.pair[2 * j]].push([j]); of[D.pair[2 * j + 1]].push([j]); } yield; let done = 0;
     // (the nearest first, by a heap of [way, joint])
     const H = [], put = (d, j) => { let i = H.push([d, j]) - 1; for (; i;) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } }, take = () => { const top = H[0], e = H.pop(); if (H.length) { H[0] = e; for (let i = 0; ;) { let k = 2 * i + 1; if (k >= H.length) break; if (k + 1 < H.length && H[k + 1][0] < H[k][0]) k++; if (H[i][0] <= H[k][0]) break; [H[k], H[i]] = [H[i], H[k]]; i = k; } } return top; };
     const go = (d, j) => { if (d < joint[j]) { joint[j] = d; put(d, j); } }; cell[from] = 0; for (const [j] of of[from]) go(Math.abs(jx(j) - X(from)), j);
-    while (H.length) { const [d, j] = take(); if (d > joint[j]) continue; for (const s of [0, 1]) { const c = D.pair[2 * j + 1 - s]; cell[c] = Math.min(cell[c], d + Math.abs(jx(j) - X(c))); for (const [i] of of[c]) if (i !== j) go(d + Math.abs(jx(i) - jx(j)), i); } }
+    while (H.length) { if (++done % 250 === 0) yield; const [d, j] = take(); if (d > joint[j]) continue; for (const s of [0, 1]) { const c = D.pair[2 * j + 1 - s]; cell[c] = Math.min(cell[c], d + Math.abs(jx(j) - X(c))); for (const [i] of of[c]) if (i !== j) go(d + Math.abs(jx(i) - jx(j)), i); } }
     return { cell, joint };
-  }
+  };
   // how many times longer it takes to a place across the cells than to one as far off along them, on this net: the middle of all that lie farther off than 150
   function slant(D, from, W) { const L = [[], []], n = D.cell.length / 3, mid = l => l.sort((a, b) => a - b)[l.length >> 1]; for (let i = 0; i < n; i++) { const x = Math.abs(D.cell[3 * i] - D.cell[3 * from]), y = Math.abs(D.cell[3 * i + 1] - D.cell[3 * from + 1]), r = Math.hypot(x, y); if (r < 150) continue; if (y < .12 * x) L[0].push(W.cell[i] / r); if (x < .3 * y) L[1].push(W.cell[i] / r); } return mid(L[1]) / mid(L[0]); }
 

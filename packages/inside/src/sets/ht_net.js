@@ -72,7 +72,7 @@ ${S.TONE}${S.MARK}${FLESH.LOW}`, move: `p = position.xyz * ${k}; n = normalize(a
 `;
     // (every pixel worked out once: only the triangles at our own cell's window, a thing of their own while it stands open, may drop one)
     const whole = FLESH.whole(set, m, [TORN]), add = (h, mat) => { const e = new THREE.Mesh(h, mat); e.frustumCulled = false; e.renderOrder = -1; e.name = 'ht_net'; g.add(e); return e; }, mid = add(net.cel, whole), torn = add(FLESH.part(net.cel, net.cel.index, 0, net.win), m);
-    return { g, uGo, uC, uOurs, uOpenK, uLive, mid, put(from, w) { net.cel.setDrawRange(from, net.within(5.2e6 * w + 30 * HT.still + 150 * FLESH.smooth((w - 5e-6) / 2e-5)) - from); torn.visible = from > 0; } };
+    return { g, uGo, uC, uOurs, uOpenK, uLive, mid, put(from, w) { net.cel.setDrawRange(from, net.within(5.2e6 * w + 30 * HT.still + 150 * FLESH.smooth((w - 5e-6) / 2e-5)) - from); torn.visible = from > 0; mid.renderOrder = torn.renderOrder = w < 1.6e-5 ? 1 : -1; } };     // (once a cell stands open before it, after the cell: what that hides is never worked out. A tenth of the chip at lw -5.4)
   };
   return net;
 })();
