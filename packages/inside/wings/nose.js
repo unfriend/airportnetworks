@@ -669,8 +669,8 @@ yield;const NOSEHEAD=(()=>{
  const oct=(x,y,z,o,i)=>{const l=32767/(Math.abs(x)+Math.abs(y)+Math.abs(z)+1e-12);let a=x*l,b=y*l;if(z<0){const c=(32767-Math.abs(b))*(a<0?-1:1),e=(32767-Math.abs(a))*(b<0?-1:1);a=c;b=e;}o[i]=Math.round(a);o[i+1]=Math.round(b);};
  const H={FILE,AT,ALONG,OUT,tail:null,back:{value:0},nets:null,bend:{value:0},bendT:{value:null},who:0,
  table(){if(H.B)return H.B;const F=FILE.F,a=F.arr('bend'),{lo,n:[w,h]}=F.meta.bend,n=w*h,half=THREE.DataUtils.toHalfFloat;H.B={a,lo,w,h,n,tex:[0,1].map(k=>{const o=new Uint16Array(4*n);for(let i=0;i<4*n;i++)o[i]=half(a[4*n*k+i]/1000);const t=new THREE.DataTexture(o,w,h,THREE.RGBAFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;})};H.bendT.value=H.B.tex[0];return H.B;},
- get BENT(){const{lo,w,h}=H.table();return`{ highp vec4 b9 = textureLod(uBendT, (vCm.xy - vec2(${lo[0].toFixed(1)}, ${lo[1].toFixed(1)}) + 0.5) / vec2(${w}.0, ${h}.0), 0.0); vNeck = b9.w; vP += (uSI * (modelMatrix * vec4(b9.xyz * uBend, 0.0))).xyz; }`;},
- bent(P,k){const{a,lo,w,h,n}=H.table(),o=new Float32Array(P.length);for(let i=0;i<P.length;i+=3){const x=Math.min(w-1.001,Math.max(0,P[i]-lo[0])),y=Math.min(h-1.001,Math.max(0,P[i+1]-lo[1])),x0=x|0,y0=y|0,u=x-x0,v9=y-y0,q=4*(n*k+y0*w+x0);for(let c=0;c<3;c++)o[i+c]=((a[q+c]*(1-u)+a[q+4+c]*u)*(1-v9)+(a[q+4*w+c]*(1-u)+a[q+4*w+4+c]*u)*v9)/1000;}return o;},
+ get BENT(){const{lo,w,h}=H.table();return`{ highp vec4 b9 = textureLod(uBendT, (vCm.xy - vec2(${lo[0].toFixed(1)}, ${lo[1].toFixed(1)}) + 0.5) / vec2(${w}.0, ${h}.0), 0.0); vNeck = b9.w; vP += (uSI * (modelMatrix * vec4(b9.xyz * mix(uBend, 1.0, smoothstep(5.6, 7.8, distance(vCm.xy, vec2(-3.5, 1.2)))), 0.0))).xyz; }`;},
+ bent(P,k){const{a,lo,w,h,n}=H.table(),o=new Float32Array(P.length);o.over=new Float32Array(P.length/3);for(let i=0;i<P.length;i+=3){const x=Math.min(w-1.001,Math.max(0,P[i]-lo[0])),y=Math.min(h-1.001,Math.max(0,P[i+1]-lo[1])),x0=x|0,y0=y|0,u=x-x0,v9=y-y0,q=4*(n*k+y0*w+x0);for(let c=0;c<4;c++)(c<3?o:o.over)[c<3?i+c:i/3]=((a[q+c]*(1-u)+a[q+4+c]*u)*(1-v9)+(a[q+4*w+c]*(1-u)+a[q+4*w+4+c]*u)*v9)/1000;}return o;},
  wide(lw){const s=GL.sets.shell;return s&&s.given?100*s.given(lw,s.opened[H.who?'m':'w']||0):38*sm(.50,.67,-lw);},
  HEAD:'fxCov *= fxEdge(vNeck + 0.30);',
  *read(){
@@ -1073,14 +1073,14 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
  fine.value=1;face.visible=L.lw>-2.06;face.material.polygonOffset=fine.value<1;
  const a=Math.max(0,Math.min(1,S.head_air)),c=Math.max(0,Math.min(1,S.head_catch)),P=drops.at.iPos,C=drops.at.iCol;
  mist.value=.30*a*L.win(9,9,-1.08,-1.22);air.visible=mist.value>.01;
- const few=L.win(9,9,-1.12,-1.34);
+ const few=L.win(9,9,-1.04,-1.2);
  const front=a*1.22,soft=.06;
  const BP=BENDS[NOSEHEAD.who],bk=NOSEHEAD.bend.value;
  for(let i=0;i<N;i++){
  const u=(PH[i]+t*SPD[i])%1,j=4*i,on=Math.max(0,Math.min(1,(front-u)/soft));
  const k=u*(PTS-1),k0=k|0,e=k-k0,b=(WHO[i]*PTS+k0)*3,b2=b+(k0<PTS-1?3:0);
  P[j]=PATH[b]+(PATH[b2]-PATH[b])*e+bk*BP[b];P[j+1]=PATH[b+1]+(PATH[b2+1]-PATH[b+1])*e+bk*BP[b+1];
- P[j+2]=PATH[b+2]+(PATH[b2+2]-PATH[b+2])*e+bk*BP[b+2];P[j+3]=RAD[i]*on*few;
+ P[j+2]=PATH[b+2]+(PATH[b2+2]-PATH[b+2])*e+bk*BP[b+2];P[j+3]=BP.over[b/3]>.2?RAD[i]*on*few:0;
  C[j]=cb[0];C[j+1]=cb[1];C[j+2]=cb[2];C[j+3]=40+60*on;
  }
  const siteR=Math.max(.003,.020*Math.pow(L.w/.055,.62));

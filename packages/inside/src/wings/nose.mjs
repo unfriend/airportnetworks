@@ -13,7 +13,8 @@ export default {
     // (bent to the outline of the head one flies into, so that the two are one; and it grows no longer over a figure that shows double: NOSEHEAD, bend)
     ['head', "vCm = position * uBox1 + uBox0;'", "vCm = position * uBox1 + uBox0; ' + NOSEHEAD.BENT"],
     ['head', 'PATH[i] = un(raw, i);', 'PATH[i] = un(raw, i); const BENDS = [NOSEHEAD.bent(PATH, 0), NOSEHEAD.bent(PATH, 1)];'], ['head', '      for (let i = 0; i < N; i++) {\n        const u = (PH[i]', '      const BP = BENDS[NOSEHEAD.who], bk = NOSEHEAD.bend.value;\n      for (let i = 0; i < N; i++) {\n        const u = (PH[i]'],
-    ['head', 'P[j] = PATH[b] + (PATH[b2] - PATH[b]) * e; P[j + 1] = PATH[b + 1] + (PATH[b2 + 1] - PATH[b + 1]) * e;', 'P[j] = PATH[b] + (PATH[b2] - PATH[b]) * e + bk * BP[b]; P[j + 1] = PATH[b + 1] + (PATH[b2 + 1] - PATH[b + 1]) * e + bk * BP[b + 1];'], ['head', 'P[j + 2] = PATH[b + 2] + (PATH[b2 + 2] - PATH[b + 2]) * e;', 'P[j + 2] = PATH[b + 2] + (PATH[b2 + 2] - PATH[b + 2]) * e + bk * BP[b + 2];'],
+    ['head', 'P[j] = PATH[b] + (PATH[b2] - PATH[b]) * e; P[j + 1] = PATH[b + 1] + (PATH[b2 + 1] - PATH[b + 1]) * e;', 'P[j] = PATH[b] + (PATH[b2] - PATH[b]) * e + bk * BP[b]; P[j + 1] = PATH[b + 1] + (PATH[b2 + 1] - PATH[b + 1]) * e + bk * BP[b + 1];'], ['head', 'P[j + 2] = PATH[b + 2] + (PATH[b2 + 2] - PATH[b + 2]) * e;', 'P[j + 2] = PATH[b + 2] + (PATH[b2 + 2] - PATH[b + 2]) * e + bk * BP[b + 2];'], ['head', 'RAD[i] * on * few;', 'BP.over[b / 3] > .2 ? RAD[i] * on * few : 0;'],   // (the breath ends where the neck does)
+   
     ['head', 'pts.push([PATH[(s0 * PTS + k) * 3], PATH[(s0 * PTS + k) * 3 + 1], PATH[(s0 * PTS + k) * 3 + 2]]);', 'pts.push([0, 1, 2].map(c => { const q = (s0 * PTS + k) * 3 + c; return PATH[q] + .5 * (BENDS[0][q] + BENDS[1][q]); }));'], ['head', 'L.win(9, 9, -1.15, -1.45); air.visible', 'L.win(9, 9, -1.08, -1.22); air.visible'],
     // (made in short steps: a headset's frame waits for each)
     ['head', "  const whole = skin(", "  yield; const whole = skin("], ['head', '  // the breath: streams', '  yield;\n  // the breath: streams'], ['head', '  const N = 2300, carry', '  yield; const N = 2300, carry'], ['head', '  const WHO = new Uint16Array(N)', '  yield; const WHO = new Uint16Array(N)'],
@@ -21,7 +22,7 @@ export default {
     // (no haze in it: in the wearer's room it thinned the neck, the floor and the nostril out in a pattern of dots)
     ['head', 'if (!L.put(S)) return;', 'if (!L.put(S)) return; NOSEHEAD.turn(L, S.head_who); f.fog(5, 0);'], ['head', "SETS.head.prep = () => MODELS.prep('head');", "SETS.head.prep = () => NOSEHEAD.FILE.prep() && MODELS.prep('head'); NOSEHEAD.own = bitsOf(SETS.head); SETS.head.bits = NOSEHEAD.bits;"],
     ['head', '  { vec2 u0 = (vCm.xy - uPicB[0].xy)', '  ${NOSEHEAD.HEAD}\n  { vec2 u0 = (vCm.xy - uPicB[0].xy)'],
-    ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'fine.value = 1; face.visible = L.lw > -2.06;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.12, -1.34)'],
+    ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'fine.value = 1; face.visible = L.lw > -2.06;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.04, -1.2)'],
     // (of its lawn only the hairs of our own cell and its neighbours, close to; the ground, the cut face, the tufts beyond and the slime are ours: sets/ns_cut.js. Its hairs beat from further off. What sticks in its slime is ours too)
     ['carpet', 'const U = { uW: v1(100),', 'const U = { uShore: NOSESHORE.ON, uTopT: NOSELAWN.TOPT, uAirT: NOSECUT.AIRT, uTurn: NOSECUT.TURN, uAirW: NOSECUT.AIRW, uW: v1(100),'],
     // (its ground and its hairs lie and stand on our hills, each cell's hairs beat in their own time, and far off they go over into the passage behind: NOSELAWN)
