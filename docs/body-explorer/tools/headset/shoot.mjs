@@ -9,6 +9,8 @@ if (!val('out') || !Array.isArray(at) || !at.length || at.length > 19 * HS.lengt
 fs.mkdirSync(out, { recursive: true }); const wait = ms => new Promise(r => setTimeout(r, ms)), tool = path.join(root, 'tools/bench/bench.mjs');
 // (no warnings of Node's: with NODE_USE_ENV_PROXY=1 it prints one, which stood in front of the job's JSON, and the tool waited for ever for a job long done)
 const run = (args, ms = 60000) => new Promise(done => { const p = spawn('node', [tool, ...args], { cwd: root, env: { ...process.env, NODE_NO_WARNINGS: '1' } }); let s = ''; const k = setTimeout(() => p.kill(), ms); p.stdout.on('data', d => { s += d; }); p.stderr.on('data', d => { s += d; }); p.on('close', c => { clearTimeout(k); done([c, s]); }); });
+// (a word for everybody at work, while they work: the file inside-notice.txt in the system's temporary folder)
+try { console.log('NOTICE: ' + fs.readFileSync(path.join(os.tmpdir(), 'inside-notice.txt'), 'utf8').trim()); } catch (e) { /* none */ }
 const LOCK = path.join(os.tmpdir(), 'inside-headset.lock'), t0 = Date.now(), alive = p => { try { process.kill(p, 0); return true; } catch (e) { return false; } };
 for (;;) { try { fs.writeFileSync(LOCK, String(process.pid), { flag: 'wx' }); break; } catch (e) { const p = +fs.readFileSync(LOCK, 'utf8'); if (!p || !alive(p)) { fs.writeFileSync(LOCK, String(process.pid)); break; } if (Date.now() - t0 > 1e3 * +val('patience', 420)) { console.log('another run holds the headsets'); process.exit(75); } await wait(3000); } }
 process.on('exit', () => { try { if (fs.readFileSync(LOCK, 'utf8') === String(process.pid)) fs.writeFileSync(LOCK, ''); } catch (e) { /* gone */ } });
