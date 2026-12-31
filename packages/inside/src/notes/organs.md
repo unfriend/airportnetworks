@@ -89,7 +89,8 @@ The placenta of the female atlas body is left out. No photograph is in the files
   What only glass shows is read ahead once one has stood still for four seconds; asked for sooner, it comes from the crown down (`F.scan`).
 - What belongs to a lifted organ and turns to dark red bed with it (`BED`) does so evenly: a step in the shader at a set value was a jump in one frame.
 - The bed is dark red-brown and matt, the ends of cut tubes go dark and dull over the last third and end in a clean edge (`go` in the skin's program). Worn away in dots, as they were, they crawled in the headset.
-- What stands round a lifted organ is quieter and a little darker (`HUSH`); no part of it gets darker than a floor of light, or an organ in the shade was a black hole. Womb, bladder and prostate come 80 to 82 mm forward (`CLEAR`): nearer in, the wall's lower lip stood before them.
+- What stands round a lifted organ is quieter and a little darker (`HUSH`); no part of it gets darker than a floor of light, or an organ in the shade was a black hole. Womb, bladder and prostate come 80 to 82 mm forward (`CLEAR`): nearer in, the wall's lower lip stood before them. The kidneys come 108: with 88 the bend of the large bowel lay before his left one in glass. Behind pancreas, kidneys and bowel the fat is bed too, and darker than the rest of it: by the coarser triangles its fringe looks like dry leaves.
+- The lamps' light on wet skin has an edge (`LAMPS`): fading out softly it lay on her liver, the flattest thing there, like chalk.
 - The outline a lifted organ leaves in glass ends at the crotch: what the womb has below it, freed for its way out, hung between the thighs.
 
 ## Measured
