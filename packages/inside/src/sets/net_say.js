@@ -11,6 +11,8 @@
 //   NETSAY.hit(ray)       the plate a ray meets (THREE.Ray, the world's): its number, or -1
 //   NETSAY.step(dt, on)   the lean, followed softly; on: how much of a network there is (0 to 1)
 const NETSAY = (() => {
+  // (how far from straight ahead a plate may hang in a headset, as shares of the distance: beside, below, and how far below its ball may lie. A net on the ground one stands over lies deep: show's `room`)
+  const ROOM = [.36, .50, .62]; let VIEW = ROOM;
   const MOST = 12, COLS = 3, Z = { lean: [0, 0], want: [0, 0], box: [-1, -1, 1, 1], now: null, make: null }, P = new Float32Array(256), PM = new Float32Array(128), AM = new Float32Array(MOST), AY = new Float32Array(MOST), W = new Float32Array(MOST), SIDE = new Int8Array(MOST), X = new Float32Array(MOST), Y = new Float32Array(MOST), SEEN = new Float32Array(MOST), SEES = new Float32Array(MOST), OX = new Float32Array(MOST), OY = new Float32Array(MOST), QX = new Float32Array(MOST), QY = new Float32Array(MOST), NG = new Float32Array(MOST), NU = new Float32Array(MOST), NV = new Float32Array(MOST), CAND = Array.from({ length: 64 }, (_, k) => [Math.cos(k % 16 * Math.PI / 8), Math.sin(k % 16 * Math.PI / 8), [.05, .13, .25, .42][k >> 4]]), A = [0, 0, 0, 0], B = [0, 0, 0], ys = [], at = [];
   let set = null, say = null, U = null, inv = null, key = '', grow = 0, asked = 0, looked = 0, leans = 0, H = .16, n = 0, still = true, seatIs = 2.8, tidy = 0, turnOf = 0, WAYIS = 'cols', going = false, rest = 0, due = false;
   const _m = typeof THREE === 'undefined' ? null : new THREE.Matrix4(), _v = _m && new THREE.Vector3(), _d = _m && new THREE.Vector3(), PX = 84, clamp1 = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -20,7 +22,7 @@ const NETSAY = (() => {
   };
   // what is free: the picture without our boards (sets/tags.js finds them), each cut away where it costs least; on a page in the picture's shares first, then in view units at the plates' depth
   function boxNow() {
-    const xr = TRIP.view.xr, Q = Z.box, R = TAGS.now.RECT, D = seatIs; TAGS.look(true); let a = xr ? [-.36, -.50, .36, .46] : [-.98, -.96, .98, .96];
+    const xr = TRIP.view.xr, Q = Z.box, R = TAGS.now.RECT, D = seatIs; TAGS.look(true); let a = xr ? [-VIEW[0], -VIEW[1], VIEW[0], .46] : [-.98, -.96, .98, .96];
     for (let i = 0; i < 4 * TAGS.now.boards; i += 4) {
       const l = R[i], b = R[i + 1], r = R[i + 2], t = R[i + 3]; if (r <= a[0] || l >= a[2] || t <= a[1] || b >= a[3]) continue; const g = xr ? .012 : .015, cut = [[r + g, a[1], a[2], a[3]], [a[0], t + g, a[2], a[3]], [a[0], a[1], l - g, a[3]], [a[0], a[1], a[2], b - g]]; let best = null, most = 0; for (const c of cut) { const s = Math.max(0, c[2] - c[0]) * Math.max(0, c[3] - c[1]); if (s > most) { most = s; best = c; } } if (best) a = best;
     }
@@ -29,12 +31,12 @@ const NETSAY = (() => {
   }
   // (how far left and right one may go between two heights: over the panel and the scale, which hang low, there is more room than beside them; view units)
   function reach(y0, y1) {
-    const R = TAGS.now.RECT, xr = TRIP.view.xr, lo = KX[1] + KX[3] * y0, hi = KX[1] + KX[3] * y1, g = xr ? .012 : .015, mid = KX[0] + KX[2] * (Z.box[0] + Z.box[2]) / 2; let l = xr ? -.50 : -.98, r = -l;
+    const R = TAGS.now.RECT, xr = TRIP.view.xr, lo = KX[1] + KX[3] * y0, hi = KX[1] + KX[3] * y1, g = xr ? .012 : .015, mid = KX[0] + KX[2] * (Z.box[0] + Z.box[2]) / 2; let l = xr ? -VIEW[0] - .14 : -.98, r = -l;
     for (let i = 0; i < 4 * TAGS.now.boards; i += 4) { if (R[i + 3] <= lo || R[i + 1] >= hi) continue; if (R[i + 2] <= mid) l = Math.max(l, R[i + 2] + g); else if (R[i] >= mid) r = Math.min(r, R[i] - g); } FREE[0] = (l - KX[0]) / KX[2]; FREE[1] = (r - KX[0]) / KX[2]; return FREE;
   }
   // (how much a ball is where one can look at it, 0 to 1: outside the picture, or behind one of our boards, not at all. Its plate, its line and its ring come and go with it)
   function looks(x, y) {
-    const R = TAGS.now.RECT, xr = TRIP.view.xr, u = KX[0] + KX[2] * x, v = KX[1] + KX[3] * y, w = xr ? .50 : 1, h = xr ? .62 : 1; let s = Math.min(1, Math.max(0, Math.min(w - Math.abs(u), h - Math.abs(v)) / (.05 * w)));
+    const R = TAGS.now.RECT, xr = TRIP.view.xr, u = KX[0] + KX[2] * x, v = KX[1] + KX[3] * y, w = xr ? VIEW[0] + .14 : 1, h = xr ? VIEW[2] : 1; let s = Math.min(1, Math.max(0, Math.min(w - Math.abs(u), h - Math.abs(v)) / (.05 * w)));
     for (let i = 0; i < 4 * TAGS.now.boards; i += 4) s = Math.min(s, Math.max(0, Math.max(R[i] - u, u - R[i + 2], R[i + 1] - v, v - R[i + 3]) / (.03 * w))); return s;
   }
   Z.from = (obj, to) => { obj.updateWorldMatrix(true, false); set.group.updateWorldMatrix(true, false); inv.copy(set.group.matrixWorld).invert(); const m = (to || new THREE.Matrix4()).multiplyMatrices(inv, obj.matrixWorld); m.size = m.getMaxScaleOnAxis(); return m; };
@@ -47,10 +49,10 @@ const NETSAY = (() => {
   function spread(L, get, put, gap, lo, hi) { let s = 0; ys.length = L.length; L.forEach((i, k) => { if (k) s += gap(L[k - 1], i); at[k] = s; ys[k] = get(i) - s; }); NETKIT.apart(ys, 0); const m = L.length - 1; if (m < 0) return; const a = ys[0], b = ys[m] + at[m]; let d = 0; if (b > hi) d = hi - b; if (a + d < lo) d = lo - a; L.forEach((i, k) => put(i, ys[k] + at[k] + d)); }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turnd = (ax, ay, bx, by, px, py) => (bx - ax) * (py - ay) - (by - ay) * (px - ax), over = (ax, ay, bx, by, px, py, qx, qy) => turnd(ax, ay, bx, by, px, py) * turnd(ax, ay, bx, by, qx, qy) < 0 && turnd(px, py, qx, qy, ax, ay) * turnd(px, py, qx, qy, bx, by) < 0;      // (do two pieces of line cross?)
   Z.show = o => {
-    if (!say || o.a <= .004) return; asked = 2; const xr = TRIP.view.xr, dt = Math.min(.1, o.dt || .016), t = performance.now(); seatIs = NETKIT.seat(); if (t - looked > 200 || o.key !== key) { looked = t; boxNow(); }
+    if (!say || o.a <= .004) return; asked = 2; VIEW = o.room || ROOM; const xr = TRIP.view.xr, dt = Math.min(.1, o.dt || .016), t = performance.now(); seatIs = NETKIT.seat(); if (t - looked > 200 || o.key !== key) { looked = t; boxNow(); }
     high(); H *= o.big || 1; say.uName.x = H / clamp1(seatIs / 3.6, .35, 1.2);
     const all = Math.min(64, Math.max(o.all || o.n, o.n)), m = Math.min(MOST, o.n), D = seatIs, two = !(!xr && !GL.wide), Q = Z.box; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (let i = 0; i < all; i++) { A[3] = 0; o.at(i, A); const f = D / Math.max(.3, D - A[2]), j = 4 * i; P[j] = A[0] * f; P[j + 1] = A[1] * f; P[j + 2] = A[2]; P[j + 3] = A[3] * f; const far = D - A[2] < .6 || Math.abs(P[j]) > (xr ? 1.45 : 2.4) || Math.abs(P[j + 1]) > (xr ? (i < m ? 1.85 : 1.40) : 2.4); if (i < m) SEES[i] = D - A[2] < .3 ? 0 : looks(P[j], P[j + 1]); if (far) continue; x0 = Math.min(x0, P[j] - P[j + 3]); x1 = Math.max(x1, P[j] + P[j + 3]); y0 = Math.min(y0, P[j + 1] - P[j + 3]); y1 = Math.max(y1, P[j + 1] + P[j + 3]); } if (x1 < x0) { x0 = -.1; x1 = .1; y0 = -.1; y1 = .1; }      // (what lies far outside the picture is none of what the plates stand round)
+    for (let i = 0; i < all; i++) { A[3] = 0; o.at(i, A); const f = D / Math.max(.3, D - A[2]), j = 4 * i; P[j] = A[0] * f; P[j + 1] = A[1] * f; P[j + 2] = A[2]; P[j + 3] = A[3] * f; const far = D - A[2] < .6 || Math.abs(P[j]) > (xr ? 1.45 : 2.4) || Math.abs(P[j + 1]) > (xr ? (i < m ? 3 * VIEW[2] : 1.40) : 2.4); if (i < m) SEES[i] = D - A[2] < .3 ? 0 : looks(P[j], P[j + 1]); if (far) continue; x0 = Math.min(x0, P[j] - P[j + 3]); x1 = Math.max(x1, P[j] + P[j + 3]); y0 = Math.min(y0, P[j + 1] - P[j + 3]); y1 = Math.max(y1, P[j + 1] + P[j + 3]); } if (x1 < x0) { x0 = -.1; x1 = .1; y0 = -.1; y1 = .1; }      // (what lies far outside the picture is none of what the plates stand round)
     // (how far it reaches: at its widest while it breathes or pulls, taken back only slowly, so that the plates stand still beside it; without the view's own lean, and anew when its width changes)
     // (where each ball is on the whole, without the view's lean: in a muscle that pulls they go to and fro, and no name, no side and no lean goes with them. Taken over at once where the width changes, soon where the net is turned)
     const [lx, ly] = Z.lean; { let d = 0; for (let i = 0; i < all; i++) d = Math.max(d, i < m ? Math.abs(P[4 * i] - lx - PM[2 * i]) + Math.abs(P[4 * i + 1] - ly - PM[2 * i + 1]) : 0); const k = o.key !== HELD.key || Math.abs(TRIP.view.lw - HELD.lw) > .002 ? 1 : 1 - Math.exp(-dt / (d > .5 ? .3 : 6)); if (k === 1) due = true; rest = k === 1 || d > .5 || !still ? 0 : rest + dt; for (let i = 0; i < all; i++) { PM[2 * i] += (P[4 * i] - lx - PM[2 * i]) * k; PM[2 * i + 1] += (P[4 * i + 1] - ly - PM[2 * i + 1]) * k; if (i < m) { AM[i] = k === 1 ? 0 : Math.max(AM[i] - .02 * dt, Math.min(.25, Math.abs(P[4 * i] - lx - PM[2 * i]))); AY[i] = k === 1 ? 0 : Math.max(AY[i] - .02 * dt, Math.min(.25, Math.abs(P[4 * i + 1] - ly - PM[2 * i + 1]))); } } }

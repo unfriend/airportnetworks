@@ -7,13 +7,15 @@
 //   NETCARD.name(sel)        what the tip at the pointer says of it: [its name, a few words]
 const NETCARD = (() => {
   const nf = NETMAP.nf, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end' };
-  const net = () => { let best = '', most = .5; for (const k in NETMAP.NETS) { const a = NETSHOW.now['net_' + k]; if (a >= most) { most = a; best = k; } } return best; };
+  const READY = new Set(), net = () => { let best = '', most = .5; for (const k in NETMAP.NETS) { const a = NETSHOW.now['net_' + k]; if (a >= most) { most = a; best = k; } } if (best && !READY.has(best)) { if (FACTS[best] && !FACTS[best]()) return ''; READY.add(best); } return best; };      // (not before what it says can be counted: a card drawn sooner would keep the place's own words)
   // the set that draws it: the hall's own, or a wing's
   const setOf = k => { if (k === 'body') return GL.sets.net_body; if (k === 'limb') return GL.sets.net_limb; const w = WINGS.on.get(WINGS.PLACE[NETSHOW.at.at]); return w && w.up[HANG[k] || 'net_small']; };
   const B = NETDATA.body, who = o => B.names[B.organs.indexOf(o)] || o, low = s => s.charAt(0).toLowerCase() + s.slice(1), of = o => B.links.filter(l => B.organs[l[0]] === o || B.organs[l[1]] === o).map(l => [B.organs[l[0]] === o ? B.organs[l[1]] : B.organs[l[0]], l[2]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const list = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1]);
   const globe = () => { const w = WINGS.on.get('globe'); return w && w.W; };
+  const town = () => { const w = WINGS.on.get('vienna'); return w && w.W && w.W.lines.net ? w.W.lines : null; };
   const FACTS = {
+    city: () => { const w = town(); return w && w.net.facts(); },
     body: () => { const L = [...B.links].sort((a, b) => b[2] - a[2]), of2 = l => [low(B.names[l[0]]), low(B.names[l[1]])]; return { scans: B.scans, people: B.people, healthy: B.healthy, cancer: B.cancer, male: B.male, p: B.p, organs: B.organs.length, links: B.links.length, less: B.links.filter(l => l[2] < 0).length, bold: B.links.filter(l => Math.abs(l[2]) >= NETMAP.STRONG).length, most: of2(L[0]), least: of2(L[L.length - 1]) }; },
     organ: () => ({ name: o => upper(who(o)), of, links: B.links.length, say: o => { const L = of(o), a = L.filter(l => l[1] > 0).map(l => low(who(l[0]))), b = L.filter(l => l[1] < 0).map(l => low(who(l[0]))); return [...(a.length ? [[true, `more here, more there: ${list(a)}`]] : []), ...(b.length ? [[false, `more here, less there: ${list(b)}`]] : [])]; } }),
     cells: () => { const C = NETDATA.cells; let r = 0; for (let i = 0; i < C.links.length; i += 3) r = Math.max(r, Math.hypot(C.pts[2 * C.links[i]] - C.pts[2 * C.links[i + 1]], C.pts[2 * C.links[i] + 1] - C.pts[2 * C.links[i + 1] + 1])); return { cells: C.pts.length / 2, links: C.links.length / 3, side: C.tile, reach: Math.ceil(r) }; },
@@ -31,6 +33,8 @@ const NETCARD = (() => {
     if (k === 'air' && v.includes('-')) { const w = globe(), P = w && w.net.between(sel); if (!w) return null; const [a, b] = v.split('-').map(c => w.net.name(w.net.find(c))); if (!a[0] || !b[0]) return null; const by = P ? P.slice(1, -1).map(i => w.net.name(i)[1]) : [];
       return { name: `${a[1]} to ${b[1]}`, tag: '', lines: [!P ? 'There is no way between them on this map.' : by.length ? `${by.length === 1 ? 'One change' : nf(by.length) + ' changes'}, in ${list(by)}.` : 'There is a direct flight.'], more: (P || []).map(i => { const n = w.net.name(i); return ['air:' + n[0], n[1]]; }), all: 0, source: 'OpenFlights, 2014, ODbL.' }; }
     if (k === 'air') { const w = globe(), i = w ? w.net.find(v) : -1; if (i < 0) return null; const [code, city, land, d] = w.net.name(i); return { name: `${city} (${code})`, tag: '', lines: [`${land}. Direct flights to ${nf(d)} other airport${d === 1 ? '' : 's'}.`], more: w.net.mates(i).slice(0, 12).map(j => { const n = w.net.name(j); return ['air:' + n[0], n[1]]; }), all: d, source: 'OpenFlights, 2014, ODbL.' }; }
+    if (k === 'city') { const w = town(), N = w && w.net, s = N ? N.names.indexOf(v) : -1; if (s < 0) return null; const Y = w.wayOf(s), of = N.of[s].map(l => N.lines[l]), U = of.filter(l => l.under).map(l => l.name), M = of.filter(l => !l.under).map(l => l.name), say = l => (N.lines[l.line].under ? `the ${N.lines[l.line].name}` : `tram ${N.lines[l.line].name}`);
+      return { name: v, tag: '', lines: [Y.stops ? `${upper(list(Y.legs.map((l, i) => (i ? `then ${say(l)} from ${N.names[l.from]}` : say(l)))))}: ${nf(Y.stops)} stop${Y.stops === 1 ? '' : 's'}, ${Y.changes ? `${nf(Y.changes)} change${Y.changes === 1 ? '' : 's'}` : 'no change'}. Then a walk through the park to our hall.` : 'Our own station. From here it is a walk through the park to our hall.'], fact: [U.length ? U.join(', ') : '', M.length ? `tram${M.length === 1 ? '' : 's'} ${M.join(', ')}` : ''].filter(Boolean).join('; '), more: [], all: 0, source: 'The way with the fewest changes, and of those the one with the fewest stops: worked out here, on the network.\nWiener Linien, CC BY 4.0. Data source: City of Vienna, data.wien.gv.at.' }; }
     if (k === 'touch') { const s = setOf('touch'), i = +v; if (!s || !(i < s.n)) return null; return { name: 'One touch point', tag: '', lines: [`Another cell touches this one here. Which cell it comes from is not known.`, `Along the branches it is ${nf(s.far[i])} thousandths of a millimetre to the cell's body.`], more: [], all: 0, source: 'H01, Shapson-Coe and others, Science 2024, CC BY 4.0.' }; }
     if (k === 'body') { const L = of(v); if (!L.length) return null; return { name: upper(who(v)), tag: '', lines: [`Compare many people: more sugar here tends to go with more, or less, in these.`], keys: NETMAP.card('organ', FACTS.organ(), { organ: v }).keys, more: L.map(l => ['body:' + l[0], upper(who(l[0]))]), all: L.length, source: 'Geist and others, Med 2025, CC BY 4.0.' }; }
     if (k === 'limb') {
@@ -45,7 +49,7 @@ const NETCARD = (() => {
   const fits = (sel, k) => sel.split(':')[0] === (k === 'cells' ? 'cell' : k === 'routes' || k === 'vienna' ? 'air' : k);
   const chosen = (sel, k) => (sel && fits(sel, k) && node(sel)) || null;
   function words(sel) {
-    const k = net(); if (!k) return null; const n = chosen(sel, k); if (n) return { title: n.name, text: n.lines.join(' '), keys: n.keys, fact: '', is: '', src: n.source };
+    const k = net(); if (!k) return null; const n = chosen(sel, k); if (n) return { title: n.name, text: n.lines.join(' '), keys: n.keys, fact: n.fact || '', is: '', src: n.source };
     const f = FACTS[k] && FACTS[k](); if (!f) return null; const c = NETMAP.card(k, f, { flu: sel === 'flu', near: TRIP.view.lw < -3.2 }); return { title: c.title, text: c.lines.join(' '), keys: c.keys, dots: c.dots, fact: c.count, is: c.is, src: c.source };
   }
   function more(sel, go) {
@@ -59,6 +63,7 @@ const NETCARD = (() => {
   const _i = typeof THREE === 'undefined' ? null : new THREE.Matrix4(), _o = _i && new THREE.Vector3(), _d = _i && new THREE.Vector3();
   function hit(ray) {
     const k = net(); if (k === 'routes') { const w = globe(), i = w ? w.net.pick(ray) : -1; return i >= 0 ? { sel: w.net.next(X.sel, i), at: ray.at(3, new THREE.Vector3()) } : null; } if (k === 'vienna') { const w = globe(), i = w ? w.via.pick(ray) : -1; return i >= 0 ? { sel: 'air:' + w.net.name(i)[0], at: ray.at(3, new THREE.Vector3()) } : null; }
+    if (k === 'city') { const w = town(), i = w ? w.pick(ray) : -1; return i >= 0 ? { sel: 'city:' + w.net.names[i], at: ray.at(3, new THREE.Vector3()) } : null; }
     const s = k && setOf(k); if (!s) return null; if (s.plateOf) { const i = NETSAY.hit(ray), sel = i >= 0 ? s.plateOf(i) : ''; if (sel) return { sel, at: ray.at(3, new THREE.Vector3()) }; } if (s.hit) return s.hit(ray); if (!s.pos) return null; const g = s.th.parent; g.updateWorldMatrix(true, false); _i.copy(g.matrixWorld).invert(); _o.copy(ray.origin).applyMatrix4(_i); _d.copy(ray.direction).transformDirection(_i);
     const P = s.seen ? s.seen() : s.pos, i = NETMAP.pick([_o.x, _o.y, _o.z], [_d.x, _d.y, _d.z], P, P.length / 3, s.near || .014, s.shown, s.balls); if (i < 0) return null;
     return { sel: k === 'map' ? 'map:' + NETPROT.name(i) : k === 'cells' ? 'cell:' + i : s.nameOf(i), at: new THREE.Vector3(P[3 * i], P[3 * i + 1], P[3 * i + 2]).applyMatrix4(g.matrixWorld) };

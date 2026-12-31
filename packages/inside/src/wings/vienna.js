@@ -95,6 +95,12 @@ const VIENNA = (() => {
     };
   }
 
+  // ---- the town's own network, while the switch is on (lines.js): made after the city, whose ground it lies on
+  on.lines = 0; give.lines = { prep: ms => LINES.prep(ms), bits: function* () { yield* LINES.bits(); root.add(LINES.root); up.lines = true; const uA = { value: 0 }; return { group: LINES.root, uA, labels: [], anchors: {}, mood: { top: '#8f9499', low: '#a9a8a4', pool: '#c9c6bf', size: 1.2 }, scene: 'world', stop: 1, setAlpha(a) { uA.value = a; }, update() {} }; } };
+  // (evening falls on the place while it is on show: all of it a good half darker and a little bluer, the sky too, so that the lines are the light in it)
+  const DUSK = [.33, .39, .51];
+  function town(P, V) { const S = V.nets, a = S && S.net_city > 0 ? S.net_dim * S.net_city / (S.net_city + S.net_vienna) : 0; D3.u.uNetD.value.set(1 - a * (1 - DUSK[0]), 1 - a * (1 - DUSK[1]), 1 - a * (1 - DUSK[2])); on.lines = up.lines && LINES.put(P, V, Math.pow(10, P.D) / 2, diveFoot()) ? 1 : 0; }
+
   const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), v0 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), GROUND = -.15;   // (the meadow lies a step under the hall's floor)
   function put(P, t, o = {}) {
     const Z = P.D, xr = !!P.xr, U = D3.u, G = DIVE.light, e = G.eye, unit = Math.pow(10, Z) / 2, s = unit / P.w;   // (unit: metres a unit of dive3's; s: view units a unit of it)
@@ -122,9 +128,9 @@ const VIENNA = (() => {
   }
   // (inside the hall its glass front has its own picture of the meadow)
   const AWAY = .30, CAM = [0, 0, 0], opt = { cam: CAM };
-  function drive(V) { CAM[2] = V.xr ? 2.8 : 3.6; const P = OUTSIDE.seen(V); D3.u.uPx.value = STORY_PX.value; opt.ar = V.ar; opt.linear = FX.u.uFin.value < .5; opt.near = GL.camera.near; opt.far = GL.camera.far / Math.max(1, GL.world.scale.x); if (P.swap <= 0) { for (const k of LEVELS) { on[k] = 0; sets[k].group.visible = false; } if (DIVE.bg) DIVE.bg.visible = false; behind(false); return; } put(P, V.t, opt); behind(!V.ar && DIVE.bg && DIVE.bg.visible); }
+  function drive(V) { CAM[2] = V.xr ? 2.8 : 3.6; const P = OUTSIDE.seen(V); D3.u.uPx.value = STORY_PX.value; opt.ar = V.ar; opt.linear = FX.u.uFin.value < .5; opt.near = GL.camera.near; opt.far = GL.camera.far / Math.max(1, GL.world.scale.x); if (P.swap <= 0) { for (const k of LEVELS) { on[k] = 0; sets[k].group.visible = false; } LINES.root.visible = false; on.lines = 0; if (DIVE.bg) DIVE.bg.visible = false; behind(false); return; } put(P, V.t, opt); town(P, V); behind(!V.ar && DIVE.bg && DIVE.bg.visible); }
   // (while our sky stands, the story's backdrop need not be drawn: it is a room's grey, and comes after the land. FX.sky: the hall asks for it too, sets/hall.js)
   function behind(sky) { sky = !!sky; if (sky || FX.sky) FX.hide(sky); FX.sky = sky; }
   const counts = Z => Object.fromEntries(LEVELS.filter(k => sets[k].group.visible && sets[k].counts).map(k => { const c = sets[k].counts(Z); return [k, [c.draws, Math.round(c.tris)]]; }));
-  return Object.assign(API, { order: LEVELS, S, on, up, SETS: give, models: null, root, drive, put, counts, K, D3, DIVE, PL, FORMS, EARTH, sets, dispose() { if (DIVE.bg) { DIVE.bg.geometry.dispose(); DIVE.bg.material.dispose(); } if (FORMS.dispose) FORMS.dispose(); } });
+  return Object.assign(API, { order: [...LEVELS, 'lines'], lines: LINES, S, on, up, SETS: give, models: null, root, drive, put, counts, K, D3, DIVE, PL, FORMS, EARTH, sets, dispose() { LINES.dispose(); if (DIVE.bg) { DIVE.bg.geometry.dispose(); DIVE.bg.material.dispose(); } if (FORMS.dispose) FORMS.dispose(); } });
 })();

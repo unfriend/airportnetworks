@@ -11,9 +11,9 @@
 //   NETMAP.pick(o, d, P, n, k, ok, B)   the node nearest to a ray (o from, d the way, P x y z of each): seen under less than k (tan of the angle), or -1.   B = NETMAP.balls(P, n, step): thousands of nodes put together in balls a step wide, once
 const NETMAP = (() => {
   // [name, from w, down to w]: the sizes, widest first. Two networks change over within SOFT of an edge, by width alone: nothing here has a clock, so a zoom runs back exactly
-  const SOFT = .25, SIZES = [['globe', 99, 6], ['country', 6, 5], ['land', 5, .8], ['body', .8, -.7], ['organ', -.7, -2], ['tissue', -2, -4], ['cell', -4, -5.5], ['machine', -5.5, -7], ['molecule', -7, -99]];
+  const SOFT = .25, SIZES = [['globe', 99, 6], ['country', 6, 4.9], ['city', 4.9, 3.4], ['land', 3.4, .8], ['body', .8, -.7], ['organ', -.7, -2], ['tissue', -2, -4], ['cell', -4, -5.5], ['machine', -5.5, -7], ['molecule', -7, -99]];
   const WHY = {
-    land: 'Our data joins airports, not streets or people.',
+    land: 'From here on it is streets and people. We draw no network of them.',
     'organ.close': 'This close the other organs lie outside the picture. The body\'s network is one step back.',
     'organ.nose': 'The nose was not measured in the scans.',
     'organ.brain': 'The body\'s network joins eleven organs, and the brain is not one of them. The brain\'s own begins at a single nerve cell.',
@@ -30,7 +30,7 @@ const NETMAP = (() => {
   // what each place has at each size: a network, or why not. best: the width it is best seen at (where the button travels to). from: the width at which it is wide enough to be looked at, some 17 degrees from the seat
   // (.83 view units; src/notes/net.md has how wide each one is): from farther off it would be a stamp on the place, and the switch says so and offers to go there
   const NETS = {
-    routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 },
+    routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 }, city: { label: 'the underground and the trams', best: 3.9 },
     body: { label: 'the body\'s network', best: -.45, page: [-.24, -.08], at: { muscle: .3, brain: .45 } },
     limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
     map: { label: 'the proteins of a cell', best: -4.7, at: { nose: -5, 'nose.virus': -4.87, liver: -4.7 } },
@@ -58,7 +58,7 @@ const NETMAP = (() => {
     const at = RULE[place.at] ? place.at : place.organ ? 'other' : '', key = at + '.' + (place.fork || ''); let L = kept.get(key); if (L) return L;
     const E = EDGE[at] || {}, R = RULE[at] || {}; L = SIZES.map(([n, a, b]) => ({ n, a, b }));
     L.forEach((s, i) => { const e = place.fork && E[s.n + '.' + place.fork] !== undefined ? E[s.n + '.' + place.fork] : E[s.n]; if (e !== undefined) { s.a = e; L[i - 1].b = e; } });
-    for (const s of L) s.what = s.n === 'globe' ? 'routes' : s.n === 'country' ? 'vienna' : s.n === 'land' ? '!land' : s.n === 'body' ? 'body' : s.n === 'molecule' ? '!molecule' : (place.fork && R[s.n + '.' + place.fork]) || R[s.n] || 'body';
+    for (const s of L) s.what = s.n === 'globe' ? 'routes' : s.n === 'country' ? 'vienna' : s.n === 'city' ? 'city' : s.n === 'land' ? '!land' : s.n === 'body' ? 'body' : s.n === 'molecule' ? '!molecule' : (place.fork && R[s.n + '.' + place.fork]) || R[s.n] || 'body';
     // (in the hall, no organ chosen: the body's network however near one comes)
     if (!at) for (const s of L) if (s.b < -.7) s.what = 'body';
     L = L.flatMap(s => { const n = NETS[s.what], own = FROM[at] && FROM[at][s.what], a = own ? own[1] : n && n.from; return a !== undefined && a < s.a - 1e-9 ? [{ what: own ? own[0] : '!small', a: s.a, b: a }, { what: s.what, a, b: s.b }] : [s]; });
@@ -131,6 +131,7 @@ const NETMAP = (() => {
   const CARD = {
     routes: f => ({ title: 'The airline routes', lines: ['This is how a flu travels. Press an airport, and its flights light up.'], count: `${nf(f.airports)} airports, ${nf(f.routes)} routes`, is: f.shown < f.routes ? `As they were in 2014. The ${nf(f.shown)} busiest are drawn.` : 'As they were in 2014.', source: 'OpenFlights, 2014, ODbL.' }),
     vienna: f => ({ title: 'Vienna\'s own routes', lines: ['One flight away: whoever coughs there today may sit here tonight.'], count: `${nf(f.direct)} airports, one flight away`, is: 'Real routes, as of 2014; the arcs are drawn.', source: 'OpenFlights, 2014, ODbL.' }),
+    city: f => ({ title: 'Underground and trams', lines: [`Dots are stops, lines join each to the next. From ${nf(f.one)} of the ${nf(f.stations)} stations you reach our hall with one change at most. Press one for its way.`], count: `${nf(f.under)} underground lines, ${nf(f.trams)} trams`, is: 'Real courses. A second here is a minute in Vienna.', source: `Left out: buses, the S-Bahn and the Badner Bahn. The trains are as many as the timetable has on a weekday evening.\nWiener Linien, timetable of December ${f.year}, CC BY 4.0. Data source: City of Vienna, data.wien.gv.at.` }),
     body: f => ({ title: 'The body\'s network', lines: [`Many people were scanned and compared. Whoever's ${f.most[0]} takes up more sugar tends to take up more in the ${f.most[1]} too.`, 'A line is such a pattern between people, not a wire.'],
       keys: [[GREEN, false, 'more in one, more in the other'], [PINK, true, 'more in one, less in the other']], count: `${nf(f.organs)} organs, ${nf(f.links)} links, ${nf(f.scans)} scans`, is: `Bright: the ${nf(f.bold)} strongest. Point at an organ for its own.`, source: `${SCANS(f)}\n${PET}` }),
     organ: (f, o) => ({ title: `${f.name(o.organ)}: ${many(f.of(o.organ).length, 'link', 'links')}`, lines: ['Compare many people: more sugar here tends to go with more, or less, in these.'], keys: f.say(o.organ).map(([up, t]) => [up ? GREEN : PINK, !up, t]), count: '', is: `${nf(f.of(o.organ).length)} of the body's ${nf(f.links)} links.`, source: PET }),

@@ -34,6 +34,9 @@ vec3 waterLit(highp vec3 V, highp vec2 m, float px, float open, float sunny) {
 // what is changed in a giver's program as it is pasted: [its text, the text instead, why]. A text that is not there exactly once stops the build
 export const EDITS = {
   vienna: [
+    // (the network's evening: all that is drawn here, the sky with it, times one colour, vienna.js `town`; 1 while the switch is off)
+    ['uniform highp float uFin, uNigh, uFarD', 'uniform highp vec3 uNetD;\nuniform highp float uFin, uNigh, uFarD'], ['uFin:v1(1),uNigh:v1(1),', 'uFin:v1(1),uNigh:v1(1),uNetD:v3(1,1,1),'],
+    ['c = mix(c, vFar.rgb, d3Hz.x);', 'c = mix(c, vFar.rgb, d3Hz.x) * uNetD;'], ['c = mix(c, vFar.rgb * a, d3Hz.x);', 'c = mix(c, vFar.rgb * a, d3Hz.x) * uNetD;'], ['if (uFin > 0.5) c = d3Curve(c) + (fract(52.9829', 'c *= uNetD; if (uFin > 0.5) c = d3Curve(c) + (fract(52.9829'],
     // (the measured town's long lists stay in the card's own kind: as plain lists their making alone cost a headset frames)
     ["const a=Array.from(t.view(v.$));if(!v.n)return a;", "if(!v.n&&name.startsWith('town.'))return t.view(v.$).slice();const a=Array.from(t.view(v.$));if(!v.n)return a;"],
     // (dive3's page has a dusk of its own over the plain, for a sun on the horizon; ours is one evening on every device: the headset's)
@@ -290,9 +293,9 @@ export function viennaProgram(slim, pick) {
   for (const m of [...t.matchAll(/^SETS\.(\w+)\s*=/gm)]) if (!LEVELS.includes(m[1])) t = without(t, new RegExp('^SETS\\.' + m[1] + '\\s*=', 'm'));
   { const a = t.indexOf('\nconst CITY_U='), b = t.indexOf('\n};\n', t.search(/^SETS\.city=/m)); if (a < 0 || b < a) { console.log('the giver no longer has its city where it was'); process.exit(1); } t = t.slice(0, a + 1) + `const WATER_LIT = ${JSON.stringify(WATER_LIT)};\n` + slim(read('town.js')) + `const WEATHER_IN = ${JSON.stringify(WEATHER_IN)};\nconst WEATHER_LIT = ${JSON.stringify(WEATHER_LIT)};\n` + slim(read('weather.js')) + t.slice(b + 4); }
   { const a = t.indexOf('const PUFF_MOVE=`'), b = t.indexOf('const LAMP_MOVE=`'); if (a < 0 || b < a) { console.log('the giver no longer has its puffs where they were'); process.exit(1); } t = t.slice(0, a) + t.slice(b); }
-  const glue = slim(read('vienna.js')); t = t.replace(/\bHOST\.pkgUrl\b/g, 'HOST.pkgUrl').replace(/(?<![.\w])pkgUrl\b/g, 'fileUrl');
+  const glue = slim(read('citynet.js')) + slim(read('lines.js')) + slim(read('vienna.js')); t = t.replace(/\bHOST\.pkgUrl\b/g, 'HOST.pkgUrl').replace(/(?<![.\w])pkgUrl\b/g, 'fileUrl');
   return `// The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3\n${slim(read('outside.js'))}const VIENNA_FILL = ${JSON.stringify(FILL.map(f => f[3]))};
-${MINE('meadow|town|grove|weather|clear|clouds|around|outside_sh')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
+${MINE('meadow|town|grove|weather|clear|clouds|around|outside_sh|net_city')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
 }
 // ---- the wing `globe`: the airports' living Earth and its network
 const WING = `const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };\nfunction* rest(x) { yield; return x; }

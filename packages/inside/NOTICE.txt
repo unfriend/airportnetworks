@@ -125,6 +125,10 @@ THE EARTH, VIENNA AND THE HALL
     In: data/hall.bin, data/meadow.bin, data/grove.bin. Lent: packages/dive3 (the city and the park).
     Changed: simplified and moved a little; no name or number comes with it; how each tree has grown is ours.
 
+    Wiener Linien, timetable (GTFS) of 13 December 2026, https://www.data.gv.at , CC BY 4.0.
+    Datenquelle: Stadt Wien - data.wien.gv.at. In: data/net_city.bin.
+    Changed: only the underground and the trams, platforms joined to stations, courses simplified, times evened out.
+
 21. Terrain Tiles (heights), each part with its own terms. In: data/globe.bin, data/clear.bin. Lent: packages/airports3d
     and packages/dive3. The words asked for:
     ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science
