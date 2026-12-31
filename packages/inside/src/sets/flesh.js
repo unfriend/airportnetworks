@@ -106,10 +106,13 @@ const HT = (() => {
   const roll = 17.797, deep = 2.6e-3, open = [-20.5, -2.25, 27, 7.9], slant = .11, mline = -20, fall = [mline - .28, -2.9, 5.6], c = Math.cos(roll * FLESH.D), s = Math.sin(roll * FLESH.D);
   const place = (x, y, z) => [(x * c - y * s) * 1e-6, (x * s + y * c) * 1e-6, z * 1e-6 - deep];
   // how far outside the window's torn edge a place of the skin is (um; under 0: open)
-  const TEAR = `float htTear(vec2 p, vec4 o) { vec2 q = p - o.xy; q.y -= ${slant.toFixed(3)} * q.x; float a = atan(q.y / o.w, q.x / o.z), r = length(q / o.zw), e = 1.0 + 0.07 * sin(a * 5.0 + 1.3) + 0.05 * sin(a * 11.0 + 0.4) + 0.025 * sin(a * 23.0 + 2.0); return (r - e) * o.w; }
+  const TEAR = `float htTear(vec2 p, vec4 o) { vec2 q = p - o.xy; q.y -= ${slant.toFixed(3)} * q.x; float r = length(q / o.zw), h = max(1.8, 0.16 * o.w); if ((r - 1.145) * o.w > h) return (r - 1.145) * o.w; if ((0.855 - r) * o.w > h) return (r - 0.855) * o.w; float a = atan(q.y / o.w, q.x / o.z), e = 1.0 + 0.07 * sin(a * 5.0 + 1.3) + 0.05 * sin(a * 11.0 + 0.4) + 0.025 * sin(a * 23.0 + 2.0); return (r - e) * o.w; }
 `;
   // the squeeze of a cell with the beat: along it and across it, about the fall's end: a sarcomere 2.2 um long at rest and 1.8 drawn together (its bulk kept)
-  const beat = (t, lw = -9) => { const c = FLESH.heart(t).c, g = FLESH.smooth((-3.5 - lw) / .7), s = FLESH.smooth((-5.1 - lw) / .4), c2 = (c * (1 - s) + slow(t) * s) * (1 - FLESH.smooth((-6.25 - lw) / .5)), x = (1 - .07 * c) * (1 - g) + (1.1 - .2 * c2) * g; return [x, 1 / Math.sqrt(x)]; }, mood = { top: '#241012', low: '#1a0a0d', pool: '#46221f', size: 1.5, up: .04 };
+  // (wave: with the cells' network on, the muscle draws together once for each wave that runs through it, after it: sets/net_beat.js. on: how much of that there is, from: when it began)
+  const wave = { on: 0, from: 0, pull(t) { const B = NETMAP.BEAT, x = (Math.max(0, t - wave.from) / B.every % 1) * B.every; return FLESH.smooth((x - B.pull[0]) / .5) * (1 - FLESH.smooth((x - B.pull[1]) / 1.1)); } };
+  // (still: how far it stands still, 0 to 1: on the way to the seam between two cells, which one would lose sight of; the wing's params set it)
+  const beat = (t, lw = -9) => { const c = (FLESH.heart(t).c * (1 - wave.on) + (wave.on > 0 ? wave.pull(t) * wave.on : 0)) * (1 - API.still), g = FLESH.smooth((-3.5 - lw) / .7), s = FLESH.smooth((-5.1 - lw) / .4), c2 = (c * (1 - s) + slow(t) * (1 - API.still) * s) * (1 - FLESH.smooth((-6.25 - lw) / .5)), x = (1 - .07 * c) * (1 - g) + (1.1 - .2 * c2) * g; return [x, 1 / Math.sqrt(x)]; }, mood = { top: '#241012', low: '#1a0a0d', pool: '#46221f', size: 1.5, up: .04 };
   // among the motors time runs slower: one pull every fourth beat, and it begins with that beat; the thin threads go with it and, as the muscle eases, back again (FLESH.pull). act: how many of the motors hold
   let t0 = null; const T0 = 60 / 62, start = () => { if (t0 !== null) return t0; let b = 0, was = FLESH.heart(0).c; t0 = 0; for (let i = 1; i <= 200; i++) { const c = FLESH.heart(i / 200 * T0).c; if (c - was > b) { b = c - was; t0 = i / 200 * T0; } was = c; } t0 -= .06; return t0; };
   // (slow: at one pulling piece, too, time runs slower: one long pull every fourth beat, so that the eye can follow what slides and what stays)
@@ -118,7 +121,9 @@ const HT = (() => {
   // (among the threads the dusk is darker: there the one motor glows)
   const night = { top: '#140a13', low: '#0e070e', pool: '#2c1626', size: 1.4, up: .04 };
   const cave = { top: '#1d0b10', low: '#160810', pool: '#2e111b', size: 1.5, up: .04 };     // (between the cells and in one: a dark plum, never black, and cooler than the meat, so that this stands out from it)
-  return { cave, roll, deep, open, fall, mline, place, TEAR, beat, mood, night, turns, glide, act };
+  // the seam that is torn open beside our cell (joint 3 of data/ht_joints.bin, in the cell under ours): where the corner of models/ht_seam.py lies, in our cell's frame at rest (so 1.1 times as far off along the cells as it is in the mesh), and how it is turned
+  const SEAM = [-7.6, -22.6, 4.75], seam = { at: place(...SEAM), q: FLESH.about([0, 0, 1], roll), lie: SEAM };
+  const API = { cave, roll, deep, open, fall, mline, place, TEAR, beat, mood, night, turns, glide, act, wave, seam, still: 0 }; return API;
 })();
 // the arm's way: its own dusk; where the fall ends in the cut (mm: models/mu_cut.py says it, prep checks it), which way the fibre lies there and which way is out of it; a sarcomere at rest (mm); the
 // soft pull that runs through every level, about the fall's end: the whole muscle 3 % shorter, a fibre 14 % (2.6 um to 2.24). place: from the frame of the fibre's inside (um, x along it, the skin 1.75 over the fall) into the
@@ -152,5 +157,7 @@ void muFibre(vec2 at, float px, float chance, float close, vec3 N, vec3 T, vec3 
   const gap = { at: [64, 0, 0], r: 30 }, gapAt = () => { const [a, b, c] = gap.at; return place(HT.fall[0] + a, HT.fall[1] + b, HT.fall[2] + 1.75 + c); }, h = Math.SQRT1_2, gapQ = FLESH.times(q, [h, 0, 0, h]);
   // (the window in the fibre's skin opens as one comes: a slit first, that parts)
   const open = lw => FLESH.smooth((-3.62 - lw) / .62);
-  return { fall, axis, out, sarc, mood, cave, night, open, beat, q, place, turns, glide, act, gap, gapAt, gapQ, SKIN };
+  // where the fibre's skin is cut across (sets/mu_skin.js): on its flank, 8 thousandths of a millimetre along from the fall, where the skin looks 53 degrees aside; its frame: x along the fibre, y straight in, z out of the cut's face
+  const skin = { at: place(HT.fall[0] + 8, HT.fall[1] - 28.4, HT.fall[2] + 1.75 - 15.3), q: FLESH.times(q, FLESH.about([1, 0, 0], -36.6)), out: 36.6 };
+  return { fall, axis, out, sarc, mood, cave, night, open, beat, q, place, turns, glide, act, gap, gapAt, gapQ, skin, SKIN };
 })();

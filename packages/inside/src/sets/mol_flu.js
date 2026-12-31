@@ -22,7 +22,8 @@ const FLU = (() => {
   // list of [x, y, z, size, colour (0 to 255, the square root of its light), tile, when it comes (0 to 1)]; T: the tiles' sizes
   function crowd(T) {
     const r = rnd(2221), out = [], C = [[.60, .235, .195], [.50, .200, .215], [.70, .40, .285], [.42, .150, .180], [.66, .32, .28], [.78, .52, .39]], c = (i, q) => C[i].map(v => 255 * Math.sqrt(v * q)), KIND = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15];
-    for (let i = 0; i < 560; i++) { const big = i < 22, k = big ? i % 2 : KIND[Math.floor(Math.pow(r(), .75) * 11)], s = T[k], x = 520 * (r() + r() - 1), y = (big ? -26 : -9) - s - 330 * Math.pow(r(), 1.5), z = -s * .5 - 6 - 13 * r(); out.push([x, y, z, s, ...(big ? [158, 96, 100].map(v => v * (.88 + .12 * r())) : c(Math.floor(r() * 6), .46 + .30 * r())), k, Math.min(.99, .10 + Math.hypot(x, y) / 560 + .15 * r())]); }
+    const FLOOR = [214, 158, 140], low = (v, y) => v.map((q, i) => q + (FLOOR[i] * .92 - q) * Math.min(.84, .52 + .32 * Math.max(0, -y - 40) / 160));      // (in the floor's own colour, the more so the further down: they lie in what they swim in, and are no stones before it)
+    for (let i = 0; i < 430; i++) { const big = i < 13, k = big ? i % 2 : KIND[Math.floor(Math.pow(r(), .75) * 11)], s = T[k], x = 520 * (r() + r() - 1), y = (big ? -12 : -6) - s - (big ? 90 : 330) * Math.pow(r(), 1.5), z = -s * .5 - 6 - 13 * r(), thin = !big && y < -90 && r() < .45; const colour = low(big ? [158, 96, 100].map(v => v * (.88 + .12 * r())) : c(Math.floor(r() * 6), .46 + .30 * r()), y), late = r(); if (thin) continue; out.push([x, y, z, s, ...colour, k, Math.min(.99, .10 + Math.hypot(x, y) / 560 + .15 * late)]); }
     for (let i = 0; i < 26; i++) { const k = 12 + i % 3, z = -30 - 330 * r(), y = 60 + 200 * r(), x = (r() - .5) * (520 - z * .6), q = .75 + .25 * r(); out.push([x, y, z, T[k], 226 * q, 178 * q, 152 * q, k, r()]); }
     return out;
   }
@@ -83,13 +84,13 @@ gl_FragColor = done(wetted(c, N, V, g, 0.7), V, d, 0.02);
 }
 `,
   // a skin close to: domes of many sizes, some of them darker, side by side without a seam (r, g how it faces, b how high, a which ones are dark)
-  studs(rnd) {
+  * studs(rnd) {
     const n = 256, h = new Float32Array(n * n), w = new Float32Array(n * n), a = new Uint8Array(4 * n * n);
     for (const [much, r0, r1, up] of [[26, 18, 34, .20], [420, 3.2, 6.5, .30], [1500, 1.8, 3.2, .17]]) for (let i = 0; i < much; i++) {
-      const x = rnd() * n, y = rnd() * n, r = r0 + (r1 - r0) * rnd() * rnd(), k = up * (.6 + .4 * rnd()), d = r1 < 20 && rnd() < .22 ? 1 : 0, m = Math.ceil(r);
+      if (i % (r1 > 20 ? 2 : 100) === 0) yield; const x = rnd() * n, y = rnd() * n, r = r0 + (r1 - r0) * rnd() * rnd(), k = up * (.6 + .4 * rnd()), d = r1 < 20 && rnd() < .22 ? 1 : 0, m = Math.ceil(r);
       for (let v = -m; v <= m; v++) for (let u = -m; u <= m; u++) { const q = 1 - (u * u + v * v) / (r * r); if (q <= 0) continue; const p = ((Math.floor(y) + v + n) % n) * n + (Math.floor(x) + u + n) % n; h[p] = Math.max(h[p], up === .20 ? h[p] + k * q * q : k * Math.sqrt(q) + .5 * Math.min(h[p], .3)); if (d) w[p] = Math.max(w[p], Math.min(1, 2 * q)); }
     }
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const p = y * n + x, dx = h[y * n + (x + 1) % n] - h[y * n + (x + n - 1) % n], dy = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x]; a.set([127.5 - 260 * dx, 127.5 - 260 * dy, 255 * h[p] / .75, 255 * w[p]].map(q => Math.max(0, Math.min(255, q))), 4 * p); }
+    for (let y = 0; y < n; y++, y % 32 || (yield)) for (let x = 0; x < n; x++) { const p = y * n + x, dx = h[y * n + (x + 1) % n] - h[y * n + (x + n - 1) % n], dy = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x]; for (let k = 0; k < 4; k++) a[4 * p + k] = Math.max(0, Math.min(255, k < 1 ? 127.5 - 260 * dx : k < 2 ? 127.5 - 260 * dy : k < 3 ? 255 * h[p] / .75 : 255 * w[p])); }
     const t = new THREE.DataTexture(a, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   },
   * make(set, L, feet, U, clear) {
@@ -102,7 +103,7 @@ gl_FragColor = done(wetted(c, N, V, g, 0.7), V, d, 0.02);
       const show = v1(new THREE.Vector3(1, 1, 1)), m = FX.shader(set, 'shore', S.TUBE.replace('POSED', NOSELAWN.POSE).replace('attribute vec4 iA', (FUR ? 'attribute vec2 aFur; ' : '') + 'attribute vec4 iA'), S.FRAG, { head: NOSELAWN.SWELL, fhead: NOSEPLATES.AIR }, { uBeatT: NOSELAWN.BEAT, uCells: NOSELAWN.CELLS, uGrain: skin, uCalm: calm, uShow: show, uTurn: U.uTurn, uHaze: U.uHaze, uAir: U.uAir }, FUR ? { FUR: 1 } : undefined); m.blending = THREE.NoBlending; if (FUR) m.side = THREE.DoubleSide;
       const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.visible = false; e.name = 'ns_cut ' + name; e.renderOrder = -1.5; L.g.add(e); all.push(e); return { e, g, show: show.value, list }; };
     // the hairs in the cut
-    const skin = v1(S.studs(rnd)); yield; const hairs = []; for (let i = 0; i < feet.length; i += 2) hairs.push([feet[i] / 2000, .03 * feet[i + 1] / 2000, .121, 5.55 + 1.15 * rnd(), 2 * rnd() - 1, 2 * rnd() - 1, rnd(), 1]); hairs.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]));
+    const skin = v1(yield* S.studs(rnd)); yield; const hairs = []; for (let i = 0; i < feet.length; i += 2) hairs.push([feet[i] / 2000, .03 * feet[i + 1] / 2000, .121, 5.55 + 1.15 * rnd(), 2 * rnd() - 1, 2 * rnd() - 1, rnd(), 1]); hairs.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]));
     const H = mesh('cut hairs', tube([0, .006, .013, .020, .028, .036, .044, .054, .066, .085, .12, .18, .26, .35, .45, .55, .65, .75, .84, .92, 1, 1.4, 1.75, 1.98], 14), hairs.filter(h => Math.abs(h[0]) < 7)); yield;
     const K = mesh('cut hairs further out', tube([0, .013, .028, .044, .066, .12, .26, .45, .65, .84, 1, 1.75, 1.98], 9), hairs.filter(h => Math.abs(h[0]) >= 7)); yield;   // (never seen from close to)
     // the bristles: thick in front, thinner behind, none where the virus sits; lower about it, so that one sees it

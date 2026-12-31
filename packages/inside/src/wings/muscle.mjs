@@ -1,15 +1,10 @@
-// The arm's muscle: the cut through the biceps down to single fibres and into one (ours: sets/mu_*.js, on the makers the heart's way has too: flesh*.js), and packages/muscle's nerve ending and motor protein at its two ends
-// (its gap.js, its head.js: as they are, but for the motor's points of light).
+// The arm's muscle: the cut through the biceps down to single fibres and into one (ours: sets/mu_*.js, on the makers the heart's way has too: flesh*.js), and, at its two ends, where its nerve
+// ends on it (ours: sets/mu_end.js, mu_gap.js) and packages/muscle's motor protein (its head.js, as it is, but for the motor's points of light).
 export default {
   organ: 'muscle', giver: 'muscle', eager: true,
-  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'own:mu_arm', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'gap', 'own:mu_gap', 'own:net_unit', 'own:net_arm', 'own:net_end'],
-  data: ['head', 'gap'], allow: ['k', 'j'],
-  // (the nerve's end is made on the page, beside a running picture: its long helpers a turn at a time, and its three sorts too, which one went on for up to 5 ms)
-  cuts: { gap: ['split', 'nearFirst', 'aroundHole', 'sheetOf', 'opensOf', 'chan'] },
+  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'own:mu_arm', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'own:mu_end', 'own:mu_gap', 'own:mu_skin', 'own:net_unit', 'own:net_arm', 'own:net_end', 'own:net_skin'],
+  data: ['head'], allow: ['k', 'j'],
   edits: [
-    ['gap', 'byNear = Array.from({ length: NS }, (_, i) => i).sort((a, b) => dist(a) - dist(b))', 'byNear = /*cut*/ FLESH.order(Float64Array.from({ length: NS }, (_, i) => dist(i)))'],
-    ['gap', 'by3 = Array.from({ length: N_ }, (_, i) => i).sort((a, b) => P[4 * b + 2] - P[4 * a + 2] || a - b)', 'by3 = /*cut*/ FLESH.order(Float64Array.from({ length: N_ }, (_, i) => -P[4 * i + 2]))'],
-    ['gap', 'last = Array.from({ length: NM }, (_, i) => i).sort((a, b) => Q[4 * b + 3] - Q[4 * a + 3] || a - b)', 'last = /*cut*/ FLESH.order(Float64Array.from({ length: NM }, (_, i) => -Q[4 * i + 3]))'],
     // (none of its points of light, 80,000 places to work out: mu_motor shows the one motor)
     ['head', "!!made('lights', litJob, Math.max(4, ms || 8)) && ", ''],
     // (our motor's thread runs on past the edges of the view: five lengths of it in place of three)
@@ -28,6 +23,10 @@ export default {
     // (and they stand on it at any width, five lengths of them: they are what lets a motor take hold, or not)
     ['head', 'for (let k = -L0; k <= L0; k++) for (let j = 0; j < 2; j++)', 'for (let k = -2 * L0; k <= 2 * L0; k++) for (let j = 0; j < 2; j++)'],
     ['head', 'upto(cordA, solo > .99 ? 0 : ca); upto(cordB, solo > .99 ? 0 : cb);', 'upto(cordA, ca); upto(cordB, cb);'],
+    // (the covering strand lies aside: 16 degrees further round into the thread's groove than it is measured under a motor, so that one sees the head's tip sit on its two beads; the strands' knots stand to either side of our motor, not on it (which bead one takes
+    // hold of is chance); and each strand's two ends reach the next one's, as they do in life: the measured pieces end 2 nm short of one another)
+    ['head', 'const cs = ((13 * w) % 14 + 14) % 14', 'const cs = ((13 * w + 6) % 14 + 14) % 14'],
+    ['head', 'q = qX(${TWs} * iA + ${A0s}); p = turnBy(q, p); p.x += uFil.z + ${RISE} * iA;', 'if (pal < 2) { float e9 = 1.7 * (smoothstep(17.0, 25.0, p.x) - smoothstep(-7.0, -14.0, p.x)); q = qX(0.0866 * e9); p = turnBy(q, p); n = turnBy(q, n); p.x += e9; } q = qX(${TWs} * iA + ${A0s} - 0.28); p = turnBy(q, p); p.x += uFil.z + ${RISE} * iA;'],
     // (what the motor holds stays a thing: less glow in it and on it)
     ['head', 'vHot = 0.30 * uHold.y', 'vHot = 0.04 * uHold.y'],
     ['head', '4.6 * grip, 2.7 * grip, 1.4 * grip', '1.5 * grip, .85 * grip, .45 * grip'],
@@ -35,15 +34,17 @@ export default {
   sets: {
     mu_arm: { lw: [-.26, -.27, -2.62, -2.8] },
     mu_cut: { lw: [-1.0, -1.02, -3.5, -3.65] },
-    mu_fibre: { lw: [-2.92, -3.04, -5.2, -5.35] },
+    mu_fibre: { lw: [-2.92, -3.04, -6.22, -6.23] },
     mu_cell: { lw: [-3.2, -3.35, -6.58, -6.78] },
     mu_rods: { lw: [-5.3, -5.5, -99, -100] },
     mu_motor: { lw: [-6.72, -6.74, -99, -100] },
     mu_gap: { lw: [-3.3, -3.5, -99, -100], fork: 'nerve' },
+    mu_skin: { lw: [-4.70, -4.76, -99, -100], fork: 'skin' },
     net_unit: { lw: [-1.9, -2.0, -4.1, -4.25], net: true },
     net_small: { lw: [-5.65, -5.72, -6.9, -7.0], net: true },
     net_end: { lw: [-5.88, -6.0, -7.45, -7.6], fork: 'nerve', net: true },
+    net_skin: { lw: [-6.1, -6.2, -7.85, -8.0], fork: 'skin', net: true },
   },
-  twin: ['mu_arm', 'mu_cut', 'mu_fibre', 'mu_cell', 'mu_rods', 'mu_motor', 'mu_gap'],
-  params(S, V, k) { if (k === 'mu_cut' || k === 'mu_arm') S.who = V.who; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.4; },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
+  twin: ['mu_arm', 'mu_cut', 'mu_fibre', 'mu_cell', 'mu_rods', 'mu_motor', 'mu_gap', 'mu_skin'],
+  params(S, V, k) { const skin = V.fork === 'skin', l = SETS.mu_fibre.world.lw; l[2] = skin ? -6.22 : -5.2; l[3] = skin ? -6.23 : -5.35; MUE.still = V.fork === 'nerve' ? FLESH.smooth((-3.6 - V.lw) / .7) : skin ? FLESH.smooth((-3.9 - V.lw) / .6) : 0; if (V.fork === 'nerve') MUE.roll(TRIP.own, V.lw); if (k === 'mu_fibre') S.mu_held = V.nets ? (V.nets.net_unit || 0) * (V.nets.net_link || 0) : 0; if (k === 'mu_arm') S.mu_alone = V.nets && V.lw < -2.3 ? V.nets.net_unit || 0 : 0; if (k === 'mu_cut' || k === 'mu_arm') S.who = V.who; if (k === 'mu_fibre') S.aside = V.fork === 'nerve' && V.lw < -4.93; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = (V.fork === 'nerve' && V.lw < -5.12) || (skin && V.lw < (k === 'mu_cell' ? -5.30 : 0)); },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
 };

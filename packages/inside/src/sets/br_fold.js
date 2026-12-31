@@ -72,6 +72,7 @@ ${skin('vG')}`;
       U.uEye.value.set(f[0] / 1000, f[1] / 1000, f[2] / 1000, 1 / mm); { const l = i => Math.max(0, Math.log2(.03 * mm * 256 / P[i].w)); U.uLd.value.set(l(0), l(1), l(2), l(3)); } U.uFr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion)); notch.visible = open > 0 && lw > -3.0; nets[1].visible = lw > -2.6;
       // (the piece: first straight out of its bed, then up, its underside turning to us; it is gone when it is over the picture's upper edge)
       { const on = up > 0 && up < 1; for (const p of piece) p.visible = on; if (on) { const h = 200 * Math.pow(up, 1.7), z = 22 * (1 - Math.exp(-h * .84 / 22)), a = .62 * smooth(12, 130, h), c = Math.cos(40 * D2R), s = Math.sin(40 * D2R); m4.makeRotationX(-a); mid.set(-3.5, -7, 9).applyMatrix4(m4); own.uMove.value.copy(m4).setPosition(-3.5 - mid.x, -7 - mid.y + h * c + z * s, 9 - mid.z - h * s + z * c); own.uFr.value.setFromMatrix4(m5.makeRotationFromQuaternion(L.g.quaternion).multiply(m4)); own.uCut.value.set(1, U.uCut.value.y, U.uCut.value.z, 1); piece[0].geometry.setDrawRange(0, nets[1].geometry.drawRange.count); } }
+      if (VIEW.brim < .5 && lw > -1.46) L.g.visible = false;   // (not one of them stands yet: with the brain's folds opened over its bundles (organs_brain.js) their first corners would hang in the air)
     },
   });
 };

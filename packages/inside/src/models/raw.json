@@ -3,8 +3,13 @@
   "files": {
     "https://files.rcsb.org/download/5oik.cif": "2bcc1d12505004ab2119d0d2de68bcf9e08eb5a1b604728ae7eaab3bb342a5b6",
     "https://files.rcsb.org/download/355d.cif": "3ece94f6336cca257dad896539980b1582425dc0f8d05c65fef7c678fe12696d",
+    "https://files.rcsb.org/download/4wsb.cif": "8b67b0effe5724c8789daa360332f18d3b16402dab79a7e93b78dd0503fc1dc4",
+    "https://files.rcsb.org/download/9c3c.cif": "e357bc467bb44b508b4885ec13d40ca5ff7ba4f79319c238dd48d1cb118efc27",
     "https://files.rcsb.org/download/5c4j.cif": "5b9825d1ee8a3fed77c320247228eebd2d79d0ac1fd87a7fd7c972f738d3409a",
     "https://files.rcsb.org/download/3lzg.cif": "3cb2c259ff224c62ca371b2346ce3618b25cc20fb989a4029aa06439dfbd46ad",
-    "https://files.rcsb.org/download/4b7r.cif": "cd04b4a0df9b38381176cf576f820475d3a08ff40548d54886fd11771617d80f"
+    "https://files.rcsb.org/download/4b7r.cif": "cd04b4a0df9b38381176cf576f820475d3a08ff40548d54886fd11771617d80f",
+    "https://storage.googleapis.com/neuroglancer-public-data/kasthuri2011/image_color_corrected#section-1148-6_6nm-932-8266-4016-11348": "69ad549882b4bed2e88162488ee0864c5d7545354babaa2bcb71141b76862768",
+    "https://storage.googleapis.com/neuroglancer-public-data/kasthuri2011/ground_truth#section-1148-12_12nm-466-4133-2008-5674": "d7194bd0072db2cf2899552d89f6da8ba0b61603541a99aef44ad25c288881f3",
+    "https://bossdb-open-data.s3.amazonaws.com/kasthuri2015/em/mem_cv_v1#section-1148-12nm-466-4133-2008-5674": "6819b78295d8872c89da53e3f26968965885145882978eedeaf8c9c54dd902e8"
   }
 }

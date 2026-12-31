@@ -41,7 +41,7 @@ place at <https://stories.lab.lbi-netmed.com/architecture.html>, beside the app)
 | **Your guide** (an introduction; the last card) | a robot guide that shows how the app works in a headset, then seven practice tasks | pointing, playing a story, exploring, the menu, shared rooms |
 
 The last card on the Stories screen, *Experiments*, opens a second set of cards (in a headset a second arch of cards): most
-of the main stories told again in 3D with every picture new, *The living network*, *All the way in 3* (one fall from the
+of the main stories told again in 3D with every picture new, *Inside us* (a woman and a man, from the Earth down to one molecule), *The living network*, *All the way in 3* (one fall from the
 Earth to the double helix) and *The stowaway* (how flu travels). A card there, *Earlier experiments*, opens a third set: the
 older experiments, the starters and the tests. The last card of each set goes back; `#experiments` and `#earlier` open them
 too. Besides the stories above, the app has one page that is not a

@@ -1,6 +1,7 @@
 """The measured cell as it is drawn (the way down the brain: src/notes/br_cell.md): its branches as smooth ropes along the tracing's own middle lines, each as thick as the traced skin is there; its thorns, each at
 the place, of the length and of the size the tracing has it, drawn as a thin neck and a round head; its body and its roots as one filled, smooth solid. The giver: packages/cdk5live, data/neuron_hi.bin (H01 release,
-cell 4873639924; Shapson-Coe et al., Science 2024, CC BY 4.0), read where it lies. About the one thorn the ropes and thorns are one skin (arm). How high the wall's cut stands (lie, br_cell.py) is kept from data/br_cell.bin.
+cell 4873639924; Shapson-Coe et al., Science 2024, CC BY 4.0), read where it lies. About the one thorn the ropes and thorns are one skin (arm);
+the one itself and the ending on it are two bodies of their own (br_pair.py). How high the wall's cut stands (lie, br_cell.py) is kept from data/br_cell.bin.
 Micrometres, block frame (br_grow.py).   python br_gold.py [look]  -> data/br_cell.bin; with look: only $BR_WORK/gold.png"""
 from br_felt import *
 from br_cell import tree, cell, samples, places
@@ -111,7 +112,6 @@ def body(hi, G, h=.42, rad=33.):
     if ((np.cross(m.pos[m.idx[:, 1]] - m.pos[m.idx[:, 0]], m.pos[m.idx[:, 2]] - m.pos[m.idx[:, 0]]) * m.nrm[m.idx[:, 0]]).sum(1) < 0).mean() > .5: m.idx = m.idx[:, ::-1]
     m = tidy(Mesh(m.pos, m.idx[(r < rad)[m.idx].all(1)], m.nrm)); m = simplify(m, 9000); m.nrm = grad(g, m.pos, h * 1.4); r = np.linalg.norm(m.pos - SOMA, axis=1); m.pos = m.pos - m.nrm * (1.1 * S_(rad - 9, rad - 1, r))[:, None].astype(F); say('body', m.tris); return m
 def smin(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
-NECK = np.array([[.05, -.40, 0], [.16, -.70, .06], [.33, -1.0, .17], [.48, -1.5, .30], [.60, -1.9, .52], [.9, -2.5, .7]])   # (the one thorn's neck, told from its head's middle, THORN: models/br_cell.py)
 def arm(G, S0, rad=15.2, h=.075):
     """the stretch about the one thorn as one skin: the ropes and the thorns that stand there, melted into one another as living skins are, a little uneven. As far as it is drawn the ropes and thorns of the set keep out"""
     C = []; T = THORN; who = 0   # (the pieces of one line are laid together as they are; lines melt into one another)
@@ -122,13 +122,11 @@ def arm(G, S0, rad=15.2, h=.075):
     own = 0
     for s in S0:
         if np.linalg.norm(s[2] - T) > rad + .5: continue
-        if np.linalg.norm(s[2] - T) < .9: own += 1; continue   # (the one itself: below)
+        if np.linalg.norm(s[2] - T) < .9: own += 1; continue   # (the one itself is a body of its own: br_pair.py)
         p, r = as_line(*s); who += 1
         for a, b, ra, rb in zip(p[:-1], p[1:], r[:-1], r[1:]): C.append((a, b, ra, rb, .18, who))
-    N = T + NECK; nr = [.12, .11, .115, .13, .17, .3]
-    for a, b, ra, rb in zip(N[:-1], N[1:], nr[:-1], nr[1:]): C.append((a, b, ra, rb, .2, who + 1))
-    C.append((T + [-.10, .02, 0], T + [.12, .0, .02], .42, .38, .12, who + 2)); P = np.array([c[0] for c in C] + [c[1] for c in C]); k = np.linalg.norm(P - T, axis=1) < rad + 3; lo = np.maximum(P[k].min(0) - 2, T - rad - 1); hi = np.minimum(P[k].max(0) + 2, T + rad + 1); n = np.ceil((hi - lo) / h).astype(int); f = np.full(n, 3., np.float32); say('arm: grid', n, 'pieces', len(C), 'own', own)
-    for w_ in range(1, who + 3):
+    P = np.array([c[0] for c in C] + [c[1] for c in C]); k = np.linalg.norm(P - T, axis=1) < rad + 3; lo = np.maximum(P[k].min(0) - 2, T - rad - 1); hi = np.minimum(P[k].max(0) + 2, T + rad + 1); n = np.ceil((hi - lo) / h).astype(int); f = np.full(n, 3., np.float32); say('arm: grid', n, 'pieces', len(C), 'own', own)
+    for w_ in range(1, who + 1):
         Q = [c for c in C if c[5] == w_]
         if not Q: continue
         e0, e1, big = np.min([np.minimum(c[0], c[1]) for c in Q], 0), np.max([np.maximum(c[0], c[1]) for c in Q], 0), max(max(c[2], c[3]) for c in Q); i0 = np.maximum(((e0 - big - 1.0 - lo) / h).astype(int), 0); i1 = np.minimum(((e1 + big + 1.0 - lo) / h).astype(int) + 2, n)
@@ -144,8 +142,11 @@ def way_of(W, up):
     on = np.zeros(len(W), bool); i = int(np.argmin(np.linalg.norm(W - (THORN + [1.0, -2.3, .8]), axis=1)))
     while i >= 0 and not on[i]: on[i] = True; i = int(up[i]) if up[i] != i else -1
     return W[on]
+def clear_of_pair(S0):
+    """the tracing's thorns without those that would stand where the one thorn and its ending are drawn (the one itself, at its own place, stays in the list)"""
+    import br_sect as S; c = np.array([s[2] for s in S0]) - THORN; q = np.array([s[3] for s in S0]); h = c[:, 2] / S.c12; X, Y = c[:, 0].astype(F4), (c[:, 1] - c[:, 2] * S.s12 / S.c12).astype(F4); near = np.where((np.abs(X) < 7) & (np.abs(Y) < 3))[0]; d = np.minimum(S.thorn(X[near], Y[near]), S.ending(X[near], Y[near])); own = np.linalg.norm(c, axis=1) < .9; bad = np.zeros(len(S0), bool); bad[near] = (d < q[near] + .05) & (np.abs(h[near] - S.dip(X[near], Y[near])) < q[near] + .5); say('thorns that make room for the pair', int((bad & ~own).sum())); return [s for s, b, o in zip(S0, bad, own) if o or not b]
 if __name__ == '__main__':
-    out, hi = chains(); G = ropes(out); S0 = thorns(hi, out); S = [as_line(*s) for s in S0]; B = body(hi, G); W, up = tree(); wt = cKDTree(way_of(W, up))
+    out, hi = chains(); G = ropes(out); S0 = clear_of_pair(thorns(hi, out)); S = [as_line(*s) for s in S0]; B = body(hi, G); W, up = tree(); wt = cKDTree(way_of(W, up))
     if 'look' in sys.argv:
         for name, c, w in (('gold', (10, -760), 330.), ('gold2', (110, -775), 80.), ('gold3', (0, -757), 76.)):
             K = Cones(); cs = lin('#d9b27a'); px = 1500; s = px / w; mv = lambda p: np.stack([p[:, 0] - c[0] + w / 2, w / 2 - (p[:, 1] - c[1]), p[:, 2]], 1); ok = lambda p: (np.abs(p[:, 0] - c[0]) < w / 2).any() and (np.abs(p[:, 1] - c[1]) < w / 2).any()
@@ -160,6 +161,8 @@ if __name__ == '__main__':
     M = {}; M['body'] = [dict(q, arrays={k: put(d2, b2, e) for k, e in q['arrays'].items()}) for q in h2['meshes']['body']]; M['arm'] = [];
     for j, m in enumerate(arm(G, S0)):
         tmp = os.path.join(os.environ['BR_WORK'], 'arm%d.bin' % j); bake(m, Scene([m]), KEY, rays=64, reach=1.6, thick=.5, soft=.06, eps=.01, key_rays=16); even(m, 'ao'); even(m, 'key'); m.set(col=np.broadcast_to(lin('#f0c07a'), (len(m.pos), 3)).astype(F), rough=F(.4)); film(tmp, meshes={'arm': m}, quiet=True); d3 = gzip.decompress(open(tmp, 'rb').read()); n3 = struct.unpack('<I', d3[4:8])[0]; h3 = json.loads(d3[8:8 + n3]); M['arm'] += [dict(q, arrays={k: put(d3, (8 + n3 + 3) // 4 * 4, e) for k, e in q['arrays'].items()}) for q in h3['meshes']['arm']]
+    import br_pair; two = br_pair.pair(simplify, Mesh, tidy); tmp = os.path.join(os.environ['BR_WORK'], 'pair.bin'); around = Scene(two); [(bake(m, around, KEY, rays=64, reach=1.0, thick=.4, soft=.05, eps=.006, key_rays=16), even(m, 'ao'), even(m, 'key'), m.set(col=np.broadcast_to(lin(c), (len(m.pos), 3)).astype(F), rough=F(.4))) for m, c in zip(two, ('#f0c07a', '#8ea6dc'))]; film(tmp, meshes={'thorn': two[0], 'ending': two[1]}, quiet=True); d4 = gzip.decompress(open(tmp, 'rb').read()); n4 = struct.unpack('<I', d4[4:8])[0]; h4 = json.loads(d4[8:8 + n4])
+    for k_ in ('thorn', 'ending'): M[k_] = [dict(q, arrays={k: put(d4, (8 + n4 + 3) // 4 * 4, e) for k, e in q['arrays'].items()}) for q in h4['meshes'][k_]]
     A = {'lie': put(d, b0, h['arrays']['lie'])}; STEP = 40
     def new(k, a): buf.extend(b'\0' * (-len(buf) % 4)); A[k] = [len(buf), int(a.size), {'uint8': 'u8', 'int16': 's16', 'uint16': 'u16'}[a.dtype.name]]; buf.extend(np.ascontiguousarray(a).tobytes())
     new('gp', np.concatenate([np.diff(np.round(p * STEP).astype(np.int32), axis=0, prepend=np.zeros((1, 3), np.int32)) for p, _, _ in G]).astype(np.int16).T.ravel()); new('gr', np.concatenate([q for _, q, _ in G]).astype(np.float16).view(np.uint16)); new('gn', np.array([len(p) for p, _, _ in G], np.uint16)); new('gs', np.array([s for _, _, s in G], np.uint8)); on = np.array([np.mean(wt.query(p)[0] < 1.5) > .15 and np.linalg.norm(p - THORN, axis=1).min() < 6 for p, _, _ in G]); new('gc', np.array([(243, 184, 99) if o else (232, 199, 149) for o in on], np.uint8).ravel())

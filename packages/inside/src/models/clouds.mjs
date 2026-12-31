@@ -1,3 +1,4 @@
+// NO LONGER USED (29 December 2026): the clouds in the round are slices of the painted ones now (wings/weather.js), and clouds.bin only says where (vienna/clouds.py).
 // The clouds in the round of the wing `vienna` (src/wings/), from fifty kilometres off to three hundred: heaps of soft puffs over one flat base, lit through one another by dive3's own cloud maker
 // (packages/dive3/src/models/earth-cloud.mjs), but standing where the clouds of the painted weather lie (weather.mjs, laid as the ground's shader lays it): so on the way down each painted one becomes one in the
 // round in its own place, in the streets and clusters and in all the sizes the picture has (and a few small ones more, the nearer). None within fifty kilometres of Vienna, nor over the way that leads there from the south.

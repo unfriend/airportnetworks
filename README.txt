@@ -113,6 +113,9 @@ picture new:
   - One ordinary morning: Invisible threads remade, from a breakfast before
      sunrise to the substances, genes and proteins it touches; synthetic voice
      (packages/exposome3d/main.js)
+  - Inside us: one zoom without a cut from the Earth over Vienna into a woman
+     or a man, through nose, heart, liver, arm or brain down to one molecule;
+     no clock and no voice, you go where you like (packages/inside/main.js)
   - The stowaway: how flu travels, one virus followed from the world's airline
      network into a cell and out again, and where its way can be cut; synthetic
      voice (packages/infection/main.js)

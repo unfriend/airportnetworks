@@ -136,9 +136,10 @@ builder owns it.
 ## 7. Networks
 
 One switch, *Network*, which stays as you set it. At each size it lights the network that truly belongs there, on the real place, or says in
-one line why there is none: globe (airline routes), Vienna (its 139 direct routes, then off), hall (off), body (the published organ network of 658 scans,
-11 organs, 25 links, 8 of them opposite), organ (its own links: liver 4, heart 9; off for the nose, the brain and the arm), liver tissue (110 real cells, 210 neighbour links), muscle (one nerve cell and its fibres), a cell
-(9,905 proteins, 900 links drawn), a machine in it (a small named network), a molecule (off). Never an organ-specific protein network: there is
+one line why there is none: globe (airline routes), Vienna (its 139 direct routes, then its underground and trams: 451 stations, 34 lines, the way from each to our hall), streets and hall (off), body (the published organ network of 658 scans,
+11 organs, 25 links, 8 of them opposite), organ (its own links: liver 4, heart 9; off for the nose and the arm), the brain (63 regions and 124 bundles between them, the mean of seventy people, ten short ones drawn by us, in a head and a brain of glass), liver tissue (110 real cells, 210 neighbour links), the heart's flesh (657 drawn cells, 953 joints, the beat running over them), muscle (one nerve cell and its fibres), a cell
+(9,905 proteins, 900 links drawn), a machine in it (a small named network: the gate, the gene, the synapse, the threads of heart and arm, the nerve's end, the seam between two heart cells, a fibre's skin, the flu virus's own nine), a molecule (off).
+Each with its rule, its widths and its sources: `notes/net.md`; `test-net.mjs` holds them: a UniProt sentence that is only "By similarity" is no source for a link of the seam, the fibre's skin or the virus, and at the closest width every ball with a name is seen from the seat, behind neither the panel nor the scale. Never an organ-specific protein network: there is
 none. The body figure turns to glass while the switch is on.
 
 ## 8. Rules of the work
@@ -175,7 +176,7 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
 - `SETS.<name> = function (K) { const set = K.newSet('<name>'), L = TRIP.level(set, SETS.<name>.world); ... return Object.assign(set, { mood, params, update(S) { if (!L.put(S)) return; ... } }); }` and
   `SETS.<name>.world = { unit: 1, at: [0, 0, 0], lw: [a, b, c, d] }`: it comes in as lw falls from a to b and goes from c to d. Hang things in `L.g`, in metres of the hall. `L.win(a, b, c, d)`: a part's own share, for `FX.solid({ part: { value } })`.
   Its model files: `SETS.<name>.prep = ms => MODELS.prep('<file>', ms)`, `MODELS.geo('<file>', '<mesh>')` (`data/<file>.bin`). `near: 1` in every maker's options.
-- The params of section 3 are written **every frame** into `S`; do not ease them again. `w_open`, `m_open` and the rest are 0 to 1; the openings run evenly in time (line, then lid: `notes/shell.md`).
+- The params of section 3 are written **every frame** into `S`; do not ease them again. `w_open`, `m_open` and the rest are 0 to 1; the openings run evenly in time (a moving edge: `notes/shell.md`).
 - **Where a figure stands now: `ROOT.w`, `ROOT.m`**: `{ x, y, z, turn, q, on }`: the middle under its feet, its base's turn (degrees, and as a quaternion), and `on`, 1 to 0: how much of it is there (one figure leaves as you go
   into the other: draw it with `part`, and `visible = on > 0`). `figureAt('w', group)` puts a group whose children stand in the figure's own frame (feet at 0, metres, +x its left, +z its front) there. The base's top is at `ROOT.w.y`: it rises in a headset's *As figurines*.
 - **`TRIP.view`**: `{ P, end, who, organ, fork, lw, xr, look, net, root }`: what the view goes to now (`who` and `organ` empty in the hall). `lent`: a set of functions, each run once at the start of the next frame: what a wing takes of our own things for a frame (the heart: the light of the figure round it) it writes, and adds the function that gives it back; so nothing stays taken after a jump, or when the wing is put away.
@@ -192,12 +193,13 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
 | `face` | which way the branch's +z points in the figure: degrees from its front towards its left (the nose: 90) |
 | `opens` | which param opens the figure on the way there: `open` (as it is), `head`, `skull`, `arm` |
 | `rest` | the lw at which a first press on the organ rests (else `hand` + .22) |
-| `forks` | `{ <name>: { from: lw, keys } }`: another end, leaving the way at `from` |
+| `forks` | `{ <name>: { from: lw, keys } }`: another end, leaving the way at `from`. Where the way itself goes on past there, the fork is a side way, offered as a second button from a stop above it to its first (the muscle's `nerve` and `skin`, the heart's `seam`): `notes/net.md` says what stands on the last two |
 | `stops` | `{ <name>: lw }`, `'<fork>/<name>'` for one on a fork: places to rest at, where *Go on* leads and the ladder has its dots: `stop.<organ>.<name>` in `text.json` its short name on the ladder (12 letters), `to.<organ>.<name>` as it is said on the button |
 | `cards` | `[[from lw, key, fork], ...]`: which card the panel shows from there down: `card.<key>.title`, `card.<key>.text`, `card.<key>.fact` (*One cell: about 25 µm across*), `card.<key>.is` (what is measured, what is drawn), `card.<key>.src` (who measured it, a line each). It begins where its thing fills a fifth of the picture, never before; Above the first of them the organ's own: `card.<organ>.*` |
 | `building` | `true` while the way ends at the organ: the panel then lists it under *See it close*. Take it out when the first level below stands |
 | `look` | `[round, down, up]`: how far one may turn by hand deep inside (degrees; else 32, 20, 20) |
 | `size` | `{ w, m }`: the branch's size in each figure, within 8 % |
+| `leave` | `[from, to]`: over which lw the hall goes on this way (else -1.15 to -1.35): before the figure does, where that goes early |
 | `melt` | `[from, to]`: over which lw the figure and its organs give way to the branch's first level (else -1.35 to -1.6). That level is there and whole before `from`; two of the same organ are never seen side by side |
 | `on` | `'arm'`: it hangs on the limb's pose, not on the trunk (then SITE and `face` are the resting arm's; the pose comes from `ROOT.<w>.arm`) |
 | `tags` | `{ <stop>: [[set, place, word, side, dy], ...] }`: up to four names on the things themselves at a stop (four only where a figure must be named whole; else three) (`sets/tags.js`). *set*: the set of the way's wing it belongs to and its *place* `[x, y, z]` in that set's own frame; `''` and the place in the picture as it stands at the stop, view units (for a way whose levels do not turn: not the liver's); or a set and a function of it that gives the place in the world (what drifts). `tag.<word>` in `text.json` (22 letters), the side its name stands on (-1 left, 1 right), how much higher it stands (view units, .14) |

@@ -115,7 +115,7 @@ export default {
         { const p = paint(e, n); for (let j = 0; j < 3; j++) g[j] = p[j]; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e + i * t, n + j * t); q += w[0] / 4; a += w[1] / 4; }
         // the sky the house takes from the ground beside it
         const d = Math.max(0, box(...toHall(e, n), PAVED)), here = T(-.5, .7, wildAt(e, n)), o = (1 - .26 * Math.exp(-d / 1.6)) * (1 - .34 * Math.max(0, T(-.5, .7, wildAt(e - .6, n)) - here)) * (1 + .14 * Math.max(0, here - T(-.5, .7, wildAt(e - .8, n)))), h = high(e, n) - high(e - .7, n), up = d > 1 && g[1] > .75 * g[0] ? clamp(1.5 * (bumps(e + .05, n) - bumps(e - .11, n)), -.42, .34) : 0, l = a * o * (1 + .30 * Math.max(0, h) + .45 * Math.min(0, h)) * (1 + up), green = d > 1 && g[1] > 1.2 * g[0];
-        return (green ? coded(g, cloverAt(e, n)) : g).map(v => v * l).concat(q);
+        return (green ? coded(g, cloverAt(e, n)) : g).map(v => v * l).concat(.16 + .84 * q);   // (no shade out here is without any sun's light: without this the house's was one flat dark slab from the air. On 30 December 2026 the picture was not painted anew, but lifted by just that)
       });
       P.repeat = false; return { maps: { 'park.hall': { col: P, q: .62 } } };
     } },
