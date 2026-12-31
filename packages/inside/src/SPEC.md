@@ -137,8 +137,9 @@ builder owns it.
 
 One switch, *Network*, which stays as you set it. At each size it lights the network that truly belongs there, on the real place, or says in
 one line why there is none: globe (airline routes), Vienna (its 139 direct routes, then off), hall (off), body (the published organ network of 658 scans,
-11 organs, 25 links, 8 of them opposite), organ (its own links: liver 4, heart 9; off for the nose, the brain and the arm), liver tissue (110 real cells, 210 neighbour links), muscle (one nerve cell and its fibres), a cell
-(9,905 proteins, 900 links drawn), a machine in it (a small named network), a molecule (off). Never an organ-specific protein network: there is
+11 organs, 25 links, 8 of them opposite), organ (its own links: liver 4, heart 9; off for the nose, the brain and the arm), liver tissue (110 real cells, 210 neighbour links), the heart's flesh (657 drawn cells, 953 joints, the beat running over them), muscle (one nerve cell and its fibres), a cell
+(9,905 proteins, 900 links drawn), a machine in it (a small named network: the gate, the gene, the synapse, the threads of heart and arm, the nerve's end, the seam between two heart cells, a fibre's skin, the flu virus's own nine), a molecule (off).
+Each with its rule, its widths and its sources: `notes/net.md`; `test-net.mjs` holds them. Never an organ-specific protein network: there is
 none. The body figure turns to glass while the switch is on.
 
 ## 8. Rules of the work
@@ -192,7 +193,7 @@ In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is 
 | `face` | which way the branch's +z points in the figure: degrees from its front towards its left (the nose: 90) |
 | `opens` | which param opens the figure on the way there: `open` (as it is), `head`, `skull`, `arm` |
 | `rest` | the lw at which a first press on the organ rests (else `hand` + .22) |
-| `forks` | `{ <name>: { from: lw, keys } }`: another end, leaving the way at `from` |
+| `forks` | `{ <name>: { from: lw, keys } }`: another end, leaving the way at `from`. Where the way itself goes on past there, the fork is a side way, offered as a second button from a stop above it to its first (the muscle's `nerve` and `skin`, the heart's `seam`): `notes/net.md` says what stands on the last two |
 | `stops` | `{ <name>: lw }`, `'<fork>/<name>'` for one on a fork: places to rest at, where *Go on* leads and the ladder has its dots: `stop.<organ>.<name>` in `text.json` its short name on the ladder (12 letters), `to.<organ>.<name>` as it is said on the button |
 | `cards` | `[[from lw, key, fork], ...]`: which card the panel shows from there down: `card.<key>.title`, `card.<key>.text`, `card.<key>.fact` (*One cell: about 25 µm across*), `card.<key>.is` (what is measured, what is drawn), `card.<key>.src` (who measured it, a line each). It begins where its thing fills a fifth of the picture, never before; Above the first of them the organ's own: `card.<organ>.*` |
 | `building` | `true` while the way ends at the organ: the panel then lists it under *See it close*. Take it out when the first level below stands |
