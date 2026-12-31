@@ -55,23 +55,24 @@ ${SHEET} #explore .said:not(.all) .rest{display:none}
 #explore .pane .seg button,${ANY}${GO} #viewctl .seg button{color:#0c1626;font-size:14px;padding:0 12px;min-height:40px}
 #explore .pane .seg button+button,${ANY}${GO} #viewctl .seg button+button{border-left:1px solid rgba(12,22,38,.16)}
 #explore .pane .seg button[aria-pressed=true],${ANY}${GO} #viewctl .seg button[aria-pressed=true]{background:#00769f;color:#fff}
-${ANY}${GO} #viewctl{gap:10px}
+${ANY}${GO} #viewctl{gap:10px;flex-wrap:nowrap}
 ${ANY}${GO} #viewctl .grp{gap:9px;font-size:14px;flex:none}
 ${ANY}${GO} #viewctl .grp>span{background:rgba(5,10,18,.80);color:#fff;font-weight:700;padding:5px 10px;border-radius:8px;text-shadow:none}
-#viewctl .netsw{display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:4px 13px 4px 11px;border-radius:9px;background:#f3f6fb;color:#0c1626;border-color:transparent;font-size:14px;line-height:1.15;text-align:left;-webkit-backdrop-filter:none;backdrop-filter:none}
+#viewctl .netsw{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:4px 13px 4px 11px;border-radius:9px;background:#f3f6fb;color:#0c1626;border-color:transparent;font-size:14px;line-height:1.15;text-align:left;-webkit-backdrop-filter:none;backdrop-filter:none}
 #viewctl .netsw i{flex:none;position:relative;width:34px;height:20px;border-radius:10px;background:#8794a8;transition:background .15s}
 #viewctl .netsw i::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
 #viewctl .netsw[aria-pressed=true]{background:#00769f;color:#fff;font-weight:700}
 #viewctl .netsw[aria-pressed=true] i{background:#46d9ff}
 #viewctl .netsw[aria-pressed=true] i::after{transform:translateX(14px)}
 ${SIDE}${OPEN} #bar{left:calc(var(--edge) + var(--card));padding-left:14px}
+@media (max-width:1199px){${ANY}${GO} #viewctl .grp.look>span{display:none}}
 @media (max-width:1099px){${ANY}${GO} #viewctl .grp.look>span,${ANY}${GO} #viewctl .grp.zoom{display:none}}
 @media (max-width:899px){${ANY}${GO} #viewctl{gap:7px}${ANY}${GO} #viewctl .seg button{padding:0 10px;font-size:13.5px}#viewctl .netsw{padding:3px 10px 3px 8px;gap:7px;font-size:13.5px}}
 ${SHEET}${GO}.focus #viewctl,${SIDE}${GO}.focus #viewctl{overflow:visible;-webkit-mask-image:none!important;mask-image:none!important}
 ${SHEET}${GO}.focus.fc-drawer #fcCtl{display:none}
-${SHEET}${GO}.focus #viewctl .netsw{flex:0 1 auto;min-width:0;padding:3px 9px 3px 7px;gap:6px}
-${SHEET}${GO}.focus #viewctl .netsw span{min-width:78px}
-${SHEET}${GO}.focus #viewctl .seg button{padding:0 8px}
+${SHEET}${GO}.focus #viewctl .netsw{padding:3px 9px 3px 7px;gap:6px;font-size:12.5px}
+${SHEET}${GO}.focus #viewctl .netsw span{min-width:84px}
+${SHEET}${GO}.focus #viewctl .seg button{padding:0 7px;font-size:13px}
 ${SHEET}${GO}.focus:not(.fc-drawer) #bar{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));justify-content:flex-end}
 ${SHEET}${GO}.focus:not(.fc-drawer) #viewctl{flex:1 0 100%}
 ${ANY}:not(${GO}) :is(#bar,#slides,#btnMode){display:none!important}
@@ -86,7 +87,7 @@ ${SIDE}:not(${GO}) #story h1{font-size:clamp(30px,5.2vw,56px);margin-top:0}
 body:not(.exploring) #ladder,body:not(.exploring) #insidesay,body:not(.exploring) #inscale{display:none}
 #explore :focus-visible{outline:3px solid #0c5bd8;outline-offset:2px}
 ${ANY}${GO} #bar :focus-visible{outline:3px solid #fff;outline-offset:2px}`;
-  let style = null, scale = null, bar = null, num = null, lies = '', said = '', wide = 0, on = -1, at = 0, key = '';
+  let style = null, scale = null, bar = null, num = null, lies = '', said = '', wide = 0, on = -1, at = 0, seen = 0, key = '';
   const el = id => document.getElementById(id), box = id => { const e = el(id), r = e && e.getBoundingClientRect(); return r && r.width > 8 && r.height > 8 ? r : null; }, coarse = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)') : null;
   const side = () => window.innerWidth >= 900 || window.innerWidth >= 1.15 * window.innerHeight;
   function begin() {
@@ -107,12 +108,12 @@ ${ANY}${GO} #bar :focus-visible{outline:3px solid #fff;outline-offset:2px}`;
   return {
     side, free, tall: () => window.innerHeight >= 620 && side(), touch: () => !!(coarse && coarse.matches), get lies() { return lies; },
     step(lw) {
-      if (!style) begin(); lie(); const a = APP.mode === 'explore' && !GL.bare ? 1 : APP.mode === 'explore' ? .999 : 0; if (a !== on) { on = a; scale.style.opacity = a; } if (!a) return; measure(lw); const n = performance.now(); if (n - at < 200) return; at = n;
+      if (!style) begin(); lie(); const a = APP.mode === 'explore' && !GL.bare ? 1 : APP.mode === 'explore' ? .999 : 0; if (a !== on) { on = a; scale.style.opacity = a; } if (!a) return; measure(lw); const n = performance.now(), size = 1e4 * window.innerWidth + window.innerHeight; if (n - at < 200 && size === seen) return; at = n; seen = size;   // (a window turned or drawn larger: at once)
       const f = free(), y = Math.round(window.innerHeight - f[3] + 10), l = f[2] < window.innerWidth && el('ladder').getBoundingClientRect().bottom > f[3] - 56, r = l ? Math.round(window.innerWidth - f[2] + 8) : side() ? 18 : 12, k = r + '|' + y + '|' + Math.round((f[0] + f[2]) / 2); if (k !== key) { key = k; scale.style.right = r + 'px'; scale.style.bottom = y + 'px'; const s = el('insidesay'); if (s) { s.style.left = Math.round((f[0] + f[2]) / 2) + 'px'; s.style.bottom = y + 'px'; s.style.maxWidth = Math.round(.94 * (f[2] - f[0]) - (side() ? 0 : 200)) + 'px'; } }
       const m = document.querySelector('#explore .in-mid'); if (m) m.classList.toggle('more', m.scrollHeight - m.clientHeight - m.scrollTop > 8);
     },
     kept(draw) {
-      const x = el('explore'), c = document.activeElement, had = c && c !== document.body && c.closest && c.closest('#explore, #viewctl'), id = had && c.dataset.act, m0 = x && x.querySelector('.in-mid'), was = m0 && [m0.dataset.of, m0.scrollTop]; draw();
+      const x = el('explore'), c = document.activeElement, had = c && c !== document.body && c.closest && c.closest('#explore, #viewctl'), id = had && c.dataset.act, m0 = x && x.querySelector('.in-mid'), was = m0 && [m0.dataset.of, m0.scrollTop]; draw(); at = 0;
       const m = x && x.querySelector('.in-mid'); if (m && was && was[0] === m.dataset.of && was[1]) m.scrollTop = was[1]; if (m) m.classList.toggle('more', m.scrollHeight - m.clientHeight - m.scrollTop > 8);
       if (had && !document.contains(c)) { const b = (id && [...document.querySelectorAll('#explore [data-act], #viewctl [data-act]')].find(e => e.dataset.act === id && (e.dataset.v || '') === (c.dataset.v || ''))) || x.querySelector('.in-foot .btn'); if (b) b.focus({ preventScroll: true }); }
     },

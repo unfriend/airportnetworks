@@ -742,23 +742,24 @@ ${SHEET} #explore .said:not(.all) .rest{display:none}
 #explore .pane .seg button,${ANY}${GO} #viewctl .seg button{color:#0c1626;font-size:14px;padding:0 12px;min-height:40px}
 #explore .pane .seg button+button,${ANY}${GO} #viewctl .seg button+button{border-left:1px solid rgba(12,22,38,.16)}
 #explore .pane .seg button[aria-pressed=true],${ANY}${GO} #viewctl .seg button[aria-pressed=true]{background:#00769f;color:#fff}
-${ANY}${GO} #viewctl{gap:10px}
+${ANY}${GO} #viewctl{gap:10px;flex-wrap:nowrap}
 ${ANY}${GO} #viewctl .grp{gap:9px;font-size:14px;flex:none}
 ${ANY}${GO} #viewctl .grp>span{background:rgba(5,10,18,.80);color:#fff;font-weight:700;padding:5px 10px;border-radius:8px;text-shadow:none}
-#viewctl .netsw{display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:4px 13px 4px 11px;border-radius:9px;background:#f3f6fb;color:#0c1626;border-color:transparent;font-size:14px;line-height:1.15;text-align:left;-webkit-backdrop-filter:none;backdrop-filter:none}
+#viewctl .netsw{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:4px 13px 4px 11px;border-radius:9px;background:#f3f6fb;color:#0c1626;border-color:transparent;font-size:14px;line-height:1.15;text-align:left;-webkit-backdrop-filter:none;backdrop-filter:none}
 #viewctl .netsw i{flex:none;position:relative;width:34px;height:20px;border-radius:10px;background:#8794a8;transition:background .15s}
 #viewctl .netsw i::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
 #viewctl .netsw[aria-pressed=true]{background:#00769f;color:#fff;font-weight:700}
 #viewctl .netsw[aria-pressed=true] i{background:#46d9ff}
 #viewctl .netsw[aria-pressed=true] i::after{transform:translateX(14px)}
 ${SIDE}${OPEN} #bar{left:calc(var(--edge) + var(--card));padding-left:14px}
+@media (max-width:1199px){${ANY}${GO} #viewctl .grp.look>span{display:none}}
 @media (max-width:1099px){${ANY}${GO} #viewctl .grp.look>span,${ANY}${GO} #viewctl .grp.zoom{display:none}}
 @media (max-width:899px){${ANY}${GO} #viewctl{gap:7px}${ANY}${GO} #viewctl .seg button{padding:0 10px;font-size:13.5px}#viewctl .netsw{padding:3px 10px 3px 8px;gap:7px;font-size:13.5px}}
 ${SHEET}${GO}.focus #viewctl,${SIDE}${GO}.focus #viewctl{overflow:visible;-webkit-mask-image:none!important;mask-image:none!important}
 ${SHEET}${GO}.focus.fc-drawer #fcCtl{display:none}
-${SHEET}${GO}.focus #viewctl .netsw{flex:0 1 auto;min-width:0;padding:3px 9px 3px 7px;gap:6px}
-${SHEET}${GO}.focus #viewctl .netsw span{min-width:78px}
-${SHEET}${GO}.focus #viewctl .seg button{padding:0 8px}
+${SHEET}${GO}.focus #viewctl .netsw{padding:3px 9px 3px 7px;gap:6px;font-size:12.5px}
+${SHEET}${GO}.focus #viewctl .netsw span{min-width:84px}
+${SHEET}${GO}.focus #viewctl .seg button{padding:0 7px;font-size:13px}
 ${SHEET}${GO}.focus:not(.fc-drawer) #bar{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));justify-content:flex-end}
 ${SHEET}${GO}.focus:not(.fc-drawer) #viewctl{flex:1 0 100%}
 ${ANY}:not(${GO}) :is(#bar,#slides,#btnMode){display:none!important}
@@ -773,7 +774,7 @@ ${SIDE}:not(${GO}) #story h1{font-size:clamp(30px,5.2vw,56px);margin-top:0}
 body:not(.exploring) #ladder,body:not(.exploring) #insidesay,body:not(.exploring) #inscale{display:none}
 #explore :focus-visible{outline:3px solid #0c5bd8;outline-offset:2px}
 ${ANY}${GO} #bar :focus-visible{outline:3px solid #fff;outline-offset:2px}`;
- let style=null,scale=null,bar=null,num=null,lies='',said='',wide=0,on=-1,at=0,key='';
+ let style=null,scale=null,bar=null,num=null,lies='',said='',wide=0,on=-1,at=0,seen=0,key='';
  const el=id=>document.getElementById(id),box=id=>{const e=el(id),r=e&&e.getBoundingClientRect();return r&&r.width>8&&r.height>8?r:null;},coarse=typeof matchMedia==='function'?matchMedia('(pointer: coarse)'):null;
  const side=()=>window.innerWidth>=900||window.innerWidth>=1.15*window.innerHeight;
  function begin(){
@@ -791,12 +792,12 @@ ${ANY}${GO} #bar :focus-visible{outline:3px solid #fff;outline-offset:2px}`;
  return{
  side,free,tall:()=>window.innerHeight>=620&&side(),touch:()=>!!(coarse&&coarse.matches),get lies(){return lies;},
  step(lw){
- if(!style)begin();lie();const a=APP.mode==='explore'&&!GL.bare?1:APP.mode==='explore'? .999:0;if(a!==on){on=a;scale.style.opacity=a;}if(!a)return;measure(lw);const n=performance.now();if(n-at<200)return;at=n;
+ if(!style)begin();lie();const a=APP.mode==='explore'&&!GL.bare?1:APP.mode==='explore'? .999:0;if(a!==on){on=a;scale.style.opacity=a;}if(!a)return;measure(lw);const n=performance.now(),size=1e4*window.innerWidth+window.innerHeight;if(n-at<200&&size===seen)return;at=n;seen=size;
  const f=free(),y=Math.round(window.innerHeight-f[3]+10),l=f[2]<window.innerWidth&&el('ladder').getBoundingClientRect().bottom>f[3]-56,r=l?Math.round(window.innerWidth-f[2]+8):side()?18:12,k=r+'|'+y+'|'+Math.round((f[0]+f[2])/2);if(k!==key){key=k;scale.style.right=r+'px';scale.style.bottom=y+'px';const s=el('insidesay');if(s){s.style.left=Math.round((f[0]+f[2])/2)+'px';s.style.bottom=y+'px';s.style.maxWidth=Math.round(.94*(f[2]-f[0])-(side()?0:200))+'px';}}
  const m=document.querySelector('#explore .in-mid');if(m)m.classList.toggle('more',m.scrollHeight-m.clientHeight-m.scrollTop>8);
  },
  kept(draw){
- const x=el('explore'),c=document.activeElement,had=c&&c!==document.body&&c.closest&&c.closest('#explore, #viewctl'),id=had&&c.dataset.act,m0=x&&x.querySelector('.in-mid'),was=m0&&[m0.dataset.of,m0.scrollTop];draw();
+ const x=el('explore'),c=document.activeElement,had=c&&c!==document.body&&c.closest&&c.closest('#explore, #viewctl'),id=had&&c.dataset.act,m0=x&&x.querySelector('.in-mid'),was=m0&&[m0.dataset.of,m0.scrollTop];draw();at=0;
  const m=x&&x.querySelector('.in-mid');if(m&&was&&was[0]===m.dataset.of&&was[1])m.scrollTop=was[1];if(m)m.classList.toggle('more',m.scrollHeight-m.clientHeight-m.scrollTop>8);
  if(had&&!document.contains(c)){const b=(id&&[...document.querySelectorAll('#explore [data-act], #viewctl [data-act]')].find(e=>e.dataset.act===id&&(e.dataset.v||'')===(c.dataset.v||'')))||x.querySelector('.in-foot .btn');if(b)b.focus({preventScroll:true});}
  },
@@ -813,7 +814,7 @@ TAGS.make=function(K,set){
  const flat=(v,xr)=>{if(!xr){v.applyMatrix4(set.group.matrixWorld).project(GL.camera);return v;}const d=Math.max(.05,NETKIT.seat()-v.z);return v.set(v.x/d,v.y/d,0);};
  const board=(x0,y0,x1,y1)=>{if(boards<6)RECT.set([x0,y0,x1,y1],4*boards++);};
  function boardsNow(xr){
- boards=0;TAGS.now.scale=-1;if(!xr){for(const id of['panel','ladder','viewctl','top','inscale']){const e=document.getElementById(id),r=e&&e.getBoundingClientRect(),to=r&&id==='viewctl'&&e.lastElementChild?e.lastElementChild.getBoundingClientRect().right:r&&r.right;if(r&&r.width>8&&r.height>8){if(id==='inscale')TAGS.now.scale=4*boards;board(2*r.left/innerWidth-1,1-2*r.bottom/innerHeight,2*to/innerWidth-1,1-2*r.top/innerHeight);}}return;}
+ boards=0;TAGS.now.scale=-1;if(!xr){for(const id of['panel','ladder','viewctl','top','inscale']){const e=document.getElementById(id),r=e&&e.getBoundingClientRect(),to=r&&id==='viewctl'&&e.lastElementChild?[...e.children].reduce((m,c)=>Math.max(m,c.getBoundingClientRect().right),0):r&&r.right;if(r&&r.width>8&&r.height>8){if(id==='inscale')TAGS.now.scale=4*boards;board(2*r.left/innerWidth-1,1-2*r.bottom/innerHeight,2*to/innerWidth-1,1-2*r.top/innerHeight);}}return;}
  for(const m of XR.panelMeshes||[]){const g=m.visible&&m.geometry.parameters;if(!g||!g.width)continue;m.updateWorldMatrix(true,false);let x0=9,y0=9,x1=-9,y1=-9;for(let i=0;i<4;i++){flat(_p.set((i&1? .5:-.5)*g.width,(i&2? .5:-.5)*g.height,0).applyMatrix4(m.matrixWorld).applyMatrix4(_m),true);x0=Math.min(x0,_p.x);x1=Math.max(x1,_p.x);y0=Math.min(y0,_p.y);y1=Math.max(y1,_p.y);}board(x0,y0,x1,y1);}
  }
  const under=(x0,y0,x1,y1,more)=>{for(let i=0;i<4*boards;i+=4)if(x1>RECT[i]-more&&x0<RECT[i+2]+more&&y1>RECT[i+1]-more&&y0<RECT[i+3]+more)return true;return false;};
@@ -828,7 +829,7 @@ TAGS.make=function(K,set){
  const px=c[0]*f,dy=rise;if(side*(to[0]-px)<.05)to[1]=c[1]*f+(dy<0?-1:1)*Math.max(Math.abs(dy),.05+.95*h);
  const top=1-2*74/Math.max(300,innerHeight),ny=y=>_p.set(to[0],y,to[2]).applyMatrix4(set.group.matrixWorld).project(cam).y,y0=ny(to[1]),up=(ny(to[1]+.1)-y0)/.1;if(y0>top&&up>0)to[1]-=(y0-top)/up;
  }
- flat(_p.set(to[0],to[1]-.4*h,zt),xr);const ax=_p.x,ay=_p.y;flat(_p.set(to[0]+long,to[1]+.4*h,zt),xr);_box[0]=Math.min(ax,_p.x);_box[1]=Math.min(ay,_p.y);_box[2]=Math.max(ax,_p.x);_box[3]=Math.max(ay,_p.y);return!under(_box[0],_box[1],_box[2],_box[3],.012);
+ flat(_p.set(to[0],to[1]-.4*h,zt),xr);const ax=_p.x,ay=_p.y;flat(_p.set(to[0]+long,to[1]+.4*h,zt),xr);_box[0]=Math.min(ax,_p.x);_box[1]=Math.min(ay,_p.y);_box[2]=Math.max(ax,_p.x);_box[3]=Math.max(ay,_p.y);return!under(_box[0],_box[1],_box[2],_box[3],.012)&&(xr||(_box[0]>-.99&&_box[2]<.99&&_box[1]>-.99&&_box[3]<.99));
  }
  const alone=i=>{for(let k=0;k<i;k++)if(WANT[k]&&_box[2]>BOX[4*k]-.008&&_box[0]<BOX[4*k+2]+.008&&_box[3]>BOX[4*k+1]-.006&&_box[1]<BOX[4*k+3]+.006)return false;return true;};
  function seek(q,c,i,xr){for(let t=-1;t<UP.length;t++)for(let s=0;s<2;s++){const side=s?-SIDE[i]:SIDE[i],off=t<0?NOFF[i]:UP[t];if(place(q,c,side,xr,_to,off)&&alone(i)){NOFF[i]=off;for(let k=0;k<4;k++)BOX[4*i+k]=_box[k];return side;}}return 0;}
@@ -861,7 +862,7 @@ TAGS.make=function(K,set){
 };
 const NETSAY=(()=>{
  const ROOM=[.36,.50,.62];let VIEW=ROOM;
- const MOST=12,COLS=3,Z={lean:[0,0],want:[0,0],box:[-1,-1,1,1],now:null,make:null},P=new Float32Array(256),PM=new Float32Array(128),AM=new Float32Array(MOST),AY=new Float32Array(MOST),W=new Float32Array(MOST),SIDE=new Int8Array(MOST),X=new Float32Array(MOST),Y=new Float32Array(MOST),SEEN=new Float32Array(MOST),SEES=new Float32Array(MOST),OX=new Float32Array(MOST),OY=new Float32Array(MOST),QX=new Float32Array(MOST),QY=new Float32Array(MOST),NG=new Float32Array(MOST),NU=new Float32Array(MOST),NV=new Float32Array(MOST),CAND=Array.from({length:64},(_,k)=>[Math.cos(k%16*Math.PI/8),Math.sin(k%16*Math.PI/8),[.05,.13,.25,.42][k>>4]]),A=[0,0,0,0],B=[0,0,0],ys=[],at=[];
+ const MOST=12,COLS=3,Z={lean:[0,0],want:[0,0],box:[-1,-1,1,1],now:null,make:null},P=new Float32Array(256),PM=new Float32Array(128),AM=new Float32Array(MOST),AY=new Float32Array(MOST),W=new Float32Array(MOST),SIDE=new Int8Array(MOST),X=new Float32Array(MOST),Y=new Float32Array(MOST),SEEN=new Float32Array(MOST),SEES=new Float32Array(MOST),FITS9=new Float32Array(MOST).fill(1),OX=new Float32Array(MOST),OY=new Float32Array(MOST),QX=new Float32Array(MOST),QY=new Float32Array(MOST),NG=new Float32Array(MOST),NU=new Float32Array(MOST),NV=new Float32Array(MOST),CAND=Array.from({length:64},(_,k)=>[Math.cos(k%16*Math.PI/8),Math.sin(k%16*Math.PI/8),[.05,.13,.25,.42][k>>4]]),A=[0,0,0,0],B=[0,0,0],ys=[],at=[];
  let set=null,say=null,U=null,inv=null,key='',grow=0,asked=0,looked=0,leans=0,H=.16,n=0,still=true,seatIs=2.8,tidy=0,turnOf=0,WAYIS='cols',going=false,rest=0,due=false;
  const _m=typeof THREE==='undefined'?null:new THREE.Matrix4(),_v=_m&&new THREE.Vector3(),_d=_m&&new THREE.Vector3(),PX=84,clamp1=(v,a,b)=>(v<a?a:v>b?b:v);
  Z.make=(K,s)=>{
@@ -887,13 +888,14 @@ const NETSAY=(()=>{
  Z.from=(obj,to)=>{obj.updateWorldMatrix(true,false);set.group.updateWorldMatrix(true,false);inv.copy(set.group.matrixWorld).invert();const m=(to||new THREE.Matrix4()).multiplyMatrices(inv,obj.matrixWorld);m.size=m.getMaxScaleOnAxis();return m;};
  Z.free=out=>{const t=performance.now(),Q=Z.box;if(t-looked>300){looked=t;seatIs=NETKIT.seat();high();boxNow();}const rows=TRIP.view.xr;out[0]=Math.max(.2,rows?(Q[2]-Q[0])/2-.10:(Q[2]-Q[0])/2-PAD-3.0*H);out[1]=Math.max(.2,(Q[3]-Q[1])/2-(rows?PAD+1.5*H:.10));return out;};
  Z.room=()=>{const t=performance.now();if(t-looked>300){looked=t;seatIs=NETKIT.seat();high();boxNow();}return Z.box;};
- const KX=[0,0,1,1],FREE=[0,0],HELD=Object.assign([0,0,0,0],{key:'',lw:9}),PAD=.12,high=()=>{H=TRIP.view.xr? .176:(GL.wide?40:31)*seatIs/(GL.camera.projectionMatrix.elements[5]*Math.max(200,innerHeight)/2);};
+ const KX=[0,0,1,1],FREE=[0,0],HELD=Object.assign([0,0,0,0],{key:'',lw:9}),PAD=.12,
+ small=()=>!TRIP.view.xr&&(!GL.wide||innerHeight<560),high=()=>{H=TRIP.view.xr? .176:(!small()?40:innerHeight<480?28:31)*seatIs/(GL.camera.projectionMatrix.elements[5]*Math.max(200,innerHeight)/2);};
  function spread(L,get,put,gap,lo,hi){let s=0;ys.length=L.length;L.forEach((i,k)=>{if(k)s+=gap(L[k-1],i);at[k]=s;ys[k]=get(i)-s;});NETKIT.apart(ys,0);const m=L.length-1;if(m<0)return;const a=ys[0],b=ys[m]+at[m];let d=0;if(b>hi)d=hi-b;if(a+d<lo)d=lo-a;L.forEach((i,k)=>put(i,ys[k]+at[k]+d));}
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),turnd=(ax,ay,bx,by,px,py)=>(bx-ax)*(py-ay)-(by-ay)*(px-ax),over=(ax,ay,bx,by,px,py,qx,qy)=>turnd(ax,ay,bx,by,px,py)*turnd(ax,ay,bx,by,qx,qy)<0&&turnd(px,py,qx,qy,ax,ay)*turnd(px,py,qx,qy,bx,by)<0;
  Z.show=o=>{
  if(!say||o.a<=.004)return;asked=2;VIEW=o.room||ROOM;const xr=TRIP.view.xr,dt=Math.min(.1,o.dt||.016),t=performance.now();seatIs=NETKIT.seat();if(t-looked>200||o.key!==key){looked=t;boxNow();}
  high();H*=o.big||1;say.uName.x=H/clamp1(seatIs/3.6,.35,1.2);
- const all=Math.min(64,Math.max(o.all||o.n,o.n)),m=Math.min(MOST,o.n),D=seatIs,two=!(!xr&&!GL.wide),Q=Z.box;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ const all=Math.min(64,Math.max(o.all||o.n,o.n)),m=Math.min(MOST,o.n),D=seatIs,two=!small(),Q=Z.box;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
  for(let i=0;i<all;i++){A[3]=0;o.at(i,A);const f=D/Math.max(.3,D-A[2]),j=4*i;P[j]=A[0]*f;P[j+1]=A[1]*f;P[j+2]=A[2];P[j+3]=A[3]*f;const far=D-A[2]<.6||Math.abs(P[j])>(xr?1.45:2.4)||Math.abs(P[j+1])>(xr?(i<m?3*VIEW[2]:1.40):2.4);if(i<m)SEES[i]=D-A[2]<.3?0:looks(P[j],P[j+1]);if(far)continue;x0=Math.min(x0,P[j]-P[j+3]);x1=Math.max(x1,P[j]+P[j+3]);y0=Math.min(y0,P[j+1]-P[j+3]);y1=Math.max(y1,P[j+1]+P[j+3]);}if(x1<x0){x0=-.1;x1=.1;y0=-.1;y1=.1;}
  const[lx,ly]=Z.lean;{let d=0;for(let i=0;i<all;i++)d=Math.max(d,i<m?Math.abs(P[4*i]-lx-PM[2*i])+Math.abs(P[4*i+1]-ly-PM[2*i+1]):0);const k=o.key!==HELD.key||Math.abs(TRIP.view.lw-HELD.lw)>.002?1:1-Math.exp(-dt/(d>.5? .3:6));if(k===1)due=true;rest=k===1||d>.5||!still?0:rest+dt;for(let i=0;i<all;i++){PM[2*i]+=(P[4*i]-lx-PM[2*i])*k;PM[2*i+1]+=(P[4*i+1]-ly-PM[2*i+1])*k;if(i<m){AM[i]=k===1?0:Math.max(AM[i]-.02*dt,Math.min(.25,Math.abs(P[4*i]-lx-PM[2*i])));AY[i]=k===1?0:Math.max(AY[i]-.02*dt,Math.min(.25,Math.abs(P[4*i+1]-ly-PM[2*i+1])));}}}
  {const lw=TRIP.view.lw,h=.03*dt;x0-=lx;x1-=lx;y0-=ly;y1-=ly;if(o.key!==HELD.key||Math.abs(lw-HELD.lw)>.002){HELD.key=o.key;HELD.lw=lw;HELD[0]=x0;HELD[1]=y0;HELD[2]=x1;HELD[3]=y1;}x0=HELD[0]=Math.min(x0,HELD[0]+h);y0=HELD[1]=Math.min(y0,HELD[1]+h);x1=HELD[2]=Math.max(x1,HELD[2]-h);y1=HELD[3]=Math.max(y1,HELD[3]-h);x0+=lx;x1+=lx;y0+=ly;y1+=ly;}
@@ -904,7 +906,7 @@ const NETSAY=(()=>{
  let fresh=false;if(is!==key||n!==m){fresh=true;key=is;n=m;tidy=t;const S=sides();idx.forEach(i=>{SIDE[i]=S[i];SEEN[i]=SEES[i];});grow=0;tell();}
  else if(!near&&t-tidy>700){tidy=t;const S=sides();let off=0;for(const i of idx)if(S[i]!==SIDE[i]&&Math.abs(PM[2*i+c]-mid0)>.12*((rows?y1-y0:x1-x0)||1))off++;if(off){idx.forEach(i=>{SIDE[i]=S[i];});fresh=true;grow=.3;tell();}}
  function tell(){say.say(idx.map(i=>[(o.name(i)||'')+(two&&o.what&&o.what(i)?'\n'+o.what(i):''),B,0,rows||near?2:SIDE[i],1]));idx.forEach(i=>{W[i]=say.long[i]*18.2857/COLS*H;});}
- const pad=PAD,gapY=H*(two?1.10:.92),lo=idx.filter(i=>SIDE[i]<0),hi=idx.filter(i=>SIDE[i]>0),Tx=[],Ty=[];let by0,by1,ol=-9,or=-9;
+ const pad=PAD,gapY=H*(two?1.10:.92),there=i=>xr||SEES[i]>0||SEEN[i]>.05,lo=idx.filter(i=>SIDE[i]<0&&(rows||near||there(i))),hi=idx.filter(i=>SIDE[i]>0&&(rows||near||there(i))),Tx=[],Ty=[];let by0,by1,ol=-9,or=-9;
  if(near){
  let cx=0,cy=0;for(const i of idx){cx+=PM[2*i]/m;cy+=PM[2*i+1]/m;}
  const path=o.path||0,bad=(i,dx,dy,gap,ux,uy)=>{
@@ -926,9 +928,10 @@ const NETSAY=(()=>{
  if(fresh&&grow<.2){place(true);due=true;for(const i of idx){OX[i]=QX[i];OY[i]=QY[i];}}else if(due&&rest>.25&&still){due=false;place(false);}else seek(turnOf=(turnOf+1)%m);
  const k=1-Math.exp(-dt/.14);x0=y0=1e9;x1=y1=-1e9;by0=by1=0;for(const i of idx){OX[i]+=(QX[i]-OX[i])*k;OY[i]+=(QY[i]-OY[i])*k;const px=PM[2*i]+lx,py=PM[2*i+1]+ly;Tx[i]=X[i]=px+OX[i];Ty[i]=Y[i]=py+OY[i];x0=Math.min(x0,px-.05,X[i]-W[i]/2);x1=Math.max(x1,px+.05,X[i]+W[i]/2);y0=Math.min(y0,py-.05,Y[i]-H/2);y1=Math.max(y1,py+.05,Y[i]+H/2);}by0=y0;by1=y1;
  }else if(!rows){
+ for(const i of idx){Tx[i]=P[4*i];Ty[i]=P[4*i+1];}
  const sc=xr?-1:TAGS.now.scale,over9=sc<0?Q[1]:Math.max(Q[1],(TAGS.now.RECT[sc+3]+.02-KX[1])/KX[3]);for(const L of[lo,hi]){queue(L,1,Y);spread(L,i=>P[4*i+1],(i,v)=>{Ty[i]=v;},()=>gapY,(L===hi?over9:Q[1])+H/2,Q[3]-H/2);}
  for(const i of lo){const f=reach(Ty[i]-H/2,Ty[i]+H/2)[0]+W[i];ol=Math.max(ol,f-x0+pad);Tx[i]=Math.min(Math.max(x0-pad,f),mid-.06);}for(const i of hi){const f=reach(Ty[i]-H/2,Ty[i]+H/2)[1]-W[i];or=Math.max(or,x1+pad-f);Tx[i]=Math.max(Math.min(x1+pad,f),mid+.06);}
- for(const[L,s]of[[lo,-1],[hi,1]])L.forEach((i,k)=>{const a=s>0?Tx[i]:Tx[i]-W[i],px=P[4*i],py=P[4*i+1],r=P[4*i+3]+.02;if(px>a-r&&px<a+W[i]+r&&Math.abs(Ty[i]-py)<H/2+r)Ty[i]=py+(k===L.length-1&&k?1:-1)*(H/2+r+.02);});
+ for(const[L,s]of[[lo,-1],[hi,1]])L.forEach((i,k)=>{const a=s>0?Tx[i]:Tx[i]-W[i],px=P[4*i],py=P[4*i+1],r=P[4*i+3]+.02;if(px>a-r&&px<a+W[i]+r&&Math.abs(Ty[i]-py)<H/2+r){const up=k===L.length-1&&k?1:-1,y=py+up*(H/2+r+.02),low=s>0?over9:Q[1];Ty[i]=!xr&&(y-H/2<low||y+H/2>Q[3])?py-up*(H/2+r+.02):y;}});
  const tall=Math.max(lo.length,hi.length)*gapY,my=(y0+y1)/2;by0=Math.min(y0,my-tall/2);by1=Math.max(y1,my+tall/2);
  }else{
  const wide=L=>L.reduce((s,i)=>s+W[i]+.09,0),room=y=>{const f=reach(y-H/2,y+H/2);return f[1]-f[0];},tl=wide(lo)>room(Math.max(y0-pad-H/2,Q[1]+.56*H))?2:1,th=wide(hi)>room(Math.min(y1+pad+H/2,Q[3]-.56*H))?2:1,yl=Math.max(y0-pad-H/2,Q[1]+(tl-.5)*1.12*H),yh=Math.min(y1+pad+H/2,Q[3]-(th-.5)*1.12*H);
@@ -936,15 +939,17 @@ const NETSAY=(()=>{
  by0=lo.length?y0-pad-tl*1.12*H:y0;by1=hi.length?y1+pad+th*1.12*H:y1;
  }
  function queue(L,c,now){L.sort((a,b)=>(fresh?P[4*a+c]-P[4*b+c]:now[a]-now[b]));if(!fresh)for(let go=0;go<L.length;go++)for(let k=1;k<L.length;k++)if(P[4*L[k-1]+c]>P[4*L[k]+c]+.22){const q=L[k];L[k]=L[k-1];L[k-1]=q;}}
- const soft=1-Math.exp(-dt/.12);let off=0;for(const i of idx){if(fresh){X[i]=Tx[i];Y[i]=Ty[i];}off=Math.max(off,Math.hypot(Tx[i]-X[i],Ty[i]-Y[i]));}if(off>.05)going=true;else if(off<.004)going=false;if(going)for(const i of idx){X[i]+=(Tx[i]-X[i])*soft;Y[i]+=(Ty[i]-Y[i])*soft;}
- for(const i of idx)SEEN[i]+=Math.max(-dt/.15,Math.min(dt/.25,SEES[i]-SEEN[i]));
+ const px0=i=>(rows||near?Tx[i]-W[i]/2:SIDE[i]>0?Tx[i]:Tx[i]-W[i]),soft=1-Math.exp(-dt/.12);let off=0;for(const i of idx){if(fresh){X[i]=Tx[i];Y[i]=Ty[i];}off=Math.max(off,Math.hypot(Tx[i]-X[i],Ty[i]-Y[i]));}if(off>.05)going=true;else if(off<.004)going=false;if(going)for(const i of idx){X[i]+=(Tx[i]-X[i])*soft;Y[i]+=(Ty[i]-Y[i])*soft;}
+ if(!xr)for(const i of idx){const x=px0(i),y=Ty[i];let c=1;const l=KX[0]+KX[2]*x,r=KX[0]+KX[2]*(x+W[i]),b=KX[1]+KX[3]*(y-.30*H),t9=KX[1]+KX[3]*(y+.30*H),R=TAGS.now.RECT;if(l<-1||r>1||b<-1||t9>1)c=0;for(let k=0;c&&k<4*TAGS.now.boards;k+=4)if(r>R[k]+.004&&l<R[k+2]-.004&&t9>R[k+1]+.006&&b<R[k+3]-.006)c=0;for(const j of idx){if(j===i)break;if(c&&FITS9[j]&&SEES[j]>.05&&Math.abs(Ty[j]-y)<.60*H){const q=px0(j);if(q<x+W[i]-.01&&q+W[j]>x+.01)c=0;}}FITS9[i]=c;}
+ else FITS9.fill(1);
+ for(const i of idx)SEEN[i]+=Math.max(-dt/.15,Math.min(dt/.25,SEES[i]*FITS9[i]-SEEN[i]));
  grow=Math.min(1,grow+dt/.35);const g=grow*grow*(3-2*grow),WHITE=[1,.97,.91];
  for(const i of idx){
  const j=4*(say.base+i),s=SIDE[i],lit=o.lit?o.lit(i):1,here=o.a*g*SEEN[i],a=here*(.45+.55*lit),q=4*i,up=say.uName.x*clamp1((D-0)/3.6,.35,1.2);say.at.iPos[j]=X[i];say.at.iPos[j+1]=Y[i];say.at.iPos[j+2]=0;say.at.iPos[j+3]=rows||near?-.42*up:-.20*up;say.at.iAux[j+1]=NETKIT.b8(here*(.62+.38*lit));
  const px=P[q],py=P[q+1],pz=P[q+2],r=Math.max(P[q+3],.012),hh=(two&&o.what&&o.what(i)? .47:.29)*H,ex=near?clamp1(px,X[i]-.48*W[i],X[i]+.48*W[i]):rows?clamp1(px,X[i]-.40*W[i],X[i]+.40*W[i]):X[i],ey=near?clamp1(py,Y[i]-hh,Y[i]+hh):rows?Y[i]-s*hh:Y[i],dx=ex-px,dy=ey-py,d=Math.hypot(dx,dy)||1,f1=(D-pz)/D,k=Math.min(.9,1.35*r/d),col=o.col?o.col(i).map(v=>.45+.55*v):WHITE;
  A[0]=px*f1*(1-k)+ex*k;A[1]=py*f1*(1-k)+ey*k;A[2]=pz*(1-k);B[0]=ex;B[1]=ey;B[2]=0;say.line(i,A,B,.0034,col,o.bare&&o.bare(i)?0:a*(o.pale||1));A[0]=px*f1;A[1]=py*f1;A[2]=pz;say.dot(MOST+i,A,1.35*r*f1,col,o.bare&&o.bare(i)?0:a,.0052*f1);}
  for(let i=m;i<MOST;i++){say.line(i,WHITE,WHITE,.001,WHITE,0);say.dot(MOST+i,WHITE,.001,WHITE,0);}
- say.visible=true;say.sent('iPos','iAux','iTo','iCol');Z.now={P,X,Y,W,SIDE,n:m,H,rows:rows||near,box:Q,hull:[x0,y0,x1,y1]};
+ say.visible=true;say.sent('iPos','iAux','iTo','iCol');Z.now={P,X,Y,W,SIDE,n:m,H,SEEN,t,rows:rows||near,box:Q,hull:[x0,y0,x1,y1]};
  if(near&&!o.lone){leans=2;{for(const i of idx)for(const[x,y,w,h]of[[X[i],Y[i],W[i]/2,H/2],[PM[2*i]+lx,PM[2*i+1]+ly,.08+AM[i],.06]]){const[l,r]=reach(y-h,y+h);ol=Math.max(ol,l+.03-x+w);or=Math.max(or,x+w-r+.03);}const d=(ol-or)/2;Z.want[0]=clamp1(Z.lean[0]+(Math.abs(d)>.08?d:0),-1.1,1.1);}
  Z.want[1]=clamp1(Z.lean[1]+(Q[1]+Q[3]-y0-y1)/2,-(o.fall===undefined? .6:o.fall),o.rise||.95);}else if(!o.lone){leans=2;{const[l,r]=reach(y0,y1);ol=Math.max(ol,l+.06-x0);or=Math.max(or,x1-r+.06);}const fx=rows?(Q[0]+Q[2])/2-(x0+x1)/2:(ol-or)/2,fy=(Q[1]+Q[3])/2-(by0+by1)/2;Z.want[0]=clamp1(Z.lean[0]+fx,-1.1,1.1);Z.want[1]=clamp1(Z.lean[1]+fy,-.6,.95);}
  };
@@ -2823,7 +2828,8 @@ SETS.net_body=inSlices(function*(K){
  at(i,to){const k=i<NOW.length?NOW[i]:i-NOW.length,w=who1;seenAt(ROOT[w],set[w].at[k],to);to[3]=R*U.uNetB.value.y/Math.pow(10,TRIP.own.lw);}};if(late())yield;
  function tell(i,W,a,dt){
  const V=TRIP.view,w=V.organ?V.who||'w':side||V.who||'w';if(ROOT[w].on<=.01||a<=0||(W>1&&i<0))return;const key='body|'+w+i;
- if(key!==plates.key){plates.key=key;plates.big=i<0?1.28:1.1;one1=i;who1=w;NOW=i<0?ALL:[i,...ALL.filter(k=>MATE[i*no+k])];plates.n=NOW.length;plates.all=NOW.length+no;}plates.a=a;plates.dt=dt;plates.lone=W>1;NETSAY.show(plates);
+ if(key!==plates.key){plates.key=key;plates.big=i<0?1.28:1.1;one1=i;who1=w;NOW=i<0?ALL:[i,...ALL.filter(k=>MATE[i*no+k])];plates.n=NOW.length;plates.all=NOW.length+no;}plates.a=a;plates.dt=dt;plates.lone=W>1||(!V.xr&&!!V.organ&&V.lw<-.62);
+ NETSAY.show(plates);
  }
  return Object.assign(set,{
  params:{net_body:0,net_node:0,net_link:0,net_sel:''},U,uOn,
@@ -3013,7 +3019,7 @@ const settle={only:'xr',gap:0,draw:(ctx,P,x,y)=>Math.max(0,LAID.low-y)};
 const PX={big:46,side:40};
 const buttons=(items,o={})=>({
  gap:o.gap===undefined?16:o.gap,only:o.only,items,
- html(){const L=items();return L.length?`<div class="row" style="grid-template-columns:${o.n?`repeat(${o.n},minmax(0,1fr))`:L.map(b=>`minmax(0,${b.part||1}fr)`).join(' ')}">${L.map(b=>`<button type="button" class="btn${b.big?' primary big':''}${b.tall?' big':''}${b.small?' small':''}" data-act="${esc(b.id)}"${b.on===undefined?'':` aria-pressed="${!!b.on}"`}>${esc(b.label)}</button>`).join('')}</div>`:'';},
+ html(){const L=items();return L.length?`<div class="row" style="grid-template-columns:${o.n?`repeat(${o.n},minmax(0,1fr))`:L.map(b=>`minmax(0,${b.part||1}fr)`).join(' ')}">${L.map((b,i)=>`<button type="button"${o.from&&!i?` style="grid-column:${o.from}"`:''} class="btn${b.big?' primary big':''}${b.tall?' big':''}${b.small?' small':''}" data-act="${esc(b.id)}"${b.on===undefined?'':` aria-pressed="${!!b.on}"`}>${esc(b.label)}</button>`).join('')}</div>`:'';},
  get acts(){const A={};for(const b of items())A[`data-act="${esc(b.id)}"`]=b.act;return A;},
  draw(ctx,P,x,y,W){
  const L=items(),h=o.h||110,g=14,n=o.n||L.length,all=L.reduce((s,b)=>s+(b.part||1),0);let bx=x,by=y;if(!L.length)return-(this.gap);
@@ -3059,10 +3065,10 @@ const PANES={
  const mates=X.net&&!NETSHOW.off&&!go?NETCARD.more(X.sel,netPress).filter(r=>!(N.side&&N.side.id==='mate:all'&&r.items&&r.items[0].id==='mate:all')).map(r=>(r.words?says(()=>r.words,{px:32,lh:44,col:LIGHT}):buttons(()=>r.items.map(b=>b2(b,{on:b.on})),{n:r.n,h:r.h||84,px:30}))):[];
  const ask=says(()=>T(N.net?(LEAF.touch()&&!BODY.xr?'x.choose.tap':'x.choose.net'):LEAF.touch()&&!BODY.xr?'x.choose.finger':'x.choose'),{px:40,lh:54,weight:700}),five=[...goes(DEEP5).map(big),press('more',T('x.more'),sheet('more'))];
  const main=[N.main,N.alt].filter(Boolean).map(b=>({...b2(b),big:N.kind!=='ride',tall:true,part:2})),side=N.side&&b2(N.side,{part:1,tall:true});
- const line=L=>buttons(()=>L.map(b=>({...b,tall:false,small:true}))),out=N.kind==='hall'?[...more.map(b=>b2(b)),...(N.main?[b2(N.main)]:[]),...(side?[side]:[])]:[],last=[...(out.length===1?out:[]),...(go||N.kind==='hall'||!o?[]:[press('more',T('x.others'),sheet('more'))]),...(go?[]:[press('sources',T('x.sources'),sheet('sources'))]),press('options',T('x.options'),sheet('options'))];
+ const line=(L,x)=>buttons(()=>L.map(b=>({...b,tall:false,small:true})),x),out=N.kind==='hall'?[...more.map(b=>b2(b)),...(N.main?[b2(N.main)]:[]),...(side?[side]:[])]:[],last=[...(out.length===1?out:[]),...(go||N.kind==='hall'||!o?[]:[press('more',T('x.others'),sheet('more'))]),...(go?[]:[press('sources',T('x.sources'),sheet('sources'))]),press('options',T('x.options'),sheet('options'))];
  const foot=N.kind==='hall'?[ask,buttons(()=>five.map(b=>({...b,big:false,tall:true})),{n:3}),...(out.length>1?[line(out)]:[])]
  :[...(go||(N.kind==='end'&&LEAF.tall())?[buttons(()=>goes(DEEP5,o),{n:3})]:[]),...(more.length?[line(more.map(b=>b2(b)))]:[]),buttons(()=>[...main,...(side?[side]:[])])];
- const page=card(go?'go':BODY.card+BODY.stop+X.net+X.sel,[...T1.lost,wordsRow,...mates,...T1.off],[...foot,line(last)]);
+ const page=card(go?'go':BODY.card+BODY.stop+X.net+X.sel,[...T1.lost,wordsRow,...mates,...T1.off],[...foot,line(last,go?{n:3,from:3}:{})]);
  const R=[aimRow,wordsRow,...mates];
  if(go)R.push(buttons(()=>[...main,side],{h:120,gap:0}));
  else if(N.kind==='hall')R.push(ask,buttons(()=>five,{n:3,h:112,px:40}),buttons(()=>[N.main,N.side,...more].filter(Boolean).map(b=>b2(b)),{h:84,gap:20}));
@@ -3102,7 +3108,8 @@ function bodyHand(){
 }
 const saidNow=go=>[go?go.join():hereEnd()+(N=>[N.kind,N.main?.id,N.side?.id,N.more&&N.more.length].join())(nextNow()),BODY.stop,BODY.card,X.who,X.look,X.net?X.sel+(go?'':NETSHOW.off?NETSHOW.off.why:NETCARD.net()):'',atBodies(),netHere(),lookSeen(),WINGS.failed(endOf(HAND.end)[1])].join('|');
 function told(quiet){const n=BODY.next;X.at=n?n[0]:HAND.end;X.lw=Math.round(1000*(n?n[1]:HAND.goal))/1000;if(X.at!=='hall')X.who=X.at[0];if(!quiet)paneled();}
-function paneled(){WINGS.view.turned=performance.now()+1500;if(XR.on){BODY.unsaid=true;updateExtraLabels();return;}const t0=performance.now();BODY.unsaid=false;LEAF.kept(renderAll);STALLS.did('the panel told',t0);}
+function standing(go,at){const L=stopsOf(at),lw=go?go[1]:HAND.lw;BODY.card=cardAt(at,lw);BODY.stop=stopOf(L,BODY.card,endOf(at)[1],lw);return L;}
+function paneled(){{const go=goingTo();standing(go,go?go[0]:hereEnd());}WINGS.view.turned=performance.now()+1500;if(XR.on){BODY.unsaid=true;updateExtraLabels();return;}const t0=performance.now();BODY.unsaid=false;LEAF.kept(renderAll);STALLS.did('the panel told',t0);}
 function bodyGo(end,lw,sound='whoosh'){const t0=performance.now();BODY.went=t0;HAND.go(end,lw);STALLS.did('the way to '+end,t0);told();if(sound)sfxAct(sound,'trip',null,{dur:.8});}
 function bodyStop(){BODY.next=null;HAND.touch();told();}
 function bodySkip(end,lw){BODY.next=[end,lw];}
@@ -3164,7 +3171,7 @@ function bodyMove(dt){
  BODY.dark=clamp(BODY.dark+(BODY.next&&!BODY.waits?dt/.22:-dt/.5),0,1);BODY.veil.visible=BODY.dark>.002&&!ar;BODY.veil.material.opacity=sm01(BODY.dark);if(BODY.veil.visible){BODY.veil.position.setFromMatrixPosition(GL.camera.matrixWorld);BODY.veil.scale.setScalar(Math.max(1,3*GL.camera.near));}
  {const t0=performance.now();HANDS.till=t0+(BODY.xr?1.5:5);HAND.step(Math.min(dt,.05));STALLS.did('the hand',t0);}
  const n=performance.now();if(BODY.wheel&&n-BODY.wheel>200){BODY.wheel=0;told();}
- const go=goingTo(),moves=!go&&Math.abs(HAND.v)>=.02,at=go?go[0]:hereEnd(),L=stopsOf(at);BODY.card=cardAt(at,go?go[1]:HAND.lw);BODY.stop=stopOf(L,BODY.card,endOf(at)[1],go?go[1]:HAND.lw);
+ const go=goingTo(),moves=!go&&Math.abs(HAND.v)>=.02,at=go?go[0]:hereEnd(),L=standing(go,at);
  if(n-BODY.looked>(moves?500:90)||!!go!==BODY.going){
  BODY.looked=n;BODY.going=!!go;const said=moves&&BODY.told?BODY.told:saidNow(go),head=X.net&&!go&&!NETSHOW.off?'net '+NETCARD.net():BODY.card+BODY.stop,fresh=said!==BODY.told;
  if(fresh||head!==BODY.head){BODY.told=said;BODY.head=head;if(fresh&&X.at!==HAND.end&&!HAND.riding){if(HAND.end==='hall')BODY.was=endOf(X.at)[1]||'';told(true);}if(fresh||!XR.on)paneled();}
@@ -3199,7 +3206,7 @@ function bodyStep(S,dt){
  const h=Math.min(TREE.home,.02),shown=APP.mode==='explore'?sm01((lw-h+.16)/.10)*(1-sm01((lw-.12)/.13))*(1-(V.nets.net_body||0)):0;
  if(r.organ&&lw<h-.05)BODY.near='';for(const w of['w','m']){BODY.names[w]=toward(BODY.names[w],(BODY.near||X.who)===w?1:0,dt/.3);S['names_'+w]=sm01(BODY.names[w])*shown*(1-sm01(BODY.lift*2));}
  const to=BODY.next&&BODY.next[0]!=='hall'?BODY.next[0]:HAND.end,[w1,o1]=endOf(to),i1=o1?NAMES.list.indexOf(o1):-1,going=i1>=0&&APP.mode==='explore'&&lw>-.5&&(HAND.held!==null||!!BODY.next||(HAND.riding&&HAND.goal<lw-.02));if(going)BODY.goes=(i1+1)*(w1==='m'?-1:1);else if(BODY.lit<=0)BODY.goes=0;
- BODY.lit=toward(BODY.lit,going?1:0,dt/(going? .12:.4));BODY.ring=toward(BODY.ring,going&&BODY.waits>0?1:0,dt/.25);S.names_go=BODY.goes;S.names_lit=sm01(BODY.lit)*sm01((lw+.6)/.15);S.names_ring=sm01(BODY.ring);
+ BODY.lit=toward(BODY.lit,going?1:0,dt/(going? .12:.4));BODY.ring=toward(BODY.ring,going&&BODY.waits>0?1:0,dt/.25);S.names_go=BODY.goes;S.names_lit=sm01(BODY.lit)*sm01((lw+.6)/.15)*(1-(V.nets.net_body||0));S.names_ring=sm01(BODY.ring);
 }
 function bodyPick(S,r,lw,dt){
  const K=BODY.keys||(BODY.keys=MODELS.meta('organs').keys),o=r.organ&&r.W.short?r.organ:'',to=o&&GL.sets.organs&&GL.sets.organs.ready(r.who,o)?sm01((-.08-lw)/.2):0,met=!BODY.up||BODY.up===o;if(BODY.snap){BODY.snap=false;BODY.up=o;BODY.lift=to;}if(met&&to>0)BODY.up=o;
@@ -3244,7 +3251,7 @@ function choosePick(p){
 function bodyPoint(mx,my){_m2.set(mx/window.innerWidth*2-1,-(my/window.innerHeight)*2+1);_rc.setFromCamera(_m2,GL.camera);const r=_rc.ray,t=-r.origin.z/(r.direction.z||-1);return[clamp(r.origin.x+t*r.direction.x,-2.5,2.5),clamp(r.origin.y+t*r.direction.y,-1.5,1.5)];}
 function bindCanvas(){
  const cv=GL.canvas,tip=$('#tip'),pts=new Map();let down=null,pinch=0;
- document.addEventListener('keydown',ev=>{if(ev.key!=='Escape'||APP.mode!=='explore'||XR.on||HOST.picking)return;if(BODY.sheet)sheet(BODY.sheet)();else if(goingTo())bodyStop();else if(X.net&&X.sel)netPress('');});
+ document.addEventListener('keydown',ev=>{const D=document.getElementById('shared');if(ev.key!=='Escape'||APP.mode!=='explore'||XR.on||HOST.picking||(D&&!D.hidden))return;if(BODY.sheet)sheet(BODY.sheet)();else if(goingTo())bodyStop();else if(X.net&&X.sel)netPress('');else return;ev.stopPropagation();},true);
  cv.addEventListener('pointerdown',ev=>{
  pts.set(ev.pointerId,[ev.clientX,ev.clientY]);cv.setPointerCapture(ev.pointerId);down={x:ev.clientX,y:ev.clientY,moved:false,went:HAND.riding||Math.abs(HAND.v)>.03};HAND.touch();told(true);
  if(pts.size===2){const[a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);down.moved=true;}

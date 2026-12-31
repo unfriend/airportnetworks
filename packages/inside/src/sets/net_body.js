@@ -30,7 +30,8 @@ SETS.net_body = function (K) {
     at(i, to) { const k = i < NOW.length ? NOW[i] : i - NOW.length, w = who1; seenAt(ROOT[w], set[w].at[k], to); to[3] = R * U.uNetB.value.y / Math.pow(10, TRIP.own.lw); } };
   function tell(i, W, a, dt) {
     const V = TRIP.view, w = V.organ ? V.who || 'w' : side || V.who || 'w'; if (ROOT[w].on <= .01 || a <= 0 || (W > 1 && i < 0)) return; const key = 'body|' + w + i;
-    if (key !== plates.key) { plates.key = key; plates.big = i < 0 ? 1.28 : 1.1; one1 = i; who1 = w; NOW = i < 0 ? ALL : [i, ...ALL.filter(k => MATE[i * no + k])]; plates.n = NOW.length; plates.all = NOW.length + no; } plates.a = a; plates.dt = dt; plates.lone = W > 1; NETSAY.show(plates);
+    if (key !== plates.key) { plates.key = key; plates.big = i < 0 ? 1.28 : 1.1; one1 = i; who1 = w; NOW = i < 0 ? ALL : [i, ...ALL.filter(k => MATE[i * no + k])]; plates.n = NOW.length; plates.all = NOW.length + no; } plates.a = a; plates.dt = dt; plates.lone = W > 1 || (!V.xr && !!V.organ && V.lw < -.62);   // (right up at an organ a page's view stays on that: moved over to have all of the net in it, it had the organ in a corner)
+    NETSAY.show(plates);
   }
   return Object.assign(set, {
     params: { net_body: 0, net_node: 0, net_link: 0, net_sel: '' }, U, uOn,

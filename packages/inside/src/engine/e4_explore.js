@@ -139,7 +139,7 @@ const settle = { only: 'xr', gap: 0, draw: (ctx, P, x, y) => Math.max(0, LAID.lo
 const PX = { big: 46, side: 40 };
 const buttons = (items, o = {}) => ({
   gap: o.gap === undefined ? 16 : o.gap, only: o.only, items,
-  html() { const L = items(); return L.length ? `<div class="row" style="grid-template-columns:${o.n ? `repeat(${o.n},minmax(0,1fr))` : L.map(b => `minmax(0,${b.part || 1}fr)`).join(' ')}">${L.map(b => `<button type="button" class="btn${b.big ? ' primary big' : ''}${b.tall ? ' big' : ''}${b.small ? ' small' : ''}" data-act="${esc(b.id)}"${b.on === undefined ? '' : ` aria-pressed="${!!b.on}"`}>${esc(b.label)}</button>`).join('')}</div>` : ''; },
+  html() { const L = items(); return L.length ? `<div class="row" style="grid-template-columns:${o.n ? `repeat(${o.n},minmax(0,1fr))` : L.map(b => `minmax(0,${b.part || 1}fr)`).join(' ')}">${L.map((b, i) => `<button type="button"${o.from && !i ? ` style="grid-column:${o.from}"` : ''} class="btn${b.big ? ' primary big' : ''}${b.tall ? ' big' : ''}${b.small ? ' small' : ''}" data-act="${esc(b.id)}"${b.on === undefined ? '' : ` aria-pressed="${!!b.on}"`}>${esc(b.label)}</button>`).join('')}</div>` : ''; },
   get acts() { const A = {}; for (const b of items()) A[`data-act="${esc(b.id)}"`] = b.act; return A; },
   draw(ctx, P, x, y, W) {
     const L = items(), h = o.h || 110, g = 14, n = o.n || L.length, all = L.reduce((s, b) => s + (b.part || 1), 0); let bx = x, by = y; if (!L.length) return -(this.gap);
@@ -194,10 +194,10 @@ const PANES = {
     const ask = says(() => T(N.net ? (LEAF.touch() && !BODY.xr ? 'x.choose.tap' : 'x.choose.net') : LEAF.touch() && !BODY.xr ? 'x.choose.finger' : 'x.choose'), { px: 40, lh: 54, weight: 700 }), five = [...goes(DEEP5).map(big), press('more', T('x.more'), sheet('more'))];
     const main = [N.main, N.alt].filter(Boolean).map(b => ({ ...b2(b), big: N.kind !== 'ride', tall: true, part: 2 })), side = N.side && b2(N.side, { part: 1, tall: true });
     // on a page the button for what comes next stands in one place, whatever else the foot has: over the last line of small ones, what there is to choose over it. On the way: the organs, should one want another
-    const line = L => buttons(() => L.map(b => ({ ...b, tall: false, small: true }))), out = N.kind === 'hall' ? [...more.map(b => b2(b)), ...(N.main ? [b2(N.main)] : []), ...(side ? [side] : [])] : [], last = [...(out.length === 1 ? out : []), ...(go || N.kind === 'hall' || !o ? [] : [press('more', T('x.others'), sheet('more'))]), ...(go ? [] : [press('sources', T('x.sources'), sheet('sources'))]), press('options', T('x.options'), sheet('options'))];
+    const line = (L, x) => buttons(() => L.map(b => ({ ...b, tall: false, small: true })), x), out = N.kind === 'hall' ? [...more.map(b => b2(b)), ...(N.main ? [b2(N.main)] : []), ...(side ? [side] : [])] : [], last = [...(out.length === 1 ? out : []), ...(go || N.kind === 'hall' || !o ? [] : [press('more', T('x.others'), sheet('more'))]), ...(go ? [] : [press('sources', T('x.sources'), sheet('sources'))]), press('options', T('x.options'), sheet('options'))];
     const foot = N.kind === 'hall' ? [ask, buttons(() => five.map(b => ({ ...b, big: false, tall: true })), { n: 3 }), ...(out.length > 1 ? [line(out)] : [])]
       : [...(go || (N.kind === 'end' && LEAF.tall()) ? [buttons(() => goes(DEEP5, o), { n: 3 })] : []), ...(more.length ? [line(more.map(b => b2(b)))] : []), buttons(() => [...main, ...(side ? [side] : [])])];
-    const page = card(go ? 'go' : BODY.card + BODY.stop + X.net + X.sel, [...T1.lost, wordsRow, ...mates, ...T1.off], [...foot, line(last)]);
+    const page = card(go ? 'go' : BODY.card + BODY.stop + X.net + X.sel, [...T1.lost, wordsRow, ...mates, ...T1.off], [...foot, line(last, go ? { n: 3, from: 3 } : {})]);   // (Options stands where it stands on an organ's card: a press as one arrives meets no other button)
     // in a headset
     const R = [aimRow, wordsRow, ...mates];
     if (go) R.push(buttons(() => [...main, side], { h: 120, gap: 0 }));
@@ -242,7 +242,9 @@ const saidNow = go => [go ? go.join() : hereEnd() + (N => [N.kind, N.main?.id, N
 // what the room and the panel are told: the outcome of what the hand does (hand: 1 let go, 2 held). While one still waits in the dark or in the hall for a place, that place is the outcome: the hall one stands in meanwhile is never told
 function told(quiet) { const n = BODY.next; X.at = n ? n[0] : HAND.end; X.lw = Math.round(1000 * (n ? n[1] : HAND.goal)) / 1000; if (X.at !== 'hall') X.who = X.at[0]; if (!quiet) paneled(); }
 // (the page's own panel cannot be seen in a headset, which draws its panel from the same PANES: written again as one takes it off)
-function paneled() { WINGS.view.turned = performance.now() + 1500; if (XR.on) { BODY.unsaid = true; updateExtraLabels(); return; } const t0 = performance.now(); BODY.unsaid = false; LEAF.kept(renderAll); STALLS.did('the panel told', t0); }
+// (which card and which stop: worked out anew with every telling too, for the network switch changes the list of the stops, and by the old count the card offered a place one stood at)
+function standing(go, at) { const L = stopsOf(at), lw = go ? go[1] : HAND.lw; BODY.card = cardAt(at, lw); BODY.stop = stopOf(L, BODY.card, endOf(at)[1], lw); return L; }
+function paneled() { { const go = goingTo(); standing(go, go ? go[0] : hereEnd()); } WINGS.view.turned = performance.now() + 1500; if (XR.on) { BODY.unsaid = true; updateExtraLabels(); return; } const t0 = performance.now(); BODY.unsaid = false; LEAF.kept(renderAll); STALLS.did('the panel told', t0); }
 function bodyGo(end, lw, sound = 'whoosh') { const t0 = performance.now(); BODY.went = t0; HAND.go(end, lw); STALLS.did('the way to ' + end, t0); told(); if (sound) sfxAct(sound, 'trip', null, { dur: .8 }); }
 // stopped where one is: a press on Stop, Escape
 function bodyStop() { BODY.next = null; HAND.touch(); told(); }
@@ -322,7 +324,7 @@ function bodyMove(dt) {
   const n = performance.now(); if (BODY.wheel && n - BODY.wheel > 200) { BODY.wheel = 0; told(); } 
   // what the panel says of where one is: drawn anew only as it changes; the ladder beside it, and what one waits for
   // (on a ride: where it goes, told once at its start and again there; moved by hand: the title, twice a second at most, and all of it once the hand rests)
-  const go = goingTo(), moves = !go && Math.abs(HAND.v) >= .02, at = go ? go[0] : hereEnd(), L = stopsOf(at); BODY.card = cardAt(at, go ? go[1] : HAND.lw); BODY.stop = stopOf(L, BODY.card, endOf(at)[1], go ? go[1] : HAND.lw);
+  const go = goingTo(), moves = !go && Math.abs(HAND.v) >= .02, at = go ? go[0] : hereEnd(), L = standing(go, at);
   if (n - BODY.looked > (moves ? 500 : 90) || !!go !== BODY.going) {
     BODY.looked = n; BODY.going = !!go; const said = moves && BODY.told ? BODY.told : saidNow(go), head = X.net && !go && !NETSHOW.off ? 'net ' + NETCARD.net() : BODY.card + BODY.stop, fresh = said !== BODY.told;
     if (fresh || head !== BODY.head) { BODY.told = said; BODY.head = head; if (fresh && X.at !== HAND.end && !HAND.riding) { if (HAND.end === 'hall') BODY.was = endOf(X.at)[1] || ''; told(true); } if (fresh || !XR.on) paneled(); }
@@ -369,7 +371,7 @@ function bodyStep(S, dt) {
   if (r.organ && lw < h - .05) BODY.near = ''; for (const w of ['w', 'm']) { BODY.names[w] = toward(BODY.names[w], (BODY.near || X.who) === w ? 1 : 0, dt / .3); S['names_' + w] = sm01(BODY.names[w]) * shown * (1 - sm01(BODY.lift * 2)); }
   // the organ one is on the way to: lit at the press, a ring round it while one waits, until its inside is there
   const to = BODY.next && BODY.next[0] !== 'hall' ? BODY.next[0] : HAND.end, [w1, o1] = endOf(to), i1 = o1 ? NAMES.list.indexOf(o1) : -1, going = i1 >= 0 && APP.mode === 'explore' && lw > -.5 && (HAND.held !== null || !!BODY.next || (HAND.riding && HAND.goal < lw - .02)); if (going) BODY.goes = (i1 + 1) * (w1 === 'm' ? -1 : 1); else if (BODY.lit <= 0) BODY.goes = 0;
-  BODY.lit = toward(BODY.lit, going ? 1 : 0, dt / (going ? .12 : .4)); BODY.ring = toward(BODY.ring, going && BODY.waits > 0 ? 1 : 0, dt / .25); S.names_go = BODY.goes; S.names_lit = sm01(BODY.lit) * sm01((lw + .6) / .15); S.names_ring = sm01(BODY.ring);
+  BODY.lit = toward(BODY.lit, going ? 1 : 0, dt / (going ? .12 : .4)); BODY.ring = toward(BODY.ring, going && BODY.waits > 0 ? 1 : 0, dt / .25); S.names_go = BODY.goes; S.names_lit = sm01(BODY.lit) * sm01((lw + .6) / .15) * (1 - (V.nets.net_body || 0)); S.names_ring = sm01(BODY.ring);
 }
 
 // an organ of the list comes forward out of its neighbours, lit alone, from the moment one is on the way to it; it goes back first where one goes to another (BODY.up: which, BODY.lift: how far)
@@ -434,7 +436,8 @@ function bodyPoint(mx, my) { _m2.set(mx / window.innerWidth * 2 - 1, -(my / wind
 function bindCanvas() {
   const cv = GL.canvas, tip = $('#tip'), pts = new Map(); let down = null, pinch = 0;
   // (Escape: shuts what is open on the card, else stops the ride, else lets go of what is chosen on a network)
-  document.addEventListener('keydown', ev => { if (ev.key !== 'Escape' || APP.mode !== 'explore' || XR.on || HOST.picking) return; if (BODY.sheet) sheet(BODY.sheet)(); else if (goingTo()) bodyStop(); else if (X.net && X.sel) netPress(''); });
+  // (one thing a press: before the shell's own, which on a phone puts the whole card away, and not while a window of the shell's is open)
+  document.addEventListener('keydown', ev => { const D = document.getElementById('shared'); if (ev.key !== 'Escape' || APP.mode !== 'explore' || XR.on || HOST.picking || (D && !D.hidden)) return; if (BODY.sheet) sheet(BODY.sheet)(); else if (goingTo()) bodyStop(); else if (X.net && X.sel) netPress(''); else return; ev.stopPropagation(); }, true);
   cv.addEventListener('pointerdown', ev => {
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]); cv.setPointerCapture(ev.pointerId); down = { x: ev.clientX, y: ev.clientY, moved: false, went: HAND.riding || Math.abs(HAND.v) > .03 }; HAND.touch(); told(true);
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); down.moved = true; }
