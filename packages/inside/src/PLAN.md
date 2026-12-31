@@ -124,12 +124,13 @@ From one organ to another the view rises until it is clear of the skin, crosses,
 |---|---|
 | Globe | 3,214 airports; all 18,858 routes on a page, the busiest in a headset (the card says so) |
 | Over Austria | Vienna's 139 direct routes, laid over *All the way in 3*'s map |
-| City, park, hall | off: "Our data joins airports, not streets or people." |
+| City | five underground lines and 29 trams, 451 stations; the way from each to the hall |
+| Park, hall | off: "From here on it is streets and people." |
 | Body (turns to glass) | 11 organs, 25 links, one network for both figures |
-| One organ | its own links: liver 4, heart 9. **Off** for nose ("not measured"), brain ("not in this network"), arm ("the scans measured the buttock muscle") |
-| Tissue | liver: 110 real cells, 210 neighbour links. Muscle: one nerve cell and its fibres. Brain: 900 of the measured cell's 10,893 touch points. Nose, heart: off |
+| One organ | its own links: liver 4, heart 9; the brain has a network of its own, 63 regions and 124 bundles. **Off** for nose ("not measured"), arm ("the scans measured the buttock muscle"; nerves and muscles instead) |
+| Tissue | liver: 110 real cells, 210 neighbour links. Muscle: one nerve cell and its fibres. Brain: 900 of the measured cell's 10,893 touch points. Heart: 657 drawn cells and the beat that runs over them. Nose: off |
 | Cell | 9,905 proteins at their address, 900 of 98,292 links; in the nose also the 1,184 flu is known to hold |
-| Machine | six small named networks, 17 to 44 proteins: nucleus gate, albumin gene, synapse, nerve ending, both engines |
+| Machine | nine small named networks, 9 to 44 proteins: nucleus gate, albumin gene, synapse, nerve ending, both engines, the seam of two heart cells, a muscle fibre's skin, the flu virus |
 | Molecule | off: "Here you see the meeting itself." |
 
 **Three corrections.** The liver's "real contacts" are neighbours by distance. The body network has 8 negative links among its 25. The "healthy volunteers" network is only the leaner part of them and was read off a figure, so we do not use it.

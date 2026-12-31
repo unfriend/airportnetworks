@@ -1,12 +1,12 @@
-# Where the body explorer stands, and what is open (30 December 2026)
+# Where the body explorer stands, and what is open (31 December 2026)
 
-Everything finished is joined on `fullbodyexplorer`: brain, heart (its wall new), nose, arm (the nerve's ending new), liver, the flight and the hall, the two figures, the networks and the words. The second pass
-(`docs/body-explorer/second-pass.md`: what four critics found, area by area) stopped half way for tokens. Not joined, each half done on its branch on GitHub: `inside-brain` (the rim and the block), `inside-shell`
-(the figures' clothes, hair and glass body), `inside-nose` (the way in and the hairs). Not begun: the arm's upper half (`w.muscle` -1 to -3.9) and the panel, the page and the phone.
+Joined on `fullbodyexplorer`: everything of 30 December, and since then the first part of the third pass: six new networks (`beat`, `seam`, `skin`, `flu`, `city`, `regions`) and the two figures made anew. Building: the way into the nose
+(`inside-nose`), the brain down to one nerve cell (`inside-brain`), the arm's upper half (`inside-fibres`). Not begun: the panel, the page and the phone (`docs/body-explorer/second-pass.md`, its section).
 
 ## Still weak, the worst first
 
-- The figures: painted-on clothes, spikes of hair on the rim of his opened head, a little stiff in the hall. Small in the hall with the network on.
+- The figures: a small V of cloth hangs below the band on his left shoulder; from above the front fold of her shorts covers part of the opening's rim; a straight fold on his flank; the shirt's cut edge has steps (1.7 mm). The arm in glass from afar: 271,000 triangles.
+- The networks: `docs/body-explorer/owners-round.md`, under the table.
 - The way into the nose (-1.6 to -2.2): a disc grows into a block with a black slot through it; the lawn of hairs is even at -3.6 to -4.6.
 - The brain: the block's edge at -2.8 to -3.6, a faint line at the hinge of the cut (-2.1); the lowest branch traces at -5.30 to -5.36 look traced; the synapse is small from -5.3 to -5.7.
 - The liver: its opening at -1.24 to -1.4 reads as a flat disc; the blocks are alike at -2.1 to -2.7; few red cells.
@@ -14,14 +14,13 @@ Everything finished is joined on `fullbodyexplorer`: brain, heart (its wall new)
 - The arm: empty on the right at -3.1 to -3.9; the ending small at -4.45; the swellings beside the cut one glare white at -5.7; its network small and dim over the gap.
 - The flight: weakest at 5.75, 5.2, 5.0 and 2.3.
 - Loading in a headset: 20 seconds the first time, 6 the second (q3u, networks-v410, 31 December). Of the 20: making the 153 graphics programs of the hall and all ways 11.8 (.7 the second time: the browser keeps them, until some fifty other stories have pushed them out), sending the scenes to the card 4.7 (then 2), building 3.6, downloading under 1. The Quest's browser has no `KHR_parallel_shader_compile`, so a program made later stops the picture for some 80 ms: they stay behind the loading card, which says so.
-- More networks (the owner, 30 December): where one could stand is listed in `docs/body-explorer/owners-round.md`.
+- More networks: where one could still stand is listed in `docs/body-explorer/owners-round.md`. About 38 links of the older networks `arm` and `ending` rest on UniProt sentences that are "By similarity" or do not name the gene: to be read again as those of `seam`, `skin` and `flu` were.
 - The sharp final pictures were never made: the headsets' own pictures (`docs/body-explorer/tools/headset/shoot.mjs`) are the last look taken.
 
 ## Over our own measure on a Quest 3 (chip .88, 250,000 triangles an eye, 30 draws; all of these still hold 90 pictures a second)
 
-- The nerve's ending -4.2 to -4.45: .91 to .94. The heart -5.3: .91; -1.14: .89 to .94; -6.73 with the network: .89 and 253,000 triangles, 6 late of 266.
-- The liver at -5.2: .93. The brain at -3.3: 11 late of 83 in the first second on one headset (2 of 1262 when stood at for longer).
-- The nerve's ending with its network: 32 draws. The brain at -3.4: 257,000 triangles. The hall with the network: 11 late of 261.
+- 24 places of the joined story on 31 December (both headsets): .61 to .88, 241,000 triangles at most, 35 draws in the hall with the network; his liver at -1.05 stands at the limit (.88). The heart -5.3 to -5.6, -1.14 and -6.73, which were over it, are at .88 or under.
+- Not measured again since 30 December: the nerve's ending -4.2 to -4.45 (.91 to .94; with its network 32 draws), the liver at -5.2 (.93), the brain at -3.4 (257,000 triangles). The heart at -6.3 draws 256,000.
 
 ## While other organs load behind the scene
 
