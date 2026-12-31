@@ -937,7 +937,7 @@ const NETSAY=(()=>{
  if(near){
  let cx=0,cy=0;for(const i of idx){cx+=PM[2*i]/m;cy+=PM[2*i+1]/m;}
  const path=o.path||0,bad=(i,dx,dy,gap,ux,uy)=>{
- const x=PM[2*i]+dx,y=PM[2*i+1]+dy,w=W[i]/2,h=H/2*(two?1:.7),xl=x+lx,yl=y+ly,f=reach(yl-h,yl+h);let s=7*gap-1.1*(ux*(PM[2*i]-cx)+uy*(PM[2*i+1]-cy))/(Math.hypot(PM[2*i]-cx,PM[2*i+1]-cy)||1);s+=60*(Math.max(0,f[0]-xl+w)+Math.max(0,xl+w-f[1])+Math.max(0,Q[1]-yl+h)+Math.max(0,yl+h-Q[3]));
+ const x=PM[2*i]+dx,y=PM[2*i+1]+dy,w=W[i]/2,h=H/2*(two?1:.7),xl=x+lx,yl=y+ly,f=reach(yl-h,yl+h);let s=7*gap-1.1*(ux*(PM[2*i]-cx)+uy*(PM[2*i+1]-cy))/(Math.hypot(PM[2*i]-cx,PM[2*i+1]-cy)||1);const out=Math.max(0,f[0]-xl+w)+Math.max(0,xl+w-f[1])+Math.max(0,Q[1]-yl+h)+Math.max(0,yl+h-Q[3]);s+=60*out+(xr&&out>.030?6:0);
  for(const j of idx)if(j!==i&&QX[j]<9){const a=w+W[j]/2+.04-Math.abs(x-PM[2*j]-QX[j]),b=2*h+.03-Math.abs(y-PM[2*j+1]-QY[j]);if(a>0&&b>0)s+=14+60*Math.min(a,b);
  const pj=PM[2*j],qj=PM[2*j+1],wj=W[j]/2,ex=clamp(PM[2*i],x-w,x+w),ey=clamp(PM[2*i+1],y-h,y+h),fx=clamp(pj,pj+QX[j]-wj,pj+QX[j]+wj),fy=clamp(qj,qj+QY[j]-h,qj+QY[j]+h);
  for(const u of[.35,.7,.95]){if(Math.abs(PM[2*i]+(ex-PM[2*i])*u-pj-QX[j])<wj&&Math.abs(PM[2*i+1]+(ey-PM[2*i+1])*u-qj-QY[j])<h)s+=3;if(Math.abs(pj+(fx-pj)*u-x)<w&&Math.abs(qj+(fy-qj)*u-y)<h)s+=3;}

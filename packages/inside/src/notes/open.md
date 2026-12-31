@@ -7,8 +7,9 @@ Joined on `fullbodyexplorer`: everything of 30 December, and since then the firs
 
 - The figures: a small V of cloth hangs below the band on his left shoulder; from above the front fold of her shorts covers part of the opening's rim; a straight fold on his flank; the shirt's cut edge has steps (1.7 mm). The arm in glass from afar: 271,000 triangles.
 - The networks: `docs/body-explorer/owners-round.md`, under the table.
-- The panel in a headset: with the body's network on, the hall's card is the longest (its top 7 degrees under the eyes, its words at .94 of their size). Five bright organ buttons in it are brighter than the picture. How it reads and reaches on a head is not tried.
-- The page: a phone held sideways keeps the shell's own *Controls* button beside the strip and a handle 26 pixels high on the sheet of an upright one (`#fcCtl`, `#fcHandle`: the shell's). Seven names of the hall's town network and of the body's stand farther out than 35 degrees in a headset.
+- The panel in a headset: nobody has seen it there since it was mended on 31 December (both headsets gave no picture from about 22:00). Asked only of a pretend one (`test-page.mjs --only headset`): where the card stands, the ray, and that no network's name lies on a board. How it reads and reaches on a head is not tried.
+- The longest cards in a headset (the arm's skin with its network, the virus's parts) end after a sentence or two, with *Read on*; no card's words are smaller than they should be (`test-cards.mjs`, 424 cards).
+- The page: the handle on an upright phone's sheet is 26 pixels high (`#fcHandle`: the shell's). On a narrow phone a network's outermost ball may stand half out of the picture (the virus's *scissors*); its name does not. Seven names of the hall's town network and of the body's stand farther out than 35 degrees in a headset.
 - The way into the nose (-1.6 to -2.2): a disc grows into a block with a black slot through it; the lawn of hairs is even at -3.6 to -4.6.
 - The brain: the block's edge at -2.8 to -3.6, a faint line at the hinge of the cut (-2.1); the lowest branch traces at -5.30 to -5.36 look traced; the synapse is small from -5.3 to -5.7.
 - The liver: its opening at -1.24 to -1.4 reads as a flat disc; the blocks are alike at -2.1 to -2.7; few red cells.
