@@ -139,7 +139,7 @@ One switch, *Network*, which stays as you set it. At each size it lights the net
 one line why there is none: globe (airline routes), Vienna (its 139 direct routes, then off), hall (off), body (the published organ network of 658 scans,
 11 organs, 25 links, 8 of them opposite), organ (its own links: liver 4, heart 9; off for the nose, the brain and the arm), liver tissue (110 real cells, 210 neighbour links), the heart's flesh (657 drawn cells, 953 joints, the beat running over them), muscle (one nerve cell and its fibres), a cell
 (9,905 proteins, 900 links drawn), a machine in it (a small named network: the gate, the gene, the synapse, the threads of heart and arm, the nerve's end, the seam between two heart cells, a fibre's skin, the flu virus's own nine), a molecule (off).
-Each with its rule, its widths and its sources: `notes/net.md`; `test-net.mjs` holds them. Never an organ-specific protein network: there is
+Each with its rule, its widths and its sources: `notes/net.md`; `test-net.mjs` holds them: a UniProt sentence that is only "By similarity" is no source for a link of the seam, the fibre's skin or the virus, and at the closest width every ball with a name is seen from the seat, behind neither the panel nor the scale. Never an organ-specific protein network: there is
 none. The body figure turns to glass while the switch is on.
 
 ## 8. Rules of the work

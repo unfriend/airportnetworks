@@ -658,7 +658,7 @@ else if (k < 6.5) { m.col = vec3(0.640, 0.620, 0.260); m.open = 1.0; m.sun = 1.0
 else { m.col = vec3(0.420, 0.300, 0.620) * (0.75 + 0.4 * vA.y); m.rough = 0.45; }
 `});
  const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.name='flu-in';G.add(e);yield;
- Object.assign(set,{params:{flu_open:0},update(S){if(!L.put(S))return;const v=FLUIN.v;if(!v||FLUIN.th<.06){L.g.visible=false;return;}G.position.copy(v.position);G.quaternion.copy(v.quaternion);},inner:G,spots});
+ Object.assign(set,{params:{flu_open:0},update(S){if(!L.put(S))return;const v=FLUIN.v;if(!v||FLUIN.th<.12){L.g.visible=false;return;}G.position.copy(v.position);G.quaternion.copy(v.quaternion);},inner:G,spots});
  const SPOT={skin:[40,-.5,17],coat:[29.5,14,17.5],rod:[9.5,-12.4,19],copier:[2,8,32]},back=new THREE.Quaternion();set.spot=(what,v)=>{back.setFromAxisAngle(new THREE.Vector3(1,0,0),FLUIN.TILT).multiply(FLUIN.Q0).invert();return v.set(...SPOT[what]).applyQuaternion(back).applyMatrix4(G.matrixWorld);};
  return set;
 };
