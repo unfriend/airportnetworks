@@ -1,30 +1,32 @@
 # The two figures (set `shell`)
 
-A woman and a man, life size, as unglazed porcelain: closed, opened at four places, or glass. Set: `sets/shell.js`; models: `models/shell*.py`; data: `data/shell.bin`; where everything lies: `models/fit.json`.
+A woman and a man, life size, as museum figures of one pale warm clay in shirt and shorts of blue-grey linen: closed, opened at four places, or glass. Set: `sets/shell.js`; models: `models/shell*.py`; data: `data/shell.bin`; where everything lies: `models/fit.json`.
 
 ## Where it comes from
 
 | What | Source | Licence |
 | --- | --- | --- |
-| Base form, targets, rig | MakeHuman (read by `packages/infection/src/models/hall_mh.py`) | CC0 |
+| Bodies: heads, hands, feet, limbs | Blender Studio, *Human Base Meshes* 1.4.1, the realistic woman and man (download.blender.org/demo/asset-bundles/human-base-meshes/; read by `shell_hbm.py`) | CC0 1.0 |
+| How they stand, and the trunk round the organs | MakeHuman's base mesh, targets and rig (read by `packages/infection/src/models/hall_mh.py`) | CC0 |
 | Organs the trunks are fitted round | Human Reference Atlas, united female and male v1.10 | CC BY 4.0 |
 | Ribs in the wall, arm and leg bones in glass | BodyParts3D 4.0, as `packages/future/data/body.bin` has it | CC BY 4.0 |
 | Skull, lower jaw, teeth and the seven bones of the neck in glass (`shell_skull.py`) | BodyParts3D 4.0, its own parts | CC BY 4.0 |
 | Section through the head | `packages/infection/data/head.bin` (its sources: that story's notes) | as there |
-| Hair, faces' cuts, cloth, folds, relief, pose, meat's pattern | our own numbers | ours |
+| Hair, eyelids' set, cloth, folds, weave, pose, meat's pattern | our own numbers; the cloth falls by Blender's cloth solver (`shell_bpy.py`) | ours |
 
-Reference for the stance: Muybridge, a plate of standing figures (Wellcome Collection, public domain). It is not in the repository. No real person's face or body was copied.
+References looked at, none of them in the repository: for the stance Muybridge, a plate of standing figures (Wellcome Collection, public domain); for faces, hair and drapery portrait busts, terracottas and marbles of the Metropolitan Museum's open collection (CC0 pictures). No real person's face or body was copied: the sculpts are nobody's portrait.
 
 ## How it is made
 
-1. `shell_body.py`: one mix of MakeHuman's targets a figure; stood on one straight leg, arms hanging; the skin eased outwards until every organ and rib has room (`held`).
-2. `shell_fine.py`, `shell_hair.py`, `shell.py`: the cage divided to about 4.5 million triangles; relief (bone, sinew, creases, nails), hair in carved locks, the clothes as real cloth (`shell_cloth.py`: a loose top and shorts that fall by their own weight over the skin pulled tight, `drape`, until they rest; so nothing clings to groin, navel or seat. The top ends at the hips, over the belt), their folds, and every hem as a rolled band of its own. The mouth is made anew (`mouth()`): what surrounds the lips is carried across as one calm surface, and on it lie two lips drawn from curves (`MOUTH`: how high, how full); MakeHuman's own mouth, closed, is a pinched slit.
-3. `shell.py w` and `shell.py m`: from that a form of 58,000 triangles, a sheet of 2048 x 2048 (how the fine normal differs, open sky) and a small one (where cloth is; `tone()`: lips, elbows, knees and knuckles a little darker and rougher).
+1. `shell_body.py`: one mix of MakeHuman's targets a figure; stood on one straight leg, arms hanging; the skin eased outwards until every organ and rib has room (`held`). This is only the measure now: `shell_form.py` stands the sculptor's figures on its joints, limb by limb, and lays their trunk on its skin. `HEADED` makes the heads hold a grown brain, `lidded` lets the upper lids down a little over the eyes, `deep` shapes eyes and mouth.
+2. `shell_cloth.py`: shirt and shorts are the figure's own skin, moved out a hand's breadth and dropped: Blender's cloth falls while the arms come down and the weight goes on to one leg (3 to 4 minutes a figure; kept in `SHELL_TMP/cloth-<k>-<hash>.npz`, the hash of the two scripts, the garment's numbers and the body). So every opening and every place of the sheet stays as it is. The cloth's own steps lie well behind the hems, which hang over freely.
+   `shell_fine.py`, `shell_hair.py`: relief, hair in a few calm masses with a direction, every hem as a rolled band of its own, a seam.
+3. `shell.py w` and `shell.py m`: from that a form of 58,000 triangles (and over the same corners a list of 27,000, `_less`, for a figure one is not at), a sheet of 2048 x 2048 (how the fine normal differs, open sky) and a small one (where cloth is; `tone()`: hair, lips, elbows, knees and knuckles a little darker). Under the cloth the sheet holds the cloth's own folds only: navel and cleft printed through.
 4. `shell.py pack`: openings (`shell_open.py`), light and data file. It also writes what only the finished form can tell into `fit.json`: head, brain, skull, lifted forearm, true height, the way into the brain.
 
 `shell_skull.py` comes before the first of them: skull, jaw and neck as smooth closed forms, kept in `$INSIDE_WORK/skull.pkl`; `fit.json`'s `cranium` says how the skull stands in each head (as large as leaves 4.5 mm of skin over it).
 
-Run: `HRA=<atlas> HALL_SRC=<makehuman> SHELL_TMP=<scratch> node tools/forms/python.mjs packages/inside/src/models/shell.py w m pack`.
+Run: `HRA=<atlas> HALL_SRC=<makehuman> INSIDE_HBM=<hbm_w.npz, hbm_m.npz> INSIDE_BPY=<a Python with bpy 5.2.6> SHELL_TMP=<scratch> node tools/forms/python.mjs packages/inside/src/models/shell.py w m pack` (5 minutes a figure, 8 for `pack`).
 
 `fit.json`'s atlas, bend, bones and cut are settled: organs, ribs and the zoom stand on them. `shell_fit.py` writes them; `shell_fit.py brain` only the height and the way into the brain.
 
@@ -32,12 +34,12 @@ Run: `HRA=<atlas> HALL_SRC=<makehuman> SHELL_TMP=<scratch> node tools/forms/pyth
 
 ## The openings
 
-An opening has its whole outline from the first moment; it never grows out of a slit (that looked like a wound). `LINE` of its course a thin line draws itself on the figure, then the piece inside it, cloth, skin and wall, comes loose as a lid, goes a hand's breadth forward along its own direction (`LIDS`) and clears evenly by the light's own melting (`part`). A lid is a second drawing by the skin's own program over the few triangles that reach inside the line (`uLid`), with the wall's band turned over as its rim: no new form, no new program, and only while it moves. Trunk, skull and arm open so; the head goes by its plane. How long it takes and when: `LIDS` in `engine/e4_explore.js` (.95 s, by time, never by place, so no lid is left hanging).
+A figure opens by a moving edge, never by fading and never by a lid. `aStage` says at each place when the trunk's, the skull's, the head's, the arm's opening takes it: the trunk begins as a slit over the pit of the stomach and grows up, down and to the sides, the wall's cut face with it, the cloth drawn back a finger's breadth before it. How long it takes and when: `LIDS` in `engine/e4_explore.js` (.95 s, by time, never by place, so no opening is left half way).
 
-
+- **The cloth lies down as the body opens.** Closed, the shirt hangs free of the belly by up to 4 cm. Cut open so it would stand off like a tent; so in the first third of the opening the cloth beside the line comes down on to the body and stays there (`aLow`: where each place goes and its light, from `bared()` in `shell_open.py`; `LOW_` there and `LOWER` in the set are the same curve). A hem goes down whole, with the cloth it is sewn to.
 - **Trunk.** `trunk()` gives the closed lines, `layers()` how thick fat and flesh are there: over the chest the great muscle, ribs with the short slanting muscles between them, the breastbone; at the belly the two straight muscles in their sheath with the white line between them, then three flat ones, to the sides. The inner edge is evened out along the ring (the body's own wall is calm; the fat takes up what the skin does). The picture `<w|m>_ribs` says for each place of the front how far the next rib's edge is (R), how deep it lies (G), how far from the middle line (B: metres / .1; in the chest: how much gristle) and where the chest ends (A).
 - **The wall goes quiet** while one arrives at an organ of that figure: `uCalm`, the same formula and numbers as the organs' own (`sets/organs.js`).
-- **Material.** Skin: warm porcelain under a breath of glaze; cloth: unglazed, the blue-grey of jasperware (a beige one read as bare skin in the headset, a light grey one as plaster). The glaze mirrors the hall's tall windows and the low sun (`uGleam`; how much of the hall's light there is: `hallLight.now`, `sets/look.js`), for the studio's picture has none of it; its brightness at a grazing edge is capped, or the outline sparkles. Light comes through only at ears, nose and fingers (`thin`): a hem is thin too, and glowed as a red dotted line.
+- **Material.** Skin: pale warm clay under a breath of glaze; hair the same clay, a little darker, without it; cloth: dull, a blue-grey linen whose weave (`WEAVE`, worked out in the shader) shows only from near (a beige one read as bare skin in the headset, a light grey one as plaster). The glaze mirrors the hall's tall windows and the low sun (`uGleam`; how much of the hall's light there is: `hallLight.now`, `sets/look.js`), for the studio's picture has none of it; its brightness at a grazing edge is capped, or the outline sparkles. Light comes through only at ears, nose and fingers (`thin`): a hem is thin too, and glowed as a red dotted line.
 - **The skin beside the opening** is made smooth first (`bared()` in `shell_open.py`): it was the cloth's own form with its folds and its hem, and once the cloth is gone there a bare hip had creases. Its places go onto an even surface laid through those about them (some 1 mm, 4 to 6 at a hem); where the cloth begins it is the cloth's again.
 - **The opening's line is the same each time.** It is cut exactly at each height (read from the nearest corners it jumped by 5 mm), and the cloth starts from rounded places: cloth buckles, and a difference in the last place of its start moved a fold by 5 mm.
 - **The cloth ends before the opening** in a hem of its own (`HEM` in the shader), and where the top's own hem or the belt meets that line it is cut off there: `<w|m>_hem` holds how far each point of the skin lies from the last line, in micrometres. Nearer the opening the sheet's folds and shade are left out (`BARE`).
@@ -73,6 +75,11 @@ Every opening is a family of closed lines worked out beforehand (`ring`), of whi
 
 ## Traps
 
+- How a thing changes from pixel to pixel (`dFdx`, `fwidth`) is asked before any `if` that differs between pixels: inside one it is anything at all along the choice's edge. A dashed pale line stood round every opening and along every hem.
+- The lining's skin without `discard` shows the inner side of what the opening has taken: a black splinter before the cut wall. Its triangles are sorted, those that stay first (`parted` cuts them along the line, so each one either goes or stays), and once the body is open only they are drawn.
+- The opening's line is a share of the trunk's half width *without clothes*. By the clothed width it ran over the flank.
+- The organs' shapes keep the figure's skin and the hollow in `INSIDE_WORK` (`shell`, `cave`): after a new body they must be made afresh (`organs.py --shapes <k> --fresh shell,cave,gut,loops`), or a coil of the bowel stands out through the flank.
+- The brain is fitted against the bald head. With the hair it leant by half a radian to get out of the knot.
 - What looks down (jaw, armpit, the underside of an arm) gets the sunlit floor's light in the shader (`BODY`): the studio's picture is dark below, and every such place looked like soot. The light's red wrap is for ears and fingers only.
 - A hem runs along the smoothed edge of the cloth, the paper along the exact one: inside a thigh they part by up to 5 mm, and the skin between them stood out as a pale tear. `tuck` draws it in behind the hem.
 - `FX.glass` takes the rim from the angle between the normal and the eye: a normal turned to the eye takes the rim away and leaves the veil.
