@@ -12,7 +12,7 @@
       nucleus: { from: -4.6, keys: [[-4.95, at(.4 * UM, -9 * UM, 0), 17], [-5.3, at(1.2 * UM, -15.6 * UM, 0), 14], [-5.8, at(1.3 * UM, -13.9 * UM, 0), 13], [-6.3, at(1.3 * UM, -12.95 * UM, 0), 12], [-6.95, at(1.3 * UM, -12.835 * UM, 0), 14]] },
     },
     marks: [['head', .23], ['nose', .05], ['aircell', 1.8e-5], ['hair', 7 * UM], ['virus', 1.2e-7], ['hook', 1.35e-8]],
-    cards: [[-1.0, 'nose.inside'], [-1.85, 'nose.lining'], [-3.65, 'nose.carpet'], [-6.2, 'nose.virus', 'virus'], [-7.2, 'nose.parts', 'virus'], [-5.05, 'nose.nucleus', 'nucleus'], [-6.4, 'nose.gate', 'nucleus']],
+    cards: [[-1.0, 'nose.inside'], [-2.5, 'nose.lining'], [-3.65, 'nose.carpet'], [-6.2, 'nose.virus', 'virus'], [-7.2, 'nose.parts', 'virus'], [-5.05, 'nose.nucleus', 'nucleus'], [-6.4, 'nose.gate', 'nucleus']],
     // (names on the things themselves: sets/tags.js; those of the lining on the cut's own glands, pools and cells, the others in the picture as it stands at the stop)
     tags: {
       palate: [['', [-.136, .41, .01], 'fold', 1], ['', [.637, -.167, .053], 'palate', 1, -.2]],

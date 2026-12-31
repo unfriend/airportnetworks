@@ -80,7 +80,7 @@ if (vZ > 0.0) {   // the cut face: a double skin, in a hair nine pairs of staves
 vec3 N = normalize(uTurn * n); float k = dot(N, uKey), nv = clamp(dot(N, V), 0.0, 1.0), low = cut > 0.5 ? 1.0 : mix(hair ? 0.50 : 0.34, 1.0, smoothstep(0.0, hair ? 0.35 : 0.6, h)) * mix(0.45, 1.0, back);
 vec3 E = uKeyC * (0.62 * pow(clamp(0.5 + 0.5 * k, 0.0, 1.0), 1.7) * low) + vec3(0.34, 0.24, 0.215) * ((0.6 + 0.4 * N.y) * low) + vec3(0.10, 0.034, 0.024); if (cut < 0.5) E *= 0.42 + 0.66 * sqrt(nv);
 c = c * E + (cut > 0.5 ? vec3(0.0) : mix(vec3(0.62, 0.27, 0.20), vec3(1.0, 0.66, 0.50), uShow.z * 0.6) * (pow(1.0 - nv, 2.5) * (0.40 + 0.35 * uShow.z) * low));   // (light that comes through where it is thin)
-gl_FragColor = done(wetted(c, N, V, g, 0.7), V, d, 0.02);
+gl_FragColor = done(wetted(c, N, V, uKey, g, 0.7), V, d, 0.02);
 }
 `,
   // a skin close to: domes of many sizes, some of them darker, side by side without a seam (r, g how it faces, b how high, a which ones are dark)

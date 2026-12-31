@@ -7,16 +7,16 @@ export default {
   edits: [
     // (the way goes to the upper side of the lower fold, under the middle one, not to the soft palate: 2.5 cm further forward, 1.1 up, 10 mm towards the side wall, which is where our cut lies (models/ns_cut.py, field). The head stays where it is, and turns about that place: NOSEHEAD, sets/ns_cut.js)
     ['world', 'SITE: [0.2500, 1.5230, 0]', 'SITE: [0.225286, 1.534473284, -0.010532]'], ['head', 'SETS.head.world = { unit: .01, at: WORLD.SITE,', 'SETS.head.world = { unit: .01, at: [0.2500, 1.5230, 0],'],
-    // (the folds' rear ends are drawn off, a piece of its own; its pictures hold, for what is near is ours; what drifts in the air goes before one comes near)
-    ['head', 'const U = { uPale:', 'const U = { ...GL.sets.shell.midline.uniforms, uBite: NOSEHEAD.bite, uPale:'], ['head', 'uPic0, uPic1, uPic2; uniform float uFine;', 'uPic0, uPic1, uPic2; uniform float uFine; ${GL.sets.shell.midline.head}'], ['head', 'vec3 g = vec3(s.gb * RELIEF, 0.0);', '${GL.sets.shell.midline.body("vCm.xy")} vec3 g = vec3(s.gb * RELIEF, 0.0);'],   // (the brain's midline is ours, as in the figure's own head: sets/shell.js, MID)
-    ['head', 'attribute vec4 aKind;\n#endif\nflat varying vec4 vK;', 'attribute vec4 aKind; attribute float aFold;\n#endif\nvarying float vFold; uniform highp vec3 uBite; flat varying vec4 vK;'], ['head', "last: 'vK = aKind;", "last: 'vK = aKind; vFold = aFold; vP -= vV * uBite.y;"],
+    // (the inside of the nose is ours, a net of its own in that head's flesh: NOSEHEAD; its pictures hold, for what is near is ours; what drifts in the air goes before one comes near)
+    ['head', 'const U = { uPale:', 'const U = { ...GL.sets.shell.midline.uniforms, uBack: NOSEHEAD.back, uPale:'], ['head', 'uPic0, uPic1, uPic2; uniform float uFine;', 'uPic0, uPic1, uPic2; uniform float uFine; ${GL.sets.shell.midline.head}'], ['head', 'vec3 g = vec3(s.gb * RELIEF, 0.0);', '${GL.sets.shell.midline.body("vCm.xy")} vec3 g = vec3(s.gb * RELIEF, 0.0);'],   // (the brain's midline is ours, as in the figure's own head: sets/shell.js, MID)
+    ['head', 'attribute vec4 aKind;\n#endif\nflat varying vec4 vK;', 'attribute vec4 aKind;\n#endif\nuniform highp float uBack; flat varying vec4 vK;'], ['head', "last: 'vK = aKind;", "last: 'vK = aKind; vP -= vV * uBack;"],
     // (made in short steps: a headset's frame waits for each)
     ['head', "  const whole = skin(", "  yield; const whole = skin("], ['head', '  // the breath: streams', '  yield;\n  // the breath: streams'], ['head', '  const N = 2300, carry', '  yield; const N = 2300, carry'], ['head', '  const WHO = new Uint16Array(N)', '  yield; const WHO = new Uint16Array(N)'],
-    ['head', "light = skin(MODELS.geo('head', 'wall', 1));", "light = skin((yield, MODELS.geo('head', 'wall', 1))), tail = NOSEHEAD.tail = skin((yield, yield* NOSEHEAD.tails(MODELS.geo('head', 'wall', 0), (yield, MODELS.geo('head', 'wall', 1)))), { uniforms: Object.assign({}, U, { uBite: NOSEHEAD.tip }) }); tail.visible = false; yield;"],
+    ['head', "light = skin(MODELS.geo('head', 'wall', 1));", "light = skin((yield, MODELS.geo('head', 'wall', 1))), tail = NOSEHEAD.tail = skin((yield, yield* NOSEHEAD.tails(MODELS.geo('head', 'wall', 0), (yield, MODELS.geo('head', 'wall', 1))))); yield;"],
     // (no haze in it: in the wearer's room it thinned the neck, the floor and the nostril out in a pattern of dots)
-    ['head', 'if (!L.put(S)) return;', 'if (!L.put(S)) return; NOSEHEAD.turn(L); f.fog(5, 0);'], ['head', "SETS.head.prep = () => MODELS.prep('head');", "SETS.head.prep = () => MODELS.prep('head'); NOSEHEAD.own = bitsOf(SETS.head); SETS.head.bits = NOSEHEAD.bits;"],
+    ['head', 'if (!L.put(S)) return;', 'if (!L.put(S)) return; NOSEHEAD.turn(L); f.fog(5, 0);'], ['head', "SETS.head.prep = () => MODELS.prep('head');", "SETS.head.prep = () => NOSEHEAD.FILE.prep() && MODELS.prep('head'); NOSEHEAD.own = bitsOf(SETS.head); SETS.head.bits = NOSEHEAD.bits;"],
     ['head', '  { vec2 u0 = (vCm.xy - uPicB[0].xy)', '  ${NOSEHEAD.HEAD}\n  { vec2 u0 = (vCm.xy - uPicB[0].xy)'],
-    ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'fine.value = 1;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.15, -1.5)'],
+    ['head', 'fine.value = L.win(9, 9, -2.00, -2.32);', 'fine.value = 1; face.visible = L.lw > -2.06;'], ['head', 'L.win(9, 9, -2.70, -3.15)', 'L.win(9, 9, -1.15, -1.5)'],
     // (of its lawn the hairs, the skin they stand on and the slime; its cut face is ours all the way down: sets/ns_cut.js. Its hairs beat from further off. No pollen, no fluff, no soot: nothing lies on it)
     ['carpet', 'const U = { uW: v1(100),', 'const U = { uFar: NOSECUT.FAR, uShore: NOSESHORE.ON, uTopT: NOSELAWN.TOPT, uAirT: NOSECUT.AIRT, uTurn: NOSECUT.TURN, uAirW: NOSECUT.AIRW, uW: v1(100),'],
     // (its ground and its hairs lie and stand on our hills, each cell's hairs beat in their own time, and far off they go over into the passage behind: NOSELAWN)
@@ -87,7 +87,7 @@ export default {
   cuts: { carpet: ['roots', 'front', 'rim', 'hairs', 'half', 'disc', 'lipped'] },
   sets: {
     head: { lw: [-.45, -.7, -2.70, -2.80], at: 150 },
-    ns_cut: { lw: [-1.36, -1.46, -12, -12], at: 160 },
+    ns_cut: { lw: [-1.36, -1.44, -12, -12], at: 160 },
     carpet: { lw: [-3.3, -3.7, -12, -12], at: 160 },
     virus: { lw: [-5.72, -5.95, -12, -12], at: 202.95, fork: 'virus' },
     flu_in: { lw: [-6.35, -6.45, -12, -12], at: 202.95, fork: 'virus' },
@@ -103,7 +103,7 @@ export default {
     if (k === 'ns_cut') { S.ns_inward = V.fork === 'nucleus' ? 1 : 0; S.ns_net = V.netOn || 0; }
     if (k === 'virus' || k === 'flu_in') S.flu_open = Math.max(sm((-7.12 - V.lw) / .15), V.nets && V.nets.net_flu ? V.nets.net_flu : 0);     // (the virus opens at its last stop, and wherever its network stands)
     // (and it is gone before the face closes over it, on the way to another part of the body: the lid's own share, sets/shell.js `opened`; the breath comes in only once the head is open)
-    if (k === 'head') { const lid = GL.sets.shell && GL.sets.shell.opened, q = lid ? sm((lid[V.who] - .80) / .18) : 1; S.head_open = sm((-.62 - V.lw) / .34) * q; S.head_air = q * sm((-.78 - V.lw) / .3); S.head_catch = 0; }
+    if (k === 'head') { const lid = GL.sets.shell && GL.sets.shell.opened, q = lid && V.lw > -1.33 ? sm((lid[V.who] - .80) / .18) : 1; S.head_open = sm((-.62 - V.lw) / .34) * q; S.head_air = q * sm((-.78 - V.lw) / .3); S.head_catch = 0; }
     // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
   },
 };
