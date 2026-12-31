@@ -1721,7 +1721,7 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  for(const a of[plate,hair,flesh,vault]){if(late8())yield;a.visible=a.frustumCulled=false;g.add(a);}
  L.g.add(g);plate.name='plate '+w;hair.name='cut hair '+w;vault.name='vault '+w;mesh.name='skin '+w;yield*inTurn(walls,function*(a,i){a.name='wall '+OPS[i]+' '+w;});Object.assign(g.userData,{share,bare,meat,low,front,foot,go,calm,cutBall,ball,shut,turn,turnM,mesh,forms,open,walls,inner,plate,hair,flesh,ends,vault,move});
  }if(late())yield;
- const opened=set.opened={w:0,m:0};if(late())yield;set.given=w=>SETS.shell.given(L.lw,opened[w],(ROOT[w]?ROOT[w].turn:0)-WAYS.nose.turn);if(late())yield;let nosed='';if(late())yield;
+ const opened=set.opened={w:0,m:0};if(late())yield;set.given=w=>L.lw<-1.30? .38:SETS.shell.given(L.lw,opened[w],(ROOT[w]?ROOT[w].turn:0)-WAYS.nose.turn);if(late())yield;let nosed='';if(late())yield;
  const TRUNK={heart:1,liver:1};if(late())yield;
  const noseBall=(w,g,b,b2)=>{
  if(TRIP.view.organ==='nose')nosed=TRIP.view.who;const N=nosed===w&&GL.sets['nose:head'];b.set(0,0,0,0);b2.copy(b);if(!N||!N.level||!N.level.on)return;
