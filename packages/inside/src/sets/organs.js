@@ -119,7 +119,7 @@ varying vec3 vQ; varying float vLone, vGl; flat varying float vCalm, vBed; flat 
   }
   // how an organ comes forward: straight towards one, at its own height, a hand's breadth out of what lies before it, and no further (CLEAR: how far before the body's middle its back stands then, mm, 100 where nothing is named; INTO: towards the body's middle, where the ribs would still cover it).
   // src/build.mjs (SEEN) keeps the same numbers for where one looks
-  const CLEAR = { spleen: 96, lungs: 74, kidneys: 88 }, INTO = { spleen: -20 }, S01 = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const CLEAR = { spleen: 96, lungs: 74, kidneys: 88, uterus: 80, bladder: 82, prostate: 82 }, INTO = { spleen: -20 }, S01 = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   function comes(k, w, l, u) { const e = S01(0, 1, l); u.set((INTO[k] || 0) * e, 0, ((CLEAR[k] || 100) - w.lo[2]) * e, 1); }
   // how far one has come to an organ, by the width of the view: none at 50 cm, all at 26 cm. WITH: what belongs to an organ stays half awake with it; BED: it turns to dark red bed, like the hollow an organ leaves (handed on as 10 and how far)
   const arrive = lw => { const x = Math.min(1, Math.max(0, (-.30 - lw) / .28)); return x * x * (3 - 2 * x); }, BED = 10, WITH = { heart: { vessels: .45, veins: .45 }, liver: { gall: .2 }, stomach: { gullet: .4 }, lungs: { airway: .3 }, uterus: { ovaries: .001 }, gut: { fat: BED }, colon: { fat: BED } };

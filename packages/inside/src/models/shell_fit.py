@@ -3,7 +3,7 @@
 # Atlas: Human Reference Atlas, united female and male v1.10 (CC BY 4.0). Bones: BodyParts3D 4.0 as packages/future/data/body.bin has them (CC BY 4.0).
 import os, sys, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shell_body as B
-def clothed(k): import shell as S; q = S.cagefit(k); T = q.tris(); return q.v + B.normals(q.v, T) * .0027, T, q.sh('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal')   # the front as one sees it, cloth and all
+def clothed(k): import shell as S; return S.front(k)   # the front as one sees it, cloth and all
 HERE = B.HERE; D = os.environ.get('HRA', '') + '/'
 def atlas(s):
     H = json.load(open(D + s + '2.json')); b = open(D + s + '2.bin', 'rb').read(); return {h['name']: (np.frombuffer(b, np.float32, h['v'] * 3, h['off']).reshape(-1, 3).astype(float), np.frombuffer(b, np.uint32, h['t'] * 3, h['off'] + h['v'] * 12).reshape(-1, 3)) for h in H}
@@ -15,8 +15,8 @@ def front(p, f, x, y):   # where a line from the front meets a surface first: th
     if not len(i): return None
     z = a[i, 2] + u[i] * (b[i, 2] - a[i, 2]) + v[i] * (c[i, 2] - a[i, 2]); q = np.array([x, y, z.max()]); n = np.cross(b - a, c - a); m = (a + b + c) / 3; w = np.exp(-((np.linalg.norm(m - q, axis=1) / .010) ** 2)) * (n[:, 2] > 0); return q, B.nz((n * w[:, None]).sum(0))
 CUT = dict(   # the open front's line: how high, and how far out as a share of the trunk's half width there (the arms left out); from the notch over the breastbone up under the collarbone, down the flank where the chest is widest, in at the waist, along the groin and as a narrow tongue down before the pubic bone, so that what lies in the pelvis is seen at its own height, one side
-    w=[(1.324, 0), (1.332, .16), (1.342, .36), (1.340, .56), (1.314, .75), (1.265, .86), (1.20, .90), (1.12, .90), (1.05, .87), (.985, .84), (.930, .79), (.890, .63), (.856, .45), (.828, .30), (.804, .175), (.789, .075), (.785, 0)],
-    m=[(1.472, 0), (1.482, .16), (1.494, .36), (1.492, .56), (1.464, .75), (1.405, .85), (1.33, .89), (1.24, .88), (1.15, .85), (1.08, .83), (1.022, .79), (.980, .63), (.946, .45), (.926, .32), (.914, .20), (.908, .09), (.906, 0)])
+    w=[(1.324, 0), (1.332, .16), (1.342, .36), (1.340, .56), (1.314, .73), (1.265, .80), (1.20, .81), (1.12, .80), (1.05, .78), (.985, .76), (.930, .72), (.890, .66), (.856, .57), (.828, .45), (.804, .30), (.788, .14), (.784, 0)],
+    m=[(1.472, 0), (1.482, .16), (1.494, .36), (1.492, .56), (1.464, .73), (1.405, .79), (1.33, .80), (1.24, .79), (1.15, .77), (1.08, .75), (1.022, .71), (.984, .65), (.954, .55), (.934, .42), (.920, .28), (.912, .13), (.910, 0)])
 PATH = os.path.join(HERE, 'fit.json')
 def write(out): import re; s = json.dumps(out, indent=1); s = re.sub(r'\[\s+([^\[\]{}]*?)\s+\]', lambda m: '[' + re.sub(r'\s*\n\s*', ' ', m[1]) + ']', s); open(PATH, 'w').write(s + '\n'); return len(s)
 def cortex(k, b):   # the hand and arm's part of the left motor cortex on the brain as it was placed (b: fit.json's 'brain'): 38 mm from the middle, 50 over and 5 behind the brain's own middle, where a line that way leaves the brain; and that way itself

@@ -57,8 +57,8 @@
     "note": "about: the arm lifts; the final one follows the muscle"
    },
    "brain": {
-    "at": [0.0207, 1.657, 0.0075],
-    "out": [0.535, 0.844, -0.037],
+    "at": [0.0249, 1.659, -0.0007],
+    "out": [0.525, 0.845, -0.106],
     "note": "the left motor cortex, hand and arm, on the brain as it lies in the finished head"
    },
    "nose": {
@@ -72,7 +72,7 @@
    "elbow": [-0.1874, 1.0672, -0.0213],
    "wrist": [-0.2093, 0.848, 0.0028]
   },
-  "tall": 1.698,
+  "tall": 1.703,
   "state": "settled 26 December: atlas, bend, bones and cut stay; head, brain, skull and lifted follow the finished forms",
   "head": {
    "at": [-0.00888, 1.52344, 0.01123],
@@ -86,12 +86,12 @@
   "brain": {
    "from": [-0.00651, 0.78407, -0.0647],
    "turn": [
-    [0.98512, -0.05812, 0.16173],
-    [0.08333, 0.98459, -0.15375],
-    [-0.1503, 0.16494, 0.97478]
+    [0.98512, -0.07193, 0.15608],
+    [0.08333, 0.99422, -0.06776],
+    [-0.1503, 0.07975, 0.98542]
    ],
-   "scale": 0.9993,
-   "to": [-0.01554, 1.59992, 0.00999]
+   "scale": 0.9329,
+   "to": [-0.00824, 1.60559, 0.00594]
   },
   "skull": {
    "at": [-0.01513, 1.59571, 0.01035],
@@ -108,12 +108,12 @@
   "cranium": {
    "from": [-0.695, 1529.013, 85.758],
    "turn": [
-    [0.999138, -0.071519, 0.150536],
-    [0.084517, 1.020674, -0.079177],
-    [-0.152438, 0.097139, 0.942775]
+    [1.011065, -0.080625, 0.137284],
+    [0.085526, 1.08297, -0.047836],
+    [-0.154257, 0.071995, 0.873296]
    ],
-   "scale": 0.00101868,
-   "to": [-0.01166, 1.56603, 0.01664],
+   "scale": 0.0010098,
+   "to": [-0.01209, 1.56707, 0.0144],
    "about": "q = turn * (p - from) * scale + to takes a place of BodyParts3D's skull (its millimetres turned to x left, y up, z front) into the head of the figure of glass (shell_open.py, skeleton)"
   }
  },
@@ -174,8 +174,8 @@
     "note": "about: the arm lifts; the final one follows the muscle"
    },
    "brain": {
-    "at": [0.0589, 1.8092, 0.0344],
-    "out": [0.638, 0.765, -0.091],
+    "at": [0.0505, 1.7993, 0.0329],
+    "out": [0.628, 0.766, -0.136],
     "note": "the left motor cortex, hand and arm, on the brain as it lies in the finished head"
    },
    "nose": {
@@ -189,7 +189,7 @@
    "elbow": [-0.2056, 1.2034, -0.0092],
    "wrist": [-0.2319, 0.9402, 0.0408]
   },
-  "tall": 1.849,
+  "tall": 1.842,
   "state": "settled 26 December: atlas, bend, bones and cut stay; head, brain, skull and lifted follow the finished forms",
   "head": {
    "at": [0.01023, 1.67295, 0.03508],
@@ -203,12 +203,12 @@
   "brain": {
    "from": [-0.00011, 0.82957, -0.00127],
    "turn": [
-    [0.97606, 0.08163, 0.20161],
-    [-0.05, 0.98629, -0.15726],
-    [-0.21168, 0.14342, 0.96676]
+    [0.97606, 0.06983, 0.206],
+    [-0.05, 0.99374, -0.09993],
+    [-0.21168, 0.08724, 0.97344]
    ],
-   "scale": 1.0,
-   "to": [0.01574, 1.75744, 0.04053]
+   "scale": 0.9722,
+   "to": [0.00917, 1.74885, 0.04187]
   },
   "skull": {
    "at": [0.01374, 1.74934, 0.03323],
@@ -225,12 +225,12 @@
   "cranium": {
    "from": [-0.695, 1529.013, 85.758],
    "turn": [
-    [0.965821, 0.08209, 0.199114],
-    [-0.049477, 1.013246, -0.147002],
-    [-0.209464, 0.13917, 0.952821]
+    [0.978599, 0.066198, 0.199443],
+    [-0.050132, 1.034432, -0.067838],
+    [-0.212235, 0.06089, 0.935639]
    ],
-   "scale": 0.00106551,
-   "to": [0.01586, 1.71676, 0.0507],
+   "scale": 0.00105398,
+   "to": [0.01418, 1.70815, 0.045],
    "about": "q = turn * (p - from) * scale + to takes a place of BodyParts3D's skull (its millimetres turned to x left, y up, z front) into the head of the figure of glass (shell_open.py, skeleton)"
   }
  }
