@@ -94,7 +94,8 @@ void main() { mainAsItWas(); if (uPlain > 0.5) {
   };
   const seat = new THREE.Vector3(), _z = new THREE.Vector2(), o = { net: 0 };
   function drive(V) {
-    const P = OUTSIDE.seen(V), px = V.xr ? 0 : 2 / (Math.max(1, GL.renderer.domElement.clientHeight || 800) * GL.camera.projectionMatrix.elements[5]); uPlain.value = FX.u.uFin.value < .5 ? 1 : 0; o.net = V.netOn || 0; NETS.follow(V.nets ? V.nets.net_sel : ''); K.U.uTime.value = V.t; K.U.uPx.value = V.xr ? XR.viewH * .5 * XR.R : GL.renderer.getDrawingBufferSize(_z).y * .5;
+    const P = OUTSIDE.seen(V), px = V.xr ? 0 : 2 / (Math.max(1, GL.renderer.domElement.clientHeight || 800) * GL.camera.projectionMatrix.elements[5]); uPlain.value = FX.u.uFin.value < .5 ? 1 : 0; // (over the region the flights give way to the town's own lines by the switch's rules, sets/net_show.js: the driver page has none)
+    o.net = (V.netOn || 0) * (V.nets && V.nets.net_vienna !== undefined ? Math.min(1, V.nets.net_vienna + V.nets.net_routes) : 1); NETS.follow(V.nets ? V.nets.net_sel : ''); K.U.uTime.value = V.t; K.U.uPx.value = V.xr ? XR.viewH * .5 * XR.R : GL.renderer.getDrawingBufferSize(_z).y * .5;
     { const a = V.ar ? 0 : 1 - OUTSIDE.on([6.75, 6.35], P.Z, OUTSIDE.step); sky.visible = a > 0; sky.quaternion.set(P.q[0], P.q[1], P.q[2], P.q[3]); sky.material.uniforms.uA.value = a; sky.material.uniforms.uSize.value = V.xr ? 4 : 2.4 * GL.renderer.getPixelRatio(); }
     root.visible = !!up.world && P.swapc < 1; on.world = root.visible ? 1 : 0; if (root.visible) put(P, V.t, o);
     on.flights = up.flights && VIA.put(P, V.t, o.net, px, seat.set(0, 0, V.xr ? 0 : 99)) ? 1 : 0;

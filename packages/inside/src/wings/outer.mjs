@@ -28,12 +28,16 @@ vec3 waterLit(highp vec3 V, highp vec2 m, float px, float open, float sunny) {
   float k = 1.0 - clamp(V.y + 0.03 * near * c, 0.015, 1.0), f = 0.02 + mix(0.80, 0.44, wind) * pow(k, mix(4.8, 3.9, wind)), h = 1.0 - clamp(V.y + 0.05 + 0.13 * wind, 0.0, 1.0), s = 0.5 + 0.5 * dot(normalize(vec2(1e-5) - V.xz), normalize(uKey.xz));
   vec3 sky = uAir * mix(vec3(0.34, 0.66, 1.16), vec3(0.88, 1.06, 1.30), h * h * h * h) * (0.66 + 0.62 * s * s) + uSun * vec3(0.30, 0.17, 0.070) * (s * s * s * s * s * k * k * (0.5 + 0.8 * wind)); sky = mix(vec3(0.036, 0.046, 0.028) * (0.30 * uSun + uAmb), sky, open);
   vec3 H = normalize(V + uKey); vec2 q = H.xz / H.y - uGl.xy; float v = 0.004 + 0.020 * wind, g = exp2(-0.72 * dot(q, q) / v) * smoothstep(0.42, 0.72, texture2D(uNoise, r / vec2(46.0, 21.0)).a * near + (0.5 + c) * (1.0 - near) + 0.10);
-  return vec3(0.0105, 0.0225, 0.0245) * (uAmb * 0.75 + uSun * (0.30 + 1.1 * uKey.y) * sunny) * (1.0 - f) + sky * f + uSun * vec3(1.0, 0.80, 0.50) * (0.30 * g * sunny * open);
+  // (while the network's evening lies on it the water keeps the sky: a river that goes dark with its land is a black wire across it)
+  vec3 c1 = vec3(0.0105, 0.0225, 0.0245) * (uAmb * 0.75 + uSun * (0.30 + 1.1 * uKey.y) * sunny) * (1.0 - f) + sky * f + uSun * vec3(1.0, 0.80, 0.50) * (0.30 * g * sunny * open); return c1 + (1.0 - uNetD.r) * (c1 * 0.9 + uAir * vec3(0.10, 0.15, 0.20));
 }
 `;
 // what is changed in a giver's program as it is pasted: [its text, the text instead, why]. A text that is not there exactly once stops the build
 export const EDITS = {
   vienna: [
+    // (the network's evening: all that is drawn here, the sky with it, times one colour, vienna.js `town`; 1 while the switch is off)
+    ['uniform highp float uFin, uNigh, uFarD', 'uniform highp vec3 uNetD;\nuniform highp float uFin, uNigh, uFarD'], ['uFin:v1(1),uNigh:v1(1),', 'uFin:v1(1),uNigh:v1(1),uNetD:v3(1,1,1),'],
+    ['c = mix(c, vFar.rgb, d3Hz.x);', 'c = mix(c, vFar.rgb, d3Hz.x) * uNetD;'], ['c = mix(c, vFar.rgb * a, d3Hz.x);', 'c = mix(c, vFar.rgb * a, d3Hz.x) * uNetD;'], ['if (uFin > 0.5) c = d3Curve(c) + (fract(52.9829', 'c *= uNetD; if (uFin > 0.5) c = d3Curve(c) + (fract(52.9829'],
     // (the measured town's long lists stay in the card's own kind: as plain lists their making alone cost a headset frames)
     ["const a=Array.from(t.view(v.$));if(!v.n)return a;", "if(!v.n&&name.startsWith('town.'))return t.view(v.$).slice();const a=Array.from(t.view(v.$));if(!v.n)return a;"],
     // (dive3's page has a dusk of its own over the plain, for a sun on the horizon; ours is one evening on every device: the headset's)
@@ -290,9 +294,9 @@ export function viennaProgram(slim, pick) {
   for (const m of [...t.matchAll(/^SETS\.(\w+)\s*=/gm)]) if (!LEVELS.includes(m[1])) t = without(t, new RegExp('^SETS\\.' + m[1] + '\\s*=', 'm'));
   { const a = t.indexOf('\nconst CITY_U='), b = t.indexOf('\n};\n', t.search(/^SETS\.city=/m)); if (a < 0 || b < a) { console.log('the giver no longer has its city where it was'); process.exit(1); } t = t.slice(0, a + 1) + `const WATER_LIT = ${JSON.stringify(WATER_LIT)};\n` + slim(read('town.js')) + `const WEATHER_IN = ${JSON.stringify(WEATHER_IN)};\nconst WEATHER_LIT = ${JSON.stringify(WEATHER_LIT)};\n` + slim(read('weather.js')) + t.slice(b + 4); }
   { const a = t.indexOf('const PUFF_MOVE=`'), b = t.indexOf('const LAMP_MOVE=`'); if (a < 0 || b < a) { console.log('the giver no longer has its puffs where they were'); process.exit(1); } t = t.slice(0, a) + t.slice(b); }
-  const glue = slim(read('vienna.js')); t = t.replace(/\bHOST\.pkgUrl\b/g, 'HOST.pkgUrl').replace(/(?<![.\w])pkgUrl\b/g, 'fileUrl');
+  const glue = slim(read('citynet.js')) + slim(read('lines.js')) + slim(read('vienna.js')); t = t.replace(/\bHOST\.pkgUrl\b/g, 'HOST.pkgUrl').replace(/(?<![.\w])pkgUrl\b/g, 'fileUrl');
   return `// The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3\n${slim(read('outside.js'))}const VIENNA_FILL = ${JSON.stringify(FILL.map(f => f[3]))};
-${MINE('meadow|town|grove|weather|clear|clouds|around|outside_sh')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
+${MINE('meadow|town|grove|weather|clear|clouds|around|outside_sh|net_city')}'dive3', f);\n` + pick(t, new Set([...pick.names(glue), 'SETS'])).text + '\n' + glue;
 }
 // ---- the wing `globe`: the airports' living Earth and its network
 const WING = `const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };\nfunction* rest(x) { yield; return x; }

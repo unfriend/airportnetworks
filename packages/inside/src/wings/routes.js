@@ -1,4 +1,4 @@
-// Vienna's direct flights over the region's map, while the network switch is on: the picture from about 2,000 km down to 60 km wide, where the living globe has gone and dive3's
+// Vienna's direct flights over the region's map, while the network switch is on: the picture from about 2,000 km down to 30 km wide, where the living globe has gone and dive3's
 // Austria lies there. In the scope of the wing `globe` (its network: AIRNET, OpenFlights, ODbL), and the same curves (ARCS), so that the picked airport's lines on the globe go
 // over into these where they stand. Nothing of the globe's files is needed for it. (heights drawn far too large, and sinking on the way down)
 //   VIA.make() -> VIA.root; VIA.put(P, t, net): this frame (P: the trunk's pose, net: 0 to 1, the switch); VIA.ends: [{ i, code, city, th, at: [x, y, z] }] nearest first, places in the root's own frame
@@ -71,7 +71,7 @@ void main() { vec3 n = normalize(gl_FrontFacing ? vN : -vN); float l = max(dot(n
     [[low, 11], [ring, 11.5], [top, 12], [jets, 12.5]].forEach(([m, o]) => { m.name = m.material.name; m.renderOrder = o; m.frustumCulled = false; root.add(m); }); return root;
   }
   const q = new THREE.Quaternion(), v = new THREE.Vector3(), line = (r, x) => { for (let i = 0; i + 1 < r.length; i++) { const [a, p] = r[i], [b, s] = r[i + 1]; if (x >= b) return x >= a ? p : s + (p - s) * (x - b) / (a - b); } return r[r.length - 1][1]; };
-  const TALL = [[6.4, 1], [5.9, .8], [5.4, .45], [5.0, .24], [4.6, .16]], IN = [6.42, 6.33], OUT = [4.95, 4.62];
+  const TALL = [[6.4, 1], [5.9, .8], [5.4, .45], [5.0, .24], [4.6, .13]], IN = [6.42, 6.33], OUT = [4.62, 4.42];
   function put(P, t, net, px, seat) {
     const a = net * (1 - O.step((P.Z - IN[1]) / (IN[0] - IN[1]))) * O.step((P.Z - OUT[1]) / (OUT[0] - OUT[1])); root.visible = a > .003; if (!root.visible) return 0;
     const k = O.R / P.w; root.scale.setScalar(k); q.set(P.q[0], P.q[1], P.q[2], P.q[3]); root.quaternion.copy(q); root.position.set(-P.f[0], -P.f[1], -P.f[2]).multiplyScalar(1 / P.w).applyQuaternion(q);

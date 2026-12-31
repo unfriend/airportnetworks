@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/brain.mjs: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'brain', make: (function* (O) {
 'use strict';
-const { FITS, FX, GL, HOST, KEY, NETKIT, PORTER, T, TEXT, THREE, VIEW, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
+const { FITS, FX, GL, HOST, KEY, NETKIT, NETMAP, NETSHOW, PORTER, T, TEXT, THREE, VIEW, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('inside', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -328,9 +328,10 @@ float l_ = sqrt(dot(c, vec3(0.35, 0.45, 0.2))); m.col = vec3(0.0); m.n = N; m.op
  BR.lean(L,S.brain_who>.5?'m':'w');L.focus(e);wayPath.back(BR.q,e,f);const lw=L.lw,k=L.k,mm=1/k/1000,open=TRIP.own.n-(SETS.br_rim.at||-99)<9?Math.max(0,Math.min(1,(-1.30-lw)/.46)):0;
  VIEW.foldsAt=VIEW.ticks||0;
  {const q=TRIP.last.q,w=smooth(-1.2,-1.9,lw);sky.quaternion.set(q[0],q[1],q[2],q[3]);uBack.value.set(1-.52*smooth(-1.1,-1.55,lw)-.26*smooth(-1.6,-2.25,lw)-.08*smooth(-2.25,-2.8,lw),.75*w);sky.visible=!VIEW.ar;sky.scale.setScalar(GL.camera.far*.0225);}
- U.uAt.value.set(f[0]/1000,0,mm,0);U.uCut.value.set(open,Math.min(1,.12*Math.pow(mm,1.2))*smooth(0,.3,open),1.045*(lw<-1.4?66:VIEW.brim||0),25*Math.pow(1-open,1.35));U.uNet.value=Math.min(1,85/(11*mm));nets.forEach((n,i)=>{const far=1.06*U.uCut.value.z/(mm*U.uNet.value)/WZ(i?1:-1);let k=lw<-3.2&&!i?lw<-3.5? .22:.3:1;if(far<.999){let u=1;for(let c=0;c<6;c++)u-=(bow(u,1,.12)-far)/(.12+2.64*u*u);k=Math.min(k,Math.max(.05,u));}n.geometry.setDrawRange(0,Math.ceil(k*V[1])*V[0]*6);});
+ U.uAt.value.set(f[0]/1000,0,mm,0);U.uCut.value.set(open,Math.min(1,.12*Math.pow(mm,1.2))*smooth(0,.3,open),1.045*(lw<-1.46?66:VIEW.brim||0),25*Math.pow(1-open,1.35));U.uNet.value=Math.min(1,85/(11*mm));nets.forEach((n,i)=>{const far=1.06*U.uCut.value.z/(mm*U.uNet.value)/WZ(i?1:-1);let k=lw<-3.2&&!i?lw<-3.5? .22:.3:1;if(far<.999){let u=1;for(let c=0;c<6;c++)u-=(bow(u,1,.12)-far)/(.12+2.64*u*u);k=Math.min(k,Math.max(.05,u));}n.geometry.setDrawRange(0,Math.ceil(k*V[1])*V[0]*6);});
  {const w=smooth(-1.25,-1.8,lw);U.uTint.value.set(1-.06*w,1-.17*w,1-.23*w);}
  U.uEye.value.set(f[0]/1000,f[1]/1000,f[2]/1000,1/mm);{const l=i=>Math.max(0,Math.log2(.03*mm*256/P[i].w));U.uLd.value.set(l(0),l(1),l(2),l(3));}U.uFr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));notch.visible=open>0&&lw>-3.4;nets[1].visible=lw>-3.35;
+ if(VIEW.brim<.5&&lw>-1.46)L.g.visible=false;
  },
  });
 });
@@ -365,6 +366,7 @@ SETS.br_rim=inSlices(function*(K){
  if(!L.put(S))return;SETS.br_rim.at=TRIP.own.n;BR.lean(L,S.brain_who>.5?'m':'w');L.focus(e);wayPath.back(BR.q,e,f);const lw=L.lw,c=lw<-2.95;S_.tune(lw);U.uBr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));
  {const a=smooth(-2.78,-2.90,lw)*smooth(-3.64,-3.54,lw);rule.visible=a>.004;rule.material.opacity=a*.92;}
  on[0].visible=!c;wall[1].visible=on[1].visible=c;wall[0].visible=!c&&lw<=-1.7;wall[2].visible=lw>-1.7;on[0].geometry.setDrawRange(0,lw>-1.8?few:1e9);
+ if(VIEW.brim<.5&&lw>-1.46)L.g.visible=false;
  },
  });
 });
@@ -634,19 +636,19 @@ SETS.br_syn.prep=ms=>{const a=MODELS.prep('br_syn',ms),b=MODELS.prep(SETS.br_syn
 SETS.net_touch=inSlices(function*(K){const it=SETS.net_touch.bits(K);if(late())yield;let r;if(late())yield;while(!(r=it.next()).done);if(late())yield;return r.value;});
 SETS.net_touch.bits=function*(K){
  const{THREE}=K,set=K.newSet('net_touch'),L=TRIP.level(set,SETS.net_touch.world),G=BR.cel('cdk5live','neuron'),H=G.head,M=MODELS.meta('br_cell'),U=NETKIT.uni(),pos=SETS.br_cell.touch(),n=pos.length/3,W=G.array('way'),from=G.array('from'),nw=W.length/4,rnd=NETKIT.dice(5);
- const own=k=>[M.soma[0]-(W[4*k]-H.at[0])/H.unit,M.soma[1]+(W[4*k+1]-H.at[1])/H.unit,M.soma[2]-(W[4*k+2]-H.at[2])/H.unit],P=[];for(let k=0;k<nw;k++)P.push(own(k));
- const next=k=>W[4*k+3],gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),dn=new Float32Array(nw),many=new Uint16Array(nw),kids=new Uint16Array(nw);for(let k=1;k<nw;k++){dn[k]=dn[next(k)]+gap(P[k],P[next(k)]);kids[next(k)]++;}
- for(let i=0;i<n;i++)for(let k=from[i];;k=next(k)){many[k]++;if(k===0)break;}
+ const own=k=>[M.soma[0]-(W[4*k]-H.at[0])/H.unit,M.soma[1]+(W[4*k+1]-H.at[1])/H.unit,M.soma[2]-(W[4*k+2]-H.at[2])/H.unit],P=[];for(let k=0;k<nw;k++){P.push(own(k));if(k%1500===1499)yield true;}yield true;
+ const next=k=>W[4*k+3],gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),dn=new Float32Array(nw),many=new Uint16Array(nw),kids=new Uint16Array(nw);for(let k=1;k<nw;k++){dn[k]=dn[next(k)]+gap(P[k],P[next(k)]);kids[next(k)]++;if(k%2500===2499)yield true;}yield true;
+ for(let i=0;i<n;i++)for(let k=from[i];;k=next(k)){many[k]++;if(k===0){if(i%150===149)yield true;break;}}
  const V=i=>[pos[3*i],pos[3*i+1],pos[3*i+2]],far=new Float32Array(n);let most=0;for(let i=0;i<n;i++){far[i]=dn[from[i]]+gap(V(i),P[from[i]]);most=Math.max(most,far[i]);}
  yield true;
  const seen=new Uint8Array(nw),ways=[],order=Array.from({length:n},(_,i)=>i).sort((a,b)=>far[b]-far[a]);seen[0]=1;
- for(const i of order){const Q=[];let k=from[i];if(seen[k])continue;while(!seen[k]){seen[k]=1;const l=Q[Q.length-1];if(!Q.length||gap(P[l],P[k])>5||kids[k]>1)Q.push(k);k=next(k);}Q.push(k);if(Q.length>1)ways.push(Q.reverse());}
+ let far1=0;for(const i of order){if(++far1%120===0)yield true;const Q=[];let k=from[i];if(seen[k])continue;while(!seen[k]){seen[k]=1;const l=Q[Q.length-1];if(!Q.length||gap(P[l],P[k])>5||kids[k]>1)Q.push(k);k=next(k);}Q.push(k);if(Q.length>1)ways.push(Q.reverse());}
  const hairs=Q=>{const m=many[Q[1]];return m>70?5:m>25?3:m>8?2:1;};let total=n;for(const Q of ways)total+=hairs(Q)*(Q.length-1);yield true;
  FX.of(set).fog(4.2,.05);
  const HEAD='uniform vec4 uSee;',uSee={value:new THREE.Vector4(1,1,0,0)},more={uSee},rad=k=>.30*Math.pow(many[k],.40),WARM=['#ffd596','#ffc27a','#ffe6bf','#f9b56c'],end=new Int32Array(total),when=d=>.62*Math.pow(d/most,.8);
  const th=NETKIT.silk(set,total,U,{sub:1,mid:true,base:.5,sheen:.9,lit:.7,uniforms:more,head:HEAD,move:'{ float ch = uNet.w * iSee, w9 = uSee.x * (1.0 + 1.6 * ch); wa *= w9; wb *= w9; light = min(1.0, light + 0.5 * ch); float q9 = fract(mix(iMid.y, iMid.z, k) * 3.0 + uSee.z) - 0.5, wv = exp(-70.0 * q9 * q9) * (1.0 - uNet.w) * uSee.w; light += 1.5 * wv; col = mix(col, vec3(0.62, 0.86, 1.0), 0.85 * wv); wa *= 1.0 + 0.9 * wv; wb *= 1.0 + 0.9 * wv; }',last:'D = P + V * ((26.0 + iMid.x * 14.0) * sc);'});let at=0;
- let done=0;for(const Q of ways){
- if(++done%60===0)yield true;const N=hairs(Q),pts=Q.map(k=>P[k]);
+ yield true;let done=0;for(const Q of ways){
+ if((done+=hairs(Q)*Q.length)>160){done=0;yield true;}const N=hairs(Q),pts=Q.map(k=>P[k]);
  for(let n=0;n<3;n++)for(let j=1,l=pts[0];j<pts.length-1;j++){const p=pts[j];pts[j]=[0,1,2].map(c=>.5*p[c]+.25*(l[c]+pts[j+1][c]));l=p;}
  for(let h=0;h<N;h++){
  const a0=2*Math.PI*(h/N+.1*rnd()),off=Q.map((k,j)=>{const r=N<2?0:rad(k)*.62*(.75+.30*Math.sin(2.4*h+dn[k]/21)),a=a0+dn[k]/34,T=[0,1,2].map(c=>pts[Math.min(j+1,pts.length-1)][c]-pts[Math.max(0,j-1)][c]),l=Math.hypot(...T)||1,t=T.map(v=>v/l),u=[t[1],-t[0],0],ul=Math.hypot(...u)||1,x=u.map(v=>v/ul),y=[t[1]*x[2]-t[2]*x[1],t[2]*x[0]-t[0]*x[2],t[0]*x[1]-t[1]*x[0]];return x.map((v,c)=>r*(Math.cos(a)*v+Math.sin(a)*y[c]));}),a=at;
@@ -655,8 +657,8 @@ SETS.net_touch.bits=function*(K){
  }
  }
  yield true;
- for(let i=0;i<n;i++){const a=at;at=NETKIT.lay(th,at,{pts:[P[from[i]],V(i)],w:.20,col:'#ffdca6',light:.4,when:Math.min(.6,when(far[i])),seed:.3,mid:[255*2/14,255*dn[from[i]]/most,255*far[i]/most,0]});end[a]=-1-i;}
- const pe=NETKIT.pearls(set,n,U,{uniforms:more,head:HEAD,key:1,shine:.6,lit:.8,move:'r *= uSee.y * (1.0 + 1.2 * iAux.y * uNet.w);',last:'D += F * (41.0 * length(W[0].xyz));'});for(let i=0;i<n;i++)NETKIT.pearl(pe,i,V(i),.72+.25*rnd(),FX.lin(['#a9c8ff','#c3d6ff','#8fb4f2'][Math.floor(3*rnd())]),.35,Math.min(.66,when(far[i])),0,0);
+ for(let i=0;i<n;i++){if(i%150===149)yield true;const a=at;at=NETKIT.lay(th,at,{pts:[P[from[i]],V(i)],w:.20,col:'#ffdca6',light:.4,when:Math.min(.6,when(far[i])),seed:.3,mid:[255*2/14,255*dn[from[i]]/most,255*far[i]/most,0]});end[a]=-1-i;}yield true;
+ const pe=NETKIT.pearls(set,n,U,{uniforms:more,head:HEAD,key:1,shine:.6,lit:.8,move:'r *= uSee.y * (1.0 + 1.2 * iAux.y * uNet.w);',last:'D += F * (41.0 * length(W[0].xyz));'});yield true;for(let i=0;i<n;i++){if(i%200===199)yield true;NETKIT.pearl(pe,i,V(i),.72+.25*rnd(),FX.lin(['#a9c8ff','#c3d6ff','#8fb4f2'][Math.floor(3*rnd())]),.35,Math.min(.66,when(far[i])),0,0);}yield true;
  L.g.add(th,pe);let was='',kept=0,one=-1,m1=null;
  const mat=new THREE.Matrix4(),_p=new THREE.Vector3(),right=i=>{const p=V(i);return Math.hypot(p[0]-P[0][0]-52,p[1]-P[0][1]+6,.3*(p[2]-P[0][2]));},shown=order.reduce((b,i)=>(right(i)<right(b)?i:b),0),WARM1=FX.lin('#ffd596'),COLD1=FX.lin('#c3d6ff'),plates={key:'touch',mode:'near',n:2,all:62,a:0,dt:0,name:i=>(i?'one touch':'the cell\'s body'),what:i=>(i?'another cell meets it here':'every touch is felt here'),col:i=>(i?COLD1:WARM1),at(i,to){const k=one>=0?one:shown,q=i>1?V(Math.floor((i-2)*n/60)):i?V(k):P[0];_p.set(q[0],q[1],q[2]).applyMatrix4(m1);to[0]=_p.x;to[1]=_p.y;to[2]=_p.z;to[3]=(i?1.6*uSee.value.y:9)*m1.size;}};
  function choose(sel){if(sel===was)return;was=sel;const i=/^touch:\d+$/.test(sel)?+sel.slice(6):-1;one=i>=0&&i<n?i:-1;plates.key='touch|'+one;if(one<0){kept=0;return;}kept=1;const mine=new Set();for(let k=from[i];k;k=next(k))mine.add(k);const w=U.uNet.value.w;NETKIT.choose(U,pe,th,k=>k===i,k=>end[k]===-1-i||mine.has(end[k]));U.uNet.value.w=w;}
@@ -679,7 +681,77 @@ SETS.net_small.with=()=>{
 };
 SETS.net_small.world=Object.assign({},SETS.br_syn.world,{lw:[-5.35,-5.6,-7.62,-7.8]});
 SETS.net_small.prep=ms=>MODELS.prep('br_syn',ms);
-yield;const WING_D = { sets: {"br_fold":{"lw":[-0.92,-1.05,-3.82,-3.9]},"br_rim":{"lw":[-0.95,-1.08,-3.96,-3.98]},"br_block":{"lw":[-3.9,-3.93,-99,-100]},"br_grove":{"lw":[-3.2,-3.24,-5.37,-5.376]},"br_cell":{"lw":[-2.3,-2.34,-5.492,-5.5]},"br_syn":{"lw":[-6.1,-6.22,-99,-100]},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.35,-6.57,-7.62,-7.8],"net":true}}, tracks: {}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V) { S.brain_who = V.who === 'm' ? 1 : 0; } };
+SETS.net_regions=inSlices(function*(K){const it=SETS.net_regions.bits(K);if(late())yield;let r;if(late())yield;while(!(r=it.next()).done);if(late())yield;return r.value;});
+SETS.net_regions.bits=function*(K){
+ const{THREE}=K,set=K.newSet('net_regions'),L=TRIP.level(set,SETS.net_regions.world),D=MODELS.meta('net_regions'),Q=MODELS.arr('net_regions','str'),who=MODELS.arr('net_regions','who'),B=MODELS.arr('net_regions','ball'),N=D.n,ns=who.length,nb=B.length/3,U=NETKIT.uni(),rnd=NETKIT.dice(7),BRAIN=GL.sets.organs_brain,sm=x=>(x<=0?0:x>=1?1:x*x*(3-2*x));
+ const H=new THREE.Group();H.matrixAutoUpdate=false;L.g.add(H);FX.of(set).gain(1,1,.5,1).fog(9,.05);yield true;
+ const uSpot={value:new THREE.Vector4(...BRAIN.site,0)},uSpotC={value:new THREE.Vector3(1,.62,.2)};
+ const{geo,far,fine,col,rel}=BRAIN.shape(),RING=8,GA=geo.attributes,kindAt=GA.aKind.array,openAt=GA.aBake.array,posAt=GA.position.array,box=geo.userData.box;
+ const rings=function*(ix,keep){const n=ix.length/3,of=new Uint8Array(n),start=new Uint32Array(33),S=BRAIN.site,k=box[1].map(x=>x/65535);for(let t=0;t<n;t++){const v=ix[3*t];if(keep(v)){of[t]=1+Math.min(30,Math.hypot(box[0][0]+k[0]*posAt[3*v]-S[0],box[0][1]+k[1]*posAt[3*v+1]-S[1],box[0][2]+k[2]*posAt[3*v+2]-S[2])/RING|0);start[of[t]+1]++;}if(t%4500===4499)yield true;}
+ for(let i=1;i<33;i++)start[i]+=start[i-1];const at=start.slice(),I=new Uint16Array(3*start[32]);for(let t=0;t<n;t++){if(of[t]){const q=3*at[of[t]]++;I[q]=ix[3*t];I[q+1]=ix[3*t+1];I[q+2]=ix[3*t+2];}if(t%12000===11999)yield true;}return{I,start:Array.from(start.subarray(1),v=>3*v)};};
+ if(!geo.userData.rings){const o=yield*rings(fine,()=>true);fine.set(o.I);geo.index.needsUpdate=true;geo.userData.rings=o.start;yield true;}
+ const folds=v=>kindAt[4*v]!==1&&kindAt[4*v]!==2,near=yield*rings(fine,v=>folds(v)&&openAt[4*v]>95),wall=far.filter((v,i)=>folds(far[i-i%3]));yield true;
+ const part=function*(ix,both){const n=ix.length,at=new Int32Array(GA.position.count).fill(-1),I=new Uint16Array(both?2*n:n),of=[],o=new THREE.BufferGeometry();for(let i=0;i<n;i++){const v=ix[i];if(at[v]<0){at[v]=of.length;of.push(v);}I[i]=at[v];if(i%30000===29999)yield true;}if(both)for(let i=0;i<n;i+=3){I[n+i]=I[i];I[n+i+1]=I[i+2];I[n+i+2]=I[i+1];}yield true;
+ o.setIndex(new THREE.BufferAttribute(I,1));o.userData={...geo.userData,rings:null};for(const k in GA){const a=GA[k],w=a.itemSize,A=new a.array.constructor(of.length*w);const from=a.array;for(let i=0;i<of.length;i++){const p=i*w,q=of[i]*w;for(let c=0;c<w;c++)A[p+c]=from[q+c];if(i%8000===7999)yield true;}o.setAttribute(k,new THREE.BufferAttribute(A,w,a.normalized));yield true;}return o;};
+ const g=[yield*part(near.I),yield*part(wall,true)];
+ const glass=(()=>{
+ const make=back=>{const uMind={value:new THREE.Vector4(back,0,0,1)},m=new THREE.Mesh(g[back],FX.glass(set,{geo:g[back],uv:true,near:1,cover:back?1:0,edge:back?1:.62,shine:0,uniforms:{uMind,uSpot,uSpotC,uFurrow:{value:col},uFold:{value:rel}},head:'uniform vec4 uMind, uSpot; varying highp float vD; varying highp vec3 vM;',fhead:'uniform sampler2D uFurrow, uFold; uniform vec3 uSpotC;',move:`vD = distance(p, vec3(${BRAIN.site.map(x=>x.toFixed(3))})); vM = p; p -= normalize(p) * uMind.x;`,
+ body:`if (uMind.x < 0.5 && vD > uMind.y) discard;
+{ bool flat9 = uMind.x > 0.5 && dot(m.n, V) > 0.0; if (flat9 && vD > uMind.y) discard; vec3 q1 = dFdx(vP), q2 = dFdy(vP); vec2 u1 = dFdx(vUv), u2 = dFdy(vUv);
+if (flat9) { float e = 1.0 - dot(m.n, V); m.col = vec3(0.0); m.emi = vec3(0.009, 0.012, 0.020) * uMind.z / (e * e + 0.1); } else { vec3 nn = m.n * (uMind.x > 0.5 ? -1.0 : 1.0), c = texture2DGradEXT(uFurrow, vUv, u1, u2).rgb; vec2 h = texture2DGradEXT(uFold, vUv, u1, u2).rg * 2.0 - 1.0; vec3 a9 = cross(q2, nn), b9 = cross(nn, q1), tu = a9 * u1.x + b9 * u2.x, tv = a9 * u1.y + b9 * u2.y; float iv = inversesqrt(max(max(dot(tu, tu), dot(tv, tv)), 1e-20)); m.n = normalize(nn - (tu * h.x + tv * h.y) * iv * 0.8);
+float rim = 1.0 - abs(dot(nn, V)); rim = 0.12 + 0.88 * rim * rim; float e = 1.0 - abs(dot(m.n, V)), e3 = e * e * e, dark = 1.0 - dot(c * c, vec3(0.6, 0.3, 0.1)), key = max(dot(m.n, uKey), 0.0); vec3 wr = 2.0 * dot(m.n, V) * m.n - V; float gl = exp2(60.0 * (dot(wr, vec3(-0.300, 0.620, 0.725)) - 1.0));
+m.col = vec3(0.0); m.emi = uMind.x > 0.5 ? vec3(0.007, 0.009, 0.015) + vec3(0.024, 0.034, 0.054) * (0.35 * key + 0.7 * e3) * (0.4 + 0.6 * m.open) : vec3(0.30, 0.44, 0.66) * (0.62 * e3 * rim + 0.04 * gl) + vec3(0.012, 0.018, 0.030) * dark * e;
+if (uSpot.w > 0.0) { float q9 = length(vM - uSpot.xyz) / uSpot.w; m.emi += uSpotC * exp(-q9 * q9) * (uMind.x > 0.5 ? 0.10 + 0.25 * e3 : 0.10 + 0.75 * e * e + 0.30 * gl); }
+m.emi *= uMind.z / (e * e + 0.1); } }`}));m.frustumCulled=false;m.name=back?'glass brain, far wall':'glass brain, edge';m.renderOrder=back?41:48;m.u=uMind.value;H.add(m);if(back){const q=m.material.clone();q.uniforms=m.material.uniforms;q.colorWrite=false;q.depthWrite=true;set.mats.push(q);const front=new THREE.BufferGeometry();for(const k in g[1].attributes)front.setAttribute(k,g[1].attributes[k]);front.setIndex(g[1].index);front.userData=g[1].userData;front.setDrawRange(0,g[1].index.count/2);const w=new THREE.Mesh(front,q);w.frustumCulled=false;w.renderOrder=49;w.name='its depth';Object.defineProperty(w,'visible',{configurable:true,get:()=>FX.u.uAR.value<.5,set(){}});m.add(w);}return m;};
+ return[make(1),make(0)];
+ })();yield true;
+ const V=i=>[B[3*i],B[3*i+1],B[3*i+2]],pos=B.slice?new Float32Array(B):Float32Array.from(B),links=D.links,n=ns*(N-1),end=new Uint8Array(n),long=new Float32Array(links.length),most=Math.sqrt(links[0][2]);let at=0;
+ const RED=FX.lin('#f0583c'),GREEN=FX.lin('#4fbf74'),BLUE=FX.lin('#5c86f5'),g3=c=>`vec3(${c.map(x=>x.toFixed(4))})`;
+ const DEEP='float deep9 = smoothstep(-34.0, 8.0, dot(P - (W * vec4(0.0, 12.0, 4.0, 1.0)).xyz, V) / sc);';
+ const LIFT=`(1.0 - smoothstep(uIris - 40.0, uIris - 12.0, distance(P, (W * vec4(${BRAIN.site.map(x=>x.toFixed(3))}, 1.0)).xyz) / length(W[0].xyz)))`;
+ const LOOK={sub:2,mid:true,base:.22,sheen:.34,lit:.40,head:'uniform vec4 uCord; uniform float uIris;',move:`float quiet = uNet.w * (1.0 - iSee), pulse = 0.0, hem = uCord.w, iBridge = iMid.w;
+{ float told = uNet.w * iSee, runs = max(iMid.x * (1.0 - uNet.w), told), f9 = uCord.x * (1.0 - 0.60 * quiet) * (1.0 + 0.8 * told); wa *= f9; wb *= f9; if (runs > 0.0) { float s9 = mix(s0, s1, k), c9 = abs(fract(uCord.y + iMid.z) * 2.0 - 1.0) * 1.24 - 0.12, q9 = (s9 - c9) * iMid.y * 25.5; pulse = exp(-0.42 * q9 * q9) * runs * uCord.z; f9 = 1.0 + 0.35 * pulse; wa *= f9; wb *= f9; } if (hem > 0.0) { wa = wa * 1.35 + 0.42; wb = wb * 1.35 + 0.42; more = 1.0 - quiet; } }`,
+ last:`{ vec3 q9 = T * mat3(W); q9 *= q9; q9 /= dot(q9, vec3(1.0)); col = q9.x * ${g3(RED)} + q9.y * ${g3(BLUE)} + q9.z * ${g3(GREEN)}; col = mix(col, vec3(0.20, 0.23, 0.29) * (0.25 + dot(col, vec3(0.4, 0.4, 0.2))), 0.92 * quiet) * (1.0 - 0.22 * iBridge); col = mix(col, col * 0.5 + vec3(0.55, 0.42, 0.22), 0.85 * pulse); light = light * (1.0 - quiet) * (1.0 - iBridge) + 2.2 * pulse; ${DEEP} deep9 = mix(0.13 + 0.87 * deep9, 1.0, uNet.w * iSee); col *= deep9; light *= deep9; D += V * (38.0 * sc * uNet.w * iSee * ${LIFT}); if (hem > 0.0) { col = col * 0.09 + vec3(0.003, 0.004, 0.007); light = 0.0; D -= V * (2.3 * sc); } }`};
+ const uIris={value:0},uCord={value:new THREE.Vector4(1,0,0,0)},uHem={value:new THREE.Vector4(1,0,0,1)},th=NETKIT.silk(set,n,U,Object.assign({},LOOK,{order:46,uniforms:{uIris,uCord}}));yield true;
+ const THICK=[[/^(AF|SLF)/,1.4],[/^(IFOF|ILF|UF|CST|DRTT|C_|MdLF|PAT)/,1.18],[/^(CC|ours|EMC)/,.82]],thick=links.map(q=>(THICK.find(p=>p[0].test(q[5]))||[0,1])[1]);
+ for(let i=0;i<ns;i++){
+ if(i%40===39)yield true;const l=who[i],bridge=l===255,pts=[];for(let k=0;k<N;k++){const j=3*(i*N+k);pts.push([Q[j]*D.step,Q[j+1]*D.step,Q[j+2]*D.step]);}
+ let len=0;for(let k=1;k<N;k++)len+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1],pts[k][2]-pts[k-1][2]);if(!bridge)long[l]=Math.max(long[l],len);const s=bridge?0:links[l][2]?Math.sqrt(links[l][2])/most:.5,w=bridge?1.05:(.60+.5*s)*thick[l],a=at;
+ at=NETKIT.lay(th,at,{pts,w:bridge?[w*.55,w*.55,w]:[w*.36,w*.36,w],col:'#ffffff',light:.25+.35*rnd(),when:bridge? .1:.55*l/links.length,seed:rnd(),mid:[0,Math.min(255,len),bridge?0:(l*97+23)%256,bridge?255:0]});for(let j=a;j<at;j++)end[j]=l;
+ }
+ const lit=links.map((q,l)=>l).filter(l=>long[l]>90).sort((a,b)=>links[b][2]-links[a][2]||long[b]-long[a]).filter((l,i)=>i%3===0||!links[l][2]).slice(0,7);for(let i=0;i<n;i++){const k=lit.indexOf(end[i]);if(k>=0){th.at.iMid[4*i]=255;th.at.iMid[4*i+2]=(k*97+23)%256;}}
+ th.material.depthWrite=true;th.name='bundles';th.clear();
+ const hem=NETKIT.silk(set,1,U,Object.assign({},LOOK,{sub:1,sheen:0,base:1,lit:0,order:45,uniforms:{uIris,uCord:uHem}}));for(const k in th.geometry.attributes)if(k!=='position')hem.geometry.setAttribute(k,th.geometry.attributes[k]);hem.geometry.instanceCount=n;hem.material.depthWrite=true;hem.clear();hem.name='hems of the bundles';yield true;
+ const of=Array.from({length:nb},()=>[]);links.forEach((q,l)=>{of[q[0]].push(l);of[q[1]].push(l);});const HAND=D.names.findIndex((k,i)=>k==='precentral'&&D.side[i]<0),R=i=>(i===HAND?3.7:named(i)?2.7:1.35+.11*Math.min(6,of[i].length)),named=i=>NETMAP.REGIONS.first.some(q=>q[0]===D.names[i]&&q[1]===D.side[i]),IVORY=FX.lin('#f4ecdc'),PALE=FX.lin('#aeb9cc'),GOLD=FX.lin('#ffc65c');
+ const pe=NETKIT.pearls(set,nb,U,{key:.85,shine:.5,lit:.5,order:47,head:'uniform vec4 uCord; uniform float uIris;',uniforms:{uIris,uCord},last:DEEP.replace('V)','F)').replace('/ sc','/ length(W[0].xyz)')+' deep9 = mix(0.16 + 0.84 * deep9, 1.0, max(uNet.w * iAux.y, 0.7 * iAux.z * (1.0 - uNet.w))); vC *= deep9; vBk *= deep9; D += F * (length(W[0].xyz) * mix(22.0 * iAux.z, 38.0 * iAux.y, uNet.w) * '+LIFT+');',move:'float q9 = uNet.w * (1.0 - iAux.y); r *= (0.55 + 0.45 * uCord.x) * (1.0 - 0.35 * q9) * (1.0 + 0.45 * uNet.w * iAux.y); col *= 1.0 - 0.72 * q9; lit *= 1.0 - q9;'});for(let i=0;i<nb;i++)NETKIT.pearl(pe,i,V(i),R(i),i===HAND?GOLD:named(i)?IVORY:PALE,i===HAND? .9:named(i)? .35:.12,.5*Math.min(1,Math.hypot(pos[3*i]-B[3*HAND],pos[3*i+1]-B[3*HAND+1],pos[3*i+2]-B[3*HAND+2])/170),named(i)?255:0,0);
+ H.add(hem,th,pe);const LAYERS=[[glass[0],41],[hem,45],[th,46],[pe,47],[glass[1],48]];let was='',kept=0,one=-1,m1=null,turn=0,hold=0;const mat=new THREE.Matrix4(),inv=new THREE.Matrix4(),_p=new THREE.Vector3();
+ const W=NETMAP.REGIONS,say=i=>W.say(D.names[i],D.side[i]),id=(k,s)=>D.names.findIndex((q,i)=>q===k&&D.side[i]===s),REST=W.first.map(([k,s])=>id(k,s)).filter(i=>i>=0);let NOW=REST;
+ const mates=i=>of[i].slice().sort((a,b)=>(links[b][2]||1e3)-(links[a][2]||1e3)).map(l=>(links[l][0]===i?links[l][1]:links[l][0]));
+ const plates={key:'',mode:'near',n:0,all:0,a:0,dt:0,name:i=>(one>=0&&i?told(NOW[i],one):say(NOW[i])[0]),what:i=>(NOW[i]===HAND&&one<0?'our way goes in here':''),col:i=>(NOW[i]===HAND?GOLD:IVORY),at(i,to){const k=i<NOW.length?NOW[i]:i-NOW.length;_p.set(B[3*k],B[3*k+1],B[3*k+2]).applyMatrix4(m1);to[0]=_p.x;to[1]=_p.y;to[2]=_p.z;to[3]=R(k)*m1.size;}};
+ const told=(i,by)=>(D.names[i]===D.names[by]&&D.side[i]!==D.side[by]?`Its twin on the ${D.side[i]<0?'left':'right'}`:say(i)[0]+(D.side[i]*D.side[by]<0?`, ${D.side[i]<0?'left':'right'} half`:''));
+ function choose(sel){
+ if(sel===was)return;was=sel;const i=/^regions:\d+$/.test(sel)?+sel.slice(8):-1;one=i>=0&&i<nb?i:-1;NOW=one<0?REST:[one,...mates(one).slice(0,7)];plates.key='';if(one<0){kept=0;return;}
+ kept=1;const mine=new Set(of[i]),w=U.uNet.value.w,by=new Set([i,...mates(i)]);NETKIT.choose(U,pe,th,k=>by.has(k),k=>mine.has(end[k]));U.uNet.value.w=w;
+ }
+ yield true;
+ return Object.assign(set,{
+ params:{net_regions:0,net_node:0,net_link:0,net_sel:'',net_xr:0,net_shut:0},U,pos,n:nb,pe,th,near:.028,nameOf:i=>'regions:'+i,plateOf:i=>(NOW[i]===undefined?'':'regions:'+NOW[i]),names:D.names,side:D.side,told,of:i=>of[i].length,mates,link:(a,b)=>links.find(q=>(q[0]===a&&q[1]===b)||(q[0]===b&&q[1]===a)),
+ facts:{regions:D.regions,links:D.drawn,bundles:D.drawn+D.own,own:D.own,balls:nb-D.regions,ways:links.length-D.drawn-D.own,people:D.people,found:D.found,pairs:D.pairs,known:D.known,atlas:D.atlas},
+ update(S,t,dt){
+ const a=S.net_regions||0,F=BRAIN&&BRAIN.figure(VIEW.who);if(!L.put(S)||a<=0||!F||F.iris<.5){L.g.visible=false;hold=0;return;}
+ hold=S.net_shut?Math.min(hold,F.iris/40):Math.max(hold,a);const x=a*S.net_node,h=Math.min(.1,dt||.016),u=U.uNet.value;choose(S.net_sel||'');
+ F.inn.updateWorldMatrix(true,false);L.g.updateWorldMatrix(true,false);H.matrix.multiplyMatrices(inv.copy(L.g.matrixWorld).invert(),F.inn.matrixWorld);H.matrixWorldNeedsUpdate=true;
+ {const k=one<0?HAND:one;uSpot.value.set(B[3*k],B[3*k+1],B[3*k+2],15*sm(2*x-1));uSpotC.value.set(...(k===HAND?[.62,.37,.10]:[.40,.46,.55]));}
+ u.x=hold*S.net_node;u.y=hold*S.net_link;u.z=1;u.w+=Math.max(-h/.3,Math.min(h/.3,kept-u.w));const wide=Math.pow(10,L.lw+.30103)*1000;uCord.value.x=uHem.value.x=Math.max(.6,Math.min(1.5,Math.pow(wide/200,.5)));uCord.value.y=turn=t/9%1;uCord.value.z=sm(2*hold*S.net_link-1);
+ const low=NETSHOW.glass>.5?20:0;for(const[m,o]of LAYERS)m.renderOrder=o-low;
+ uIris.value=F.iris>184?999:F.iris;g[0].setDrawRange(0,near.start[Math.min(31,Math.ceil(F.iris/RING)+2)]);for(const m of glass){m.u.y=F.iris;m.u.z=1+.6*u.w;m.visible=F.iris>.5;}m1=NETKIT.say.from(H,mat);plates.key='regions|'+one+VIEW.who;plates.n=NOW.length;plates.all=NOW.length+nb;plates.a=S.net_shut?0:sm(2.5*x-1.4)*S.net_link;
+ plates.dt=h;plates.big=one<0?1.15:1;NETKIT.say.show(plates);
+ },
+ });
+};
+SETS.net_regions.world={unit:1e-3,at:[0,0,0],q:BR.q,lw:[0,-.3,-1.5,-1.7]};
+SETS.net_regions.prep=ms=>MODELS.prep('net_regions',ms)&&!!(GL.sets.organs_brain&&GL.sets.organs_brain.shape());
+yield;const WING_D = { sets: {"br_fold":{"lw":[-0.92,-1.05,-3.82,-3.9]},"br_rim":{"lw":[-0.95,-1.08,-3.96,-3.98]},"br_block":{"lw":[-3.9,-3.93,-99,-100]},"br_grove":{"lw":[-3.2,-3.24,-5.37,-5.376]},"br_cell":{"lw":[-2.3,-2.34,-5.492,-5.5]},"br_syn":{"lw":[-6.1,-6.22,-99,-100]},"net_regions":{"lw":[0,-0.3,-1.5,-1.7],"net":true},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.35,-6.57,-7.62,-7.8],"net":true}}, tracks: {}, site: [0,0,0], turn: [0,0,0,1], unit: 1, params: function (S, V) { S.brain_who = V.who === 'm' ? 1 : 0; } };
 yield;const WING=yield*(function*(){
  const{sets,tracks,site,turn,unit,params}=WING_D,order=Object.keys(sets),S={},on={},own=TRIP.own,un=Math.log10(unit),v=[0,0,0],d=[0,0,0],names=Object.keys(tracks),was={};
  for(const k of order){

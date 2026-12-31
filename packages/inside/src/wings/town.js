@@ -118,6 +118,8 @@ void d3Body(inout Surf s, vec3 L) {
     float open = smoothstep(0.20, 0.62, texture2D(uPic, vUv + vBnk.xy).a), sunny = smoothstep(0.20, 0.62, texture2D(uPic, vUv + vBnk.zw).a) * clamp(own.g * 34.0, 0.45, 1.0);
     wet = waterLit(normalize(vWat.xyz), vMet.xy, vMet.z, open, sunny) * vWat.w + vHaze;
     wet = mix(vec3(0.098, 0.088, 0.070) * (vAir + vBake.x * 0.8) + vHaze, wet, b);   // (the wall of the quay)
+    // (a brook between walls, a few pixels wide: water, wall and bank by turns made a black dashed line of it. From so far off it is of one tone with what lies round it)
+    { vec4 q = texture2D(uPic, vUv, 3.5); wet = mix(wet, q.rgb * 0.8 * vAir + vHaze, smoothstep(1.0, 2.2, vMet.z) * smoothstep(0.75, 0.45, q.a)); }
   }
   if (vRag.y > 0.004) g += vRag.y * texture2D(uNoise, L.xz * 210.0).b;
   s.sun = 1.0; s.ao = 1.0; s.glow = mix(c.rgb * vAir + vHaze, wet, k); s.alb = c.rgb * (vBake.x * (1.0 - k)); d3Hz.y *= clamp(g, 0.0, 1.0) * vRag.z;

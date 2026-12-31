@@ -31,7 +31,7 @@ BODIES AND ORGANS
 
 5. fsaverage, FreeSurfer's average cortex of 40 brains. Fischl and others, 1999. From TemplateFlow (tpl-fsaverage).
    FreeSurfer's own software licence. Its text lies in this package: licences/freesurfer.txt.
-   In: data/organs_brain.bin, data/br_fold.bin.
+   In: data/organs_brain.bin, data/br_fold.bin; the names of its regions also in data/net_regions.bin.
    This is a changed version, not the original: reduced, set to each figure's size and place; arachnoid, vessels, the
    cut and all colours are ours.
 
@@ -124,6 +124,26 @@ THE EARTH, VIENNA AND THE HALL
     https://data.wien.gv.at
     In: data/hall.bin, data/meadow.bin, data/grove.bin. Lent: packages/dive3 (the city and the park).
     Changed: simplified and moved a little; no name or number comes with it; how each tree has grown is ours.
+
+    Wiener Linien, timetable (GTFS) of 13 December 2026, https://www.data.gv.at , CC BY 4.0.
+    Datenquelle: Stadt Wien - data.wien.gv.at. In: data/net_city.bin.
+    Changed: only the underground and the trams, platforms joined to stations, courses simplified, times evened out.
+
+    The next two are the brain's regions and bundles, both in: data/net_regions.bin.
+    This one file is under CC BY-SA 4.0, as its second source asks: https://creativecommons.org/licenses/by-sa/4.0/
+
+    Griffa, Aleman-Gomez and Hagmann, Structural and functional connectome from 70 young healthy adults, 2019.
+    https://doi.org/10.5281/zenodo.2872624   CC BY 4.0.
+    Changed: of all seventy only the mean of each pair and in how many it was found; nothing of one person is in it.
+
+    HCP-1065 population-averaged tractography atlas. Yeh, Nature Communications 13, 4933 (2022).
+    https://brain.labsolver.org   CC BY-SA 4.0.
+    Changed: a few lines of each bundle, drawn together to cords, turned into our brain's frame, their ends spread over the
+    folds. Ten short loops between next-door folds, which the atlas leaves out, are drawn by us.
+    Data were provided in part by the Human Connectome Project, WU-Minn Consortium (Principal Investigators: David Van
+    Essen and Kamil Ugurbil; 1U54MH091657) funded by the 16 NIH Institutes and Centers that support the NIH Blueprint
+    for Neuroscience Research; and by the McDonnell Center for Systems Neuroscience at Washington University.
+    Which fold is which region: Desikan and others, NeuroImage, 2006, on fsaverage (5).
 
 21. Terrain Tiles (heights), each part with its own terms. In: data/globe.bin, data/clear.bin. Lent: packages/airports3d
     and packages/dive3. The words asked for:

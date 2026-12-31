@@ -3643,7 +3643,7 @@ void main() { vec3 n = normalize(gl_FrontFacing ? vN : -vN); float l = max(dot(n
  [[low,11],[ring,11.5],[top,12],[jets,12.5]].forEach(([m,o])=>{m.name=m.material.name;m.renderOrder=o;m.frustumCulled=false;root.add(m);});return root;
  }
  const q=new THREE.Quaternion(),v=new THREE.Vector3(),line=(r,x)=>{for(let i=0;i+1<r.length;i++){const[a,p]=r[i],[b,s]=r[i+1];if(x>=b)return x>=a?p:s+(p-s)*(x-b)/(a-b);}return r[r.length-1][1];};
- const TALL=[[6.4,1],[5.9,.8],[5.4,.45],[5.0,.24],[4.6,.16]],IN=[6.42,6.33],OUT=[4.95,4.62];
+ const TALL=[[6.4,1],[5.9,.8],[5.4,.45],[5.0,.24],[4.6,.13]],IN=[6.42,6.33],OUT=[4.62,4.42];
  function put(P,t,net,px,seat){
  const a=net*(1-O.step((P.Z-IN[1])/(IN[0]-IN[1])))*O.step((P.Z-OUT[1])/(OUT[0]-OUT[1]));root.visible=a>.003;if(!root.visible)return 0;
  const k=O.R/P.w;root.scale.setScalar(k);q.set(P.q[0],P.q[1],P.q[2],P.q[3]);root.quaternion.copy(q);root.position.set(-P.f[0],-P.f[1],-P.f[2]).multiplyScalar(1/P.w).applyQuaternion(q);
@@ -3723,7 +3723,8 @@ gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
  };
  const seat=new THREE.Vector3(),_z=new THREE.Vector2(),o={net:0};
  function drive(V){
- const P=OUTSIDE.seen(V),px=V.xr?0:2/(Math.max(1,GL.renderer.domElement.clientHeight||800)*GL.camera.projectionMatrix.elements[5]);uPlain.value=FX.u.uFin.value<.5?1:0;o.net=V.netOn||0;NETS.follow(V.nets?V.nets.net_sel:'');K.U.uTime.value=V.t;K.U.uPx.value=V.xr?XR.viewH*.5*XR.R:GL.renderer.getDrawingBufferSize(_z).y*.5;
+ const P=OUTSIDE.seen(V),px=V.xr?0:2/(Math.max(1,GL.renderer.domElement.clientHeight||800)*GL.camera.projectionMatrix.elements[5]);uPlain.value=FX.u.uFin.value<.5?1:0;
+ o.net=(V.netOn||0)*(V.nets&&V.nets.net_vienna!==undefined?Math.min(1,V.nets.net_vienna+V.nets.net_routes):1);NETS.follow(V.nets?V.nets.net_sel:'');K.U.uTime.value=V.t;K.U.uPx.value=V.xr?XR.viewH*.5*XR.R:GL.renderer.getDrawingBufferSize(_z).y*.5;
  {const a=V.ar?0:1-OUTSIDE.on([6.75,6.35],P.Z,OUTSIDE.step);sky.visible=a>0;sky.quaternion.set(P.q[0],P.q[1],P.q[2],P.q[3]);sky.material.uniforms.uA.value=a;sky.material.uniforms.uSize.value=V.xr?4:2.4*GL.renderer.getPixelRatio();}
  root.visible=!!up.world&&P.swapc<1;on.world=root.visible?1:0;if(root.visible)put(P,V.t,o);
  on.flights=up.flights&&VIA.put(P,V.t,o.net,px,seat.set(0,0,V.xr?0:99))?1:0;
