@@ -9005,3 +9005,26 @@ up. What is left is one stop of 120 to 360 ms, once a visit, as the city's pictu
 8.39 ms a frame, 1 and 0 frames missed, 123 draws, 2.54 million triangles, no error. Loading took 20.8 s and 20.6 s (building 12.7 s and 12.6 s); in the same round `ovary3d` 28 to 31 s, `soil3d` 30 s, `future` 22 s, `muscle` 20 s, `infection` 18 s.
 Four places of the same copy at 90 Hz (q3x): the hall .67 of the chip, 3 frames missed of 141; the heart's wall -3.2 .83, 0 of 143; the liver's blocks -3.3 with the network switched on .81, 2 of 142; the arm's engine -6.2 with its network .82, 0 of 144.
 Where the loading goes (q3u, a script that notes every report of the loading card, after another story): first time 20.3 s, of it 153 graphics programs 11.8, the scenes to the card 4.7, building 3.6, 26 files of 5.1 MB from the store under 1; straight after, again: 6.2 s, the programs .7. The 21 s above came after a round through all stories, which had pushed the programs out of the browser's store.
+
+## Part 162: Inside us with six new networks and the two people made anew (q3x, q3u, 31 December 2026)
+
+The joined branch (ac70ebfaa, then its new lists of graphics programs), 90 Hz, 1.5 s a place, `docs/body-explorer/tools/headset/shoot.mjs`, nobody wearing it. Chip: the share of the graphics chip's time; the limit we set ourselves is .88.
+
+| Place (width lw) | Chip | Late frames | Draws | Triangles an eye |
+|---|---|---|---|---|
+| hall closed; opened; glass; with the network | .55; .71; .61; .78 | 8 of 3,602 (40 s); 1; 2; 0 of 144 | 11; 19; 29; 35 | 57k; 125k; 148k; 151k |
+| Vienna's lines 4.4; 3.85; 3.3 | .80; .72; .83 | 0 | 18; 20; 30 | 100k; 78k; 190k |
+| the park 2.3 | .81 | 0 | 32 | 214k |
+| brain opened -.8; -1.25 | .76; .82 | 3; 0 of 143 | 13; 17 | 153k; 233k |
+| the brain's bundles -.9; -1.0; -1.05 (his) | .80; .77; .79 | 1; 1; 8 of 140 | 23 | 214k to 241k |
+| brain -2.6; -3.95 | .72; .82 | 5; 8 of 131 | 14 | 184k; 229k |
+| heart -.75, with the network; his at -1.0 | .80, .82; .85 | 3, 2; 0 | 15 to 19 | 142k to 183k |
+| the beat -3.6; the seam -4.8, its network -6.2 | .83; .88, .82 | 0; 0, 1 | 12 to 14 | 161k; 163k, 103k |
+| liver, his -1.05 opened; glass; hers -3.3 with the network; -5.2 | .88; .83; .81; .85 | 0; 1; 0; 1 | 11 to 18 | 115k to 223k |
+| arm -.85; -1.1 with the network; the nerve's ending -4.3; -6.35 with its network | .82; .81; .91; .82 | 0; 0; 3; 2 | 13 to 35 | 120k to 238k |
+| the fibre's skin -6.45 with its network; one post -7.98 | .82; .75 | 0 | 12 to 14 | 193k |
+| nose -.8; the opened virus -7.2 with its network | .83; .82 | 5; 1 | 17; 29 | 151k; 205k |
+| prostate, kidneys, womb, lungs, spleen, stomach (glass) | .81 to .84 | 0 or 1 | 17 to 21 | 104k to 175k |
+
+One place is over the limit, as before: the nerve's ending at -4.3 (.91). In the first run the hall stopped twice (144 and 112 ms) as the glass bodies went to the card: the lists of graphics programs were still those of
+the old figures. With the new lists the longest picture in 40 seconds there took 23 ms.

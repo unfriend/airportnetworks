@@ -17,7 +17,7 @@ line says where.
 Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here before, word for word:
 `docs/history/what-stood-2026-12-26.md`.
 
-- **Under way (31 December 2026)**: *Inside us*, third pass. Joined: six new networks and the two figures made anew. Building: nose, brain, arm on `inside-nose`, `inside-brain`, `inside-fibres` (`docs/body-explorer/owners-round.md`).
+- **Under way (31 December 2026)**: *Inside us*, third pass. On `dev` since 14:44 UTC (a package update, still networks-v410): six new networks and the two figures made anew (measured: `docs/headset-runs.md`, part 162). Building: nose, brain, arm, and panel with page and phone, on `inside-nose`, `inside-brain`, `inside-fibres`, `inside-page` (`docs/body-explorer/owners-round.md`).
 - **`dev`** is **networks-v410** since 30 December 2026: *Inside us* is the first card under *Experiments* (branch `fullbodyexplorer`), and an app story's card shows its photo. Before it v409, 26 December
   (commit `c157b37a`), by another session: v408 the haemoglobin film
   smooth and balls clear of the text panel, v409 no half balls in the panel. v407 before it: the film stories on one
