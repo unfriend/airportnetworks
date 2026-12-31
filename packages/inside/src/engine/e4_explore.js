@@ -14,11 +14,12 @@ const restOf = o => WAYS[o].rest || (WAYS[o].hand + .22), endOf = id => id.split
 // ------------------------------------------------------- places by name --
 // the way's named places, from the wide to the narrow: the trunk's, the organ, and what its way file names (stops); each { key, end, lw, name(), card }. now: which of them one is at: half way between two it changes
 const OUTSTOPS = [['earth', 99], ['austria', 5.7], ['vienna', 3.9], ['park', 2.3]], hasT = k => Object.prototype.hasOwnProperty.call(TEXT.strings, k), upper = s => s.charAt(0).toUpperCase() + s.slice(1), bodyOf = (w, o) => T('x.the.' + w, T('organ.' + o).toLowerCase());
-const NAMED = new Map();
+// (a side way that leaves a trunk which itself goes on further in, as to the nerve's end beside the rods: the trunk's own places from there on are not on it)
+const NAMED = new Map(), past = (W, f, lw) => !!f && lw < W.forks[f].from - .15, beside = (W, f) => Object.keys(W.stops || {}).some(k => !k.includes('/') && past(W, f, W.stops[k]));
 function stopsOf(end) {
   const id = end + (BODY.xr ? '*' : ''); let L = NAMED.get(id); if (L) return L; const [w, o, f] = endOf(end), W = o && WAYS[o]; L = OUTSTOPS.map(([k, lw]) => ({ key: k, end: 'hall', lw: Math.min(lw, TREE.TOP), name: () => T('stop.' + k) }));
   if (BODY.xr) L.push({ key: 'figurines', end: 'hall', lw: TREE.figurines, name: () => T('stop.figurines') }); L.push({ key: 'hall', end: 'hall', lw: TREE.home, name: () => T('stop.hall') });
-  if (W) { L.push({ key: o, end: w + '.' + o, lw: restOf(o), name: () => bodyOf(w, o), short: () => T('organ.' + o) }); if (!W.building && !W.short) for (const k in W.stops) { const p = k.split('/'), n = p.pop(); if (p.length && p[0] !== f) continue; L.push({ key: o + '.' + n, end: p.length || !f ? end : w + '.' + o, lw: W.stops[k], name: () => T('stop.' + o + '.' + n) }); } }
+  if (W) { L.push({ key: o, end: w + '.' + o, lw: restOf(o), name: () => bodyOf(w, o), short: () => T('organ.' + o) }); if (!W.building && !W.short) for (const k in W.stops) { const p = k.split('/'), n = p.pop(); if (p.length ? p[0] !== f : past(W, f, W.stops[k])) continue; L.push({ key: o + '.' + n, end: p.length || !f ? end : w + '.' + o, lw: W.stops[k], name: () => T('stop.' + o + '.' + n) }); } }
   L.sort((a, b) => b.lw - a.lw); NAMED.set(id, L); return L;
 }
 // what is on its way, by name: the next place of the way there that is not on show yet
@@ -70,14 +71,15 @@ function nextNow() {
   if (at >= ABOVE && at < CARDS[4][0]) return { kind: 'out', main: { id: 'next:hall', label: T('go.hall'), act: () => bodyGo('hall', TREE.home) }, side: { id: 'earth', label: T('go.earth'), act: () => bodyGo('hall', TREE.TOP) } };
   if (!o && at < ABOVE) return { kind: 'hall', main: down && to(down), side: { id: 'earth', label: T('go.earth'), act: () => bodyGo('hall', TREE.TOP) } };
   if (!o && down) return { kind: 'out', main: to(down), side: back || { id: 'straight', label: T('go.straight'), act: () => bodySkip('hall', TREE.home) } };
-  if (down) return { kind: 'way', main: to(down), side: back };
+  // (where a side way leaves the trunk, at the first place after it: the choice between the two)
+  if (down) { const W = o && WAYS[o], own = !f && here && here.end !== 'hall' && !close ? Object.keys((W && W.forks) || {}).find(k => beside(W, k) && here.lw < W.forks[k].from + .01 && !L.some(s => s !== here && s.end === here.end && s.lw < W.forks[k].from + .01 && s.lw > here.lw)) : '', e = own && `${w}.${o}.${own}`, s = own && stopsOf(e).find(s => s.end === e); return { kind: 'way', main: to(down), alt: s ? { id: 'next:' + s.key, label: goName(s), act: () => bodyGo(e, s.lw) } : undefined, side: back }; }
   const F = !f && !WAYS[o].building ? Object.keys(WAYS[o].forks || {}) : []; if (F.length) { const B = F.map(k => { const e = w + '.' + o + '.' + k, s = stopsOf(e).find(s => s.end === e && s.lw < at - .06); return s && { id: 'next:' + s.key, label: goName(s), act: () => bodyGo(e, s.lw) }; }).filter(Boolean); if (B.length) return { kind: 'way', main: B[0], alt: B[1], side: back }; }
   return { kind: 'end', main: hall, side: back === hall ? null : back };
 }
 // the words: { kick (where on the way), title, text, keys (what the drawn lines of a network mean: [[colour, dashed, words]]), fact, is, src }
 function wordsNow() {
   const go = goingTo(), id = go ? go[0] : HAND.end, [w, o] = endOf(id), S = ownStops(stopsOf(id)), i = S.findIndex(s => s === stopsOf(id)[BODY.stop]), out = OUTSTOPS.filter(s => s[0] !== 'austria'), j = out.findIndex(s => BODY.card === s[0]);
-  const more = o && !endOf(id)[2] && WAYS[o].forks ? 1 : 0, kick = go ? T('x.going') : trunkNow() ? T('x.body.' + w) : o && i >= 0 ? (S.length > 1 ? T('x.of', bodyOf(w, o), i + 1, S.length + more) : bodyOf(w, o)) : j >= 0 ? T('x.of', T('x.wayin'), j + 1, out.length + 1) : T(BODY.card === 'austria' ? 'x.wayin' : 'stop.hall');
+  const more = o && !endOf(id)[2] && Object.keys(WAYS[o].forks || {}).some(k => !beside(WAYS[o], k)) ? 1 : 0, kick = go ? T('x.going') : trunkNow() ? T('x.body.' + w) : o && i >= 0 ? (S.length > 1 ? T('x.of', bodyOf(w, o), i + 1, S.length + more) : bodyOf(w, o)) : j >= 0 ? T('x.of', T('x.wayin'), j + 1, out.length + 1) : T(BODY.card === 'austria' ? 'x.wayin' : 'stop.hall');
   const N = X.net && !NETSHOW.off && !go && NETCARD.words(X.sel); if (N) return { kick, ...N };      // (a network on show, or one of its nodes: sets/net_card.js)
   const k = BODY.card || 'hall', c = 'card.' + k, t = (...K) => { for (const x of K) if (hasT(x)) return T(x); return ''; };
   if (k === 'close') { const x = 'card.close.' + o; const own = SHAPED.includes(o) ? '' : 'card.close.own'; return { kick, title: bodyOf(X.who, o), text: t(x + '.text', 'card.close.text'), fact: t(x + '.fact'), is: t(x + '.is', own + '.is', 'card.close.is'), src: t(x + '.src', own + '.src', 'card.close.src') }; }
@@ -214,7 +216,7 @@ function goPress(o, w = X.who) {
   if (here && HAND.riding) { bodySkip(HAND.end, HAND.goal); return; }
   if (here && Math.abs(HAND.lw - lw) < .06) { bodyDown(); return; } bodyGo(end, lw);
 }
-function bodyDown(fork) { const [w, o, f] = endOf(HAND.end); if (!DOWN.includes(o)) return; const F = Object.keys(WAYS[o].forks || {}), end = F.length ? `${w}.${o}.${fork || f || F[0]}` : HAND.end; bodyGo(end, TREE.rail(end).bottom); }
+function bodyDown(fork) { const [w, o, f] = endOf(HAND.end); if (!DOWN.includes(o)) return; const F = Object.keys(WAYS[o].forks || {}), k = fork || f || (WAYS[o].through ? '' : F[0]), end = k ? `${w}.${o}.${k}` : HAND.end; bodyGo(end, TREE.rail(end).bottom); }
 // (on: the view goes to where this place's network fills it; from the hall to her trunk or his, for on the two as they stand there it would be a hand wide. Before an organ its own links are bright)
 function bodyNet(v) {
   if (X.net === v) return; X.net = v; X.sel = ''; sfxAct(v ? 'rise' : 'whoosh', 'trip', null, { dur: 1.2 }); if (v && !BODY.next) {

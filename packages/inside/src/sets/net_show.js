@@ -10,7 +10,7 @@ const NETSHOW = (() => {
   const IDS = Object.keys(NETMAP.NETS), now = { net_node: 0, net_link: 0, net_dim: 0, net_sel: '', net_xr: 0 }, own = {}; for (const k of IDS) { now['net_' + k] = 0; own[k] = -1; }
   const Z = { now, off: null, ready: {}, gone: 1, LEFT: .45, at: { at: 'hall', fork: '', organ: '' } }; let t = 0, out = 1, seenAt = '', seenF = '', seenW = 99, R = { on: [], off: null };
   // (a network of a way is begun once its set hangs there: its wing says so)
-  const SET = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end', beat: 'net_beat' }, here = k => { if (typeof WINGS === 'undefined' || k === 'body' || k === 'organ' || k === 'limb' || k === 'routes' || k === 'vienna') return true; const w = WINGS.on.get(WINGS.PLACE[Z.at.at]); return !!(w && w.up[SET[k] || 'net_small']); };
+  const SET = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end', beat: 'net_beat', seam: 'net_seam' }, here = k => { if (typeof WINGS === 'undefined' || k === 'body' || k === 'organ' || k === 'limb' || k === 'routes' || k === 'vienna') return true; const w = WINGS.on.get(WINGS.PLACE[Z.at.at]); return !!(w && w.up[SET[k] || 'net_small']); };
   Z.step = (V, on, sel, dt) => {
     now.net_xr = V.xr ? 1 : 0;
     Z.at.at = V.organ || 'hall'; Z.at.fork = V.fork || ''; if (!on && out >= 1 && now.net_dim === 0 && !t) { Z.off = null; return now; }      // (off, and gone: nothing to work out)
@@ -23,7 +23,7 @@ const NETSHOW = (() => {
     const C = NETMAP.come(young); now.net_node = C.node; now.net_link = C.link; now.net_dim = dim * C.dim; now.net_sel = sel || ''; return now;
   };
   // how much of its light a place keeps under each network, and a set of it that stands closer to the network or farther from it (before the body's network the organs go grey, SETS.organs.grey, and dark; the wood of the brain goes dark round its one cell, the nose's pale tissue round the map's specks)
-  const KEEP = { cells: .20, beat: .40, touch: .16, unit: .14, heart: .18, arm: .18, gate: .50, gene: .16, map: .16, synapse: .15, ending: .18 }, OWN = { 'brain:br_cell': ['net_touch', .42], 'brain:br_block': ['net_touch', .10], 'nose:ns_cut': ['net_map', .085], 'nose:ns_nuc': ['net_map', .11], 'muscle:mu_fibre': ['net_unit', .42, -3.02, -3.3] }, keep = k => (KEEP[k] === undefined ? Z.LEFT : KEEP[k]);
+  const KEEP = { cells: .20, beat: .40, seam: .30, touch: .16, unit: .14, heart: .18, arm: .18, gate: .50, gene: .16, map: .16, synapse: .15, ending: .18 }, OWN = { 'brain:br_cell': ['net_touch', .42], 'brain:br_block': ['net_touch', .10], 'nose:ns_cut': ['net_map', .085], 'nose:ns_nuc': ['net_map', .11], 'muscle:mu_fibre': ['net_unit', .42, -3.02, -3.3] }, keep = k => (KEEP[k] === undefined ? Z.LEFT : KEEP[k]);
   // (own: from there on a width to there, where a set is the same thing as the one it takes over from)
   const ownOf = (O, lw) => (O[2] === undefined ? O[1] : O[1] + (keep(O[0].slice(4)) - O[1]) * Math.min(1, Math.max(0, (lw - O[3]) / (O[2] - O[3]))));
   // (a set may say its exposure anew in any frame: what it said last is kept beside what we made of it)

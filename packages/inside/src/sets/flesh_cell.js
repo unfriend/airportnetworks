@@ -1,8 +1,8 @@
 // The inside of a muscle cell, for both ways (ht_cell.js, mu_cell.js say what they show). A maker, not a set. One mesh (models/ht_cell.py), finest where the fall ends; the bands, the threads, the lace of the calcium store
 // and the folds in a broken power plant are painted in the pixel, so they are as sharp at any width. Its frame: thousandths of a millimetre, x along the cell, the fall's end at HT.fall in both.
-// o: model, sar: how long a sarcomere is in the mesh (um), beat(t, lw) -> [length, thickness] against that, mood
+// o: model, sar: how long a sarcomere is in the mesh (um), beat(t, lw) -> [length, thickness] against that, mood; or geo: a mesh of its own, with lie (what the torn skin's lip does as it opens), open(lw) and bare (which pieces of its rods have no store round them): ht_seam.js
 FLESH.cell = /*cut*/ (K, name, o) => {
-  const { THREE } = K, INK = FLESH.INK, set = K.newSet(name), fx = FX.of(set), L = TRIP.level(set, SETS[name].world), G = FLESH.unit(o.model).G, val = v => ({ value: v });
+  const { THREE } = K, INK = FLESH.INK, set = K.newSet(name), fx = FX.of(set), L = TRIP.level(set, SETS[name].world), G = o.geo || FLESH.unit(o.model).G, val = v => ({ value: v });
   set.mood = o.mood;
   const uBeat = val(new THREE.Vector4(1, 1, 0, 0)), uSink = val(0), uOpen = val(1), uEdge = val(o.soft ? 1 : 0), uFall = val(new THREE.Vector3(HT.mline, HT.fall[1], HT.fall[2])), uPress = val(new THREE.Vector4(1, 1, 2.4, 3.8));
   // (the model takes the arm's fibre for a half-round about the fall; the fibre itself (mu_fibre) lies a little aslant there. So all but the rod of the fall and its neighbours is laid to its true skin: models/mu_cut.py, the section through hero at the fall)
@@ -15,7 +15,7 @@ ${o.arm ? HT.TEAR.replace('0.110', '0.050') : ''}
 ${FLESH.LOW}uniform float uOpen; uniform vec4 uBeat; uniform vec3 uFall; flat varying vec3 vAx; varying float vSunk, vPx; varying vec4 vKn; varying vec3 vRest;
 `, fhead: `uniform sampler2D uTile, uFur, uStore; uniform float uSink, uEdge;
 ${FLESH.FUR}float bandAt(float x, float w, float a) { return clamp((w - abs(x)) / a + 0.5, 0.0, 1.0); }
-`, move: 'vKn = aKind; vRest = p; vSunk = aKind.w / 255.0; ' + (o.arm ? LIE : '') + 'p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); n = normalize(n / vec3(uBeat.x, uBeat.y, uBeat.y));', last: 'vAx = normalize(A[0]); vPx = length(eye - vP) / (uPx * projectionMatrix[1][1] * length(A[0])); ' + FLESH.LOWED,
+`, move: 'vKn = aKind; vRest = p; vSunk = aKind.w / 255.0; ' + (o.lie || (o.arm ? LIE : '')) + 'p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); n = normalize(n / vec3(uBeat.x, uBeat.y, uBeat.y));', last: 'vAx = normalize(A[0]); vPx = length(eye - vP) / (uPx * projectionMatrix[1][1] * length(A[0])); ' + FLESH.LOWED,
     body: `
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(N, vAx)); float nV = dot(N, V), px = vPx * 0.7 * sqrt(1.0 + 1.0 / max(nV * nV, 0.06)), chance = vKn.z / 255.0, cut = smoothstep(90.0, 200.0, vKn.y), close = 1.0 - smoothstep(0.0032, 0.0085, px); vec3 an = abs(N); vec2 on = an.z > max(an.x, an.y) ? vRest.xy : an.y > an.x ? vRest.xz : vRest.yz; float across = an.z > an.y ? vRest.y : vRest.z; cut *= vKn.x > 0.5 ? smoothstep(0.15, 0.45, N.z) : smoothstep(0.40, 0.65, abs(dot(N, vAx)));     // (on: the plane it lies nearest to; across: across the cell)
       // (close: a pixel is a few millionths of a millimetre: then every skin has its own fine fur)
@@ -29,7 +29,7 @@ if (vKn.x < 0.5) {
   // (its threads, 39 millionths of a millimetre apart: thick and dark in the dark band, thin and pale in the pale one)
   if (fine > 0.0) { float w9 = 0.005 * (t2.a - 0.5), l9 = 0.5 + 0.5 * cos((v + w9) * 161.0), l8 = 0.5 + 0.5 * cos((v + w9) * 322.0); c *= mix(1.0, mix(0.62 + 0.62 * l8, 0.55 + 0.80 * l9, A) + 0.10, fine * (1.0 - 0.7 * Z)); m.n = normalize(N + T * (sin((v + w9) * 161.0) * 0.36 * fine * A)); }
   c *= (0.90 + 0.20 * t.b) * (0.93 + 0.14 * chance); m.coat = 0.16; m.rough = 0.56; m.n = normalize(m.n + vAx * ((Z * sign(f - 0.5)) * -0.30 * (1.0 - fine)));
-  float store = 0.0, tube9 = 0.0, shade = 1.0, lace; { float bare9 = step(abs(vRest.x + 20.0 - (f - 0.5) * ${o.sar.toFixed(1)}), ${(o.sar * 1.2).toFixed(2)}) * step(242.5, chance * 255.0);     // (round the piece that opens its neighbours stay bare, whole pieces of them: chance 243 and over, models/)
+  float store = 0.0, tube9 = 0.0, shade = 1.0, lace; { float bare9 = ${o.bare || `step(abs(vRest.x + 20.0 - (f - 0.5) * ${o.sar.toFixed(1)}), ${(o.sar * 1.2).toFixed(2)}) * step(242.5, chance * 255.0)`};     // (round the piece that opens its neighbours stay bare, whole pieces of them: chance 243 and over, models/)
     lace = step(${o.arm ? '0.47' : '0.44'}, fract(sin(n9 * 2.17 + chance * 91.7) * 437.58) * 0.45 + 0.55 * texture2D(uTile, vec2(n9 * 0.043 + chance * 0.31, chance * 0.77)).a) * (1.0 - bare9) * (1.0 - cut) * (1.0 - step(0.5, vSunk)) * smoothstep(0.0, 0.5, uBeat.w * 1.5 - fract(chance * 17.3 + n9 * 0.618)) * (1.0 - smoothstep(0.030, 0.060, px)); } vec2 lean = vec2(0.0), q = vec2(ph, (vUv.y - 0.5) * 5.333), qx = dFdx(q), qy = dFdy(q);
   if (lace > 0.01) {     // (the calcium store: read from its picture (FLESH.store), a little deeper or higher as one looks along it, so that it stands off the rod)
     float nv = max(nV, 0.25); vec2 up9 = vec2(dot(V, vAx) / L, dot(V, T) / 1.5) / nv; q.y += chance * 7.0 + n9 * 0.37;
@@ -69,7 +69,7 @@ if (close > 0.0 && (vKn.x > 0.5 || vSunk < 0.2 && cut < 0.5)) { vec4 f = flFur(u
 ` });
   const e = new THREE.Mesh(G, m); e.frustumCulled = false; L.g.add(e);
   set.update = (S, t) => {
-    if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const b = o.beat(t, L.lw); G.setDrawRange(0, L.lw < -6.3 && G.userData.near9 ? G.userData.near9 : 1e9); if (o.arm) uOpen.value = MU.open(L.lw); uBeat.value.set(b[0], b[1], o.sar * b[0], FLESH.smooth((-5.28 - L.lw) / .42)); { const f = FLESH.smooth((-5.75 - L.lw) / .5); uPress.value.set(1, 1, 4.6 - 1.3 * f, 9.5 - 3.2 * f); } uSink.value = FLESH.smooth((-5.5 - L.lw) / .25); const far = FLESH.smooth((L.lw + 5.0) / .7); fx.gain(1.12 + .45 * far, 1.05 + .15 * far, .8 - .35 * far).fog(4.0, .20 * FLESH.smooth((-4.6 - L.lw) / .7));
+    if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const b = o.beat(t, L.lw); G.setDrawRange(0, L.lw < -6.3 && G.userData.near9 ? G.userData.near9 : 1e9); if (o.open) uOpen.value = o.open(L.lw); else if (o.arm) uOpen.value = MU.open(L.lw); uBeat.value.set(b[0], b[1], o.sar * b[0], FLESH.smooth((-5.28 - L.lw) / .42)); { const f = FLESH.smooth((-5.75 - L.lw) / .5); uPress.value.set(1, 1, 4.6 - 1.3 * f, 9.5 - 3.2 * f); } uSink.value = FLESH.smooth((-5.5 - L.lw) / .25); const far = FLESH.smooth((L.lw + 5.0) / .7); fx.gain(1.12 + .45 * far, 1.05 + .15 * far, .8 - .35 * far).fog(4.0, .20 * FLESH.smooth((-4.6 - L.lw) / .7));
   };
   return set;
 };

@@ -1,5 +1,5 @@
 {
-"about": "The six machines of the switch: which proteins, and where each stands. rooms: [x0, x1, y0, y1, z0, z1, with the disc 1 or the middle 0], nanometres of the machine's own frame (net_small.mjs says which); words: what the panel says of the place. nodes: [name, room, what it is, where its place is told (PubMed numbers; U: its own UniProt entry)]. links (arm, ending): [one, other, by whose word: UniProt's own text of the protein named, a complex of the Complex Portal, a paper or review in PubMed]: every one read there on 27 December 2026. more (heart): links the map lacks, read in the same way on 29 December 2026. Where a machine has no links here, net_small.mjs takes them from the map (Menche and others 2015).",
+"about": "The small networks (the switch's six machines, the heart's threads, the sting, the seam between two heart cells): which proteins, and where each stands. rooms: [x0, x1, y0, y1, z0, z1, with the disc 1 or the middle 0], nanometres of the machine's own frame (net_small.mjs says which); words: what the panel says of the place. nodes: [name, room, what it is, where its place is told (PubMed numbers; U: its own UniProt entry)]. links (arm, ending, seam): [one, other, by whose word: UniProt's own text of the protein named, a complex of the Complex Portal, a paper or review in PubMed]: every one read there on 27 December 2026. (seam: read on 30 December 2026.) more (heart): links the map lacks, read in the same way on 29 December 2026. Where a machine has no links here, net_small.mjs takes them from the map (Menche and others 2015).",
 "heart": {
  "gap": 118,
  "more": [["MYH7", "MYBPC3", "UniProt Q14896"], ["ACTC1", "MYBPC3", "UniProt Q14896"], ["ACTC1", "MYH7", "UniProt P12883"], ["MYH7", "MYL2", "UniProt P12883"], ["MYH7", "MYOM1", "UniProt P52179"], ["MYH7", "MYOM2", "UniProt P54296"], ["MYH7", "TTN", "UniProt Q8WZ42"], ["ACTC1", "TPM1", "UniProt P09493"], ["ACTC1", "TNNI3", "UniProt P19429"], ["TNNI3", "TPM1", "UniProt P19429"], ["ACTC1", "ACTN2", "UniProt P35609"]],
@@ -242,5 +242,37 @@
   ["PICK1", "mat", "takes the AMPA receptor in", "UniProt Q9NRD5"],
   ["CDK5", "mat", "a switch", "UniProt Q00535"],
   ["CDK5R1", "mat", "p35, starts CDK5", "UniProt Q15078"]]
-}
+},
+  "seam": {
+    "gap": 54,
+    "rooms": {"rivet": [-290, 120, 270, 440, -20, 40, 0, "At a rivet of the seam between two heart cells"], "rope": [-330, 120, 60, 262, -20, 40, 0, "At a rope of the seam between two heart cells, where the last thin threads end"], "door": [130, 540, -110, 120, -20, 40, 0, "At the doors of the seam between two heart cells"]},
+    "nodes": [
+      ["DSG2", "rivet", "desmoglein, reaches out of our cell and grips desmocollin of the next one", "UniProt Q14126"],
+      ["DSC2", "rivet", "desmocollin, reaches out of the next cell and grips desmoglein of ours", "16600422"],
+      ["PKP2", "rivet", "plakophilin, ties the grips and the cables together", "UniProt Q99959"],
+      ["DSP", "rivet", "desmoplakin, holds the cables to the rivet", "16600422"],
+      ["DES", "rivet", "desmin, the cable: it runs on through the whole cell", "UniProt P17661"],
+      ["JUP", "rivet", "plakoglobin, sits on the grips from within, at rivets and ropes", "16600422"],
+      ["CDH2", "rope", "N-cadherin, reaches out of both cells, and the two halves grip each other in the gap", "UniProt P19022"],
+      ["CTNNB1", "rope", "beta-catenin, sits on the tail of N-cadherin", "16600422"],
+      ["CTNNA1", "rope", "alpha-catenin, passes the pull on to the threads", "16600422"],
+      ["CTNNA3", "rope", "a second alpha-catenin: it also holds the rivet's plakophilin", "UniProt Q9UI47"],
+      ["CTNND1", "rope", "keeps N-cadherin in its place in the skin", "16600422"],
+      ["VCL", "rope", "vinculin, fastens the thin threads where they pull", "16600422"],
+      ["ACTC1", "rope", "the thin thread of the heart's muscle, tied to the seam at its end", "UniProt P68032"],
+      ["GJA1", "door", "connexin-43: twelve of it, six from each cell, make one door", "UniProt P17302"],
+      ["TJP1", "door", "ZO-1, sits at the rim of a patch of doors", "16600422"],
+      ["SCN5A", "door", "Nav1.5, the switch: it opens when the beat arrives, and lets sodium in", "UniProt Q14524"],
+      ["SCN1B", "door", "goes with the switch, and holds the two skins close beside the doors", "30106376"],
+      ["ANK3", "door", "ankyrin-G, keeps the switches where the cells meet", "UniProt Q12955"]
+    ],
+    "at": {"DSG2": [-17, 338, 6], "DSC2": [17, 344, 6], "PKP2": [-78, 306, 8], "DSP": [-128, 366, 8], "DES": [-222, 380, 14], "JUP": [84, 296, 8], "CDH2": [1, 150, 6], "CTNNB1": [-66, 132, 8], "CTNNA1": [-112, 82, 8], "CTNNA3": [-104, 226, 8], "CTNND1": [66, 176, 8], "VCL": [-142, 164, 10], "ACTC1": [-226, 116, 12], "GJA1": [262, 6, 6], "TJP1": [170, -74, 8], "SCN5A": [464, 22, 6], "SCN1B": [512, -34, 6], "ANK3": [372, 98, 8]},
+    "links": [
+      ["DSC2", "DSG2", "PubMed 27298358"], ["DSG2", "PKP2", "UniProt Q14126"], ["DSP", "PKP2", "UniProt Q99959"], ["DES", "DSP", "PubMed 9261168"],
+      ["DSC2", "JUP", "UniProt Q02487"], ["CTNNA3", "PKP2", "UniProt Q99959"], ["CDH2", "JUP", "UniProt P14923"], ["CDH2", "CTNNB1", "PubMed 10462708"],
+      ["CDH2", "CTNND1", "UniProt O60716"], ["CTNNA1", "CTNNB1", "UniProt P35221"], ["CTNNA3", "CTNNB1", "UniProt Q9UI47"], ["CTNNB1", "VCL", "UniProt P18206"],
+      ["CTNNA1", "VCL", "UniProt P18206"], ["ACTC1", "VCL", "UniProt P18206"], ["ACTC1", "CTNNA1", "UniProt P35221"], ["GJA1", "TJP1", "UniProt Q07157"],
+      ["CTNNA1", "TJP1", "UniProt Q07157"], ["ANK3", "GJA1", "UniProt P17302"], ["ANK3", "SCN5A", "UniProt Q14524"], ["SCN1B", "SCN5A", "UniProt Q14524"]
+    ]
+  }
 }
