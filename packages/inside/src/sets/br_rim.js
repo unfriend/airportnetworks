@@ -7,7 +7,7 @@ SETS.br_rim = function (K) {
   FX.of(set).gain(1, 1, .9);
   const S_ = BR.rind(THREE), U = Object.assign({ uBr: { value: new THREE.Matrix3() }, uNr: { value: S_.nr } }, S_.u), un = /*cut*/ (a, lo, hi, n) => { const o = new Float32Array(a.length / n * 3); for (let i = 0, j = 0; i < a.length; i += n, j += 3) for (let c = 0; c < 3; c++) o[j + c] = c < n ? (lo[c] + (hi[c] - lo[c]) * a[i + c] / 65535) * 1000 : M.z * 1000; return o; };
   const near = /*cut*/ (ix, P, w, h) => { const o = new ix.constructor(ix.length); let n = 0; for (let j = 0; j < ix.length; j += 3000) for (let i = j; i < ix.length && i < j + 3000; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3; if (Math.abs(P[a]) < w && P[a + 1] > -h || Math.abs(P[b]) < w && P[b + 1] > -h || Math.abs(P[c]) < w && P[c + 1] > -h) { o[n++] = ix[i]; o[n++] = ix[i + 1]; o[n++] = ix[i + 2]; } } return o.slice(0, n); };
-  const duo = /*cut*/ (g, ix, P, mat, name, far) => { const a = near(ix, P, 25500, 32000), b = near(ix, P, 7600, 9000), L_ = [a, b]; if (far) { const c = near(far, P, 25500, 32000); L_.push(c); } return L_.map((x, i) => { const q = i ? new THREE.BufferGeometry() : g; if (i) for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(x, 1)); const m = new THREE.Mesh(q, mat); m.frustumCulled = false; m.name = name + ['', ' near', ' far'][i]; L.g.add(m); return m; }); };
+  const duo = /*cut*/ (g, ix, P, mat, name, far) => { const a = near(ix, P, 25500, 32000), b = near(ix, P, 13000, 17500), L_ = [a, b, near(b, P, 4600, 6500)]; if (far) { const c = near(far, P, 25500, 32000); L_.push(c); } return L_.map((x, i) => { const q = i ? new THREE.BufferGeometry() : g; if (i) for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(x, 1)); const m = new THREE.Mesh(q, mat); m.frustumCulled = false; m.name = name + ['', ' near', ' next', ' far'][i]; L.g.add(m); return m; }); };
   let wall, on, few = 0;
   {
     const P = un(A('wp'), M.lo, M.hi, 2), n = P.length / 3, w = new Float32Array(n * 2), u = A('wu'), d = A('wd'), g = new THREE.BufferGeometry(), nor = new Int8Array(n * 3); for (let i = 0; i < n; i++) { w[2 * i] = u[i]; w[2 * i + 1] = d[i]; nor[3 * i + 2] = 127; }
@@ -33,9 +33,9 @@ SETS.br_rim = function (K) {
     spot: (v, x, y, h) => { L.g.updateWorldMatrix(true, false); return v.set(x, y, M.z * 1000 + h).applyMatrix4(L.g.matrixWorld); },   // (a place of the cut, for the names: ways/brain.js)
     mood: { top: '#2a1b19', low: '#0e0908', pool: '#65443a', size: 1.0 }, params: { brain_who: 0 },
     update(S) {
-      if (!L.put(S)) return; SETS.br_rim.at = TRIP.own.n; BR.lean(L, S.brain_who > .5 ? 'm' : 'w'); L.focus(e); wayPath.back(BR.q, e, f); const lw = L.lw, c = lw < -2.95; S_.tune(lw); U.uBr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));
+      if (!L.put(S)) return; SETS.br_rim.at = TRIP.own.n; BR.lean(L, S.brain_who > .5 ? 'm' : 'w'); L.focus(e); wayPath.back(BR.q, e, f); const lw = L.lw, c = lw < -3.04; S_.tune(lw); U.uBr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));
       { const a = smooth(-2.78, -2.90, lw) * smooth(-3.34, -3.24, lw); rule.visible = a > .004; rule.material.opacity = a * .92; }
-      on[0].visible = !c; wall[1].visible = on[1].visible = c; wall[0].visible = !c && lw <= -1.7; wall[2].visible = lw > -1.7; on[0].geometry.setDrawRange(0, lw > -1.8 ? few : 1e9);   // (from afar the finest vessels are not drawn)
+      const d = lw < -3.42; on[0].visible = !c; wall[1].visible = on[1].visible = c && !d; wall[2].visible = on[2].visible = d; wall[0].visible = !c && lw <= -1.7; wall[3].visible = lw > -1.7; on[0].geometry.setDrawRange(0, lw > -1.8 ? few : 1e9);   // (from afar the finest vessels are not drawn)
       if (VIEW.brim < .5 && lw > -1.46) L.g.visible = false;   // (as the folds over it: br_fold.js)
     },
   });
