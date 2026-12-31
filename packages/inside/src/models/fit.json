@@ -108,12 +108,12 @@
   "cranium": {
    "from": [-0.695, 1529.013, 85.758],
    "turn": [
-    [1.011065, -0.080625, 0.137284],
-    [0.085526, 1.08297, -0.047836],
-    [-0.154257, 0.071995, 0.873296]
+    [1.009817, -0.082134, 0.135858],
+    [0.085421, 1.091458, -0.042827],
+    [-0.154067, 0.066806, 0.866724]
    ],
-   "scale": 0.0010098,
-   "to": [-0.01209, 1.56707, 0.0144],
+   "scale": 0.00101069,
+   "to": [-0.01217, 1.56775, 0.01427],
    "about": "q = turn * (p - from) * scale + to takes a place of BodyParts3D's skull (its millimetres turned to x left, y up, z front) into the head of the figure of glass (shell_open.py, skeleton)"
   }
  },
@@ -189,7 +189,7 @@
    "elbow": [-0.2283, 1.2012, -0.0158],
    "wrist": [-0.2744, 0.9407, 0.0338]
   },
-  "tall": 1.842,
+  "tall": 1.846,
   "state": "settled 26 December: atlas, bend, bones and cut stay; head, brain, skull and lifted follow the finished forms",
   "head": {
    "at": [0.01023, 1.67295, 0.03508],
@@ -225,12 +225,12 @@
   "cranium": {
    "from": [-0.695, 1529.013, 85.758],
    "turn": [
-    [0.978599, 0.066198, 0.199443],
-    [-0.050132, 1.034432, -0.067838],
-    [-0.212235, 0.06089, 0.935639]
+    [0.984432, 0.073257, 0.198682],
+    [-0.050431, 1.016891, -0.104594],
+    [-0.2135, 0.097581, 0.940813]
    ],
-   "scale": 0.00105398,
-   "to": [0.01418, 1.70815, 0.045],
+   "scale": 0.0010163,
+   "to": [0.01534, 1.71117, 0.04962],
    "about": "q = turn * (p - from) * scale + to takes a place of BodyParts3D's skull (its millimetres turned to x left, y up, z front) into the head of the figure of glass (shell_open.py, skeleton)"
   }
  }

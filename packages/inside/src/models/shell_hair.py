@@ -1,12 +1,12 @@
 # The two heads' hair, cut as a sculptor cuts it: locks laid over each other as relief on the skull, each with its own rounded back and combed grooves. Hers is drawn back into a low knot, his is
-# cropped short. Everything here is our own numbers. A height (metres) for each point of the skull, whose places come from the head's bone in the unposed head.
+# cropped, combed over and runs out at temples and nape; and both heads' brows. Everything here is our own numbers. A height (metres) for each point of the skull, whose places come from the head's bone in the unposed head.
 import numpy as np, numba as nb
 nz = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 MID = dict(w=[0, .070, .002], m=[0, .074, .006])   # (the cranium's middle, from the head's bone)
 LINE = dict(   # the hairline, seen from that middle: degrees round from the front, degrees up
     w=[(0, 21), (14, 21), (30, 21), (44, 18.5), (54, 12), (62, 3), (69, -8), (72, -13), (76, -13), (82, -12), (92, -12), (100, -16), (108, -27), (119, -42), (140, -50), (180, -51)],
-    m=[(0, 27), (14, 28), (28, 31), (38, 32), (47, 26), (56, 13), (63, 1), (68, -13), (73, -21), (77, -16), (82, -12), (93, -12), (101, -17), (109, -29), (121, -43), (146, -50), (180, -51)])
+    m=[(0, -1), (14, -.5), (28, 0), (38, -1), (46, -5), (54, -9), (62, -14), (69, -19), (75, -29), (80, -40), (84, -46), (88, -46), (92, -40), (96, -35), (104, -33), (112, -36), (118, -45), (126, -54), (142, -60), (180, -62)])
 
 
 def ear(k, p): x = abs(p[:, 0]); w = dict(w=.0755, m=.0800)[k]; return sm(w, w + .0035, x) * (1 - sm(*dict(w=(.053, .060), m=(.047, .056))[k], p[:, 1]))   # (what stands out there is the ear: no hair on it)
@@ -88,34 +88,24 @@ def hers(p, seed=4):
         s = rg.choice([-1, 1]) if i < 3 else (-1, 1)[i % 2]; w = 2 if i < 3 else 0; az, el, way = ((rg.uniform(60, 72), rg.uniform(-2, 8), [0, -1, -.12]), (rg.uniform(72, 77), rg.uniform(-14, -8), [0, -1, -.05]), (rg.uniform(126, 176), rg.uniform(-49, -43), [0, -1, .15]))[w]; az, el = np.radians(az), np.radians(el); c = np.array([s * np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]); go = nz(np.array(way) - c * (c @ np.array(way))); u = np.cross(c, go)
         T.append([*c, *go, *u, rg.uniform(.16, .34) * (1, 1.1, .8)[w], rg.uniform(.006, .010), s * rg.uniform(.2, .6), rg.uniform(.0004, .0007), 1, .0002, 0, 0, 0])
     o2 = np.zeros(len(p)); tufts(d, np.array(T, float), o2, np.full(len(p), -1)); return (np.maximum(h, 0) + o2 * (1 - sm(.0, .010, rag))), far
-def his(p, seed=7):
-    d, r = seen('m', p); far = inside('m', p); rg = np.random.default_rng(seed); W = nz(np.array([.10, .80, -.58]))   # (the whorl, on the crown a little to his left)
-    # the roots: evenly over the scalp, nearest the whorl last, so that they lie on those before them like tiles
-    n = 400; i = np.arange(n) + .5; f = np.arccos(1 - 2 * i / n); a = np.pi * (1 + 5 ** .5) * i; q = np.stack([np.cos(a) * np.sin(f), np.cos(f), np.sin(a) * np.sin(f)], 1); q = nz(q + rg.normal(0, .014, q.shape)); from scipy.spatial import cKDTree; t = cKDTree(d); D, ix = t.query(q); fr = far[ix]; ok = (D < .05) & (fr > -.0015 + .0035 * np.sin(q[:, 0] * 31) * np.sin(q[:, 0] * 13 + q[:, 1] * 17)); q, fr = q[ok], fr[ok]; o = np.argsort(-np.arccos(np.clip(q @ W, -1, 1)) + rg.normal(0, .05, len(q))); q, fr = q[o], fr[o]; T = []
-    for c, x in zip(q, fr):
-        g = np.arccos(np.clip(c @ W, -1, 1)); away = nz(c * (c @ W) - W); az = np.arctan2(abs(c[0]), c[2]); side = np.sign(c[0]) or 1.; fwd = np.array([0, -.15, 1.]); fwd = nz(fwd - c * (fwd @ c)); down = nz(np.array([0, -1., .55]) - c * (np.array([0, -1., .55]) @ c)); back = nz(np.array([-.35 * side, -1., 0.]) - c * (np.array([-.35 * side, -1., 0.]) @ c))
-        m = sm(.25, .7, g); front = 1 - sm(.7, 1.2, az); rear = sm(1.7, 2.2, az); go = nz(away * (1 - m * .75) + m * .75 * (front * (fwd + np.array([.30 * np.clip(c[0] * 4 - .25, -1, 1), 0, 0])) + (1 - front - rear) * down + rear * back)); go = nz(go - c * (go @ c)); sw = np.sin(5 * c[0] + 3 * c[1] + 4 * c[2]); an = .20 * sw + rg.normal(0, .10); s = np.cross(c, go); go = go * np.cos(an) + s * np.sin(an); s = np.cross(c, go); big = rg.uniform(0, 1) ** 1.5
-        tm = sm(.80, 1.1, az) * (1 - sm(1.75, 2.1, az)) * sm(.45, .15, c[1]); L = (.42 + .20 * big) * (1 - .42 * tm) * (.80 + .20 * sm(0, .025, x)); T.append([*c, *go, *s, L, (.074 + .040 * big) * (1 - .30 * tm), np.sign(np.sin(3 * c[0] - 4 * c[2] + 2 * c[1]) + rg.normal(0, .35)) * rg.uniform(.25, .55), (.0040 + .0024 * big + .0003 * rg.normal()) * (1 - .45 * tm), rg.integers(2, 5), rg.uniform(.0005, .0009), rg.uniform(0, 6.283), rg.uniform(0, .0007) * sm(0, .012, x), rg.uniform(-.45, .45)])
-    out = np.full(len(p), .0004); who = np.full(len(p), -1); tufts(d, np.array(T), out, who); az = np.arctan2(abs(d[:, 0]), d[:, 2]); tm = sm(.80, 1.15, az) * (1 - sm(1.8, 2.3, az)) * sm(.55, .1, d[:, 1]); dp = deep('m', p); out = out * (1 - .80 * sm(1.75, 2.3, az) * sm(.05, -.30, d[:, 1]) * (1 - sm(.002, .026, far)))   # (cropped to nothing at the nape)
-    from shell_body import WHO; m = np.asarray(p) * WHO['m']['head']['size']; up = nz(np.array([0, .19, -.046])); out = out * (1 - .55 * np.exp(-((m @ up - up @ np.array([0, .084, .10])) / .011) ** 2))   # (quieter along the line where his head is opened, shell_open.py, skull: a rim that runs over every tuft is a torn one)
-    vol = (.0052 * (1 - np.exp(-(np.minimum(dp, np.maximum(far, 0) * 1.5) / .0095) ** 1.6)) + .0055 * sm(.02, .07, dp)) * (1 - .45 * tm)
-    return np.where((far > .006) | (who >= 0), np.maximum(vol + out * sm(-.012, .006, far), 0) * sm(-.012, -.002, far), 0), far
-
-
-def strokes(k, p, brow, lids, seed=5):   # brows and lashes: the same cut, small. brow: its line (x, y) for one side, metres from the head's bone; lids: the lines where the lids meet
-    d, r = seen(k, p); rg = np.random.default_rng(seed); T = []; from scipy.interpolate import PchipInterpolator as P; from scipy.spatial import cKDTree; tr = cKDTree(p[:, :2][p[:, 2] > .03]); fp = p[p[:, 2] > .03]; q = np.array(brow['at']); f = P(q[:, 0], q[:, 1]); on = lambda x, y: fp[tr.query([x, y])[1]] - MID[k]
-    def put(a, b, w, bend, h, n, g, sit):   # from place a to place b
-        c = nz(a); go = b - a; L = np.linalg.norm(go) / np.linalg.norm(a); go = nz(go - c * (go @ c)); T.append([*c, *go, *np.cross(c, go), L, w / np.linalg.norm(a), bend, h, n, g, 0, sit, 0])
-    for s in (-1, 1):
-        for i in range(190):
-            u = ((i * .6180339) % 1) ** .95; end = sm(0, .16, u) * (1 - sm(.80, 1, u)); x = q[0, 0] + u * (q[-1, 0] - q[0, 0]) * .97; wd = brow['wide'] * (.75 + .55 * sm(0, .25, u) - .75 * sm(.45, 1, u)); v = rg.uniform(-.85, .75) * wd; m = f(x, 1); a = np.arctan(m) + (1.0 * (1 - sm(0, .35, u)) + .30 - .36 * sm(.3, .8, u)) * (1 if v < .2 * wd else .3) + rg.normal(0, .06); L = rg.uniform(.0055, .0085) * (.65 + .35 * np.sin(np.pi * u)); y = f(x) + v
-            put(on(s * x, y), on(s * (x + L * np.cos(a)), y + L * np.sin(a)), rg.uniform(.00032, .00046), -s * rg.uniform(.05, .4), brow['high'] * rg.uniform(.6, 1.) * (.15 + .85 * end), 1, 0., 0)
-    n0 = len(T)
-    for L in lids:
-        L = L[np.argsort(L[:, 0])]; t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; mid = L[:, 0].mean(); s = np.sign(mid)
-        for i in range(27):
-            u = (i + .5 + rg.uniform(-.25, .25)) / 27; g = u if s > 0 else 1 - u; a = np.array([np.interp(u * t[-1], t, L[:, j]) for j in range(3)]); l = (.0018 + .0024 * sm(.1, .75, g)) * rg.uniform(.75, 1.2); out = (u - .5) * 1.1 + s * .15; b = on(a[0] + l * out, a[1] - l); put(on(a[0], a[1] - .0003), b, rg.uniform(.00016, .00023), s * rg.uniform(.0, .3), .00012, 1, 0., .0)
-    o1, o2 = np.zeros(len(p)), np.zeros(len(p)); w = np.full(len(p), -1); T = np.array(T, float); tufts(d, T[:n0], o1, w); tufts(d, T[n0:], o2, w); return o1 + o2
+def his(p, seed=11):   # cropped, and combed over from his left and back, in a few broad masses laid over each other; it runs out to nothing at temples and nape
+    d, r = seen('m', p); far = inside('m', p); th, ro, sc = plane(d, [.05, -.90, -.43], [.34, .02, .94]); rg = np.random.default_rng(seed); L = []; wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
+    hl = np.linspace(-np.pi, np.pi, 181); near = abs(far) < .004; top = near & (d[:, 1] > -.35) & (abs(th) < 9); ha = np.array([np.min(ro[near & (abs(wrap(th - a)) < .10)]) if (near & (abs(wrap(th - a)) < .10)).any() else np.nan for a in hl]); ok = ~np.isnan(ha); ha = np.interp(hl, hl[ok], ha[ok]); at = lambda a: np.interp(wrap(a), hl, ha); end = np.percentile(ro[near & (d[:, 1] < -.55)], 90) + .3
+    def add(n, W, H, G, sit, first, last, long=None, gr=(3, 6)):
+        for i in range(n):
+            m = -np.pi + 2 * np.pi * (i + .5 + rg.uniform(-.36, .36)) / n; a = at(m) + rg.uniform(*first); b = a + rg.uniform(*long) if long else end + rg.uniform(*last); w = W * rg.uniform(.7, 1.4)
+            L.append([m, a, b, w, H * rg.uniform(.75, 1.25), .05 * rg.uniform(.6, 1.4), rg.uniform(2.2, 3.0), m * 1.5 + rg.normal(0, .3), rg.choice([-1, 1]) * rg.uniform(.25, .6), rg.integers(*gr), G * rg.uniform(.7, 1.3), rg.uniform(0, 6.283), rg.uniform(.35, .8), .8, rg.uniform(-.05, .05), sit + rg.uniform(0, .0010)])
+    add(11, .46, .0084, .0013, .0, (-.10, .10), (.0, .4), None, (2, 3)); add(11, .30, .0074, .0012, .0006, (.05, 1.3), (0, 0), (1.0, 1.9), (2, 3)); add(8, .15, .0046, .0008, .0020, (.3, 1.6), (0, 0), (.8, 1.3), (1, 3))
+    out = np.full(len(p), .0004); who = np.full(len(p), -1); locks(th, ro, sc, None, np.array(L, float), out, who); az = np.degrees(np.arctan2(abs(d[:, 0]), d[:, 2])); el = np.degrees(np.arcsin(np.clip(d[:, 1], -1, 1)))
+    slow = 1 + .30 * np.sin(th * 5 + .6) + .20 * np.sin(th * 9 + 2); side = sm(28, 75, az) * sm(60, -12, el); nape = sm(75, 145, az) * sm(48, -52, el) ** .8; thin = np.clip((1 - .56 * side) * (1 - .94 * nape), .05, 1); run = .017 + .020 * side + .030 * nape   # (how thick it is: full on the crown, short at the sides, nothing at the nape; and how slowly it lifts off the skin)
+    e = sm(.0003, 1, far * slow / run); cut = sm(.0008, .022, far * slow); dp = deep('m', p); vol = (.0068 * (1 - np.exp(-np.minimum(dp, np.maximum(far, 0) * 1.5) / .016)) + .0050 * sm(.018, .075, dp)) * thin
+    from shell_body import WHO; m = np.asarray(p) * WHO['m']['head']['size']; up = nz(np.array([0, .19, -.046])); calm = 1 - .55 * np.exp(-((m @ up - up @ np.array([0, .084, .10])) / .011) ** 2)   # (quieter along the line where his head is opened, shell_open.py, skull: a rim that runs over every tuft is a torn one)
+    fine = .00006 * np.sin(th * 120 + 3 * np.sin(ro * 2.3 + th * 5)) + .00005 * np.sin(th * 231 + 2 * np.sin(ro * 3.1 - th * 9)); return np.where(far > .0002, np.maximum(e * vol + cut * np.maximum(out, 0) * (.30 + .70 * thin) * calm * e ** .5 + fine * sm(.002, .016, far), 0), 0), far
+BROW = dict(w=(.0335, [(.0110, .0150, .0032), (.0170, .0178, .0038), (.0270, .0208, .0036), (.0370, .0222, .0030), (.0455, .0195, .0021), (.0530, .0140, .0010)]), m=(.0335, [(.0105, .0130, .0045), (.0170, .0158, .0052), (.0270, .0184, .0050), (.0370, .0194, .0042), (.0460, .0168, .0030), (.0545, .0110, .0014)]))   # (one side, metres from the head's bone, before the eye's own height is added: across, up, half as wide)
+EYES = dict(w=.0423, m=.0042)   # (how high the eyes stand in each head's own frame)
+def brows(k, p):   # brows as a sculptor lays them: one low soft ridge a side, with a few combed cuts that rise at its inner end and lie down towards the temple. Height (metres) and how much of a brow there is
+    from scipy.interpolate import PchipInterpolator as P; q = np.array(BROW[k][1]); x = abs(p[:, 0]); up_ = p[:, 1] - EYES[k]; on = (p[:, 2] > .02) & (x > .006) & (x < .060) & (up_ > .002) & (up_ < .040); h, m = np.zeros(len(p)), np.zeros(len(p)); X = np.clip(x[on], q[0, 0], q[-1, 0]); y = up_[on] - P(q[:, 0], q[:, 1])(X); w = P(q[:, 0], q[:, 2])(X); over = np.maximum(q[0, 0] - x[on], 0) + np.maximum(x[on] - q[-1, 0], 0); t = np.hypot(y, over * 1.2) / w; u = (X - q[0, 0]) / (q[-1, 0] - q[0, 0]); b = np.clip(1 - t ** 2, 0, 1)
+    lean = 1.9 * (1 - sm(0, .40, u)) + .25; c = np.sin((x[on] * lean * -1 + y * (1.35 - lean * .25)) * 2 * np.pi / .0030 + 1.3 * np.sin(x[on] * 170)); h[on] = (.0013 if k == 'm' else .0009) * b ** .7 - .00030 * (.5 + .5 * c) ** 2 * np.minimum(1, 2.5 * b); m[on] = sm(0, .45, b) * (.85 - .25 * sm(.6, 1, u)); return h, m
 
 
 def knot(n=(560, 260), seed=3):   # her knot: a twist of hair wound into a flat coil and tucked under itself. Points round an axis (z out of the head), n: round, from the middle out. Metres
