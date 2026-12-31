@@ -2,7 +2,7 @@
 // one looks over the edge along a moist fold with its net of vessels, not against a line. They swell out of the picture's own as one comes near and are left when the edge has gone out of the view.
 SETS.br_pia = function (K) {
   const { THREE } = K, smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, set = K.newSet('br_pia'), L = TRIP.level(set, SETS.br_pia.world), M = MODELS.meta('br_pia'), A = n => MODELS.arr('br_pia', n);
-  FX.of(set).gain(1, 1, .32, 1).fog(9, .05);   // (as the skin they lie on: br_fold.js)
+  FX.of(set).gain(1, 1, .32, 1).fog(9, .05).uDeep.value = 1;   // (as the skin they lie on: br_fold.js)
   // uPia: how far they have swollen (0 to 1); how much is one unit of the picture, over the lines' own; how far the skin behind the cut runs out of the light
   const uPia = { value: new THREE.Vector4(0, 1, 0, 0) }, g = /*cut*/ BR.lines(THREE, { p: A('p'), r: A('r'), n: A('n'), s: A('s'), c: A('c'), step: M.unit });
   const mat = FX.solid(set, { col: '#ffffff', rough: .32, wrap: .30, thin: .5, near: 1, uniforms: { uPia }, head: BR.LINE + 'uniform highp vec4 uPia; varying float vBack, vT;', move: BR.THICK('0.8', 'uPia.x') + ' vT = thin_; vBack = max(0.0, -p.z) * uPia.y; vCol.rgb = aC.rgb * aC.rgb;',

@@ -10,14 +10,16 @@ X0, X1, S1, S0 = XC - 21, XC + 21, 2., float(along(np.array(REACH))); NW = (212,
 def places(n): x = X0 + (np.arange(n[1]) + .5) / n[1] * (X1 - X0); w = S1 + (np.arange(n[0]) + .5) / n[0] * (S0 - S1); return np.meshgrid(x, w)
 def depth(X, W):
     """micrometres under the skin or beside a groove; the cut has its own (br_open.py, raster); on the floor each groove's sheet goes on as it stands in the cut, along the groove's line on the skin"""
-    gx, gy, f, c, S = section(); B, D, u, t, end = ribbon(); x, h, G = lines(); hs = ndimage.gaussian_filter(ndimage.maximum_filter(h, int(2.4 / GRID)), 1.6 / GRID); cq, ct = core(B); MAP = raster(B, D, cq, ct); Z = out_of(W); Y = np.where(W > YB, W, wedge(X, Z)); a = np.clip(carried(X, Y, Z, MAP, hs), -300, 9000); un = skin_y(X, Z, hs) - Y; d = un.copy()
+    gx, gy, f, c, S = section(); B, D, u, t, end = ribbon(); x, h, G = lines(); hs = ndimage.gaussian_filter(ndimage.maximum_filter(h, int(2.4 / GRID)), 1.6 / GRID); cq, ct = core(B); D, dc = soft(B, D, cq, ct); MAP = raster(B, D, cq, ct, dc=dc); Z = out_of(W); Y = np.where(W > YB, W, wedge(X, Z)); a = np.clip(carried(X, Y, Z, MAP, hs), -300, 9000); un = skin_y(X, Z, hs) - Y; d = un.copy()
     for k in S:
         g = G[k[0], 1]; zk = g[:, 0]; xk = ndimage.gaussian_filter1d(g[:, 1], 5, mode='nearest'); p = S[k] - S[k[0]][0]; much = lambda z: S_(9.5, 4., z) if k == 'm' else 1.
         for j in np.where(Z[:, 0] > 0)[0]:
             z = Z[j, 0]; q = much(z)
             if q < .05: continue
             i = int(np.argmin(np.abs(zk - z))); sl = np.gradient(xk, zk)[i]; q0 = np.array([np.interp(z, zk, xk), 0.]); q0[1] = skin_y(q0[:1], np.array([z]), hs)[0]; P = p * [1, q] + q0; P = np.concatenate([P[:1] + [0, 1.5], P]); e = cKDTree(P * [1 / np.hypot(1, sl), 1]).query(np.stack([X[j] / np.hypot(1, sl), Y[j]], 1))[0]; d[j] = np.minimum(d[j], np.maximum(e - NARROW * .9, 0) + 9 * (1 - q))
-    w = S_(1.5, 5.5, Z); return np.clip(a * (1 - w) + d * 1000 * w, -300, 9000), Y, Z
+    w = S_(1.5, 5.5, Z); o = np.clip(a * (1 - w) + d * 1000 * w, -300, 9000)
+    # (what is thinner than the rim itself, a drip under a groove or a smear in the white, is not the rim: it is white)
+    px = np.hypot(*(np.abs([X[0, 1] - X[0, 0], W[1, 0] - W[0, 0]]))) / 2 ** .5; g = o < 3150; e = ndimage.distance_transform_edt(g) * px > 1.5; e = g & (ndimage.distance_transform_edt(~e) * px < 1.7); t = ndimage.gaussian_filter((g & ~e).astype(float), .25 / px) * S_(.02, .5, YB - W); t = np.clip(t * 3, 0, 1); say('taken for white', (g & ~e).mean().round(4)); return np.where(o < 3300, o * (1 - t) + np.maximum(o, 3400) * t, o), Y, Z
 def solve(dom, fix, val, flux=None):
     """a level sheet over dom: held at val where fix, else as even as it can be; flux: (what it should rise by to the right, and down) instead of nothing"""
     n = int(dom.sum()); idx = np.full(dom.shape, -1); idx[dom] = np.arange(n); J_, I_ = np.nonzero(dom); r, c, v, b, dia = [], [], [], np.zeros(n), np.zeros(n)
@@ -29,7 +31,7 @@ def ways(D, X, W):
     white = ndimage.binary_opening(D > 2750, iterations=1); px = abs(X[0, 1] - X[0, 0]); py = abs(W[1, 0] - W[0, 0]); low = YB - RC * np.pi / 2; along_, across = np.zeros(D.shape), np.zeros(D.shape); row = int(np.argmin(np.abs(W[:, 0] - low)))
     for up in (True, False):
         side = np.zeros(D.shape, bool); side[(slice(0, row) if up else slice(row + 1, None))] = True; dom = white & side; goal = ~white & side; src = np.zeros(D.shape, bool); src[row] = True; f = solve(dom, goal | src, goal * 1.); f = np.where(goal, 1., f); fx = np.zeros(D.shape); fy = np.zeros(D.shape)
-        fx[:, 1:-1] = (f[:, 2:] - f[:, :-2]) / 2; fy[1:-1] = (f[2:] - f[:-2]) / 2; p = solve(dom, np.zeros_like(dom), f, (-fy * px / py, fx * py / px)); g = np.hypot(np.gradient(p, axis=1) / px, np.gradient(p, axis=0) / py)[ndimage.binary_erosion(dom, iterations=3)]; say('  ways', 'up' if up else 'floor', dom.sum(), 'across them, a millimetre', np.percentile(g, [5, 50, 95]).round(3)); p = p / np.median(g); ix = ndimage.distance_transform_edt(~dom, return_indices=True)[1]; p = p[tuple(ix)]; f_ = np.where(dom, f, np.where(side, 1, 0)); along_ = np.where(side, f_, along_); across = np.where(side, p + (0 if up else 40.37), across)
+        fx[:, 1:-1] = (f[:, 2:] - f[:, :-2]) / 2; fy[1:-1] = (f[2:] - f[:-2]) / 2; p = solve(dom, np.zeros_like(dom), f, (-fy * px / py, fx * py / px)); g = np.hypot(np.gradient(p, axis=1) / px, np.gradient(p, axis=0) / py)[ndimage.binary_erosion(dom, iterations=3)]; say('  ways', 'up' if up else 'floor', dom.sum(), 'across them, a millimetre', np.percentile(g, [5, 50, 95]).round(3)); p = p / np.median(g) + (0 if up else .5) * (X - XC) * S_(8., 24., low - W); ix = ndimage.distance_transform_edt(~dom, return_indices=True)[1]; p = p[tuple(ix)]; f_ = np.where(dom, f, np.where(side, 1, 0)); along_ = np.where(side, f_, along_); across = np.where(side, p + (0 if up else 40.37), across)
     return np.stack([along_, across], -1), white
 def silk(n=256):
     """the grain itself, across it to the right, closing on all sides: how light a cable is, which way its skin leans, and bundles"""

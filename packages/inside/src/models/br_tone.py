@@ -1,7 +1,9 @@
 """The colours of the brain's skin, one rule for the whole brain in the opened head (organs_brain.py) and for the folds one comes to (br_skin.py), so that the one passes into the other. After photographs: a brain just
 taken out (Wikimedia Commons, Brain_autopsy_lateral_view.jpg) and cortex in open surgery (Craniotomy_Arachnoid.jpg): cream folds with a blush of blood, close to each other; between them no dark gap but a soft valley the
 milky clear skin runs over, mauve, dark only along the crease itself; blue-violet veins lie in the valleys, dark red twigs come up out of them and spread over the crowns. The colours themselves are ours."""
+import os, sys
 import numpy as np
+sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms')))
 from kit import lin, smoothstep as S_
 mix = lambda a, b, t: a * (1 - np.clip(t, 0, 1)[..., None]) + b * np.clip(t, 0, 1)[..., None]
 L = lambda c, like: lin(c).reshape((1,) * (np.ndim(like)) + (3,))

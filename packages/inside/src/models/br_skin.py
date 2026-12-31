@@ -241,8 +241,17 @@ def shade():
     bake(m, Scene([m]), np.array([-.30, .80, .52]), rays=96, reach=22, soft=.2, thick=2.5, eps=.12, key_rays=16)
     for k in ('ao', 'key', 'thin'): even(m, k, 2)
     say('  shade: open', np.percentile(m.at['ao'], [5, 50, 95]).round(2), 'key', np.percentile(m.at['key'], [5, 50, 95]).round(2)); return x[q], [m.at[k].reshape(n, n) for k in ('ao', 'key', 'thin')]
+def around():
+    """how open and how sunny the whole brain lies about SITE (data/organs_brain.bin, its corners' own light): places in the block's frame, the two -> or None, when there is none yet"""
+    import gzip, struct, json; p = os.path.join(HERE, '..', '..', 'data', 'organs_brain.bin')
+    if not os.path.exists(p): return None
+    d = gzip.decompress(open(p, 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); at = (8 + n + 3) // 4 * 4; q = h['meshes']['brain'][0]; T = dict(u8=np.uint8, u16=np.uint16, s16=np.int16); g = lambda k: np.frombuffer(d, T[q['arrays'][k][2]], q['arrays'][k][1], at + q['arrays'][k][0]); N = len(g('aBake')) // 4
+    s = (np.array(q['box'][0]) + g('position').reshape(N, -1)[:, :3] / 65535. * np.array(q['box'][1]) - np.asarray(C0) * MM) @ np.linalg.inv(G2S); u, v, o = lay(s); k = (g('aKind').reshape(N, 4)[:, 0] == 0) & (np.hypot(u, v) < 95) & (o > -9); return s[k], g('aBake').reshape(N, 4)[k, :2] / 255.
 def mask():
-    n = 512; q = ((np.arange(n) + .5) / n - .5) * MASKW; x, A = shade(); g = x[1] - x[0]; u, v = np.meshgrid(q, q); return np.stack([np.clip(ndimage.map_coordinates(a, np.stack([(v - x[0]) / g, (u - x[0]) / g]), order=1, mode='nearest'), 0, 1) for a in A], -1)
+    n = 512; q = ((np.arange(n) + .5) / n - .5) * MASKW; x, A = shade(); g = x[1] - x[0]; u, v = np.meshgrid(q, q); M = np.stack([np.clip(ndimage.map_coordinates(a, np.stack([(v - x[0]) / g, (u - x[0]) / g]), order=1, mode='nearest'), 0, 1) for a in A], -1); W = around()
+    # (out towards the seam our folds take the light the whole brain has there: it knows what stands about them, and nothing shows where the one goes over into the other)
+    if W: r = np.hypot(u, v); on_ = r < 82; U, V = u[on_], v[on_]; e, i = cKDTree(W[0]).query(lift(U, V, on(ground()[1], U, V)), k=5); w = 1 / (e + .3) ** 2; b = (W[1][i] * w[..., None]).sum(1) / w.sum(1)[:, None]; t = S_(32., 49., r[on_])[:, None]; m = M[on_]; m[:, :2] = m[:, :2] * (1 - t) + b * t; M[on_] = m
+    return M
 def paint(k, px):
     u0, v0, w = PL[k]; q = ((np.arange(px) + .5) / px - .5) * w; U, V = np.meshgrid(q + u0, q + v0); x, h0, g0 = ground(); h = on(h0, U, V); g = np.clip(on(g0, U, V), 0, 1).astype(F); A, B = pial()[k]; s = w / px; G3 = to_g(lift(U, V, h).reshape(-1, 3)).astype(F); nz = Noise(41); P3 = np.stack([U, V, 0 * U], -1).reshape(-1, 3); fb = lambda f, n=3, o=0.: nz.fbm(P3 + o, f, n).reshape(U.shape).astype(F); gb = lambda sd, f, n: Noise(sd).fbm(G3, f, n).reshape(U.shape).astype(F)
     ia, ra, ea = stamp(A, U, V, s); ib, rb, eb = stamp(B, U, V, s); say(k, 'vessels laid')
@@ -261,7 +270,7 @@ def told(u, v):
     H = np.load(os.path.join(WORK, 'heights.npz')); o = None
     for k in 'OPQR': u0, v0, w = PL[k]; q = np.stack([.5 + (np.asarray(v) - v0) / w, .5 + (np.asarray(u) - u0) / w]); h = ndimage.map_coordinates(H[k].astype(float), q * 256 - .5, order=3, prefilter=False, mode='nearest'); m = S_(1., .86, 2 * ((q - .5) ** 4).sum(0) ** .25); o = h if o is None else o * (1 - m) + h * m
     return o
-def seam(n=512, a=52., b=69.):
+def seam(n=512, a=51., b=65.):
     """where the way's own folds end and the whole brain's go on (organs_brain.js): a closed line round SITE that keeps to the grooves, so that nothing of it is seen; how far out it runs, by the way it lies in: millimetres of the chart, three to one"""
     x, _, g = ground(); r = np.arange(a, b, .25); t = np.arange(n) / n * 2 * np.pi; G = on(g, np.outer(np.cos(t), r), np.outer(np.sin(t), r)); c = 1 / (.04 + np.clip(G, 0, 1)) ** 1.5; m = len(r); best = None; J = np.arange(m); most = 5
     cost = np.zeros(m); back = np.zeros((2 * n, m), int)   # (twice round, so that it closes)
@@ -274,13 +283,13 @@ def seam(n=512, a=52., b=69.):
     p = np.r_[path[n:n + n // 2], path[n // 2:n]]; say('  the seam runs', r[p].min(), 'to', r[p].max(), 'in grooves', (G[np.arange(n), p] > .4).mean().round(2), 'of its way'); return np.clip(np.round(r[p] * 3), 0, 255).astype(np.uint8)
 def r_of(e, r, s): return np.where(e < 8, 1., 0.)
 def pack(px, npx, name='br_fold'):
-    import io; KH = {}; im = {}; arr = {}; meta = dict(r0=R0, maskW=MASKW, edge=EDGE, plates=[]); web = lambda a, q: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, quality=q), b.getvalue())[1])(io.BytesIO()); D = {k: paint(k, px) for k in 'RQPO'}; small = lambda a, n: np.stack([np.asarray(Image.fromarray(a[..., i]).resize((n, n), Image.BOX)) for i in range(a.shape[-1])], -1) if a.ndim == 3 else np.asarray(Image.fromarray(a).resize((n, n), Image.BOX))
+    import io; KH = {}; im = {}; arr = {}; meta = dict(r0=R0, maskW=MASKW, edge=EDGE, plates=[]); web = lambda a, q: (lambda b: (Image.fromarray(a).save(b, 'WEBP', method=6, quality=q), b.getvalue())[1])(io.BytesIO()); PX = {k: int(px * f) // 64 * 64 for k, f in dict(R=1, Q=1, P=1.3, O=.7).items()}; D = {k: paint(k, PX[k]) for k in 'RQPO'}; small = lambda a, n: np.stack([np.asarray(Image.fromarray(a[..., i]).resize((n, n), Image.BOX)) for i in range(a.shape[-1])], -1) if a.ndim == 3 else np.asarray(Image.fromarray(a).resize((n, n), Image.BOX))
     # the finer picture takes the coarser one's tone and lies in it, so that nothing changes where one passes into the other
-    def where(a, b): (u0, v0, w0), (u1, v1, w1) = PL[a], PL[b]; n = int(round(px * w1 / w0)); i = int(round((v1 - v0 - w1 / 2 + w0 / 2) / w0 * px)); j = int(round((u1 - u0 - w1 / 2 + w0 / 2) / w0 * px)); return n, (slice(i, i + n), slice(j, j + n))
+    def where(a, b): (u0, v0, w0), (u1, v1, w1) = PL[a], PL[b]; px = PX[a]; n = int(round(px * w1 / w0)); i = int(round((v1 - v0 - w1 / 2 + w0 / 2) / w0 * px)); j = int(round((u1 - u0 - w1 / 2 + w0 / 2) / w0 * px)); return n, (slice(i, i + n), slice(j, j + n))
     for a, b in ('OP', 'PQ', 'QR'): n, z = where(a, b); D[b][0][:] *= np.clip(D[a][0][z].mean((0, 1)) / D[b][0].mean((0, 1)), .7, 1.4)
     for a, b in ('QR', 'PQ', 'OP'): n, z = where(a, b); e = np.abs((np.arange(n) + .5) / n - .5) * 2; m = (S_(1., .8, (e[None] ** 4 + e[:, None] ** 4) ** .25))[..., None].astype(F); D[a][0][z] = D[a][0][z] * (1 - m) + small(D[b][0], n) * m; D[a][1][z] = norm(D[a][1][z] * (1 - m) + small(D[b][1], n) * m); D[a][2][z] = D[a][2][z] * (1 - m[..., 0]) + small(D[b][2], n) * m[..., 0]
     for k in 'OPQR':
-        c, n, h = D[k]; im['c' + k] = web((np.sqrt(np.clip(c, 0, 1)) * 255 + .5).astype(np.uint8), 82); n = norm(small(n, npx)); lo, hi = float(h.min()), float(h.max()); h = small(ndimage.gaussian_filter(h, 1.2 * px / 256), 256); lev = [h]
+        c, n, h = D[k]; px = PX[k]; im['c' + k] = web((np.sqrt(np.clip(ndimage.gaussian_filter(c, (.6, .6, 0)) if k in 'PO' else c, 0, 1)) * 255 + .5).astype(np.uint8), 82); n = norm(small(n, npx)); lo, hi = float(h.min()), float(h.max()); h = small(ndimage.gaussian_filter(h, 1.2 * px / 256), 256); lev = [h]
         while len(lev[-1]) > 1: q = lev[-1]; lev.append((q[::2, ::2] + q[1::2, ::2] + q[::2, 1::2] + q[1::2, 1::2]) / 4)
         KH[k] = h; arr['h' + k] = np.concatenate([q.astype(np.float16).view(np.uint16).ravel() for q in lev]); im['n' + k] = web((np.stack([n[..., 0] * .5 + .5, n[..., 2] * .5 + .5, 0 * n[..., 0] + .5], -1) * 255 + .5).astype(np.uint8), 88); meta['plates'].append(dict(k=k, u=PL[k][0], v=PL[k][1], w=PL[k][2], lo=lo, hi=hi)); Image.fromarray((np.sqrt(np.clip(c, 0, 1)) * 255).astype(np.uint8)).save(os.path.join(os.environ.get('BR_LOOK', '.'), f's{k}.png'))
     np.savez(os.path.join(WORK, 'heights.npz'), **KH); arr['seam'] = seam()
