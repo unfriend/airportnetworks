@@ -666,8 +666,8 @@
       "icon": "inside.two",
       "needs": 407,
       "engine": 1,
-      "fp": "609245c29e65d9c8",
-      "bytes": 58081136,
+      "fp": "047134a2291c1dc7",
+      "bytes": 58083046,
       "files": {
         "NOTICE.txt": "90218b4227c19044",
         "data/around.bin": "36bb6cb1ec9d4de0",
@@ -741,7 +741,7 @@
         "wings/heart.js": "f39d798e04e7fda9",
         "wings/liver.js": "a8685ae15abcebd6",
         "wings/muscle.js": "a28f278f2817bf34",
-        "wings/nose.js": "f6f2ad89e1debcde",
+        "wings/nose.js": "4d3400db893694f9",
         "wings/vienna.js": "4b131b107c2095bd"
       }
     },

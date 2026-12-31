@@ -28,6 +28,8 @@ export default {
     ['carpet', 'U.uReach.value = w < 24', 'NOSELAWN.CELLS.value = U.uCells.value; U.uReach.value = w < 24'], ['carpet', 'ground.visible = !pall.visible;', 'if (ground.parent) ground.parent.remove(ground);'],
     ['carpet', "put('face', new THREE.Mesh(g1, FX.solid(set, Object.assign({ geo: g1 }, faceO))), 2); parts.siteShare = v1(1); put('site', new THREE.Mesh(g2, FX.solid(set, Object.assign({ geo: g2 }, faceO, { part: parts.siteShare }))), 2);", 'parts.siteShare = v1(1);'], ['carpet', 'uFace: v1(tex(\'face\')), uTissue: v1(tex(\'tissue\'))', ''], ['carpet', 'parts.site.visible = parts.siteShare.value > .003;', ''],
     ['carpet', '* (1 - sm(500, 1400, w)); slime.visible', '* (1 - sm(30, 62, w)); slime.visible'],
+    // (nor are the stubs behind the first rows drawn when one is nearer still)
+    ['carpet', "w > 6 && k === 'stubs' ? ROWS :", "k === 'stubs' ? (w > 6 ? ROWS : Math.min(ROWS, Math.ceil(N[k] * KEEP[k]))) :"],
     ['carpet', 'slime.visible = uSlime.value > .003;', 'if (slime.parent) slime.parent.remove(slime);'],
     // (close to they stand nearly still: each then in a bend of its own out of the table of the stroke, a wave of it running over the cells, its tip curled, no two as long: NOSELAWN.POSE. At rest as that story has them they were a rack of straight rods)
     ['carpet', 'const HAIR = LAWN + `', 'const HAIR = LAWN + NOSELAWN.POSE + `'], ['carpet', 'len *= 1.0 - 0.34 * ft.y * (0.5 + 0.5 * iHair.w);', 'len *= (1.0 - 0.34 * ft.y * (0.5 + 0.5 * iHair.w)) * mix(tall(iHair.w, iHair.z), 1.0, stub);'],
