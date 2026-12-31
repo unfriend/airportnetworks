@@ -17,7 +17,7 @@ SETS.br_grove = function (K) {
   // the packed tissue, told from the thorn: far out, in the middle, next to it, and what touches the branch
   const f = /*cut*/ BR.lines(THREE, { p: A('mp'), r: A('mr'), n: A('mn'), s: A('ms'), c: A('mc'), step: M.fine }), of = A('mg'), four = () => ({ value: new THREE.Vector4(0, 0, 0, 0) }), G = [four(), four(), four()], D = [0, 1, 2].map(() => ({ value: new THREE.Vector2(-20, 6) })), coat = G.map((u, i) => skin(u, D[i])), R = Math.hypot;
   const mat = [hang(f, coat[0], (x, y, z, l) => (of[l] === 0 && l % 4 ? 1 : 0), 'tissue, far out'), hang(f, coat[1], (x, y, z, l) => (of[l] === 4 && l % 7 ? 1 : 0), 'tissue, below'), hang(f, coat[1], (x, y, z, l) => (of[l] === 1 && l % 5 ? 2 : 0), 'tissue'), hang(f, coat[1], (x, y, z, l) => (of[l] === 1 && l % 5 ? (R(x, y) < 24 ? 1 : R(x, y) < 47 ? 2 : 0) : 0), 'tissue, nearer'), hang(f, coat[1], (x, y, z, l) => (of[l] === 1 && l % 5 && R(x, y) < 24 ? 1 : 0), 'tissue, near'), hang(f, coat[2], (x, y, z, l) => (of[l] === 2 ? 1 : 0), 'tissue about the thorn'), hang(f, coat[2], (x, y, z, l) => (of[l] === 3 ? 1 : 0), 'what touches the branch')];
-  for (const m of mat) m.position.set(...T); for (const k of [4, 5, 6]) BR.sweep(mat[k], T);
+  for (const m of mat) m.position.set(...T); for (const k of [4, 5, 6]) { const s = /*cut*/ BR.sweep(mat[k], T); if (!s) break; }
   const spot = (v, x, y, z) => { L.g.updateWorldMatrix(true, false); return v.set(x, y, z).applyMatrix4(L.g.matrixWorld); };
   return Object.assign(set, {
     // (places of things, for the names: a vessel, a star-shaped cell near it, the ending on the branch's thorns: ways/brain.js)

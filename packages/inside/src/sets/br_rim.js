@@ -5,7 +5,7 @@
 SETS.br_rim = function (K) {
   const { THREE } = K, smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, set = K.newSet('br_rim'), L = TRIP.level(set, SETS.br_rim.world), M = MODELS.meta('br_rim'), A = n => MODELS.arr('br_rim', n);
   FX.of(set).gain(1, 1, .9);
-  const S_ = BR.rind(THREE), U = Object.assign({ uBr: { value: new THREE.Matrix3() }, uNr: { value: S_.nr } }, S_.u), un = /*cut*/ (a, lo, hi, n) => { const o = new Float32Array(a.length / n * 3); for (let i = 0, j = 0; i < a.length; i += n, j += 3) for (let c = 0; c < 3; c++) o[j + c] = c < n ? (lo[c] + (hi[c] - lo[c]) * a[i + c] / 65535) * 1000 : M.z * 1000; return o; };
+  const S_ = /*cut*/ BR.rind(THREE), U = Object.assign({ uBr: { value: new THREE.Matrix3() }, uNr: { value: S_.nr } }, S_.u), un = /*cut*/ (a, lo, hi, n) => { const o = new Float32Array(a.length / n * 3); for (let i = 0, j = 0; i < a.length; i += n, j += 3) for (let c = 0; c < 3; c++) o[j + c] = c < n ? (lo[c] + (hi[c] - lo[c]) * a[i + c] / 65535) * 1000 : M.z * 1000; return o; };
   const near = /*cut*/ (ix, P, w, h) => { const o = new ix.constructor(ix.length); let n = 0; for (let j = 0; j < ix.length; j += 3000) for (let i = j; i < ix.length && i < j + 3000; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3; if (Math.abs(P[a]) < w && P[a + 1] > -h || Math.abs(P[b]) < w && P[b + 1] > -h || Math.abs(P[c]) < w && P[c + 1] > -h) { o[n++] = ix[i]; o[n++] = ix[i + 1]; o[n++] = ix[i + 2]; } } return o.slice(0, n); };
   // (below 13.5 mm the bowl before the cut hides it: br_fold.js, the opening)
   const duo = /*cut*/ (g, ix, P, mat, name, far) => { const a = near(ix, P, 25500, 13500), b = near(ix, P, 13000, 13500), L_ = [a, b, near(b, P, 4600, 6500)]; if (far) { const c = near(far, P, 25500, 13500); L_.push(c); } return L_.map((x, i) => { const q = i ? new THREE.BufferGeometry() : g; if (i) for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(x, 1)); const m = new THREE.Mesh(q, mat); m.frustumCulled = false; m.name = name + ['', ' near', ' next', ' far'][i]; L.g.add(m); return m; }); };
@@ -41,5 +41,5 @@ SETS.br_rim = function (K) {
     },
   });
 };
-SETS.br_rim.world = { unit: 1e-6, at: [0, 0, 0], q: BR.q, lw: [-.95, -1.08, -3.96, -3.98] };
+SETS.br_rim.world = { unit: 1e-6, at: [0, 0, 0], q: BR.q, lw: [-.95, -1.08, -3.93, -3.94] };
 SETS.br_rim.prep = ms => MODELS.prep('br_rim', ms);
