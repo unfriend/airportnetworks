@@ -339,7 +339,7 @@ WAYS.liver={
 }
 const SEEN={"lungs":{"w":[-0.005,1.276,0.161,0.213],"m":[0.003,1.414,0.166,0.241]},"stomach":{"w":[0.008,1.112,0.171,0.263],"m":[0.03,1.25,0.183,0.252]},"spleen":{"w":[0.054,1.132,0.128,0.088],"m":[0.082,1.287,0.129,0.097]},"pancreas":{"w":[0,1.053,0.13,0.118],"m":[0.022,1.249,0.131,0.129]},"kidneys":{"w":[-0.006,1.004,0.153,0.217],"m":[0.01,1.172,0.155,0.233]},"gut":{"w":[-0.008,0.96,0.158,0.235],"m":[0.019,1.086,0.158,0.241]},"colon":{"w":[-0.024,0.905,0.172,0.271],"m":[0.029,1.106,0.184,0.369]},"bladder":{"w":[-0.037,0.836,0.13,0.088],"m":[0.022,0.974,0.127,0.088]},"uterus":{"w":[-0.034,0.856,0.111,0.109]},"prostate":{"m":[0.024,0.981,0.133,0.111]}};
 const CLOSENAMES={
- lungs:[[[-.80,.10,.55],'organ.lungs',-1,.16],[[.02,.62,.08],'tag.windpipe',1,.30]],stomach:[[[.35,.10,.9],'organ.stomach',1,.16],[[-.14,.94,-.33],'tag.gullet',1,.10]],spleen:[[[.10,.15,.9],'organ.spleen',1,.20]],
+ lungs:[[[-.56,.02,.70],'organ.lungs',-1,.16],[[.02,.62,.08],'tag.windpipe',1,.30]],stomach:[[[.35,.10,.9],'organ.stomach',1,.16],[[-.14,.94,-.33],'tag.gullet',1,.10]],spleen:[[[.10,.15,.9],'organ.spleen',1,.20]],
  pancreas:[[[.45,.42,.5],'organ.pancreas',1,.18],[[-.72,-.55,.5],'tag.firstbowel',-1,-.16]],kidneys:[[[.66,.54,.12],'organ.kidneys',1,.16],[[.30,-.62,.4],'tag.ureter',1,-.10]],
  gut:[[[.55,.30,.9],'organ.gut',1,.18]],colon:[[[.76,.15,.02],'organ.colon',1,.18]],bladder:[[[.35,.35,.9],'organ.bladder',1,.20]],uterus:[[[.10,.20,.9],'organ.uterus',1,.30],[[.80,.25,.4],'tag.ovary',1,.10]],
  prostate:[[[.13,-.22,.45],'organ.prostate',1,-.10],[[.35,.50,.8],'tag.bladder',1,.16]],
@@ -888,7 +888,7 @@ TAGS.make=function(K,set){
 };
 const NETSAY=(()=>{
  const ROOM=[.36,.50,.62];let VIEW=ROOM;
- const MOST=12,COLS=3,Z={lean:[0,0],want:[0,0],box:[-1,-1,1,1],now:null,make:null},P=new Float32Array(256),PM=new Float32Array(128),AM=new Float32Array(MOST),AY=new Float32Array(MOST),W=new Float32Array(MOST),SIDE=new Int8Array(MOST),X=new Float32Array(MOST),Y=new Float32Array(MOST),SEEN=new Float32Array(MOST),SEES=new Float32Array(MOST),FITS9=new Float32Array(MOST).fill(1),OX=new Float32Array(MOST),OY=new Float32Array(MOST),QX=new Float32Array(MOST),QY=new Float32Array(MOST),NG=new Float32Array(MOST),NU=new Float32Array(MOST),NV=new Float32Array(MOST),CAND=Array.from({length:64},(_,k)=>[Math.cos(k%16*Math.PI/8),Math.sin(k%16*Math.PI/8),[.05,.13,.25,.42][k>>4]]),A=[0,0,0,0],B=[0,0,0],ys=[],at=[];
+ const MOST=12,COLS=3,Z={lean:[0,0],want:[0,0],box:[-1,-1,1,1],now:null,make:null},P=new Float32Array(256),PM=new Float32Array(128),AM=new Float32Array(MOST),AY=new Float32Array(MOST),W=new Float32Array(MOST),SIDE=new Int8Array(MOST),CRAMP=new Int8Array(MOST),X=new Float32Array(MOST),Y=new Float32Array(MOST),SEEN=new Float32Array(MOST),SEES=new Float32Array(MOST),FITS9=new Float32Array(MOST).fill(1),OX=new Float32Array(MOST),OY=new Float32Array(MOST),QX=new Float32Array(MOST),QY=new Float32Array(MOST),NG=new Float32Array(MOST),NU=new Float32Array(MOST),NV=new Float32Array(MOST),CAND=Array.from({length:64},(_,k)=>[Math.cos(k%16*Math.PI/8),Math.sin(k%16*Math.PI/8),[.05,.13,.25,.42][k>>4]]),A=[0,0,0,0],B=[0,0,0],ys=[],at=[];
  let set=null,say=null,U=null,inv=null,key='',grow=0,asked=0,looked=0,leans=0,H=.16,n=0,still=true,seatIs=2.8,tidy=0,turnOf=0,WAYIS='cols',going=false,rest=0,due=false;
  const _m=typeof THREE==='undefined'?null:new THREE.Matrix4(),_v=_m&&new THREE.Vector3(),_d=_m&&new THREE.Vector3(),PX=84,clamp1=(v,a,b)=>(v<a?a:v>b?b:v);
  Z.make=(K,s)=>{
@@ -928,9 +928,10 @@ const NETSAY=(()=>{
  const is=o.key+(two?'':'.'),idx=Array.from({length:m},(_,i)=>i),lay=is!==key?(WAYIS=o.mode||way(x1-x0,y1-y0)):WAYIS,rows=lay==='rows',near=lay==='near',c=rows?1:0,mid=rows?(y0+y1)/2:(x0+x1)/2,mid0=mid-(rows?ly:lx);
  function way(w,h){if(!two)return'cols';const bw=Q[2]-Q[0],bh=Q[3]-Q[1],wide=m=>{let s=0;for(let i=0;i<m;i++)s=Math.max(s,(o.name(i).length+2)*.23*H,(((o.what&&o.what(i))||'').length+2)*.197*H);return s;},one=Math.min(1.2,wide(m)),half=Math.ceil(m/2),tiers=half*.85*one>bw?2:1,up=x=>Math.max(0,x),R=up(w-bw)+up(half*.85*one/tiers-bw)+up(h+2*(PAD+tiers*1.15*H)-bh),f=reach((y0+y1)/2,y1),C=up(w+2*(PAD+one)-Math.max(bw,f[1]-f[0]))+up(half*1.1*H-bh);return R+.25*up(h/Math.max(w,.1)-1.5)<=C+(xr? .1:-.1)?'rows':'cols';}
  const sides=()=>{const T=[[],[]];for(const i of idx)T[+(PM[2*i+c]>=mid0)].push(i);if(rows){const long=L=>L.reduce((s,i)=>s+(o.what(i).length+4+1.2*o.name(i).length),0);for(let k=0;k<MOST;k++){const a=long(T[0])>long(T[1])+26?0:long(T[1])>long(T[0])+26?1:-1;if(a<0)break;const q=T[a].reduce((x,y)=>(Math.abs(PM[2*y+c]-mid0)<Math.abs(PM[2*x+c]-mid0)?y:x));T[a].splice(T[a].indexOf(q),1);T[1-a].push(q);}}
- else for(let k=0;k<MOST;k++){const a=T[0].length>T[1].length+1?0:T[1].length>T[0].length+1?1:-1;if(a<0)break;const q=T[a].reduce((x,y)=>(Math.abs(PM[2*y+c]-mid0)<Math.abs(PM[2*x+c]-mid0)?y:x));T[a].splice(T[a].indexOf(q),1);T[1-a].push(q);}const S=[];T.forEach((L,s)=>L.forEach(i=>{S[i]=s?1:-1;}));return S;};
- let fresh=false;if(is!==key||n!==m){fresh=true;key=is;n=m;tidy=t;const S=sides();idx.forEach(i=>{SIDE[i]=S[i];SEEN[i]=SEES[i];});grow=0;tell();}
- else if(!near&&t-tidy>700){tidy=t;const S=sides();let off=0;for(const i of idx)if(S[i]!==SIDE[i]&&Math.abs(PM[2*i+c]-mid0)>.12*((rows?y1-y0:x1-x0)||1))off++;if(off){idx.forEach(i=>{SIDE[i]=S[i];});fresh=true;grow=.3;tell();}}
+ else for(let k=0;k<MOST;k++){const a=T[0].length>T[1].length+1?0:T[1].length>T[0].length+1?1:-1;if(a<0)break;const q=T[a].reduce((x,y)=>(Math.abs(PM[2*y+c]-mid0)<Math.abs(PM[2*x+c]-mid0)?y:x));T[a].splice(T[a].indexOf(q),1);T[1-a].push(q);}const S=[];T.forEach((L,s)=>L.forEach(i=>{S[i]=s?1:-1;}));
+ if(xr&&!rows&&!near)for(const i of idx){const y=P[4*i+1],f=reach(y-1.5*H,y+H/2),l=mid-.06-f[0],r=f[1]-mid-.06,w=W[i];CRAMP[i]=+(S[i]<0?w>l&&w<=r:w>r&&w<=l);if(CRAMP[i])S[i]=-S[i];}return S;};
+ let fresh=false;if(is!==key||n!==m){fresh=true;key=is;n=m;tidy=t-600;CRAMP.fill(0);const S=sides();idx.forEach(i=>{SIDE[i]=S[i];SEEN[i]=SEES[i];});grow=0;tell();}
+ else if(!near&&t-tidy>700){tidy=t;const S=sides();let off=0;for(const i of idx)if(S[i]!==SIDE[i]&&(CRAMP[i]||Math.abs(PM[2*i+c]-mid0)>.12*((rows?y1-y0:x1-x0)||1)))off++;if(off){idx.forEach(i=>{SIDE[i]=S[i];});fresh=true;grow=.3;tell();}}
  function tell(){idx.forEach(i=>{TOLD[i]=String(o.name(i)||'').toLowerCase();});say.say(idx.map(i=>[(o.name(i)||'')+(two&&o.what&&o.what(i)?'\n'+o.what(i):''),B,0,rows||near?2:SIDE[i],1]));idx.forEach(i=>{W[i]=say.long[i]*18.2857/COLS*H;});}
  const pad=PAD,gapY=H*(two?1.10:.92),there=i=>xr||SEES[i]>0||SEEN[i]>.05,lo=idx.filter(i=>SIDE[i]<0&&(rows||near||there(i))),hi=idx.filter(i=>SIDE[i]>0&&(rows||near||there(i))),Tx=[],Ty=[];let by0,by1,ol=-9,or=-9;
  if(near){
@@ -975,13 +976,14 @@ const NETSAY=(()=>{
  const px=P[q],py=P[q+1],pz=P[q+2],r=Math.max(P[q+3],.012),hh=(two&&o.what&&o.what(i)? .47:.29)*H,ex=near?clamp1(px,X[i]-.48*W[i],X[i]+.48*W[i]):rows?clamp1(px,X[i]-.40*W[i],X[i]+.40*W[i]):X[i],ey=near?clamp1(py,Y[i]-hh,Y[i]+hh):rows?Y[i]-s*hh:Y[i],dx=ex-px,dy=ey-py,d=Math.hypot(dx,dy)||1,f1=(D-pz)/D,k=Math.min(.9,1.35*r/d),col=o.col?o.col(i).map(v=>.45+.55*v):WHITE;
  A[0]=px*f1*(1-k)+ex*k;A[1]=py*f1*(1-k)+ey*k;A[2]=pz*(1-k);B[0]=ex;B[1]=ey;B[2]=0;say.line(i,A,B,.0034,col,o.bare&&o.bare(i)?0:a*(o.pale||1));A[0]=px*f1;A[1]=py*f1;A[2]=pz;say.dot(MOST+i,A,1.35*r*f1,col,o.bare&&o.bare(i)?0:a,.0052*f1);}
  for(let i=m;i<MOST;i++){say.line(i,WHITE,WHITE,.001,WHITE,0);say.dot(MOST+i,WHITE,.001,WHITE,0);}
- say.visible=true;say.sent('iPos','iAux','iTo','iCol');Z.now={P,X,Y,W,SIDE,n:m,H,SEEN,t,rows:rows||near,box:Q,hull:[x0,y0,x1,y1]};
+ say.visible=true;say.sent('iPos','iAux','iTo','iCol');Z.now={P,X,Y,W,SIDE,n:m,H,SEEN,t,rows:rows||near,box:Q,D:seatIs,a:o.a,hull:[x0,y0,x1,y1]};
  if(near&&!o.lone){leans=2;{for(const i of idx)for(const[x,y,w,h]of[[X[i],Y[i],W[i]/2,H/2],[PM[2*i]+lx,PM[2*i+1]+ly,.08+AM[i],.06]]){const[l,r]=reach(y-h,y+h);ol=Math.max(ol,l+.03-x+w);or=Math.max(or,x+w-r+.03);}const d=(ol-or)/2;Z.want[0]=clamp1(Z.lean[0]+(Math.abs(d)>.08?d:0),-1.1,1.1);}
  Z.want[1]=clamp1(Z.lean[1]+(Q[1]+Q[3]-y0-y1)/2,-(o.fall===undefined? .6:o.fall),o.rise||.95);}else if(!o.lone){leans=2;{const[l,r]=reach(y0,y1);ol=Math.max(ol,l+.06-x0);or=Math.max(or,x1-r+.06);}const fx=rows?(Q[0]+Q[2])/2-(x0+x1)/2:(ol-or)/2,fy=(Q[1]+Q[3])/2-(by0+by1)/2;Z.want[0]=clamp1(Z.lean[0]+fx,-1.1,1.1);Z.want[1]=clamp1(Z.lean[1]+fy,-.6,.95);}
  };
  Z.aim=(x,y)=>{leans=2;Z.want[0]=x;Z.want[1]=y;};Z.looks=looks;
  Z.step=(dt,on)=>{if(leans<=0)Z.want[0]=Z.want[1]=0;leans--;if(leans<0)leans=0;const k=1-Math.exp(-Math.min(dt,.1)/.30),u=on>.02?1:0,x=u*Z.want[0]-Z.lean[0],y=u*Z.want[1]-Z.lean[1],d=Math.hypot(x,y);if(still&&d<.06)return Z.lean;still=d<.003;Z.lean[0]+=x*(still?1:k);Z.lean[1]+=y*(still?1:k);return Z.lean;};
  Z.says=t=>{if(!say||!say.visible||!t)return false;const q=String(t).toLowerCase();for(let i=0;i<n;i++)if(SEEN[i]>.5&&TOLD[i]&&q.startsWith(TOLD[i]))return true;return false;};
+ Z.up=()=>!!say&&say.visible;
  Z.hit=ray=>{if(!say||!say.visible||!n||!_m)return-1;_m.copy(set.group.matrixWorld).invert();_v.copy(ray.origin).applyMatrix4(_m);_d.copy(ray.direction).transformDirection(_m);const t=-_v.z/(_d.z||-1);if(t<=0)return-1;const x=_v.x+t*_d.x,y=_v.y+t*_d.y,r=Z.now&&Z.now.rows;for(let i=0;i<n;i++){const a=r?X[i]-W[i]/2:SIDE[i]>0?X[i]:X[i]-W[i];if(x>a-.02&&x<a+W[i]+.02&&Math.abs(y-Y[i])<.52*H)return i;}return-1;};
  return Z;
 })();
@@ -2810,7 +2812,7 @@ const NETCARD=(()=>{
  const chosen=(sel,k)=>(sel&&fits(sel,k)&&node(sel))||null;
  function words(sel){
  const k=net();if(!k)return null;const n=chosen(sel,k);if(n)return{title:n.name,text:n.lines.join(' '),keys:n.keys,fact:n.fact||'',is:'',src:n.source};
- const f=FACTS[k]&&FACTS[k]();if(!f)return null;const c=NETMAP.card(k,f,{flu:sel==='flu',near:TRIP.view.lw<-3.2,deep:k==='flu'&&TRIP.view.lw<-7.2});return{title:c.title,text:c.lines.join(' '),keys:c.keys,dots:c.dots,fact:c.count,is:c.is,src:c.source};
+ const f=FACTS[k]&&FACTS[k]();if(!f)return null;const c=NETMAP.card(k,f,{flu:sel==='flu',near:TRIP.view.lw<-3.2,deep:k==='flu'&&TRIP.view.lw<-7.2});return{title:c.title,text:c.lines.join(' '),keys:c.dots&&c.keys&&c.keys.length<2?[]:c.keys,dots:c.dots,fact:c.count,is:c.is,src:c.source};
  }
  function more(sel,go){
  const k=net();if(!k)return[];const n=chosen(sel,k),R=[];
@@ -2855,8 +2857,8 @@ SETS.net_body=inSlices(function*(K){
  at(i,to){const k=i<NOW.length?NOW[i]:i-NOW.length,w=who1;seenAt(ROOT[w],set[w].at[k],to);to[3]=R*U.uNetB.value.y/Math.pow(10,TRIP.own.lw);}};if(late())yield;
  const _h=[0,0,0];if(late())yield;function tall(w){const n=performance.now();if(n-tallAt<250)return tallIs;tallAt=n;const r=ROOT[w],E=GL.camera.projectionMatrix.elements[5]/NETKIT.seat();_h[0]=r.x;_h[1]=r.y+1.7;_h[2]=r.z;NAMES.seen(_h,_h);const y=_h[1];_h[0]=r.x;_h[1]=r.y;_h[2]=r.z;NAMES.seen(_h,_h);return(tallIs=(y-_h[1])*E/2);}
  function tell(i,W,a,dt){
- const V=TRIP.view,hall=V.lw>-.3,w=V.organ&&!hall?V.who||'w':BODY.near||(V.xr&&side)||X.who||'w',few=!V.xr&&hall&&tall(w)<.40;if(ROOT[w].on<=.01||a<=0||(i<0&&(V.xr?W>1:few)))return;const hov=i>=0&&X.sel!=='body:'+D.organs[i],key='body|'+w+i+hov+few;
- if(key!==plates.key){plates.key=key;plates.big=i<0?(hall? .84:1.28):1.1;one1=i;hov1=hov;who1=w;NOW=i<0?ALL:[i,...ALL.filter(k=>MATE[i*no+k])];if(few)NOW=[i,...NOW.slice(1).sort((p,q)=>Math.abs(LINKOF(i,q)[2])-Math.abs(LINKOF(i,p)[2])).slice(0,3)];plates.n=NOW.length;plates.all=NOW.length+no;}plates.a=a;plates.dt=dt;plates.lone=W>1||(!V.xr&&!!V.organ&&V.lw<-.62);
+ const V=TRIP.view,hall=V.lw>-.3,w=V.organ&&!hall?V.who||'w':BODY.near||(V.xr&&side)||X.who||'w',few=!V.xr&&hall&&tall(w)<.56;if(ROOT[w].on<=.01||a<=0||(i<0&&(V.xr?W>1:few)))return;const hov=i>=0&&X.sel!=='body:'+D.organs[i],key='body|'+w+i+hov+few;
+ if(key!==plates.key){plates.key=key;plates.big=i<0?(hall? .84:!V.xr&&innerHeight<700?1.1:1.28):1.1;one1=i;hov1=hov;who1=w;NOW=i<0?ALL:[i,...ALL.filter(k=>MATE[i*no+k])];if(few)NOW=[i,...NOW.slice(1).sort((p,q)=>Math.abs(LINKOF(i,q)[2])-Math.abs(LINKOF(i,p)[2])).slice(0,3)];plates.n=NOW.length;plates.all=NOW.length+no;}plates.a=a;plates.dt=dt;plates.lone=W>1||(!V.xr&&!!V.organ&&V.lw<-.62);
  NETSAY.show(plates);
  }
  return Object.assign(set,{
@@ -3003,7 +3005,7 @@ function nextNow(){
  const N=X.net?fullNet():null,more=N&&!(N.closer&&here&&here.lw<at-.35&&here.end===id)?[{id:'fill',label:T(N.closer?'x.net.closer':'x.net.all'),act:N.act}]:[],so=chosen(),bodies=BODY.card==='body'||(BODY.card==='hall'&&at<ABOVE);
  if(so&&so!==o||(so&&bodies))return{kind:'way',main:{id:'into:'+so,label:T('go.on',bodyOf(X.who,so).toLowerCase()),act:()=>goPress(so)},side:{id:'mate:all',label:T('x.net.whole'),act:()=>netPress('')}};
  if(BODY.card==='body')return{kind:'hall',net:true,side:hall,more};
- const close=here&&here.lw<at-.35&&F0(here),down=L.find(s=>lwOf(s)<at-.06&&F0(s)&&(s!==here||close)),up=L.filter(s=>lwOf(s)>at+AWAY-.001&&F0(s)&&s!==here).pop();
+ const close=here&&here.lw<at-.35&&F0(here),down=L.find(s=>lwOf(s)<at-.06&&F0(s)&&(s!==here||close)),up=L.filter(s=>lwOf(s)>at+AWAY-.001&&F0(s)&&s.key!=='body'&&s!==here).pop();
  const back=!up?null:up.key==='hall'&&o?hall:{id:'back',label:T('x.back'),act:()=>stopGo(up)};
  if(at>=ABOVE&&at<CARDS[4][0])return{kind:'out',main:{id:'next:hall',label:T('go.hall'),act:()=>bodyGo('hall',TREE.home)},side:earth,more};
  if(at<ABOVE&&(!o||BODY.card==='hall'))return{kind:'hall',net:X.net&&NETCARD.net()==='body',main:!o&&down&&down.key!=='body'?to(down):null,side:at<TREE.home-.1?hall:more.length?null:earth,more};

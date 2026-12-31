@@ -86,7 +86,7 @@ function nextNow() {
   if (so && so !== o || (so && bodies)) return { kind: 'way', main: { id: 'into:' + so, label: T('go.on', bodyOf(X.who, so).toLowerCase()), act: () => goPress(so) }, side: { id: 'mate:all', label: T('x.net.whole'), act: () => netPress('') } };
   if (BODY.card === 'body') return { kind: 'hall', net: true, side: hall, more };
   // (at the place itself, though a little wide of it: what comes after it; from farther off, nearer to it first)
-  const close = here && here.lw < at - .35 && F0(here), down = L.find(s => lwOf(s) < at - .06 && F0(s) && (s !== here || close)), up = L.filter(s => lwOf(s) > at + AWAY - .001 && F0(s) && s !== here).pop();
+  const close = here && here.lw < at - .35 && F0(here), down = L.find(s => lwOf(s) < at - .06 && F0(s) && (s !== here || close)), up = L.filter(s => lwOf(s) > at + AWAY - .001 && F0(s) && s.key !== 'body' && s !== here).pop();
   const back = !up ? null : up.key === 'hall' && o ? hall : { id: 'back', label: T('x.back'), act: () => stopGo(up) };
   // (wherever the two stand whole before one, one chooses an organ: in the hall, a little back from it, and as figurines; there a step into the hall is one button more, and nothing lies behind one)
   // (a step back from them they are too small to choose an organ on: there one goes in or out)
