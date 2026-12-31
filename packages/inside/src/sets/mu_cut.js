@@ -66,7 +66,7 @@ m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.12, 0.65, m.open); if (kd > 6.
   };
   const cut = make('cut', 192, false), whole = make('whole', 192, true), fib = make('fibres', 8, false);
   set.update = (S, t) => {
-    if (!L.put(S)) return; set.mood = FLESH.air(MU.mood); const lw = L.lw, b = MU.beat(t, lw), net = sm((-1.4 - lw) / .4), far = sm((lw + 1.9) / .4), go = MU.lift(lw); { const G = cut.geometry, U = D.upto; if (!G.all) G.all = G.index.count; let k = 0; while (k < U.length && U[k][0] < 9e3 * L.w) k++; G.setDrawRange(0, k < U.length ? 3 * U[k][1] : G.all); } cut.visible = go > 0; uPull.value.set(go, b[0], b[1], L.w * 1e3);
+    if (!L.put(S)) return; set.mood = FLESH.air(MU.mood); const lw = L.lw, b = MU.beat(t, lw), net = sm((-1.4 - lw) / .4), far = sm((lw + 1.9) / .4), go = MU.lift(lw); { const G = cut.geometry, U = D.upto; if (!G.all) G.all = G.index.count; let k = 0; while (k < U.length && U[k][0] < 9e3 * L.w) k++; G.setDrawRange(0, k < U.length ? 3 * U[k][1] : G.all); } { const k = MU.broad(S.who, lw); for (const e of [cut, whole, fib]) e.scale.set(k, 1, k); } cut.visible = go > 0; uPull.value.set(go, b[0], b[1], L.w * 1e3);
     uSkin.value = .10 * sm((-2.15 - lw) / .30); whole.visible = go > 0 && lw > -2.46; fib.visible = lw < -2.0; uDim.value = sm((-2.5 - lw) / .6); uPress.value.set(net, 1, 4.2 + 1.8 * (1 - net), 7.5 + 1.3 * (1 - net)); fx.gain(1.30 - .38 * far, 1.10 - .26 * far, .7 - .1 * far).fog(4.2, .30 * sm((-2.6 - lw) / .7));
   };
   return set;

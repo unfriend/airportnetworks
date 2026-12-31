@@ -1,114 +1,169 @@
 """The opened upper arm, one muscle behind the other: data/mu_arm.bin (sets/mu_arm.js); where every number comes from: notes/mu_arm.md.
-usage: node tools/forms/python.mjs packages/inside/src/models/mu_arm.py
-Our own shapes, drawn from numbers after the anatomy books (origins, insertions, thicknesses: Gray's Anatomy, 20th edition, 1918, public domain); no scan and nobody's picture is in it. The frame is the branch's: millimetres, x across
-the right arm (under nought: away from the body), y up along it, z out of it; the front of the biceps at the origin, as in models/mu_cut.py, whose cut goes through it at y = 0. The forearm stands lifted, as the figure holds it
-once the arm is open. Each muscle is a body of its own, drawn along its line: how broad, how thick and how red it is from place to place; so they lie over one another with clefts between, down to the bone.
-The bed under them is the relief the figure has there (data/shell.bin, models/shell_open.py, `muscles`), let down in its middle: so the wall round the opening still ends on it. When shell.bin's arms change this runs again."""
-import os, sys, gzip, json, struct; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
-from kit import *
-from scipy.interpolate import CubicSpline, PchipInterpolator
+usage: INSIDE_BP3D=<folder> node tools/forms/python.mjs packages/inside/src/models/mu_arm.py
+The shapes are the right arm of BodyParts3D 4.0, (c) The Database Center for Life Science, CC BY 4.0: every muscle, the bones, the brachial artery and the veins under the skin (PART: its element files). Made here: how they are bent and drawn out into
+the two figures' own arms (the elbow turned, all brought right under the figure's own skin), where flesh goes over into sinew, the nerve beside the artery. The frame is the branch's: millimetres, x across the right arm (under nought: away from the
+body), y up along it, z out of it; the front of the biceps at the origin, as in models/mu_cut.py, whose cut goes through it at y = 0: there, and a finger's breadth to each side, the biceps is that script's own body (44 by 29 mm).
+One mesh, two sets of places: hers, and his (the array arm_m), corner for corner. When shell.bin's arms change this runs again."""
+import os, sys, gzip, json, struct; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms')); HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(HERE)
+from organs_base import *
+from scipy.interpolate import CubicSpline, RegularGridInterpolator
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, maximum_filter, maximum_filter1d
+from scipy.sparse import coo_matrix
 from scipy.spatial.transform import Rotation
-HERE = os.path.dirname(os.path.abspath(__file__)); FIT = json.load(open(os.path.join(HERE, 'fit.json'))); N1, N2, N3 = Noise(41), Noise(52), Noise(63); R = rng(4)
-AZ, GROOVE = 14.5, 3.4     # (half the biceps's depth at the cut, as in mu_cut.py; how deep the furrow between its two heads is, high up)
+FAT = dict(w=4.6, m=4.6)          # the fat under the skin, mm, where the arm is opened (hers and his: thinner than in life at her age, so that the window shows the muscle and not its cushion)
+AX, AZ, BROAD = 22.12, 14.62, dict(w=1., m=1.26)     # half the biceps's breadth and depth at the cut (models/mu_cut.py, `rim`); his is so much larger from afar (MU.broad, sets/mu_arm.js: he comes down to the cut's own size on the way in)
+PART = dict(hum='FJ3368', rad='FJ3349', uln='FJ3391', long='FJ1478', short='FJ1512', brach='FJ1486', cora='FJ1488', trl='FJ1477', trlong='FJ1479', trm='FJ1480', dela='FJ1467', delc='FJ1468', dels='FJ1513', brad='FJ1487', ecrl='FJ1490', ecrb='FJ1489', edc='FJ1492', edm='FJ1491', ecu='FJ1472', ecuu='FJ1517',
+    pth='FJ1474', ptu='FJ1516', fcr='FJ1496', pl='FJ1502', fcu='FJ1473', fcuu='FJ1518', fds='FJ1475', fdsr='FJ1499', sup='FJ1505', anc='FJ1485', apl='FJ1484', art='FJ2271', cep='FJ2272', bas='FJ2270', mcv='FJ2287')
+BONE, VEIN = ('hum', 'rad', 'uln'), ('cep', 'bas', 'mcv'); B3 = Parts3D(); raw = {k: B3.one(v)[1:] for k, v in PART.items()}
 
-# ------------------------------------------------------------------ the figure's joints and its relief --
-b_ = gzip.decompress(open(data_file(__file__, 'shell'), 'rb').read()); k_ = struct.unpack('<I', b_[4:8])[0]; H_ = json.loads(b_[8:8 + k_]); BASE = (8 + k_ + 3) // 4 * 4
+# ------------------------------------------------------------------ the figures' arms --
+b_ = gzip.decompress(open(data_file(__file__, 'shell'), 'rb').read()); k_ = struct.unpack('<I', b_[4:8])[0]; H_ = json.loads(b_[8:8 + k_]); BASE = (8 + k_ + 3) // 4 * 4; SITE = {w: np.array(FIT[w]['site']['muscle']['at']) for w in 'wm'}
+arr = lambda e: np.frombuffer(b_, dict(u8='u1', u16='<u2', s16='<i2', u32='<u4', f32='<f4')[e[2]], e[1], BASE + e[0])
 def joints(w):
-    s = np.array(FIT[w]['site']['muscle']['at']); m = H_['meta'][w]['move']['arm']; el, hinge, fore = (np.array(m[i:i + 3]) for i in (0, 3, 6)); a = {k: (np.array(v) - s) * 1000 for k, v in FIT[w]['arm'].items()}; E = (el - s) * 1000
-    f = Rotation.from_rotvec(hinge).apply(a['wrist'] - E); lat = hinge / np.linalg.norm(hinge); lat = lat * (1 if lat[0] < 0 else -1); f, l = f / np.linalg.norm(f), float(np.linalg.norm(f)); lat = norm(lat - f * (lat @ f)); n = np.cross(f, lat); n = n * (1 if n[1] > 0 else -1)
-    return dict(s=s, S=a['shoulder'], E=E, f=f, lat=lat, n=n, long=l, el=el, hinge=hinge, fore=fore)
-def relief(w):
-    l = H_['meshes'][w + '_arm'][0]; a = {n: np.frombuffer(b_, dict(u8='u1', u16='<u2', s16='<i2', u32='<u4')[t], c, BASE + o).astype(float) for n, (o, c, t) in l['arrays'].items()}; J = joints(w)
-    p = a['position'].reshape(-1, 3) / 65535 * np.array(l['box'][1]) + np.array(l['box'][0]); q = ((p - J['el']) @ J['fore'] + .04).clip(0, .08) / .08; r = J['hinge'][None] * (q * q * (3 - 2 * q))[:, None]; p = J['el'] + Rotation.from_rotvec(r).apply(p - J['el']); return (p - J['s']) * 1000, a['index'].astype(int).reshape(-1, 3), a['aUv'].reshape(-1, 2) / 65535, a['aBake'].reshape(-1, 4) / 255
-JW, JM = joints('w'), joints('m')
-fore = lambda t, l=0., n=0.: JW['E'] + JW['f'] * t + JW['lat'] * l + JW['n'] * n     # (a place at the forearm: along it from the elbow, to its outer side, out of its front)
-
-# ------------------------------------------------------------------------------------- the bodies --
-# kinds: 0 flesh, 1 sinew, 2 bone, 3 artery, 4 vein, 5 nerve, 6 bed (fascia and fat), 7 the biceps above the cut, 8 the biceps below it
-def limb(kind, rows, sides=36, step=3.2, chance=None, out=(0, 0, 1), square=2.25, groove=None, ridge=.32, ends=(1, 1), twist=0., zero=None):
-    """rows: x, y, z, half its breadth, half its thickness, how red (0 sinew, 1 flesh)."""
-    Q = np.array([np.r_[r[:6]] if len(r) == 6 else np.r_[r[0], r[1:]] for r in rows], float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q[:, :3], axis=0), axis=1))]; n = max(6, int(t[-1] / step)); u = np.linspace(0, t[-1], n + 1); C = CubicSpline(t, Q[:, :3])(u); a, b, red = (PchipInterpolator(t, Q[:, k])(u) for k in (3, 4, 5))
-    u0 = 0. if zero is None else float(np.interp(zero, C[:, 1], u))     # (zero: where along it, by its height, its ridges and its picture begin; it runs upwards then)
-    T = norm(np.gradient(C, axis=0)); O = np.array(out, float) if np.ndim(out) == 1 else np.stack([np.interp(u, t, np.array(out, float)[:, k]) for k in range(3)], 1); O = norm(O - T * (np.broadcast_to(O, T.shape) * T).sum(1)[:, None]); S = np.cross(O, T); th = np.linspace(0, 2 * np.pi, sides, endpoint=False); cs, sn = np.cos(th), np.sin(th)
-    r = (np.abs(cs) ** square + np.abs(sn) ** square) ** (-1 / square); x, z = (cs * r)[None] * a[:, None], (sn * r)[None] * b[:, None]     # (z: out)
-    if groove is not None: g = groove(C[:, 1]); z = z - (g[:, None] * np.exp(-(x / (1.7 + .05 * a[:, None])) ** 2)) * (z > 0)
-    c9 = R.random() if chance is None else chance; per = np.pi * (a.mean() + b.mean()); v = np.concatenate([[0], np.cumsum(np.hypot(np.diff(np.r_[x[len(x) // 2], x[len(x) // 2, 0]]), np.diff(np.r_[z[len(x) // 2], z[len(x) // 2, 0]])))])
-    if ridge:     # (its bundles lift its skin a little: long low ridges, some 4 mm apart, that run a little aslant)
-        u9 = u - u0; way = th[None] * per / (2 * np.pi) + twist * u9[:, None]; h = N1(P1(way / 3.4, u9[:, None] / 46, c9 * 9)).reshape(x.shape) + .5 * N2(P1(way / 1.7, u9[:, None] / 30, c9 * 5)).reshape(x.shape) + 1.3 * N3(P1(way / 13, u9[:, None] / 34, c9 * 3)).reshape(x.shape); k = 1 + ridge * red[:, None] * h / np.maximum(np.hypot(x, z), 1.5); x, z = x * k, z * k
-    P = C[:, None] + S[:, None] * x[..., None] + O[:, None] * z[..., None]; da = np.roll(P, -1, 1) - np.roll(P, 1, 1); dk = np.gradient(P, axis=0); N = norm(np.cross(da, dk)); N *= np.sign((N * (P - C[:, None])).sum())
-    i9 = np.r_[np.arange(sides), 0]; V, Nn = P[:, i9], N[:, i9]; uv = np.stack(np.broadcast_arrays(v[None], u[:, None]), -1); rd = np.repeat(red[:, None], sides + 1, 1); i = (np.arange(n)[:, None] * (sides + 1) + np.arange(sides)[None]).ravel(); I = np.concatenate([np.stack([i, i + 1, i + sides + 1], 1), np.stack([i + 1, i + sides + 2, i + sides + 1], 1)]); V, Nn, uv, rd = V.reshape(-1, 3), Nn.reshape(-1, 3), uv.reshape(-1, 2), rd.ravel()
-    for e, on in zip((0, n), ends):     # (its ends: closed)
-        if not on: continue
-        j = len(V); m = e * (sides + 1) + np.arange(sides); V = np.concatenate([V, C[e][None]]); Nn = np.concatenate([Nn, (T[e] * (1 if e else -1))[None]]); uv = np.concatenate([uv, uv[m[:1]]]); rd = np.r_[rd, red[e]]; I = np.concatenate([I, np.stack([m, m + 1, np.full(sides, j)], 1)])
-    t9 = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]); bad = (t9 * Nn[I].mean(1)).sum(1) < 0; I[bad] = I[bad][:, ::-1]; m = Mesh(V.astype(F), I, Nn.astype(F)); q = len(V); m.set(uv=uv, kind=np.stack([np.full(q, float(kind)), rd * 255, np.full(q, c9 * 255), np.zeros(q)], 1)); return m
-P1 = lambda a, b=0., c=0.: np.stack(np.broadcast_arrays(np.asarray(a, F), np.asarray(b, F), np.asarray(c, F)), -1).astype(F).reshape(-1, 3)
-B = []
-# the biceps, in two parts: under the cut and over it. At the cut and a finger's breadth beyond it is what mu_cut.py draws (44 by 29 mm, `body`: thinner to its ends)
-s_ = lambda y: 1 - .30 * (abs(y) / 78) ** 2; belly = lambda y: (0, y, -AZ, 22.12 * s_(y), (AZ + .12) * s_(y), 1)
-def biceps():     # (one body from the forearm's sinew up to the shoulder, parted at the cut: drawn as two, each from the cut outwards, their bundles did not meet there, and a line went across the whole muscle)
-    low = [belly(0), belly(-3), belly(-8), belly(-16), belly(-26), (-.3, -42, -14.8, 19.4, 13.4, 1), (-.8, -56, -16.2, 15.6, 11.8, 1), (-1.4, -67, -18.0, 11.0, 9.4, .8), (-2.0, -76, -19.8, 7.2, 6.2, .25), (-2.8, -86, -21.4, 4.8, 3.8, 0), (-4.5, -98, -22.6, 4.2, 2.7, 0), (*fore(20, 6, 14), 4.0, 2.4, 0), (*fore(40, 5, 4), 4.2, 2.2, 0)]; top = [belly(3), belly(8), belly(16), belly(26), (1.2, 46, -15.4, 19.6, 13.2, 1), (3.6, 70, -16.6, 18.0, 12.0, 1), (7.4, 95, -17.0, 15.2, 9.8, .9), (11.0, 122, -16.0, 11.0, 6.6, .4)]
-    m = limb(8, low[::-1] + top, 60, 2.4, .30, ends=(1, 1), square=2.0, groove=lambda y: GROOVE * smoothstep(16, 74, y), twist=.02, zero=0.); n = 61; q = (len(m.pos) - 2) // n; y = m.pos[:q * n, 1].reshape(q, n); e = int(np.abs(y.mean(1)).argmin()); m.pos[e * n:e * n + n, 1] = 0; I = m.idx.reshape(-1, 3); up = m.pos[I][:, :, 1].mean(1) > 0; far = m.pos[I][:, :, 1].max(1) < -60; up &= ~far; out = []
-    for ok, kd in ((~up, 8.), (up, 7.)): h = tidy(Mesh(m.pos, I[ok], m.nrm, **m.at)); k = h.at['kind'].copy(); k[:, 0] = kd; h.at['kind'] = k; out.append(h)
-    return out
-B += biceps()
-# what lies behind it: the muscle that lies on the bone and bends the elbow too, the bone, the two heads one sees of the muscle that stretches it, the shoulder's muscle that ends half way down, the slim one at the inner side
-B.append(limb(0, [(1.5, 47, -28.5, .8, .6, 0), (.5, 38, -29.6, 2.6, 1.2, .25), (-1.4, 26, -31.6, 6.4, 2.6, .8), (-3.4, 10, -34.6, 13, 5.4, 1), (-5, -12, -38.5, 22, 9, 1), (-6, -40, -39.5, 25, 10.5, 1), (-6.5, -66, -39, 23, 11, 1), (-6.5, -86, -39, 16, 9, .9), (-6, -102, -40, 9, 6, .3), (-5, -112, -42, 5, 4, 0)], 44, 3.0, .62, twist=.05))
-B.append(limb(2, [(23, 126, -26, 17, 17, 0), (20, 104, -30, 13.5, 13.5, 0), (13, 60, -37, 11, 11.2, 0), (5, 8, -44, 10.4, 11, 0), (-2, -42, -48, 11.6, 10, 0), (-7, -76, -49, 17, 8.6, 0), (-10, -96, -48.5, 26, 9, 0), (-12, -108, -48, 21, 8.6, 0)], 32, 4.0, .5, ridge=0))
-B.append(limb(0, [(-6, 104, -44, 12, 10, .6), (-13, 60, -55, 16, 14, 1), (-15, 15, -60, 17.5, 15, 1), (-15, -30, -62, 17, 13, 1), (-14, -66, -62, 13, 8, .5), (-12, -100, -62, 9, 4.5, 0)], 34, 4.0, .44, ends=(1, 1)))
-B.append(limb(0, [(34, 108, -44, 13, 11, .9), (30, 60, -55, 16, 14, 1), (23, 15, -61, 17, 14.5, 1), (12, -30, -64, 17, 12.5, 1), (0, -66, -64, 13, 8, .5), (-8, -100, -63, 9, 4.5, 0)], 34, 4.0, .55))
-B.append(limb(0, [(-9.5, 3, -37, 2.4, 1.8, 0), (-13, 18, -36, 7, 4.4, .4), (-15, 38, -32, 13, 7.5, 1), (-14, 62, -25, 19, 11, 1), (-8, 86, -17, 24, 12, 1), (0, 106, -12, 26, 12, 1), (8, 126, -10, 22, 12, 1)], 44, 3.4, .72, out=[(-.55, 0, .84)] * 4 + [(-.35, 0, .94), (-.1, .1, 1), (0, .2, 1)], twist=-.06))
-B.append(limb(0, [(12, 26, -40, 3, 2.4, .1), (17, 46, -36, 6.5, 5, .9), (24, 78, -30, 8.5, 7.5, 1), (31, 112, -22, 9, 8, 1)], 26, 4.0, .80))
-# the forearm: the one that runs from the upper arm's outer border to the wrist, its neighbour, and the group from the elbow's inner knob
-B.append(limb(0, [(-19, -34, -50, 3.5, 5, .7), (-25, -56, -49, 7.5, 9.5, 1), (-27, -80, -42, 10.5, 12, 1), (*fore(8, 17, 16), 12.5, 12, 1), (*fore(42, 15, 13), 12.5, 10.5, 1), (*fore(82, 13, 11), 9.5, 8, 1), (*fore(112, 12, 9), 5.5, 4.5, .5), (*fore(136, 11, 8), 3.4, 2.2, 0), (*fore(205, 12, 6), 3, 1.8, 0)], 34, 3.6, .36, out=[(-.5, .1, .86)] * 3 + [tuple(JW['n'])] * 6, twist=.04))
-B.append(limb(0, [(-27, -66, -56, 4, 5, .8), (*fore(0, 27, 6), 8, 9, 1), (*fore(40, 26, 2), 9, 9, 1), (*fore(90, 23, 0), 7, 7, .9), (*fore(130, 20, 0), 3.4, 3, 0), (*fore(200, 16, 0), 3, 2, 0)], 28, 4.2, .66, out=JW['n']))
-B.append(limb(0, [(*fore(-10, -25, 3), 5, 4, .2), (*fore(14, -17, 9), 8.5, 6.5, 1), (*fore(48, -4, 8), 8.5, 6, 1), (*fore(82, 7, 4), 6, 4, .5), (*fore(100, 13, 0), 3, 2, 0)], 28, 3.6, .22, out=JW['n'], twist=.05))
-B.append(limb(0, [(*fore(-10, -26, 0), 5, 4, .2), (*fore(20, -23, 7), 7.5, 7.5, 1), (*fore(60, -14, 9), 8, 7, 1), (*fore(98, -7, 9), 5.5, 4.5, .6), (*fore(126, -4, 9), 2.8, 2, 0), (*fore(205, 2, 9), 2.6, 1.6, 0)], 28, 3.8, .58, out=JW['n']))
-B.append(limb(0, [(*fore(-10, -29, -4), 6, 5, .3), (*fore(24, -31, 2), 9, 9, 1), (*fore(70, -25, 4), 9.5, 8, 1), (*fore(120, -18, 5), 6, 5, .6), (*fore(150, -14, 6), 2.8, 2, 0), (*fore(205, -10, 6), 2.6, 1.6, 0)], 28, 4.2, .40, out=JW['n']))
-B.append(limb(0, [(*fore(4, -4, -2), 20, 9, 1), (*fore(50, -2, -4), 24, 10, 1), (*fore(110, 0, -3), 20, 9, 1), (*fore(190, 0, -3), 15, 7, .5)], 30, 6.0, .50, out=JW['n']))
-# vessels and the nerve: down the biceps's inner side in one sheath, over the elbow beside its tendon; a branch of each goes into it above the cut
-line = [(29, 118, -34), (26, 84, -35), (24.5, 50, -34), (23.4, 16, -31), (21.4, -18, -30), (17.6, -48, -30), (12, -74, -31), (7.6, -96, -32), tuple(fore(14, -4, 9)), tuple(fore(42, 0, 2))]; L_ = np.array(line, float)
-def pipe(kind, P, r, chance, sides=14, step=2.6): return limb(kind, [(*p, r * k, r * k, 0) for p, k in P], sides, step, chance, square=2, ridge=0)
-B.append(pipe(3, [(p, 1) for p in line], 2.15, .3)); B.append(pipe(4, [((p[0] + 2.6 * np.cos(k * 1.3), p[1], p[2] + 2.6 * np.sin(k * 1.3)), 1) for k, p in enumerate(line)], 1.30, .5, 12)); B.append(pipe(4, [((p[0] - 2.4 * np.cos(k * 1.3 + .5), p[1], p[2] - 2.4 * np.sin(k * 1.3 + .5)), 1) for k, p in enumerate(line)], 1.15, .6, 12))
-B.append(pipe(5, [((p[0] + d, p[1], p[2] + e), 1) for p, d, e in zip(line[:9], (-1, 0, 1, 1.4, 2.6, 4.4, 5.6, 6.4, 7), (4.6, 4.6, 4.5, 4.4, 3.8, 3.0, 2.2, 2.0, 2.0))], 1.75, .4, 14)); B.append(pipe(4, [(p, 1) for p in ((36, 110, -38), (33.5, 60, -39), (31, 10, -37), (28, -40, -37), (24, -80, -38), (20, -104, -38), tuple(fore(30, -26, 13)), tuple(fore(90, -24, 14)))], 2.2, .7))
-for (y0, x1, y1, z1, kd, r, c) in ((52, 17.5, 33, -21, 3, .80, .2), (47, 17.6, 28, -23, 4, .75, .4), (64, 17.4, 38, -19, 5, .70, .6)): p0 = np.array([np.interp(y0, L_[::-1, 1], L_[::-1, k]) for k in range(3)]) + (0, 0, 3.6 if kd == 5 else 0); q = np.array([x1, y1, z1]); m = (p0 + q) / 2 + (2.6, 3, 2.4); b9 = pipe(kd, [(tuple(p0), 1.15), (tuple((p0 + m) / 2 + (.6, 0, .4)), 1), (tuple(m), .95), (tuple((m + q) / 2 + (.5, 0, .6)), .85), (tuple(q - (2.5, 1, 0)), .8)], r, c, 10, 1.4); v9 = b9.at['uv'][:, 1]; b9.at['kind'][:, 3] = 255 * smoothstep(.12, .80, v9 / v9.max()); B.append(b9)     # (the last number: how far it goes up with the lifted half it runs into)
-# the sheet that fans out from the biceps's tendon over the forearm's inner group
-def fan():
-    nu, nv = 20, 12; u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing='ij'); a = np.array([(-1.4, -66, -10.6), (1.0, -78, -14.2), (4, -92, -17.6)]); b = np.array([tuple(fore(0, -16, 20)), tuple(fore(30, -22, 18.5)), tuple(fore(62, -20, 18.5))]); A9 = CubicSpline([0, .5, 1], a)(v.ravel()); B9 = CubicSpline([0, .5, 1], b)(v.ravel()); t = u.ravel()[:, None]; P = A9 * (1 - t) + B9 * t + (JW['n'] * 1.0 + np.array([.3, 0, 1.2]))[None] * (4 * t * (1 - t)) * 1.6
-    P = P.reshape(nu + 1, nv + 1, 3); N = norm(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))); N *= np.sign(N[..., 2].mean()); i = (np.arange(nu)[:, None] * (nv + 1) + np.arange(nv)[None]).ravel(); I = np.concatenate([np.stack([i, i + 1, i + nv + 1], 1), np.stack([i + 1, i + nv + 2, i + nv + 1], 1)]); V, N = P.reshape(-1, 3), N.reshape(-1, 3); t9 = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]])
-    if (t9 * N[I[:, 0]]).sum() < 0: I = I[:, ::-1]
-    m = Mesh(V.astype(F), I, N.astype(F)); q = len(V); m.set(uv=np.stack([v.ravel() * 26, u.ravel() * 40], 1), kind=np.stack([np.full(q, 1.), np.zeros(q), np.full(q, 90.), 255 * np.clip(np.minimum(v.ravel(), 1 - v.ravel()) * 5, 0, 1) * np.clip((1 - u.ravel()) * 3, 0, 1)], 1)); return m
-SHEET = fan()
-# nothing stands out of the skin but the biceps itself in its opening: what does is pressed back in, a little under it (her skin; his is thicker)
+    m = H_['meta'][w]['move']['arm']; el, hinge, fore = (np.array(m[i:i + 3]) for i in (0, 3, 6)); a = {k: (np.array(v) - SITE[w]) * 1000 for k, v in FIT[w]['arm'].items()}; E = (el - SITE[w]) * 1000; return a['shoulder'], E, E + Rotation.from_rotvec(hinge).apply(a['wrist'] - E), el, hinge, fore
+def lifted(w, p, arm=1.): _, _, _, el, hinge, fore = joints(w); q = ((p - el) @ fore + .04).clip(0, .08) / .08; return (el + Rotation.from_rotvec(hinge[None] * (q * q * (3 - 2 * q) * arm)[:, None]).apply(p - el) - SITE[w]) * 1000     # (as sets/shell.js, sway)
 def skin(w):
-    l = H_['meshes'][w][0]; a = {n: np.frombuffer(b_, dict(u8='u1', u16='<u2', s16='<i2', u32='<u4')[t], c, BASE + o).astype(float) for n, (o, c, t) in l['arrays'].items()}; J = joints(w); p = a['position'].reshape(-1, 3) / 65535 * np.array(l['box'][1]) + np.array(l['box'][0]); on = (np.linalg.norm(p - J['s'], axis=1) < .62) & (p[:, 0] < -.09); I = a['index'].astype(int).reshape(-1, 3); I = I[on[I].all(1)]
-    q = ((p - J['el']) @ J['fore'] + .04).clip(0, .08) / .08; p = J['el'] + Rotation.from_rotvec(J['hinge'][None] * (q * q * (3 - 2 * q))[:, None]).apply(p - J['el']); return tidy(Mesh(((p - J['s']) * 1000).astype(F), I))
-def pressed(m, w='w', to=None):
-    J = joints(w); P = m.pos.astype(float); fa = smoothstep(-15, 30, (P - J['E']) @ J['f'])[:, None]; up = J['S'] + (J['E'] - J['S']) * np.clip((P - J['S']) @ (J['E'] - J['S']) / ((J['E'] - J['S']) @ (J['E'] - J['S'])), 0, 1)[:, None]; lo = J['E'] + J['f'] * np.maximum((P - J['E']) @ J['f'], 0)[:, None]; c = up * (1 - fa) + lo * fa; d = P - c; l = np.linalg.norm(d, axis=1); d /= np.maximum(l, 1e-6)[:, None]; r = to.e.run(c.astype(F), d.astype(F), query='DISTANCE'); r = np.where(r > 1e3, 1e3, r); free = 40 * (m.at['kind'][:, 0] >= 7) * smoothstep(-88, -52, P[:, 1]) * smoothstep(90, 66, P[:, 1]) * (1 - smoothstep(.30, .75, d[:, 0])); lim = r - 3.2 - .08 * np.minimum(r, 60) + free;   # (free: the belly stands up out of its opening; its sinew at the elbow does not, nor its side towards the body: there it lay over the opening's edge)
-    k = np.minimum(l, np.where(l > lim - 4, lim - 4 * np.exp(-np.maximum(l - lim + 4, 0) / 4), l)); return (c + d * k[:, None]).astype(F), float((l > lim).mean())
-SK = Scene([skin('w')])
-for m in B + [SHEET]: m.pos, much = pressed(m, 'w', SK); m.normals() if much > 0 else None
-for k, m in enumerate(B): t = ((m.pos - JW['E']) @ JW['f'])[m.idx.reshape(-1, 3)].max(1); B[k] = tidy(Mesh(m.pos, m.idx.reshape(-1, 3)[t < 134], m.nrm, **m.at)) if (t >= 134).any() else m     # (past the opening's end nobody sees them)
-say(len(B), 'bodies', sum(m.tris for m in B), 'triangles')
+    """The figure's skin round the right arm, the forearm lifted, in the branch's frame; whether a corner is the arm's; how far its opening must go to reach it (0 to 1; over 1: it stays)."""
+    l = H_['meshes'][w][0]; A = {n: arr(e) for n, e in l['arrays'].items()}; p = A['position'].reshape(-1, 3) / 65535 * np.array(l['box'][1]) + np.array(l['box'][0]); I = A['index'].astype(np.int64).reshape(-1, 3)
+    arm = A['aBake'].reshape(-1, 4)[:, 1] / 255; return lifted(w, p, arm), I, arm, arr(H_['arrays'][w + '_stage0']).reshape(-1, 4)[:, 3] / 32767.5
+def ring(w):
+    """The window's own edge when it stands open: 192 places."""
+    r = arr(H_['arrays'][w + '_ring']).reshape(4, 17, 192, 12)[3, 16] / 32767; return lifted(w, r[:, :3] * .5 + np.array(H_['meta'][w]['mid'])[3])
 
-# ------------------------------------------------------------------------------------------ the bed --
-def bed(w):
-    P, I, uv, bk = relief(w); a = {k: np.array(v) for k, v in FIT[w]['arm'].items()}; A = a['wrist'] - a['shoulder']; tw = np.linalg.norm(A); te = float((a['elbow'] - a['shoulder']) @ (A / tw)); t0, t1 = .20 * te, te + .52 * (tw - te); T = t0 - .035 + uv[:, 1] * (t1 - t0 + .07); ph = np.degrees(uv[:, 0] * 5 - 2.5); tc = t0 + .46 * (t1 - t0)
-    wd = np.interp(T, [t0, tc, t1], [50, 68, 52]); wd = np.where(ph < 0, np.minimum(wd, 48), wd); v = (np.abs(ph) / wd) ** 2.6 + (np.abs(T - (t0 + t1) / 2) / ((t1 - t0) / 2)) ** 2.6     # (1: the opening's last line)
-    J = joints(w); fa = smoothstep(-15, 45, (P - J['E']) @ J['f']); down = smoothstep(.96, .52, v) * (1 - .62 * fa); m = Mesh(P.astype(F), I); N = m.nrm; mid = np.where(fa[:, None] > .5, J['E'] + J['f'] * np.maximum((P - J['E']) @ J['f'], 0)[:, None], J['S'] + (J['E'] - J['S']) * np.clip((P - J['S']) @ (J['E'] - J['S']) / ((J['E'] - J['S']) @ (J['E'] - J['S'])), 0, 1)[:, None]); d = mid - P; l = np.linalg.norm(d, axis=1); Q = P + d / np.maximum(l, 1e-6)[:, None] * (np.minimum(26, l * .82) * down)[:, None]
-    Q = Q + N * (.5 * N1((Q / 6).astype(F)) * (1 - down))[:, None]; m = Mesh(Q.astype(F), I); m.set(uv=np.stack([uv[:, 0] * 160, uv[:, 1] * 260], 1), kind=np.stack([np.full(len(Q), 6.), np.full(len(Q), 130.), np.full(len(Q), 120.), 255 * down], 1)); o = np.zeros(m.idx.size, np.uint32); z = simplify_attr(o, m.idx.astype(np.uint32).ravel(), m.pos, np.c_[m.nrm, down].astype(F), [.3, .3, .3, .2], 3 * 3200, .5); m = tidy(Mesh(m.pos, o[:z].reshape(-1, 3).astype(np.int64), m.nrm, **m.at)); say(w, 'its bed', m.tris); return m
-BED = {w: bed(w) for w in 'wm'}
+# --------------------------------------------------- the atlas's arm, and how it goes into theirs --
+hum, rad, uln = (raw[k][0] for k in BONE)
+def middle(P): s = np.linalg.lstsq(np.c_[2 * P, np.ones(len(P))], (P ** 2).sum(1), rcond=None)[0]; return s[:3]     # (of the ball the upper arm's bone ends in)
+S0 = middle(hum[(hum[:, 1] > 1300) & (hum[:, 0] > -172)]); q_ = hum[(hum[:, 1] > 1040) & (hum[:, 1] < 1070)]; inn, out_ = q_[q_[:, 0].argmax()], q_[q_[:, 0].argmin()]; E0 = np.array([(inn[0] + out_[0]) / 2, 1046, hum[hum[:, 1] < 1046][:, 2].mean()]); W0 = (rad[rad[:, 1] < 818].mean(0) + uln[uln[:, 1] < 818].mean(0)) / 2
+def frame(S, E, h): u = norm(E - S); h = h * (1 if h[0] < 0 else -1); l = norm(h - u * (h @ u)); n = np.cross(l, u); n = n * (1 if n[2] > 0 else -1); return np.stack([u, l, n])     # (down the arm, to its outer side, to the front)
+A0 = frame(S0, E0, out_ - inn); f0 = norm(A0 @ (W0 - E0))
+def mapping(w):
+    S, E, W, _, h, _ = joints(w); A = frame(S, E, h); f1 = norm(A @ (W - E)); ku, kf = np.linalg.norm(E - S) / np.linalg.norm(E0 - S0), np.linalg.norm(W - E) / np.linalg.norm(W0 - E0); ax = np.cross(f0, f1); r = norm(ax) * np.arccos(np.clip(f0 @ f1, -1, 1)); bis = norm(np.array([1, 0, 0]) + f0)
+    def go(P): c = (P - E0) @ A0.T; k = smoothstep(-45, 45, c @ bis)[:, None]; t = (c @ f0)[:, None]; q = c * [ku, 1, 1] * (1 - k) + (c + f0 * t * (kf - 1)) * k; return E + Rotation.from_rotvec(r * k).apply(q) @ A
+    line = np.r_[S0 + (E0 - S0) * np.linspace(-.35, 1, 300)[:, None], E0 + (W0 - E0) * np.linspace(0, 1, 300)[1:, None]]; C = gaussian_filter1d(go(line), 8, axis=0, mode='nearest'); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; L -= L[np.argmin(np.linalg.norm(C - S, axis=1))]
+    T = norm(np.gradient(C, axis=0)); l = norm(A[1] - T * (T @ A[1])[:, None]); n = np.cross(l, T); n *= np.sign(n[150, 2]); return go, dict(C=C, L=L, T=T, lat=l, n=n, te=float(L[np.argmin(np.linalg.norm(C - E, axis=1))]))
+along = lambda ax, t, k: np.stack([np.interp(t, ax['L'], ax[k][:, j]) for j in range(3)], -1)
+def polar(P, ax): i = cKDTree(ax['C']).query(P)[1]; d = P - ax['C'][i]; t = ax['L'][i] + (d * ax['T'][i]).sum(1); return t, np.arctan2((d * ax['lat'][i]).sum(1), (d * ax['n'][i]).sum(1)), np.linalg.norm(P - along(ax, t, 'C'), axis=1)     # (along the arm's own bent line, round it from the front to the outer side, out from it)
+NT, NA = 240, 72; TH = np.linspace(-np.pi, np.pi, NA, endpoint=False)
+def far_out(M, ax, ts, first, reach=130.):
+    """How far from that line a mesh lies: its first wall from within, or its last."""
+    sc = Scene([M]); C, l, n = (along(ax, ts, k) for k in ('C', 'lat', 'n')); D = np.cos(TH)[None, :, None] * n[:, None] + np.sin(TH)[None, :, None] * l[:, None]; O = np.broadcast_to(C[:, None], D.shape).reshape(-1, 3); D = norm(D.reshape(-1, 3))
+    d = sc.e.run(O.astype(F), D.astype(F), query='DISTANCE') if first else reach - sc.e.run((O + D * reach).astype(F), (-D).astype(F), query='DISTANCE'); return np.where((d > 1e29) | (d < -1e29) | (d <= 0), np.nan, d).reshape(len(ts), NA)
+RIM = ('nearest', 'wrap')
+def whole(r, lo):
+    m, q = np.nan_to_num(r), np.isfinite(r).astype(float); a, b = gaussian_filter(m, (5, 3), mode=RIM), gaussian_filter(q, (5, 3), mode=RIM); return np.where(q > 0, r, np.where(b > .02, a / np.maximum(b, .02), lo))
+def weld(V, T, e=.02): _, f, i = np.unique(np.round(V / e).astype(np.int64), axis=0, return_index=True, return_inverse=True); T = i.ravel()[T]; return V[f], T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
+def halve(V, T): e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1); u, i = np.unique(e, axis=0, return_inverse=True); x, y, z = i.ravel().reshape(3, -1) + len(V); a, b, c = T.T; return np.concatenate([V, V[u].mean(1)]), np.concatenate([np.c_[a, x, z], np.c_[x, b, y], np.c_[z, y, c], np.c_[x, y, z]])
+def smooth(V, T, n=6):
+    e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); A = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(V),) * 2).tocsr(); A.data[:] = 1; d = np.maximum(np.asarray(A.sum(1)).ravel(), 1)[:, None]
+    for _ in range(n):
+        for k in (.5, -.53): V = V + k * (A @ V / d - V)
+    return V
+CUT_ = {}
+for k, (V, T) in raw.items():
+    V, T = weld(V, T); e = np.linalg.norm(V[T[:, 0]] - V[T[:, 1]], axis=1).mean()
+    for _ in range(0 if k in VEIN or k == 'art' else 2 if e > 3.2 else 1): V, T = halve(V, T)
+    CUT_[k] = (smooth(V, T, 3 if k in VEIN or k == 'art' else 8), T)
+def into(w):
+    """All parts in a figure's arm: drawn out from the arm's line until the muscles lie right under the figure's fat; {name: corners}, and what carries them."""
+    go, ax = mapping(w); P = {k: go(V) for k, (V, T) in CUT_.items()}; te = ax['te']; ts = np.linspace(-60, ax['L'][-1] - 4, NT); V, I, arm, _ = skin(w); ok = (arm > .5)[I].all(1); solid_ = join([Mesh(P[k], CUT_[k][1]) for k in P if k not in VEIN])
+    b2 = dict(ax); b2['C'] = ax['C'] - ax['n'] * ((8. if w == 'w' else 2.) * np.clip(1 - (ax['L'] / te - .55) ** 2 / .36, 0, 1))[:, None]     # (their arms are fuller in front, or behind, than the atlas's)
+    rs = far_out(Mesh(V, I[ok]), b2, ts, True); rs = whole(np.where(rs > 95, np.nan, rs), 45.); re = far_out(solid_, ax, ts, False); env = whole(np.where(re < 4, np.nan, re), 30.); env = gaussian_filter(maximum_filter(env, (5, 13), mode=RIM), (3., 2.5), mode=RIM); f = FAT[w] + 1.0
+    k = np.clip(gaussian_filter(rs - f, (2.5, 2.), mode=RIM) / env, .5, 1.7); lim = gaussian_filter(rs, .8, mode=RIM) - f + .8; k[ts < 18] = k[np.argmin(abs(ts - 18))]; per = lambda a: RegularGridInterpolator((ts, np.r_[TH, np.pi]), np.c_[a, a[:, :1]], bounds_error=False, fill_value=None); K, Lm, Rs = per(k), per(lim), per(rs); O = {}
+    for n, p in P.items():
+        t, a, r = polar(p, ax); u = np.stack([t.clip(ts[0], ts[-1]), a], 1); r2 = r * K(u); cap = Rs(u) - 3.0 if n in VEIN else Lm(u); r2 = np.where(r2 > cap - 3, cap - 3 * np.exp(-np.maximum(r2 - cap + 3, 0) / 3), r2); C, l, nn, T = (along(b2, t, q) for q in ('C', 'lat', 'n', 'T')); O[n] = C + (t - t.clip(b2['L'][0], b2['L'][-1]))[:, None] * T + (nn * np.cos(a)[:, None] + l * np.sin(a)[:, None]) * r2[:, None]
+    return O, b2
+ARM = {w: into(w) for w in 'wm'}; say('the arm lies in both'); REACH = {w: a[1]['L'][-1] - 14 for w, a in ARM.items()}
 
-# -------------------------------------------------------------- his arm: a little longer and thicker (sets/mu_arm.js does the same) --
-def his(P):
-    w = lambda a, b, y: smoothstep(a, b, y)[:, None]; y = P[:, 1]; t = (P - JW['E']) @ JW['f']; g = smoothstep(-15, 45, t)[:, None]; U = P + w(28, 130, y) * (JM['S'] - JW['S']) + w(-28, -105, y) * (JM['E'] - JW['E']); q = P - JW['E']; k = JM['long'] / JW['long']; V = JM['E'] + (q @ JW['f'])[:, None] * k * JM['f'] + (q @ JW['lat'])[:, None] * 1.08 * JM['lat'] + (q @ JW['n'])[:, None] * 1.08 * JM['n']; return (U * (1 - g) + V * g).astype(F)
+# ------------------------------------------------------------------------------------- the biceps --
+Y = np.r_[np.linspace(-99, -12, 34), -9.6, -7.4, -5.4, -3.8, -2.5, -1.5, -.7, 0.]; Y = np.r_[Y, -Y[Y > -11][::-1][1:], np.linspace(12, 66, 21)]; NS = 88; J0 = int(np.argmin(abs(Y))); PH = np.linspace(0, 2 * np.pi, NS, endpoint=False) - np.pi / 2     # (its rows, close together at the cut; round it from the back)
+YM = Y + (joints('m')[1][1] + (Y - joints('w')[1][1]) * np.linalg.norm(joints('m')[1] - joints('m')[0]) / np.linalg.norm(joints('w')[1] - joints('w')[0]) - Y) * smoothstep(14, 60, np.abs(Y))     # (his arm is longer: his rows)
+def biceps(w):     # (as rows round its middle, from the atlas's two heads; at the cut the body of models/mu_cut.py)
+    Y = YM if w == 'm' else globals()['Y']
+    P = ARM[w][0]; M = join([Mesh(P[k], CUT_[k][1]) for k in ('long', 'short')]); p = M.pos; box = np.array([[q[:, 0].min(), q[:, 0].max(), q[:, 2].min(), q[:, 2].max()] for q in (p[abs(p[:, 1] - y) < 2.5] for y in Y)]); box = gaussian_filter1d(box, 1.6, axis=0, mode='nearest'); c = np.stack([(box[:, 0] + box[:, 1]) / 2, (box[:, 2] + box[:, 3]) / 2], 1); hx, hz = (box[:, 1] - box[:, 0]) / 2, (box[:, 3] - box[:, 2]) / 2
+    D = np.stack([np.cos(PH), np.zeros(NS), np.sin(PH)], 1); D = np.broadcast_to(D, (len(Y), NS, 3)).reshape(-1, 3); O = np.repeat(np.stack([c[:, 0], Y, c[:, 1]], 1), NS, 0); r = 80 - Scene([M]).e.run((O + D * 80).astype(F), (-D).astype(F), query='DISTANCE'); r = np.where((r < .3) | (r > 79), np.nan, r).reshape(len(Y), NS)
+    for j in range(len(Y)): ok = np.isfinite(r[j]); r[j] = np.interp(PH, PH[ok], r[j][ok], period=2 * np.pi)
+    r = gaussian_filter(r, (1.0, .8), mode=RIM); x, z = np.cos(PH)[None] * r, np.sin(PH)[None] * r
+    # his is broader than what the cut shows: drawn a little smaller, from its front backwards, and more so toward the cut
+    q = 1 - (1 - np.minimum(1, BROAD[w] * (24.5 + .05 * np.abs(Y)) / hx)[:, None]) * (1 - smoothstep(34, 62, np.abs(Y)))[:, None]; q = gaussian_filter1d(q, 2, axis=0, mode='nearest'); x, z = x * q, z * q + (hz[:, None] * (1 - q)); X, Z = c[:, :1] + x, c[:, 1:] + z
+    s = BROAD[w] * (1 - .30 * (np.abs(Y) / 78) ** 2); e = np.arctan2(np.sin(PH) / AZ, np.cos(PH) / AX); ex, ez = np.cos(e)[None] * (AX * s)[:, None], np.sin(e)[None] * (AZ * s)[:, None] - AZ * BROAD[w]; g = (1 - smoothstep(12, 52, np.abs(Y)))[:, None]; X, Z = X * (1 - g) + ex * g, Z * (1 - g) + ez * g; return X, Z, hx * q[:, 0], Z.min(1) - (c[:, 1] - hz)
+def biceps_mesh():
+    B_ = {w: biceps(w) for w in 'wm'}
+    for w in 'wm':     # (the muscle under it comes up to its back where it was made thinner)
+        p = ARM[w][0]['brach']; up = np.interp(p[:, 1], YM if w == 'm' else Y, gaussian_filter1d(np.maximum(B_[w][3], 0), 2)); lo, hi = (np.array([np.percentile(p[abs(p[:, 1] - y) < 6, 2], q) for y in np.linspace(-90, 40, 27)]) for q in (15, 95)); g = np.linspace(-90, 40, 27); a = np.clip((p[:, 2] - np.interp(p[:, 1], g, lo)) / np.maximum(np.interp(p[:, 1], g, hi) - np.interp(p[:, 1], g, lo), 3), 0, 1.1); p[:, 2] += up * a * .92
+    i = (np.arange(len(Y) - 1)[:, None] * (NS + 1) + np.arange(NS)[None]).ravel(); I = np.concatenate([np.stack([i, i + NS + 1, i + 1], 1), np.stack([i + 1, i + NS + 1, i + NS + 2], 1)]); j9 = np.r_[np.arange(NS), 0]; pos = {}
+    for w, (X, Z, hx, _) in B_.items(): pos[w] = np.stack([X[:, j9], np.broadcast_to((YM if w == 'm' else Y)[:, None], X[:, j9].shape), Z[:, j9]], -1).reshape(-1, 3)
+    n = len(Y) * (NS + 1); hx = B_['w'][2]; u = np.broadcast_to(np.arange(NS + 1)[None] * 113. / NS, (len(Y), NS + 1)).ravel(); a9 = PH[j9]
+    end = -61 + 9 * np.cos(a9 - np.pi / 2) + 4.5 * np.sin(3 * a9 + 1) + 3 * np.sin(5 * a9 + .4); red = smoothstep(end[None] - 13, end[None] + 11, Y[:, None]).ravel(); at = dict(uv=np.stack([u, np.repeat(Y, NS + 1)], 1), kind=np.stack([np.full(n, 8.), red * 255, np.full(n, 77.), np.zeros(n)], 1)); out = []
+    N = {w: Mesh(p.astype(F), I).nrm.reshape(len(Y), NS + 1, 3) for w, p in pos.items()}
+    for w in N: a = norm(N[w][:, 0] + N[w][:, -1]); N[w][:, 0] = N[w][:, -1] = a
+    up = I.reshape(-1) // (NS + 1); up = up.reshape(-1, 3).min(1) >= J0
+    for ok, kd in ((~up, 8.), (up, 7.)): m = Mesh(pos['w'].astype(F), I[ok], N['w'].reshape(-1, 3).astype(F), pm=pos['m'].astype(F), nm=N['m'].reshape(-1, 3).astype(F), **at); m.at['kind'] = m.at['kind'].copy(); m.at['kind'][:, 0] = kd; out.append(tidy(m))
+    return out
 
+# ----------------------------------------------------------------------------- all the other parts --
+def fibres(p, ax, flat=False):
+    """A part's own line through its middle; for each corner how far along it and how far round it (mm), how thick the part is there against its thickest."""
+    t, _, _ = polar(p, ax); lo, hi = np.percentile(t, [.2, 99.8]); b = np.linspace(lo, hi, max(8, int((hi - lo) / 6))); i = np.clip(np.searchsorted(b, t) - 1, 0, len(b) - 2); c = np.stack([np.bincount(i, p[:, k], len(b) - 1) / np.maximum(np.bincount(i, minlength=len(b) - 1), 1) for k in range(3)], 1); ok = np.bincount(i, minlength=len(b) - 1) > 3; m = (b[1:] + b[:-1]) / 2; c = np.stack([np.interp(m, m[ok], c[ok, k]) for k in range(3)], 1); c = gaussian_filter1d(c, 1.5, axis=0, mode='nearest')
+    C = np.stack([np.interp(t, m, c[:, k]) for k in range(3)], 1); T = norm(np.gradient(c, axis=0)); O = norm(c - along(ax, m, 'C') + along(ax, m, 'n') * 1e-3); O = norm(O - T * (O * T).sum(1)[:, None]); O = norm(gaussian_filter1d(O, 2, axis=0, mode='nearest')); To = np.stack([np.interp(t, m, T[:, k]) for k in range(3)], 1); Oo = np.stack([np.interp(t, m, O[:, k]) for k in range(3)], 1); S = np.cross(Oo, To); d = p - C; x, z = (d * S).sum(1), (d * Oo).sum(1); r = np.hypot(x, z); th = np.arctan2(x, z)     # (nought: outwards; the seam lies at its back)
+    rr = np.sqrt(np.bincount(i, r * r, len(b) - 1) / np.maximum(np.bincount(i, minlength=len(b) - 1), 1)); rr = gaussian_filter1d(np.interp(m, m[ok], rr[ok]), 1.2, mode='nearest'); return t, th, np.interp(t, m, rr) / rr.max(), float(np.percentile(rr, 75))
+def part(name, kind, tris, sinew=(.30, .58), chance=0.):
+    T = CUT_[name][1]; pw, pm = ARM['w'][0][name], ARM['m'][0][name]; t, th, thick, R9 = fibres(pw, ARM['w'][1]); red = np.zeros(len(pw)) if kind in (2, 4) else smoothstep(*sinew, thick); red = np.maximum(red, .9 * smoothstep(t[thick > .95].mean() + 6, t[thick > .95].mean() - 6, t)) if kind == 0 and name != 'cora' else red; m = Mesh(pw.astype(F), T.copy())
+    if ((np.cross(pw[T[:, 1]] - pw[T[:, 0]], pw[T[:, 2]] - pw[T[:, 0]]) * (pw[T].mean(1) - pw.mean(0))).sum() < 0): T = T[:, ::-1]; m = Mesh(pw.astype(F), T.copy())
+    n = len(pw); m.set(pm=pm.astype(F), nm=Mesh(pm.astype(F), T).nrm, uv=np.stack([th * R9, t], 1).astype(F), kind=np.stack([np.full(n, float(kind)), red * 255, np.full(n, chance * 255), np.zeros(n)], 1))
+    o = np.zeros(m.idx.size, np.uint32); z = simplify_attr(o, m.idx.astype(np.uint32).ravel(), m.pos, np.c_[m.nrm, red, m.at['nm']].astype(F), [.35, .35, .35, .4, .2, .2, .2], 3 * tris, .2); m = tidy(Mesh(m.pos, o[:z].reshape(-1, 3).astype(np.int64), m.nrm, **m.at))
+    # (a triangle over the seam gets corners of its own)
+    a = m.at['uv'][m.idx][:, :, 0]; over = np.ptp(a, axis=1) > np.pi * R9
+    if over.any():
+        I = m.idx.copy(); q = I[over]; mv = (m.at['uv'][q][:, :, 0] < 0); w_ = np.unique(q[mv]); new = np.full(len(m.pos), -1); new[w_] = len(m.pos) + np.arange(len(w_)); q[mv] = new[q[mv]]; I[over] = q; at = {k: np.concatenate([v, v[w_]]) for k, v in m.at.items()}; at['uv'] = at['uv'].copy(); at['uv'][len(m.pos):, 0] += 2 * np.pi * R9; m = tidy(Mesh(np.concatenate([m.pos, m.pos[w_]]), I, np.concatenate([m.nrm, m.nrm[w_]]), **at))
+    return m
+BI = biceps_mesh(); say('the biceps', sum(m.tris for m in BI))
+def ends(name, keep, kind):     # (of the biceps's two heads what lies beyond those rows: the sinew down to the forearm, the two up to the shoulder)
+    m = part(name, kind, 2600, chance=.30); y = m.pos[:, 1]; ok = keep(y)[m.idx].all(1); return tidy(Mesh(m.pos, m.idx[ok], m.nrm, **m.at))
+B = [ends(k, f, kd) for k in ('long', 'short') for f, kd in ((lambda y: y < -93, 8), (lambda y: y > 60, 7))]
+for k, n, sin_ in (('brach', 4600, (.22, .5)), ('cora', 1000, (.3, .6)), ('trl', 3000, (.3, .55)), ('trlong', 2600, (.3, .55)), ('trm', 1600, (.3, .55)), ('dela', 2600, (.12, .30)), ('delc', 2200, (.12, .30)), ('dels', 1600, (.12, .30)), ('brad', 2800, (.34, .6)), ('ecrl', 1800, (.34, .6)), ('ecrb', 1200, (.34, .6)), ('edc', 1200, (.34, .6)), ('edm', 500, (.34, .6)), ('ecu', 700, (.34, .6)), ('ecuu', 700, (.34, .6)),
+    ('pth', 1800, (.3, .55)), ('ptu', 500, (.3, .55)), ('fcr', 1500, (.36, .62)), ('pl', 1000, (.4, .66)), ('fcu', 900, (.34, .6)), ('fcuu', 900, (.34, .6)), ('fds', 1400, (.34, .6)), ('fdsr', 700, (.34, .6)), ('sup', 700, (.3, .5)), ('anc', 500, (.3, .5)), ('apl', 500, (.3, .5))): B.append(part(k, 0, n, sin_, (len(B) * .37) % 1))
+for k in BONE: B.append(part(k, 2, 1600))
+# the brachial artery with its two thin veins, and beside it the nerve that goes to the hand (the median nerve: before the artery above, on its inner side at the elbow; the atlas has no nerves)
+ON, LINE = {}, {}
+def pipes(name, kind, r, off, sides, chance, rows=46):
+    out = {}
+    for w in 'wm':
+        p, ax = ARM[w][0][name], ARM[w][1]; t, _, _ = polar(p, ax); b = np.linspace(t.min() + 2, min(t.max() - 2, REACH[w]), rows); c = np.stack([p[np.argsort(abs(t - q))[:24]].mean(0) for q in b]); c = gaussian_filter1d(c, 1.5, axis=0, mode='nearest'); n, l = along(ax, b, 'n'), along(ax, b, 'lat'); u = np.linspace(0, 1, len(b)); dn, dl = off(u); C = c + n * np.broadcast_to(dn, u.shape)[:, None] - l * np.broadcast_to(dl, u.shape)[:, None]; 
+        if True:     # (a vein under the skin lies on the flesh, not in it; what runs deep goes under the forearm's flesh below the elbow and stays there)
+            if w not in ON: ON[w] = Scene([Mesh((q.pos if w == 'w' else q.at['pm']).astype(F), q.idx) for q in BI + B])
+            t9, a9, r9 = polar(C, ax); Q = along(ax, t9, 'C'); D9 = norm(C - Q); h9 = 90 - ON[w].e.run((Q + D9 * 90).astype(F), (-D9).astype(F), query='DISTANCE'); h9 = np.where((h9 > 0) & (h9 < 90), h9, 0); deep = name == 'bas'; k9 = smoothstep(ax['te'] - 70, ax['te'] - 30, t9) if deep else 1.; m9 = 4 if len(t9) > 40 else 2; C = Q + D9 * (gaussian_filter1d(np.maximum(r9, maximum_filter1d((h9 + 1.0 * r) * k9, 2 * m9 + 1)), m9 * .6, mode='nearest') if name in VEIN else np.minimum(r9, np.where(h9 > 0, h9 - 7 * smoothstep(ax['te'] - 4, ax['te'] + 16, t9) + 99 * (1 - smoothstep(ax['te'] - 12, ax['te'] - 4, t9)), 999)))[:, None]
+        LINE[w, name] = C if name != 'art' else None
+        if name == 'mcv':     # (it runs from the one vein to the other)
+            for e, k in ((0, 'cep'), (-1, 'bas')): o = LINE[w, k]; q9 = o[np.argmin(np.linalg.norm(o - C[e], axis=1))]; C = C + (q9 - C[e])[None] * (np.linspace(1, 0, len(C)) if e == 0 else np.linspace(0, 1, len(C)))[:, None] ** 2.5
+        T = norm(np.gradient(C, axis=0)); N = norm(n - T * (n * T).sum(1)[:, None]); S = np.cross(N, T); th = np.linspace(0, 2 * np.pi, sides + 1); D = np.cos(th)[None, :, None] * N[:, None] + np.sin(th)[None, :, None] * S[:, None]; out[w] = ((C[:, None] + D * r).reshape(-1, 3), D.reshape(-1, 3)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    nb = len(b); i = (np.arange(nb - 1)[:, None] * (sides + 1) + np.arange(sides)[None]).ravel(); I = np.concatenate([np.stack([i, i + 1, i + sides + 1], 1), np.stack([i + 1, i + sides + 2, i + sides + 1], 1)]); P, N = out['w']; f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); I = I[:, ::-1] if (f * N[I[:, 0]]).sum() < 0 else I; q = len(P)
+    return Mesh(P.astype(F), I, N.astype(F), pm=out['m'][0].astype(F), nm=out['m'][1].astype(F), uv=np.stack([np.tile(th * r, nb), np.repeat(L, sides + 1)], 1), kind=np.stack([np.full(q, float(kind)), np.zeros(q), np.full(q, chance * 255), np.zeros(q)], 1))
+B += [pipes('cep', 4, 1.7, lambda u: (0, 0), 10, .7, 70), pipes('bas', 4, 1.9, lambda u: (0, 0), 10, .8, 60), pipes('mcv', 4, 1.6, lambda u: (0, 0), 10, .6, 24), pipes('art', 3, 2.0, lambda u: (0, 0), 12, .3), pipes('art', 4, 1.2, lambda u: (2.4 * np.sin(5 * u), 2.8 * np.cos(5 * u)), 9, .5), pipes('art', 4, 1.1, lambda u: (-2.4 * np.sin(5 * u + .5), -2.8 * np.cos(5 * u + .5)), 9, .6), pipes('art', 5, 1.9, lambda u: (4.2 * (1 - u), 1 + 5.5 * smoothstep(.3, .9, u)), 12, .4)]
+B = [tidy(Mesh(q.pos, q.idx[(polar(q.pos, ARM['w'][1])[0] < REACH['w'])[q.idx].all(1)], q.nrm, **q.at)) for q in B]; say(len(B) + 2, 'parts', sum(m.tris for m in B + BI), 'triangles')
+
+# ------------------------------------------------- the window: how far inside its edge a place lies --
+HEM = Noise(77)
+def hem(w, P):     # (and how far inside the edge of the muscles' white skin, which was slit a little further in; below the elbow it is whole)
+    d, t = inside(w, P); te = ARM[w][1]['te']; return d - 3.4 - 2.6 * HEM((P / 15).astype(F)) - .8 * HEM((P / 4.5 + 7).astype(F)) - 26 * smoothstep(te - 18, te + 34, t), (d > -7) | ((t > 80) & (d > -60))
+def inside(w, P):
+    ax = ARM[w][1]; R = ring(w); tr, ar, _ = polar(R, ax); t, a, r = polar(P, ax); mid = np.arctan2(np.sin(ar).mean(), np.cos(ar).mean()); wrap = lambda x: (x - mid + np.pi) % (2 * np.pi) - np.pi; q = np.stack([tr, wrap(ar) * 40], 1); p = np.stack([t, wrap(a) * 40], 1); tr_ = np.r_[q, q[:1]]; line = np.concatenate([tr_[:-1] + (tr_[1:] - tr_[:-1]) * f for f in np.linspace(0, 1, 6, endpoint=False)]); d = cKDTree(line).query(p)[0]; x0, y0, x1, y1 = tr_[:-1, 0], tr_[:-1, 1], tr_[1:, 0], tr_[1:, 1]; X, Y9 = p[:, :1], p[:, 1:]; odd = (((y0 > Y9) != (y1 > Y9)) & (X < (x1 - x0) * (Y9 - y0) / np.where(y1 == y0, 1e-9, y1 - y0) + x0)).sum(1) % 2; return np.where(odd > 0, d, -d), t
 # ----------------------------------------------------------------- what is seen, and its light --
-KEYL = norm(np.array([-.45, .62, .64], F)); deep = [m for m in B if m.at['kind'][0, 0] < 7]; al = join([seen(join([m for m in B if m.at['kind'][0, 0] >= 7]), Scene(B), 60), seen(join(deep), Scene(deep), 60)]);     # (what the biceps hides comes to light when its upper half is lifted away)
-say('seen', al.tris); sc = Scene(B + [SHEET, BED['w']]); m = join([al, SHEET]); bake(m, sc, KEYL, rays=110, reach=22., soft=.22, thick=5., eps=.05); even(m, 'ao', 2); even(m, 'key', 2)
-for w in 'wm': other = [Mesh(his(q.pos), q.idx) for q in B] if w == 'm' else B; bake(BED[w], Scene(other + [BED[w]]), KEYL, rays=70, reach=22., soft=.22, thick=5., eps=.05); even(BED[w], 'ao', 2); even(BED[w], 'key', 2)
-def packed(m, scale=260.): m.set(uv=np.clip(m.at['uv'] / scale, 0, 1)); return cache_order(m)
-sh = m.at['kind'][m.idx.reshape(-1, 3)[:, 0], 0] == 1; of = lambda ok: tidy(Mesh(m.pos, m.idx.reshape(-1, 3)[ok], m.nrm, **m.at))
-j = lambda J: {k: np.round(J[k], 5).tolist() if k != 'long' else round(J[k], 3) for k in ('S', 'E', 'f', 'lat', 'n', 'long', 'hinge')}
-film(data_file(__file__, 'mu_arm'), meshes={'arm': packed(of(~sh)), 'sheet': packed(of(sh)), 'bed_w': packed(BED['w']), 'bed_m': packed(BED['m'])}, order=lambda m: m, meta={'scale': 260., 'w': j(JW), 'm': j(JM)})
-# (how each stands to the figure's own skin: how far the front of the bodies lies before the relief's middle)
-say('bodies from', al.pos.min(0).round(1), 'to', al.pos.max(0).round(1))
+KEYL = norm(np.array([-.45, .62, .64], F)); al = join([seen(join(BI + B), Scene(BI + B), 60), seen(join([BI[0]] + B), Scene([BI[0]] + B), 60)][:1] + [seen(join(B), Scene([BI[0]] + B), 60)]); key_ = np.unique(np.sort(al.idx, 1), axis=0, return_index=True)[1]
+def once(m):     # (what both looks kept is there once)
+    q = np.round(np.c_[m.pos, m.at['uv']] * 200).astype(np.int64); _, f, i = np.unique(np.c_[q, m.at['kind'][:, :3].astype(int)], axis=0, return_index=True, return_inverse=True); T = i.ravel()[m.idx]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; T = T[np.unique(np.sort(T, 1), axis=0, return_index=True)[1]]; return tidy(Mesh(m.pos[f], T, m.nrm[f], **{k: v[f] for k, v in m.at.items()}))
+m = once(al); say('seen', m.tris, 'triangles', len(m.pos), 'corners'); bake(m, Scene(BI + B), KEYL, rays=110, reach=26., soft=.22, thick=5., eps=.05); even(m, 'ao', 2); even(m, 'key', 2)
+win = {w: hem(w, m.pos if w == 'w' else m.at['pm']) for w in 'wm'}; code = {w: np.clip(np.round(128 + win[w][0] * 6), 0, 255) for w in 'wm'}; m.at['kind'][:, 3] = code['w']; m.set(kw=code['m'].astype(F))
+if '--look' in sys.argv:
+    pal = {0: '#a83a30', 7: '#b8483a', 8: '#b8483a', 2: '#d8cfb8', 3: '#d04030', 4: '#4a4a80', 5: '#e0c870'}; k = m.at['kind']; col = np.stack([lin(pal[int(x)]) for x in k[:, 0]]); col = np.where(((k[:, 0] == 0) | (k[:, 0] > 6))[:, None], lerp(lin('#e8dcc4')[None], col, k[:, 1:2] / 255), col)
+    for w, p in (('w', m.pos), ('m', m.at['pm'])):
+        M = Mesh(p, m.idx, m.nrm if w == 'w' else m.at['nm'], col=col * (.35 + .65 * (win[w][0] > 0))[:, None] if '--win' in sys.argv else col); V, I, arm, st = skin(w); sk = Mesh(V, I[(st[I] > 1.0).any(1)]) ; sk.normals()
+        for nm, c in (('f', (-.47, .05, .88)), ('l', (-.95, .05, .3)), ('m', (.75, 0, .66))): look([(M, None)], f'arm_{w}_{nm}.png', cam=c, at=(-10, -20, -20), size=(520, 900), high=440 if w == 'w' else 480, ao=24)
+        look([(M, None), (sk, '#e8c8b0')], f'arm_{w}_s.png', cam=(-.47, .05, .88), at=(-20, -40, -10), size=(700, 900), high=440, ao=24)
+m.set(uv=np.stack([np.clip(m.at['uv'][:, 0] / 400 + .5, 0, 1), np.clip(m.at['uv'][:, 1] / 640 + .2, 0, 1)], 1)); 
+near_ = (win['w'][1] | win['m'][1])[m.idx].any(1); say('through the window', int(near_.sum()), 'triangles'); m = cache_order(m) if near_.all() else m; import meshoptimizer as mo
+def ordered(I): i = I.astype(np.uint32).ravel(); o = np.zeros_like(i); mo.optimize_vertex_cache(o, i, len(i), len(m.pos)); return o.reshape(-1, 3)
+I = np.concatenate([ordered(m.idx[near_]), ordered(m.idx[~near_])]); _, first = np.unique(I.ravel(), return_index=True); seq = I.ravel()[np.sort(first)]; back_ = np.zeros(len(m.pos), np.int64); back_[seq] = np.arange(len(seq)); m = Mesh(m.pos[seq], back_[I], m.nrm[seq], **{k: v[seq] for k, v in m.at.items()})     # (first what is seen through the window, then what only an arm of glass shows)
+pm = m.at.pop('pm').astype(float); nm = m.at.pop('nm'); wm = m.at.pop('kw'); lo, size = pm.min(0), np.ptp(pm, axis=0)
+j = lambda w: (lambda S, E, W, el, h, f: dict(S=S.round(4).tolist(), E=E.round(4).tolist(), f=norm(W - E).round(5).tolist(), hinge=h.round(5).tolist()))(*joints(w))
+film(data_file(__file__, 'mu_arm'), meshes={'arm': m}, order=lambda m: m, arrays={'arm_m': np.round((pm - lo) / size * 65535).astype(np.uint16), 'win_m': wm.astype(np.uint8)}, meta={'uv': [400., 640.], 'seen': int(near_.sum()), 'broad': BROAD['m'], 'w': j('w'), 'm': j('m'), 'box_m': [lo.tolist(), size.tolist()]})
+say('from', m.pos.min(0).round(1), 'to', m.pos.max(0).round(1))

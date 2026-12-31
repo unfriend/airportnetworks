@@ -13,7 +13,7 @@
   const NERVE = from(4, -30), END = [64, 0, 1.39834], ONE = [64.256, -24.997, -4.6], hero = (x, y) => um(END[0] + (ONE[0] + x) / 1e3, -ONE[2] / 1e3, END[2] + (ONE[1] + y) / 1e3), NTIP = { page: [-3.62, -4.9, 100], xr: [-3.62, -4.9, 100] };     // (the nerve's end: how the way stands, where the ending's own frame lies, um, and how far it turns)
   const SK = (x, y, z) => um(8 + x, -28.4 + .803 * y + .596 * z, -15.3 - .596 * y + .803 * z);     // (from the middle of the cut through the skin, in its own frame, um: x along the fibre, y into it, z out of the cut's face: MU.skin)
   WAYS.muscle = {
-    hand: -1.0, rest: -.75, opens: 'arm', turn: TURN,
+    hand: -1.0, melt: [-1.92, -1.96], leave: [-.95, -1.15], rest: -.75, opens: 'arm', turn: TURN,
     // (what one comes to see stands right of the panel and over its middle: aside, so far to the left and down one looks, in widths of the picture, 4.4 units)
     keys: [on(-.55, [-.02, -.02, 0], [2, 0]), on(-.95, [-.012, -.02, 0], [4, 0]), on(-1.25, [-7e-3, -8e-3, -6e-3], [16, -2]), on(-1.75, [-8e-3, -5e-3, -14e-3], [38, -6]), on(-2.05, end(-3.2e-3, -2e-3, -3e-3), [40, -10]), on(-2.5, end(-1.5e-3, -.4e-3, -.6e-3), [30, -14]), on(-3, side(-3, 0, -400), [8, -26]), on(-3.6, side(-3.6, 0), from(4, -30)),
       on(-4.4, side(-4.4, 1.75), from(8, -22)), on(-5, side(-5, 1.75), from(20, -14)), on(-5.6, side(-5.6, 1.75), from(30, -10)), on(-6.05, side(-6.05, 1.75, .20), from(30, -10)), on(-6.4, side(-6.4, 1.75, .05), from(22, -12)), on(-6.8, deep(.02, .01, 0), from(16, -13)), on(-7.25, deep(1e-3, -1e-3, 0), from(16, -10)),
