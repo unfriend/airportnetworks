@@ -1,7 +1,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/brain.mjs: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'brain', make: (function* (O) {
 'use strict';
-const { FITS, FX, GL, HOST, KEY, NETKIT, NETMAP, PORTER, T, TEXT, THREE, VIEW, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
+const { FITS, FX, GL, HOST, KEY, NETKIT, NETMAP, NETSHOW, PORTER, T, TEXT, THREE, VIEW, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('inside', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -743,7 +743,7 @@ m.emi *= uMind.z / (e * e + 0.1); } }`}));m.frustumCulled=false;m.name=back?'gla
  F.inn.updateWorldMatrix(true,false);L.g.updateWorldMatrix(true,false);H.matrix.multiplyMatrices(inv.copy(L.g.matrixWorld).invert(),F.inn.matrixWorld);H.matrixWorldNeedsUpdate=true;
  {const k=one<0?HAND:one;uSpot.value.set(B[3*k],B[3*k+1],B[3*k+2],15*sm(2*x-1));uSpotC.value.set(...(k===HAND?[.62,.37,.10]:[.40,.46,.55]));}
  u.x=hold*S.net_node;u.y=hold*S.net_link;u.z=1;u.w+=Math.max(-h/.3,Math.min(h/.3,kept-u.w));const wide=Math.pow(10,L.lw+.30103)*1000;uCord.value.x=uHem.value.x=Math.max(.6,Math.min(1.5,Math.pow(wide/200,.5)));uCord.value.y=turn=t/9%1;uCord.value.z=sm(2*hold*S.net_link-1);
- const low=F.uGlass.value>.5?20:0;for(const[m,o]of LAYERS)m.renderOrder=o-low;
+ const low=NETSHOW.glass>.5?20:0;for(const[m,o]of LAYERS)m.renderOrder=o-low;
  uIris.value=F.iris>184?999:F.iris;g[0].setDrawRange(0,near.start[Math.min(31,Math.ceil(F.iris/RING)+2)]);for(const m of glass){m.u.y=F.iris;m.u.z=1+.6*u.w;m.visible=F.iris>.5;}m1=NETKIT.say.from(H,mat);plates.key='regions|'+one+VIEW.who;plates.n=NOW.length;plates.all=NOW.length+nb;plates.a=S.net_shut?0:sm(2.5*x-1.4)*S.net_link;
  plates.dt=h;plates.big=one<0?1.15:1;NETKIT.say.show(plates);
  },

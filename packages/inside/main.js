@@ -785,7 +785,8 @@ const NETSAY=(()=>{
  for(let j=0;j<all;j++){const a=Math.max(0,Math.abs(x-PM[2*j])-w-(j<m?AM[j]:0)),b=Math.max(0,Math.abs(y-PM[2*j+1])-h-(j<m?AY[j]:0)),r=P[4*j+3]*(j<m?1.4:1)+.01;if(a*a+b*b<r*r)s+=j<m?9:.7;else if(j<m&&j!==i&&a*a+b*b<own*own)s+=5;}
  for(let j=1;j<path;j++)for(let k=0;k<7;k++){const u=k/6,a=Math.abs(x-PM[2*j-2]*(1-u)-PM[2*j]*u),b=Math.abs(y-PM[2*j-1]*(1-u)-PM[2*j+1]*u);if(a<w&&b<h)s+=1.6;}return s;
  };
- const seek=i=>{const h=H/2*(two?1:.7),r=P[4*i+3]*1.35,w=W[i]/2;let b=null,least=QX[i]<9?bad(i,QX[i],QY[i],NG[i],NU[i],NV[i])-1.2-1.6*Math.min(6,rest):1e9;
+ const spill=i=>{const h=H/2*(two?1:.7),w=W[i]/2,xl=PM[2*i]+QX[i]+lx,yl=PM[2*i+1]+QY[i]+ly,f=reach(yl-h,yl+h);return Math.max(0,f[0]-xl+w,xl+w-f[1],Q[1]-yl+h,yl+h-Q[3]);};
+ const seek=i=>{const h=H/2*(two?1:.7),r=P[4*i+3]*1.35,w=W[i]/2;let b=null,least=QX[i]<9?bad(i,QX[i],QY[i],NG[i],NU[i],NV[i])-(spill(i)>.008? .6:1.2+1.6*Math.min(6,rest)):1e9;
  for(const[ux,uy,g]of CAND){const dx=ux*(r+g)+clamp1(1.7*ux,-1,1)*(w+AM[i]),dy=uy*(r+g)+clamp1(1.7*uy,-1,1)*(h+AY[i]),s=bad(i,dx,dy,g,ux,uy);if(s<least){least=s;b=[dx,dy,g,ux,uy];}}if(b)[QX[i],QY[i],NG[i],NU[i],NV[i]]=b;};
  const place=first=>{const was9=rest,total=()=>idx.reduce((s,i)=>s+bad(i,QX[i],QY[i],NG[i],NU[i],NV[i]),0),save=()=>idx.map(i=>[QX[i],QY[i],NG[i],NU[i],NV[i]]),far9=i=>Math.hypot(PM[2*i]-cx,PM[2*i+1]-cy);let best=first?null:save(),least=first?1e9:total()-2;rest=0;
  for(const L of[idx,idx.slice().reverse(),idx.slice().sort((a,b)=>far9(a)-far9(b))]){for(const i of idx)QX[i]=99;for(let k=0;k<2;k++)L.forEach(seek);const s=total();if(s<least){least=s;best=save();}}
