@@ -25,7 +25,7 @@
     // (names on the things themselves: sets/tags.js; at the motor the heart's way has the place, whose set is the same)
     tags: {
       cut: [['mu_cut', spot(2.25, 3.05, -7.9), 'bundle', 1, .22], ['mu_cut', spot(-2.72, 1.0, -6.62), 'twig', 1, .62], ['mu_cut', spot(-4.42, .8, -6.02), 'vessel', -1, .50]],     // (mm, in the wound's own frame: models/mu_cut.py, SITES)
-      bundle: [['', [.352, .38, .1], 'fibres', 1, .40], ['', [.28, -.245, .1], 'sleeve', 1, -.12], ['mu_cut', spot(6.06, .85, -8.75), 'fat', 1, .34], ['mu_cut', spot(8.62, .75, -8.18), 'twig', 1, .62]],
+      bundle: [['', [.352, .38, .1], 'fibres', 1, .40], ['', [.28, -.245, .1], 'sleeve', 1, -.12], ['mu_cut', spot(2.05, 1.08, -6.78), 'fat', 1, -.36], ['mu_cut', spot(8.62, .75, -8.18), 'twig', 1, .62]],
       fibre: [['', [.55, 1.45, .05], 'fibre', 1, .25], ['mu_fibre', spot(60, 48, -32), 'vessel', -1, .75]],
       inside: [['mu_cell', spot(-6.4, -3.9, 7.05), 'nucleus', 1, .40], ['mu_cell', spot(-27, 1.5, 6.6), 'rods', 1, -.30]],
       rod: [['mu_rods', spot(-1235, -60, 60), 'disc', 1, -.16], ['mu_rods', spot(400, -200, 20), 'thick', 1, .1], ['mu_rods', spot(1010, -240, 20), 'thin', 1, .1], ['mu_rods', spot(0, -330, 10), 'middle', 1, .06]],

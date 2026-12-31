@@ -337,8 +337,8 @@ yield;const MU=(()=>{
  const turns=t=>FLESH.pull(t/3.2+400),glide=t=>FLESH.slide(turns(t)),act=t=>FLESH.arm(t);
  const SKIN=`
 void muFibre(vec2 at, float px, float chance, float close, vec3 N, vec3 T, vec3 ax, vec3 V, inout vec3 col, inout vec3 n, inout float rough) {
-chance = floor(chance * 255.0 + 0.5) / 255.0; vec4 t = texture2D(uTile, at * 3.0 + chance), t2 = texture2D(uTile, vec2(at.y * 1.1 + chance, at.x * 9.0)), t3 = texture2D(uTile, vec2(at.y * 13.0 + chance, at.x * 37.0)); float k2 = 1.0 - smoothstep(0.0004, 0.0020, px), k1 = 1.0 - smoothstep(0.0012, 0.0060, px), r9 = 1.0 - clamp(dot(N, V), 0.0, 1.0);
-vec3 c = mix(vec3(0.290, 0.036, 0.034), vec3(0.420, 0.074, 0.062), clamp(chance * 0.6 + 0.4 * t.a, 0.0, 1.0)) * (0.93 + 0.14 * smoothstep(0.3, 0.7, t2.b)); c = mix(c, vec3(0.500, 0.140, 0.112), 0.34 * smoothstep(0.62, 0.90, fract(chance * 7.3)));
+chance = floor(chance * 255.0 + 0.5) / 255.0; vec4 t = texture2D(uTile, at * 3.0 + chance), t2 = texture2D(uTile, vec2(at.y * 1.1 + chance, at.x * 9.0)), t3 = px < 0.0045 ? texture2D(uTile, vec2(at.y * 13.0 + chance, at.x * 37.0)) : vec4(0.5); float k2 = 1.0 - smoothstep(0.0004, 0.0020, px), k1 = 1.0 - smoothstep(0.0012, 0.0060, px), r9 = 1.0 - clamp(dot(N, V), 0.0, 1.0);
+vec3 c = mix(vec3(0.215, 0.023, 0.023), vec3(0.445, 0.080, 0.066), clamp(chance * 0.75 + 0.30 * t.a, 0.0, 1.0)) * (0.93 + 0.14 * smoothstep(0.3, 0.7, t2.b)); c = mix(c, vec3(0.500, 0.140, 0.112), 0.34 * smoothstep(0.62, 0.90, fract(chance * 7.3)));
 c += vec3(0.190, 0.056, 0.050) * r9 * r9;
 
 float s = at.y / ${sarc.toFixed(4)} + 0.55 * (t.a - 0.5) + 0.22 * (t2.b - 0.5), on9 = 1.0 - smoothstep(0.0006, 0.0013, px), f = abs(fract(s) - 0.5) * 2.0, a9 = clamp(px / ${sarc.toFixed(4)} * 2.0, 0.12, 0.5), dark = smoothstep(0.40 - a9, 0.40 + a9, 1.0 - f);
@@ -494,12 +494,12 @@ yield;FLESH.ropes=(()=>{
 yield;FLESH.meat=(()=>{
  let tex=null;
  function*make(){
- const N=512,C=24,d=new Uint8Array(4*N*N),h=new Float32Array(N*N),rnd=(i,j,s)=>{let v=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,1442695041)|0;v=Math.imul(v^v>>>13,1274126177);return((v^v>>>16)>>>0)/4294967296;},w=i=>((i%C)+C)%C;
+ const N=512,C=20,d=new Uint8Array(4*N*N),h=new Float32Array(N*N),rnd=(i,j,s)=>{let v=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,1442695041)|0;v=Math.imul(v^v>>>13,1274126177);return((v^v>>>16)>>>0)/4294967296;},w=i=>((i%C)+C)%C;
  for(let y=0;y<N;y++){if(y%4===0)yield 0;for(let x=0;x<N;x++){
- const X=x/N*C,Y=y/N*C,i=Math.floor(X),j=Math.floor(Y);let a=9,bx=0,by=0,ci=0,cj=0;const P=[];
- for(let v=-2;v<3;v++)for(let u=-2;u<3;u++){const p=w(i+u),q=w(j+v),dx=i+u+.5+.5*(q&1)-.25+.62*(rnd(p,q,3)-.5)-X,dy=j+v+.5+.62*(rnd(p,q,8)-.5)-Y,r=dx*dx+dy*dy;P.push([dx,dy]);if(r<a){a=r;bx=dx;by=dy;ci=p;cj=q;}}
- let e=9;for(const[px,py]of P){const lx=px-bx,ly=py-by,l=Math.hypot(lx,ly);if(l>1e-6)e=Math.min(e,((bx+px)*.5*lx+(by+py)*.5*ly)/l);}
- const k=4*(y*N+x),s=Math.min(1,Math.max(0,(e-.03)/.13)),t=rnd(ci,cj,5);h[y*N+x]=s*s*(3-2*s)*(1+.5*t)+.55*(rnd(ci,cj,6)-.5)*bx+.55*(rnd(ci,cj,7)-.5)*by;d[k+2]=255*s*s*(3-2*s);d[k+3]=255*t;
+ const X=x/N*C,Y=y/N*C,i=Math.floor(X),j=Math.floor(Y);let a=9,bx=0,by=0,bs=0,ci=0,cj=0;const P=[];
+ for(let v=-2;v<3;v++)for(let u=-2;u<3;u++){const p=w(i+u),q=w(j+v),dx=i+u+.5+.5*(q&1)-.25+.62*(rnd(p,q,3)-.5)-X,dy=j+v+.5+.62*(rnd(p,q,8)-.5)-Y,r=dx*dx+dy*dy,s=.20*(rnd(p,q,11)-.5)+.16*(rnd(w(p>>2),w(q>>2),12)-.5);P.push([dx,dy,s]);if(r-s<a){a=r-s;bx=dx;by=dy;bs=s;ci=p;cj=q;}}
+ let e=9;for(const[px,py,ps]of P){const lx=px-bx,ly=py-by,l=Math.hypot(lx,ly);if(l>1e-6)e=Math.min(e,((bx+px)*.5*lx+(by+py)*.5*ly+.5*(bs-ps))/l);}
+ const k=4*(y*N+x),s=Math.min(1,Math.max(0,(e-.012)/.075)),t=Math.min(1,Math.max(0,(rnd(ci,cj,5)<.45? .70:.30)+.5*(rnd(ci,cj,9)-.5)));h[y*N+x]=s*s*(3-2*s)*(1+.5*t)+.55*(rnd(ci,cj,6)-.5)*bx+.55*(rnd(ci,cj,7)-.5)*by;d[k+2]=255*s*s*(3-2*s);d[k+3]=255*t;
  }}
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=4*(y*N+x),q=v=>Math.max(0,Math.min(255,127.5+150*v));d[k]=q(h[y*N+(x+N-1)%N]-h[y*N+(x+1)%N]);d[k+1]=q(h[(y+N-1)%N*N+x]-h[(y+1)%N*N+x]);}
  tex=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=4;tex.needsUpdate=true;tex.name='mu_cut fibres';return tex;

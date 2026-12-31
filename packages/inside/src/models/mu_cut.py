@@ -84,54 +84,93 @@ def scatter(n, inside, lo, hi, least):
 BIG = even_out(scatter(26, ell, [-AX, -2 * AZ], [AX, 0], 5.6), 3, ell, 3.0)
 P = even_out(scatter(330, ell, [-AX, -2 * AZ], [AX, 0], 1.45), 3, ell, .9); big = cKDTree(BIG).query(P + .8 * np.stack([N1(P1(P[:, 0] / 4, P[:, 1] / 4)), N2(P1(P[:, 0] / 4, P[:, 1] / 4))], 1))[1]
 HERO = int(np.argmin(np.hypot(P[:, 0] - 1.6, P[:, 1] + 8.6))); NF = len(P); E = cells(P, 1.6)
-SITES = [([104, 38, 101], [('nerve', (-2.72, -6.62), .92, 1., .3), ('artery', (-4.42, -6.02), .50, .9, .8), ('vein', (-6.20, -6.85), .66, .62, 2.6), ('vein', (-3.95, -7.15), .30, .7, .4)]),
-         ([183, 319], [('nerve', (8.62, -8.18), .78, 1., .6), ('artery', (6.72, -8.05), .42, .92, .2), ('vein', (6.86, -9.00), .40, .66, .3), ('vein', (7.40, -7.25), .30, .7, 1.2)]),
-         ([193], [('nerve', (-8.98, -10.02), .46, 1., .1), ('artery', (-8.12, -9.92), .26, .9, .5)]),
-         ([112], [('nerve', (1.02, -11.72), .48, 1., .5), ('artery', (.42, -12.62), .26, .9, .9), ('vein', (1.45, -12.70), .28, .7, 0.)]),
-         ([6], [('nerve', (14.05, -15.95), .56, 1., .7), ('vein', (14.60, -14.95), .36, .7, .2)]),
-         ([232], [('nerve', (-17.55, -11.75), .52, 1., .2), ('artery', (-16.75, -12.25), .28, .9, .6), ('vein', (-17.75, -12.80), .30, .7, .9)])]     # (where bundles of bundles meet some places are not muscle: there run, in loose pale tissue and a little fat, nerve, artery and veins side by side, as they do in every muscle)
-VES = [i for a, _ in SITES for i in a]
-H = .045 * R.normal(0, 1, NF).clip(-1.5, 1.5) + .10 * N3(P1(BIG[big, 0], BIG[big, 1])); d = P - P[HERO]; near = np.hypot(d[:, 0], d[:, 1]); H = np.where((near < 6) & (d[:, 1] > -.8), np.minimum(H, -.03), H); H[HERO] = 2.3
 def walls(i, tight=1.):
     a, d = [], []
     for t, (l, j) in zip(*E[i]): a.append(t); d.append(l - (.032 if big[i] == big[j] else .19) * tight)
     q = np.array([P[i, 0], P[i, 1] + AZ]); r = np.hypot(q[0] / AX, q[1] / AZ)     # (the muscle's own skin is a wall too)
     if r > .5: n = np.array([q[0] / AX ** 2, q[1] / AZ ** 2]); n /= np.hypot(*n); a.append(np.arctan2(n[1], n[0])); d.append((1 / r - 1) * float(q @ n))
     return np.array(a), np.array(d)
-MESH = []; CH = R.random(NF)
-for i in range(NF):
-    if i in VES: continue
-    a, dd = walls(i); outer = np.hypot(P[i, 0] / AX, (P[i, 1] + AZ) / AZ) > .72 and P[i, 1] > -AZ - 3; na = 44 if near[i] < 6 else 26; th = np.linspace(0, 2 * np.pi, na, endpoint=False) + .5; rad = shape(th, a, dd, 6 if i == HERO else 15); w = float(rad.mean())
-    rows = [(s, 1, 0) for s in ([20, 14, 10, 7, 4.5, 2.4, 1.2, .5] if outer else [9, 4.5, 2.4, 1.2, .5])] + [(.12, 1, 0), (.030, .997, 0), (.006, .984, 1), (0, .95, 1), (0, .70, 1), (0, .42, 1), (0, .18, 1), (0, 0, 1)]; up_ = [(1.4, 1, 0), (.030, .997, 0), (.004, .98, 1), (0, .6, 1), (0, 0, 1)]     # (the upper half's cut looks down: fewer corners)
-    if i == HERO: rows = rows[:-7] + [(.55, 1, 0), (.30, .985, 0), (.13, .955, 0), (.04, .905, 0), (.0, .83, 1), (0, .68, 1), (0, .42, 1), (0, .18, 1), (0, 0, 1)]     # (the one that stands out: a soft round end, no post)
-    for side in (-1, 1): MESH.append(tag(prism(P[i], rad if side < 0 else rad[::2], th if side < 0 else th[::2], rows if side < 0 else up_, side, (H[i], (.16 if i == HERO else .035) * w, (.030, 1.5), .035)), 8 if i == HERO and side < 0 else 0, CH[i], big[i] % 2, side))
-say(NF, 'bundles in', len(BIG), sum(m.tris for m in MESH), 'triangles')
+# ---- all the other bundles: how a muscle cut across looks (sections stained and seen under the microscope; broken muscle in the electron microscope): bundles of very unequal size and outline, laid together to larger ones, thin walls
+# between the ones and broad felted seams, of uneven width, between the others. A picture of the whole face, a fortieth of a millimetre a place: whose each place is, and how far inside its bundle it lies
+from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter, maximum_filter1d
+from scipy.spatial.distance import cdist
+SITES = [[('nerve', (-2.72, -6.62), .92, 1., .3), ('artery', (-4.42, -6.02), .50, .9, .8), ('vein', (-6.20, -6.85), .66, .62, 2.6), ('vein', (-3.95, -7.15), .30, .7, .4)],
+         [('nerve', (8.62, -8.18), .78, 1., .6), ('artery', (6.72, -8.05), .42, .92, .2), ('vein', (6.86, -9.00), .40, .66, .3), ('vein', (7.40, -7.25), .30, .7, 1.2)],
+         [('nerve', (-8.98, -10.02), .46, 1., .1), ('artery', (-8.12, -9.92), .26, .9, .5)],
+         [('nerve', (1.02, -11.72), .48, 1., .5), ('artery', (.42, -12.62), .26, .9, .9), ('vein', (1.45, -12.70), .28, .7, 0.)],
+         [('nerve', (14.05, -15.95), .56, 1., .7), ('vein', (14.60, -14.95), .36, .7, .2)],
+         [('nerve', (-17.55, -11.75), .52, 1., .2), ('artery', (-16.75, -12.25), .28, .9, .6), ('vein', (-17.75, -12.80), .30, .7, .9)]]     # (where larger bundles meet, nerve, artery and veins run side by side in loose pale tissue and a little fat, as they do in every muscle)
+SPINDLE = ((-.92, -6.98), .17)     # (a muscle spindle, one of the muscle's own feelers for stretch: a few very thin fibres in a round coat of their own, in a seam: where, and how thick, mm)
+def outline(kind, r, flat, turn, th): return r * (1 + (0 if kind == 'nerve' else .05) * np.sin(2 * th + r * 37) + .03 * np.sin(3 * th + r * 91)) * (np.cos(th - turn) ** 2 + (np.sin(th - turn) / flat) ** 2) ** -.5
+def beside(x, z):     # (how far a place is from the nearest nerve or vessel: mm, under 0 in it)
+    o = np.full(np.shape(x), 9.)
+    for parts in SITES:
+        for kind, c, r, flat, turn in parts: a, b = x - c[0], z - c[1]; o = np.minimum(o, np.hypot(a, b) - outline(kind, r, flat, turn, np.arctan2(b, a)))
+    return np.minimum(o, np.hypot(x - SPINDLE[0][0], z - SPINDLE[0][1]) - SPINDLE[1])
+RL = rng(4); ST = .05 if QUICK else .025; GX, GZ = np.meshgrid(np.arange(-AX - .3, AX + .3, ST), np.arange(-2 * AZ - .3, .3, ST), indexing='ij'); ns = lambda s, N, k=0.: N(P1(GX.ravel() / s, GZ.ravel() / s, k)).reshape(GX.shape)
+grid = lambda A, x, z, o=1: map_coordinates(A, [(np.asarray(x) + AX + .3) / ST, (np.asarray(z) + 2 * AZ + .3) / ST], order=o, mode='nearest')
+QX, QZ = GX + .80 * ns(5.5, N1) + .26 * ns(1.6, N2) + .07 * ns(.55, N3), GZ + .80 * ns(5.5, N2, 7.) + .26 * ns(1.6, N3, 7.) + .07 * ns(.55, N1, 7.)
+def thrown(n, least):
+    o = []
+    for q in np.stack([RL.uniform(-AX, AX, n), RL.uniform(-2 * AZ, 0, n)], 1):
+        if ell(q[None])[0] and all(np.hypot(*(q - p)) > least for p in o): o.append(q)
+    return np.array(o)
+BIG = thrown(4000, 5.6); BW = RL.uniform(-1.3, 1.3, len(BIG)); gl = np.argmin(np.stack([np.hypot(QX - b[0], QZ - b[1]) - w for b, w in zip(BIG, BW)]), 0); say(len(BIG), 'larger bundles')
+c0 = P[HERO]; a_, d_ = walls(HERO, .6); TH = np.linspace(0, 2 * np.pi, 720, endpoint=False); OUT = shape(TH, a_, d_, 12); own9 = lambda x, z: np.hypot(x - c0[0], z - c0[1]) - np.interp(np.arctan2(z - c0[1], x - c0[0]) % (2 * np.pi), TH, OUT, period=2 * np.pi)     # (how far outside the one bundle the way goes to)
+SP, TL, LG = RL.choice([.95, 1.2, 1.45, 1.75], len(BIG), p=[.2, .35, .3, .15]), RL.uniform(0, np.pi, len(BIG)), RL.uniform(1.0, 1.55, len(BIG)); lab = np.full(GX.shape, -1); C, CG, CS = [], [], []
+def lie(x, z, g): c, s = np.cos(TL[g]), np.sin(TL[g]); return np.stack([(x * c + z * s) / np.sqrt(LG[g]), (z * c - x * s) * np.sqrt(LG[g])], -1)     # (the bundles of one larger bundle are drawn out one way)
+for g in range(len(BIG)):
+    K = np.flatnonzero((gl == g).ravel()); o, sz = [], []
+    for k in RL.permutation(K)[:1500]:
+        x, z = GX.flat[k], GZ.flat[k]; s = SP[g] * np.exp(.30 * RL.normal()); q = lie(QX.flat[k], QZ.flat[k], g)
+        if own9(x, z) > .34 * s and beside(x, z) > .2 and np.hypot(x / AX, (z + AZ) / AZ) < .97 and all(np.hypot(*(q - p)) > .46 * (s + t) for p, t in zip(o, sz)): o.append(q); sz.append(s); C.append((x, z)); CG.append(g); CS.append(s)
+    if o: lab.flat[K] = len(C) - len(o) + np.argmin(cdist(lie(QX.flat[K], QZ.flat[K], g), np.array(o)) - .42 * np.array(sz), 1)
+ONE_ = len(C); C.append(tuple(c0)); CG.append(gl.flat[np.argmin(np.hypot(GX - c0[0], GZ - c0[1]))]); CS.append(1.2); lab = np.where(own9(GX, GZ) < .012, ONE_, lab)
+def off(A): e = np.zeros(A.shape, bool); e[1:] |= A[1:] != A[:-1]; e[:, 1:] |= A[:, 1:] != A[:, :-1]; e[:-1] |= A[1:] != A[:-1]; e[:, :-1] |= A[:, 1:] != A[:, :-1]; return distance_transform_edt(~e).astype(F) * ST - .5 * ST
+d1, d2 = off(lab), off(np.where(lab == ONE_, -7, gl)); d2 = np.where(own9(GX, GZ) < .5, np.maximum(d2, .5 - own9(GX, GZ).clip(0)), d2); s1 = .014 + .062 * np.clip(ns(2.4, N2, 3.) + .25, 0, 1) ** 1.5; s2 = smoothstep(0, .5, own9(GX, GZ)) * (.055 + .50 * np.clip(.42 + .75 * ns(4.2, N1, 5.) + .15 * ns(1.1, N3, 5.), 0, 1) ** 2.2)
+near0 = np.hypot(GX - c0[0], GZ - c0[1]); by9 = beside(GX, GZ); IN = np.minimum(np.minimum(d1 - s1, d2 - s2), np.minimum(by9 - .16 - .34 * np.clip(.5 + ns(.9, N2, 9.), 0, 1), (.985 - np.hypot(GX / AX, (GZ + AZ) / AZ)) * AZ)); IN = np.where(lab == ONE_, np.maximum(-own9(GX, GZ), -.01), np.minimum(IN, own9(GX, GZ) - .02)); IN = gaussian_filter(IN.astype(F), .7)
+TOP = 2.3; RIGHT, FRONT = np.array([.87, .5]), np.array([-.5, .87])     # (as one looks at the one bundle: what lies to the right of it, what before it)
+# round the one bundle others were let go of too, and stand up behind it and beside it, each lower than the last: where (from its middle), how high: mm
+RAISED = {int(grid(lab.astype(F), [c0[0] + x], [c0[1] + z], 0)[0]): h for x, z, h in ((1.37, 1.16, .62), (1.39, -.20, 1.95), (2.86, .03, 1.45), (1.0, -1.5, 1.62), (-.93, -.77, 1.02), (-1.44, .45, .26))}
+BU = []     # (every bundle: its middle, how far it reaches each way, its height)
+for i in range(len(C)):
+    k = np.flatnonzero((lab == i).ravel() & (IN > 0).ravel())
+    if len(k) * ST * ST < .06: continue
+    m = np.array([GX.flat[k].mean(), GZ.flat[k].mean()]) if i != ONE_ else c0
+    if grid(lab.astype(F), *m[:, None], 0)[0] != i or grid(IN, *m[:, None])[0] < .05: j = k[np.argmax(IN.flat[k])]; m = np.array([GX.flat[j], GZ.flat[j]])
+    na = 48 if np.hypot(*(m - c0)) < 4 else 30 if np.hypot(*(m - c0)) < 8 else 20; th = np.linspace(0, 2 * np.pi, na, endpoint=False) + .5; r9 = np.arange(0, 4., .02); x, z = m[0] + r9[None] * np.cos(th)[:, None], m[1] + r9[None] * np.sin(th)[:, None]; bad = (grid(IN, x, z) <= 0) | (grid(lab, x, z, 0) != i); bad[:, -1] = True; rad = np.maximum(gaussian_filter1d(r9[np.argmax(bad, 1)], .7, mode='wrap'), .04)
+    BU.append(dict(i=i, m=m, th=th, rad=rad, g=CG[i], one=i == ONE_, d=float(np.hypot(*(m - c0))), H=TOP if i == ONE_ else RAISED.get(i, float(.028 * RL.normal() + .06 * N3(P1(BIG[CG[i], 0], BIG[CG[i], 1]))[0])), ch=float(RL.random())))
+HB = np.full(len(C) + 1, 0., F)
+for b in BU: HB[b['i']] = min(b['H'], .06)
+w9 = (IN > 0).astype(F); HS = (gaussian_filter(HB[lab] * w9, .16 / ST) + 1e-6) / (gaussian_filter(w9, .16 / ST) + 1e-3)
+FAT = smoothstep(-.10, .38, ns(3.1, N3, 11.) + .25 * ns(.9, N1, 11.)) * smoothstep(.10, .22, s2) * smoothstep(.02, .10, s2 - d2 + .06); FAT = np.maximum(FAT, smoothstep(.62, .30, by9) * smoothstep(-.15, .35, ns(1.3, N2, 12.) + .4 * smoothstep(.5, .2, by9))); FAT = gaussian_filter(FAT.astype(F), 1.2)
+CLEFT = smoothstep(.12, .40, ns(1.4, N1, 13.) + .3 * ns(.45, N2, 13.)); s9 = np.maximum(-IN, 0); GROUND = HS - .012 - .15 * CLEFT * np.exp(-((s9 - .035) / .030) ** 2) + smoothstep(.03, .16, s9) * (.020 + .050 * ns(.34, N2, 14.) + .035 * ns(.16, N3, 14.)) + .085 * FAT * smoothstep(.02, .14, s9) - .30 * smoothstep(.07, .15, IN) - .7 * smoothstep(.05, -.05, by9)     # (the felt stands a hair proud here, and there it has drawn back from the flesh and leaves a dark cleft)
+def ground(x, z): return grid(GROUND, x, z), grid(s2 - d2, x, z) > 0
+MESH, SHEATH = [], []
+def bundle(b, side, h, r, kind, chance):
+    w = float(b['rad'].mean()); rad, th = np.maximum(b['rad'] - r, .03), b['th']; top = [(.10, 1, 0), (.034, .998, 1), (.013, 1 - .025 / w, 1), (.003, 1 - .07 / w, 1), (0, 1 - .15 / w, 1), (0, .45, 1), (0, 0, 1)] if w > .3 else [(.10, 1, 0), (.030, .99, 1), (.008, .90, 1), (0, .6, 1), (0, 0, 1)]; hi = [(h + .5, 1, 0), (h + .05, 1, 0), (h * .8, 1, 0), (h * .55, 1, 0), (h * .3, 1, 0)] if h > .2 else [(1.5, 1, 0), (.4, 1, 0)]
+    if side > 0: hi, rad, th = hi[1:], rad[::2], th[::2]; top = [(.03, 1, 0), (.004, .97, 1), (0, 0, 1)]
+    MESH.append(tag(prism(b['m'], rad, th, hi + top, side, (h, .010 * w, (.014 if h < .2 else .05, 1.3), .05 if h > .2 else 0.)), kind, chance, .5, side))
+for b in BU:
+    bundle(b, 1, b['H'] if b['H'] < .2 else 0., 0., 0, b['ch'])
+    if b['H'] < .2: bundle(b, -1, b['H'], 0., 0, b['ch'])
+    else: bundle(b, -1, b['H'], 0., 8, b['ch']); bundle(b, -1, b['H'] - .12, .13, 0, b['ch'])     # (seen from afar; and its heart, which stands on in it once its fibres have come out of it)
+say(len(BU), 'bundles', sum(m.tris for m in MESH), 'triangles')
 
 # ------------------------------------------------- the tissue between them, vessels, fat --
-def outline(kind, r, flat, turn, th): return r * (1 + (0 if kind == 'nerve' else .05) * np.sin(2 * th + r * 37) + .03 * np.sin(3 * th + r * 91)) * (np.cos(th - turn) ** 2 + (np.sin(th - turn) / flat) ** 2) ** -.5
-def inside(x, z, soft=1.):     # (how near a place is to a nerve or a vessel: 1 on its outer line)
-    o = np.full(len(x), 9.)
-    for _, parts in SITES:
-        for kind, c, r, flat, turn in parts: a, b = x - c[0], z - c[1]; o = np.minimum(o, np.hypot(a, b) / outline(kind, r, flat, turn, np.arctan2(b, a)))
-    return o
-under = lambda x, z: np.where(inside(x, z) < 1.3, .9, 0)     # (it goes down under them)
-def ground(x, z):
-    """The tissue between the bundles, as it stands in the cut: thin pale walls that go on from one bundle to the next, broader round the bundles of bundles."""
-    d, j = cKDTree(P).query(np.stack([x, z], 1), k=3); a = 1 / np.maximum(d, .05) ** 3; h = (np.minimum(H[j], .8) * a).sum(1) / a.sum(1); off = d[:, 1] - d[:, 0]; wide = ((big[j[:, 0]] != big[j[:, 1]]) & (off < 1.0)) | np.isin(j[:, 0], VES); deep = np.where(wide, smoothstep(.40, .85, off), smoothstep(.06, .40, off)) * ~np.isin(j[:, 0], VES)     # (a wall between two bundles stands a hair above them, for the flesh draws back from the knife and it does not; under a bundle it goes down out of the way)
-    return h + np.where(wide, .045, -.004) - .24 * deep + .012 * N1(P1(x * 1.1, z * 1.1)) + (.022 * wide + .004) * N2(P1(x * 4.2, z * 4.2, 5.)) - under(x, z) * smoothstep(1.22, .96, inside(x, z)), wide
-def sheet(side):
-    st = (.26 if QUICK else .17) if side < 0 else .30; X, Z = np.meshgrid(np.arange(-AX, AX + st, st), np.arange(-2 * AZ - .2, .2, st), indexing='ij'); q = P1(X * 3, Z * 3); X = X + st * .3 * N1(q).reshape(X.shape); Z = Z + st * .3 * N2(q).reshape(X.shape); r9 = np.hypot(X / AX, (Z + AZ) / AZ); k9 = np.where((r9 > .990) & (r9 < .990 + 1.5 * st / AZ), .990 / r9, 1.); X = X * k9; Z = (Z + AZ) * k9 - AZ; h, wide = ground(X.ravel(), Z.ravel())
-    p = np.stack([X.ravel(), h if side < 0 else .05 - .5 * h, Z.ravel()], 1).astype(F); a, b = X.shape; i = (np.arange(a - 1)[:, None] * b + np.arange(b - 1)[None]).ravel(); I = np.concatenate([np.stack([i, i + 1, i + b], 1), np.stack([i + 1, i + b + 1, i + b], 1)]); I = I[(np.hypot(X / AX, (Z + AZ) / AZ).ravel() < .9901)[I].all(1)]     # (its last corners lie on one line close under the rim)
+def sheet(side, st, a9=0., b9=99.):     # (st: how fine; only what lies so far from the one bundle)
+    X, Z = np.meshgrid(np.arange(-AX, AX + st, st), np.arange(-2 * AZ - .2, .2, st), indexing='ij'); q = P1(X * 3, Z * 3); X = X + st * .3 * N1(q).reshape(X.shape); Z = Z + st * .3 * N2(q).reshape(X.shape); r9 = np.hypot(X / AX, (Z + AZ) / AZ); k9 = np.where((r9 > .990) & (r9 < .990 + 1.5 * st / AZ), .990 / r9, 1.); X = X * k9; Z = (Z + AZ) * k9 - AZ; h, _ = ground(X.ravel(), Z.ravel()); deep = grid(IN, X.ravel(), Z.ravel())
+    p = np.stack([X.ravel(), h if side < 0 else .05 - .5 * np.maximum(h, -.3), Z.ravel()], 1).astype(F); a, b = X.shape; i = (np.arange(a - 1)[:, None] * b + np.arange(b - 1)[None]).ravel(); I = np.concatenate([np.stack([i, i + 1, i + b], 1), np.stack([i + 1, i + b + 1, i + b], 1)]); I = I[(np.hypot(X / AX, (Z + AZ) / AZ).ravel() < .9901)[I].all(1)]; I = I if side > 0 else I[(deep[I] < .13).any(1)]; e9 = np.hypot(X.ravel() - c0[0], Z.ravel() - c0[1])[I]; I = I[(e9 > a9).all(1) & (e9 < b9).all(1)]     # (its last corners lie on one line close under the rim)
     G = opened(p, side); m = Mesh(G, I)
     if (m.nrm[:, 1] * -side).mean() < 0: m = Mesh(G, I[:, ::-1])
-    m.set(uv=np.stack([X.ravel(), Z.ravel()], 1), go=G - body(p), cut=np.ones(len(G))); return tag(m, 3, .5, wide * 1., side)
-MESH += [sheet(-1), sheet(1)]
+    m.set(uv=np.stack([X.ravel(), Z.ravel()], 1), go=G - body(p), cut=np.ones(len(G))); return tag(m, 3, .5, grid(FAT, X.ravel(), Z.ravel()).clip(0, 1), side)
+MESH += [sheet(-1, .16 if QUICK else .085, 0, 5.2), sheet(-1, .17, 4.8), sheet(1, .34)]
 def rim(side, n=260):     # (the muscle's own sheath, cut across: thin, drawn back a little here and there, from the mantle models/mu_arm.py draws over the round edge to the outermost bundles)
-    th = np.linspace(0, 2 * np.pi, n, endpoint=False); cs, sn = np.cos(th), np.sin(th); f = N1(P1(cs * 6, sn * 6)); wd = .035 + .03 * N2(P1(cs * 4, sn * 4, 3.)) + .015 * N1(P1(cs * 19, sn * 19)); L = []
-    for d, h in ((.12, -1.3), (.02, -.14), (0, .02), (.02, .04), (.03 + .5 * wd, .04), (.05 + wd, .0), (.40 + wd, -.22), (1.2, -.55)): d = np.broadcast_to(d, (n,)); L.append(np.stack([(AX + .16 - d) * cs, h + .03 * f * (d > .02), (AZ + .16 - d) * sn - AZ], 1))
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False); cs, sn = np.cos(th), np.sin(th); f = N1(P1(cs * 6, sn * 6)); wd = .050 + .05 * N2(P1(cs * 4, sn * 4, 3.)) + .02 * N1(P1(cs * 19, sn * 19)); L = []
+    for d, h in ((.12, -1.3), (.02, -.14), (0, .0), (.02, .02), (.03 + .5 * wd, .02), (.05 + wd, .0), (.12 + wd, -.02), (.30 + wd, -.03)): d = np.broadcast_to(d, (n,)); L.append(np.stack([(AX + .16 - d) * cs, h + .02 * f * (d > .02), (AZ + .16 - d) * sn - AZ], 1))
     V = np.concatenate(L).astype(F) * np.array([1, -side, 1], F); i, j = np.arange(n), (np.arange(n) + 1) % n; I = np.concatenate([np.concatenate([np.stack([k * n + i, k * n + j, (k + 1) * n + i], 1), np.stack([k * n + j, (k + 1) * n + j, (k + 1) * n + i], 1)]) for k in range(len(L) - 1)]); G = V + wound(V, side); m = Mesh(G, I); top = slice(4 * n, 5 * n)
     if (m.nrm[top, 1] * -side).mean() < 0: m = Mesh(G, I[:, ::-1])
-    s_ = np.repeat([0, .3, .45, .5, .7, .85, 1.2, 2.0], n); m.set(uv=np.stack([V[:, 0] + .7 * s_ * np.tile(cs, len(L)), V[:, 2] + s_], 1), go=G - V, cut=np.ones(len(G))); return tag(m, 3, .5, .5, side)     # (its picture goes on round the edge)
+    s_ = np.repeat([0, .3, .45, .5, .7, .85, 1.2, 2.0], n); m.set(uv=np.stack([V[:, 0] + .7 * s_ * np.tile(cs, len(L)), V[:, 2] + s_], 1), go=G - V, cut=np.ones(len(G))); return tag(m, 2, .5, .5, side)     # (its picture goes on round the edge)
 MESH += [rim(-1), rim(1)]
 def pipe(kind, c, r, flat, turn, top, chance):
     # a vessel, cut across, flush with the face: a soft collar that goes over into the tissue round it, its wall, its dark inside (extra: 1 there)
@@ -140,35 +179,64 @@ def pipe(kind, c, r, flat, turn, top, chance):
 def trunk(c, r, top, chance, turn=0.):
     # a nerve, cut across: round cords, each in its own pale ring, in one soft common sheath (extra: how far out in its cord; 1: the sheath)
     n = 34 if r > .6 else 24; th = np.linspace(0, 2 * np.pi, n, endpoint=False); m = prism(np.asarray(c), outline('nerve', r, 1, 0, th), th, [(.16, 1 + .22 / r, 0), (.03, 1 + .08 / r, 0), (-.02, 1.0, 0), (-.03, .95, 1), (0, .86, 1), (.02, .5, 1), (.02, 0, 1)], -1, (top, 0., (.010, 4.), .02)); out = [tag(m, 6, chance, 1.)]
-    k = 5 if r > .6 else 3; q = [(.60 * r if k == 5 else .50 * r, turn + 2 * np.pi * i / k + R2.uniform(-.12, .12), (.285 if k == 5 else .37) * r * R2.uniform(.86, 1.12)) for i in range(k)] + ([(.05 * r, 0., .27 * r)] if k == 5 else [])
+    q = [(a * r, turn + w, b * r) for a, w, b in (((.50, 0., .36), (.56, 1.75, .30), (.60, 3.05, .24), (.50, 4.25, .33), (.72, 5.25, .17), (.10, 2.6, .185), (.80, 2.45, .12)) if r > .6 else ((.42, 0., .42), (.50, 2.2, .32), (.48, 4.2, .34), (.80, 3.2, .13)))]     # (no two alike, packed as they come)
     for i, (a, w, b) in enumerate(q):
         e, t = c[0] + a * np.cos(w), np.linspace(0, 2 * np.pi, 22 if r > .6 else 14, endpoint=False); rad = b * (1 + .07 * np.sin(2 * t + i * 2.1) + .03 * np.sin(3 * t + i)); m = prism(np.array([e, c[1] + a * np.sin(w)]), rad, t, [(.10, 1.05, 0), (.02, 1.02, 0), (0, .97, 1), (0, .82, 1), (.004, .66, 1), (0, .35, 1), (0, 0, 1)], -1, (top + .045, .12 * b, (.004, 9.), .02)); u = m.at['uv'] - np.array([e, c[1] + a * np.sin(w)], F); f = np.hypot(u[:, 0], u[:, 1]) / np.interp(np.arctan2(u[:, 1], u[:, 0]) % (2 * np.pi), t, rad, period=2 * np.pi); out.append(tag(m, 6, float(R2.random()), np.where(m.at['cut'] > .5, np.clip(f, 0, 1) * .9, .9)))
     return out
 R2 = rng(77)     # (its own chance: what is changed here changes nothing further down)
-for _, parts in SITES:
+for parts in SITES:
     for kind, c, r, flat, turn in parts:
-        c = np.array(c); a9 = np.linspace(0, 2 * np.pi, 12); h = float(np.median(ground(c[0] + 1.4 * r * np.cos(a9), c[1] + 1.4 * r * np.sin(a9))[0]))
+        c = np.array(c); a9 = np.linspace(0, 2 * np.pi, 12); h = float(np.median(ground(c[0] + (r + .16) * np.cos(a9), c[1] + (r + .16) * np.sin(a9))[0]))
         MESH += trunk(c, r, h + .05, float(R2.random()), turn) if kind == 'nerve' else [pipe(kind, c, r, flat, turn, h + .045, float(R2.random()))]
-v_ = Voronoi(P).vertices; v_ = v_[ell(v_ * 1.02) & (v_[:, 1] > -18)]; v_ = v_[np.argsort(np.hypot(*(v_ - P[HERO]).T))]; lone = []     # (small ones where three bundles meet)
-for q in v_:
-    if np.hypot(*(q - P[HERO])) > 1.5 and inside(q[None, 0], q[None, 1])[0] > 2 and all(np.hypot(*(q - p)) > 2.4 for p in lone): lone.append(q)
-for k, q in enumerate(lone[:26]):
-    h = float(ground(q[None, 0], q[None, 1])[0][0]); r = float(R2.uniform(.08, .15)); th = np.linspace(0, 2 * np.pi, 12, endpoint=False); kind = 'artery' if k % 2 else 'vein'; m = prism(q + R2.normal(0, .03, 2), outline(kind, r, .9 if k % 2 else .65, float(R2.uniform(0, 3)), th), th, [(.10, 1.9, 0), (.0, 1.05, 0), (0, .92, 1), (.01, .62 if k % 2 else .8, 1), (.03, .5, 1), (.03, 0, 1)], -1, (h + .035, 0., (.004, 6.), .02)); MESH.append(tag(m, 4 if k % 2 else 5, float(R2.random()), ((m.at['cut'] > .5) & ((m.pos - m.at['go'])[:, 1] < h + .035 - .008)) * 1.))
-def drop(c, q, b, squash, side, much=.2, extra=0., wounded=True):     # (fat: a soft drop)
-    u = b.pos * (1 + much * N1((b.pos * F(1.3) + (np.asarray(c) * 3).astype(F)).astype(F)))[:, None] * np.array(squash, F); p = (np.asarray(c) + u * q).astype(F); B = body(p); G = B + wound(B, side) if wounded else B; m = Mesh(G, b.idx); m.set(uv=u[:, :2] * q * 4, go=G - B, cut=np.zeros(len(p))); return tag(m, 1, R.random(), extra)
-g = np.stack([R.uniform(-AX, AX, 9000), R.uniform(-2 * AZ + .5, -.4, 9000)], 1); g = g[ell(g)]; h, wide = ground(g[:, 0], g[:, 1]); d2, j2 = cKDTree(P).query(g, k=2); inn = wide & (d2[:, 1] - d2[:, 0] < .30) & (N3(P1(g[:, 0] / 3.4, g[:, 1] / 3.4)) > .10) & (np.hypot(*(g - P[HERO]).T) > 1.5) & (inside(g[:, 0], g[:, 1]) > 1.5); g, h = g[inn][:420], h[inn][:420]; b1, b2 = ball(1), ball(2)     # (in the wide seams, in places)
-MESH += [drop((x, y - .07, z), float(np.clip(R.lognormal(np.log(.13), .35), .07, .27)), b2, (1.35, .60, 1.35), -1, .16) for (x, z), y in zip(g, h)]
-own_ = np.stack([R2.uniform(-AX, AX, 60000), R2.uniform(-2 * AZ, 0, 60000)], 1); own_ = own_[ell(own_) & np.isin(cKDTree(P).query(own_)[1], VES) & (inside(own_[:, 0], own_[:, 1]) > 1.22)]; put = []     # (and in the loose tissue round nerve and vessels: lobules, side by side)
-for q in own_:
-    if len(put) < 150 and all(np.hypot(*(q - p)) > .17 for p in put): put.append(q); MESH.append(drop((q[0], float(ground(q[None, 0], q[None, 1])[0][0]) - .06, q[1]), float(R2.uniform(.10, .19)), b2, (1.2, .75, 1.2), -1, .14))
+lone, k = [], np.flatnonzero(((IN < -.09) & (by9 > .7) & (np.hypot(GX / AX, (GZ + AZ) / AZ) < .93)).ravel())     # (small ones in the seams between the larger bundles)
+for j in RL.permutation(k)[:6000]:
+    q = np.array([GX.flat[j], GZ.flat[j]])
+    if len(lone) < 34 and all(np.hypot(*(q - p)) > (1.2 if np.hypot(*(q - c0)) < 4 else 2.6) for p in lone): lone.append(q)
+for k, q in enumerate(lone):
+    h = float(ground(q[None, 0], q[None, 1])[0][0]); r = float(RL.uniform(.045, .10)); th = np.linspace(0, 2 * np.pi, 14, endpoint=False); kind = 'artery' if k % 2 else 'vein'; m = prism(q, outline(kind, r, .9 if k % 2 else .65, float(RL.uniform(0, 3)), th), th, [(.10, 1.5, 0), (.0, 1.05, 0), (0, .92, 1), (.01, .62 if k % 2 else .8, 1), (.05, .5, 1), (.05, 0, 1)], -1, (h + .025, 0., (.004, 6.), .02)); MESH.append(tag(m, 4 if k % 2 else 5, float(RL.random()), ((m.at['cut'] > .5) & ((m.pos - m.at['go'])[:, 1] < h + .025 - .008)) * 1.))
+def spindle(c, r):     # (its coat of several thin skins, the fluid in it, and in that some seven fibres a fifth as thick as the others)
+    c = np.array(c); h = float(np.median(ground(c[0] + (r + .08) * np.cos(np.arange(9)), c[1] + (r + .08) * np.sin(np.arange(9)))[0])) + .03; th = np.linspace(0, 2 * np.pi, 30, endpoint=False); rad = r * (1 + .06 * np.sin(2 * th + 1) + .03 * np.sin(5 * th)); m = prism(c, rad, th, [(.10, 1.25, 0), (.02, 1.05, 0), (0, 1.0, 1), (0, .95, 1), (.012, .91, 1), (.0, .87, 1), (.012, .83, 1), (.022, .80, 1), (.026, .70, 1), (.026, 0, 1)], -1, (h, 0., (.004, 9.), .02)); y = (m.pos - m.at['go'])[:, 1]; MESH.append(tag(m, 6, .4, np.where((m.at['cut'] > .5) & (y < h - .017), .30, 1.)))
+    for a, d, q in ((0., 0., .021), (.3, .055, .016), (1.4, .062, .018), (2.5, .058, .014), (3.6, .060, .017), (4.6, .057, .015), (5.5, .063, .013)): e = np.linspace(0, 2 * np.pi, 9, endpoint=False); MESH.append(tag(prism(c + r / .17 * d * np.array([np.cos(a), np.sin(a)]), np.full(9, q * r / .17), e, [(.06, 1, 0), (.006, 1, 0), (0, .84, 1), (0, 0, 1)], -1, (h - .006 + .4 * q, .3 * q, (.002, 30.), .02)), 7, .5 + .05 * a, 0.))
+spindle(*SPINDLE)
+
+# ------------------------------------- the ends of single fibres, and fat cells, round the one bundle: only where they stand, how large and how high; the page makes their shapes (sets/mu_cut.js, field) --
+rel = np.stack([(GX - c0[0]) * RIGHT[0] + (GZ - c0[1]) * RIGHT[1], (GX - c0[0]) * FRONT[0] + (GZ - c0[1]) * FRONT[1]]); NEARBY = ((rel[0] - .2) / 2.25) ** 2 + ((rel[1] - .45) / 2.4) ** 2 < 1; HT_ = np.full(len(C) + 1, 0., F); TONE = np.full(len(C) + 1, .5, F)
+for b in BU: HT_[b['i']], TONE[b['i']] = b['H'], b['ch']
+FIELD = []
+for b in BU:
+    if b['one']: continue
+    dx9, dz9 = GX - b['m'][0], GZ - b['m'][1]; ok = (lab == b['i']) & (NEARBY | (b['H'] > .2)) & (IN > (.012 if b['H'] > .2 else .032)) & (np.hypot(dx9, dz9) < np.interp(np.arctan2(dz9, dx9) % (2 * np.pi), b['th'], b['rad'], period=2 * np.pi)); k = np.flatnonzero(ok.ravel())
+    if len(k) < 20: continue
+    s = FIB * float(RL.uniform(1.0, 1.32)); n = max(4, int(len(k) * ST * ST / (s * s * .88))); g = np.stack([GX.flat[k], GZ.flat[k]], 1); q = g[RL.choice(len(k), min(len(k), n * 5), replace=False)]; _, u = np.unique(np.floor(q / (s * .62)).astype(int), axis=0, return_index=True); q = q[np.sort(u)][:n] if len(u) >= n else q[np.sort(u)]
+    for _ in range(4): j = cKDTree(q).query(g)[1]; w = np.bincount(j, minlength=len(q)); c = np.stack([np.bincount(j, g[:, e], len(q)) for e in (0, 1)], 1) / np.maximum(w, 1)[:, None]; q = q[w > 0] + .42 * (c[w > 0] - q[w > 0])
+    E9 = cells(q, s * 1.4); th = np.linspace(0, 2 * np.pi, 8, endpoint=False)
+    for i, p in enumerate(q):
+        a = np.array(E9[i][0] + [0.]); d = np.array([l for l, _ in E9[i][1]] + [.06]); a0 = float(RL.uniform(0, np.pi / 4)); r = np.minimum(shape(th + a0, a, d - .0016, 16), .080); t = np.linspace(.2, 1, 9)[None] * r[:, None]; bad = grid(IN, p[0] + t * np.cos(th + a0)[:, None], p[1] + t * np.sin(th + a0)[:, None]) < .002; r = np.where(bad.any(1), t[np.arange(8), np.argmax(bad, 1)] * .97, r).clip(.006)
+        up = HT_[b['i']] + (.014 + .008 * RL.normal() - .03 * (RL.random() < .05) if b['H'] < .2 else .02 + .055 * RL.normal() + .16 * N1(P1(p[0] * 2.1, p[1] * 2.1))[0]); FIELD.append((0, p[0], p[1], float(np.clip(up, -.06, 2.4)), a0, *r, float(np.clip(.25 + .5 * (RL.random() < .45) + .16 * RL.normal(), 0, 1)), 0. if b['H'] < .2 else float(np.clip((b['H'] + .55) / 2.6, 0, 1)) if grid(IN, p[:1], p[1:])[0] < (.13 if b['H'] < .6 else .10) and (p - b['m']) @ FRONT > -.75 * np.hypot(*(p - b['m'])) else .24 if b['H'] < .6 else .13))     # (last: how far down one sees it, in 2.6 mm; 0: a tenth)
+print('fibres round it', len(FIELD)); k = np.flatnonzero(((FAT > .35) & (IN < -.03) & (by9 > .02) & NEARBY).ravel()); fat = []
+for j in RL.permutation(k)[:30000]:
+    q = np.array([GX.flat[j], GZ.flat[j]]); r = float(np.clip(RL.lognormal(np.log(.046), .22), .028, .076))
+    if len(fat) < 520 and all(np.hypot(*(q - p[:2])) > .56 * (r + p[2]) for p in fat): fat.append((*q, r))
+# (of these only what somebody can see: a line from each end to where one's eyes are on the way, ways/muscle.js, half a unit aside or up as well, and over the heights of all that stands there)
+HIGH = np.where(IN > 0, HT_[lab], 0.); TIP = np.array([(f[1], f[3], f[2]) for f in FIELD]); open9 = np.zeros(len(TIP), bool); last9 = np.zeros(len(TIP), bool)
+for lw, off9, pitch, yaw in ((-2.06, (-3.2, -2, -3), 40, -10), (-2.3, (-2.3, -1.1, -1.7), 35, -12), (-2.5, (-1.5, -.4, -.6), 30, -14), (-2.65, (-1.1, -.2, 0), 23, -18), (-2.8, (-.6, 0, .4), 16, -22), (-3., (-.3, 0, .4), 8, -26), (-3.4, (-.1, 0, .1), 6, -28)):     # (about where the fall ends, FALL)
+    u = 1e3 * 10. ** lw; p9, y9 = np.radians(pitch), np.radians(yaw); see = np.array([np.sin(y9) * np.cos(p9), np.sin(p9), np.cos(y9) * np.cos(p9)]); aside = np.array([np.cos(y9), 0, -np.sin(y9)])
+    for a, h in ((0, 0), (-.6, 0), (.6, 0), (0, .5), (0, -.4)):
+        d = np.array([2.2511, 2.8543, -7.6771]) + off9 + see * 2.8 * u + aside * a * u + np.array([0, h * u, 0]) - TIP; far9 = np.hypot(d[:, 0], d[:, 2]); hid = np.zeros(len(TIP), bool)
+        for s in np.arange(.09, 5., .06): q = TIP + d * (s / far9)[:, None]; hid |= (q[:, 1] < grid(HIGH, q[:, 0], q[:, 2]) - .05) & (s < far9)
+        open9 |= ~hid
+        if lw < -3.3: last9 |= ~hid & (np.abs((TIP - np.array([2.2511, 2.8543, -7.6771])) @ aside) < 3.4 * u + .3)     # (what is still beside one when one stands before the one fibre)
+FIELD = [(*f, float(l)) for f, k, l in zip(FIELD, open9, last9) if k]; say('of them one sees', len(FIELD), 'fat about', np.median(np.array(fat), 0).round(2), 'ground', ground([np.median([q[0] for q in fat])], [np.median([q[1] for q in fat])])[0])
+for x, z, r in fat: FIELD.append((1, x, z, float(ground([x], [z])[0][0]) + .10 * r, float(RL.uniform(0, .7)), *(r * (1 + .10 * RL.normal(0, 1, 8).clip(-2, 2))), float(RL.random()), 0., 0.))
+say('and fat cells', len(fat))
 say('with what lies between', sum(m.tris for m in MESH))
 
 # ----------------------------------------------------- the bundle the fall ends on: its fibres --
 R.bit_generator.state = {'bit_generator': 'PCG64', 'state': {'state': 172432610879164991684649509967547937882, 'inc': 309141390015141504862174807861076180645}, 'has_uint32': 0, 'uinteger': 0}     # (so the fibres stand where they stood, whatever is changed above: the levels under this one are laid on them)
-c0 = P[HERO]; a_, d_ = walls(HERO, .6); TH = np.linspace(0, 2 * np.pi, 720, endpoint=False); OUT = shape(TH, a_, d_, 12); reach = lambda q: np.interp(np.arctan2(q[:, 1], q[:, 0]) % (2 * np.pi), TH, OUT, period=2 * np.pi)
+reach = lambda q: np.interp(np.arctan2(q[:, 1], q[:, 0]) % (2 * np.pi), TH, OUT, period=2 * np.pi)
 inh = lambda g: np.hypot(g[:, 0], g[:, 1]) < reach(g) - .008; w = OUT.max(); n = int((OUT ** 2).mean() * np.pi / (FIB ** 2 * .88)); say('the bundle', round(2 * float(OUT.mean()), 2), 'mm wide,', n, 'fibres')
 q = R.uniform(-w, w, (n * 12, 2)); q = q[inh(q)]; _, one = np.unique(np.floor(q / (FIB * .62)).astype(int), axis=0, return_index=True); q = q[np.sort(one)]; FP = even_out(q[:n], 5, inh, FIB); FE = cells(FP, FIB); NB = len(FP)
-FALLS = .50     # (the fall ends on the fibre that stands foremost, a little to the right: this far under its bundle's top, mm)
+FALLS = .38     # (the fall ends on the fibre that stands foremost, a little to the right: this far under its bundle's top, mm)
 hero = int(np.argmax(FP[:, 1] - 3 * np.abs(FP[:, 0] - .12))); say('fibres', NB, 'the one', FP[hero].round(3))
 FP0, OUTER = FP.copy(), .105; FP[hero, 1] += OUTER     # (OUTER: so far, mm, the one fibre is drawn out before its neighbours)
 def fshape(i, th, p=5):     # (a fibre's outline; the one drawn forward has room, and is round)
@@ -178,24 +246,45 @@ def fwalls(i, gap=.0022):
     for t, (l, j) in zip(*FE[i]): a.append(t); d.append(l - gap)
     a.append(np.arctan2(FP0[i][1], FP0[i][0])); d.append(max(float(reach(FP0[i][None])[0]) - float(np.hypot(*FP0[i])), .006)); return np.array(a), np.array(d)
 MATE = min((i for i in range(NB) if i != hero), key=lambda i: np.hypot(FP0[i, 0] - FP0[hero, 0] - .050, FP0[i, 1] - FP0[hero, 1] + .012))     # (and its neighbour to the right goes with it most of the way and lies against it, as they lie in a muscle)
-FP[MATE] = FP[hero] + np.array([.0535, -.020])
-far = np.hypot(FP[:, 0] - FP[hero, 0], FP[:, 1] - FP[hero, 1]); out_ = R.random(NB); FH = H[HERO] + .020 * R.normal(0, 1, NB).clip(-2, 2) + .09 * N1(P1(FP[:, 0] * 2.2, FP[:, 1] * 2.2)); FH[hero] = H[HERO] + .26; FH[MATE] = H[HERO] + .05
+FP[MATE] = FP[hero] + np.array([.0535, -.020]); p9 = np.exp(-((FP0[:, 0] - FP0[hero, 0]) / .21) ** 2) * smoothstep(-.35, .0, FP0[:, 1] - FP0[hero, 1]); p9[[hero, MATE]] = 0; FP[:, 1] += .74 * OUTER * p9     # (and those round them bulge out behind them: so it stands in its bundle, not before it)
+far = np.hypot(FP[:, 0] - FP[hero, 0], FP[:, 1] - FP[hero, 1]); out_ = R.random(NB); FH = TOP + .020 * R.normal(0, 1, NB).clip(-2, 2) + .09 * N1(P1(FP[:, 0] * 2.2, FP[:, 1] * 2.2)); RH = rng(8); FH += .10 + .16 * N2(P1(FP[:, 0] * 1.1, FP[:, 1] * 1.1)) + .055 * RH.normal(0, 1, NB).clip(-2, 2) - smoothstep(.12, .20, far) * (RH.random(NB) < np.where(reach(FP0) - np.hypot(*FP0.T) < .17, .50, .12)) * RH.uniform(.08, .95, NB); FH[hero] = TOP + .14; FH[MATE] = TOP + .07     # (torn, not cut: no two end at one height, and of the outer ones every other has broken off lower, so that one sees the rows behind)
 lean = R.normal(0, .004, (NB, 2)); lean += np.stack([N1(P1(FP[:, 0] * 2.1, FP[:, 1] * 2.1, 5.)), N2(P1(FP[:, 0] * 2.1, FP[:, 1] * 2.1, 8.))], 1) * .09 * smoothstep(.10, .42, far)[:, None]; lean[hero] = lean[MATE] = 0; e_ = FP / np.maximum(np.hypot(*FP.T), 1e-6)[:, None]; o_ = np.maximum((lean * e_).sum(1), 0) * smoothstep(.34, .10, reach(FP) - np.hypot(*FP.T)); lean -= e_ * o_[:, None]; edge = np.hypot(FP[:, 0], FP[:, 1]) > reach(FP) - .16; FC = R.random(NB); FIBR = []
+view = (FP[:, 1] > np.sqrt(np.maximum(.78 ** 2 - FP[:, 0] ** 2, 0)) - .36) | (far < .12); sel = [i for i in np.argsort(far) if far[i] < .95 and view[i] and FP[i, 1] > -.1]     # (those that stand close to the one: they are drawn finer as well, for close by, below)
 for i in range(NB):
     lod = 0 if far[i] < .30 else 1 if far[i] < .75 else 2; th = np.linspace(0, 2 * np.pi, (20, 12, 7)[lod], endpoint=False) + R.random(); rad = fshape(i, th); r = float(rad.mean())
-    rows = [(s, 1, 0) for s in ([3.2, 2.75, 2.3, 1.9, 1.55, 1.25, 1., .8, .62, .47, .34, .22, .13, .06] if lod == 0 else [3.2, 2.6, 2.1, 1.7, 1.35, 1.05, .8, .58, .4, .24, .11, .04] if edge[i] else [.6, .35, .12, .04])] + ([(.016, 1, 0), (.006, .95, 0), (.001, .84, 1), (0, .60, 1), (0, .30, 1), (0, 0, 1)], [(.012, .98, 0), (.002, .82, 1), (0, .42, 1), (0, 0, 1)], [(.010, .96, 0), (.001, .72, 1), (0, 0, 1)])[lod]
-    FIBR.append(tag(prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .10 * r, (.0045, 38.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.05 * float(smoothstep(.06, .45, far[i])), crimp=.034 * float(smoothstep(.05, .32, far[i]))), 7, FC[i], float(i == hero)))
+    rows = [(s, 1, 0) for s in ([3.2, 2.75, 2.3, 1.9, 1.55, 1.25, 1., .8, .62, .47, .34, .22, .13, .06] if lod == 0 else [3.2, 2.6, 2.1, 1.7, 1.35, 1.05, .8, .58, .4, .24, .11, .04] if edge[i] else [2.0, 1.2, .6, .3, .12, .04])] + ([(.010, 1, 0), (.0025, .975, 0), (0, .89, 1), (0, .60, 1), (0, .30, 1), (0, 0, 1)], [(.012, .98, 0), (.002, .82, 1), (0, .42, 1), (0, 0, 1)], [(.010, .96, 0), (.001, .72, 1), (0, 0, 1)])[lod]
+    FIBR.append(tag(prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .06 * r, (.0100, 60.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.05 * float(smoothstep(.06, .45, far[i])), crimp=.034 * float(smoothstep(.05, .32, far[i]))), 7, FC[i], 1. if i == hero else .2 if i in sel else 0.))
 say('its fibres', sum(m.tris for m in FIBR))
+front9 = lambda t: .74 * OUTER * np.exp(-((np.interp(t % (2 * np.pi), TH, OUT, period=2 * np.pi) * np.cos(t) - FP[hero, 0]) / .21) ** 2) * (np.sin(t) > .2)     # (how far the bundle bulges in front)
 # its sleeve, let down: the tissue that held it together, torn off round its top, lowest in front
-th = np.linspace(0, 2 * np.pi, 120, endpoint=False); cs, sn = np.cos(th), np.sin(th); rag = 1.35 + .16 * N1(P1(cs * 1.7, sn * 1.7)) + .045 * N2(P1(cs * 6, sn * 6)) + .55 * np.exp(-(((th - np.pi / 2 + np.pi) % (2 * np.pi) - np.pi) / .5) ** 2); rs = shape(th, a_, d_, 12) + .034 + (OUTER + .012) * np.exp(-((np.angle(np.exp(1j * (th - np.arctan2(FP[hero, 1], FP[hero, 0]))))) / .16) ** 2)
-V = np.array([np.stack([c0[0] + (rs + o) * cs, H[HERO] - rag - s, c0[1] + (rs + o) * sn], 1) for s, o in ((3.4, .012), (2.4, .014), (1.6, .016), (.9, .018), (.35, .024), (.1, .045), (0, .075), (-.05, .085), (-.03, .070), (.03, .045), (.12, .014))], F); k_, n_ = V.shape[:2]; G = opened(V.reshape(-1, 3), -1)
+th = np.linspace(0, 2 * np.pi, 300, endpoint=False); cs, sn = np.cos(th), np.sin(th); rag = 1.92 + .16 * N1(P1(cs * 1.7, sn * 1.7)) + .10 * N2(P1(cs * 6, sn * 6)) + .05 * N3(P1(cs * 17, sn * 17)) + .20 * np.exp(-(((th - np.pi / 2 + np.pi) % (2 * np.pi) - np.pi) / .5) ** 2); tongue = sum(h * np.exp(-((((th - np.radians(a) + np.pi) % (2 * np.pi)) - np.pi) / w) ** 2) for a, h, w in ((176, .24, .5), (44, .16, .4), (262, .4, .5), (330, .3, .4))) * np.maximum(1 + .45 * N1(P1(cs * 7, sn * 7, 2.)) + .45 * N2(P1(cs * 17, sn * 17, 5.)) + .25 * N3(P1(cs * 41, sn * 41, 5.)), .1); rag = rag - tongue     # (here and there a piece of it still clings, higher up)
+rs = shape(th, a_, d_, 12) + .012 + front9(th) + (.31 * OUTER + .012) * np.exp(-((np.angle(np.exp(1j * (th - np.arctan2(FP[hero, 1], FP[hero, 0]))))) / .10) ** 2)
+r9 = np.array([np.mean(fshape(i, TH[::40])) for i in range(NB)]); al9 = FP @ np.stack([cs, sn]); pe9 = np.abs(FP @ np.stack([-sn, cs])); cling = np.where(pe9 < r9[:, None], al9 + np.sqrt(np.maximum((1.04 * r9[:, None]) ** 2 - pe9 ** 2, 0)), 0).max(0); cling = gaussian_filter1d(maximum_filter1d(cling, 3, mode='wrap'), 1.4, mode='wrap') + .010     # (how far out the fibres stand, all round: what still clings to them follows them)
+V, TH9 = [], []
+for s, o in ((3.4, .004), (2.4, .004), (1.6, .005), (1.1, .005), (.7, .006), (.35, .006), (.16, .007), (.06, .009), (.02, .012), (-.004, .014), (-.004, .011), (.02, .006), (.10, .001)): y9 = TOP - rag - s; k9 = smoothstep(.42, .75, y9); r_ = rs + (cling - rs) * k9 + o; V.append(np.stack([c0[0] + r_ * cs, y9, c0[1] + r_ * sn], 1)); TH9.append(1 - .85 * k9 * smoothstep(-.01, .10, s))
+V, TH9 = np.array(V, F), np.array(TH9); k_, n_ = V.shape[:2]; G = opened(V.reshape(-1, 3), -1)
 i = (np.arange(k_ - 1)[:, None] * n_ + np.arange(n_)[None]).ravel(); j = (np.arange(k_ - 1)[:, None] * n_ + (np.arange(n_)[None] + 1) % n_).ravel(); I = np.concatenate([np.stack([i, i + n_, j], 1), np.stack([j, i + n_, j + n_], 1)]); m = Mesh(G, I); g0 = G.reshape(k_, n_, 3)
 if ((g0 - g0.mean(1, keepdims=True))[0] * m.nrm.reshape(k_, n_, 3)[0]).sum() < 0: m = Mesh(G, I[:, ::-1])
-m.set(uv=np.stack([np.tile((th - np.pi) * rs.mean(), k_), (V[:, :, 1] - H[HERO]).ravel()], 1), go=G - body(V.reshape(-1, 3)), cut=np.zeros(len(G))); FIBR.append(tag(m, 9, .5))
+m.set(uv=np.stack([np.tile((th - np.pi) * rs.mean(), k_), (V[:, :, 1] - TOP).ravel()], 1), go=G - body(V.reshape(-1, 3)), cut=np.zeros(len(G))); FIBR.append(tag(m, 9, .5, TH9.ravel()))
 # strands: the tissue between two bundles, drawn out where they came apart
 def strand(p, q, r, sag, n=9, sides=4):
     t = np.linspace(0, 1, n)[:, None]; e = R.normal(0, 1, 3) * .10 * np.linalg.norm(q - p); C = p + (q - p) * t + 4 * t * (1 - t) * np.array([0, -sag, 0]) + np.sin(t * np.pi * R.uniform(1, 2.6)) * e; m = tube(C.astype(F), r * (1 + .5 * np.abs(2 * t[:, 0] - 1) ** 3), sides, caps=False)
     B = body(m.pos); M = Mesh(B + wound(B, -1), m.idx, m.nrm); M.set(uv=np.zeros((len(m.pos), 2)), go=M.pos - B, cut=np.zeros(len(m.pos))); return tag(M, 10, R.random())
+# threads of the tissue that held it all together, torn: they cling to the one bundle, the more the lower, run over the seams and from bundle to bundle; and two rings of small vessels' worth of them hang loose. Each by five places on its way
+WOOL, RW = [], rng(12)
+def held(t, y, o): r = np.interp(t % (2 * np.pi), TH, OUT, period=2 * np.pi) + front9(t) + o; return np.stack([c0[0] + r * np.cos(t), y, c0[1] + r * np.sin(t)], -1)
+for k in range(74):     # (round the bundle)
+    y0 = 1.05 * RW.random() ** 1.8; t0 = RW.uniform(0, 2 * np.pi); n = RW.choice([-1, 1]); t = t0 + n * np.cumsum(np.r_[0, RW.uniform(.05, .20, 4)]); y = y0 + np.cumsum(np.r_[0, RW.normal(0, .07, 4)]) - .03; o = .006 + .020 * RW.random() + np.r_[0, .012 * RW.random(3), .03 * RW.random()]; o[0] = -.02; WOOL.append((held(t, y.clip(-.05), o), RW.uniform(.0016, .0045)))
+for b in BU:     # (and from one that stands up to the next)
+    if b['one'] or b['H'] < .2: continue
+    for _ in range(6):
+        v = c0 - b['m']; a = np.arctan2(v[1], v[0]) + RW.normal(0, .45); r = np.interp(a % (2 * np.pi), b['th'], b['rad'], period=2 * np.pi); y = b['H'] * RW.uniform(.05, .95); p = np.array([b['m'][0] + r * np.cos(a), y, b['m'][1] + r * np.sin(a)]); t = np.arctan2(p[2] - c0[1], p[0] - c0[0]) + RW.normal(0, .12); q = held(np.array([t]), np.array([y + RW.normal(.05, .18)]), np.array([-.01]))[0]; e = np.linspace(0, 1, 5)[:, None]; WOOL.append((p + (q - p) * e - 4 * e * (1 - e) * np.array([0, RW.uniform(.0, .14), 0]) + RW.normal(0, .012, (5, 3)), RW.uniform(.0018, .0055)))
+NW = len(WOOL)
+k9 = np.flatnonzero(((IN < -.012) & NEARBY & (by9 > .02) & (own9(GX, GZ) > .05)).ravel())
+for j in RW.choice(k9, 230):     # (over the seams, along them and across)
+    a = RW.uniform(0, 2 * np.pi); p = np.array([GX.flat[j], GZ.flat[j]]); q = [p]
+    for _ in range(4): a += RW.normal(0, .55); q.append(q[-1] + RW.uniform(.05, .15) * np.array([np.cos(a), np.sin(a)]))
+    q = np.array(q); y = np.maximum(grid(GROUND, q[:, 0], q[:, 1]), np.where(grid(IN, q[:, 0], q[:, 1]) > 0, .03 + grid(HT_[lab].clip(0, .06), q[:, 0], q[:, 1]), -9)) + np.r_[-.02, .012, .02 + .05 * RW.random() ** 3, .012, -.02]; WOOL.append((np.stack([q[:, 0], y, q[:, 1]], 1), RW.uniform(.0018, .0050)))
 STR = []
 
 # --------------------------------------------------------- where the fall ends, and which way things lie there --
@@ -208,11 +297,11 @@ from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter, maxi
 # ---------------------------------------------- the fibres round the fall, close up: thousandths of a millimetre, x along the fibre, z out of it, the fall's end at 0 --
 A3 = np.stack([ax, np.cross(nn, ax), nn]).astype(F); close = lambda G: ((G - FALL) @ A3.T * 1000).astype(F); HOLE = (-.55, .3, 27., 11., .05)     # (HOLE: the window torn into its skin: models/mu_cell.py, WIN, from the fall's end)
 def stations(mid, h0, lo, hi): o = [0.]; [o.append(o[-1] + h0 * (1 + (o[-1] / .10) ** 1.6)) for _ in range(400) if o[-1] < 3]; o = np.array(o); q = np.concatenate([-o[::-1], o[1:]]) + mid; return q[(q > lo) & (q < hi)]
-FB = []; view = (FP[:, 1] > np.sqrt(np.maximum(.78 ** 2 - FP[:, 0] ** 2, 0)) - .20) | (far < .12); sel = [i for i in np.argsort(far) if far[i] < .95 and view[i] and FP[i, 1] > -.1]
+FB = []
 for i in sel:
     mid = FH[i] - (FH[hero] - FALLS); k = 0 if far[i] < .030 else 1 if far[i] < .13 else 2 if far[i] < .28 else 3; na = (110, 52, 28, 16)[k]; th = np.linspace(0, 2 * np.pi, na, endpoint=False) + .3; rad = fshape(i, th); r = float(rad.mean())
-    S = stations(mid, (.0022, .0042, .0090, .0200)[k], .012, mid + 1.25); S = np.r_[S[S < mid + 1.05], mid + 1.25]; rows = [(q, 1, 0) for q in S[::-1]] + [(.012, 1, 0), (.006, .975, 0), (.002, .92, 0), (.0005, .83, 1), (0, .72, 1), (0, .56, 1), (0, .38, 1), (0, .18, 1), (0, 0, 1)]
-    m = prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .10 * r, (.0045, 38.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.05 * float(smoothstep(.06, .45, far[i])), crimp=.034 * float(smoothstep(.05, .32, far[i]))); FB.append(tag(m, 8 if i == hero else 7, FC[i], 0.)); m.go9 = 1; m.mate = i == MATE
+    S = stations(mid, (.0022, .0042, .0090, .0200)[k], .012, mid + 1.25); S = np.r_[S[S < mid + 1.05], mid + 1.25, mid + 1.7, mid + 2.1]; rows = [(q, 1, 0) for q in S[::-1]] + [(.012, 1, 0), (.005, .995, 0), (.0015, .975, 0), (0, .92, 1), (0, .78, 1), (0, .58, 1), (0, .38, 1), (0, .18, 1), (0, 0, 1)]
+    m = prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .06 * r, (.0100, 60.), .03), bend=(lean[i, 0], lean[i, 1], .50), wavy=.05 * float(smoothstep(.06, .45, far[i])), crimp=.034 * float(smoothstep(.05, .32, far[i]))); FB.append(tag(m, 8 if i == hero else 7, FC[i], 0.)); m.go9 = 1; m.mate = i == MATE
 for m in FB: m.pos = close(m.pos); m.nrm = m.nrm @ A3.T; m.at.pop('go')
 say(len(FB), 'fibres close up', sum(m.tris for m in FB), 'they end at', round(float(max(m.pos[:, 0].min() for m in FB)), 1))
 # what runs over them lies on them: how high they stand, from in front
@@ -234,35 +323,40 @@ def furrow(y0, x0, x1):
     return x, gaussian_filter1d(y, 5)
 for y0 in (-112, -27, 40, 88, 142, -168):
     x, y = furrow(y0, -760, 282 if y0 == -27 else 226); ok = ~in_hole(x, y, 1.6); x, y = x[ok], y[ok]; b9 = 3.1 + .30 * np.sin(x * .21 + y0) + .45 * np.exp(-((x * .031 + y0) % 3.1 - 1.2) ** 2 / .02); CAP.append((x, y)); e8 = x[-1] + 1 - x; z9 = np.maximum(lay(x, y, 3.1, 4), gaussian_filter1d(hat(x, y, top9), 6) - 15) - 75 * smoothstep(80, 0, e8); FB.append(run(x, y, z9, b9, 12, 4, gR.random(), np.exp(-((x * .017 + y0 * .3) % 2.7 - 1.) ** 2 / .012))); FB[-1].mate = y0 == -27
-for a9, b9, x0 in ((0, 1, 92), (1, 2, -84), (2, 3, 128), (3, 4, -60), (1, 2, 160), (0, 5, -150)):
+for a9, b9, x0 in ((0, 1, 92), (1, 2, -215), (2, 3, 128), (3, 4, -60), (1, 2, 160), (0, 5, -150)):
     (xa, ya), (xb, yb) = CAP[a9], CAP[b9]; i0, i1 = np.argmin(abs(xa - x0)), np.argmin(abs(xb - x0 - gR.uniform(-45, 45))); t = np.linspace(0, 1, 40); e = t * t * (3 - 2 * t); x = xa[i0] + (xb[i1] - xa[i0]) * e + 16 * np.sin(t * np.pi) * gR.choice((-1, 1)); y = ya[i0] + (yb[i1] - ya[i0]) * t; FB.append(run(x, y, lay(x, y, 2.9, 3) - 1.5 * (smoothstep(.10, 0, t) + smoothstep(.90, 1, t)), 2.9 + .2 * np.sin(t * 9), 12, 4, gR.random(), 0.))
 say('with vessels', sum(m.tris for m in FB))
 
 # ----------------------------------------------------------------- what is seen, and its light --
 KEYL = norm(np.array([-.45, .62, .64], F)); rays = 40 if QUICK else 100
-def fewer(m, at, A, tol, count):     # (fewer triangles the further they lie from where the fall ends: so far off, so coarse)
+def fewer(m, at, A, tol, count, stiff=40):     # (fewer triangles the further they lie from where the fall ends: so far off, so coarse)
     d = m.pos - np.asarray(at, F); r = np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); Q = (d * (A * np.log1p(r / A) / r)).astype(F); e = float(np.ptp(Q, 0).max()); o = np.zeros(m.idx.size, np.uint32)
-    n = simplify_attr(o, m.idx.astype(np.uint32).ravel(), Q, m.nrm, [.12 * tol / e * 40] * 3, 3 * count, tol / e); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm, **m.at))
+    n = simplify_attr(o, m.idx.astype(np.uint32).ravel(), Q, m.nrm, [.12 * tol / e * stiff] * 3, 3 * count, tol / e); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm, **m.at))
 def light(ms, scene, reach_, eps, few=None):
     al = tidy(join(ms)); al = seen(al, scene, 40 if QUICK else 90); n9 = al.tris; al = fewer(al, *few) if few else al; say('seen', n9, 'left', al.tris); bake(al, scene, KEYL, rays=rays, reach=reach_, soft=.22, thick=reach_ * .25, eps=eps); even(al, 'ao', 1); even(al, 'key', 1); return al
 def inner(m):     # (more than a millimetre and a half from the cut the bundles stand inside the muscle's own mantle, models/mu_arm.py: there nobody sees them, and here and there one stood through it)
     if m.k not in (0, 2, 3): return m
     y = np.abs((m.pos - m.at['go'])[:, 1])[m.idx].min(1); q = m.pos.mean(0); deep = .1 if np.hypot(q[0] / AX, (q[2] + AZ) / AZ) > .86 else 1.5; o = tidy(Mesh(m.pos, m.idx[y < deep], m.nrm, **m.at));     # (the outermost end behind the rim)
     o.k = m.k; return o
-rest = [m for m in map(inner, MESH) if m.k != 8 and m.tris] + STR; one = [m for m in MESH if m.k == 8]
-cut = light(rest, Scene(rest + FIBR), 2.2, .004, (FALL, 1.6, .0094, 44000)); whole = light(one, Scene(MESH), 2.2, .004); fib = light(FIBR, Scene(rest + FIBR), .30, .0006, (FALL, .22, .0014, 46000))
+rest = [m for m in map(inner, MESH) if m.k in (0, 2, 3) and m.tris]; small = [m for m in map(inner, MESH) if m.k not in (0, 2, 3, 8) and m.tris]; one = [m for m in MESH if m.k == 8]
+cut = light(rest, Scene(rest + small + one + FIBR), 2.2, .004, (FALL + np.array([FRONT[0] * 2.6, 0, FRONT[1] * 2.6]), 2.4, .034, 40000, 90)); tiny = light(small, Scene(rest + small), .8, .002, (FALL, 1.6, .0042, 12000)); say('nerves, vessels', tiny.tris); cut = join([cut, tiny]); whole = light(one, Scene(MESH), 2.2, .004); fib = light(FIBR, Scene(rest + FIBR), .30, .0006, (FALL, .22, .0032, 34000))
 say('seen', cut.tris, 'the bundle whole', whole.tris, 'its fibres', fib.tris)
 def packed(m, scale, order=cache_order):     # (in the order the graphics chip likes, the wound shut)
     m.set(uv=np.clip(m.at['uv'] / scale + .5, 0, 1)); m = order(m); m.pos = (m.pos - m.at.pop('go')).astype(F); return m
 UPTO = []
-def ringed(m):     # (what lies near the fall first: close by only that is drawn; ring by ring in the order the graphics chip likes)
-    I = m.idx.reshape(-1, 3); r = np.linalg.norm(m.pos[I].mean(1) - FALL, axis=1) - .5 * np.linalg.norm(np.ptp(m.pos[I], axis=1), axis=1); out = []
-    for a, b in ((-9, 3.), (3., 5.5), (5.5, 9.), (9., 999)): ok = (r >= a) & (r < b); out.append(cache_order(tidy(Mesh(m.pos, I[ok], m.nrm, **m.at)))); UPTO.append([b, int(sum(o.tris for o in out))])
+def ringed(m):     # (what lies near the fall first: close by only that is drawn; ring by ring in the order the graphics chip likes; the upper half last of all, for it is soon over one's head)
+    I = m.idx.reshape(-1, 3); r = np.linalg.norm(m.pos[I].mean(1) - FALL, axis=1) - .5 * np.linalg.norm(np.ptp(m.pos[I], axis=1), axis=1); r = np.where(m.pos[I[:, 0], 1] - m.at['go'][I[:, 0], 1] > 15 , 900, r); out = []
+    E9 = (-9, 3., 4., 5.5, 7., 9., 12., 16., 22., 40., 999)
+    for a, b in zip(E9, E9[1:]): ok = (r >= a) & (r < b); out.append(cache_order(tidy(Mesh(m.pos, I[ok], m.nrm, **m.at)))); UPTO.append([b, int(sum(o.tris for o in out))])
     say('rings', UPTO); return join(out)
-cut, whole, fib = packed(cut, 192., ringed), packed(whole, 192.), packed(fib, 8.)
-film(data_file(__file__, 'mu_cut'), meshes={'cut': cut, 'whole': whole, 'fibres': fib}, order=lambda m: m, meta={'upto': UPTO[:-1], 'wound': [0., 0., 34., 29., 18.], 'open': [LIFT, FREE, BULGE, SWELL, AX, AZ, EDGE, ROUND, SINK], 'fall': FALL.tolist(), 'axis': ax.tolist(), 'out': nn.tolist(), 'bundles': NF, 'fibres': NB, 'bundle': c0.tolist(), 'sarc': SARC})
+def parted(m):     # (those of its fibres last that data/mu_fibre.bin has as well: once it is there they are left out)
+    I = m.idx.reshape(-1, 3); q = m.at['kind'][I[:, 0], 3]; own = (m.at['kind'][I[:, 0], 0] == 7) & (q > 20); out = [cache_order(tidy(Mesh(m.pos, I[ok], m.nrm, **m.at))) for ok in (~own, own)]; UPTO.append(int(out[0].tris)); say('without the near ones', UPTO[-1]); return join(out)
+cut, whole, fib = packed(cut, 192., ringed), packed(whole, 192.), packed(fib, 8., parted)
+FA = np.array(FIELD, float); d9 = np.hypot(FA[:, 1] - c0[0], FA[:, 2] - c0[1]); f9 = (FA[:, 1] - c0[0]) * FRONT[0] + (FA[:, 2] - c0[1]) * FRONT[1]; low9 = (FA[:, 14] < .01) & (FA[:, 0] == 0); FA = FA[np.argsort(-f9 + 49 * (FA[:, 15] < .5) + 99 * low9 + 999 * (FA[:, 0] > 0))]; up9_ = (FA[:, 14] >= .01) & (FA[:, 0] == 0); n9 = [int((up9_ & (FA[:, 15] > .5)).sum()), int(up9_.sum())]; say('that stand up', n9);     # (those that stand up first, of them those still beside one at the end, then those of the face, then the fat; what stands before the others first, so that it hides them before they are worked out)
+B9 = body(np.stack([FA[:, 1], FA[:, 3], FA[:, 2]], 1).astype(F)); lo9, sz9 = B9.min(0), np.ptp(B9, 0); W9 = body(np.concatenate([w for w, _ in WOOL]).astype(F)); lw9, sw9 = W9.min(0), np.ptp(W9, 0)
+film(data_file(__file__, 'mu_cut'), meshes={'cut': cut, 'whole': whole, 'fibres': fib}, arrays={'wool_p': np.round((W9 - lw9) / sw9 * 65535).astype(np.uint16), 'wool_r': np.round(np.array([r for _, r in WOOL]) / .006 * 255).astype(np.uint8), 'field_p': np.round((B9 - lo9) / sz9 * 65535).astype(np.uint16), 'field_r': np.round(np.c_[FA[:, 5:13] / .09 * 255, FA[:, 13] * 255, FA[:, 4] / 0.8 * 255, FA[:, 14] * 255].clip(0, 255)).astype(np.uint8)}, order=lambda m: m, meta={'upto': UPTO[:-2], 'fib': UPTO[-1], 'wound': [0., 0., 34., 29., 18.], 'open': [LIFT, FREE, BULGE, SWELL, AX, AZ, EDGE, ROUND, SINK], 'fall': FALL.tolist(), 'axis': ax.tolist(), 'out': nn.tolist(), 'bundles': NF, 'fibres': NB, 'bundle': c0.tolist(), 'sarc': SARC, 'field': [lo9.tolist(), sz9.tolist(), int((FA[:, 0] == 0).sum()), *n9], 'wool': [lw9.tolist(), sw9.tolist(), NW]})
 for m in FB: m.set(mate=np.full(len(m.pos), float(getattr(m, 'mate', False))))
-nl = tidy(join(FB)); sn = Scene(FB); nl = seen(nl, sn, 40 if QUICK else 90); say('close up', nl.tris); nl = fewer(nl, (0, 0, 0), 22., .10, 62000); K9 = norm(A3 @ KEYL); bake(nl, sn, K9, rays=rays, reach=26., soft=.22, thick=6., eps=.08); even(nl, 'ao', 1); even(nl, 'key', 1)
+nl = tidy(join(FB)); sn = Scene(FB); nl = seen(nl, sn, 40 if QUICK else 90); say('close up', nl.tris); nl = fewer(nl, (0, 0, 0), 22., .20, 46000); K9 = norm(A3 @ KEYL); bake(nl, sn, K9, rays=rays, reach=26., soft=.22, thick=6., eps=.08); even(nl, 'ao', 1); even(nl, 'key', 1)
 u9 = nl.at['uv']; nl.set(uv=np.stack([np.clip(u9[:, 0] / 2.4, 0, 1), np.clip((u9[:, 1] + 1.85) / 3.2, 0, 1)], 1)); say('close up, seen', nl.tris)
 own9 = nl.at['kind'][nl.idx.reshape(-1, 3)[:, 0], 0] == 8; of9 = lambda ok: tidy(Mesh(nl.pos, nl.idx.reshape(-1, 3)[ok], nl.nrm, **{k: v for k, v in nl.at.items()}))     # (the fibre with the window by itself: its edge is cut in the pixel, all others hide what is behind them for nothing)
 mate9 = nl.at.pop('mate')[nl.idx.reshape(-1, 3)[:, 0]] > .5
