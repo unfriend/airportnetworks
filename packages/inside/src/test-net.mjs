@@ -6,7 +6,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), require = createRequi
 const { NETMAP: N } = require('./sets/netmap.js'), { NETDATA: D } = require('./sets/netdata.js'); let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('NO  ' + t); } else if (V) console.log('ok  ' + t); };
 
 // ---- the switch, at every place and every width
-const PLACES = [['hall'], ['globe'], ['vienna'], ['liver'], ['heart'], ['heart', 'seam'], ['nose'], ['nose', 'nucleus'], ['nose', 'virus'], ['brain'], ['muscle'], ['muscle', 'nerve'], ['muscle', 'engine'], ['other', '', 'spleen']], BAN = /wiring|crosstalk|communicat|talk to|liver-specific|specific to|interactome|node\b|edge\b/i, met = new Set();
+const PLACES = [['hall'], ['globe'], ['vienna'], ['liver'], ['heart'], ['heart', 'seam'], ['nose'], ['nose', 'nucleus'], ['nose', 'virus'], ['brain'], ['muscle'], ['muscle', 'nerve'], ['muscle', 'skin'], ['muscle', 'engine'], ['other', '', 'spleen']], BAN = /wiring|crosstalk|communicat|talk to|liver-specific|specific to|interactome|node\b|edge\b/i, met = new Set();
 for (const [at, fork = '', organ = ''] of PLACES) {
   const p = { at, fork, organ }, id = at + (fork && '.' + fork); let whole = true, off = true, near = true, jump = 0, was = null, count = 0;
   for (let i = 0; i <= 1700; i++) {
@@ -25,8 +25,8 @@ ok(Object.keys(N.NETS).every(k => met.has(k)), 'every network has a place: ' + O
 { const c = [0, .3, .7, 1.4].map(N.come); ok(c[0].dim === 0 && c[3].dim === 1 && c[3].node === 1 && c[3].link === 1 && c[1].node > c[1].link && c[2].node > c[2].link, 'the light falls, then the nodes, then the links, in 1.4 s'); ok(N.go(0) === 1 && N.go(N.OUT) === 0, 'gone in .5 s'); }
 
 // ---- the wings hang each network for as long as the switch speaks of it: whole where its share begins, whole where it ends
-{ const SET = { cells: 'net_cells', touch: 'net_touch', map: 'net_map', gate: 'net_small', gene: 'net_small', synapse: 'net_small', heart: 'net_small', arm: 'net_small', ending: 'net_end', unit: 'net_unit', beat: 'net_beat', seam: 'net_seam' }, bad = [];
-  for (const [at, fork = ''] of [['liver'], ['heart'], ['heart', 'seam'], ['brain'], ['nose', 'nucleus'], ['muscle'], ['muscle', 'nerve']]) {
+{ const SET = { cells: 'net_cells', touch: 'net_touch', map: 'net_map', gate: 'net_small', gene: 'net_small', synapse: 'net_small', heart: 'net_small', arm: 'net_small', ending: 'net_end', unit: 'net_unit', beat: 'net_beat', seam: 'net_seam', skin: 'net_skin' }, bad = [];
+  for (const [at, fork = ''] of [['liver'], ['heart'], ['heart', 'seam'], ['brain'], ['nose', 'nucleus'], ['muscle'], ['muscle', 'nerve'], ['muscle', 'skin']]) {
     const W = {}, L = {}; for (const m of fs.readFileSync(path.join(here, 'wings', at + '.mjs'), 'utf8').matchAll(/(net_\w+): \{ lw: \[([^\]]+)\]/g)) W[m[1]] = m[2].split(',').map(Number);
     for (let w = -1; w > -7.9; w -= .01) for (const [k] of N.at({ at, fork }, w).on) if (SET[k]) { L[k] = L[k] || [w - .3, 0]; L[k][1] = w - .3; }
     for (const k in L) { const d = W[SET[k]]; if (!d || L[k][0] > d[1] + .011 || L[k][1] < d[2] - .011) bad.push(at + ' ' + k); }
@@ -35,7 +35,7 @@ ok(Object.keys(N.NETS).every(k => met.has(k)), 'every network has a place: ' + O
 
 // ---- the words: every number in them is one that was handed in
 const F = { airports: 3411, routes: 18913, shown: 907, direct: 163, scans: 641, cancer: 517, male: 59, organs: 13, links: 98123, less: 17, cells: 127, side: 613, reach: 23, fibres: 19, here: 7, muscles: 5, nerves: 3, all: 10777, people: 523, healthy: 211, p: '< .5', bold: 9, way: 8, others: 31, most: ['heart', 'lungs'], least: ['liver', 'lungs'], placed: 9811, drawn: 877, held: 1033, name: o => 'Liver', of: () => [['heart', 1]], say: () => [[true, 'more here, more there: heart']] };
-for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart', 'seam']) F[k] = { nodes: 29, links: 53 };
+for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart', 'seam', 'skin']) F[k] = { nodes: 29, links: 53 };
 const given = new Set(Object.values(F).flatMap(v => (typeof v === 'number' ? [v] : v.nodes ? [v.nodes, v.links] : [1])));
 for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', flu: true }]) {
   const C = N.card(k, F, o), all = [C.title, ...C.lines, ...(C.keys || []).map(q => q[2]), C.count, C.is, C.source.split('\n').slice(0, -1).join(' ')].join(' '), nums = (all.replace(/H01|LRP4/g, '').match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, '')).filter(x => x !== 100 && x !== 2014);   // (the year of the routes is their source's)

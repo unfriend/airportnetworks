@@ -274,5 +274,42 @@
       ["CTNNA1", "VCL", "UniProt P18206"], ["ACTC1", "VCL", "UniProt P18206"], ["ACTC1", "CTNNA1", "UniProt P35221"], ["GJA1", "TJP1", "UniProt Q07157"],
       ["CTNNA1", "TJP1", "UniProt Q07157"], ["ANK3", "GJA1", "UniProt P17302"], ["ANK3", "SCN5A", "UniProt Q14524"], ["SCN1B", "SCN5A", "UniProt Q14524"]
     ]
+  },
+"skin": {
+    "gap": 22,
+    "rooms": {"out": [-60, 120, -190, -10, -30, 40, 0, "In the felt outside a muscle fibre"], "skin": [-80, 40, -66, 14, -30, 40, 0, "In the skin of a muscle fibre"], "in": [-130, 160, 6, 130, -30, 40, 0, "Under the skin of a muscle fibre"]},
+    "nodes": [
+      ["LAMA2", "out", "laminin's long arm: it stands in the felt and holds on to dystroglycan with its foot", "UniProt P24043"],
+      ["LAMB1", "out", "one of the three strands that laminin is made of", "UniProt P07942"],
+      ["LAMC1", "out", "one of the three strands that laminin is made of; nidogen holds on to it", "UniProt P11047"],
+      ["NID1", "out", "nidogen, ties laminin to the rest of the felt", "UniProt P14543"],
+      ["HSPG2", "out", "perlecan, a long thread of the felt that carries sugar chains", "UniProt P98160"],
+      ["alpha-DAG1", "skin", "the outer half of dystroglycan: it sits on the skin and holds on to the felt", "UniProt Q14118"],
+      ["beta-DAG1", "skin", "the inner half of dystroglycan: it goes through the skin, and dystrophin holds its end", "UniProt Q14118"],
+      ["SGCA", "skin", "alpha-sarcoglycan, stands on the skin beside dystroglycan", "UniProt Q16586"],
+      ["SGCB", "skin", "beta-sarcoglycan, wound together with two others into one stiff post", "UniProt Q16585"],
+      ["SGCG", "skin", "gamma-sarcoglycan, wound together with two others into one stiff post", "UniProt Q13326"],
+      ["SGCD", "skin", "delta-sarcoglycan, wound together with two others into one stiff post", "UniProt Q92629"],
+      ["SSPN", "skin", "sarcospan, lies wholly in the skin and keeps the others side by side", "UniProt Q14714"],
+      ["DMD", "in", "dystrophin, a long springy rod under the skin: one end on dystroglycan, the other on actin", "UniProt P11532"],
+      ["DTNA", "in", "dystrobrevin, sits beside dystrophin's end", "UniProt Q9Y4J8"],
+      ["SNTA1", "in", "alpha-syntrophin, a holder: it keeps the messenger maker at the skin", "UniProt Q13424"],
+      ["SNTB1", "in", "beta-syntrophin, a second holder at dystrophin's end", "UniProt Q13884"],
+      ["NOS1", "in", "nNOS, makes nitric oxide, a messenger that is gone within seconds", "UniProt P29475"],
+      ["ACTG1", "in", "gamma-actin, a thin thread under the skin; not the one that pulls", "10974007"],
+      ["PLEC", "in", "plectin, ties the cables to the skin", "17389230"],
+      ["DES", "in", "desmin, the cable: it runs from the skin to the discs of the rods", "UniProt P17661"]
+    ],
+    "at": {
+      "LAMA2": [30, -98, 8], "LAMB1": [66, -86, 6], "LAMC1": [58, -134, 6], "NID1": [14, -150, 6], "HSPG2": [-24, -92, 4],
+      "alpha-DAG1": [3, -26, 8], "beta-DAG1": [0, 4, 8], "SGCD": [-26, -20, 6], "SGCG": [-58, -38, 6], "SGCB": [-56, -9, 8], "SGCA": [-28, -52, 6], "SSPN": [-27, 5, 6],
+      "DMD": [62, 14, 10], "DTNA": [-14, 32, 8], "SNTA1": [-38, 48, 8], "SNTB1": [10, 50, 8], "NOS1": [-22, 82, 10], "ACTG1": [127, 24, 10], "PLEC": [-76, 28, 12], "DES": [-88, 82, 14]
+    },
+    "links": [
+      ["LAMA2", "LAMB1", "Complex Portal CPX-1771"], ["LAMA2", "LAMC1", "Complex Portal CPX-1771"], ["LAMB1", "LAMC1", "Complex Portal CPX-1771"], ["LAMC1", "NID1", "Complex Portal CPX-1282"], ["LAMA2", "alpha-DAG1", "UniProt Q14118"], ["HSPG2", "alpha-DAG1", "UniProt P98160"],
+      ["alpha-DAG1", "beta-DAG1", "PubMed 39663457"], ["alpha-DAG1", "SGCD", "PubMed 39663457"], ["SGCA", "SGCD", "PubMed 39663457"], ["SGCB", "SGCD", "UniProt Q16585"], ["SGCB", "SGCG", "UniProt Q16585"], ["SGCD", "SGCG", "UniProt Q16585"], ["SSPN", "beta-DAG1", "PubMed 39663457"], ["SGCB", "SSPN", "PubMed 39663457"],
+      ["beta-DAG1", "DMD", "UniProt P11532"], ["ACTG1", "DMD", "PubMed 10974007"], ["DMD", "DTNA", "UniProt Q9Y4J8"], ["DTNA", "SNTA1", "UniProt Q9Y4J8"], ["DTNA", "SNTB1", "UniProt Q9Y4J8"], ["DMD", "SNTA1", "UniProt Q13424"], ["DMD", "SNTB1", "UniProt Q13884"], ["NOS1", "SNTA1", "UniProt Q13424"], ["DMD", "NOS1", "UniProt P29475"],
+      ["PLEC", "beta-DAG1", "PubMed 17389230"], ["DMD", "PLEC", "PubMed 17389230"], ["DES", "PLEC", "UniProt P17661"]
+    ]
   }
 }

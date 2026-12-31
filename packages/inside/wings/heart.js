@@ -352,7 +352,8 @@ n = normalize(mix(n, N, 0.85 * (1.0 - smoothstep(0.10, 0.50, dot(N, V)))));
 `;
  const gap={at:[64,0,0],r:30},gapAt=()=>{const[a,b,c]=gap.at;return place(HT.fall[0]+a,HT.fall[1]+b,HT.fall[2]+1.75+c);},h=Math.SQRT1_2,gapQ=FLESH.times(q,[h,0,0,h]);
  const open=lw=>FLESH.smooth((-3.62-lw)/.62);
- return{fall,axis,out,sarc,mood,cave,night,open,beat,q,place,turns,glide,act,gap,gapAt,gapQ,SKIN};
+ const skin={at:place(HT.fall[0]+8,HT.fall[1]-28.4,HT.fall[2]+1.75-15.3),q:FLESH.times(q,FLESH.about([1,0,0],-36.6)),out:36.6};
+ return{fall,axis,out,sarc,mood,cave,night,open,beat,q,place,turns,glide,act,gap,gapAt,gapQ,skin,SKIN};
 })();
 yield;FLESH.file=(()=>{
  const all={},TYPE={u8:Uint8Array,s8:Int8Array,u16:Uint16Array,s16:Int16Array,u32:Uint32Array,f32:Float32Array},ATTR={position:[3,true],aN:[2,true],aCol:[4,true],aBake:[4,true],aKind:[4,false],aUv:[2,true]};
@@ -621,7 +622,7 @@ if (vKn.x < 6.5) { float x9 = abs(vRest.x - uFall.x), a9 = 1.0 - smoothstep(0.76
 else { float fine = 1.0 - smoothstep(0.006, 0.016, px), g9 = cos(vRest.y * 161.0) * cos(vRest.z * 140.0), side9 = smoothstep(0.5, 0.8, abs(dot(N, vAx))); vec4 t = texture2D(uTile, vRest.yz * 0.31); m.col = mix(${INK.disc} * 1.25, mix(vec3(0.150, 0.052, 0.165), ${INK.disc} * 0.55, 0.5 + 0.5 * mix(0.0, g9, fine)), side9) * (0.80 + 0.40 * t.a); m.n = normalize(N + T * ((t.b - 0.5) * 0.4)); m.rough = 0.62; m.coat *= 0.4; }
 } else if (vKn.x > 4.5) {
 
-vec4 t = texture2D(uTile, vRest.xy * 0.35), t2 = texture2D(uTile, vRest.xy * 1.6); m.col = mix(${o.arm?'vec3(0.230, 0.034, 0.030), vec3(0.420, 0.150, 0.118)':'vec3(0.360, 0.085, 0.066), vec3(0.560, 0.255, 0.205)'}, smoothstep(0.25, 0.75, 0.5 * t.a + 0.5 * t2.b)); m.n = normalize(N + vec3(t2.a - 0.5, t2.b - 0.5, 0.0) * 0.5); m.rough = 0.60; m.coat *= 0.4;
+vec4 t = texture2D(uTile, vRest.xy * 0.35), t2 = texture2D(uTile, vRest.xy * 1.6); m.col = mix(${o.torn?o.torn:o.arm?'vec3(0.230, 0.034, 0.030), vec3(0.420, 0.150, 0.118)':'vec3(0.360, 0.085, 0.066), vec3(0.560, 0.255, 0.205)'}, ${o.torn?'clamp(0.85 * smoothstep(0.15, 0.9, vKn.y / 255.0) + 0.5 * (t.a - 0.5) + 0.3 * (texture2D(uTile, vRest.xz * 3.1).b - 0.5), 0.0, 1.0)':'smoothstep(0.25, 0.75, 0.5 * t.a + 0.5 * t2.b)'}); m.n = normalize(N + vec3(t2.a - 0.5, t2.b - 0.5, 0.0) * 0.5); m.rough = 0.60; m.coat *= 0.4;
 } else {
 vec4 t = texture2D(uTile, vRest.xy * 0.6); m.col = mix(vec3(0.250, 0.085, 0.078), vec3(0.420, 0.185, 0.160), t.a); m.coat *= 0.4; m.rough = 0.55; m.n = normalize(N + vec3(t.a - 0.5, t.b - 0.5, 0.0) * 0.25);
 }

@@ -2,7 +2,7 @@
 // ends on it (ours: sets/mu_end.js, mu_gap.js) and packages/muscle's motor protein (its head.js, as it is, but for the motor's points of light).
 export default {
   organ: 'muscle', giver: 'muscle', eager: true,
-  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'own:mu_arm', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'own:mu_end', 'own:mu_gap', 'own:net_unit', 'own:net_arm', 'own:net_end'],
+  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'own:mu_arm', 'own:mu_cut', 'own:mu_fibre', 'own:mu_cell', 'own:mu_rods', 'head', 'own:mu_motor', 'own:mu_end', 'own:mu_gap', 'own:mu_skin', 'own:net_unit', 'own:net_arm', 'own:net_end', 'own:net_skin'],
   data: ['head'], allow: ['k', 'j'],
   edits: [
     // (none of its points of light, 80,000 places to work out: mu_motor shows the one motor)
@@ -34,15 +34,17 @@ export default {
   sets: {
     mu_arm: { lw: [-.26, -.27, -2.62, -2.8] },
     mu_cut: { lw: [-1.0, -1.02, -3.5, -3.65] },
-    mu_fibre: { lw: [-2.92, -3.04, -5.2, -5.35] },
+    mu_fibre: { lw: [-2.92, -3.04, -6.22, -6.23] },
     mu_cell: { lw: [-3.2, -3.35, -6.58, -6.78] },
     mu_rods: { lw: [-5.3, -5.5, -99, -100] },
     mu_motor: { lw: [-6.72, -6.74, -99, -100] },
     mu_gap: { lw: [-3.3, -3.5, -99, -100], fork: 'nerve' },
+    mu_skin: { lw: [-4.70, -4.76, -99, -100], fork: 'skin' },
     net_unit: { lw: [-1.9, -2.0, -4.1, -4.25], net: true },
     net_small: { lw: [-5.65, -5.72, -6.9, -7.0], net: true },
     net_end: { lw: [-5.88, -6.0, -7.45, -7.6], fork: 'nerve', net: true },
+    net_skin: { lw: [-6.35, -6.45, -7.85, -8.0], fork: 'skin', net: true },
   },
-  twin: ['mu_arm', 'mu_cut', 'mu_fibre', 'mu_cell', 'mu_rods', 'mu_motor', 'mu_gap'],
-  params(S, V, k) { MUE.still = V.fork === 'nerve' ? FLESH.smooth((-3.6 - V.lw) / .7) : 0; if (V.fork === 'nerve') MUE.roll(TRIP.own, V.lw); if (k === 'mu_fibre') S.mu_held = V.nets ? (V.nets.net_unit || 0) * (V.nets.net_link || 0) : 0; if (k === 'mu_arm') S.mu_alone = V.nets && V.lw < -2.3 ? V.nets.net_unit || 0 : 0; if (k === 'mu_cut' || k === 'mu_arm') S.who = V.who; if (k === 'mu_fibre') S.aside = V.fork === 'nerve' && V.lw < -4.93; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = V.fork === 'nerve' && V.lw < -5.12; },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
+  twin: ['mu_arm', 'mu_cut', 'mu_fibre', 'mu_cell', 'mu_rods', 'mu_motor', 'mu_gap', 'mu_skin'],
+  params(S, V, k) { const skin = V.fork === 'skin', l = SETS.mu_fibre.world.lw; l[2] = skin ? -6.22 : -5.2; l[3] = skin ? -6.23 : -5.35; MUE.still = V.fork === 'nerve' ? FLESH.smooth((-3.6 - V.lw) / .7) : skin ? FLESH.smooth((-3.9 - V.lw) / .6) : 0; if (V.fork === 'nerve') MUE.roll(TRIP.own, V.lw); if (k === 'mu_fibre') S.mu_held = V.nets ? (V.nets.net_unit || 0) * (V.nets.net_link || 0) : 0; if (k === 'mu_arm') S.mu_alone = V.nets && V.lw < -2.3 ? V.nets.net_unit || 0 : 0; if (k === 'mu_cut' || k === 'mu_arm') S.who = V.who; if (k === 'mu_fibre') S.aside = V.fork === 'nerve' && V.lw < -4.93; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = (V.fork === 'nerve' && V.lw < -5.12) || (skin && V.lw < (k === 'mu_cell' ? -5.30 : 0)); },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
 };

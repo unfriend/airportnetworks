@@ -6,7 +6,7 @@
 //   NETCARD.hit(ray)         the node nearest to a ray (THREE.Ray, the world's): { sel: as X.sel has it ('map:GRB2', 'cell:31', 'gene:HNF1A', 'body:liver', 'air:VIE', 'air:VIE-SYD' the way between two), at: its place in the world }, or null
 //   NETCARD.name(sel)        what the tip at the pointer says of it: [its name, a few words]
 const NETCARD = (() => {
-  const nf = NETMAP.nf, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end', beat: 'net_beat', seam: 'net_seam' };
+  const nf = NETMAP.nf, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end', beat: 'net_beat', seam: 'net_seam', skin: 'net_skin' };
   const net = () => { let best = '', most = .5; for (const k in NETMAP.NETS) { const a = NETSHOW.now['net_' + k]; if (a >= most) { most = a; best = k; } } return best; };
   // the set that draws it: the hall's own, or a wing's
   const setOf = k => { if (k === 'body') return GL.sets.net_body; if (k === 'limb') return GL.sets.net_limb; const w = WINGS.on.get(WINGS.PLACE[NETSHOW.at.at]); return w && w.up[HANG[k] || 'net_small']; };
@@ -22,7 +22,7 @@ const NETCARD = (() => {
     limb: () => { const N = NETDATA.limb.nodes, nerves = N.filter(q => q[3] === 'nerve').length; return { nerves, muscles: N.length - nerves }; },
     unit: () => (setOf('unit') || {}).facts, touch: () => (setOf('touch') || {}).facts, beat: () => (setOf('beat') || {}).facts,
   };
-  for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart', 'seam']) FACTS[k] = () => ({ [k]: { nodes: NETDATA.small[k].nodes.length, links: NETDATA.small[k].links.length } });
+  for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart', 'seam', 'skin']) FACTS[k] = () => ({ [k]: { nodes: NETDATA.small[k].nodes.length, links: NETDATA.small[k].links.length } });
   // ---- one node: { name, tag, lines, more: [[sel, label], ...], all }
   function node(sel) {
     const [k, v] = sel.split(':'); if (!v) return null;
