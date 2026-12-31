@@ -27,6 +27,19 @@ A note keeps the exact place by itself: the story's shared state holds the way (
 |---|---|---|---|
 | 30 December 2026 | whole story, a quick look | "just needs some polishing and more networks" | waiting for the round, place by place |
 
+## Under way since 31 December 2026, 00:00 UTC (the owner: "go on tokens are back")
+
+The third pass, on the branches below; each part's order lies in `third-pass/` beside this page (`$FB` there: the session's scratch folder). Nothing of it is on `dev` before it is judged, mended and joined.
+
+| Part | Branch | What |
+|---|---|---|
+| Networks among cells and proteins | `inside-nets` | `beat`: the heart's net of cells, a beat that runs through it from the cell one chooses; `seam`: what holds two heart cells together; `skin`: from a muscle fibre's skin to its threads; `flu`: the virus's own proteins |
+| Networks at large sizes | `inside-nets2` | `city`: Vienna's underground and trams (open data of the city, CC BY 4.0); `regions`: the brain's regions and the bundles between them (a group's average, open data) |
+| The two people | `inside-shell` | clothes, faces, hands, hair; the opening; the other organs; coming and going |
+| Next, not begun | `inside-nose`, `inside-brain`, `inside-fibres` | the way into the nose; the brain's block; the arm's upper half; then the loading time (21 s in a headset) |
+
+Left out on purpose: the liver's vessels between its blocks as a network, and "who signals to whom" in the nose's lining (no open data read yet).
+
 ## The networks as they are, and where more could stand
 
 Already there: the globe's airline routes and Vienna's 139 direct ones; the organ network in the body (11 organs, 25 links); what is named in the table. The ideas are ours, not the owner's; each needs data that may be
