@@ -25,7 +25,7 @@ for (const e of want) {
   for (const [key, lw, end] of await call('stops', e)) {
     if (e !== 'hall' && end === 'hall') continue;
     for (const net of key === 'body' ? [true] : [false, true]) {
-      await call('stand', e, lw, net, key); await settle(net); const r = await call('fit', null), id = `${e} ${lw} ${key}${net ? ', the network on' : ''}`; n++; least = Math.min(least, r.z); ok(r.over <= 0, `${id}: the card ends before the panel (${r.over} px too long, "${r.title}")`); if (V.all) console.log(`    ${id}: "${r.title}" at ${r.z}${r.net ? ', ' + r.net : ''}${net && r.off ? ', ' + r.off : ''}`);
+      await call('stand', key === 'body' ? end : e, lw, net, key); await settle(net); const r = await call('fit', null), id = `${e} ${lw} ${key}${net ? ', the network on' : ''}`; n++; least = Math.min(least, r.z); ok(r.over <= 0, `${id}: the card ends before the panel (${r.over} px too long, "${r.title}")`); if (V.all) console.log(`    ${id}: "${r.title}" at ${r.z}${r.net ? ', ' + r.net : ''}${net && r.off ? ', ' + r.off : ''}`);
       if (e !== 'hall') { const was = T[net].get(r.title); ok(!was || was === key, `${id}: a title of its own ("${r.title}", as at ${was})`); T[net].set(r.title, key); }
       if (net) { let worst = [0, '']; for (const s of await call('named')) { const q = await call('fit', s); n++; if (q.over > worst[0]) worst = [q.over, s]; } ok(!worst[0], `${id}: and with ${worst[1]} chosen (${worst[0]} px)`); await call('fit', ''); }
     }

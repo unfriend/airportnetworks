@@ -10,5 +10,7 @@ function xrPlaceLife(v) {
 }
 // (a name is as large to the eye as ever, however far off the view stands)
 function xrLabelH() { return .021 * (XR.far || 1) / XR.R; }
-// the panel's own place: small, its middle 38 degrees to the left and its top under your eyes, turned to you; so the way straight ahead stays free of it for 24 degrees
-function xrLifeHome() { const a = 38 * D2R, d = 1.02; XR.panelHome.p.set(-Math.sin(a) * d, -.30, -Math.cos(a) * d); XR.panelHome.yaw = a; XR.panelGroup.scale.setScalar(.82); }
+// the panel's own place, low at your left like a lectern: its middle 38 degrees to the left and 23 under your eyes, square to them (LEAN), as far off and its letters as large as when it stood upright before the picture's left half. A card
+// of the usual height begins 16 degrees under your eyes, so what one looks at has a round of some 28 degrees about its middle to itself (upright, as far to the left and from the eyes' own height down, it left 24)
+const LEAN = 23 * D2R;
+function xrLifeHome() { const a = 38 * D2R, d = 1.02, c = Math.cos(LEAN); XR.panelHome.p.set(-Math.sin(a) * c * d, -Math.sin(LEAN) * d, -Math.cos(a) * c * d); XR.panelHome.yaw = a; XR.panelGroup.scale.setScalar(.82); }
