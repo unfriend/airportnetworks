@@ -6,7 +6,7 @@
 //   NETCARD.hit(ray)         the node nearest to a ray (THREE.Ray, the world's): { sel: as X.sel has it ('map:GRB2', 'cell:31', 'gene:HNF1A', 'body:liver', 'air:VIE', 'air:VIE-SYD' the way between two), at: its place in the world }, or null
 //   NETCARD.name(sel)        what the tip at the pointer says of it: [its name, a few words]
 const NETCARD = (() => {
-  const nf = NETMAP.nf, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end', beat: 'net_beat', seam: 'net_seam', skin: 'net_skin' };
+  const nf = NETMAP.nf, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end', beat: 'net_beat', seam: 'net_seam', skin: 'net_skin', flu: 'net_flu' };
   const net = () => { let best = '', most = .5; for (const k in NETMAP.NETS) { const a = NETSHOW.now['net_' + k]; if (a >= most) { most = a; best = k; } } return best; };
   // the set that draws it: the hall's own, or a wing's
   const setOf = k => { if (k === 'body') return GL.sets.net_body; if (k === 'limb') return GL.sets.net_limb; const w = WINGS.on.get(WINGS.PLACE[NETSHOW.at.at]); return w && w.up[HANG[k] || 'net_small']; };
@@ -22,7 +22,7 @@ const NETCARD = (() => {
     limb: () => { const N = NETDATA.limb.nodes, nerves = N.filter(q => q[3] === 'nerve').length; return { nerves, muscles: N.length - nerves }; },
     unit: () => (setOf('unit') || {}).facts, touch: () => (setOf('touch') || {}).facts, beat: () => (setOf('beat') || {}).facts,
   };
-  for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart', 'seam', 'skin']) FACTS[k] = () => ({ [k]: { nodes: NETDATA.small[k].nodes.length, links: NETDATA.small[k].links.length } });
+  for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart', 'seam', 'skin', 'flu']) FACTS[k] = () => ({ [k]: { nodes: NETDATA.small[k].nodes.length, links: NETDATA.small[k].links.length, ours: NETDATA.small[k].ours } });
   // ---- one node: { name, tag, lines, more: [[sel, label], ...], all }
   function node(sel) {
     const [k, v] = sel.split(':'); if (!v) return null;
@@ -40,7 +40,7 @@ const NETCARD = (() => {
     if (k === 'beat') { const s = setOf('beat'), i = +v; if (!s || !(i < s.n)) return null; const d = s.deg[i]; return { name: i ? 'One heart cell' : 'Our own heart cell', tag: '', lines: [`It is joined to ${nf(d)} other${d === 1 ? '' : 's'} here. The beat begins in it now, and runs on over their joints.`], more: [], all: d, source: 'The cells and their joints are drawn by us.' }; }
     if (k === 'unit') { const f = FACTS.unit(); if (!f) return null; return { name: 'One muscle fibre', tag: '', lines: ['It pulls when its nerve cell fires, together with a couple of hundred others.'], more: [], all: 0, source: 'Gath and Stålberg, 1981.' }; }
     const D = NETDATA.small && NETDATA.small[k]; if (!D) return null; const i = D.nodes.findIndex(n => n[0] === v); if (i < 0) return null; const Q = D.links.filter(l => l[0] === i || l[1] === i), P = Q.map(l => D.nodes[l[0] === i ? l[1] : l[0]][0]), by = Q.some(l => l[3]) ? [...new Set(Q.map(l => l[3] || 'Menche and others 2015'))] : [];      // (by: where its links are read, if each has its own source)
-    const pl = NETMAP.PLAIN[k][v]; return { name: pl && pl[0].toUpperCase() !== v ? `${upper(pl[0])} (${v})` : pl ? pl[0] : v, tag: '', lines: [D.nodes[i][1], P.length ? `Joined to ${nf(P.length)} of the others here.` : 'Joined to none of the others here.'], more: P.slice(0, 12).map(p => [k + ':' + p, p]), all: P.length, source: `Links: ${by.length ? by.join(', ') : 'Menche and others, Science 2015'}. Place: ${D.nodes[i][2]}.` };
+    const pl = NETMAP.PLAIN[k][v]; return { name: pl && pl[0].toUpperCase() !== v ? `${upper(pl[0])} (${v})` : pl ? pl[0] : v, tag: '', lines: [D.nodes[i][1], P.length ? `Joined to ${nf(P.length)} of the others here.` : 'Joined to none of the others here.', ...(D.nodes[i][8] ? [`In the lab it was caught on ${nf(D.nodes[i][8])} of our own proteins.`] : [])], more: P.slice(0, 12).map(p => [k + ':' + p, p]), all: P.length, source: `Links: ${by.length ? by.join(', ') : 'Menche and others, Science 2015'}. Place: ${D.nodes[i][2]}.${D.nodes[i][8] ? ' Ours: IntAct (CC BY 4.0).' : ''}` };
   }
   // (what was chosen in one network says nothing in the next)
   const fits = (sel, k) => sel.split(':')[0] === (k === 'cells' ? 'cell' : k === 'routes' || k === 'vienna' ? 'air' : k);

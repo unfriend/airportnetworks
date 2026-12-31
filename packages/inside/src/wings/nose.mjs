@@ -3,7 +3,7 @@
 const TINT = 'if (k == 6) s = vec3(min(s.r, 0.0) * 1.25 + max(s.r, 0.0) * 0.25, s.gb * 1.8); m.col *= k == 12 ? vec3(1.30, 1.38, 1.34) : k == 13 || k == 14 ? vec3(0.74, 0.66, 0.68) : k == 15 ? vec3(1.12, 1.16, 1.10) : k == 22 ? vec3(0.70, 0.60, 0.62) : k == 3 || k == 4 ? vec3(1.06) : k == 6 ? vec3(1.10, 0.98, 0.96) : vec3(1.0); if (k > 22 && k < 27) m.col *= mix(vec3(0.30, 0.17, 0.17), vec3(1.16, 1.10, 1.10), smoothstep(0.10, 0.72, m.open));';
 export default {
   organ: 'nose', giver: 'infection',
-  files: ['way', 'world', 'data', 'own:plates', 'own:mol_file', 'own:mol_flu', 'own:ns_cut', 'head', 'carpet', 'virus', 'own:ns_nuc', 'own:net_nose'],
+  files: ['way', 'world', 'data', 'own:plates', 'own:mol_file', 'own:mol_flu', 'own:flu_in', 'own:ns_cut', 'head', 'carpet', 'virus', 'own:ns_nuc', 'own:net_nose', 'own:net_flu'],
   edits: [
     // (the way goes to the upper side of the lower fold, under the middle one, not to the soft palate: 2.5 cm further forward, 1.1 up, 10 mm towards the side wall, which is where our cut lies (models/ns_cut.py, field). The head stays where it is, and turns about that place: NOSEHEAD, sets/ns_cut.js)
     ['world', 'SITE: [0.2500, 1.5230, 0]', 'SITE: [0.225286, 1.534473284, -0.010532]'], ['head', 'SETS.head.world = { unit: .01, at: WORLD.SITE,', 'SETS.head.world = { unit: .01, at: [0.2500, 1.5230, 0],'],
@@ -67,6 +67,9 @@ export default {
     // (the name 'its hooks' on one low in front, that points at the sugars: not among the scissors)
     ['virus', 'const AN = { hook: [0, 0, 0]', 'let HKN = -1; eul.wish = new THREE.Vector3(-.27, -.37, .89); const AN = { hook: [0, 0, 0]'], ['virus', 'const a = 10 * HK, b = 10 * SC;', 'if (HKN < 0 || ax.set(DIR[3 * HKN], DIR[3 * HKN + 1], DIR[3 * HKN + 2]).applyQuaternion(Q).dot(eul.wish) < .80) HKN = pick(0, -.27, -.37, .89); const a = 10 * HKN, b = 10 * SC;'],
     // (all its solid parts let a little light through and carry the skin's grain, most of them none of either: two graphics programs less, each a third of a second to a Quest 3 at a first visit)
+    // (the virus opened: a window in its skin, whose spikes are gone: sets/flu_in.js)
+    ['virus', 'uniform float uKind; uniform vec4 uGo,', 'uniform float uKind; uniform vec4 uCut, uGo,'], ['virus', 'const U = { uG: {', 'const U = { uCut: FLUIN.cut, uG: {'], ['virus', 'else { aSky = 0.62; aSun = 0.42; }\n}', 'else { aSky = 0.62; aSun = 0.42; ${FLUIN.EDGE} }\n}'],
+    ['virus', 'if (c < -.52) continue; let big = 1;', 'if (c < -.52) continue; let big = 1; if (FLUIN.th > .01) { big = FLUIN.near(DIR, 3 * i); if (big < .02) continue; }'], ['virus', 'c > fine ? 0 :', 'c > fine + .5 * FLUIN.fine ? 0 :'], ['virus', 'Q.setFromEuler(euler(eul, u, t, anti));', 'Q.setFromEuler(euler(eul, u, t, anti)); FLUIN.hold(Q, u);'], ['virus', 'const jt = (5.2 * loose(u) + .3) * (1 - .75 * w);', 'const jt = (5.2 * loose(u) + .3) * (1 - .75 * w) * FLUIN.still;'], ['virus', 'v.position.set(pos[0], pos[1], pos[2]); v.quaternion.copy(Q);', 'v.position.set(pos[0], pos[1], pos[2]); v.quaternion.copy(Q); FLUIN.set(S.flu_open || 0, v, pull);'],
     ['virus', 'near: 0, flat: true, head: HEAD,', 'near: 0, flat: true, thin: 1e-9, grain: { tile: 4, scale: .034, bump: 0, col: 0 }, head: HEAD,'],
     // (of the eight things its one program places, five are ever seen here: the buds, the antibodies, the basket and the threads round it belong to later minutes of that story. The program is a third shorter without them)
     ['virus', 'else if (uKind < 2.5) {   // spikes', '#ifdef NEVER\nelse if (uKind < 2.5) {   // spikes'], ['virus', 'else if (uKind < 5.5) {', '#endif\nelse if (uKind < 5.5) {'],
@@ -81,15 +84,18 @@ export default {
     ns_cut: { lw: [-1.36, -1.46, -12, -12], at: 160 },
     carpet: { lw: [-3.3, -3.7, -12, -12], at: 160 },
     virus: { lw: [-5.72, -5.95, -12, -12], at: 202.95, fork: 'virus' },
+    flu_in: { lw: [-6.35, -6.45, -12, -12], at: 202.95, fork: 'virus' },
     ns_nuc: { lw: [-4.62, -4.84, -12, -12], at: 160, fork: 'nucleus' },
     net_map: { lw: [-4.3, -4.55, -6.3, -6.5], net: true, at: 203 },
     net_small: { lw: [-6.1, -6.35, -12, -12], net: true, at: 203, fork: 'nucleus' },
+    net_flu: { lw: [-6.5, -6.6, -12, -12], net: true, at: 203, fork: 'virus' },
   },
   site: '[0.2500, 1.5230, 0]',
   params(S, V, k) {
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'ns_cut') { S.ns_inward = V.fork === 'nucleus' ? 1 : 0; S.ns_net = V.netOn || 0; }
+    if (k === 'virus' || k === 'flu_in') S.flu_open = Math.max(sm((-7.12 - V.lw) / .15), V.nets && V.nets.net_flu ? V.nets.net_flu : 0);     // (the virus opens at its last stop, and wherever its network stands)
     if (k === 'head') { S.head_open = sm((-.62 - V.lw) / .34); S.head_air = 1; S.head_catch = 0; }
     // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
   },

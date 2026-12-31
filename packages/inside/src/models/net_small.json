@@ -1,5 +1,5 @@
 {
-"about": "The small networks (the switch's six machines, the heart's threads, the sting, the seam between two heart cells): which proteins, and where each stands. rooms: [x0, x1, y0, y1, z0, z1, with the disc 1 or the middle 0], nanometres of the machine's own frame (net_small.mjs says which); words: what the panel says of the place. nodes: [name, room, what it is, where its place is told (PubMed numbers; U: its own UniProt entry)]. links (arm, ending, seam): [one, other, by whose word: UniProt's own text of the protein named, a complex of the Complex Portal, a paper or review in PubMed]: every one read there on 27 December 2026. (seam: read on 30 December 2026.) more (heart): links the map lacks, read in the same way on 29 December 2026. Where a machine has no links here, net_small.mjs takes them from the map (Menche and others 2015).",
+"about": "The small networks (the switch's six machines, the heart's threads, the sting, the seam between two heart cells, a muscle fibre's skin, the flu virus's own): which proteins, and where each stands. rooms: [x0, x1, y0, y1, z0, z1, with the disc 1 or the middle 0], nanometres of the machine's own frame (net_small.mjs says which); words: what the panel says of the place. nodes: [name, room, what it is, where its place is told (PubMed numbers; U: its own UniProt entry)]. links (arm, ending, seam, skin, flu): [one, other, by whose word: UniProt's own text of the protein named, a complex of the Complex Portal, a paper or review in PubMed]: every one read there on 27 December 2026. (seam, skin: read on 30 December 2026; flu: on 31 December 2026.) ours (flu): the file that says which of our proteins were caught on each of them, only counted here. more (heart): links the map lacks, read in the same way on 29 December 2026. Where a machine has no links here, net_small.mjs takes them from the map (Menche and others 2015).",
 "heart": {
  "gap": 118,
  "more": [["MYH7", "MYBPC3", "UniProt Q14896"], ["ACTC1", "MYBPC3", "UniProt Q14896"], ["ACTC1", "MYH7", "UniProt P12883"], ["MYH7", "MYL2", "UniProt P12883"], ["MYH7", "MYOM1", "UniProt P52179"], ["MYH7", "MYOM2", "UniProt P54296"], ["MYH7", "TTN", "UniProt Q8WZ42"], ["ACTC1", "TPM1", "UniProt P09493"], ["ACTC1", "TNNI3", "UniProt P19429"], ["TNNI3", "TPM1", "UniProt P19429"], ["ACTC1", "ACTN2", "UniProt P35609"]],
@@ -310,6 +310,30 @@
       ["alpha-DAG1", "beta-DAG1", "PubMed 39663457"], ["alpha-DAG1", "SGCD", "PubMed 39663457"], ["SGCA", "SGCD", "PubMed 39663457"], ["SGCB", "SGCD", "UniProt Q16585"], ["SGCB", "SGCG", "UniProt Q16585"], ["SGCD", "SGCG", "UniProt Q16585"], ["SSPN", "beta-DAG1", "PubMed 39663457"], ["SGCB", "SSPN", "PubMed 39663457"],
       ["beta-DAG1", "DMD", "UniProt P11532"], ["ACTG1", "DMD", "PubMed 10974007"], ["DMD", "DTNA", "UniProt Q9Y4J8"], ["DTNA", "SNTA1", "UniProt Q9Y4J8"], ["DTNA", "SNTB1", "UniProt Q9Y4J8"], ["DMD", "SNTA1", "UniProt Q13424"], ["DMD", "SNTB1", "UniProt Q13884"], ["NOS1", "SNTA1", "UniProt Q13424"], ["DMD", "NOS1", "UniProt P29475"],
       ["PLEC", "beta-DAG1", "PubMed 17389230"], ["DMD", "PLEC", "PubMed 17389230"], ["DES", "PLEC", "UniProt P17661"]
+    ]
+  },
+"flu": {
+    "gap": 14,
+    "ours": "infection/src/models/flu-partners.json",
+    "rooms": {"skin": [-60, 60, -60, 60, -10, 40, 0, "In the virus's skin"], "coat": [-40, 40, -40, 40, -30, 30, 0, "Under the virus's skin"], "plan": [-40, 40, -40, 40, -20, 40, 0, "In one of the eight rods inside the virus"]},
+    "nodes": [
+      ["HA", "skin", "haemagglutinin, the hook: it grips the sugars on a cell, and later melts the virus's skin into the cell's", "UniProt P03452"],
+      ["NA", "skin", "neuraminidase, the scissors: it cuts new viruses free of the sugars", "UniProt P03468"],
+      ["M2", "skin", "a channel: inside a cell it lets acid into the virus, and the coat lets go", "UniProt P06821"],
+      ["M1", "coat", "the coat: thousands of these, side by side", "UniProt P03485"],
+      ["NEP", "coat", "the ferry: later it takes new copies of the plan out of the cell's nucleus", "8356796", "On the inside of the virus's coat"],
+      ["NP", "plan", "the wrapping: the plan is wound up on many of these", "UniProt P03466"],
+      ["PB1", "plan", "the middle of the copier: it strings a copy of the plan together", "25226414", "At the end of a rod inside the virus"],
+      ["PB2", "plan", "a part of the copier: it takes hold of our cell's own messages where they begin", "25226414", "At the end of a rod inside the virus"],
+      ["PA", "plan", "a part of the copier: it cuts that beginning off, and the virus's own messages start with it", "25226414", "At the end of a rod inside the virus"]
+    ],
+    "at": {
+      "HA": [43.6, 33.4, -0.7], "NA": [54, 2.8, 15.7], "M2": [14.1, 40, 6.3], "M1": [29.5, 14, 17.5], "NEP": [32, -7.8, -19.6],
+      "NP": [6, -7, 18], "PB1": [-16.4, 1.6, 30.5], "PB2": [-24, -4.5, 26], "PA": [-12, 11, 31]
+    },
+    "links": [
+      ["HA", "M1", "PubMed 28794042"], ["NA", "M1", "PubMed 10954572"], ["M2", "M1", "PubMed 18701586"], ["M1", "NEP", "PubMed 8356796"], ["M1", "NP", "UniProt P03485"],
+      ["NP", "PB1", "PubMed 9621005"], ["NP", "PB2", "PubMed 9621005"], ["PB1", "PB2", "UniProt P03431"], ["PA", "PB1", "UniProt P03431"], ["PA", "PB2", "PubMed 25409142"]
     ]
   }
 }

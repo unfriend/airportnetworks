@@ -925,7 +925,7 @@ m.coat *= smoothstep(0.12, 0.65, m.open); m.col *= mix(1.0, ${hero?'1.30':'kd > 
 `}),e=new THREE.Mesh(G,m);e.frustumCulled=false;if(hero)e.renderOrder=-1;L.g.add(e);return e;};if(late())yield;
  make('hero',true);if(late())yield;const rest=make('fibres',false);if(late())yield;const mate=make('mate',false);if(late())yield;
  set.update=(S,t)=>{if(!L.put(S))return;if(S.aside){L.g.visible=false;return;}
- set.mood=FLESH.air(MU.mood);const b=MU.beat(t,L.lw);uOpen.value=MU.open(L.lw);uFar.value=L.o.lw[3]<-6?sm((-4.42-L.lw)/.24):sm((-4.55-L.lw)/.33);uHeld.value=(S.mu_held||0)*sm((-2.98-L.lw)/.30);rest.visible=uFar.value<1;mate.visible=L.lw>L.o.lw[3]+.02;{const on=L.o.lw[3]<-6,f=sm((-5.75-L.lw)/.5),g=sm((-5.92-L.lw)/.26);uPress.value.set(1,on?sm((-5.50-L.lw)/.30):0,on?4.6-1.3*f-1.8*g:4,on?9.5-3.2*f-3.0*g:7);}
+ set.mood=FLESH.air(MU.mood);const b=MU.beat(t,L.lw);uOpen.value=MU.open(L.lw);uFar.value=L.o.lw[3]<-6?sm((-4.38-L.lw)/.20):sm((-4.55-L.lw)/.33);uHeld.value=(S.mu_held||0)*sm((-2.98-L.lw)/.30);rest.visible=uFar.value<1;mate.visible=L.lw>L.o.lw[3]+.02;{const on=L.o.lw[3]<-6,f=sm((-5.75-L.lw)/.5),g=sm((-5.92-L.lw)/.26);uPress.value.set(1,on?sm((-5.50-L.lw)/.30):0,on?4.6-1.3*f-1.8*g:4,on?9.5-3.2*f-3.0*g:7);}
  uPull.value.set(b[0],b[1],sm((-2.5-L.lw)/.6),t*.7);fx.gain(1.30,1.10,.7).fog(4.2,.06);};if(late())yield;
  return set;
 });
