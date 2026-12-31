@@ -277,10 +277,14 @@ def pack_():
     z, q = np.load(f'{WORK}/air_net.npz'), np.load(f'{WORK}/air_lit.npz'); arr = {}; meta = {'nets': {}, 'site': SITE.tolist()}
     for n in 'wfhscp':
         m = Mesh(z[n + 'pos'], z[n + 'idx'], z[n + 'nrm'], c=q[n + 'c'], o=q[n + 'o'], a=q[n + 'a'], b=q[n + 'b']); e = m.at['o'][:, 3]; k = np.zeros(len(m.idx), bool)
+        if n == 'w': m.idx = m.idx[one(m)]
         m = cache_order(m); e = m.at['o'][:, 3]; k = (e[m.idx] > .004).any(1); m.idx = np.concatenate([m.idx[~k], m.idx[k]]); lo = m.pos.min(0); s = m.pos.max(0) - lo; s = np.where(s > 0, s, 1); arr[n + 'P'] = np.round((m.pos - lo) / s * 65535).astype(np.uint16).T.ravel(); arr[n + 'N'] = np.round(np.asarray(m.nrm) * 127).astype(np.int8).T.ravel(); by = lambda a: np.round(np.clip(a, 0, 1) * 255).astype(np.uint8)
         arr[n + 'C'] = np.concatenate([by(np.sqrt(m.at['c'])).T.ravel(), by(e)]); arr[n + 'L'] = by(m.at['o'][:, :3]).T.ravel(); arr[n + 'A'] = np.round(np.clip(m.at['a'], -65000, 65000) / 2).astype(np.int16); de = lambda i: (np.diff(i.ravel().astype(np.int64), prepend=0) & 65535).astype(np.uint16); arr[n + 'I'] = de(m.idx); meta['nets'][n] = {'lo': lo.tolist(), 'size': s.tolist(), 'n': len(m.pos), 'mine': int((~k).sum())}
         if n in 'wfp': far = plainer(m, {'w': 7000, 'f': 1000, 'p': 260}[n]); arr[n + 'F'] = de(far); say(n, 'further off', len(far))
     s = z['spos']; k = 40; b = s.reshape(-1, 45, 3); mv = b - b[:, 39:40]; mv[:, :40] = 0; arr['sM'] = np.zeros((len(s), 2), np.int8); P = arr['sP'].reshape(3, -1); lo, sz = [np.array(meta['nets']['s'][q]) for q in ('lo', 'size')]; tr = cKDTree(s); _, ii = tr.query(P.T / 65535 * sz + lo); arr['sM'] = np.round(mv.reshape(-1, 3)[ii][:, [0, 2]] / .2 * 127).astype(np.int8).T.ravel(); film(data_file(__file__, 'ns_air'), arrays=arr, meta=meta)
+def one(m):   # the triangles that hang together with the most of a net: behind the nostril's edge a leaf of 866 stood loose before the side wall, a splinter and a lump once the light fell on it
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    _, w = np.unique(np.round(m.pos * 2000).astype(np.int64), axis=0, return_inverse=True); J = w.ravel()[m.idx]; e = np.concatenate([J[:, :2], J[:, 1:]]); n = J.max() + 1; _, l = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), directed=False); L = l[J[:, 0]]; return L == np.bincount(L).argmax()
 def plainer(m, tris):
     from meshoptimizer._loader import lib
     import ctypes as Q
