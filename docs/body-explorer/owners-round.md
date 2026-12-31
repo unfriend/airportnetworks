@@ -27,32 +27,33 @@ A note keeps the exact place by itself: the story's shared state holds the way (
 |---|---|---|---|
 | 30 December 2026 | whole story, a quick look | "just needs some polishing and more networks" | waiting for the round, place by place |
 
-## Under way since 31 December 2026, 00:00 UTC (the owner: "go on tokens are back")
+## The third pass, since 31 December 2026, 00:00 UTC (the owner: "go on tokens are back")
 
-The third pass, on the branches below; each part's order lies in `third-pass/` beside this page (`$FB` there: the session's scratch folder). Nothing of it is on `dev` before it is judged, mended and joined.
+Each part's order lies in `third-pass/` beside this page (`$FB` there: the session's scratch folder). Each was built, judged by a fresh expert and mended once (31 December); the experts gave all three finished parts 5.5 of 10
+**before** the mending, and nobody has scored them since.
 
-| Part | Branch | What |
+| Part | State | What |
 |---|---|---|
-| Networks among cells and proteins | `inside-nets` | `beat`: the heart's net of cells, a beat that runs through it from the cell one chooses; `seam`: what holds two heart cells together; `skin`: from a muscle fibre's skin to its threads; `flu`: the virus's own proteins |
-| Networks at large sizes | `inside-nets2` | `city`: Vienna's underground and trams (open data of the city, CC BY 4.0); `regions`: the brain's regions and the bundles between them (a group's average, open data) |
-| The two people | `inside-shell` | clothes, faces, hands, hair; the opening; the other organs; coming and going |
-| Next, not begun | `inside-nose`, `inside-brain`, `inside-fibres` | the way into the nose; the brain's block; the arm's upper half; then the loading time (21 s in a headset) |
+| Networks among cells and proteins | joined | `beat`: 657 drawn heart cells and their 953 joints, a beat that runs over them at the measured speed (1,500 times slowed) from the cell one presses; `seam`: 18 proteins between two heart cells (side way `w.heart.seam`); `skin`: 20 proteins that hold a muscle fibre's skin, and one post as it was measured (side way `w.muscle.skin`); `flu`: the virus opens, 9 proteins of its own |
+| Networks at large sizes | joined | `city`: Vienna's 5 underground lines and 29 trams, 451 stations, trains as they run on a weekday evening, the way from any station to our hall; `regions`: 63 regions of the brain and 124 bundles, averages of 70 and of 1,065 people, in a head of glass |
+| The two people | joined | sculpted bodies, clothes that hang, calm hair, a wall in layers, a diaphragm, the apron of fat; every listed organ comes out at a first visit, lit and named |
+| Nose, brain, arm | building since 14:50 UTC | the way into the nose (`inside-nose`), the brain down to one nerve cell (`inside-brain`), the arm's upper half (`inside-fibres`) |
 
 Left out on purpose: the liver's vessels between its blocks as a network, and "who signals to whom" in the nose's lining (no open data read yet).
 
 ## The networks as they are, and where more could stand
 
-Already there: the globe's airline routes and Vienna's 139 direct ones; the organ network in the body (11 organs, 25 links); what is named in the table. The ideas are ours, not the owner's; each needs data that may be
+Already there: the globe's airline routes, Vienna's 139 direct ones, its underground and trams; the organ network in the body (11 organs, 25 links); what is named in the table. The ideas are ours, not the owner's; each needs data that may be
 shown, read by a scientist, before it is built. Rules that hold for all: a network lies on the real place it speaks of, says where its links come from, and is never called specific to an organ where the data are not
 (`packages/inside/src/SPEC.md`, section 7; `PLAN.md`, section 8). Budget: 250,000 triangles an eye with the network on, 30 draws.
 
 | Way | Today | Stops with none | Ideas |
 |---|---|---|---|
-| Brain | touch points of one measured nerve cell (from -2.55); 44 proteins at the synapse (from -6.4) | the whole brain, the rim, the crowded place, one synapse | the brain's regions and the bundles between them, on the whole brain (an open connectome: licence to check); who else touches the same branch in the measured slice |
-| Heart | the organ's 9 links; 22 proteins of the pulling piece (from -5.56) | the wall, the net of cells, one cell | **the net of cells itself**: which cell hands the beat to which, a wave running through it (it is called a net and has no switch); the proteins of the seam between two cells; the proteins of a cell, as nose and liver have |
-| Nose | the proteins of a cell with the 1,184 flu holds on to (-5); 25 of the nucleus's gate (from -6.2) | the airway, the lining, the hairs, the virus | the virus's own few proteins and what each holds on to, shown at the virus; cells of the lining and who signals to whom |
+| Brain | 63 regions and 124 bundles (-.66 to -1.16, best at -1.0); touch points of one measured nerve cell (from -2.55); 44 proteins at the synapse (from -6.4) | the rim, the crowded place, one synapse | who else touches the same branch in the measured slice |
+| Heart | the organ's 9 links; the beat over 657 cells (-2.75 to -4); 18 proteins of the seam (side way, from -5.65); 22 proteins of the pulling piece (from -5.56) | the wall, one cell | the proteins of a cell, as nose and liver have |
+| Nose | the proteins of a cell with the 1,184 flu holds on to (-5); 25 of the nucleus's gate (from -6.2); the virus's own 9 (from -6.5) | the airway, the lining, the hairs | cells of the lining and who signals to whom |
 | Liver | the organ's 4 links; 110 real cells and their neighbours (from -3.15); the proteins of a cell (-4.7); 15 at the albumin gene (from -6.93) | the blocks | the blood's way between blocks as a network of vessels; what the liver sends to the other organs |
-| Arm | nerves and muscles that move the elbow (to -1.05); one nerve cell's fibres (-2.25); 31 proteins at the nerve's ending (from -5.85); 28 proteins of the engine (from -5.49) | one bundle, one fibre | the proteins of a fibre from skin to rods (the dystrophin group) |
+| Arm | nerves and muscles that move the elbow (to -1.05); one nerve cell's fibres (-2.25); 31 proteins at the nerve's ending (from -5.85); 20 of the fibre's skin (side way, from -5.9); 28 proteins of the engine (from -5.49) | one bundle, one fibre | |
 
-What is weak in those that are there: small and dim over the nerve's ending; small figures in the hall with the network on; the synapse's is wider than the picture at the last stop. Nobody has moved through one with a headset on
+What is weak in the new ones, the worst first: the skin's eight names crowd a small tangle at -6.2 to -6.5; the town's east lies behind the scale of sizes, and at 4.38 its net is a small knot; nine names crowd a small head at -.72; the virus's are a few bright dots at -6.88. Chosen things were pressed only on the page. In the older ones: small and dim over the nerve's ending; small figures in the hall with the network on; the synapse's is wider than the picture at the last stop. Nobody has moved through one with a headset on
 and said how it was.
