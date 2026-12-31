@@ -65,7 +65,7 @@ say(len(END), 'rods', sum(m.tris for m in out), 'triangles'); o0 = len(out)
 def over(l, r):     # (how high a thing of half thickness r lies on this layer, across it: over each rod's crest, down into each furrow, the corners taken off)
     y = np.linspace(FALL[1] - 14, FALL[1] + 14, 1400); h = np.full(1400, -9.); t = np.radians(np.arange(4, 177, 3.))
     for i in np.where(LAY == l)[0]: q = S.outline(i, t) + r; a = P[i][0] + q * np.cos(t); o = np.argsort(a); h = np.maximum(h, np.interp(y, a[o], (P[i][1] + q * np.sin(t))[o], -9., -9.))
-    k = np.exp(-.5 * (np.arange(-14, 15) * .02 / .12) ** 2); h = np.convolve(np.pad(h, 14, 'edge'), k / k.sum(), 'valid'); return lambda v: np.interp(v, y, h)
+    k = np.exp(-.5 * (np.arange(-24, 25) * .02 / .17) ** 2); h = np.convolve(np.pad(h, 24, 'edge'), k / k.sum(), 'valid'); return lambda v: np.interp(v, y, h)
 HIGH = {l: over(l, .055) for l in (0, 1)}
 def plant(C, rx, rz, chance, cut=None, nv=8):
     """One of them: a soft tube along C (flat places), half as wide as rx along the fibre and rz out of it, its ends round. cut: opened at this height: a flat face; what its corners carry says how far in from its rim (sets/flesh_cell.js: two skins and a slit)."""
@@ -96,7 +96,7 @@ for l in (0, 1):
         for k in range(-13, 11):
             z0 = ZL(k) + (OFF[a] + OFF[b]) / 2
             if z0 < -50 or z0 > 8 or (own in (a, b) and abs(z0 - MLINE) < 2.2) or tear(z0, y) > .04 or not (there(a, z0) and there(b, z0)): continue
-            if R.random() < .40:
+            if R.random() < (.40 if l == 0 else .24):
                 c0, span = y + R.normal(0, .10), R.choice([.36, .56, .85, 1.5], p=[.30, .38, .24, .08]) * R.uniform(.85, 1.2); lone = R.random() < .14; first = R.choice([-1, 1])
                 for s in (-1, 1):
                     if lone and s == first: continue
@@ -109,8 +109,6 @@ for l in (0, 1):
                     out.append(plant(np.stack([x, yy, zz], 1), rx, rz, np.round(R.uniform(20, 235)), cut, 7 if abs(z0 - FALL[0]) < 7 else 6)); count[0] += 1; count[2] += cut is not None
             if R.random() < .07 and there(a, z0 + SAR) and there(b, z0 + SAR) and not (min(abs(z0 - MLINE), abs(z0 + SAR - MLINE)) < 2.7 and (near[a] or near[b])):     # (and one along the furrow, from one disc to the next)
                 x = ends9(z0 + .20, z0 + SAR * R.choice([.55, 1., 1.]) - .20, 14, .12); yy = y + .05 * np.sin(x * 2.2 + k); rz = R.uniform(.07, .10); out.append(plant(np.stack([x, yy, HIGH[l](yy) - .035 + .015 * np.sin(x * 3.)], 1), rz * 1.15, rz, np.round(R.uniform(20, 235)))); count[1] += 1
-for q in range(12):     # (more of them at the nucleus's two ends, where there is room under the skin)
-    s = -1 if q % 2 else 1; x = NUC[0] + s * (NSIZE[0] + R.uniform(-.7, 1.5)); y = NUC[1] + R.normal(0, .75) - .05 * s * 4; a = R.normal(0, .35); h = R.uniform(.25, .5); u = ends9(-h, h, 8, .14); yy = y + u * np.sin(a); out.append(plant(np.stack([x + u * np.cos(a), yy, HIGH[0](yy) + .05 + .06 * R.random() + 0 * u], 1), .14, .12, np.round(R.uniform(20, 235))))
 say(count, 'power plants (across, along, of them open)', sum(m.tris for m in out[o0:]), 'triangles')
 def lip(n=420):
     """The skin's edge where it tore: thin, rolled outward on itself, more here, less there, with a ragged edge. Its foot goes down under the skin round the window, and its inner side far down behind what lies in it: no slot stays open on either side."""
@@ -125,7 +123,7 @@ def front(m):     # (what stands before the rest is drawn first, layer by layer:
     I = m.idx.reshape(-1, 3); c = m.pos[I].mean(1); h = c[:, 2] + low(c[:, 1]); h[m.at['kind'][I[:, 0], 0] == 5] = 9; k = m.at['kind'][I[:, 0]]; h[(k[:, 0] == 0) & (k[:, 1] == 0) & (k[:, 3] == 160)] = -200; META['brush'] = int((h == -200).sum()); say('brushes', META['brush'], 'power plants', int((k[:, 0] == 1).sum()), 'rods', int((k[:, 0] == 0).sum()) - META['brush']); E9 = (99, 6.2, 5.6, 5.2, -99, -999); return join([cache_order(tidy(Mesh(m.pos, I[ok], m.nrm, **m.at))) for a, b in zip(E9, E9[1:]) for ok in [(h < a) & (h >= b)] if ok.any()])
 def light(m):     # (a smaller file: what lies over 6 um off is seen from further off only, so its places go in steps of 15 millionths of a millimetre; the leaning in steps of half a degree and the shade in steps of a sixtieth, everywhere)
     lo = m.pos.min(0); st = (m.pos.max(0) - lo) / 65535 * 16; g = (np.hypot(*(m.pos - FALL)[:, :2].T) > 6) & (m.at['kind'][:, 2] != CH[own]); m.pos[g] = (lo + np.round((m.pos[g] - lo) / st) * st).astype(F)
-    for k in ('ao', 'key', 'thin'): m.at[k] = np.where(g, np.round(m.at[k] * 31) / 31, np.round(m.at[k] * 63) / 63)
+    for k in ('ao', 'key', 'thin'): m.at[k] = np.where(g, np.round(m.at[k] * 25) / 25, np.round(m.at[k] * 63) / 63)
     m.at['uv'] = np.where(g[:, None], np.round(m.at['uv'] * np.array([8192, 512])) / np.array([8192, 512]), m.at['uv'])
     q = m.nrm / np.abs(m.nrm).sum(1, keepdims=True); o = q[:, :2].copy(); b = q[:, 2] < 0; o[b] = (1 - np.abs(q[b][:, [1, 0]])) * np.where(q[b][:, :2] >= 0, 1, -1); o = np.round(o * 127) / 127; z = 1 - np.abs(o).sum(1); v = np.c_[o, z]; b = z < 0; v[b, :2] = (1 - np.abs(o[b][:, [1, 0]])) * np.where(o[b] >= 0, 1, -1); m.nrm = norm(v).astype(F)
 finish(__file__, 'mu_cell', out, tear, FALL, KEY, META, keep=.13, light=light, order=front)

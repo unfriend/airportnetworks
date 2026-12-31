@@ -43,5 +43,5 @@ m.rough = mix(m.rough, 0.24, 0.75 * m.coat * smoothstep(0.12, 0.65, m.open)); m.
     uPull.value.set(b[0], b[1], sm((-2.5 - L.lw) / .6), t * .7); fx.gain(1.30, 1.10, .7).fog(4.2, .06); };
   return set;
 };
-SETS.mu_fibre.world = { unit: 1e-6, at: MU.fall.map(x => x * 1e-3), q: MU.q, lw: [-2.92, -3.04, -5.2, -5.35] };
+SETS.mu_fibre.world = { unit: 1e-6, at: MU.fall.map(x => x * 1e-3), q: MU.q, lw: [-2.92, -3.04, -5.5, -5.65] };
 SETS.mu_fibre.prep = ms => FLESH.file('mu_fibre').prep() && !!FLESH.finer(FLESH.file('mu_fibre').geo('hero'), FLESH.FINE, ms || 8) && !!FLESH.tile(ms || 8) && !!FLESH.fur(ms || 8);
