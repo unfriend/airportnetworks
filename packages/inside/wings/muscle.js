@@ -804,7 +804,7 @@ m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.10, 0.60, m.open) * e9 * e9; m
  const figure=w=>{if(!kept[w]){const s=GL.sets.shell;if(s)s.group.traverse(o=>{const u=o.userData;if(u&&u.flesh&&u.move&&u.mesh)kept[u.mesh.name.slice(-1)]=u;});}return kept[w]||null;};if(late())yield;
  const aside=(w,on)=>{const u=figure(w);if(!u)return;const r=u.flesh,G=r.geometry;if(r.userData.all===undefined)r.userData.all=G.drawRange.count;const c=on?0:r.userData.all;if(G.drawRange.count!==c)G.setDrawRange(0,c);};if(late())yield;
  set.update=(S,t)=>{
- const on=L.put(S),who=S.who==='m'?'m':'w',R=figure(who),body9=GL.sets.shell&&GL.sets.shell.group.visible,av=R&&body9?R.move.value.y:1,here=on&&(!R||!body9||R.flesh.visible);for(const w of['w','m']){const mine=here&&w===who;aside(w,mine);for(const e of home[w])e.visible=mine&&!(S.mu_alone>.5);}if(!on)return;
+ const on=L.put(S),who=S.who==='m'?'m':'w',R=figure(who),body9=GL.sets.shell&&GL.sets.shell.group.visible,av=R&&body9?R.move.value.y:1,here=on&&(!R||!body9||R.flesh.visible);for(const w of['w','m']){const mine=here&&w===who;aside(w,mine);home[w].forEach((e,i)=>{e.visible=mine&&!(S.mu_alone>.5)&&(i<2||!(R&&R.clears));});}if(!on)return;
  set.mood=FLESH.air(MU.mood);const lw=L.lw,b=MU.beat(t,lw),J=D[who],far=sm((lw+1.9)/.4);uPull.value.set(MU.lift(lw),b[0],b[1],0);uSho.value.set(...J.S);uElb.value.set(...J.E);uFor.value.set(...J.f);uHinge.value.set(...J.hinge);uGo.value.set(sm(av*1.3),av);const net=sm((-1.4-lw)/.4);uPress.value.set(net,1,4.2+1.8*(1-net),7.5+1.3*(1-net));
  const slim=1-.05*sm((lw+1.45)/.4);for(let i=0;i<2;i++){home.w[i].scale.x=slim;home.w[i].position.x=-40*(1-slim);}
  home[who][1].visible=here&&lw>-2.0;fx.gain(1.30-.38*far,1.10-.26*far,.7-.1*far).fog(4.2,.30*sm((-2.6-lw)/.7));
