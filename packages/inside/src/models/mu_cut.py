@@ -310,7 +310,15 @@ soft9 = gaussian_filter(hh, (6, 3)); hat = lambda x, y, H9=hh: map_coordinates(H
 in_hole = lambda x, y, m=1.25: np.hypot((x - HOLE[0]) / HOLE[2], (y - HOLE[1] - HOLE[4] * (x - HOLE[0])) / HOLE[3]) < m
 def lay(x, y, r, stiff):     # (a line laid over them, as a hose lies in a furrow: it touches both sides, and is pressed in a little)
     gx9, gy9 = np.gradient(x), np.gradient(y); l9 = np.maximum(np.hypot(gx9, gy9), 1e-6); e = np.linspace(-.96, .96, 13) * r; z = np.max([hat(x - gy9 / l9 * q, y + gx9 / l9 * q) + np.sqrt(r * r - q * q) for q in e], 0) - .30 * r; return gaussian_filter1d(maximum_filter1d(z, 3), stiff)
-def run(x, y, z, r, sides, kind, chance, extra=0.): C = np.stack([x, y, z], 1).astype(F); m = tube(C, np.broadcast_to(np.asarray(r, F), (len(C),)).copy(), sides, caps=False); d9 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; m.set(uv=np.stack([np.zeros(len(m.pos)), np.repeat(d9, len(m.pos) // len(C))[:len(m.pos)] * 1e-3 - .5], 1), cut=np.zeros(len(m.pos))); e = np.repeat(np.broadcast_to(np.asarray(extra, F), (len(C),)), len(m.pos) // len(C)); return tag(m, kind, chance, e[:len(m.pos)] if len(e) >= len(m.pos) else 0.)
+def thinned(C):     # (which of a line's points are enough: it strays from the whole one by no more than a tenth of a thousandth of a millimetre near the fall, by more far off)
+    on = np.zeros(len(C), bool); on[[0, -1]] = True; todo = [(0, len(C) - 1)]; tol = .10 + .0035 * np.maximum(np.abs(C[:, 0]) - 60, 0)
+    while todo:
+        a, b = todo.pop(); u = C[b] - C[a]; l = np.linalg.norm(u)
+        if b - a < 2: continue
+        w = C[a + 1:b] - C[a]; d = np.linalg.norm(w - np.outer(w @ u / max(l * l, 1e-9), u), axis=1) / tol[a + 1:b]; k = int(np.argmax(d))
+        if d[k] > 1 or l > 14 + .12 * abs(C[a + 1 + k][0]): k = a + 1 + (k if d[k] > 1 else (b - a) // 2 - 1); on[k] = True; todo += [(a, k), (k, b)]
+    return np.where(on)[0]
+def run(x, y, z, r, sides, kind, chance, extra=0.): C = np.stack([x, y, z], 1).astype(F); d9 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; i9 = thinned(C.astype(float)); r = np.broadcast_to(np.asarray(r, F), (len(C),))[i9]; extra = np.broadcast_to(np.asarray(extra, F), (len(C),))[i9]; C, d9 = C[i9], d9[i9]; m = tube(C, r.copy(), sides, caps=False); m.set(uv=np.stack([np.zeros(len(m.pos)), np.repeat(d9, len(m.pos) // len(C))[:len(m.pos)] * 1e-3 - .5], 1), cut=np.zeros(len(m.pos))); e = np.repeat(np.broadcast_to(np.asarray(extra, F), (len(C),)), len(m.pos) // len(C)); return tag(m, kind, chance, e[:len(m.pos)] if len(e) >= len(m.pos) else 0.)
 # capillaries: along the furrows between two fibres, from one to the next by short bridges, whose ends go down into the furrows as their own ends go down between the fibres; 6 to 7 um thick, now and then a red cell or a nucleus of their wall swells them
 ENDING = [[round(float(z), 3) for z in hat(np.full(7, 64. + a), np.arange(-12, 13, 4.), soft9)] for a in (-9, 0, 9)]; say('under the ending', ENDING)     # (how high the skin stands where the nerve ends: sets/mu_gap.js lays the giver's ending on it)
 CAP = []; gR = np.random.default_rng(77)
@@ -322,9 +330,9 @@ def furrow(y0, x0, x1):
         s_ = int(x[k] < 0); e = np.arange(-7, 8.); h9 = hat(np.full(15, x[k]), up_[s_] + e, soft9) + .06 * e ** 2; up_[s_] += float(np.clip(e[np.argmin(h9)] * .35, -1.1, 1.1)); y[k] = up_[s_]
     return x, gaussian_filter1d(y, 5)
 for y0 in (-112, -27, 40, 88, 142, -168):
-    x, y = furrow(y0, -760, 282 if y0 == -27 else 226); ok = ~in_hole(x, y, 1.6); x, y = x[ok], y[ok]; b9 = 3.1 + .30 * np.sin(x * .21 + y0) + .45 * np.exp(-((x * .031 + y0) % 3.1 - 1.2) ** 2 / .02); CAP.append((x, y)); e8 = x[-1] + 1 - x; z9 = np.maximum(lay(x, y, 3.1, 4), gaussian_filter1d(hat(x, y, top9), 6) - 15) - 75 * smoothstep(80, 0, e8); FB.append(run(x, y, z9, b9, 12, 4, gR.random(), np.exp(-((x * .017 + y0 * .3) % 2.7 - 1.) ** 2 / .012))); FB[-1].mate = y0 == -27
+    x, y = furrow(y0, -760, 282 if y0 == -27 else 226); ok = ~in_hole(x, y, 1.6); x, y = x[ok], y[ok]; b9 = 3.1 + .30 * np.sin(x * .21 + y0) + .45 * np.exp(-((x * .031 + y0) % 3.1 - 1.2) ** 2 / .02); CAP.append((x, y)); e8 = x[-1] + 1 - x; z9 = np.maximum(lay(x, y, 3.1, 4), gaussian_filter1d(hat(x, y, top9), 6) - 15) - 75 * smoothstep(150, 0, e8) ** 1.6; FB.append(run(x, y, z9, b9, 10, 4, gR.random(), np.exp(-((x * .017 + y0 * .3) % 2.7 - 1.) ** 2 / .012))); FB[-1].mate = y0 == -27
 for a9, b9, x0 in ((0, 1, 92), (1, 2, -215), (2, 3, 128), (3, 4, -60), (1, 2, 160), (0, 5, -150)):
-    (xa, ya), (xb, yb) = CAP[a9], CAP[b9]; i0, i1 = np.argmin(abs(xa - x0)), np.argmin(abs(xb - x0 - gR.uniform(-45, 45))); t = np.linspace(0, 1, 40); e = t * t * (3 - 2 * t); x = xa[i0] + (xb[i1] - xa[i0]) * e + 16 * np.sin(t * np.pi) * gR.choice((-1, 1)); y = ya[i0] + (yb[i1] - ya[i0]) * t; FB.append(run(x, y, lay(x, y, 2.9, 3) - 1.5 * (smoothstep(.10, 0, t) + smoothstep(.90, 1, t)), 2.9 + .2 * np.sin(t * 9), 12, 4, gR.random(), 0.))
+    (xa, ya), (xb, yb) = CAP[a9], CAP[b9]; i0, i1 = np.argmin(abs(xa - x0)), np.argmin(abs(xb - x0 - gR.uniform(-45, 45))); t = np.linspace(0, 1, 90); e = t * t * (3 - 2 * t); x = xa[i0] + (xb[i1] - xa[i0]) * e + 16 * np.sin(t * np.pi) * gR.choice((-1, 1)); y = ya[i0] + (yb[i1] - ya[i0]) * t; FB.append(run(x, y, lay(x, y, 2.9, 3) - 1.5 * (smoothstep(.10, 0, t) + smoothstep(.90, 1, t)), 2.9 + .2 * np.sin(t * 9), 10, 4, gR.random(), 0.))
 say('with vessels', sum(m.tris for m in FB))
 
 # ----------------------------------------------------------------- what is seen, and its light --
@@ -356,8 +364,21 @@ FA = np.array(FIELD, float); d9 = np.hypot(FA[:, 1] - c0[0], FA[:, 2] - c0[1]); 
 B9 = body(np.stack([FA[:, 1], FA[:, 3], FA[:, 2]], 1).astype(F)); lo9, sz9 = B9.min(0), np.ptp(B9, 0); W9 = body(np.concatenate([w for w, _ in WOOL]).astype(F)); lw9, sw9 = W9.min(0), np.ptp(W9, 0)
 film(data_file(__file__, 'mu_cut'), meshes={'cut': cut, 'whole': whole, 'fibres': fib}, arrays={'wool_p': np.round((W9 - lw9) / sw9 * 65535).astype(np.uint16), 'wool_r': np.round(np.array([r for _, r in WOOL]) / .006 * 255).astype(np.uint8), 'field_p': np.round((B9 - lo9) / sz9 * 65535).astype(np.uint16), 'field_r': np.round(np.c_[FA[:, 5:13] / .09 * 255, FA[:, 13] * 255, FA[:, 4] / 0.8 * 255, FA[:, 14] * 255].clip(0, 255)).astype(np.uint8)}, order=lambda m: m, meta={'upto': UPTO[:-2], 'fib': UPTO[-1], 'wound': [0., 0., 34., 29., 18.], 'open': [LIFT, FREE, BULGE, SWELL, AX, AZ, EDGE, ROUND, SINK], 'fall': FALL.tolist(), 'axis': ax.tolist(), 'out': nn.tolist(), 'bundles': NF, 'fibres': NB, 'bundle': c0.tolist(), 'sarc': SARC, 'field': [lo9.tolist(), sz9.tolist(), int((FA[:, 0] == 0).sum()), *n9], 'wool': [lw9.tolist(), sw9.tolist(), NW]})
 for m in FB: m.set(mate=np.full(len(m.pos), float(getattr(m, 'mate', False))))
-nl = tidy(join(FB)); sn = Scene(FB); nl = seen(nl, sn, 40 if QUICK else 90); say('close up', nl.tris); nl = fewer(nl, (0, 0, 0), 22., .20, 46000); K9 = norm(A3 @ KEYL); bake(nl, sn, K9, rays=rays, reach=60., soft=.22, thick=6., eps=.08); even(nl, 'ao', 1); even(nl, 'key', 1)
-u9 = nl.at['uv']; nl.set(uv=np.stack([np.clip(u9[:, 0] / 2.4, 0, 1), np.clip((u9[:, 1] + 1.85) / 3.2, 0, 1)], 1)); say('close up, seen', nl.tris)
+nl = tidy(join(FB)); sn = Scene(FB); nl = seen(nl, sn, 40 if QUICK else 90); say('close up', nl.tris); T9 = nl.idx.reshape(-1, 3); w9 = nl.at['kind'][T9[:, 0], 0] == 4; part9 = lambda ok: tidy(Mesh(nl.pos, T9[ok], nl.nrm, **nl.at)); veins = part9(w9); nl = tidy(join([fewer(part9(~w9), (0, 0, 0), 22., .20, 46000), veins])); say('of them vessels', veins.tris); K9 = norm(A3 @ KEYL); bake(nl, sn, K9, rays=rays, reach=60., soft=.22, thick=6., eps=.08); even(nl, 'ao', 1); even(nl, 'key', 1)
+u9 = nl.at['uv']; k9 = nl.at['kind']
+for c9 in np.unique(k9[(k9[:, 0] > 6) & (k9[:, 0] < 9), 2]):     # (a fibre's bands go by where they lie along it: measured from its torn end they had a step in them, wherever a long triangle began at the tip. And they are in step with the rods in the window: a disc at 1.58, models/mu_cell.py)
+    g = (k9[:, 0] > 6) & (k9[:, 0] < 9) & (k9[:, 2] == c9) & (k9[:, 1] < 128); u9[g, 1] = nl.pos[g, 0] * 1e-3 + np.round((np.median(u9[g, 1] - nl.pos[g, 0] * 1e-3) + .00158) / .0026) * .0026 - .00158
+    # (and round it from where it looks at us, so that the seam of that measure lies behind it: at its side the bands ran together in a fold)
+    f9 = (k9[:, 0] > 6) & (k9[:, 0] < 9) & (k9[:, 2] == c9); t9 = nl.idx.reshape(-1, 3); t9 = nl.pos[t9[f9[t9].all(1)]]; X9 = np.arange(-1860., 420., 40.); E9 = []
+    for x0 in X9:
+        q9 = []
+        for i, j in ((0, 1), (1, 2), (2, 0)): d1, d2 = t9[:, i, 0] - x0, t9[:, j, 0] - x0; o = d1 * d2 < 0; w = d1[o] / (d1[o] - d2[o]); q9.append(t9[o, i, 1] * (1 - w) + t9[o, j, 1] * w)
+        q9 = np.concatenate(q9); E9.append((q9.min(), q9.max()) if len(q9) > 3 else (np.nan, np.nan))
+    E9 = np.array(E9); ok = ~np.isnan(E9[:, 0])
+    if ok.sum() > 3:
+        mid9, half9 = (np.interp(nl.pos[f9, 0], X9[ok], gaussian_filter1d(v[ok], 1.5)) for v in (E9.mean(1), np.ptp(E9, 1) / 2)); half9 = np.median(half9); a9 = np.arcsin(np.clip((nl.pos[f9, 1] - mid9) / half9, -1, 1)) * half9 * 1e-3; o9 = u9[f9, 0]; fr = np.abs(nl.pos[f9, 1] - mid9) < .7 * half9; s9 = 1. if np.corrcoef(a9[fr], o9[fr])[0, 1] > 0 else -1.; u9[f9, 0] = np.clip(s9 * a9 + np.median(o9[fr] - s9 * a9[fr]), 0, 2.4)
+        if c9 in k9[k9[:, 0] == 8][:1, 2]: say('round', int(c9), s9, half9.round(1), np.percentile(np.abs(o9[fr] - u9[f9, 0][fr]) * 1e3, [50, 90]).round(2))
+nl.set(uv=np.stack([np.clip(u9[:, 0] / 2.4, 0, 1), np.clip((u9[:, 1] + 2.35) / 3.2, 0, 1)], 1)); say('close up, seen', nl.tris)
 own9 = nl.at['kind'][nl.idx.reshape(-1, 3)[:, 0], 0] == 8; of9 = lambda ok: tidy(Mesh(nl.pos, nl.idx.reshape(-1, 3)[ok], nl.nrm, **{k: v for k, v in nl.at.items()}))     # (the fibre with the window by itself: its edge is cut in the pixel, all others hide what is behind them for nothing)
 mate9 = nl.at.pop('mate')[nl.idx.reshape(-1, 3)[:, 0]] > .5
 film(data_file(__file__, 'mu_fibre'), meshes={'fibres': of9(~own9 & ~mate9), 'mate': of9(mate9), 'hero': of9(own9)}, meta={'hole': HOLE, 'ending': ENDING, 'fall_v': float(-FALLS - (FH[hero] - FH[hero])), 'radius': float(np.mean(fshape(hero, TH)) * 1000)})
