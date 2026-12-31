@@ -22,7 +22,8 @@ const FLU = (() => {
   // list of [x, y, z, size, colour (0 to 255, the square root of its light), tile, when it comes (0 to 1)]; T: the tiles' sizes
   function crowd(T) {
     const r = rnd(2221), out = [], C = [[.60, .235, .195], [.50, .200, .215], [.70, .40, .285], [.42, .150, .180], [.66, .32, .28], [.78, .52, .39]], c = (i, q) => C[i].map(v => 255 * Math.sqrt(v * q)), KIND = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15];
-    for (let i = 0; i < 560; i++) { const big = i < 22, k = big ? i % 2 : KIND[Math.floor(Math.pow(r(), .75) * 11)], s = T[k], x = 520 * (r() + r() - 1), y = (big ? -26 : -9) - s - 330 * Math.pow(r(), 1.5), z = -s * .5 - 6 - 13 * r(); out.push([x, y, z, s, ...(big ? [158, 96, 100].map(v => v * (.88 + .12 * r())) : c(Math.floor(r() * 6), .46 + .30 * r())), k, Math.min(.99, .10 + Math.hypot(x, y) / 560 + .15 * r())]); }
+    const FLOOR = [214, 158, 140], low = (v, y) => v.map((q, i) => q + (FLOOR[i] * .92 - q) * Math.min(.84, .52 + .32 * Math.max(0, -y - 40) / 160));      // (in the floor's own colour, the more so the further down: they lie in what they swim in, and are no stones before it)
+    for (let i = 0; i < 430; i++) { const big = i < 13, k = big ? i % 2 : KIND[Math.floor(Math.pow(r(), .75) * 11)], s = T[k], x = 520 * (r() + r() - 1), y = (big ? -12 : -6) - s - (big ? 90 : 330) * Math.pow(r(), 1.5), z = -s * .5 - 6 - 13 * r(), thin = !big && y < -90 && r() < .45; const colour = low(big ? [158, 96, 100].map(v => v * (.88 + .12 * r())) : c(Math.floor(r() * 6), .46 + .30 * r()), y), late = r(); if (thin) continue; out.push([x, y, z, s, ...colour, k, Math.min(.99, .10 + Math.hypot(x, y) / 560 + .15 * late)]); }
     for (let i = 0; i < 26; i++) { const k = 12 + i % 3, z = -30 - 330 * r(), y = 60 + 200 * r(), x = (r() - .5) * (520 - z * .6), q = .75 + .25 * r(); out.push([x, y, z, T[k], 226 * q, 178 * q, 152 * q, k, r()]); }
     return out;
   }

@@ -271,9 +271,9 @@
     "links": [
       ["DSC2", "DSG2", "PubMed 27298358"], ["DSG2", "PKP2", "UniProt Q14126"], ["DSP", "PKP2", "UniProt Q99959"], ["DES", "DSP", "PubMed 9261168"],
       ["DSC2", "JUP", "UniProt Q02487"], ["CTNNA3", "PKP2", "UniProt Q99959"], ["CDH2", "JUP", "PubMed 7650039"], ["CDH2", "CTNNB1", "PubMed 10462708"],
-      ["CDH2", "CTNND1", "UniProt O60716"], ["CTNNA1", "CTNNB1", "UniProt P35221"], ["CTNNA3", "CTNNB1", "UniProt Q9UI47"], ["CTNNB1", "VCL", "UniProt P18206"],
-      ["CTNNA1", "VCL", "UniProt P18206"], ["ACTC1", "VCL", "UniProt P18206"], ["ACTC1", "CTNNA1", "UniProt P35221"], ["GJA1", "TJP1", "UniProt Q07157"],
-      ["CTNNA1", "TJP1", "UniProt Q07157"], ["ANK3", "GJA1", "PubMed 21617128"], ["ANK3", "SCN5A", "UniProt Q14524"], ["SCN1B", "SCN5A", "UniProt Q14524"]
+      ["CDH2", "CTNND1", "UniProt O60716"], ["CTNNA1", "CTNNB1", "UniProt P35221"], ["CTNNA3", "CTNNB1", "UniProt Q9UI47"], ["CTNNB1", "VCL", "PubMed 20086044"],
+      ["CTNNA1", "VCL", "UniProt P18206"], ["ACTC1", "VCL", "PubMed 7816144"], ["ACTC1", "CTNNA1", "PubMed 7568023"], ["GJA1", "TJP1", "UniProt Q07157"],
+      ["CTNNA1", "TJP1", "PubMed 9214391"], ["ANK3", "GJA1", "PubMed 21617128"], ["ANK3", "SCN5A", "UniProt Q14524"], ["SCN1B", "SCN5A", "UniProt Q14524"]
     ]
   },
 "skin": {
@@ -301,16 +301,16 @@
       ["PLEC", "in", "plectin, ties the cables to the skin", "17389230"],
       ["DES", "in", "desmin, the cable: it runs from the skin to the discs of the rods", "UniProt P17661"]
     ],
-    "close": {"lw": [-6.8, -7.35], "at": {"LAMA2": [16, -60, 8], "LAMB1": [34, -66, 6], "LAMC1": [30, -88, 6], "NID1": [12, -98, 6], "HSPG2": [-16, -66, 4], "alpha-DAG1": [3, -26, 8], "beta-DAG1": [0, 4, 8], "SGCD": [-15, -18, 6], "SGCG": [-34, -34, 6], "SGCB": [-34, -9, 8], "SGCA": [-17, -46, 6], "SSPN": [-17, 4, 6], "DMD": [40, 13.5, 10], "DTNA": [-10, 24, 8], "SNTA1": [-27, 36, 8], "SNTB1": [9, 38, 8], "NOS1": [-14, 60, 10], "ACTG1": [66, 66, 7.5], "PLEC": [-52, 24, 12], "DES": [-62, 60, 13]}},
+    "close": {"lw": [-6.8, -7.35], "at": {"LAMA2": [16, -60, 8], "LAMB1": [34, -66, 6], "LAMC1": [30, -88, 6], "NID1": [12, -98, 6], "HSPG2": [-16, -66, 4], "alpha-DAG1": [3, -26, 8], "beta-DAG1": [0, 4, 8], "SGCD": [-15, -18, 6], "SGCG": [-34, -34, 6], "SGCB": [-34, -9, 8], "SGCA": [-17, -46, 6], "SSPN": [-17, 4, 6], "DMD": [40, 13.5, 10], "DTNA": [-3, 9, 7], "SNTA1": [-14, 15, 9], "SNTB1": [-18.6, 18.6, 9], "NOS1": [-27, 26, 11], "ACTG1": [66, 66, 7.5], "PLEC": [-52, 24, 12], "DES": [-62, 60, 13]}},
     "at": {
       "LAMA2": [30, -98, 8], "LAMB1": [66, -86, 6], "LAMC1": [58, -134, 6], "NID1": [14, -150, 6], "HSPG2": [-24, -92, 4],
       "alpha-DAG1": [3, -26, 8], "beta-DAG1": [0, 4, 8], "SGCD": [-26, -20, 6], "SGCG": [-58, -38, 6], "SGCB": [-56, -9, 8], "SGCA": [-28, -52, 6], "SSPN": [-27, 5, 6],
       "DMD": [62, 14, 10], "DTNA": [-14, 32, 8], "SNTA1": [-38, 48, 8], "SNTB1": [10, 50, 8], "NOS1": [-22, 82, 10], "ACTG1": [127, 24, 10], "PLEC": [-76, 28, 12], "DES": [-88, 82, 14]
     },
     "links": [
-      ["LAMA2", "LAMB1", "Complex Portal CPX-1771"], ["LAMA2", "LAMC1", "Complex Portal CPX-1771"], ["LAMB1", "LAMC1", "Complex Portal CPX-1771"], ["LAMC1", "NID1", "Complex Portal CPX-1282"], ["LAMA2", "alpha-DAG1", "UniProt Q14118"], ["HSPG2", "alpha-DAG1", "UniProt P98160"],
-      ["alpha-DAG1", "beta-DAG1", "PubMed 39663457"], ["alpha-DAG1", "SGCD", "PubMed 39663457"], ["SGCA", "SGCD", "PubMed 39663457"], ["SGCB", "SGCD", "UniProt Q16585"], ["SGCB", "SGCG", "UniProt Q16585"], ["SGCD", "SGCG", "UniProt Q16585"], ["SSPN", "beta-DAG1", "PubMed 39663457"], ["SGCB", "SSPN", "PubMed 39663457"],
-      ["beta-DAG1", "DMD", "UniProt P11532"], ["ACTG1", "DMD", "PubMed 10974007"], ["DMD", "DTNA", "UniProt Q9Y4J8"], ["DTNA", "SNTA1", "UniProt Q9Y4J8"], ["DTNA", "SNTB1", "UniProt Q9Y4J8"], ["DMD", "SNTA1", "UniProt Q13424"], ["DMD", "SNTB1", "UniProt Q13884"], ["NOS1", "SNTA1", "UniProt Q13424"], ["DMD", "NOS1", "UniProt P29475"],
+      ["LAMA2", "LAMB1", "Complex Portal CPX-1771"], ["LAMA2", "LAMC1", "Complex Portal CPX-1771"], ["LAMB1", "LAMC1", "Complex Portal CPX-1771"], ["LAMC1", "NID1", "Complex Portal CPX-1282"], ["LAMA2", "alpha-DAG1", "PubMed 10022829"], ["HSPG2", "alpha-DAG1", "PubMed 10022829"],
+      ["alpha-DAG1", "beta-DAG1", "PubMed 39663457"], ["alpha-DAG1", "SGCD", "PubMed 39663457"], ["SGCA", "SGCD", "PubMed 39663457"], ["SGCB", "SGCD", "PubMed 39663457"], ["SGCB", "SGCG", "PubMed 39663457"], ["SGCD", "SGCG", "PubMed 39663457"], ["SSPN", "beta-DAG1", "PubMed 39663457"], ["SGCB", "SSPN", "PubMed 39663457"],
+      ["beta-DAG1", "DMD", "UniProt P11532"], ["ACTG1", "DMD", "PubMed 10974007"], ["DMD", "DTNA", "UniProt Q9Y4J8"], ["DTNA", "SNTA1", "PubMed 9214383"], ["DTNA", "SNTB1", "PubMed 9214383"], ["DMD", "SNTA1", "UniProt Q13424"], ["DMD", "SNTB1", "UniProt Q13884"], ["NOS1", "SNTA1", "PubMed 8625413"], ["DMD", "NOS1", "PubMed 19229108"],
       ["PLEC", "beta-DAG1", "PubMed 17389230"], ["DMD", "PLEC", "PubMed 17389230"], ["DES", "PLEC", "UniProt P17661"]
     ]
   },
@@ -331,10 +331,10 @@
     ],
     "at": {
       "HA": [43.6, 33.4, -0.7], "NA": [54, 2.8, 15.7], "M2": [14.1, 40, 6.3], "M1": [29.5, 14, 17.5], "NEP": [32, -7.8, -19.6],
-      "NP": [6, -7, 18], "PB1": [-16.4, 1.6, 30.5], "PB2": [-24, -4.5, 26], "PA": [-12, 11, 31]
+      "NP": [9.5, -12.4, 19], "PB1": [2, 8, 32], "PB2": [-11.1, 6.2, 32], "PA": [6.8, 15.3, 27.7]
     },
     "links": [
-      ["HA", "M1", "PubMed 28794042"], ["NA", "M1", "PubMed 10954572"], ["M2", "M1", "PubMed 18701586"], ["M1", "NEP", "PubMed 8356796"], ["M1", "NP", "UniProt P03485"],
+      ["HA", "M1", "PubMed 28794042"], ["NA", "M1", "PubMed 10954572"], ["M2", "M1", "PubMed 18701586"], ["M1", "NEP", "PubMed 8356796"], ["M1", "NP", "PubMed 17622633"],
       ["NP", "PB1", "PubMed 9621005"], ["NP", "PB2", "PubMed 9621005"], ["PB1", "PB2", "UniProt P03431"], ["PA", "PB1", "UniProt P03431"], ["PA", "PB2", "PubMed 25409142"]
     ]
   }

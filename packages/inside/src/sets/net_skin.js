@@ -2,6 +2,6 @@
 // 0 on the skin where the measured body sits in it. Every protein lies on its own part of the drawing (models/net_small.json, at)
 SETS.net_skin = function (K) { return netSmallSet(K, SETS.net_skin.with()); };
 SETS.net_skin.bits = function* (K) { return yield* netSmallSet.bits(K, SETS.net_skin.with()); };
-SETS.net_skin.with = () => ({ TRIP, name: 'net_skin', net: 'skin', front: 26, big: 1.3, whole: true, rest: .75, fine: .33, all: true, eye: [[0, -1, 0], [1, 0, 0]], world: SETS.net_skin.world });
+SETS.net_skin.with = () => ({ TRIP, name: 'net_skin', net: 'skin', front: 26, big: 1.3, hold: [.24, .26], whole: true, rest: .75, fine: .33, all: true, eye: [[0, -1, 0], [1, 0, 0]], world: SETS.net_skin.world });
 SETS.net_skin.world = { unit: 1e-9, at: MU.skin.at, q: MU.skin.q, lw: [-6.1, -6.2, -7.85, -8.0] };
 SETS.net_skin.prep = ms => SETS.mu_skin.prep(ms);

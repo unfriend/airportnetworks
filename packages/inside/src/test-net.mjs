@@ -64,8 +64,11 @@ for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', f
   const P = require('../../ppicell/src/sets/pdata.js'), id = new Map(P.sym.map((s, i) => [s, i])), has = new Map(); for (let e = 0; e < P.E; e++) if (P.contact(e)) has.set(Math.min(P.la[e], P.lb[e]) + '-' + Math.max(P.la[e], P.lb[e]), e);
   const lone = (k, S, J) => { const L = S.nodes.filter((q, i) => !S.links.some(l => l[0] === i || l[1] === i)).map(q => q[0]); ok(L.every(s => (J[k].alone || []).includes(s)), `${k}: nobody stands alone unasked: ${L}`); };
   const J = JSON.parse(fs.readFileSync(path.join(here, 'models', 'net_small.json'), 'utf8'));
+  // (whose UniProt entry was read, 31 December 2026: there a paper stands beside the sentence, or the database of experiments lists the pair; ending and arm: not read yet)
+  const OWN = { seam: ['DSG2-PKP2', 'DSP-PKP2', 'DSC2-JUP', 'CTNNA3-PKP2', 'CDH2-CTNND1', 'CTNNA1-CTNNB1', 'CTNNA3-CTNNB1', 'CTNNA1-VCL', 'GJA1-TJP1', 'ANK3-SCN5A', 'SCN1B-SCN5A'], skin: ['beta-DAG1-DMD', 'DMD-DTNA', 'DMD-SNTA1', 'DMD-SNTB1', 'DES-PLEC'], flu: ['PB1-PB2', 'PA-PB1'] };
   for (const k in D.small) {
     const S = D.small[k], n = S.nodes.length;
+    if (OWN[k]) { const by = J[k].links.filter(l => /^UniProt/.test(l[2])).map(l => l.slice(0, 2).join('-')).filter(l => !OWN[k].includes(l)); ok(!by.length, `${k}: a link whose word is UniProt's rests on an experiment of its own (read the entry: a sentence that ends "By similarity" is not one): ${by}`); }
     if (J[k].links) {
       // (each link by the word of its own source)
       const at = new Map(S.nodes.map((q, i) => [q[0], i])), key = (a, b) => Math.min(a, b) + '-' + Math.max(a, b), mine = new Map(S.links.map(l => [key(l[0], l[1]), l[3]])); ok(at.size === n && mine.size === S.links.length && S.links.length === J[k].links.length, `${k}: each protein and each link once`);
@@ -81,6 +84,19 @@ for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', f
       if (W) ok(W.who.every(c => at.has(c) && Q[c]) && W.also.every(c => at.has(c)) && W.who.every((c, i) => !i || held(W.who[i - 1], c) !== W.over.includes(i)), `${k}: each step of its path is a link of the map, or drawn as one that goes over others`); }
     ok(S.nodes.every(q => /^PubMed \d{5,8}$|^UniProt \w{6,10}$/.test(q[2]) && q[1].length > 20), `${k}: everybody's place has a source and words`);
     const gap = J[k].gap, tight = []; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (Math.hypot(S.nodes[a][3] - S.nodes[b][3], S.nodes[a][4] - S.nodes[b][4]) < .45 * gap) tight.push(S.nodes[a][0] + '-' + S.nodes[b][0]); ok(!tight.length, `${k}: nobody stands on another ${tight}`);
+  }
+}
+// ---- at the closest width of its way every ball with a name is in the picture, and behind neither the panel nor the scale
+{
+  // (seen from the seat in a headset: the net's frame in view units there, measured with src/look.mjs --headset on 31 December 2026, and the key of the way it was measured at. A key that is not there any more: measure anew. The boards and the picture: view units, at the seat's distance)
+  const SEAT = 2.8, BOARDS = [[-3.58, -2.59, -1.25, -.01], [1.18, -2.82, 1.97, -.6]], PIC = [-2.1, -1.8, 2.1, 1.9], AT = {
+    seam: ['heart', '[-6.75, SEAM(.06, .11, 0), -15, 28]', [.0047276, .0010096, -.0028729, -.0015176, .0053807, -.00060638, .00264, .0012851, .004796, -.11672, -.93281, .23908]],
+    skin: ['muscle', '[-7.05, SK(-.010, .004, .002), ...from(8, -16)], [-7.45, SK(-.003, -.002, .004), ...from(8, -14)]', [-.000018746, .022183, .0030137, -.020579, .0011695, -.0087368, -.0088147, -.0027776, .020391, -.033702, -.13951, -.071951]],
+    flu: ['nose', '[-7.45, at(18 * NM, 80 * NM, -20 * NM), 8]', [.028184, 0, 0, 0, .028182, -.00027827, 0, .00027827, .028182, -.50149, .029711, -.079863]] };
+  for (const k in AT) {
+    const [way, key, m] = AT[k], S = D.small[k], out = []; ok(fs.readFileSync(path.join(here, 'ways', way + '.js'), 'utf8').includes(key), `${k}: its way still ends where the view was measured`);
+    S.nodes.forEach((q, i) => { if (!N.PLAIN[k][q[0]]) return; const p = S.close ? S.close.at[i] : q.slice(3, 6), v = [0, 1, 2].map(j => m[j] * p[0] + m[3 + j] * p[1] + m[6 + j] * p[2] + m[9 + j]), f = SEAT / (SEAT - v[2]), x = v[0] * f, y = v[1] * f; if (V) console.log(`    ${k} ${q[0]} ${x.toFixed(2)} ${y.toFixed(2)}`); if (x < PIC[0] || x > PIC[2] || y < PIC[1] || y > PIC[3] || BOARDS.some(b => x > b[0] && x < b[2] && y > b[1] && y < b[3])) out.push(q[0]); });
+    ok(!out.length, `${k}: at the closest width every ball with a name is where one can look at it: ${out}`);
   }
 }
 // ---- the map of proteins

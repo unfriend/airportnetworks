@@ -508,7 +508,8 @@ yield;const FLU=(()=>{
  }
  function crowd(T){
  const r=rnd(2221),out=[],C=[[.60,.235,.195],[.50,.200,.215],[.70,.40,.285],[.42,.150,.180],[.66,.32,.28],[.78,.52,.39]],c=(i,q)=>C[i].map(v=>255*Math.sqrt(v*q)),KIND=[2,3,4,5,6,7,8,9,10,11,15];
- for(let i=0;i<560;i++){const big=i<22,k=big?i%2:KIND[Math.floor(Math.pow(r(),.75)*11)],s=T[k],x=520*(r()+r()-1),y=(big?-26:-9)-s-330*Math.pow(r(),1.5),z=-s*.5-6-13*r();out.push([x,y,z,s,...(big?[158,96,100].map(v=>v*(.88+.12*r())):c(Math.floor(r()*6),.46+.30*r())),k,Math.min(.99,.10+Math.hypot(x,y)/560+.15*r())]);}
+ const FLOOR=[214,158,140],low=(v,y)=>v.map((q,i)=>q+(FLOOR[i]*.92-q)*Math.min(.84,.52+.32*Math.max(0,-y-40)/160));
+ for(let i=0;i<430;i++){const big=i<13,k=big?i%2:KIND[Math.floor(Math.pow(r(),.75)*11)],s=T[k],x=520*(r()+r()-1),y=(big?-12:-6)-s-(big?90:330)*Math.pow(r(),1.5),z=-s*.5-6-13*r(),thin=!big&&y<-90&&r()<.45;const colour=low(big?[158,96,100].map(v=>v*(.88+.12*r())):c(Math.floor(r()*6),.46+.30*r()),y),late=r();if(thin)continue;out.push([x,y,z,s,...colour,k,Math.min(.99,.10+Math.hypot(x,y)/560+.15*late)]);}
  for(let i=0;i<26;i++){const k=12+i%3,z=-30-330*r(),y=60+200*r(),x=(r()-.5)*(520-z*.6),q=.75+.25*r();out.push([x,y,z,T[k],226*q,178*q,152*q,k,r()]);}
  return out;
  }
@@ -604,7 +605,7 @@ yield;const FLUIN=(()=>{
  return{
  AX,STEP,TILT:.1495,cut,C,v:null,th:0,fine:0,still:1,
  Q0,hold(Q,u){Q0.setFromEuler(VIRUS.euler(e0,u,MOMENT,0));if(open>0)Q.slerp(Q0,.9*sm(3*open));},
- set(o,v,lw){this.v=v;open=o;this.still=1-.8*sm(2*o);this.fine=Math.max(sm((-7.03-lw)/.08),sm(5*o));C.set(...LOOK).normalize().applyQuaternion(e1.setFromAxisAngle(X1,-.1745)).applyQuaternion(e1.copy(Q0).invert());this.th=WIDE*sm(o);cut.value.set(C.x,C.y,C.z,this.th);},
+ set(o,v,lw){this.v=v;open=o;this.still=1-.8*sm(2*o);this.fine=Math.max(sm((-7.03-lw)/.08),sm(5*o)*sm((-6.92-lw)/.06));C.set(...LOOK).normalize().applyQuaternion(e1.setFromAxisAngle(X1,-.1745)).applyQuaternion(e1.copy(Q0).invert());this.th=WIDE*sm(o);cut.value.set(C.x,C.y,C.z,this.th);},
  near(D,k){const a=Math.acos(Math.max(-1,Math.min(1,D[k]*C.x+D[k+1]*C.y+D[k+2]*C.z)))-this.th;return sm((a-.03)/.07);},
  EDGE:`if (uCut.w > 0.001) { vec3 d9 = normalize(p); float c9 = dot(d9, uCut.xyz), k9 = cos(uCut.w); if (c9 > cos(max(uCut.w - 0.24, 0.0))) on = 0.0; else if (c9 > k9) { vec3 e9 = d9 - uCut.xyz * c9; float l9 = length(e9); e9 = l9 > 1e-4 ? e9 / l9 : normalize(cross(uCut.xyz, vec3(0.3, 0.9, 0.2))); d9 = uCut.xyz * k9 + e9 * sin(uCut.w); p = d9 / length(d9 / vec3(${AX.map(a=>a.toFixed(1)).join(', ')})); } }`,
  };
@@ -616,12 +617,13 @@ SETS.flu_in.bits=function*(K){
  const{THREE}=K,set=K.newSet('flu_in'),f=FX.of(set),L=TRIP.level(set,SETS.flu_in.world),G=new THREE.Group();L.g.add(G);f.fog(4.5,.13);f.gain(1.12,1.0,.55,1.06);
  const rnd=(()=>{let s=5;return()=>(s=(s*16807)%2147483647)/2147483647;})(),AX=FLUIN.AX,P=[],N=[],A=[],E=[],I=[],vert=(x,y,z,a,b,c,k,s,t,o,e=0,h=0)=>{P.push(x,y,z);N.push(a,b,c);A.push(k,s,t,o);E.push(e,h);return P.length/3-1;};
  const V=new THREE.Vector3(),Q=new THREE.Quaternion(),oct=(a,i)=>{const x=a[2*i]/32767,y=a[2*i+1]/32767;V.set(x,y,1-Math.abs(x)-Math.abs(y));if(V.z<0){const x0=V.x;V.x=(1-Math.abs(V.y))*(x0<0?-1:1);V.y=(1-Math.abs(x0))*(y<0?-1:1);}return V.normalize();};
- const RD=MODELS.arr('virus','rods'),S=.86,THIN=.68,LONG=.80,top=MOL.meta('mol_fluin').top,spots=[];
+ const RD=MODELS.arr('virus','rods'),S=.86,THIN=.74,LONG=.80,top=MOL.meta('mol_fluin').top,spots=[];
+ const AIM=new THREE.Vector3(.495,.851,-.156).normalize(),TURN9=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),AIM),ROOM=AX.map(v=>v-12.8),reach=o=>{let a=0,b=0,c=-1;['x','y','z'].forEach((k,j)=>{const e=ROOM[j]**2;a+=AIM[k]**2/e;b+=o[k]*AIM[k]/e;c+=o[k]**2/e;});const D=Math.sqrt(b*b-a*c);return[(-b-D)/a,(-b+D)/a];};
  for(let i=0;i<8;i++){
- const r=RD.subarray(8*i,8*i+8),at=[r[0],r[1]*.5,r[2]],g=MODELS.geo('virus','rnp'+i,i===0||i===2||i===3||i===4?1:2),a=g.attributes,[lo,sz]=g.userData.box,p=a.position.array,b=a.aBake.array,n=a.position.count,end=r[7]/2-10.2,map=new Int32Array(n).fill(-1),ix=g.index.array;Q.set(r[3],r[4],r[5],r[6]);
- const far=j=>lo[1]+sz[1]*p[3*j+1]/65535>end+4.5,put=j=>{if(map[j]>=0)return map[j];const m=oct(a.aN.array,j).applyQuaternion(Q),q=[m.x,m.y,m.z];let x=lo[0]+sz[0]*p[3*j]/65535,y=lo[1]+sz[1]*p[3*j+1]/65535,z=lo[2]+sz[2]*p[3*j+2]/65535;{const t=Math.max(0,y-end),k=Math.max(.2,1-t/3.4);x*=k;z*=k;y-=.45*t;}V.set(x*THIN,y*LONG,z*THIN).applyQuaternion(Q);return map[j]=vert(V.x+at[0],V.y+at[1],V.z+at[2],...q,0,y,i/8,b[4*j]/255,x,z);};
+ const r=RD.subarray(8*i,8*i+8),up9=(r[7]/2-3.8)*LONG,low9=r[7]/2*LONG-.3,o9=new THREE.Vector3(r[0],0,r[2]).multiplyScalar(1.12).applyQuaternion(TURN9),[t0,t1]=reach(o9),k9=Math.min(1,(t1-t0-5.7)/(up9+low9)),LONG9=LONG*k9,at=o9.addScaledVector(AIM,t1-5.7-up9*k9).toArray(),g=MODELS.geo('virus','rnp'+i,i>0&&i<4?1:2),a=g.attributes,[lo,sz]=g.userData.box,p=a.position.array,b=a.aBake.array,n=a.position.count,end=r[7]/2-10.2,map=new Int32Array(n).fill(-1),ix=g.index.array;Q.set(r[3],r[4],r[5],r[6]).premultiply(TURN9);
+ const far=j=>lo[1]+sz[1]*p[3*j+1]/65535>end+4.5,put=j=>{if(map[j]>=0)return map[j];const m=oct(a.aN.array,j).applyQuaternion(Q),q=[m.x,m.y,m.z];let x=lo[0]+sz[0]*p[3*j]/65535,y=lo[1]+sz[1]*p[3*j+1]/65535,z=lo[2]+sz[2]*p[3*j+2]/65535;{const t=Math.max(0,y-end),k=Math.max(.2,1-t/3.4);x*=k;z*=k;y-=.45*t;}V.set(x*THIN,y*LONG9,z*THIN).applyQuaternion(Q);return map[j]=vert(V.x+at[0],V.y+at[1],V.z+at[2],...q,0,y,i/8,b[4*j]/255,x,z);};
  for(let k=0;k<ix.length;k+=3)if(!far(ix[k])||!far(ix[k+1])||!far(ix[k+2]))I.push(put(ix[k]),put(ix[k+1]),put(ix[k+2]));
- const e=MOL.geo('mol_fluin',i?'pol1':'pol');spots.push({at,Q:Q.clone(),y:(end+6.4)*LONG/S});const[l2,s2]=e.userData.box,ep=e.attributes.position.array,ec=e.attributes.aCol.array,ek=e.attributes.aBake.array,o=P.length/3;
+ const e=MOL.geo('mol_fluin',i?'pol1':'pol');spots.push({at,Q:Q.clone(),y:(end+6.4)*LONG9/S});const[l2,s2]=e.userData.box,ep=e.attributes.position.array,ec=e.attributes.aCol.array,ek=e.attributes.aBake.array,o=P.length/3;
  for(let j=0;j<e.attributes.position.count;j++){const m=oct(e.attributes.aN.array,j).applyQuaternion(Q),q=[m.x,m.y,m.z];V.set(l2[0]+s2[0]*ep[3*j]/65535,l2[1]+s2[1]*ep[3*j+1]/65535+spots[i].y,l2[2]+s2[2]*ep[3*j+2]/65535).multiplyScalar(S).applyQuaternion(Q);vert(V.x+at[0],V.y+at[1],V.z+at[2],...q,1,ec[4*j]>128?0:ec[4*j+1]>128?1:2,i/8,ek[4*j]/255);}for(const j of e.index.array)I.push(o+j);yield;
  }
  {const g=MODELS.geo('virus','matrix',0),a=g.attributes,[lo,sz]=g.userData.box,p=a.position.array,n=a.position.count,o=P.length/3,ix=g.index.array;for(let j=0;j<n;j++){V.set(lo[0]+sz[0]*p[3*j]/65535,lo[1]+sz[1]*p[3*j+1]/65535,lo[2]+sz[2]*p[3*j+2]/65535);const l=V.length(),k=(l-2.1)/l;const x=V.x*k,y=V.y*k,z=V.z*k,m=oct(a.aN.array,j);vert(x,y,z,-m.x,-m.y,-m.z,2,a.aCol.array[4*j]/255,0,1);}for(let k=0;k<ix.length;k+=3)I.push(o+ix[k],o+ix[k+1],o+ix[k+2]);}yield;
@@ -656,8 +658,8 @@ else if (k < 6.5) { m.col = vec3(0.640, 0.620, 0.260); m.open = 1.0; m.sun = 1.0
 else { m.col = vec3(0.420, 0.300, 0.620) * (0.75 + 0.4 * vA.y); m.rough = 0.45; }
 `});
  const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.name='flu-in';G.add(e);yield;
- Object.assign(set,{params:{flu_open:0},update(S){if(!L.put(S))return;const v=FLUIN.v;if(!v||FLUIN.th<.01){L.g.visible=false;return;}G.position.copy(v.position);G.quaternion.copy(v.quaternion);},inner:G,spots});
- const SPOT={skin:[40,-.5,17],coat:[29.5,14,17.5],rod:[6,-7,18],copier:[-16.4,1.6,30.5]},back=new THREE.Quaternion();set.spot=(what,v)=>{back.setFromAxisAngle(new THREE.Vector3(1,0,0),FLUIN.TILT).multiply(FLUIN.Q0).invert();return v.set(...SPOT[what]).applyQuaternion(back).applyMatrix4(G.matrixWorld);};
+ Object.assign(set,{params:{flu_open:0},update(S){if(!L.put(S))return;const v=FLUIN.v;if(!v||FLUIN.th<.06){L.g.visible=false;return;}G.position.copy(v.position);G.quaternion.copy(v.quaternion);},inner:G,spots});
+ const SPOT={skin:[40,-.5,17],coat:[29.5,14,17.5],rod:[9.5,-12.4,19],copier:[2,8,32]},back=new THREE.Quaternion();set.spot=(what,v)=>{back.setFromAxisAngle(new THREE.Vector3(1,0,0),FLUIN.TILT).multiply(FLUIN.Q0).invert();return v.set(...SPOT[what]).applyQuaternion(back).applyMatrix4(G.matrixWorld);};
  return set;
 };
 FLUIN.DOORS=[.30,.47,.93];
@@ -1648,7 +1650,7 @@ SETS.net_small.bits=function*(K){return yield*netSmallSet.bits(K,SETS.net_small.
 SETS.net_small.world={unit:1e-9,at:TRIP.at(1.3e-6,-12.827e-6,.065e-6),q:[0,0,0,1],lw:[-5.7,-5.95,-12,-12]};
 SETS.net_flu=inSlices(function*(K){return SETS.net_flu.on(netSmallSet(K,SETS.net_flu.with()));});
 SETS.net_flu.bits=function*(K){return SETS.net_flu.on(yield*netSmallSet.bits(K,SETS.net_flu.with()));};
-SETS.net_flu.with=()=>({TRIP,name:'net_flu',net:'flu',front:30,whole:true,fall:.12,big:1.3,world:SETS.net_flu.world});
+SETS.net_flu.with=()=>({TRIP,name:'net_flu',net:'flu',front:30,whole:true,fall:.12,big:1.3,hold:[.18,.13],home:()=>FLUIN.v?FLUIN.v.position:new THREE.Vector3(),world:SETS.net_flu.world});
 SETS.net_flu.world={unit:1e-9,at:WORLD.SITE,q:[0,0,0,1],lw:[-6.5,-6.6,-12,-12]};
 SETS.net_flu.on=set=>{const own=set.update,inn=set.th.parent;inn.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),-FLUIN.TILT);set.update=function(S,t,dt){if(FLUIN.v)inn.position.copy(FLUIN.v.position);return own.call(this,S,t,dt);};return set;};
 yield;const WING_D = { sets: {"head":{"lw":[-0.45,-0.7,-2.7,-2.8],"at":150},"ns_cut":{"lw":[-1.36,-1.46,-12,-12],"at":160},"carpet":{"lw":[-3.3,-3.7,-12,-12],"at":160},"virus":{"lw":[-5.72,-5.95,-12,-12],"at":202.95,"fork":"virus"},"flu_in":{"lw":[-6.35,-6.45,-12,-12],"at":202.95,"fork":"virus"},"ns_nuc":{"lw":[-4.62,-4.84,-12,-12],"at":160,"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6.3,-6.5],"net":true,"at":203},"net_small":{"lw":[-6.1,-6.35,-12,-12],"net":true,"at":203,"fork":"nucleus"},"net_flu":{"lw":[-6.5,-6.6,-12,-12],"net":true,"at":203,"fork":"virus"}}, tracks: {"head_open":[0,[124.03,2.73,0,1],[321.65,2.27,1,0],[330.67,1.09,0,1],[353.59,1.55,1,0]],"head_air":[0,[124.75,8.18,0,1]],"head_catch":[0,[138.44,4.55,0,1],[311.65,0.09,1,0],[330.04,1.09,0,1],[344.23,0.09,1,0]],"carpet_whole":[0,[311.65,0.09,0,1],[322.55,0.09,1,0],[344.68,0.09,0,1],[354.36,0.09,1,0]],"carpet_ring":[0,[312.01,2.36,0,0.07],[314.37,5.82,0.07,0.8],[344.95,0.91,0,0.024],[347.77,4.18,0.024,0.34]],"carpet_alarm":[0,[346.59,3.45,0,1]],"virus_anti":[0,[336.77,4.91,0,0.74],[341.68,3.09,0.74,1]],"virus_out":[0,[302.45,7.73,0,1]],"virus_in":[0,[185.76,13.18,0,0.17],[201.49,5.09,0.17,0.4],[211.55,6.36,0.4,1]]}, site: [0.2500, 1.5230, 0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) {
