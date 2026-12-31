@@ -5,7 +5,7 @@ export function walk(box, fit, ok, V) {
   for (const xr of [false, true]) {
     const T = box.treeOf({ fit, ways: box.WAYS, xr, trunk: box.OUTSIDE.keys }), ends = T.ends();
     for (const speed of ['calm', 'normal', 'quick']) for (const slow of xr ? [0, 9] : [0]) {   // (slow: a way is worked out beside the picture, so many of its rests a frame, as a headset does it)
-      const S = { calm: .15, normal: .3, quick: .6 }[speed], o = slow ? { clock: () => --o.left > 0, left: 0 } : {}, H = box.handOf(T, o), p0 = T.pose(), p1 = T.pose(), v = new Float64Array(9), was = new Float64Array(9); H.speed = speed;
+      const S = { calm: .2, normal: .4, quick: .7 }[speed], o = slow ? { clock: () => --o.left > 0, left: 0 } : {}, H = box.handOf(T, o), p0 = T.pose(), p1 = T.pose(), v = new Float64Array(9), was = new Float64Array(9); H.speed = speed;
       const top = { zoom: [0, ''], across: [0, ''], turn: [0, ''], ball: [0, ''], base: [0, ''], jolt: [0, ''] }, up = (k, x, w) => { if (x > top[k][0]) top[k] = [x, w]; };
       let fresh = true;
       const frame = name => {
@@ -33,6 +33,12 @@ export function walk(box, fit, ok, V) {
       for (let i = 0; i < 135; i++) { H.push(1); frame('stick'); } H.let(); for (let i = 0; i < 40; i++) frame('stick let go'); for (let i = 0; i < 135; i++) { H.push(-.6); frame('stick out'); } H.let(); till('stick');
       // another organ, and back, before one is there
       H.go('m.brain', -.9); for (let i = 0; i < 150; i++) frame('change of mind'); H.go('w.muscle', -.9); for (let i = 0; i < 100; i++) frame('change of mind'); H.go('w.liver', -3); for (let i = 0; i < 200; i++) frame('change of mind'); H.go('hall', T.home); till('change of mind');
+      // a ride to another organ cut short while the first one is still on show (a touch, the wheel, a stick): the view is on the first one's way again, and what the hand does next goes on in there
+      for (const [how, cut] of [['a touch', () => H.touch()], ['the wheel', () => H.nudge(.1)], ['a stick', () => H.push(1)]]) for (const [a, la, b, lb] of [['m.liver', -8.7, 'm.brain', -.95], ['w.muscle', -6.4, 'w.heart', -1.1], ['w.nose.virus', -7.1, 'w.nose.nucleus', -5.8]]) {
+        fresh = true; H.jump(a, la); H.go(b, lb); const n = `${a} to ${b}, cut short by ${how}`; for (let i = 0; i < 900 && H.base[3] < la + .5; i++) frame(n); fresh = true; const lw = H.base[3]; cut(); for (let i = 0; i < 200; i++) { if (how === 'a touch') fresh = true; frame(n); }
+        const r = T.rail(a).at(H.base[3], T.pose()); if (H.end !== a || H.rail.id !== a) ok(false, `${speed}${slow ? ', slow' : ''}: ${n}: the hand is on ${H.end}, the view on ${H.rail.id}`); if (T.apart(H.base, r) > .02) ok(false, `${speed}: ${n}: ${T.apart(H.base, r).toFixed(3)} off its way`); if (how !== 'a touch' && H.base[3] > lw + .02) ok(false, `${speed}: ${n}: in goes back in (${f2(lw)} to ${f2(H.base[3])})`);
+        H.nudge(-.1); for (let i = 0; i < 200; i++) frame(n + ', then out'); if (H.end !== a && H.end !== 'hall') ok(false, `${speed}: ${n}, then out by hand: on ${H.end}`); H.go(b, lb); till(n + ', and on'); if (H.end !== b || Math.abs(H.base[3] - lb) > .02) ok(false, `${speed}: ${n}: then on to ${b}: at ${H.end} ${f2(H.base[3])}`);
+      }
       const say = k => `${f2(top[k][0])} (${top[k][1]})`, who = `${xr ? 'headset' : 'page'}, ${speed}${slow ? ', ways beside the picture' : ''}`;
       ok(top.zoom[0] < 1.25, `${who}: zoom at most ${say('zoom')} tenfolds a second`); ok(top.across[0] < 2.4, `${who}: across at most ${say('across')} units a second`);
       ok(top.turn[0] < 15.5, `${who}: the view turns at most ${say('turn')} degrees a second`); ok(top.ball[0] < 31, `${who}: the ball ${say('ball')}`); ok(top.base[0] < 41, `${who}: a base ${say('base')}`);

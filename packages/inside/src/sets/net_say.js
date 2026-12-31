@@ -94,7 +94,8 @@ const NETSAY = (() => {
       if (fresh && grow < .2) { place(true); due = true; for (const i of idx) { OX[i] = QX[i]; OY[i] = QY[i]; } } else if (due && rest > .25 && still) { due = false; place(false); } else seek(turnOf = (turnOf + 1) % m);
       const k = 1 - Math.exp(-dt / .14); x0 = y0 = 1e9; x1 = y1 = -1e9; by0 = by1 = 0; for (const i of idx) { OX[i] += (QX[i] - OX[i]) * k; OY[i] += (QY[i] - OY[i]) * k; const px = PM[2 * i] + lx, py = PM[2 * i + 1] + ly; Tx[i] = X[i] = px + OX[i]; Ty[i] = Y[i] = py + OY[i]; x0 = Math.min(x0, px - .05, X[i] - W[i] / 2); x1 = Math.max(x1, px + .05, X[i] + W[i] / 2); y0 = Math.min(y0, py - .05, Y[i] - H / 2); y1 = Math.max(y1, py + .05, Y[i] + H / 2); } by0 = y0; by1 = y1;
     } else if (!rows) {
-      for (const L of [lo, hi]) { queue(L, 1, Y); spread(L, i => P[4 * i + 1], (i, v) => { Ty[i] = v; }, () => gapY, Q[1] + H / 2, Q[3] - H / 2); }
+      // (the right one ends over a page's scale, which stands in that corner)
+      const sc = xr ? -1 : TAGS.now.scale, over9 = sc < 0 ? Q[1] : Math.max(Q[1], (TAGS.now.RECT[sc + 3] + .02 - KX[1]) / KX[3]); for (const L of [lo, hi]) { queue(L, 1, Y); spread(L, i => P[4 * i + 1], (i, v) => { Ty[i] = v; }, () => gapY, (L === hi ? over9 : Q[1]) + H / 2, Q[3] - H / 2); }
       // (a column stands in one line; only a name beside which one of our boards hangs comes in as far as it must)
       for (const i of lo) { const f = reach(Ty[i] - H / 2, Ty[i] + H / 2)[0] + W[i]; ol = Math.max(ol, f - x0 + pad); Tx[i] = Math.min(Math.max(x0 - pad, f), mid - .06); } for (const i of hi) { const f = reach(Ty[i] - H / 2, Ty[i] + H / 2)[1] - W[i]; or = Math.max(or, x1 + pad - f); Tx[i] = Math.max(Math.min(x1 + pad, f), mid + .06); }
       // (come so far in that it would lie on its own ball, it stands under that, the topmost over it)
