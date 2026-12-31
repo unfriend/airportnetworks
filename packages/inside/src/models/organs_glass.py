@@ -197,14 +197,9 @@ def limbs(k, B, end):
             o = X(5, 0, -4) if v else V(); w = 1.18 if v else 1.0; c = lambda n, f: B.at(n, s, f)
             # the arm: under the collarbone, along the inner side of the upper arm, over the front of the elbow, down both sides of the forearm into the palm
             *b, a = end[v]['arm', s]; top = c('humerus', .93); el = c('humerus', .04) + X(-4, 0, 17); line([*b, a, a * .55 + top * .45 + X(0, 8, 4), top + X(-30, -26, 6) + o, c('humerus', .70) + X(-17, 0, 4) + o, c('humerus', .4) + X(-15, 0, 6) + o, el + o], 3.8 * big * w, 2.5 * big * w, v, 7)
-            H = sorted(B.b['hand', s], key=lambda q: q[:, 1].min()); tips = []
-            for q in H:
-                e = q[q[:, 1].argmin()]
-                if all(np.hypot(*(e - f)[[0, 2]]) > 13 for f in tips): tips.append(e)
-                if len(tips) == 4: break
-            palm = np.concatenate(B.b['hand', s]).mean(0) if H else c('radius', 0) - V(0, 60)
-            for n, out_, f0 in (('radius', 6, .86), ('ulna', -5, .84)): line([el + o, c(n, f0) + X(0, 0, 11) + o, c(n, .5) + X(out_, 0, 9) + o, c(n, .08) + X(out_ * .6, 0, 9) + o, palm + (c(n, 0) - palm) * .55 + X(0, 0, 6) + o * .5, palm + V(0, -6, 7) + o * .4], 2.0 * big * w, 1.2 * w, v, 4)
-            for e in tips: line([palm + V(0, -6, 7) + o * .4, palm + (e - palm) * .5 + V(0, 0, 6) + o * .3, e + V(0, 9, 2) + o * .3], 1.1 * w, .6, v)
+            palm = np.concatenate(B.b['hand', s]).mean(0) if len(B.b['hand', s]) else c('radius', 0) - V(0, 60)
+            for n, out_, f0 in (('radius', 6, .86), ('ulna', -5, .84)): line([el + o, c(n, f0) + X(0, 0, 11) + o, c(n, .5) + X(out_, 0, 9) + o, c(n, .08) + X(out_ * .6, 0, 9) + o, palm + (c(n, 0) - palm) * .55 + X(0, 0, 6) + o * .5, palm + V(0, -2, 6) + o * .4], 2.0 * big * w, .8 * w, v, 4)
+# (they end in the palm: on into the fingers they ran out past the glass)
             # the leg: over the groin, round the thigh's inner side to the hollow of the knee, three ways down, over the foot
             a = end[v]['leg', s][0]; gr = c('femur', .93) + X(-24, 6, 26) + o; kn = c('femur', .03) + X(0, 0, -25); side = a * .52 + gr * .48 + X(6, 6, -20); line([side, side + X(-6, -34, -22), side + X(-22, -66, -30)], 3.4 * big * w, 1.6 * w, v, 5); line([a, a * .78 + gr * .22 + X(5, 0, -9), side, gr, c('femur', .74) + X(-26, 0, 26) + o, c('femur', .46) + X(-24, 0, 10) + o, c('femur', .22) + X(-14, 0, -16) + o, kn + o, c('tibia', .90) + X(4, 0, -24) + o], 6.0 * big * w, 3.4 * big * w, v, 12); fork = c('tibia', .90) + X(4, 0, -24) + o; line([c('femur', .84) + X(-25, 0, 27) + o, c('femur', .66) + X(-8, 0, -14) + o, c('femur', .42) + X(6, 0, -20) + o, c('femur', .24) + X(10, 0, -16)], 3.4 * big * w, 1.5 * w, v, 6)
             mid = lambda f, z: (c('tibia', f) + c('fibula', f)) / 2 + V(0, 0, z); ft = np.concatenate(B.b['foot', s]); hl = ft[:, 2].min(); ln = np.ptp(ft[:, 2]); on = lambda f, up: (lambda q: V(q[:, 0].mean(), q[:, 1].max() + up, hl + f * ln))(ft[np.abs(ft[:, 2] - hl - f * ln) < 14]); ankle = V(*((c('tibia', .02) + V(0, 0, 22)))) + o
