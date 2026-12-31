@@ -415,7 +415,10 @@ group('headset settings', { timeout: 1500 }, async () => { if (!((BLOCK || !ONLY
     await progIn(sp);
     const miss = await sp.evaluate(async ([keys, lines, own, every, home]) => (await Promise.all(keys.map(async k => {
       const t = await window.__prog(k);
-      const m = (k === 'home' ? home : lines.concat(own[k] || every)).filter(l => !t.includes(l));
+      // (a story that draws its panel itself, inside, has the line in its own text, which its build stores without the
+      // spaces, tools/engine/slim.mjs: a line of one row is looked for without them too)
+      const sq = s => s.replace(/\s+/g, ''), bare = sq(t);
+      const m = (k === 'home' ? home : lines.concat(own[k] || every)).filter(l => !t.includes(l) && (l.includes('\n') || !bare.includes(sq(l))));
       // (xrLandingSetup: no engine part since v292, a guard against its return; the other two are the home's, never a story's)
       const gone = k === 'home' ? [] : ['function xrLandingCards(', 'function xrLandingSetup(', 'function drawLandCard('].filter(l => t.includes(l));
       return m.length || gone.length ? k + ': ' + (m.length ? m.length + ' missing (' + m.map(l => l.slice(0, 40)).join(' | ') + ')' : '') + (gone.length ? ' the landing\'s own ' + gone.join(' ') : '') : '';

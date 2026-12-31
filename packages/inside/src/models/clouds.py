@@ -1,3 +1,4 @@
+# NO LONGER USED (29 December 2026): see vienna/clouds.py
 # The two pictures the clouds' places are read from (clouds.mjs), out of this package's own data as plain bytes: python3 -I packages/inside/src/models/clouds.py packages/inside/data <folder>
 import gzip, io, os, sys
 from PIL import Image

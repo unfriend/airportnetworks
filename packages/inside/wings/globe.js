@@ -12,11 +12,12 @@ yield;const OUTSIDE=(()=>{
  relief:[6.72,6.36],
  like:[6.70,6.34],
  life:[6.40,6.33],
- swap:[6.30,6.21],swapc:[6.26,6.11],
+ swap:[6.30,6.21],swapc:[6.27,6.03],
  roof:3.4,lid:[1.5,1.1],
  park:.68,
  stop:.32,stopXR:.30,
  };
+ const WHOLE=.383;
  const step=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),ease=x=>(x<=0?0:x>=1?1:x*x*x*(x*(6*x-15)+10));
  const on=(r,Z,f=ease)=>f((r[0]-Z)/(r[0]-r[1]));
  const UNIT=Math.log10(2),GIVER=Math.log10(.45/.36),lw=Z=>Z-UNIT,z=l=>l+UNIT;
@@ -72,7 +73,7 @@ yield;const OUTSIDE=(()=>{
  const SUN=[270,22];
  const bearing=(brg,up)=>{const b=brg*D,e=up*D,s=Math.cos(e)*Math.sin(b),c=Math.cos(e)*Math.cos(b),u=Math.sin(e);return V.E.map((x,i)=>x*s+V.N[i]*c+V.U[i]*u);},sun=bearing(...SUN);
  const HOUSE=[-18.4,18.4,-16.4,20.4],CLEAR=18,clear=(e,s)=>{const x=e*ch+s*sh,z=-e*sh+s*ch,u=Math.max(HOUSE[0]-x,x-HOUSE[1]),v=Math.max(HOUSE[2]-z,z-HOUSE[3]);return u>0&&v>0?Math.hypot(u,v):Math.max(u,v);};
- return{HOUSE,CLEAR,clear,BACK,eyeOf,stands,CLEARS,seen,keys,R,LAT,LON,HEAD,AT,D,dir,frame,face,toHall,toEarth,X,Y,W,lw,z,pose,SUN,sun,bearing,apart,tilt,az,on,step,ease,mul,about,rot,slerp};
+ return{WHOLE,HOUSE,CLEAR,clear,BACK,eyeOf,stands,CLEARS,seen,keys,R,LAT,LON,HEAD,AT,D,dir,frame,face,toHall,toEarth,X,Y,W,lw,z,pose,SUN,sun,bearing,apart,tilt,az,on,step,ease,mul,about,rot,slerp};
 })();
 yield;const WING = { xr: false, uRelief: { value: 1 }, uGain: { value: new THREE.Vector3() }, uVeil: { value: new THREE.Vector3() }, uOpen1: { value: new THREE.Matrix3() }, uOpen2: { value: new THREE.Matrix3() } };
 function* rest(x) { yield; return x; }
@@ -1210,9 +1211,9 @@ highp vec3 xm = vX - v * (way * 0.45);
 highp float low0 = sqrt(max(dot(vX, vX) - b * b, 0.0)); float side = clamp((low0 - C0) / CT, 0.0, 1.0), sunk = smoothstep(0.9900, 1.0015, low0), g = gr, thick = clamp(way * (0.7 / CT), 1.0, 4.0);
 float c1 = cloudy(textureCube(tSky, xm, 2.0 * side).b, xm);
 highp vec3 dp = fwidth(xm); float lod = log2(max(max(dp.x, dp.y), dp.z) * 48.0 * 24.0);
-c1 = clamp(c1 + (textureLod(tVol, xm * 24.0 - uTime * 0.0030, lod).a - 0.5) * 0.85 * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
+float n1 = textureLod(tVol, xm * 24.0 - uTime * 0.0030, lod).a - 0.5, n2 = textureLod(tVol, xm * 101.0 + 0.3, lod + 2.07).a - 0.5, n3 = (0.8 * n1 + n2) * smoothstep(0.25, 0.75, c1); c1 = clamp(c1 + (0.85 * n1 + 0.75 * n2) * smoothstep(0.02, 0.35, c1) * (1.0 - 0.45 * c1) - (1.0 - uA) * (0.95 - 2.2 * n1 - 1.7 * n2), 0.0, 1.0); n3 = 0.55 * n3 + 1.5 * (n2 - textureLod(tVol, xm * 101.0 + 0.3 + vT * 16.0, lod + 2.07).a + 0.5) * smoothstep(0.25, 0.75, c1);
 float c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), r1 = c1 - cloudy(textureCube(tSky, xm + vT, 0.6 + 2.0 * side).b, xm);
-float a = 1.0 - exp(-3.1 * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + 1.45 * vN) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
+float a = 1.0 - exp(-3.1 * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + 1.45 * vN) * smoothstep(0.02, 0.20, g) + n3, 0.35, 1.35);
 a *= uA * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0)) * (1.0 - 0.93 * sunk);
 vec3 c = vec3(0.97, 0.98, 1.0) * (vSu * lit + vSk * (0.20 + 0.22 * lit));
 gl_FragColor = vec4(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb)) * a, a);
@@ -3642,7 +3643,7 @@ void main() { vec3 n = normalize(gl_FrontFacing ? vN : -vN); float l = max(dot(n
  [[low,11],[ring,11.5],[top,12],[jets,12.5]].forEach(([m,o])=>{m.name=m.material.name;m.renderOrder=o;m.frustumCulled=false;root.add(m);});return root;
  }
  const q=new THREE.Quaternion(),v=new THREE.Vector3(),line=(r,x)=>{for(let i=0;i+1<r.length;i++){const[a,p]=r[i],[b,s]=r[i+1];if(x>=b)return x>=a?p:s+(p-s)*(x-b)/(a-b);}return r[r.length-1][1];};
- const TALL=[[6.4,1],[5.9,.8],[5.4,.45],[5.0,.24],[4.6,.16]],IN=[6.42,6.33],OUT=[4.95,4.62];
+ const TALL=[[6.4,1],[5.9,.8],[5.4,.45],[5.0,.24],[4.6,.13]],IN=[6.42,6.33],OUT=[4.62,4.42];
  function put(P,t,net,px,seat){
  const a=net*(1-O.step((P.Z-IN[1])/(IN[0]-IN[1])))*O.step((P.Z-OUT[1])/(OUT[0]-OUT[1]));root.visible=a>.003;if(!root.visible)return 0;
  const k=O.R/P.w;root.scale.setScalar(k);q.set(P.q[0],P.q[1],P.q[2],P.q[3]);root.quaternion.copy(q);root.position.set(-P.f[0],-P.f[1],-P.f[2]).multiplyScalar(1/P.w).applyQuaternion(q);
@@ -3658,9 +3659,9 @@ yield;const LIVING=(()=>{
  const CLEAR=[[47.7,15.4,2.6,8.2],[42.6,13.0,5.2,5.0]].map(([la,lo,h,w])=>{const D=Math.PI/180,F=OUTSIDE.frame(la,lo),c=Math.cos(CLOUDS),s=Math.sin(CLOUDS),at=v=>[c*v[0]-s*v[2],v[1],s*v[0]+c*v[2]],x=at(F.E).map(v=>v/(w*D*Math.cos(la*D))),y=at(F.N).map(v=>v/(h*D)),z=at(F.U);return new THREE.Matrix3().set(...x,...y,...z);});
  const GAIN=[1.25,.92,.62],VEIL=[0,0,.010];
  const lift=()=>set.group.traverse(o=>{if(o.isGroup||o.userData.lifted)return;o.userData.lifted=true;if(o.renderOrder>=0)o.renderOrder=8.8+.1*o.renderOrder;});
- let night=null;
+ let night=null,soil=null;
  function*bits(){
- set=yield*SETS.world(K);yield;root.add(set.group);{const s=set.group.getObjectByName('sky');night=s&&s.parent;}Object.assign(S.world,set.params,{world_a:1});set.uA.value=1;
+ set=yield*SETS.world(K);yield;root.add(set.group);{const s=set.group.getObjectByName('sky');night=s&&s.parent;soil=set.group.getObjectByName('ground');}Object.assign(S.world,set.params,{world_a:1});set.uA.value=1;
  lift();set.group.traverse(o=>{if(/^(clouds|air)$/.test(o.name))o.material.uniforms.uA=over;if(o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=0;o.material.polygonOffsetUnits=-9000;plain(o.material);}});return set;
  }
  const uPlain={value:0},BACK=`
@@ -3702,7 +3703,8 @@ gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
  WING.uOpen1.value.copy(CLEAR[0]);WING.uOpen2.value.copy(CLEAR[1]);
  root.scale.setScalar(OUTSIDE.R/P.w);root.quaternion.set(P.q[0],P.q[1],P.q[2],P.q[3]);v.set(-P.f[0],-OUTSIDE.R-P.f[1],-P.f[2]).multiplyScalar(1/P.w).applyQuaternion(root.quaternion);root.position.copy(v);root.quaternion.multiply(own);
  S.world.world_life=P.life;S.world.world_planes=P.life*(P.xr? .55:1);NETS.put(P,o.net||0,t);root.updateMatrixWorld(true);
- set.setAlpha(1-P.swap);over.value=1-P.swapc;set.update(S.world,t);NETS.after(P,o.net||0);U.uSun.value.set(sun[0],sun[1],sun[2]);
+ set.setAlpha(Math.max(1-P.swap,.004));over.value=1-P.swapc;set.update(S.world,t);if(soil)soil.visible=P.swap<1;
+ NETS.after(P,o.net||0);U.uSun.value.set(sun[0],sun[1],sun[2]);
  {let a=(t*.0012)%(2*Math.PI);a+=(CLOUDS-a)*k;U.uCl.value.set(Math.cos(a),Math.sin(a));}U.uClear.value.w=P.like;
  }
  const STARS=26,sky=(()=>{
@@ -3721,7 +3723,8 @@ gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
  };
  const seat=new THREE.Vector3(),_z=new THREE.Vector2(),o={net:0};
  function drive(V){
- const P=OUTSIDE.seen(V),px=V.xr?0:2/(Math.max(1,GL.renderer.domElement.clientHeight||800)*GL.camera.projectionMatrix.elements[5]);uPlain.value=FX.u.uFin.value<.5?1:0;o.net=V.netOn||0;NETS.follow(V.nets?V.nets.net_sel:'');K.U.uTime.value=V.t;K.U.uPx.value=V.xr?XR.viewH*.5*XR.R:GL.renderer.getDrawingBufferSize(_z).y*.5;
+ const P=OUTSIDE.seen(V),px=V.xr?0:2/(Math.max(1,GL.renderer.domElement.clientHeight||800)*GL.camera.projectionMatrix.elements[5]);uPlain.value=FX.u.uFin.value<.5?1:0;
+ o.net=(V.netOn||0)*(V.nets&&V.nets.net_vienna!==undefined?Math.min(1,V.nets.net_vienna+V.nets.net_routes):1);NETS.follow(V.nets?V.nets.net_sel:'');K.U.uTime.value=V.t;K.U.uPx.value=V.xr?XR.viewH*.5*XR.R:GL.renderer.getDrawingBufferSize(_z).y*.5;
  {const a=V.ar?0:1-OUTSIDE.on([6.75,6.35],P.Z,OUTSIDE.step);sky.visible=a>0;sky.quaternion.set(P.q[0],P.q[1],P.q[2],P.q[3]);sky.material.uniforms.uA.value=a;sky.material.uniforms.uSize.value=V.xr?4:2.4*GL.renderer.getPixelRatio();}
  root.visible=!!up.world&&P.swapc<1;on.world=root.visible?1:0;if(root.visible)put(P,V.t,o);
  on.flights=up.flights&&VIA.put(P,V.t,o.net,px,seat.set(0,0,V.xr?0:99))?1:0;

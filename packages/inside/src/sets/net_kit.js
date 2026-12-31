@@ -162,7 +162,8 @@ void main() { vec4 t = texture2D(uSay, vUv1); float a = t.a, k = t.r; vec3 c = v
 #ifdef NET_LINES
 if (vLn.x > 0.5) {
 float e = vLn.x < 1.5 ? abs(vUv1.y) : length(vUv1), n = vLn.y, core, rim = clamp((1.0 - e) * n, 0.0, 1.0);
-if (vLn.z > 0.0) { float g = abs(e - 0.75); core = clamp((0.25 * vLn.z - g) * n + 0.5, 0.0, 1.0); rim = clamp((0.25 - g) * n + 0.5, 0.0, 1.0); } else core = clamp((0.5 - e) * n + 0.5, 0.0, 1.0);
+// (its dark rim a hairline of a pixel and a half: as wide as the ring was high, it lay over the neighbours' balls and cut the leaders short of theirs)
+if (vLn.z > 0.0) { float g = abs(e - 0.75); core = clamp((0.25 * vLn.z - g) * n + 0.5, 0.0, 1.0); rim = clamp((0.25 * vLn.z - g) * n + 2.0, 0.0, 1.0); } else core = clamp((0.5 - e) * n + 0.5, 0.0, 1.0);
 a = core + (1.0 - core) * 0.62 * rim; k = core; c = vCl * 1.25; }
 #endif
 a *= vA1;
@@ -197,11 +198,11 @@ gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
       g.instanceCount = NL + m; e.visible = m > 0; tx.needsUpdate = true; e.sent('iPos', 'iAux'); return e;
     };
     // (two lines on a plate of its own: the name, and smaller what it does; long: how much of its room in the picture each plate takes)
-    e.long = new Float32Array(n); const F1 = '700 33px B612, sans-serif', F2 = '400 26px B612, sans-serif';
+    e.long = new Float32Array(n); const F1 = '700 33px B612, sans-serif', F2 = '400 31px B612, sans-serif';
     function plates(L, m) {
       for (let i = 0; i < m; i++) {
-        const [s, p, r, side, light = 1] = L[i], [a, b] = s.split('\n'), x0 = CW * (i % COLS), y0 = CH * Math.floor(i / COLS); c.font = F1; let w = c.measureText(a).width; if (b) { c.font = F2; w = Math.max(w, c.measureText(b).width); } w = Math.min(CW - 4, Math.ceil(w) + 30); e.long[i] = w / CW; const h = b ? 78 : 48, x = x0 + (side === 1 ? 1 : side === -1 ? CW - w - 1 : (CW - w) / 2), y = y0 + (CH - h) / 2;
-        c.fillStyle = 'rgba(5,10,19,.86)'; c.beginPath(); c.roundRect(x, y, w, h, 13); c.fill(); c.textAlign = 'left'; c.font = F1; c.fillStyle = '#fff'; c.fillText(a, x + 15, y + (b ? 25 : 25), w - 28); if (b) { c.font = F2; c.fillStyle = '#cfcfcf'; c.fillText(b, x + 15, y + 56, w - 28); }
+        const [s, p, r, side, light = 1] = L[i], [a, b] = s.split('\n'), x0 = CW * (i % COLS), y0 = CH * Math.floor(i / COLS); c.font = F1; let w = c.measureText(a).width; if (b) { c.font = F2; w = Math.max(w, c.measureText(b).width); } w = Math.min(CW - 4, Math.ceil(w) + 30); e.long[i] = w / CW; const h = b ? 82 : 48, x = x0 + (side === 1 ? 1 : side === -1 ? CW - w - 1 : (CW - w) / 2), y = y0 + (CH - h) / 2;
+        c.fillStyle = 'rgba(5,10,19,.86)'; c.beginPath(); c.roundRect(x, y, w, h, 13); c.fill(); c.textAlign = 'left'; c.font = F1; c.fillStyle = '#fff'; c.fillText(a, x + 15, y + 25, w - 28); if (b) { c.font = F2; c.fillStyle = '#f1f1f1'; c.fillText(b, x + 15, y + 59, w - 28); }
         e.at.iPos.set([p[0], p[1], p[2], r], 4 * (NL + i)); e.at.iAux.set([side === 1 ? 85 : side === -1 ? 0 : side > 0 ? 170 : 255, b8(light), 0, 0], 4 * (NL + i));
       }
       g.instanceCount = NL + m; e.visible = m > 0; tx.needsUpdate = true; e.sent('iPos', 'iAux'); return e;

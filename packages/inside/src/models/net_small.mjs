@@ -1,8 +1,9 @@
 // The six machines (net_small.json: who, where, by whose word): their links, and where each stands. The links: those written there, each with its source (arm, ending); the heart's from the map and those it lacks from the same source; else from the map alone (contacts among them in packages/ppicell's interactome: Menche and others, Science 2015).
 // Each machine's frame, nanometres (the set that hangs it says where that is: sets/net_small.js):
 //   heart, arm   x along a rod of muscle, 0 its middle line, the discs at minus x; y across it; z towards you. The last number of a room: 1 it goes with the disc as the muscle pulls, 0 it stays with the middle line
-//   gate         y along the channel, up out of the nucleus; x and z across it: a room is [nearest, farthest from the axis, y0, y1, degrees round it]
-//   gene         x along the DNA, 0 where the reading starts, y up in the picture, z towards the eye (sets hang it so);   ending   y up out of the muscle's skin, 0 on it;   synapse   y across the gap, 0 its middle, the sending side above
+//   gate         y along the channel, up out of the nucleus; x and z across it, z towards the eye. Each protein of the gate itself by hand on the part it is of (measured on the drawn gate, packages/infection/data/core.bin: its threads, ring and basket), the carriers beside it, outside and inside
+//   gene         x along the DNA, 0 where the reading starts, y up in the picture, z towards the eye (sets hang it so): what holds the DNA by hand on it, each about as far before the start as its own site in the albumin gene of the rat (Maire and others 1989: a third of a
+//                nanometre a letter), save FOXA2, whose piece of DNA lies ten thousand letters off: the DNA is drawn broken there;   ending   y up out of the muscle's skin, 0 on it;   synapse   y across the gap, 0 its middle, the sending side above
 // A protein stands anywhere in its room: where, is worked out here so that links are short and nobody stands on another. Ours, not measured.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -36,7 +37,10 @@ export function small() {
       }
       let e = 0; for (const [a, b] of links) e += Math.hypot(on(p[a], 0) - on(p[b], 0), on(p[a], 1) - on(p[b], 1)) / G; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { const l = Math.hypot(on(p[b], 0) - on(p[a], 0), on(p[b], 1) - on(p[a], 1)) / far(a, b); if (l < 1) e += 60 * (1 - l) ** 2; } if (M.swing) for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (R[a][6] && !R[b][6]) { const l = Math.hypot(on(p[b], 0) - on(p[a], 0) - M.swing * E[0][0], on(p[b], 1) - on(p[a], 1) - M.swing * E[1][0]) / (.8 * G); if (l < 1) e += 60 * (1 - l) ** 2; } if (e < least) { least = e; best = p; }
     }
-    out[k] = { ...(M.eye ? { eye: M.eye } : {}), nodes: M.nodes.map(([a, room, what, src], i) => [a, `${what.charAt(0).toUpperCase() + what.slice(1)}. ${R[i][7] || R[i][R[i].length - 1]}.`, /^\d/.test(src) ? 'PubMed ' + src : src, r1(best[i][0]), r1(best[i][1]), r1(best[i][2] + (TOP[k] ? TOP[k](best[i][0], best[i][1]) : 0)), M.round ? 0 : R[i][6], room]), links };
+    if (M.at) for (const [i, q] of M.nodes.entries()) { if (!M.at[q[0]]) throw Error(`${k}: ${q[0]} has no place`); best[i] = M.at[q[0]]; }      // (at: laid by hand on the thing as it is drawn)
+    // (ours: how many of our own proteins each of the virus's was caught holding on to, and how many all together: counted in that list)
+    const O = M.ours && Object.values(JSON.parse(fs.readFileSync(new URL('../../../' + M.ours, import.meta.url), 'utf8')).genes), held = c => O.filter(v => v[0].includes(c)).length;
+    out[k] = { ...(O ? { ours: O.filter(v => v[0].some(c => M.nodes.some(q => q[0] === c))).length } : {}), ...(M.eye ? { eye: M.eye } : {}), ...(M.at ? { hand: 1 } : {}), ...(M.close ? { close: { lw: M.close.lw, at: M.nodes.map((q, i) => M.close.at[q[0]] || best[i]) } } : {}), nodes: M.nodes.map(([a, room, what, src, where], i) => [a, `${what.charAt(0).toUpperCase() + what.slice(1)}. ${where || R[i][7] || R[i][R[i].length - 1]}.`, /^\d/.test(src) ? 'PubMed ' + src : src, r1(best[i][0]), r1(best[i][1]), r1(best[i][2] + (TOP[k] ? TOP[k](best[i][0], best[i][1]) : 0)), M.round ? 0 : R[i][6], room, ...(O ? [held(a)] : [])]), links };
   }
   return out;
 }

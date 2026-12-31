@@ -2,7 +2,7 @@
 // and the threads of one rod (sets/flesh*.js, ht_*.js; notes/ht_*.md). Its files as they are; ours are read from our own folder (sets/flesh_file.js).
 export default {
   organ: 'heart', giver: 'muscle', eager: true,
-  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'heart', 'own:ht_net', 'own:ht_pit', 'own:ht_chest', 'own:ht_skin', 'own:ht_wall', 'own:ht_cell', 'own:ht_rods', 'head', 'own:ht_motor', 'own:net_heart'],
+  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'heart', 'own:ht_net', 'own:ht_pit', 'own:ht_chest', 'own:ht_skin', 'own:ht_wall', 'own:ht_cell', 'own:ht_rods', 'own:ht_seam', 'head', 'own:ht_motor', 'own:net_heart', 'own:net_beat', 'own:net_seam'],
   data: ['heart', 'head'], allow: ['k', 'j'],     // (k, j: loops' own numbers in head.js, which the build's reader takes for names from outside)
   edits: [
     // (its round windows into the engine never open here: their rope's picture, and with it the arm's file of 0.8 MB, stays away)
@@ -26,6 +26,10 @@ export default {
     // (and they stand on it at any width, five lengths of them: they are what lets a motor take hold, or not)
     ['head', 'for (let k = -L0; k <= L0; k++) for (let j = 0; j < 2; j++)', 'for (let k = -2 * L0; k <= 2 * L0; k++) for (let j = 0; j < 2; j++)'],
     ['head', 'upto(cordA, solo > .99 ? 0 : ca); upto(cordB, solo > .99 ? 0 : cb);', 'upto(cordA, ca); upto(cordB, cb);'],
+    // (the covering strand lies aside: 16 degrees further round into the thread's groove than it is measured under a motor, so that one sees the head's tip sit on its two beads; the strands' knots stand to either side of our motor, not on it (which bead one takes
+    // hold of is chance); and each strand's two ends reach the next one's, as they do in life: the measured pieces end 2 nm short of one another)
+    ['head', 'const cs = ((13 * w) % 14 + 14) % 14', 'const cs = ((13 * w + 6) % 14 + 14) % 14'],
+    ['head', 'q = qX(${TWs} * iA + ${A0s}); p = turnBy(q, p); p.x += uFil.z + ${RISE} * iA;', 'if (pal < 2) { float e9 = 1.7 * (smoothstep(17.0, 25.0, p.x) - smoothstep(-7.0, -14.0, p.x)); q = qX(0.0866 * e9); p = turnBy(q, p); n = turnBy(q, n); p.x += e9; } q = qX(${TWs} * iA + ${A0s} - 0.28); p = turnBy(q, p); p.x += uFil.z + ${RISE} * iA;'],
     // (what the motor holds stays a thing: less glow in it and on it)
     ['head', 'vHot = 0.30 * uHold.y', 'vHot = 0.04 * uHold.y'],
     ['head', '4.6 * grip, 2.7 * grip, 1.4 * grip', '1.5 * grip, .85 * grip, .45 * grip'],
@@ -35,9 +39,12 @@ export default {
     ht_cell: { lw: [-3.83, -3.95, -6.85, -7.05] },
     ht_rods: { lw: [-5.3, -5.5, -99, -100] },
     ht_motor: { lw: [-6.72, -6.74, -99, -100] },
+    ht_seam: { lw: [-4.2, -4.35, -99, -100], fork: 'seam' },
+    net_beat: { lw: [-2.95, -3.05, -4.3, -4.45], net: true },
     net_small: { lw: [-5.55, -5.75, -7.45, -7.6], net: true },
+    net_seam: { lw: [-5.85, -5.95, -7.25, -7.4], fork: 'seam', net: true },
   },
   // (their long preparations are gone through in a Worker beside the picture: MODELS.away in heart.js and head.js)
-  params(S, V, k) { if (k === 'ht_wall') S.who = V.who; },     // (whose heart it is: his stands a little otherwise)
-  twin: ['ht_wall', 'ht_cell', 'ht_rods', 'ht_motor'],
+  params(S, V, k) { HT.still = V.fork === 'seam' ? FLESH.smooth((-3.7 - V.lw) / .5) : 0; if (k === 'ht_wall') S.who = V.who; if (k === 'ht_cell' || k === 'ht_rods' || k === 'ht_motor') S.aside = V.fork === 'seam' && V.lw < (k === 'ht_cell' ? -5.42 : 0); },     // (whose heart it is: his stands a little otherwise)
+  twin: ['ht_wall', 'ht_cell', 'ht_rods', 'ht_motor', 'ht_seam'],
 };

@@ -1,0 +1,10 @@
+# The brain, from the opened head to one nerve cell (worktree inside-brain, branch inside-brain, log, look, src `brain3`)
+
+**Your order** is the section "the brain from the opened head to one nerve cell" of `docs/body-explorer/second-pass.md`, whole: what was decided, then what four critics found (their list too: `$FB/p2/brain.md`). It was begun and stopped after an hour.
+**State.** One commit saved half way (82d6dbc61): lit cells (`sets/br_lit.js`), folds, the brain seated in the skull. First `git merge fullbodyexplorer` (since then the synapse was rebuilt below -4.6 and all building steps were cut into generators, `/*cut*/` marks in `br.js`, `br_cell.js`, `br_grove.js`: keep theirs and carry your changes over; generated files take either side, then build), all quick checks green, a commit; then the whole way on the headset, w.brain -.9 to -4.6 in 24 pictures, and decide what of the half-done work to keep.
+**Worst first, as it stands on `dev` now:**
+1. -2.8 to -3.6: the block's straight edge against the void; and the faint line at the hinge of the cut (-2.1). The tissue must run out of the picture or into depth and dark, never end like a board.
+2. -1.3 to -2.5: the wedge taken out of the brain: the grey ribbon running over into the outer surface, narrow furrows with soft shade, fine red and blue vessels over the folds, a silky grain in the white matter that fans into each fold. The white core is empty.
+3. -2.6 to -3.95: a few lit cells at different depths, each with its trunk going up; the support cell and the small vessel recognised at once.
+4. -5.30 to -5.70: the lowest branch traces look traced; the synapse is small there. (Others' work: only what needs one line.)
+References beside every round: photographs of a fresh brain with its vessels, polished slices, dissected fibre tracts (Klingler), Golgi and light-sheet pictures of cortex. Data may grow by 300 kB. Another builder has made a network `regions` over the opened head (branch inside-nets2, lw -.7 to -1.45): keep the brain's frame and outline as they are, or say in your report what moved.

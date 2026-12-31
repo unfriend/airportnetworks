@@ -32,40 +32,9 @@ def islands(ft, n):
     e = B.edges(ft); return connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)))[1][ft[:, 0]]
 
 
-def shut(q, near, rows):   # the slit whose rim lies nearest to a place, sewn up: its innermost rows of quads go, what is left of the two lips meets in the middle. Corners: the outermost points
-    for r in range(rows + 1):
-        u, fe, c = q.edges(); e = u[c == 1]; n = {}
-        for a, b in e: n.setdefault(a, []).append(b); n.setdefault(b, []).append(a)
-        left = set(n); loops = []
-        while left:
-            a = min(left); L = [a]; left.discard(a); go = True
-            while go:
-                go = False
-                for b in n[L[-1]]:
-                    if b in left: L.append(b); left.discard(b); go = True; break
-            loops.append(L)
-        L = min(loops, key=lambda L: np.linalg.norm(q.v[L].mean(0) - near)); near = q.v[L].mean(0)
-        if r < rows: q = q.only(~np.isin(q.f, L).any(1))
-    n = len(L); h = n // 2; assert n % 2 == 0, n; x = q.v[L][:, 0]; i = int(abs(x[:h] - x[h:]).argmax()); L = L[i:] + L[:i]; A, C = L[1:h], L[h + 1:][::-1]; v = q.v.copy(); new = np.arange(len(v))
-    v[A] = (v[A] + v[C]) / 2 - [0, 0, .0006]; new[C] = A; line = v[[L[0], *A, L[h]]]; u, inv = np.unique(new[q.f], return_inverse=True); o = Quads(v[u], inv.reshape(-1, 4), q.t, q.ft, None if q.W is None else q.W[u]); o.line = line; return o
-
-
-def cage(k, v, W=True):   # the body as quads without what nobody sees (the mouth's and the eyes' hollows), lips and lids closed
-    f, ft = B.cage(); t = B.M.base()['vt']; q = islands(ft, len(t)); hide = [i for i in np.unique(q) if (lambda u: (u[0] > .75 and u[1] < .14) or (u[0] < .16 and .54 < u[1] < .64))(t[np.unique(ft[q == i])].mean(0))]
-    o = Quads(v, f, t, ft, B.M.rig()['w'] if W else None).only(~np.isin(q, hide)); u, fe, c = o.edges(); r = u[c == 1]; from scipy.sparse.csgraph import connected_components; n, l = connected_components(coo_matrix((np.ones(len(r)), (r[:, 0], r[:, 1])), (len(o.v),) * 2)); at = sorted([o.v[np.unique(r[l[r[:, 0]] == i])].mean(0) for i in np.unique(l[r[:, 0]])], key=lambda p: -p[1]); assert len(at) == 3; at = sorted(at[:2], key=lambda p: p[0]) + at[2:]   # (her right eye, her left, the mouth, the lowest of the three)
-    lines = []
-    for p, r in zip(at, (2, 2, 1)): o = shut(o, p, r); lines.append(o.line)   # (the lids' and the lips' lines, for the sculptor)
-    o.lines = lines; return o
-
-
-def patch(q, faces, n, w3=None, more=None):   # these quads divided n times, just as they would be with all their neighbours: two rings round them go with them; keep: which of the fine quads are the asked ones; more: numbers known at the points of w3 (all quads divided three times), carried on to these
+def patch(q, faces, n):   # these quads divided n times, just as they would be with all their neighbours: two rings round them go with them. keep: which of the fine quads are the asked ones; base: which of q's points the first of its points are
     m = np.asarray(faces, bool).copy(); w = m.copy()
-    for _ in range(2): t = np.zeros(len(q.v), bool); t[q.f[w]] = 1; w = t[q.f].any(1)
-    o = q.only(w); k = m[w]
-    third = m3 = None; of = np.where(w)[0]
-    for i in range(n):
-        o = o.finer(); k = k.repeat(4); m3 = None if m3 is None else o.S(m3)
-        if i == 2:
-            third = o.f[k]   # (its points at the third division, which stay the first ones of the finer lists)
-            if more is not None: m3 = np.zeros((len(o.v), more.shape[1])); m3[o.f] = more[w3.f[(of[:, None] * 64 + np.arange(64)).ravel()]]
-    o.keep = k; o.third = third; o.more = m3; return o
+    for _ in range(2 if n else 0): t = np.zeros(len(q.v), bool); t[q.f[w]] = 1; w = t[q.f].any(1)
+    o = q.only(w); k = m[w]; at = o.of; first = np.zeros(len(at), bool); first[o.f[k]] = 1
+    for i in range(n): o = o.finer(); k = k.repeat(4)
+    o.keep, o.base, o.own = k, at, first; return o

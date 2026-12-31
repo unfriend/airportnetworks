@@ -1,6 +1,6 @@
 # The net of the heart's cells (`models/ht_net.py`, `sets/ht_net.js`)
 
-Widths lw -3.00 to -5.9. A net and a shader of our own, grown anew on 29 December 2026: the one before it ran in long threads that read as noodles.
+Widths lw -3.28 to -5.9. A net and a shader of our own, grown anew on 29 December 2026: the one before it ran in long threads that read as noodles.
 
 What it shows, after light and scanning electron micrographs of the heart's working muscle:
 
@@ -12,8 +12,9 @@ What it shows, after light and scanning electron micrographs of the heart's work
 
 Each cell has a tone of its own, between brick and wine; what lies deep is darker and cooler. Our own cell (tone 66) lies as `models/ht_cell.py` has its inside: 21.8 wide, 20 high, its disc at x = -40, its nucleus at x = 2, its fork at 61. From -3.10 on it is paler than all the others and they a little darker, so that the eye has one to hold on to before it is named.
 
-The body is 2 by 1.4 mm (144,000 triangles, those near our own cell first, so that close by only they are drawn). It is also a picture, lit beforehand (`deep`, 2560 by 1792 points), which goes on mirrored, and a map of how high it stands (`high`). Beyond the piece the picture is bent a little and mixed with another part of itself, so that no eye finds the pattern.
+The body is 2 by 1.4 mm (111,000 triangles, those near our own cell first, so that close by only they are drawn). It is also a picture, lit beforehand (`deep`, 2560 by 1792 points), which goes on mirrored, and a map of how high it stands (`high`). Beyond the piece the picture is bent a little and mixed with another part of itself, so that no eye finds the pattern.
 
-**How it takes the wall's place, unseen.** The floor of the wall is the same net from straight above, as high and low as it. At -3.00 the net itself comes in, no higher than that floor and in the same picture, and rises out of it until -3.13 (`uGo.z`); its outermost rim stays with the floor, which goes on round it, so no seam is seen. From -3.36 to -3.72 the light worked out for each pixel (stripes, steps, wet skin) takes the picture's place, from the middle outwards (`uLive`).
+**How it takes the wall's place, unseen.** The floor of the wall is the same net from straight above, as high and low as it. At -3.28 the net itself comes in, no higher than that floor and in the same picture, and rises out of it until -3.41 (`uGo.z`); its outermost rim stays with the floor, which goes on round it, so no seam is seen. From -3.34 to -3.59 the light worked out for each pixel (stripes, steps, wet
+skin) takes the picture's place, from the middle outwards (`uLive`).
 
-**What it costs** (Quest 3 and 3S, the chip's share; with the floor round it 223,000 triangles an eye): -3.10 .83, -3.30 .81, -3.45 .84, -3.55 .81, -3.70 .83, -3.85 .84, -4.00 .81, -4.20 .84, -4.40 .85, no missed frame of ours. Small triangles under a long shader cost most: that is why the net wears its picture until one is near.
+**Rounder and fewer** (30 December 2026): each cell's back is rounder and the gaps are wider (2 to 5 um), so that cells part by form and shade, not by ink lines; their discs are broad dark red steps, not black cracks; what lies deep is warm and dark, not violet; our own cell is plainly the lightest. Thinned to 111,000 triangles (162,000 before). What it costs: the end of notes/ht_wall.md.

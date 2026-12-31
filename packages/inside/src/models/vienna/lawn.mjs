@@ -1,0 +1,21 @@
+// The meadow the hall stands on, as the story's own ground draws it from near, laid flat over the square of the picture `park.real` (1024 x 854): its colour (its square root), and apart the sun on it and how much of the real
+// park the story shows there. lawn.py puts it into that picture. For where the hall stands Vienna has a wood: from 600 m up the meadow opened in it out of nothing.   node lawn.mjs <VIENNA>/lawn
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..'), tool = f => import(pathToFileURL(path.join(root, 'tools/lib', f)).href), out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
+const { bundle } = await import(pathToFileURL(path.join(root, 'packages/inside/src/wings/bundle.mjs')).href); await bundle();
+const srv = await (await tool('serve.mjs')).serve(root), b = await (await (await tool('browser.mjs')).chromium()).launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: { width: 600, height: 400 } });
+pg.on('pageerror', e => console.log('PAGE', String(e).slice(0, 600)));
+await pg.goto(`${srv.url}packages/inside/src/wings/outside.html?only=vienna`); await pg.waitForFunction('window.__ready === true', null, { timeout: 400000 });
+const r = await pg.evaluate(() => {
+  __shot(2.65, { xr: true, t: 20, quiet: true }); const M = []; V.root.traverse(o => { const m = o.material; if (o.name === 'ground' && o.visible && m && m.uniforms && m.uniforms.uReal) M.push(m.uniforms); });
+  const far = M.find(u => u.uSpan.value.x < .001), near = M.find(u => u.uSpan.value.x > .001), W = 1024, H = 854;
+  const m = new THREE.ShaderMaterial({ uniforms: { uA: far.uLawn, uSa: far.uSpan, uB: near.uLawn, uSb: near.uSpan, uHall: near.uHall, uWest: near.uWest, uPark: near.uPark, uWst: { value: near.uWst.value }, uPass: { value: 0 } }, depthTest: false, blending: THREE.NoBlending,
+    vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `varying vec2 vU; uniform sampler2D uA, uB, uHall, uWest, uPark; uniform vec4 uSa, uSb; uniform float uWst, uPass; void main() { vec2 X = vec2(vU.x * 1640.0 - 632.0, (1.0 - vU.y) * 1366.667 - 688.0), m = abs(X);
+      vec4 c = mix(texture2D(uA, X * uSa.xy + uSa.zw), texture2D(uB, X * uSb.xy + uSb.zw), smoothstep(250.0, 236.0, max(m.x, m.y))); m = abs((X - vec2(-240.0, 20.0)) / 800.0); c = mix(c, texture2D(uWest, (X + vec2(640.0, 380.0)) / 800.0), uWst * smoothstep(0.499, 0.475, max(m.x, m.y)));
+      m = X - vec2(62.0, -90.0) * clamp(dot(X, vec2(0.00519, -0.00754)), 0.0, 1.0); c = mix(c, texture2D(uHall, clamp((X + vec2(78.0, 134.0)) / 212.0, 0.0, 1.0)), smoothstep(5000.0, 3300.0, dot(m, m)));
+      float y = dot(c.rgb, vec3(0.3, 0.6, 0.1)); c.rgb = mix(vec3(y), c.rgb, 0.76) * vec3(1.08, 0.97, 0.88); c.rgb = mix(c.rgb, y * mix(vec3(1.0, 1.0, 0.84), vec3(0.50, 0.86, 0.36), 0.0), 0.8 * clamp(9.0 * (c.r - 1.06 * c.g) / y, 0.0, 1.0) * smoothstep(1.85, 1.55, c.r / (c.g + 0.001)) * smoothstep(0.48, 0.58, c.b / (c.g + 0.001)));
+      vec4 r = texture2D(uPark, vec2((X.x + 632.0) / 1640.0, (X.y + 688.0) / 1366.667)); gl_FragColor = uPass < 0.5 ? vec4(sqrt(clamp(c.rgb, 0.0, 1.0)), 1.0) : vec4(c.a, r.a, 0.0, 1.0); }` });
+  const T = new THREE.WebGLRenderTarget(W, H), S = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; S.add(q); const C = new THREE.Camera(), res = [];
+  for (const p of [0, 1]) { m.uniforms.uPass.value = p; renderer.setRenderTarget(T); renderer.render(S, C); const a = new Uint8Array(4 * W * H); renderer.readRenderTargetPixels(T, 0, 0, W, H, a); let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); res.push(btoa(s)); } renderer.setRenderTarget(null); return res; });
+r.forEach((s, i) => fs.writeFileSync(path.join(out, `lawn${i}.rgba`), Buffer.from(s, 'base64'))); console.log('lawn', r.map(s => s.length)); await b.close(); await srv.close();

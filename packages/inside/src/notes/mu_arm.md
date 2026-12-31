@@ -15,7 +15,8 @@ Widths lw -0.6 to -2.8. Frame: the branch's own, millimetres, the front of the b
 
 - Every muscle is one body along a line, with its breadth, thickness and redness given from place to place: rounded bellies that run out into pale sinew, with clefts between, down to the bone. No scan and nobody's picture is in it.
 - Pressed in so that nothing stands nearer than 3.2 mm under her skin; for him the same bodies are laid into his arm. The forearm stands lifted, as the figure holds it once the arm is open.
-- The bed under them (fascia and fat) is the figure's own relief, let down in its middle, so that the wall round the opening still ends on it. Where the figure goes, the bed goes back behind everything and is drawn no more.
+- The bed under them (fascia and fat) is the figure's own relief, let down in its middle, so that the wall round the opening still ends on it. Where the figure goes, the bed goes back behind everything and is drawn no more. In glass it is not drawn at all: a glass arm has no opening to line, and it stood round the shoulder like a hide. It is dark flesh with a little fat at the opening's edge only.
+- **The biceps is one body** from the forearm's sinew up to the shoulder, parted at the cut. Made as two, each from the cut outwards, its bundles did not meet there, and a line went across the whole muscle.
 - The upper half of the biceps is lifted away from the cut (12 mm at first, some 44 at the end): no surgeon does so; it is there so that one can look down on the cut.
 - Colours are those of the whole way: flesh wet red, sinew and wrapping cream, bone ivory, artery red, vein dark violet, nerve pale yellow.
 
