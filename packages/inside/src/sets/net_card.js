@@ -15,7 +15,7 @@ const NETCARD = (() => {
   const globe = () => { const w = WINGS.on.get('globe'); return w && w.W; };
   const town = () => { const w = WINGS.on.get('vienna'); return w && w.W && w.W.lines.net ? w.W.lines : null; };
   const FACTS = {
-    city: () => { const w = town(); return w && w.net.facts(); },
+    city: () => { const w = town(); return w && Object.assign({ tints: w.tints }, w.net.facts()); },
     body: () => { const L = [...B.links].sort((a, b) => b[2] - a[2]), of2 = l => [low(B.names[l[0]]), low(B.names[l[1]])]; return { scans: B.scans, people: B.people, healthy: B.healthy, cancer: B.cancer, male: B.male, p: B.p, organs: B.organs.length, links: B.links.length, less: B.links.filter(l => l[2] < 0).length, bold: B.links.filter(l => Math.abs(l[2]) >= NETMAP.STRONG).length, most: of2(L[0]), least: of2(L[L.length - 1]) }; },
     organ: () => ({ name: o => upper(who(o)), of, links: B.links.length, say: o => { const L = of(o), a = L.filter(l => l[1] > 0).map(l => low(who(l[0]))), b = L.filter(l => l[1] < 0).map(l => low(who(l[0]))); return [...(a.length ? [[true, `more here, more there: ${list(a)}`]] : []), ...(b.length ? [[false, `more here, less there: ${list(b)}`]] : [])]; } }),
     cells: () => { const C = NETDATA.cells; let r = 0; for (let i = 0; i < C.links.length; i += 3) r = Math.max(r, Math.hypot(C.pts[2 * C.links[i]] - C.pts[2 * C.links[i + 1]], C.pts[2 * C.links[i] + 1] - C.pts[2 * C.links[i + 1] + 1])); return { cells: C.pts.length / 2, links: C.links.length / 3, side: C.tile, reach: Math.ceil(r) }; },

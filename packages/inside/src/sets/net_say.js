@@ -9,6 +9,7 @@
 //   NETSAY.from(obj)      a matrix: from obj's own frame into view units (obj.matrixWorld as it stands); .size what one of its units is long there
 //   NETSAY.free(out)      half as wide and half as high as a net may be, view units
 //   NETSAY.hit(ray)       the plate a ray meets (THREE.Ray, the world's): its number, or -1
+//   NETSAY.aim(x, y)      a net that leans the view by a rule of its own (wings/lines.js), asked anew each frame;  .looks(x, y)  how much a place on the plates' plane is free to be looked at, 0 to 1
 //   NETSAY.step(dt, on)   the lean, followed softly; on: how much of a network there is (0 to 1)
 const NETSAY = (() => {
   // (how far from straight ahead a plate may hang in a headset, as shares of the distance: beside, below, and how far below its ball may lie. A net on the ground one stands over lies deep: show's `room`)
@@ -118,6 +119,7 @@ const NETSAY = (() => {
     if (near && !o.lone) { leans = 2; { for (const i of idx) for (const [x, y, w, h] of [[X[i], Y[i], W[i] / 2, H / 2], [PM[2 * i] + lx, PM[2 * i + 1] + ly, .08 + AM[i], .06]]) { const [l, r] = reach(y - h, y + h); ol = Math.max(ol, l + .03 - x + w); or = Math.max(or, x + w - r + .03); } const d = (ol - or) / 2; Z.want[0] = clamp1(Z.lean[0] + (Math.abs(d) > .08 ? d : 0), -1.1, 1.1); }     // (each ball and plate by the room there is at its own height: as much to spare at the left as at the right)
        Z.want[1] = clamp1(Z.lean[1] + (Q[1] + Q[3] - y0 - y1) / 2, -.6, o.rise || .95); } else if (!o.lone) { leans = 2; { const [l, r] = reach(y0, y1); ol = Math.max(ol, l + .06 - x0); or = Math.max(or, x1 - r + .06); } const fx = rows ? (Q[0] + Q[2]) / 2 - (x0 + x1) / 2 : (ol - or) / 2, fy = (Q[1] + Q[3]) / 2 - (by0 + by1) / 2; Z.want[0] = clamp1(Z.lean[0] + fx, -1.1, 1.1); Z.want[1] = clamp1(Z.lean[1] + fy, -.6, .95); }
   };
+  Z.aim = (x, y) => { leans = 2; Z.want[0] = x; Z.want[1] = y; }; Z.looks = looks;
   // (it starts at once and comes to rest softly; what is off by next to nothing is left)
   Z.step = (dt, on) => { if (leans <= 0) Z.want[0] = Z.want[1] = 0; leans--; if (leans < 0) leans = 0; const k = 1 - Math.exp(-Math.min(dt, .1) / .30), u = on > .02 ? 1 : 0, x = u * Z.want[0] - Z.lean[0], y = u * Z.want[1] - Z.lean[1], d = Math.hypot(x, y); if (still && d < .06) return Z.lean; still = d < .003; Z.lean[0] += x * (still ? 1 : k); Z.lean[1] += y * (still ? 1 : k); return Z.lean; };
   Z.hit = ray => { if (!say || !say.visible || !n || !_m) return -1; _m.copy(set.group.matrixWorld).invert(); _v.copy(ray.origin).applyMatrix4(_m); _d.copy(ray.direction).transformDirection(_m); const t = -_v.z / (_d.z || -1); if (t <= 0) return -1; const x = _v.x + t * _d.x, y = _v.y + t * _d.y, r = Z.now && Z.now.rows; for (let i = 0; i < n; i++) { const a = r ? X[i] - W[i] / 2 : SIDE[i] > 0 ? X[i] : X[i] - W[i]; if (x > a - .02 && x < a + W[i] + .02 && Math.abs(y - Y[i]) < .52 * H) return i; } return -1; };

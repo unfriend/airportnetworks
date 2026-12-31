@@ -138,7 +138,8 @@ THE EARTH, VIENNA AND THE HALL
 
     HCP-1065 population-averaged tractography atlas. Yeh, Nature Communications 13, 4933 (2022).
     https://brain.labsolver.org   CC BY-SA 4.0.
-    Changed: a few lines of each bundle, drawn together to cords, turned into our brain's frame.
+    Changed: a few lines of each bundle, drawn together to cords, turned into our brain's frame, their ends spread over the
+    folds. Ten short loops between next-door folds, which the atlas leaves out, are drawn by us.
     Data were provided in part by the Human Connectome Project, WU-Minn Consortium (Principal Investigators: David Van
     Essen and Kamil Ugurbil; 1U54MH091657) funded by the 16 NIH Institutes and Centers that support the NIH Blueprint
     for Neuroscience Research; and by the McDonnell Center for Systems Neuroscience at Washington University.

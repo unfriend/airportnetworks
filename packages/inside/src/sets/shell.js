@@ -205,8 +205,8 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
       if (!L.put(S)) return; GLEAM.value.w = hallLight.now || 0;
       for (const w of ['w', 'm']) {
         const g = fig[w], u = g.userData, r = ROOT[w], on = r.on; g.visible = on > 0; if (!g.visible) continue;
-        figureAt(w, g); u.share.value = on; u.turn.value.x = (((r.turn / 360) % 1) + 1) % 1; g.updateMatrixWorld(); u.turnM.value.setFromMatrix4(g.matrix);
-        const gl = Math.max(0, Math.min(1, S[w + '_glass'] || 0)); u.bare.value = on * (1 - sm(gl)); u.mesh.visible = gl < .999; if (u.clears !== gl > .001) { u.clears = gl > .001; for (const m of [u.mesh, u.inner, ...u.walls, u.plate, u.flesh, u.vault]) m.renderOrder = u.clears ? 40 : m === u.inner ? 1 : 0; }   // (the glass stands there whole, and the clay clears before it, evenly)
+        figureAt(w, g); u.turn.value.x = (((r.turn / 360) % 1) + 1) % 1; g.updateMatrixWorld(); u.turnM.value.setFromMatrix4(g.matrix);
+        const gl = Math.max(0, Math.min(1, S[w + '_glass'] || 0)); u.bare.value = on * (1 - sm(gl)); u.share.value = on * sm(gl / .4);   /* (the glass comes behind the clay: where a head stands open its glass crown would leap in) */ u.mesh.visible = gl < .999; if (u.clears !== gl > .001) { u.clears = gl > .001; for (const m of [u.mesh, u.inner, ...u.walls, u.plate, u.flesh, u.vault]) m.renderOrder = u.clears ? 40 : m === u.inner ? 1 : 0; }   // (the glass stands there whole, and the clay clears before it, evenly)
         const own = TRIP.view.who === w && L.lw < (u.near ? -.10 : -.16); u.near = own; { const q = TRIP.view.who === w && TRIP.view.organ ? Math.min(1, Math.max(0, (-.30 - L.lw) / .28)) : 0; u.calm.value = q * q * (3 - 2 * q); const o = TRIP.view.organ, head = o === 'brain' || o === 'nose'; u.low.value = 1 - (head ? 0 : .62) * u.calm.value; if (S.org_pick > 0 && (!TRIP.view.who || TRIP.view.who === w)) u.low.value = Math.min(u.low.value, 1 - .62 * (S.org_lift || 0)); }
         noseBall(w, g, u.ball.value);
         // (what lies far below the picture is not sent: the forms are sorted from the crown down)

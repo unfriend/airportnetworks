@@ -3,7 +3,7 @@
 //   w is log10 of the picture's width in metres (src/SPEC.md, section 2: lw + .30). A place is { at: 'globe' | 'vienna' | 'hall' | 'liver' | 'heart' | 'nose' | 'brain' | 'muscle' | 'other', fork, organ }:
 //   at 'other' and organ (one of BODY's names) for an organ with no way of its own; fork: which end of a way ('nucleus', 'virus', 'nerve', 'engine' ...).
 //   NETMAP.at(place, w)          { on: [[net, share], ...] (one, or two while they change over: their shares add up to 1), off: null or { why: the reason's words, near: { net, label, at, fork, w } } }
-//   (a net's own edges: from: the width it is wide enough at; till: the width it ends at)
+//   (a net's own edges: from: the width it is wide enough at; till: the width it ends at, past: the reason from there on; clock: it is there or not, never half, and comes and goes by the clock: net_show.js, CLOCK)
 //   NETMAP.come(t), .go(t)       the coming in, t seconds after the switch: { dim, node, link } 0 to 1 (a node shows from node on, a link from link on); the going out
 //   NETMAP.card(net, facts, o)   the words of a network's card: { title, lines, keys, count, is, source }; every number from facts (what the data counted), none typed here
 //   NETMAP.graph(n, a, b)        who meets whom: { deg, off, to, link }: the partners of i are to[off[i] .. off[i + 1]], over the links link[...]
@@ -11,7 +11,7 @@
 //   NETMAP.pick(o, d, P, n, k, ok, B)   the node nearest to a ray (o from, d the way, P x y z of each): seen under less than k (tan of the angle), or -1.   B = NETMAP.balls(P, n, step): thousands of nodes put together in balls a step wide, once
 const NETMAP = (() => {
   // [name, from w, down to w]: the sizes, widest first. Two networks change over within SOFT of an edge, by width alone: nothing here has a clock, so a zoom runs back exactly
-  const SOFT = .25, SIZES = [['globe', 99, 6], ['country', 6, 4.9], ['city', 4.9, 3.4], ['land', 3.4, .8], ['body', .8, -.7], ['organ', -.7, -2], ['tissue', -2, -4], ['cell', -4, -5.5], ['machine', -5.5, -7], ['molecule', -7, -99]];
+  const SOFT = .25, SIZES = [['globe', 99, 6], ['country', 6, 4.7], ['city', 4.7, 3.4], ['land', 3.4, .8], ['body', .8, -.7], ['organ', -.7, -2], ['tissue', -2, -4], ['cell', -4, -5.5], ['machine', -5.5, -7], ['molecule', -7, -99]];
   const WHY = {
     land: 'From here on it is streets and people. We draw no network of them.',
     'organ.close': 'This close the other organs lie outside the picture. The body\'s network is one step back.',
@@ -23,6 +23,7 @@ const NETMAP = (() => {
     gone: 'The map of proteins belongs to the whole cell. In here a network is still too small to see.',
     virus: 'Here one virus meets one cell. The nearest machine we know the parts of is the gate of the nucleus.',
     small: 'A network is still too small to see from here.',
+    folds: 'From here on we go into the folds. The bundles run deeper; they are one step back.',
     shut: 'This cell is only just opening. Its proteins show once it is open.',
     molecule: 'None here: these are the shapes themselves.',
     other: 'We have no network of this organ yet.',
@@ -30,9 +31,9 @@ const NETMAP = (() => {
   // what each place has at each size: a network, or why not. best: the width it is best seen at (where the button travels to). from: the width at which it is wide enough to be looked at, some 17 degrees from the seat
   // (.83 view units; src/notes/net.md has how wide each one is): from farther off it would be a stamp on the place, and the switch says so and offers to go there
   const NETS = {
-    routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 }, city: { label: 'the underground and the trams', best: 3.9 },
+    routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 }, city: { label: 'the underground and the trams', best: 3.9, clock: true },
     body: { label: 'the body\'s network', best: -.45, page: [-.24, -.08], at: { muscle: .3, brain: .45 } },
-    limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, regions: { label: 'the brain\'s regions and bundles', best: -.70, page: [-.62, -.52], from: -.25, till: -1.05 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
+    limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, regions: { label: 'the brain\'s regions and bundles', best: -.70, page: [-.62, -.52], from: -.36, till: -.86, past: 'folds', clock: true }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
     map: { label: 'the proteins of a cell', best: -4.7, at: { nose: -5, 'nose.virus': -4.87, liver: -4.7 } },
     gate: { label: 'the gate of the nucleus', best: -6.62, page: [-6.50, -6.48], from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.2, from: -6.93 }, synapse: { label: 'the synapse', best: -6.95, from: -6.4 },
     ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.95, page: [-5.78, -5.80], from: -5.49 }, heart: { label: 'the heart\'s engine', best: -5.93, page: [-5.82, -5.82], from: -5.56 },
@@ -49,7 +50,7 @@ const NETMAP = (() => {
   // an edge that lies elsewhere in one place: the nerve cell is a millimetre tall and its touch points are followed down to one stretch of a branch; an engine is 2.6 thousandths of a millimetre long and is a network as soon as one is seen whole
   const EDGE = { brain: { organ: .15, cell: -4.55, molecule: -7.25 }, muscle: { organ: .01, tissue: -1.85, cell: -3.65, machine: -5.2, molecule: -6.28, 'molecule.nerve': -7 }, heart: { machine: -5.2, molecule: -6.28 }, nose: { cell: -4.4, machine: -5.65, 'machine.virus': -5.12 }, liver: { cell: -4.15, machine: -5.25, molecule: -7.6 } };
   // (the liver's cell opens on the way in: until it is open there is nothing of its proteins to see; sets/net_map.js)
-  const FROM = { brain: { regions: ['!organ.brain', -.25] }, liver: { map: ['!shut', -4.43], gene: ['!gone', -6.93] }, nose: { map: ['!shut', -4.62], gate: ['!gone', -6.2] } };
+  const FROM = { brain: { regions: ['!organ.brain', -.36] }, liver: { map: ['!shut', -4.43], gene: ['!gone', -6.93] }, nose: { map: ['!shut', -4.62], gate: ['!gone', -6.2] } };
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const has = (at, organ) => at !== 'other' || !!organ;
   // the sizes of one place, each with what it has: [[what, from, to], ...], joined where two sizes have the same
@@ -63,7 +64,7 @@ const NETMAP = (() => {
     if (!at) for (const s of L) if (s.b < -.7) s.what = 'body';
     L = L.flatMap(s => { const n = NETS[s.what], own = FROM[at] && FROM[at][s.what], a = own ? own[1] : n && n.from; return a !== undefined && a < s.a - 1e-9 ? [{ what: own ? own[0] : '!small', a: s.a, b: a }, { what: s.what, a, b: s.b }] : [s]; });
     // (and one that ends before its size does: closer than that its nodes lie outside the picture)
-    L = L.flatMap(s => { const n = NETS[s.what], e = n && n.till; return e !== undefined && e > s.b + 1e-9 && e < s.a ? [{ what: s.what, a: s.a, b: e }, { what: '!small', a: e, b: s.b }] : [s]; });
+    L = L.flatMap(s => { const n = NETS[s.what], e = n && n.till; return e !== undefined && e > s.b + 1e-9 && e < s.a ? [{ what: s.what, a: s.a, b: e }, { what: '!' + (n.past || 'small'), a: e, b: s.b }] : [s]; });
     L = L.reduce((o, s) => { const p = o[o.length - 1]; if (p && p.what === s.what) p.b = s.b; else o.push({ what: s.what, a: s.a, b: s.b }); return o; }, []);
     kept.set(key, L); return L;
   }
@@ -75,10 +76,11 @@ const NETMAP = (() => {
   }
   // (the width a network is best seen at in a place; a page, which shows less of a body's height, may have its own: page 1, a wide one, 2, a phone's, whose picture is a band over the sheet)
   function bestOf(net, at, page, fork) { const N = NETS[net]; if (fork && N.at && N.at[at + '.' + fork] !== undefined) return N.at[at + '.' + fork]; return N.at && N.at[at] !== undefined ? N.at[at] : page && N.page ? N.page[page - 1] : N.best; }
+  const clock = k => !!(NETS[k] && NETS[k].clock);
   function at(place, w) {
     const L = sizes(place), on = []; let why = null, most = 0;
     L.forEach((s, i) => {
-      const none = s.what[0] === '!', by = j => !none && L[j] && L[j].what[0] === '!', up = s.a > 90 ? 1 : by(i - 1) ? sm((s.a - w) / SOFT) : sm((s.a + SOFT / 2 - w) / SOFT), down = s.b < -90 ? 1 : by(i + 1) ? sm((w - s.b) / SOFT) : sm((w - s.b + SOFT / 2) / SOFT), a = up * down; if (a <= 0) return;
+      const none = s.what[0] === '!', by = j => !none && L[j] && L[j].what[0] === '!', hard = j => clock(s.what) || (L[j] && clock(L[j].what)), up = s.a > 90 ? 1 : hard(i - 1) ? +(w <= s.a) : by(i - 1) ? sm((s.a - w) / SOFT) : sm((s.a + SOFT / 2 - w) / SOFT), down = s.b < -90 ? 1 : hard(i + 1) ? +(w > s.b) : by(i + 1) ? sm((w - s.b) / SOFT) : sm((w - s.b + SOFT / 2) / SOFT), a = up * down; if (a <= 0) return;
       if (none) { if (a > most) { most = a; why = s.what.slice(1); } } else on.push([s.what, a]);
     });
     // (greyed only where nothing of a network is left: "none here" beside the ghost of one would be a riddle)
@@ -138,7 +140,7 @@ const NETMAP = (() => {
     transversetemporal: ['Hears', 'The first of the folds to get what the ears send.'], insula: ['Tastes, feels within', 'It is hidden in the deep groove at the side. Taste arrives here, and how the body is inside.'],
     stem: ['To the body', 'From here on the fibres run down the back, on their way to the muscles.'], cerebellum: ['Keeps the balance', 'The little brain at the back smooths every movement. Its bundle crosses over to the other half.'],
   };
-  const REGIONS = { first: [['precentral', -1], ['postcentral', -1], ['parsopercularis', -1], ['pericalcarine', -1], ['transversetemporal', -1], ['rostralmiddlefrontal', -1], ['entorhinal', -1], ['cerebellum', -1]], say(k, side) { const r = REGION[k], e = Array.isArray(r) ? r : r[side < 0 ? 'L' : 'R']; return e.map(s => s.replace('{side}', side < 0 ? 'right' : 'left')); }, half: side => (side ? `on the ${side < 0 ? 'left' : 'right'} half` : ''),
+  const REGIONS = { first: [['precentral', -1], ['postcentral', -1], ['parsopercularis', -1], ['pericalcarine', -1], ['transversetemporal', -1], ['superiortemporal', -1], ['rostralmiddlefrontal', -1], ['entorhinal', -1], ['cerebellum', -1]], say(k, side) { const r = REGION[k], e = Array.isArray(r) ? r : r[side < 0 ? 'L' : 'R']; return e.map(s => s.replace('{side}', side < 0 ? 'right' : 'left')); }, half: side => (side ? `on the ${side < 0 ? 'left' : 'right'} half` : ''),
     source: 'What a region does: Kandel and others, Principles of Neural Science, 6th edition, 2021. Bundles: Griffa and others, 2019 (CC BY 4.0); Yeh, 2022 (CC BY-SA 4.0).' };
 
   // ---- the words
@@ -149,12 +151,12 @@ const NETMAP = (() => {
   const CARD = {
     routes: f => ({ title: 'The airline routes', lines: ['This is how a flu travels. Press an airport, and its flights light up.'], count: `${nf(f.airports)} airports, ${nf(f.routes)} routes`, is: f.shown < f.routes ? `As they were in 2014. The ${nf(f.shown)} busiest are drawn.` : 'As they were in 2014.', source: 'OpenFlights, 2014, ODbL.' }),
     vienna: f => ({ title: 'Vienna\'s own routes', lines: ['One flight away: whoever coughs there today may sit here tonight.'], count: `${nf(f.direct)} airports, one flight away`, is: 'Real routes, as of 2014; the arcs are drawn.', source: 'OpenFlights, 2014, ODbL.' }),
-    city: f => ({ title: 'Underground and trams', lines: [`Dots are stops, lines join each to the next. From ${nf(f.one)} of the ${nf(f.stations)} stations you reach our hall with one change at most. Press one for its way.`], count: `${nf(f.under)} underground lines, ${nf(f.trams)} trams`, is: 'Real courses. A second here is a minute in Vienna.', source: `Left out: buses, the S-Bahn and the Badner Bahn. The trains are as many as the timetable has on a weekday evening.\nWiener Linien, timetable of December ${f.year}, CC BY 4.0. Data source: City of Vienna, data.wien.gv.at.` }),
+    city: f => ({ title: 'Underground and trams', lines: [`Dots are stops. The white bars are trains, sixty times as fast as in Vienna. From ${nf(f.one)} of the ${nf(f.stations)} stations you reach our hall with one change at most.`], dots: f.tints.map(([n, c]) => [c, n]), count: `${nf(f.under)} underground lines, ${nf(f.trams)} trams`, is: 'Real courses. Press a stop for its way to us.', source: `Left out: buses, the S-Bahn and the Badner Bahn. The trains are as many as the timetable has on a weekday evening.\nWiener Linien, timetable of December ${f.year}, CC BY 4.0. Data source: City of Vienna, data.wien.gv.at.` }),
     body: f => ({ title: 'The body\'s network', lines: [`Many people were scanned and compared. Whoever's ${f.most[0]} takes up more sugar tends to take up more in the ${f.most[1]} too.`, 'A line is such a pattern between people, not a wire.'],
       keys: [[GREEN, false, 'more in one, more in the other'], [PINK, true, 'more in one, less in the other']], count: `${nf(f.organs)} organs, ${nf(f.links)} links, ${nf(f.scans)} scans`, is: `Bright: the ${nf(f.bold)} strongest. Point at an organ for its own.`, source: `${SCANS(f)}\n${PET}` }),
     organ: (f, o) => ({ title: `${f.name(o.organ)}: ${many(f.of(o.organ).length, 'link', 'links')}`, lines: ['Compare many people: more sugar here tends to go with more, or less, in these.'], keys: f.say(o.organ).map(([up, t]) => [up ? GREEN : PINK, !up, t]), count: '', is: `${nf(f.of(o.organ).length)} of the body's ${nf(f.links)} links.`, source: PET }),
-    regions: f => ({ title: 'The brain\'s bundles', lines: ['Scanners followed the water along the fibres of many people. A cord stands for many thousands of fibres. Which way a message runs, no scan can tell.'], keys: [[WAYS[0], false, 'from side to side'], [WAYS[1], false, 'from front to back'], [WAYS[2], false, 'up and down']],
-      count: `${nf(f.regions)} regions, ${nf(f.links)} bundles, ${nf(f.people)} people`, is: 'An average: not her brain and not his. Press a ball for its own.', source: `The rule: of the pairs of regions found joined in at least ${nf(f.found)} of the ${nf(f.people)} people (${nf(f.pairs)}), those whose course the atlas of bundles knows (${nf(f.known)}); of these the hundred strongest, and each region's own strongest. The ways down to the body and up from the little brain are the atlas's alone.\nWho is joined to whom: Griffa, Alemán-Gómez and Hagmann, 2019, CC BY 4.0. How the bundles run: Yeh, 2022, the average of ${nf(f.atlas)} people, CC BY-SA 4.0. Regions: Desikan and others, 2006.` }),
+    regions: f => ({ title: 'The brain\'s bundles', lines: ['Magnetic scans follow the water along the fibres. A cord stands for many thousands of them; which way a message runs, no scan can tell. Press a ball for its own.'], keys: [[WAYS[0], false, 'from side to side'], [WAYS[1], false, 'from front to back'], [WAYS[2], false, 'up and down']],
+      count: `${nf(f.regions)} regions, ${nf(f.bundles)} bundles`, is: `Averages of ${nf(f.people)} and of ${nf(f.atlas)} people: not her brain, not his.`, source: `The rule: of the pairs of regions found joined in at least ${nf(f.found)} of the ${nf(f.people)} people (${nf(f.pairs)}), those whose course the atlas of bundles knows (${nf(f.known)}); of these the hundred strongest, each region's own two strongest, and the ways of speech: ${nf(f.links)}. The atlas leaves out the short loops between next-door folds; ${nf(f.own)} of them, for seeing, hearing and speech, are drawn by us. Not counted: ${nf(f.balls)} balls and ${nf(f.ways)} ways that are the atlas's alone, down to the body and up from the little brain; and the red arch in the middle, the bridge between the two halves.\nWho is joined to whom: Griffa, Alemán-Gómez and Hagmann, 2019, CC BY 4.0. How the bundles run: Yeh, 2022, the average of ${nf(f.atlas)} people, CC BY-SA 4.0. The ways of speech: Catani and others, 2005. Regions: Desikan and others, 2006.` }),
     cells: f => ({ title: 'Neighbours in the liver', lines: ['Real cells from a healthy liver, another person\'s. A line joins near neighbours. The slice is held up on its glass before our drawn liver.'],
       count: `${nf(f.cells)} cells, ${nf(f.links)} lines`, is: 'The cells are measured; the lines are worked out from them.', source: `The slice is ${nf(f.side)} thousandths of a millimetre wide; no line is longer than ${nf(f.reach)}.\nHistoPLUS, CC BY 4.0.` }),
     limb: f => ({ title: 'What moves the elbow', lines: ['A muscle can only pull. So it takes two sides: some bend the elbow, and the one behind stretches it again.', 'Yet one nerve serves both sides: the radial nerve drives the triceps, and also a muscle that bends.'], keys: [[BENDS, false, 'a nerve drives a muscle that bends'], [STRETCHES, false, 'a nerve drives the one that stretches'], [PINK, true, 'two that pull against each other']], count: `${nf(f.muscles)} muscles, ${nf(f.nerves)} nerves`, is: 'Textbook anatomy; the lines are drawn by us.', source: 'Anatomy, Shoulder and Upper Limb: reviews in StatPearls. Not shown: the small muscles at the elbow, and the small branch of the radial nerve that the brachialis often gets as well.' }),

@@ -229,8 +229,10 @@ function bodyWho(w) { if (X.who === w) return; X.who = w; const [a, o, f] = endO
 // (and with the network on a closed body is of glass; Closed there means the network off)
 const openedNow = () => { const go = BODY.next || [HAND.end, HAND.riding ? HAND.goal : HAND.lw]; return !!endOf(go[0])[1] && go[1] < -.3; };      // (on the way there already: the switch says from the press on what one is about to see)
 // (with the body's network on, a figure stays shut and of glass down to where the network ends, though one stands before an organ: goal, where one is going)
-const stillNow = (goal, o) => X.net && X.look !== 'open' && goal > -1.02 && !!o && NETDATA.body.organs.includes(o), lookSeen = () => { const [e, lw] = placed(); return X.look !== 'closed' ? X.look : openedNow() && !stillNow(lw, endOf(e)[1]) ? 'open' : X.net ? 'glass' : 'closed'; };
-function bodyLook(k) { if (k === 'closed' && X.look === k && X.net && !openedNow()) return bodyNet(false); if (k === 'closed' && openedNow()) { X.look = k; bodyGo('hall', TREE.home); return; } if (X.look === k) return; X.look = k; sfxAct(k === 'glass' ? 'rise' : 'whoosh', 'trip', null, { dur: 1.6 }); paneled(); }
+// (and the brain's own network stands in a head of glass, whatever the switch says: the brain sits where it belongs, and one sees into it)
+const bareNow = (goal, o) => X.net && o === 'brain' && goal < -.2;
+const stillNow = (goal, o) => X.net && X.look !== 'open' && goal > -1.02 && !!o && NETDATA.body.organs.includes(o), lookSeen = () => { const [e, lw] = placed(); return bareNow(lw, endOf(e)[1]) ? 'glass' : X.look !== 'closed' ? X.look : openedNow() && !stillNow(lw, endOf(e)[1]) ? 'open' : X.net ? 'glass' : 'closed'; };
+function bodyLook(k) { if (k === 'open' && bareNow(placed()[1], endOf(placed()[0])[1])) { X.look = k; return bodyNet(false); } if (k === 'closed' && X.look === k && X.net && !openedNow()) return bodyNet(false); if (k === 'closed' && openedNow()) { X.look = k; bodyGo('hall', TREE.home); return; } if (X.look === k) return; X.look = k; sfxAct(k === 'glass' ? 'rise' : 'whoosh', 'trip', null, { dur: 1.6 }); paneled(); }
 function bodyNudge(d, at) { if (BODY.next || BODY.dark > .3) return; if (d > 0) bodyAim(at); HAND.nudge(d, at); told(true); }
 // zooming in from the hall goes to the organ nearest to where one points (at: view units from the middle of the picture; none: the one chosen last), until the picture is a figure's upper half: then it stays
 const _ac = [0, 0, 0], _am = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 };
@@ -294,24 +296,26 @@ function bodyMove(dt) {
   else if (APP.mode === 'story' && !(HOST.room && HOST.room.inRoom && HOST.room.inRoom())) { if (XR.on) APP.enterExplore(); else if (APP.playing && APP.t > 2.4) APP.playing = false; }
 }
 // ... and before the world is laid: the pose for every level, and what is open, by time (a lid is never left hanging half way)
-const _ln = [0, 0, 0], _lq = [0, 0, 0, 1], MELT = [-1.35, -1.6], LEAVE = [-1.15, -1.35], LIDS = .95;   // (LIDS: seconds of an opening, its line and its lid, sets/shell.js)
+const _ln = [0, 0, 0], _lq = [0, 0, 0, 1], MELT = [-1.35, -1.6], BARE = [-1.12, -1.23], LEAVE = [-1.15, -1.35], LIDS = .95;   // (LIDS: seconds of an opening, its line and its lid, sets/shell.js)
 function bodyStep(S, dt) {
   const P = HAND.pose, lw = P[3], O = TRIP.own, V = TRIP.view, r = HAND.rail, a = P[4] * D2R / 2, b = P[5] * D2R / 2, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
   O.u = 1; O.n++; O.f[0] = P[0]; O.f[1] = P[1]; O.f[2] = P[2]; O.lw = lw; O.q[0] = sa * cb; O.q[1] = ca * sb; O.q[2] = sa * sb; O.q[3] = ca * cb;
   // (a network and its plates stand in the middle of what the panel leaves free: the view goes over sideways as far as that takes, sets/net_say.js)
   { const L = NETSAY.step(dt, X.net ? 1 : 0); if (L[0] || L[1]) { const w = Math.pow(10, lw); _ln[0] = L[0] * w; _ln[1] = L[1] * w; _ln[2] = 0; _lq[0] = -O.q[0]; _lq[1] = -O.q[1]; _lq[2] = -O.q[2]; _lq[3] = O.q[3]; TRIP.turn(_lq, _ln, _ln); for (let i = 0; i < 3; i++) O.f[i] -= _ln[i]; } }
   V.P = P; V.end = HAND.end; V.who = r.who; V.organ = r.organ; V.fork = r.fork; V.lw = lw; V.xr = BODY.xr; V.ar = !!LOOK.o.ar; V.tip = r.tip(lw); V.look = X.look; V.net = X.net;
-  const clear = X.look === 'glass' || (X.net && X.look === 'closed'); BODY.open = toward(BODY.open, X.look === 'open' && BODY.glass < .02 ? 1 : 0, dt / LIDS); BODY.glass = clear && BODY.open > .02 ? BODY.glass : toward(BODY.glass, clear ? 1 : 0, BODY.glass < .02 || X.look === 'open' || (X.look === 'closed' && !X.net) || WINGS.sent('organs_glass') ? dt / 1.4 : 0);   // (once begun it waits, in a headset, till the organs in glass are on the card; the lid is back before the clay clears, and the clay before a lid comes off)
+  const goal = BODY.next ? BODY.next[1] : HAND.riding ? HAND.goal : lw, bare = bareNow(goal, r.organ), clear = X.look === 'glass' || bare || (X.net && X.look === 'closed'); if (bare && lw < -.66) BODY.open = 0; BODY.open = toward(BODY.open, X.look === 'open' && !bare && BODY.glass < .02 ? 1 : 0, dt / LIDS); BODY.glass = clear && BODY.open > .02 ? BODY.glass : toward(BODY.glass, clear ? 1 : 0, BODY.glass < .02 || X.look === 'open' || (X.look === 'closed' && !X.net) || WINGS.sent('organs_glass') ? dt / 1.4 : 0);   // (once begun it waits, in a headset, till the organs in glass are on the card; the lid is back before the clay clears, and the clay before a lid comes off)
     // (the network shines through glass: on porcelain it would be a smear)
   BODY.net = toward(BODY.net, X.net ? 1 : 0, dt / 2.2); V.netOn = sm01(BODY.net);
-  // (the body goes where the way inside begins to fill the picture: melt, src/ways/<organ>)
-  { const m = r.organ && r.W.melt || MELT; for (const k of ['shell', 'organs']) { const l = SETS[k].world.lw; l[2] = m[0]; l[3] = m[1]; } const h = r.organ && r.W.leave || LEAVE, l = SETS.hall.world.lw; l[2] = h[0]; l[3] = h[1]; }
+  // (the body goes where the way inside begins to fill the picture: melt, src/ways/<organ>. The brain's own network stands in a head of glass, and glass and network leave together: V.bare, how far)
+  BODY.bare = toward(BODY.bare || 0, X.net && r.organ === 'brain' ? 1 : 0, dt / 1.2); V.bare = sm01(BODY.bare);
+  { const m = r.organ && r.W.melt || MELT, b = V.bare; for (const k of ['shell', 'organs']) { const l = SETS[k].world.lw; l[2] = m[0] + (BARE[0] - m[0]) * b; l[3] = m[1] + (BARE[1] - m[1]) * b; } const h = r.organ && r.W.leave || LEAVE, l = SETS.hall.world.lw; l[2] = h[0]; l[3] = h[1]; }
   // (a body opens at once on a press that leads into it, and by hand as one comes within two metres; it shuts on the way out, further off than one metre)
-  const goal = BODY.next ? BODY.next[1] : HAND.riding ? HAND.goal : lw, still = stillNow(goal, r.organ), near = !still && (lw < -.5 || (HAND.riding ? HAND.goal < -.3 : lw < -.22)), kind = r.organ ? r.who + (r.W.opens || 'open') : '', leave = sm01((-.5 - lw) / .15), glass = sm01(BODY.glass);
+  const still = stillNow(goal, r.organ), near = !still && (lw < -.5 || (HAND.riding ? HAND.goal < -.3 : lw < -.22)), kind = r.organ ? r.who + (r.W.opens || 'open') : '', leave = sm01((-.5 - lw) / .15), glass = sm01(BODY.glass);
   ['w', 'm'].forEach((w, i) => {
     const R = ROOT[w], on = P[8 + i], other = P[9 - i]; R.turn = P[6 + i]; R.y = FITS.plinth + P[10]; R.q[1] = Math.sin(R.turn * D2R / 2); R.q[3] = Math.cos(R.turn * D2R / 2); R.on = lw > 1.21 ? 0 : 1 - leave * sm01(other * 1.2);   // (over the shut roof nobody sees them, and they are a third of what a headset draws there)
     // (opened is the part one goes to: on the way into the head or the arm the trunk shuts as that opens, whatever the switch says)
-    let shut = 0; for (const k of KINDS) { const n = w + k; BODY.kind[n] = toward(BODY.kind[n], n === kind && near ? 1 : 0, dt / LIDS); const by = S[w + '_' + k] = BODY.kind[n]; if (k !== 'open') shut = Math.max(shut, by); }
+    let shut = 0; for (const k of KINDS) { const n = w + k; if (!(bare && n === kind && BODY.glass < .999)) BODY.kind[n] = toward(BODY.kind[n], n === kind && near ? 1 : 0, dt / LIDS);   // (a head that turns to glass keeps its lid as it is: shut it stays shut, open the glass closes round what one sees)
+      const by = S[w + '_' + k] = BODY.kind[n]; if (k !== 'open') shut = Math.max(shut, by); }
     S[w + '_open'] = Math.max(BODY.open * (1 - shut), S[w + '_open']);
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
   });

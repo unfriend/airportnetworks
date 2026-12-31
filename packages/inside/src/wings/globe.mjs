@@ -5,6 +5,6 @@ import { pick, names } from '../../../../tools/engine/slim.mjs';
 export default {
   place: 'globe', giver: 'airports3d', light: 'own', gives: 'LIVING', data: ['ports', 'relief'],
   allow: ['x', 'g', 'r', 'p', 'require'],
-  widths: { flights: { lw: [6.15, 6.05, 4.65, 4.3], net: true }, world: { lw: [9, 8.9, 5.9, 5.84] } },
+  widths: { flights: { lw: [6.15, 6.05, 4.3, 4.1], net: true }, world: { lw: [9, 8.9, 5.9, 5.84] } },
   program: ({ slim }) => globeProgram(slim, Object.assign(pick, { names })),
 };
