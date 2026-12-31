@@ -5,10 +5,10 @@ export default {
   files: ['own:br', 'own:br_fold', 'own:br_rim', 'own:br_pia', 'own:br_lit', 'own:br_block', 'own:br_grove', 'own:br_cell', 'own:br_syn', 'own:net_touch', 'own:net_syn', 'own:net_regions'],
   data: ['br_cell', 'br_syn', 'net_regions'],
   sets: {
-    br_fold: { lw: [-.92, -1.05, -3.82, -3.9] },
+    br_fold: { lw: [-.92, -1.05, -3.74, -3.80] },
     br_rim: { lw: [-.95, -1.08, -3.93, -3.94] },
     br_block: { lw: [-3.9, -3.93, -99, -100] },
-    br_pia: { lw: [-2.26, -2.30, -3.30, -3.32] },
+    br_pia: { lw: [-2.26, -2.30, -3.34, -3.36] },
     br_lit: { lw: [-2.3, -2.34, -3.86, -3.9] },
     br_grove: { lw: [-3.02, -3.06, -5.37, -5.376] },
     br_cell: { lw: [-2.3, -2.34, -5.492, -5.5] },

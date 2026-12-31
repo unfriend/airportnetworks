@@ -39,7 +39,7 @@ m.emi = c0 * c0; m.n = normalize(uBr * vec3(0.0, ${s.toFixed(5)}, ${c.toFixed(5)
   wall.renderOrder = 1; L.g.add(wall);
   // (and the fine vessel below them has its own, in its hollow, as long as it is in the picture)
   // the two names, the thorn's and the ending's: on the drawing they stay with their things from where the knife has gone through till the thorn fills the view (at the stops the others come and go: sets/tags.js; where the board with the scale stands, or a narrow page ends, they wait)
-  const WHO = [['thorn', .34, -.36, .20, -.15], ['axon', .36, .66, .20, .17], ['smallvessel', -.35, -11.4, 0, 0]], WHITE = [1, 1, 1], say = NETKIT.names(set, 3, (u => { u.uNet.value.set(1, 1, 1, 0); return u; })(NETKIT.uni()), { cols: 2, order: 52, lines: 4, ground: true }), clear = [1, 1, 1], pt = new THREE.Vector3(), back = new THREE.Matrix4(); let asked = 0, told = ''; say.material.uniforms.uA = { value: 1 }; set.group.add(say); say.visible = false;
+  const WHO = [['thorn', .34, -.36, .20, -.15], ['axon', .36, .66, .20, .17], ['smallvessel', -.35, -12.1, 0, 0]], WHITE = [1, 1, 1], say = NETKIT.names(set, 3, (u => { u.uNet.value.set(1, 1, 1, 0); return u; })(NETKIT.uni()), { cols: 2, order: 52, lines: 4, ground: true }), clear = [1, 1, 1], pt = new THREE.Vector3(), back = new THREE.Matrix4(); let asked = 0, told = ''; say.material.uniforms.uA = { value: 1 }; set.group.add(say); say.visible = false;
   function names(lw) {
     const a = smooth(-5.30, -5.36, lw) * (1 - smooth(-6.28, -6.36, lw)) * (1 - (VIEW.netOn || 0)); say.visible = a > .004; if (a <= .004) return; const xr = VIEW.xr, now = performance.now(), look = now - asked > 200; set.group.updateWorldMatrix(true, false); L.g.updateWorldMatrix(true, false); back.copy(set.group.matrixWorld).invert(); say.uName.x = xr ? NETKIT.degrees(1.6) : Math.max(NETKIT.degrees(.74), NETKIT.pixels(15)); say.uName.z = 1;
     const h = say.uName.x * Math.max(.35, Math.min(1.2, NETKIT.seat() / 3.6)); if (look) asked = now;
@@ -51,7 +51,7 @@ m.emi = c0 * c0; m.n = normalize(uBr * vec3(0.0, ${s.toFixed(5)}, ${c.toFixed(5)
   // where a plate lies under the net: its middle and size told from what is looked at; the numbers are small ones at every width. The whole face stands well behind the measured cell while that is looked at
   // (its branches run up to 110 um back), and comes up to its middle as one comes near the thorn, where the cut goes through it
   const lay = (q, p, x, y, k) => { U['uA' + q].value.set(.5 + (x - p.x) / p.w, .5 - (y - p.y) / p.h, 1 / (k * p.w), 1 / (k * p.h)); U['uR' + q].value.set((p.lo + base) * k, (p.hi - p.lo) * k, 0, 0); };
-  return Object.assign(set, {
+  BR.free(THREE, set.group); return Object.assign(set, {
     spot: (v, x, y, h) => { L.g.updateWorldMatrix(true, false); return v.set(x, y + h * .2079, .3 + h * .9781).applyMatrix4(L.g.matrixWorld); },   // (a place of the cut, for the names: ways/brain.js)
     mood: { top: '#2a1b19', low: '#0e0908', pool: '#65443a', size: 1.0 }, params: { brain_who: 0 },
     update(S) {

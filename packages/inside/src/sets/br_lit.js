@@ -10,7 +10,7 @@ SETS.br_lit = function (K) {
   const g = /*cut*/ BR.lines(THREE, { p: A('p'), r: A('r'), n: A('n'), s: A('s'), c: A('c'), step: M.step, most: M.thick });   // (a branch comes when it is wide enough to be seen, the thickest first: drawn at one least width from afar, all of them made a snowflake of each cell)
   { const of = A('w'), n = A('n'), s = A('s'), P = g.attributes.position.array, far = new Float32Array(P.length / 3), at = []; for (let i = 0, k = 0; i < n.length; i++) { const v = 3 * (k + s[i] * (n[i] >> 1)); if (at[of[i]] === undefined) at[of[i]] = [P[v], P[v + 1], P[v + 2]]; const b = at[of[i]]; for (const e = k + n[i] * s[i]; k < e; k++) far[k] = Math.hypot(P[3 * k] - b[0], P[3 * k + 1] - b[1], P[3 * k + 2] - b[2]); } g.setAttribute('aFar', new THREE.BufferAttribute(far, 1)); }
   const all = [2, 1].map((every, i) => { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(g.userData.pick(() => every), 1)); const m = new THREE.Mesh(q, mat); m.frustumCulled = false; m.visible = false; m.name = 'lit cells' + ['', ', from nearer'][i]; L.g.add(m); return m; });
-  return Object.assign(set, {
+  BR.free(THREE, set.group); return Object.assign(set, {
     mood: { top: '#2a1b19', low: '#0e0908', pool: '#65443a', size: 1.0 }, params: {},
     update(S) { if (!L.put(S)) return; const lw = L.lw; all[0].visible = lw > -2.86; all[1].visible = !all[0].visible; uLit.value.set(2700 * smooth(-2.32, -2.62, lw), 1 - .75 * smooth(-3.05, -3.6, lw)); },
   });

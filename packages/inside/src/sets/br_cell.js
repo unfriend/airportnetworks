@@ -20,7 +20,7 @@ SETS.br_cell = function (K) {
   // its body; and the skin about the one thorn
   const lit = (geo, cut = S_.u.uCut, cool = 0) => FX.solid(set, { geo, col: '#ffffff', rough: .50, coat: .16, thin: .40, wrap: .34, near: 1, uniforms: { uWave, uGlow, uRich, uFar: { value: 0 }, ...S_.u, ...PG.u, uCut: cut }, fhead: PG.fhead, head: PG.head + 'uniform highp float uWave, uFar, uRich, uGlow; varying highp float vLay;' + S_.head, move: S_.move('', 0, cut === uLast ? 1.3 : .42) + PG.at + S_.nigh, body: 'm.col = mix(m.col, vec3(0.96, 0.50, 0.11), uRich); m.emi += m.col * (0.34 * uRich); ' + (cool ? 'm.emi += m.col * vec3(0.10, 0.14, 0.24);' : WARM) + GO('uFar') + 'm.metal = 0.0; ' + LAID });
   const own = (n, i, far, cut) => { const geo = MODELS.geo('br_cell', n, i), m = new THREE.Mesh(geo, lit(geo, cut, n === 'ending')); m.material.uniforms.uFar.value = far; m.frustumCulled = false; m.visible = false; m.name = n + i; L.g.add(m); return m; }, body = own('body', 0, .01), arm = [0, 1].map(i => own('arm', i, .34)), pair = [own('thorn', 0, .34, uLast), own('ending', 0, 9, uLast)], swept = []; for (const m of [ropes[2], spines[3], arm[0]]) { const s = /*cut*/ BR.sweep(m, undefined, true); swept.push(s); }   // (the one thorn and the ending on it stand till everything else is laid down; then the knife goes through them)
-  return Object.assign(set, {
+  BR.free(THREE, set.group); return Object.assign(set, {
     spot: (v, x, y, h) => { L.g.updateWorldMatrix(true, false); return v.set(x, y + h * .2079, .3 + h * .9781).applyMatrix4(L.g.matrixWorld); },   // (a place about the cell, for the names: ways/brain.js)
     mood: SETS.br_block.mood, params: {},
     update(S) {

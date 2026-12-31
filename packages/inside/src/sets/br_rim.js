@@ -24,7 +24,7 @@ SETS.br_rim = function (K) {
     { const q = A('bi').subarray(0, M.first); few = near(q, P, 25500, 13500); few = few.length; } on = duo(g, A('bi'), P, FX.solid(set, { col: '#ffffff', rough: .6, wrap: .4, thin: .5, near: 1, uniforms: U, head: '#ifdef attribute\nattribute vec4 aC;\n#endif\nvarying vec4 vC;', fhead: BR.RIND + 'uniform highp mat3 uBr;', move: 'vC = aC;', body: 'm.col = mix(vC.rgb * vC.rgb, vec3(0.34, 0.19, 0.165), uRk.z * 0.95); m.open = m.sun = 0.85; m.emi += m.col * 0.06 + wet_(m.n, V, uBr) * 0.3; m.col *= pool_(vP);' }), 'on the cut');
   }
   const e = [0, 0, 0], f = [0, 0, 0], m4 = new THREE.Matrix4();
-  return Object.assign(set, {
+  BR.free(THREE, set.group); return Object.assign(set, {
     spot: (v, x, y, h) => { L.g.updateWorldMatrix(true, false); return v.set(x, y, M.z * 1000 + h).applyMatrix4(L.g.matrixWorld); },   // (a place of the cut, for the names: ways/brain.js)
     mood: { top: '#2a1b19', low: '#0e0908', pool: '#65443a', size: 1.0 }, params: { brain_who: 0 },
     update(S) {
