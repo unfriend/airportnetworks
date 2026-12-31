@@ -1,12 +1,14 @@
 # Where the body explorer stands, and what is open (31 December 2026)
 
 Joined on `fullbodyexplorer`: everything of 30 December, and since then the first part of the third pass: six new networks (`beat`, `seam`, `skin`, `flu`, `city`, `regions`) and the two figures made anew. Building: the way into the nose
-(`inside-nose`), the brain down to one nerve cell (`inside-brain`), the arm's upper half (`inside-fibres`). Not begun: the panel, the page and the phone (`docs/body-explorer/second-pass.md`, its section).
+(`inside-nose`), the brain down to one nerve cell (`inside-brain`), the arm's upper half (`inside-fibres`). The panel, the page and the phone (`inside-page`) are made anew: what is still weak of them stands below.
 
 ## Still weak, the worst first
 
 - The figures: a small V of cloth hangs below the band on his left shoulder; from above the front fold of her shorts covers part of the opening's rim; a straight fold on his flank; the shirt's cut edge has steps (1.7 mm). The arm in glass from afar: 271,000 triangles.
 - The networks: `docs/body-explorer/owners-round.md`, under the table.
+- The panel in a headset: with the body's network on, the hall's card is the longest (its top 7 degrees under the eyes, its words at .94 of their size). Five bright organ buttons in it are brighter than the picture. How it reads and reaches on a head is not tried.
+- The page: a phone held sideways keeps the shell's own *Controls* button beside the strip and a handle 26 pixels high on the sheet of an upright one (`#fcCtl`, `#fcHandle`: the shell's). Seven names of the hall's town network and of the body's stand farther out than 35 degrees in a headset.
 - The way into the nose (-1.6 to -2.2): a disc grows into a block with a black slot through it; the lawn of hairs is even at -3.6 to -4.6.
 - The brain: the block's edge at -2.8 to -3.6, a faint line at the hinge of the cut (-2.1); the lowest branch traces at -5.30 to -5.36 look traced; the synapse is small from -5.3 to -5.7.
 - The liver: its opening at -1.24 to -1.4 reads as a flat disc; the blocks are alike at -2.1 to -2.7; few red cells.

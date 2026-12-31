@@ -15,4 +15,6 @@ function loadMore(at, label) { return at === 'scenes' && (HOST.session || /Quest
 function linksStep(s) { s[1] = () => LINKS.early(['own', ...new Set(DOWN.map(o => WINGS.PLACE[o]).filter(Boolean)), ...WINGS.OUT], () => { s[0] = T('load.first'); PACE.said = 0; }); return [s]; }
 // this story opens in explore mode, at the address's place if it names one (#inside&at=w.liver&lw=-4)
 // (the short chapter's words stand from its first moment: on a phone the panel is the first thing one sees, and an empty one says nothing)
-function loadAlso(at) { if (at === 'explore') { for (const it of ST.items) for (const e of it.els) if (e.at < 4) e.at = -1; bodyFirst(); } else if (at === 'gone') { if (BODY.deaf) BODY.deaf(); STALLS.gone(); WINGS.dispose(); LADDER.gone(); LEAF.gone(); } }
+function loadAlso(at) { if (at === 'explore') { for (const it of ST.items) for (const e of it.els) if (e.at < 4) e.at = -1; bodyFirst(); } else if (at === 'gone') { if (BODY.deaf) BODY.deaf(); STALLS.gone(); WINGS.dispose(); LADDER.gone(); LEAF.gone(); spares(); } }
+// (a mesh that changes between two lists of triangles or two materials, userData.lists and .skins, wears one of them as the story closes: the engine lets go of that one, this of the others)
+function spares() { GL.scene.traverse(m => { for (const L of [m.userData.lists, m.userData.skins]) if (Array.isArray(L)) for (const x of L) if (x && x.dispose) x.dispose(); }); }

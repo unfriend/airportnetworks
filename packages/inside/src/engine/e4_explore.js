@@ -166,7 +166,7 @@ const SHEETS = {
   options: () => [says(() => T('x.options'), { head: true, px: 54, lh: 74, weight: 700, lines: 1 }),
     choice('x.who', () => ['w', 'm'].map(w => press('who:' + w, T('x.who.' + w), () => bodyWho(w), { on: X.who === w }))),
     choice('x.pace', () => PACES.map(k => press('pace:' + k, T('x.pace.' + k), () => { HAND.speed = k; sfxAct('step', 'trip', null); paneled(); }, { on: HAND.speed === k }))),
-    choice('x.step', zooms), ...(HAND.lw > .95 && (netHere() || X.net) ? [choice('x.flights', netItems)] : []), ...(HAND.lw < ABOVE && !netHere() && !X.net ? [says(() => T('x.net.not'), { px: 32, lh: 44, col: LIGHT })] : []), says(() => T(LEAF.touch() ? 'x.fingers' : 'x.stick'), { px: 32, lh: 44, col: LIGHT }), shut()],
+    choice('x.step', zooms), ...(HAND.lw > .95 && (netHere() || X.net) ? [choice('x.flights', netItems)] : []), ...(HAND.lw < ABOVE && !netHere() && !X.net ? [says(() => T('x.net.not'), { px: 32, lh: 44, col: LIGHT })] : []), says(() => T(BODY.xr ? 'x.stick' : LEAF.touch() ? 'x.fingers' : 'x.wheel'), { px: 32, lh: 44, col: LIGHT }), shut()],
   sources: () => { const c = wordsNow(); return [says(() => T('x.sources'), { head: true, px: 54, lh: 74, weight: 700, lines: 1 }), ...[c.is, ...String(c.src || '').split('\n')].filter(Boolean).map((t, i) => says(() => t, { px: 32, lh: 44, lines: 9, col: i ? LIGHT : '' })), shut()]; },
 };
 // what could not be fetched, and why no network shows here, with where one does

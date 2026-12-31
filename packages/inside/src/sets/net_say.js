@@ -1,5 +1,5 @@
-// The names of a network, one way for all of them: a small dark plate for each protein, organ or part that matters, its name and under it in a few words what it does, large enough for one eye (1.25 and .95 degrees in a
-// headset), in two tidy columns left and right of the net or in two rows over and under it, never one on another, never under a board of ours, each with a fine line to its own ball and a thin ring round that.
+// The names of a network, one way for all of them: a small dark plate for each protein, organ or part that matters, its name and under it in a few words what it does, large enough for one eye (in a headset the name 1.6 degrees or more, the
+// words under it 1.2; on a page a plate that finds no room waits), in two tidy columns left and right of the net or in two rows over and under it, never one on another, never under a board of ours, each with a fine line to its own ball and a thin ring round that.
 // The view leans with it (NETSAY.lean, engine/e4_explore.js, bodyStep): sideways and up or down, till net and plates together stand in the middle of what the panel and the scale leave free.
 // A file of helpers, not a set: the plates hang in the set trip, in the picture's own units (view units), all in one plane at the depth of what one looks at. A net asks for them anew in every frame of its update.
 //   NETSAY.make(K, set)   once, in SETS.trip: its step, called each frame with (dt), before the nets' own updates
