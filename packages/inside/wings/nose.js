@@ -671,7 +671,7 @@ yield;const NOSEHEAD=(()=>{
  table(){if(H.B)return H.B;const F=FILE.F,a=F.arr('bend'),{lo,n:[w,h]}=F.meta.bend,n=w*h,half=THREE.DataUtils.toHalfFloat;H.B={a,lo,w,h,n,tex:[0,1].map(k=>{const o=new Uint16Array(4*n);for(let i=0;i<4*n;i++)o[i]=half(a[4*n*k+i]/1000);const t=new THREE.DataTexture(o,w,h,THREE.RGBAFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;})};H.bendT.value=H.B.tex[0];return H.B;},
  get BENT(){const{lo,w,h}=H.table();return`{ highp vec4 b9 = textureLod(uBendT, (vCm.xy - vec2(${lo[0].toFixed(1)}, ${lo[1].toFixed(1)}) + 0.5) / vec2(${w}.0, ${h}.0), 0.0); vNeck = b9.w; vP += (uSI * (modelMatrix * vec4(b9.xyz * mix(uBend, 1.0, smoothstep(5.6, 7.8, distance(vCm.xy, vec2(-3.5, 1.2)))), 0.0))).xyz; }`;},
  bent(P,k){const{a,lo,w,h,n}=H.table(),o=new Float32Array(P.length);o.over=new Float32Array(P.length/3);for(let i=0;i<P.length;i+=3){const x=Math.min(w-1.001,Math.max(0,P[i]-lo[0])),y=Math.min(h-1.001,Math.max(0,P[i+1]-lo[1])),x0=x|0,y0=y|0,u=x-x0,v9=y-y0,q=4*(n*k+y0*w+x0);for(let c=0;c<4;c++)(c<3?o:o.over)[c<3?i+c:i/3]=((a[q+c]*(1-u)+a[q+4+c]*u)*(1-v9)+(a[q+4*w+c]*(1-u)+a[q+4*w+4+c]*u)*v9)/1000;}return o;},
- wide(lw){const s=GL.sets.shell;return s&&s.given?100*s.given(lw,s.opened[H.who?'m':'w']||0):38*sm(.50,.67,-lw);},
+ wide(lw){const s=GL.sets.shell;return s&&s.given?100*s.given(H.who?'m':'w'):38*sm(.50,.67,-lw);},
  HEAD:'fxCov *= fxEdge(vNeck + 0.30);',
  *read(){
  if(H.nets)return H.nets;const F=FILE.F,R={},M=F.meta.nets;
@@ -1724,8 +1724,8 @@ yield;const WING_D = { sets: {"head":{"lw":[-0.36,-0.48,-2.7,-2.8],"at":150},"ns
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'ns_cut') { S.ns_inward = V.fork === 'nucleus' ? 1 : 0; S.ns_net = V.netOn || 0; }
     if (k === 'virus' || k === 'flu_in') S.flu_open = Math.max(sm((-7.12 - V.lw) / .15), V.nets && V.nets.net_flu ? V.nets.net_flu : 0);     // (the virus opens at its last stop, and wherever its network stands)
-    // (and it is gone before the face closes over it, on the way to another part of the body: the lid's own share, sets/shell.js `opened`; the breath comes in only once the head is open)
-    if (k === 'head') { const lid = GL.sets.shell && GL.sets.shell.opened, q = lid && V.lw > -1.33 ? sm((lid[V.who] - .80) / .18) : 1; S.head_open = sm((-.50 - V.lw) / .17) * q; S.head_air = q * sm((-.78 - V.lw) / .3); S.head_catch = 0; S.head_who = V.who === 'm' ? 1 : 0; }
+    // (and it is gone before the face closes over it, on the way to another part of the body: as much of it as has taken the place of the figure's own, sets/shell.js `given`; the breath comes in only once the head is open)
+    if (k === 'head') { const s = GL.sets.shell, q = !s || !s.given ? sm((-.50 - V.lw) / .17) : V.lw > -1.33 ? s.given(V.who) / .38 : 1; S.head_open = q; S.head_air = q * sm((-.78 - V.lw) / .3); S.head_catch = 0; S.head_who = V.who === 'm' ? 1 : 0; }
     // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
   } };
 yield;const WING=yield*(function*(){

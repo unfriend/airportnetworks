@@ -1589,7 +1589,8 @@ attribute vec4 aW; attribute vec3 aS; uniform highp sampler2D uRing; uniform vec
 vec4 rg(float i, float j, int q) { return texelFetch(uRing, ivec2(3 * int(mod(i, ${NU}.0)) + q, int(j)), 0); }
 vec4 rat(float i, int q) { float a = uAt.x * ${NO-1}.0, j = min(floor(a), ${NO-2}.0); return mix(rg(i, j + uAt.y, q), rg(i, j + 1.0 + uAt.y, q), a - j); }
 `;if(late())yield;const WALLED=`
-{ float iu = p.x; vec4 c = rat(iu, 0), e = rat(iu, 1); vec3 tn = normalize(rat(iu + 1.0, 0).xyz - rat(iu - 1.0, 0).xyz), E = vec3(c.w, e.xy); float L = length(E); vec3 h = E / L, f = normalize(cross(tn, h)) * uAt.z, sk = -e.z * h + sqrt(max(0.0, 1.0 - e.z * e.z)) * f, tg = normalize(h - sk * dot(h, sk));
+{ float iu = p.x; vec4 c = rat(iu, 0), e = rat(iu, 1); vec3 tn = rat(iu + 1.0, 0).xyz - rat(iu - 1.0, 0).xyz, E = vec3(c.w, e.xy); if (KIND == 2 && uAt.x < 0.995 && dot(tn, tn) > 0.0005) E *= 0.001; tn = normalize(tn); float L = length(E);
+vec3 h = E / L, f = normalize(cross(tn, h)) * uAt.z, sk = -e.z * h + sqrt(max(0.0, 1.0 - e.z * e.z)) * f, tg = normalize(h - sk * dot(h, sk));
 float in0 = min(1.0, L / 0.012), rest = max(L - 0.0046 * in0, 0.0), fat = rest * e.w, mus = rest - fat, s = aW.x * in0 + aW.y * fat + aW.z * mus, big = min(1.0, L / 0.02);
 float stp = 0.0;
 #if KIND == 1
@@ -1630,6 +1631,9 @@ c = mix(c, vec3(0.50, 0.21, 0.17), smoothstep(mus - 0.0011, mus - 0.0005, t - fa
 { float br = 1.0 - smoothstep(0.018, 0.026, mx), vy = 0.5 + 0.5 * sin(at.y * 97.0 + step(uMidF.x, at.x) * 1.3), half_ = min(0.44 * mus, mix(0.0021 + 0.0028 * vy, 0.0062, br)), mid = vS.z + mix(0.68, 0.56, br) * mus, dy = abs(t - mid + 0.0006 * WV(140.0, 0.0)), e = min(rd0, 0.0085), r2 = half_ * sqrt(clamp(1.0 - pow(1.0 - clamp(e / mix(0.0066, 0.0045, br), 0.0, 1.0), 2.0), 0.0, 1.0)), q = r2 - dy, fw = max(fwidth(q), 1e-5);
 float isB = clamp(q / fw + 0.5, 0.0, 1.0) * step(0.0001, rd0) * (1.0 - belly); if (isB > 0.0) { vec4 g2 = meat(w2 * 3.8 + 0.3, w1 * 3.8 + 0.3, up); vec3 sp = mix(vec3(0.60, 0.31, 0.20), vec3(0.83, 0.62, 0.45), smoothstep(0.86, 0.34, g2.r)), bn = mix(vec3(0.92, 0.86, 0.75), sp, smoothstep(0.0006, 0.0012, q + 0.0003 * (g2.g - 0.5))); float gs = rb.b * (1.0 - belly); bn = mix(bn, mix(vec3(0.80, 0.76, 0.68), vec3(0.66, 0.68, 0.64), smoothstep(0.0, 0.0025, q)), gs);
 c = mix(c, bn, isB); hh = mix(hh, 0.0005 * smoothstep(0.0, 0.001, q) - 0.0007 * smoothstep(0.34, 0.86, g2.r) * smoothstep(0.0007, 0.0011, q) * (1.0 - gs), isB); ro = mix(ro, mix(0.55, 0.38, gs), isB); } }
+#endif
+#if KIND == 2
+if (vS.z + vS.w < 0.0002) fxCov = 0.0;
 #endif
 #if KIND == 1 || KIND == 2
 #if KIND == 2
@@ -1684,7 +1688,7 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  const COOLED={value:0};if(late())yield;
  const CLOTH={value:new THREE.Color('#5a6a7b').convertSRGBToLinear()};if(late())yield;
  for(const w of['w','m']){if(late())yield;
- const g=fig[w]=new THREE.Group(),front={value:0},foot={value:-9},share={value:1},bare={value:1},meat={value:1},ends={value:0},go=v4(),turn=v4(),turnM={value:new THREE.Matrix3()},open=v4(),calm={value:0},cutBall=v4(),ball=v4(),x=X[w],col=w==='w'?'#ecd3c1':'#e3c6b1';turn.value.y=1;
+ const g=fig[w]=new THREE.Group(),front={value:0},foot={value:-9},share={value:1},bare={value:1},meat={value:1},ends={value:0},go=v4(),turn=v4(),turnM={value:new THREE.Matrix3()},open=v4(),calm={value:0},cutBall=v4(),ball=v4(),shut={value:0},x=X[w],col=w==='w'?'#ecd3c1':'#e3c6b1';turn.value.y=1;
  for(const i of[0,1]){if(late8())yield;MODELS.geo('shell',w+['','_lining'][i]).setAttribute('aStage',new THREE.BufferAttribute(MODELS.arr('shell',w+'_stage'+i),4,true));}
  const near=MODELS.geo('shell',w),hollow=MODELS.geo('shell',w+'_lining'),V=a=>({value:new THREE.Vector3(...a)}),hm=x.move.head,am=x.move.arm,move={value:new THREE.Vector2()},M={uEl:V(am.slice(0,3)),uHinge:V(am.slice(3,6)),uFore:V(am.slice(6,9)),uHeadC:V(hm.slice(0,3)),uHeadV:V(hm.slice(3,6)),uHeadY:{value:new THREE.Vector2(hm[6],hm[7])},uMove:move},slit=v4(),U={uTurn:turn,uTurnM:turnM,uOpen:open,uGo:go,uSlit:slit,...M},VS='#ifdef attribute\n'+SWAY+'#endif\n';
  const clay=(part,plain)=>FX.solid(set,{geo:near,hole:ball,col,rough:.64,thin:.35,wrap:.25,uv:true,near:1,soft:true,part,grain:{tile:2,scale:62,bump:.34,col:.07,rough:.16},uniforms:Object.assign({uSheet:{value:MODELS.tex('shell',w)},uCloth:{value:MODELS.tex('shell',w+'_cloth')},uClothC:CLOTH,uGleam:GLEAM,uCool:COOLED},U),head:HEAD+VS,fhead:'uniform sampler2D uSheet, uCloth; uniform mat3 uTurnM; uniform vec3 uClothC; uniform vec4 uGleam; uniform float uCool; ',move:KEYED+CUTAT,body:BODY(plain)}),skin=clay(bare);
@@ -1710,19 +1714,19 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  },walls=OPS.map((o,i)=>wall(i,bare));
  const cutGeo=MODELS.geo('shell',w+'_head'),hairGeo=new THREE.BufferGeometry();
  {const I=cutGeo.index.array,K=cutGeo.attributes.aKind,kind=i=>Math.round(K.getX(i)*(K.normalized?255:1)),a=[],b=[];for(let i=0;i<I.length;i+=3){if(late8())yield;(kind(I[i])===X.cut.hair?b:a).push(I[i],I[i+1],I[i+2]);}for(const[q,l]of[[cutGeo,a],[hairGeo,b]]){if(late8())yield;q.setIndex(new THREE.BufferAttribute(new Uint16Array(l),1));}Object.assign(hairGeo.attributes,cutGeo.attributes);hairGeo.userData=cutGeo.userData;}
- const cutFace=(geo,hole)=>new THREE.Mesh(geo,FX.solid(set,{geo,hole,rough:.42,coat:.34,wrap:.26,uv:true,near:1,part:bare,side:THREE.DoubleSide,uniforms:{...M,...MID.uniforms,uAcross:V(x.axes.slice(0,3)),uLit:lit,uCut:{value:MODELS.tex('shell','cut')},uPale:{value:X.cut.pale.map(a=>new THREE.Vector3(...a))},uDark:{value:X.cut.dark.map(a=>new THREE.Vector3(...a))}},head:VS+'\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vK; varying float vFlat;\n#ifdef attribute\nuniform vec3 uAcross;\n#endif\n',fhead:`${MID.head}uniform sampler2D uCut; uniform float uLit; uniform vec3 uPale[${X.cut.pale.length}], uDark[${X.cut.pale.length}]; `,move:'vK = aKind.x; vFlat = abs(dot(n, uAcross)); sway(p, n, 0.0);',body:SECTION})),plate=cutFace(cutGeo,cutBall),hair=cutFace(hairGeo,{value:new THREE.Vector4(0,0,0,0)});
+ const cutFace=(geo,hole)=>new THREE.Mesh(geo,FX.solid(set,{geo,hole,rough:.42,coat:.34,wrap:.26,uv:true,near:1,part:bare,side:THREE.DoubleSide,uniforms:{...M,...MID.uniforms,uAcross:V(x.axes.slice(0,3)),uShut:shut,uLit:lit,uCut:{value:MODELS.tex('shell','cut')},uPale:{value:X.cut.pale.map(a=>new THREE.Vector3(...a))},uDark:{value:X.cut.dark.map(a=>new THREE.Vector3(...a))}},head:VS+'\n#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying float vK; varying float vFlat;\n#ifdef attribute\nuniform vec3 uAcross; uniform float uShut;\n#endif\n',fhead:`${MID.head}uniform sampler2D uCut; uniform float uLit; uniform vec3 uPale[${X.cut.pale.length}], uDark[${X.cut.pale.length}]; `,move:'vK = aKind.x; vFlat = abs(dot(n, uAcross)); p += (uHeadC + vec3(0.0, 0.06, 0.0) - p) * uShut; sway(p, n, 0.0);',body:SECTION})),plate=cutFace(cutGeo,cutBall),hair=cutFace(hairGeo,{value:new THREE.Vector4(0,0,0,0)});
  const flesh=new THREE.Mesh(MODELS.geo('shell',w+'_arm'),(late()?(yield):0,FX.solid(set,{geo:MODELS.geo('shell',w+'_arm'),rough:.4,coat:.2,wrap:.35,uv:true,near:1,soft:true,part:meat,uniforms:{...M,uEnds:ends,uMeat:{value:MODELS.tex('shell','meat',{repeat:true})}},head:VS,fhead:'uniform sampler2D uMeat; uniform float uEnds; ',move:'sway(p, n, 1.0);',body:FIBRES})));
  const vault=!x.sign?new THREE.Group():new THREE.Mesh(MODELS.geo('shell',w+'_vault'),(late()?(yield):0,FX.solid(set,{geo:MODELS.geo('shell',w+'_vault'),coat:.2,wrap:.3,near:1,soft:true,part:bare,uniforms:{...M,uOpen:open},head:VS+'varying float vGo;\n',fhead:'uniform vec4 uOpen; ',move:'vGo = aBake.y * 2.0; vBake.y = 0.15; sway(p, n, 0.0);',body:'fxCov *= fxEdge(vGo - uOpen.y);'})));
  for(const a of[plate,hair,flesh,vault]){if(late8())yield;a.visible=a.frustumCulled=false;g.add(a);}
- L.g.add(g);plate.name='plate '+w;hair.name='cut hair '+w;vault.name='vault '+w;mesh.name='skin '+w;yield*inTurn(walls,function*(a,i){a.name='wall '+OPS[i]+' '+w;});Object.assign(g.userData,{share,bare,meat,low,front,foot,go,calm,cutBall,ball,turn,turnM,mesh,forms,open,walls,inner,plate,hair,flesh,ends,vault,move});
+ L.g.add(g);plate.name='plate '+w;hair.name='cut hair '+w;vault.name='vault '+w;mesh.name='skin '+w;yield*inTurn(walls,function*(a,i){a.name='wall '+OPS[i]+' '+w;});Object.assign(g.userData,{share,bare,meat,low,front,foot,go,calm,cutBall,ball,shut,turn,turnM,mesh,forms,open,walls,inner,plate,hair,flesh,ends,vault,move});
  }if(late())yield;
- const opened=set.opened={w:0,m:0};if(late())yield;set.given=SETS.shell.given;if(late())yield;let nosed='';if(late())yield;
+ const opened=set.opened={w:0,m:0};if(late())yield;set.given=w=>SETS.shell.given(L.lw,opened[w],(ROOT[w]?ROOT[w].turn:0)-WAYS.nose.turn);if(late())yield;let nosed='';if(late())yield;
  const TRUNK={heart:1,liver:1};if(late())yield;
  const noseBall=(w,g,b,b2)=>{
  if(TRIP.view.organ==='nose')nosed=TRIP.view.who;const N=nosed===w&&GL.sets['nose:head'];b.set(0,0,0,0);b2.copy(b);if(!N||!N.level||!N.level.on)return;
- const W=WAYS.nose,r=SETS.shell.given(L.lw,opened[w]);if(r<.001)return;
+ const W=WAYS.nose,r=set.given(w);if(r<.001)return;
  const at=z=>{v3.fromArray(FITS[w].site.nose);v3.z+=z;return v3.applyMatrix4(g.matrix).applyMatrix4(L.g.matrix);};L.g.updateMatrix();at(0);b.set(v3.x,v3.y,v3.z,Math.max(0,r*((W.size&&W.size[w])||1)*.985-.0008)*L.k);
- at(.09);b2.set(v3.x,v3.y,v3.z,.2*Math.max(0,r-.005)*L.k);
+ at(.09);b2.set(v3.x,v3.y,v3.z,.2*Math.max(0,r-.005)*L.k*sm((-.80-L.lw)/.08));
  };if(late())yield;
  return Object.assign(set,{
  mood:{top:'#2a2d33',low:'#1c1e22',pool:'#5b6068',size:1.4},params:Object.fromEntries(['w','m'].flatMap(w=>['open','glass','head','skull','arm'].map(k=>[w+'_'+k,0])).concat([['shell_a',1]])),
@@ -1742,14 +1746,14 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
  const v=gl<.999?(i===2?hv:sm(S[w+'_'+o]||0)):0,W=u.walls[i],is=v>.004;u.go.value.setComponent(i,i===2||is?1:0);u.open.value.setComponent(i,is?v+.012*Math.max(0,(v-.97)/.03):-1);W.visible=is;W.userData.at.value.x=v;
  if(W.userData.skins){const clean=gl<.01&&u.bare.value>.999&&(SETS.shell.beyond(L,g,u.reach[0],u.reach[1])||(S.org_pick>0&&S.org_lift>0))?1:0;W.material=W.userData.skins[clean];{const c=clean&&v>.999?1:0;u.inner.material=u.inner.userData.skins[c];u.inner.geometry.setDrawRange(0,c?u.inner.userData.stay:Infinity);}}
  });
- const av=Math.max(0,Math.min(1,S[w+'_arm']||0));u.inner.visible=u.walls[0].visible;u.hair.visible=hv>.004&&gl<.999;u.plate.visible=u.hair.visible&&u.cutBall.value.w<.37*L.k;u.flesh.visible=u.walls[3].visible||arm>.001;if(arm>.001)u.flesh.renderOrder=0;u.ends.value=arm;u.vault.visible=u.walls[1].visible;u.move.value.set(sm(hv*2),sm(av*(1-gl)));
+ const av=Math.max(0,Math.min(1,S[w+'_arm']||0));u.inner.visible=u.walls[0].visible;u.hair.visible=hv>.004&&gl<.999;u.shut.value=.045*(1-sm((hv-.82)/.17));u.plate.visible=u.hair.visible&&u.cutBall.value.w<.37*L.k;u.flesh.visible=u.walls[3].visible||arm>.001;if(arm>.001)u.flesh.renderOrder=0;u.ends.value=arm;u.vault.visible=u.walls[1].visible;u.move.value.set(sm(hv*2),sm(av*(1-gl)));
  }
  },
  cam:SETS.shell.cams,
  });
 });
 SETS.shell.beyond=(()=>{let m=null;return(L,g,x,z)=>{m=m||L.g.matrix.clone();L.g.updateMatrix();g.updateMatrix();const e=m.multiplyMatrices(L.g.matrix,g.matrix).elements;return e[14]+Math.abs(x*e[2])+Math.abs(z*e[10])+1.9*Math.max(0,e[6])<1.74;};})();
-SETS.shell.given=(lw,open)=>{const c=x=>Math.max(0,Math.min(1,x)),o=c((-.50-lw)/.17),e=c((open-.80)/.18);return .38*Math.pow(o*o*(3-2*o)*e*e*(3-2*e),1.5);};
+SETS.shell.given=(lw,open,turned)=>{const c=x=>Math.max(0,Math.min(1,x)),o=c((-.50-lw)/.17),e=c((open-.80)/.18)*c((9-Math.abs(((turned+540)%360)-180))/7);return .38*Math.pow(o*o*(3-2*o)*e*e*(3-2*e),1.5);};
 SETS.shell.foot=w=>{const V=TRIP.view,s=V.who===w&&V.lw<-.6&&V.organ&&FITS[w].site[V.organ];return s?Math.max(-9,s[1]-Math.pow(10,V.lw)*6.0-.18):-9;};
 SETS.shell.dusk=()=>{const m=SETS.shell.world.lw[2],x=Math.min(1,Math.max(0,(m+.21-TRIP.view.lw)/.19));return TRIP.view.organ?x*x*(3-2*x):0;};
 SETS.shell.milk=`{ float e = 1.0 - abs(dot(m.n, V)), f = MILK * (0.80 + 0.35 * e), rim = e * e * e * min(1.0, 0.2 + 1.3 * f) * LOW; vec4 n1 = vec4(m.n, 1.0); vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0), c = m.col * f * (all * 0.62 + uKeyC * (0.05 + 0.34 * max(dot(m.n, uKey), 0.0))) + m.emi * rim * 0.62; float a = clamp(f + 0.30 * rim, 0.0, 0.92); gl_FragColor = vec4(fxFin(c * uGain.w * LOW), a * LOW) * vOn * fxCov; return; }`;

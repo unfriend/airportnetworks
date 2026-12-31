@@ -106,8 +106,8 @@ export default {
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'ns_cut') { S.ns_inward = V.fork === 'nucleus' ? 1 : 0; S.ns_net = V.netOn || 0; }
     if (k === 'virus' || k === 'flu_in') S.flu_open = Math.max(sm((-7.12 - V.lw) / .15), V.nets && V.nets.net_flu ? V.nets.net_flu : 0);     // (the virus opens at its last stop, and wherever its network stands)
-    // (and it is gone before the face closes over it, on the way to another part of the body: the lid's own share, sets/shell.js `opened`; the breath comes in only once the head is open)
-    if (k === 'head') { const lid = GL.sets.shell && GL.sets.shell.opened, q = lid && V.lw > -1.33 ? sm((lid[V.who] - .80) / .18) : 1; S.head_open = sm((-.50 - V.lw) / .17) * q; S.head_air = q * sm((-.78 - V.lw) / .3); S.head_catch = 0; S.head_who = V.who === 'm' ? 1 : 0; }
+    // (and it is gone before the face closes over it, on the way to another part of the body: as much of it as has taken the place of the figure's own, sets/shell.js `given`; the breath comes in only once the head is open)
+    if (k === 'head') { const s = GL.sets.shell, q = !s || !s.given ? sm((-.50 - V.lw) / .17) : V.lw > -1.33 ? s.given(V.who) / .38 : 1; S.head_open = q; S.head_air = q * sm((-.78 - V.lw) / .3); S.head_catch = 0; S.head_who = V.who === 'm' ? 1 : 0; }
     // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
   },
 };
