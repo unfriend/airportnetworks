@@ -666,7 +666,7 @@
       "icon": "inside.two",
       "needs": 407,
       "engine": 1,
-      "fp": "149703e104bbbf72",
+      "fp": "2e89db241ce20a54",
       "bytes": 58280572,
       "files": {
         "NOTICE.txt": "90218b4227c19044",
@@ -736,7 +736,7 @@
         "main.js": "26bac6395d375553",
         "minis.js": "1d8c4a13a01edb37",
         "story.json": "e0b73de08e4d7184",
-        "wings/brain.js": "90beb5885d6cc654",
+        "wings/brain.js": "be35859c8c621cea",
         "wings/globe.js": "8538f7d9b15b7d98",
         "wings/heart.js": "f39d798e04e7fda9",
         "wings/liver.js": "a8685ae15abcebd6",
