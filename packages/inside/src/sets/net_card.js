@@ -6,7 +6,7 @@
 //   NETCARD.hit(ray)         the node nearest to a ray (THREE.Ray, the world's): { sel: as X.sel has it ('map:GRB2', 'cell:31', 'gene:HNF1A', 'body:liver', 'air:VIE', 'air:VIE-SYD' the way between two), at: its place in the world }, or null
 //   NETCARD.name(sel)        what the tip at the pointer says of it: [its name, a few words]
 const NETCARD = (() => {
-  const nf = NETMAP.nf, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end' };
+  const nf = NETMAP.nf, many = (n, a, b) => `${nf(n)} ${n === 1 ? a : b}`, upper = s => s.charAt(0).toUpperCase() + s.slice(1), HANG = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end', regions: 'net_regions' };
   const READY = new Set(), net = () => { let best = '', most = .5; for (const k in NETMAP.NETS) { const a = NETSHOW.now['net_' + k]; if (a >= most) { most = a; best = k; } } if (best && !READY.has(best)) { if (FACTS[best] && !FACTS[best]()) return ''; READY.add(best); } return best; };      // (not before what it says can be counted: a card drawn sooner would keep the place's own words)
   // the set that draws it: the hall's own, or a wing's
   const setOf = k => { if (k === 'body') return GL.sets.net_body; if (k === 'limb') return GL.sets.net_limb; const w = WINGS.on.get(WINGS.PLACE[NETSHOW.at.at]); return w && w.up[HANG[k] || 'net_small']; };
@@ -22,7 +22,7 @@ const NETCARD = (() => {
     routes: () => { const w = globe(); return w && w.net.facts(); }, vienna: () => { const w = globe(); return w && w.net.facts(); },
     map: () => { const s = setOf('map') || {}; return Object.assign(NETPROT.facts(), { way: NETMAP.WAY.who.length, others: Math.max(0, (s.lines || 0) - NETMAP.WAY.who.length + 1) }); },
     limb: () => { const N = NETDATA.limb.nodes, nerves = N.filter(q => q[3] === 'nerve').length; return { nerves, muscles: N.length - nerves }; },
-    unit: () => (setOf('unit') || {}).facts, touch: () => (setOf('touch') || {}).facts,
+    unit: () => (setOf('unit') || {}).facts, touch: () => (setOf('touch') || {}).facts, regions: () => (setOf('regions') || {}).facts,
   };
   for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart']) FACTS[k] = () => ({ [k]: { nodes: NETDATA.small[k].nodes.length, links: NETDATA.small[k].links.length } });
   // ---- one node: { name, tag, lines, more: [[sel, label], ...], all }
@@ -36,6 +36,7 @@ const NETCARD = (() => {
     if (k === 'city') { const w = town(), N = w && w.net, s = N ? N.names.indexOf(v) : -1; if (s < 0) return null; const Y = w.wayOf(s), of = N.of[s].map(l => N.lines[l]), U = of.filter(l => l.under).map(l => l.name), M = of.filter(l => !l.under).map(l => l.name), say = l => (N.lines[l.line].under ? `the ${N.lines[l.line].name}` : `tram ${N.lines[l.line].name}`);
       return { name: v, tag: '', lines: [Y.stops ? `${upper(list(Y.legs.map((l, i) => (i ? `then ${say(l)} from ${N.names[l.from]}` : say(l)))))}: ${nf(Y.stops)} stop${Y.stops === 1 ? '' : 's'}, ${Y.changes ? `${nf(Y.changes)} change${Y.changes === 1 ? '' : 's'}` : 'no change'}. Then a walk through the park to our hall.` : 'Our own station. From here it is a walk through the park to our hall.'], fact: [U.length ? U.join(', ') : '', M.length ? `tram${M.length === 1 ? '' : 's'} ${M.join(', ')}` : ''].filter(Boolean).join('; '), more: [], all: 0, source: 'The way with the fewest changes, and of those the one with the fewest stops: worked out here, on the network.\nWiener Linien, CC BY 4.0. Data source: City of Vienna, data.wien.gv.at.' }; }
     if (k === 'touch') { const s = setOf('touch'), i = +v; if (!s || !(i < s.n)) return null; return { name: 'One touch point', tag: '', lines: [`Another cell touches this one here. Which cell it comes from is not known.`, `Along the branches it is ${nf(s.far[i])} thousandths of a millimetre to the cell's body.`], more: [], all: 0, source: 'H01, Shapson-Coe and others, Science 2024, CC BY 4.0.' }; }
+    if (k === 'regions') { const s = setOf('regions'), i = +v; if (!s || !(i < s.n)) return null; const R = NETMAP.REGIONS, name = j => R.say(s.names[j], s.side[j])[0], L = s.mates(i); return { name: name(i), tag: '', lines: [R.say(s.names[i], s.side[i])[1]], fact: [many(L.length, 'bundle', 'bundles'), R.half(s.side[i])].filter(Boolean).join(', '), more: L.map(j => ['regions:' + j, s.told(j, i)]), all: L.length, source: R.source }; }
     if (k === 'body') { const L = of(v); if (!L.length) return null; return { name: upper(who(v)), tag: '', lines: [`Compare many people: more sugar here tends to go with more, or less, in these.`], keys: NETMAP.card('organ', FACTS.organ(), { organ: v }).keys, more: L.map(l => ['body:' + l[0], upper(who(l[0]))]), all: L.length, source: 'Geist and others, Med 2025, CC BY 4.0.' }; }
     if (k === 'limb') {
       const D = NETDATA.limb, name = c => D.nodes.find(q => q[0] === c), n = name(v); if (!n) return null; const mine = s => D.links.filter(l => l[2] === s && (l[0] === v || l[1] === v)).map(l => name(l[0] === v ? l[1] : l[0])), up = mine(1), against = mine(-1), nerve = n[3] === 'nerve';

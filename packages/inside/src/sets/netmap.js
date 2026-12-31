@@ -16,7 +16,7 @@ const NETMAP = (() => {
     land: 'From here on it is streets and people. We draw no network of them.',
     'organ.close': 'This close the other organs lie outside the picture. The body\'s network is one step back.',
     'organ.nose': 'The nose was not measured in the scans.',
-    'organ.brain': 'The body\'s network joins eleven organs, and the brain is not one of them. The brain\'s own begins at a single nerve cell.',
+    'organ.brain': 'The body\'s network joins eleven organs, and the brain is not one of them. Its own begins a step closer.',
     'tissue.nose': 'We drew these cells. A network of them would be made up.',
     'tissue.heart': 'Heart cells are joined and beat as one. We have no map of the joints.',
     rooms: 'The map of proteins needs every room of a cell. Only our liver cell and our airway cell have them all.',
@@ -32,7 +32,7 @@ const NETMAP = (() => {
   const NETS = {
     routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 }, city: { label: 'the underground and the trams', best: 3.9 },
     body: { label: 'the body\'s network', best: -.45, page: [-.24, -.08], at: { muscle: .3, brain: .45 } },
-    limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
+    limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, regions: { label: 'the brain\'s regions and bundles', best: -.70, page: [-.62, -.52], from: -.25, till: -1.05 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
     map: { label: 'the proteins of a cell', best: -4.7, at: { nose: -5, 'nose.virus': -4.87, liver: -4.7 } },
     gate: { label: 'the gate of the nucleus', best: -6.62, page: [-6.50, -6.48], from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.2, from: -6.93 }, synapse: { label: 'the synapse', best: -6.95, from: -6.4 },
     ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.95, page: [-5.78, -5.80], from: -5.49 }, heart: { label: 'the heart\'s engine', best: -5.93, page: [-5.82, -5.82], from: -5.56 },
@@ -41,7 +41,7 @@ const NETMAP = (() => {
     liver: { organ: '!organ.close', tissue: 'cells', cell: 'map', machine: 'gene' },
     heart: { organ: '!organ.close', tissue: '!tissue.heart', cell: '!rooms', machine: 'heart' },
     nose: { organ: '!organ.nose', tissue: '!tissue.nose', cell: 'map', machine: 'gate', 'machine.virus': '!virus' },
-    brain: { organ: '!organ.brain', tissue: 'touch', cell: '!rooms', machine: 'synapse' },
+    brain: { organ: 'regions', tissue: 'touch', cell: '!rooms', machine: 'synapse' },
     muscle: { organ: 'limb', tissue: 'unit', cell: '!rooms', machine: 'arm', 'machine.nerve': 'ending', 'machine.engine': 'arm' },
     other: { organ: '!organ.close', tissue: '!other', cell: '!other', machine: '!other' },
   };
@@ -49,7 +49,7 @@ const NETMAP = (() => {
   // an edge that lies elsewhere in one place: the nerve cell is a millimetre tall and its touch points are followed down to one stretch of a branch; an engine is 2.6 thousandths of a millimetre long and is a network as soon as one is seen whole
   const EDGE = { brain: { organ: .15, cell: -4.55, molecule: -7.25 }, muscle: { organ: .01, tissue: -1.85, cell: -3.65, machine: -5.2, molecule: -6.28, 'molecule.nerve': -7 }, heart: { machine: -5.2, molecule: -6.28 }, nose: { cell: -4.4, machine: -5.65, 'machine.virus': -5.12 }, liver: { cell: -4.15, machine: -5.25, molecule: -7.6 } };
   // (the liver's cell opens on the way in: until it is open there is nothing of its proteins to see; sets/net_map.js)
-  const FROM = { liver: { map: ['!shut', -4.43], gene: ['!gone', -6.93] }, nose: { map: ['!shut', -4.62], gate: ['!gone', -6.2] } };
+  const FROM = { brain: { regions: ['!organ.brain', -.25] }, liver: { map: ['!shut', -4.43], gene: ['!gone', -6.93] }, nose: { map: ['!shut', -4.62], gate: ['!gone', -6.2] } };
   const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const has = (at, organ) => at !== 'other' || !!organ;
   // the sizes of one place, each with what it has: [[what, from, to], ...], joined where two sizes have the same
@@ -91,7 +91,7 @@ const NETMAP = (() => {
   // the two colours of a link: none that an organ, a vessel or a nerve has. STRONG: from this strength on a link of the body's network is bright before anything is chosen
   const WITH = '#1fd67a', AGAINST = '#ff3cc8', STRONG = .3;
   // the arm's: a muscle that bends the elbow, the one that stretches it, a nerve
-  const BENDS = '#ff6410', STRETCHES = '#3f8bff', NERVE = '#fff0c8';
+  const WAYS = ['#ff7d5e', '#6fd67c', '#6ba6ff'], BENDS = '#ff6410', STRETCHES = '#3f8bff', NERVE = '#fff0c8';
 
   // the one path drawn in the cell's map of proteins: how insulin's message comes from the cell's wall to a gene. [the protein, its word beside it in the picture, a sentence for its card, the name everybody calls it by]. Textbook; every step a link of the map (test-net.mjs)
   const WAY = { source: 'The path: textbook; Skolnik and others, 1993 (PubMed 8491186), and Lavoie and others, 2020 (PubMed 32576977).', who: [
@@ -123,6 +123,24 @@ const NETMAP = (() => {
   // the message one can follow through a machine, one after the other (each step but the ones `over` names a link of its map: test-net.mjs); also: who else is bright with them
   const PATH = { ending: { who: ['AGRN', 'LRP4', 'MUSK', 'DOK7', 'RAPSN', 'CHRNB1'], over: [4], also: ['CHRNA1', 'CHRND', 'CHRNE'] } };
 
+  // the brain's regions, in plain words: [its name in the picture, by what it does where that is textbook, else by where it lies; a sentence for its card]; {side}: of the body, which is the other one than the half's. A left half's own (L) or a
+  // right one's (R) where they differ. first: those that have a name while none is chosen
+  const REGION = {
+    precentral: ['Moves the {side} hand', 'Each half of the brain moves the other side of the body.'], postcentral: ['Feels the {side} hand', 'Touch from the skin arrives here, from the other side of the body.'], paracentral: ['Moves and feels the leg', 'Here the folds turn down between the two halves.'],
+    superiorfrontal: ['Prepares movements', 'Its rear part gets a movement ready before it begins.'], caudalmiddlefrontal: ['Steers the eyes', 'From here the eyes are sent to what one wants to look at.'], rostralmiddlefrontal: ['Plans', 'It keeps in mind what one is about to do.'],
+    parsopercularis: { L: ['Speaks', 'Broca\'s area, in most people on this side. Where it is hurt, words come only with effort.'], R: ['Side of the forehead', 'Its twin on the left is needed for speaking.'] }, parstriangularis: { L: ['Speaks, front part', 'The front of Broca\'s area.'], R: ['Forehead, further front', 'Its twin on the left helps with speaking.'] },
+    parsorbitalis: ['Forehead, lower edge', 'It lies just above the outer corner of the eye.'], lateralorbitofrontal: ['Weighs what is worth it', 'It lies on the roof of the eye socket and compares what one could have.'], medialorbitofrontal: ['Between the eyes', 'It lies on the inner side, just above the nose.'], frontalpole: ['Tip of the forehead', 'The foremost end of the brain.'],
+    rostralanteriorcingulate: ['Front of the belt', 'A belt of folds runs round the bridge between the two halves.'], caudalanteriorcingulate: ['Notices mistakes', 'It lies on the belt of folds round the bridge between the two halves.'], posteriorcingulate: ['Middle of the belt', 'A belt of folds runs round the bridge between the two halves.'], isthmuscingulate: ['Back of the belt', 'From here the belt goes on towards the places of memory.'],
+    precuneus: ['Inner side, at the top', 'It lies between the two halves, above the places that see.'], superiorparietal: ['Guides the reach', 'It knows where the hand is and where the cup stands.'], inferiorparietal: ['Brings senses together', 'What one sees, hears and feels comes together here.'], supramarginal: ['Above the ear', 'What one feels and what one hears meet here.'],
+    pericalcarine: ['Sees', 'The first of the folds to get what the eyes send, from the other side of the view.'], cuneus: ['Sees what is below', 'It gets the lower half of what one sees.'], lingual: ['Sees what is above', 'It gets the upper half of what one sees.'], lateraloccipital: ['Sees shapes', 'Here lines and patches become the shape of a thing.'],
+    fusiform: ['Knows faces', 'Part of it answers to faces more than to anything else.'], parahippocampal: ['Knows places', 'Part of it answers to rooms and streets more than to things.'], entorhinal: ['Finds the way, remembers', 'The gate to memory. Cells in here keep a map of where one is.'], temporalpole: ['Tip of the temple', 'The foremost end of the lobe behind the temple.'],
+    inferiortemporal: ['Knows things', 'Here one knows a cup for a cup, from whichever side.'], middletemporal: ['Side of the temple', 'It runs from the temple back past the ear.'], bankssts: ['Groove of the temple', 'It lies in the long groove above and behind the ear.'], superiortemporal: { L: ['Understands speech', 'Its rear part is Wernicke\'s area. Where it is hurt, words lose their meaning.'], R: ['Follows sounds', 'It goes on with what has just been heard.'] },
+    transversetemporal: ['Hears', 'The first of the folds to get what the ears send.'], insula: ['Tastes, feels within', 'It is hidden in the deep groove at the side. Taste arrives here, and how the body is inside.'],
+    stem: ['To the body', 'From here on the fibres run down the back, on their way to the muscles.'], cerebellum: ['Keeps the balance', 'The little brain at the back smooths every movement. Its bundle crosses over to the other half.'],
+  };
+  const REGIONS = { first: [['precentral', -1], ['postcentral', -1], ['parsopercularis', -1], ['pericalcarine', -1], ['transversetemporal', -1], ['rostralmiddlefrontal', -1], ['entorhinal', -1], ['cerebellum', -1]], say(k, side) { const r = REGION[k], e = Array.isArray(r) ? r : r[side < 0 ? 'L' : 'R']; return e.map(s => s.replace('{side}', side < 0 ? 'right' : 'left')); }, half: side => (side ? `on the ${side < 0 ? 'left' : 'right'} half` : ''),
+    source: 'What a region does: Kandel and others, Principles of Neural Science, 6th edition, 2021. Bundles: Griffa and others, 2019 (CC BY 4.0); Yeh, 2022 (CC BY-SA 4.0).' };
+
   // ---- the words
   const nf = x => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ','), many = (n, one, more) => `${nf(n)} ${n === 1 ? one : more}`;
   // (each: { title, lines (what one sees, said standing: three short sentences at most), keys (what its two kinds of line mean, drawn beside the words: [[colour, dashed, words]]), count (one line), is (what is measured, what drawn: one line), source }; all the rest stands behind Sources)
@@ -135,6 +153,8 @@ const NETMAP = (() => {
     body: f => ({ title: 'The body\'s network', lines: [`Many people were scanned and compared. Whoever's ${f.most[0]} takes up more sugar tends to take up more in the ${f.most[1]} too.`, 'A line is such a pattern between people, not a wire.'],
       keys: [[GREEN, false, 'more in one, more in the other'], [PINK, true, 'more in one, less in the other']], count: `${nf(f.organs)} organs, ${nf(f.links)} links, ${nf(f.scans)} scans`, is: `Bright: the ${nf(f.bold)} strongest. Point at an organ for its own.`, source: `${SCANS(f)}\n${PET}` }),
     organ: (f, o) => ({ title: `${f.name(o.organ)}: ${many(f.of(o.organ).length, 'link', 'links')}`, lines: ['Compare many people: more sugar here tends to go with more, or less, in these.'], keys: f.say(o.organ).map(([up, t]) => [up ? GREEN : PINK, !up, t]), count: '', is: `${nf(f.of(o.organ).length)} of the body's ${nf(f.links)} links.`, source: PET }),
+    regions: f => ({ title: 'The brain\'s bundles', lines: ['Scanners followed the water along the fibres of many people. A cord stands for many thousands of fibres. Which way a message runs, no scan can tell.'], keys: [[WAYS[0], false, 'from side to side'], [WAYS[1], false, 'from front to back'], [WAYS[2], false, 'up and down']],
+      count: `${nf(f.regions)} regions, ${nf(f.links)} bundles, ${nf(f.people)} people`, is: 'An average: not her brain and not his. Press a ball for its own.', source: `The rule: of the pairs of regions found joined in at least ${nf(f.found)} of the ${nf(f.people)} people (${nf(f.pairs)}), those whose course the atlas of bundles knows (${nf(f.known)}); of these the hundred strongest, and each region's own strongest. The ways down to the body and up from the little brain are the atlas's alone.\nWho is joined to whom: Griffa, Alemán-Gómez and Hagmann, 2019, CC BY 4.0. How the bundles run: Yeh, 2022, the average of ${nf(f.atlas)} people, CC BY-SA 4.0. Regions: Desikan and others, 2006.` }),
     cells: f => ({ title: 'Neighbours in the liver', lines: ['Real cells from a healthy liver, another person\'s. A line joins near neighbours. The slice is held up on its glass before our drawn liver.'],
       count: `${nf(f.cells)} cells, ${nf(f.links)} lines`, is: 'The cells are measured; the lines are worked out from them.', source: `The slice is ${nf(f.side)} thousandths of a millimetre wide; no line is longer than ${nf(f.reach)}.\nHistoPLUS, CC BY 4.0.` }),
     limb: f => ({ title: 'What moves the elbow', lines: ['A muscle can only pull. So it takes two sides: some bend the elbow, and the one behind stretches it again.', 'Yet one nerve serves both sides: the radial nerve drives the triceps, and also a muscle that bends.'], keys: [[BENDS, false, 'a nerve drives a muscle that bends'], [STRETCHES, false, 'a nerve drives the one that stretches'], [PINK, true, 'two that pull against each other']], count: `${nf(f.muscles)} muscles, ${nf(f.nerves)} nerves`, is: 'Textbook anatomy; the lines are drawn by us.', source: 'Anatomy, Shoulder and Upper Limb: reviews in StatPearls. Not shown: the small muscles at the elbow, and the small branch of the radial nerve that the brachialis often gets as well.' }),
@@ -193,6 +213,6 @@ const NETMAP = (() => {
     }
     return best;
   }
-  return { SIZES, SOFT, bestOf, WITH, AGAINST, STRONG, BENDS, STRETCHES, NERVE, WAY, PLAIN, PATH, ROOMS, NETS, WHY, IN, OUT, sizes, at, nearest, come, go, card, graph, partners, balls, pick, nf, has };
+  return { SIZES, SOFT, bestOf, WITH, AGAINST, STRONG, BENDS, STRETCHES, NERVE, WAY, PLAIN, PATH, ROOMS, WAYS, REGIONS, NETS, WHY, IN, OUT, sizes, at, nearest, come, go, card, graph, partners, balls, pick, nf, has };
 })();
 if (typeof module !== 'undefined') module.exports = { NETMAP };

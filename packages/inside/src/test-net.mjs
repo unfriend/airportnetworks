@@ -25,16 +25,16 @@ ok(Object.keys(N.NETS).every(k => met.has(k)), 'every network has a place: ' + O
 { const c = [0, .3, .7, 1.4].map(N.come); ok(c[0].dim === 0 && c[3].dim === 1 && c[3].node === 1 && c[3].link === 1 && c[1].node > c[1].link && c[2].node > c[2].link, 'the light falls, then the nodes, then the links, in 1.4 s'); ok(N.go(0) === 1 && N.go(N.OUT) === 0, 'gone in .5 s'); }
 
 // ---- the wings hang each network for as long as the switch speaks of it: whole where its share begins, whole where it ends
-{ const SET = { cells: 'net_cells', touch: 'net_touch', map: 'net_map', gate: 'net_small', gene: 'net_small', synapse: 'net_small', heart: 'net_small', arm: 'net_small', ending: 'net_end', unit: 'net_unit' }, bad = [];
+{ const SET = { cells: 'net_cells', touch: 'net_touch', map: 'net_map', gate: 'net_small', gene: 'net_small', synapse: 'net_small', heart: 'net_small', arm: 'net_small', ending: 'net_end', unit: 'net_unit', regions: 'net_regions' }, bad = [];
   for (const [at, fork = ''] of [['liver'], ['heart'], ['brain'], ['nose', 'nucleus'], ['muscle'], ['muscle', 'nerve']]) {
     const W = {}, L = {}; for (const m of fs.readFileSync(path.join(here, 'wings', at + '.mjs'), 'utf8').matchAll(/(net_\w+): \{ lw: \[([^\]]+)\]/g)) W[m[1]] = m[2].split(',').map(Number);
-    for (let w = -1; w > -7.9; w -= .01) for (const [k] of N.at({ at, fork }, w).on) if (SET[k]) { L[k] = L[k] || [w - .3, 0]; L[k][1] = w - .3; }
+    for (let w = 0; w > -7.9; w -= .01) for (const [k] of N.at({ at, fork }, w).on) if (SET[k]) { L[k] = L[k] || [w - .3, 0]; L[k][1] = w - .3; }
     for (const k in L) { const d = W[SET[k]]; if (!d || L[k][0] > d[1] + .011 || L[k][1] < d[2] - .011) bad.push(at + ' ' + k); }
   }
   ok(!bad.length, 'a network is hung as long as the switch says it is on: ' + bad.join(', ')); }
 
 // ---- the words: every number in them is one that was handed in
-const F = { airports: 3411, routes: 18913, shown: 907, direct: 163, scans: 641, cancer: 517, male: 59, organs: 13, links: 98123, less: 17, one: 443, stations: 449, under: 4, trams: 27, year: 2025, cells: 127, side: 613, reach: 23, fibres: 19, here: 7, muscles: 5, nerves: 3, all: 10777, people: 523, healthy: 211, p: '< .5', bold: 9, way: 8, others: 31, most: ['heart', 'lungs'], least: ['liver', 'lungs'], placed: 9811, drawn: 877, held: 1033, name: o => 'Liver', of: () => [['heart', 1]], say: () => [[true, 'more here, more there: heart']] };
+const F = { regions: 59, found: 53, pairs: 367, known: 181, atlas: 1071, airports: 3411, routes: 18913, shown: 907, direct: 163, scans: 641, cancer: 517, male: 59, organs: 13, links: 98123, less: 17, one: 443, stations: 449, under: 4, trams: 27, year: 2025, cells: 127, side: 613, reach: 23, fibres: 19, here: 7, muscles: 5, nerves: 3, all: 10777, people: 523, healthy: 211, p: '< .5', bold: 9, way: 8, others: 31, most: ['heart', 'lungs'], least: ['liver', 'lungs'], placed: 9811, drawn: 877, held: 1033, name: o => 'Liver', of: () => [['heart', 1]], say: () => [[true, 'more here, more there: heart']] };
 for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart']) F[k] = { nodes: 29, links: 53 };
 const given = new Set(Object.values(F).flatMap(v => (typeof v === 'number' ? [v] : v.nodes ? [v.nodes, v.links] : [1])));
 for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', flu: true }]) {
@@ -100,6 +100,29 @@ for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', f
     const home = g('home'); ok(names.every((s, i) => P.pl[id.get(s)] >> home[i] & 1), 'every protein stands at one of its own addresses');
     const W = N.WAY.who.map(q => id.get(q[0])), kinds = g('kinds'), sure = new Map(a.map((_, i) => [key(i), i])), many = v => { let c = 0; for (; v; v &= v - 1) c++; return c; }; ok(W.every(i => i !== undefined) && W.every((x, i) => { if (!i) return true; const l = sure.get(Math.min(W[i - 1], x) * 1e5 + Math.max(W[i - 1], x)); return l !== undefined && many(kinds[l]) >= 3; }), 'each step of the message in the cell is a link of the map, by three kinds of evidence'); ok(N.WAY.who.every(q => (q[0] + ': ' + q[1]).length <= 24), 'its names are short');
   }
+}
+// ---- the brain's regions and bundles: an average only, the rule asked anew, and that it lies the right way round in our brain
+{
+  const { unpack } = await import('../../../tools/forms/models.mjs'), f = path.join(here, '..', 'data', 'net_regions.bin'), Z = unpack(fs.readFileSync(f)), M = Z.meta, of = k => Z.arrays[k].data || Z.arrays[k], Q = of('str'), who = of('who'), B = of('ball'), L = M.links, n = M.n, S = who.length, nb = M.names.length, W = N.REGIONS, name = i => M.names[i] + (M.side[i] < 0 ? ' L' : M.side[i] > 0 ? ' R' : '');
+  ok(fs.statSync(f).size < 1.2e6, `the brain's file is small (${(fs.statSync(f).size / 1024).toFixed(0)} KB)`); ok(Object.keys(M).sort().join() === 'atlas,drawn,found,known,links,n,names,pairs,people,regions,side,step' && Object.keys(Z.arrays).sort().join() === 'ball,str,who', 'the brain: only averages are in the file, nothing of one person');
+  const own = L.filter(l => l[3] > 0), more = L.filter(l => !l[3]), dens = own.map(l => l[2]), key = ([a, b]) => Math.min(a, b) + '-' + Math.max(a, b), R = new Set(own.flatMap(l => [l[0], l[1]])); ok(own.length === M.drawn && R.size === M.regions && new Set(L.map(key)).size === L.length && L.every(l => l[0] !== l[1]), `the brain: ${own.length} bundles between ${R.size} regions, each once`);
+  ok(own.every(l => l[3] >= M.found && l[3] <= M.people) && M.drawn <= M.known && M.known <= M.pairs, `the brain: every bundle is found in at least ${M.found} of the ${M.people}`);
+  // (the rule: the hundred densest, and of the rest only what is some region's own densest)
+  { const D = own.slice().sort((a, b) => b[2] - a[2]), top = i => D.find(l => l[0] === i || l[1] === i); ok(D.slice(100).every(l => top(l[0]) === l || top(l[1]) === l), `the brain: past the hundredth only a region's own strongest (${D.length - 100})`); ok(Math.min(...dens) > 0, 'the brain: no bundle without its strength'); }
+  ok(more.length === 4 && more.every(l => { const a = M.names[l[0]] + ' ' + M.names[l[1]]; return a === 'precentral stem' || (/cerebellum/.test(a) && /superiorfrontal/.test(a) && M.side[l[0]] === -M.side[l[1]]); }), 'the brain: four ways more, from the hands down and from the little brain across');
+  // (each thread runs from one of its balls to the other, and turns nowhere back)
+  let far = 0, kink = 1; for (let s = 0; s < S; s++) { const l = L[who[s]], at = i => [0, 1, 2].map(c => Q[3 * (s * n + i) + c] * M.step), d = (p, i) => Math.hypot(p[0] - B[3 * i], p[1] - B[3 * i + 1], p[2] - B[3 * i + 2]), p = at(0), q = at(n - 1); far = Math.max(far, Math.min(Math.max(d(p, l[0]), d(q, l[1])), Math.max(d(p, l[1]), d(q, l[0])))); for (let i = 1; i < n - 1; i++) { const a = at(i - 1), b = at(i), c = at(i + 1), u = b.map((x, k) => x - a[k]), v = c.map((x, k) => x - b[k]); kink = Math.min(kink, u.reduce((o, x, k) => o + x * v[k], 0) / Math.max(1e-6, Math.hypot(...u) * Math.hypot(...v))); } }
+  ok(far < 8, `the brain: ${S} threads, each from ball to ball (${far.toFixed(1)} mm)`); ok(kink > -.5, `the brain: no thread turns back on itself (${kink.toFixed(2)})`); ok(L.every((l, k) => { let c = 0; for (const w of who) if (w === k) c++; return c === l[4] && c >= 6; }), 'the brain: every bundle has its threads');
+  // (which way round: the person's left is +x, up +y, the face +z, as in models/organs_brain)
+  { const i = (k, s) => M.names.findIndex((q, j) => q === k && M.side[j] === s), P = (k, s) => { const j = i(k, s); return [B[3 * j], B[3 * j + 1], B[3 * j + 2]]; }, all = [...Array(nb).keys()], side = all.every(j => !M.side[j] || Math.sign(B[3 * j]) === -M.side[j]); ok(side, 'the brain: left is left: ' + all.filter(j => M.side[j] && Math.sign(B[3 * j]) !== -M.side[j]).map(name));
+    for (const s of [1, -1]) { const eye = P('pericalcarine', s), hand = P('precentral', s), felt = P('postcentral', s), ear = P('transversetemporal', s), plan = P('rostralmiddlefrontal', s), low = P('cerebellum', s); ok(eye[2] < felt[2] && felt[2] < hand[2] && hand[2] < plan[2] && hand[1] > ear[1] && low[1] < ear[1] && low[2] < ear[2], `the brain: front, back, top and bottom, ${s < 0 ? 'left' : 'right'}`); }
+    // (a bundle through the bridge between the halves is red, a long one within a half is not: the colour is the way it runs)
+    const way = k => { let x = 0, a = 0; for (let s = 0; s < S; s++) if (who[s] === k) { let m = 1; for (let i = 1; i < n - 1; i++) if (Math.abs(Q[3 * (s * n + i)]) < Math.abs(Q[3 * (s * n + m)])) m = i; const u = [0, 1, 2].map(c => Q[3 * (s * n + m + 1) + c] - Q[3 * (s * n + m - 1) + c]); x += Math.abs(u[0]); a += Math.hypot(...u); } return x / a; }, cc = own.map((l, k) => [k, l]).filter(([, l]) => M.side[l[0]] * M.side[l[1]] < 0); ok(cc.length > 5 && cc.every(([k]) => way(k) > .8), `the brain: ${cc.length} bundles cross from side to side, and run so where they do (${Math.min(...cc.map(([k]) => way(k))).toFixed(2)})`); ok(own.every(l => (/_[LR]$/.test(l[5]) ? M.side[l[0]] === M.side[l[1]] && (l[5].slice(-1) === 'L') === (M.side[l[0]] < 0) : M.side[l[0]] !== M.side[l[1]])), 'the brain: a bundle of one half joins regions of that half');
+  }
+  // (the words)
+  for (let i = 0; i < nb; i++) { const [a, b] = W.say(M.names[i], M.side[i] || 1); ok(a && b && a.length <= 26 && b.length <= 100 && !BAN.test(a + b) && !/undefined|\{/.test(a + b), `the brain: ${name(i)} has its words`); }
+  ok(W.first.length === 8 && W.first.every(([k, s]) => { const i = M.names.findIndex((q, j) => q === k && M.side[j] === s); return i >= 0 && L.some(l => l[0] === i || l[1] === i); }), 'the brain: the eight named at rest have bundles');
+  { const Q = ['parsopercularis', 'superiortemporal']; ok(Q.every(k => W.say(k, -1)[0] !== W.say(k, 1)[0]), 'the brain: speech is said of the left half alone'); }
 }
 // ---- the finger
 {
