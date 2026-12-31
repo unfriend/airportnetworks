@@ -25,7 +25,7 @@ Not on `main`: that waits for the owner's word and for the permissions named in 
 
 **31 December 2026, the third pass.** On `dev` since 14:44 UTC: everything that is joined on this branch, the six new networks (Vienna's lines, the brain's bundles, the heart's beat, the seam of two heart cells, a muscle fibre's skin, the
 flu virus's own proteins) and the two people made anew among it. Being built, each judged by a fresh expert and mended once before it is joined: the way into the nose (`inside-nose`), the brain down to one nerve
-cell (`inside-brain`), the arm's upper half (`inside-fibres`); their orders are in `third-pass/`. Not begun: the panel, the page and the phone (`second-pass.md`, their section). What is weak, over our measure or
+cell (`inside-brain`), the arm's upper half (`inside-fibres`); their orders are in `third-pass/`. Since 15:20 UTC also the panel, the page and the phone (`inside-page`, order `third-pass/page.md`: a phone held sideways cannot be used today). What is weak, over our measure or
 unchecked is `packages/inside/src/notes/open.md`, the worst first. Both Quest 3 are the measure: every part was photographed and timed there. The owner wore the version of 30 December once, for a quick look; nobody has worn the new networks.
 
 ## What to do next, in this order
