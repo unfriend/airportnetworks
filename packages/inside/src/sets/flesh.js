@@ -156,7 +156,7 @@ void muFibre(vec2 at, float px, float chance, float close, vec3 N, vec3 T, vec3 
   // its y out of it, so that its cut looks to the right
   const gap = { at: [64, 0, 0], r: 30 }, gapAt = () => { const [a, b, c] = gap.at; return place(HT.fall[0] + a, HT.fall[1] + b, HT.fall[2] + 1.75 + c); }, h = Math.SQRT1_2, gapQ = FLESH.times(q, [h, 0, 0, h]);
   // (the window in the fibre's skin opens as one comes: a slit first, that parts)
-  const open = lw => FLESH.smooth((-3.62 - lw) / .62);
+  const open = lw => FLESH.smooth((-3.54 - lw) / .50);
   // where the fibre's skin is cut across (sets/mu_skin.js): on its flank, 8 thousandths of a millimetre along from the fall, where the skin looks 53 degrees aside; its frame: x along the fibre, y straight in, z out of the cut's face
   const skin = { at: place(HT.fall[0] + 8, HT.fall[1] - 28.4, HT.fall[2] + 1.75 - 15.3), q: FLESH.times(q, FLESH.about([1, 0, 0], -36.6)), out: 36.6 };
   return { fall, axis, out, sarc, mood, cave, night, open, beat, q, place, turns, glide, act, gap, gapAt, gapQ, skin, SKIN };
