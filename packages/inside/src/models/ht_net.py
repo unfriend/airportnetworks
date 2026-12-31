@@ -1,5 +1,6 @@
 """The net of the heart's muscle cells, from two square millimetres and a half down to one cell: data/ht_net.bin.
     node tools/forms/python.mjs packages/inside/src/models/ht_net.py [--quick | --plan]        about 5 minutes on four processors
+    node tools/forms/python.mjs packages/inside/src/models/ht_net.py --joints       only data/ht_joints.bin, 10 seconds: which cell of the upper sheet holds on to which, and where (sets/net_beat.js, notes/net.md); after any change to the weave
 Grown from numbers, no scan and nobody's picture is in it. The frame: thousandths of a millimetre, x along the cells, z out of the wall, our own cell (tone 66) at the middle, its nucleus at x = 2, its stepped seam at x = -40.
 Working muscle of the heart as light and scanning microscopes show it (notes/ht_net.md, with the sources of the numbers): short blunt cells, some 105 um long and 27 wide, most of them forked at both ends. A cell lies over two threads of the
 weave (`Row`), and where it ends each of its two arms meets another cell, as bricks lie in a wall that is bonded: so every cell holds on to three or four others, and between the arms long eyes stand open, in which one sees the next sheet, which
@@ -169,6 +170,40 @@ if '--plan' in sys.argv:
     d = Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8)).resize((1800, 1280)); from PIL import ImageDraw; w = ImageDraw.Draw(d)
     for j, c in CAPS: w.line([((p[0] + W_ / 2) * 2, (H_ / 2 - p[1]) * 2) for p in c], fill=(240, 200, 170), width=9)
     d.save(WORK + '/ht_net/plan.jpg'); raise SystemExit
+if '--joints' in sys.argv:
+    # The upper sheet as a network: its cells (the middle of each nucleus on the cell's back) and its joints (every seam where a cell ends and another begins: the two cells, the seam's place, and a place on
+    # either side of it in the arm, so that a thread laid through them runs where the flesh does). Read from the threads the net is drawn from, so a joint lies on its drawn seam
+    R = own; N, NC = R.PAIR.shape; first = np.array([[j if R.PAIR[j, k] or not (j and R.PAIR[j - 1, k]) else j - 1 for k in range(NC)] for j in range(N)]); at1 = lambda A, x: np.interp(x, xs, A)
+    def on(j, k, x):     # (on the back of cell k of thread j, at x: over the one body where its threads are one, else over this thread)
+        a = first[j, k]; two = R.PAIR[a, k]; w = at1(R.ONE[a], x) if two else 0.; y, z = at1(R.cy[j], x), at1(R.cz[j] + R.hz[j], x)
+        if two: y = y * (1 - w) + w * .5 * at1(R.cy[a] - R.hw[a] + R.cy[a + 1] + R.hw[a + 1], x); z = z * (1 - w) + w * .5 * at1(R.cz[a] + R.hz[a] + R.cz[a + 1] + R.hz[a + 1], x)
+        return [float(x), float(y), float(z)]
+    number, cells, J_ = {}, [], []; inside = lambda p: abs(p[0]) < .915 * BX and abs(p[1]) < .915 * BY
+    def cell(j, k):
+        a = first[j, k]
+        if (a, k) not in number:
+            p = on(a, k, float(np.clip(R.NUC[a, k], R.END[a, k] + 12, R.END[a, k + 1] - 12)))
+            number[(a, k)] = len(cells); cells.append((p, (a, k)))
+        return number[(a, k)]
+    for k in range(1, NC - 1):
+        for j in range(N):
+            x = float(R.END[j, k]); a, b = (first[j, k - 1], k - 1), (first[j, k], k)
+            if not inside(on(a[0], a[1], float(R.NUC[a[0], a[1]]))) or not inside(on(b[0], b[1], float(R.NUC[b[0], b[1]]))): continue
+            i, q = cell(j, k - 1), cell(j, k); da, db = min(20., .5 * abs(x - cells[i][0][0])), min(20., .5 * abs(x - cells[q][0][0])); s = [.5 * (u + v) for u, v in zip(on(j, k - 1, x), on(j, k, x))]; J_.append([i, q, on(j, k - 1, x - da), s, on(j, k, x + db)])
+    # (two arms that both end on the two arms of one and the same cell: one joint, midway)
+    by = {}
+    for l in J_: by.setdefault((l[0], l[1]), []).append(l)
+    J_ = [[a, b, *[np.mean([l[c] for l in L], 0) for c in (2, 3, 4)]] for (a, b), L in by.items()]
+    # (what hangs together with our own cell; the rest, a few at the rim whose neighbours lie outside, are left out. Our own is number 0, then by how far they lie from it, so that near to it only the first are drawn)
+    me = number[(J0, own.PAIR.shape[1] // 2)]; nb_ = {}
+    for a, b, *_ in J_: nb_.setdefault(a, []).append(b); nb_.setdefault(b, []).append(a)
+    seen_, todo = {me}, [me]
+    while todo:
+        for b in nb_[todo.pop()]:
+            if b not in seen_: seen_.add(b); todo.append(b)
+    order = sorted(seen_, key=lambda i: (i != me, np.hypot(cells[i][0][0] - cells[me][0][0], cells[i][0][1] - cells[me][0][1]))); new = {o: i for i, o in enumerate(order)}; J_ = sorted([[new[a], new[b], *q] for a, b, *q in J_ if a in new], key=lambda l: (max(l[0], l[1]), min(l[0], l[1])))
+    q16 = lambda v: np.round(np.asarray(v) / .05).astype(np.int16); deg = np.bincount([i for l in J_ for i in l[:2]]); say('cells', len(order), 'joints', len(J_), 'a cell holds on to', np.bincount(deg).tolist(), 'our own at', np.round(cells[me][0], 1), 'left out', len(cells) - len(order))
+    film(data_file(__file__, 'ht_joints'), arrays={'cell': q16([cells[i][0] for i in order]).ravel(), 'pair': np.array([l[:2] for l in J_], np.uint16).ravel(), 'way': q16([l[2:] for l in J_]).ravel()}, meta={'q': .05, 'cells': len(order), 'joints': len(J_)}); raise SystemExit
 def stack3(q, pad): return np.stack([np.pad(getattr(R, q), ((0, max(S.N for S in R3) - R.N), (0, 0)), constant_values=pad) for R in R3])
 E3, NU3, TW3, TO3 = (stack3(q, p) for q, p in (('END', 1e6), ('NUC', 1e6), ('TWO', 0), ('TONE', 0)))
 # ------------------------------------------------- the net from above, a picture --

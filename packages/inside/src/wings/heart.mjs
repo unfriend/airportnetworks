@@ -2,7 +2,7 @@
 // and the threads of one rod (sets/flesh*.js, ht_*.js; notes/ht_*.md). Its files as they are; ours are read from our own folder (sets/flesh_file.js).
 export default {
   organ: 'heart', giver: 'muscle', eager: true,
-  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'heart', 'own:ht_net', 'own:ht_pit', 'own:ht_chest', 'own:ht_skin', 'own:ht_wall', 'own:ht_cell', 'own:ht_rods', 'head', 'own:ht_motor', 'own:net_heart'],
+  files: ['own:fleshdata', 'own:flesh', 'own:flesh_file', 'own:flesh_unit', 'own:flesh_cell', 'own:flesh_near', 'own:flesh_rods', 'heart', 'own:ht_net', 'own:ht_pit', 'own:ht_chest', 'own:ht_skin', 'own:ht_wall', 'own:ht_cell', 'own:ht_rods', 'head', 'own:ht_motor', 'own:net_heart', 'own:net_beat'],
   data: ['heart', 'head'], allow: ['k', 'j'],     // (k, j: loops' own numbers in head.js, which the build's reader takes for names from outside)
   edits: [
     // (its round windows into the engine never open here: their rope's picture, and with it the arm's file of 0.8 MB, stays away)
@@ -39,6 +39,7 @@ export default {
     ht_cell: { lw: [-3.83, -3.95, -6.85, -7.05] },
     ht_rods: { lw: [-5.3, -5.5, -99, -100] },
     ht_motor: { lw: [-6.72, -6.74, -99, -100] },
+    net_beat: { lw: [-2.95, -3.05, -4.3, -4.45], net: true },
     net_small: { lw: [-5.55, -5.75, -7.45, -7.6], net: true },
   },
   // (their long preparations are gone through in a Worker beside the picture: MODELS.away in heart.js and head.js)

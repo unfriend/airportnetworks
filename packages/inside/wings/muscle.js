@@ -2,7 +2,7 @@
 // Written by packages/inside/src/build.mjs from src/wings/muscle.mjs and packages/muscle/src, whose sets it takes as they are: never edited by hand
 document.dispatchEvent(new CustomEvent('inside-wing', { detail: { name: 'muscle', make: (function* (O) {
 'use strict';
-const { FX, GL, HOST, KEY, NETDATA, NETKIT, PORTER, T, TEXT, THREE, TURN, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
+const { FX, GL, HOST, KEY, NETDATA, NETKIT, NETMAP, PORTER, T, TEXT, THREE, TURN, createImageBitmap, fetch, inSlices, inTurn, late, late8, netSmallSet } = O;
 yield;const SETS = {};
 const pkgUrl = f => HOST.pkgUrl('muscle', f);
 yield;const wayPath=Object.assign(function(keys,o={}){
@@ -318,13 +318,14 @@ yield;const HT=(()=>{
  const place=(x,y,z)=>[(x*c-y*s)*1e-6,(x*s+y*c)*1e-6,z*1e-6-deep];
  const TEAR=`float htTear(vec2 p, vec4 o) { vec2 q = p - o.xy; q.y -= ${slant.toFixed(3)} * q.x; float a = atan(q.y / o.w, q.x / o.z), r = length(q / o.zw), e = 1.0 + 0.07 * sin(a * 5.0 + 1.3) + 0.05 * sin(a * 11.0 + 0.4) + 0.025 * sin(a * 23.0 + 2.0); return (r - e) * o.w; }
 `;
- const beat=(t,lw=-9)=>{const c=FLESH.heart(t).c,g=FLESH.smooth((-3.5-lw)/.7),s=FLESH.smooth((-5.1-lw)/.4),c2=(c*(1-s)+slow(t)*s)*(1-FLESH.smooth((-6.25-lw)/.5)),x=(1-.07*c)*(1-g)+(1.1-.2*c2)*g;return[x,1/Math.sqrt(x)];},mood={top:'#241012',low:'#1a0a0d',pool:'#46221f',size:1.5,up:.04};
+ const wave={on:0,from:0,pull(t){const B=NETMAP.BEAT,x=(Math.max(0,t-wave.from)/B.every%1)*B.every;return FLESH.smooth((x-B.pull[0])/.5)*(1-FLESH.smooth((x-B.pull[1])/1.1));}};
+ const beat=(t,lw=-9)=>{const c=FLESH.heart(t).c*(1-wave.on)+(wave.on>0?wave.pull(t)*wave.on:0),g=FLESH.smooth((-3.5-lw)/.7),s=FLESH.smooth((-5.1-lw)/.4),c2=(c*(1-s)+slow(t)*s)*(1-FLESH.smooth((-6.25-lw)/.5)),x=(1-.07*c)*(1-g)+(1.1-.2*c2)*g;return[x,1/Math.sqrt(x)];},mood={top:'#241012',low:'#1a0a0d',pool:'#46221f',size:1.5,up:.04};
  let t0=null;const T0=60/62,start=()=>{if(t0!==null)return t0;let b=0,was=FLESH.heart(0).c;t0=0;for(let i=1;i<=200;i++){const c=FLESH.heart(i/200*T0).c;if(c-was>b){b=c-was;t0=i/200*T0;}was=c;}t0-=.06;return t0;};
  const slow=t=>{let x=(t-start())/(4*T0)+400;x-=Math.floor(x);return FLESH.smooth(x/.28)*(1-FLESH.smooth((x-.50)/.32));};
  const turns=t=>FLESH.pull((t-start())/(4*T0)+400),glide=t=>FLESH.slide(turns(t)),act=t=>FLESH.heart(t).c;
  const night={top:'#140a13',low:'#0e070e',pool:'#2c1626',size:1.4,up:.04};
  const cave={top:'#1d0b10',low:'#160810',pool:'#2e111b',size:1.5,up:.04};
- return{cave,roll,deep,open,fall,mline,place,TEAR,beat,mood,night,turns,glide,act};
+ return{cave,roll,deep,open,fall,mline,place,TEAR,beat,mood,night,turns,glide,act,wave};
 })();
 yield;const MU=(()=>{
  const fall=[2.2511,2.8543,-7.6771],axis=[-.0005,1,-.0015],out=[0,.0015,1],sarc=.0026,mood={top:'#1d1a1f',low:'#141216',pool:'#443840',size:1.5,up:.05},cave={top:'#12161b',low:'#0c0f13',pool:'#28323a',size:1.5,up:.04},night={top:'#0c1217',low:'#080c10',pool:'#1d2b34',size:1.4,up:.04};

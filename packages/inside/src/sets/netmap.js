@@ -18,7 +18,6 @@ const NETMAP = (() => {
     'organ.nose': 'The nose was not measured in the scans.',
     'organ.brain': 'The body\'s network joins eleven organs, and the brain is not one of them. The brain\'s own begins at a single nerve cell.',
     'tissue.nose': 'We drew these cells. A network of them would be made up.',
-    'tissue.heart': 'Heart cells are joined and beat as one. We have no map of the joints.',
     rooms: 'The map of proteins needs every room of a cell. Only our liver cell and our airway cell have them all.',
     gone: 'The map of proteins belongs to the whole cell. In here a network is still too small to see.',
     virus: 'Here one virus meets one cell. The nearest machine we know the parts of is the gate of the nucleus.',
@@ -35,11 +34,12 @@ const NETMAP = (() => {
     limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
     map: { label: 'the proteins of a cell', best: -4.7, at: { nose: -5, 'nose.virus': -4.87, liver: -4.7 } },
     gate: { label: 'the gate of the nucleus', best: -6.62, page: [-6.50, -6.48], from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.2, from: -6.93 }, synapse: { label: 'the synapse', best: -6.95, from: -6.4 },
+    beat: { label: 'the heart\'s net of cells', best: -3.6, from: -2.75 },
     ending: { label: 'the nerve\'s ending', best: -6.35, from: -5.85 }, arm: { label: 'the muscle\'s engine', best: -5.95, page: [-5.78, -5.80], from: -5.49 }, heart: { label: 'the heart\'s engine', best: -5.93, page: [-5.82, -5.82], from: -5.56 },
   };
   const RULE = {
     liver: { organ: '!organ.close', tissue: 'cells', cell: 'map', machine: 'gene' },
-    heart: { organ: '!organ.close', tissue: '!tissue.heart', cell: '!rooms', machine: 'heart' },
+    heart: { organ: '!organ.close', tissue: 'beat', cell: '!rooms', machine: 'heart' },
     nose: { organ: '!organ.nose', tissue: '!tissue.nose', cell: 'map', machine: 'gate', 'machine.virus': '!virus' },
     brain: { organ: '!organ.brain', tissue: 'touch', cell: '!rooms', machine: 'synapse' },
     muscle: { organ: 'limb', tissue: 'unit', cell: '!rooms', machine: 'arm', 'machine.nerve': 'ending', 'machine.engine': 'arm' },
@@ -139,6 +139,8 @@ const NETMAP = (() => {
     limb: f => ({ title: 'What moves the elbow', lines: ['A muscle can only pull. So it takes two sides: some bend the elbow, and the one behind stretches it again.', 'Yet one nerve serves both sides: the radial nerve drives the triceps, and also a muscle that bends.'], keys: [[BENDS, false, 'a nerve drives a muscle that bends'], [STRETCHES, false, 'a nerve drives the one that stretches'], [PINK, true, 'two that pull against each other']], count: `${nf(f.muscles)} muscles, ${nf(f.nerves)} nerves`, is: 'Textbook anatomy; the lines are drawn by us.', source: 'Anatomy, Shoulder and Upper Limb: reviews in StatPearls. Not shown: the small muscles at the elbow, and the small branch of the radial nerve that the brachialis often gets as well.' }),
     // (near: come in to one fibre, one looks at the ends of its branches: a card of their own)
     unit: (f, o) => (o.near ? { title: 'Where each branch ends', lines: ['Each branch of the one nerve cell ends on the side of one fibre, on a small flat plate. One plate is all a fibre gets, about half way along it.'], count: '', is: 'Which fibres, and the branches, are drawn by us.', source: 'One plate to a fibre, near its middle: textbook. Which fibres they are is ours, and so are the branches, lit and thicker than life.' } : { title: 'One nerve cell, many fibres', lines: ['Each dot is one fibre that this one nerve cell drives. When the cell fires, they all pull together, scattered among thousands that obey other cells.', 'The cell itself sits in the spinal cord; its long branch arrives here and divides.'], count: `A couple of hundred fibres, ${nf(f.here)} of them in this bundle`, is: `Estimates differ, and some are higher; ${nf(f.fibres)} are drawn.`, source: 'How many: Gath and Stålberg, 1981, for the biceps. Which fibres they are is ours, and so are the branches, lifted out of the muscle to be seen: in the body each ends on the side of its fibre, deep inside.' }),
+    beat: (f, o) => ({ title: o.chosen ? 'A beat begins here' : 'How a beat spreads', lines: ['One cell switches on, and wakes the cells it is joined to. So the beat runs on from cell to cell: fast along them, slowly across. Then they all pull.'], dots: [['#86b9d6', 'at rest'], ['#ff9a3c', 'switched on']],
+      count: `Shown ${nf(f.slow)} times slower than life`, is: 'We drew the cells and their joints. The speed is measured.', source: `${nf(f.cells)} cells, ${nf(f.joints)} joints, drawn by us after microscope pictures: here a cell is joined to ${nf(f.mean)} others.\nIn life it is joined to about nine (dogs: Hoyt and others 1989, PubMed 2645060). The beat runs through this very net: ${f.speed} metres a second along the cells, as measured (dogs: Yan and others 2021, PubMed 34048725). Across them it is about ${nf(f.slant)} times slower on this net; measured in calves, about three times (Clerc 1976, PubMed 1255523). In life a cell stays on for about a third of a second: far longer than the beat takes to cross this view.` }),
     touch: f => ({ title: 'Where others touch it', lines: ['Each dot is a place where another cell touches this one. The light runs the way each touch is felt: along its branches, in to its body.'], count: `${nf(f.all)} places counted, ${nf(f.shown)} drawn`, is: 'Found by a program, in the pictures of one thin slice of brain.',
       source: 'Not known: which cells they come from. A real cell of another person\'s temporal lobe, from an operation; the cells round it are grown by us.\nH01, Shapson-Coe and others, Science 2024, CC BY 4.0.' }),
     map: (f, o) => ({ title: o.flu ? 'What the flu holds on to' : 'The proteins of a cell', lines: o.flu ? [`Bright: ${nf(f.held)} proteins caught together with the flu's own proteins.`] : ['Each speck is a protein at its main address. The bright line is one message out of thousands: insulin knocks at the cell\'s wall, and nine proteins hand the news on until it starts genes.'],
@@ -156,6 +158,24 @@ const NETMAP = (() => {
   const READ = { ending: 1, arm: 1 };
   for (const k in SMALL) CARD[k] = f => ({ title: SMALL[k][0], lines: [...SMALL[k][1], ...(SMALL[k][3] ? [] : ['A line joins two proteins that are known to meet.'])], keys: SMALL[k][3], dots: SMALL[k][2].map(([r, t]) => [ROOMS[k][r], t]), count: `${nf(f[k].nodes)} proteins, ${nf(f[k].links)} links in this map`, is: SMALL[k][4] || 'The links are measured; each stands where it works, set by us.', source: READ[k] ? `Not every link known is here. Each place from the literature, set on our model by us.\nLinks: UniProt (CC BY 4.0), Complex Portal (CC0) and single papers: press a protein for its own.${k === 'ending' ? ' The path: Tintignac and others, 2015 (PubMed 26109340).' : ''}` : `${PROT}${k === 'heart' ? ' What that map lacks: UniProt (CC BY 4.0), press a protein for its own.' : ''} Each place from the literature, set on our model by us.` });
   const card = (net, facts, o = {}) => CARD[net](facts, o);
+
+  // ---- the beat through the net of the heart's cells (sets/net_beat.js)
+  // speed: metres a second along the cells, measured in the outer wall of healthy dogs' hearts (Yan and others, 2021, PubMed 34048725); slow: so many times slower it is shown; every: seconds from one to the next; pull: when the muscle begins to draw together and to let
+  // go; rest: when the cells the beat has reached begin to go dark, all together, and are dark
+  const BEAT = { speed: .65, slow: 1500, every: 8.6, pull: [4.9, 5.7], rest: [5.9, 7.4] };
+  // D: cell (x y z of each), pair (the two cells of each joint: the one that ends there, the one that begins), way (nine numbers a joint; its own place are the middle three). From the middle of the
+  // cell `from` along the cells and over the joints: how far it is to the middle of each cell and to each joint, the shortest way, in the measure the places are in. Only the way along a cell counts: a cell's
+  // whole width is awake at once, and to run sideways a beat must zigzag from joint to joint. That alone makes it slow across (Clerc, 1976, PubMed 1255523)
+  function wave(D, from) {
+    const n = D.cell.length / 3, m = D.pair.length / 2, cell = new Float32Array(n).fill(1e9), joint = new Float64Array(m).fill(1e9), of = Array.from({ length: n }, () => []), X = i => D.cell[3 * i], jx = j => D.way[9 * j + 3], jy = j => D.way[9 * j + 4]; for (let j = 0; j < m; j++) { of[D.pair[2 * j]].push([j]); of[D.pair[2 * j + 1]].push([j]); }
+    // (the nearest first, by a heap of [way, joint])
+    const H = [], put = (d, j) => { let i = H.push([d, j]) - 1; for (; i;) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } }, take = () => { const top = H[0], e = H.pop(); if (H.length) { H[0] = e; for (let i = 0; ;) { let k = 2 * i + 1; if (k >= H.length) break; if (k + 1 < H.length && H[k + 1][0] < H[k][0]) k++; if (H[i][0] <= H[k][0]) break; [H[k], H[i]] = [H[i], H[k]]; i = k; } } return top; };
+    const go = (d, j) => { if (d < joint[j]) { joint[j] = d; put(d, j); } }; cell[from] = 0; for (const [j] of of[from]) go(Math.abs(jx(j) - X(from)), j);
+    while (H.length) { const [d, j] = take(); if (d > joint[j]) continue; for (const s of [0, 1]) { const c = D.pair[2 * j + 1 - s]; cell[c] = Math.min(cell[c], d + Math.abs(jx(j) - X(c))); for (const [i] of of[c]) if (i !== j) go(d + Math.abs(jx(i) - jx(j)), i); } }
+    return { cell, joint };
+  }
+  // how many times longer it takes to a place across the cells than to one as far off along them, on this net: the middle of all that lie farther off than 150
+  function slant(D, from, W) { const L = [[], []], n = D.cell.length / 3, mid = l => l.sort((a, b) => a - b)[l.length >> 1]; for (let i = 0; i < n; i++) { const x = Math.abs(D.cell[3 * i] - D.cell[3 * from]), y = Math.abs(D.cell[3 * i + 1] - D.cell[3 * from + 1]), r = Math.hypot(x, y); if (r < 150) continue; if (y < .12 * x) L[0].push(W.cell[i] / r); if (x < .3 * y) L[1].push(W.cell[i] / r); } return mid(L[1]) / mid(L[0]); }
 
   // ---- who meets whom, and the finger
   function graph(n, a, b) { const it = graph.bits(n, a, b); let r; do r = it.next(); while (!r.done); return r.value; }
@@ -192,6 +212,6 @@ const NETMAP = (() => {
     }
     return best;
   }
-  return { SIZES, SOFT, bestOf, WITH, AGAINST, STRONG, BENDS, STRETCHES, NERVE, WAY, PLAIN, PATH, ROOMS, NETS, WHY, IN, OUT, sizes, at, nearest, come, go, card, graph, partners, balls, pick, nf, has };
+  return { BEAT, wave, slant, SIZES, SOFT, bestOf, WITH, AGAINST, STRONG, BENDS, STRETCHES, NERVE, WAY, PLAIN, PATH, ROOMS, NETS, WHY, IN, OUT, sizes, at, nearest, come, go, card, graph, partners, balls, pick, nf, has };
 })();
 if (typeof module !== 'undefined') module.exports = { NETMAP };

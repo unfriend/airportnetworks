@@ -25,7 +25,7 @@ ok(Object.keys(N.NETS).every(k => met.has(k)), 'every network has a place: ' + O
 { const c = [0, .3, .7, 1.4].map(N.come); ok(c[0].dim === 0 && c[3].dim === 1 && c[3].node === 1 && c[3].link === 1 && c[1].node > c[1].link && c[2].node > c[2].link, 'the light falls, then the nodes, then the links, in 1.4 s'); ok(N.go(0) === 1 && N.go(N.OUT) === 0, 'gone in .5 s'); }
 
 // ---- the wings hang each network for as long as the switch speaks of it: whole where its share begins, whole where it ends
-{ const SET = { cells: 'net_cells', touch: 'net_touch', map: 'net_map', gate: 'net_small', gene: 'net_small', synapse: 'net_small', heart: 'net_small', arm: 'net_small', ending: 'net_end', unit: 'net_unit' }, bad = [];
+{ const SET = { cells: 'net_cells', touch: 'net_touch', map: 'net_map', gate: 'net_small', gene: 'net_small', synapse: 'net_small', heart: 'net_small', arm: 'net_small', ending: 'net_end', unit: 'net_unit', beat: 'net_beat' }, bad = [];
   for (const [at, fork = ''] of [['liver'], ['heart'], ['brain'], ['nose', 'nucleus'], ['muscle'], ['muscle', 'nerve']]) {
     const W = {}, L = {}; for (const m of fs.readFileSync(path.join(here, 'wings', at + '.mjs'), 'utf8').matchAll(/(net_\w+): \{ lw: \[([^\]]+)\]/g)) W[m[1]] = m[2].split(',').map(Number);
     for (let w = -1; w > -7.9; w -= .01) for (const [k] of N.at({ at, fork }, w).on) if (SET[k]) { L[k] = L[k] || [w - .3, 0]; L[k][1] = w - .3; }
@@ -42,6 +42,15 @@ for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', f
   ok(nums.every(x => given.has(x)), `${k}: no number typed by hand (${nums.filter(x => !given.has(x))})`); ok(!BAN.test(all) && !/signals?/i.test(all.replace('not signals', '')), `${k}: its words are hedged`); ok(C.source.length > 5, `${k}: its source is named`); ok(C.lines.join(' ').length < 236, `${k}: short enough for the panel (${C.lines.join(' ').length})`);
 }
 
+// ---- the heart's net of cells, and the beat that runs through it
+{
+  const { unpack } = await import('../../../tools/forms/models.mjs'), Z = unpack(fs.readFileSync(path.join(here, '..', 'data', 'ht_joints.bin'))), M = Z.meta, g = k => (Z.arrays[k].data || Z.arrays[k]), B = { cell: Float32Array.from(g('cell'), v => v * M.q), pair: g('pair'), way: Float32Array.from(g('way'), v => v * M.q) }, n = M.cells, m = M.joints, W = N.wave(B, 0), X = i => B.cell[3 * i], Y = i => B.cell[3 * i + 1];
+  ok(B.cell.length === 3 * n && B.pair.length === 2 * m && B.way.length === 9 * m && W.cell.every(v => v < 1e5) && W.joint.every(v => v < 1e5), `beat: from our own cell the beat comes to each of the ${n} cells over each of the ${m} joints`);
+  let on = true, side = 0; for (let j = 0; j < m; j++) { const a = B.pair[2 * j], b = B.pair[2 * j + 1], x = B.way[9 * j + 3]; if (a === b || !(X(a) < x && x < X(b))) on = false; side = Math.max(side, Math.abs(Y(a) - Y(b))); } ok(on && side < 60, `beat: a joint lies between the end of one cell and the beginning of the next (${side.toFixed(0)} um apart sideways at most)`);
+  // (the beat keeps the measured speed along the cells; no cell is left behind by its neighbours; the muscle draws together only when what the stop shows is awake)
+  const L = []; for (let i = 1; i < n; i++) if (Math.abs(X(i) - X(0)) > 150 && Math.abs(Y(i) - Y(0)) < .12 * Math.abs(X(i) - X(0))) L.push(Math.abs(X(i) - X(0)) / W.cell[i]); L.sort((a, b) => a - b); const along = L[L.length >> 1], s = N.slant(B, 0, W), pace = 1e6 * N.BEAT.speed / N.BEAT.slow; ok(Math.abs(along - 1) < .05 && s > 2.5 && s < 4.5, `beat: along the cells it runs as fast as measured (${along.toFixed(2)}), across ${s.toFixed(1)} times slower`);
+  let late = 0; for (let i = 0; i < n; i++) if (Math.abs(X(i)) < 350 && Math.abs(Y(i)) < 300) late = Math.max(late, W.cell[i] / pace); ok(late < N.BEAT.pull[0] && N.BEAT.pull[1] < N.BEAT.rest[0] + .2 && N.BEAT.rest[1] < N.BEAT.every, `beat: what one sees at the stop is awake after ${late.toFixed(1)} s, then it pulls, then it rests`);
+}
 // ---- the body and the liver's cells, against their givers
 {
   const P = read('pet/src/sets/data.js', 'PET_DATA'), full = P.nets.find(n => n.id === 'full'), B = D.body; ok(B.links.length === full.edges.length && full.edges.every(([a, b, r], i) => B.organs[B.links[i][0]] === a && B.organs[B.links[i][1]] === b && B.links[i][2] === r), `the body's ${B.links.length} links are the published ones`);
