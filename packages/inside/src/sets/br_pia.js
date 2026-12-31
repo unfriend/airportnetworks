@@ -1,5 +1,5 @@
 // The finer vessels of the brain's skin behind the cut's edge, as bodies (the way down the brain: src/notes/br_fold.md): the same trees the skin's picture shows there (models/br_skin.py), standing half out of it, so that
-// one looks over the edge along a moist fold with its net of vessels, not against a line. They swell out of the picture's own as one comes near and are left when the edge has gone out of the view.
+// one looks over the edge along a moist fold with its net of vessels, not against a line. They swell out of the picture's own as one comes near and sink again when one looks at the edge from below, where the skin behind it is out of sight.
 SETS.br_pia = function (K) {
   const { THREE } = K, smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, set = K.newSet('br_pia'), L = TRIP.level(set, SETS.br_pia.world), M = MODELS.meta('br_pia'), A = n => MODELS.arr('br_pia', n);
   FX.of(set).gain(1, 1, .32, 1).fog(9, .05).uDeep.value = 1;   // (as the skin they lie on: br_fold.js)
@@ -10,8 +10,8 @@ SETS.br_pia = function (K) {
   g.setIndex(new THREE.BufferAttribute(g.userData.pick(() => 1), 1)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.name = 'vessels on the skin'; m.scale.setScalar(M.unit); L.g.add(m);
   return Object.assign(set, {
     mood: { top: '#2a1b19', low: '#0e0908', pool: '#65443a', size: 1.0 }, params: {},
-    update(S) { if (!L.put(S)) return; const lw = L.lw; uPia.value.set(smooth(-2.30, -2.55, lw), L.k * M.unit, smooth(-1.9, -2.5, lw), smooth(-2.62, -2.98, lw)); },
+    update(S) { if (!L.put(S)) return; const lw = L.lw; uPia.value.set(smooth(-2.30, -2.55, lw) * (1 - smooth(-3.12, -3.30, lw)), L.k * M.unit, smooth(-1.9, -2.5, lw), smooth(-2.62, -2.98, lw)); },
   });
 };
-SETS.br_pia.world = { unit: 1e-6, at: [0, 0, 0], q: BR.q, lw: [-2.26, -2.30, -3.62, -3.66] };
+SETS.br_pia.world = { unit: 1e-6, at: [0, 0, 0], q: BR.q, lw: [-2.26, -2.30, -3.30, -3.32] };
 SETS.br_pia.prep = ms => MODELS.prep('br_pia', ms);
