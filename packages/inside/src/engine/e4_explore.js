@@ -206,7 +206,9 @@ const PANES = {
     else {
       // (what one presses next last of all, so that it stands in one place from card to card: the panel grows upwards, drawMain)
       if (N.kind === 'end' && !(X.net && X.sel)) R.push(buttons(() => goes(DEEP5.filter(k => k !== o)), { n: 4, h: 96, px: 36 })); if (more.length) R.push(buttons(() => more.map(b => b2(b)), { h: 84, px: 36 }));
-      R.push(buttons(() => (side ? [...main, N.kind === 'out' ? { ...side, part: 2 } : side] : main), { h: 130, gap: 0 }));
+      // (where a way forks, the second has a row of its own: side by side their words were too small to read)
+      if (main.length > 1) R.push(buttons(() => main.slice(1), { h: 112, gap: 20 }));
+      R.push(buttons(() => (side ? [main[0], N.kind === 'out' ? { ...side, part: 2 } : side] : main.slice(0, 1)), { h: 130, gap: 0 }));
     }
     return [page, ...xr(R)];
   },

@@ -3077,7 +3077,8 @@ const PANES={
  else if(N.kind==='hall')R.push(ask,buttons(()=>five,{n:3,h:112,px:40}),buttons(()=>[N.main,N.side,...more].filter(Boolean).map(b=>b2(b)),{h:84,gap:20}));
  else{
  if(N.kind==='end'&&!(X.net&&X.sel))R.push(buttons(()=>goes(DEEP5.filter(k=>k!==o)),{n:4,h:96,px:36}));if(more.length)R.push(buttons(()=>more.map(b=>b2(b)),{h:84,px:36}));
- R.push(buttons(()=>(side?[...main,N.kind==='out'?{...side,part:2}:side]:main),{h:130,gap:0}));
+ if(main.length>1)R.push(buttons(()=>main.slice(1),{h:112,gap:20}));
+ R.push(buttons(()=>(side?[main[0],N.kind==='out'?{...side,part:2}:side]:main.slice(0,1)),{h:130,gap:0}));
  }
  return[page,...xr(R)];
  },
