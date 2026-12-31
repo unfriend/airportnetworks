@@ -10,7 +10,7 @@ function xrPlaceLife(v) {
 }
 // (a name is as large to the eye as ever, however far off the view stands)
 function xrLabelH() { return .021 * (XR.far || 1) / XR.R; }
-// the panel's own place, low at your left like a lectern: its middle 38 degrees to the left and 23 under your eyes, square to them (LEAN), as far off and its letters as large as when it stood upright before the picture's left half. A card
-// of the usual height begins 16 degrees under your eyes, so what one looks at has a round of some 28 degrees about its middle to itself (upright, as far to the left and from the eyes' own height down, it left 24)
-const LEAN = 23 * D2R;
-function xrLifeHome() { const a = 38 * D2R, d = 1.02, c = Math.cos(LEAN); XR.panelHome.p.set(-Math.sin(a) * c * d, -Math.sin(LEAN) * d, -Math.cos(a) * c * d); XR.panelHome.yaw = a; XR.panelGroup.scale.setScalar(.82); }
+// the panel's own place, at your left hand and a little under your eyes: its middle 28 degrees to the left and 14 under them, square to them (LEAN), a metre off. It is 27 degrees wide, so it ends some 14 to the left of what one looks at (which is 20
+// wide), its lowest button lies 32 under your eyes and it grows upwards from there: no higher than your eyes. (38 to the left and 23 under them, as it was, its outer buttons were 53 off and 43 down: past what one sees well without turning)
+const LEAN = 14 * D2R;
+function xrLifeHome() { const a = 28 * D2R, d = 1.02, c = Math.cos(LEAN); XR.panelHome.p.set(-Math.sin(a) * c * d, -Math.sin(LEAN) * d, -Math.cos(a) * c * d); XR.panelHome.yaw = a; XR.panelGroup.scale.setScalar(.78); }

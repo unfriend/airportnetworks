@@ -1,5 +1,4 @@
-// The names of a network, one way for all of them: a small dark plate for each protein, organ or part that matters, its name and under it in a few words what it does, large enough for one eye (in a headset the name 1.6 degrees or more, the
-// words under it 1.2; on a page a plate that finds no room waits), in two tidy columns left and right of the net or in two rows over and under it, never one on another, never under a board of ours, each with a fine line to its own ball and a thin ring round that.
+// The names of a network, one way for all of them: a small dark plate for each protein, organ or part that matters, its name and under it in a few words what it does, large enough for one eye (in a headset both lines 1.3 degrees or more; on a page a plate that finds no room waits), in two tidy columns left and right of the net or in two rows over and under it, never one on another, never under a board of ours, each with a fine line to its own ball and a thin ring round that.
 // The view leans with it (NETSAY.lean, engine/e4_explore.js, bodyStep): sideways and up or down, till net and plates together stand in the middle of what the panel and the scale leave free.
 // A file of helpers, not a set: the plates hang in the set trip, in the picture's own units (view units), all in one plane at the depth of what one looks at. A net asks for them anew in every frame of its update.
 //   NETSAY.make(K, set)   once, in SETS.trip: its step, called each frame with (dt), before the nets' own updates
@@ -8,6 +7,7 @@
 //                         others where there is room, its line never across another's or across the path that runs from one to the next, o.path: how many of them it joins; none: rows in a headset, whose free view stands upright, columns on a page), lone (a net that must not lean the view), rise (how far up it may lean it, .95), fall (how far down, .6), pale (how much of a leader there is: under 1 where the net's own lines must lead), dt
 //   NETSAY.from(obj)      a matrix: from obj's own frame into view units (obj.matrixWorld as it stands); .size what one of its units is long there
 //   NETSAY.free(out)      half as wide and half as high as a net may be, view units
+//   NETSAY.says(name)     does a plate say this name just now? (the tip at the pointer is not needed then)
 //   NETSAY.hit(ray)       the plate a ray meets (THREE.Ray, the world's): its number, or -1
 //   NETSAY.aim(x, y)      a net that leans the view by a rule of its own (wings/lines.js), asked anew each frame;  .looks(x, y)  how much a place on the plates' plane is free to be looked at, 0 to 1
 //   NETSAY.step(dt, on)   the lean, followed softly; on: how much of a network there is (0 to 1)
@@ -45,8 +45,8 @@ const NETSAY = (() => {
   Z.free = out => { const t = performance.now(), Q = Z.box; if (t - looked > 300) { looked = t; seatIs = NETKIT.seat(); high(); boxNow(); } const rows = TRIP.view.xr; out[0] = Math.max(.2, rows ? (Q[2] - Q[0]) / 2 - .10 : (Q[2] - Q[0]) / 2 - PAD - 3.0 * H); out[1] = Math.max(.2, (Q[3] - Q[1]) / 2 - (rows ? PAD + 1.5 * H : .10)); return out; };
   // (what is free of the picture at the depth of what one looks at, view units: left, below, right, over)
   Z.room = () => { const t = performance.now(); if (t - looked > 300) { looked = t; seatIs = NETKIT.seat(); high(); boxNow(); } return Z.box; };
-  const KX = [0, 0, 1, 1], FREE = [0, 0], HELD = Object.assign([0, 0, 0, 0], { key: '', lw: 9 }), PAD = .12, // (a small window's plates say the name alone, in one line)
-    small = () => !TRIP.view.xr && (!GL.wide || innerHeight < 560), high = () => { H = TRIP.view.xr ? .200 : (!small() ? 40 : innerHeight < 480 ? 28 : 31) * seatIs / (GL.camera.projectionMatrix.elements[5] * Math.max(200, innerHeight) / 2); };
+  const TOLD = [], KX = [0, 0, 1, 1], FREE = [0, 0], HELD = Object.assign([0, 0, 0, 0], { key: '', lw: 9 }), PAD = .12, // (a small window's plates say the name alone, in one line)
+    small = () => !TRIP.view.xr && (!GL.wide || innerHeight < 560), high = () => { H = TRIP.view.xr ? .210 : (!small() ? 40 : innerHeight < 480 ? 28 : 31) * seatIs / (GL.camera.projectionMatrix.elements[5] * Math.max(200, innerHeight) / 2); };
   // (sorted places at least so far apart as their gaps say, moved as little as it takes, then as a whole into lo .. hi)
   function spread(L, get, put, gap, lo, hi) { let s = 0; ys.length = L.length; L.forEach((i, k) => { if (k) s += gap(L[k - 1], i); at[k] = s; ys[k] = get(i) - s; }); NETKIT.apart(ys, 0); const m = L.length - 1; if (m < 0) return; const a = ys[0], b = ys[m] + at[m]; let d = 0; if (b > hi) d = hi - b; if (a + d < lo) d = lo - a; L.forEach((i, k) => put(i, ys[k] + at[k] + d)); }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turnd = (ax, ay, bx, by, px, py) => (bx - ax) * (py - ay) - (by - ay) * (px - ax), over = (ax, ay, bx, by, px, py, qx, qy) => turnd(ax, ay, bx, by, px, py) * turnd(ax, ay, bx, by, qx, qy) < 0 && turnd(px, py, qx, qy, ax, ay) * turnd(px, py, qx, qy, bx, by) < 0;      // (do two pieces of line cross?)
@@ -67,7 +67,7 @@ const NETSAY = (() => {
       else for (let k = 0; k < MOST; k++) { const a = T[0].length > T[1].length + 1 ? 0 : T[1].length > T[0].length + 1 ? 1 : -1; if (a < 0) break; const q = T[a].reduce((x, y) => (Math.abs(PM[2 * y + c] - mid0) < Math.abs(PM[2 * x + c] - mid0) ? y : x)); T[a].splice(T[a].indexOf(q), 1); T[1 - a].push(q); } const S = []; T.forEach((L, s) => L.forEach(i => { S[i] = s ? 1 : -1; })); return S; };
     let fresh = false; if (is !== key || n !== m) { fresh = true; key = is; n = m; tidy = t; const S = sides(); idx.forEach(i => { SIDE[i] = S[i]; SEEN[i] = SEES[i]; }); grow = 0; tell(); }
     else if (!near && t - tidy > 700) { tidy = t; const S = sides(); let off = 0; for (const i of idx) if (S[i] !== SIDE[i] && Math.abs(PM[2 * i + c] - mid0) > .12 * ((rows ? y1 - y0 : x1 - x0) || 1)) off++; if (off) { idx.forEach(i => { SIDE[i] = S[i]; }); fresh = true; grow = .3; tell(); } }
-    function tell() { say.say(idx.map(i => [(o.name(i) || '') + (two && o.what && o.what(i) ? '\n' + o.what(i) : ''), B, 0, rows || near ? 2 : SIDE[i], 1])); idx.forEach(i => { W[i] = say.long[i] * 18.2857 / COLS * H; }); }
+    function tell() { idx.forEach(i => { TOLD[i] = String(o.name(i) || '').toLowerCase(); }); say.say(idx.map(i => [(o.name(i) || '') + (two && o.what && o.what(i) ? '\n' + o.what(i) : ''), B, 0, rows || near ? 2 : SIDE[i], 1])); idx.forEach(i => { W[i] = say.long[i] * 18.2857 / COLS * H; }); }
     // where they stand: the columns (rows) as near to the net as there is room, never past what is free
     const pad = PAD, gapY = H * (two ? 1.10 : .92), there = i => xr || SEES[i] > 0 || SEEN[i] > .05, lo = idx.filter(i => SIDE[i] < 0 && (rows || near || there(i))), hi = idx.filter(i => SIDE[i] > 0 && (rows || near || there(i))), Tx = [], Ty = []; let by0, by1, ol = -9, or = -9;      // (ol, or: how much too far to the left and to the right it all reaches)
     if (near) {
@@ -131,6 +131,7 @@ const NETSAY = (() => {
   Z.aim = (x, y) => { leans = 2; Z.want[0] = x; Z.want[1] = y; }; Z.looks = looks;
   // (it starts at once and comes to rest softly; what is off by next to nothing is left)
   Z.step = (dt, on) => { if (leans <= 0) Z.want[0] = Z.want[1] = 0; leans--; if (leans < 0) leans = 0; const k = 1 - Math.exp(-Math.min(dt, .1) / .30), u = on > .02 ? 1 : 0, x = u * Z.want[0] - Z.lean[0], y = u * Z.want[1] - Z.lean[1], d = Math.hypot(x, y); if (still && d < .06) return Z.lean; still = d < .003; Z.lean[0] += x * (still ? 1 : k); Z.lean[1] += y * (still ? 1 : k); return Z.lean; };
+  Z.says = t => { if (!say || !say.visible || !t) return false; const q = String(t).toLowerCase(); for (let i = 0; i < n; i++) if (SEEN[i] > .5 && TOLD[i] && q.startsWith(TOLD[i])) return true; return false; };
   Z.hit = ray => { if (!say || !say.visible || !n || !_m) return -1; _m.copy(set.group.matrixWorld).invert(); _v.copy(ray.origin).applyMatrix4(_m); _d.copy(ray.direction).transformDirection(_m); const t = -_v.z / (_d.z || -1); if (t <= 0) return -1; const x = _v.x + t * _d.x, y = _v.y + t * _d.y, r = Z.now && Z.now.rows; for (let i = 0; i < n; i++) { const a = r ? X[i] - W[i] / 2 : SIDE[i] > 0 ? X[i] : X[i] - W[i]; if (x > a - .02 && x < a + W[i] + .02 && Math.abs(y - Y[i]) < .52 * H) return i; } return -1; };
   return Z;
 })();
