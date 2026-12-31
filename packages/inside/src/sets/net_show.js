@@ -10,7 +10,7 @@ const NETSHOW = (() => {
   const IDS = Object.keys(NETMAP.NETS), now = { net_node: 0, net_link: 0, net_dim: 0, net_sel: '', net_xr: 0, net_shut: 0 }, own = {}; for (const k of IDS) { now['net_' + k] = 0; own[k] = -1; }
   const Z = { now, off: null, ready: {}, gone: 1, LEFT: .45, glass: 0, at: { at: 'hall', fork: '', organ: '' } }; let t = 0, out = 1, seenAt = '', seenF = '', seenW = 99, R = { on: [], off: null };
   // (one that is there or not, never half: come to its edge it opens or shuts by the clock, in so many seconds, wherever one stops; the town's grows out of our hall and goes back into it, and the flights over it give way to it. net_shut: 1 while the brain's is on its way out; its names go at once)
-  const CLOCK = { regions: .42, vienna: .8, city: .7 }, part = { regions: 0, vienna: 0, city: 0 }; Z.ready.regions = () => Z.glass > .6;   // (the brain's own not before the head is of glass)
+  const CLOCK = { regions: .42, vienna: .8, city: .7, touch: .5 }, part = { regions: 0, vienna: 0, city: 0, touch: 0 }; Z.ready.regions = () => Z.glass > .6;   // (the brain's own not before the head is of glass)
   // (a network of a way is begun once its set hangs there: its wing says so)
   const SET = { map: 'net_map', cells: 'net_cells', unit: 'net_unit', touch: 'net_touch', ending: 'net_end', regions: 'net_regions', beat: 'net_beat', seam: 'net_seam', skin: 'net_skin', flu: 'net_flu' }, here = k => { if (typeof WINGS === 'undefined' || k === 'body' || k === 'organ' || k === 'limb' || k === 'routes' || k === 'vienna') return true; if (k === 'city') { const v = WINGS.on.get('vienna'); return !!(v && v.up.lines); } const w = WINGS.on.get(WINGS.PLACE[Z.at.at]); return !!(w && w.up[SET[k] || 'net_small']); };
   Z.step = (V, on, sel, dt) => {

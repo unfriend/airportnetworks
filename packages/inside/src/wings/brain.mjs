@@ -14,7 +14,7 @@ export default {
     br_cell: { lw: [-2.3, -2.34, -5.492, -5.5] },
     br_syn: { lw: [-6.1, -6.22, -99, -100] },
     net_regions: { lw: [0, -.3, -1.5, -1.7], net: true },
-    net_touch: { lw: [-2.5, -2.72, -5.0, -5.2], net: true },
+    net_touch: { lw: [-2.9, -3.0, -5.0, -5.2], net: true },
     net_small: { lw: [-6.35, -6.57, -7.62, -7.8], net: true },
   },
   // (whose head it is in: the brain's pose at the top of the way)
