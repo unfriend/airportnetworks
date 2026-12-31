@@ -667,8 +667,12 @@ yield;const NOSEHEAD=(()=>{
  const AT=[-2.4714,1.1473284,-1.0532],T=-70*Math.PI/180,C=Math.cos(T),Z=Math.sin(T),ALONG=[C,0,Z],OUT=[-Z,0,C],FILE=PLATES.file('ns_air','the inside of the nose');
  const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);},v=new THREE.Vector3(),w=new THREE.Vector3(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
  const oct=(x,y,z,o,i)=>{const l=32767/(Math.abs(x)+Math.abs(y)+Math.abs(z)+1e-12);let a=x*l,b=y*l;if(z<0){const c=(32767-Math.abs(b))*(a<0?-1:1),e=(32767-Math.abs(a))*(b<0?-1:1);a=c;b=e;}o[i]=Math.round(a);o[i+1]=Math.round(b);};
- const H={FILE,AT,ALONG,OUT,tail:null,back:{value:0},nets:null,
- HEAD:'fxCov *= fxEdge(vCm.y + 12.4 - 0.25 * (vCm.x - 4.0));',
+ const H={FILE,AT,ALONG,OUT,tail:null,back:{value:0},nets:null,bend:{value:0},bendT:{value:null},who:0,
+ table(){if(H.B)return H.B;const F=FILE.F,a=F.arr('bend'),{lo,n:[w,h]}=F.meta.bend,n=w*h,half=THREE.DataUtils.toHalfFloat;H.B={a,lo,w,h,n,tex:[0,1].map(k=>{const o=new Uint16Array(4*n);for(let i=0;i<4*n;i++)o[i]=half(a[4*n*k+i]/1000);const t=new THREE.DataTexture(o,w,h,THREE.RGBAFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;})};H.bendT.value=H.B.tex[0];return H.B;},
+ get BENT(){const{lo,w,h}=H.table();return`{ highp vec4 b9 = textureLod(uBendT, (vCm.xy - vec2(${lo[0].toFixed(1)}, ${lo[1].toFixed(1)}) + 0.5) / vec2(${w}.0, ${h}.0), 0.0); vNeck = b9.w; vP += (uSI * (modelMatrix * vec4(b9.xyz * uBend, 0.0))).xyz; }`;},
+ bent(P,k){const{a,lo,w,h,n}=H.table(),o=new Float32Array(P.length);for(let i=0;i<P.length;i+=3){const x=Math.min(w-1.001,Math.max(0,P[i]-lo[0])),y=Math.min(h-1.001,Math.max(0,P[i+1]-lo[1])),x0=x|0,y0=y|0,u=x-x0,v9=y-y0,q=4*(n*k+y0*w+x0);for(let c=0;c<3;c++)o[i+c]=((a[q+c]*(1-u)+a[q+4+c]*u)*(1-v9)+(a[q+4*w+c]*(1-u)+a[q+4*w+4+c]*u)*v9)/1000;}return o;},
+ wide(lw){const s=GL.sets.shell;return s&&s.given?100*s.given(lw,s.opened[H.who?'m':'w']||0):38*sm(.50,.67,-lw);},
+ HEAD:'fxCov *= fxEdge(vNeck + 0.30);',
  *read(){
  if(H.nets)return H.nets;const F=FILE.F,R={},M=F.meta.nets;
  for(const k in M){const m=M[k],n=m.n,p=F.arr(k+'P'),P=new Float32Array(3*n);for(let i=0;i<n;i++)for(let c=0;c<3;c++)P[3*i+c]=m.lo[c]+m.size[c]*p[c*n+i]/65535;yield;
@@ -690,9 +694,10 @@ yield;const NOSEHEAD=(()=>{
  yield;for(let i=0;i<I.length;i+=3){if(!(own[I[i]]&&own[I[i+1]]&&own[I[i+2]]))J.push(I[i],I[i+1],I[i+2]);if(i%24000===23997)yield;}g.setIndex(new THREE.BufferAttribute(new Uint16Array(J),1));yield;}},
  *bits(K){const s=yield*H.own(K);yield;if(!H.done){yield*H.clear();H.done=true;}return s;},
  turned:lw=>T*sm(1.32,1.76,-lw),along(L){L.g.quaternion.multiply(q.setFromAxisAngle(Y,H.turned(L.lw)-T));},
- turn(L){
+ turn(L,who){
  const lw=L.lw,a=H.turned(lw),g=L.g;
  v.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position);g.quaternion.multiply(q.setFromAxisAngle(Y,a));w.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion);g.position.copy(v).sub(w);
+ H.who=who?1:0;H.bendT.value=H.table().tex[H.who];H.bend.value=1-sm(1.20,1.44,-lw);
  H.back.value=.03*sm(1.40,1.46,-lw);if(H.tail){H.tail.visible=lw>-2.18;const i=H.lists[lw>-1.12?1:lw>-1.60?0:2];if(H.to.index!==i)H.to.setIndex(i);}
  }};
  return H;
@@ -1003,13 +1008,14 @@ SETS.head=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('head');if(late())yield;const f=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.head.world);if(late())yield;const G=L.g;if(late())yield;f.fog(5,.09).gain(1,1.35,1.05,1);if(late())yield;
  const M=MODELS.meta('head');if(late())yield;const PIC=Object.keys(M.pics);if(late())yield;const v3=a=>new THREE.Vector3(...a);if(late())yield;const v4=a=>new THREE.Vector4(...a);if(late())yield;
  const fine={value:1};if(late())yield;
- const U={...GL.sets.shell.midline.uniforms,uBack:NOSEHEAD.back,uPale:{value:M.pale.map(v3)},uDark:{value:M.dark.map(v3)},uPicB:{value:PIC.map(k=>v4(M.pics[k]))},uFine:fine};if(late())yield;
+ const U={...GL.sets.shell.midline.uniforms,uBack:NOSEHEAD.back,uBendT:NOSEHEAD.bendT,uBend:NOSEHEAD.bend,uPale:{value:M.pale.map(v3)},uDark:{value:M.dark.map(v3)},uPicB:{value:PIC.map(k=>v4(M.pics[k]))},uFine:fine};if(late())yield;
  yield*inTurn(PIC,function*(k,i){U['uPic'+i]={value:MODELS.tex('head',k)};U['uPic'+i].value.anisotropy=2;});
  const HEAD=`
 #ifdef attribute
 attribute vec4 aKind;
+uniform highp sampler2D uBendT; uniform highp float uBack, uBend;
 #endif
-uniform highp float uBack; flat varying vec4 vK; varying vec3 vCm;
+varying highp float vNeck; flat varying vec4 vK; varying vec3 vCm;
 `;if(late())yield;const FHEAD=`
 uniform vec3 uPale[${M.pale.length}], uDark[${M.pale.length}]; uniform vec4 uPicB[3]; uniform sampler2D uPic0, uPic1, uPic2; uniform float uFine; ${GL.sets.shell.midline.head}
 float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size; return smoothstep(a, b, min(e.x, e.y)); }
@@ -1033,7 +1039,7 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
  const INTO=' { float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.46 + 0.42 * fc); m.sun = max(m.sun, 0.34 * fc * fc); m.emi += m.col * 0.09; float look = 0.35 * smoothstep(0.30, 0.92, fc); m.coat *= smoothstep(0.32, 0.85, fc); m.rough = mix(max(m.rough, 0.95), m.rough, look); }';if(late())yield;
  const open={value:new THREE.Vector4(0,0,0,0)};if(late())yield;const NOSE=[0,0,0];if(late())yield;
  const skin=(g,o)=>{
- const m=new THREE.Mesh(g,FX.solid(set,Object.assign({geo:g,coat:.34,rough:.42,wrap:.26,head:HEAD,fhead:FHEAD,last:'vK = aKind; vP -= vV * uBack; vCm = position * uBox1 + uBox0;',uniforms:U,gone:open,
+ const m=new THREE.Mesh(g,FX.solid(set,Object.assign({geo:g,coat:.34,rough:.42,wrap:.26,head:HEAD,fhead:FHEAD,last:'vK = aKind; vCm = position * uBox1 + uBox0; '+NOSEHEAD.BENT,uniforms:U,gone:open,
  body:BODY.replace('RELIEF','0.42')+INTO,grain:{tile:3,scale:14,bump:.22,col:.06,rough:.14}},o)));
  m.frustumCulled=false;G.add(m);return m;
  };if(late())yield;
@@ -1042,7 +1048,7 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
  yield;if(late())yield;
  const PTS=M.pts;if(late())yield;const BOX=M.box;if(late())yield;const un=(a,i)=>BOX[i%3]+a[i]/65535*BOX[3+i%3];if(late())yield;
  const raw=MODELS.arr('head','air_path');if(late())yield;const NS=raw.length/(PTS*3);if(late())yield;const PATH=new Float32Array(raw.length);if(late())yield;
- yield*(function*(){for(let i=0;i<raw.length;i++){if(late())yield;PATH[i]=un(raw,i);}})();if(late())yield;
+ yield*(function*(){for(let i=0;i<raw.length;i++){if(late())yield;PATH[i]=un(raw,i);}})();if(late())yield;const BENDS=[NOSEHEAD.bent(PATH,0),NOSEHEAD.bent(PATH,1)];if(late())yield;
  const cr=MODELS.arr('head','air_catch');if(late())yield;const WHEN=MODELS.arr('head','air_when');if(late())yield;const NC=WHEN.length;if(late())yield;const CAT=new Float32Array(cr.length);if(late())yield;
  yield*(function*(){for(let i=0;i<cr.length;i++){if(late())yield;CAT[i]=un(cr,i);}})();if(late())yield;
  yield;if(late())yield;const N=2300;if(late())yield;const carry=INF_DATA.colours.carry;if(late())yield;const cb=[parseInt(carry.slice(1,3),16),parseInt(carry.slice(3,5),16),parseInt(carry.slice(5,7),16)];if(late())yield;
@@ -1051,29 +1057,30 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
  {let q=12345;if(late())yield;const rnd=()=>((q=Math.imul(q,48271)%2147483647)&0xffff)/65536;if(late())yield;
  yield*(function*(){for(let i=0;i<N;i++){if(late())yield;WHO[i]=Math.floor(rnd()*NS);PH[i]=rnd();RAD[i]=.008+.013*Math.pow(rnd(),2.2);SPD[i]=.42+.16*rnd();}})();}if(late())yield;
  const veil=[];if(late())yield;yield*(function*(){for(let s0=0;s0<NS;s0+=Math.max(1,Math.round(NS/34))){if(late())yield;
- const pts=[];for(let k=0;k<PTS;k++){if(late8())yield;pts.push([PATH[(s0*PTS+k)*3],PATH[(s0*PTS+k)*3+1],PATH[(s0*PTS+k)*3+2]]);}
+ const pts=[];for(let k=0;k<PTS;k++){if(late8())yield;pts.push([0,1,2].map(c=>{const q=(s0*PTS+k)*3+c;return PATH[q]+.5*(BENDS[0][q]+BENDS[1][q]);}));}
  veil.push({pts,w:[.003,.007],col:'#cdbab4'});
  }})();if(late())yield;
  const mist={value:0};if(late())yield;const air=(yield*FX.threads.bits(set,veil,{light:.05,minPx:.6,part:mist}));if(late())yield;L.g.add(air);if(late())yield;
  const at=new THREE.Vector3();if(late())yield;
  return Object.assign(set,{params:{head_open:1,head_air:0,head_catch:0,trip_at:0},mood:{top:'#2c1a1a',low:'#140b0c',pool:'#5a3230',size:.8,up:.1},
  update(S,t){
- if(!L.put(S))return;NOSEHEAD.turn(L);f.fog(5,0);
+ if(!L.put(S))return;NOSEHEAD.turn(L,S.head_who);f.fog(5,0);
  const o=Math.max(0,Math.min(1,S.head_open));
  G.updateMatrix();at.set(NOSE[0],NOSE[1],NOSE[2]).applyMatrix4(G.matrix);
- open.value.set(at.x,at.y,at.z,(4.1*Math.pow(o,.8)+34*Math.min(1,o*1.02)*Math.max(0,Math.min(1,(-1.13-L.lw)/.12))**1.5)*L.k);
+ open.value.set(at.x,at.y,at.z,NOSEHEAD.wide(L.lw)*L.k);
  G.visible=o>.002;
  whole.visible=L.lw<-1.37;light.visible=!whole.visible;
  fine.value=1;face.visible=L.lw>-2.06;face.material.polygonOffset=fine.value<1;
  const a=Math.max(0,Math.min(1,S.head_air)),c=Math.max(0,Math.min(1,S.head_catch)),P=drops.at.iPos,C=drops.at.iCol;
- mist.value=.30*a*L.win(9,9,-1.15,-1.45);air.visible=mist.value>.01;
- const few=L.win(9,9,-1.15,-1.5);
+ mist.value=.30*a*L.win(9,9,-1.08,-1.22);air.visible=mist.value>.01;
+ const few=L.win(9,9,-1.12,-1.34);
  const front=a*1.22,soft=.06;
+ const BP=BENDS[NOSEHEAD.who],bk=NOSEHEAD.bend.value;
  for(let i=0;i<N;i++){
  const u=(PH[i]+t*SPD[i])%1,j=4*i,on=Math.max(0,Math.min(1,(front-u)/soft));
  const k=u*(PTS-1),k0=k|0,e=k-k0,b=(WHO[i]*PTS+k0)*3,b2=b+(k0<PTS-1?3:0);
- P[j]=PATH[b]+(PATH[b2]-PATH[b])*e;P[j+1]=PATH[b+1]+(PATH[b2+1]-PATH[b+1])*e;
- P[j+2]=PATH[b+2]+(PATH[b2+2]-PATH[b+2])*e;P[j+3]=RAD[i]*on*few;
+ P[j]=PATH[b]+(PATH[b2]-PATH[b])*e+bk*BP[b];P[j+1]=PATH[b+1]+(PATH[b2+1]-PATH[b+1])*e+bk*BP[b+1];
+ P[j+2]=PATH[b+2]+(PATH[b2+2]-PATH[b+2])*e+bk*BP[b+2];P[j+3]=RAD[i]*on*few;
  C[j]=cb[0];C[j+1]=cb[1];C[j+2]=cb[2];C[j+3]=40+60*on;
  }
  const siteR=Math.max(.003,.020*Math.pow(L.w/.055,.62));
@@ -1712,13 +1719,13 @@ SETS.net_flu.bits=function*(K){return SETS.net_flu.on(yield*netSmallSet.bits(K,S
 SETS.net_flu.with=()=>({TRIP,name:'net_flu',net:'flu',front:30,whole:true,fall:.12,big:1.3,hold:[.18,.13],home:()=>FLUIN.v?FLUIN.v.position:new THREE.Vector3(),world:SETS.net_flu.world});
 SETS.net_flu.world={unit:1e-9,at:WORLD.SITE,q:[0,0,0,1],lw:[-6.5,-6.6,-12,-12]};
 SETS.net_flu.on=set=>{const own=set.update,inn=set.th.parent;inn.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),-FLUIN.TILT);set.update=function(S,t,dt){if(FLUIN.v)inn.position.copy(FLUIN.v.position);return own.call(this,S,t,dt);};return set;};
-yield;const WING_D = { sets: {"head":{"lw":[-0.45,-0.7,-2.7,-2.8],"at":150},"ns_cut":{"lw":[-1.36,-1.44,-12,-12],"at":160},"carpet":{"lw":[-3.3,-3.7,-12,-12],"at":160},"virus":{"lw":[-5.72,-5.95,-12,-12],"at":202.95,"fork":"virus"},"flu_in":{"lw":[-6.35,-6.45,-12,-12],"at":202.95,"fork":"virus"},"ns_nuc":{"lw":[-4.62,-4.84,-12,-12],"at":160,"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6.3,-6.5],"net":true,"at":203},"net_small":{"lw":[-6.1,-6.35,-12,-12],"net":true,"at":203,"fork":"nucleus"},"net_flu":{"lw":[-6.5,-6.6,-12,-12],"net":true,"at":203,"fork":"virus"}}, tracks: {"head_open":[0,[124.03,2.73,0,1],[321.65,2.27,1,0],[330.67,1.09,0,1],[353.59,1.55,1,0]],"head_air":[0,[124.75,8.18,0,1]],"head_catch":[0,[138.44,4.55,0,1],[311.65,0.09,1,0],[330.04,1.09,0,1],[344.23,0.09,1,0]],"carpet_whole":[0,[311.65,0.09,0,1],[322.55,0.09,1,0],[344.68,0.09,0,1],[354.36,0.09,1,0]],"carpet_ring":[0,[312.01,2.36,0,0.07],[314.37,5.82,0.07,0.8],[344.95,0.91,0,0.024],[347.77,4.18,0.024,0.34]],"carpet_alarm":[0,[346.59,3.45,0,1]],"virus_anti":[0,[336.77,4.91,0,0.74],[341.68,3.09,0.74,1]],"virus_out":[0,[302.45,7.73,0,1]],"virus_in":[0,[185.76,13.18,0,0.17],[201.49,5.09,0.17,0.4],[211.55,6.36,0.4,1]]}, site: [0.2500, 1.5230, 0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) {
+yield;const WING_D = { sets: {"head":{"lw":[-0.36,-0.48,-2.7,-2.8],"at":150},"ns_cut":{"lw":[-1.36,-1.44,-12,-12],"at":160},"carpet":{"lw":[-3.3,-3.7,-12,-12],"at":160},"virus":{"lw":[-5.72,-5.95,-12,-12],"at":202.95,"fork":"virus"},"flu_in":{"lw":[-6.35,-6.45,-12,-12],"at":202.95,"fork":"virus"},"ns_nuc":{"lw":[-4.62,-4.84,-12,-12],"at":160,"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6.3,-6.5],"net":true,"at":203},"net_small":{"lw":[-6.1,-6.35,-12,-12],"net":true,"at":203,"fork":"nucleus"},"net_flu":{"lw":[-6.5,-6.6,-12,-12],"net":true,"at":203,"fork":"virus"}}, tracks: {"head_open":[0,[124.03,2.73,0,1],[321.65,2.27,1,0],[330.67,1.09,0,1],[353.59,1.55,1,0]],"head_air":[0,[124.75,8.18,0,1]],"head_catch":[0,[138.44,4.55,0,1],[311.65,0.09,1,0],[330.04,1.09,0,1],[344.23,0.09,1,0]],"carpet_whole":[0,[311.65,0.09,0,1],[322.55,0.09,1,0],[344.68,0.09,0,1],[354.36,0.09,1,0]],"carpet_ring":[0,[312.01,2.36,0,0.07],[314.37,5.82,0.07,0.8],[344.95,0.91,0,0.024],[347.77,4.18,0.024,0.34]],"carpet_alarm":[0,[346.59,3.45,0,1]],"virus_anti":[0,[336.77,4.91,0,0.74],[341.68,3.09,0.74,1]],"virus_out":[0,[302.45,7.73,0,1]],"virus_in":[0,[185.76,13.18,0,0.17],[201.49,5.09,0.17,0.4],[211.55,6.36,0.4,1]]}, site: [0.2500, 1.5230, 0], turn: [0,0,0,1], unit: 1, params: function (S, V, k) {
     const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     // the head opens by the place alone, so it shuts again on the way out; the air streams in at every stop, the virus is caught only on its own way
     if (k === 'ns_cut') { S.ns_inward = V.fork === 'nucleus' ? 1 : 0; S.ns_net = V.netOn || 0; }
     if (k === 'virus' || k === 'flu_in') S.flu_open = Math.max(sm((-7.12 - V.lw) / .15), V.nets && V.nets.net_flu ? V.nets.net_flu : 0);     // (the virus opens at its last stop, and wherever its network stands)
     // (and it is gone before the face closes over it, on the way to another part of the body: the lid's own share, sets/shell.js `opened`; the breath comes in only once the head is open)
-    if (k === 'head') { const lid = GL.sets.shell && GL.sets.shell.opened, q = lid && V.lw > -1.33 ? sm((lid[V.who] - .80) / .18) : 1; S.head_open = sm((-.62 - V.lw) / .34) * q; S.head_air = q * sm((-.78 - V.lw) / .3); S.head_catch = 0; }
+    if (k === 'head') { const lid = GL.sets.shell && GL.sets.shell.opened, q = lid && V.lw > -1.33 ? sm((lid[V.who] - .80) / .18) : 1; S.head_open = sm((-.50 - V.lw) / .17) * q; S.head_air = q * sm((-.78 - V.lw) / .3); S.head_catch = 0; S.head_who = V.who === 'm' ? 1 : 0; }
     // a healthy nucleus: nothing of the virus in it; its own net rests, for the switch brings out ours: sets/net_map.js
   } };
 yield;const WING=yield*(function*(){

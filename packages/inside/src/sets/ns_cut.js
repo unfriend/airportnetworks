@@ -9,9 +9,15 @@ const NOSEHEAD = (() => {
   const AT = [-2.4714, 1.1473284, -1.0532], T = -70 * Math.PI / 180, C = Math.cos(T), Z = Math.sin(T), ALONG = [C, 0, Z], OUT = [-Z, 0, C], FILE = PLATES.file('ns_air', 'the inside of the nose');
   const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   const oct = (x, y, z, o, i) => { const l = 32767 / (Math.abs(x) + Math.abs(y) + Math.abs(z) + 1e-12); let a = x * l, b = y * l; if (z < 0) { const c = (32767 - Math.abs(b)) * (a < 0 ? -1 : 1), e = (32767 - Math.abs(a)) * (b < 0 ? -1 : 1); a = c; b = e; } o[i] = Math.round(a); o[i + 1] = Math.round(b); };
-  const H = { FILE, AT, ALONG, OUT, tail: null, back: { value: 0 }, nets: null,
-    // (the words of its shader: stay where fxCov is 1. The neck ends in one clean cut across it, square to the throat, above where that story lets it run out)
-    HEAD: 'fxCov *= fxEdge(vCm.y + 12.4 - 0.25 * (vCm.x - 4.0));',
+  const H = { FILE, AT, ALONG, OUT, tail: null, back: { value: 0 }, nets: null, bend: { value: 0 }, bendT: { value: null }, who: 0,
+    // that head bent to the outline of hers or his (models/ns_bend.py: a net of places a centimetre apart, how far each moves, and how high it then lies over the cut across their neck). While `bend` is 1 the two heads are one and the same, and
+    // this one takes the other's place unseen; as one goes in it goes back to its own shape, which the nose's inside is made for: all of it before the wet lining comes on over it (lw -1.46). table: made with the set; bent: a list of places, moved
+    table() { if (H.B) return H.B; const F = FILE.F, a = F.arr('bend'), { lo, n: [w, h] } = F.meta.bend, n = w * h, half = THREE.DataUtils.toHalfFloat; H.B = { a, lo, w, h, n, tex: [0, 1].map(k => { const o = new Uint16Array(4 * n); for (let i = 0; i < 4 * n; i++) o[i] = half(a[4 * n * k + i] / 1000); const t = new THREE.DataTexture(o, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }) }; H.bendT.value = H.B.tex[0]; return H.B; },
+    get BENT() { const { lo, w, h } = H.table(); return `{ highp vec4 b9 = textureLod(uBendT, (vCm.xy - vec2(${lo[0].toFixed(1)}, ${lo[1].toFixed(1)}) + 0.5) / vec2(${w}.0, ${h}.0), 0.0); vNeck = b9.w; vP += (uSI * (modelMatrix * vec4(b9.xyz * uBend, 0.0))).xyz; }`; },
+    bent(P, k) { const { a, lo, w, h, n } = H.table(), o = new Float32Array(P.length); for (let i = 0; i < P.length; i += 3) { const x = Math.min(w - 1.001, Math.max(0, P[i] - lo[0])), y = Math.min(h - 1.001, Math.max(0, P[i + 1] - lo[1])), x0 = x | 0, y0 = y | 0, u = x - x0, v9 = y - y0, q = 4 * (n * k + y0 * w + x0); for (let c = 0; c < 3; c++) o[i + c] = ((a[q + c] * (1 - u) + a[q + 4 + c] * u) * (1 - v9) + (a[q + 4 * w + c] * (1 - u) + a[q + 4 * w + 4 + c] * u) * v9) / 1000; } return o; },
+    wide(lw) { const s = GL.sets.shell; return s && s.given ? 100 * s.given(lw, s.opened[H.who ? 'm' : 'w'] || 0) : 38 * sm(.50, .67, -lw); },
+    // (the words of its shader: stay where fxCov is 1. The neck ends where theirs is cut across)
+    HEAD: 'fxCov *= fxEdge(vNeck + 0.30);',
     * read() {
       if (H.nets) return H.nets; const F = FILE.F, R = {}, M = F.meta.nets;
       for (const k in M) { const m = M[k], n = m.n, p = F.arr(k + 'P'), P = new Float32Array(3 * n); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) P[3 * i + c] = m.lo[c] + m.size[c] * p[c * n + i] / 65535; yield;
@@ -37,9 +43,10 @@ const NOSEHEAD = (() => {
     // (that story's set in pieces, its walls changed before it is on show)
     * bits(K) { const s = yield* H.own(K); yield; if (!H.done) { yield* H.clear(); H.done = true; } return s; },
     turned: lw => T * sm(1.32, 1.76, -lw), along(L) { L.g.quaternion.multiply(q.setFromAxisAngle(Y, H.turned(L.lw) - T)); },   // (the lining turns with the head)
-    turn(L) {
+    turn(L, who) {
       const lw = L.lw, a = H.turned(lw), g = L.g;
       v.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position); g.quaternion.multiply(q.setFromAxisAngle(Y, a)); w.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion); g.position.copy(v).sub(w);
+      H.who = who ? 1 : 0; H.bendT.value = H.table().tex[H.who]; H.bend.value = 1 - sm(1.20, 1.44, -lw);
       H.back.value = .03 * sm(1.40, 1.46, -lw); if (H.tail) { H.tail.visible = lw > -2.18; const i = H.lists[lw > -1.12 ? 1 : lw > -1.60 ? 0 : 2]; if (H.to.index !== i) H.to.setIndex(i); }   // (back: so much further off, along the line one looks, that head's own walls count before the lining comes on over them)
     } };
   return H;
