@@ -33,6 +33,8 @@ skin between its hairs. In the wing (`src/wings/nose.mjs`) the flu story's SITE 
   of proteins and a net of actin (`FLU`). Over it the slime's threads (`threads`): one smooth clear tube each, 7 to 24 nm thick, some leaving one and joining the next; behind and over the virus, never before it.
 - **Under the skin, from a micrometre off** (`src/models/ns_under.py`, the picture `under`, 2.56 um, repeats sideways): the bristles' sheaves of actin, the web they end in, cables, small bags, bits of the membrane network, ribosomes
   in rings. The crowd of proteins lies over it as a grain. Until 1 January 2027 there was the crowd alone: from a micrometre off a plain brown field. Where each lies is ours.
+- **In a headset** the cut fold stands to the right of the card and above it (`aside` in ways/nose.js, -1.4 to -4.0); straight ahead it lay half behind it.
+- **The hairs' barrels and rootlets** in the sap are of the sap's own tones, only a little deeper (`uCrowd` in the cut's shader): striped black and white they were the strongest thing under the virus.
 - Making it again: `ns_cut.py field`, `ns_air.py base`, `field`, `net`, `air`; `ns_cut.py section`, `tiles`, `cut`, `paint`; `ns_cell.py all`, `wide`; `ns_tissue.py all`; `ns_crowd.py`; `ns_cut.py pack`, and after it `ns_under.py`. `ns_air.py pack` writes `ns_air.bin` without the bend: `ns_bend.py` after it every time, and again after `shell_open.py` (without it the page says the nose could not be fetched).
   Work in `$NS_WORK`. The cells' borders and nuclei stand where the flu story's cut face has them (`carpet.bin`), the hairs' feet where its hairs are rooted. Named in `src/ties.json`.
 

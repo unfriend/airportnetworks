@@ -31,6 +31,10 @@ for (const xr of [false, true]) {
     // (the turn is over before the organ takes over, and what the figure's base does moves the branch with it)
     if (W.turn) ok(Math.abs(r.theta(W.hand) - W.turn) < .5, `${e}: its base is still at the hand-over (${f2(r.theta(W.hand))} of ${W.turn} degrees)`);
   }
+  // ---- in a headset the nose's cut fold stands beside and above the card, not behind it, and the view is back on its way before the lawn of hairs (W.aside, ways/nose.js: a gentler ramp there must not lose it)
+  if (xr) { const bare = Object.assign({}, box.WAYS, { nose: Object.assign({}, box.WAYS.nose, { aside: null }) }), B = box.treeOf({ fit, ways: bare, xr, trunk: box.OUTSIDE.keys }); for (const w of ['w', 'm']) { const r = T.rail(w + '.nose'), b = B.rail(w + '.nose'); let side = 9, up = 9, late = 0;
+    for (let lw = -2.45; lw > -2.76; lw -= .05) { const p = r.at(lw, T.pose()), q = b.at(lw, T.pose()), k = Math.pow(10, lw); side = Math.min(side, Math.hypot(p[0] - q[0], p[2] - q[2]) / k); up = Math.min(up, (q[1] - p[1]) / k); } for (const lw of [-4.1, -4.5]) late = Math.max(late, T.apart(r.at(lw, T.pose()), b.at(lw, T.pose())));
+    ok(side > .7 && up > 1.3 && late < .02, `${w}.nose: its cut stands clear of the card (${f2(side)} aside, ${f2(up)} up; ${late.toFixed(3)} left at the hairs)`); } }
   // ---- the ways between places
   const places = [['hall', T.home], ['globe', 6.9], ...ends.map(e => [e, T.rail(e).bottom])];
   let worst = [0, ''], n = 0;
