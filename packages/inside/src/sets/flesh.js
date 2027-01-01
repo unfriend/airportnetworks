@@ -39,6 +39,23 @@ const FLESH = (() => {
     const pos = p0.slice(), nor = A.aN.array.slice(), top = nor instanceof Int8Array ? 127 : 32767; for (let i = 0; i < n; i++) { const k = id[i]; for (let c = 0; c < 3; c++) pos[3 * i + c] = Math.max(0, Math.min(65535, Math.round(Q[3 * k + c]))); let [a, b, c] = [N[3 * k], N[3 * k + 1], N[3 * k + 2]]; const l = Math.abs(a) + Math.abs(b) + Math.abs(c) || 1; a /= l; b /= l; if (c < 0) { const q = (1 - Math.abs(b)) * (a >= 0 ? 1 : -1); b = (1 - Math.abs(a)) * (b >= 0 ? 1 : -1); a = q; } nor[2 * i] = Math.round(top * a); nor[2 * i + 1] = Math.round(top * b); }
     return { pos, nor };
   }
+  // the two cords on the thin thread, near by: the giver has 1,200 faces for each, 38 nm long, and at the end of both ways they stood there as crumpled foil. Each face in four, then the whole drawn smooth (there and back, so that it keeps its thickness); the knots, and every other net, stay as they are. Once, beside the page: cord(ms) -> what is to be put into the net, or null
+  let corded = null; const cord = (ms = 1e9) => { if (!corded) corded = { job: FLESH.beside('flesh/cord', cordly), got: null }; return corded.got || (corded.got = corded.job(ms)); };
+  function* cordly() {
+    const G = MODELS.geo('head', 'cord', 0), A = G.attributes, I = G.index.array, n = A.position.count, kind = A.aKind, names = ['aCol', 'aBake', 'aDir', 'aKind'], box = G.userData.box, p0 = A.position.array, mine = i => kind.array[kind.itemSize * i] < 2, more = [], id = [], weld = new Map(), P = [], halves = new Map();
+    for (let i = 0; i < n; i++) { if (!mine(i)) { id.push(-1); continue; } const k = p0[3 * i] + ',' + p0[3 * i + 1] + ',' + p0[3 * i + 2]; if (!weld.has(k)) { weld.set(k, P.length / 3); P.push(p0[3 * i], p0[3 * i + 1], p0[3 * i + 2]); } id.push(weld.get(k)); } yield;
+    // (a half-way corner: of the two corners of the net, and of the two places they stand at, which several corners may share)
+    const half = (a, b) => { if (a > b) [a, b] = [b, a]; const k = a * n + b; let m = halves.get(k); if (m === undefined) { m = n + more.length; more.push([a, b]); halves.set(k, m); let [u, v] = [id[a], id[b]]; if (u > v) [u, v] = [v, u]; const w = 'm' + u + ',' + v; if (!weld.has(w)) { weld.set(w, P.length / 3); for (let c = 0; c < 3; c++) P.push((P[3 * u + c] + P[3 * v + c]) / 2); } id.push(weld.get(w)); } return m; }, T = [], rest = [];
+    for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]]; if (!mine(a)) { rest.push(a, b, c); continue; } const x = half(a, b), y = half(b, c), z = half(c, a); T.push(a, x, z, x, b, y, z, y, c, x, y, z); } yield;
+    const m = P.length / 3, by = Array.from({ length: m }, () => new Set()); for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = id[T[t + k]], b = id[T[t + (k + 1) % 3]]; if (a !== b) { by[a].add(b); by[b].add(a); } } yield;
+    const at = new Uint32Array(m + 1), to = []; by.forEach((q, i) => { to.push(...q); at[i + 1] = to.length; }); let Q = Float64Array.from(P), W = new Float64Array(Q.length);
+    for (let r = 0; r < 44; r++) { const f = r % 2 ? -.53 : .50; for (let i = 0; i < m; i++) { const d = at[i + 1] - at[i]; for (let c = 0; c < 3; c++) { let q = 0; for (let j = at[i]; j < at[i + 1]; j++) q += Q[3 * to[j] + c]; W[3 * i + c] = d ? Q[3 * i + c] + f * (q / d - Q[3 * i + c]) : Q[3 * i + c]; } } [Q, W] = [W, Q]; if (r % 8 === 7) yield; }
+    const N = new Float64Array(3 * m); for (let t = 0; t < T.length; t += 3) { const q = [0, 1, 2].map(k => id[T[t + k]]), v = (k, c) => (Q[3 * q[k] + c] - Q[3 * q[0] + c]) * box[1][c], [ux, uy, uz] = [0, 1, 2].map(c => v(1, c)), [wx, wy, wz] = [0, 1, 2].map(c => v(2, c)); for (const k of q) { N[3 * k] += uy * wz - uz * wy; N[3 * k + 1] += uz * wx - ux * wz; N[3 * k + 2] += ux * wy - uy * wx; } } yield;
+    const all = n + more.length, out = { index: Uint16Array.from(rest.concat(T)) }, top = A.aN.array instanceof Int8Array ? 127 : 32767, pos = out.position = new Uint16Array(3 * all), nor = out.aN = new A.aN.array.constructor(2 * all); pos.set(p0); nor.set(A.aN.array);
+    for (const k of names) { const a = k === 'aDir' ? MODELS.arr('head', 'dir_cord_0') : A[k].array, w = k === 'aDir' ? 4 : A[k].itemSize, o = out[k] = new a.constructor(w * all); o.set(a); more.forEach(([x, y], j) => { for (let c = 0; c < w; c++) o[w * (n + j) + c] = k === 'aKind' ? a[w * x + c] : Math.round((a[w * x + c] + a[w * y + c]) / 2); }); }
+    for (let i = 0; i < all; i++) { const k = id[i]; if (k < 0) continue; for (let c = 0; c < 3; c++) pos[3 * i + c] = Math.max(0, Math.min(65535, Math.round(Q[3 * k + c]))); let [a, b, c] = [N[3 * k], N[3 * k + 1], N[3 * k + 2]]; const l = Math.abs(a) + Math.abs(b) + Math.abs(c) || 1; a /= l; b /= l; if (c < 0) { const q = (1 - Math.abs(b)) * (a >= 0 ? 1 : -1); b = (1 - Math.abs(a)) * (b >= 0 ? 1 : -1); a = q; } nor[2 * i] = Math.round(top * a); nor[2 * i + 1] = Math.round(top * b); }
+    return out;
+  }
   /*cut*/ function motor(K, set, name, mood, turns) {
     // (of the giver's scene only the motor we watch and the thin thread it pulls: all the others, and the thick thread it stands on, are FLESH.rods's, before, round and behind it. So it is always its closest look, and light)
     const { THREE } = K, was = set.update, kids = [...set.group.children], root = kids[0]; set.key = name; set.params = { trip_at: 0 }; set.labels = []; set.controls = []; set.anchors = { origin: [0, 0, 0] }; set.explore = () => ({}); set.cam = { default: [0, 0, 3.6, 0, 0, 0] }; set.mood = mood; delete set.stop;
@@ -49,8 +66,9 @@ const FLESH = (() => {
       if (m.isPoints || u.uLt || (u.uLine && !g.iB) || g.iQ0 || g.iR2 || g.iS2 || (g.iN0 && necks++)) hide.push(m); if (m.at && m.max && !g.iN0) hide.push(m); if (u.uHero && u.uBone && !g.iN0) hero = m;
       if (u.uPal) for (const c of u.uPal.value) if (c.x > 2.6 * c.z && c.y > .45 * c.x && c.x > c.y * 1.2) c.set(...FX.lin('#6b4a36').map(x => 2 * x));
       // (the thin thread in the colour thin threads have in every picture before; the two cords round it, whose place on the thread decides whether a motor may take hold, pale gold)
-      if (u.uFil && u.uPal) { const two = u.uPal.value.length < 3; u.uPal.value.forEach((c, i) => (two ? c.set(.80 * (i ? .84 : 1.06), 1.08 * (i ? .84 : 1.06), 1.50 * (i ? .84 : 1.06)) : i < 2 ? c.set(1.30, .92, .34) : c.set(.62, .50, .66))); }
+      if (u.uFil && u.uPal) { const two = u.uPal.value.length < 3; u.uPal.value.forEach((c, i) => (two ? c.set(.80 * (i ? .84 : 1.06), 1.08 * (i ? .84 : 1.06), 1.50 * (i ? .84 : 1.06)) : i < 2 ? c.set(1.16, .95, .58) : c.set(.62, .50, .66))); }
     });
+    root.traverse(m => { const g = m.geometry; if (!g || !g.attributes.aKind || !g.attributes.iA || g.instanceCount !== 2) return; const c = cord(); for (const k in c) { if (k === 'index') g.setIndex(new THREE.BufferAttribute(c.index, 1)); else { const a = g.attributes[k]; g.setAttribute(k, new THREE.BufferAttribute(c[k], a.itemSize, a.normalized)); } } });   // (the cords nearest to us)
     for (const m of hide) if (m.parent) m.parent.remove(m);     // (taken out, not only unseen: so no graphics program is made for them)
     { const P = []; root.traverse(m => { if (m.material && m.material.uniforms && m.material.uniforms.uPal && !P.includes(m)) P.push(m); }); oneText(P); }
     // (its shape before the pull stood here once more, half clear: on the headset a heap of glass boxes. The two marks say how far it swings)
@@ -93,7 +111,7 @@ const FLESH = (() => {
   // one colour for each kind of thing, whatever the width and whichever of the two ways (light as the card reckons it): the dark band and the thick threads it is made of; the pale band and the thin ones; the disc and the middle line; the calcium
   // store; the skin's own tubes; the power plants, their folds; the motors. (Our colours: none of these has one of its own that an eye could see, but the power plants, which are brownish)
   const rgb = (...v) => `vec3(${v.map(x => x.toFixed(3)).join(', ')})`, INK = { dark: rgb(.265, .056, .074), mid: rgb(.375, .110, .130), pale: rgb(.560, .355, .368), disc: rgb(.062, .014, .080), line: rgb(.130, .020, .062), tie: rgb(.330, .105, .200), thick: rgb(.270, .028, .040), thin: rgb(.420, .560, .780), cord: rgb(.640, .470, .180), store: rgb(.225, .290, .232), tube: rgb(.500, .420, .300), power: [rgb(.092, .046, .042), rgb(.188, .102, .080)], fold: rgb(.350, .225, .165), head: [rgb(.300, .112, .066), rgb(.350, .142, .082), rgb(.330, .225, .150)] };
-  return { pull, slide, INK, FUR, D, smooth, heart, arm, quat, about, times, fitTo, motor, soft, dark, air, whole, part, LOW, LOWED };
+  return { pull, slide, INK, FUR, D, smooth, heart, arm, quat, about, times, fitTo, motor, soft, cord, dark, air, whole, part, LOW, LOWED };
 })();
 // the heart's way. roll: how far the wall's fibres are turned from the branch's x (degrees; reckoned from the giver's focus and its turn in the chest). deep: how far under the skin the last sheet's cells lie (m).
 // open: the window torn into our own cell, in its own frame (x along it, z out of the wall, um, the giver's `tis`): middle, half axes; at: where the fall ends, on one rod of its muscle
@@ -156,5 +174,8 @@ void muFibre(vec2 at, float px, float chance, float close, vec3 N, vec3 T, vec3 
   // (MINE: the fibres one nerve cell holds, while its network is on, sets/mu_cut.js and mu_fibre.js: gold over their own red, the more the darker it is round them (GLOW), and how much they shine)
   const MINE = ['m.col * vec3(1.9, 1.8, 1.4) + vec3(0.30, 0.125, 0.035) * GLOW', '0.60'];
   const skin = { at: place(HT.fall[0] + 8, HT.fall[1] - 28.4, HT.fall[2] + 1.75 - 15.3), q: FLESH.times(q, FLESH.about([1, 0, 0], -36.6)), out: 36.6 };
-  return { fall, axis, out, sarc, mood, cave, night, open, beat, q, place, turns, glide, act, gap, gapAt, gapQ, skin, SKIN, MINE };
+  // (how far its painted skin lies along it, mm: sets/mu_fibre.js, and the raised patch under the nerve's end, sets/mu_gap.js, which must go on in the same stripes)
+  // laid: its picture's two measures on our own fibre near the ending (mm, by the angle round it and by um along it from the ending), read from the drawn fibre (data/mu_fibre.bin, hero): after that is made anew, read them again
+  const lay = -2.35, laid = [[.03087, .11965], [.001, 2.03277 + lay]];
+  return { lay, laid, fall, axis, out, sarc, mood, cave, night, open, beat, q, place, turns, glide, act, gap, gapAt, gapQ, skin, SKIN, MINE };
 })();

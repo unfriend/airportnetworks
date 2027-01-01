@@ -5,7 +5,7 @@
   const cut = (x, y, z) => (s, v) => (s.place ? s.place(x, y, z, v) : null);     // (a place of the cut, micrometres from the skin of its middle cell: for the names)
   const inside = what => (s, v) => (s.spot && s.inner ? s.spot(what, v) : null);     // (a part of the opened virus: sets/flu_in.js)
   WAYS.nose = {
-    hand: -.6, opens: 'head', turn: -90, face: 90, clear: -.6, melt: [-1.262, -1.33],
+    hand: -.6, rest: -.75, opens: 'head', turn: -90, face: 90, clear: -.6, melt: [-1.262, -1.33],   // (rest: the whole cut head in profile, clear of the card. From farther off one saw two people and no nose)
     keys: [[-.62, [-.045, -.012, 0], 3], [-1.02, [-.035, -.010, 0], 3], [-1.36, [-.027, .006, -.004], 5], [-1.62, at(0, .0008, .001), 7], [-1.85, at(0, .0006, .001), 9], [-2.2, at(0, -.0006, 0), 14], [-2.7, at(0, -.00028, 0), 17], [-3.2, at(0, -80 * UM, 0), 17], [-3.7, at(0, -20 * UM, 0), 14], [-4.1, at(0, -7 * UM, 0), 14], [-4.42, at(0, 1 * UM, 0), 18], [-4.68, at(0, 6 * UM, 0), 23]],
     aside: [[-1.4, 0, 0], [-2.5, .8, 1.5], [-2.75, .9, 1.45], [-3.15, .3, .85], [-4.0, 0, 0]],     // (a headset: the cut fold stands over the card and right of it)
     forks: {

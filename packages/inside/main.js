@@ -232,7 +232,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  const cut=(x,y,z)=>(s,v)=>(s.place?s.place(x,y,z,v):null);
  const inside=what=>(s,v)=>(s.spot&&s.inner?s.spot(what,v):null);
  WAYS.nose={
- hand:-.6,opens:'head',turn:-90,face:90,clear:-.6,melt:[-1.262,-1.33],
+ hand:-.6,rest:-.75,opens:'head',turn:-90,face:90,clear:-.6,melt:[-1.262,-1.33],
  keys:[[-.62,[-.045,-.012,0],3],[-1.02,[-.035,-.010,0],3],[-1.36,[-.027,.006,-.004],5],[-1.62,at(0,.0008,.001),7],[-1.85,at(0,.0006,.001),9],[-2.2,at(0,-.0006,0),14],[-2.7,at(0,-.00028,0),17],[-3.2,at(0,-80*UM,0),17],[-3.7,at(0,-20*UM,0),14],[-4.1,at(0,-7*UM,0),14],[-4.42,at(0,1*UM,0),18],[-4.68,at(0,6*UM,0),23]],
  aside:[[-1.4,0,0],[-2.5,.8,1.5],[-2.75,.9,1.45],[-3.15,.3,.85],[-4.0,0,0]],
  forks:{
@@ -298,7 +298,7 @@ WAYS.liver={
  cell:[['lv_cut',cut(-2.9,.1,-4.2),'nucleus',-1],['lv_cut',spot('power'),'power',-1,-.2]],
  nucleus:[['mol_nuc',cut(2.117,.03,-1.199),'gate',-1,.1],['mol_nuc',spot('thread'),'chr4',-1]],
  spools:[['mol_fibre',spot('spool'),'spool',1,.2],['mol_gene',spot('enzyme'),'enzyme',1,-.16]],
- helix:[['mol_gene',spot('dna'),'dna',1,.24],['mol_gene',spot('face'),'enzyme',1,-.1],['mol_gene',spot('rna'),'rna',-1,-.1]],
+ helix:[['mol_gene',spot('dna'),'dna',1,.24],['mol_gene',spot('face'),'enzyme',-1,-.12],['mol_gene',spot('rna'),'rna',-1,-.1]],
  },
  stops:{lobule:-3.15,cell:-4.95,nucleus:-6.1,spools:-7.4,helix:-8},
 };
@@ -1556,7 +1556,9 @@ else if (k < 10.5) { vec3 R = reflect(D, N); float up = clamp(R.y, 0.0, 1.0), f 
 if (vEye.y > vMet.y) {
 vec3 q = vMet; float t = (q.y - 6.86) / max(-D.y, 0.05); vec2 e = q.xz + D.xz * t; vec3 in_ = vec3(0.62, 0.555, 0.46) * 0.62; const vec3 H = H_HOLE; float over = smoothstep(H.y - 0.06, H.y + 0.06, q.z + D.z * 0.55 / max(-D.y, 0.05));
 if (abs(e.x) < H.x - 0.2 && e.y > H.y + 0.2 && e.y < H.z - 0.2) { t = q.y / max(-D.y, 0.05); e = q.xz + D.xz * t; vec2 j = abs(fract(e * 0.5) - 0.5); in_ = vec3(0.40, 0.345, 0.275) * (0.55 + 0.35 * exp(-dot(e, e) * 0.02)) * (1.0 - 0.18 * max(hLine(0.5 - j.x, 0.012, px * 0.5), hLine(0.5 - j.y, 0.012, px * 0.5)));
-float z = q.z / max(-D.z, 1e-3); vec3 b = q + D * z; if (D.z < -0.05 && z < t) { float w = 0.03 + px, x = abs(abs(b.x) - 0.55); in_ = mix(in_, vec3(0.66, 0.62, 0.55), smoothstep(w, -w, max(x - 0.42, abs(b.y - 0.10) - 0.10))); in_ = mix(in_, vec3(0.92, 0.80, 0.66), smoothstep(w, -w, length(vec2(max(x - 0.10, 0.0), max(abs(b.y - 1.02) - 0.62, 0.0))) - 0.11)); } }
+float z = q.z / max(-D.z, 1e-3); vec3 b = q + D * z; if (D.z < -0.05 && z < t) { float w = 0.03 + px, x = abs(abs(b.x) - 0.55); in_ = mix(in_, vec3(0.66, 0.62, 0.55), smoothstep(w, -w, max(x - 0.42, abs(b.y - 0.10) - 0.10))); float him = step(0.0, b.x); vec2 g = vec2(b.x - (him * 2.0 - 1.0) * 0.55, b.y - 0.20) * mix(1.085, 1.0, him); float x2 = abs(g.x), v = w * 0.6;
+float skin = min(min(length(vec2(x2 - 0.095, max(abs(g.y - 0.42) - 0.40, 0.0))) - 0.065, length(vec2(x2 - 0.235 - 0.05 * (1.35 - g.y), max(abs(g.y - 1.09) - 0.29, 0.0))) - 0.042), length((g - vec2(0.0, 1.64)) * vec2(1.25, 1.0)) - 0.12), suit = min(length(max(abs(g - vec2(0.0, 1.14)) - vec2(0.10 + 0.05 * smoothstep(1.0, 1.4, g.y), 0.25), 0.0)) - 0.06, length(max(abs(vec2(x2 - 0.095, g.y - 0.74)) - vec2(0.03, 0.14), 0.0)) - 0.06), hair = max(length((g - vec2(0.0, 1.66)) * vec2(1.2, 1.0)) - 0.13, 1.67 - g.y);
+in_ = mix(in_, vec3(0.62, 0.45, 0.34), smoothstep(v, -v, skin)); in_ = mix(in_, vec3(0.085, 0.110, 0.135), smoothstep(v, -v, suit)); in_ = mix(in_, mix(vec3(0.045, 0.026, 0.018), vec3(0.26, 0.145, 0.065), him), smoothstep(v, -v, hair)); } }
 else if (e.y < H.y + 0.2) in_ *= 1.25;
 c = mix(vec3(0.060, 0.062, 0.040) * (0.9 + 0.2 * hNo(q.xz * 0.9)), in_ * (1.35 * uDim.z / 0.52), over) * (1.0 - f) + mix(vec3(0.62, 0.58, 0.56), vec3(0.17, 0.25, 0.40), smoothstep(0.0, 0.75, up)) * f * 1.5; float g = pow(max(dot(R, H_SUNO), 0.0), 60.0); c += vec3(1.6, 1.05, 0.55) * g; }
 else { c = mix(vec3(0.30, 0.34, 0.42), vec3(0.10, 0.16, 0.27), up) * f * 1.6; c = mix(c, vec3(0.80, 0.68, 0.54) * f * 1.5, 0.85 * smoothstep(0.05, -0.45, R.x)); c += vec3(0.16, 0.165, 0.165) * uDim.z * up * up + vec3(0.010, 0.014, 0.016); }
@@ -2011,12 +2013,13 @@ SETS.organs=inSlices(function*(K){
  }
  SETS.organs.keep.value=new Float32Array(NK);if(late())yield;
  const GREY='if (uGrey > 0.0) { float ky = uKeep[int(vK.x + 0.5)], gy = uGrey * (1.0 - max(ky, 0.4 * step(abs(vK.x - uState.z), 0.5))); m.emi = (m.emi + m.col * 0.10 * ky * uGrey) * (1.0 + 1.6 * ky * uGrey); m.col = mix(m.col, vec3(0.80, 0.90, 1.0) * dot(m.col, vec3(0.45, 0.45, 0.10)), gy); m.emi = mix(m.emi, vec3(0.80, 0.90, 1.0) * dot(m.emi, vec3(0.45, 0.45, 0.10)), gy); }';if(late())yield;
- const LIVER=D.keys.indexOf('liver');if(late())yield;const SLAB=`const highp vec3 SO = vec3(-0.276999, 0.060000, 0.958995); const highp vec3 SZ = vec3(-0.016650, -0.998198, 0.057643); const highp vec3 SX = vec3(0.960726, 0.0, 0.277499); uniform highp vec4 uSlab; uniform highp vec3 uSlabAt; uniform vec3 uSlabTone;
+ const LIVER=D.keys.indexOf('liver');if(late())yield;const SKIN9=D.paint[D.names.indexOf('liver')].tile;if(late())yield;const GRAIN9=(SKIN9[1]*.0013).toFixed(5);if(late())yield;const SLAB=`const highp vec3 SO = vec3(-0.276999, 0.060000, 0.958995); const highp vec3 SZ = vec3(-0.016650, -0.998198, 0.057643); const highp vec3 SX = vec3(0.960726, 0.0, 0.277499); uniform highp vec4 uSlab; uniform highp vec3 uSlabAt; uniform vec3 uSlabTone;
 highp float slab9(highp vec2 p) { highp vec3 q = vec3(0.80 * (dot(p, vec2(-0.22, -0.9755)) - 21.0), 0.62 * (dot(p, vec2(0.97, 0.2431)) - 31.0), 0.60 * (dot(p, vec2(-0.98, 0.199)) - 38.0)), r = q * q; q = 0.5 * (q + sqrt(r + 0.1225)) - 0.030625 / sqrt(r + 0.49); return max(0.0, max(q.x, max(q.y, q.z))); }
 `;if(late())yield;const FACE=`{ highp vec3 p9 = vQ - uSlabAt; highp vec2 q9 = vec2(dot(p9, SX), dot(p9, SZ)), gx = dFdx(q9), gy = dFdy(q9); float e9 = max(abs(q9.x), abs(q9.y)), k1 = uSlab.y * (1.0 - smoothstep(13.0, 20.4, e9)), k2 = uSlab.z * (1.0 - smoothstep(5.7, 9.0, e9)); vec3 c9 = vec3(0.0), t9 = vec3(0.5, 0.5, 0.3);
 if (k1 < 0.998) { c9 = textureGrad(uCut0, q9 / 130.0 + 0.5, gx / 130.0, gy / 130.0).rgb; t9 = textureGrad(uFace0, q9 / 130.0 + 0.5, gx / 130.0, gy / 130.0).rgb; }
 if (k1 > 0.002 && k2 < 0.998) { c9 = mix(c9, textureGrad(uCut1, q9 / 42.0 + 0.5, gx / 42.0, gy / 42.0).rgb, k1); t9 = mix(t9, textureGrad(uFace1, q9 / 42.0 + 0.5, gx / 42.0, gy / 42.0).rgb, k1); }
 if (k2 > 0.002) { c9 = mix(c9, textureGrad(uCut2, q9 / 18.5 + 0.5, gx / 18.5, gy / 18.5).rgb, k2); t9 = mix(t9, textureGrad(uFace2, q9 / 18.5 + 0.5, gx / 18.5, gy / 18.5).rgb, k2); }
+if (k1 < 0.998) c9 *= 1.0 + (textureGrad(uSkin, vec3(q9 * ${GRAIN9}, ${SKIN9[0].toFixed(1)}), gx * ${GRAIN9}, gy * ${GRAIN9}).r - 0.5) * 0.60 * (1.0 - k1);
 vec2 n9 = t9.xy * 2.0 - 1.0; vec3 f9 = SX * n9.x - SZ * n9.y + SO * sqrt(max(1.0 - dot(n9, n9), 0.03)); m.n = normalize(vA0 * f9.x + vA1 * f9.y + vA2 * f9.z); float nv = clamp(dot(m.n, V), 0.0, 1.0), s9 = clamp(dot(m.n, normalize(uKey + V)), 0.0, 1.0), w9 = t9.z * t9.z; c9 *= c9 * 1.55 * uSlabTone;
 vec3 h9 = uKeyC * (w9 * (pow(s9, 180.0) * 0.55 + pow(s9, 24.0) * 0.06)) + vec3(0.34, 0.25, 0.22) * ((0.03 + 0.5 * exp2(-9.28 * nv)) * w9 * 0.5); c9 = c9 * (1.0 - 0.2 * w9) + h9 * min(1.0, 0.15 + 2.6 * max(c9.r, c9.g));
 float l9 = smoothstep(0.55, 0.05, vOver); m.col = vec3(0.0); m.emi = mix(c9, vec3(0.085, 0.030, 0.018), 0.8 * l9); m.coat = m.open = m.sun = m.thin = 0.0; m.rough = 1.0; }`;if(late())yield;

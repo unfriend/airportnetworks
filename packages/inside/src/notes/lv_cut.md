@@ -45,3 +45,7 @@ purple masses standing round its wall.
 
 ## Looked at, not copied
 Wellcome Collection's liver sections and electron micrographs of liver, kidney and pancreas cells, CC BY. Nothing of them is in the files; nobody's tissue is shown.
+
+## From a hand's breadth (1 January 2027)
+The first picture of the cut (-1.3 to -1.7) was one even brick orange. A cut liver is a dark, moist red-brown from there: `tone` takes the light down further from 11 to 44 mm of width on, and gives it all back before the small blocks are told apart, so that nothing changes where the two drawings of the cut
+meet (-1.8). The outermost plate is too wide to hold the blocks: the liver's own skin picture, which has them, lends its grain (`sets/organs.js`, FACE), and goes as the second plate comes.

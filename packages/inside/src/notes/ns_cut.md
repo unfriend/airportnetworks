@@ -67,3 +67,6 @@ skin between its hairs. In the wing (`src/wings/nose.mjs`) the flu story's SITE 
   further off; the waves run more evenly than in life.
 - The slime's film is drawn as a tenth of a hair's length thick, and in rafts; where its holes and its specks lie is ours, as is the way each thread near the virus runs. The microvilli near the virus are lower than the others, so that one sees it. The sugars are drawn coarser and fewer than they are.
 - The proteins in the crowd are true in size, not in kind or number; the nearest are measured shapes, those in the picture behind them lumps of those sizes.
+
+- Where one picture of the lining lies in the next, on a page, a dark line ran along the left and upper rim of the inner one at many widths (-2.5 to -4.1): the page's own soft shade in corners took the little depth between the two for a step. The plate under the inner one now lies back only where the inner one covers it
+  (`uKid`), and meets it at its rim. (1 January 2027)

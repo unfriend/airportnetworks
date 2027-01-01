@@ -91,11 +91,11 @@ varying highp vec3 vM; varying vec4 vSk; varying highp float vPx, vTh; varying f
   // ---- the fibre's skin with its raised patch; the fibres behind it ----
   const skinM = (walls, geo) => FX.solid(set, { geo, flat: true, rough: .38, coat: .55, wrap: .16, thin: .5, uniforms: { uCut, uTile, tH: val(Q.tH), tB: val(Q.tB), uFar }, head: ROUND, fhead: 'uniform sampler2D uTile; uniform float uFar;\n' + MU.SKIN, move: `
 { highp float x = p.x, s = p.y, r9, th; vWho = aOff.z; vSk = aSk;
-${walls ? `th = s / ${RT}; r9 = ${RT}; vTh = th; p = vec3(x, r9 * cos(th) + aOff.x, r9 * sin(th) + aOff.y); n = vec3(0.0, cos(th), sin(th));` : `if (uCut.x < 33.0) s = min(s, knife9(x)); th = s / ${RT}; vTh = th; highp vec2 h9 = lift9(x, s); float in9 = smoothstep(17.8, 16.6, abs(x)) * smoothstep(-15.9, -15.0, s) * smoothstep(6.4, 5.6, s);
+${walls ? `th = s / ${RT}; r9 = ${RT}; vTh = th; p = vec3(x, r9 * cos(th) + aOff.x, r9 * sin(th) + aOff.y); n = vec3(0.0, cos(th), sin(th));` : `if (uCut.x < 33.0) s = min(s, knife9(x)); th = s / ${RT}; vTh = th; highp vec2 h9 = lift9(x, s); highp vec2 o9 = vec2((x + 1.2) / 18.5, (s + 5.0) / 12.6); float in9 = smoothstep(1.06, 0.92, length(o9) + 0.03 * sin(5.0 * atan(o9.y, o9.x) + 1.0));   // (the hill under the ending, models/mu_end.py, dome: round its foot it goes under the fibre's own skin. A square once: its edges showed)
 r9 = bare9(x, th) + h9.r + mix(mix(-2.5, 0.10, in9), 0.0, uCut.z) - 2.4 * step(uCut.x, 1.0) * step(pow(abs(x) / 2.86, 6.0) + pow(abs(s) / 1.0, 4.0), 1.0);
 p = vec3(x, r9 * cos(th) - ${CC}, r9 * sin(th)); n = vec3(n.x, n.y * cos(th) - n.z * sin(th), n.y * sin(th) + n.z * cos(th));`} vM = p; }`,
     last: LASTPX + 'vAx = normalize(A[0]);', body: `
-vec3 N = normalize(vN), T = normalize(cross(vAx, N) + 1e-4); float nV = dot(N, V), px = vPx * 0.0006 * sqrt(1.0 + 1.0 / max(nV * nV, 0.06)), k9 = 1.0 - smoothstep(0.00006, 0.00030, px); vec2 q = vec2(${f(M.uv[0][0])} * vTh + ${f(M.uv[0][1])}, ${M.uv[1][0].toFixed(8)} * vM.x + ${f(M.uv[1][1])}) + vWho * vec2(0.0371, 0.213);
+vec3 N = normalize(vN), T = normalize(cross(vAx, N) + 1e-4); float nV = dot(N, V), px = vPx * 0.0006 * sqrt(1.0 + 1.0 / max(nV * nV, 0.06)), k9 = 1.0 - smoothstep(0.00006, 0.00030, px); vec2 q = vec2(${f(MU.laid[0][0])} * vTh + ${f(MU.laid[0][1])}, ${MU.laid[1][0].toFixed(8)} * vM.x + ${f(MU.laid[1][1])}) + vWho * vec2(0.0371, 0.213);
 muFibre(q, px, fract(${f(223 / 255)} + 0.31 * vWho), k9, N, T, vAx, V, m.col, m.n, m.rough); m.thin = 0.4;
 if (k9 > 0.0) { vec2 z9 = vec2(vM.x, vTh * ${RT}); vec4 a = texture2D(uTile, z9 * 0.043), a2 = texture2D(uTile, z9 * 0.19); m.n = normalize(m.n + k9 * (vAx * ((a.a - 0.5) * 0.16 + (a2.a - 0.5) * 0.10) + T * ((a.b - 0.5) * 0.16 + (a2.b - 0.5) * 0.10))); m.col *= mix(1.0, 0.90 + 0.14 * a.a + 0.08 * a2.r, k9); }
 float e9 = smoothstep(0.25, 0.95, nV); m.coat *= 0.42 * e9 * e9; m.rough = mix(0.98, max(m.rough, 0.46), e9); m.sun = 0.72; m.open = 0.80; m.col *= 1.30;
@@ -185,7 +185,7 @@ shade = 1.0; if (r < 0.03) on = 0.0; }` }), go = new THREE.InstancedBufferAttrib
     if (!L.put(S)) return; const lw = L.lw, b = MU.beat(t, lw), O = MUE.O; set.mood = FLESH.air(MU.mood);
     // (the ending goes with its fibre as that draws together: about the fall's end, along it and across it)
     off.set(O[0] * (b[0] - 1), (O[2] + 1.75) * (b[1] - 1), 0).multiplyScalar(L.k).applyQuaternion(L.g.quaternion); L.g.position.add(off); L.g.scale.set(L.k * b[0], L.k * b[1], L.k * b[1]);
-    const whole = lw < -4.93, k = clampK((lw + 5.44) / (-4.95 + 5.44)), near = sm((-6.2 - lw) / .4); uK.value = L.k; uCut.value.set(k >= 1 ? 60 : 34 * Math.pow(k, 2.2), sm((-5.42 - lw) / .2), whole ? 1 : 0, near); uFar.value = sm((-4.72 - lw) / .3);
+    const whole = lw < MUE.over, k = clampK((lw + 5.44) / (-4.95 + 5.44)), near = sm((-6.2 - lw) / .4); uK.value = L.k; uCut.value.set(k >= 1 ? 60 : 34 * Math.pow(k, 2.2), sm((-5.42 - lw) / .2), whole ? 1 : 0, near); uFar.value = sm((-4.72 - lw) / .3);
     uFace.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));
     for (const [e, a, z] of show) e.visible = lw < a && lw > z && (a > -5.19 || a < -5.31 || uCut.value.x < 1.56); lid.visible = lid.visible && uCut.value.x > .001;
     { const w = Math.pow(10, lw + 9); if (far && far.visible) { const d = Q.cut.d; let k = Q.cut.near; while (k < d.length && d[k] < .0062 * w) k++; far.geometry.instanceCount = k - Q.cut.near; far.visible = k > Q.cut.near; }

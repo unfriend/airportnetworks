@@ -49,7 +49,7 @@ const stand = (e, lw) => pg.p.evaluate(([e, lw]) => window.__b.stand(e, lw), [e,
 const R = [], tiles = [], name = i => path.join(out, `f${String(i).padStart(5, '0')}.jpg`);
 if (V.at) {
   for (const e of V.at.split(',')) for (const lw of (V.lw || 'end').split(',').map(v => (v === 'end' ? null : Number(v)))) {
-    const l = lw === null ? await pg.p.evaluate(e => (e === 'hall' ? window.__b.home() : window.__b.end(e)), e) : lw; await stand(e, l); await settle(); for (let i = 0; i < (V.net ? 80 : 6); i++) await pg.p.evaluate(() => window.__k.draw(null, .05));
+    const l = lw === null ? await pg.p.evaluate(e => (e === 'hall' ? window.__b.home() : window.__b.end(e)), e) : lw; await stand(e, l); await settle(); for (let i = 0; i < (V.net ? 80 : 6); i++) await pg.p.evaluate(d => window.__k.draw(null, d), V.net ? .05 : .3);   // (1.8 s: a name takes a second to come)
     const f = path.join(out, `${e}_${l}${V.look ? '_' + V.look : ''}${V.headset ? '_hs' : ''}${V.ar ? '_ar' : ''}${V.twist ? '_t' + V.twist : ''}.jpg`), r = await frame(.016, f); tiles.push({ file: f, label: `${e} ${l}: ${r.calls} draws, ${Math.round(r.tris / 1000)}k` }); console.log(`${f}: ${r.calls} draws, ${Math.round(r.tris / 1000)}k triangles; ${Object.entries(await pg.p.evaluate(() => window.__b.sets())).map(([k, v]) => `${k} ${v}`).join(', ')}`);
   }
   if (tiles.length > 1) console.log(await app.sheet(tiles, path.join(out, 'sheet.jpg'), Math.min(V.cols, tiles.length), V.cw)); await done(0);

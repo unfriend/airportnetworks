@@ -13,3 +13,6 @@ Widths lw -6.72 to the end; the way stops at -8.12, where the motor is nearly ha
 - The strands on the thin thread (tropomyosin and troponin, measured, in the giver's models) are pale gold (the strands) and dusky rose (the knots).
 - Its four proteins' shaders are made one text with a number in it (`oneText`): a headset needs a tenth of a second and more for each.
 - At the end of the arm's way it is the heart's motor too: the arm's own is its near twin. The card says so.
+
+**The gold strands** (1 January 2027): packages/muscle's `head` gives the pair of long strands (tropomyosin) that lie along the thin thread as a coarse net, made to be seen from farther off. As near as this, every corner of it was a thorn. `FLESH.cord` divides each of its
+faces in four and then draws the thorns in (Taubin's smoothing, 44 rounds, which does not make it thinner), once, beside the picture, as the wing is made ready; two threads, 14,000 triangles more an eye. Their gold is paler than the giver's: at this width the strong one burnt out to orange at the edge of every shade.

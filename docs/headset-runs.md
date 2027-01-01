@@ -9073,9 +9073,9 @@ The joined branch, 90 Hz, 1.5 s a place, `docs/body-explorer/tools/headset/shoot
 
 Over the limit of .88: inside the fibre only. The ten late frames at -5.75 came while the heart's wall was being loaded (`heart:ht_wall files`, one of 46 ms), not from what stands there.
 
-## Part 165: Inside us after the last look over the whole story (q3x and q3u, 1 January 2027, 15:20 to 16:30 UTC)
+## Part 165: Inside us after the last look over the whole story (q3x and q3u, 1 January 2027, 15:10 to 16:17 UTC)
 
-The joined branch (f2e901e8e), 90 Hz, 1 s a place, `docs/body-explorer/tools/headset/shoot.mjs`, some 80 places on both Quest 3 at once, nobody wearing them, a real room behind (AR). q3x measures again since about 14:55 UTC.
+The joined branch (f2e901e8e), 90 Hz, 1 s a place, `docs/body-explorer/tools/headset/shoot.mjs`, some 140 places on both Quest 3 at once, nobody wearing them, a real room behind (AR). q3x measures again since about 14:55 UTC.
 
 | Place (width lw) | Chip | Late frames (of some 98) | Draws | Triangles an eye |
 |---|---|---|---|---|
@@ -9100,3 +9100,24 @@ Over our own limit of .88, all between two stops and all still at 90 pictures a 
 of the head. The skull's cap, once it is off, was still sent, and each of its pixels went through the whole program of the new hair before it was thrown away. It is no longer sent (`bald` in `sets/shell.js`), as the trunk's front and the head's near half were not already. Now .79 to .86.
 
 **Sixteen rides** of up to 14 seconds (the camera's own, normal speed): 1 to 12 late pictures of some 1,260, one ride 20; 46 on the very first, out to the Earth, while the town was still coming onto the card. The longest single picture 62 ms (into the liver's nucleus).
+
+**Every stop where the story rests** (38 places at 15:47, the ten organs without a way in of their own among them, in glass): .70 to .86, and no stop over our limit but one: the opened virus with its network, -7.28, at .89 (again at 16:17: .88 hers, .87 his). Late pictures 0 to 2, but 5 of 88 at the nose's first stop and 8 of 82 at the whole virus, both while the next files were loading.
+
+**The nose's first stop was wrong.** Pressing *Nose* came to rest at -.38, where one sees two whole people and no nose: that way had never been given a width to rest at, so it took the spare one. It is -.75 now (.81 hers, .82 his): the whole cut head in profile, clear of the card, on a wide page too.
+
+## Part 166: what the sharp pictures showed, mended (q3x and q3u, 1 January 2027, 17:33 to 17:43 UTC)
+
+The pictures for the end (3,200 by 1,800, every stop) were looked at one by one, and seven things mended: the liver's cut, the enzyme's cut, the strands beside the motor, the nose's first stop and the lines in its lining, the patch under the nerve's ending, the power stations at the seam, the two people seen through the roof light
+(two white pegs until then). Measured as in part 165.
+
+| Place (width lw) | Chip | Late frames (of some 98) | Draws | Triangles an eye |
+|---|---|---|---|---|
+| heart -8.12; arm -8.12 (new strands) | .82; .80 | 2; 1 | 24; 24 | 236k; 233k |
+| liver -1.3; -1.6 (the cut) | .83; .83 | 0; 0 | 13; 12 | 63k; 99k |
+| liver -7.75; -8; -8.25 (the enzyme, finest net) | .82; .80; .86 | 0; 0; 0 | 19; 19; 27 | 184k; 205k; 214k |
+| nose -.75; -2.8; -3.1; -3.8 | .81; .78; .81; .82 | 0; 0; 0; 0 | 14 to 16 | 108k to 168k |
+| the seam -5.6 | .84 | 0 | 14 | 110k |
+| nerve -4.5; -4.6; -4.7; -4.85; **-4.9**; -5.05 | .82; .81; .88; .83; **.86**; .83 | 0 each | 13 to 15 | 143k; 143k; 147k; 92k; **100k**; 102k |
+| over the hall .95; the two, opened | .79; .81 | 0; 5 | 28; 21 | 157k; 144k |
+
+The five late ones at the two people came while an organ's net was being sent to the card. **The nerve's stop**: 193,000 triangles before the fibre's window was made to close on the way there, 100,000 since; the headset's own picture had shown its torn rim standing alone in the whole skin, which a page is too narrow to show.

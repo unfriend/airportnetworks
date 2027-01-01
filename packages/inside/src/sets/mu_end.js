@@ -21,6 +21,6 @@ const MUE = (() => {
   const turn = lw => { const s = sm((TURN[0] - lw) / (TURN[0] - TURN[1])); if (s <= 0) return one; return FLESH.times(back, mix(base, view(told(lw, 1), told(lw, 2)), s)); };
   let last = -1; const roll = (own, lw) => { if (own.n === last) return; last = own.n; const r = FLESH.times(own.q, turn(lw)); for (let i = 0; i < 4; i++) own.q[i] = r[i]; };
   // (the arm draws itself together, slowly, and the whole fibre with it; on the way to the nerve's end it comes to rest, so that what lies on it stands still under one's eyes)
-  const beat = MU.beat, MUE = { still: 0, O, at, q, view, turn, told, roll, KEY }; MU.beat = (t, lw) => { const b = beat(t, lw), x = 1 + (b[0] - 1) * (1 - MUE.still); return MUE.still ? [x, 1 / Math.sqrt(x)] : b; };
+  const beat = MU.beat, MUE = { over: -4.87 /* (from here on sets/mu_gap.js draws the whole fibre: before the stop at -4.9, so that there is no foot of a patch to be seen there) */, still: 0, O, at, q, view, turn, told, roll, KEY }; /* (shut: the window in the fibre's skin, far behind one by then, closes again on this way as it opened: where the whole fibre is drawn anew it has none, and its torn rim stood there alone) */ MU.shut = 0; const open = MU.open; MU.open = lw => open(lw) * (1 - MU.shut); MU.beat = (t, lw) => { const b = beat(t, lw), x = 1 + (b[0] - 1) * (1 - MUE.still); return MUE.still ? [x, 1 / Math.sqrt(x)] : b; };
   return MUE;
 })();
