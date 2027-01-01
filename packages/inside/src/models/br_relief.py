@@ -9,7 +9,7 @@ Places: micrometres from the thorn, as in br_sect.py."""
 import os, sys, io, gzip, json, struct, numpy as np
 from scipy import ndimage as nd
 from PIL import Image
-HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, '..', '..', 'data'); sys.path[:0] = [os.path.join(HERE, *['..'] * 4, 'tools', 'forms')]
+HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, '..', '..', 'data'); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms'))
 from kit import film, film_read
 from br_sect import thorn, ending, axon
 F = np.float32; S_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, F) - a) / (b - a), 0, 1)); G_ = lambda a, s: nd.gaussian_filter(a, s, mode='nearest')

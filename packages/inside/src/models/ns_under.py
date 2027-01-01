@@ -5,7 +5,7 @@ Sizes as textbooks and electron micrographs of airway cells have them (a bristle
 Axes: nanometres, x right, y down from the skin, z towards who looks, 0 the plane of the cut.
   python ns_under.py            draws it and puts it into data/ns_cut.bin beside the other pictures (ns_cut.py pack leaves it out: run this after it)"""
 import os, sys, io, gzip, json, struct
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms')); sys.path.insert(0, HERE)
 from ns_cut import np, ndimage, Image, norm, smoothstep, mixc, lin, KEY, say, jit
 from kit import film
 WIDE, PX = 2560., 2048; A_ = lambda *v: np.array(v, float); MILK = A_(.405, .205, .172)   # (the sap's own tone, as the shader has it: the root of its light)
