@@ -13,7 +13,7 @@ West of Vienna it is day, over the Black Sea the sun is setting, east of it is n
 | `wings/outer.mjs` | takes the givers' own programs and changes lines of them (`EDITS`, each with its reason): nothing of a giver is copied here, and a giver's line that is gone stops the build |
 | `wings/shaders.mjs` | writes `data/outside_sh.bin`, the programs' texts worked out ahead; run it after any change of a material |
 | `wings/outside.html`, `shoot.mjs`, `bundle.mjs` | the driver page: both wings under one pose without the story, and pictures of it |
-| `test-outside.mjs` | the way, the sun, each level alone with its own files, both orders of making them |
+| `test-outside.mjs` | the way, the sun, each level alone with its own files, both orders of making them; the names over Austria, each clear of the others (`--names`); the house over a real room (`--house`) |
 
 ## How it hangs together
 
@@ -37,6 +37,7 @@ West of Vienna it is day, over the Black Sea the sun is setting, east of it is n
   never moves.
 - **The river is the photographed one** as far as the picture of the land round Vienna reaches (15 km, from Z 5.55 to 5.2): dive3's ribbon, one width all along, was a line drawn with a pen, and from above on a page it lay so near its ground that the two showed by turns, in brown bars. The pale line along it that goes with its name (`OUTNAMES.river`, `sets/hall.js`) is there only while the water itself is too thin to be seen (`lw` over 5.2), its corners rounded.
 - **The finer pictures of the land round Vienna take the tone of the land they lie in** while one is high up (Z 4.95 to 4.25, the last line on `uBy` and `uByW` in `wings/outer.mjs`): .72 of their red, .77 of their green, .92 of their blue, as measured over the same ground. In their own evening colours they lay there as a yellow patch with an edge. Who makes `around.bin` again measures that again.
+- **The names over Austria** (`OUTNAMES`, `sets/hall.js`) are kept apart as the eye has them, each box divided by how far off its place is, and one that finds no free place stays away: kept apart in metres, *Danube* lay on *Vienna* from `lw` 5.8 to 5.4. They fade by a rule of their own (`uMelt` 1), since the hall, whose set draws them, stays as faint as it last was once it is out of sight: whoever came straight from the arm saw no name at all. `test-outside.mjs --names` holds both.
 - **Of the lines of Vienna** only the city's name is left above `lw` 4.08, and the lines' badges come between 4.08 and 3.94 (`wings/lines.js`): higher up they lay in a heap.
 - **The near trees put their own pictures away** (`viennaCards`, `wings/vienna.js`): while a tree of `grove.bin` stands in the round, the giver's flat picture of it is not sent. Where the round one leans the board looked out of it, as if two trees had grown into each other. Its leaves are read a little sharper than far ones, and its greens are those of the pictures. The five old trees on the meadow keep their coarser form till the finer one comes (Z 1.72); they left at 2.02, and at the park's own stop lay five shadows without a tree (`test-outside.mjs`).
 - Four kinds of tree are bent in the vertex program by where each stands (crown, lean, height, breadth, green), so no two are alike, at no cost in data or draws. A tree of `grove.bin` stands round the giver's

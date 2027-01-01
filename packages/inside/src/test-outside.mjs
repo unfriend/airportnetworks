@@ -1,10 +1,10 @@
 // The outdoors' own test: the way from the globe to the roof (wings/outside.js) and each level of the two outer wings with its own files and no others, as a view that comes straight there has it.
 // and the house as it comes and goes over a real room: no picture of its way changes by a jump.
-// usage: node packages/inside/src/test-outside.mjs [--way | --alone | --house]        exits 1 on a failure; the last line sums it up
+// usage: node packages/inside/src/test-outside.mjs [--way | --alone | --house | --names]        exits 1 on a failure; the last line sums it up
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { spawnSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..'), { OUTSIDE: O } = createRequire(import.meta.url)('./wings/outside.js'), args = process.argv.slice(2); let bad = 0, n = 0;
 const ok = (c, what, got) => { n++; if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${what}${got === undefined ? '' : ': ' + got}`); }, deg = 180 / Math.PI;
-if (!args.includes('--alone') && !args.includes('--house')) {
+if (!args.includes('--alone') && !args.includes('--house') && !args.includes('--names')) {
   for (const xr of [false, true]) {
     const who = xr ? 'headset' : 'page'; let near = 1e9, nearAt = 0, turn = 0, turnAt = 0, step = 0, stepAt = 0, last = null; const d = .01;
     for (let Z = xr ? O.AT.topXR : O.AT.top; Z > 1.9; Z -= d) {
@@ -25,7 +25,7 @@ if (!args.includes('--alone') && !args.includes('--house')) {
     for (const t of OURS) { const W = []; for (const [k, off] of [['a', .12], ['o', .3]]) { const c = C['grove.at.' + k], P = c.pos || c.arrays.iPos, w = c.win || c.arrays.iWin; for (let i = 0; i < c.n; i++) if (near([P[4 * i], 0, P[4 * i + 2]], t)) W.push([w[2 * i] - off, w[2 * i + 1]]); } for (let Z = 2.85; Z > .4; Z -= .01) if (!W.some(w => w[0] >= Z && w[1] <= Z)) { gaps.push(`${t.e}, ${t.n} at ${Z.toFixed(2)}`); break; } }
     ok(!gaps.length, 'each old tree on the meadow stands over its own shade at every height', gaps.join('; ') || undefined); }
 }
-if (!args.includes('--way') && !args.includes('--house')) {
+if (!args.includes('--way') && !args.includes('--house') && !args.includes('--names')) {
   const tool = f => import(pathToFileURL(path.join(root, 'tools/lib', f)).href), { bundle } = await import('./wings/bundle.mjs'), made = await bundle(); process.on('exit', () => fs.writeFileSync(made, ''));   // (emptied when done: what lies in the folder counts towards the package's 64 MB)
   const srv = await (await tool('serve.mjs')).serve(root), b = await (await (await tool('browser.mjs')).chromium()).launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const [w, k, Z] of [['vienna', 'globe', 5.9], ['vienna', 'region', 5.2], ['vienna', 'city', 3.6], ['vienna', 'park', 2.4], ['globe', 'world', 6.8]]) {
@@ -51,9 +51,15 @@ if (!args.includes('--way') && !args.includes('--house')) {
   [5.75, 4.6, 3.6, 3, 2.2].forEach((Z, i) => { let s = 0, l = 0; pics[0][i].forEach((v, j) => { s += Math.abs(v - pics[1][i][j]); l += v; }); const n = pics[0][i].length; ok(s / n < .6 && l / n > 70, `Z ${Z}: the same picture made from above and from below, 0 to 255 apart`, (s / n).toFixed(2)); });
   await b.close(); await srv.close();
 }
+// (the names over Austria, in a headset: as the eye has them no two lie on each other. They were kept apart in metres, and where one place is nearer than the other "Danube" lay on "Vienna" all the way from lw 5.8 to 5.4. And they fade by their own rule, not by the hall's: whoever came from the arm saw none)
+if (!args.includes('--way') && !args.includes('--alone') && !args.includes('--house')) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'names-')), ask = `o.sets = async () => { for (let i = 0; i < 14; i++) { k.draw(null, .05); await new Promise(f => setTimeout(f, 45)); } const N = GL.sets.hall.outnames, L = [], box = i => { const p = N.say.at.iPos, q = 4 * (N.say.base + i), f = NETKIT.seat() - p[q + 2], h = N.say.uName.x * Math.max(.35, Math.min(1.2, f / 3.6)); return [p[q] / f, (p[q + 1] - .45 * h) / f, (p[q] + (.3 + .5 * N.WORD[i].length) * h) / f, (p[q + 1] + .45 * h) / f]; }; for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) { const a = box(i), b = box(j); if (N.share[i] * N.SEEN[i] > .05 && N.share[j] * N.SEEN[j] > .05 && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]) L.push(N.WORD[i] + ' on ' + N.WORD[j]); } const u = N.say.material.uniforms; if (HAND.lw > 4.6 && u.uA.value * u.uMelt.value < .9) L.push('faded with the hall'); return { names: L.join('/') || 'clear' }; };`;
+  const r = spawnSync(process.execPath, [path.join(here, 'look.mjs'), '--at', 'w.muscle,hall', '--lw=-.98,6,5.85,5.75,5.65,5.55,5.45,5.35,5.25,5,4.9', '--headset', '--size', '320x200', '--out', dir, '--eval', ask], { cwd: root, encoding: 'utf8' }), L = [...(r.stdout || '').matchAll(/(?:hall|w\.muscle)_([\d.]+)_hs.*names (.*)/g)], on = L.filter(m => m[2] !== 'clear');
+  ok(L.length === 20 && !on.length, 'the names over Austria never lie on each other as the eye has them, and stand there too when one comes straight from the arm', on.map(m => `lw ${m[1]}: ${m[2]}`).join(', ') || (L.length === 20 ? undefined : (r.stderr || r.stdout || '').slice(-300)));
+}
 // (over a real room the house goes in one order, tied to the width: the ceiling up and out of the picture, the walls into the floor, the floor in to the two stones. A thing put away at a threshold shows as one picture that
 // changes far more than those beside it. The test page draws the room but does not say it is one, LOOK.o.ar: said here, or the park outside stands as in a closed headset and goes by a switch)
-if (!args.includes('--way') && !args.includes('--alone')) {
+if (!args.includes('--way') && !args.includes('--alone') && !args.includes('--names')) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'house-')), r = spawnSync(process.execPath, [path.join(here, 'look.mjs'), '--way', 'hall', '--from=.44', '--to=.04', '--step', '.01', '--headset', '--ar', '--size', '480x320', '--out', dir, '--eval', "Object.defineProperty(LOOK.o, 'ar', { configurable: true, get: () => true, set() {} })"], { cwd: root, encoding: 'utf8' });
   let L = []; try { L = JSON.parse(fs.readFileSync(path.join(dir, 'report.json'), 'utf8')); L = Array.isArray(L) ? L : L.frames || L.R || []; } catch (e) { console.log((r.stderr || r.stdout || '').slice(-600)); }
   let most = 0, at = 0; for (let i = 1; i < L.length; i++) { const k = L[i].mean / Math.max(.004, ...[i - 2, i - 1, i + 1, i + 2].filter(j => j > 0 && j < L.length).map(j => L[j].mean)); if (k > most) { most = k; at = L[i].lw; } }
