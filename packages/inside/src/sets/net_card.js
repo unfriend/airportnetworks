@@ -52,7 +52,7 @@ const NETCARD = (() => {
   const chosen = (sel, k) => (sel && fits(sel, k) && node(sel)) || null;
   function words(sel) {
     const k = net(); if (!k) return null; const n = chosen(sel, k); if (n) return { title: n.name, text: n.lines.join(' '), keys: n.keys, fact: n.fact || '', is: '', src: n.source };
-    const f = FACTS[k] && FACTS[k](); if (!f) return null; const c = NETMAP.card(k, f, { flu: sel === 'flu', near: TRIP.view.lw < -3.2, deep: k === 'flu' && TRIP.view.lw < -7.2 }); return { title: c.title, text: c.lines.join(' '), keys: c.keys, dots: c.dots, fact: c.count, is: c.is, src: c.source };
+    const f = FACTS[k] && FACTS[k](); if (!f) return null; const c = NETMAP.card(k, f, { flu: sel === 'flu', near: TRIP.view.lw < -3.2, deep: k === 'flu' && TRIP.view.lw < -7.2 }); return { title: c.title, text: c.lines.join(' '), keys: c.dots && c.keys && c.keys.length < 2 ? [] : c.keys, dots: c.dots, fact: c.count, is: c.is, src: c.source };
   }
   function more(sel, go) {
     const k = net(); if (!k) return []; const n = chosen(sel, k), R = [];

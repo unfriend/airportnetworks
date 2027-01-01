@@ -198,7 +198,7 @@ gl_FragColor = vec4(fxFin(c) * k * vA1, a); }
       g.instanceCount = NL + m; e.visible = m > 0; tx.needsUpdate = true; e.sent('iPos', 'iAux'); return e;
     };
     // (two lines on a plate of its own: the name, and smaller what it does; long: how much of its room in the picture each plate takes)
-    e.long = new Float32Array(n); const F1 = '700 33px B612, sans-serif', F2 = '400 31px B612, sans-serif';
+    e.long = new Float32Array(n); const F1 = '700 34px B612, sans-serif', F2 = '400 33px B612, sans-serif';
     function plates(L, m) {
       for (let i = 0; i < m; i++) {
         const [s, p, r, side, light = 1] = L[i], [a, b] = s.split('\n'), x0 = CW * (i % COLS), y0 = CH * Math.floor(i / COLS); c.font = F1; let w = c.measureText(a).width; if (b) { c.font = F2; w = Math.max(w, c.measureText(b).width); } w = Math.min(CW - 4, Math.ceil(w) + 30); e.long[i] = w / CW; const h = b ? 82 : 48, x = x0 + (side === 1 ? 1 : side === -1 ? CW - w - 1 : (CW - w) / 2), y = y0 + (CH - h) / 2;

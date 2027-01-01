@@ -53,7 +53,7 @@ The placenta of the female atlas body is left out. No photograph is in the files
 - Moved for the picture: the liver's front is a little rounder and its lower rim sharper; the stomach hangs lower than in the body it was taken from; her liver's left lobe is shorter.
 - The heart beats 70 times a minute, the upper chambers first. Nothing else moves.
 - The brain is the same average brain in both heads, set to each one's size and place: it is nobody's own. Laid on the atlas's brain first, it is then
-  seated by hand in the opened skull (`SEAT` in `organs_brain.py`), and the skull's rim is cut to it: some 5 mm between them all round. `organs_brain.py --seat` does that alone, in half a minute, and leaves the brain's own bytes as they are: after every `shell.py pack`. All its vessels, the falx and the pale tufts along the midline are ours.
+  seated by hand in the opened skull (`SEAT` in `organs_brain.py`), and the skull's rim is cut to it: some 5 mm between them all round. `organs_brain.py --seat` does that alone, in half a minute, and leaves the brain's own bytes as they are: after every `shell.py pack`. All its vessels, the falx and the pale tufts along the midline are ours. Its colours come from `br_tone.py`, one rule with the folds of the way down (`notes/br_fold.md`).
 
 ## How it is built
 

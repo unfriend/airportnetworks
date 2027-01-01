@@ -23,7 +23,7 @@ const NETMAP = (() => {
     small: 'A network is still too small to see from here.',
     folds: 'From here on we go into the folds. The bundles run deeper; they are one step back.',
     shut: 'This cell is only just opening. Its proteins show once it is open.',
-    molecule: 'None here: these are the shapes themselves.',
+    molecule: 'No network here: these are the shapes themselves.',
     other: 'We have no network of this organ yet.',
   };
   // what each place has at each size: a network, or why not. best: the width it is best seen at (where the button travels to). from: the width at which it is wide enough to be looked at, some 17 degrees from the seat
@@ -31,7 +31,7 @@ const NETMAP = (() => {
   const NETS = {
     routes: { label: 'the airline routes', best: 7.1 }, vienna: { label: 'Vienna\'s own routes', best: 5.6 }, city: { label: 'the underground and the trams', best: 3.9, clock: true },
     body: { label: 'the body\'s network', best: -.45, page: [-.24, -.08], at: { muscle: .3, brain: .45 } },
-    limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, regions: { label: 'the brain\'s regions and bundles', best: -.70, page: [-.62, -.52], from: -.36, till: -.86, past: 'folds', clock: true }, touch: { label: 'the nerve cell\'s touch points', best: -2.95, from: -2.55 },
+    limb: { label: 'what moves the elbow', best: -.45, till: -1.05 }, cells: { label: 'the liver\'s cells', best: -3.45, from: -3.15 }, unit: { label: 'one nerve cell and its fibres', best: -2.25 }, regions: { label: 'the brain\'s regions and bundles', best: -.70, page: [-.62, -.52], from: -.36, till: -.86, past: 'folds', clock: true }, touch: { label: 'the nerve cell\'s touch points', best: -3.3, from: -2.9, clock: true },
     map: { label: 'the proteins of a cell', best: -4.7, at: { nose: -5, 'nose.virus': -4.87, liver: -4.7 } },
     gate: { label: 'the gate of the nucleus', best: -6.62, page: [-6.50, -6.48], from: -6.2 }, gene: { label: 'the start of the albumin gene', best: -7.2, from: -6.93 }, synapse: { label: 'the synapse', best: -6.95, from: -6.4 },
     beat: { label: 'the heart\'s net of cells', best: -3.6, from: -2.75 }, seam: { label: 'the seam between two heart cells', best: -6.2, from: -5.65 }, skin: { label: 'the ties of a fibre\'s skin', best: -6.75, page: [-6.55, -6.55], from: -5.9 }, flu: { label: 'the flu virus\'s own proteins', best: -6.98, page: [-6.9, -6.86], from: -6.5 },
