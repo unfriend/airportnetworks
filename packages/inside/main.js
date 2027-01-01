@@ -126,6 +126,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  for(let j=-M;j<=M;j++){const z=i+2*j*near,z0=min(n2-1,Math.floor(z)),u=z-z0,k=ks[j+M],v=near===1?vs[j+M]:k*pow(10,2*g*j*near),A=7*z0,B=A+7;s+=k;sw+=v;for(let c=0;c<3;c++)wt[c]+=v*(Q[A+c]+(Q[B+c]-Q[A+c])*u);p+=k*(Q[A+3]+(Q[B+3]-Q[A+3])*u);y+=k*(Q[A+4]+(Q[B+4]-Q[A+4])*u);a+=k*(Q[A+5]+(Q[B+5]-Q[A+5])*u);}
  const lw=TOP-g*i,th=theta(lw);for(let c=0;c<3;c++)G[o+c]=wt[c]/sw;G[o+3]=lw;G[o+4]=p/s;G[o+5]=y/s;G[o+6]=who==='w'?th:0;G[o+7]=who==='m'?th:0;G[o+8]=who==='w'?a/s:0;G[o+9]=who==='m'?a/s:0;G[o+10]=rise(lw);
  if(xr&&W&&W.sink){const k=sm((W.sink[0]-lw)/(W.sink[0]-W.sink[1]))*pow(10,lw),e=G[o+5]*D;G[o+1]+=k*W.sink[2];G[o]+=k*W.sink[3]*sin(e);G[o+2]-=k*W.sink[3]*cos(e);}
+ if(xr&&W&&W.aside){const L=W.aside;let j=0;while(j<L.length-2&&L[j+1][0]>lw)j++;const a=L[j],b=L[j+1],u=sm((a[0]-lw)/(a[0]-b[0])),k=pow(10,lw),x=k*(a[1]+(b[1]-a[1])*u),e=G[o+5]*D;G[o]-=x*cos(e);G[o+2]-=x*sin(e);G[o+1]-=k*(a[2]+(b[2]-a[2])*u);}
  }
  r={id,who:one?who:'',organ:W?organ:'',fork:fork||'',end:id,bottom,home,turn,W,theta,G,n:n2,
  make(most){let k=most;while(seen<=n2&&k-- >0)node(seen++);if(seen>n2)while(made<=n2&&k-- >0)even(made++);return made<=n2;},
@@ -233,6 +234,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  WAYS.nose={
  hand:-.6,opens:'head',turn:-90,face:90,clear:-.6,melt:[-1.262,-1.33],
  keys:[[-.62,[-.045,-.012,0],3],[-1.02,[-.035,-.010,0],3],[-1.36,[-.027,.006,-.004],5],[-1.62,at(0,.0008,.001),7],[-1.85,at(0,.0006,.001),9],[-2.2,at(0,-.0006,0),14],[-2.7,at(0,-.00028,0),17],[-3.2,at(0,-80*UM,0),17],[-3.7,at(0,-20*UM,0),14],[-4.1,at(0,-7*UM,0),14],[-4.42,at(0,1*UM,0),18],[-4.68,at(0,6*UM,0),23]],
+ aside:[[-1.95,0,0],[-2.4,.85,1.6],[-2.7,.95,1.5],[-3.1,.3,.85],[-3.9,0,0]],
  forks:{
  virus:{from:-4.45,keys:[[-4.7,at(0,5*UM,0),23],[-5.6,at(0,.4*UM,0),16],[-6.6,at(6*NM,80*NM,0),12],[-7.1,at(12*NM,72*NM,0),10],[-7.28,at(17*NM,79*NM,-20*NM),8],[-7.45,at(18*NM,80*NM,-20*NM),8]]},
  nucleus:{from:-4.6,keys:[[-4.95,at(.4*UM,-9*UM,0),17],[-5.3,at(1.2*UM,-15.6*UM,0),14],[-5.8,at(1.3*UM,-13.9*UM,0),13],[-6.3,at(1.3*UM,-12.95*UM,0),12],[-6.95,at(1.3*UM,-12.835*UM,0),14]]},

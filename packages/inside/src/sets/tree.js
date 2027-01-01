@@ -66,6 +66,8 @@ function treeOf({ fit, ways, xr = false, eye = 1.6, trunk = null }) {
       const lw = TOP - g * i, th = theta(lw); for (let c = 0; c < 3; c++) G[o + c] = wt[c] / sw; G[o + 3] = lw; G[o + 4] = p / s; G[o + 5] = y / s; G[o + 6] = who === 'w' ? th : 0; G[o + 7] = who === 'm' ? th : 0; G[o + 8] = who === 'w' ? a / s : 0; G[o + 9] = who === 'm' ? a / s : 0; G[o + 10] = rise(lw);
       // (a headset: what is held still sinks from straight ahead to under the eyes, where a way says so)
       if (xr && W && W.sink) { const k = sm((W.sink[0] - lw) / (W.sink[0] - W.sink[1])) * pow(10, lw), e = G[o + 5] * D; G[o + 1] += k * W.sink[2]; G[o] += k * W.sink[3] * sin(e); G[o + 2] -= k * W.sink[3] * cos(e); }
+      // (and where the card and the scale would lie on what the way shows, it stands so far to the right and so far up: W.aside [[lw, right, up], ...], widths of the view)
+      if (xr && W && W.aside) { const L = W.aside; let j = 0; while (j < L.length - 2 && L[j + 1][0] > lw) j++; const a = L[j], b = L[j + 1], u = sm((a[0] - lw) / (a[0] - b[0])), k = pow(10, lw), x = k * (a[1] + (b[1] - a[1]) * u), e = G[o + 5] * D; G[o] -= x * cos(e); G[o + 2] -= x * sin(e); G[o + 1] -= k * (a[2] + (b[2] - a[2]) * u); }
     }
     r = { id, who: one ? who : '', organ: W ? organ : '', fork: fork || '', end: id, bottom, home, turn, W, theta, G, n: n2,
       // (so many of its places more; true while there are more)
