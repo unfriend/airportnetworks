@@ -188,6 +188,7 @@ export function knownTests(app) {
     'packages/dive3/src/test-lens.mjs': { timeout: 590, browser: 'only' },
     'packages/inside/src/test-again.mjs': { timeout: 1500, browser: 'only' },
     'packages/inside/src/test-cards.mjs': { timeout: 590, browser: 'only' },
+    'packages/inside/src/test-page.mjs': { timeout: 590, browser: 'only' },
     'packages/inside/src/test-links.mjs': { timeout: 590, browser: 'only' },
     'packages/inside/src/test-long.mjs': { timeout: 1500, browser: 'only' },
     'packages/inside/src/test-outside.mjs': { timeout: 590 },   // (one page in a browser, a minute and a half here: it stays in the tier)

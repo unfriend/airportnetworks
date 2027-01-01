@@ -88,7 +88,7 @@ const TREE_POSE=11;
 function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  const D=Math.PI/180,{min,max,abs,log10,hypot,pow,exp,cos,sin}=Math,cl=(v,a,b)=>(v<a?a:v>b?b:v),sm=x=>{x=cl(x,0,1);return x*x*x*(x*(6*x-15)+10);};
  const N=TREE_POSE,pose=()=>new Float64Array(N),R=6371000;
- const yaw=lw=>(xr?0:cl(8*(lw-1.1),0,47)),HALL=xr?[[0,eye/.45,0],0,0]:[[0,.97,0],.04,3.5],NEAR=1.45,HOME=xr?[[0,eye,NEAR],-.35,0]:null;
+ const yaw=lw=>(xr?0:cl(8*(lw-1.1),0,47)),HALL=xr?[[0,eye/.45,0],0,0]:[[0,.97,0],.04,3.5],NEAR=1.75,HOME=xr?[[-.28,eye,NEAR],-.35,0]:null;
  const RISE=xr?eye/.45-1.6:0,rise=lw=>RISE*sm((lw+.33)/.33)*sm((.55-lw)/.5);
  const TRUNK=trunk?trunk({xr,eye}):[[6.95,[0,-R,0],42],[6.7,[0,-R,0],90],[6.0,[0,0,0],90],[5.7,[0,0,0],90],[3.7,[0,0,0],55],[2.6,[0,0,0],52],[1.5,[0,.4,0],42],[.75,[0,xr?2:1,0],29],[.3,[0,xr?2.6:.97,0],xr?8:12],[HALL[1],HALL[0],HALL[2]]];
  const TOP=TRUNK[0][0],CLEAR=-.95;
@@ -100,7 +100,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  let r=rails.get(id);if(r)return r;
  const[who,organ,fork]=id.split('.'),W=organ&&ways[organ],one=who==='w'||who==='m';
  if(one&&organ&&!W)throw Error('no way to '+id);
- const keys=TRUNK.map(k=>({lw:k[0],f:k[1],p:k[2],y:k.length>3?k[3]:yaw(k[0]),a:0}));if(HOME)keys.push({lw:HOME[1],f:HOME[0],p:HOME[2],y:0,a:0});
+ const keys=TRUNK.map(k=>({lw:k[0],f:xr&&k[0]<.3?[k[1][0]-.27*sm((.3-k[0])/.3),k[1][1],k[1][2]]:k[1],p:k[2],y:k.length>3?k[3]:yaw(k[0]),a:0}));if(HOME)keys.push({lw:HOME[1],f:HOME[0],p:HOME[2],y:0,a:0});
  const home=keys[keys.length-1].lw,hand=W?W.hand:0,t0=min(home,.02)-.02,turn=W?W.turn||0:0,t1=max(hand+.04,min(t0-.3,hand+.25,t0-abs(turn)/160)),T0=t0;
  if(one){
  const F=fig(who),at=(q,a)=>({lw:q[0],l:intoFig(who,W,organ,q[1],[0,0,0]),p:q[2],y:q[3]||0,a});

@@ -25,7 +25,7 @@ Not on `main`: that waits for the owner's word and for the permissions named in 
 
 **31 December 2026, the third pass.** On `dev` since 14:44 UTC: everything that is joined on this branch, the six new networks (Vienna's lines, the brain's bundles, the heart's beat, the seam of two heart cells, a muscle fibre's skin, the
 flu virus's own proteins) and the two people made anew among it. Being built, each judged by a fresh expert and mended once before it is joined: the way into the nose (`inside-nose`), the brain down to one nerve
-cell (`inside-brain`), the arm's upper half (`inside-fibres`); their orders are in `third-pass/`. Since 15:20 UTC also the panel, the page and the phone (`inside-page`, order `third-pass/page.md`: a phone held sideways cannot be used today). What is weak, over our measure or
+cell (`inside-brain`), the arm's upper half (`inside-fibres`); their orders are in `third-pass/`. Since 31 December, 15:07 UTC, also the panel, the page and the phone (`inside-page`, order `third-pass/page.md`: a phone held sideways cannot be used today). What is weak, over our measure or
 unchecked is `packages/inside/src/notes/open.md`, the worst first. Both Quest 3 are the measure: every part was photographed and timed there. The owner wore the version of 30 December once, for a quick look; nobody has worn the new networks.
 
 ## What to do next, in this order
@@ -37,7 +37,7 @@ unchecked is `packages/inside/src/notes/open.md`, the worst first. Both Quest 3 
 2. **Measure on the Quest 3**: `notes/headset-list.md`, places and what each should hold. Quickest: `tools/headset/shoot.mjs` here (pictures and numbers of up to 38 places from two
    headsets at once, in two or three minutes; its first lines say how). How else: `docs/agents/bench.md`. Name the headset
    (`--hs q3x`), and never cancel its own automatic jobs.
-   **A headset leaves bench mode by itself twelve hours after it was put there** and then answers nothing: `node tools/bench/bench.mjs send open --to adb --hs q3x --wait 120` brought both back at the first try.
+   **A headset leaves bench mode by itself twelve hours after it was put there** and then answers nothing: `node tools/bench/bench.mjs send open --to adb --hs q3x --wait 120` brought both back at the first try. (31 December: every picture run from 21:50 on said *did not start within 90 s* for this reason alone, and three builders took it for a fault of the story. If `status` names no headset while the helpers are alive, open first, then measure. q3x did not come back that time: its system hangs, a hand has to restart it.)
 3. **Finish and join the three half-done branches** (*Where it stands*): merge, take either side of the generated files (`packages/index.json`, `main.js`, `wings/*.js`, `src/program.json`), `build.mjs`, `scan.mjs`, the story's own tests,
    some twenty places on both headsets, the architecture page (`node tools/docs/arch.mjs`), then the push check. After the **last** join run `programs.mjs --only <wing>` for every wing that changed, once.
 4. **Take the over-full places down** to 250,000 triangles an eye and a chip share of .88: the list is in `notes/open.md`.
