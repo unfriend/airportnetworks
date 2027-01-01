@@ -8,7 +8,8 @@ It took the place (30 December 2026) of three things: stairs of hexagons cut out
 purple masses standing round its wall.
 
 - `src/models/cut_light.py`, `lv_light.py`: the light on such a cut (heights, colours and wetness in, a lit picture out) and how plates are written; `lv_cut.py`: window, blocks, vessels, and `pack`; `lv_cell.py`: the cells and what fills
-  them; `lv_nuc.py`: the nucleus and its thread; `ns_nuc.py`: the nose's. Work in `$LV_WORK`. From nothing: `lv_nuc.py grow`, `lv_cell.py world`, `lv_cut.py paint 0 1 .. 12`, `lv_cut.py pack` (some 25 minutes).
+  them; `lv_nuc.py`: the nucleus and its thread; `ns_nuc.py`: the nose's. Work in `$LV_WORK`. From nothing: `lv_nuc.py grow`, `lv_cell.py world`, `lv_cut.py paint 0 1 .. 12`, `lv_cut.py pack` (some 25 minutes). Only the nucleus's two finest plates: `lv_nuc.py grow`, `lv_cut.py finest` (a minute).
+- In those two (1.3 and .5 um) the bare thread runs on from spool to spool of a chain (2 nm thick, in a low bow: `links`), each spool and each chain has a shade of its own, and what lies deeper is darker. In truth all spools are alike in size, and so they are here. From lw -7.0 to -7.5 the ground goes back into the dusk and the one thread we go to keeps the light (`hazed` in `mol_nuc.js`).
 - `src/sets/plates.js` draws the plates (the nose's cut too); `lv_cut.js` the first nine and the red cells; `mol_nuc.js` the last four; `ns_nuc.js` the nose's five; `src/wings/liver.js` hangs them.
 
 ## How it is made

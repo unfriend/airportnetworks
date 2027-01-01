@@ -149,7 +149,19 @@ def fronted(n=4):
         for c in 'cn': o, l = H['images'][f'{c}{k + was}'][:2]; im[f'{c}{k}'] = d[at + o:at + o + l]
         o, l, t = H['arrays'][f'h{k + was}']; arr[f'h{k}'] = np.frombuffer(d, T[t], l, at + o).copy(); meta.append({**M['plates'][k + was], 'k': k})
     o, l, t = H['arrays']['ways']; arr['ways'] = np.frombuffer(d, T[t], l, at + o).copy(); film(data_file(__file__, 'lv_cut'), arrays=arr, images=im, meta={'net': NET, 'plates': meta, 'ways': M['ways'], 'names': M['names']})
+def finest():
+    """only the nucleus's two finest plates made anew (1.3 and .5 um: nothing but the thread on its spools), hung into the coarser ones as they lie in the file (python lv_nuc.py grow; python lv_cut.py finest)"""
+    f = os.path.join(HERE, '../../data/mol_nuc.bin'); d = gzip.decompress(open(f, 'rb').read()); m = struct.unpack('<I', d[4:8])[0]; H = json.loads(d[8:8 + m]); at = (8 + m + 3) // 4 * 4; M = H['meta']; P = M['plates']; im, arr, meta = {}, {}, P[:2]; n = M['net']
+    for q in P[:2]:
+        for c in 'cn': o, l = H['images'][f"{c}{q['k']}"][:2]; im[f"{c}{q['k']}"] = d[at + o:at + o + l]
+        o, l, t = H['arrays'][f"h{q['k']}"]; arr[f"h{q['k']}"] = np.frombuffer(d, np.uint16, l, at + o).copy()
+    k0, name = WIDE.index(P[1]['w']), P[1]['k']; v = np.cumsum(np.cumsum(arr[f'h{name}'].reshape(n, n).astype(np.int64), axis=1), axis=0) & 65535; np.save(f'{WORK}/net{k0}.npy', P[1]['lo'] + (P[1]['hi'] - P[1]['lo']) * v / 65535.); c = np.asarray(Image.open(io.BytesIO(im[f'c{name}'])).convert('RGB')) / 255.; np.save(f'{WORK}/tone{k0}.npy', (c * c * 1.55).astype(np.float32))
+    for k in (k0 + 1, k0 + 2): p = Plate(WIDE[k]); h, alb, wet, s = NU.nucleus(p); p.h, p.alb, p.wet = h.astype(F), np.clip(alb, 0, 1).astype(F), wet.astype(F); light(p, .012, .16, bleed=.003); keep(p, k); show(p, f't{k}')
+    i2, a2, m2 = packed([k0 + 1, k0 + 2], Q)
+    for q in m2: new = name + q['k'] - k0; im[f'c{new}'] = i2[f"c{q['k']}"]; im[f'n{new}'] = i2[f"n{q['k']}"]; arr[f'h{new}'] = a2[f"h{q['k']}"]; meta = meta + [{**q, 'k': new}]
+    film(data_file(__file__, 'mol_nuc'), arrays=arr, images=im, meta={'net': n, 'plates': meta, 'names': M['names']})
 def main(a):
+    if a[0] == 'finest': finest()
     if a[0] == 'front': fronted()
     if a[0] == 'try': [show(draw(int(k)), f't{k}') or say('drawn', k, WIDE[int(k)]) for k in a[1:]]
     if a[0] == 'paint':
