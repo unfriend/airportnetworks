@@ -9105,10 +9105,10 @@ of the head. The skull's cap, once it is off, was still sent, and each of its pi
 
 **The nose's first stop was wrong.** Pressing *Nose* came to rest at -.38, where one sees two whole people and no nose: that way had never been given a width to rest at, so it took the spare one. It is -.75 now (.81 hers, .82 his): the whole cut head in profile, clear of the card, on a wide page too.
 
-## Part 166: what the sharp pictures showed, mended (q3x and q3u, 1 January 2027, 17:33 to 18:20 UTC)
+## Part 166: what the sharp pictures showed, mended (q3x and q3u, 1 January 2027, 17:33 to 19:00 UTC)
 
-The pictures for the end (3,200 by 1,800, every stop) were looked at one by one, and eight things mended: the liver's cut, the enzyme's cut, the strands beside the motor, the nose's first stop and the lines in its lining, the patch under the nerve's ending, the power stations at the seam, the two people seen through the roof light
-(two white pegs until then), the cloud decks beyond Austria. Measured as in part 165.
+The pictures for the end (3,200 by 1,800, every stop) were looked at one by one, and nine things mended: the liver's cut, the enzyme's cut, the strands beside the motor, the nose's first stop and the lines in its lining, the patch under the nerve's ending, the power stations at the seam, the two people seen through the roof light
+(two white pegs until then), the cloud decks beyond Austria, the hair where a head is cut through. Measured as in part 165.
 
 | Place (width lw) | Chip | Late frames (of some 98) | Draws | Triangles an eye |
 |---|---|---|---|---|
@@ -9119,6 +9119,7 @@ The pictures for the end (3,200 by 1,800, every stop) were looked at one by one,
 | the seam -5.6 | .84 | 0 | 14 | 110k |
 | nerve -4.5; -4.6; -4.7; -4.85; **-4.9**; -5.05 | .82; .81; .88; .83; **.86**; .83 | 0 each | 13 to 15 | 143k; 143k; 147k; 92k; **100k**; 102k |
 | over the hall .95; the two, opened | .79; .81 | 0; 5 | 28; 21 | 157k; 144k |
+| the heads, cut: hers -.75, his -.75, hers -1.0; the brain's -.72, hers and his (19:00 UTC) | .81, .82, .84; .81, .82 | 0, 4, 0; 1, 1 | 13 to 17 | 108k to 146k |
 | the clouds: 6.1; 5.75; 5.4; 5.1; 4.7; 4.4; 4.0 (18:20 UTC) | .60; .73; .78; .79; .84; .83; .80 | 4; 4; 0; 1; 0; 0; 0 | 12 to 19 | 44k to 109k |
 
 The five late ones at the two people came while an organ's net was being sent to the card. **The nerve's stop**: 193,000 triangles before the fibre's window was made to close on the way there, 100,000 since; the headset's own picture had shown its torn rim standing alone in the whole skin, which a page is too narrow to show.

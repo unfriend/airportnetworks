@@ -5,7 +5,7 @@ about words and links). Nobody has scored it since, and nobody has worn it since
 
 ## Still weak, the worst first
 
-- The two people: his hair still reads as one smooth mass; with one's own room behind (AR), near -1.19 on the way into the arm, the trunk that fades has a torn edge at the armpit and a few grey scraps, for a moment. A straight fold on his flank; the shirt's cut edge has steps (1.7 mm). The arm in glass from afar: 271,000 triangles.
+- The two people: his hair, from outside, still reads as one smooth mass; with one's own room behind (AR), near -1.19 on the way into the arm, the trunk that fades has a torn edge at the armpit and a few grey scraps, for a moment. A straight fold on his flank; the shirt's cut edge has steps (1.7 mm). The arm in glass from afar: 271,000 triangles.
 - The networks: `docs/body-explorer/owners-round.md`, under the table.
 - The panel in a headset: photographed at some 80 places on 1 January (q3x and q3u), worn by nobody: how it reads and reaches on a head is not tried. Steep leader lines beside her head in the hall; the seam's names are crowded at -6.38; the AMPA receptor's name stands far from its ball; at the nose's nucleus (-5.7) the card covers the nucleus' left edge.
 - The longest cards in a headset (the arm's skin with its network, the virus's parts) end after a sentence or two, with *Read on*; no card's words are smaller than they should be (`test-cards.mjs`, 424 cards).
