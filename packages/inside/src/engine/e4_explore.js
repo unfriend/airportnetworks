@@ -384,7 +384,7 @@ function bodyMove(dt) {
 // (Start again: all as it was at first, not the place alone: hers, shut, no network, the usual speed, nothing open on the card)
 function anew() { X.look = 'closed'; X.net = false; X.sel = ''; X.who = 'w'; HAND.speed = 'normal'; Object.assign(BODY, { sheet: '', long: false, figure: '', near: '', auto: '', over: '', flash: 0, rest: 0, was: '' }); }
 // ... and before the world is laid: the pose for every level, and what is open, by time (a lid is never left hanging half way)
-const _ln = [0, 0, 0], _lq = [0, 0, 0, 1], MELT = [-1.35, -1.6], BARE = [-1.12, -1.23], LEAVE = [-1.15, -1.35], LIDS = .95, ASIDE = 1.1;   // (ASIDE: how far, metres, the one of the two whom one does not go to glides out of the picture on its plinth as one comes near the other: solid all the way, and gone once no eye at the seat can turn that far; LIDS: seconds of an opening, its line and its lid, sets/shell.js)
+const _ln = [0, 0, 0], _lq = [0, 0, 0, 1], MELT = [-1.35, -1.6], BARE = [-1.12, -1.23], LEAVE = [-1.15, -1.35], LIDS = .95, ASIDE = 1.1, OPENS = { open: [-.45, -.74], head: [-.62, -.84], skull: [-.45, -.70], arm: [-.45, -.70] };   // (ASIDE: how far, metres, the one of the two whom one does not go to glides out of the picture on its plinth as one comes near the other: solid all the way, and gone once no eye at the seat can turn that far; LIDS: seconds of an opening, its line and its lid, sets/shell.js)
 function bodyStep(S, dt) {
   const P = HAND.pose, lw = P[3], O = TRIP.own, V = TRIP.view, r = HAND.rail, a = P[4] * D2R / 2, b = P[5] * D2R / 2, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
   O.u = 1; O.n++; O.f[0] = P[0]; O.f[1] = P[1]; O.f[2] = P[2]; O.lw = lw; O.q[0] = sa * cb; O.q[1] = ca * sb; O.q[2] = sa * sb; O.q[3] = ca * cb;
@@ -397,8 +397,8 @@ function bodyStep(S, dt) {
   // (the body goes where the way inside begins to fill the picture: melt, src/ways/<organ>. The brain's own network stands in a head of glass, and glass and network leave together: V.bare, how far)
   BODY.bare = toward(BODY.bare || 0, X.net && r.organ === 'brain' ? 1 : 0, dt / 1.2); V.bare = sm01(BODY.bare);
   { const m = r.organ && r.W.melt || MELT, b = V.bare; for (const k of ['shell', 'organs']) { const l = SETS[k].world.lw; l[2] = m[0] + (BARE[0] - m[0]) * b; l[3] = m[1] + (BARE[1] - m[1]) * b; } const h = r.organ && r.W.leave || LEAVE, l = SETS.hall.world.lw; l[2] = h[0]; l[3] = h[1]; }
-  // (a body opens at once on a press that leads into it, and by hand as one comes within two metres; it shuts on the way out, further off than one metre)
-  const still = stillNow(goal, r.organ), near = !still && (lw < -.5 || (HAND.riding ? HAND.goal < -.3 : lw < -.22)), kind = r.organ ? r.who + (r.W.opens || 'open') : '', leave = sm01((-.24 - lw) / .34), glass = sm01(BODY.glass);
+  // (a body opens once it fills the picture, not while it still stands across the hall: a trunk from OPENS[0] on, a head from OPENS[1]; on a ride out it is shut again before one has gone back so far, and by hand a little further off than it opened)
+  const still = stillNow(goal, r.organ), kind = r.organ ? r.who + (r.W.opens || 'open') : '', by = r.organ ? OPENS[r.W.opens] || OPENS.open : OPENS.open, near = !still && lw < (HAND.riding && HAND.goal >= -.3 ? by[1] : BODY.kind[kind] > 0 ? by[0] + .08 : by[0]), leave = sm01((-.24 - lw) / .34), glass = sm01(BODY.glass);
   // (a head opens only once its side is turned to us: before that one saw the cut face beside the half of her face that stays. `faced`: within 14 degrees of it, and 40 to shut it again)
   const faced = r.W && r.W.opens === 'head' ? Math.abs((((P[r.who === 'm' ? 7 : 6] - HAND.twist - r.W.turn) % 360) + 540) % 360 - 180) < (BODY.kind[kind] > 0 ? 40 : 14) : true;
   ['w', 'm'].forEach((w, i) => {
