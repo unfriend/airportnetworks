@@ -392,7 +392,7 @@ c *= mix(lit_(n, uBr), 1.0, uTk.x); m.col = vec3(0.0); m.emi = c * pool_(vP); fl
  mood:{top:'#2a1b19',low:'#0e0908',pool:'#65443a',size:1.0},params:{brain_who:0},
  update(S){
  if(!L.put(S))return;SETS.br_rim.at=TRIP.own.n;BR.lean(L,S.brain_who>.5?'m':'w');L.focus(e);wayPath.back(BR.q,e,f);const lw=L.lw,c=lw<-3.04;S_.tune(lw);U.uFoot.value=smooth(-1.95,-2.35,lw);U.uBr.value.setFromMatrix4(m4.makeRotationFromQuaternion(L.g.quaternion));
- const d=lw<-3.42;on[0].visible=!c;wall[1].visible=on[1].visible=c&&!d;wall[2].visible=on[2].visible=d;wall[0].visible=!c&&lw<=-1.7;wall[3].visible=lw>-1.7;on[0].geometry.setDrawRange(0,lw>-1.8?few:1e9);
+ const d=lw<-3.42;on[0].visible=!c;wall[1].visible=on[1].visible=c&&!d;wall[2].visible=on[2].visible=d;wall[0].visible=!c&&lw<=-1.88;wall[3].visible=lw>-1.88;on[0].geometry.setDrawRange(0,lw>-1.95?few:1e9);
  if(VIEW.brim<.5&&lw>-1.46)L.g.visible=false;
  },
  });

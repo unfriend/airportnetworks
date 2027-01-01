@@ -40,5 +40,5 @@ for i in range(len(P)):
                 x = q + R.uniform(.05, .16)
 for m in out: m.pos[:, 2] = np.minimum(m.pos[:, 2], skin(0, m.pos[:, 1]) - .30)     # (where the skin comes down at the window's long sides they lie lower: else a corner stood through it)
 say(len(out), 'rods and power plants', sum(m.tris for m in out), 'triangles')
-out.insert(0, tear.lip(n=200, high=.8, tuck=True))     # (first: what lies behind it is not worked out)
+out.insert(0, tear.lip(n=360, even=True))     # (first: what lies behind it is not worked out)
 finish(__file__, 'ht_seam', out, tear, np.zeros(3), KEY, {'sar': SAR, 'deep': DEEP, 'win': WIN, 'seam': SEAM, 'skin': [TOP, RND, .25], 'fall': [0, 0, 0], 'mline': 0}, reach=1.0)
