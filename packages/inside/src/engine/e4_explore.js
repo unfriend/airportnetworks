@@ -399,10 +399,12 @@ function bodyStep(S, dt) {
   { const m = r.organ && r.W.melt || MELT, b = V.bare; for (const k of ['shell', 'organs']) { const l = SETS[k].world.lw; l[2] = m[0] + (BARE[0] - m[0]) * b; l[3] = m[1] + (BARE[1] - m[1]) * b; } const h = r.organ && r.W.leave || LEAVE, l = SETS.hall.world.lw; l[2] = h[0]; l[3] = h[1]; }
   // (a body opens at once on a press that leads into it, and by hand as one comes within two metres; it shuts on the way out, further off than one metre)
   const still = stillNow(goal, r.organ), near = !still && (lw < -.5 || (HAND.riding ? HAND.goal < -.3 : lw < -.22)), kind = r.organ ? r.who + (r.W.opens || 'open') : '', leave = sm01((-.24 - lw) / .34), glass = sm01(BODY.glass);
+  // (a head opens only once its side is turned to us: before that one saw the cut face beside the half of her face that stays. `faced`: within 14 degrees of it, and 40 to shut it again)
+  const faced = r.W && r.W.opens === 'head' ? Math.abs((((P[r.who === 'm' ? 7 : 6] - HAND.twist - r.W.turn) % 360) + 540) % 360 - 180) < (BODY.kind[kind] > 0 ? 40 : 14) : true;
   ['w', 'm'].forEach((w, i) => {
     const R = ROOT[w], on = P[8 + i], other = P[9 - i]; R.turn = P[6 + i]; R.y = FITS.plinth + P[10]; R.q[1] = Math.sin(R.turn * D2R / 2); R.q[3] = Math.cos(R.turn * D2R / 2); { const g = leave * sm01(other * 1.2); R.x = FITS[w].x + Math.sign(FITS[w].x - FITS[w === 'w' ? 'm' : 'w'].x) * ASIDE * g; R.on = lw > 1.21 || (g > .999 && lw < -.62) ? 0 : 1; }   // (over the shut roof nobody sees them, and they are a third of what a headset draws there)
     // (opened is the part one goes to: on the way into the head or the arm the trunk shuts as that opens, whatever the switch says)
-    let shut = 0; for (const k of KINDS) { const n = w + k; if (!(bare && n === kind && BODY.glass < .999)) BODY.kind[n] = toward(BODY.kind[n], n === kind && near ? 1 : 0, dt / LIDS);   // (a head that turns to glass keeps its lid as it is: shut it stays shut, open the glass closes round what one sees)
+    let shut = 0; for (const k of KINDS) { const n = w + k; if (!(bare && n === kind && BODY.glass < .999)) BODY.kind[n] = toward(BODY.kind[n], n === kind && near && faced ? 1 : 0, dt / LIDS);   // (a head that turns to glass keeps its lid as it is: shut it stays shut, open the glass closes round what one sees)
       const by = S[w + '_' + k] = BODY.kind[n]; if (k !== 'open') shut = Math.max(shut, by); }
     S[w + '_open'] = Math.max(BODY.open * (1 - shut), S[w + '_open']);
     S[w + '_glass'] = glass; S['plinth_' + w] = R.turn;
