@@ -9028,3 +9028,27 @@ The joined branch (ac70ebfaa, then its new lists of graphics programs), 90 Hz, 1
 
 One place is over the limit, as before: the nerve's ending at -4.3 (.91). In the first run the hall stopped twice (144 and 112 ms) as the glass bodies went to the card: the lists of graphics programs were still those of
 the old figures. With the new lists the longest picture in 40 seconds there took 23 ms.
+
+## Part 163: Inside us with its panel made anew and the brain down to one nerve cell (q3u, 1 January 2027)
+
+The joined branch (368b0e8b5, the hall after 957fdd3a4), 90 Hz, 1.5 s a place, `docs/body-explorer/tools/headset/shoot.mjs`, nobody wearing it. q3x took no part: its system hangs since the evening of 31 December (only its home is in front, `devshot` gives no
+picture, two `send open --to adb` changed nothing); a hand has to restart it.
+
+| Place (width lw) | Chip | Late frames | Draws | Triangles an eye |
+|---|---|---|---|---|
+| hall closed; opened; glass; glass with the network | .54; .71; .66; .64 | 0; 2; 0; 3 of 141 | 11; 19; 29; 35 | 57k; 125k; 147k; 152k |
+| the small pair at 0; her heart and his liver at -.5 | .59; .80, .80 | 0; 1, 0 | 11; 22 | 57k; 218k |
+| airline routes 6.75; Vienna's lines 4.4, 3.85; the park 2.3 | .72; .80, .75; .85 | 5 of 132; 0 | 24; 18, 20; 32 | 78k; 100k, 78k; 214k |
+| her brain -.8; -1.25; -1.55; -1.9; -2.2 | .67; .81; .87; .87; .86 | 3; 0 | 13 to 17 | 114k to 190k |
+| her brain -2.55; -2.95; -3.2; -3.6; -3.85 | .84; .85; .85; .84; .86 | 0 | 13 to 16 | 163k to 243k |
+| her brain -3.97; -4.25; -4.7; -5.2 | **.92**; .85; .81; .88 | 0 | 11 to 17 | 176k to 217k |
+| his brain -1.75; -1.95 | **.92**; .88 | 0 | 16; 13 | 159k; 114k |
+| the brain's bundles -1.0; -2.95 with the network | .82; .85 | 1; 0 | 23; 14 | 224k; 163k |
+| her heart -.75, with the network; the beat -3.6; one cell -5.45 | .79, .82; .83; .88 | 3, 3; 0; 1 | 12 to 19 | 116k to 161k |
+| her liver -1.05; -3.3 with the network; -5.2 | .86; .81; .85 | 0 | 11 to 15 | 115k to 223k |
+| the opened virus -7.1 and the fibre's skin -6.6 with their networks; one motor -8.2 | .84; .85; .83 | 0 | 29; 14; 26 | 206k; 194k; 210k |
+| her kidneys; his lungs | .75; .74 | 0 | 26; 24 | 182k |
+
+Two places are over the limit of .88. The late frames are at the beginning of a visit, while other organs are still being built (`brain:br_cell made`, 2.5 to 3.9 ms a step).
+
+**What the evening taught.** From 21:50 UTC on no builder's picture run gave anything: *did not start within 90 s*. It was no fault of the story: bench mode had switched itself off after its twelve hours. One `send open --to adb` brought q3u back at 00:18.
