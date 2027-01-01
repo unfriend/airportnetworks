@@ -26,6 +26,6 @@
 
 **What it costs.** What the knife has taken is not drawn (`BR.sweep`: the triangles stand in the order in which the edge reaches them), and in every strip of that the nearest come first, so that the chip does not work out what lies behind; every fifth strand further out is left away. The dearest place, lw -5.16 to -5.22, stands at .87 of the chip at 90 Hz on a Quest 3 (30 December 2026; it was .90).
 
-**Its light near to.** Below lw -4.45 the shine of the gold goes down to a seventh: seen from the side, as a headset sees the ends of the branches, the studio's cold strip light burnt them white.
+**Its light near to.** Below lw -4.45 the shine of the gold goes down to a seventh: seen from the side, as a headset sees the ends of the branches, the studio's cold strip light burnt them white. From -4.7 to -5.12 the gold more than three micrometres from the one thorn grows quieter (`QUIET`), so that this thorn and the blue ending on it are what one sees at the stop; darker still it was brown, and no gold branch any more.
 
 **Its touch points** (for the network at a cell's size): 10,893 incoming synapses found on it (`incoming` in the giver's head), 900 of them as places: `neuron.bin`, array `syn` (900 x 3, float32, the giver's units), `way` (3,655 x 4: x, y, z, next: the way to the body), `from` (where each begins on it). In the block's micrometres: `SETS.br_cell.touch()`; into the branch's metres: `BR.of(x, y, z)`. The way goes to touch point 339.

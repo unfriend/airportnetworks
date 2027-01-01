@@ -30,6 +30,7 @@ if (fold > 0.45) {     // (the heart's skin folded aside: fat clings to its unde
 } else {     // (the wall of the first cut: under the skin its fat, under that the outermost muscle, cut across)
   float ws = w + 0.16 * (t9.b - 0.5); vec2 h = normalize(vRn.xy + 1e-5); float along = dot(q, vec2(-h.y, h.x)), ft = 0.12 + 0.52 * smoothstep(0.38, 0.72, texture2D(uTile, q * 0.043 + 0.21).a) + 0.12 * (t9.a - 0.5); vec4 f = texture2D(tFat, vec2(along, w * 1.2) * 0.310); float fat = 1.0 - smoothstep(ft - 0.05, ft + 0.03, w + 0.16 * (f.r - 0.5));
   vec2 a = vec2(q.y * 0.4695 + q.x * 0.8829, w); vec3 g = texture2D(tGrain, a * 0.41667).rgb, g2 = texture2D(tGrain, a * 0.1130 + 0.37).rgb, c = (g * g * (0.80 + 2.2 * g2.r * g2.r) + vec3(0.030, 0.008, 0.008)) * vec3(1.02, 1.05, 1.0);
+  { float up9 = smoothstep(0.40, 0.72, abs(vRn.z)); if (up9 > 0.0) { vec2 b9 = vec2(q.x * 0.4695 - q.y * 0.8829, q.y * 0.4695 + q.x * 0.8829) + vec2(1.7, 0.61); c = mix(c, htDeep(b9, uSoft) * (0.84 + 0.32 * t9.b) * vec3(1.06, 1.00, 0.92), up9); } }     // (where it lies flat one looks on the outermost bundles' backs: with the picture of the cut it was drawn out into streaks)
   vec3 fc = mix(vec3(0.600, 0.345, 0.145) * (0.60 + 0.50 * f.g + 0.30 * f.r), vec3(0.490, 0.250, 0.155), 0.5 * f.b); c = mix(c, fc, fat); float skin = 1.0 - smoothstep(0.035, 0.055 + px, w); c = mix(c, vec3(0.520, 0.275, 0.225), 0.75 * skin);
   m.col = c; m.rough = mix(0.60, 0.42, fat); m.wrap = mix(0.18, 0.34, fat); m.open *= 0.66; float gx = texture2D(tGrain, vec2(a.x + 0.012, w) * 0.41667).r - g.r; m.n = normalize(N - (T * gx * 0.5 + B * (f.r - 0.5) * 0.35 * fat)); m.thin *= 0.35; m.emi += m.col * mix(vec3(0.070, 0.045, 0.050), vec3(0.190, 0.120, 0.066), fat) * (1.0 - 0.6 * m.sun); { float k = htMark(vec2(0.0, 2.0), uMark); m.col *= k; m.emi *= k; }
 }
@@ -46,7 +47,7 @@ if (fold > 0.45) {     // (the heart's skin folded aside: fat clings to its unde
   const skin = one(P.skin, pics, { move: 'vLk = htLook(aRest); ', head: 'varying vec2 vLk;\n#ifdef attribute\n' + look + '#endif\n', body: `${TB} ${HT.pit.front()}` });
   const tube = one(P.tube, pics, { move: 'p -= ' + ou + ' * (2.4 * uOld); ', body: `
 ${TB} vec4 t9 = texture2D(uTile, vec2(dot(vRest.xy, vec2(0.61, 0.79)) * 0.055, vRest.x * 0.160 + vRest.y * 0.043)), f9 = texture2D(uTile, vRest.xy * 0.31); float vein = vB4.z, foot = 1.0 - smoothstep(-0.05, 0.42, vB4.w * 2.0 - 1.0);
-m.col = mix(vec3(0.560, 0.255, 0.180), vec3(0.165, 0.050, 0.098), vein) * (0.86 + 0.28 * t9.b + 0.08 * (f9.a - 0.5)); m.col = mix(m.col, vec3(0.580, 0.350, 0.170) * (0.7 + 0.4 * f9.b), 0.72 * foot * smoothstep(0.35, 0.65, t9.a + 0.35 * foot)); m.n = normalize(N + (T * (t9.b - 0.5) + B * (t9.a - 0.5)) * 0.10); m.rough = 0.42; m.wrap = 0.18; m.open *= 1.0 - 0.45 * foot; ${S.SIDE}
+m.col = mix(vec3(0.560, 0.255, 0.180), vec3(0.150, 0.078, 0.112), vein) * (0.86 + 0.28 * t9.b + 0.08 * (f9.a - 0.5)); m.col = mix(m.col, vec3(0.580, 0.350, 0.170) * (0.7 + 0.4 * f9.b), 0.72 * foot * smoothstep(0.35, 0.65, t9.a + 0.35 * foot)); m.n = normalize(N + (T * (t9.b - 0.5) + B * (t9.a - 0.5)) * 0.10); m.rough = 0.42; m.wrap = 0.18; m.open *= 1.0 - 0.45 * foot; ${S.SIDE}
 ` });
   return { cut, skin, tube, bed };
 };

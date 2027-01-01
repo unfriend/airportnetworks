@@ -92,7 +92,14 @@ def spools(p, cut=True):
         balls(p, X, .0053, np.arange(len(X)), Hm, I); q = X[I]; dna = np.full((n, n), .6, F)
     else:
         drums_(Hm, I, D_ := np.zeros((n, n), F), *p.on(X[:, 0], X[:, 2]), X[:, 1].astype(float), A.astype(float), p.um); dna = D_
+        if LINKED: links(p, X, A, C, np.flatnonzero(k), Hm, I, dna)
     return Hm, I, dna, X, H, C, T
+LINKED = True
+def links(p, X, A, C, at, Hm, I, dna):
+    """the bare thread from a spool to the next one of its chain, 2 nm thick: off the rim of the one, in a low bow, on to the rim of the other. (Without it the ground was a sheet of discs by themselves.)"""
+    j = np.flatnonzero((np.diff(at) == 1) & (C[1:] == C[:-1])); r = rng(19); d = X[j + 1] - X[j]; l = np.linalg.norm(d, axis=1, keepdims=True); d = d / np.maximum(l, 1e-6); j = j[(l[:, 0] < .030)]; d = X[j + 1] - X[j]; l = np.linalg.norm(d, axis=1, keepdims=True); d = d / np.maximum(l, 1e-6)
+    off = lambda q: (lambda v: norm(v + 1e-6) * .0043)(np.cross(A[q], d) * np.where(r.random((len(j), 1)) < .5, -1, 1)); a, b = X[j] + off(j), X[j + 1] + off(j + 1); a[:, 1] = np.maximum(a[:, 1], X[j, 1]); b[:, 1] = np.maximum(b[:, 1], X[j + 1, 1]); m = (a + b) / 2 + r.normal(size=a.shape) * .0035 + np.array([0, 1, 0]) * r.uniform(.002, .0085, (len(j), 1)); t = np.linspace(0, 1, 34)[None, :, None]; Q = ((1 - t) ** 2 * a[:, None] + 2 * t * (1 - t) * m[:, None] + t ** 2 * b[:, None]).reshape(-1, 3)
+    was = Hm.copy(); balls(p, Q.astype(F), .00115, np.repeat(j, 34).astype(np.int32), Hm, I); dna[Hm > was] = 2.; say('threads between spools', len(j))
 @jit
 def drums_(Hm, I, D, px, pz, y, A, um):
     """a drum: 5.6 nm to the thread's outer face, 5.5 nm high, its rim two turns of the thread, its faces the histones. The highest skin wins"""
@@ -117,10 +124,12 @@ def nucleus(p):
     f = Field(); P = p.P(0.); P[..., 0] /= SQ[0]; P[..., 2] /= SQ[1]; s = 4 if p.n > 512 else 1; small = P[::s, ::s]; up = lambda a: ndimage.zoom(a, (s, s) + (1,) * (a.ndim - 2), order=1)[:p.n, :p.n].astype(F); terr = up(territories(small)); lob = f.lobes(small); lob = up(lob); r, a, d = ring(p); inn = smoothstep(.004, -.004, r)
     Hm, I, dna, X, het, C, T = spools(p); on = Hm > -8; g = f.a.fbm(small / .11, 1, 3); g = up(g); fine = p.um < .0016
     # the ground: what fills the space between, soft and dark, a third of a micrometre down
-    h = -.115 + .03 * g; q = np.clip(.5 + .5 * g, 0, 1)[..., None]; alb = (terr * .16 * (1 - q) + terr * .30 * q) * .62 + INK * .5; wet = np.full(h.shape, .25, F)
+    h = -.115 + .03 * g; q = np.clip(.5 + .5 * g, 0, 1)[..., None]; alb = (terr * .16 * (1 - q) + terr * .30 * q) * (.36 if LINKED and fine else .62) + INK * .5; wet = np.full(h.shape, .25, F)
     # the thread, each chain a little its own; the dense kind darker, wetter
     j = np.maximum(I, 0); k = het[j] if len(het) else np.zeros_like(j, F); u = (hash1(C)[j] - .5) if len(C) else 0 * j; dep = np.clip((Hm + .11) / .11, 0, 1); pale = terr * (1.25 + .5 * u[..., None]) + .05; deep = terr * (.20 + .10 * u[..., None]) + V4 * .55; col = mixc(pale, deep, smoothstep(.35, .65, k)); col = mixc(col * .55, col, dep)
-    if fine: col = np.where((dna > .5)[..., None], mixc(col * 1.5 + .05, np.broadcast_to(C_(DNA_), col.shape), np.full(dna.shape, MIX_ or .16 + .5 * float(smoothstep(1.4, .5, p.w)), F)), col * .8 + C_('#6b5fae') * .22)
+    if fine:
+        col = np.where((dna > .5)[..., None], mixc(col * 1.5 + .05, np.broadcast_to(C_(DNA_), col.shape), (np.where(dna > 1.5, .62, MIX_ or .16 + .5 * float(smoothstep(1.4, .5, p.w))) * (1 - (.72 if LINKED else 0.) * smoothstep(.35, .65, k))).astype(F)), col * .8 + C_('#6b5fae') * .22)
+        if LINKED: lone = np.exp(rng(37).normal(0, .26, max(len(X), 1))).astype(F)[j]; col = col * (lone * (1 + .7 * u) * (.34 + .66 * smoothstep(.10, .95, dep)))[..., None]     # (each spool its own shade, each chain too, and what lies deeper the darker: alike as they are in truth, so they were a sheet of one disc printed over and over)
     h = np.where(on & (Hm > h), Hm, h); alb = np.where((on & (Hm >= h))[..., None], col, alb); wet = np.where(on & (Hm >= h), .42, wet)
     # the nucleoli: packed grains, darker, warmer; paler rounds in them where the ribosomes' genes are copied
     n1 = up(f.b.fbm(small / .34 + 40, 1, 2)); n2 = NG(P / .021) if p.um < .009 else 0 * r; c = smoothstep(.02, -.02, lob); cord = smoothstep(.17, .05, np.abs(n1)) * smoothstep(-.02, -.09, lob); pal = smoothstep(.36, .44, up(f.c(small / .42 + 70))) * smoothstep(-.10, -.20, lob); hh = -.006 + .012 * smoothstep(0, -.12, lob) + .018 * cord + .009 * n2 - .022 * pal; nc = mixc(np.broadcast_to(C_('#1f0e2c'), alb.shape), np.broadcast_to(C_('#523062'), alb.shape), .62 * cord + .30 * n2 + .12); nc = mixc(nc, np.broadcast_to(C_('#7d6690'), alb.shape), pal * PALE); h = h * (1 - c) + np.maximum(hh, h - .03) * c; alb = mixc(alb, nc, c); wet = wet * (1 - c) + .42 * c

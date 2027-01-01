@@ -1,21 +1,21 @@
 # The liver: one cut from its skin to the DNA (sets `lv_cut`, `mol_nuc`), and the nose's nucleus (`ns_nuc`)
 
-A clean window in the figure's own liver, 4 cm wide; at its foot one even cut, from there without a break down to the threads of DNA in one cell's nucleus. Thirteen plates, one inside the other, each a picture of 1024 points
-(the two widest 512) with its heights: 42 mm, 18.5, 7.1, 2.7, 1.05, .4 mm, 155 um, 60, 23, 8.8, 3.4, 1.3, .5 um. They all draw **the same things in the same places**: a block's edge, a cord, a cell, its power stations, a gate, a
+A piece cut out of the figure's own liver from its front edge: two flat faces that meet in a crease, from there without a break down to the threads of DNA in one cell's nucleus. Fourteen plates, one inside the other, each a picture of 768 to
+1280 points with its heights: 130 mm, 42, 18.5, 7.1, 2.7, 1.05, .4 mm, 155 um, 60, 23, 8.8, 3.4, 1.3, .5 um. They all draw **the same things in the same places**: a block's edge, a cord, a cell, its power stations, a gate, a
 spool stand where they stood on the wider plate, so nothing is swapped for another drawing of itself on the way.
 
 It took the place (30 December 2026) of three things: stairs of hexagons cut out of the liver, from above an even orange grain; All the way in 3's own liver cell, whose parts lay evenly sprinkled in it; and a hollow nucleus with
 purple masses standing round its wall.
 
 - `src/models/cut_light.py`, `lv_light.py`: the light on such a cut (heights, colours and wetness in, a lit picture out) and how plates are written; `lv_cut.py`: window, blocks, vessels, and `pack`; `lv_cell.py`: the cells and what fills
-  them; `lv_nuc.py`: the nucleus and its thread; `ns_nuc.py`: the nose's. Work in `$LV_WORK`. From nothing: `lv_nuc.py grow`, `lv_cell.py world`, `lv_cut.py paint 0 1 .. 12`, `lv_cut.py pack` (some 25 minutes).
+  them; `lv_nuc.py`: the nucleus and its thread; `ns_nuc.py`: the nose's. Work in `$LV_WORK`. From nothing: `lv_nuc.py grow`, `lv_cell.py world`, `lv_cut.py paint 0 1 .. 12`, `lv_cut.py pack` (some 25 minutes). Only the nucleus's two finest plates: `lv_nuc.py grow`, `lv_cut.py finest` (a minute).
+- In those two (1.3 and .5 um) the bare thread runs on from spool to spool of a chain (2 nm thick, in a low bow: `links`), each spool and each chain has a shade of its own, and what lies deeper is darker. In truth all spools are alike in size, and so they are here. From lw -7.0 to -7.5 the ground goes back into the dusk and the one thread we go to keeps the light (`hazed` in `mol_nuc.js`).
 - `src/sets/plates.js` draws the plates (the nose's cut too); `lv_cut.js` the first nine and the red cells; `mol_nuc.js` the last four; `ns_nuc.js` the nose's five; `src/wings/liver.js` hangs them.
 
 ## How it is made
-- **The window** opens late (view width 58 to 24 mm, -1.24 to -1.62), when it is large in the view, so that one sees an opening and not a badge on the organ. It opens in the vertices alone (`WINDOW` in lv_cut.js): what lies beyond its edge is
-  drawn in to the edge. Its outline sways as a cut by hand does (`WAVY`, the same numbers in lv_cut.py and lv_cut.js); a pale rim is the liver's capsule; the sides go down into shade and show the same blocks, cut down their length (`unrolled`); two
-  great veins open in it. A lid that writes only depth keeps the organs' liver out of it (in a headset it stands a third nearer, or red skin poked through at the lower edge). `lies` reads each figure's own liver from
-  `data/organs_fine.bin` and writes how far its skin stands from ours. **Whoever changes the liver's shape there runs `lv_cut.py pack` again.** The figure's liver goes when nothing of it is in the picture any more.
+- **The cut** (1 January 2027; before it a round window with a pale rim, which was taken for a porthole). A knife sweeps up from the lower edge at -1.06 to -1.32: what lies before its plane is pressed flat into it, in the vertices of the organs' own skin (`SLAB` in sets/organs.js, `uSlab`), so the liver's own shape is the cut's outline and no lid or hole is needed. `CREASE` and `slab` in lv_cut.py
+  and `slab9` in organs.js and lv_cut.js are the same numbers: the face we go into, and a second one that leans away at the side. Its picture is the three widest plates, lent by the liver's wing (`VIEW.slab`, `FACE` in organs.js), finer as one comes near. What is under the liver, and the fat behind it, is pressed down with it. The face: branching vessels cut lengthwise and across (`TREE`, `runs`), a fine grain, and the
+  six-sided blocks only from some -2 on (`SHOW`). No rim but a thin brown line where the skin ends. At -1.64 to -1.77 the cut's own round plate (sets/lv_cut.js, `uWide`) grows over that face in the same colours (`uTone`), and the figure is gone at -1.81. `lv_cut.py front` makes the three widest plates alone again.
 - **The blocks** are the cells of an uneven six-sided net. A vein in each one's middle, named, and so are the three vessels of the corner nearest the way (`names` in the data, `spot` in lv_cut.js); at most corners a wide thin portal vein, a small thick artery and a duct lined with cubes; pale borders. Dark round the middle vein, paler outwards.
 - **The cords**: cells first, laid along the way to the middle vein, then the blood's channels between the cords; one or two cells thick; they fork, break off and join.
 - **A cell**: rough reticulum in stacks round the power stations, glycogen in fields of its own and in the gaps the stacks leave (bare ground there read as holes in the drawing), bile channels where two cells meet, fingers and a gap behind the channel's thin wall with its holes, fat drops, lysosomes. A thing knows its

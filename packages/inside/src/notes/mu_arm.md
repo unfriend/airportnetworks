@@ -36,3 +36,4 @@ Looked at for look alone, nothing traced or shipped: Ford's plate of the opened 
 - `site.muscle.at` in `fit.json` (hers and his) lies where the new biceps has its front.
 - What the closed biceps hides is worked out without the biceps: once its upper half is lifted, one sees all that lies behind.
 - The branches into the biceps go up with the half they run into.
+- **The person stays while the arm is an arm** (1 January 2027): the trunk beside it is dimmed by a third at most until -1.28, when the arm fills the picture, then goes over into the backdrop evenly, all of it by -1.52 (`keep`, `KEEP` in sets/shell.js: into the backdrop's own colour, or what was left of it was gone from one picture to the next at -1.54); before, she was gone at -1.1 and a severed arm hung in the dark. `SWAY` takes the trunk four centimetres aside as the arm is drawn, or her chest stood before the cut. The limb darkens late (`melt` -1.84).

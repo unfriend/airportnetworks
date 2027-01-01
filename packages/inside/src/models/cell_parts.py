@@ -70,15 +70,20 @@ class Tear:
         a = np.linspace(0, 2 * np.pi, n, endpoint=False); V = []
         for q in np.linspace(0, 1, k): e = s.edge(a) + q * .55; x = s.w[0] + s.w[2] * e * np.cos(a); y = s.w[1] + s.w[3] * e * np.sin(a) + s.w[4] * (x - s.w[0]); V.append(np.stack([x, y, s.skin(x, y) - down], 1))
         return Mesh(np.concatenate(V), s.rings(k, n))
-    def lip(s, n=380, high=1., tuck=False):
+    def lip(s, n=380, high=1., tuck=False, even=False):
         """The skin's edge where it tore: thin, a little curled back. Its foot goes down under the skin round the window, and its inner side far down behind what lies in it: no slot stays open on either side."""
         N1, N2, N3 = Noise(3), Noise(14), Noise(25); a = np.linspace(0, 2 * np.pi, n, endpoint=False); c = np.stack([np.cos(a), np.sin(a), 0 * a], 1); up = np.clip(1 + .55 * N1((c * 5.1).astype(F)) + .30 * N2((c * 14.).astype(F)), .4, 1.9); back = np.clip(1 + .7 * N3((c * 7.3).astype(F)) + .3 * N1((c * 21.).astype(F)), .4, 2.2)
+        if even: up = 1 + .10 * N1((c * 2.1).astype(F)); back = 1 + .22 * N3((c * 2.6).astype(F))     # (a thin skin, rolled back a little all round: with the lumps it was a crust)
         k = s.edge(a); ex, ey = s.w[2] * k * np.cos(a), s.w[3] * k * np.sin(a); tx, ty = np.roll(ex, -1) - np.roll(ex, 1), np.roll(ey, -1) - np.roll(ey, 1); l = np.hypot(tx, ty); nx, ny = ty / l, -tx / l; V = []
-        for o, z, w in ((2.3, -1.20, 0), (1.7, -.40, 0), (1.25, -.02, 0), (.95, .10, .15), (.55, .19, .55), (.25, .26, .95), (.02, .27, 1.), (-.09, .20, .9), (-.10, .11, .6), (.0, .02, .3), (.08, -.14, 0), (.14, -.55, 0), (.34, -1.30, 0), (.90, -2.6, 0)):
+        for o, z, w in ((3.0, -2.6, 0), (2.1, -1.05, 0), (1.4, -.38, 0), (.85, -.08, .0), (.34, .10, .4), (.17, .145, .8), (.05, .155, 1.), (-.02, .135, 1.), (-.045, .09, 1.), (-.03, .035, .9), (.02, -.03, .4), (.08, -.16, 0), (.14, -.55, 0), (.34, -1.30, 0), (.90, -2.6, 0)) if even else ((2.3, -1.20, 0), (1.7, -.40, 0), (1.25, -.02, 0), (.95, .10, .15), (.55, .19, .55), (.25, .26, .95), (.02, .27, 1.), (-.09, .20, .9), (-.10, .11, .6), (.0, .02, .3), (.08, -.14, 0), (.14, -.55, 0), (.34, -1.30, 0), (.90, -2.6, 0)):
             d = o * (.6 + .4 * back) - .30 * w * (back - 1)
             if tuck and -1 < z and o < .2 and z != .27: d = np.minimum(d, -.05 if z in (.20, -.55) else -.10)     # (its inner side stays inside the skin's own edge, or that comes out through it as a dark line)
-            x, y = s.w[0] + ex + nx * d, s.w[1] + ey + ny * d; y = y + s.w[4] * (x - s.w[0]); V.append(np.stack([x, y, s.skin(x, y) + z * (up * high if z > 0 else 1)], 1))
-        I = s.rings(len(V), n); V = np.concatenate(V).astype(F); m = Mesh(V, I); m = m if m.nrm[3 * n:5 * n, 2].mean() > 0 else Mesh(V, I[:, ::-1]); return m.set(kind=np.tile([5., 0, 0, 0], (len(V), 1)), uv=np.zeros((len(V), 2)))
+            if even and o > .3: q = (1 + .05 * np.sin(a * 5 + 1.3)) / k; t9 = min(1, (o - .3) / .6); q = 1 + (q - 1) * t9; ox, oy = np.cos(a) / s.w[2], np.sin(a) / s.w[3]; l9 = np.hypot(ox, oy); wx, wy = nx + (ox / l9 - nx) * t9, ny + (oy / l9 - ny) * t9; x, y = s.w[0] + ex * q + wx * d, s.w[1] + ey * q + wy * d     # (its foot is an even oval: following every notch of the edge it stood out in bulges)
+            else: x, y = s.w[0] + ex + nx * d, s.w[1] + ey + ny * d
+            y = y + s.w[4] * (x - s.w[0]); V.append(np.stack([x, y, s.skin(x, y) + z * (up * high if z > 0 else 1)], 1))
+        I = s.rings(len(V), n); V = np.concatenate(V).astype(F); m = Mesh(V, I); m = m if m.nrm[3 * n:5 * n, 2].mean() > 0 else Mesh(V, I[:, ::-1]); K = np.tile([5., 0, 0, 0], (len(V), 1))
+        if even: K[:, 1] = np.repeat([0, 0, 0, 0, .0, .1, .5, 1, 1, 1, .6, 0, 0, 0, 0], n) * 255     # (how near its broken edge)
+        return m.set(kind=K, uv=np.zeros((len(V), 2)))
 
 def seen(al, over, eps=.004):
     """What no eye before the wall can see goes: so many looks from where one may look, from so many places of every triangle. The rod one goes on into stays whole."""
@@ -86,7 +91,7 @@ def seen(al, over, eps=.004):
     for q in range(8):
         w = R.dirichlet((.8, .8, .8), len(I)).astype(F); O = (al.pos[I] * w[:, :, None]).sum(1) + f * F(eps)
         for d in UP: s = np.where((f @ d > 0) & ~ok)[0]; ok[s[~sc.hit(O[s], np.broadcast_to(d, (len(s), 3)), 40.)]] = True
-    v = np.zeros(len(al.pos), bool); v[I[ok]] = True; mine = al.at['kind'][:, 2] == 250.; ok |= v[I].sum(1) >= 3; ok |= mine[I].all(1) & (al.at['kind'][I[:, 0], 0] == 0); al.idx = I[ok]; return tidy(al)
+    v = np.zeros(len(al.pos), bool); v[I[ok]] = True; mine = al.at['kind'][:, 2] == 250.; ok |= v[I].sum(1) >= 3; ok |= mine[I].all(1) & (al.at['kind'][I[:, 0], 0] == 0); ok |= al.at['kind'][I[:, 0], 0] == 5; al.idx = I[ok]; return tidy(al)
 
 def finish(here, name, out, tear, fall, key, meta, keep=.30, reach=1.1, light=None, order=cache_order):
     lip = out[-1]; al = seen(join(out[:-1]), lip); say('seen', al.tris); al = join([al, lip]); c = al.pos[al.idx].mean(1); al.idx = al.idx[(tear(c[:, 0], c[:, 1]) < keep) | (al.at['kind'][al.idx[:, 0], 0] == 5) | (np.hypot(*(c - fall)[:, :2].T) < 6)]; al = tidy(al); say(al.tris, 'triangles', len(al.pos), 'corners')

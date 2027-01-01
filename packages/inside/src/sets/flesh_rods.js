@@ -7,7 +7,7 @@ FLESH.rods = /*cut*/ (K, name, o) => {
   set.mood = o.mood; const upTo = (a, v) => { let i = 0, j = a.length; while (i < j) { const m = i + j >> 1; if (a[m] < v) i = m + 1; else j = m; } return i; };
   const uB = val(new THREE.Vector4()), uG = val(new THREE.Vector4()), uH = val(new THREE.Vector4()), uPress = val(new THREE.Vector4()), uRope = val(FLESH.ropes()), uTile = val(FLESH.tile()), uAct = val(new THREE.Vector2(0, 0));
   // uB: length of a sarcomere (nm), how close we are (0: a thread's beads are read from a picture, 1: worked out in every pixel), the thin threads' glide, time. uG: from here on a thread is laid by the picture, not by its own places; how far
-  // out (nm) it is drawn; -; how dark it is round the one motor. uH: half the gap round the fall (nm), F, where the furrow ends (nm), how far from F the other small heads are the rounder ones (nm)
+  // out (nm) it is drawn; how far we have come to the one motor, 0 to 1: then only it and its thin thread have the light, and no motor of its thread stands between it and us; how dark it is round the one motor. uH: half the gap round the fall (nm), F, where the furrow ends (nm), how far from F the other small heads are the rounder ones (nm)
   // ---- a thread: a strip that faces you, bent at each end round its end's round face, no pixel of it ever left out, so that what lies behind another costs nothing. position: where along (thick: nm from the middle line; thin, ties: 0 to 1
   // of what is drawn), across (-1 to 1), where along when we are close (-1 to 1 of what is drawn); normal: how far out of its end (in the end's own half width), 1: an end's face
   const strip = (at, near, caps) => {
@@ -53,13 +53,13 @@ if (kd < 0.5) {
 } else m.n = normalize(n0 + ax * sin(vI.z * 9.0 + id) * 0.25);
 if (vCap.x > 0.5) { m.n = normalize(ax * sign(dot(ax, V)) + n0 * 0.25 * abs(vCap.y)); m.col = kd < 0.5 ? ${C.thick} * 1.9 : ${C.thin} * mix(0.30, 1.15, uB.y); m.open = max(m.open, 0.55); m.sun = max(m.sun, 0.45); }
 m.open *= 0.62 + 0.38 * clamp(m.n.z * 0.7 + 0.3, 0.0, 1.0);
-if (uG.w > 0.0) { vec2 d9 = vec2(0.45 * (vI.x - uH.y), length((vPl - vec2(-13.0, 4.0)) * vec2(0.9, 1.0))); float far9 = uG.w * (1.0 - exp2(-max(length(d9) - 15.0, 0.0) / 34.0)), r9 = v * v; m.col = mix(m.col, vec3(dot(m.col, vec3(0.3, 0.6, 0.1))) * vec3(0.62, 0.84, 1.12), 0.42 * far9); m.emi += vec3(0.020, 0.036, 0.062) * (far9 * r9 * r9) + m.col * (0.05 * far9); m.open *= 1.0 - 0.27 * far9; m.sun *= 1.0 - 0.42 * far9; }     // (the others stand back, cooler and in less light, each with a cool rim)
+if (uG.w > 0.0) { vec2 d9 = vec2(0.45 * (vI.x - uH.y), length((vPl - vec2(-13.0, 4.0)) * vec2(0.9, 1.0))); float far9 = uG.w * (1.0 - exp2(-max(length(d9) - 15.0, 0.0) / 34.0)), r9 = v * v; m.col = mix(m.col, vec3(dot(m.col, vec3(0.3, 0.6, 0.1))) * vec3(0.62, 0.84, 1.12), 0.42 * far9); m.emi += vec3(0.020, 0.036, 0.062) * (far9 * r9 * r9) + m.col * (0.05 * far9); m.open *= 1.0 - 0.27 * far9; m.sun *= 1.0 - 0.42 * far9; m.col *= 1.0 - 0.66 * uG.z; m.emi *= 1.0 - 0.7 * uG.z; m.rough = mix(m.rough, 0.9, uG.z); }     // (the others stand back, cooler and in less light, each with a cool rim)
 ` });
   const M = G.map(g => new THREE.Mesh(g, mat)); for (const e of M) { e.frustumCulled = false; e.renderOrder = -2; } L.g.add(...M);     // (before all else: what they hide need not be worked out)
   const near = /*cut*/ FLESH.near(K, set, L, { F, uB, uG, uH, uPress, uAct, thick: U9.thick });
   set.update = (S, t) => {
     if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const lw = L.lw, b = o.beat(t, lw), nm = L.w * 1e9, sm = FLESH.smooth;     // (nm: nanometres a view unit)
-    uB.value.set(o.sar * b[0], sm((-6.45 - lw) / .4), o.glide(t) % 145.08, t); uPress.value.set(1, 1, 2.9, 5.0); uG.value.set(lw < -7.1 ? 1 : 0, lw < -7.1 ? 9 * nm : Math.max(9 * nm, 2000), 0, sm((-6.7 - lw) / .5)); uH.value.set(96 * sm((-6.76 - lw) / .12), F, FLESH.unit.WALL, 250 * sm((-6.92 - lw) / .42));
+    uB.value.set(o.sar * b[0], sm((-6.45 - lw) / .4), o.glide(t) % 145.08, t); uPress.value.set(1, 1, 2.9, 5.0); uG.value.set(lw < -7.1 ? 1 : 0, lw < -7.1 ? 9 * nm : Math.max(9 * nm, 2000), sm((-7.3 - lw) / .5), sm((-6.7 - lw) / .5)); uH.value.set(96 * sm((-6.76 - lw) / .12), F, FLESH.unit.WALL, 250 * sm((-6.92 - lw) / .42));
     uAct.value.set(o.act(t), sm((-5.74 - lw) / .29)); const far = Math.max(5.2 * nm, 260); M.forEach((e, i) => { const g = lw > -5.95 ? SLIM[i] : G[i]; if (e.geometry !== g) e.geometry = g; g.instanceCount = upTo(D[i], far); }); near.update(S, t, lw, nm); fx.gain(1.25, 1.05, .8).fog(3.75 + 4.5 * sm((-6.95 - lw) / .5), .42 - .16 * sm((-6.95 - lw) / .5));     // (at the motor its neighbours stand a few view units off: seen, not lost in the dark)
   };
   return set;

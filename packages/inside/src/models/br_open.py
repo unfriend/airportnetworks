@@ -90,6 +90,7 @@ def lumps(S, c):
     a = c[np.argsort(c[:, 0])]
     for x, rad, v in ((-11.6, .11, 1), (-6.3, .06, 0), (3.4, .05, 1), (6.6, .10, 0), (14.4, .08, 1), (-21., .11, 0)): j = abs(a[:, 0] - x) < .2; o.append((x, a[j, 1].max() + rad * .1, rad, v, 0., .8))
     o += [(x, y, rad, v + 2, a_, th) for x, y, rad, v, a_, th in ((1.7, -4.7, .085, 1, .4, .8), (3.6, -8.0, .125, 0, 1.2, .7), (-1.3, -9.4, .10, 1, 2.0, .75), (-11.6, -5.4, .08, 0, .3, .8), (-9.8, -10.2, .115, 1, 1.0, .65), (5.4, -11.0, .09, 1, .2, .8), (-3.4, -5.1, .06, 0, .9, .9), (13.6, -6.6, .10, 1, 1.4, .8), (-13.2, -9.0, .07, 1, 2.6, .8))]   # (and in the white: a few small ones, cut across)
+    o = [q for q in o if q[1] < a[abs(a[:, 0] - q[0]) < .25, 1].max(initial=-99) + .45]   # (what would stand in the air, over the cut's upper line, is none: four did)
     return np.array(o)
 def soft(X, D, cq, ct):
     """the depths with their creases taken out: where a band bends round the lip of a groove its deeper layers go round in a curve, not in a mitre; and in the core how far it is to the rim, on past the rim's own depth. -> D, the core's"""
