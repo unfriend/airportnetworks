@@ -2,7 +2,7 @@
 // and the sets that hang there (their nodes' places).
 //   NETCARD.net()            the network on show: one of NETMAP.NETS, or ''
 //   NETCARD.words(sel)       what the panel says (engine/e4_explore.js, wordsNow): { title, text, keys, fact, is, src }: a network's own card, or, with one node chosen, its name, where it stands and how many it is joined to; null: no network on show
-//   NETCARD.more(sel, go)    what one may press under it: rows of { words } or { items: [{ id, label, on, act }], n: how many a line }: up to nine of a node's partners, the way back to the whole. go(sel): what a press does
+//   NETCARD.more(sel, go)    what one may press under it: rows of { words } or { items: [{ id, label, on, act }], n: how many a line }: up to twelve of a node's partners, nine in a headset, the way back to the whole. go(sel): what a press does
 //   NETCARD.hit(ray)         the node nearest to a ray (THREE.Ray, the world's): { sel: as X.sel has it ('map:GRB2', 'cell:31', 'gene:HNF1A', 'body:liver', 'air:VIE', 'air:VIE-SYD' the way between two), at: its place in the world }, or null
 //   NETCARD.name(sel)        what the tip at the pointer says of it: [its name, a few words]
 const NETCARD = (() => {

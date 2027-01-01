@@ -708,7 +708,8 @@ const LADDER=(()=>{
  if(n-wasAt>120){const top=300*m,e=Math.pow(10,Math.floor(Math.log10(top)+1e-9));let l=e;if(2*e<=top)l=2*e;if(5*e<=top)l=5*e;if(Math.abs(l/len-1)>1e-6){len=l;wasAt=n;wide.draw(long(l));}}
  const w=Math.min(320,len/m)*k,by=Y(y);if(Math.abs(by-beadAt)>1e-5||Math.abs(w-barIs)>1e-5){beadAt=by;barIs=w;quad(1,(X0-W/2)*k,by,56*k,56*k);quad(2,0,Y(112),w,5*k);quad(3,-w/2,Y(106),5*k,17*k);quad(4,w/2,Y(106),5*k,17*k);gw.attributes.position.needsUpdate=true;}
  },say(t,s){
- const v=!!t&&XR.on,M=XR.main,by=M&&M.mesh.visible&&!BODY.sheet?M:null,home=by?M.mesh:GL.rig;line.m.visible=v;if(!v){this.told='';return;}if(line.m.parent!==home){home.add(line.m);if(by){const q=M.mesh.geometry.parameters;line.m.position.set(.21-q.width/2,q.height/2+.034,.004);line.m.rotation.x=0;}else{line.m.position.set(0,-.52,-1.05);line.m.rotation.x=-.42;}}const n=t+Math.round(s*24);if(n!==this.told){this.told=n;line.draw(t,s);}},told:'',all:T0};
+ const v=!!t&&XR.on,M=XR.main,by=M&&M.mesh.visible&&!BODY.sheet?M:null,home=by?M.mesh:GL.rig;line.m.visible=v;if(!v){this.told='';return;}if(line.m.parent!==home){home.add(line.m);if(by)line.m.rotation.x=0;else{line.m.position.set(0,-.52,-1.05);line.m.rotation.x=-.42;}}
+ if(by){const q=M.mesh.geometry.parameters;line.m.position.set(.21-q.width/2,q.height*(.5-(M.mesh.userData.cut||0))+.034,.004);}const n=t+Math.round(s*24);if(n!==this.told){this.told=n;line.draw(t,s);}},told:'',all:T0};
  },
  };
  return API;
