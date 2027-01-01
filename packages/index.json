@@ -666,8 +666,8 @@
       "icon": "inside.two",
       "needs": 407,
       "engine": 1,
-      "fp": "b6fd6afdea3579fb",
-      "bytes": 58973365,
+      "fp": "e364e6337aa34e10",
+      "bytes": 58967233,
       "files": {
         "NOTICE.txt": "90218b4227c19044",
         "data/around.bin": "36bb6cb1ec9d4de0",
@@ -707,7 +707,7 @@
         "data/mol_fluin.bin": "a53d4fb5336b092d",
         "data/mol_gene.bin": "57c7f8d52537639b",
         "data/mol_nuc.bin": "48efeb199903e59e",
-        "data/mu_arm.bin": "0904e307b255c201",
+        "data/mu_arm.bin": "766daea46e91f487",
         "data/mu_cell.bin": "0bfc72619cdc9851",
         "data/mu_cut.bin": "d4cdc6c69301476a",
         "data/mu_end.bin": "650e8155788b1cf1",
@@ -738,7 +738,7 @@
         "wings/globe.js": "8538f7d9b15b7d98",
         "wings/heart.js": "a506867a93516f58",
         "wings/liver.js": "a8685ae15abcebd6",
-        "wings/muscle.js": "ed884b48bbf73114",
+        "wings/muscle.js": "332a7340c0ce5674",
         "wings/nose.js": "10211fc0d5d2e6a3",
         "wings/vienna.js": "4b131b107c2095bd"
       }

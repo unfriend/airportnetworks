@@ -894,7 +894,8 @@ m.col = mix(vec3(0.170, 0.012, 0.013), vec3(0.380, 0.046, 0.036), 0.25 * chance 
 vec4 t = texture2D(uTile, vRest.xy * 0.16 + chance), t2 = texture2D(uTile, vRest.xz * 2.3 + vRest.yy * 1.7); m.col = mix(vec3(0.520, 0.310, 0.085), vec3(0.720, 0.500, 0.200), 0.5 * chance + 0.5 * t.a); m.col = mix(m.col, vec3(0.50, 0.17, 0.10), 0.30 * smoothstep(0.45, 0.75, t2.r)); m.n = normalize(N + 0.5 * vec3(t.a - 0.5, t2.a - 0.5, t.b - 0.5)); m.thin = max(m.thin, 0.7); m.rough = 0.36;
 } else if (kd < 2.5) {
 
-vec4 t = texture2D(uTile, q * 0.30), t2 = texture2D(uTile, q * 1.1 + 0.3); m.col = mix(vec3(0.420, 0.130, 0.100), vec3(0.760, 0.560, 0.460), smoothstep(0.30, 0.75, 0.6 * t.a + 0.4 * t2.b)); m.n = normalize(N + 0.4 * (T * (t2.a - 0.5) + Bn * (t2.b - 0.5))); m.rough = 0.48; m.coat *= 0.4;
+vec4 t = texture2D(uTile, q * 0.30), t2 = texture2D(uTile, q * 1.1 + 0.3); m.col = mix(vec3(0.420, 0.130, 0.100), vec3(0.760, 0.560, 0.460), smoothstep(0.30, 0.75, 0.6 * t.a + 0.4 * t2.b)); m.col = mix(vec3(0.300, 0.030, 0.026), m.col, smoothstep(0.03, 0.22, uPull.x));
+m.n = normalize(N + 0.4 * (T * (t2.a - 0.5) + Bn * (t2.b - 0.5))); m.rough = 0.48; m.coat *= 0.4;
 } else if (kd < 3.5) {
 
 
