@@ -222,6 +222,7 @@ def paint(k, n=None):
     if um < .06:
         B = np.maximum(dn, 0) + .18 * no(P / .9 + 11) + .06 * no2(P / .3); sp = .17; uu = B / sp; row = np.floor(uu); line = np.abs(uu - row - .5) * sp; z_ = np.stack([X / 1.25 + 7.3 * row, V / 1.6 + 3.1 * row, row * .37], -1); here = smoothstep(.06, .26, no(z_) + .30 * smoothstep(2.4, .5, dn) - .55 * smoothstep(3.4, 6.5, dn) - .6 * band) * (dn > .06) * ~full; half = .020; er = ease(line - half, max(e, .004)) * here; erm = ease(np.abs(line - half - .004), max(.0045, .6 * um)) * here; alb = mixc(alb, LILAC, er * .70 * max(see(.05), .3)); alb = mixc(alb, PLUM, erm * .62 * see(.030)); lift += er * .010 + erm * .014
         if um < .016: al_ = (X * .72 + V * .70) / .032; dot = np.hypot((al_ - np.floor(al_) - .5) * .032, line - half - .017); m = ease(dot - .0095, max(e, .002)) * smoothstep(.4, .8, here) * see(.026); alb = mixc(alb, PLUM, m * .75); lift += m * .012
+    swim = np.full((n, n), 9.); seen = lambda d, r_, zc: d + r_ - np.sqrt(np.clip(r_ ** 2 - np.minimum(zc, 0) ** 2, 0, None))   # (how far each place is from what swims in the sap, as much of it as stands out; the sap itself goes over into its proteins close to: ns_crowd.py)
     Zi = lift.copy()   # (all of this lies in the sap; things of their own stand out of it or sink into it)
     def put(d, r_, zc, col, share=1., wet=None, press=.02):
         """a round thing r_ thick, its middle zc over the break: where it stands out of the sap; a soft dip about it"""
@@ -230,11 +231,11 @@ def paint(k, n=None):
     # ---- rails
     if um < .1: d, o, _ = lines('rail'); m = ease(d, max(e, .004)) * (depth > .8) * min(1, .022 / um); alb = mixc(alb, PALE, m * .45); Zi += m * .008
     # ---- bags
-    d, o, wb = lines('bags'); wb = np.maximum(wb, 0); kb = T_['bown'][wb]; rb = np.array([z_[0] for z_ in L['bags'].r])[wb]; zc = T_['bz'][wb]; col = np.where((kb == 0)[..., None], SLIME * .92, np.where((kb == 1)[..., None], mixc(WINE * 1.1, WINE * 2.2, .5 + .8 * no(P / .05)), mixc(WINE * 1.5, PALE * .8, .5 + .8 * no2(P / .07)))); m, _ = put(d, rb, np.where(kb > 0, -.2 * rb, zc), col, .92 * smoothstep(9e8, 9, d)); alb = mixc(alb, np.where((kb == 0)[..., None], GOLD2, WINE), ease(np.abs(d + .006), max(.006, .6 * um)) * m * .8 * see(.02))
+    d, o, wb = lines('bags'); wb = np.maximum(wb, 0); kb = T_['bown'][wb]; rb = np.array([z_[0] for z_ in L['bags'].r])[wb]; zc = T_['bz'][wb]; col = np.where((kb == 0)[..., None], SLIME * .92, np.where((kb == 1)[..., None], mixc(WINE * 1.1, WINE * 2.2, .5 + .8 * no(P / .05)), mixc(WINE * 1.5, PALE * .8, .5 + .8 * no2(P / .07)))); swim = np.minimum(swim, seen(d, rb, np.where(kb > 0, -.2 * rb, zc))); m, _ = put(d, rb, np.where(kb > 0, -.2 * rb, zc), col, .92 * smoothstep(9e8, 9, d)); alb = mixc(alb, np.where((kb == 0)[..., None], GOLD2, WINE), ease(np.abs(d + .006), max(.006, .6 * um)) * m * .8 * see(.02))
     # ---- the sorting stacks
-    d, o, wg = lines('golgi'); lev = T_['gown'][np.maximum(wg, 0)]; m = ease(d, max(e, .003)); alb = mixc(alb, mixc(GOLD, SLIME2, lev), m * .92 * max(see(.05), .45)); alb = mixc(alb, GOLD2, ease(np.abs(d + .003), max(.0055, .55 * um)) * see(.03) * .85); Zi = np.where(m > .01, np.maximum(Zi, m * .030), Zi - .012 * ease(d, .06)); gloss = np.where(m > .5, .7, gloss)
+    d, o, wg = lines('golgi'); swim = np.minimum(swim, d); lev = T_['gown'][np.maximum(wg, 0)]; m = ease(d, max(e, .003)); alb = mixc(alb, mixc(GOLD, SLIME2, lev), m * .92 * max(see(.05), .45)); alb = mixc(alb, GOLD2, ease(np.abs(d + .003), max(.0055, .55 * um)) * see(.03) * .85); Zi = np.where(m > .01, np.maximum(Zi, m * .030), Zi - .012 * ease(d, .06)); gloss = np.where(m > .5, .7, gloss)
     # ---- the power stations: some whole, some broken open, all half sunk in the sap
-    d, o, wm = lines('mito'); there = wm >= 0; wm = np.maximum(wm, 0); r_ = np.array([z_[len(z_) // 2] for z_ in L['mito'].r])[wm]; zc = T_['mz'][wm]; whole = T_['mk'][wm] > .5; h1, h2 = f3_(wm + 7), f3_(wm + 31); s, t = o[..., 0], o[..., 1]; m0 = ease(d, max(e, .005)) * there
+    d, o, wm = lines('mito'); there = wm >= 0; wm = np.maximum(wm, 0); r_ = np.array([z_[len(z_) // 2] for z_ in L['mito'].r])[wm]; zc = T_['mz'][wm]; whole = T_['mk'][wm] > .5; h1, h2 = f3_(wm + 7), f3_(wm + 31); s, t = o[..., 0], o[..., 1]; m0 = ease(d, max(e, .005)) * there; swim = np.where(there, np.minimum(swim, seen(d, r_, zc)), swim)
     if m0.any():
         body = mixc(CLAY2, CLAY, .55 + .45 * no(P / .09) * see(.09) + .5 * (h1 - .5)) * (.88 + .28 * h2)[..., None]; out = mixc(COAT, COAT * A_(.80, .72, .72), .5 + .6 * no2(P / .11) * see(.11) + .4 * (h2 - .5)); full_ = np.sqrt(np.clip(r_ ** 2 - np.clip(d + r_, 0, None) ** 2, 0, None)); h = zc + full_; flat_ = .012 + .02 * no(P / .5 + 9); cutm = ~whole & (h > flat_); height = np.where(cutm, flat_, h); rim_ = np.clip((h - flat_) / np.maximum(.25 * r_, 1e-3), 0, 1); vis = m0 * smoothstep(-.015 - um, .02 + um, h)
         # (inside: plates that reach across, bent, of every length, some from one side only, paler than what lies between; no two alike)
@@ -242,13 +243,13 @@ def paint(k, n=None):
         k_ = see(.030); far = 1 - see(.055); ins = mixc(body, FOLD, cr * .80 * max(k_, .0)); ins = mixc(ins, CLAY2 * .62, crm * .70 * see(.012)); ins = mixc(ins, FOLD * .85, far * .22); edge = np.exp(-(rim_ / .30) ** 2) * cutm; ins = mixc(ins, FOLD * .95, edge * .75); ins = mixc(ins, CLAY2 * .55, np.exp(-((rim_ - .42) / .16) ** 2) * cutm * .45 * see(.03)); body_ = np.where(cutm[..., None], ins, out); alb = mixc(alb, body_, vis); under = m0 * (1 - vis); alb = mixc(alb, CLAY, under * .45)
         Zi = np.where(vis > .01, Zi * (1 - vis) + vis * (height + cutm * (.012 * cr - .010 * (1 - cr) * smoothstep(.3, .9, rim_))), Zi - .018 * ease(d, .5 * np.maximum(r_, .05)) * there); gloss = np.where(vis > .5, np.where(cutm, .55, .72), gloss)
     # ---- the hairs' roots, striped cords; their barrels, nine staves about a hollow
-    d, o, _ = lines('root'); m = ease(d, max(e, .004)) * (depth > .46); st = .5 + .5 * np.sin(o[..., 0] * 2 * np.pi / .068); st = smoothstep(.2, .8, st) * see(.03) + .6 * (1 - see(.03)); alb = mixc(alb, mixc(PLUM2 * .8, SLIME * .95, st), m * .75 * min(1, .06 / um)); Zi = np.where(m > .01, np.maximum(Zi, m * (.026 + .005 * st)), Zi)
+    d, o, _ = lines('root'); swim = np.minimum(swim, np.maximum(d, .46 - depth)); m = ease(d, max(e, .004)) * (depth > .46); st = .5 + .5 * np.sin(o[..., 0] * 2 * np.pi / .068); st = smoothstep(.2, .8, st) * see(.03) + .6 * (1 - see(.03)); alb = mixc(alb, mixc(PLUM2 * .8, SLIME * .95, st), m * .75 * min(1, .06 / um)); Zi = np.where(m > .01, np.maximum(Zi, m * (.026 + .005 * st)), Zi)
     if um < .06:
         for x0, lean, c_, dy in T_['base']:
             if abs(x0 - cx) > w / 2 + .3: continue
             j0, j1 = max(0, int((x0 - .4 - ox) / um)), min(n, int((x0 + .4 - ox) / um) + 1); sl = np.s_[:, j0:j1]
             if j1 <= j0: continue
-            dp = depth[sl]; xx = X[sl] - x0 - lean * (dp - .05); half_ = .098 * np.sqrt(max(1 - .45 * c_ * c_, .3)); body = np.maximum(np.abs(xx) - half_, np.maximum(-(dp - .012), dp - .50 - dy)); ph = np.clip(xx / half_, -1, 1); m = ease(body, max(e, .004))
+            dp = depth[sl]; xx = X[sl] - x0 - lean * (dp - .05); half_ = .098 * np.sqrt(max(1 - .45 * c_ * c_, .3)); body = np.maximum(np.abs(xx) - half_, np.maximum(-(dp - .012), dp - .50 - dy)); ph = np.clip(xx / half_, -1, 1); m = ease(body, max(e, .004)); swim[sl] = np.minimum(swim[sl], body)
             if abs(c_) > .55: stave = smoothstep(.25, .80, np.abs(np.sin(np.arcsin(ph) * 4.5 + c_)))
             else: stave = np.where(np.abs(ph) > .62, smoothstep(.62, .72, np.abs(ph)), .08 + .35 * ease(np.abs(((dp - .34) / .045) % 1 - .5) * .045 - .006, .004) * (dp > .33) * (dp < .48) * see(.012))
             a = mixc(LILAC, PLUM * 1.15, stave); alb[sl] = mixc(alb[sl], a, m * .92 * min(1, .06 / um)); Zi[sl] = np.where(m > .02, Zi[sl] * (1 - m) + m * (.052 * np.sqrt(np.clip(1 - ph ** 2, 0, 1)) * (1 if abs(c_) > .55 else .45) + .014 * stave), Zi[sl])
@@ -266,6 +267,7 @@ def paint(k, n=None):
     wa = dw; belt = smoothstep(.75, .55, depth) * smoothstep(.02, .06, depth); riv = smoothstep(.60, .85, np.sin(V * 2 * np.pi / 1.55 + 5 * no(P / 7.))) * (depth > .8) * (1 - part); alb = mixc(alb, PLUM, np.clip(ease(wa - .035, .012 + .5 * um) * belt * .8 + ease(wa - .030, .010 + .5 * um) * riv * .65, 0, 1)); alb = mixc(alb, WINE, np.clip(dark, 0, 1) * .88); alb = mixc(alb, SKINP, np.exp(-((dw - cw - .10 - .5 * um) / (.055 + .5 * um)) ** 2) * .30)
     # ---- the skin at the top, thick with what lies under it
     alb = mixc(alb, SKINP, ease(np.abs(depth - .02) - .012, .02 + .6 * um) * .55); Z = Z + Zi; ft = foot(X) + .25 * no2(P / 2.); Z, alb, gloss = loose(X, Y, P, um, w, no, no2, ft, Z, alb, gloss)
+    if k in (10, 11, 12): np.save(f'{WORK}/swim{k}.npy', swim.astype(np.float32))
     return light(k, n, um, w, X, Y, P, alb, Z, gloss, Y - top)
 
 MESH, MESH2, ROPE, ROPE2, ROPE3 = A_(.330, .100, .085), A_(.440, .165, .130), A_(.560, .262, .205), A_(.680, .385, .300), A_(.450, .180, .142)

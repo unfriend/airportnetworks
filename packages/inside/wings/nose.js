@@ -742,7 +742,7 @@ yield;const NOSEBALL={shut(g){
  for(let r=0;r<RINGS;r++)for(let i=0;i<N;i++){tri(id(r,i),id(r,i+1),id(r+1,i));if(r<RINGS-1)tri(id(r,i+1),id(r+1,i+1),id(r+1,i));}
  for(const k in A)g.setAttribute(k,new THREE.BufferAttribute(more[k],A[k].itemSize,A[k].normalized));const all=new I.constructor(I.length+J.length);all.set(I);all.set(J,I.length);g.setIndex(new THREE.BufferAttribute(all,1));g.userData.shut=true;return g;
 }};
-yield;const NOSECUT={TURN:{value:null},AIRT:{value:null},CROWD:{value:null},AIRW:{value:null},FILE:PLATES.file('ns_cut',"the nose's cut"),MOOD:{top:'#3a1a16',low:'#200d0b',pool:'#8f4d42',size:1.25,up:.30}};
+yield;const NOSECUT={TURN:{value:null},AIRT:{value:null},CROWD:{value:null},SWIM:{value:null},AIRW:{value:null},FILE:PLATES.file('ns_cut',"the nose's cut"),MOOD:{top:'#3a1a16',low:'#200d0b',pool:'#8f4d42',size:1.25,up:.30}};
 yield;const NOSELAWN_PATCH='0.10 * sin(p.x * 0.71 + 1.9 * sin(p.y * 0.53 + 0.4)) + 0.17 * sin(p.x * 0.137 + 1.7 * sin(p.y * 0.113 + 0.9)) + 0.12 * sin(p.y * 0.171 + 1.6 * sin(p.x * 0.097 + 1.1))';
 yield;const NOSELAWN={
  BEAT:{value:null},CELLS:{value:null},FULL:[[-15.12,-2.36,3.48],[16.47,-4.87,4.07],[22.14,-5.23,2.73],[-23.98,-9.61,2.64],[-28.13,-7.2,3.15],[-28.73,-12.13,2.91],[31.77,-3.31,2.15],[30.79,-7.71,2.97]],
@@ -909,7 +909,7 @@ mat4 W = uSI * modelMatrix; highp vec3 P = (W * vec4(T, 1.0)).xyz; vV = fxEye() 
 }
 `,
  PF:`
-uniform sampler2D uCk, uCp, uNk, uNp, uFine; uniform vec2 uMix; uniform vec3 uGrit; uniform float uBowl; uniform vec2 uFill; uniform highp vec4 uAt, uUp; varying highp vec2 vUv, vUp; varying highp vec3 vV; varying float vIn, vTop; uniform sampler2D uCrowdT; uniform float uCrowd;
+uniform sampler2D uCk, uCp, uNk, uNp, uFine; uniform vec2 uMix; uniform vec3 uGrit; uniform float uBowl; uniform vec2 uFill; uniform highp vec4 uAt, uUp; varying highp vec2 vUv, vUp; varying highp vec3 vV; varying float vIn, vTop; uniform sampler2D uCrowdT, uSwim; uniform vec3 uWhich; uniform float uCrowd;
 FX_HEAD
 
 void loose(highp vec2 um, float much, inout vec3 c, inout vec3 t) {
@@ -926,8 +926,8 @@ c *= w; t *= w; }
 if (w < 0.998) { vec3 a = texture2D(uCp, vUp).rgb, b = texture2D(uNp, vUp).rgb; if (uFill.y > 0.0) loose(vec2(uUp.x + (vUp.x - 0.5) * uUp.z, (vUp.y - 0.5) * uUp.z - uUp.y), uFill.y, a, b); c += a * (1.0 - w); t += b * (1.0 - w); }
 c *= 1.0 + uGrit.x * 1.9 * grit * (0.35 + 0.65 * smoothstep(0.22, 0.36, c.r - c.b));
 
-if (uCrowd > 0.0 && vTop <= 0.0) { highp vec2 um = vec2(uAt.x + (vUv.x - 0.5) * uAt.z, (vUv.y - 0.5) * uAt.z - uAt.y); vec3 m = textureLod(uCk, at, 4.5).rgb; float k = uCrowd * smoothstep(0.0, 0.012, um.y) * smoothstep(1.9, 1.1, um.y) * smoothstep(-0.012, -0.045, m.b - m.g);
-if (k > 0.0) { vec3 e = mix(vec3(0.37, 0.215, 0.185), texture2D(uCrowdT, um / 0.64).rgb, 0.80); e *= mix(0.96, 0.60, smoothstep(0.0, 0.50, um.y)) * (0.90 + 0.2 * dot(m, vec3(0.4, 0.4, 0.2))); c = mix(c, e, k); t = mix(t, vec3(0.5, 0.5, 0.3 * t.b), k); } }
+if (uCrowd > 0.0 && vTop <= 0.0) { highp vec2 um = vec2(uAt.x + (vUv.x - 0.5) * uAt.z, (vUv.y - 0.5) * uAt.z - uAt.y); float s = dot(texture2D(uSwim, at).rgb, uWhich), w_ = max(0.7 * fwidth(s), 0.03), k = uCrowd * smoothstep(0.0, 0.012, um.y), dim = mix(0.96, 0.60, smoothstep(0.0, 0.50, um.y)); c *= mix(1.0, 0.25 + 0.75 * dim, k); k *= dot(uWhich, vec3(1.0)) * (1.0 - smoothstep(0.5 - w_, 0.5 + w_, s));
+if (k > 0.0) { vec3 e = mix(vec3(0.37, 0.215, 0.185), texture2D(uCrowdT, um / 0.64).rgb, 0.80) * dim; c = mix(c, e, k); t = mix(t, vec3(0.5, 0.5, 0.3 * t.b), k); } }
 highp float d = length(vV); vec3 V = vV / d; vec2 n = t.xy * 2.0 - 1.0; vec3 N = normalize(uTurn * mix(vec3(n, sqrt(max(1.0 - dot(n, n), 0.03))), vec3(0.3 * n.x, 0.95, 0.25), smoothstep(0.0, 0.12, vTop)));
 if (uBowl > 0.0) c *= mix(1.0, 0.46, min(uBowl * 2.0, 1.0) * exp(-max(-vIn, 0.0) * 9.0)); float hole = uBowl > 0.5 ? smoothstep(0.02, 0.05, vIn) * min(uBowl * 2.0 - 1.0, 1.0) : 0.0; c = mix(c, mix(vec3(0.40, 0.235, 0.225), vec3(0.20, 0.10, 0.115), smoothstep(0.03, 0.15, vIn)), hole);
 gl_FragColor = done(wetted(c * c * 1.55 * mix(vec3(1.0), vec3(0.42, 0.33, 0.31), smoothstep(0.03, 0.36, vTop)), N, V, uKey, t.b * (1.0 - hole) * (1.0 - 0.7 * smoothstep(0.03, 0.36, vTop)), uMix.y), V, d, 0.02);
@@ -970,7 +970,7 @@ gl_FragColor = done(wetted(c, M, V, normalize(mix(V + 0.22 * uKey, uKey, uLamp.y
  const{THREE}=K,M=F.meta,P=M.plates,NN=M.net,v1=v=>({value:v}),sm=PLATES.sm,U={uTurn:NOSECUT.TURN,uAirT:NOSECUT.AIRT,uHaze:v1(new THREE.Vector4(.105,.036,.030,3.6)),uAir:v1(new THREE.Vector3(0,.02,0))},all=[];
  const tex=(k,turns,sharp)=>{const t=new THREE.Texture(F.pics[k]);t.flipY=false;t.wrapS=t.wrapT=turns?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=sharp;t.needsUpdate=true;t.name='ns_cut/'+k;if(set.own)set.own(t);return t;};
  const ball=new THREE.Sphere(new THREE.Vector3(),1e9),hang=(g,m,name,order)=>{const e=new THREE.Mesh(g,m);g.boundingSphere=ball;e.frustumCulled=false;e.visible=false;e.name='ns_cut '+name;e.renderOrder=order;L.g.add(e);return e;};
- NOSECUT.TURN.value=new THREE.Matrix3();NOSECUT.AIRT.value=tex('air',false,1);NOSECUT.CROWD.value=tex('crowd',true,4);{const a=F.arr('brow'),n=a.length/2,h=new Uint16Array(2*n);for(let i=0;i<n;i++){h[2*i]=THREE.DataUtils.toHalfFloat(a[2*i]/20);h[2*i+1]=THREE.DataUtils.toHalfFloat(a[2*i+1]);}const t=new THREE.DataTexture(h,n,1,THREE.RGFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;if(set.own)set.own(t);NOSELAWN.TOPT.value=t;yield;}
+ NOSECUT.TURN.value=new THREE.Matrix3();NOSECUT.AIRT.value=tex('air',false,1);NOSECUT.CROWD.value=tex('crowd',true,4);NOSECUT.SWIM.value=tex('swim',false,1);{const a=F.arr('brow'),n=a.length/2,h=new Uint16Array(2*n);for(let i=0;i<n;i++){h[2*i]=THREE.DataUtils.toHalfFloat(a[2*i]/20);h[2*i+1]=THREE.DataUtils.toHalfFloat(a[2*i+1]);}const t=new THREE.DataTexture(h,n,1,THREE.RGFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;if(set.own)set.own(t);NOSELAWN.TOPT.value=t;yield;}
  const crowd=v1(0),LAST=P.length-1,WAY=[P.map((p,i)=>i).slice(0,LAST),[0,1,2,3,4,5,6,LAST]],bowl=v1(0),C=[],N=[];for(const p of P){C.push(tex('c'+p.k,false,2));yield;N.push(tex('n'+p.k,false,1));yield;}
  for(let i=0;i<P.length;i++){
  const p=P[i],up=P[i===0?0:i===LAST?6:i-1],kids=i>=LAST-1?[]:[P[i+1]],D=F.arr('d'+p.k),H=p.hi>p.lo?F.arr('h'+p.k):null,n0=NN*NN,pos=new Uint16Array(4*(n0+6000));let n=n0;
@@ -985,7 +985,7 @@ gl_FragColor = done(wetted(c, M, V, normalize(mix(V + 0.22 * uKey, uKey, uLamp.y
  lists.push(new THREE.BufferAttribute(new Uint16Array(I),1));
  }
  const g=new THREE.BufferGeometry();{const b=new THREE.InterleavedBuffer(pos.slice(0,4*n),4);g.setAttribute('position',new THREE.InterleavedBufferAttribute(b,3,0,true));g.setAttribute('aBack',new THREE.InterleavedBufferAttribute(b,1,3,true));}g.setIndex(lists[1]);g.userData.lists=lists;yield;
- const m=FX.shader(set,'cut',NOSEPLATES.PV,NOSEPLATES.PF,{fhead:NOSEPLATES.AIR},Object.assign({uCk:v1(C[i]),uNk:v1(N[i]),uCp:v1(C[P.indexOf(up)]),uNp:v1(N[P.indexOf(up)]),uAt:v1(new THREE.Vector4(p.x,p.y,p.w,0)),uUp:v1(new THREE.Vector4(up.x,up.y,up.w,0)),uHi:v1(new THREE.Vector3(p.lo,(p.hi-p.lo)*65535/65520,0)),uMix:v1(new THREE.Vector2(1,1)),uFine:v1(C[i&&i<4?3:2]),uFill:v1(new THREE.Vector2()),uGrit:v1(new THREE.Vector3(0,p.w/(i?416:1040),.007)),uBowl:i>5?bowl:v1(0),uTopT:NOSELAWN.TOPT,uCrowdT:NOSECUT.CROWD,uCrowd:crowd},U));m.blending=THREE.NoBlending;
+ const m=FX.shader(set,'cut',NOSEPLATES.PV,NOSEPLATES.PF,{fhead:NOSEPLATES.AIR},Object.assign({uCk:v1(C[i]),uNk:v1(N[i]),uCp:v1(C[P.indexOf(up)]),uNp:v1(N[P.indexOf(up)]),uAt:v1(new THREE.Vector4(p.x,p.y,p.w,0)),uUp:v1(new THREE.Vector4(up.x,up.y,up.w,0)),uHi:v1(new THREE.Vector3(p.lo,(p.hi-p.lo)*65535/65520,0)),uMix:v1(new THREE.Vector2(1,1)),uFine:v1(C[i&&i<4?3:2]),uFill:v1(new THREE.Vector2()),uGrit:v1(new THREE.Vector3(0,p.w/(i?416:1040),.007)),uBowl:i>5?bowl:v1(0),uTopT:NOSELAWN.TOPT,uCrowdT:NOSECUT.CROWD,uSwim:NOSECUT.SWIM,uWhich:v1(new THREE.Vector3(+(p.k===10),+(p.k===11),+(p.k===12))),uCrowd:crowd},U));m.blending=THREE.NoBlending;
  const e=hang(g,m,'plate '+p.k,-i*.1);e.userData.turn=-i*.1;e.userData.lists=lists;all.push(e);yield;
  }
  const R=yield*NOSEHEAD.read(),AX=NOSEHEAD.ALONG,AZ=NOSEHEAD.OUT,S=NOSEHEAD.FILE.F.meta.site,nets=['w','s','c','p','f','h'],nv=nets.reduce((s,k)=>s+R[k].n,0),pos=new Float32Array(3*nv),nor=new Int8Array(4*nv),col=new Uint8Array(4*nv),lit=new Uint8Array(4*nv),mov=new Int8Array(4*nv),lon=new Float32Array(nv),at={};let o=0;

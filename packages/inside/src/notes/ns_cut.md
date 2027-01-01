@@ -19,7 +19,7 @@ skin between its hairs. In the wing (`src/wings/nose.mjs`) the flu story's SITE 
   Behind all of it, wherever one looks, is the passage, out of focus (`air`; `wall`, a ball about whoever looks), in one's own room too.
 - **The plates** (`NOSEPLATES`): thirteen in one plane, 2.9 cm to 1.3 um wide, one inside the other. Each net ends at the lining's outline. Where one stands nearer to a coarse plate than its picture was made for, fibres out of a finer picture lie
   over it, true to size (`uGrit`). Under the cell's skin the pictures give way, from a view unit of .47 to .27 um, to what is there: proteins shoulder to shoulder, ribosomes, threads of actin, all at their true size (`uCrowd`;
-  `src/models/ns_crowd.py`, a picture of 640 nm that repeats), dimmer the deeper. The feet of the hairs keep their picture, told by its colour.
+  `src/models/ns_crowd.py`, a picture of 640 nm that repeats), dimmer the deeper. What swims in the sap and the hairs' feet and roots keep their picture (`swim`, their outlines, from `ns_tissue.py`).
 - **The nucleus** has five plates of its own over these from -4.7 on (set `ns_nuc`: `lv_cut.md`, "The nose's nucleus"). (`NOSEBALL` and `bowl` in ns_cut.js are left over from before and do nothing now.)
 - **Right up at a virus** (from -5.95 to -6.25) a dark plane stands five micrometres behind it, or a room showed between the hairs (`dusk`).
 - **The ground** (`NOSESHORE` in mol_flu.js): in the cut's plane each hair stands whole on the basal body the picture shows; between the hairs microvilli, no two alike, their skin studded with proteins, furred with sugars. Under the skin a crowd

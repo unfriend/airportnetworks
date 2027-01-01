@@ -401,6 +401,7 @@ def packed(q=(41, 22)):
     z = np.load(f'{WORK}/tiles.npz')
     for k, qc, qn in (('far', 64, 44), ('near', 40, 30)): im['c' + k] = pic(np.sqrt(np.clip(z[k + 'c'] / 4, 0, 1)), qc); t = np.stack([z[k + 'n'][..., 0] * .5 + .5, z[k + 'n'][..., 1] * .5 + .5, z[k + 'g']], -1); im['n' + k] = pic(half(t) if k == 'far' else t, qn)
     c = np.load(f'{WORK}/crowd.npy'); im['crowd'] = pic(np.sqrt(np.clip(c / 1.55, 0, 1)), 58)   # (ns_crowd.py)
+    im['swim'] = pic(np.stack([half(np.clip(.5 - np.load(f'{WORK}/swim{k}.npy') / .1, 0, 1)) for k in (10, 11, 12)], -1), 74)   # (what swims in the sap, for the three finest plates, a colour each: half at its outline, nought 50 nm outside)
     b = np.load(f'{WORK}/things.npz')['base']; arr['feet'] = np.round(b[(np.abs(b[:, 0]) < 13) & (np.abs(b[:, 2]) < .9)][:, [0, 2]] * 2000).astype(np.int16).ravel(); arr['brow'] = np.stack(T_.brow(), -1).ravel(); im['air'] = pic(np.sqrt(np.load(f'{WORK}/air_view.npy') / .25), 60)   # (models/ns_air.py, view)
    
     T, G = tufts(); arr['tufts'] = np.round(T / 256 * 65535).astype(np.uint16).ravel(); arr['ground'] = np.round(G * 10).astype(np.int16).ravel(); film(data_file(__file__, 'ns_cut'), arrays=arr, images=im, meta=meta)
