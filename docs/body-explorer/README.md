@@ -102,12 +102,14 @@ a first full run of a part takes its whole time.
 - Smaller copies (mipmaps) of array pictures were empty on the headset only: black nucleus, flat walls. The rule is in `docs/agents/stories.md`.
 - Several openings in one page used up the headset's memory, and that looked like a slow graphics chip. Look at free memory before blaming a shader.
 - A hot headset drops one graphics level (456 to 350 MHz). Our measure for it: at 90 pictures a second the chip is busy 88 % at most.
+- With a network switched on, the view moves for 2.2 s to fit it in; on a machine without a graphics card that takes ten. A script that presses a node measures its place only once the view rests.
 - More than three browsers or model scripts at once on four processors made everything five times slower. `tools/heavy.sh` queues them.
 - Pictures from the headset itself were quicker and truer than those of a browser without a graphics card.
 
 ## Waiting for the owner
 
-- Whether and when `inside` goes to `dev`.
+- Their round through the third pass, stop by stop, with notes (`owners-round.md`); then whether and when `inside` goes to `main`.
+- Whether Jörg Menche's yes to the interactome covers this story and *The stowaway* (`infection`) too.
 - `docs/data-and-permissions.md`, "TO FILL": the yes to FreeSurfer's and the MNI's terms. Their text ships with `inside`, not yet with *The living neuron* (`cdk5live`).
 - Whether the authors' permissions for `ppicell`, `topo` and `pet` cover this story too: nothing is written down.
 - *All the way in 3* (`dive3`) leaves 131 MB at every opening (`test-again.mjs --story dive3 --times 8`): found on the side, not mended.
