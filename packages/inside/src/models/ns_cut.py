@@ -4,7 +4,7 @@ The cells of the lining stand where that story's cut face has them (its data/car
 Frame: micrometres, 0 the skin of the cell the way goes to, on the fold's upper side; y out of the lining, z towards who looks, x to the right (to the throat). What lies at z > 0 is cut away.
   python ns_cut.py field            the large shape about the place, kept in $NS_WORK
   python ns_cut.py cut <k ..>       each plate's bare cut;   paint <k ..>: colour, height, light;   sheet: one picture of them
-  python ns_cut.py all              the whole of it, then ns_cell.py all and ns_cell.py wide (the cells), then: pack, data/ns_cut.bin"""
+  python ns_cut.py all              the whole of it, then ns_cell.py all and ns_cell.py wide (the cells), ns_tissue.py all, ns_crowd.py, then: pack, data/ns_cut.bin"""
 import os, sys, tempfile, io, json, gzip, struct
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/forms')); sys.path.insert(0, HERE)
 from kit import *
@@ -400,6 +400,7 @@ def packed(q=(41, 22)):
         meta['plates'].append({'k': k, 'w': w, 'x': cx, 'y': cy, 'lo': lo, 'hi': hi})
     z = np.load(f'{WORK}/tiles.npz')
     for k, qc, qn in (('far', 64, 44), ('near', 40, 30)): im['c' + k] = pic(np.sqrt(np.clip(z[k + 'c'] / 4, 0, 1)), qc); t = np.stack([z[k + 'n'][..., 0] * .5 + .5, z[k + 'n'][..., 1] * .5 + .5, z[k + 'g']], -1); im['n' + k] = pic(half(t) if k == 'far' else t, qn)
+    c = np.load(f'{WORK}/crowd.npy'); im['crowd'] = pic(np.sqrt(np.clip(c / 1.55, 0, 1)), 58)   # (ns_crowd.py)
     b = np.load(f'{WORK}/things.npz')['base']; arr['feet'] = np.round(b[(np.abs(b[:, 0]) < 13) & (np.abs(b[:, 2]) < .9)][:, [0, 2]] * 2000).astype(np.int16).ravel(); arr['brow'] = np.stack(T_.brow(), -1).ravel(); im['air'] = pic(np.sqrt(np.load(f'{WORK}/air_view.npy') / .25), 60)   # (models/ns_air.py, view)
    
     T, G = tufts(); arr['tufts'] = np.round(T / 256 * 65535).astype(np.uint16).ravel(); arr['ground'] = np.round(G * 10).astype(np.int16).ravel(); film(data_file(__file__, 'ns_cut'), arrays=arr, images=im, meta=meta)

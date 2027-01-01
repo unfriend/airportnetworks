@@ -18,12 +18,13 @@ skin between its hairs. In the wing (`src/wings/nose.mjs`) the flu story's SITE 
   wavy skin under them, loose tissue with its ropes, vessels and glands. The plates two and five millimetres wide go on downward with a finer one's tissue (`loose`, `uFill`). The cut's upper edge turns back over the cells' tops (`aBack`).
   Behind all of it, wherever one looks, is the passage, out of focus (`air`; `wall`, a ball about whoever looks), in one's own room too.
 - **The plates** (`NOSEPLATES`): thirteen in one plane, 2.9 cm to 1.3 um wide, one inside the other. Each net ends at the lining's outline. Where one stands nearer to a coarse plate than its picture was made for, fibres out of a finer picture lie
-  over it, true to size (`uGrit`). Under the cell's skin the pictures give way, from a view unit of .47 to .27 um, to what is there: proteins and ribosomes shoulder to shoulder, 8 to 25 nm, dimmer the deeper (`uCrowd`; it wears the skin `NOSESHORE.studs`).
+  over it, true to size (`uGrit`). Under the cell's skin the pictures give way, from a view unit of .47 to .27 um, to what is there: proteins shoulder to shoulder, ribosomes, threads of actin, all at their true size (`uCrowd`;
+  `src/models/ns_crowd.py`, a picture of 640 nm that repeats), dimmer the deeper. The feet of the hairs keep their picture, told by its colour.
 - **The nucleus** has five plates of its own over these from -4.7 on (set `ns_nuc`: `lv_cut.md`, "The nose's nucleus"). (`NOSEBALL` and `bowl` in ns_cut.js are left over from before and do nothing now.)
 - **Right up at a virus** (from -5.95 to -6.25) a dark plane stands five micrometres behind it, or a room showed between the hairs (`dusk`).
 - **The ground** (`NOSESHORE` in mol_flu.js): in the cut's plane each hair stands whole on the basal body the picture shows; between the hairs microvilli, no two alike, their skin studded with proteins, furred with sugars. Under the skin a crowd
   of proteins and a net of actin (`FLU`). Over it the slime's threads (`threads`): one smooth clear tube each, 7 to 24 nm thick, some leaving one and joining the next; behind and over the virus, never before it.
-- Making it again: `ns_cut.py field`, `ns_air.py base`, `field`, `net`, `air`; `ns_cut.py section`, `tiles`, `cut`, `paint`; `ns_cell.py all`, `wide`; `ns_tissue.py all`; `ns_cut.py pack`; `ns_bend.py` last, and again after `shell_open.py`.
+- Making it again: `ns_cut.py field`, `ns_air.py base`, `field`, `net`, `air`; `ns_cut.py section`, `tiles`, `cut`, `paint`; `ns_cell.py all`, `wide`; `ns_tissue.py all`; `ns_crowd.py`; `ns_cut.py pack`; `ns_bend.py` last, and again after `shell_open.py`.
   Work in `$NS_WORK`. The cells' borders and nuclei stand where the flu story's cut face has them (`carpet.bin`), the hairs' feet where its hairs are rooted. Named in `src/ties.json`.
 
 ### Thrown out on the way (30 and 31 December 2026)
@@ -31,6 +32,7 @@ skin between its hairs. In the wing (`src/wings/nose.mjs`) the flu story's SITE 
 - Hairs as solid blades standing one by one in rows; waves as bands laid over them. The cells' row as one flat face with a picture on it, and a flat board behind it, whose corners stood dark in the picture.
 - Two cut heads, one melting into the other: they showed double from -1.15 to -1.27.
 - The slime's threads as rods of 48 nm laid end to end: bent wire.
+- The crowd under the skin as a pattern reckoned on the chip out of the microvilli's skin: lights out of focus, then terrazzo.
 
 ## What it follows
 - Berger, Balum-Azim and Ophir, The normal inferior turbinate, Laryngoscope 113:1192 (2003): the inner lining is thicker than the bone and than the outer lining; the skin under the cells is clear and well marked, thicker on
@@ -43,6 +45,7 @@ skin between its hairs. In the wing (`src/wings/nose.mjs`) the flu story's SITE 
 - The cell, as textbooks of cell biology have it: a basal body of nine triplets under each hair, a striped rootlet from it down into the cell, a foot to one side; right under them a band of mitochondria, for the hairs' beat; the Golgi stacks
   over the nucleus, rough endoplasmic reticulum about it; a large oval nucleus with a nucleolus; tight junctions at the top of each border. A hair is some 0.25 um thick, nine pairs of staves round two; a microvillus 0.1 um, a sheaf
   of actin in it.
+- What fills a cell: most proteins 4 to 7 nm, ribosomes some 26, threads of actin 7 thick, about a quarter of the room taken (Milo and Phillips, Cell Biology by the Numbers, 2015).
 - Everything drawn from these is our own; no picture is copied, no person's data is in it.
 
 ## Illustrative
@@ -51,4 +54,4 @@ skin between its hairs. In the wing (`src/wings/nose.mjs`) the flu story's SITE 
 - The colours: fresh tissue, warm, with the nuclei tinted as if stained, mitochondria orange. A tuft has at most 64 hairs where a cell has some two hundred, the fewer and the wider the
   further off; the waves run more evenly than in life.
 - The slime's film is drawn as a tenth of a hair's length thick, and in rafts; where its holes and its specks lie is ours, as is the way each thread near the virus runs. The microvilli near the virus are lower than the others, so that one sees it. The sugars are drawn coarser and fewer than they are.
-- The proteins in the crowd are true in size, not in kind or number; the nearest are shapes, those behind them a picture of round grains of those sizes.
+- The proteins in the crowd are true in size, not in kind or number; the nearest are measured shapes, those in the picture behind them lumps of those sizes.
