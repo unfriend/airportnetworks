@@ -9,10 +9,9 @@ from lv_light import *
 import lv_nuc as NU, lv_cell as CE
 from lv_cell import P2, smin2, big, N1, N2, N3, N4
 PITCH = 1150.; VEIN = np.array([35., -365.])     # (from block to block; where our block's middle vein stands from the gene)
-OUT, SKIN, D = (18700., 14900., 2.3), 9000., 5200.     # (the window's half sizes and how square it is, about: WAVY; how deep; how far its sides reach in)
 class Tissue:
-    def __init__(s, half=31000.):
-        r = rng(5); n = int(half / PITCH) + 3; q = np.array([[(i + .5 * (j & 1)) * PITCH, j * PITCH * .866] for j in range(-n, n + 1) for i in range(-n, n + 1)]); q = q[np.argsort(np.hypot(*q.T))]; j = r.normal(size=q.shape) * 78; j[:7] *= .45; s.c = q + j + VEIN; t = s.t = cKDTree(s.c); s.rise = r.uniform(-24, 24, len(q)); s.rise[0] = 26; s.lean = r.normal(size=(len(q), 2)) * .016; s.lean[0] = 0
+    def __init__(s, half=31000., seed=5):
+        r = rng(seed); n = int(half / PITCH) + 3; q = np.array([[(i + .5 * (j & 1)) * PITCH, j * PITCH * .866] for j in range(-n, n + 1) for i in range(-n, n + 1)]); q = q[np.argsort(np.hypot(*q.T))]; j = r.normal(size=q.shape) * 78; j[:7] *= .45; s.c = q + j + VEIN; t = s.t = cKDTree(s.c); s.rise = r.uniform(-24, 24, len(q)); s.rise[0] = 26; s.lean = r.normal(size=(len(q), 2)) * .016; s.lean[0] = 0
         from scipy.spatial import Voronoi
         v = Voronoi(s.c[np.abs(s.c).max(1) < half]).vertices; v = v[np.abs(v).max(1) < half - 500]; v = v[np.argsort(np.hypot(*(v - VEIN).T))]; k = r.uniform(size=len(v)) < .80; k[:9] = True; v = v[k]; m = len(v); s.v = v; s.vt = cKDTree(v); a = r.uniform(0, 6.283, m); s.ang = a; s.pv = r.uniform(50, 74, m); s.ha = r.uniform(19, 26, m); s.bd = r.uniform(22, 29, m); s.big = np.zeros(m)
         far = np.hypot(*v.T); f = np.flatnonzero((far > 3300)); g = f[r.permutation(len(f))][:26]; keep = []
@@ -58,32 +57,50 @@ def tissue(p, T, C=None, cells=None):
     p.h, p.alb, p.wet = h.astype(F), np.clip(alb, 0, 1).astype(F), np.clip(wet, 0, 1).astype(F); return p
 # where the window lies on the two figures' livers (data/organs_fine.bin, src/models/fit.json): our cell, metres from the way's place in the figure's frame, and which way the liver's skin faces over it: the same numbers in src/ways/liver.js and src/wings/liver.js
 CELL, OUTW = (.0009, .0134, -.0032), norm(np.array([-.277, .060, .959]))
-def lies():
-    """how each one's own liver lies about the window: what its skin stands over bow(), um, as a sum of ten: 1 x z xx xz zz xxx xxz xzz zzz, x and z in 20 mm"""
-    root = os.path.join(HERE, '../../data'); d = gzip.decompress(open(os.path.join(root, 'organs_fine.bin'), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; H = json.loads(d[8:8 + n]); arr = lambda a: np.frombuffer(d, {'u8': np.uint8, 'u16': np.uint16, 'u32': np.uint32}[a[2]], a[1], (8 + n + 3) // 4 * 4 + a[0]); keys = film_read(os.path.join(root, 'organs.bin'))[0]['keys']; fit = json.load(open(os.path.join(HERE, 'fit.json'))); Z = norm(OUTW[1] * OUTW - np.array([0, 1., 0])); X = np.cross(OUTW, Z); out_ = []
-    for w in 'wm':
-        m = H['meshes'][w][0]; A = m['arrays']; p = arr(A['position']).reshape(-1, 3) / 65535 * np.array(m['box'][1]) + np.array(m['box'][0]); I = arr(A['index']).reshape(-1, 3).astype(int); kind = arr(A['aKind']).reshape(len(p), -1)[:, 0]; at = (np.array(fit[w]['site']['liver']['at']) + CELL) * 1000
-        q = ((p - at) @ np.stack([X, OUTW, Z], 1))[I[kind[I[:, 0]] == keys.index('liver')]]; q = q[(np.abs(q[..., 0]).min(1) < 40) & (np.abs(q[..., 2]).min(1) < 40)]; a, b, c = q[:, 0], q[:, 1], q[:, 2]; den = (b[:, 2] - c[:, 2]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 2] - c[:, 2]); den = np.where(np.abs(den) < 1e-9, 1e-9, den); T, Y = [], []
-        for z in np.arange(-22, 22.1, 1.):
-            for x in np.arange(-24, 24.1, 1.):
-                u = ((b[:, 2] - c[:, 2]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (z - c[:, 2])) / den; v = ((c[:, 2] - a[:, 2]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (z - c[:, 2])) / den; k = (u >= 0) & (v >= 0) & (u + v <= 1)
-                if not k.any(): continue
-                y = (u * a[:, 1] + v * b[:, 1] + (1 - u - v) * c[:, 1])[k].max()
-                if y < 2: continue
-                r = rim(x * 1000., z * 1000.); T.append((x / 20, z / 20, 1. if r > -3000 else .25)); Y.append(y * 1000 - bow(x * 1000., z * 1000.))
-        T = np.array(T); Y = np.array(Y); x, z, g = T.T; M = np.stack([x * 0 + 1, x, z, x * x, x * z, z * z, x ** 3, x * x * z, x * z * z, z ** 3], 1); k = np.linalg.lstsq(M * g[:, None], Y * g, rcond=None)[0]; e = np.abs(M @ k - Y); rimw = np.abs(rim_(np.stack([x * 20000, x * 0, z * 20000], -1))) < 1800; say('lies', w, 'over', len(Y), 'places; middle', Y[(np.abs(x) < .06) & (np.abs(z) < .06)].mean().round(), 'off by', np.percentile(e, [50, 90, 100]).round(), 'at the edge', np.percentile(e[rimw], [50, 90, 100]).round()); out_.append([round(float(q), 2) for q in k] + [0., 0.])
-    return out_
-def bow(x, z): return SKIN - (x * x + z * z) / 170000. + 60. * np.sin(x / 5200. + 1.) * np.sin(z / 6100.)     # (the liver's skin over the cut; sets/lv_cut.js has the same)
-WAVY = ((2, .045, .7), (3, .034, -1.1), (5, .012, 2.))     # (cut by hand, not stamped out: how its outline sways; sets/lv_cut.js has the same)
-def rim(x, z): t = np.arctan2(z / OUT[1], x / OUT[0]); return (1 - ((np.abs(x) / OUT[0]) ** OUT[2] + (np.abs(z) / OUT[1]) ** OUT[2]) ** (1 / OUT[2]) * (1 + sum(a * np.sin(n * t + f) for n, a, f in WAVY))) * 16800.   # (how far inside the window's edge)
-def rim_(P): return rim(P[..., 0], P[..., 2])
-def unrolled(p):
-    """where on the even tissue a place of the window's side lies: as far out as the way up its side is long, so that the blocks there are as large and as six-sided as on the floor"""
-    r = rim(p.x, p.z); t = np.linspace(0, D, 400); h = SKIN * (1 - (t / D * (2 - t / D)) ** 1.25); s = np.r_[0, np.cumsum(np.hypot(np.diff(t), np.diff(h)))]; e = np.interp(np.clip(r, 0, D), t, (s[-1] - s) - (D - t)).astype(F); gz, gx = np.gradient(r, p.um); l = np.hypot(gx, gz) + 1e-9; return p.x - e * gx / l, p.z - e * gz / l
-def window(p):
-    """the way in: round the even floor its sides rise to the liver's own skin, whose cut edge is a thin pale line (its capsule)"""
-    x, z = p.x, p.z; r = rim(x, z); n = ndimage.zoom(N1.fbm(P2(x / 5200, z / 5200, 50)[::8, ::8], 1, 3), 8, order=1)[:p.n, :p.n]; t = np.clip((r + 260 * n) / D, 0, 1); b = bow(x, z); side = 1 - t * t * (3 - 2 * t) ** .5 if False else 1 - (t * (2 - t)) ** 1.25; h = np.where(r > 0, p.h * (1 - side) + side * b - 60 * (1 - side) * side, b); cap = smoothstep(260, 90, r) * (r > 0); alb = p.alb * (1 - .35 * smoothstep(D, D * .3, r) * (r > 0))[..., None]
-    m = ndimage.zoom(N2.fbm(P2(x / 1500, z / 1500, 9)[::4, ::4], 1, 2), 4, order=1)[:p.n, :p.n]; skin = C_('#5d231b') * (1 + .22 * m)[..., None]; alb = mixc(alb, np.broadcast_to(C_('#d9b7a0'), alb.shape), cap); alb = np.where((r <= 0)[..., None], skin, alb); p.h, p.alb = h.astype(F), alb.astype(F); p.wet = np.where(r > 0, p.wet, .85).astype(F); return p
+# ------------------------------------------------------------------ the whole face, from a hand's breadth --
+CREASE = ((.80, -.22, -.9755, 21000.), (.62, .97, .2431, 31000.), (.60, -.98, .199, 38000.))     # (a wedge: the knife went in flat, and met a second, steeper cut from above; to the right and the left it comes out at a slant. How steep, which way, from where on, um. sets/organs.js has the same, SLAB)
+def slab(x, z): q = np.stack([k * (x * a + z * b - c) for k, a, b, c in CREASE]); q = .5 * (q + np.sqrt(q * q + 350. ** 2)) - 350. ** 2 / np.sqrt(q * q + 4 * 350. ** 2) * .25; return np.maximum(0, q.max(0)).astype(F)
+# the vessels the knife laid open along their length, in the outer face only: points and how wide, mm. v: a vein that leaves the liver, thin-walled, smooth; p: a branch of the portal vein, in its pale sleeve with an artery and a bile duct
+TREE = [('v', [(74, -45, 3.6), (54, -36, 3.3), (38, -28, 3.0), (22, -20, 2.5), (6, -15.5, 1.9), (-9, -15, 1.35), (-23, -9, .8), (-31, -1, .35)]), ('v', [(24, -21, 1.5), (27, -30, 1.0), (33, -40, .5)]), ('v', [(5, -15.5, 1.3), (1, -24, .9), (-2, -34, .4)]), ('v', [(-9, -15, .95), (-17, -22, .6), (-22, -30, .3)]), ('v', [(-13, -13.5, .8), (-17, -5, .5), (-16, 3, .25)]), ('v', [(13, -17.5, .9), (17, -9, .55), (16, -2, .25)]),
+  ('p', [(76, -4, 3.0), (56, 3, 2.7), (43, 8, 2.4), (30, 11, 1.9), (18, 16, 1.5), (8, 25, 1.05), (-3, 31, .7), (-13, 41, .3)]), ('p', [(31, 11, 1.25), (29, 21, .85), (34, 32, .45), (33, 41, .25)]), ('p', [(42, 8, 1.2), (41, -3, .75), (36, -12, .35)]), ('p', [(9, 24, .8), (15, 33, .5), (14, 43, .25)]), ('p', [(-3, 31, .55), (-14, 27, .42), (-25, 30, .22)])]
+def runs(pts, k=60):
+    """a smooth way through the points, um: where it goes, how wide it is there, and how far over or under the face its middle lies (so a vessel comes up into the cut, is open for a while and goes down again)"""
+    from scipy.interpolate import PchipInterpolator, CubicSpline
+    a = np.array(pts, float) * 1000; l = np.r_[0, np.cumsum(np.hypot(*np.diff(a[:, :2], axis=0).T))]; t = np.linspace(0, l[-1], max(8, int(l[-1] / k))); q = np.c_[CubicSpline(l, a[:, :2])(t), PchipInterpolator(l, a[:, 2])(t), 0 * t]; n = len(q); g = rng(len(pts) * 7 + int(abs(a[0, 0]) + 3 * abs(a[-1, 1])))
+    w = np.stack([ndimage.gaussian_filter1d(g.normal(size=n + 400), s / k, mode='nearest')[200:-200] for s in (1400, 1400, 900, 3400)], 1); w = w / (w.std(0) + 1e-9) if n > 60 else w * 0; q[:, :2] += w[:, :2] * 330 * np.sin(np.pi * np.linspace(0, 1, n))[:, None]; q[:, 2] *= 1 + .13 * w[:, 2]; u = t / l[-1]; q[:, 3] = q[:, 2] * (.70 * w[:, 3] + 1.5 * smoothstep(.80, 1., u)); return q
+def face(p, T, show_):
+    """a plate of the outer face: what the small blocks look like from there (show_: how much of their pattern, 0 to 1), the liver's own mottle over it, and the vessels"""
+    x, z, um = p.x, p.z, p.um; z8 = lambda s, k, o, f=4: ndimage.zoom(N1.fbm(P2(x / s, z / s, k)[::f, ::f], 1, o), f, order=1)[:p.n, :p.n]
+    g = 1100 / um; soft = lambda a: ndimage.gaussian_filter(a, g, mode='nearest'); q = np.full(x.shape, show_, F)
+    for i in T.keep: q = np.maximum(q, smoothstep(1.5, 1.15, np.hypot(x - T.v[i, 0], z - T.v[i, 1]) / (T.pv[i] * 1.5 + 90)))     # (the large vessels the blocks' own net has keep their edges)
+    for c in range(3): p.alb[..., c] = soft(p.alb[..., c]) * (1 - q) + p.alb[..., c] * q
+    p.h = soft(p.h) * (1 - q) + p.h * q; v1, v2, v3 = z8(9000, 3, 3, 8), z8(2300, 13, 3), z8(520, 23, 2); m = (.20 * v1 + .22 * v2 + .17 * v3)[..., None]; p.alb = p.alb * (1 + m * (1 - .55 * show_)) * (1 + np.array([.02, .10, .06]) * np.clip(v2 + .6 * v1, -1, 1)[..., None]); p.h = p.h + 130 * v1 + 46 * v2 + 16 * v3
+    # the knife's own fine drag over it
+    k = z8(300, 33, 2); d = np.sin((x * .32 + z * .95) / 260. + 2.2 * v1 + .8 * k); p.h = p.h + 5. * d * smoothstep(-.2, .6, v2); h, alb, wet = p.h, p.alb, p.wet
+    def laid(d, R, wall, deep, sleeve, inner, dark):
+        nonlocal h, alb, wet
+        e = .7 * um; w = smoothstep(wall + e, wall - e, d); hole = smoothstep(e, -e, d); c = np.clip(-d / np.maximum(R, 1), 0, 1); alb = mixc(alb, sleeve, w); h = h * (1 - w) + 20 * w; a = mixc(inner, np.broadcast_to(C_(dark), alb.shape), smoothstep(.10, .95, c) * .55); alb = mixc(alb, a, hole); h = np.where(d < 0, 20 - deep * R * np.sqrt(np.clip(1 - (1 - c) ** 2, 0, 1)), h); wet = wet * (1 - w) + (.40 + .45 * hole) * w
+    half = p.w / 2 + 6000; s = 4; X, Z = x[::s, ::s], z[::s, ::s]; up = lambda a: ndimage.zoom(np.pad(a, ((0, 1), (0, 1)), mode='edge'), s, order=1, grid_mode=True, mode='nearest')[:p.n, :p.n].astype(F); tint = (1 + .10 * v2 + .08 * v3)[..., None]
+    pts = np.stack([X.ravel(), Z.ravel()], 1); own = np.zeros(x.shape, F)
+    for kind in 'pv':
+        H_, E_ = np.zeros(X.shape), np.full(X.shape, -9e3)     # (how deep the vessel lies open there, and how far inside its edge a place is)
+        for q in [runs(a) for t, a in TREE if t == kind]:
+            if (np.abs(q[:, :2]).max(1) < half).sum() < 3: continue
+            d, i = cKDTree(q[:, :2]).query(pts, workers=3); R, o = q[i, 2], q[i, 3]; e = np.sqrt(np.maximum(R * R - o * o, 0)); e = np.where(np.abs(o) < R, e, -2 * (np.abs(o) - R)) - d; E_ = np.maximum(E_, e.reshape(X.shape)); H_ = np.maximum(H_, (np.sqrt(np.maximum(R * R - d * d, 0)) - o).reshape(X.shape))
+        if E_.max() < 0: continue
+        E_ = ndimage.gaussian_filter(E_, 1.); H_ = ndimage.gaussian_filter(np.maximum(H_, 0), 1.); d = -up(E_) + 70 * v3 + 35 * k; deep = np.maximum(up(H_), 0) * smoothstep(60, -160, d); e = .7 * um; wall = 190. if kind == 'p' else 75.; w = smoothstep(wall + e, wall - e, d) * (d > -9e2 * 9); hole = smoothstep(e, -e, d)
+        sleeve, inner = (C_('#8e5d49'), C_('#925044')) if kind == 'p' else (C_('#7d4636'), C_('#7e3a30')); streak = (1 + .20 * v3 + .12 * k)[..., None]; c = smoothstep(150, 2600, deep); alb = mixc(alb, sleeve * tint, w * (.85 if kind == 'p' else .7)); alb = mixc(alb, mixc(inner * streak, np.broadcast_to(C_('#4a1612'), alb.shape), .55 * c), hole); h = h * (1 - w) + 14 * w; h = np.where(d < 0, 14 - .80 * deep, h); wet = wet * (1 - w) + (.40 + .45 * hole) * w; own = np.maximum(own, smoothstep(900, 300, d))
+    # and those cut across: a dark mouth each, a third of them in a pale sleeve
+    r = rng(77); M = [(*v, False) for v in the().own]; LINE = np.concatenate([runs(a)[::12, :3] for t, a in TREE])
+    while len(M) < 235:
+        c = r.uniform(-64000, 64000, 2); R = float(np.clip(190 * r.pareto(1.7) + 170, 170, 1500))
+        if np.abs(c).max() > 4300 and (np.abs(c).max() > 12500 or R < 420) and all(np.hypot(c[0] - a, c[1] - b) > 1.3 * w + R + 700 for a, b, w in LINE) and all(np.hypot(*(c - m[:2])) > 1500 + 2.2 * (R + m[2]) for m in M) and all(np.hypot(*(c - q)) > 1600 + R for q in the().v[the().keep]): M.append((*c, R, r.uniform(0, 3.14), r.uniform(.55, .96), r.uniform() < .36))
+    for (cx, cz, R, a, b, pale) in M:
+        if max(abs(cx), abs(cz)) > p.w / 2 + 3 * R: continue
+        k = int(3.2 * R / um) + 8; u, v = p.on(cx, cz); y0, y1, x0, x1 = max(0, int(v) - k), min(p.n, int(v) + k), max(0, int(u) - k), min(p.n, int(u) + k)
+        if y1 <= y0 or x1 <= x0: continue
+        S = np.s_[y0:y1, x0:x1]; dx, dz = x[S] - cx, z[S] - cz; u = dx * np.cos(a) + dz * np.sin(a); v = -dx * np.sin(a) + dz * np.cos(a); d = (np.hypot(u, v / b) - R) * b ** .5 + .08 * R * v3[S]; keep_ = (h, alb, wet); h, alb, wet = h[S].copy(), alb[S].copy(), wet[S].copy(); laid(d, R, (50 + .20 * R) if pale else (30 + .05 * R), 1.25, (C_('#96654f') if pale else C_('#7d4636')) * tint[S], C_('#74332a') * tint[S], '#260807'); a_ = (h, alb, wet); h, alb, wet = keep_; h[S], alb[S], wet[S] = a_
+    p.h, p.alb, p.wet = (h + slab(x, z)).astype(F), np.clip(alb, 0, 1).astype(F), np.clip(wet, 0, 1).astype(F); return p
 def ways(C, half=78.):
     """the red cells in the channels near our cell: rows of places, each cell going on to the next one's. A row a stretch of channel between two forks"""
     from skimage.morphology import skeletonize
@@ -107,24 +124,33 @@ def the():
     T_ = T_ or Tissue(); return T_
 
 def world(): T = the(); C = CE.Cords(T); return T, C, CE.Cells(C)
+SHOW = {0: .08, 1: .15, 2: .36}     # (how plain the blocks are on the outer plates: in a person one hardly sees them from there; the net of them comes out as one goes nearer)
 def draw(k):
-    p = Plate(WIDE[k]); u = p.um; T, C, cells = world(); flat = p.x, p.z
-    if k == 0: p.x, p.z = unrolled(p)
-    tissue(p, T, C if u * SS < 7.5 else None, cells if WIDE[k] < 2900 else None)
-    p.x, p.z = flat
-    if k == 0: window(p)
+    p = Plate(WIDE[k]); u = p.um; fine = WIDE[k] < 7200; T, C, cells = world() if fine else (the(), None, None)
+    if k in SHOW: T.own, T.veins = (T.veins, np.zeros((0, 5))) if len(T.veins) else (T.own, T.veins)     # (the large ones are drawn with the others, in face)
+    if k == 0: far = Tissue(76000., 6); far.keep = []; far.veins = T.veins; tissue(p, far)
+    else: tissue(p, T, C if u * SS < 7.5 else None, cells if WIDE[k] < 2900 else None)
+    if k in SHOW: face(p, T if k else far, SHOW[k])
     if WIDE[k] < 410:
         W = CE.Inside(C, cells); h, alb, wet, inc = CE.cellular(p, W, p.h, p.alb, p.wet); p.h, p.alb, p.wet = h.astype(F), np.clip(alb, 0, 1).astype(F), wet.astype(F)
         if u < .02: h, alb, wet, s = NU.nucleus(p); p.h = (p.h * (1 - s) + h * s).astype(F); p.alb = mixc(p.alb, alb, s).astype(F); p.wet = (p.wet * (1 - s) + wet * s).astype(F)
     near, wide, bl = (max(6, 9 * u), max(60, 60 * u), 2.) if u > .25 else (1.0, 6., .25) if u > .05 else (.35, 2.4, .10) if u > .02 else (.16, 1.1, .05) if u > .006 else (.07, .4, .02) if u > .003 else (.02, .25, .006); light(p, near, wide, bleed=bl); return p
-Q = {0: (74, 60, 512), 1: (62, 50, 512), 2: (56, 50, 1024), 3: (56, 50, 1024), 4: (56, 50, 1024), 5: (54, 48, 1024), 6: (54, 48, 1024), 7: (54, 48, 1024), 8: (54, 48, 1024), 9: (54, 46, 1024), 10: (54, 46, 1024), 11: (54, 46, 1024), 12: (56, 48, 1024)}
+Q = {0: (72, 56, 1280), 1: (64, 50, 1024), 2: (60, 50, 768), 3: (56, 50, 1024), 4: (56, 50, 1024), 5: (56, 50, 1024), 6: (54, 48, 1024), 7: (54, 48, 1024), 8: (54, 48, 1024), 9: (54, 48, 1024), 10: (54, 46, 1024), 11: (54, 46, 1024), 12: (54, 46, 1024), 13: (56, 48, 1024)}
 def written():
-    T, C, _ = world(); im, arr, meta = packed(range(0, 9), Q); W = ways(C); arr['ways'] = np.round(np.c_[W[:, :3] * 100, W[:, 3:4] * 1000, W[:, 4:7] * 100, W[:, 7:8] * 1000, W[:, 8:14] * 1000, W[:, 14:20] * 10000]).astype(np.int16).ravel(); z = got(0); t = (np.arange(1024) + .5) * WIDE[0] / 1024 - WIDE[0] / 2; X, Z = np.meshgrid(t, t); far = rim(X, Z) < -1500
+    T, C, _ = world(); im, arr, meta = packed(range(0, 10), Q); W = ways(C); arr['ways'] = np.round(np.c_[W[:, :3] * 100, W[:, 3:4] * 1000, W[:, 4:7] * 100, W[:, 7:8] * 1000, W[:, 8:14] * 1000, W[:, 14:20] * 10000]).astype(np.int16).ravel()
     W2 = CE.Inside(C, None).O; W2 = W2[(W2[:, 7] == 3) & (W2[:, 8] < .62)]; q = W2[np.argmin(np.hypot(W2[:, 0] - 4.6, W2[:, 1] - 2.6))]; v = T.v[np.argmin(np.hypot(*(T.v - np.array([60., 330.])).T))]; g = np.arange(-190., 190., 2.); X, Z = np.meshgrid(v[0] + g, v[1] + g); B = T.blocks(X, Z); low = lambda k: np.unravel_index(np.argmin(np.where(np.hypot(X - v[0], Z - v[1]) < 185, B[k], 9e9)), X.shape); say('the corner', v)
     names = {k: [round(float(X[low(k)]), 1), 2., round(float(Z[low(k)]), 1)] for k in ('pv', 'ha', 'bd')}; names['power'] = [round(float(q[0]), 2), .08, round(float(q[1]), 2)]
-    film(data_file(__file__, 'lv_cut'), arrays=arr, images=im, meta={'net': NET, 'plates': meta, 'out': [*OUT, SKIN], 'lie': lies(), 'ways': len(W), 'skin': [round(float(q), 4) for q in np.sqrt(z['c'][far].mean(0) / 1.55)], 'names': names})
-    im, arr, meta = packed(range(9, LAST + 1), Q); film(data_file(__file__, 'mol_nuc'), arrays=arr, images=im, meta={'net': NET, 'plates': meta, 'names': NU.names()})
+    film(data_file(__file__, 'lv_cut'), arrays=arr, images=im, meta={'net': NET, 'plates': meta, 'ways': len(W), 'names': names})
+    im, arr, meta = packed(range(10, LAST + 1), Q); film(data_file(__file__, 'mol_nuc'), arrays=arr, images=im, meta={'net': NET, 'plates': meta, 'names': NU.names()})
+def fronted(n=4):
+    """only the outer plates made anew, put before the inner ones as they lie in the file (python lv_cut.py front)"""
+    f = os.path.join(HERE, '../../data/lv_cut.bin'); d = gzip.decompress(open(f, 'rb').read()); m = struct.unpack('<I', d[4:8])[0]; H = json.loads(d[8:8 + m]); at = (8 + m + 3) // 4 * 4; M = H['meta']; was = len(M['plates']) - 10; im, arr, meta = packed(range(0, n), Q); T = {'u8': np.uint8, 's8': np.int8, 'u16': np.uint16, 's16': np.int16}
+    for k in range(n, 10):
+        for c in 'cn': o, l = H['images'][f'{c}{k + was}'][:2]; im[f'{c}{k}'] = d[at + o:at + o + l]
+        o, l, t = H['arrays'][f'h{k + was}']; arr[f'h{k}'] = np.frombuffer(d, T[t], l, at + o).copy(); meta.append({**M['plates'][k + was], 'k': k})
+    o, l, t = H['arrays']['ways']; arr['ways'] = np.frombuffer(d, T[t], l, at + o).copy(); film(data_file(__file__, 'lv_cut'), arrays=arr, images=im, meta={'net': NET, 'plates': meta, 'ways': M['ways'], 'names': M['names']})
 def main(a):
+    if a[0] == 'front': fronted()
     if a[0] == 'try': [show(draw(int(k)), f't{k}') or say('drawn', k, WIDE[int(k)]) for k in a[1:]]
     if a[0] == 'paint':
         for k in a[1:]: p = draw(int(k)); keep(p, int(k)); show(p, f't{k}'); say('painted', k, WIDE[int(k)])

@@ -46,7 +46,7 @@ if (fold > 0.45) {     // (the heart's skin folded aside: fat clings to its unde
   const skin = one(P.skin, pics, { move: 'vLk = htLook(aRest); ', head: 'varying vec2 vLk;\n#ifdef attribute\n' + look + '#endif\n', body: `${TB} ${HT.pit.front()}` });
   const tube = one(P.tube, pics, { move: 'p -= ' + ou + ' * (2.4 * uOld); ', body: `
 ${TB} vec4 t9 = texture2D(uTile, vec2(dot(vRest.xy, vec2(0.61, 0.79)) * 0.055, vRest.x * 0.160 + vRest.y * 0.043)), f9 = texture2D(uTile, vRest.xy * 0.31); float vein = vB4.z, foot = 1.0 - smoothstep(-0.05, 0.42, vB4.w * 2.0 - 1.0);
-m.col = mix(vec3(0.560, 0.255, 0.180), vec3(0.165, 0.050, 0.098), vein) * (0.86 + 0.28 * t9.b + 0.08 * (f9.a - 0.5)); m.col = mix(m.col, vec3(0.580, 0.350, 0.170) * (0.7 + 0.4 * f9.b), 0.72 * foot * smoothstep(0.35, 0.65, t9.a + 0.35 * foot)); m.n = normalize(N + (T * (t9.b - 0.5) + B * (t9.a - 0.5)) * 0.10); m.rough = 0.42; m.wrap = 0.18; m.open *= 1.0 - 0.45 * foot; ${S.SIDE}
+m.col = mix(vec3(0.560, 0.255, 0.180), vec3(0.150, 0.078, 0.112), vein) * (0.86 + 0.28 * t9.b + 0.08 * (f9.a - 0.5)); m.col = mix(m.col, vec3(0.580, 0.350, 0.170) * (0.7 + 0.4 * f9.b), 0.72 * foot * smoothstep(0.35, 0.65, t9.a + 0.35 * foot)); m.n = normalize(N + (T * (t9.b - 0.5) + B * (t9.a - 0.5)) * 0.10); m.rough = 0.42; m.wrap = 0.18; m.open *= 1.0 - 0.45 * foot; ${S.SIDE}
 ` });
   return { cut, skin, tube, bed };
 };

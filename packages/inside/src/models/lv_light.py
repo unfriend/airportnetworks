@@ -10,7 +10,7 @@ from cut_light import jit, par, C_, tap, hs, mixc, film_
 nb.set_num_threads(int(os.environ.get('LV_CPU', 3)))
 WORK = os.environ.get('LV_WORK') or os.path.join(tempfile.gettempdir(), 'lv-work'); os.makedirs(WORK, exist_ok=True)
 # the plates, all in the cut's own plane, one inside the other (um); a picture of PX points, drawn twice as fine and brought down
-WIDE = [42000., 18500., 7100., 2700., 1050., 400., 155., 60., 23., 8.8, 3.4, 1.3, .5]; LAST = len(WIDE) - 1; PX = int(os.environ.get('LV_PX', 1024)); SS = 2
+WIDE = [130000., 42000., 18500., 7100., 2700., 1050., 400., 155., 60., 23., 8.8, 3.4, 1.3, .5]; LAST = len(WIDE) - 1; PX = int(os.environ.get('LV_PX', 1024)); SS = 2
 class Plate:
     """a plate's points: x, z (um), heights h, colour alb (linear), wet, and what else is said of them. at: its middle"""
     def __init__(s, w, at=(0., 0.), n=None):
@@ -117,4 +117,4 @@ def packed(ks, q):
     return im, arr, meta
 FLAT = 1.
 SOFT = {3.4: .022, 3.2: .022, 1.3: .013, 1.2: .013, .5: .0045, .4: .003}     # (um: finer than this the net does not follow the heap of spools: their picture tells them apart, and a net that catches one here, one there is a field of splinters)
-BROAD = {1: .8, 2: .7, 3: .7, 4: .7, 5: .6}
+BROAD = {1: .9, 2: .8, 3: .7, 4: .7, 5: .7, 6: .6}

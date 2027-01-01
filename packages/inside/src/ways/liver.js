@@ -4,7 +4,7 @@
 const IN = [.0009, .0134, -.0032];     // (the gene, 9 mm under the skin: models/lv_cut.py, CELL)
 const cut = (x, y, z) => (s, v) => (s.place ? s.place(x, y, z, v) : null), spot = k => (s, v) => (s.spot ? s.spot(k, v) : null);     // (a place of the cut, micrometres from the gene; or one of a set's own by its name: for the names; src/sets/lv_cut.js)
 WAYS.liver = {
-  hand: -1.7, melt: [-2.24, -2.42], rest: -.55, turn: 0,   // (melt: where the body goes: a window opens in its own liver, sets/lv_cut.js, and that liver stays till nothing of it is to be seen round the window)
+  hand: -1.7, melt: [-1.80, -1.81], rest: -.55, turn: 0,   // (melt: where the body goes. Its own liver is laid open, sets/organs.js, SLAB, and the cut, sets/lv_cut.js, takes over from it unseen: by then no edge of that liver is in the picture)
   keys: [[-.75, [0, 0, 0], 2], [-1.05, IN, 0], [-1.6, IN, 0], [-8.6, IN, 0]],
   marks: [['liver', .16], ['lobule', 1.1e-3], ['cell', 2.5e-5], ['nucleus', 7e-6], ['nucleosome', 1.1e-8], ['helix', 2e-9]],
   // (the levels turn to face you: a page looks down on them at 55 degrees, a headset's wearer from as high, for the cut comes up towards the far side. sink: how far what is held still goes down and out from where it is
