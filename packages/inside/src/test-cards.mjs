@@ -6,8 +6,9 @@ import { start } from '../../../tools/story/page.mjs';
 const { values: V } = args({ tool: 'packages/inside/src/test-cards.mjs', usage: ['node packages/inside/src/test-cards.mjs [--ways <end,..>]'], about: 'Every card of Inside us ends before the panel does.', flags: { ways: { type: 'string', value: '<end,..>', help: 'only these' }, all: { type: 'boolean', short: 'v', help: 'say every place' } } });
 const app = await start(), pg = await app.page('inside', { w: 480, h: 300, bare: true, headset: 'vr' }); if (pg.dead) { console.log(pg.errors.join('\n')); await app.end(); process.exit(1); }
 await pg.put('__c', k => {
-  /* global XR, APP, BODY, X, HAND, TREE, WAYS, FITTED, FITS_AT, NETMAP, NETDATA, NETSHOW, WINGS, bodyStand, drawExplorePane, stopsOf, wordsNow, endOf */
-  HOST.swap = () => {}; if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; BODY.test = true; X.look = 'open'; BODY.open = 1; const cv = document.createElement('canvas'); cv.width = cv.height = 8; const c = cv.getContext('2d');
+  /* global GL, XR, APP, BODY, X, HAND, TREE, WAYS, FITTED, FITS_AT, NETMAP, NETDATA, NETSHOW, WINGS, bodyStand, drawExplorePane, stopsOf, wordsNow, endOf */
+  HOST.swap = () => {}; { const r = GL.renderer; r.render = s => { if (s === GL.scene) s.updateMatrixWorld(); }; }   // (only the panel is asked about, so the picture itself is not painted: a third of the time)
+  if (APP.mode !== 'explore') APP.enterExplore(); APP.playing = false; BODY.test = true; X.look = 'open'; BODY.open = 1; const cv = document.createElement('canvas'); cv.width = cv.height = 8; const c = cv.getContext('2d');
   return {
     ends: () => ['hall', ...Object.keys(WAYS).filter(o => !WAYS[o].short && WAYS[o].stops).flatMap(o => ['w.' + o, ...Object.keys(WAYS[o].forks || {}).map(f => `w.${o}.${f}`)])], stops: e => { X.net = true; const L = stopsOf(e).filter(s => s.key === 'body'); X.net = false; return [...stopsOf(e), ...L].filter(s => s.end === e || s.end === 'hall' || s.key === 'body').map(s => [s.key, s.lw, s.end]); },   // (her body or his: a place with the network on alone)
     stand(e, lw, net, key) { X.net = net; BODY.net = +net; BODY.knows = net || e !== 'hall'; X.sel = net && NETDATA.body.organs.includes(key) ? 'body:' + key : ''; BODY.sel = X.sel; bodyStand(e, lw, 0); }, busy: () => k.busy() || !!(BODY.wait && BODY.wait()),

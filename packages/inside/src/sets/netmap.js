@@ -23,7 +23,7 @@ const NETMAP = (() => {
     small: 'A network is still too small to see from here.',
     folds: 'From here on we go into the folds. The bundles run deeper; they are one step back.',
     shut: 'This cell is only just opening. Its proteins show once it is open.',
-    molecule: 'None here: these are the shapes themselves.',
+    molecule: 'No network here: these are the shapes themselves.',
     other: 'We have no network of this organ yet.',
   };
   // what each place has at each size: a network, or why not. best: the width it is best seen at (where the button travels to). from: the width at which it is wide enough to be looked at, some 17 degrees from the seat
