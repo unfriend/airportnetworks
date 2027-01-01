@@ -1104,7 +1104,7 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
  G.updateMatrix();at.set(NOSE[0],NOSE[1],NOSE[2]).applyMatrix4(G.matrix);
  open.value.set(at.x,at.y,at.z,NOSEHEAD.wide(L.lw)*L.k);
  G.visible=o>.002;
- whole.visible=L.lw<-1.37;light.visible=!whole.visible;
+ whole.visible=L.lw<-1.60;light.visible=!whole.visible;
  fine.value=1;face.visible=L.lw>-2.06;face.material.polygonOffset=fine.value<1;
  const a=Math.max(0,Math.min(1,S.head_air)),c=Math.max(0,Math.min(1,S.head_catch)),P=drops.at.iPos,C=drops.at.iCol;
  mist.value=.30*a*L.win(9,9,-1.08,-1.22);air.visible=mist.value>.01;

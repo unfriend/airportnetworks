@@ -11,20 +11,27 @@ skin between its hairs. In the wing (`src/wings/nose.mjs`) the flu story's SITE 
 - **The passage** (`src/models/ns_air.py`, `data/ns_air.bin`): one mesh of the nose's inside from the nostril to the throat, with folds of our own, for that story's hang even from end to end. Nets: w the walls and folds, s the partition's
   piece that turns in, c and p the patch about our cell, f the front of the lower fold, h what it was cut from. That head turns by 70 degrees about the place (-1.32 to -1.76), so that one looks down the passage from the throat.
   Our lining comes evenly over the same mesh in that head's flesh (-1.46 to -1.60); towards the throat it stays blended into it till -2.16. That head's own walls count 3 % further off meanwhile (`uBack`), or both stand in facets through each
-  other. From -2.34 to -2.96 the front of the fold sinks away, and the cut stands there.
+  other. From -2.34 to -2.96 the front of the fold sinks away, and the cut stands there. That head's pictures lie along its cut's own axis, which turns with it (`uCutN`), and steep faces have a grain of their own; its walls keep their plainer net
+  till -1.60, and a ring of them stays under the edge of ours at the throat (`clear`), or the room showed through a slit. The partition and the other half come from the side and from behind (`uFrom`); the partition's front edge is one round
+  line (`rounded` in ns_air.py). While the lining comes on no depth of its own is drawn first: that head's walls close behind it hide what is further back.
 - **The lawn** (`NOSELAWN`): each cell that bears hairs has a tuft of its own, up to 64, which leans its own way and beats in that story's waves (an instance a cell; fewer and wider hairs further off). Here and there a few cells bear none
   and bulge, full of slime. On the tips lies the slime: a clear film in rafts with holes, seen by what it throws back, with specks of dust caught in it (`FILM`, `LUMP`). From -4.33 on that story's own hairs take over close to us.
 - **The lining broken open** (`src/models/ns_tissue.py`, plates 5 to 12 of `data/ns_cut.bin`; the cells' insides `ns_cell.py`): cells as standing columns, each with its own rounded front and top, nuclei at many heights, goblet cells, the
   wavy skin under them, loose tissue with its ropes, vessels and glands. The plates two and five millimetres wide go on downward with a finer one's tissue (`loose`, `uFill`). The cut's upper edge turns back over the cells' tops (`aBack`).
   Behind all of it, wherever one looks, is the passage, out of focus (`air`; `wall`, a ball about whoever looks), in one's own room too.
 - **The plates** (`NOSEPLATES`): thirteen in one plane, 2.9 cm to 1.3 um wide, one inside the other. Each net ends at the lining's outline. Where one stands nearer to a coarse plate than its picture was made for, fibres out of a finer picture lie
-  over it, true to size (`uGrit`). Under the cell's skin the pictures give way, from a view unit of .47 to .27 um, to what is there: proteins shoulder to shoulder, ribosomes, threads of actin, all at their true size (`uCrowd`;
+  over it, true to size (`uGrit`; on a cell's cut face a faint grain of sap, `uSap`; the loose tissue of a finer picture in two mirrored layers, the one further from its mirror line counts: `loose`). Under the cell's skin the pictures give way, from a view unit of .47 to .27 um, to what is there: proteins shoulder to shoulder, ribosomes, threads of actin, all at their true size (`uCrowd`;
   `src/models/ns_crowd.py`, a picture of 640 nm that repeats), dimmer the deeper. What swims in the sap and the hairs' feet and roots keep their picture (`swim`, their outlines, from `ns_tissue.py`).
+- **The pictures of the cut, two to thirty millimetres wide** (`ns_cut.py`, `paint`): a gland's clusters stand out with a groove round each, a pool of blood has soft lips and no rim; what is wet (glands, ducts, pools, the marrow) is a mask of its
+  own in the picture's fourth number, .72 and up, the rest .60 at most. The third plate's heights go flat towards its edge, where the next begins.
+- **On the way to the nucleus** the cells' fronts are pressed flat into the cut's plane (`uPress`, -4.56 to -4.80): set back plate by plate there was a step round each.
+- **What it costs**: no step of building over 3 ms in the browser; the hairs are put in order by a number each, the nets come in pieces. A net's coarse list is used where its plate is far wider than the view (`more`). At the opened virus its
+  inside is drawn first and from the window inwards (`BIN` in flu_in.js): .93 of the chip's time became .88.
 - **The nucleus** has five plates of its own over these from -4.7 on (set `ns_nuc`: `lv_cut.md`, "The nose's nucleus"). (`NOSEBALL` and `bowl` in ns_cut.js are left over from before and do nothing now.)
 - **Right up at a virus** (from -5.95 to -6.25) a dark plane stands five micrometres behind it, or a room showed between the hairs (`dusk`).
 - **The ground** (`NOSESHORE` in mol_flu.js): in the cut's plane each hair stands whole on the basal body the picture shows; between the hairs microvilli, no two alike, their skin studded with proteins, furred with sugars. Under the skin a crowd
   of proteins and a net of actin (`FLU`). Over it the slime's threads (`threads`): one smooth clear tube each, 7 to 24 nm thick, some leaving one and joining the next; behind and over the virus, never before it.
-- Making it again: `ns_cut.py field`, `ns_air.py base`, `field`, `net`, `air`; `ns_cut.py section`, `tiles`, `cut`, `paint`; `ns_cell.py all`, `wide`; `ns_tissue.py all`; `ns_crowd.py`; `ns_cut.py pack`; `ns_bend.py` last, and again after `shell_open.py`.
+- Making it again: `ns_cut.py field`, `ns_air.py base`, `field`, `net`, `air`; `ns_cut.py section`, `tiles`, `cut`, `paint`; `ns_cell.py all`, `wide`; `ns_tissue.py all`; `ns_crowd.py`; `ns_cut.py pack`. `ns_air.py pack` writes `ns_air.bin` without the bend: `ns_bend.py` after it every time, and again after `shell_open.py` (without it the page says the nose could not be fetched).
   Work in `$NS_WORK`. The cells' borders and nuclei stand where the flu story's cut face has them (`carpet.bin`), the hairs' feet where its hairs are rooted. Named in `src/ties.json`.
 
 ### Thrown out on the way (30 and 31 December 2026)
@@ -32,6 +39,7 @@ skin between its hairs. In the wing (`src/wings/nose.mjs`) the flu story's SITE 
 - Hairs as solid blades standing one by one in rows; waves as bands laid over them. The cells' row as one flat face with a picture on it, and a flat board behind it, whose corners stood dark in the picture.
 - Two cut heads, one melting into the other: they showed double from -1.15 to -1.27.
 - The slime's threads as rods of 48 nm laid end to end: bent wire.
+- A strong grain of sap on the neighbour cells at -5.5: fur. Fibres laid crosswise on the nose's floor: gauze. A bite out of the partition's front for its torn edge: a tip stood in the air.
 - The crowd under the skin as a pattern reckoned on the chip out of the microvilli's skin: lights out of focus, then terrazzo.
 
 ## What it follows
