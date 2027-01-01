@@ -11,7 +11,8 @@
 #   python3 wide.py                                  the grain of the land south-west of it, 100 km across (its own first line says what to fetch)
 #   node lawn.mjs <VIENNA>/lawn                     the meadow as the story draws it from near, for pack.py (lawn.py) to lay into the city's picture of the park
 #   python3 clouds.py                                the weather
-#   python3 pack.py <out> 60 62 62 60; python3 pack_sky.py <the weather.bin there is> <out> 58 56 55      -> town.bin, around.bin; weather.bin (its sky as it was: ../weather.mjs), clouds.bin
+#   python3 pack.py <out> 60 62 62 60; python3 pack_sky.py <the weather.bin there is> <out> 58 56 55      -> town.bin, around.bin; weather.bin (its sky as it was: sky.py)
+#   python3 cells.py                                 -> clouds.bin: where a cloud stands, by the shader's own sum
 import numpy as np, struct, zipfile, os, glob, re, math
 D = os.environ['VIENNA']; LAT, LON = 48.2155, 16.39464; KY = 111195.0; KX = KY*math.cos(LAT*math.pi/180)
 def tm(lat, lon):   # WGS84 -> EPSG:31256 (east, north), Bessel, 7 parameters backwards

@@ -1,5 +1,5 @@
-// SINCE 29 DECEMBER 2026 ONLY THE SKY OF IT IS USED ('evening.sky', the second half of this file): the clouds seen from above are real ones (vienna/clouds.py), and vienna/pack_sky.py takes the sky over from the file this
-// wrote. Written anew it would put the drawn clouds back: run vienna/pack_sky.py after it.
+// SINCE 1 JANUARY 2027 ONLY THE HILLS ON THE SKYLINE OF IT ARE USED (in 'evening.sky', the second half of this file): the clouds seen from above are real ones (vienna/clouds.py), and so is the sky (vienna/sky.py, which
+// takes the hills over from the file that is there). Written anew it would put the drawn clouds and the old streaked sky back: run vienna/pack_sky.py and vienna/sky.py after it.
 // The weather over Austria for the wing `vienna` (src/wings/): the small clouds of one summer evening seen from space, a picture that repeats every 360 km. Our own, drawn after no one day:
 // clouds in streets along a west-north-west wind, a few heaped ones among them, many small, few large (their widths by a power law, as in satellite pictures of fair-weather cumulus).
 // Where they stand and how thick the giver's own satellite clouds say (the shader: src/wings/bundle.mjs): each cloud has a number, and is there where the sky is cloudier than that.
