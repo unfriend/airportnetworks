@@ -148,7 +148,7 @@ def hem(w, P):     # (and how far inside the edge of the muscles' white skin, wh
 def inside(w, P):
     ax = ARM[w][1]; R = ring(w); tr, ar, _ = polar(R, ax); t, a, r = polar(P, ax); mid = np.arctan2(np.sin(ar).mean(), np.cos(ar).mean()); wrap = lambda x: (x - mid + np.pi) % (2 * np.pi) - np.pi; q = np.stack([tr, wrap(ar) * 40], 1); p = np.stack([t, wrap(a) * 40], 1); tr_ = np.r_[q, q[:1]]; line = np.concatenate([tr_[:-1] + (tr_[1:] - tr_[:-1]) * f for f in np.linspace(0, 1, 6, endpoint=False)]); d = cKDTree(line).query(p)[0]; x0, y0, x1, y1 = tr_[:-1, 0], tr_[:-1, 1], tr_[1:, 0], tr_[1:, 1]; X, Y9 = p[:, :1], p[:, 1:]; odd = (((y0 > Y9) != (y1 > Y9)) & (X < (x1 - x0) * (Y9 - y0) / np.where(y1 == y0, 1e-9, y1 - y0) + x0)).sum(1) % 2; return np.where(odd > 0, d, -d), t
 # ---------------------- the skin over the shoulder's inner side: there the figure's arm runs on into chest and armpit, and without the person round it one looked in on torn ends of muscle --
-def cape(rows=(23, 5.), up=10, na=60):
+def cape(rows=(26, 5.), up=10, na=60):
     """For her and for him the same net round the shoulder: along the arm's line, and over its end as over a ball. How far out it lies: where the arm has its own skin, right under that; elsewhere drawn on from there, evenly, as a shoulder is round. What lies in the window is cut away in the picture (kind's fourth number)."""
     a_ = np.linspace(-np.pi, np.pi, na, endpoint=False); out = {}; miss = np.zeros((rows[0] + up, na), bool)
     for w in 'wm':
@@ -156,7 +156,9 @@ def cape(rows=(23, 5.), up=10, na=60):
         D = norm((np.cos(a_)[None, :, None] * n[:, None] + np.sin(a_)[None, :, None] * l[:, None]) * np.cos(f)[:, None, None] - np.sin(f)[:, None, None] * T[:, None]); O = np.broadcast_to(C[:, None], D.shape)
         r = Scene([Mesh(V, I[(arm > .88)[I].all(1)])]).e.run(O.reshape(-1, 3).astype(F), D.reshape(-1, 3).astype(F), query='DISTANCE').reshape(D.shape[:2]); no = ~(r < 118) | (np.sin(f) > .62)[:, None];     # (and over the top: there the figure's skin runs on into the neck)
         r0 = (45. if w == 'w' else 56.) + (25. if w == 'w' else 34.) * smoothstep(.0, .6, np.sin(f))[:, None] * np.ones(na)
-        R9 = ring(w); tr, ar, rr = polar(np.concatenate([R9 + (np.roll(R9, -1, 0) - R9) * v for v in np.linspace(0, 1, 5, endpoint=False)]), ax); d9, i9 = cKDTree(np.c_[tr, ar * 36]).query(np.stack([np.repeat(t, na), np.tile(a_ * 36, len(t))], 1)); held = (d9.reshape(no.shape) < 4.5) & (f[:, None] == 0) & no; r = np.where(held, rr[i9].reshape(no.shape), r); free = no & ~held; q = np.where(free, r0, r)     # (at the window's edge it lies where that lies)
+        R9 = ring(w); tr, ar, rr = polar(np.concatenate([R9 + (np.roll(R9, -1, 0) - R9) * v for v in np.linspace(0, 1, 5, endpoint=False)]), ax); d9, i9 = cKDTree(np.c_[tr, ar * 36]).query(np.stack([np.repeat(t, na), np.tile(a_ * 36, len(t))], 1)); held = (d9.reshape(no.shape) < 4.5) & (f[:, None] == 0) & no; r = np.where(held, rr[i9].reshape(no.shape), r)
+        own = Scene([Mesh(V, I[(arm > .30)[I].all(1)])]).e.run(O.reshape(-1, 3).astype(F), D.reshape(-1, 3).astype(F), query='DISTANCE').reshape(no.shape); low = no & ~held & (t > 82)[:, None] & (own < 90); held |= low; r = np.where(low, own, r)     # (in the armpit the figure's own skin is still there, only not all the arm's: the piece lies on it, or its lower end stood off as a flap)
+        free = no & ~held; q = np.where(free, r0, r)     # (at the window's edge it lies where that lies)
         for _ in range(3000): p = np.pad(np.pad(q, ((0, 0), (1, 1)), mode='wrap'), ((1, 1), (0, 0)), mode='edge'); p[-1] = q[-1].mean(); q = np.where(free, ((p[2:, 1:-1] + p[:-2, 1:-1] + p[1:-1, 2:] + p[1:-1, :-2]) / 4 + .012 * r0) / 1.012, r)
         miss |= no; out[w] = [C, D, q, no]
     near9 = maximum_filter(miss, (5, 5), mode=RIM); take = near9[:-1] & near9[1:]; take &= np.roll(take, -1, 1); i, j = np.where(take); k = (j + 1) % na; I = np.concatenate([np.c_[i * na + j, i * na + k, (i + 1) * na + j], np.c_[i * na + k, (i + 1) * na + k, (i + 1) * na + j]]); M = {}
@@ -179,7 +181,7 @@ win = {w: hem(w, m.pos if w == 'w' else m.at['pm']) for w in 'wm'}; code = {w: n
 if '--look' in sys.argv:
     pal = {0: '#a83a30', 7: '#b8483a', 8: '#b8483a', 2: '#d8cfb8', 3: '#d04030', 4: '#4a4a80', 5: '#e0c870'}; k = m.at['kind']; col = np.stack([lin(pal[int(x)]) for x in k[:, 0]]); col = np.where(((k[:, 0] == 0) | (k[:, 0] > 6))[:, None], lerp(lin('#e8dcc4')[None], col, k[:, 1:2] / 255), col)
     for w, p in (('w', m.pos), ('m', m.at['pm'])):
-        M = Mesh(p, m.idx, m.nrm if w == 'w' else m.at['nm'], col=col * (.35 + .65 * (win[w][0] > 0))[:, None] if '--win' in sys.argv else col); V, I, arm, st = skin(w); sk = Mesh(V, I[(st[I] > 1.0).any(1)]) ; sk.normals()
+        M = Mesh(p, m.idx, m.nrm if w == 'w' else m.at['nm'], col=col * (.35 + .65 * (win[w][0] > 0))[:, None] if '--win' in sys.argv else col); V, I, arm, st = skin(w)[:4]; sk = Mesh(V, I[(st[I] > 1.0).any(1)]) ; sk.normals()
         for nm, c in (('f', (-.47, .05, .88)), ('l', (-.95, .05, .3)), ('m', (.75, 0, .66))): look([(M, None)], f'arm_{w}_{nm}.png', cam=c, at=(-10, -20, -20), size=(520, 900), high=440 if w == 'w' else 480, ao=24)
         look([(M, None), (sk, '#e8c8b0')], f'arm_{w}_s.png', cam=(-.47, .05, .88), at=(-20, -40, -10), size=(700, 900), high=440, ao=24)
 m.set(uv=np.stack([np.clip(m.at['uv'][:, 0] / 400 + .5, 0, 1), np.clip(m.at['uv'][:, 1] / 640 + .2, 0, 1)], 1)); 
