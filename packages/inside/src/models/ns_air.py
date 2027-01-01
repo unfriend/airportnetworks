@@ -295,10 +295,15 @@ def pack_():
     for n in 'wfhscp':
         m = Mesh(z[n + 'pos'], z[n + 'idx'], z[n + 'nrm'], c=q[n + 'c'], o=q[n + 'o'], a=q[n + 'a'], b=q[n + 'b']); e = m.at['o'][:, 3]; k = np.zeros(len(m.idx), bool)
         if n == 'w': m.idx = m.idx[one(m)]
+        if n == 's':   # (towards the nostril the partition ran out into rags, round holes where the hollow's own field is thin: it ends there in one round edge)
+            m = rounded(m)
         m = cache_order(m); e = m.at['o'][:, 3]; k = (e[m.idx] > .004).any(1); m.idx = np.concatenate([m.idx[~k], m.idx[k]]); lo = m.pos.min(0); s = m.pos.max(0) - lo; s = np.where(s > 0, s, 1); arr[n + 'P'] = np.round((m.pos - lo) / s * 65535).astype(np.uint16).T.ravel(); arr[n + 'N'] = np.round(np.asarray(m.nrm) * 127).astype(np.int8).T.ravel(); by = lambda a: np.round(np.clip(a, 0, 1) * 255).astype(np.uint8)
         arr[n + 'C'] = np.concatenate([by(np.sqrt(m.at['c'])).T.ravel(), by(e)]); arr[n + 'L'] = by(m.at['o'][:, :3]).T.ravel(); arr[n + 'A'] = np.round(np.clip(m.at['a'], -65000, 65000) / 2).astype(np.int16); de = lambda i: (np.diff(i.ravel().astype(np.int64), prepend=0) & 65535).astype(np.uint16); arr[n + 'I'] = de(m.idx); meta['nets'][n] = {'lo': lo.tolist(), 'size': s.tolist(), 'n': len(m.pos), 'mine': int((~k).sum())}
         if n in 'wfps': far = plainer(m, {'w': 7000, 'f': 1000, 'p': 260, 's': 1500}[n], np.ones(len(m.pos), bool) if n == 'p' else (np.abs(m.pos[:, 2]) > 1e-5) & (np.abs(m.pos[:, 0] - END[0]) > 1e-4) & (np.abs(m.pos[:, 0] - END[1]) > 1e-4) & (n != 's')); arr[n + 'F'] = de(far); say(n, 'further off', len(far))
     film(data_file(__file__, 'ns_air'), arrays=arr, meta=meta)
+def rounded(m, at=(-7.45, -.25), r=1.45):
+    from scipy.spatial import cKDTree
+    k, _ = split(m, r - np.hypot(m.pos[:, 0] - at[0], m.pos[:, 1] - at[1])); i = cKDTree(m.pos).query(k.pos)[1]; return Mesh(k.pos, k.idx, k.nrm, **{q: m.at[q][i] for q in 'coab'})
 def one(m):   # the triangles that hang together with the most of a net: behind the nostril's edge a leaf of 866 stood loose before the side wall, a splinter and a lump once the light fell on it
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     _, w = np.unique(np.round(m.pos * 2000).astype(np.int64), axis=0, return_inverse=True); J = w.ravel()[m.idx]; e = np.concatenate([J[:, :2], J[:, 1:]]); n = J.max() + 1; _, l = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), directed=False); L = l[J[:, 0]]; return L == np.bincount(L).argmax()

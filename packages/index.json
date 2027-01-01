@@ -666,8 +666,8 @@
       "icon": "inside.two",
       "needs": 407,
       "engine": 1,
-      "fp": "d39e1ec17366e1ee",
-      "bytes": 58438796,
+      "fp": "da0040856e6bc027",
+      "bytes": 58422763,
       "files": {
         "NOTICE.txt": "90218b4227c19044",
         "data/around.bin": "36bb6cb1ec9d4de0",
@@ -718,7 +718,7 @@
         "data/net_city.bin": "0c0e6675820c9a04",
         "data/net_map.bin": "5e8312e04124a8de",
         "data/net_regions.bin": "8eb10181f8cf2678",
-        "data/ns_air.bin": "aec5bf249b0ebb32",
+        "data/ns_air.bin": "237e54695c062d0a",
         "data/ns_cut.bin": "b2aa23d30e8ae9ea",
         "data/ns_head.bin": "72caf524e32bcecb",
         "data/ns_nuc.bin": "7c3091ffbfca0624",
@@ -743,7 +743,7 @@
         "wings/heart.js": "f39d798e04e7fda9",
         "wings/liver.js": "a8685ae15abcebd6",
         "wings/muscle.js": "a28f278f2817bf34",
-        "wings/nose.js": "c76b9b8e5b8dab63",
+        "wings/nose.js": "c4e4a33ba71463df",
         "wings/vienna.js": "4b131b107c2095bd"
       }
     },
