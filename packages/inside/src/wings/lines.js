@@ -119,8 +119,8 @@ void main() {
     plates.key = key; plates.n = names.length; plates.all = names.length; plates.a = a; plates.dt = dt; if (a > .02) NETSAY.show(plates);
   }
   // the signs: each at an end of its line that is in view; where both lie behind a board, under a name or outside, as far along the line as it takes. One a frame looks for a better place; it slides there, or goes and comes again
-  // (come: how far out from our hall the lines have grown; a sign waits for its line)
-  function sign(xr, dt, come, afar) {
+  // (come: how far out from our hall the lines have grown; a sign waits for its line. near: none while the whole net is a small thing in the picture, where six of them stood on one another and on both names)
+  function sign(xr, dt, come, near) {
     const D = NETKIT.seat(), h = U.uSignR.value.x * D, w = 1.36 * h, R = NETSAY.now, one = turn = (turn + 1) % signs.length, see = (S, j, o) => { _p.set(S.P[3 * j], S.P[3 * j + 1], S.P[3 * j + 2]).applyMatrix4(M); const f = D / Math.max(.3, D - _p.z); o[0] = _p.x * f; o[1] = _p.y * f; return D - _p.z < .3 ? 0 : Math.min(NETSAY.looks(o[0] - w, o[1] - h), NETSAY.looks(o[0] + w, o[1] + h), NETSAY.looks(o[0] + w, o[1] - h), NETSAY.looks(o[0] - w, o[1] + h)); };
     signs.forEach((S, i) => {
       see(S, S.i, A1); S.x = A1[0]; S.y = A1[1]; const fresh = S.none;
@@ -132,7 +132,7 @@ void main() {
         S.ok = best >= 0; if (best >= 0) { S.to = best; if (fresh) S.i = best; }
       }
       const v = see(S, Math.round(S.to), B1), leap = Math.hypot(B1[0] - S.x, B1[1] - S.y) > .5, on = S.ok && !leap ? 1 : 0; void v; if (leap && S.a <= .01) S.i = S.to; else if (!leap) S.i += (S.to - S.i) * (1 - Math.exp(-dt / .2));
-      S.a = Math.max(0, Math.min(1, S.a + (on ? dt / .3 : -dt / .15))); const j = Math.min(S.n - 1, Math.floor(S.i)), q = Math.min(S.n - 1, j + 1), f = S.i - j, own = (sel >= 0 && !Z.wayOf(sel).legs.some(l => l.line === S.line) ? 1 - .8 * sat : 1) * Math.max(0, Math.min(1, (come - S.G[j]) / .05)) * afar; for (let k = 0; k < 3; k++) plate.at.array[4 * i + k] = S.P[3 * j + k] * (1 - f) + S.P[3 * q + k] * f; plate.at.array[4 * i + 3] = S.a * own * plates.a; });
+      S.a = Math.max(0, Math.min(1, S.a + (on ? dt / .3 : -dt / .15))); const j = Math.min(S.n - 1, Math.floor(S.i)), q = Math.min(S.n - 1, j + 1), f = S.i - j, own = (sel >= 0 && !Z.wayOf(sel).legs.some(l => l.line === S.line) ? 1 - .8 * sat : 1) * Math.max(0, Math.min(1, (come - S.G[j]) / .05)); for (let k = 0; k < 3; k++) plate.at.array[4 * i + k] = S.P[3 * j + k] * (1 - f) + S.P[3 * q + k] * f; plate.at.array[4 * i + 3] = S.a * own * plates.a * near; });
     plate.at.needsUpdate = true;
   }
   const A1 = [0, 0], B1 = [0, 0];
@@ -151,7 +151,7 @@ void main() {
     // (it comes as it grew: out from our hall, line by line, its stops with it; and it goes back into it the same way, never as a ghost of itself, nor its stops without their lines. near: the share of its length that is in the picture, which most of the time is for)
     U.uShow.value.set(ease(Math.min(1, a * 9)), Math.min(S.net_link, grown) * 1.08, 1 - .72 * sat, long * 1.02); U.uSize.value.set(at(LINE, lw) * k, at(RAIL, lw) * k, at(STOP, lw) * k, at(TRAMS, lw)); U.uFar.value.set(far, px, at(TINY, lw), at(MANY, lw)); U.uTime.value = V.t; U.uPlain.value = FX.u.uFin.value < .5 ? 1 : 0;
     const A = trains.at, n = run.put(V.t, A.B); for (let i = 0, j = 0; i < 4 * n; i += 4, j += 8) { A.Q[i] = A.B[j]; A.Q[i + 1] = A.B[j + 1]; A.Q[i + 2] = A.B[j + 2]; A.Q[i + 3] = A.B[j + 3]; A.R[i] = A.B[j + 4]; A.R[i + 1] = A.B[j + 5]; A.R[i + 2] = A.B[j + 6]; } A.aP.needsUpdate = A.aD.needsUpdate = true;
-    Z.root.updateMatrixWorld(true); NETSAY.from(Z.root, M); say(lw, ease((a - .35) / .35) * Math.min(1, S.net_link * 1.4), V.dt); U.uSignR.value.x = xr ? .0155 : 13.5 * px; sign(xr, Math.min(.1, V.dt || .016), Math.min(S.net_link, grown) * 1.08, 1 - ease((lw - 3.94) / .14));
+    Z.root.updateMatrixWorld(true); NETSAY.from(Z.root, M); say(lw, ease((a - .35) / .35) * Math.min(1, S.net_link * 1.4), V.dt); U.uSignR.value.x = xr ? .0155 : 13.5 * px; sign(xr, Math.min(.1, V.dt || .016), Math.min(S.net_link, grown) * 1.08, ease((4.08 - lw) / .14));
     // (in a headset the panel hangs over the left third of the town: all of it stands so far to the right and a little higher while the lines are lit: the more, the wider it spreads. By that alone, never by where one looks)
     if (xr) { const x = at(LEAN, lw); NETSAY.aim(x, .18 * x); } return true;
   };
