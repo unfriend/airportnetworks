@@ -1,38 +1,42 @@
-# The folds of the nose cut across (set `ns_cut`) and the ground a virus lands on (`sets/mol_flu.js`)
+# The way into the nose (set `ns_cut`, the flu story's `head`) and the ground a virus lands on (`sets/mol_flu.js`)
 
-One plane across the lower and the middle nasal fold (the inferior and the middle turbinate), some 3 cm behind the nostril, seen from the throat's side: two scrolls, a curl of thin bone in each, the lining all round it; then
-its glands and pools of blood, the row of cells, one cell opened, and the skin between its hairs. One picture all the way: from 10^-1.5 to 10^-7.1 m a view unit nothing is swapped for another drawing of the same thing. In the
-wing (`src/wings/nose.mjs`) the flu story's SITE lies here, on the level upper side of the lower fold; its head, the hairs of its lawn and its virus come with it.
+One flies through the midline of the head into the nose, past the folds, down to the level upper side of the lower one, and there into the lining: its lawn of hairs, the row of cells under it broken open, one cell, and the
+skin between its hairs. In the wing (`src/wings/nose.mjs`) the flu story's SITE lies there; its head, its hairs and its virus come with it. Till 30 December 2026 one flew on to a plate, the folds cut across, with a slot beside it.
 
-- The way in (`NOSEHEAD` in ns_cut.js): the figure melts into that story's whole cut head (-1.15 to -1.27), which turns by 50 degrees about the place (-1.36 to -1.68), so that one looks along the folds from behind. That head's
-  folds were loaves; both nets of its walls are moved as the head comes in (`shaped`, the same words in ns_cut.py): the middle fold's front climbs and narrows, the lower one's head is low and round. Its walls and folds before
-  our plane go, wherever they stand more than .3 mm out of ours, and in their place stand rear ends of our own (`tails`): the cut's outline (`RIM`) drawn out along the head, tapering to a round end on the side wall, in that head's
-  own material, with the colour and light of its nearest corner at the seam. Then the cut itself travels from the tips of the folds to its place (-1.50 to -1.82): the tails grow shorter, on their end lies our widest plate, drawn
-  to the size the folds have there (`slip`, the same words in the page and on the chip). All of it is solid all the time, nothing melts. Behind the folds the cut goes through a strip of the side wall, so that both hang from one
-  thing (`room`: a shallow hollow of that wall, 2.2 mm). Where the folds were, a patch of side wall in that head's own skin closes the wall, and its open windpipe at the foot of the neck gets a back (`tails` too; all of it is one mesh). From
-  -2.12 to -2.26 our own lining comes evenly over that story's walls, which stay solid under it and count a little further off by then. That head goes at -2.7 to -2.8, once its floor has left the view. All these changes are made in small steps before the head is first on show (`bits`). The nose's wing ends there in the bare edge of a net: a rounded rim along it makes a nostril.
-- The plates (`NOSEPLATES`): thirteen of the cut in one plane, 2.9 cm to 1.3 um wide, one inside the other, and one round the nucleus. No pixel is thrown away in their shader; each net ends at the lining's own outline (the lining's wide net has a hole where its fine patch lies), a coarse
-  one has no triangles where a finer lies. Where one stands nearer to a coarse plate than its picture was made for, fibres out of a finer picture lie over it, true to size, and roughen its outlines (`uGrit`).
-- `src/models/ns_cut.py`: `field`, `section`, `lining`, `tiles`, `cut`, `paint`, `pack` (work in `$NS_WORK`; the light is `lv_cut.py`'s). `src/models/ns_cell.py`: the cells and all that is in them, as one drawing of vectors painted at
-  every width; `wide` carries the same cells on to both sides. Both write into `data/ns_cut.bin`.
-- The large shape is read from the flu story's own head (`packages/infection/data/head.bin`: sculpted there after anatomy books, nobody's scan). The cells' borders and nuclei stand where its cut face has them (`carpet.bin`),
-  and the hairs' feet where its hairs are rooted. Named in `src/ties.json`.
-- What the fold is made of lies in layers along its lining: `section` measures, for each place of the plane, how far along the lining the nearest place lies from ours, and how far inside the bone it is. The bones (`BONES`) are drawn
-  by hand along the middle of each scroll, thinner towards the curled end, and both go on into the wall's own thin plate. A bone is a lace of struts round rooms of marrow, with a dense skin and a pale line round it (`marrow`).
-- `ns_cut.py words` prints what the page holds of the large shape: `WALL`, the side wall without its folds, and `RIM`.
-- The nucleus and its gate are cuts too, five plates of their own that lie over these from -4.7 on (set `ns_nuc`: `lv_cut.md`, "The nose's nucleus"). These plates stay drawn beside them until a view unit is .72 um (-6.14), or the
-  picture's corners were black. (Until 30 December 2026 the flu story's nucleus rose out of the cut as half a ball and opened: `NOSEBALL` and `bowl` in ns_cut.js are left over from it and do nothing now.)
-- Right up at a virus (from -5.95 to -6.25) a dark plane stands five micrometres behind it, or a room showed between the hairs (`dusk`).
-- Far off (`uAir`): in VR all goes over into the passage itself, out of focus; in AR it thins out into the wearer's room, so that there is no torn edge anywhere. The same words for the plates, the lining and the hairs.
-- The lawn (`NOSELAWN`): from -3.4 to -3.6 the hairs grow out of the picture as solid blades, a tuft on each cell that bears hairs, and beat in that story's own waves; from -4.0 on each blade grows as fine as a hair, and from -4.33 to -4.45 that story's own hairs and ground take over,
-  from the cut's edge back to the horizon (`NOSECUT.edgeOf`), not all at once. Under them our lining is sunk, and set back behind the cut's face.
-- The ground (`NOSESHORE` in mol_flu.js): in the cut's plane each hair stands whole on the basal body the picture shows and bends over in a bend of that story's stroke (`NOSELAWN.POSE`), as those behind it do; the slime cells bear bristles; between the hairs microvilli, no two alike,
-  their skin studded with proteins (a picture made as it opens), furred with sugars. The virus touches them. Under the skin a crowd of proteins and a net of actin (`FLU`).
-- `src/sets/plates.js` is the liver's; of it this set takes only `file`, `sm` and the haze's idea.
+- **One cut head** (`NOSEHEAD` in ns_cut.js). That story's head is bent to the outline of the head one flies into, hers or his, so that the two are one (`src/models/ns_bend.py` reads how from the two people's own cut heads and writes
+  `bend` into `data/ns_air.bin`: right to .02 mm in the middle, .4 mm at worst one place in a hundred; no place moves by more than 3.7 cm). It takes the place of the person's own between -.50 and -.67, in a ball that grows (`SETS.shell.given`),
+  once that person's lid is open; below -1.30 it is whole whatever the lid says, for the person's set is not reckoned there. From -1.20 to -1.44 the nose goes back to its own shape, which the passage fits; skull and neck stay bent, as the
+  body under them is. Its neck ends where theirs is cut across. The person's cut hair is a mesh of its own (`cut hair` in shell.js) and stays. On the way out to another part of the body the head goes back to the person's own as the view
+  turns (`given`, turned): it is made to be seen from the cut's side alone.
+- **The passage** (`src/models/ns_air.py`, `data/ns_air.bin`): one mesh of the nose's inside from the nostril to the throat, with folds of our own, for that story's hang even from end to end. Nets: w the walls and folds, s the partition's
+  piece that turns in, c and p the patch about our cell, f the front of the lower fold, h what it was cut from. That head turns by 70 degrees about the place (-1.32 to -1.76), so that one looks down the passage from the throat.
+  Our lining comes evenly over the same mesh in that head's flesh (-1.46 to -1.60); towards the throat it stays blended into it till -2.16. That head's own walls count 3 % further off meanwhile (`uBack`), or both stand in facets through each
+  other. From -2.34 to -2.96 the front of the fold sinks away, and the cut stands there.
+- **The lawn** (`NOSELAWN`): each cell that bears hairs has a tuft of its own, up to 64, which leans its own way and beats in that story's waves (an instance a cell; fewer and wider hairs further off). Here and there a few cells bear none
+  and bulge, full of slime. On the tips lies the slime: a clear film in rafts with holes, seen by what it throws back, with specks of dust caught in it (`FILM`, `LUMP`). From -4.33 on that story's own hairs take over close to us.
+- **The lining broken open** (`src/models/ns_tissue.py`, plates 5 to 12 of `data/ns_cut.bin`; the cells' insides `ns_cell.py`): cells as standing columns, each with its own rounded front and top, nuclei at many heights, goblet cells, the
+  wavy skin under them, loose tissue with its ropes, vessels and glands. The plates two and five millimetres wide go on downward with a finer one's tissue (`loose`, `uFill`). The cut's upper edge turns back over the cells' tops (`aBack`).
+  Behind all of it, wherever one looks, is the passage, out of focus (`air`; `wall`, a ball about whoever looks), in one's own room too.
+- **The plates** (`NOSEPLATES`): thirteen in one plane, 2.9 cm to 1.3 um wide, one inside the other. Each net ends at the lining's outline. Where one stands nearer to a coarse plate than its picture was made for, fibres out of a finer picture lie
+  over it, true to size (`uGrit`). Under the cell's skin the pictures give way, from a view unit of .47 to .27 um, to what is there: proteins and ribosomes shoulder to shoulder, 8 to 25 nm, dimmer the deeper (`uCrowd`; it wears the skin `NOSESHORE.studs`).
+- **The nucleus** has five plates of its own over these from -4.7 on (set `ns_nuc`: `lv_cut.md`, "The nose's nucleus"). (`NOSEBALL` and `bowl` in ns_cut.js are left over from before and do nothing now.)
+- **Right up at a virus** (from -5.95 to -6.25) a dark plane stands five micrometres behind it, or a room showed between the hairs (`dusk`).
+- **The ground** (`NOSESHORE` in mol_flu.js): in the cut's plane each hair stands whole on the basal body the picture shows; between the hairs microvilli, no two alike, their skin studded with proteins, furred with sugars. Under the skin a crowd
+  of proteins and a net of actin (`FLU`). Over it the slime's threads (`threads`): one smooth clear tube each, 7 to 24 nm thick, some leaving one and joining the next; behind and over the virus, never before it.
+- Making it again: `ns_cut.py field`, `ns_air.py base`, `field`, `net`, `air`; `ns_cut.py section`, `tiles`, `cut`, `paint`; `ns_cell.py all`, `wide`; `ns_tissue.py all`; `ns_cut.py pack`; `ns_bend.py` last, and again after `shell_open.py`.
+  Work in `$NS_WORK`. The cells' borders and nuclei stand where the flu story's cut face has them (`carpet.bin`), the hairs' feet where its hairs are rooted. Named in `src/ties.json`.
+
+### Thrown out on the way (30 and 31 December 2026)
+- The plate with the folds cut across and the slot beside it, the tails drawn out behind it, the side wall's patch: one does not fly to a picture. The flu story's loaves for folds. Turning by 50 degrees: one looked at the fold's flank.
+- Hairs as solid blades standing one by one in rows; waves as bands laid over them. The cells' row as one flat face with a picture on it, and a flat board behind it, whose corners stood dark in the picture.
+- Two cut heads, one melting into the other: they showed double from -1.15 to -1.27.
+- The slime's threads as rods of 48 nm laid end to end: bent wire.
 
 ## What it follows
 - Berger, Balum-Azim and Ophir, The normal inferior turbinate, Laryngoscope 113:1192 (2003): the inner lining is thicker than the bone and than the outer lining; the skin under the cells is clear and well marked, thicker on
   the inner side; loose tissue with many defence cells right under it; more glands in the outer lining; pools of blood (venous sinusoids) in the depth; the bone spongy, in woven beams; the arteries lie deepest, by the bone.
+- The passage: Gray, Anatomy of the Human Body (1918), figs. 854 to 856 (the lower fold about 4.5 cm long, the middle about 4), and pictures of healthy noses through an endoscope for colour and wetness (PMC11986688, PMC11585926): looked at, not copied.
+- The lawn and the broken lining from outside: scanning electron micrographs, Wellcome Collection B0000713, B0000714 (CC BY): looked at, not copied.
 - AlSharhan et al., Braz J Otorhinolaryngol 90:101486 (2024), CC BY: sections of the four sides of the fold (looked at, not copied).
 - The lining: cells some 50 um tall, all standing on the same skin, their nuclei at many heights; hairs 6 to 7 um; about one cell in five plump and full of slime; small cells at the foot (Beule, GMS Curr Top
   Otorhinolaryngol 9:Doc07, 2010; the flu story's notes/carpet.md).
@@ -42,9 +46,9 @@ wing (`src/wings/nose.mjs`) the flu story's SITE lies here, on the level upper s
 - Everything drawn from these is our own; no picture is copied, no person's data is in it.
 
 ## Illustrative
-- Where every gland, pool, vessel and organelle lies is chance; the pools are drawn half open, as in a fold that is a little swollen, and full of blood. The folds' rear ends, how they taper and their shape at the front are drawn after anatomy books over that story's head, not measured. The skin under the cells is
+- Where every gland, pool, vessel and organelle lies is chance; the pools are drawn half open, as in a fold that is a little swollen, and full of blood. The folds and the passage are drawn after anatomy books and pictures of healthy noses, not measured on anybody. The skin under the cells is
   drawn 10 um thick. The bag of a gland some 45 um.
-- The colours: fresh tissue, warm, with the nuclei tinted as if stained, mitochondria orange. A tuft of the lawn seen from afar is ten blades where a cell has some two hundred hairs, each blade four times as thick as a hair; the
-  waves run more evenly than in life.
-- The watery film and the slime over it are not drawn as a skin (a clear film in the air read as a tarpaulin): slime is what the slime cells hold and the few long threads near the virus. The microvilli near the virus are lower than the others, so that one sees it. The sugars are drawn coarser and fewer than they are.
-- The proteins in the crowd are true in size, not in kind or number.
+- The colours: fresh tissue, warm, with the nuclei tinted as if stained, mitochondria orange. A tuft has at most 64 hairs where a cell has some two hundred, the fewer and the wider the
+  further off; the waves run more evenly than in life.
+- The slime's film is drawn as a tenth of a hair's length thick, and in rafts; where its holes and its specks lie is ours, as is the way each thread near the virus runs. The microvilli near the virus are lower than the others, so that one sees it. The sugars are drawn coarser and fewer than they are.
+- The proteins in the crowd are true in size, not in kind or number; the nearest are shapes, those behind them a picture of round grains of those sizes.
