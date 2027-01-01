@@ -836,6 +836,7 @@ m.col *= (vec3(1.0, 0.945, 0.915) + vec3(0.045, -0.050, -0.055) * w1 + vec3(0.02
  set.update=(S,t)=>{
  const on=L.put(S),who=S.who==='m'?'m':'w',R=figure(who),body9=GL.sets.shell&&GL.sets.shell.group.visible,av=R&&body9?R.move.value.y:1,here=on&&(!R||!body9||R.flesh.visible);for(const w of['w','m']){const mine=here&&w===who;aside(w,mine);home[w].visible=mine&&!(S.mu_alone>.5);cape[w].visible=mine&&!(R&&R.clears)&&L.lw<(w==='m'?-.92:-.88)&&L.lw>-1.74;if(cape[w].visible){const e=cape[w],s=R&&R.apart||1;e.matrixAutoUpdate=false;e.matrix.identity();if(s>1){L.g.updateMatrix();e.matrix.copy(L.g.matrix).invert().multiply(m9.makeScale(s,s,1)).multiply(L.g.matrix);}e.matrixWorldNeedsUpdate=true;}if(mine)home[w].geometry.setDrawRange(0,R&&R.clears?Infinity:3*D.seen);}if(!on)return;
  set.mood=FLESH.air(MU.mood);const lw=L.lw,b=MU.beat(t,lw),J=D[who];uWide.value=MU.wide(lw);uSink.value=who==='m'?9*(1-sm((-.95-lw)/.045)):3*(1-sm((-.89-lw)/.04));uTube.value=who==='m'?42+6*sm((-.80-lw)/.16):40;uThin.value=who==='m'?MU.broad(who,lw)/D.broad:1;const far=sm((lw+1.9)/.4);uPull.value.set(MU.lift(lw),b[0],b[1],0);uSho.value.set(...J.S);uElb.value.set(...J.E);uFor.value.set(...J.f);uHinge.value.set(...J.hinge);{const g9=R&&R.clears?sm((-.98-lw)/.24):0;uGo.value.set(Math.max(sm(av*1.3),g9),Math.max(av,g9));}
+ const net=sm((-1.4-lw)/.4);uPress.value.set(net,sm((-1.7-lw)/.4),4.2+1.8*(1-net),7.5+1.3*(1-net));
  fx.gain(1.30-.38*far,1.10-.26*far,.7-.1*far).fog(4.2,.30*sm((-2.6-lw)/.7));
  };if(late())yield;
  return set;
@@ -874,7 +875,7 @@ SETS.mu_cut=inSlices(function*(K){
 attribute vec4 aKind;
 ${WOUND}#endif
 ${FLESH.LOW}uniform vec3 uFall, uAxis; uniform vec4 uPull; uniform vec2 uOwn; uniform float uSkin, uDim, uLay; varying vec4 vKn; varying vec3 vRest; flat varying vec3 vAx;
-`,fhead:'uniform sampler2D uTile, uMeat, uFur; uniform float uHeld;\n'+FLESH.FUR+MU.SKIN,move:`vKn = aKind; p += muWound(p, mod(aKind.y, 2.0) > 0.5 ? 1.0 : -1.0, uPull.x); vRest = p; if (uOwn.y < -0.5) p.y -= uLay; p -= n * (uSkin * max(uOwn.y, 0.0) + (uOwn.x < 9.0 ? 0.0045 * uDim : 0.0)); ${PULLED}`,
+`,fhead:'uniform sampler2D uTile, uMeat, uFur; uniform float uHeld;\n'+FLESH.FUR+MU.SKIN,move:`vKn = aKind; if (mod(aKind.y, 2.0) > 0.5) p.xz = vec2(0.0, ${n1(-AZ)}) + (p.xz - vec2(0.0, ${n1(-AZ)})) * (1.0 - 0.014 * uPull.x); p += muWound(p, mod(aKind.y, 2.0) > 0.5 ? 1.0 : -1.0, uPull.x); vRest = p; if (uOwn.y < -0.5) p.y -= uLay; p -= n * (uSkin * max(uOwn.y, 0.0) + (uOwn.x < 9.0 ? 0.0045 * uDim : 0.0)); ${PULLED}`,
  last:'vAx = normalize(A[0] * uAxis.x + A[1] * uAxis.y + A[2] * uAxis.z); '+FLESH.LOWED,
  body:`
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(vAx, N) + 1e-4), Bn = cross(N, T); float px = length(fwidth(vRest)) * 0.6, kd = vKn.x, cut = vKn.y / 255.0, chance = vKn.z / 255.0; vec2 q = (vUv - 0.5) * uOwn.x;
@@ -947,12 +948,12 @@ FLESH.FINE=x=>Math.max(5.5,.5*Math.abs(x));
 SETS.mu_fibre=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('mu_fibre');if(late())yield;const fx=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.mu_fibre.world);if(late())yield;const file=FLESH.file('mu_fibre');if(late())yield;const val=v=>({value:v});if(late())yield;const sm=FLESH.smooth;if(late())yield;
  set.mood=MU.mood;if(late())yield;fx.uDeep.value=1;if(late())yield;
- const uPull=val(new THREE.Vector4(1,1,0,0));if(late())yield;const uPress=val(new THREE.Vector4(1,0,4.0,7.0));if(late())yield;const uDusk=val(new THREE.Vector2(6.0,10.0));if(late())yield;const uOpen=val(1);if(late())yield;const uFar=val(0);if(late())yield;const uSpread=val(new THREE.Vector2());if(late())yield;const uHeld=val(new THREE.Vector2(0,1));if(late())yield;
+ const uPull=val(new THREE.Vector4(1,1,0,0));if(late())yield;const uPress=val(new THREE.Vector4(1,0,4.0,7.0));if(late())yield;const uDusk=val(new THREE.Vector3(6.0,10.0,10.0));if(late())yield;const uOpen=val(1);if(late())yield;const uFar=val(0);if(late())yield;const uSpread=val(new THREE.Vector2());if(late())yield;const uHeld=val(new THREE.Vector2(0,1));if(late())yield;
  const make=(name,hero)=>{const G=hero?FLESH.finer(file.geo(name),FLESH.FINE):file.geo(name),m=FX.solid(set,{geo:G,uv:true,soft:hero||undefined,flat:hero?undefined:true,rough:.38,wrap:.16,thin:.5,uniforms:{uPull,uPress,uOpen,uFar,uSpread,uDusk,uTile:val(FLESH.tile()),uHeld},head:`#ifdef attribute
 attribute vec4 aKind;
 #endif
 ${FLESH.LOW}uniform vec4 uPull;${name!=='hero'?' uniform vec2 uSpread;':''} varying vec4 vKn; varying vec3 vRest; varying float vPx, vFar; flat varying vec3 vAx;
-`,fhead:'uniform sampler2D uTile; uniform float uOpen, uFar; uniform vec2 uDusk, uHeld;\n'+HT.TEAR.replace('0.110','0.050')+MU.SKIN,move:'vKn = aKind; vRest = p;'+(name==='hero'?'':' if (aKind.x < 4.5) p -= n * uSpread.y;')+' p *= vec3(uPull.x, uPull.y, uPull.y);'+(name==='fibres'?' p.y += uSpread.x * clamp(p.y / 26.0, -1.0, 1.0);':''),last:'vAx = normalize(A[0]); vPx = length(eye - vP) / (uPx * projectionMatrix[1][1] * length(A[0])); vFar = length(vP - eye); '+FLESH.LOWED,
+`,fhead:'uniform sampler2D uTile; uniform float uOpen, uFar; uniform vec3 uDusk; uniform vec2 uHeld;\n'+HT.TEAR.replace('0.110','0.050')+MU.SKIN,move:'vKn = aKind; vRest = p;'+(name==='hero'?'':' if (aKind.x < 4.5) p -= n * uSpread.y;')+' p *= vec3(uPull.x, uPull.y, uPull.y);'+(name==='fibres'?' p.y += uSpread.x * clamp(p.y / 26.0, -1.0, 1.0);':''),last:'vAx = normalize(A[0]); vPx = length(eye - vP) / (uPx * projectionMatrix[1][1] * length(A[0])); vFar = length(vP - eye); '+FLESH.LOWED,
  body:`
 m.coat = 0.60;
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(vAx, N) + 1e-4); float nV = dot(N, V), px = vPx * 0.0006 * sqrt(1.0 + 1.0 / max(nV * nV, 0.06)), kd = vKn.x, chance = vKn.z / 255.0, more = vKn.w / 255.0; vec2 q = vec2(vUv.x * 2.4, vUv.y * 3.2 - 2.35);
@@ -972,7 +973,7 @@ if (kd < 4.5) { float e9 = smoothstep(0.15, 0.70, nV); m.coat *= 0.7 * e9; m.rou
 m.n = normalize(m.n + Ng); if (kd > 6.5) m.sun = mix(m.sun, 0.72, 0.88);${hero?' if (kd > 6.5) m.open = mix(m.open, 0.84, 0.70);':''}
 float mine = kd > 6.5 && kd < 8.5 ? uHeld.x * step(90.0, vKn.w) : 0.0;
 m.rough = mix(m.rough, 0.24, 0.75 * m.coat * smoothstep(0.12, 0.65, m.open)); m.col *= mix(vec3(1.0), ${hero?'vec3(1.26, 1.20, 1.16)':'vec3(kd > 6.5 ? 0.66 : 0.95)'}, uPull.z);${hero?'':' if (kd > 6.5) m.col = mix(m.col, vec3(0.040, 0.026, 0.040), 0.14 * uPull.z);'} if (mine > 0.0) { m.col = mix(m.col, ${hero?'m.col * 1.15':MU.MINE[0].replace('GLOW','uHeld.y')}, mine); m.emi += m.col * (${hero?'0.55':MU.MINE[1]} * mine); }
-{ float d9 = ${name==='fibres'?'max(smoothstep(uDusk.x, uDusk.y, vFar) * 0.86, smoothstep(10.0, 13.0, vFar))':'smoothstep(uDusk.x, uDusk.y, vFar) * 0.86'}, k9 = ${name==='fibres'?'max(d9, 1.0 - (1.0 - uFar) * (1.0 - uFar) * (1.0 - uFar))':'d9'}; if (k9 > 0.0) { m.col *= 1.0 - k9; m.rough = mix(m.rough, 1.0, k9); m.sun *= 1.0 - k9; m.emi = mix(m.emi, vBk * ${name==='fibres'?'mix(vec3(0.80, 0.40, 0.40), vec3(1.0), smoothstep(0.6, 1.0, uFar))':'vec3(0.80, 0.40, 0.40)'}, k9); } }
+{ float d9 = ${name==='fibres'?'max(smoothstep(uDusk.x, uDusk.y, vFar) * 0.86, smoothstep(uDusk.z, 1.3 * uDusk.z, vFar))':'smoothstep(uDusk.x, uDusk.y, vFar) * 0.86'}, k9 = ${name==='fibres'?'max(d9, 1.0 - (1.0 - uFar) * (1.0 - uFar) * (1.0 - uFar))':'d9'}; if (k9 > 0.0) { m.col *= 1.0 - k9; m.rough = mix(m.rough, 1.0, k9); m.sun *= 1.0 - k9; m.emi = mix(m.emi, vBk * ${name==='fibres'?'mix(vec3(0.80, 0.40, 0.40), vec3(1.0), smoothstep(0.6, 1.0, uFar))':'vec3(0.80, 0.40, 0.40)'}, k9); } }
 `}),e=new THREE.Mesh(G,m);e.frustumCulled=false;e.renderOrder=hero?-7:-6;
  L.g.add(e);return e;};if(late())yield;
  const hero=make('hero',true).geometry;if(late())yield;let whole9=hero.index.count;if(late())yield;let round9=whole9;if(late())yield;{
@@ -981,7 +982,7 @@ m.rough = mix(m.rough, 0.24, 0.75 * m.coat * smoothstep(0.12, 0.65, m.open)); m.
  const rest=make('fibres',false);if(late())yield;const mate=make('mate',false);if(late())yield;
  set.update=(S,t)=>{if(!L.put(S))return;if(S.aside){L.g.visible=false;return;}
  set.mood=FLESH.air(MU.mood);const b=MU.beat(t,L.lw);uOpen.value=MU.open(L.lw);hero.setDrawRange(0,uOpen.value>.9999?round9:whole9);uFar.value=L.o.lw[3]<-6?sm((-4.38-L.lw)/.20):sm((-4.20-L.lw)/.20);uHeld.value.set(S.mu_held||0,1-.74*sm((-3.02-L.lw)/.28));uSpread.value.set(75*uFar.value*uFar.value*uFar.value,3.2*(1-sm((-2.98-L.lw)/.16)));
- rest.visible=uFar.value<1;if(L.lw<-3.4){const D=file.meta.deep,d=10.3e6*Math.pow(10,L.lw);let k=0;while(k<D.length-1&&D[k][0]<d)k++;rest.geometry.setDrawRange(0,3*D[k][1]);}else rest.geometry.setDrawRange(0,1e9);
+ uDusk.value.z=10-5.6*sm((-3.78-L.lw)/.40);rest.visible=uFar.value<1;if(L.lw<-3.4){const D=file.meta.deep,d=1.03e6*uDusk.value.z*Math.pow(10,L.lw);let k=0;while(k<D.length-1&&D[k][0]<d)k++;rest.geometry.setDrawRange(0,3*D[k][1]);}else rest.geometry.setDrawRange(0,1e9);
  mate.visible=L.lw>L.o.lw[3]+.02;{const on=L.o.lw[3]<-6,f=sm((-5.75-L.lw)/.5),g=sm((-5.92-L.lw)/.26);uPress.value.set(1,on?sm((-5.50-L.lw)/.30):0,on?4.6-1.3*f-1.8*g:4,on?9.5-3.2*f-3.0*g:7);}
  uPull.value.set(b[0],b[1],sm((-2.5-L.lw)/.6),t*.7);{const k=sm((-2.99-L.lw)/.40);fx.gain(1.18+.12*k,1.01+.09*k,.66+.04*k).fog(4.2,.17-.11*k);}};if(late())yield;
  return set;

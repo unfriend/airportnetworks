@@ -40,7 +40,7 @@ SETS.mu_cut = function (K) {
 attribute vec4 aKind;
 ${WOUND}#endif
 ${FLESH.LOW}uniform vec3 uFall, uAxis; uniform vec4 uPull; uniform vec2 uOwn; uniform float uSkin, uDim, uLay; varying vec4 vKn; varying vec3 vRest; flat varying vec3 vAx;
-`, fhead: 'uniform sampler2D uTile, uMeat, uFur; uniform float uHeld;\n' + FLESH.FUR + MU.SKIN, move: `vKn = aKind; p += muWound(p, mod(aKind.y, 2.0) > 0.5 ? 1.0 : -1.0, uPull.x); vRest = p; if (uOwn.y < -0.5) p.y -= uLay; p -= n * (uSkin * max(uOwn.y, 0.0) + (uOwn.x < 9.0 ? 0.0045 * uDim : 0.0)); ${PULLED}`,
+`, fhead: 'uniform sampler2D uTile, uMeat, uFur; uniform float uHeld;\n' + FLESH.FUR + MU.SKIN, move: `vKn = aKind; if (mod(aKind.y, 2.0) > 0.5) p.xz = vec2(0.0, ${n1(-AZ)}) + (p.xz - vec2(0.0, ${n1(-AZ)})) * (1.0 - 0.014 * uPull.x); p += muWound(p, mod(aKind.y, 2.0) > 0.5 ? 1.0 : -1.0, uPull.x); vRest = p; if (uOwn.y < -0.5) p.y -= uLay; p -= n * (uSkin * max(uOwn.y, 0.0) + (uOwn.x < 9.0 ? 0.0045 * uDim : 0.0)); ${PULLED}`,
       last: 'vAx = normalize(A[0] * uAxis.x + A[1] * uAxis.y + A[2] * uAxis.z); ' + FLESH.LOWED,
       body: `
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(vAx, N) + 1e-4), Bn = cross(N, T); float px = length(fwidth(vRest)) * 0.6, kd = vKn.x, cut = vKn.y / 255.0, chance = vKn.z / 255.0; vec2 q = (vUv - 0.5) * uOwn.x;     // (one text for all three, with their own measure of a picture: one graphics program)

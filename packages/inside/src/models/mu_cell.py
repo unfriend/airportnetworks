@@ -86,10 +86,10 @@ def plant(C, rx, rz, chance, cut=None, nv=8):
     out = []
     for V, I, N, K in m: I = faced(V, I, N); I = I[(N[I][:, :, 2] > -.45).any(1)]; W = place(*V.T); out.append(tidy(Mesh(W, I, N, k=K)))
     m = join(out); return m.set(kind=np.stack([np.ones(len(m.pos)), m.at.pop('k'), np.full(len(m.pos), float(chance)), np.zeros(len(m.pos))], 1), uv=np.zeros((len(m.pos), 2)))
-def lay(l, xy, r, y0, wide, n):
+def lay(l, xy, r, y0, wide, n, ends=(0, .10, .36)):
     """The way of one on the rods: its bends rounded, its places close together where it rounds off at its ends, and everywhere as deep as it lies: in the furrow (y0) held by both rods, on a rod's back sunk in to its middle (wide: how broad the rod is)."""
     xy = np.asarray(xy, float); s = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]; u = np.linspace(0, s[-1], 160); q = np.stack([np.interp(u, s, xy[:, k]) for k in (0, 1)], 1); w = min(.09, s[-1] * .12) / (u[1] - u[0]); q = np.stack([gaussian_filter1d(np.pad(q[:, k], 60, mode='reflect', reflect_type='odd'), w)[60:-60] for k in (0, 1)], 1); s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; L = s[-1]; e = min(r, L * .3)
-    at = np.unique(np.r_[np.linspace(.8 * e, L - .8 * e, max(n - 4, 3)), 0, .10 * e, .36 * e, L - .36 * e, L - .10 * e, L]); x, y = (np.interp(at, s, q[:, k]) for k in (0, 1)); return np.stack([x, y, seat(l, r)(y) - (.55 + .47 * smoothstep(.12, .55, np.abs(y - y0) / wide)) * r], 1)
+    at = np.unique(np.r_[np.linspace(.8 * e, L - .8 * e, max(n - 4, 3)), [x * e for x in ends], [L - x * e for x in ends]]); x, y = (np.interp(at, s, q[:, k]) for k in (0, 1)); return np.stack([x, y, seat(l, r)(y) - (.55 + .47 * smoothstep(.12, .55, np.abs(y - y0) / wide)) * r], 1)
 there = lambda i, x: any(a + .2 < x < b - .2 for a, b in END.get(i, []))
 count = [0, 0, 0]
 for l in (0, 1):
@@ -108,8 +108,9 @@ for l in (0, 1):
                     else:
                         i, g = free[R.integers(len(free))]; r = min(r, .125); w = float(R.uniform(.55, .95) if how == 1 else 1.9) * RAD[i]; x0 = z0 + s * (far_ + .02); lean = R.normal(0, .07)
                         xy = [(x0 + s * run, yy), (x0, yy), (x0 + lean * w, yy + g * w)] if how == 1 else [(x0 + s * .05, yy), (x0 + .5 * lean, yy + g * w * .5), (x0 + lean, yy + g * w)]
-                    fine9 = abs(z0 - FALL[0]) < 12; C = lay(l, xy, r, y, .5 * (RAD[a] + RAD[b]), (9 if fine9 else 7) if how == 0 else 13 if fine9 else 10); cut = float(np.max(C[:, 2])) + r * R.uniform(-.05, .20) if how == 0 and R.random() < .42 and abs(z0 - FALL[0]) < 19 else None
-                    out.append(plant(C, r * (1.15 if how == 0 else 1.08), r * (.92 if how == 0 else .80), np.round(R.uniform(20, 235)), cut, 8 if abs(z0 - FALL[0]) < 7 else 6)); count[0] += 1; count[2] += cut is not None
+                    fine9 = abs(z0 - FALL[0]) < 8; C = lay(l, xy, r, y, .5 * (RAD[a] + RAD[b]), (9 if fine9 else 7) if how == 0 else 13 if fine9 else 9, (0, .10, .36) if fine9 else (0, .25));     # (further along the rods, where one is never near: fewer corners)
+                    cut = float(np.max(C[:, 2])) + r * R.uniform(-.05, .20) if how == 0 and R.random() < .42 and abs(z0 - FALL[0]) < 15 else None
+                    out.append(plant(C, r * (1.15 if how == 0 else 1.08), r * (.92 if how == 0 else .80), np.round(R.uniform(20, 235)), cut, 8 if abs(z0 - FALL[0]) < 7 else 6 if fine9 else 5)); count[0] += 1; count[2] += cut is not None
             if R.random() < .06 and there(a, z0 + SAR) and there(b, z0 + SAR) and not (min(mine, abs(z0 + SAR - MLINE)) < 2.7 and (near[a] or near[b])):     # (and one along the furrow, from one disc to the next)
                 r = float(R.uniform(.075, .10)); x = np.linspace(z0 + .24, z0 + SAR * R.choice([.62, .92, .92]), 8); out.append(plant(lay(l, np.stack([x, y + .02 * np.sin(x * 2.2 + k)], 1), r, y, 1., 15), r * 1.1, r, np.round(R.uniform(20, 235)))); count[1] += 1
 say(count, 'power plants (across, along, of them open)', sum(m.tris for m in out[o0:]), 'triangles')
