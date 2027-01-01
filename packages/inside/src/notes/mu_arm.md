@@ -18,8 +18,12 @@ Looked at for look alone, nothing traced or shipped: Ford's plate of the opened 
 - Where flesh goes over into sinew, the fine white skin over the muscles, and the nerve beside the artery are ours (the atlas has no nerve there).
 - **The window has thickness**: skin, yellow fat in lobules, the muscles' white skin, flesh. The fat is 4.6 mm for both (`FAT`): thinner than in life, so that the window shows the muscle and not its cushion.
 - The window is drawn wider as one comes closer, as with hooks: its two edges go round to the arm's back and the skin behind them with them (`uDraw`, sets/shell.js, for the right arm only; `MU.wide`). The person leaves the picture first. From -1.8 the skin is drawn back out of the picture; it does not fade over the cut.
-- The upper half of the biceps is lifted 44 mm away from the cut (`MU.lift`, `MU.OPEN`): no surgeon does so; it is there so that one can look down on the cut.
+- The upper half of the biceps is lifted 60 mm away from the cut, between -1.27 and -1.59 (`MU.lift`, `MU.OPEN`): no surgeon does so; it is there so that one can look down on the cut.
 - His biceps is a quarter broader than hers from afar and comes down to the cut's own size on the way in (`MU.broad`).
+
+- **The shoulder is skin of its own** (`cape_w`, `cape_m` in the file, kind 9): where the window ends at the top, the figure's skin goes on over the shoulder as one smooth piece, its leaning blended into the figure's own near the edge. Before it, the shoulder's muscles stood through the skin in flaps.
+- **The vessels end with the skin's edge, not in the air**: the vein across the elbow (`mcv`) is left out, and no vessel or nerve is hidden within 62 mm of the window's end (`near_`).
+- In the glass look only the arm stands there from a hand's breadth on (`g9` in the set; the trunk, its bones and organs are not drawn by -1.0): with the whole trunk beside it the arm was the smallest thing in the picture.
 
 ## Thrown out
 

@@ -150,7 +150,7 @@ def ground(x, z): return grid(GROUND, x, z), grid(s2 - d2, x, z) > 0
 MESH, SHEATH = [], []
 def bundle(b, side, h, r, kind, chance, tilt=None):
     w = float(b['rad'].mean()); rad, th = np.maximum(b['rad'] - r, .03), b['th']; top = [(.10, 1, 0), (.014, .999, 1), (.004, 1 - .012 / w, 1), (0, 1 - .045 / w, 1), (0, .5, 1), (0, 0, 1)] if w > .3 else [(.10, 1, 0), (.010, .995, 1), (0, .93, 1), (0, .5, 1), (0, 0, 1)]; hi = [(h + .5, 1, 0), (h + .05, 1, 0), (h * .8, 1, 0), (h * .55, 1, 0), (h * .3, 1, 0)] if h > .2 else [(1.5, 1, 0), (.4, 1, 0)]
-    if side > 0: hi, rad, th = hi[1:], rad[::2], th[::2]; top = [(.03, 1, 0), (.004, .97, 1), (0, 0, 1)]
+    if side > 0: hi, rad, th = hi[1:], rad[::3], th[::3]; top = [(.010, .985, 1), (0, 0, 1)]
     MESH.append(tag(prism(b['m'], rad, th, hi + top, side, (h, .010 * w, (.014 if h < .2 else .05, 1.3), .05 if h > .2 else 0.), tilt=tilt), kind, chance, .5, side))
 for b in BU:
     bundle(b, 1, b['H'] if b['H'] < .2 else 0., 0., 0, b['ch'])
@@ -324,29 +324,38 @@ KEYL = norm(np.array([-.45, .62, .64], F)); rays = 40 if QUICK else 100
 def fewer(m, at, A, tol, count, stiff=40):     # (fewer triangles the further they lie from where the fall ends: so far off, so coarse)
     d = m.pos - np.asarray(at, F); r = np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); Q = (d * (A * np.log1p(r / A) / r)).astype(F); e = float(np.ptp(Q, 0).max()); o = np.zeros(m.idx.size, np.uint32)
     n = simplify_attr(o, m.idx.astype(np.uint32).ravel(), Q, m.nrm, [.12 * tol / e * stiff] * 3, 3 * count, tol / e); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm, **m.at))
-def light(ms, scene, reach_, eps, few=None):
-    al = tidy(join(ms)); al = seen(al, scene, 40 if QUICK else 90); n9 = al.tris; al = fewer(al, *few) if few else al; say('seen', n9, 'left', al.tris); bake(al, scene, KEYL, rays=rays, reach=reach_, soft=.22, thick=reach_ * .25, eps=eps); even(al, 'ao', 1); even(al, 'key', 1); return al
+def light(ms, scene, reach_, eps, few=None, up=None):     # (up: how coarse the upper piece may be: it is gone over one's head before one is near)
+    al = tidy(join(ms)); al = seen(al, scene, 40 if QUICK else 90); n9 = al.tris; 
+    if up: I9 = al.idx.reshape(-1, 3); u9 = al.at['go'][I9[:, 0], 1] > 15; a9 = [tidy(Mesh(al.pos, I9[q], al.nrm, **al.at)) for q in (~u9, u9)]; al = tidy(join([fewer(a9[0], *few), fewer(a9[1], *up)])); say('the upper piece', a9[1].tris)
+    else: al = fewer(al, *few) if few else al
+    say('seen', n9, 'left', al.tris); bake(al, scene, KEYL, rays=rays, reach=reach_, soft=.22, thick=reach_ * .25, eps=eps); even(al, 'ao', 1); even(al, 'key', 1); return al
 def inner(m):     # (more than a millimetre and a half from the cut the bundles stand inside the muscle's own mantle, models/mu_arm.py: there nobody sees them, and here and there one stood through it)
     if m.k not in (0, 2, 3): return m
     y = np.abs((m.pos - m.at['go'])[:, 1])[m.idx].min(1); q = m.pos.mean(0); deep = .1 if np.hypot(q[0] / AX, (q[2] + AZ) / AZ) > .86 else 1.5; o = tidy(Mesh(m.pos, m.idx[y < deep], m.nrm, **m.at));     # (the outermost end behind the rim)
     o.k = m.k; return o
 rest = [m for m in map(inner, MESH) if m.k in (0, 2, 3) and m.tris]; small = [m for m in map(inner, MESH) if m.k not in (0, 2, 3, 8) and m.tris]; one = [m for m in MESH if m.k == 8]
-cut = light(rest, Scene(rest + small + one + FIBR), 2.2, .004, (FALL + np.array([FRONT[0] * 2.6, 0, FRONT[1] * 2.6]), 2.4, .030, 50000, 90)); tiny = light(small, Scene(rest + small), .8, .002, (FALL, 1.6, .0042, 12000)); say('nerves, vessels', tiny.tris); cut = join([cut, tiny]); whole = light(one, Scene(MESH), 2.2, .004); fib = light(FIBR, Scene(rest + FIBR), .30, .0006, (FALL, .22, .0032, 40000))
+cut = light(rest, Scene(rest + small + one + FIBR), 2.2, .004, (FALL + np.array([FRONT[0] * 2.6, 0, FRONT[1] * 2.6]), 2.4, .034, 50000, 90), (FALL, 2.4, .090, 12000, 40)); tiny = light(small, Scene(rest + small), .8, .002, (FALL, 1.6, .0050, 12000)); say('nerves, vessels', tiny.tris); cut = join([cut, tiny]); whole = light(one, Scene(MESH), 2.2, .004); fib = light(FIBR, Scene(rest + FIBR), .30, .0006, (FALL, .22, .0038, 36000))
 say('seen', cut.tris, 'the bundle whole', whole.tris, 'its fibres', fib.tris)
 def packed(m, scale, order=cache_order):     # (in the order the graphics chip likes, the wound shut)
     m.set(uv=np.clip(m.at['uv'] / scale + .5, 0, 1)); m = order(m); m.pos = (m.pos - m.at.pop('go')).astype(F); return m
 UPTO = []
 def ringed(m):     # (what lies near the fall first: close by only that is drawn; ring by ring in the order the graphics chip likes; the upper half last of all, for it is soon over one's head)
-    I = m.idx.reshape(-1, 3); r = np.linalg.norm(m.pos[I].mean(1) - FALL, axis=1) - .5 * np.linalg.norm(np.ptp(m.pos[I], axis=1), axis=1); r = np.where(m.pos[I[:, 0], 1] - m.at['go'][I[:, 0], 1] > 15 , 900, r); out = []
+    I = m.idx.reshape(-1, 3); r = np.linalg.norm(m.pos[I].mean(1) - FALL, axis=1) - .5 * np.linalg.norm(np.ptp(m.pos[I], axis=1), axis=1); r = np.where(m.at['go'][I[:, 0], 1] > 15, 900, r); out = []
     E9 = (-9, 3., 4., 5.5, 7., 9., 12., 16., 22., 40., 999)
     for a, b in zip(E9, E9[1:]): ok = (r >= a) & (r < b); out.append(cache_order(tidy(Mesh(m.pos, I[ok], m.nrm, **m.at)))); UPTO.append([b, int(sum(o.tris for o in out))])
     say('rings', UPTO); return join(out)
 def light(m):     # (a smaller file: the leaning in steps of half a degree, the shade in steps of a fiftieth)
     for k in ('ao', 'key', 'thin'):
         if k in m.at: m.at[k] = np.round(m.at[k] * 51) / 51
+    if 'uv' in m.at: m.at['uv'] = np.round(m.at['uv'] * 16384) / 16384
     q = m.nrm / np.abs(m.nrm).sum(1, keepdims=True).clip(1e-9); b = q[:, 2] < 0; o = q[:, :2].copy(); o[b] = (1 - np.abs(q[b][:, [1, 0]])) * np.where(q[b][:, :2] >= 0, 1, -1); o = np.round(o * 127) / 127; v = np.c_[o, 1 - np.abs(o).sum(1)]; b = v[:, 2] < 0; v[b, :2] = (1 - np.abs(o[b][:, [1, 0]])) * np.where(o[b] >= 0, 1, -1); m.nrm = norm(v).astype(F); return m
 def slabs(m, depth, n=5):     # (what stands before the rest first, a slab at a time: what it hides is not worked out)
     I = m.idx.reshape(-1, 3); d = depth(m.pos[I].mean(1)); e = np.quantile(d, np.linspace(0, 1, n + 1)); e[0] -= 1; return join([cache_order(tidy(Mesh(m.pos, I[ok], m.nrm, **m.at))) for a, b in zip(e[-2::-1], e[:0:-1]) for ok in [(d > a) & (d <= b)] if ok.any()])
+DEEP = []
+def deep(m):     # (the near fibres by how far behind the fall they stand, nearest first: what has gone into the dark altogether is not drawn, sets/mu_fibre.js)
+    I = m.idx.reshape(-1, 3); z = -m.pos[I][:, :, 2].max(1); out = []; E9 = (-99, 90, 180, 280, 400, 550, 750, 1000, 1400, 9999)
+    for a, b in zip(E9, E9[1:]): ok = (z >= a) & (z < b); out.append(cache_order(tidy(Mesh(m.pos, I[ok], m.nrm, **m.at)))); DEEP.append([b, int(sum(o.tris for o in out))])
+    say('by depth', DEEP); return join(out)
 def parted(m):     # (those of its fibres last that data/mu_fibre.bin has as well: once it is there they are left out)
     I = m.idx.reshape(-1, 3); q = m.at['kind'][I[:, 0], 3]; own = (m.at['kind'][I[:, 0], 0] == 7) & (q > 20); out = [slabs(tidy(Mesh(m.pos, I[ok], m.nrm, **m.at)), lambda p: (p[:, 0] - c0[0]) * FRONT[0] + (p[:, 2] - c0[1]) * FRONT[1]) for ok in (~own, own)]; UPTO.append(int(out[0].tris)); say('without the near ones', UPTO[-1]); return join(out)
 cut, whole, fib = packed(cut, 192., ringed), packed(whole, 192.), packed(fib, 8., parted)
@@ -354,7 +363,7 @@ FA = np.array(FIELD, float); d9 = np.hypot(FA[:, 1] - c0[0], FA[:, 2] - c0[1]); 
 B9 = body(np.stack([FA[:, 1], FA[:, 3], FA[:, 2]], 1).astype(F)); lo9, sz9 = B9.min(0), np.ptp(B9, 0)
 film(data_file(__file__, 'mu_cut'), meshes={'cut': cut, 'whole': whole, 'fibres': fib}, arrays={'field_p': np.round((B9 - lo9) / sz9 * 65535).astype(np.uint16), 'field_r': np.round(np.c_[FA[:, 5:13] / .09 * 255, FA[:, 13] * 255, FA[:, 4] / 0.8 * 255].clip(0, 255)).astype(np.uint8)}, order=light, meta={'upto': UPTO[:-2], 'fib': UPTO[-1], 'wound': [0., 0., 34., 29., 18.], 'open': [LIFT, FREE, BULGE, SWELL, AX, AZ, EDGE, ROUND, SINK], 'fall': FALL.tolist(), 'axis': ax.tolist(), 'out': nn.tolist(), 'bundles': NF, 'fibres': NB, 'bundle': c0.tolist(), 'sarc': SARC, 'field': [lo9.tolist(), sz9.tolist(), int((FA[:, 0] == 0).sum())]})
 for m in FB: m.set(mate=np.full(len(m.pos), float(getattr(m, 'mate', False))))
-nl = tidy(join(FB)); sn = Scene(FB); nl = seen(nl, sn, 40 if QUICK else 90); say('close up', nl.tris); T9 = nl.idx.reshape(-1, 3); w9 = nl.at['kind'][T9[:, 0], 0] == 4; part9 = lambda ok: tidy(Mesh(nl.pos, T9[ok], nl.nrm, **nl.at)); veins = part9(w9); nl = tidy(join([fewer(part9(~w9), (0, 0, 0), 22., .20, 54000), veins])); say('of them vessels', veins.tris); K9 = norm(A3 @ KEYL); bake(nl, sn, K9, rays=rays, reach=300., soft=.22, thick=75., eps=.6); even(nl, 'ao', 1); even(nl, 'key', 1)
+nl = tidy(join(FB)); sn = Scene(FB); nl = seen(nl, sn, 40 if QUICK else 90); say('close up', nl.tris); T9 = nl.idx.reshape(-1, 3); w9 = nl.at['kind'][T9[:, 0], 0] == 4; part9 = lambda ok: tidy(Mesh(nl.pos, T9[ok], nl.nrm, **nl.at)); veins = part9(w9); nl = tidy(join([fewer(part9(~w9), (0, 0, 0), 22., .25, 50000), veins])); say('of them vessels', veins.tris); K9 = norm(A3 @ KEYL); bake(nl, sn, K9, rays=rays, reach=300., soft=.22, thick=75., eps=.6); even(nl, 'ao', 1); even(nl, 'key', 1)
 u9 = nl.at['uv']; k9 = nl.at['kind']
 for c9 in np.unique(k9[(k9[:, 0] > 6) & (k9[:, 0] < 9), 2]):     # (a fibre's bands go by where they lie along it: measured from its torn end they had a step in them, wherever a long triangle began at the tip. And they are in step with the rods in the window: a disc at 1.58, models/mu_cell.py)
     g = (k9[:, 0] > 6) & (k9[:, 0] < 9) & (k9[:, 2] == c9) & (k9[:, 1] < 128); u9[g, 1] = nl.pos[g, 0] * 1e-3 + np.round((np.median(u9[g, 1] - nl.pos[g, 0] * 1e-3) + .00158) / .0026) * .0026 - .00158
@@ -373,4 +382,4 @@ for c9 in np.unique(k9[(k9[:, 0] > 6) & (k9[:, 0] < 9), 2]):     # (a fibre's ba
 nl.set(uv=np.stack([np.clip(u9[:, 0] / 2.4, 0, 1), np.clip((u9[:, 1] + 2.35) / 3.2, 0, 1)], 1)); say('close up, seen', nl.tris)
 own9 = nl.at['kind'][nl.idx.reshape(-1, 3)[:, 0], 0] == 8; of9 = lambda ok: tidy(Mesh(nl.pos, nl.idx.reshape(-1, 3)[ok], nl.nrm, **{k: v for k, v in nl.at.items()}))     # (the fibre with the window by itself: its edge is cut in the pixel, all others hide what is behind them for nothing)
 mate9 = nl.at.pop('mate')[nl.idx.reshape(-1, 3)[:, 0]] > .5
-film(data_file(__file__, 'mu_fibre'), meshes={'fibres': slabs(of9(~own9 & ~mate9), lambda p: p[:, 2]), 'mate': of9(mate9), 'hero': of9(own9)}, order=light, meta={'hole': HOLE, 'ending': ENDING, 'fall_v': float(-FALLS - (FH[hero] - FH[hero])), 'radius': float(np.mean(fshape(hero, TH)) * 1000)})
+film(data_file(__file__, 'mu_fibre'), meshes={'fibres': deep(of9(~own9 & ~mate9)), 'mate': of9(mate9), 'hero': of9(own9)}, order=light, meta={'deep': DEEP, 'hole': HOLE, 'ending': ENDING, 'fall_v': float(-FALLS - (FH[hero] - FH[hero])), 'radius': float(np.mean(fshape(hero, TH)) * 1000)})

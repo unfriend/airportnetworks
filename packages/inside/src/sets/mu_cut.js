@@ -1,5 +1,5 @@
-// The cut through the biceps (lw -1.1 to -3.6). One clean cut goes right across the round muscle of mu_arm.js, and its upper half is lifted away: on the lower face lie bundles and bundles of bundles between the pale walls that hold them
-// together, vessels, nerve twigs and a little soft fat, wet under the lamp; one bundle stands out of it, its sleeve let down, and before its flank one fibre is drawn forward, on which the fall ends, one among some nine hundred.
+// The cut through the biceps (lw -1.0 to -3.9). One clean cut goes right across the round muscle of mu_arm.js, and its upper half is lifted away: on the lower face lie bundles and bundles of bundles between the pale walls that hold them
+// together, vessels, nerve twigs and a little soft fat, wet under the lamp; one bundle stands out of it, its sleeve let down, and at its flank lies the one fibre on which the fall ends, one among some nine hundred.
 // Meshes (models/mu_cut.py): the cut; that bundle whole as one sees it from afar, and its fibres, which come out of it as one comes nearer. All are written with the cut shut; muWound opens it. Its frame: the branch's own, millimetres.
 // (Every number: notes/mu_cut.md)
 // the ends of some two and a half thousand single fibres round the one bundle, and the fat cells among them: the file says where each stands, how high, how far it reaches in eight directions and its shade (models/mu_cut.py, FIELD); here
