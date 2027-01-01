@@ -247,7 +247,16 @@ sel = list(np.argsort(far)); TIPS = ([(.010, 1, 0), (.0025, .975, 0), (0, .89, 1
 def stick(i, na, rows): th = np.linspace(0, 2 * np.pi, na, endpoint=False) + PHI[i]; rad = fshape(i, th); return prism(c0 + FP[i], rad, th, rows, -1, (FH[i], .06 * float(rad.mean()), (.0100, 60.), .02), bend=(lean[i, 0], lean[i, 1], .50), wavy=.02 * float(smoothstep(.06, .45, far[i])), crimp=.018 * float(smoothstep(.05, .32, far[i])), tilt=(*TI[i], .008, .05))     # (one fibre: far off, and close by, the same shape)
 PHI = R.random(NB)
 def rows9(i, lod): return [(q, 1, 0) for q in ([3.2, 2.75, 2.3, 1.9, 1.55, 1.25, 1., .8, .62, .47, .34, .22, .13, .06] if lod == 0 else [3.2, 2.6, 2.1, 1.7, 1.35, 1.05, .8, .58, .4, .24, .11, .05] if edge[i] else [2.0, 1.2, .6, .3, .12, .05])] + TIPS[lod]
-for i in range(NB): lod = 0 if far[i] < .30 else 1 if far[i] < .75 else 2; FIBR.append(tag(stick(i, (20, 12, 8)[lod], rows9(i, lod)), 7, FC[i], 1. if i == hero else .2))
+# (which of them one nerve cell holds, 23 of its 209: kind's fourth number .4, they light up with the network, sets/net_unit.js. Five as models/net_ends.py has them from near, known by their shade and by how far aside they lie; six more at its front and sides, where a twig can be seen to come to them; the others anywhere in it)
+import json
+NL, MINE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'net_ends.json')))['lit'], []
+for s9, y, _ in NL: MINE.append(int(np.argmin(np.abs(FP[:, 0] - FP[hero, 0] + y * 1e-3) + 9 * (np.abs(FC * 255 - s9) > 1.01) - .2 * FP[:, 1])))
+RM, an9 = np.random.default_rng(9), np.degrees(np.arctan2(FP[:, 1], FP[:, 0]))
+for a in (172, 148, 122, 52, 28, 4): MINE.append(min((i for i in range(NB) if i not in MINE), key=lambda i: abs(an9[i] - a) / 40 + 4 * max(0., float(reach(FP[i][None])[0] - np.hypot(*FP[i])) - .02) + 9 * (min(np.hypot(*(FP[i] - FP[j])) for j in MINE) < .15)))
+for i in RM.permutation(NB):
+    if len(MINE) < 23 and min(np.hypot(*(FP[i] - FP[j])) for j in MINE) > .19: MINE.append(int(i))
+say('of one nerve cell', len(MINE), [(round(float(FP[i, 0] - FP[hero, 0]), 3), round(float(FC[i] * 255))) for i in MINE[:5]], 'the one among them', hero in MINE)
+for i in range(NB): lod = 0 if far[i] < .30 else 1 if far[i] < .75 else 2; FIBR.append(tag(stick(i, (20, 12, 8)[lod], rows9(i, lod)), 7, FC[i], 1. if i == hero else .4 if i in MINE else .2))
 say('its fibres', sum(m.tris for m in FIBR))
 front9 = lambda t: .74 * OUTER * np.exp(-((np.interp(t % (2 * np.pi), TH, OUT, period=2 * np.pi) * np.cos(t) - FP[hero, 0]) / .21) ** 2) * (np.sin(t) > .2)     # (how far the bundle bulges in front)
 # its sleeve, let down: the tissue that held it together, slipped down it like a stocking, lies round its foot in soft folds, lowest in front
@@ -275,7 +284,7 @@ for i in sel:
     mid = FH[i] - (FH[hero] - FALLS); k = 0 if far[i] < .030 else 1 if far[i] < .13 else 2 if far[i] < .28 else 3; na = (110, 52, 28, 14)[k]
     if far[i] > .50: m = stick(i, 8 if far[i] > .75 else 12, rows9(i, 2 if far[i] > .75 else 1))
     else: S = stations(mid, (.0022, .0042, .0090, .0200)[k], .055, mid + 1.25); S = np.r_[S[S < mid + 1.05], mid + 1.25, mid + 1.7, mid + 2.1]; m = stick(i, na, [(q, 1, 0) for q in S[::-1]] + [(.045, 1, 0), (.028, 1, 0), (.012, 1, 0), (.005, .995, 0), (.0015, .975, 0), (0, .92, 1), (0, .78, 1), (0, .58, 1), (0, .38, 1), (0, .18, 1), (0, 0, 1)])
-    FB.append(tag(m, 8 if i == hero else 7, FC[i], 0.)); m.go9 = 1; m.mate = i == MATE
+    FB.append(tag(m, 8 if i == hero else 7, FC[i], .4 if i in MINE else 0.)); m.go9 = 1; m.mate = i == MATE
 for m in FB: m.pos = close(m.pos); m.nrm = m.nrm @ A3.T; m.at.pop('go')
 say(len(FB), 'fibres close up', sum(m.tris for m in FB), 'they end at', round(float(max(m.pos[:, 0].min() for m in FB)), 1))
 # what runs over them lies on them: how high they stand, from in front

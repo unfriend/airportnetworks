@@ -158,6 +158,8 @@ void muFibre(vec2 at, float px, float chance, float close, vec3 N, vec3 T, vec3 
   // (the window in the fibre's skin opens as one comes: a slit first, that parts)
   const open = lw => FLESH.smooth((-3.54 - lw) / .50);
   // where the fibre's skin is cut across (sets/mu_skin.js): on its flank, 8 thousandths of a millimetre along from the fall, where the skin looks 53 degrees aside; its frame: x along the fibre, y straight in, z out of the cut's face
+  // (MINE: the fibres one nerve cell holds, while its network is on, sets/mu_cut.js and mu_fibre.js: gold over their own red, the more the darker it is round them (GLOW), and how much they shine)
+  const MINE = ['m.col * vec3(1.9, 1.8, 1.4) + vec3(0.30, 0.125, 0.035) * GLOW', '0.60'];
   const skin = { at: place(HT.fall[0] + 8, HT.fall[1] - 28.4, HT.fall[2] + 1.75 - 15.3), q: FLESH.times(q, FLESH.about([1, 0, 0], -36.6)), out: 36.6 };
-  return { fall, axis, out, sarc, mood, cave, night, open, beat, q, place, turns, glide, act, gap, gapAt, gapQ, skin, SKIN };
+  return { fall, axis, out, sarc, mood, cave, night, open, beat, q, place, turns, glide, act, gap, gapAt, gapQ, skin, SKIN, MINE };
 })();
