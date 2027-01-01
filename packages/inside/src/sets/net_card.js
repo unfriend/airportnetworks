@@ -57,7 +57,8 @@ const NETCARD = (() => {
   }
   function more(sel, go) {
     const k = net(); if (!k) return []; const n = chosen(sel, k), R = [];
-    if (n) { const all = NETDATA.small[k] && n.all <= 12, L = n.more.slice(0, all ? 12 : 9); if (L.length > 1 && k !== 'body') { if (n.all > L.length) R.push({ words: `${L.length} of the ${nf(n.all)}:` }); R.push({ n: L.some(q => q[1].length > 12) ? 2 : L.length > 9 ? 4 : 3, h: L.length > 9 ? 62 : 74, items: L.map(([s, l]) => ({ id: 'mate:' + s, label: l, act: () => go(s) })) }); } R.push({ items: [{ id: 'mate:all', label: 'The whole network', act: () => go('') }] }); return R; }
+    if (n) { const xr = TRIP.view.xr, all = NETDATA.small[k] && n.all <= 12, L = n.more.slice(0, all && !xr ? 12 : 9), six = xr && L.length > 6;      // (a headset's card has room for nine plain names, three a line; how many there are its text says, and the rest are bright in the picture, to be pressed there)
+      if (L.length > 1 && k !== 'body') { if (n.all > L.length && !(xr && all)) R.push({ words: `${L.length} of the ${nf(n.all)}:` }); R.push({ n: L.some(q => q[1].length > 12) && !six ? 2 : 3, h: six ? 84 : 74, items: L.map(([s, l]) => ({ id: 'mate:' + s, label: l, act: () => go(s) })) }); } R.push({ items: [{ id: 'mate:all', label: 'The whole network', act: () => go('') }] }); return R; }
     const f = FACTS[k] && FACTS[k](); if (!f) return R;
     if (k === 'routes') R.push({ items: [{ id: 'towers', label: 'Airports as towers', on: sel === 'air:^', act: () => go(sel === 'air:^' ? '' : 'air:^') }] });
     if (k === 'map' && NETSHOW.at.at === 'nose') R.push({ items: [{ id: 'flu', label: 'What the flu holds on to', on: sel === 'flu', act: () => go(sel === 'flu' ? '' : 'flu') }] });

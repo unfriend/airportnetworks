@@ -380,7 +380,7 @@ function bodyMove(dt) {
   const n = performance.now(); if (BODY.wheel && !BODY.rests && n - BODY.wheel > 200) { BODY.rests = true; BODY.rest = n; told(); } bodyRest(n); if (BODY.flash && n > BODY.flash) { BODY.flash = 0; paneled(); }
   // what the panel says of where one is: drawn anew only as it changes; the ladder beside it, and what one waits for
   // (on a ride: where it goes, told once at its start and again there; moved by hand: the title, twice a second at most, and all of it once the hand rests)
-  const go = goingTo(), moves = !go && Math.abs(HAND.v) >= .02, at = go ? go[0] : hereEnd(), L = standing(go, at);
+  const go = goingTo(), moves = !go && !BODY.going && Math.abs(HAND.v) >= .02, at = go ? go[0] : hereEnd(), L = standing(go, at);
   if (n - BODY.looked > (moves ? 500 : 90) || !!go !== BODY.going) {
     BODY.looked = n; BODY.going = !!go; const said = moves && BODY.told ? BODY.told : saidNow(go), head = X.net && !go && !NETSHOW.off ? 'net ' + NETCARD.net() : BODY.card + BODY.stop, fresh = said !== BODY.told;
     if (fresh || head !== BODY.head) { BODY.told = said; BODY.head = head; if (fresh && X.at !== HAND.end && !HAND.riding) { if (HAND.end === 'hall') BODY.was = endOf(X.at)[1] || ''; told(true); } if (fresh || !XR.on) paneled(); }
@@ -403,7 +403,7 @@ function anew() { X.look = 'closed'; X.net = false; X.sel = ''; X.who = 'w'; HAN
 // (a page has its own way to the same: pageSeat)
 const ASIDES = {
   all: [[-.2, .16, 0], [-.9, .12, .04], [-1.3, .16, .08], [-9, .16, .08]], nose: [[-1.5, 0, 0], [-2.2, .46, .62], [-2.8, .46, .62], [-3.2, .25, .30], [-3.9, 0, 0]], heart: [[-.95, 0, 0], [-1.3, .32, .12], [-2, .1, .05], [-3.6, 0, 0], [-5.8, 0, 0], [-6.12, .12, .10], [-6.7, .05, .05], [-7.7, .2, .15], [-8.3, .28, .2]], 'heart.seam': [[-5.3, .05, .1], [-5.9, .05, .1], [-6.6, .12, .12]],
-  'muscle.nerve': [[-4.9, .05, .05], [-5.4, .25, .2], [-5.8, .25, .2], [-6.6, 0, 0]], 'muscle.skin': [[-5.6, 0, 0], [-6.8, .2, .05], [-7.2, .2, .05], [-7.9, 0, 0]], liver: [[-4.4, 0, 0], [-4.95, .15, .1], [-6.4, .1, .05], [-7.2, .18, .25], [-8.1, .22, .2]], 'nose.virus': [[-6.8, 0, 0], [-7.2, .1, .06]], 'nose.nucleus': [[-6.3, 0, 0], [-6.9, .15, .15]],
+  'muscle.nerve': [[-4.9, .05, .05], [-5.4, .25, .2], [-5.8, .25, .2], [-6.6, 0, 0]], 'muscle.skin': [[-5.6, 0, 0], [-6.8, .2, .05], [-7.2, .2, .05], [-7.9, 0, 0]], liver: [[-4.4, 0, 0], [-4.95, .15, .1], [-6.4, .1, .05], [-7.2, .18, .25], [-8.1, .22, .2]], 'nose.virus': [[-6.8, 0, 0], [-7.2, .1, .06]], 'nose.nucleus': [[-6.3, 0, 0], [-6.9, .15, .15]], brain: [[-6.5, 0, 0], [-7.1, .05, .1]],
 };
 const _as = [0, 0, ''], asideAt = (L, lw, i) => { let k = 0; while (k < L.length && L[k][0] > lw) k++; if (!k) return L[0][i]; if (k === L.length) return L[k - 1][i]; const a = L[k - 1], b = L[k]; return a[i] + (b[i] - a[i]) * sm01((a[0] - lw) / (a[0] - b[0])); };
 function aside(r, lw, dt) {
