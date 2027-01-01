@@ -55,6 +55,9 @@ ${SHEET} #explore .in-foot{padding:8px 18px 14px}
 #explore .said:is(.cut,.all) .read{display:block}
 #explore .said:is(.cut,.all) .kick{padding-right:104px;min-height:27px}
 #explore .said.cut{cursor:pointer}
+#explore .said.cut.whole{cursor:auto}
+#explore .said.cut.whole:not(.all) .read{display:none}
+#explore .said.cut.whole:not(.all) .kick{padding-right:0}
 #explore .said.cut :is(.is,.dots),#explore .said.bare :is(.key,.fact),#explore .in-mid.few>:not(.said),#explore .in-mid.lean>.off{display:none}
 #explore .grp{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
 #explore .grp>span{color:var(--ink);font-size:14.5px;min-width:84px}
@@ -98,7 +101,9 @@ ${SIDE}:not(${GO}) #story h1{font-size:clamp(30px,5.2vw,56px);margin-top:0}
 @media (max-height:480px){${ANY}:not(${GO})${CARD}{padding:14px 18px}${SIDE}:not(${GO}) #story h1{font-size:28px;margin-bottom:6px}${SIDE}:not(${GO}) #story .lede{font-size:16px;margin-bottom:10px}${SIDE}:not(${GO}) #story p{font-size:15px;margin-bottom:10px}${ANY}:not(${GO}) #btnGoExplore{min-height:46px;padding:8px 28px;font-size:17px}}
 #inscale{position:fixed;z-index:4;right:18px;bottom:76px;padding:4px 9px 8px;border-radius:8px;background:rgba(5,10,18,.62);color:#fff;font:700 15px/1.25 B612,system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .3s,bottom .2s;pointer-events:none;white-space:nowrap}
 #inscale i{display:block;height:6px;margin:2px auto 0;box-sizing:border-box;border:2px solid #fff;border-top:0;min-width:8px}
-#insidesay{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:46vw;z-index:5;font:14px B612,system-ui,sans-serif;color:#eaf6ff;background:rgba(6,12,22,.82);border-radius:18px;padding:8px 16px 8px 12px;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .25s;pointer-events:none}
+#explore .gone{height:6px;border-radius:3px;background:rgba(12,22,38,.16);overflow:hidden;margin:0 0 2px}
+#explore .gone i{display:block;height:100%;background:#00769f;transform-origin:0 50%;transform:scaleX(0);transition:transform .12s linear}
+#insidesay{position:fixed;left:12px;bottom:92px;max-width:46vw;z-index:5;font:14px B612,system-ui,sans-serif;color:#eaf6ff;background:rgba(6,12,22,.82);border-radius:18px;padding:8px 16px 8px 12px;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .25s;pointer-events:none}
 #insidesay svg{width:18px;height:18px;flex:none}
 body:not(.exploring) #ladder,body:not(.exploring) #insidesay,body:not(.exploring) #inscale{display:none}
 #explore :focus-visible{outline:3px solid #0c5bd8;outline-offset:2px}
@@ -121,11 +126,13 @@ ${ANY}${GO} #bar :focus-visible{outline:3px solid #fff;outline-offset:2px}`;
   // the rows of small buttons under them; Read on, or a press on the words, has it all, and the card scrolls. FULL: the text as it was written
   function fit() {
     const x = el('explore'), m = x && x.querySelector('.in-mid'), s = m && m.querySelector('.said'); if (!s) return; const p = s.querySelector('.text'), sheet = !side(), q = el('panel'), room = Math.max(350, .5 * window.innerHeight), over = () => m.scrollHeight - m.clientHeight > 2 || (sheet && q.offsetHeight > room);
-    s.classList.remove('cut', 'bare'); m.classList.remove('few', 'lean'); delete s.dataset.act; if (p) { if (!FULL.has(p)) FULL.set(p, p.textContent); if (p.textContent !== FULL.get(p)) p.textContent = FULL.get(p); } if (s.classList.contains('all') || !s.querySelector('.read')) return; const lh = p ? parseFloat(getComputedStyle(p).lineHeight) || 23 : 1, has = p ? Math.round(p.clientHeight / lh) : 0, small = !!s.querySelector('.is, .dots');
+    s.classList.remove('cut', 'bare', 'whole'); m.classList.remove('few', 'lean'); delete s.dataset.act; if (p) { if (!FULL.has(p)) FULL.set(p, p.textContent); if (p.textContent !== FULL.get(p)) p.textContent = FULL.get(p); } if (s.classList.contains('all') || !s.querySelector('.read')) return; const lh = p ? parseFloat(getComputedStyle(p).lineHeight) || 23 : 1, has = p ? Math.round(p.clientHeight / lh) : 0, small = !!s.querySelector('.is, .dots');
     if (!over() && !(sheet && (has > 3 || small))) return; s.classList.add('cut'); s.dataset.act = 'long'; const few = window.innerHeight < 700 ? 2 : 3, most = sheet && has > few + 1 ? few : has, W = p ? FULL.get(p).split(' ') : [], put = k => { p.textContent = k < W.length ? W.slice(0, k).join(' ').replace(/[\s,;:.(–-]+$/, '') + ' …' : FULL.get(p); };
     // (as many whole words as fit n lines)
     const lines = n => { if (!p) return; put(W.length); if (n >= has) return; let a = 1, b = W.length; while (a < b) { const k = (a + b + 1) >> 1; put(k); if (p.clientHeight < (n + .5) * lh) a = k; else b = k - 1; } put(a); }, down = to => { let n = most; lines(n); while (n > to && over()) lines(--n); };
     lines(most); if (over()) m.classList.add('lean'); down(Math.min(2, most)); if (over()) { s.classList.add('bare'); down(1); } if (over()) { m.classList.add('few'); down(1); }
+    // (Read on only where more of the words is hidden, or what the colours mean: for the one line of small print alone it was a press for nothing, and that line stands in Sources as well)
+    const whole = !s.classList.contains('bare') && !s.querySelector('.dots') && (!p || p.textContent === FULL.get(p)); s.classList.toggle('whole', whole); if (whole) delete s.dataset.act;
   }
   // the scale: the longest of 1, 2, 5, 10 ... that is no longer on the screen than `most`; how many pixels a metre is at what one looks at: the camera's own numbers
   const NICE = [1, 2, 5, 10];
@@ -137,7 +144,7 @@ ${ANY}${GO} #bar :focus-visible{outline:3px solid #fff;outline-offset:2px}`;
     side, free, fit, tall: () => window.innerHeight >= 620 && side(), touch: () => !!(coarse && coarse.matches), get lies() { return lies; },
     step(lw) {
       if (!style) begin(); lie(); const a = APP.mode === 'explore' && !GL.bare ? 1 : APP.mode === 'explore' ? .999 : 0; if (a !== on) { on = a; scale.style.opacity = a; } if (!a) return; measure(lw); const n = performance.now(), size = 1e4 * window.innerWidth + window.innerHeight; if (n - at < 200 && size === seen) return; at = n; if (size !== seen) { seen = size; fit(); } stand();   // (a window turned or drawn larger: at once)
-      const f = free(), y = Math.round(window.innerHeight - f[3] + 10), l = f[2] < window.innerWidth && el('ladder').getBoundingClientRect().bottom > f[3] - 56, r = l ? Math.round(window.innerWidth - f[2] + 8) : side() ? 18 : 12, k = r + '|' + y + '|' + Math.round((f[0] + f[2]) / 2); if (k !== key) { key = k; scale.style.right = r + 'px'; scale.style.bottom = y + 'px'; const s = el('insidesay'); if (s) { s.style.left = Math.round((f[0] + f[2]) / 2) + 'px'; s.style.bottom = y + 'px'; s.style.maxWidth = Math.round(.94 * (f[2] - f[0]) - (side() ? 0 : 200)) + 'px'; } }
+      const f = free(), y = Math.round(window.innerHeight - f[3] + 10), l = f[2] < window.innerWidth && el('ladder').getBoundingClientRect().bottom > f[3] - 56, r = l ? Math.round(window.innerWidth - f[2] + 8) : side() ? 18 : 12, k = r + '|' + y + '|' + Math.round((f[0] + f[2]) / 2); if (k !== key) { key = k; scale.style.right = r + 'px'; scale.style.bottom = y + 'px'; const s = el('insidesay'); if (s) { s.style.left = Math.round(f[0] + 12) + 'px'; s.style.bottom = y + 'px'; s.style.maxWidth = Math.round(.94 * (f[2] - f[0]) - 200) + 'px'; } }
       const m = document.querySelector('#explore .in-mid'); if (m) { if (m.scrollHeight - m.clientHeight > 2 && !m.querySelector('.all')) fit(); m.classList.toggle('more', m.scrollHeight - m.clientHeight - m.scrollTop > 8); }
     },
     kept(draw) {
