@@ -12,8 +12,8 @@ HT.plants = m => {
   swap(/vec3 c = mix\([^;]*;/, 'vec3 c = mix(vec3(0.455, 0.262, 0.235), vec3(0.262, 0.058, 0.060), A);');
   swap('c *= (0.90 + 0.20 * t.b) * (0.93 + 0.14 * chance);', '{ float g8 = t.b, g9 = texture2D(uTile, vec2(ph * 0.7, v * 1.35 + chance * 3.0)).b; c *= (0.66 + 0.46 * g8 + 0.26 * g9) * (0.86 + 0.24 * chance); m.n = normalize(m.n + T * ((g8 - 0.5) * 0.30 + (g9 - 0.5) * 0.22)); }');
   swap(/\} else if \(vKn\.x < 1\.5\) \{[^]*?\} else if \(vKn\.x < 2\.5\) \{/, `} else if (vKn.x < 1.5) {
-  vec2 q = vRest.xy; vec4 g1 = texture2D(uTile, q * 0.31 + chance), g2 = texture2D(uTile, q * 1.3 + chance), g3 = texture2D(uTile, vRest.xz * 0.8 + chance);
-  vec3 skin = mix(vec3(0.120, 0.052, 0.040), vec3(0.205, 0.098, 0.068), 0.25 + 0.45 * chance + 0.35 * (g1.a - 0.5)) * (0.70 + 0.34 * g2.a + 0.28 * g3.a); float cut9 = smoothstep(0.30, 0.42, vKn.y / 255.0) * smoothstep(0.42, 0.62, N.z); vec2 lean9 = vec2(0.0); vec3 open9 = skin;
+  vec2 q = vRest.xy; vec4 g1 = texture2D(uTile, q * 0.31 + chance), g2 = texture2D(uTile, q * 1.3 + chance), g3 = texture2D(uTile, vRest.xz * 0.8 + chance), g4; { float w4 = smoothstep(0.30, 0.75, abs(N.z)); g1 = mix(texture2D(uTile, vRest.xz * 0.31 + chance), g1, w4); g2 = mix(texture2D(uTile, vRest.xz * 1.3 + chance), g2, w4); g4 = mix(vec4(0.5), mix(texture2D(uTile, vRest.xz * 4.9 + chance), texture2D(uTile, q * 4.9 + chance), w4), 1.0 - smoothstep(0.010, 0.030, px)); }     // (each side by the plane it lies nearest to: drawn from straight above the flanks were smeared)
+  vec3 skin = mix(vec3(0.120, 0.052, 0.040), vec3(0.205, 0.098, 0.068), 0.25 + 0.45 * chance + 0.35 * (g1.a - 0.5)) * (0.66 + 0.30 * g2.a + 0.18 * g3.a + 0.28 * g4.a); float cut9 = smoothstep(0.30, 0.42, vKn.y / 255.0) * smoothstep(0.42, 0.62, N.z); vec2 lean9 = vec2(0.0); vec3 open9 = skin;
   if (cut9 > 0.0) {
     // (how far it is to the rim: aUv.y grows evenly from the middle to it in every triangle, so its slope there says what a step of it is worth)
     vec2 a = dFdx(q), b = dFdy(q); float D9 = a.x * b.y - a.y * b.x, fx9 = dFdx(vUv.y), fy9 = dFdy(vUv.y); D9 = abs(D9) < 1e-12 ? 1e-12 : D9; float d = (1.0 - vUv.y) / max(length(vec2(b.y * fx9 - a.y * fy9, a.x * fy9 - b.x * fx9) / D9), 0.2);
@@ -25,7 +25,7 @@ HT.plants = m => {
     vec3 mat9 = mix(vec3(0.150, 0.066, 0.042), vec3(0.215, 0.105, 0.066), 0.5 * g1.a + 0.5 * chance) * (0.84 + 0.32 * g2.a), lum9 = vec3(0.440, 0.285, 0.195), ink9 = vec3(0.045, 0.016, 0.016); open9 = mix(mat9 * (D > 0.0 ? 0.66 + 0.34 * smoothstep(0.0, 0.05, D) : 1.0), lum9, room); open9 = mix(open9, ink9, 0.86 * inn); open9 = mix(open9, ink9, 0.90 * outr); open9 = mix(open9, mix(mat9 * 1.12, lum9 * 0.9, smoothstep(0.060, 0.040, d)), far9 * 0.75);
     { float h9 = smoothstep(0.010, -0.010, D), hx = dFdx(h9), hy = dFdy(h9); vec2 s9 = vec2(b.y * hx - a.y * hy, a.x * hy - b.x * hx) / D9; lean9 = clamp(s9 * 0.006, -0.6, 0.6) * (1.0 - smoothstep(0.004, 0.012, px)); }     // (the folds stand a little proud of what lies between them)
   }
-  m.col = mix(skin, open9, cut9); m.n = normalize(N + T * ((g1.a - 0.5) * 0.30 * (1.0 - cut9)) + vec3(g2.a - 0.5, g3.a - 0.5, 0.0) * (0.34 * (1.0 - cut9)) - vec3(lean9, 0.0) * cut9); m.coat = 0.06 * (1.0 - cut9); m.thin = max(m.thin, 0.3); m.rough = 0.72;
+  m.col = mix(skin, open9, cut9); m.n = normalize(N + T * ((g1.a - 0.5) * 0.30 * (1.0 - cut9)) + vec3(g2.a - 0.5 + 0.9 * (g4.a - 0.5), g3.a - 0.5 + 0.9 * (g4.b - 0.5), 0.0) * (0.34 * (1.0 - cut9)) - vec3(lean9, 0.0) * cut9); m.coat = 0.06 * (1.0 - cut9); m.thin = max(m.thin, 0.3); m.rough = 0.72;
 } else if (vKn.x < 2.5) {`);
 };
 SETS.ht_cell.world = { unit: 1e-6, at: HT.place(0, 0, 0), q: FLESH.about([0, 0, 1], HT.roll), lw: [-3.83, -3.95, -6.85, -7.05] };
