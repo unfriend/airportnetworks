@@ -7,29 +7,35 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { FILL } from '../models/town-plan.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..', '..'), read = f => fs.readFileSync(path.join(here, f), 'utf8').replace(/^if \(typeof module !== 'undefined'\).*\n?/m, '');
-// the weather as every shader reads it: how cloudy it is at a place (Europe on one real afternoon), how much cloud stands there (the cloud's number against that), and its light (src/models/clouds.py)
+// the weather as every shader reads it, at a place u (360 km the unit). How cloudy it is there says the cover (Europe on one real afternoon), read a little to one side and the other (weBank: c), so that its rims are
+// torn and not round; where it is thick there is a sheet in billows (q; q1 the same two kilometres nearer the sun, for its lit side and for its shade on the land), and among and round it the heaps of the photographed
+// clouds, each with its number against c. Together they have a depth, and what lies under them shows through as through so much mist (weOn): with an edge of its own for each they were white pebbles on a map.
+// (the same sum says where the sheet has squares: src/models/vienna/cells.py; after a change here, there too)
 const WEATHER_IN = `uniform sampler2D uCov; float weCover(highp vec2 m) { highp vec2 g = m / 1.4e6; return texture2D(uCov, 0.5 + g / (1.0 + abs(g))).r; }
-float weAt(vec4 w, float c) { float k = max(0.05, 2.2 * (w.a - c) + 0.10); return smoothstep(k, k + 0.74, w.r); }
-// (its lumps, finer than the picture has them; and where the sky was all but shut a sheet between the heaps, in billows and with holes, its slopes to the sun and from it: one flat white lay there like plaster)
-float weBank(highp vec2 u) { return 0.52 * texture2D(uNoise, u * 1.1).r + 0.48 * texture2D(uNoise, u * 4.1).g; }   // (heaps from eighty kilometres across to three)
-vec4 weWhole(vec4 w, highp vec2 u, float c) { w.r += 0.30 * (texture2D(uNoise, u * 131.0).r - 0.5) * smoothstep(0.04, 0.35, w.r); 
-  if (c > 0.12) { vec2 k = uKey.xz / max(length(uKey.xz), 0.01); float n = weBank(u), m = weBank(u + 0.012 * k), s = clamp(1.35 * c - 0.38 + 3.0 * (n - 0.5) * smoothstep(0.12, 0.50, c), 0.0, 1.0), t = smoothstep(-0.15, 0.25, s - w.r); w.gb = clamp(w.gb + t * 1.6 * k * clamp(n - m, -0.22, 0.22), 0.05, 0.95); w.r = max(w.r, s * (0.80 + 0.20 * w.r)); } return w; }
+vec2 weSun() { return uKey.xz / max(length(uKey.xz), 0.01); }
+vec4 weBank(highp vec2 u) { vec2 A = texture2D(uNoise, vec2(0.8 * u.x + 0.6 * u.y, 0.8 * u.y - 0.6 * u.x) * 0.43).rg, B = texture2D(uNoise, vec2(0.8 * u.x - 0.6 * u.y, 0.8 * u.y + 0.6 * u.x) * 1.9).rg;
+  float c = weCover(u * 3.6e5 + (6.5e4 * (A - 0.5) + 2.6e4 * (B - 0.5)) * smoothstep(0.139, 0.472, length(u))), k = 2.2 * smoothstep(0.06, 0.40, c), n = 0.40 * A.r + 0.34 * B.r - 0.5; highp vec2 v = u + 0.006 * weSun();
+  vec3 D = texture2D(uNoise, vec2(0.6 * u.x + 0.8 * u.y, 0.6 * u.y - 0.8 * u.x) * 9.7).rgb; float d = texture2D(uNoise, vec2(0.6 * v.x + 0.8 * v.y, 0.6 * v.y - 0.8 * v.x) * 9.7).r;
+  return vec4(clamp(1.30 * c - 0.26 + k * (n + 0.26 * vec2(D.r, d)), 0.0, 1.2), c, D.b); }
+float weGate(float a, float c) { return smoothstep(-0.15, 0.45, 1.3 * c + 0.06 * min(20.0 * c, 1.0) - 0.60 * a); }
+float weDeep(float q, float r, float h, float b) { return 1.7 * q * q * (0.55 + 0.9 * r + 0.25 * b) + 2.0 * h * h + 0.30 * h; }
+float weOn(float t) { float a = 1.0 - exp(-t); return a * smoothstep(0.015, 0.20, a); }
 `;
-const WEATHER_LIT = `vec4 weTex(highp vec2 u) { float far = smoothstep(5.45, 5.95, uZ); vec4 w = texture2D(uWea, u), b = texture2D(uWea, u, 3.0 + 1.6 * far); w.r = mix(max(w.r * smoothstep(0.06, 0.26, b.r), 0.92 * b.r), b.r, far); w.a = mix(w.a, b.a, 0.8); return w; }   // (its rim thins out over a mile or two, and what stands alone and is small is none: it was torn paper)
-vec3 weLit(vec4 w, vec3 sun, vec3 sky) { vec3 n = vec3(w.g - 0.5, 0.0, w.b - 0.5) * 2.0; n.y = sqrt(max(1.0 - dot(n, n), 0.04)); float l = clamp((dot(n, uKey) + 0.04) * 1.05 + 0.10, 0.0, 1.0) * (0.50 + 0.60 * w.r);
-  return sun * vec3(1.0, 0.98, 0.94) * (0.020 + 0.31 * l) + sky * (0.26 + 0.16 * n.y); }
+const WEATHER_LIT = `vec2 weAll(highp vec2 u, vec4 k) { vec4 w = texture2D(uWea, u); float g = weGate(w.a, k.z); return vec2(weDeep(k.x, w.r, (0.75 * w.r + 0.45 * texture2D(uWea, u, 2.0).r) * g, k.w), dot(w.gb - 0.5, weSun()) * g + k.x - k.y); }   // (how deep the cloud is; how its top leans to the sun)
+vec3 weLit(vec2 t, vec3 sun, vec3 sky) { float T = min(t.x / 2.2, 1.0);
+  return sun * vec3(1.0, 0.99, 0.97) * ((0.02 + 0.20 * clamp(0.46 + 2.0 * t.y, 0.06, 1.1)) * (0.50 + 0.50 * T)) + sky * (0.26 + 0.14 * T); }
 `;
 // Water as one sees it at evening from a height, a pixel at a time, one text for the town's waters, the land's and the great river: down into it dark blue-green, along it the colour of the sky low down, and
 // brighter on the sun's side; in it the broad lanes the wind draws (ruffled water throws back less of the low sky than still water), and where the waves lean right the sun, broken up. V: to the eye; m: metres;
 // px: metres a pixel; open: 0 where the bank stands in it and not the sky; sunny: 0 in the bank's shade
 const WATER_LIT = `uniform highp vec3 uAir, uAmb; uniform highp vec4 uGl;
 vec3 waterLit(highp vec3 V, highp vec2 m, float px, float open, float sunny) {
-  vec2 r = vec2(dot(m, vec2(0.8, 0.6)), dot(m, vec2(-0.6, 0.8))); float near = smoothstep(36.0, 5.0, px), c = texture2D(uNoise, r / vec2(310.0, 90.0)).b - 0.5, wind = clamp(0.5 + 1.7 * (texture2D(uNoise, m / 2900.0).r - 0.5) + 1.5 * (texture2D(uNoise, r / vec2(1900.0, 430.0)).g - 0.5) + 0.9 * near * c, 0.0, 1.0);
+  vec2 r = vec2(dot(m, vec2(0.8, 0.6)), dot(m, vec2(-0.6, 0.8))); float near = smoothstep(36.0, 5.0, px), c = texture2D(uNoise, r / vec2(310.0, 90.0)).b - 0.5, wind = clamp(0.5 + 1.7 * (texture2D(uNoise, m / 2900.0).r - 0.5) + 1.5 * (texture2D(uNoise, r / vec2(1900.0, 430.0)).g - 0.5) + 0.9 * near * c, 0.0, 1.0); wind = mix(0.5, wind, 0.30 + 0.70 * near);   // (from far off the lanes are finer than a dot of the picture: the sun in them came out as brown planks laid across the river)
   float k = 1.0 - clamp(V.y + 0.03 * near * c, 0.015, 1.0), f = 0.02 + mix(0.80, 0.44, wind) * pow(k, mix(4.8, 3.9, wind)), h = 1.0 - clamp(V.y + 0.05 + 0.13 * wind, 0.0, 1.0), s = 0.5 + 0.5 * dot(normalize(vec2(1e-5) - V.xz), normalize(uKey.xz));
   vec3 sky = uAir * mix(vec3(0.34, 0.66, 1.16), vec3(0.88, 1.06, 1.30), h * h * h * h) * (0.66 + 0.62 * s * s) + uSun * vec3(0.30, 0.17, 0.070) * (s * s * s * s * s * k * k * (0.5 + 0.8 * wind)); sky = mix(vec3(0.036, 0.046, 0.028) * (0.30 * uSun + uAmb), sky, open);
-  vec3 H = normalize(V + uKey); vec2 q = H.xz / H.y - uGl.xy; float v = 0.004 + 0.020 * wind, g = exp2(-0.72 * dot(q, q) / v) * smoothstep(0.42, 0.72, texture2D(uNoise, r / vec2(46.0, 21.0)).a * near + (0.5 + c) * (1.0 - near) + 0.10);
+  vec3 H = normalize(V + uKey); vec2 q = H.xz / H.y - uGl.xy; float v = 0.004 + 0.020 * wind, g = exp2(-0.72 * dot(q, q) / v) * smoothstep(0.42, 0.72, texture2D(uNoise, r / vec2(46.0, 21.0)).a * near + (0.5 + 0.5 * c) * (1.0 - near) + 0.10);
   // (while the network's evening lies on it the water keeps the sky: a river that goes dark with its land is a black wire across it)
-  vec3 c1 = vec3(0.0105, 0.0225, 0.0245) * (uAmb * 0.75 + uSun * (0.30 + 1.1 * uKey.y) * sunny) * (1.0 - f) + sky * f + uSun * vec3(1.0, 0.80, 0.50) * (0.30 * g * sunny * open); return c1 + (1.0 - uNetD.r) * (c1 * 0.9 + uAir * vec3(0.10, 0.15, 0.20));
+  vec3 c1 = vec3(0.0105, 0.0225, 0.0245) * (uAmb * 0.75 + uSun * (0.30 + 1.1 * uKey.y) * sunny) * (1.0 - f) + sky * f + uSun * mix(vec3(0.46, 0.74, 1.12), vec3(1.0, 0.80, 0.50), near) * (mix(0.085, 0.30, near) * g * sunny * open); return c1 + (1.0 - uNetD.r) * (c1 * 0.9 + uAir * vec3(0.10, 0.15, 0.20));
 }
 `;
 // what is changed in a giver's program as it is pasted: [its text, the text instead, why]. A text that is not there exactly once stops the build
@@ -88,9 +94,10 @@ export const EDITS = {
     // (from where the clouds are the weather's picture on the ground, they lie on the river too)
     ['p += n * (aBake.z * uThickMax * uLift);', 'p += n * (aBake.z * uThickMax * uLift); { float k = sqrt(m2) * exp2(3.3219281 * uZ) * 0.5, r = dot(p.xz, p.xz), x = smoothstep(12000.0, 60000.0, sqrt(r) * k), R = 6371000.0 / k; if (r * k * k < 1.6e11) p.y -= (p.y + 0.5 * r / R) * (x / (1.0 + x)) * 1.1 * smoothstep(6.0, 5.1, uZ) * smoothstep(3.9e5, 2.6e5, sqrt(r) * k); } { vec2 m = p.xz * (sqrt(m2) * exp2(3.3219281 * uZ) * 0.5); float r = length(m); vWr = vec3(m / 3.6e5, uWe.x * (1.0 - smoothstep(8.0e5, 1.3e6, r)) * (1.0 - uWe.y * smoothstep(3.3e5, 2.9e5, r))); }'],
     ['uniform highp vec4 uWide, uBand; uniform highp float uLift, uWind;', 'uniform highp vec4 uWide, uBand, uWe; uniform highp float uLift, uWind; varying highp vec3 vWr; varying highp vec4 vWv;'],
-    ['uniform sampler2D uRiver; uniform highp vec4 uWide;', `uniform sampler2D uRiver, uWea; uniform highp float uBy; uniform highp vec4 uWide; uniform highp vec3 uSun; varying highp vec3 vWr; varying highp vec4 vWv; ${WEATHER_IN}${WATER_LIT}`],
-    ['s.glow = mix(vBar, c, mix(1.0, clamp(d, 0.0, 1.0), vRiv.w)) + vVeil.rgb;', '{ float k = smoothstep(5.5, 5.0, uZ); if (k > 0.0) c = mix(c, waterLit(normalize(vWv.xyz), vWr.xy * 3.6e5, 1.0 / vRiv.z, 1.0, 1.0) * vWv.w, k); } s.glow = mix(vBar, c, mix(1.0, clamp(d, 0.0, 1.0), vRiv.w)) + vVeil.rgb;'],
-    ['clamp(min(d, 10.0 - o * vUv.y), 0.0, 1.0), vRiv.w) * uWide.w;', 'clamp(min(d, 10.0 - o * vUv.y), 0.0, 1.0), vRiv.w) * uWide.w; { vec2 m = abs(vWr.xy * 3.6e5); d3Hz.y *= 1.0 - uBy * smoothstep(6200.0, 5200.0, max(m.x, m.y)); } if (vWr.z > 0.004) d3Hz.y *= 1.0 - vWr.z * smoothstep(0.10, 0.50, weAt(texture2D(uWea, vWr.xy), min(weCover(vWr.xy * 3.6e5), 0.94)));'],
+    ['uniform sampler2D uRiver; uniform highp vec4 uWide;', `uniform sampler2D uRiver, uWea; uniform highp float uBy; uniform highp vec4 uWide; uniform highp vec3 uSun; varying highp vec3 vWr; varying highp vec4 vWv; ${WEATHER_IN}${WEATHER_LIT}${WATER_LIT}`],
+    ['s.glow = mix(vBar, c, mix(1.0, clamp(d, 0.0, 1.0), vRiv.w)) + vVeil.rgb;', '{ float k = smoothstep(5.85, 5.4, uZ); if (k > 0.0) c = mix(c, waterLit(normalize(vWv.xyz), vWr.xy * 3.6e5, 1.0 / vRiv.z, 1.0, 1.0) * vWv.w, k); } s.glow = mix(vBar, c, mix(1.0, clamp(d, 0.0, 1.0), vRiv.w)) + vVeil.rgb;'],
+    // (as far as the picture of the land round the town reaches, 15 km, the river is its water, with its true banks and its second arm: the giver's ribbon, one width all along, was a line drawn with a pen, and from above it lay so near its ground that the two showed by turns, in bars)
+    ['clamp(min(d, 10.0 - o * vUv.y), 0.0, 1.0), vRiv.w) * uWide.w;', 'clamp(min(d, 10.0 - o * vUv.y), 0.0, 1.0), vRiv.w) * uWide.w; { vec2 m = abs(vWr.xy * 3.6e5 - vec2(-2600.0, 2300.0)); d3Hz.y *= 1.0 - uBy * smoothstep(17500.0, 14500.0, max(m.x, m.y)); } if (vWr.z > 0.004) d3Hz.y *= 1.0 - vWr.z * smoothstep(0.10, 0.50, weOn(weAll(vWr.xy, weBank(vWr.xy)).x));'],
     ["'uSh','uReach'),{uRiver", "'uSh','uReach','uWe','uWea','uCov','uBy'),{uRiver"],
     // (the river goes into that haze with its land: it shone through it, a white line before the hills)
     ['vUv = vec2(sqrt(own / l), 10.0 / uBand.x);', 'vUv = vec2(sqrt(own / l), 10.0 / uBand.x); { float f = (1.0 - exp(-max(d * sqrt(m2) * exp2(3.3219281 * uZ) * 0.5 * (1.0 - exp(-exp2(3.3219281 * uZ - 12.5508))) / exp2(3.3219281 * uZ - 12.5508) - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ); vWat.rgb *= 1.0 - f; vGl *= (1.0 - f) * (1.0 - f); vBar *= 1.0 - f; vWv = vec4(e - p, (1.0 - air) * (1.0 - f)); vVeil.rgb = vVeil.rgb * (1.0 - f) + uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f; }'],
@@ -112,16 +119,15 @@ ${WEATHER_IN}${WEATHER_LIT}${WATER_LIT}`],
     // (an August plain under an evening sun: straw and green, not khaki; the fields' own colours a little further apart, their brightest ones held back)
     y = dot(a.rgb, vec3(0.3, 0.6, 0.1)); a.rgb = mix(a.rgb, max(mix(vec3(y), a.rgb, 1.30), vec3(0.0)) * vec3(0.90, 1.03, 0.84) / (0.86 + 0.14 * max(y / 0.12, 1.0)), uWe.w * (1.0 - max(by, wd))); }
   if (vSh.x > 0.004) {   // (the clouds, or only their shadows where they stand as a sheet: weather.js. The sun is 22 degrees high, so what is a kilometre up lies in the shade two and a half to the east)
-    float c = min(weCover(vWe.xy * 3.6e5), 0.94); vec2 q = vec2(uKey.x, uKey.z) / max(length(uKey.xz), 0.01) * 0.0060;
-    sh = max(weAt(texture2D(uWea, vWe.xy + q, 2.0), c), 0.9 * weAt(texture2D(uWea, vWe.xy + 1.8 * q, 2.8), c)); sh = max(sh, 0.62 * smoothstep(0.76, 0.96, c)) * vSh.x;
-    if (vWe.z > 0.004) { vec4 w = weWhole(weTex(vWe.xy), vWe.xy, c); on = weAt(w, c) * vWe.z; cl = weLit(w, vSun, vAmb); }
+    vec4 k = weBank(vWe.xy), o = texture2D(uWea, vWe.xy + 0.006 * weSun(), 2.0); sh = weOn(weDeep(k.y, o.r, 1.15 * o.r * weGate(o.a, k.z), k.w)) * vSh.x;
+    if (vWe.z > 0.004) { vec2 t = weAll(vWe.xy, k); on = weOn(t.x) * vWe.z; cl = weLit(t, vSun, vAmb); }
   }
   a.rgb *= mix(vec3(1.0), vec3(0.90, 1.0, 1.06), uWe.z * (1.0 - max(by, wd * smoothstep(4.95, 4.45, uZ))));
   s.sun = 0.0; s.ao = 0.0; float hl = a.a * a.a; hl = mix(hl, 0.115 + 0.27 * a.a, 0.85 * smoothstep(6.05, 5.35, uZ)); hl = mix(hl, 0.25, max(by, 0.82 * wd));   // (the giver's hills are steeper than hills are, to be seen from space: from near they are not)
   s.glow = a.rgb * (vSun * (hl * (1.0 - 0.90 * sh)) + vAmb * (1.0 - 0.2 * sh))`],
     ['clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w) + vOver.rgb;', 'clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) * (1.0 - wd) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w); if (wa > 0.004) s.glow = mix(s.glow, waterLit(normalize(vEs.xyz), vWe.xy * 3.6e5, 40.0, 1.0, 1.0 - 0.8 * sh) * vEs.w, wa); s.glow = mix(s.glow, cl, on) + vOver.rgb;'],
     ['U={uDay:{value:day}', "for(const n of['evening.clouds','evening.cover','evening.land','evening.fine']){const w=FORMS.tex(n);w.wrapS=THREE.RepeatWrapping;if(n==='evening.clouds')w.wrapT=THREE.RepeatWrapping;w.anisotropy=n==='evening.clouds'?4:n==='evening.cover'?1:16;if(n!=='evening.land'){if('colorSpace'in w)w.colorSpace=THREE.NoColorSpace;else w.encoding=THREE.LinearEncoding;}w.needsUpdate=true;}U={uWe:{value:new THREE.Vector4()},uBy:{value:0},uAround:{get value(){return FORMS.has('tex','evening.around')?FORMS.tex('evening.around'):null;}},uByW:{value:0},uWide:{get value(){return FORMS.has('tex','evening.wide')?FORMS.tex('evening.wide'):null;}},uWea:{value:FORMS.tex('evening.clouds')},uCov:{value:FORMS.tex('evening.cover')},uLandC:{value:FORMS.tex('evening.land')},uFineC:{value:FORMS.tex('evening.fine')},uRing:{value:(a=>new THREE.Vector2(a.v0,1/(a.v1-a.v0)))(FORMS.anchor('evening.land'))},uDay:{value:day}"],
-    ['{const w=U.uGl.value;', "U.uBy.value=FORMS.has('tex','evening.around')?at([[5.0,0],[4.5,1]],Z):0;U.uByW.value=FORMS.has('tex','evening.wide')?at([[5.45,0],[5.05,1]],Z):0;U.uWe.value.set(at([[6.26,0],[6.02,1],[4.3,1],[3.95,0]],Z),at([[5.5,0],[5.42,1]],Z),at([[4.9,1],[4.2,.75],[3.6,.35],[3.2,0]],Z),at([[4.7,0],[4.2,1]],Z));{const w=U.uGl.value;"],
+    ['{const w=U.uGl.value;', "U.uBy.value=FORMS.has('tex','evening.around')?at([[5.55,0],[5.2,1]],Z):0;U.uByW.value=FORMS.has('tex','evening.wide')?at([[5.45,0],[5.05,1]],Z):0;U.uWe.value.set(at([[6.26,0],[6.02,1],[4.3,1],[3.95,0]],Z),at([[5.5,0],[5.42,1]],Z),at([[4.9,1],[4.2,.75],[3.6,.35],[3.2,0]],Z),at([[4.7,0],[4.2,1]],Z));{const w=U.uGl.value;"],
     ['CLOUD=[[6.1,0],[5.75,1],[4.35,1],[3.98,0]]', 'CLOUD=[[5.4,0],[4.9,1]],SHEET=[[5.5,0],[5.42,1],[4.3,1],[3.95,0]]'],
     ['WIND=[[5.7,.10],[4.9,.035],[4.4,.0045]]', 'WIND=[[5.9,.035],[5.4,.016],[4.9,.012],[4.4,.0045]]'],
     ['GOLDEN=[[6.25,0],[5.8,3.4],[5.4,2.4]', 'GOLDEN=[[6.25,0],[5.8,3.0],[5.4,1.9]'],
@@ -163,7 +169,9 @@ ${WEATHER_IN}${WEATHER_LIT}${WATER_LIT}`],
     // (the far town goes into the same air as the land round it, or it is a brown island in a blue country)
     // (the city's woods: greener, tree by tree lighter and darker, with lawns between the trees)
     // (a copper beech is a dark thing, plum and brown: not red)
-    ['all=FORMS.crowd(name),FOUR', 'all=yield*viennaCopper(FORMS.crowd(name),name),FOUR'],
+    // (the leaves of the trees one passes, read a little sharper than they are far: as soft as the giver has them each spray was one flat green card)
+    ['vKind.w = 0.0; vBake.w = 5.0; vec2 e =', 'vKind.w = uWind.w > 0.0 ? -0.6 : 0.0; vBake.w = 5.0; vec2 e ='],
+    ['all=FORMS.crowd(name),FOUR', 'all=yield*viennaCards(name,yield*viennaCopper(FORMS.crowd(name),name)),FOUR'],
     // (the wheel as it is: grey-white steel, spokes as thin as wire, big red cabins with a light band of windows and a dark roof. The giver has it nearly black, for a silhouette; its bars are told by their colour. The cabins half as large
     // again about the pin they hang from: a step that keeps them to be seen from the park's edge)
     ['float k = vKind.x, a = uT * 0.02464; vec2 h = vec2(0.0, 34.27), r = vec2(cos(a), sin(a));', 'float k = vKind.x, a = uT * 0.02464, hi = max(vCol.r, max(vCol.g, vCol.b)), wire = 0.0; vec2 h = vec2(0.0, 34.27), r = vec2(cos(a), sin(a)); if (hi < 0.075 && vCol.r > vCol.b && (k < 0.5 || vCol.r > 0.030)) { wire = 1.0; vCol.rgb = vec3(0.500, 0.495, 0.475) * mix(0.82, 1.0, smoothstep(0.036, 0.055, vCol.r)); } else if (k > 0.5 && k < 16.0) vCol.rgb = vCol.r > 3.0 * vCol.g ? vec3(0.520, 0.036, 0.022) * mix(0.72, 1.0, smoothstep(0.2, 0.4, vCol.r)) : vCol.b > vCol.r && hi < 0.10 ? vec3(0.235, 0.265, 0.290) : abs(vCol.r - vCol.b) < 0.09 ? vec3(0.060, 0.052, 0.050) : vCol.rgb;'],

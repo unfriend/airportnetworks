@@ -27,7 +27,7 @@ function viennaMood(rows) {
 function viennaFill(e, n) { if (e > -60 || n < -420 || n > 570) return false;
   for (const P of VIENNA_FILL) { let s = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const p = P[a], q = P[b], x = q[0] - p[0], y = q[1] - p[1], t = Math.max(0, Math.min(1, ((e - p[0]) * x + (n - p[1]) * y) / (x * x + y * y))); if (Math.hypot(e - p[0] - t * x, n - p[1] - t * y) < 5) return true; if ((p[1] > n) !== (q[1] > n) && e < x * (n - p[1]) / y + p[0]) s = !s; } if (s) return true; } return false; }
 // the red trees of a crowd, their red taken down (once)
-// (and a tree that has one of ours in the round about it, grove.mjs, is a fifth smaller than that: two of one size in one place shone through one another)
+// (and a tree of the giver's that has one of ours in the round about it, grove.mjs, is a fifth smaller than that: two of one size in one place shone through one another. Its picture goes altogether: viennaCards)
 let viennaOurs = null;
 // (the town's own trees among those of the park: the same pictures of trees, two triangles or four each, chestnuts and limes, a darker green; they go when the town's houses do. The list lies in the order in which its trees
 // go, park.js: all of these go at once, so they are put in in one piece)
@@ -39,8 +39,8 @@ function* viennaTown(c) {
   Object.assign(c, put); c.n += n;
 }
 function* viennaCopper(c, name = '') { if (!c.plum && name === 'park.wood.cards') yield* viennaTown(c); const t = c.tint; if (!t || c.plum) return c; c.plum = true;
-  if (name.startsWith('park.wood.')) { if (!viennaOurs) { viennaOurs = new Set(); for (const k of 'abc') if (FORMS.has('crowd', 'grove.at.' + k)) { const g = FORMS.crowd('grove.at.' + k); for (let i = 0; i < g.n; i++) { if (i % 1024 === 1023) yield; viennaOurs.add(g.pos[4 * i] + ',' + g.pos[4 * i + 2]); } } }
-    for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; if (viennaOurs.has(c.pos[4 * i] + ',' + c.pos[4 * i + 2])) { c.pos[4 * i + 3] *= .8; if (name === 'park.wood.cards') c.pos[4 * i + 1] *= .92; } } }
+  if (name.startsWith('park.wood.') && name !== 'park.wood.cards') { if (!viennaOurs) { viennaOurs = new Set(); for (const k of 'abc') if (FORMS.has('crowd', 'grove.at.' + k)) { const g = FORMS.crowd('grove.at.' + k); for (let i = 0; i < g.n; i++) { if (i % 1024 === 1023) yield; viennaOurs.add(g.pos[4 * i] + ',' + g.pos[4 * i + 2]); } } }
+    for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; if (viennaOurs.has(c.pos[4 * i] + ',' + c.pos[4 * i + 2])) { c.pos[4 * i + 3] *= .8; } } }
   // (its white poplars, two in every wood of green, looked frosted in the evening: greener)
   if (name === 'park.wood.cards') for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; if (Math.round(8 * c.quat[4 * i + 1] / (c.quat instanceof Float32Array ? 1 : 32767)) === 3) { t[4 * i] *= .74; t[4 * i + 1] *= .82; t[4 * i + 2] *= .52; } }
   for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; const r = t[4 * i], g = t[4 * i + 1]; if (r > 1.3 * g) { t[4 * i] = r * .52; t[4 * i + 1] = g * .92; t[4 * i + 2] *= .78; }
@@ -57,6 +57,16 @@ function* viennaWalk(A, b) {
       // (their shadows, flat on the grass, stay as the sun has them)
       const t = at(i, 1) > .035 ? turn * Math.PI / 180 : 0, C = Math.cos(t), S = Math.sin(t); a[w * i] = to(x * c - z * s + u * C - v * S, 0); a[w * i + 2] = to(x * s + z * c + u * S + v * C, 2); break; } }
   return P;
+}
+// The pictures of the trees that stand in the round next to a headset's seat (grove.mjs, near): each is put away while its tree is there and comes again when the seat has gone by. Both stood in one place, and where the round one
+// leans a yellow board looked out of its leaves, as if two trees had grown into each other. win: [from, to] in Z, in the order they leave
+function* viennaCards(name, all) {
+  if (name !== 'park.wood.cards') return all; const at = new Map(), keep = [], mine = [], W = all.win;
+  for (const k of ['a', 'b', 'c']) if (FORMS.has('crowd', 'grove.at.' + k)) { const g = FORMS.crowd('grove.at.' + k); for (let i = 0; i < g.n; i++) at.set(g.pos[4 * i] + ' ' + g.pos[4 * i + 2], [g.win[2 * i] - .24, g.win[2 * i + 1] + .12]); } if (!at.size) return all; yield;
+  for (let i = 0; i < all.n; i++) { if (i % 1024 === 1023) yield; const w = at.get(all.pos[4 * i] + ' ' + all.pos[4 * i + 2]), a = W[2 * i], b = W[2 * i + 1]; if (!w || b >= w[0] || a <= w[1]) { keep.push([i, a, b]); continue; } if (a > w[0]) mine.push([i, a, w[0]]); if (w[1] > b) mine.push([i, w[1], b]); }
+  mine.sort((p, q) => p[2] - q[2]); const n = keep.length + mine.length, c = { n }; for (const [k, w] of [['pos', 4], ['quat', 4], ['tint', 4], ['win', 2]]) c[k] = new all[k].constructor(w * n);
+  for (let j = 0, x = 0, y = 0; j < n; j++) { if (j % 1024 === 1023) yield; const q = y >= mine.length || x < keep.length && keep[x][2] <= mine[y][2] ? keep[x++] : mine[y++], i = q[0]; for (const k of ['pos', 'quat', 'tint']) for (let e = 0; e < 4; e++) c[k][4 * j + e] = all[k][4 * i + e]; c.win[2 * j] = q[1]; c.win[2 * j + 1] = q[2]; }
+  return c;
 }
 function* viennaClear(geo, from = 0) {   // (a piece at a time)
   const I = geo.index.array, b = geo.userData.box, A = yield* viennaWalk(geo.attributes.position, b), n = A.count, at = (i, k) => (b ? b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k] : A.array[A.itemSize * i + k]);

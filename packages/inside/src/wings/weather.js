@@ -1,18 +1,19 @@
 // The heaped clouds over Austria from fifty kilometres off, in the place of dive3's puffs (which looked like broken limestone from above). They stand where the painted weather lies (the ground's shader, outer.mjs:
 // the same two pictures, the same light): five thin slices of each cloud, one over the other, drawn up out of the ground's picture as one comes down. The lowest is as wide as the cloud, a flat base a kilometre
 // up; each above it holds only what is as thick as that. So a painted cloud becomes one that stands, in its own place, its rim as soft as the picture's, and nothing is exchanged. Where there are squares of them
-// says a list (clouds.bin, 'evening.cells': src/models/clouds.py): three strips, each from far to near, for the slices have no depth of their own.
-const SHEET_MOVE = EARTH.WATER + WEATHER_IN + `varying highp vec3 vSun, vAmb, vOver; varying highp vec4 vWe; varying highp vec2 vCut; uniform highp vec4 uPuff, uGr;
+// says a list (clouds.bin, 'evening.cells': src/models/vienna/cells.py): three strips, each from far to near, for the slices have no depth of their own.
+const SHEET_MOVE = EARTH.WATER + `varying highp vec3 vSun, vAmb, vOver; varying highp vec4 vWe; varying highp vec2 vCut; uniform highp vec4 uPuff, uGr;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   mat3 B = mat3(uDraw); float k = length(B[0]) * exp2(3.3219281 * uZ) * 0.5, i = floor(vKind.x + 0.5); vec2 m = p.xz * k; float r = length(m);
-  p.y += uPuff.y * (1000.0 + 260.0 * i) / k; vWe = vec4(m / 3.6e5, min(weCover(m), 0.94), uPuff.x * smoothstep(3.3e5, 2.9e5, r)); vCut = vec2(0.16 * i, 0.62 + 0.095 * i); n = vec3(0.0, 1.0, 0.0);
+  p.y += (uPuff.y * (1000.0 + 260.0 * i) + 3000.0 * smoothstep(5.0, 5.4, uZ)) / k;   // (from higher up the land is drawn steeper than it is: peaks stuck out of the clouds like thorns)
+  vWe = vec4(m / 3.6e5, 0.0, uPuff.x * smoothstep(3.3e5, 2.9e5, r)); vCut = vec2(0.15 * i, 0.50 + 0.065 * i); n = vec3(0.0, 1.0, 0.0);
   vec3 E = (uEyeC - uDraw[3].xyz) * B / dot(B[0], B[0]) - p, V = normalize(E); ${EARTH.LIGHT} ${EARTH.LAID}
   float h = exp2(3.3219281 * uZ - 12.5508), f = (1.0 - exp(-0.8 * max(length(E) * k * (1.0 - exp(-h)) / h - 13500.0, 0.0) / 30000.0)) * smoothstep(4.9, 4.2, uZ);
   vSun = lSun * (1.0 - f); vAmb = lAmb * (1.0 - f); vOver = lOver * (1.0 - f) + uAir * mix(vec3(0.54, 0.69, 1.02), vec3(0.70, 0.72, 0.76), smoothstep(0.74, 0.99, f)) * f;
 }`;
 const SHEET_BODY = WEATHER_IN + `varying highp vec3 vSun, vAmb, vOver; varying highp vec4 vWe; varying highp vec2 vCut; uniform sampler2D uWea;
 ` + WEATHER_LIT + `void d3Body(inout Surf s, vec3 L) {
-  vec4 w = weWhole(weTex(vWe.xy), vWe.xy, vWe.z); s.sun = 0.0; s.ao = 0.0; float a = weAt(w, vWe.z); s.glow = weLit(w, vSun, vAmb) * vCut.y + vOver; d3Hz.y *= (vCut.x > 0.0 ? smoothstep(vCut.x, vCut.x + 0.26, a * w.r) : a) * vWe.w;
+  vec2 t = weAll(vWe.xy, weBank(vWe.xy)); s.sun = 0.0; s.ao = 0.0; float a = weOn(t.x); s.glow = weLit(t, vSun, vAmb) * vCut.y + vOver; d3Hz.y *= (vCut.x > 0.0 ? smoothstep(vCut.x, vCut.x + 0.46, a * min(t.x / 2.2, 1.0)) : a) * vWe.w;
 }`;
 function* viennaSheet(set, UNIT) {
   const T = FORMS.table('evening.cells'), G = FORMS.anchor('evening.cells'), n = G.n, P = G.step, half = n / 2, B = OUTSIDE.HEAD * Math.PI / 180, s = Math.sin(B), c = Math.cos(B), S = [[], [], []], turn = { k: 0 };

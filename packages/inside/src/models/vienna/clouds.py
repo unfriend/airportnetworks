@@ -1,7 +1,7 @@
 # The weather of the wing `vienna`, out of two pictures NASA's Aqua took (MODIS, corrected reflectance, public domain; NASA Worldview Snapshots, wvs.earthdata.nasa.gov, ESDIS):
 #   tile   heaped clouds over Belarus, 3 July 2023: 360 km that repeat. Red: how thick (a root); green, blue: which way the top looks (east, south); alpha: the cloud's number
 #   cover  Europe on 9 August 2020: how much of the sky is clouded, 1,400 km round the hall, finer in the middle (g / (1 + |g|))
-#   cells  where a cloud stands within 330 km: squares of 4.8 km
+#   (where a cloud stands within 330 km, in squares of 4.8 km, says cells.py: the shaders put these two together in a new way since 1 January 2027, and what this file works out of it at its end is only its old look)
 import os, sys, numpy as np, scipy.ndimage as nd; from PIL import Image
 D = os.environ['VIENNA']+'/sat'; out = os.environ['VIENNA']+'/cloud'; os.makedirs(out, exist_ok=True); S = 1024; M = 1640; O = 200
 rng = np.random.default_rng(5)
