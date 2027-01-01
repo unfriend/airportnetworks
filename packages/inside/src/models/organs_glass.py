@@ -100,13 +100,15 @@ def hanging(s):
     s.hang = bent; c = C[14, :3]; p0 = C[0, :3]; back_ = norm(C[0, :3] - C[16, :3]); md = np.array([1.0, 0, 0]); r0 = C[10, 3] * .8; no = Noise(47)
     P = np.array([c + back_ * r0 * .7 + md * r0 * .30, c + back_ * r0 * 1.1 + md * r0 * .75 + [0, -7, 1], c + md * (r0 + 16) + back_ * 14 + [0, -22, 3], c + md * (r0 + 31) + [0, -31, 4], c + md * (r0 + 43) + [0, -23, 6], c + md * (r0 + 47) + [0, -8, 7], c + md * (r0 + 41) + [0, 3, 8]]); L_ = bend(np.column_stack([P, [4.4, 3.9, 3.6, 3.5, 3.5, 3.4, 2.6]]), 6); L_[:, 3] += .25 * no.fbm(np.column_stack([np.arange(len(L_)) / 6.0, 0 * L_[:, 0], 0 * L_[:, 0]]).astype(F), 1.0, 2); out.append(('appendix', tube(L_[::2, :3], L_[::2, 3], sides=14, caps=True)))
     c = C[52, :3]; r0 = C[52, 3] * .8; s.mouth = c + md * (r0 + 40) + np.array([0, -14, 10]); out.append(('duo', cut_tube(np.array([c + md * r0 * .5 + [0, -1, 4], c + md * (r0 + 8) + [0, -5, 7], c + md * (r0 + 24) + [0, -13, 9], c + md * (r0 + 40) + [0, -14, 10]]), np.array([9.5, 9.6, 10.2, 10.6]), sides=20))); return out
-def organs(k, s, SHARES):
+ALONE = dict(kidneys=AL.kidneys)   # (those that can be made anew by themselves, --one <name>)
+def organs(k, s, SHARES, only=None):
     near = SHARES is CLOSE; extra = []
-    if near:   # (the stomach is another body's, and its neighbours here have carved it hollow; the bowel lies on the womb: alone each has its own whole shape)
+    if only: extra = [(only, *q) for q in ALONE[only](k)]; ones = {only: Scene([m for _, _, m in extra])}; SHARES = {}
+    elif near:   # (the stomach is another body's, and its neighbours here have carved it hollow; the bowel lies on the womb: alone each has its own whole shape)
         s.O.update(s.full); b, d = s.O['stomach']; S.curves(s); s.O['stomach'] = with_ends(s, b, S.folded(s, b, d)); mid = lambda n: (lambda b, d: s.L.xyz(b)[d < d.min() + 1.5].mean(0))(*s.O[n]); extra = [('lungs', *q) for q in AL.lungs(k)] + [('uterus', *q) for q in (AL.womb(mid('uterus')) if s.w else [])] + [('kidneys', *q) for q in AL.kidneys(k)] + [('spleen', *q) for q in AL.spleen(k)] + [('pancreas', *q) for q in AL.pancreas((6, 1058, 4) if s.w else (30, 1254, 6), .92 if s.w else 1.0)] + [('gut', 'mesentery', simplify(S.mesentery(s), 6000))] + [('colon', *q) for q in hanging(s)] + [('prostate', *q) for q in (AL.outflow(mid('prostate') + [0, 14, 8]) if not s.w else [])]+ [('bladder', *q) for q in AL.bladder(mid('bladder') + [0, -26, -4])]; ones = {h: Scene([m for h_, _, m in extra if h_ == h]) for h in ('lungs', 'kidneys', 'spleen', 'pancreas', 'uterus', 'prostate', 'bladder') if any(h_ == h for h_, _, _ in extra)}   # (what hangs together shades each other)
     fat = None if near else extra.append((None, 'airwaytop', voice(s, 900)))   # (host, name, form)
-    if near and 'tags' in s.O: (b, d), (b2, d2) = s.O['colon'], s.O.pop('tags'); L = s.L; B = tuple(slice(min(p.start, q.start), max(p.stop, q.stop)) for p, q in zip(b, b2)); X = L.xyz(B); A_, B_ = L.grid(b, d), L.grid(b2, d2); at_ = lambda g, b: np.where(within(B, b), g(X), 30.0).astype(F); s.O['colon'] = (B, smin(at_(A_, b), at_(B_, b2), 2.2)); fat = B_   # (the tags of fat grow out of the bowel's own skin)
-    no = Noise(61); GUT = s.cl['gut']; span = 72.0; many = np.ceil(len(GUT) / span) + 1; out = []; N_ = list(PAINT)
+    if s and near and 'tags' in s.O: (b, d), (b2, d2) = s.O['colon'], s.O.pop('tags'); L = s.L; B = tuple(slice(min(p.start, q.start), max(p.stop, q.stop)) for p, q in zip(b, b2)); X = L.xyz(B); A_, B_ = L.grid(b, d), L.grid(b2, d2); at_ = lambda g, b: np.where(within(B, b), g(X), 30.0).astype(F); s.O['colon'] = (B, smin(at_(A_, b), at_(B_, b2), 2.2)); fat = B_   # (the tags of fat grow out of the bowel's own skin)
+    no = Noise(61); GUT = s.cl['gut'] if s else []; span = 72.0; many = np.ceil(len(GUT) / span) + 1; out = []; N_ = list(PAINT)
     for n, host, m in [(n, None, None) for n in SHARES] + [(n, h, m) for h, n, m in extra]:
         if m is None:
             if n not in s.O or s.O[n][1].min() >= 0: continue
@@ -125,6 +127,7 @@ def organs(k, s, SHARES):
         if near and n == 'stomach': f, g_, u_ = s.ends; w = smoothstep(9, -1, f(m.pos))[:, None] * .55; up = smoothstep(g_[14, 1] - 4, g_[14, 1] + 10, m.pos[:, 1])[:, None]; m.at['col'] = (m.at['col'] * (1 - w) + (lin('#b4665a') * up + lin('#d58c82') * (1 - up)) * w).astype(F)
         bake(m, ones[host] if near and host in ones else Scene([m]), SOFTBOX, rays=48, reach=45, soft=.14, thick=paint_of(n)['thin'], eps=.35, key_rays=12); [even(m, a, 1) for a in ('ao', 'key', 'thin')]
         q = paint_of(n); j = max((i for i, a in enumerate(N_) if n.startswith(a)), key=lambda i: len(N_[i])); m.set(kind=np.column_stack([np.full(len(m.pos), KEYS.index(host) if host else q['k']), np.full(len(m.pos), j), np.full(len(m.pos), 255), m.at['ao'] * 255])); m.at.setdefault('uv', np.zeros((len(m.pos), 2), F)); stomach = m if n == 'stomach' else stomach if out else None; out.append(Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))
+    if only: return [cache_order(placed(k, m)) for m in out]
     if SHARES is CLOSE: out = [cache_order(placed(k, s.hang(m) if int(m.at['kind'][0, 0]) == KEYS.index('colon') else m)) for m in out]
     if SHARES is CLOSE:   # (the stomach's vessels; then where each organ's triangles begin)
         q = laid(S.arcades(s, lambda p: np.ones(len(p), bool), rng(12)), {'stomach': stomach}); L_ = []
@@ -138,7 +141,7 @@ def organs(k, s, SHARES):
 TURN = dict(spleen=40)   # (what turns as it comes, degrees about the upright: the spleen shows its hollow side. lo and hi are its box when it has turned)
 def spun(P, of, deg): c = (of.min(0) + of.max(0)) / 2; a = np.radians(deg); x, z = P[:, 0] - c[0], P[:, 2] - c[2]; return np.column_stack([c[0] + np.cos(a) * x + np.sin(a) * z, P[:, 1], c[2] - np.sin(a) * x + np.cos(a) * z])
 # how many triangles an organ that has come forward is drawn with till one is near (sets/organs.js)
-FEW = dict(lungs=22000, stomach=8000, gut=10500, colon=7600, uterus=17000, kidneys=15000, spleen=5500, pancreas=8500, bladder=5000, prostate=12000)
+FEW = dict(lungs=22000, stomach=8000, gut=10500, colon=7600, uterus=17000, kidneys=17000, spleen=5500, pancreas=8500, bladder=5000, prostate=12000)
 def fewer_each(m, at):
     """A coarser list over the same corners, organ by organ; at gets where each one's begins (few)."""
     L = []; n = 0
@@ -150,6 +153,13 @@ def hollows(k, m, few, at):
     for q, a in at.items():
         b, c = a['few']; i = few[b:b + c].reshape(-1, 3).astype(np.int64); P = m.pos[i]; v = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); C = back(k, P.mean(1)); own = np.array([N_[int(j)].startswith(q.rstrip('s')) for j in m.at['kind'][i[:, 0], 1]]); i = i[own & (v[:, 2] < .2 * np.linalg.norm(v, axis=1)) & (S.poly(C[:, 0], C[:, 1], I[:, :2]) < -9)][:, ::-1]; a['hole'] = [n, len(i) * 3]; n += len(i) * 3; L.append(i)
     print('hollows', {q: a['hole'][1] // 3 for q, a in at.items()}, flush=True); return np.concatenate(L).ravel().astype(few.dtype)
+def anew(k, close, n):
+    """One organ that comes forward made again, the others as they are kept."""
+    m, at, many = close; b, c = (q // 3 for q in at[n]['at']); L = [Mesh(q.pos, q.idx, q.nrm, **{a: np.asarray(q.at[a], F) for a in m.at}) for q in organs(k, None, CLOSE, n)]; P = np.concatenate([q.pos for q in L]); T = sum(len(q.idx) for q in L)
+    def cut(i): u, j = np.unique(i, return_inverse=True); return Mesh(m.pos[u], j.reshape(-1, 3), m.nrm[u], **{a: m.at[a][u] for a in m.at})
+    q = join([x for x in (cut(m.idx[:b]), *L, cut(m.idx[b + c:])) if len(x.idx)]); at = {a: {x: v[x] for x in ('at', 'lo', 'hi', 'turn') if x in v} for a, v in at.items()}
+    for v in at.values(): v['at'] = [v['at'][0] + 3 * (T - c) * (v['at'][0] > b * 3), v['at'][1]]
+    at[n].update(at=[b * 3, T * 3], lo=P.astype(float).min(0).round(1).tolist(), hi=P.astype(float).max(0).round(1).tolist()); print(k, n, 'anew', c, '->', T, 'corners', len(q.pos), at[n], flush=True); return q, at, many
 class Long:
     """The long bones of a figure's arms and legs (data/shell.bin), and its skull: at(name, side, share of its height) -> its middle there, mm in the figure."""
     def __init__(s, k):
@@ -283,6 +293,12 @@ def build(k, o):
         q = [(p[0], boned(k, p[1]), p[2]) for n in ('clavicle', 'scapula') for p in P3.parts(n)]; q = [p for p in q if (p[1][:, 0].mean() - 0) * s > 0]; a = np.concatenate([p[1] for p in q]); arm = back(k, B.at('humerus', s, .93)[None])[0]; tip = a[np.argsort(-a[:, 0] * s)[:40]].mean(0); go = arm + [s * 2, 20, -6] - tip; x0 = np.abs(a[:, 0]).min(); print(k, side, 'shoulder moved', go.round()); B_ += [(a, 0.) for a in share(welded([(p[0], p[1] + go * smoothstep(x0 + 8, np.abs(tip[0]), np.abs(p[1][:, 0]))[:, None], p[2]) for p in q]), 1500)]
     B_ += [(a, 0.) for a in share(welded(A.parts(r'_pelvis/|sacrum|coccyx', NOT) + (hips(A) if k == 'w' else [])), 3000 if k == 'w' else 2600)]; [m.set(kind=np.tile([100 * g, 255 * {0.: .24, 1.: .10, .15: .60, .35: .30}[g], 0, 0], (len(m.pos), 1)).astype(F)) for m, g in B_]; [setattr(m, 'at', {'kind': m.at['kind']}) for m, _ in B_]; m = join([m for m, _ in B_]); out['bones_' + k] = cache_order(placed(k, m)); print(k, {a: len(b.idx) for a, b in out.items()}, flush=True); return out
 if __name__ == '__main__':
+    if '--one' in sys.argv:   # (w | m --one kidneys: that organ alone, in the files of the whole ones)
+        for k in 'wm':
+            if k not in next((a for a in sys.argv[1:] if a in ('w', 'm')), 'wm'): continue
+            p = f'{WORK}/clear_{k}.pkl'; o, many, close = pickle.load(open(p, 'rb')); m, at, n = close = anew(k, close, sys.argv[sys.argv.index('--one') + 1]); pickle.dump((o, many, close), open(p, 'wb'), 4); f = fewer_each(m, at)
+            film(data_file(__file__, 'organs_whole_' + k), meshes={'close': m}, arrays={'close_1': f, 'hole_1': hollows(k, m, f, at)}, meta={'from': 'Human Reference Atlas v1.10 (CC BY 4.0); BodyParts3D 4.0 (CC BY 4.0)', 'many': n, 'at': at}, order=lambda m: m)
+        raise SystemExit
     A_ = {}; near, M, meta = {}, {}, {'from': 'Human Reference Atlas v1.10 (CC BY 4.0); BodyParts3D 4.0 (CC BY 4.0)'}; who = next((a for a in sys.argv[1:] if a in ('w', 'm')), 'wm')
     for k in 'wm':   # (each body's parts are kept: one letter alone is quick)
         if '--only' in sys.argv and k not in who: continue   # (w --only and m --only side by side, then --pack: both from what is kept)
