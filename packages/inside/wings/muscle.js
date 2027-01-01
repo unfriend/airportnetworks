@@ -587,9 +587,9 @@ if (vKn.x < 0.5) {
 
 float ph = vUv.x * 64.0, f = fract(ph), n9 = floor(ph), L = uBeat.z, z = min(f, 1.0 - f) * L, mid = 0.5 * L - z, v = across, a = max(px, 0.008), fine = 1.0 - smoothstep(0.007, 0.018, px), grow = 1.0 - smoothstep(0.014, 0.034, px);
 ${o.arm?`
-float far9 = smoothstep(0.006, 0.028, px); vec4 t = px < 0.045 ? texture2D(uTile, vec2(ph * 1.1, v * 0.55)) : vec4(0.5), t9 = texture2D(uTile, vec2(ph * 0.27 + chance * 5.0, v * 0.095 + chance * 3.0)); float jag = (t.b - 0.5) * 0.10 * fine + (t9.b - 0.5) * 0.095 + (t.a - 0.5) * 0.030, ae = max(px, 0.010) + 0.050 + 0.070 * far9;
+float far9 = smoothstep(0.006, 0.028, px); vec4 t = px < 0.016 ? mix(texture2D(uTile, vec2(ph * 1.1, v * 0.55)), vec4(0.5), smoothstep(0.010, 0.016, px)) : vec4(0.5), t9 = texture2D(uTile, vec2(ph * 0.27 + chance * 5.0, v * 0.095 + chance * 3.0)); float jag = (t.b - 0.5) * 0.10 * fine + (t9.b - 0.5) * 0.095 + (t.a - 0.5) * 0.030, ae = max(px, 0.010) + 0.050 + 0.070 * far9;
 float A = bandAt(mid, 0.80 + jag, ae), Z = bandAt(z + 0.18 * jag, 0.036 + 0.05 * abs(jag), a + 0.012) * min(1.0, 0.085 / a), M = bandAt(mid + 0.2 * jag, 0.030, a + 0.016) * min(1.0, 0.060 / a), H = bandAt(mid, max(0.5 * L - 1.24 + 0.5 * jag, 0.05), ae); A = A * A * (3.0 - 2.0 * A); H *= A;
-float own9 = fract(chance * 37.7); vec3 dk = mix(vec3(0.250, 0.040, 0.048), vec3(0.315, 0.066, 0.060), own9), pl = mix(vec3(0.480, 0.240, 0.205), vec3(0.545, 0.305, 0.258), fract(chance * 91.3)); pl = mix(dk, pl, 0.60 - 0.14 * far9);
+float own9 = fract(chance * 37.7); vec3 dk = mix(vec3(0.250, 0.040, 0.048), vec3(0.315, 0.066, 0.060), own9), pl = mix(vec3(0.480, 0.240, 0.205), vec3(0.545, 0.305, 0.258), fract(chance * 91.3)); pl = mix(dk, pl, 0.60 - 0.24 * far9);
 vec3 c = mix(pl, dk, A); c = mix(c, vec3(0.345, 0.098, 0.100), H * (0.7 - 0.4 * far9)); c = mix(c, vec3(0.150, 0.026, 0.050), M * (0.6 - 0.5 * far9)); c = mix(c, vec3(0.088, 0.016, 0.034), Z * (0.92 - 0.20 * far9)); vec3 band = c;
 c *= 0.80 + 0.40 * t9.b;
 if (fine > 0.0) { float w9 = 0.005 * (t.g - 0.5), l9 = 0.5 + 0.5 * cos((v + w9) * 161.0), l8 = 0.5 + 0.5 * cos((v + w9) * 322.0); c *= mix(1.0, mix(0.62 + 0.62 * l8, 0.55 + 0.80 * l9, A) + 0.10, fine * (1.0 - 0.7 * Z)); m.n = normalize(N + T * (sin((v + w9) * 161.0) * 0.36 * fine * A)); }
