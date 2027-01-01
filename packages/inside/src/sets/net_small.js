@@ -50,8 +50,9 @@ netSmallSet.bits = function* (K, o) {
   // ---- the names: the story's, or with one chosen its own and those it is joined to (the panel lists the same)
   const MOST = 12, sm = v => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v)); let was = null, kept = 0, wave = 0, first = -1, NOW = TOLD, m = null, mine = null; const mat = new THREE.Matrix4(), FREE = [0, 0];
   const lit = new Float32Array(MOST).fill(1), plates = { key: o.net, mode: 'near', get fall() { return TRIP.view.xr ? o.fall : undefined; }, get big() { return TRIP.view.xr ? o.big || 1 : 1; }, n: 0, all: n, a: 0, dt: 0,
-    name: i => { const c = D.nodes[NOW[i]][0], w = PLAIN[c]; return first >= 0 ? (w && w[0].toUpperCase() !== c && i ? `${c}, ${w[0]}` : c) : WAY.length && i < WAY.length ? `${i + 1}  ${w[0]}` : w[0]; }, what: i => { const w = PLAIN[D.nodes[NOW[i]][0]]; const own = D.nodes[NOW[i]][8]; return first < 0 ? w[1] : i ? '' : own ? `${w ? w[0] + ', ' : ''}holds on to ${NETMAP.nf(own)} of ours` : w ? (w[0].toUpperCase() !== D.nodes[NOW[0]][0] ? w[0] + ', ' : '') + w[1] : ''; },
+    name: i => { const c = D.nodes[NOW[i]][0], w = PLAIN[c]; return first >= 0 ? NETMAP.named(o.net, c) : WAY.length && i < WAY.length ? `${i + 1}  ${w[0]}` : w[0]; }, what: i => { const w = PLAIN[D.nodes[NOW[i]][0]]; const own = D.nodes[NOW[i]][8]; return first < 0 ? w[1] : i ? '' : own ? `holds on to ${NETMAP.nf(own)} of ours` : w ? w[1] : ''; },
     col: i => tint(NOW[i]), lit: i => lit[i], at(i, to) { const k = i < NOW.length ? NOW[i] : i - NOW.length, e = m.elements, x = pos[3 * k] + D.nodes[k][6] * uPull.value, y = pos[3 * k + 1], z = pos[3 * k + 2]; to[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; to[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; to[2] = e[2] * x + e[6] * y + e[10] * z + e[14]; to[3] = size(k) * uSize.value * m.size; } };
+  let few = false; const FULL = NETMAP.NETS[o.net].best - .30;
   // (closer than all of it fits the view: each ball glides along its own part, D.close)
   const NEAR = D.close, P0 = NEAR && pos.slice(), P1 = NEAR && Float32Array.from(NEAR.at.flat()); let slid = 0;
   function glide(lw) {
@@ -88,6 +89,8 @@ netSmallSet.bits = function* (K, o) {
       if (WAY.length) { wave = link < .98 || !way ? -1 : (wave + h / .8) % (WAY.length + 2.5); uWave.value.set(wave, way ? 1 : 0); if (way) { const r = Math.round(wave), f = r >= 0 && r < WAY.length ? Math.exp(-9 * (wave - r) ** 2) : 0; if (f > .02) uMain.value.set(...V(WAY[r]), .7 * f); else uMain.value.w = 0; for (let i = 0; i < WAY.length; i++) lit[i] = .55 + .45 * Math.exp(-3 * (wave - i) ** 2); } }
       const W = Math.pow(10, L.lw) / (o.world.unit || 1e-9), F = o.fill && NETSAY.free(FREE), still = o.hold && !TRIP.view.xr, k = F ? fitted(NETSAY.from(L.g, mat), F) : still ? held(h) : 1; if (!still && (hold.on || inn.scale.x !== k)) { hold.on = false; inn.scale.setScalar(k); inn.position.set(mid3[0] * (1 - k), mid3[1] * (1 - k), mid3[2] * (1 - k)); }      // (W: a view unit, nm)
       U.uNetB.value.x = uSize.value = BALL * W / (k * one);      // (a node is as large to the eye at every width)
+      // (in a headset nine plates round a net that is still small lie on one another: on the way in only those of the chain, the rest once it is near its full size)
+      const far9 = TRIP.view.xr && way && NOW.length > WAY.length && L.lw > FULL + (few ? .26 : .28); if (far9 !== few || plates.n !== (far9 ? WAY.length : NOW.length)) { few = far9; plates.n = few ? WAY.length : NOW.length; plates.key = o.net + '|' + (first >= 0 ? was : few ? '-' : ''); }
       m = NETSAY.from(inn, mat); plates.a = said * Math.min(1, link * 1.4); plates.dt = h; if (plates.a > .004) NETSAY.show(plates);
     },
   });

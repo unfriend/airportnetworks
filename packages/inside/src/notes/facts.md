@@ -237,3 +237,30 @@ Five readers took every key of `text.json` and the networks' words against paper
 ## The sources a card names (added on 30 December 2026)
 
 Every level of heart, arm and nose, and the brain's synapse, names whom its picture follows. Molecules: which entry stands where is in `packages/muscle/src/notes/head.md` and `gap.md`; titles, authors and journals were read from data.rcsb.org (30 December 2026). Papers, looked up in PubMed: Streeter et al. 1969 (https://doi.org/10.1161/01.res.24.3.339, dogs), Sulkin et al. 2014 (https://doi.org/10.1016/j.jsb.2014.08.005, 27.9 % of a human heart cell is mitochondria), Nelson et al. 2016 (https://doi.org/10.1016/j.jbiomech.2016.03.040, biceps), Walker and Schrodt 1974 (PubMed 4202806), Beule 2010 (PubMed 20352568 and 22073111, the German and the English print), AlSharhan et al. 2024 (PubMed 39208472). Berger et al. 2003, Takamori et al. 2006 and Wilhelm et al. 2014 stand in `ns_cut.md` and `br_syn.md`. Whoever rebuilds a level and follows another paper changes its `card.<way>.<level>.src` with it.
+
+## The links of the arm's two small networks, read again (1 January 2027)
+
+An expert of the last look found links in `arm` and `ending` (`models/net_small.json`) that rested on a sentence of UniProt
+which names no partner or ends "By similarity". Every UniProt entry these two cite was read again with its evidence, and every
+paper named below by its abstract in PubMed, before anything was changed. The rule now held by `test-net.mjs` (`OWN`): an entry
+of UniProt stands as a source only where it names a paper of its own for that pair; else the paper itself does.
+
+- **Dropped, no direct contact found:** bassoon with RIM (each holds CAST, Takao-Rikitsu 2004, PubMed 14734538; both meet
+  Munc13, Wang 2009, 19812333); bassoon with the calcium channel's CACNA1A (it holds the beta part, Chen 2011, 21228161);
+  dystrobrevin with utrophin and with beta-syntrophin 2; troponin T with tropomyosin 1; myomesin 2 with titin; actin with
+  alpha-actinin 3 (textbook, but no paper read that measures it).
+- **Kept with the paper in place of UniProt:** actin with alpha-actinin 2 (27287556), nebulin (30265400), tropomyosin 1
+  (15923195) and 2 (22084935), troponin I (17194691), myosin (20080549); tropomyosin 1 with 2 (15562513); myomesin with
+  myosin and titin (9029142), myomesin 2 with myosin (9529381), titin with myosin (37914935, human heart muscle); LRP4 with
+  MuSK (24234652), collagen Q with MuSK (23553736), dystroglycan with laminin alpha 5 (14701821), dystrophin with dystrobrevin
+  (9356463), the syntrophins with utrophin (8576247), dystrobrevin with alpha-syntrophin (Complex Portal CPX-2424).
+- **Shown with proteins of animals only, and the card's Sources say so:** Munc13 with bassoon (19812333), RIM (16732694) and
+  syntaxin (8999968), RIM with SNAP-25 (11438518), all rat; the sodium channel with the syntrophins (9412493), rat and mouse;
+  dystroglycan with perlecan (10022829) and agrin with laminin gamma 1 (10581249), mouse; tropomodulin 4 (10497209), the light
+  chains on the myosin head (8316857) and CapZ on actin (17110933), chicken; the fast myosin binder (29422607, 31591218), rat.
+- **The one post of the fibre's skin** (PDB 9C3C) was taken from rabbit muscle, every chain of it (read at RCSB): the two cards
+  and their Sources say so now.
+- **One word for one thing:** *switch* is left to Ras alone (troponin keeps the motors off, SCN5A is the sodium channel, the
+  liver's proteins turn genes on); *rod* is the muscle's only (the virus's plan lies in strands, dystrophin is a springy
+  molecule); the cell's edge is its *skin* in every organ; a nerve keeps its messenger in *bags*; *pulling piece* for the
+  sarcomere, *motor* for myosin.

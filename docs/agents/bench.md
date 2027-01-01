@@ -7,10 +7,10 @@
 - 88: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
 - 121: The shorter loop (0.5 KB)
 - 129: After a push (6.3 KB)
-- 184: Reading a measurement (19 December 2026) (5.1 KB)
-- 235: Pushes and measurements (1.3 KB)
-- 249: A headset picture hunt (0.5 KB)
-- 256: Charts for the logbook (0.3 KB)
+- 184: Reading a measurement (19 December 2026) (5.6 KB)
+- 239: Pushes and measurements (1.3 KB)
+- 253: A headset picture hunt (0.5 KB)
+- 260: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -209,6 +209,10 @@ command's 590 s).
   may need a second try). One stop is a hiccup, not a finding (q3x, 19 December, v394: the bench's own code ran the real
   plan headless on both releases alike); a second stop of the same kind ends the measuring and the release is taken back
   (part 114).
+- **A headset that is listed but draws nothing** (q3u, 1 January 2027, from 11:45 UTC: every job ends with *no frame was drawn*,
+  `devshot` with *the headset sent no picture*, and after `open` the press of *Enter AR* *did not reach the page*): a short
+  sleep and wake brings it back, `bench.mjs send sleep sec=40 how=key --to adb --hs <id> --wait 200`. Within a minute it stood in
+  its session again and took the next job. Send it only when no job runs, and from the main conversation.
 - A headset whose own system hangs (q3x, 27 December 2026, 02:08 UTC): `status` loses its page, the fleet line says *NOT in
   front: only the system shell*, and `devshot` shows the headset's home with the dialog *Oculus Core Mobile Services isn't
   responding* (before it, a black browser window). Three `send open --to adb` came back *done* and changed nothing, a `sleep`

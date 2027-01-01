@@ -1970,7 +1970,7 @@ SETS.net_beat.bits=function*(K){
  for(let o=0;o<far.length;o++){if(o%16000===15999)yield;const g=seg[o];if(g<0)continue;const k=part[o]/255,a=WAY[2*g]+k*LEN[g],b=WAY[2*g+1]+(1-k)*LEN[g];far[o]=a<b?a:b;}
  pe.sent('iAux');th.sent('iMid');bars.sent('iMid');tex.needsUpdate=true;
  }
- const plates={key:'beat',mode:'near',lone:true,n:1,all:1,a:0,dt:0,name:()=>'our wave starts here',get big(){return VIEW.xr?1.3:1;},what:()=>'press any other cell',col:()=>[1,.9,.7],at(i,to){const e=mat.elements,x=pos[3*start],y=pos[3*start+1],z=pos[3*start+2];to[0]=e[0]*x+e[4]*y+e[8]*z+e[12];to[1]=e[1]*x+e[5]*y+e[9]*z+e[13];to[2]=e[2]*x+e[6]*y+e[10]*z+e[14];to[3]=7*U.uNetB.value.y*mat.size;}};
+ const plates={key:'beat',mode:'near',lone:true,n:1,all:1,a:0,dt:0,name:()=>'our wave starts here',get big(){return VIEW.xr?1.3:1;},what:()=>'press another cell',col:()=>[1,.9,.7],at(i,to){const e=mat.elements,x=pos[3*start],y=pos[3*start+1],z=pos[3*start+2];to[0]=e[0]*x+e[4]*y+e[8]*z+e[12];to[1]=e[1]*x+e[5]*y+e[9]*z+e[13];to[2]=e[2]*x+e[6]*y+e[10]*z+e[14];to[3]=7*U.uNetB.value.y*mat.size;}};
  let W0;{const g=NETMAP.wave.bits(D,0);for(let r=g.next();!(W0=r.done?r.value:null);r=g.next())yield true;}yield true;const slant=Math.round(NETMAP.slant(D,0,W0));yield true;for(const g=beginBits(0,W0);!g.next().done;)yield true;was=0;yield true;
  return Object.assign(set,{
  params:{net_beat:0,net_node:0,net_link:0,net_sel:'',net_xr:0},U,pos,n,pe,th,deg,near:.022,facts:{cells:n,joints:m,mean:2*m/n,slow:B.slow,speed:B.speed,slant},nameOf:i=>'beat:'+i,plateOf:()=>'',

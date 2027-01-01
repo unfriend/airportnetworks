@@ -29,7 +29,7 @@
       seam: [['ht_seam', on(-.02, 2.05, 0), 'seam', -1, .30], ['ht_seam', on(1.12, .0, -.13), 'step', 1, -.30], ['ht_seam', on(-1.5, 1.32, 0), 'powers', -1, .22], ['ht_seam', on(3.0, -.56, -.2), 'rods', 1, -.34]],
       doors: [['ht_seam', on(-.05, .37, 0), 'rivet', -1, .20], ['ht_seam', on(-.09, .11, 0), 'rope', -1, .05], ['ht_seam', on(.32, .004, -.08), 'doors', 1, .34]],
       motors: [['ht_rods', on(-215, -14, 8), 'motor', 1, -.34], ['ht_rods', on(-250, 0, 4), 'thin', 1, .42], ['ht_rods', on(-345, 27, 11), 'thick', 1, .30]],
-      motor: [['ht_motor', motorAt, 'motor', -1, -.2], ['ht_rods', on(-268, 0, 4), 'thin', 1, -.55], ['ht_rods', on(-275.8, 6.3, 1), 'swing', -1, .22]],
+      motor: [['ht_motor', motorAt, 'motor', -1, -.2], ['ht_rods', on(-265, 0, 4), 'thin', 1, .34], ['ht_rods', on(-275.8, 6.3, 1), 'swing', -1, .22]],
     },
     stops: { wall: -1.9, net: -3.9, cell: -4.5, rod: -6.12, motors: -6.62, motor: -8.12, 'seam/seam': -5.6, 'seam/doors': -6.55 },
     cards: [[-1.6, 'heart.wall'], [-3.42, 'heart.net'], [-4.1, 'heart.cell'], [-5.55, 'heart.rod'], [-6.4, 'heart.motors'], [-7.5, 'heart.motor'], [-4.95, 'heart.seam', 'seam'], [-5.9, 'heart.doors', 'seam']],

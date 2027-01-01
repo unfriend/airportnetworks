@@ -27,8 +27,9 @@ Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here
   owner says (14 December: "Leave main at v362 for now"; 18 December: *Leave it for now*) and is not raised again before.
 - **The headsets**: all four are the bench's since 14 December (the owner: "you can use all 4 headsets for benchs from
   now, will let you know when i need one"): **q3x** and **q3u** (Quest 3), **q2s** and **q2c** (Quest 2, not officially
-  supported: noted, never fixed). Every job names its headset (`--hs`). **q3u** has its helper
-  back since 26 December but waits for somebody to press *Enter AR* on it (its status says *held*): measure on q3x.
+  supported: noted, never fixed). Every job names its headset (`--hs`). Since 27 December
+  **q3x** hangs in its own system (*Process system isn't responding*, seen again on 1 January): only a hand on it helps
+  (*Close app*, or a restart); measure on **q3u**.
 - **three.js** (plan row TJ): r187 is the default since v370 (16 December). Left, on the owner's word: step 11 (r128
   removed) and stage 2.
 - **The guard hook** is in **log** mode (`.claude/hooks/guard-mode`; the owner, 14 December: *Keep logging*).
