@@ -23,10 +23,10 @@ Not on `main`: that waits for the owner's word and for the permissions named in 
 ## Where it stands
 
 
-**30 December 2026, wrapped up for tokens.** Everything that is finished is joined on this branch: the first pass's seven parts, and of the second pass the liver, the synapse, the flight, the networks, the heart's
-wall and the nerve's ending. What is weak, over our measure or unchecked is `packages/inside/src/notes/open.md`, the worst first. Half done and not joined, on GitHub: `inside-brain`, `inside-shell` (the figures),
-`inside-nose`. Not begun: the arm's upper half; the panel, the page and the phone. `second-pass.md` beside this file says for each what was found and decided. Next, as tokens allow: the figures, the nose,
-the brain's block, then the panel and the page; merge this branch into theirs first. Both Quest 3 are the measure: every part was photographed and timed there; the owner wore it once, for a quick look, that day.
+**31 December 2026, the third pass.** On `dev` since 14:44 UTC: everything that is joined on this branch, the six new networks (Vienna's lines, the brain's bundles, the heart's beat, the seam of two heart cells, a muscle fibre's skin, the
+flu virus's own proteins) and the two people made anew among it. Being built, each judged by a fresh expert and mended once before it is joined: the way into the nose (`inside-nose`), the brain down to one nerve
+cell (`inside-brain`), the arm's upper half (`inside-fibres`); their orders are in `third-pass/`. Since 15:20 UTC also the panel, the page and the phone (`inside-page`, order `third-pass/page.md`: a phone held sideways cannot be used today). What is weak, over our measure or
+unchecked is `packages/inside/src/notes/open.md`, the worst first. Both Quest 3 are the measure: every part was photographed and timed there. The owner wore the version of 30 December once, for a quick look; nobody has worn the new networks.
 
 ## What to do next, in this order
 
