@@ -666,8 +666,8 @@
       "icon": "inside.two",
       "needs": 407,
       "engine": 1,
-      "fp": "8dcb54ccee1da6ec",
-      "bytes": 58801221,
+      "fp": "0d96bd1ce49aade4",
+      "bytes": 58797976,
       "files": {
         "NOTICE.txt": "90218b4227c19044",
         "data/around.bin": "36bb6cb1ec9d4de0",
@@ -735,14 +735,14 @@
         "icon.png": "65328c5586d1deb1",
         "licences/freesurfer.txt": "77c2dad2abdd5219",
         "licences/mni.txt": "8e3ac4c50310effb",
-        "main.js": "755e79f40166ab09",
+        "main.js": "cbf093fa83862a4c",
         "minis.js": "1d8c4a13a01edb37",
         "story.json": "e0b73de08e4d7184",
         "wings/brain.js": "e490b74be989de3e",
         "wings/globe.js": "1720329436189b37",
-        "wings/heart.js": "977946d5f01f2918",
+        "wings/heart.js": "64362e7d8f31959b",
         "wings/liver.js": "f8c2b8c790804f7b",
-        "wings/muscle.js": "7cc13853b8acd738",
+        "wings/muscle.js": "f40105ead06037bd",
         "wings/nose.js": "74fed49371fbe756",
         "wings/vienna.js": "4b131b107c2095bd"
       }
