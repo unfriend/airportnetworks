@@ -6,6 +6,7 @@ the opened head down to one nerve cell (`inside-brain`). Building: the way into 
 ## Still weak, the worst first
 
 - The figures: a small V of cloth hangs below the band on his left shoulder; from above the front fold of her shorts covers part of the opening's rim; a straight fold on his flank; the shirt's cut edge has steps (1.7 mm). The arm in glass from afar: 271,000 triangles.
+- Her shirt has a small dark smudge below the right breast on a page (1 January, the first picture on a phone, 390x844): a spot of shade of its own.
 - The networks: `docs/body-explorer/owners-round.md`, under the table.
 - The panel in a headset: photographed at 36 places on 1 January (q3u), worn by nobody: how it reads and reaches on a head is not tried. *Read on* stands close over a long title (the seam, the virus); with the body's network on in the hall four names lie over him.
 - The longest cards in a headset (the arm's skin with its network, the virus's parts) end after a sentence or two, with *Read on*; no card's words are smaller than they should be (`test-cards.mjs`, 424 cards).
