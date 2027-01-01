@@ -9052,3 +9052,23 @@ picture, two `send open --to adb` changed nothing); a hand has to restart it.
 Two places are over the limit of .88. The late frames are at the beginning of a visit, while other organs are still being built (`brain:br_cell made`, 2.5 to 3.9 ms a step).
 
 **What the evening taught.** From 21:50 UTC on no builder's picture run gave anything: *did not start within 90 s*. It was no fault of the story: bench mode had switched itself off after its twelve hours. One `send open --to adb` brought q3u back at 00:18.
+
+## Part 164: the nose and the arm made anew, joined (q3u, 1 January 2027, 06:20 UTC)
+
+The joined branch, 90 Hz, 1.5 s a place, `docs/body-explorer/tools/headset/shoot.mjs`, nobody wearing it, q3x still hanging. Nothing was being built or tested beside it, but the lists of graphics programs were still the old ones.
+
+| Place (width lw) | Chip | Late frames | Draws | Triangles an eye |
+|---|---|---|---|---|
+| her nose -.45 (arriving); -1.05; -1.5; -1.75 | .82; .83; .85; .83 | 7 of 131; 0 | 23; 17; 12; 12 | 218k; 134k; 133k; 109k |
+| the airway -2.1; the fold cut open -2.45, -2.7 | .84; .84, .83 | 0 | 12; 14 | 96k; 133k |
+| the lining -3.55; -3.9; the lawn -4.45; -5.1 | .80; .83; .79; .85 | 2; 0; 1; 1 | 16 to 28 | 190k to 235k |
+| the nucleus -5.7; under the virus -6.6; the virus -7.1; opened with its network -7.28 | .80; .81; .84; .87 | 0 to 1 | 17; 31; 30; 33 | 127k; 219k; 212k; 208k |
+| his nose -1.5; -2.1; -7.28 | .87; .86; .87 | 0 | 12; 12; 31 | 133k; 96k; 209k |
+| her arm -.75; -.98; -1.2; the cut -1.6; -2.0; -2.45 | .80; .82; .82; .84; .83; .85 | 2; 0 | 9 to 13 | 44k to 215k |
+| one bundle -2.95; -3.35; one fibre -3.9 | .83; .81; .87 | 0; 1; 0 | 9 to 12 | 135k to 183k |
+| inside the fibre -4.3; -5.0; -5.2 | **.89**; **.91**; **.91** | 0 | 9 to 10 | 89k to 104k |
+| one pulling piece -5.75; motors -6.6 | .85; .84 | 10 of 127; 0 | 15; 18 | 237k; 174k |
+| elbow's network -1.0; one nerve's fibres -3.1 | .82; .85 | 0 | 14; 16 | 104k; 216k |
+| his arm -1.5; -4.3 | .86; **.89** | 0 | 12; 10 | 129k; 89k |
+
+Over the limit of .88: inside the fibre only. The ten late frames at -5.75 came while the heart's wall was being loaded (`heart:ht_wall files`, one of 46 ms), not from what stands there.

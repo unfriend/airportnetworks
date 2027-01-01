@@ -39,7 +39,8 @@ Each part's order lies in `third-pass/` beside this page (`$FB` there: the sessi
 | The two people | joined | sculpted bodies, clothes that hang, calm hair, a wall in layers, a diaphragm, the apron of fat; every listed organ comes out at a first visit, lit and named |
 | Panel, page, phone | joined 1 January, 00:20 UTC | a phone held sideways has a layout of its own; the switch lights a network where one stands; on the way the card says where to, not yet what; the experts gave 6 (page, phone) and 5.5 (headset) before mending (`inside-page`) |
 | Brain | joined 1 January, 00:20 UTC | the cut opens in place, through a real fold, down to the one measured cell; 5 of 10 before mending (`inside-brain`) |
-| Nose, arm | building since 31 December, 14:20 UTC | the way into the nose (`inside-nose`), the arm's upper half (`inside-fibres`): 5 of 10 before mending |
+| Nose | joined 1 January, 06:20 UTC | one cut head from the first look to the nostril, an airway with three long folds, a fold cut open, the lining as standing cells with its slime, the nucleus opened; judged 5 of 10, all 14 findings mended |
+| Arm | joined 1 January, 06:20 UTC | a closed arm with a window in its skin, the cut with bundles in thin seams, one round bundle in its slipped wrapping, rods in the fibre; judged 5 of 10, 12 of 13 findings mended (speed at -5.0 to -5.2 left, .91) |
 
 Left out on purpose: the liver's vessels between its blocks as a network, and "who signals to whom" in the nose's lining (no open data read yet).
 

@@ -359,7 +359,7 @@
     "card.muscle.fibre.src": {"en":"Drawn by us. How long the fibres of this muscle are: Nelson et al., Journal of Biomechanics 2016."},
     "card.muscle.fibre.fact": {"en":"One fibre: about 0.05 mm thick"},
     "card.muscle.inside.title": {"en":"Inside the fibre"},
-    "card.muscle.inside.text": {"en":"The fibre is packed with rods, and all their stripes stand in step."},
+    "card.muscle.inside.text": {"en":"The fibre is packed with rods, and all their stripes stand in step. That is why the whole fibre looks striped."},
     "card.muscle.inside.is": {"en":"Built from published measurements, not a scan of one cell."},
     "card.muscle.inside.src": {"en":"Drawn by us. How far apart the stripes lie at rest: Walker and Schrodt, The Anatomical Record 1974."},
     "card.muscle.inside.fact": {"en":"One rod: about 0.001 mm thick"},

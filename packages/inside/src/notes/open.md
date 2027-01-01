@@ -1,7 +1,7 @@
 # Where the body explorer stands, and what is open (1 January 2027)
 
 Joined on `fullbodyexplorer`: everything of 30 December; since then six new networks (`beat`, `seam`, `skin`, `flu`, `city`, `regions`), the two figures made anew, the panel with the page and the phone made anew (`inside-page`), and the brain from
-the opened head down to one nerve cell (`inside-brain`). Building: the way into the nose (`inside-nose`), the arm's upper half (`inside-fibres`).
+the opened head down to one nerve cell (`inside-brain`). The way into the nose (`inside-nose`) and the arm's upper half (`inside-fibres`) are joined since 1 January, 06:20 UTC; next is a last look at the whole.
 
 ## Still weak, the worst first
 
@@ -11,11 +11,11 @@ the opened head down to one nerve cell (`inside-brain`). Building: the way into 
 - The panel in a headset: photographed at 36 places on 1 January (q3u), worn by nobody: how it reads and reaches on a head is not tried. *Read on* stands close over a long title (the seam, the virus); with the body's network on in the hall four names lie over him.
 - The longest cards in a headset (the arm's skin with its network, the virus's parts) end after a sentence or two, with *Read on*; no card's words are smaller than they should be (`test-cards.mjs`, 424 cards).
 - The page: the handle on an upright phone's sheet is 26 pixels high (`#fcHandle`: the shell's). On a narrow phone a network's outermost ball may stand half out of the picture (the virus's *scissors*); its name does not. Seven names of the hall's town network and of the body's stand farther out than 35 degrees in a headset.
-- The way into the nose (-1.6 to -2.2): a disc grows into a block with a black slot through it; the lawn of hairs is even at -3.6 to -4.6.
+- The nose: in a headset the opened fold (-2.45, -2.7) lies partly behind the card; its cut ends at the right in a straight edge; the cell under the virus is a plain brown field at -6.6; the brain above the nose is soft at -1.45; the neighbour cells at -5.5 are blurred.
 - The brain: small vein ends sit as dots on the skin's edge at -3.1 to -3.3; the grain of the grey rim changes a little where the two faces of the cut meet; at -1.55, before the cut has opened, it is a patch in the fold; the lowest branch traces at -5.30 to -5.36 look traced; the synapse is small from -5.3 to -5.7.
 - The liver: its opening at -1.24 to -1.4 reads as a flat disc; the blocks are alike at -2.1 to -2.7; few red cells.
 - The heart: many small cells with hard dark slits at -3.5 to -3.6; the fat at the lung artery's root swells with the beat; "one cell" could stand out more at -3.75.
-- The arm: empty on the right at -3.1 to -3.9; the ending small at -4.45; the swellings beside the cut one glare white at -5.7; its network small and dim over the gap.
+- The arm: -5.0 and -5.2 at .91 of the chip, -4.3 at .89; from -4.3 to -5.0 the rods look a little like woven cloth; the leaving neighbours are a dark mass at -4.3; his vein dips into the biceps at -1.4; a small spike by her forearm at -0.98. The nerve's ending: small at -4.45, the swellings beside the cut one glare white at -5.7, its network small and dim over the gap.
 - The flight: weakest at 5.75, 5.2, 5.0 and 2.3.
 - Loading in a headset: 20 seconds the first time, 6 the second (q3u, networks-v410, 31 December). Of the 20: making the 153 graphics programs of the hall and all ways 11.8 (.7 the second time: the browser keeps them, until some fifty other stories have pushed them out), sending the scenes to the card 4.7 (then 2), building 3.6, downloading under 1. The Quest's browser has no `KHR_parallel_shader_compile`, so a program made later stops the picture for some 80 ms: they stay behind the loading card, which says so.
 - More networks: where one could still stand is listed in `docs/body-explorer/owners-round.md`. About 38 links of the older networks `arm` and `ending` rest on UniProt sentences that are "By similarity" or do not name the gene: to be read again as those of `seam`, `skin` and `flu` were.
