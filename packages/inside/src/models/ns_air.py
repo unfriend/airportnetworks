@@ -36,9 +36,15 @@ def knots(*rows):
     from scipy.interpolate import PchipInterpolator
     a = np.array(rows, float); return np.stack([PchipInterpolator(a[:, 0], a[:, q])(np.clip(XT, a[0, 0], a[-1, 0])) for q in range(1, a.shape[1])], 1)
 # the lower one along the head: x, its body's middle (y, z), half as high, half as thick, how it leans; its root's height, how thick that is
-LOWT = knots((-5.85, .26, -.66, .36, .26, .10, .72, .12), (-5.3, .31, -.66, .48, .31, .14, .80, .14), (-4.4, .39, -.68, .57, .35, .20, .88, .15), (-3.4, .43, -.72, .62, .365, .26, .93, .16), (-2.47, .44, -.77, .62, .365, .28, .965, .165), (-1.95, .42, -.81, .58, .35, .25, .93, .16), (-1.55, .40, -.89, .50, .32, .12, .84, .15), (-1.3, .40, -.93, .42, .29, .0, .78, .13)); LOW_ = (-5.75, -1.46, .40)
+LOWT = knots((-5.85, .26, -.66, .36, .26, .10, .72, .12), (-5.3, .31, -.66, .48, .31, .14, .80, .14), (-4.4, .39, -.68, .57, .35, .20, .88, .15), (-3.4, .43, -.72, .62, .365, .26, .93, .16), (-2.47, .44, -.77, .62, .365, .28, .965, .165), (-1.95, .42, -.81, .58, .35, .25, .93, .16), (-1.55, .40, -.89, .50, .32, .12, .84, .15), (-1.3, .40, -.93, .42, .29, .0, .78, .13)); LOW_ = (-5.75, -.70, .40, .25)
+# (behind our cut, x over -2.2, where nothing is cut, its tail: ever thinner and closer to the side wall, into which it runs out at the passage's rear end)
+def after(T, x0, x1, *rows): w = smoothstep(x0, x1, XT)[:, None]; return T * (1 - w) + knots(*rows) * w
+LOWT = after(LOWT, -2.2, -1.9, (-2.3, .44, -.78, .61, .36, .28, .96, .165), (-1.95, .46, -.85, .55, .325, .26, .93, .155), (-1.6, .50, -.97, .45, .265, .20, .88, .135), (-1.25, .555, -1.15, .32, .185, .12, .82, .10), (-.95, .60, -1.33, .20, .11, .05, .75, .04), (-.65, .63, -1.50, .10, .05, .0, .70, -.06))
 # the middle one: where its leaf hangs from (y, z), half way (y, z), its lower edge's middle (y, z), how thick there and above
-MIDT = knots((-5.2, 3.35, -.36, 2.95, -.36, 2.55, -.42, .13, .09), (-4.7, 3.55, -.42, 2.75, -.40, 2.03, -.47, .20, .11), (-4.0, 3.60, -.46, 2.65, -.42, 1.77, -.52, .235, .12), (-3.2, 3.60, -.48, 2.62, -.43, 1.74, -.55, .245, .12), (-2.6, 3.5, -.56, 2.68, -.47, 1.83, -.58, .235, .12), (-2.15, 3.25, -.80, 2.70, -.58, 2.02, -.66, .215, .125), (-1.75, 2.95, -1.12, 2.66, -.86, 2.28, -.88, .18, .125), (-1.45, 2.80, -1.35, 2.62, -1.20, 2.45, -1.12, .13, .11)); MID_ = (-4.95, -1.62)
+MIDT = knots((-5.2, 3.12, -.36, 2.90, -.36, 2.62, -.42, .11, .09), (-4.7, 3.42, -.42, 2.75, -.40, 2.10, -.47, .19, .11), (-4.0, 3.60, -.46, 2.65, -.42, 1.77, -.52, .235, .12), (-3.2, 3.60, -.48, 2.62, -.43, 1.74, -.55, .245, .12), (-2.6, 3.5, -.56, 2.68, -.47, 1.83, -.58, .235, .12), (-2.15, 3.25, -.80, 2.70, -.58, 2.02, -.66, .215, .125), (-1.75, 2.95, -1.12, 2.66, -.86, 2.28, -.88, .18, .125), (-1.45, 2.80, -1.35, 2.62, -1.20, 2.45, -1.12, .13, .11)); MID_ = (-4.95, -1.12)
+MIDT = after(MIDT, -2.2, -1.9, (-2.3, 3.33, -.72, 2.70, -.55, 1.97, -.64, .215, .125), (-1.95, 3.10, -.95, 2.66, -.74, 2.12, -.80, .185, .12), (-1.6, 2.87, -1.17, 2.58, -1.03, 2.27, -1.03, .135, .10), (-1.3, 2.72, -1.25, 2.52, -1.19, 2.37, -1.18, .085, .07), (-1.0, 2.60, -1.30, 2.50, -1.28, 2.43, -1.28, .04, .04))
+# the upper one, half as long: a low ridge over the middle one's rear half: y, z where it hangs from, y, z its edge, how thick
+UPT = knots((-3.55, 3.95, -.40, 3.70, -.40, .05), (-3.1, 3.98, -.44, 3.66, -.44, .085), (-2.6, 3.92, -.50, 3.58, -.50, .10), (-2.2, 3.78, -.58, 3.45, -.60, .095), (-1.9, 3.50, -.70, 3.25, -.76, .07), (-1.7, 3.25, -.9, 3.1, -.95, .04)); UP_ = (-3.45, -1.75)
 @jit
 def tab(T, x, q): i = min(max((x + 7.) * 100., 0.), len(T) - 1.001); k = int(i); return T[k, q] * (1 - i + k) + T[k + 1, q] * (i - k)
 @jit
@@ -48,13 +54,15 @@ def seg(y, z, ya, za, yb, zb, ex, ra, rb): u = yb - ya; v = zb - za; t = min(max
 @jit
 def lower(T, x, y, z):
     """how far outside the lower fold (cm)"""
-    x = x + .03 * np.sin(y * 7. + 1.) ; t = min(max(x, LOW_[0]), LOW_[1]); e = (x - t) / LOW_[2]; yc = tab(T, t, 0); zc = tab(T, t, 1); h = tab(T, t, 2); w = tab(T, t, 3); a = tab(T, t, 4); c = np.cos(a); s = np.sin(a); u = (y - yc) * c - (z - zc) * s; v = (z - zc) * c + (y - yc) * s; k0 = np.sqrt((u / h) ** 2 + (v / w) ** 2 + e * e); k1 = np.sqrt((u / h ** 2) ** 2 + (v / w ** 2) ** 2 + (e / LOW_[2]) ** 2) + 1e-6; d = k0 * (k0 - 1) / k1
+    x = x + .03 * np.sin(y * 7. + 1.) ; t = min(max(x, LOW_[0]), LOW_[1]); l = LOW_[2] if x < t else LOW_[3]; e = (x - t) / l; yc = tab(T, t, 0); zc = tab(T, t, 1); h = tab(T, t, 2); w = tab(T, t, 3); a = tab(T, t, 4); c = np.cos(a); s = np.sin(a); u = (y - yc) * c - (z - zc) * s; v = (z - zc) * c + (y - yc) * s; k0 = np.sqrt((u / h) ** 2 + (v / w) ** 2 + e * e); k1 = np.sqrt((u / h ** 2) ** 2 + (v / w ** 2) ** 2 + (e / l) ** 2) + 1e-6; d = k0 * (k0 - 1) / k1
     yr = tab(T, t, 5); r = tab(T, t, 6); g = seg(y, z, yr - .03, zc + .06, yr + .02, -1.75, max(abs(x - t) - .1, 0.), r, r + .03); d = smin_(d, g, .17)
-    # (lobed towards its rear end, long shallow furrows along it)
-    q = ss(-3.2, -1.7, x); d -= .018 * np.sin(x * 2.1 + 1.3 * np.sin(y * 3.) + .4) * np.sin(y * 4.3 + 1.1 * np.sin(x * 1.7) + z * 3.) + .034 * q * np.sin(x * 7.2 + 2.2 * np.sin(y * 4.1 + 1.) + .5) * np.sin(y * 8.1 + 1.5 * np.sin(x * 3.7) + z * 6. + .8) + .010 * np.sin(y * 13. + 1.4 * np.sin(x * 2.4) + z * 9.); return d
+    # (a little uneven about our cut, long shallow furrows along it; its tail is smooth)
+    q = ss(-3.2, -1.7, x) * ss(-1.9, -2.2, x); o = 1. - .6 * ss(-2.2, -1.8, x); d -= o * .018 * np.sin(x * 2.1 + 1.3 * np.sin(y * 3.) + .4) * np.sin(y * 4.3 + 1.1 * np.sin(x * 1.7) + z * 3.) + .034 * q * np.sin(x * 7.2 + 2.2 * np.sin(y * 4.1 + 1.) + .5) * np.sin(y * 8.1 + 1.5 * np.sin(x * 3.7) + z * 6. + .8) + o * .010 * np.sin(y * 13. + 1.4 * np.sin(x * 2.4) + z * 9.); return d
 @jit
 def middle(T, x, y, z):
     x = x + .05 * np.sin(y * 4.); t = min(max(x, MID_[0]), MID_[1]); e = x - t; r = tab(T, t, 6); q = tab(T, t, 7); d = smin_(seg(y, z, tab(T, t, 0), tab(T, t, 1), tab(T, t, 2), tab(T, t, 3), e, q, q), seg(y, z, tab(T, t, 2), tab(T, t, 3), tab(T, t, 4), tab(T, t, 5), e, q, r), .15); return d - .014 * np.sin(x * 4.1 + 1.5 * np.sin(y * 3.)) * np.sin(y * 5.3 + 1.) - .008 * np.sin(x * 9. + y * 3.)
+@jit
+def upper(x, y, z): t = min(max(x, UP_[0]), UP_[1]); r = tab(UPT, t, 4); return seg(y, z, tab(UPT, t, 0), tab(UPT, t, 1), tab(UPT, t, 2), tab(UPT, t, 3), x - t, r, r)
 @jit
 def grid3(F, x, y, z):
     """that hollow's grid, smooth"""
@@ -67,15 +75,13 @@ def grid3(F, x, y, z):
     return s
 @jit
 def plain(B, x, y, z):
-    """the hollow with nothing in it but a swelling of the side wall high up behind the middle fold"""
-    d = grid3(B, x, y, z)
-    if d < 1.: u = (x + 3.75) / .62; v = (y - 2.2) / .42; w = (z + 1.16) / .30; k0 = np.sqrt(u * u + v * v + w * w); k1 = np.sqrt((u / .62) ** 2 + (v / .42) ** 2 + (w / .30) ** 2) + 1e-6; d = smin_(d, k0 * (k0 - 1) / k1, .16)
-    return d
+    """the hollow with nothing in it"""
+    return grid3(B, x, y, z)
 @jit
 def hollow(B, TL, TM, x, y, z):
     """how far each place is out of the lining (cm; above nought: air), folds and all; level where our cell lies"""
-    d = plain(B, x, y, z); own = ss(-6.6, -6.1, x) * ss(-.75, -1.05, x)
-    if own > 0.: e = smin_(smin_(d, lower(TL, x, y, z), .10), middle(TM, x, y, z), .10); d += (e - d) * own
+    d = plain(B, x, y, z); own = ss(-6.6, -6.1, x) * ss(-.40, -.65, x)
+    if own > 0.: e = smin_(smin_(d, lower(TL, x, y, z), .10), middle(TM, x, y, z), .10); e = smin_(e, upper(x, y, z), .12); d += (e - d) * own
     r = np.sqrt((x - SITE[0]) ** 2 + (y - SITE[1]) ** 2 + (z - SITE[2]) ** 2)
     if r < .5: d += (y - SITE[1] - d) * ss(.5, .12, r)
     return d
@@ -91,7 +97,12 @@ def field():
 
 # ----------------------------------------------------------------------------------------- the nets --
 END = (-7.42, .52); BACK = lambda y: -2.28 + .44 * y   # (where our piece begins and ends along the head; the rear edge of the partition, aslant as it is)
-def partition(x, y): return -.150 + .022 * np.sin(x * 1.1 + .5) * np.sin(y * .9 + .4) + .008 * np.sin(x * 3.3 + y * 2.)   # (it is hardly ever quite straight)
+@jit
+def partition(x, y): return -.145 + .022 * np.sin(x * 1.1 + .5) * np.sin(y * .9 + .4) + .008 * np.sin(x * 3.3 + y * 2.)   # (it is hardly ever quite straight)
+@jit
+def between(x, y, z): u = max(x - (-2.28 + .44 * y + .05 * np.sin(y * 1.9)) + .10, 0.); v = max(partition(x, y) + .10 - z, 0.); return np.sqrt(u * u + v * v) - .10   # (how far outside the partition, its rear edge round)
+@jit
+def halved(B, TL, TM, x, y, z): return smin_(hollow(B, TL, TM, x, y, z), between(x, y, z), .05 + .27 * ss(.40, .05, y) + .50 * ss(2.4, 3.1, y) * ss(-2.1, -1.4, x))   # (the hollow with the partition in it, which spreads where it stands on the floor and, more, where it meets the roof)
 def warp(lo, hi, a=.0085, b=.017, cap=.046):
     """places along one axis, close together about ours, further apart further off"""
     r = [0.]
@@ -104,22 +115,23 @@ def fill_(B, TL, TM, X, Y, Z, F):
             for k in range(len(Z)): F[i, j, k] = hollow(B, TL, TM, X[i], Y[j], Z[k])
 AX_ = AXES.copy()
 @jit
-def full(B, TL, TM, F, x, y, z, bare=False):
+def full(B, TL, TM, F, x, y, z, how=0):
     """that hollow with the fine unevenness models/ns_cut.py gives its skin (the same words: near the cut the very same numbers)"""
+    if how == 2: return halved(B, TL, TM, x, y, z)
     d = hollow(B, TL, TM, x, y, z); dx = 1e4 * (x - SITE[0]); dy = 1e4 * (y - SITE[1]); dz = 1e4 * (z - SITE[2]); u = AX_[0, 0] * dx + AX_[0, 2] * dz; w = AX_[2, 0] * dx + AX_[2, 2] * dz; r = np.sqrt(u * u + dy * dy + w * w); q = u - LEAN * w
     m = min(min(min(q - LO[0], LO[0] + STEP * (DIM[0] - 1) - q), min(dy - LO[1], LO[1] + STEP * (DIM[1] - 1) - dy)), min(w - LO[2], LO[2] + STEP * (DIM[2] - 1) - w)); o = min(max((m - 400.) / 1600., 0.), 1.)
     if o > 0.: d += (1e-4 * skin(F, u, dy, w) - d) * o * min(max((-z - .02) / .12, 0.), 1.)
-    return d + plain(B, x, y, z) - hollow(B, TL, TM, x, y, z) if bare else d
+    return d + plain(B, x, y, z) - hollow(B, TL, TM, x, y, z) if how == 1 else d
 @par
 def onto(B, TL, TM, F, P, N, flat_):
-    """each corner back onto the skin itself (one at the cut's or the seam's edge moves in its plane alone), and which way that faces. flat_: 0 free, 1 in the cut of the head, 2 across the head, 3 in our own cut; 4 onto the side wall as it is without its folds"""
+    """each corner back onto the skin itself (one at the cut's or the seam's edge moves in its plane alone), and which way that faces. flat_: 0 free, 1 in the cut of the head, 2 across the head, 3 in our own cut; 4 onto the side wall as it is without its folds; 5 to 7 as 0 to 2, onto the partition"""
     for i in nb.prange(len(P)):
-        w = flat_[i] == 4
+        w = 1 if flat_[i] == 4 else 2 if flat_[i] > 4 else 0
         for turn in range(7):
             x, y, z = P[i]; e = .004; d = full(B, TL, TM, F, x, y, z, w); g = np.array([full(B, TL, TM, F, x + e, y, z, w) - full(B, TL, TM, F, x - e, y, z, w), full(B, TL, TM, F, x, y + e, z, w) - full(B, TL, TM, F, x, y - e, z, w), full(B, TL, TM, F, x, y, z + e, w) - full(B, TL, TM, F, x, y, z - e, w)]) / (2 * e)
             if turn == 6: N[i] = g / (np.sqrt((g * g).sum()) + 1e-9); break
-            if flat_[i] == 1: g[2] = 0.
-            if flat_[i] == 2: g[0] = 0.
+            if flat_[i] == 1 or flat_[i] == 6: g[2] = 0.
+            if flat_[i] == 2 or flat_[i] == 7: g[0] = 0.
             if flat_[i] == 3: g -= AX_[2] * (AX_[2] * g).sum()
             P[i] -= g * (min(max(d, -.03), .03) / max((g * g).sum(), .15))
 def split(m, val, at=None):
@@ -139,12 +151,12 @@ def split(m, val, at=None):
                 if o[a] != o[b]: r.append(mid(a, b))
             L += [[r[0], r[e], r[e + 1]] for e in range(1, len(r) - 1)]
     P = np.concatenate([m.pos, np.array(pn).reshape(-1, 3)]); N = norm(np.concatenate([m.nrm, np.array(nn).reshape(-1, 3)])); f = lambda L: tidy(Mesh(P, np.array(L, np.int64).reshape(-1, 3), N)); return f(A), f(B_)
-def slimmer(m, tris):
+def slimmer(m, tris, near=True):
     """fewer triangles, small about our cell and larger further off: thinned out in a space drawn together with the distance; the edges stay as they are"""
     if m.tris <= tris: return m
     from meshoptimizer._loader import lib
     import ctypes as Q
-    d = m.pos - SITE; r = np.linalg.norm(d, axis=1)[:, None]; p = np.ascontiguousarray(d / np.maximum(r, 1e-6) * np.log1p(r / .55), np.float32); a = np.ascontiguousarray(m.nrm, np.float32); w = np.array([.35, .35, .35], np.float32); fn = lib.meshopt_simplifyWithAttributes; fp, up, z = Q.POINTER(Q.c_float), Q.POINTER(Q.c_uint), Q.c_size_t; fn.argtypes = [up, up, z, fp, z, z, fp, z, fp, z, Q.c_void_p, z, Q.c_float, Q.c_uint, Q.c_void_p]; fn.restype = z
+    d = m.pos - SITE; r = np.linalg.norm(d, axis=1)[:, None]; p = np.ascontiguousarray(d / np.maximum(r, 1e-6) * np.log1p(r / (.55 if near else 9.)), np.float32); a = np.ascontiguousarray(m.nrm, np.float32); w = np.array([.35, .35, .35], np.float32); fn = lib.meshopt_simplifyWithAttributes; fp, up, z = Q.POINTER(Q.c_float), Q.POINTER(Q.c_uint), Q.c_size_t; fn.argtypes = [up, up, z, fp, z, z, fp, z, fp, z, Q.c_void_p, z, Q.c_float, Q.c_uint, Q.c_void_p]; fn.restype = z
     i = np.ascontiguousarray(m.idx, np.uint32).ravel(); o = np.zeros_like(i); c = lambda q, t: q.ctypes.data_as(t); n = fn(c(o, up), c(i, up), i.size, c(p, fp), len(p), 12, c(a, fp), 12, c(w, fp), 3, None, tris * 3, .2, 1, None); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm))
 def made(F3, X, Y, Z):
     v, f, _, _ = measure.marching_cubes(F3, 0., allow_degenerate=False); P = np.stack([np.interp(v[:, q], np.arange(len(a)), a) for q, a in enumerate((X, Y, Z))], 1); N = np.zeros_like(P); return P, f.astype(np.int64)
@@ -156,15 +168,17 @@ def net():
         fl = np.where(np.abs(P[:, 2]) < 1e-6, 1, np.where((np.abs(P[:, 0] - X[0]) < 1e-6) | (np.abs(P[:, 0] - X[-1]) < 1e-6), 2, 0)); N = np.zeros_like(P); onto(B, tl, tm, F_, P, N, fl); f = facing_(P, f, N); return pieces(Mesh(P, f, N), least)
     m = finish(P, f, 0); say('whole', m.tris, len(m.pos))
     # the front of the lower fold, that sinks away: all of it before our cut, to where it runs out on the side wall
-    q = (m.pos - SITE) @ AXES.T; e = np.array([lower(TL, *p) for p in m.pos]) - .108; ahead = np.maximum(-q[:, 2], e); ahead = np.where(m.pos[:, 0] < SITE[0] - 1.6, 1., ahead); rest, front = split(m, -ahead); front, _ = (front, 0) if front.tris < rest.tris else (rest, front); rest = rest if front is not rest else _; front = pieces(front, 300); say('rest', rest.tris, 'front', front.tris)
+    # (it ends where the fold stands out of the plain wall by a hair, so that its cut runs out to nothing at both ends)
+    def off(P): a = np.array([lower(TL, *p) for p in P]); b = np.array([middle(TM, *p) for p in P]); return np.where((a < .45) & (a < b + .05), .04 - 1e1 * np.array([plain(B, *p) - hollow(B, TL, TM, *p) for p in P]), 1.)
+    q = (m.pos - SITE) @ AXES.T; ahead = np.maximum(-q[:, 2], off(m.pos)); ahead = np.where(m.pos[:, 0] < SITE[0] - 1.6, 1., ahead); rest, front = split(m, -ahead); front, _ = (front, 0) if front.tris < rest.tris else (rest, front); rest = rest if front is not rest else _; front = pieces(front, 300); say('rest', rest.tris, 'front', front.tris)
     # what stands behind that: the side wall without the fold
-    far_ = np.array(TL); far_[:, 1:4:1] = far_[:, 1:4]; K = (X > SITE[0] - .5) & (X < .1); K2 = (Y > -.2) & (Y < 1.7); K3 = Z < -.6; X2, Y2, Z2 = X[K], Y[K2], Z[K3]; F2 = np.zeros((len(X2), len(Y2), len(Z2)))
+    far_ = np.array(TL); far_[:, 1:4:1] = far_[:, 1:4]; K = (X > SITE[0] - .7) & (X < .1); K2 = (Y > -.5) & (Y < 1.9); K3 = Z < -.6; X2, Y2, Z2 = X[K], Y[K2], Z[K3]; F2 = np.zeros((len(X2), len(Y2), len(Z2)))
     for i, x in enumerate(X2):
         for j, y in enumerate(Y2):
             for k, z in enumerate(Z2): F2[i, j, k] = min(plain(B, x, y, z), 9.)
     P2, f2 = made(F2, X2, Y2, Z2); N2 = np.zeros_like(P2); eps = .004; fld = lambda p: plain(B, *p)
     onto(B, TL, TM, F_, P2, N2, np.full(len(P2), 4))
-    N2 = norm(N2); f2 = facing_(P2, f2, N2); h = Mesh(P2 - N2 * .0006, f2, N2); q2 = (h.pos - SITE) @ AXES.T; e2 = np.array([lower(TL, *p) for p in h.pos]) - .125; healed, _ = split(h, np.maximum(-q2[:, 2] - .05, e2)); healed = pieces(healed, 200); say('healed', healed.tris)
+    N2 = norm(N2); f2 = facing_(P2, f2, N2); h = Mesh(P2 - N2 * .0006, f2, N2); q2 = (h.pos - SITE) @ AXES.T; e2 = off(h.pos) - .03; healed, _ = split(h, np.maximum(-q2[:, 2] - .05, e2)); healed = pieces(healed, 200); say('healed', healed.tris)
     np.savez(f'{WORK}/air_net0.npz', **{f'{n}{q}': getattr(a, q) for n, a in (('w', rest), ('f', front), ('h', healed)) for q in ('pos', 'idx', 'nrm')})
 def slim():
     z = np.load(f'{WORK}/air_net0.npz'); B, TL, TM = tables(); R = {}
@@ -172,11 +186,13 @@ def slim():
         m = slimmer(Mesh(z[n + 'pos'], z[n + 'idx'], z[n + 'nrm']), tris); P = np.asarray(m.pos, float).copy(); N = np.asarray(m.nrm, float).copy()
         if n != 'h': fl = np.where(np.abs(P[:, 2]) < 1e-5, 1, np.where((np.abs(P[:, 0] - END[0]) < 1e-5) | (np.abs(P[:, 0] - END[1]) < 1e-5), 2, np.where(np.abs((P - SITE) @ AXES[2]) < 2e-5, 3, 0))); onto(B, TL, TM, F_, P, N, fl)
         R[n] = Mesh(P, m.idx, N); say(n, z[n + 'idx'].shape[0], '->', m.tris, 'triangles', len(P), 'corners')
-    # the partition, seen from its passage's side alone; its rear edge rounds off
-    xs = np.r_[np.linspace(END[0], -4.2, 14), np.linspace(-4.2, -.6, 26)[1:]]; ys = np.linspace(-.84, 4.75, 34); G = []
-    for y in ys:
-        b = BACK(y); row = [(x, y, partition(x, y)) for x in np.interp(np.linspace(0, 1, 40), np.linspace(0, 1, len(xs)), END[0] + (xs - END[0]) * (b - .05 - END[0]) / (xs[-1] - END[0]))]; z0 = partition(b - .05, y); row += [(b - .05 + .13 * np.sin(a), y, z0 + .10 * (1 - np.cos(a))) for a in np.radians([30, 60, 90, 120, 150])]; G.append(row)
-    G = np.array(G); n, k = G.shape[:2]; du = np.gradient(G, axis=1); dv = np.gradient(G, axis=0); N = norm(np.cross(du, dv)); N = np.where((N[..., 2:] * 0 + N[n // 2, 5, 2]) > 0, -N, N); a = (np.arange(n - 1)[:, None] * k + np.arange(k - 1)).ravel(); f = np.concatenate([np.stack([a, a + 1, a + k], 1), np.stack([a + 1, a + k + 1, a + k], 1)]); P = G.reshape(-1, 3); N = N.reshape(-1, 3); R['s'] = Mesh(P, facing_(P, f, N), N)
+    # the partition with its feet on the floor and under the roof: what of the two together stands out into the passage, a hair of the floor and roof with it
+    xs = np.r_[np.arange(END[0], -3.4, .11), np.arange(-3.4, .5, .05)]; ys = np.arange(-.94, 4.951, .055); zs = np.r_[np.arange(-1.1, -.34, .05), np.arange(-.34, -.001, .0243), 0.]; G = np.zeros((len(xs), len(ys), len(zs)))
+    for i, x in enumerate(xs):
+        for j, y in enumerate(ys):
+            for k, z_ in enumerate(zs): G[i, j, k] = halved(B, TL, TM, x, y, z_)
+    P, f = made(G, xs, ys, zs); fl = np.where(np.abs(P[:, 2]) < 1e-6, 6, np.where(np.abs(P[:, 0] - xs[0]) < 1e-6, 7, 5)); N = np.zeros_like(P); onto(B, TL, TM, F_, P, N, fl); m = Mesh(P, facing_(P, f, N), N)
+    a, b = split(m, np.array([hollow(B, TL, TM, *p) for p in P]) - .004); m = pieces(b, 300); m = slimmer(m, 4200, False); P = np.asarray(m.pos, float).copy(); N = np.asarray(m.nrm, float).copy(); onto(B, TL, TM, F_, P, N, np.where(np.abs(P[:, 2]) < 1e-5, 6, np.where(np.abs(P[:, 0] - xs[0]) < 1e-5, 7, 5))); R['s'] = Mesh(P + N * .0005 * (np.abs(P[:, 2:]) > 1e-5), m.idx, N); say('partition', len(f), '->', m.tris)
     # a patch of rings about our cell, on the kept side of the cut, each ring 1.09 times as wide as the last (its corners in the cut's own axes, um)
     rr = [0.]; q = 2.
     while q < 2100.: rr.append(q); q *= 1.09
@@ -273,22 +289,23 @@ def march(B, TL, TM, O, W, P, N, s):
         if z > -.16 and x < -2.28 + .44 * y: N[i] = np.array([0., 0., -1.])
         N[i] /= np.sqrt((N[i] ** 2).sum()) + 1e-9
 def pack_():
-    """data/ns_air.bin (sets/ns_cut.js, NOSEHEAD and NOSEPLATES): the nets, corners in the head's axes (cm; the patch p in the cut's, um): P places, N which way they face, C colour (its root) and how much of that story's own wall shows there, L light: how open it lies with the head's half away, with the partition there, daylight from the nostril; A how far along the lining (2 um a step); I triangles, first those where only ours shows; F the same net plainer, for further off; M of the partition's rim, how it turns in"""
+    """data/ns_air.bin (sets/ns_cut.js, NOSEHEAD and NOSEPLATES): the nets, corners in the head's axes (cm; the patch p in the cut's, um): P places, N which way they face, C colour (its root) and how much of that story's own wall shows there, L light: how open it lies with the head's half away, with the partition there, daylight from the nostril; A how far along the lining (2 um a step); I triangles, first those where only ours shows; F the same net plainer, for further off"""
     z, q = np.load(f'{WORK}/air_net.npz'), np.load(f'{WORK}/air_lit.npz'); arr = {}; meta = {'nets': {}, 'site': SITE.tolist()}
     for n in 'wfhscp':
         m = Mesh(z[n + 'pos'], z[n + 'idx'], z[n + 'nrm'], c=q[n + 'c'], o=q[n + 'o'], a=q[n + 'a'], b=q[n + 'b']); e = m.at['o'][:, 3]; k = np.zeros(len(m.idx), bool)
         if n == 'w': m.idx = m.idx[one(m)]
         m = cache_order(m); e = m.at['o'][:, 3]; k = (e[m.idx] > .004).any(1); m.idx = np.concatenate([m.idx[~k], m.idx[k]]); lo = m.pos.min(0); s = m.pos.max(0) - lo; s = np.where(s > 0, s, 1); arr[n + 'P'] = np.round((m.pos - lo) / s * 65535).astype(np.uint16).T.ravel(); arr[n + 'N'] = np.round(np.asarray(m.nrm) * 127).astype(np.int8).T.ravel(); by = lambda a: np.round(np.clip(a, 0, 1) * 255).astype(np.uint8)
         arr[n + 'C'] = np.concatenate([by(np.sqrt(m.at['c'])).T.ravel(), by(e)]); arr[n + 'L'] = by(m.at['o'][:, :3]).T.ravel(); arr[n + 'A'] = np.round(np.clip(m.at['a'], -65000, 65000) / 2).astype(np.int16); de = lambda i: (np.diff(i.ravel().astype(np.int64), prepend=0) & 65535).astype(np.uint16); arr[n + 'I'] = de(m.idx); meta['nets'][n] = {'lo': lo.tolist(), 'size': s.tolist(), 'n': len(m.pos), 'mine': int((~k).sum())}
-        if n in 'wfp': far = plainer(m, {'w': 7000, 'f': 1000, 'p': 260}[n]); arr[n + 'F'] = de(far); say(n, 'further off', len(far))
-    s = z['spos']; k = 40; b = s.reshape(-1, 45, 3); mv = b - b[:, 39:40]; mv[:, :40] = 0; arr['sM'] = np.zeros((len(s), 2), np.int8); P = arr['sP'].reshape(3, -1); lo, sz = [np.array(meta['nets']['s'][q]) for q in ('lo', 'size')]; tr = cKDTree(s); _, ii = tr.query(P.T / 65535 * sz + lo); arr['sM'] = np.round(mv.reshape(-1, 3)[ii][:, [0, 2]] / .2 * 127).astype(np.int8).T.ravel(); film(data_file(__file__, 'ns_air'), arrays=arr, meta=meta)
+        if n in 'wfps': far = plainer(m, {'w': 7000, 'f': 1000, 'p': 260, 's': 1500}[n], np.ones(len(m.pos), bool) if n == 'p' else (np.abs(m.pos[:, 2]) > 1e-5) & (np.abs(m.pos[:, 0] - END[0]) > 1e-4) & (np.abs(m.pos[:, 0] - END[1]) > 1e-4) & (n != 's')); arr[n + 'F'] = de(far); say(n, 'further off', len(far))
+    film(data_file(__file__, 'ns_air'), arrays=arr, meta=meta)
 def one(m):   # the triangles that hang together with the most of a net: behind the nostril's edge a leaf of 866 stood loose before the side wall, a splinter and a lump once the light fell on it
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     _, w = np.unique(np.round(m.pos * 2000).astype(np.int64), axis=0, return_inverse=True); J = w.ravel()[m.idx]; e = np.concatenate([J[:, :2], J[:, 1:]]); n = J.max() + 1; _, l = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), directed=False); L = l[J[:, 0]]; return L == np.bincount(L).argmax()
-def plainer(m, tris):
+def plainer(m, tris, keep=None):
+    """fewer triangles; where two nets meet (keep: which corners may lie there) their edges stay, or a slit opens between them"""
     from meshoptimizer._loader import lib
     import ctypes as Q
-    fn = lib.meshopt_simplifyWithAttributes; fp, up, z = Q.POINTER(Q.c_float), Q.POINTER(Q.c_uint), Q.c_size_t; fn.argtypes = [up, up, z, fp, z, z, fp, z, fp, z, Q.c_void_p, z, Q.c_float, Q.c_uint, Q.c_void_p]; fn.restype = z; p = np.ascontiguousarray(m.pos, np.float32); a = np.ascontiguousarray(m.nrm, np.float32); w = np.array([.3] * 3, np.float32); i = np.ascontiguousarray(m.idx, np.uint32).ravel(); o = np.zeros_like(i); c = lambda q, t: q.ctypes.data_as(t); n = fn(c(o, up), c(i, up), i.size, c(p, fp), len(p), 12, c(a, fp), 12, c(w, fp), 3, None, tris * 3, .2, 0, None); return o[:n].reshape(-1, 3)
+    fn = lib.meshopt_simplifyWithAttributes; fp, up, z = Q.POINTER(Q.c_float), Q.POINTER(Q.c_uint), Q.c_size_t; fn.argtypes = [up, up, z, fp, z, z, fp, z, fp, z, Q.c_void_p, z, Q.c_float, Q.c_uint, Q.c_void_p]; fn.restype = z; p = np.ascontiguousarray(m.pos, np.float32); a = np.ascontiguousarray(m.nrm, np.float32); w = np.array([.3] * 3, np.float32); i = np.ascontiguousarray(m.idx, np.uint32).ravel(); o = np.zeros_like(i); c = lambda q, t: q.ctypes.data_as(t); e = np.sort(np.concatenate([m.idx[:, [0, 1]], m.idx[:, [1, 2]], m.idx[:, [2, 0]]]), axis=1); e, r = np.unique(e, axis=0, return_counts=True); L = np.zeros(len(p), np.uint8); L[np.unique(e[r == 1])] = 1; L &= 1 if keep is None else keep.astype(np.uint8); n = fn(c(o, up), c(i, up), i.size, c(p, fp), len(p), 12, c(a, fp), 12, c(w, fp), 3, L.ctypes.data_as(Q.c_void_p), tris * 3, .2, 0, None); return o[:n].reshape(-1, 3)
 if __name__ == '__main__' and len(sys.argv) > 1:
     a = sys.argv[1]
     if a == 'base': base(); carved()

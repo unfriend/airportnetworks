@@ -29,7 +29,7 @@ const NOSESHORE = {
   GRAIN: { value: null },      // (that skin close to: `studs`)
   ON: { value: 0 },      // (how much of the lawn's own bristles round the spot give way to these: the wing's edit of sets/carpet.js reads it)
   TUBE: `
-attribute vec4 iA, iB; uniform highp sampler2D uBeatT, uCells; uniform float uCalm; uniform vec3 uShow; varying highp vec3 vV; varying vec3 vN; varying vec4 vA, vB; varying highp float vZ;
+attribute vec4 iA, iB; uniform highp sampler2D uBeatT, uCells; uniform float uCalm; uniform vec3 uShow; varying highp vec3 vV; varying vec3 vN; varying vec4 vA, vB;
 FX_HEAD
 POSED
 // (the middle line at s, 0 to 1: a hair by that story's table of the stroke, nearly at rest close to; a bristle leans, and trembles a little)
@@ -46,34 +46,25 @@ bool hair = iB.w > 0.5 && iB.w < 1.5; R *= there; R *= hair ? (1.0 - 0.20 * exp(
 #ifdef FUR
 { float k = position.z, l = aFur.x * uShow.y, e = floor(k * 0.5), b = k - 2.0 * e; vec3 d = normalize(n + 0.8 * (X * cos(aFur.y) + T * sin(aFur.y))), d2 = X * sin(aFur.y * 3.0) + T * cos(aFur.y * 5.0), sd = normalize(cross(d, vec3(0.2, 0.3, 1.0))); p += d * (l * 0.5 * e) + d2 * (l * 0.34 * e * e * 0.5) + sd * (e > 1.5 ? 0.0 : (b - 0.5) * uShow.z * (1.0 - 0.3 * e)); }
 #endif
-float free = hair ? 0.17 * smoothstep(-0.03, 0.13, up) : 0.0; vZ = hair ? -1.0 : p.z; p.z = min(p.z, free); p.y += hill(iA.xy);   // (a hair of the cut's own row: out of the barrel the picture shows, through a short neck, it stands whole, its full length)
+if (hair) p.z = min(p.z, 0.17 * smoothstep(-0.03, 0.13, up)); else if (up < 0.03) p.z = min(p.z, -0.004); p.y += hill(iA.xy);   // (a hair of the cut's own row: out of the barrel the picture shows, through a short neck, it stands whole, its full length)
  vA = vec4(cos(a) * cos(over), up + R * over, iA.y, R); vB = vec4(iB.z, hair ? 1.0 : 0.0, clamp((up + R * sin(over)) / H, 0.0, 1.0), position.z);
 mat4 M = uSI * modelMatrix; vN = n; highp vec3 P = (M * vec4(p, 1.0)).xyz; vV = fxEye() - P; gl_Position = fxClip(P);
 }
 `,
   FRAG: `
-uniform sampler2D uGrain; uniform vec3 uShow; varying highp vec3 vV; varying vec3 vN; varying vec4 vA, vB; varying highp float vZ;
+uniform sampler2D uGrain; uniform vec3 uShow; varying highp vec3 vV; varying vec3 vN; varying vec4 vA, vB;
 FX_HEAD
 void main() {
 highp float d = length(vV); vec3 V = vV / d; bool hair = vB.y > 0.5; float h = vB.z, back = exp2(vA.z * 0.55); vec3 n = normalize(vN), c;
 #ifdef FUR
-c = mix(vec3(0.70, 0.37, 0.29), vec3(0.96, 0.68, 0.52), min(vB.w * 0.3, 1.0)) * (0.85 + 0.3 * vB.x); if (vZ > 0.004) discard; float g = 0.2;
+c = mix(vec3(0.70, 0.37, 0.29), vec3(0.96, 0.68, 0.52), min(vB.w * 0.3, 1.0)) * (0.85 + 0.3 * vB.x); float g = 0.2;
 #else
 vec2 gu = vec2(asin(clamp(vA.x, -1.0, 1.0)) * vA.w, vA.y) * 2.6 + vB.x * vec2(7.0, 3.0); vec4 t = texture2D(uGrain, gu), t2 = texture2D(uGrain, gu.yx * 3.1 + 0.37); float l = 0.5 + 0.9 * (t.z - 0.42) + 0.5 * (t2.z - 0.42), g = 0.42; { vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0)) - n * n.x), Y = cross(n, X); vec2 q = (t.xy * 2.0 - 1.0) * 0.9 + (t2.yx * 2.0 - 1.0) * 0.5; n = normalize(n + (X * q.x + Y * q.y) * 0.55 * uShow.z); }
 c = hair ? mix(vec3(0.62, 0.235, 0.185), vec3(0.93, 0.545, 0.43), smoothstep(0.0, 0.8, h)) : mix(vec3(0.66, 0.285, 0.225), vec3(0.90, 0.52, 0.41), smoothstep(0.1, 1.0, h)); c *= (0.80 + 0.30 * vB.x) * mix(1.0, 0.70 + 0.60 * l, uShow.z); if (!hair) c = mix(c, c * vec3(0.94, 0.62, 0.74), uShow.z * smoothstep(0.62, 0.80, t.a) * 0.7);
 #endif
-float cut = 0.0;
-#ifndef FUR
-if (vZ > 0.0) {   // the cut face: a double skin, in a hair nine pairs of staves about two in the middle, laid, close to, of rows of beads, in a bristle a sheaf of threads
-  cut = 1.0; n = vec3(0.0, 0.0, 1.0); float a = abs(vA.x), px = max(fwidth(vA.x), 1e-4), f = 1.0 - smoothstep(0.06, 0.20, px); g = 0.35; float lim = sqrt(max(1.0 - pow(vA.z / vA.w, 2.0), 0.05)), e = (lim - a);
-  vec3 in1 = vec3(0.66, 0.33, 0.27) * (0.72 + 0.5 * l); c = in1;
-  if (hair) { float st = smoothstep(0.62 - px, 0.62 + px, a) * smoothstep(0.84 + px, 0.84 - px, a), mid = smoothstep(0.045 - px, 0.045 + px, a) * smoothstep(0.17 + px, 0.17 - px, a), hole = smoothstep(0.035 + px, 0.0, abs(a - 0.73)); c = mix(c, vec3(0.40, 0.130, 0.235) * (0.8 + 0.4 * l), max(st * (1.0 - 0.6 * hole * f), 0.85 * mid)); { float fine = (1.0 - smoothstep(0.003, 0.006, px)) * max(st, mid); c *= 1.0 + fine * (0.16 * cos(a * 150.0) + 0.20 * cos(vA.y * 1496.0 + a * 40.0)); } float tick = abs(fract(vA.y / 0.032) - 0.5) * 2.0; c = mix(c, vec3(0.80, 0.50, 0.42), 0.5 * f * smoothstep(0.55, 0.85, tick) * smoothstep(0.20, 0.26, a) * smoothstep(0.62, 0.56, a)); }
-  else { float s = 0.5 + 0.5 * cos(vA.x * 26.0); c = mix(c, vec3(0.88, 0.62, 0.48), 0.75 * mix(0.5, s, f) * smoothstep(0.72, 0.60, a)); c *= 1.0 + 0.16 * (1.0 - smoothstep(0.007, 0.013, px)) * smoothstep(0.72, 0.60, a) * cos(vA.y * 1142.0 + vA.x * 13.0); }
-  float skin = smoothstep(0.16 + px, 0.10, e); c = mix(c, vec3(0.90, 0.60, 0.48), skin); c = mix(c, vec3(0.42, 0.14, 0.13), f * smoothstep(0.025 + px, 0.0, abs(e - 0.085))); }
-#endif
-vec3 N = normalize(uTurn * n); float k = dot(N, uKey), nv = clamp(dot(N, V), 0.0, 1.0), low = cut > 0.5 ? 1.0 : mix(hair ? 0.50 : 0.34, 1.0, smoothstep(0.0, hair ? 0.35 : 0.6, h)) * mix(0.45, 1.0, back);
-vec3 E = uKeyC * (0.62 * pow(clamp(0.5 + 0.5 * k, 0.0, 1.0), 1.7) * low) + vec3(0.34, 0.24, 0.215) * ((0.6 + 0.4 * N.y) * low) + vec3(0.10, 0.034, 0.024); if (cut < 0.5) E *= 0.42 + 0.66 * sqrt(nv);
-c = c * E + (cut > 0.5 ? vec3(0.0) : mix(vec3(0.62, 0.27, 0.20), vec3(1.0, 0.66, 0.50), uShow.z * 0.6) * (pow(1.0 - nv, 2.5) * (0.40 + 0.35 * uShow.z) * low));   // (light that comes through where it is thin)
+vec3 N = normalize(uTurn * n); float k = dot(N, uKey), nv = clamp(dot(N, V), 0.0, 1.0), low = mix(hair ? 0.50 : 0.34, 1.0, smoothstep(0.0, hair ? 0.35 : 0.6, h)) * mix(0.45, 1.0, back);
+vec3 E = uKeyC * (0.62 * pow(clamp(0.5 + 0.5 * k, 0.0, 1.0), 1.7) * low) + vec3(0.34, 0.24, 0.215) * ((0.6 + 0.4 * N.y) * low) + vec3(0.10, 0.034, 0.024); E *= 0.42 + 0.66 * sqrt(nv);
+c = c * E + mix(vec3(0.62, 0.27, 0.20), vec3(1.0, 0.66, 0.50), uShow.z * 0.6) * (pow(1.0 - nv, 2.5) * (0.40 + 0.35 * uShow.z) * low);   // (light that comes through where it is thin)
 gl_FragColor = done(wetted(c, N, V, uKey, g, 0.7), V, d, 0.02);
 }
 `,
@@ -130,7 +121,7 @@ vec3 c = mix(vec3(0.66, 0.36, 0.29), vec3(0.98, 0.76, 0.64), e) * (0.62 + 0.38 *
     const K = mesh('cut hairs further out', tube([0, .013, .028, .044, .066, .12, .26, .45, .65, .84, 1, 1.75, 1.98], 9), hairs.filter(h => Math.abs(h[0]) >= 7)); yield;   // (never seen from close to)
     // the bristles: thick in front, thinner behind, none where the virus sits; lower about it, so that one sees it
     const put = [], taken = hairs.map(h => [h[0], h[1], .20]); for (let i = 0; i < clear.length; i += 2) taken.push([clear[i], clear[i + 1], .21]); taken.push([0, .02, .135]);
-    for (let i = 0; i < 9000 && put.length < 420; i++) { const z = .035 - 5.4 * Math.pow(rnd(), 1.6), x = (rnd() * 2 - 1) * 2.75, w = .125 + .012 * -z + .05 * rnd(); if (z > -5.4 && taken.every(t => (t[0] - x) ** 2 + (t[1] - z) ** 2 > ((t[2] + w) / 2 + (t[2] > .13 && t[2] < .14 ? .035 : 0)) ** 2)) { const r = Math.hypot(x, z), out = .16 * Math.exp(-r / .5); taken.push([x, z, w]); put.push([x, z, .046 + .010 * rnd(), (.30 + .55 * rnd() * rnd() + .22 * rnd()) * (.50 + .50 * sm(.12, .75, r)), .30 * (rnd() - .5) + out * x / r, .30 * (rnd() - .5) + out * z / r - .06, rnd(), 0]); } if (i % 300 === 299) yield; }
+    for (let i = 0; i < 9000 && put.length < 420; i++) { const z = -.082 - 5.3 * Math.pow(rnd(), 1.6), x = (rnd() * 2 - 1) * 2.75, w = .125 + .012 * -z + .05 * rnd(); if (z > -5.4 && taken.every(t => (t[0] - x) ** 2 + (t[1] - z) ** 2 > ((t[2] + w) / 2 + (t[2] > .13 && t[2] < .14 ? .035 : 0)) ** 2)) { const r = Math.hypot(x, z), out = .16 * Math.exp(-r / .5); taken.push([x, z, w]); put.push([x, z, .046 + .010 * rnd(), (.30 + .55 * rnd() * rnd() + .22 * rnd()) * (.50 + .50 * sm(.12, .75, r)), .30 * (rnd() - .5) + out * x / r, Math.min(.30 * (rnd() - .5) + out * z / r - .06, z > -.25 ? .02 : 9), rnd(), 0]); } if (i % 300 === 299) yield; }
     put.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1])); const near = put.filter(e => Math.hypot(e[0], e[1]) < 1.1), far = put.filter(e => Math.hypot(e[0], e[1]) >= 1.1);
     const N = mesh('bristles', tube([0, .03, .09, .2, .4, .6, .8, 1, 1.25, 1.5, 1.75, 1.98], 12), near); yield; const A = mesh('bristles behind', tube([0, .08, .4, 1, 1.5, 1.98], 6), far); yield; const W = mesh('fur', fur(110), near, true); yield; const V = mesh('fur close to', fur(720), near.slice(0, 11), true); yield;
     // (and short sparse ones on the cells full of slime near by, whose bald tops lie among the hairs: their middles, from that story's data/carpet.bin, goblets)
