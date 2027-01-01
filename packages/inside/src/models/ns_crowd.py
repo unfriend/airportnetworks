@@ -72,9 +72,10 @@ def tile():
     # each its own colour, near to one another: the small ones of warm clay, work groups greyer, ribosomes mauve, threads pale
     kind = np.r_[K, np.full(len(T), 3)]; C = np.stack([lin('#c48f7c'), lin('#b58a88'), lin('#a47c84'), lin('#dcbd9c')])[kind]; C = C * (1 + .15 * r.normal(size=(len(C), 1))) * (1 + .05 * r.normal(size=(len(C), 3))); C = np.r_[C, [lin('#5a2c28')]]; alb = C[who]
     ao = 1.
-    for nm, f in ((1.6, .16), (5., .075), (14., .028)): ao = ao * np.clip(1 - f * np.maximum(g(H, nm) - h, 0), .30, 1)
+    for nm, f in ((1.6, .16), (5., .075), (14., .028)): ao = ao * np.clip(1 - .7 * f * np.maximum(g(H, nm) - h, 0), .45, 1)
     deep = smoothstep(2, 60, -h); key = np.clip((N @ norm(A_(*KEY)) + .30) / 1.30, 0, 1)[..., None]; up = .5 + .5 * N[..., 1]; c = alb * (key * A_(1.06, .96, .86) + .34 * mixc(A_(.62, .36, .34), A_(.95, .90, .92), up)) * ao[..., None]
-    c = mixc(c, A_(.085, .026, .024) + .22 * c, .86 * deep); c = (c[::2, ::2] + c[1::2, ::2] + c[::2, 1::2] + c[1::2, 1::2]) / 4; c = np.maximum(c, 0); say('light', c.mean((0, 1)).round(3), 'of', np.quantile(c.mean(-1), [.05, .5, .95]).round(3)); return c
+    milk = A_(.345, .165, .135); c = mixc(c, milk * (.90 + .10 * smoothstep(20, 90, -h)[..., None]) + .10 * c, .90 * deep); c = milk * 1.12 + .78 * (c - milk * 1.12)   # (what lies deeper goes over into the milky sap, not into the dark: a cell is full, not hollow)
+    c = (c[::2, ::2] + c[1::2, ::2] + c[::2, 1::2] + c[1::2, 1::2]) / 4; c = np.maximum(c, 0); say('light', c.mean((0, 1)).round(3), 'of', np.quantile(c.mean(-1), [.05, .5, .95]).round(3)); return c
 
 if __name__ == '__main__':
     c = tile(); np.save(f'{WORK}/crowd.npy', c.astype(np.float32)); Image.fromarray((np.clip(np.sqrt(np.clip(c / 1.55, 0, 1)), 0, 1) * 255).astype(np.uint8)).save(f'{WORK}/crowd.png')

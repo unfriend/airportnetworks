@@ -17,8 +17,8 @@
     tags: {
       palate: [['', [-.136, .41, .01], 'fold', 1], ['', [.637, -.167, .053], 'palate', 1, -.2]],
       lining: [['ns_cut', cut(215, -640, 0), 'glands', 1, -.10], ['ns_cut', cut(70, -1330, -30), 'pool', 1, -.12]],
-      carpet: [['ns_cut', cut(9, 3.4, -.2), 'hairs', 1, .2], ['ns_cut', cut(34, -12, 0), 'goblet', 1, -.12]],
-      virus: [['virus', (s, v) => v.fromArray(s.anchors.hook()).applyMatrix4(s.group.matrixWorld), 'hook', -1, .02], ['', [.32, -.70, .12], 'sugar', 1, .02]],
+      carpet: [['ns_cut', cut(-5, 3.6, -.2), 'hairs', -1, .34], ['ns_cut', cut(4, 8.4, -30), 'slime', 1, .34], ['ns_cut', cut(18.5, -6, 3.5), 'goblet', 1, -.02]],
+      virus: [['virus', (s, v) => v.fromArray(s.anchors.hook()).applyMatrix4(s.group.matrixWorld), 'hook', -1, .56, .64], ['', [1.0, -.40, .12], 'sugar', 1, .34]],
       // (in the virus's own frame, nm: its skin and coat at the window's edge, a rod's back, a copier)
       parts: [['flu_in', inside('skin'), 'fluskin', 1, .30], ['flu_in', inside('coat'), 'flucoat', 1, .10], ['flu_in', inside('rod'), 'flurod', 1, -.34], ['flu_in', inside('copier'), 'copier', -1, .42]],
       nucleus: [['ns_nuc', cut(1.1, -4.6, 0), 'nucleus', 1, .1], ['ns_cut', cut(3.66, -6.95, 0), 'power', 1, .08]],

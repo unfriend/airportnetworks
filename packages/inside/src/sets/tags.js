@@ -1,7 +1,7 @@
 // The names on the things: at each stop one or two of what the words speak of are named in the picture itself, large (1.5 degrees in a headset, whatever the size of the place), each with a fine line to the thing it names.
 // They come as one arrives and stay as long as one stands there. What is named and where is the way file's: tags: { <stop>: [[set, [x, y, z], word, side, dy], ...] } (src/ways/<organ>.js): the set of
 // that way's wing it belongs to and the place in that set's own frame (its group's), or '' and the place in the picture as it stands at the stop (view units: for a way whose levels do not turn), or a set and a function of it
-// that gives the place in the world, or null (what drifts); the word (tag.<word> in text.json; organ.<organ> as it is), on which side its name stands (-1 left, 1 right) and how much higher (view units).
+// that gives the place in the world, or null (what drifts); the word (tag.<word> in text.json; organ.<organ> as it is), on which side its name stands (-1 left, 1 right), how much higher and, if not .2, how far to that side (view units).
 // A file of helpers, not a set: they hang in the set trip, in the picture's own units (view units), as the names beside a figure do: the lines and the words keep their size. Its param: tags_on (0 to 1).
 //   TAGS.make(K, set)   once, in SETS.trip: its step, called with (S, dt) each frame
 //   TAGS.want     '<organ>.<stop>' wanted now, or '' (engine/e4_explore.js); TAGS.lw its size;   TAGS.at  where they point now (the picture's units)
@@ -34,7 +34,7 @@ TAGS.make = function (K, set) {
   TAGS.seen = (obj, x, y, z, out, j) => { const k = obj.matrixWorld.getMaxScaleOnAxis() * _m.getMaxScaleOnAxis(); _v.set(x, y, z).applyMatrix4(obj.matrixWorld).applyMatrix4(_m); const d = Math.max(.3, NETKIT.seat() - _v.z); out[j] = _v.x / d; out[j + 1] = _v.y / d; out[j + 2] = k / d; };
   // where a name stands on that side of its point, and whether its words are clear of the boards there
   function place(q, c, side, xr, to, off) {
-    const rise = (q[4] === undefined ? .14 : q[4]) + (off || 0), zt = Math.max(c[2], -.7), away = NETKIT.seat() - zt, f = away / Math.max(.3, NETKIT.seat() - c[2]); to[0] = c[0] * f + side * .20; to[1] = c[1] * f + rise; to[2] = zt; const h = say.uName.x * Math.max(.35, Math.min(1.2, away / 3.6)), long = side * (.4 + .50 * TAGWORD(q).length) * h;
+    const rise = (q[4] === undefined ? .14 : q[4]) + (off || 0), zt = Math.max(c[2], -.7), away = NETKIT.seat() - zt, f = away / Math.max(.3, NETKIT.seat() - c[2]); to[0] = c[0] * f + side * (q[5] || .20); to[1] = c[1] * f + rise; to[2] = zt; const h = say.uName.x * Math.max(.35, Math.min(1.2, away / 3.6)), long = side * (.4 + .50 * TAGWORD(q).length) * h;
     if (!xr) {
       // (on a page a name that would run out of the picture comes in as far as it must; nor does it lie under the bar of buttons along the page's top: 62 pixels and half a line)
       const cam = GL.camera, nx = x => _p.set(x, to[1], to[2]).applyMatrix4(set.group.matrixWorld).project(cam).x, x0 = nx(to[0] + long), k1 = (nx(to[0] + long + .1) - x0) / .1, over = Math.abs(x0) - .95; if (over > 0 && x0 * side > 0 && k1 > 0) to[0] -= side * over / k1;

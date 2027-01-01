@@ -427,6 +427,7 @@
     "tag.vessel": {"en":"a blood vessel"},
     "tag.pool": {"en":"a pool of blood"},
     "tag.goblet": {"en":"a cell full of slime"},
+    "tag.slime": {"en":"slime"},
     "tag.muscle": {"en":"muscle"},
     "tag.threads": {"en":"thick and thin threads"},
     "tag.thick": {"en":"thick thread"},
