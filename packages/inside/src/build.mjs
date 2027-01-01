@@ -44,6 +44,7 @@ const SETS = ['way', 'data', fit, { text: fs.readFileSync(path.join(here, 'wings
   'stalls',
   'links',
   'ladder',
+  'page',
   'tags',
   'net_say',
   'trip',

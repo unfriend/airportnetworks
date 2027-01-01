@@ -7,13 +7,13 @@
 //   H.turn(x, y)       degrees by hand, H.pan(x, y) view units by hand, each as far as the place lets it
 //   H.step(dt)         one frame; H.pose: where the view then stands, H.base: the same without the hand's turning and panning
 //   H.rail, H.end, H.goal (the lw it is going to), H.riding, H.v (lengths a second), H.held (it waits at a gate: that gate's lw, else null)
-const SPEEDS = { calm: .15, normal: .3, quick: .6 };
+const SPEEDS = { calm: .2, normal: .4, quick: .7 };     // (tenfolds a second, in and out alike. A ride goes up to three quarters faster where the width stands still, as one goes across or a base turns, and half as fast again where it is a long one: H.step)
 function handOf(TREE, o = {}) {
   const { min, max, abs, hypot, pow, exp, sqrt, sign, sin, cos } = Math, D = Math.PI / 180, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x, a, b) => { const u = cl((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
   const N = TREE.N, base = TREE.pose(), P = TREE.pose(), last = TREE.pose(), rate = new Float64Array(4), vel = new Float64Array(8), drift = new Float64Array(8), dv = new Float64Array(8);
   const user = { az: 0, el: 0, x: 0, y: 0, azT: 0, elT: 0, xT: 0, yT: 0 };
   const LIVE = 5, BACK = 3.2, PANMAX = .6;   // (how briskly a move by hand comes to rest, a second; how fast what is left of the last way's speed dies away; how far off the rail one may pan, view units)
-  let W = null, s = 0, v = 0, goal = 0, live = false, stop = false, m = null, pushed = 0, first = true, next = null;   // (next: a way being worked out, a little a frame: { it, r, lw, aim })
+  let W = null, s = 0, v = 0, goal = 0, live = false, stop = false, m = null, pushed = 0, first = true, next = null, far = 0;   // (next: a way being worked out, a little a frame: { it, r, lw, aim })
   const _g = TREE.pose(), _a = TREE.pose(), _q = TREE.pose(), S = () => SPEEDS[H.speed] || SPEEDS.normal;
   const H = { base, pose: P, user, speed: 'normal', riding: false, held: null, v: 0, moved: 0, twist: 0,
     get rail() { return W.rail(s); }, get end() { return (next ? next.r : W.to).id; }, get goal() { return next && !next.aim ? next.lw : W.at(goal, _q)[3]; }, get lw() { return base[3]; }, get way() { return W; }, get s() { return s; }, get left() { return next ? 1 : abs(goal - s); }, get live() { return live; } };
@@ -37,19 +37,25 @@ function handOf(TREE, o = {}) {
   }
   H.go = (end, lw) => { const r = TREE.rail(end); lw = inRoom(lw, r); live = stop = false; m = null; H.riding = true; next = null; if (W.whole && W.to === r) { goal = W.where(lw); return; } begin(r, lw, false); };
   H.jump = (end, lw) => { next = null; const r = TREE.rail(end); W = TREE.line(r); s = goal = W.where(inRoom(lw, r)); v = 0; vel.fill(0); drift.fill(0); dv.fill(0); for (const k in user) user[k] = 0; H.riding = live = stop = false; m = null; first = true; W.at(s, base); H.step(0); };
+  // cut short while the view still stands on the way it came by (a touch, the wheel, a stick on a ride to another organ): that way is the hand's again, so that what is said of where one is belongs to what one sees, and going on
+  // by hand goes on in there. Not in the air between two bodies, where one is on neither way
+  function own() {
+    const r = W.rail(s); if (next || W.to === r || W.from !== r) return; W.at(s, _a); const L = TREE.line(r), x = L.where(_a[3]); if (TREE.apart(L.at(x, _g), _a) > .02) return;
+    const w = pow(10, _g[3]), to = W.at(goal, _q)[3]; W.rate(s, rate); const a = sign(rate[0]); L.rate(x, rate); v *= a * sign(rate[0]) || 1; W = L; s = x; goal = L.where(inRoom(to, r)); for (let i = 0; i < 8; i++) drift[i] += (_a[i] - _g[i]) / (i < 3 ? w : 1);
+  }
   // along which way (narrower: 1, wider: -1) the length runs from s on
   const down = x => { W.rate(x, rate); return rate[0] <= 0 ? 1 : -1; };
-  const ahead = out => 1.5 * S() * (out ? min(2, .6 / S()) : 1);
+  const ahead = () => 1.5 * S();
   H.nudge = (d, at) => {
-    if (!d) return; if (next && !next.aim) next = null; if (!live) { goal = s; live = true; stop = false; H.riding = false; }
-    const g = d * down(s); if (sign(goal - s) !== sign(g)) goal = s; const a = max(ahead(d < 0), .12); goal = cl(cl(goal + g, s - a, s + a), 0, W.len); m = d > 0 && at ? at : null;
+    if (!d) return; if (next && !next.aim) next = null; if (!live) { goal = s; own(); goal = s; live = true; stop = false; H.riding = false; }
+    const g = d * down(s); if (sign(goal - s) !== sign(g)) goal = s; const a = max(ahead(), .12); goal = cl(cl(goal + g, s - a, s + a), 0, W.len); m = d > 0 && at ? at : null;
   };
-  H.push = x => { if (!x) return; if (next && !next.aim) next = null; const g = sign(x) * down(s); live = true; stop = false; H.riding = false; m = null; pushed = abs(x); goal = cl(s + g * ahead(x < 0), 0, W.len); };
+  H.push = x => { if (!x) return; if (next && !next.aim) next = null; if (!live) own(); const g = sign(x) * down(s); live = true; stop = false; H.riding = false; m = null; pushed = abs(x); goal = cl(s + g * ahead(), 0, W.len); };
   // (the stick let go: on for as long as it takes to stop softly)
   // (evenly slower, 5 times the speed a second, and softly at the very end: how far that goes, and how fast it may still be with so much left)
   let hard = 1; const brake = () => { hard = 5 * max(S(), abs(v)); return sign(v) * (v * v / (2 * hard) + hard / 800); }, slowing = left => (left < hard / 400 ? 20 * left : sqrt(2 * hard * (left - hard / 800)));
   H.let = () => { if (live) goal = cl(s + 1.5 * brake(), 0, W.len); };
-  H.touch = () => { if (stop || (abs(v) < 1e-4 && !H.riding && !live)) return; H.riding = live = false; m = null; stop = true; next = null; goal = cl(s + brake(), 0, W.len); };
+  H.touch = () => { if (stop || (abs(v) < 1e-4 && !H.riding && !live)) return; H.riding = live = false; m = null; stop = true; next = null; goal = s; own(); goal = cl(s + brake(), 0, W.len); };
   H.aim = end => { const r = TREE.rail(end); if (next ? next.r === r : W.to === r) return false; const was = W; next = null; if (W.to !== r) begin(r, max(W.at(goal, _g)[3], r.bottom), true); return !!next || W !== was; };
 
   // ---- the hand's own turning and panning
@@ -65,9 +71,9 @@ function handOf(TREE, o = {}) {
   H.pan = (x, y) => { user.xT += x; user.yT += y; near(); };
 
   // ---- a frame
-  // how fast it may go at x: 14 degrees a second of the view (30 the whole Earth), 36 of a base, 1.6 view units across; slower round a bend and through the roof light
+  // how fast it may go at x: 14 degrees a second of the view (30 the whole Earth), 35 of a base, 1.6 view units across; slower round a bend and through the roof light
   function cap(x, S1) {
-    W.rate(x, rate); W.at(x, _q); let c = S1; if (rate[2] > 1e-6) c = min(c, (_q[3] > 6 ? 28 : 13) / rate[2]); if (rate[3] > 1e-6) c = min(c, 36 / rate[3]); if (rate[1] > 1e-6) c = min(c, 1.6 / rate[1]); const k = W.bend(x); if (k > .5) c = min(c, sqrt(3.2 * S1 / k));
+    W.rate(x, rate); W.at(x, _q); let c = S1; if (rate[2] > 1e-6) c = min(c, (_q[3] > 6 ? 28 : 13) / rate[2]); if (rate[3] > 1e-6) c = min(c, 35 / rate[3]); if (rate[1] > 1e-6) c = min(c, 1.6 / rate[1]); const k = W.bend(x); if (k > .5) c = min(c, sqrt(3.2 * S1 / k));
     { const r = W.rail(x), t = r.tip ? abs(r.tip(_q[3] + .02) - r.tip(_q[3] - .02)) / .04 * abs(rate[0]) : 0; if (t > 1e-6) c = min(c, 14 / t); }   // (the levels of a branch that tip)
     for (const [a, b, k] of TREE.SLOW) c *= 1 - (1 - k) * sm(-_q[3], -a - .2, -a) * sm(_q[3], b - .2, b); return c;
   }
@@ -78,9 +84,9 @@ function handOf(TREE, o = {}) {
     if (o.gate && to > s) { const r = W.to, g = W.at(to, _q)[3], gl = o.gate(r, g, base[3]); if (g < gl) { const x = gl === Infinity ? s : max(s, W.where(gl)); if (x < to) { to = x; H.held = gl === Infinity ? base[3] : gl; } } }
     // (nor wider than what stands outdoors: looked for between here and there, by halves)
     if (o.wide && to !== s) { const c = o.wide(base[3]); if (W.at(to, _q)[3] > c && base[3] <= c) { let a = s, b = to; for (let i = 0; i < 18; i++) { const x = (a + b) / 2; if (W.at(x, _q)[3] > c) b = x; else a = x; } to = a; H.held = c; } }
-    const d = to - s, dir = sign(d), left = abs(d); let ds = 0;
+    const d = to - s, dir = sign(d), left = abs(d); let ds = 0; far = H.riding ? max(far, left) : 0;
     if (dt > 0) {
-      W.rate(s, rate); const S0 = S(), out = rate[0] * (dir || 1) > .3, S1 = (out ? min(2 * S0, max(.6, S0)) : S0) * (pushed ? .2 + .8 * pushed : 1); let want = 0;
+      W.rate(s, rate); const S1 = S() * (H.riding && !stop ? (1.75 - min(.75, 1.2 * abs(rate[0]))) * (1 + .5 * sm(far, 2.5, 6)) : 1) * (pushed ? .2 + .8 * pushed : 1); let want = 0;
       if (left > 1e-7) {
         want = stop ? slowing(left) : live ? min(S1, LIVE * left) : min(S1 * min(1, .2 + 2 * left), 4 * left);
         // (what comes in front that must be taken slower is seen to in time)

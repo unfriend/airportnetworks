@@ -10,6 +10,7 @@ from PIL import Image
 from scipy.sparse import coo_matrix, diags
 from scipy.spatial import ConvexHull
 from scipy.sparse.csgraph import dijkstra
+import br_tone as TN
 FAST = '--fast' in sys.argv; GIVER = os.path.join(PK, 'cdk5live/data/brain_hi.bin'); SKIN = os.environ.get('INSIDE_FOLDS', RAW_ + '/brain/skin.npz'); KEY = np.array([-.30, .80, .52]); C0 = np.array([0., -12., 0.]); WIDE = np.radians(125)
 say = lambda *a: print(time.strftime('%H:%M:%S'), *a, flush=True)
 def cel(path, k):
@@ -36,10 +37,10 @@ def folds():
         m, v = own(h, 11 + len(out)); out.append(m); [ves[k].extend(v[k]) for k in ves]
     return out, ves, low
 def shared(z):
-    """The brain's builder's file: a half's skin, how deep each corner lies in its furrow (0 to 1: some two millimetres), the grown vessels, lines with their radii."""
+    """The brain's builder's file: a half's skin, how deep each corner lies in its furrow (0 to 1: 3.2 millimetres), the grown vessels, lines with their radii."""
     out, ves = [], dict(art=[], vein=[])
     for a in 'rl':
-        m = Mesh(z[a + '_pos'].astype(F), z[a + '_idx'].astype(np.int64), z[a + '_nrm'].astype(F)); m.set(deep=z[a + '_groove'] * 6.2); out.append(m)
+        m = Mesh(z[a + '_pos'].astype(F), z[a + '_idx'].astype(np.int64), z[a + '_nrm'].astype(F)); m.set(deep=z[a + '_groove'] * 3.2); out.append(m)
         for k, w in (('art', .82), ('vein', 1.35)): P, o, R = (z[f'{a}_{k}_{q}'] for q in ('P', 'off', 'R')); ves[k] += [(P[i:j].astype(float), R[i:j] * w) for i, j in zip(o[:-1], o[1:]) if j - i > 1]
     return out, ves
 def own(h, seed):
@@ -71,10 +72,10 @@ def picture(M, big, small, low, n):
     """The dome's colour and its fine relief, n x n: crowns, furrows, cloudy skin, every vessel. big: drawn as bodies too (here their shade alone and their colour), small: here only."""
     y, x = np.mgrid[0:n, 0:n]; uv = np.column_stack([(x.ravel() + .5) / n, (y.ravel() + .5) / n]); d, ok = way_of(uv); sc = o3scene(M); O = C0 + d * 160; P = np.full((n * n, 3), np.nan); deep = np.zeros(n * n); a = sc.cast(np.where(ok)[0], O, -d, M); P[ok], deep[ok] = a; P = np.where(np.isfinite(P), P, O); q = P.astype(F); nz, n2 = Noise(5), Noise(8); deep = ndi.gaussian_filter(deep.reshape(n, n), .55 * n / 150.).ravel()   # (evened over half a millimetre: on a furrow's steep side the ray's place jumps from one point to the next, and the dark's edge stood there as a comb)
     L = lambda c: lin(c)[None]; mix = lambda a, b, t: a * (1 - np.clip(t, 0, 1)[:, None]) + b * np.clip(t, 0, 1)[:, None]
-    big_, fine = nz.fbm(q, .035, 3), n2.fbm(q, .30, 3); c = mix(L('#c9a297'), L('#ddc3b7'), .5 + .9 * big_); c = mix(c, L('#b5665f'), .12 + .50 * n2.fbm(q, .06, 3) + .12 * smoothstep(.3, 1.6, deep)); c = c * (1 + .10 * fine)[:, None]
-    c = c * (1 - .22 * smoothstep(.3, 1.7, deep))[:, None]; g = smoothstep(1.3, 3.0, deep); c = mix(c, mix(L('#84504c'), L('#38191f'), smoothstep(1.7, 3.2, deep)), .95 * g) * (1 - .62 * smoothstep(2.0, 4.4, deep))[:, None]; milk = smoothstep(-.05, .55, nz.fbm(q, .05, 2) + .35 * np.exp(-(np.abs(q[:, 0]) / 16) ** 2)) * smoothstep(.4, 1.4, deep) * (1 - g); c = mix(c, L('#c4aea6'), .34 * milk)
+    big_, fine = nz.fbm(q, .035, 3), n2.fbm(q, .30, 3); c = TN.crown(big_, n2.fbm(q, .06, 3), fine)
+    c = TN.groove(c, deep); milk = smoothstep(-.05, .55, nz.fbm(q, .05, 2) + .35 * np.exp(-(np.abs(q[:, 0]) / 16) ** 2)) * smoothstep(.3, 1.5, deep); c = mix(c, L(TN.MILK), .24 * milk)
     h = .035 * fine + .016 * Noise(9).fbm(q, .85, 2)
-    for kind, col, thin, dark in (('art', '#86231d', '#a8564a', .30), ('vein', '#4a1f2c', '#94565a', .38)):
+    for kind, col, thin, dark in (('art', *TN.VES['art']), ('vein', *TN.VES['vein'])):
         for lines, body in ((small.get(kind, []) + [v for v in big.get(kind, []) if v[1].max() <= BODY[kind]], 0), ([v for v in big.get(kind, []) if v[1].max() > BODY[kind]], 1)):
             if not lines: continue
             D = dots_of(lines, .22); t, i = cKDTree(D[:, :3]).query(q, k=1, distance_upper_bound=6, workers=2); far = i == len(D); r = np.where(far, 1, D[np.minimum(i, len(D) - 1), 3]); t = np.where(far, 9, t); px = 150. / n; cover = np.clip((r - t) / (1.2 * px) + .5, 0, 1) * np.clip(r / (.5 * px), .25, 1); halo = np.exp(-(t / (1.7 * r + .25)) ** 2); c = c * (1 - dark * halo * (1.25 if body else .32))[:, None]; c = mix(c, mix(L(thin), L(col), smoothstep(.10, .45, r)), cover * (1 if body else np.clip(.35 + 1.6 * r, 0, .9))); h = np.maximum(h, np.where(cover > 0, np.sqrt(np.maximum(r * r - t * t, 0)) * (.0 if body else .75), 0))
@@ -141,14 +142,15 @@ def main():
     c, gx, gy = picture(M, big, small, low, 1024 if FAST else 2048); say('picture')
     body = simplify(M, 31000); body.normals(); L = [('skin', body)]; on = Scene([body]); ves = {k: join([flat(p, r_, M, T, on, .36 if k == 'vein' else .02) for p, r_ in v if len(p) > 3 and r_.max() > BODY[k]]) for k, v in big.items()}; L += list(ves.items()); L.append(('falx', sheet(H))); lw = simplify(low, 4000); lw.normals(); L.append(('low', lw)); say({k: m.tris for k, m in L}); sc = Scene([m for _, m in L]); parts = []; PO = {k: pose(k) for k in 'wm'}
     for j, (k, m) in enumerate(L):
-        bake(m, sc, KEY, rays=32 if FAST else 96, reach=22, soft=.2, thick=2.5 if k == 'skin' else 1.2, eps=.12, key_rays=16); [even(m, a) for a in ('ao', 'key', 'thin')]; col = {'art': '#8c2c25', 'vein': '#4a1f2c', 'falx': '#d3bfae'}.get(k); m.set(col=np.repeat(lin(col)[None], len(m.pos), 0) if col else np.ones((len(m.pos), 3)), rough=F(.45), kind=np.repeat(np.array([[('skin', 'art', 'vein', 'falx', 'low').index(k), 0, 0, 0]]), len(m.pos), 0), uv=uv_of(m.pos) if k != 'low' else np.column_stack([m.pos[:, 0] + 57.5, m.pos[:, 1] + 88]) / LEAF[1] * LEAF[0]); parts.append(Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))
+        bake(m, sc, KEY, rays=32 if FAST else 96, reach=22, soft=.2, thick=2.5 if k == 'skin' else 1.2, eps=.12, key_rays=16); [even(m, a) for a in ('ao', 'key', 'thin')]; col = {'art': TN.VES['art'][0], 'vein': TN.VES['vein'][0], 'falx': '#d3bfae'}.get(k); m.set(col=np.repeat(lin(col)[None], len(m.pos), 0) if col else np.ones((len(m.pos), 3)), rough=F(.45), kind=np.repeat(np.array([[('skin', 'art', 'vein', 'falx', 'low').index(k), 0, 0, 0]]), len(m.pos), 0), uv=uv_of(m.pos) if k != 'low' else np.column_stack([m.pos[:, 0] + 57.5, m.pos[:, 1] + 88]) / LEAF[1] * LEAF[0]); parts.append(Mesh(m.pos, m.idx, m.nrm, **{a: m.at[a] for a in ('col', 'rough', 'ao', 'key', 'thin', 'kind', 'uv')}))
     B = cache_order(join(parts)); i = B.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); n = simplify_attr(o, i, B.pos, np.column_stack([B.nrm, B.at['kind'][:, :1] * 4]).astype(F), [.3, .3, .3, 1.], 3 * 15000, .08); say('triangles', B.tris, 'far', n // 3, 'corners', len(B.pos))
     bags = {}
     for k in 'wm': q = dura(k, PO[k], M); I, w, up = rim_of(k); bake(q, Scene([m for _, m in L] + [q]), KEY, rays=32 if FAST else 96, reach=22, soft=.2, thick=1.5, eps=.12, key_rays=16); [even(q, a) for a in ('ao', 'key', 'thin')]; q.set(rough=F(.5), kind=np.repeat(np.array([[5, 0, 0, 0]]), len(q.pos), 0)); bags['dura_' + k] = cache_order(q)
     clear = Mesh(B.pos, B.idx[np.isin(B.at['kind'][B.idx[:, 0], 0], (0, 4))], B.nrm); i = clear.idx.astype(np.uint32).ravel(); o2 = np.zeros_like(i); n2_ = simplify_attr(o2, i, B.pos, B.nrm, [.3] * 3, 3 * 4500, .1); say('in glass', n2_ // 3)
     def web(a, q): b = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(b, 'webp', quality=q, method=6 if not FAST else 2); return b.getvalue()
     Image.fromarray((np.sqrt(c) * 255).astype(np.uint8)).save(LOOK + '/brain_pic.jpg', quality=88)
-    film(data_file(__file__, 'organs_brain'), meshes={'brain': B} | bags, arrays={'far': o[:n].astype(np.uint16 if len(B.pos) < 65536 else np.uint32), 'clear': o2[:n2_].astype(np.uint16 if len(B.pos) < 65536 else np.uint32)}, images={'col': web(np.sqrt(c), 84), 'rel': web(np.dstack([gx * .5 + .5, gy * .5 + .5, np.full(gx.shape, .5)]), 82)}, meta=PO | {'from': 'fsaverage (FreeSurfer; Fischl and others 1999), as packages/cdk5live has it'}, order=lambda m: m)
+    k = np.minimum(30, np.linalg.norm(B.pos[B.idx[:, 0]] - np.array([37.324, 63.690, 1.4455]), axis=1) // 8).astype(int); B.idx = B.idx[np.argsort(k, kind='stable')]; RINGS = [int(3 * (k < q).sum()) for q in range(32)]   # (in rings of 8 mm about the place the way goes in by: what lies under the way's own folds, or in the open part of the network's, is not drawn: sets/organs_brain.js, net_regions.js)
+    film(data_file(__file__, 'organs_brain'), meshes={'brain': B} | bags, arrays={'far': o[:n].astype(np.uint16 if len(B.pos) < 65536 else np.uint32), 'clear': o2[:n2_].astype(np.uint16 if len(B.pos) < 65536 else np.uint32)}, images={'col': web(np.sqrt(c), 84), 'rel': web(np.dstack([gx * .5 + .5, gy * .5 + .5, np.full(gx.shape, .5)]), 82)}, meta=PO | {'rings': RINGS, 'from': 'fsaverage (FreeSurfer; Fischl and others 1999), as packages/cdk5live has it'}, order=lambda m: m)
 def seat():
     """--seat: only where the brain lies in each figure and the tough skin round it, when a head or its opening has changed; the brain itself, its picture and its vessels stay as the file has them, byte for byte."""
     import tempfile; path = data_file(__file__, 'organs_brain'); T_ = {'u8': 1, 's8': 1, 'u16': 2, 's16': 2, 'u32': 4, 'f32': 4}

@@ -37,7 +37,9 @@ Each part's order lies in `third-pass/` beside this page (`$FB` there: the sessi
 | Networks among cells and proteins | joined | `beat`: 657 drawn heart cells and their 953 joints, a beat that runs over them at the measured speed (1,500 times slowed) from the cell one presses; `seam`: 18 proteins between two heart cells (side way `w.heart.seam`); `skin`: 20 proteins that hold a muscle fibre's skin, and one post as it was measured (side way `w.muscle.skin`); `flu`: the virus opens, 9 proteins of its own |
 | Networks at large sizes | joined | `city`: Vienna's 5 underground lines and 29 trams, 451 stations, trains as they run on a weekday evening, the way from any station to our hall; `regions`: 63 regions of the brain and 124 bundles, averages of 70 and of 1,065 people, in a head of glass |
 | The two people | joined | sculpted bodies, clothes that hang, calm hair, a wall in layers, a diaphragm, the apron of fat; every listed organ comes out at a first visit, lit and named |
-| Nose, brain, arm | building since 14:50 UTC | the way into the nose (`inside-nose`), the brain down to one nerve cell (`inside-brain`), the arm's upper half (`inside-fibres`) |
+| Panel, page, phone | joined 1 January, 00:20 UTC | a phone held sideways has a layout of its own; the switch lights a network where one stands; on the way the card says where to, not yet what; the experts gave 6 (page, phone) and 5.5 (headset) before mending (`inside-page`) |
+| Brain | joined 1 January, 00:20 UTC | the cut opens in place, through a real fold, down to the one measured cell; 5 of 10 before mending (`inside-brain`) |
+| Nose, arm | building since 31 December, 14:20 UTC | the way into the nose (`inside-nose`), the arm's upper half (`inside-fibres`): 5 of 10 before mending |
 
 Left out on purpose: the liver's vessels between its blocks as a network, and "who signals to whom" in the nose's lining (no open data read yet).
 

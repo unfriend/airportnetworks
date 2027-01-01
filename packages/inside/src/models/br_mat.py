@@ -24,8 +24,31 @@ class Gold:
             d, i = s.th.query(X); v = X - s.H[i]; l = np.linalg.norm(v, axis=1) + 1e-6; e = s.Q[i] + r + gap - l; k = e > 0; X[k] += (v / l[:, None])[k] * e[k, None]
             if it < times - 4: Y = X.copy(); Y[inn] = .5 * X[inn] + .25 * (X[np.where(inn)[0] - 1] + X[np.where(inn)[0] + 1]); X = Y
         return X
+def bed(seed=23):
+    """what lies half sunk in the wall's felt, so that it is no flat ground: a few thick dendrites with thorns, thinner branches, one fine vessel, two cell bodies. Told from the thorn; z from the wall's own face (the set moves them with it): each rises out of it and dives into it again, so none ends in sight"""
+    r = rng(seed); L = []; tone_ = lambda sp=.12: (soft_(hue(PAL, r, 1, PW)) * np.exp(r.normal(0, sp, (1, 1))))[0]; run = lambda n, s: (lambda a: a / (a.std() + 1e-9))(ndimage.gaussian_filter1d(r.normal(size=n + 8 * int(s)), s)[4 * int(s):4 * int(s) + n])
+    def rope(p0, b, len_, rad, top, c, sides, step, bend=.35, thorns=0., taper=1., waves=1.):
+        n = int(len_ / step) + 1; a = b + bend * run(n, 26 / step) * waves; q = np.cumsum(np.stack([np.cos(a), np.sin(a)], 1) * step, 0); q = q - q[n // 2] + p0; l = np.linspace(0, 1, n); R = rad * (1 - (1 - taper) * l) * (1 + .06 * run(n, 9 / step)); z = -R + .5 + top * np.clip(.55 + .6 * run(n, 22 / step), -.6, 1.) - 2.6 * rad * np.maximum(S_(.24, 0, l), S_(.76, 1, l)) ** 1.5; P = np.c_[q, z]; L.append((P, R, c, sides, 1))
+        for i in np.flatnonzero(r.random(n) < thorns * step):
+            if 2 < i < n - 3 and z[i] > -R[i] * 1.1: w = P[i + 1, :2] - P[i - 1, :2]; w = w / np.hypot(*w); s = r.choice([-1, 1]); v = np.array([-w[1] * s, w[0] * s]) + r.normal(0, .3, 2); v = v / np.hypot(*v); m = R[i] * .8; o = r.uniform(.6, 1.6); h = r.uniform(.2, .36); L.append((np.c_[P[i, :2] + np.outer([m, m + o - h, m + o, m + o + h * .85], v), np.full(4, z[i] + R[i] * .55 + .1)], np.array([.13, h * .55, h, h * .3]), c * 1.04, 5, 1))
+    spots = lambda n, w, h, gap: (lambda K: np.array(K))([p for p in _apart(r, n, w, h, gap)])
+    for p in spots(15, 170, 100, 34): rope(p, r.uniform(0, np.pi), r.uniform(130, 260), r.uniform(.7, 1.5), .8, tone_() * .78, 9, 3.6, thorns=.14)
+    for p in spots(64, 170, 105, 13): rope(p, r.uniform(0, np.pi), r.uniform(50, 130), r.uniform(.3, .6), .6, tone_(.2) * .82, 5, 3., .6)
+    rope(np.array([-20., 37.]), -.28, 330, 3.0, 1.3, lin('#87443d'), 14, 5., .22)   # (the fine vessel: it comes by above the thorn, clear of it)
+    for p, b, R in (((58., 34.), 1.9, 6.6), ((-78., 38.), 1.3, 5.6)):   # (two bodies, each going over into its trunk)
+        l = np.linspace(0, 1, 26); rr = R * np.where(l < .25, np.sqrt(np.clip(1 - ((.25 - l) / .25) ** 2, .003, 1)), .26 + .74 * np.exp(-((l - .25) / .17) ** 2)); s = np.r_[0, np.cumsum(np.full(25, 1.5))] * R / 6; s = s * (1 + 1.4 * l ** 2); a = b + .10 * np.sin(l * 4); P = np.c_[p + np.cumsum(np.gradient(s)[:, None] * np.stack([np.cos(a), np.sin(a)], 1), 0), -rr + 2. - 5 * S_(.72, 1, l)]; L.append((P, rr, soft_(lin('#a58f92')) * .95, 16, 1))
+        for k in (2.3, 3.6, 4.4): v = np.array([np.cos(b + k), np.sin(b + k)]); m = np.linspace(0, 1, 9)[:, None]; L.append((np.c_[p + np.array([np.cos(b), np.sin(b)]) * R * .4 + v * R * .55 + v * m * 26 + np.stack([-v[1] * m[:, 0] ** 2, v[0] * m[:, 0] ** 2], 1) * 7, (-.9 + .6 - 4.5 * S_(.55, 1, m[:, 0]))], 1.5 * (1 - .55 * m[:, 0]), soft_(lin('#a58f92')) * .95, 8, 1))
+    say('in the felt', len(L), 'lines', sum((len(p) - 1) * s * 2 for p, _, _, s, _ in L), 'triangles'); return [(P + THORN, *q) for P, *q in L]
+def _apart(r, n, w, h, gap):
+    """n places over a window, evenly apart and by chance"""
+    K = []
+    for _ in range(4000):
+        p = np.array([r.uniform(-w, w), r.uniform(-h, h)])
+        if all(np.hypot(*(p - q)) > gap for q in K): K.append(p)
+        if len(K) == n: break
+    return K
 def mat(seed=5):
-    """-> lines (points, thick, colour, sides), and to which part each belongs: 0 far out, 1 in the middle, 2 about the thorn"""
+    """-> lines (points, thick, colour, sides), and to which part each belongs: 1 lying in the felt, 0 all about, 2 about the thorn, 3 what touches the branch"""
     r = rng(seed); g = Gold(); L = []; tone_ = lambda n, sp=.18: soft_(hue(PAL, r, n, PW)) * np.exp(r.normal(0, sp, (n, 1)))
     def strew(n, rho, z, len_, rad, step, wander, sides, part, c, bead=None, flat=.10, mid=THORN, front=.12, lean=0., per=0, wave=.8, wl=14., dive=8.):
         a = r.uniform(0, 2 * np.pi, n); q = np.sqrt(r.random(n)) * rho; zz = r.uniform(*z, n); S0 = np.stack([mid[0] + q * np.cos(a), mid[1] + q * np.sin(a) * .85, mid[2] + zz], 1); b = r.uniform(0, 2 * np.pi, n) if lean == 0 else np.pi / 2 + r.normal(0, lean, n) + np.pi * (r.random(n) < .5); D = norm(np.stack([np.cos(b), np.sin(b), r.normal(0, flat, n)], 1)); half = r.uniform(*len_, n) / 2; R0 = r.uniform(*rad, n)
@@ -44,9 +67,7 @@ def mat(seed=5):
             if per:   # (a dendrite's own thorns, each a neck and a head)
                 k = r.poisson(per * len(p) * step); j = r.integers(1, len(p) - 1, k); w_ = norm(p[j + 1] - p[j - 1]); v = norm(r.normal(size=(k, 3))); v = norm(v - (v * w_).sum(1, keepdims=True) * w_)
                 for a_, v_, ra in zip(p[j], v, rr[j]): l_ = ra + r.uniform(.5, 1.5); q_ = r.uniform(.18, .34); L.append((a_ + np.outer([ra * .5, max(ra + .1, l_ - q_ * .9), l_, l_ + q_ * .85], v_), np.array([.13, q_ * .55, q_, q_ * .3]), c[i] * 1.05, 4, part))
-    way = .5 * (THORN + SOMA) + [12, 0, 0]
-    strew(190, 135, (-20, 7), (70, 190), (.17, .34), 6., .05, 4, 0, tone_(190), (.30, 13.), .05, way, .05, wave=2.4, wl=46., dive=22.); strew(24, 135, (-20, 5), (120, 240), (.7, 1.4), 9., .03, 6, 0, tone_(24, .12), None, .03, way, .03, .55, wave=3.0, wl=90., dive=30.); strew(4, 120, (-22, 0), (150, 240), (.6, .85), 7., .01, 7, 0, lin('#cbbca6') * np.ones((4, 1)), None, .0, way, .0, wave=3., wl=120., dive=30.)
-    strew(230, 46, (-5.5, 4.), (26, 84), (.12, .23), 1.75, .08, 4, 1, tone_(230), (.24, 5.5), .08, THORN, .12, wave=1.0, wl=15., dive=9.); strew(22, 48, (-6., 3.), (60, 120), (.42, .9), 2.4, .04, 8, 1, tone_(22, .12), None, .04, THORN, .05, .5, .42, wave=1.4, wl=34., dive=12.); strew(2, 46, (-5, .5), (80, 120), (.55, .7), 3.2, .01, 8, 1, lin('#cbbca6') * np.ones((2, 1)), None, .0, THORN, .0, wave=1.6, wl=50., dive=12.)
+    strew(150, 58, (-6., 3.), (34, 96), (.12, .24), 2.7, .08, 4, 0, tone_(150), (.24, 5.5), .08, THORN + [2, -8, 0], .06, wave=1.0, wl=17., dive=9.); strew(14, 58, (-6.5, 1.5), (60, 120), (.40, .85), 3., .04, 7, 0, tone_(14, .12), None, .04, THORN + [2, -8, 0], .03, .5, .30, wave=1.4, wl=34., dive=12.)
     strew(180, 14, (-3.0, 2.2), (12, 30), (.10, .21), .85, .12, 5, 2, tone_(180), (.24, 4.2), .10, THORN, .10, wave=.55, wl=7.5, dive=4.5); strew(12, 14, (-3.2, 1.8), (20, 36), (.32, .62), 1.2, .05, 9, 2, tone_(12, .12), None, .03, THORN, .04, 0., .55, wave=.8, wl=16., dive=6.)
     # the touches: a swelling of another cell's axon on the head of a thorn. The one the way goes to is not among them: it is a body of its own
     d = np.linalg.norm(g.c - THORN, axis=1); o = [i for i in np.argsort(d) if 4 < d[i] < 60 and g.q[i] > .28 and (g.c[i] - g.a[i])[2] > -1.0]; sel = []
@@ -59,8 +80,8 @@ def mat(seed=5):
         n_ = np.hypot(p[:, 0] - THORN[0], p[:, 1] - THORN[1] - .3 - (p[:, 2] - THORN[2]) * TILT); p[:, 2] = np.where(n_ < 3.6, np.minimum(p[:, 2], THORN[2] - 1.5 + 2.4 * S_(1.8, 3.6, n_)), p[:, 2]); p[:, 2] = ndimage.gaussian_filter1d(p[:, 2], .8, mode='nearest')
         rr[0] = rr[-1] = .04; L.append((p, rr, c, sd, part))
     for i in sel: v = g.c[i] - g.a[i]; v = norm(v[None])[0]; touch(g.c[i], v, g.q[i], r.uniform(.42, .62), soft_(lin(['#a89a9f', '#b39a90', '#9d8f9c', '#b8a690'][r.integers(4)])) * 1.05, 9, 3)
-    strew(88, 34, (-5., 4.5), (34, 90), (.13, .26), 2.6, .08, 4, 4, tone_(88), (.27, 6.), .08, THORN + [4, -40, 0], .35, wave=1.3, wl=17., dive=9.); strew(13, 36, (-5.5, 3.5), (60, 110), (.45, 1.0), 3.4, .04, 7, 4, tone_(13, .12), None, .04, THORN + [4, -40, 0], .3, .5, .34, wave=1.6, wl=36., dive=12.)   # (below the branch, where the picture looks down on the rest)
-    say('mat', len(L), 'lines, triangles by part', [int(sum((len(p) - 1) * s * 2 for p, _, _, s, q in L if q == k)) for k in range(5)], 'touches', len(sel)); return L, [g.c[i] for i in sel]
+    L += bed()
+    say('mat', len(L), 'lines, triangles by part', [int(sum((len(p) - 1) * s * 2 for p, _, _, s, q in L if q == k)) for k in range(4)], 'touches', len(sel)); return L, [g.c[i] for i in sel]
 if __name__ == '__main__':
     L, H = mat(); g = Gold()
     for name, c, w in (('mat', (110, -775), 90.), ('mat2', (110, -775), 24.)):
