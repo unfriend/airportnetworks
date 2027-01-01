@@ -1,17 +1,17 @@
-# Where the body explorer stands, and what is open (31 December 2026)
+# Where the body explorer stands, and what is open (1 January 2027)
 
-Joined on `fullbodyexplorer`: everything of 30 December, and since then the first part of the third pass: six new networks (`beat`, `seam`, `skin`, `flu`, `city`, `regions`) and the two figures made anew. Building: the way into the nose
-(`inside-nose`), the brain down to one nerve cell (`inside-brain`), the arm's upper half (`inside-fibres`). The panel, the page and the phone (`inside-page`) are made anew: what is still weak of them stands below.
+Joined on `fullbodyexplorer`: everything of 30 December; since then six new networks (`beat`, `seam`, `skin`, `flu`, `city`, `regions`), the two figures made anew, the panel with the page and the phone made anew (`inside-page`), and the brain from
+the opened head down to one nerve cell (`inside-brain`). Building: the way into the nose (`inside-nose`), the arm's upper half (`inside-fibres`).
 
 ## Still weak, the worst first
 
 - The figures: a small V of cloth hangs below the band on his left shoulder; from above the front fold of her shorts covers part of the opening's rim; a straight fold on his flank; the shirt's cut edge has steps (1.7 mm). The arm in glass from afar: 271,000 triangles.
 - The networks: `docs/body-explorer/owners-round.md`, under the table.
-- The panel in a headset: nobody has seen it there since it was mended on 31 December (both headsets gave no picture from about 22:00). Asked only of a pretend one (`test-page.mjs --only headset`): where the card stands, the ray, and that no network's name lies on a board. How it reads and reaches on a head is not tried.
+- The panel in a headset: photographed at 36 places on 1 January (q3u), worn by nobody: how it reads and reaches on a head is not tried. *Read on* stands close over a long title (the seam, the virus); with the body's network on in the hall four names lie over him.
 - The longest cards in a headset (the arm's skin with its network, the virus's parts) end after a sentence or two, with *Read on*; no card's words are smaller than they should be (`test-cards.mjs`, 424 cards).
 - The page: the handle on an upright phone's sheet is 26 pixels high (`#fcHandle`: the shell's). On a narrow phone a network's outermost ball may stand half out of the picture (the virus's *scissors*); its name does not. Seven names of the hall's town network and of the body's stand farther out than 35 degrees in a headset.
 - The way into the nose (-1.6 to -2.2): a disc grows into a block with a black slot through it; the lawn of hairs is even at -3.6 to -4.6.
-- The brain: the block's edge at -2.8 to -3.6, a faint line at the hinge of the cut (-2.1); the lowest branch traces at -5.30 to -5.36 look traced; the synapse is small from -5.3 to -5.7.
+- The brain: small vein ends sit as dots on the skin's edge at -3.1 to -3.3; the grain of the grey rim changes a little where the two faces of the cut meet; at -1.55, before the cut has opened, it is a patch in the fold; the lowest branch traces at -5.30 to -5.36 look traced; the synapse is small from -5.3 to -5.7.
 - The liver: its opening at -1.24 to -1.4 reads as a flat disc; the blocks are alike at -2.1 to -2.7; few red cells.
 - The heart: many small cells with hard dark slits at -3.5 to -3.6; the fat at the lung artery's root swells with the beat; "one cell" could stand out more at -3.75.
 - The arm: empty on the right at -3.1 to -3.9; the ending small at -4.45; the swellings beside the cut one glare white at -5.7; its network small and dim over the gap.
@@ -22,8 +22,8 @@ Joined on `fullbodyexplorer`: everything of 30 December, and since then the firs
 
 ## Over our own measure on a Quest 3 (chip .88, 250,000 triangles an eye, 30 draws; all of these still hold 90 pictures a second)
 
-- 24 places of the joined story on 31 December (both headsets): .61 to .88, 241,000 triangles at most, 35 draws in the hall with the network; his liver at -1.05 stands at the limit (.88). The heart -5.3 to -5.6, -1.14 and -6.73, which were over it, are at .88 or under.
-- Not measured again since 30 December: the nerve's ending -4.2 to -4.45 (.91 to .94; with its network 32 draws), the liver at -5.2 (.93), the brain at -3.4 (257,000 triangles). The heart at -6.3 draws 256,000.
+- 36 places on 1 January (q3u, brain and panel joined): .54 to .88, but for two of the brain: -3.97 and his -1.75, both .92. Nothing late there; 243,000 triangles at most (-3.85), 35 draws in the hall with the network; his liver at -1.05 stood at .88 on 31 December.
+- The nerve's ending at -4.3 is at .91 (31 December; its network draws 35). The brain at -3.4 had 257,000 triangles on 30 December and is not counted again; the heart at -6.3 draws 256,000.
 
 ## While other organs load behind the scene
 
