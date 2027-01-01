@@ -134,7 +134,7 @@ def pipes(name, kind, r, off, sides, chance, rows=46):
             t9, a9, r9 = polar(C, ax); Q = along(ax, t9, 'C'); D9 = norm(C - Q); h9 = 90 - ON[w].e.run((Q + D9 * 90).astype(F), (-D9).astype(F), query='DISTANCE'); h9 = np.where((h9 > 0) & (h9 < 90), h9, 0); deep = name == 'bas'; k9 = smoothstep(ax['te'] - 70, ax['te'] - 30, t9) if deep else 1.; m9 = 4 if len(t9) > 40 else 2; C = Q + D9 * (gaussian_filter1d(np.maximum(r9, maximum_filter1d((h9 + 1.0 * r) * k9, 2 * m9 + 1)), m9 * .6, mode='nearest') if name in VEIN else np.minimum(r9, np.where(h9 > 0, h9 - 7 * smoothstep(ax['te'] - 4, ax['te'] + 16, t9) + 99 * (1 - smoothstep(ax['te'] - 12, ax['te'] - 4, t9)), 999)))[:, None]
         LINE[w, name] = C if name != 'art' else None
         if name == 'mcv':     # (it runs from the one vein to the other)
-            for e, k in ((0, 'cep'), (-1, 'bas')): o = LINE[w, k]; q9 = o[np.argmin(np.linalg.norm(o - C[e], axis=1))]; C = C + (q9 - C[e])[None] * (np.linspace(1, 0, len(C)) if e == 0 else np.linspace(0, 1, len(C)))[:, None] ** 2.5
+            for e, k in ((0, 'bas'), (-1, 'cep')): o = LINE[w, k]; q9 = o[np.argmin(np.linalg.norm(o - C[e], axis=1))]; C = C + (q9 - C[e])[None] * (np.linspace(1, 0, len(C)) if e == 0 else np.linspace(0, 1, len(C)))[:, None] ** 2.5
         T = norm(np.gradient(C, axis=0)); N = norm(n - T * (n * T).sum(1)[:, None]); S = np.cross(N, T); th = np.linspace(0, 2 * np.pi, sides + 1); D = np.cos(th)[None, :, None] * N[:, None] + np.sin(th)[None, :, None] * S[:, None]; out[w] = ((C[:, None] + D * r).reshape(-1, 3), D.reshape(-1, 3)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
     nb = len(b); i = (np.arange(nb - 1)[:, None] * (sides + 1) + np.arange(sides)[None]).ravel(); I = np.concatenate([np.stack([i, i + 1, i + sides + 1], 1), np.stack([i + 1, i + sides + 2, i + sides + 1], 1)]); P, N = out['w']; f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); I = I[:, ::-1] if (f * N[I[:, 0]]).sum() < 0 else I; q = len(P)
     return Mesh(P.astype(F), I, N.astype(F), pm=out['m'][0].astype(F), nm=out['m'][1].astype(F), uv=np.stack([np.tile(th * r, nb), np.repeat(L, sides + 1)], 1), kind=np.stack([np.full(q, float(kind)), np.zeros(q), np.full(q, chance * 255), np.zeros(q)], 1))
@@ -144,11 +144,32 @@ B = [tidy(Mesh(q.pos, q.idx[(polar(q.pos, ARM['w'][1])[0] < REACH['w'])[q.idx].a
 # ------------------------------------------------- the window: how far inside its edge a place lies --
 HEM = Noise(77)
 def hem(w, P):     # (and how far inside the edge of the muscles' white skin, which was slit a little further in; below the elbow it is whole)
-    d, t = inside(w, P); te = ARM[w][1]['te']; return d - 3.4 - 2.6 * HEM((P / 15).astype(F)) - .8 * HEM((P / 4.5 + 7).astype(F)) - 26 * smoothstep(te - 18, te + 34, t), (d > -7) | ((t > 80) & (d > -60))
+    d, t = inside(w, P); te = ARM[w][1]['te']; return d - 3.4 - 2.6 * HEM((P / 15).astype(F)) - .8 * HEM((P / 4.5 + 7).astype(F)) - 26 * smoothstep(te - 18, te + 34, t), (d > -46) | ((t > 80) & (d > -60))
 def inside(w, P):
     ax = ARM[w][1]; R = ring(w); tr, ar, _ = polar(R, ax); t, a, r = polar(P, ax); mid = np.arctan2(np.sin(ar).mean(), np.cos(ar).mean()); wrap = lambda x: (x - mid + np.pi) % (2 * np.pi) - np.pi; q = np.stack([tr, wrap(ar) * 40], 1); p = np.stack([t, wrap(a) * 40], 1); tr_ = np.r_[q, q[:1]]; line = np.concatenate([tr_[:-1] + (tr_[1:] - tr_[:-1]) * f for f in np.linspace(0, 1, 6, endpoint=False)]); d = cKDTree(line).query(p)[0]; x0, y0, x1, y1 = tr_[:-1, 0], tr_[:-1, 1], tr_[1:, 0], tr_[1:, 1]; X, Y9 = p[:, :1], p[:, 1:]; odd = (((y0 > Y9) != (y1 > Y9)) & (X < (x1 - x0) * (Y9 - y0) / np.where(y1 == y0, 1e-9, y1 - y0) + x0)).sum(1) % 2; return np.where(odd > 0, d, -d), t
+# ---------------------- the skin over the shoulder's inner side: there the figure's arm runs on into chest and armpit, and without the person round it one looked in on torn ends of muscle --
+def cape(rows=(23, 5.), up=10, na=60):
+    """For her and for him the same net round the shoulder: along the arm's line, and over its end as over a ball. How far out it lies: where the arm has its own skin, right under that; elsewhere drawn on from there, evenly, as a shoulder is round. What lies in the window is cut away in the picture (kind's fourth number)."""
+    a_ = np.linspace(-np.pi, np.pi, na, endpoint=False); out = {}; miss = np.zeros((rows[0] + up, na), bool)
+    for w in 'wm':
+        S, E = joints(w)[:2]; ax = ARM[w][1]; V, I, arm, _ = skin(w); t = np.r_[np.arange(rows[0])[::-1] * rows[1], np.zeros(up)]; f = np.r_[np.zeros(rows[0]), (np.arange(up) + 1) * (np.pi / 2 - .02) / up]; C, l, n, T = (along(ax, t, k) for k in ('C', 'lat', 'n', 'T'))
+        D = norm((np.cos(a_)[None, :, None] * n[:, None] + np.sin(a_)[None, :, None] * l[:, None]) * np.cos(f)[:, None, None] - np.sin(f)[:, None, None] * T[:, None]); O = np.broadcast_to(C[:, None], D.shape)
+        r = Scene([Mesh(V, I[(arm > .74)[I].all(1)])]).e.run(O.reshape(-1, 3).astype(F), D.reshape(-1, 3).astype(F), query='DISTANCE').reshape(D.shape[:2]); no = ~(r < 118); r0 = (45. if w == 'w' else 56.)
+        R9 = ring(w); tr, ar, rr = polar(np.concatenate([R9 + (np.roll(R9, -1, 0) - R9) * v for v in np.linspace(0, 1, 5, endpoint=False)]), ax); d9, i9 = cKDTree(np.c_[tr, ar * 36]).query(np.stack([np.repeat(t, na), np.tile(a_ * 36, len(t))], 1)); held = (d9.reshape(no.shape) < 4.5) & (f[:, None] == 0) & no; r = np.where(held, rr[i9].reshape(no.shape), r); free = no & ~held; q = np.where(free, r0, r)     # (at the window's edge it lies where that lies)
+        for _ in range(3000): p = np.pad(np.pad(q, ((0, 0), (1, 1)), mode='wrap'), ((1, 1), (0, 0)), mode='edge'); p[-1] = q[-1].mean(); q = np.where(free, ((p[2:, 1:-1] + p[:-2, 1:-1] + p[1:-1, 2:] + p[1:-1, :-2]) / 4 + .012 * r0) / 1.012, r)
+        miss |= no; out[w] = [C, D, q, no]
+    near9 = maximum_filter(miss, (3, 3), mode=RIM); take = near9[:-1] & near9[1:]; take &= np.roll(take, -1, 1); i, j = np.where(take); k = (j + 1) % na; I = np.concatenate([np.c_[i * na + j, i * na + k, (i + 1) * na + j], np.c_[i * na + k, (i + 1) * na + k, (i + 1) * na + j]]); M = {}
+    for w, (C, D, q, no) in out.items():
+        far9 = gaussian_filter(no.astype(float), (1.2, 1.2), mode=RIM); P = (C[:, None] + D * (q - np.where(no, 0, .9))[..., None]).reshape(-1, 3); m = Mesh(P.astype(F), I); T = I if (m.nrm * D.reshape(-1, 3))[I[:, 0]].sum() > 0 else I[:, ::-1]; n = len(P); d = inside(w, P)[0]
+        M[w] = tidy(Mesh(P.astype(F), T).set(kind=np.stack([np.full(n, 9.), np.zeros(n), np.full(n, 128.), np.clip(np.round(128 + 6 * d), 0, 255)], 1).astype(F), uv=np.full((n, 2), .5, F), ao=(.78 + .2 * smoothstep(.45, .95, far9)).ravel().astype(F), key=np.ones(n, F))); say('the shoulder of', w, M[w].tris, 'triangles, from', P.min(0).round(), 'to', P.max(0).round())
+    return M
+CAPE = cape()
+if '--cape' in sys.argv:
+    for w in 'wm':
+        V, I, arm, st = skin(w); sk = Mesh(V, I[((arm > .74) & (st > 1.0))[I].all(1)]); sk.normals(); [look([(CAPE[w], '#c08060'), (sk, '#e8c8b0')], f'cape_{w}_{nm}.png', cam=c, at=(0, 90, -20), size=(520, 520), high=300, ao=24) for nm, c in (('f', (-.3, .1, .95)), ('i', (.8, .1, .6)), ('u', (.3, .8, .5)))]
+    sys.exit()
 # ----------------------------------------------------------------- what is seen, and its light --
-KEYL = norm(np.array([-.45, .62, .64], F)); al = join([seen(join(BI + B), Scene(BI + B), 60), seen(join([BI[0]] + B), Scene([BI[0]] + B), 60)][:1] + [seen(join(B), Scene([BI[0]] + B), 60)]); key_ = np.unique(np.sort(al.idx, 1), axis=0, return_index=True)[1]
+KEYL = norm(np.array([-.45, .62, .64], F)); al = join([seen(join(BI + B), Scene(BI + B), 60), seen(join([BI[0]] + B), Scene([BI[0]] + B), 60)][:1] + [seen(join(B), Scene([BI[0]] + B), 60)] + B[-7:]); key_ = np.unique(np.sort(al.idx, 1), axis=0, return_index=True)[1]     # (vessels and nerve stay whole: once the biceps's upper half is lifted away one looks in after them)
 def once(m):     # (what both looks kept is there once)
     q = np.round(np.c_[m.pos, m.at['uv']] * 200).astype(np.int64); _, f, i = np.unique(np.c_[q, m.at['kind'][:, :3].astype(int)], axis=0, return_index=True, return_inverse=True); T = i.ravel()[m.idx]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; T = T[np.unique(np.sort(T, 1), axis=0, return_index=True)[1]]; return tidy(Mesh(m.pos[f], T, m.nrm[f], **{k: v[f] for k, v in m.at.items()}))
 m = once(al); say('seen', m.tris, 'triangles', len(m.pos), 'corners'); bake(m, Scene(BI + B), KEYL, rays=110, reach=26., soft=.22, thick=5., eps=.05); even(m, 'ao', 2); even(m, 'key', 2)
@@ -160,10 +181,10 @@ if '--look' in sys.argv:
         for nm, c in (('f', (-.47, .05, .88)), ('l', (-.95, .05, .3)), ('m', (.75, 0, .66))): look([(M, None)], f'arm_{w}_{nm}.png', cam=c, at=(-10, -20, -20), size=(520, 900), high=440 if w == 'w' else 480, ao=24)
         look([(M, None), (sk, '#e8c8b0')], f'arm_{w}_s.png', cam=(-.47, .05, .88), at=(-20, -40, -10), size=(700, 900), high=440, ao=24)
 m.set(uv=np.stack([np.clip(m.at['uv'][:, 0] / 400 + .5, 0, 1), np.clip(m.at['uv'][:, 1] / 640 + .2, 0, 1)], 1)); 
-near_ = (win['w'][1] | win['m'][1])[m.idx].any(1); say('through the window', int(near_.sum()), 'triangles'); m = cache_order(m) if near_.all() else m; import meshoptimizer as mo
+near_ = (win['w'][1] | win['m'][1] | ((m.at['kind'][:, 0] > 2.5) & (m.at['kind'][:, 0] < 5.5)))[m.idx].any(1); say('through the window', int(near_.sum()), 'triangles'); m = cache_order(m) if near_.all() else m; import meshoptimizer as mo
 def ordered(I): i = I.astype(np.uint32).ravel(); o = np.zeros_like(i); mo.optimize_vertex_cache(o, i, len(i), len(m.pos)); return o.reshape(-1, 3)
 I = np.concatenate([ordered(m.idx[near_]), ordered(m.idx[~near_])]); _, first = np.unique(I.ravel(), return_index=True); seq = I.ravel()[np.sort(first)]; back_ = np.zeros(len(m.pos), np.int64); back_[seq] = np.arange(len(seq)); m = Mesh(m.pos[seq], back_[I], m.nrm[seq], **{k: v[seq] for k, v in m.at.items()})     # (first what is seen through the window, then what only an arm of glass shows)
 pm = m.at.pop('pm').astype(float); nm = m.at.pop('nm'); wm = m.at.pop('kw'); lo, size = pm.min(0), np.ptp(pm, axis=0)
 j = lambda w: (lambda S, E, W, el, h, f: dict(S=S.round(4).tolist(), E=E.round(4).tolist(), f=norm(W - E).round(5).tolist(), hinge=h.round(5).tolist()))(*joints(w))
-film(data_file(__file__, 'mu_arm'), meshes={'arm': m}, order=lambda m: m, arrays={'arm_m': np.round((pm - lo) / size * 65535).astype(np.uint16), 'win_m': wm.astype(np.uint8)}, meta={'uv': [400., 640.], 'seen': int(near_.sum()), 'broad': BROAD['m'], 'w': j('w'), 'm': j('m'), 'box_m': [lo.tolist(), size.tolist()]})
+film(data_file(__file__, 'mu_arm'), meshes={'arm': m, 'cape_w': CAPE['w'], 'cape_m': CAPE['m']}, order=lambda m: m, arrays={'arm_m': np.round((pm - lo) / size * 65535).astype(np.uint16), 'win_m': wm.astype(np.uint8)}, meta={'uv': [400., 640.], 'seen': int(near_.sum()), 'broad': BROAD['m'], 'w': j('w'), 'm': j('m'), 'box_m': [lo.tolist(), size.tolist()]})
 say('from', m.pos.min(0).round(1), 'to', m.pos.max(0).round(1))
