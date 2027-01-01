@@ -54,7 +54,7 @@ else { m.col = c0; m.n = n0; m.rough = r0; m.wrap = w0; ${HT.skin.SIDE} }
     { const near = sm((-2.1 - lw) / .5), N = u.uNigh.value; N.set(near, sm((-1.75 - lw) / .4), 0, 0); if (near > 0) { const f = u.uFit.value; f.makeRotationFromQuaternion(roll).multiply(_m.makeScale(b[0], b[1], b[1])); _w.set(0, 0, deep).applyMatrix4(f); f.setPosition(_w.add(_v)); f.premultiply(_m.copy(heart.matrix).invert()); } }
     const close = sm((-4.2 - lw) / .6); net.uC.value.set(.62 / (1 - .0715 * B.c), 1, sm((lw + 4.4) / .8), close); net.uOurs.value.set(sm((-3.42 - lw) / .20) * (1 + .45 * sm((-3.50 - lw) / .15) * (1 - sm((-3.95 - lw) / .20))) * (1 - sm((-3.95 - lw) / .5)), t, sm((-3.55 - lw) / .7) * (1 - .85 * HT.wave.on)); { const o = net.uOpenK.value; o.z = Math.max(.02, HT.open[2] * sm((-3.98 - lw) / .20)); o.w = Math.max(.02, HT.open[3] * sm((-4.04 - lw) / .20)); }     // (the skin tears lengthwise first)
     u.uMark.value.set(sm((-1.75 - lw) / .5), sm((-2.75 - lw) / .4)); HT.pit.soft.value = (1.2 + .7 * sm((-2.4 - lw) / .4)) * (1 - sm((-2.95 - lw) / .55)); P9.bed.setDrawRange(...(net.g.visible ? P9.round : [0, Infinity])); if (net.g.visible) net.put(lw < -3.97 ? 3 * HT.net.win : 0, L.w); uPress.value.set(sm((-1.5 - lw) / .5), sm((-2.7 - lw) / .4), 3.4, 7);
-    fx.gain(1.12, 1, .46 + .26 * sm((-2.5 - lw) / .5));     // (the last: the sky in what is wet; a blue one on a red heart reads as film)
+    const well = sm((-2.0 - lw) / .4) * (1 - sm((-3.15 - lw) / .4)); fx.gain(1.12 + .62 * well, 1 + 1.1 * well, .46 + .26 * sm((-2.5 - lw) / .5));     // (well: in the cut window the lamp goes down into it with us, or its floors lie in the dark. The last of the three: the sky in what is wet; a blue one on a red heart reads as film)
   };
   return set;
 };
