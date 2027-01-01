@@ -17,7 +17,7 @@ line says where.
 Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here before, word for word:
 `docs/history/what-stood-2026-12-26.md`.
 
-- **Under way (1 January 2027)**: *Inside us*, third pass. On `dev` as package updates (still networks-v410): since 01:43 UTC panel, page and phone made anew and the brain down to one nerve cell (part 163 of `docs/headset-runs.md`); since 06:55 UTC the nose and the arm made anew (part 164; smoke block *inside* green, six networks opened and pressed on the published copy). Running: the last look over the whole story, four fresh pairs of eyes and one round of mending in `inside-nose` (outside), `inside-fibres` (organs), `inside-page` (use); the main conversation mends the words (`docs/body-explorer/third-pass/last.md`). Then sharp final pictures.
+- **Under way (1 January 2027)**: *Inside us*, third pass. On `dev` as package updates (still networks-v410): since 01:43 UTC panel, page and phone made anew and the brain down to one nerve cell (part 163 of `docs/headset-runs.md`); since 06:55 UTC the nose and the arm made anew (part 164). The last look over the whole story is mended and joined on `fullbodyexplorer` (part 165; what is still weak: `packages/inside/src/notes/open.md`); next: the push check, `dev`, sharp final pictures.
 - **`dev`** is **networks-v410** since 30 December 2026: *Inside us* is the first card under *Experiments* (branch `fullbodyexplorer`), and an app story's card shows its photo. Before it v409, 26 December
   (commit `c157b37a`), by another session: v408 the haemoglobin film
   smooth and balls clear of the text panel, v409 no half balls in the panel. v407 before it: the film stories on one
@@ -27,9 +27,8 @@ Rewritten on 26 December 2026, on the branch `fullbodyexplorer`. What stood here
   owner says (14 December: "Leave main at v362 for now"; 18 December: *Leave it for now*) and is not raised again before.
 - **The headsets**: all four are the bench's since 14 December (the owner: "you can use all 4 headsets for benchs from
   now, will let you know when i need one"): **q3x** and **q3u** (Quest 3), **q2s** and **q2c** (Quest 2, not officially
-  supported: noted, never fixed). Every job names its headset (`--hs`). Since 27 December
-  **q3x** hangs in its own system (*Process system isn't responding*, seen again on 1 January): only a hand on it helps
-  (*Close app*, or a restart); measure on **q3u**.
+  supported: noted, never fixed). Every job names its headset (`--hs`). **q3x** and **q3u** both
+  measure since 1 January, 14:55 UTC (q3x had hung in its own system since 27 December).
 - **three.js** (plan row TJ): r187 is the default since v370 (16 December). Left, on the owner's word: step 11 (r128
   removed) and stage 2.
 - **The guard hook** is in **log** mode (`.claude/hooks/guard-mode`; the owner, 14 December: *Keep logging*).
@@ -124,10 +123,3 @@ One line a step, newest first, times in UTC (the commit that wrote each step dow
 14 December ran up to 2.5 hours ahead after 15:00). Older than 24 hours: `docs/history/steps-<YYYY-MM>.md`; before
 14 December, 14:45: `docs/handover-2026-12-08-late.md`, "Done since 21:35, as it happened".
 
-- **2026-12-29 19:05 UTC** **The body explorer: the arm's muscle and the heart's rods are mended and joined** (plan row FB; branch `inside-fibres`). Smooth banded rods in place of the brown bricks, motor heads in pairs in
-  their measured rows, the arm cut with nerves, vessels and a round rim. After the join eight places on both Quest 3, networks on: .78 to .85 of the chip, 247,000 triangles at most, 2 late frames at most. Pushed
-  before it: the brain, the memory leak, the sources of all claims (6dfe3f23a; the push tier 5 of 5).
-- **2026-12-29 17:50 UTC** **The body explorer: the way into the brain is mended and joined** (plan row FB; branch `inside-brain`). The opened head slides away whole; the brain is opened slice by slice down to its
-  grey rim and white core; the measured cell lies in packed tissue of real strands, with some 5,100 thorns. All 13 findings of the critic answered; the brain's data 10.6 MB (14.7 before). On both Quest 3 every
-  place to -5.12 is at .86 of the chip or under; -5.25 is .96, in the synapse builder's range. Also today: every claim on the story's cards checked against its source
-  (`packages/inside/src/notes/facts.md`: 142 right, 20 to correct, in the words builder's hands), and the cause of the late frames found (the next organ is made while one stands and looks).

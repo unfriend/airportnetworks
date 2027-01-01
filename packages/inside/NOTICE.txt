@@ -112,6 +112,11 @@ THE EARTH, VIENNA AND THE HALL
     "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of
     NASA's Earth Science Data and Information System (ESDIS)."
 
+    The clouds over Europe seen from nearer by: NASA Worldview Snapshots, satellite Aqua, MODIS corrected reflectance, 3 July 2023
+    and 9 August 2020 (ESDIS, public domain). In: data/weather.bin.
+    The evening sky over the town and behind the hall's windows: two photographed skies of Poly Haven's, "Kloppenheim 06" and
+    "Hilly Terrain 01" (pure sky). CC0 1.0. https://polyhaven.com   Brought into one light and made small by us.
+
 18. Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017).
     CC BY 4.0. In: data/clear.bin. Lent: packages/dive3.
     Changed: brought to the colour of the Blue Marble, reprojected, lit anew, some ground recoloured.

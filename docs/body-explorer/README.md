@@ -22,11 +22,9 @@ Not on `main`: that waits for the owner's word and for the permissions named in 
 
 ## Where it stands
 
-
-**31 December 2026, the third pass.** On `dev` since 14:44 UTC: everything that is joined on this branch, the six new networks (Vienna's lines, the brain's bundles, the heart's beat, the seam of two heart cells, a muscle fibre's skin, the
-flu virus's own proteins) and the two people made anew among it. Joined on 1 January: the panel, the page and the phone made anew, and the brain down to one nerve cell. Being built, each judged by a fresh expert and mended once before it is joined:
-the way into the nose (`inside-nose`) and the arm's upper half (`inside-fibres`); the orders are in `third-pass/`. What is weak, over our measure or
-unchecked is `packages/inside/src/notes/open.md`, the worst first. Both Quest 3 are the measure: every part was photographed and timed there. The owner wore the version of 30 December once, for a quick look; nobody has worn the new networks.
+**1 January 2027, the third pass is joined.** Six new networks (Vienna's lines, the brain's bundles, the heart's beat, the seam of two heart cells, a muscle fibre's skin, the flu virus's own proteins), the two people, the panel with page and phone, the brain,
+the nose and the arm, each made anew, judged by a fresh expert and mended; then a last look over the whole by four fresh experts and one round of mending (`third-pass/last.md`). What is weak, over our measure or unchecked is
+`packages/inside/src/notes/open.md`, the worst first. Both Quest 3 are the measure: every part was photographed and timed there. The owner wore the version of 30 December once, for a quick look; nobody has worn anything since.
 
 ## What to do next, in this order
 
@@ -38,11 +36,11 @@ unchecked is `packages/inside/src/notes/open.md`, the worst first. Both Quest 3 
    headsets at once, in two or three minutes; its first lines say how). How else: `docs/agents/bench.md`. Name the headset
    (`--hs q3x`), and never cancel its own automatic jobs.
    **A headset leaves bench mode by itself twelve hours after it was put there** and then answers nothing: `node tools/bench/bench.mjs send open --to adb --hs q3x --wait 120` brought both back at the first try. (31 December: every picture run from 21:50 on said *did not start within 90 s* for this reason alone, and three builders took it for a fault of the story. If `status` names no headset while the helpers are alive, open first, then measure. q3x did not come back that time: its system hangs, a hand has to restart it.)
-3. **Finish and join the three half-done branches** (*Where it stands*): merge, take either side of the generated files (`packages/index.json`, `main.js`, `wings/*.js`, `src/program.json`), `build.mjs`, `scan.mjs`, the story's own tests,
-   some twenty places on both headsets, the architecture page (`node tools/docs/arch.mjs`), then the push check. After the **last** join run `programs.mjs --only <wing>` for every wing that changed, once.
+3. **Nothing waits to be joined** (1 January 2027). How a branch is joined: merge, take either side of the generated files (`packages/index.json`, `main.js`, `wings/*.js`, `src/program.json`), `build.mjs`, `scan.mjs`, the story's own tests,
+   some forty places on both headsets **after** the join (two parts that are each under the limit can be over it together: part 165), the architecture page (`node tools/docs/arch.mjs`), then the push check. After the **last** join run `programs.mjs --only <wing>` for every wing that changed, two at a time.
 4. **Take the over-full places down** to 250,000 triangles an eye and a chip share of .88: the list is in `notes/open.md`.
 5. **The one stop left while other organs load**: the city coming onto the card (`notes/open.md`, with what was seen and what was not tried).
-6. The rest of `notes/open.md`, a fresh critic after that, and only then the sharp final pictures, which were never made.
+6. The rest of `notes/open.md`, and the owner's own notes first (`owners-round.md`).
 7. **For the shell, on the owner's word** (no shell file is changed on this branch): a story or a bench script that calls a bare `addEventListener(...)` on the page is recorded with no
    target, and leaving the story then throws in `HOST.teardown` (`tools/shell/index/14-starting-and-swapping-stories.js`, `t.removeEventListener`) and leaves `HOST.busy` on for good: no story
    opens after it until the page is loaded again. Our own picture script did it until 3ee795add. Always write `window.addEventListener`; the lasting cure is one guard in the shell.

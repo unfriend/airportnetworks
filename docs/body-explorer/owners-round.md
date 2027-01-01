@@ -41,6 +41,7 @@ Each part's order lies in `third-pass/` beside this page (`$FB` there: the sessi
 | Brain | joined 1 January, 00:20 UTC | the cut opens in place, through a real fold, down to the one measured cell; 5 of 10 before mending (`inside-brain`) |
 | Nose | joined 1 January, 06:20 UTC | one cut head from the first look to the nostril, an airway with three long folds, a fold cut open, the lining as standing cells with its slime, the nucleus opened; judged 5 of 10, all 14 findings mended |
 | Arm | joined 1 January, 06:20 UTC | a closed arm with a window in its skin, the cut with bundles in thin seams, one round bundle in its slipped wrapping, rods in the fibre; judged 5 of 10, 12 of 13 findings mended (speed at -5.0 to -5.2 left, .91) |
+| The last look | joined 1 January, 15:00 UTC | four fresh experts over the whole story (the journey 5, the organs 5.5, the use 6, words and truth 6.5 of 10), then one round of mending: faces with eyes, lips and strands of hair; a person who stays whole when opened; a photographed evening sky; the liver cut as a piece; an organ shows its own card first; plain names for about 175 proteins; 35 links of the arm's networks by papers that were read, 7 dropped (`third-pass/last.md`) |
 
 Left out on purpose: the liver's vessels between its blocks as a network, and "who signals to whom" in the nose's lining (no open data read yet).
 

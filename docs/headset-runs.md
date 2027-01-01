@@ -9072,3 +9072,31 @@ The joined branch, 90 Hz, 1.5 s a place, `docs/body-explorer/tools/headset/shoot
 | his arm -1.5; -4.3 | .86; **.89** | 0 | 12; 10 | 129k; 89k |
 
 Over the limit of .88: inside the fibre only. The ten late frames at -5.75 came while the heart's wall was being loaded (`heart:ht_wall files`, one of 46 ms), not from what stands there.
+
+## Part 165: Inside us after the last look over the whole story (q3x and q3u, 1 January 2027, 15:20 to 16:30 UTC)
+
+The joined branch (f2e901e8e), 90 Hz, 1 s a place, `docs/body-explorer/tools/headset/shoot.mjs`, some 80 places on both Quest 3 at once, nobody wearing them, a real room behind (AR). q3x measures again since about 14:55 UTC.
+
+| Place (width lw) | Chip | Late frames (of some 98) | Draws | Triangles an eye |
+|---|---|---|---|---|
+| the Earth 6.4; 5.75; Austria 5.1; Vienna 4.4; 4.0 | .79; .73; .81; .82; .76 | 4; 3; 0; 1; 5 | 13 to 19 | 49k to 106k |
+| the town 3.0; the park 1.8; over the hall .9; the hall .3 | .84; .84; .81; .86 | 1; 0; 0; 0 | 18 to 32 | 94k to 233k |
+| the two, opened; glass; opened with the body's network | .82; .73; .81 | 3; 1; 4 | 19; 29; 24 | 122k; 148k; 126k |
+| heart: hers -.75; his -1.1; hers -1.42; -1.9; his -2.5 | .81; .84; .82; .82; .83 | 4; 0; 1; 0; 0 | 11 to 15 | 112k to 154k |
+| heart -3.35; the beat -3.9; one cell -4.5; -5.45; a rod -6.12; motors -7.0 | .81; .87; .83; **.92**; .84; .83 | 0; 0; 5; 0; 0; 0 | 8 to 25 | 116k to 256k |
+| the seam -4.9; -6.3; -6.38 with its network | **.94**; .81; .82 | 0; 0; 1 | 12 to 15 | 232k; 114k; 114k |
+| liver -.75; -1.05; -1.3; his -1.65; -1.75; -2.9 | .83; .86; .84; .81; .72; .82 | 0 | 11 to 14 | 100k to 134k |
+| liver -4.3; -4.7; the nucleus -6.1; the gene -7.5 with its network | .82; .82; .82; .74 | 0; 0; 0; 2 | 12 to 22 | 132k to 221k |
+| brain -.75; -1.25; -1.5; -1.72; his -1.25; -1.5; -1.72; -1.85 | .79; .79; .83; .82; .83; .86; .85; .81 | 3; 3; 0 | 13 to 18 | 104k to 199k |
+| brain -2.0; -2.6; -3.2; -4.3; -5.2; -5.28; the synapse -6.2; its network -7.25 | .86; .86; .86; .82; **.91**; .81; .68; .80 | 0 or 1 | 8 to 17 | 35k to 204k |
+| nose -.75; his -1.2; -2.45; -3.1; -3.9; the lawn -4.5; -4.68; the nucleus -5.7 | .83; .83; .83; .81; .83; .83; .85; .79 | 1; 3; 0; 0; 1; 0; 0; 1 | 14 to 25 | 108k to 228k |
+| arm -.8; his -.98; -1.19; -1.35; -1.5; his -1.6; -1.85; -2.45 | .83; .82; .86; .81; .80; .82; .87; .85 | 0 | 9 to 12 | 99k to 215k |
+| arm -2.95; -3.9; -4.3; -5.0; -5.2; a pulling piece -5.75; motors -6.6 | .83; .87; .86; **.91**; **.90**; .84; .84 | 0 | 9 to 18 | 66k to 237k |
+| the fibre's skin -6.5 with its network; one post -7.98; the nerve's end -4.3; -5.9; -7.75 | .81; .77; .81; .84; .82 | 0 | 12 to 27 | 136k to 223k |
+
+Over our own limit of .88, all between two stops and all still at 90 pictures a second: the seam at -4.9, one heart cell at -5.45, the brain at -5.2, the fibre at -5.0 and -5.2.
+
+**What the join had broken.** Taken together, the new faces and the way into the brain stood at .97 to .98 from -1.25 to -1.72, and only 83 of 98 pictures came. Each part had been under the limit alone. Hidden one at a time on the headset, one part was it: the skin
+of the head. The skull's cap, once it is off, was still sent, and each of its pixels went through the whole program of the new hair before it was thrown away. It is no longer sent (`bald` in `sets/shell.js`), as the trunk's front and the head's near half were not already. Now .79 to .86.
+
+**Sixteen rides** of up to 14 seconds (the camera's own, normal speed): 1 to 12 late pictures of some 1,260, one ride 20; 46 on the very first, out to the Earth, while the town was still coming onto the card. The longest single picture 62 ms (into the liver's nucleus).

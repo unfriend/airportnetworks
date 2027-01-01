@@ -1,5 +1,7 @@
 # The last look over the whole story (1 January 2027)
 
+**Done, 1 January 2027, 15:00 UTC.** The four experts, the three builders and the words: what was found is mended (45 of 49 findings in full, four in part, all 24 about words); what is left is in `packages/inside/src/notes/open.md`, the numbers in part 165 of `docs/headset-runs.md`. Below: the order as it was given.
+
 All parts are joined on `fullbodyexplorer`: six new networks, the two people made anew, panel, page and phone, the brain, the nose, the arm. Each part was judged alone by an expert and mended. Nobody has yet looked at the whole as a visitor does, from the
 globe to a molecule and back. That is what this pass is for: first three fresh pairs of eyes, then one round of mending, then sharp final pictures.
 
