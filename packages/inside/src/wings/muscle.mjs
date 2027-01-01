@@ -33,9 +33,9 @@ export default {
   ],
   sets: {
     mu_arm: { lw: [-.26, -.27, -2.62, -2.8] },
-    mu_cut: { lw: [-1.0, -1.02, -3.5, -3.65] },
-    mu_fibre: { lw: [-2.92, -3.04, -6.22, -6.23] },
-    mu_cell: { lw: [-3.2, -3.35, -6.58, -6.78] },
+    mu_cut: { lw: [-1.0, -1.02, -3.86, -3.98] },
+    mu_fibre: { lw: [-2.985, -2.995, -6.22, -6.23] },
+    mu_cell: { lw: [-3.54, -3.6, -6.58, -6.78] },
     mu_rods: { lw: [-5.3, -5.5, -99, -100] },
     mu_motor: { lw: [-6.72, -6.74, -99, -100] },
     mu_gap: { lw: [-3.3, -3.5, -99, -100], fork: 'nerve' },
@@ -46,5 +46,5 @@ export default {
     net_skin: { lw: [-6.1, -6.2, -7.85, -8.0], fork: 'skin', net: true },
   },
   twin: ['mu_arm', 'mu_cut', 'mu_fibre', 'mu_cell', 'mu_rods', 'mu_motor', 'mu_gap', 'mu_skin'],
-  params(S, V, k) { const skin = V.fork === 'skin', l = SETS.mu_fibre.world.lw; l[2] = skin ? -6.22 : -5.2; l[3] = skin ? -6.23 : -5.35; MUE.still = V.fork === 'nerve' ? FLESH.smooth((-3.6 - V.lw) / .7) : skin ? FLESH.smooth((-3.9 - V.lw) / .6) : 0; if (V.fork === 'nerve') MUE.roll(TRIP.own, V.lw); if (k === 'mu_fibre') S.mu_held = V.nets ? (V.nets.net_unit || 0) * (V.nets.net_link || 0) : 0; if (k === 'mu_arm') S.mu_alone = V.nets && V.lw < -2.3 ? V.nets.net_unit || 0 : 0; if (k === 'mu_cut' || k === 'mu_arm') S.who = V.who; if (k === 'mu_fibre') S.aside = V.fork === 'nerve' && V.lw < -4.93; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = (V.fork === 'nerve' && V.lw < -5.12) || (skin && V.lw < (k === 'mu_cell' ? -5.30 : 0)); },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
+  params(S, V, k) { const skin = V.fork === 'skin', l = SETS.mu_fibre.world.lw; l[2] = skin ? -6.22 : -5.5; l[3] = skin ? -6.23 : -5.65; MUE.still = V.fork === 'nerve' ? FLESH.smooth((-3.6 - V.lw) / .7) : skin ? FLESH.smooth((-3.9 - V.lw) / .6) : 0; if (V.fork === 'nerve') MUE.roll(TRIP.own, V.lw); if (k === 'mu_fibre' || k === 'mu_cut') S.mu_held = V.nets ? (V.nets.net_unit || 0) * (V.nets.net_link || 0) : 0; if (k === 'mu_arm') S.mu_alone = V.nets && V.lw < -2.3 ? V.nets.net_unit || 0 : 0; if (k === 'mu_cut' || k === 'mu_arm') S.who = V.who; if (k === 'mu_fibre') S.aside = V.fork === 'nerve' && V.lw < -4.93; if (k === 'mu_cell' || k === 'mu_rods' || k === 'mu_motor') S.aside = (V.fork === 'nerve' && V.lw < -5.12) || (skin && V.lw < (k === 'mu_cell' ? -5.30 : 0)); },     // (on the way to the nerve's end the rods and the motor lie 64 thousandths of a millimetre aside, far out of the picture: they are not drawn)
 };

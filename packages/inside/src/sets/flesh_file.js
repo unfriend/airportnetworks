@@ -154,16 +154,16 @@ FLESH.ropes = (() => {
   }
   return FLESH.beside('flesh/threads and motors', make);
 })();
-// fibres cut across, one tile 1.28 mm wide that repeats (some 24 by 24): r, g how the cut end leans, b how near the fibre's edge (0 at it), a its tone
+// fibres cut across, one tile 1.28 mm wide that repeats (some 20 by 20, large and small side by side): r, g how the cut end leans, b how near the fibre's edge (0 at it), a its tone
 FLESH.meat = (() => {
   let tex = null;
   function* make() {
-    const N = 512, C = 24, d = new Uint8Array(4 * N * N), h = new Float32Array(N * N), rnd = (i, j, s) => { let v = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1442695041) | 0; v = Math.imul(v ^ v >>> 13, 1274126177); return ((v ^ v >>> 16) >>> 0) / 4294967296; }, w = i => ((i % C) + C) % C;
+    const N = 512, C = 20, d = new Uint8Array(4 * N * N), h = new Float32Array(N * N), rnd = (i, j, s) => { let v = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1442695041) | 0; v = Math.imul(v ^ v >>> 13, 1274126177); return ((v ^ v >>> 16) >>> 0) / 4294967296; }, w = i => ((i % C) + C) % C;
     for (let y = 0; y < N; y++) { if (y % 4 === 0) yield 0; for (let x = 0; x < N; x++) {
-      const X = x / N * C, Y = y / N * C, i = Math.floor(X), j = Math.floor(Y); let a = 9, bx = 0, by = 0, ci = 0, cj = 0; const P = [];
-      for (let v = -2; v < 3; v++) for (let u = -2; u < 3; u++) { const p = w(i + u), q = w(j + v), dx = i + u + .5 + .5 * (q & 1) - .25 + .62 * (rnd(p, q, 3) - .5) - X, dy = j + v + .5 + .62 * (rnd(p, q, 8) - .5) - Y, r = dx * dx + dy * dy; P.push([dx, dy]); if (r < a) { a = r; bx = dx; by = dy; ci = p; cj = q; } }
-      let e = 9; for (const [px, py] of P) { const lx = px - bx, ly = py - by, l = Math.hypot(lx, ly); if (l > 1e-6) e = Math.min(e, ((bx + px) * .5 * lx + (by + py) * .5 * ly) / l); }
-      const k = 4 * (y * N + x), s = Math.min(1, Math.max(0, (e - .03) / .13)), t = rnd(ci, cj, 5); h[y * N + x] = s * s * (3 - 2 * s) * (1 + .5 * t) + .55 * (rnd(ci, cj, 6) - .5) * bx + .55 * (rnd(ci, cj, 7) - .5) * by; d[k + 2] = 255 * s * s * (3 - 2 * s); d[k + 3] = 255 * t;
+      const X = x / N * C, Y = y / N * C, i = Math.floor(X), j = Math.floor(Y); let a = 9, bx = 0, by = 0, bs = 0, ci = 0, cj = 0; const P = [];
+      for (let v = -2; v < 3; v++) for (let u = -2; u < 3; u++) { const p = w(i + u), q = w(j + v), dx = i + u + .5 + .5 * (q & 1) - .25 + .62 * (rnd(p, q, 3) - .5) - X, dy = j + v + .5 + .62 * (rnd(p, q, 8) - .5) - Y, r = dx * dx + dy * dy, s = .20 * (rnd(p, q, 11) - .5) + .16 * (rnd(w(p >> 2), w(q >> 2), 12) - .5); P.push([dx, dy, s]); if (r - s < a) { a = r - s; bx = dx; by = dy; bs = s; ci = p; cj = q; } }
+      let e = 9; for (const [px, py, ps] of P) { const lx = px - bx, ly = py - by, l = Math.hypot(lx, ly); if (l > 1e-6) e = Math.min(e, ((bx + px) * .5 * lx + (by + py) * .5 * ly + .5 * (bs - ps)) / l); }
+      const k = 4 * (y * N + x), s = Math.min(1, Math.max(0, (e - .012) / .075)), t = Math.min(1, Math.max(0, (rnd(ci, cj, 5) < .45 ? .70 : .30) + .5 * (rnd(ci, cj, 9) - .5))); h[y * N + x] = s * s * (3 - 2 * s) * (1 + .5 * t) + .55 * (rnd(ci, cj, 6) - .5) * bx + .55 * (rnd(ci, cj, 7) - .5) * by; d[k + 2] = 255 * s * s * (3 - 2 * s); d[k + 3] = 255 * t;
     } }
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = 4 * (y * N + x), q = v => Math.max(0, Math.min(255, 127.5 + 150 * v)); d[k] = q(h[y * N + (x + N - 1) % N] - h[y * N + (x + 1) % N]); d[k + 1] = q(h[(y + N - 1) % N * N + x] - h[(y + 1) % N * N + x]); }
     tex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true; tex.name = 'mu_cut fibres'; return tex;

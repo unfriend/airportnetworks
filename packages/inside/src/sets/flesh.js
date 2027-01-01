@@ -139,8 +139,8 @@ const MU = (() => {
   // px: how large a pixel is there (mm), from how far off it is: never from what the graphics chip says of its neighbours (a headset works the sides of its picture out coarser, in tiles, and one saw the tiles)
   const SKIN = `
 void muFibre(vec2 at, float px, float chance, float close, vec3 N, vec3 T, vec3 ax, vec3 V, inout vec3 col, inout vec3 n, inout float rough) {
-  chance = floor(chance * 255.0 + 0.5) / 255.0; vec4 t = texture2D(uTile, at * 3.0 + chance), t2 = texture2D(uTile, vec2(at.y * 1.1 + chance, at.x * 9.0)), t3 = texture2D(uTile, vec2(at.y * 13.0 + chance, at.x * 37.0)); float k2 = 1.0 - smoothstep(0.0004, 0.0020, px), k1 = 1.0 - smoothstep(0.0012, 0.0060, px), r9 = 1.0 - clamp(dot(N, V), 0.0, 1.0);
-  vec3 c = mix(vec3(0.290, 0.036, 0.034), vec3(0.420, 0.074, 0.062), clamp(chance * 0.6 + 0.4 * t.a, 0.0, 1.0)) * (0.93 + 0.14 * smoothstep(0.3, 0.7, t2.b)); c = mix(c, vec3(0.500, 0.140, 0.112), 0.34 * smoothstep(0.62, 0.90, fract(chance * 7.3)));     // (now and then a paler one)
+  chance = floor(chance * 255.0 + 0.5) / 255.0; vec4 t = texture2D(uTile, at * 3.0 + chance), t2 = texture2D(uTile, vec2(at.y * 1.1 + chance, at.x * 9.0)), t3 = px < 0.0045 && px > 0.00005 ? texture2D(uTile, vec2(at.y * 13.0 + chance, at.x * 37.0)) : vec4(0.5); float k2 = smoothstep(0.00005, 0.00012, px) - smoothstep(0.0004, 0.0020, px), k1 = 1.0 - smoothstep(0.0012, 0.0060, px), r9 = 1.0 - clamp(dot(N, V), 0.0, 1.0);
+  vec3 c = mix(vec3(0.215, 0.023, 0.023), vec3(0.445, 0.080, 0.066), clamp(chance * 0.75 + 0.30 * t.a, 0.0, 1.0)) * (0.93 + 0.14 * smoothstep(0.3, 0.7, t2.b)); c = mix(c, vec3(0.500, 0.140, 0.112), 0.34 * smoothstep(0.62, 0.90, fract(chance * 7.3)));     // (now and then a paler one)
   c += vec3(0.190, 0.056, 0.050) * r9 * r9;     // (light that goes in at its side glows in it, and its thin pale sheath is seen edge on)
   // (its bands, all but in step round the whole fibre: a skin so thin that one sees them through it)
   float s = at.y / ${sarc.toFixed(4)} + 0.55 * (t.a - 0.5) + 0.22 * (t2.b - 0.5), on9 = 1.0 - smoothstep(0.0006, 0.0013, px), f = abs(fract(s) - 0.5) * 2.0, a9 = clamp(px / ${sarc.toFixed(4)} * 2.0, 0.12, 0.5), dark = smoothstep(0.40 - a9, 0.40 + a9, 1.0 - f);
@@ -156,8 +156,10 @@ void muFibre(vec2 at, float px, float chance, float close, vec3 N, vec3 T, vec3 
   // its y out of it, so that its cut looks to the right
   const gap = { at: [64, 0, 0], r: 30 }, gapAt = () => { const [a, b, c] = gap.at; return place(HT.fall[0] + a, HT.fall[1] + b, HT.fall[2] + 1.75 + c); }, h = Math.SQRT1_2, gapQ = FLESH.times(q, [h, 0, 0, h]);
   // (the window in the fibre's skin opens as one comes: a slit first, that parts)
-  const open = lw => FLESH.smooth((-3.62 - lw) / .62);
+  const open = lw => FLESH.smooth((-3.54 - lw) / .50);
   // where the fibre's skin is cut across (sets/mu_skin.js): on its flank, 8 thousandths of a millimetre along from the fall, where the skin looks 53 degrees aside; its frame: x along the fibre, y straight in, z out of the cut's face
+  // (MINE: the fibres one nerve cell holds, while its network is on, sets/mu_cut.js and mu_fibre.js: gold over their own red, the more the darker it is round them (GLOW), and how much they shine)
+  const MINE = ['m.col * vec3(1.9, 1.8, 1.4) + vec3(0.30, 0.125, 0.035) * GLOW', '0.60'];
   const skin = { at: place(HT.fall[0] + 8, HT.fall[1] - 28.4, HT.fall[2] + 1.75 - 15.3), q: FLESH.times(q, FLESH.about([1, 0, 0], -36.6)), out: 36.6 };
-  return { fall, axis, out, sarc, mood, cave, night, open, beat, q, place, turns, glide, act, gap, gapAt, gapQ, skin, SKIN };
+  return { fall, axis, out, sarc, mood, cave, night, open, beat, q, place, turns, glide, act, gap, gapAt, gapQ, skin, SKIN, MINE };
 })();

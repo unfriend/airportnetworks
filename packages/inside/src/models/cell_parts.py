@@ -88,6 +88,6 @@ def seen(al, over, eps=.004):
         for d in UP: s = np.where((f @ d > 0) & ~ok)[0]; ok[s[~sc.hit(O[s], np.broadcast_to(d, (len(s), 3)), 40.)]] = True
     v = np.zeros(len(al.pos), bool); v[I[ok]] = True; mine = al.at['kind'][:, 2] == 250.; ok |= v[I].sum(1) >= 3; ok |= mine[I].all(1) & (al.at['kind'][I[:, 0], 0] == 0); al.idx = I[ok]; return tidy(al)
 
-def finish(here, name, out, tear, fall, key, meta, keep=.30, reach=1.1):
+def finish(here, name, out, tear, fall, key, meta, keep=.30, reach=1.1, light=None, order=cache_order):
     lip = out[-1]; al = seen(join(out[:-1]), lip); say('seen', al.tris); al = join([al, lip]); c = al.pos[al.idx].mean(1); al.idx = al.idx[(tear(c[:, 0], c[:, 1]) < keep) | (al.at['kind'][al.idx[:, 0], 0] == 5) | (np.hypot(*(c - fall)[:, :2].T) < 6)]; al = tidy(al); say(al.tris, 'triangles', len(al.pos), 'corners')
-    bake(al, Scene([join(out), tear.sheet(down=.16)]), key, rays=140, reach=reach, soft=.35, thick=.25, eps=.035); even(al, 'ao', 1); even(al, 'key', 2); film(data_file(here, name), meshes={'cell': al}, arrays={}, meta=dict(meta, tris=al.tris))
+    bake(al, Scene([join(out), tear.sheet(down=.16)]), key, rays=140, reach=reach, soft=.35, thick=.25, eps=.035); even(al, 'ao', 1); even(al, 'key', 2); light and light(al); meta['tris'] = al.tris; film(data_file(here, name), meshes={'cell': al}, arrays={}, meta=meta, order=order)

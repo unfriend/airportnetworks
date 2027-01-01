@@ -13,7 +13,7 @@
   const NERVE = from(4, -30), END = [64, 0, 1.39834], ONE = [64.256, -24.997, -4.6], hero = (x, y) => um(END[0] + (ONE[0] + x) / 1e3, -ONE[2] / 1e3, END[2] + (ONE[1] + y) / 1e3), NTIP = { page: [-3.62, -4.9, 100], xr: [-3.62, -4.9, 100] };     // (the nerve's end: how the way stands, where the ending's own frame lies, um, and how far it turns)
   const SK = (x, y, z) => um(8 + x, -28.4 + .803 * y + .596 * z, -15.3 - .596 * y + .803 * z);     // (from the middle of the cut through the skin, in its own frame, um: x along the fibre, y into it, z out of the cut's face: MU.skin)
   WAYS.muscle = {
-    hand: -1.0, rest: -.75, opens: 'arm', turn: TURN,
+    hand: -1.0, melt: [-1.92, -1.96], leave: [-.80, -1.0], rest: -.75, opens: 'arm', turn: TURN,
     // (what one comes to see stands right of the panel and over its middle: aside, so far to the left and down one looks, in widths of the picture, 4.4 units)
     keys: [on(-.55, [-.02, -.02, 0], [2, 0]), on(-.95, [-.012, -.02, 0], [4, 0]), on(-1.25, [-7e-3, -8e-3, -6e-3], [16, -2]), on(-1.75, [-8e-3, -5e-3, -14e-3], [38, -6]), on(-2.05, end(-3.2e-3, -2e-3, -3e-3), [40, -10]), on(-2.5, end(-1.5e-3, -.4e-3, -.6e-3), [30, -14]), on(-3, side(-3, 0, -400), [8, -26]), on(-3.6, side(-3.6, 0), from(4, -30)),
       on(-4.4, side(-4.4, 1.75), from(8, -22)), on(-5, side(-5, 1.75), from(20, -14)), on(-5.6, side(-5.6, 1.75), from(30, -10)), on(-6.05, side(-6.05, 1.75, .20), from(30, -10)), on(-6.4, side(-6.4, 1.75, .05), from(22, -12)), on(-6.8, deep(.02, .01, 0), from(16, -13)), on(-7.25, deep(1e-3, -1e-3, 0), from(16, -10)),
@@ -25,7 +25,7 @@
     // (names on the things themselves: sets/tags.js; at the motor the heart's way has the place, whose set is the same)
     tags: {
       cut: [['mu_cut', spot(2.25, 3.05, -7.9), 'bundle', 1, .22], ['mu_cut', spot(-2.72, 1.0, -6.62), 'twig', 1, .62], ['mu_cut', spot(-4.42, .8, -6.02), 'vessel', -1, .50]],     // (mm, in the wound's own frame: models/mu_cut.py, SITES)
-      bundle: [['', [.352, .38, .1], 'fibres', 1, .40], ['', [.28, -.245, .1], 'sleeve', 1, -.12], ['mu_cut', spot(6.06, .85, -8.75), 'fat', 1, .34], ['mu_cut', spot(8.62, .75, -8.18), 'twig', 1, .62]],
+      bundle: [['', [.352, .38, .1], 'fibres', 1, .40], ['', [.28, -.245, .1], 'sleeve', 1, -.12], ['mu_cut', spot(2.05, 1.08, -6.78), 'fat', 1, -.36], ['mu_cut', spot(8.62, .75, -8.18), 'twig', 1, .62]],
       fibre: [['', [.55, 1.45, .05], 'fibre', 1, .25], ['mu_fibre', spot(60, 48, -32), 'vessel', -1, .75]],
       inside: [['mu_cell', spot(-6.4, -3.9, 7.05), 'nucleus', 1, .40], ['mu_cell', spot(-27, 1.5, 6.6), 'rods', 1, -.30]],
       rod: [['mu_rods', spot(-1235, -60, 60), 'disc', 1, -.16], ['mu_rods', spot(400, -200, 20), 'thick', 1, .1], ['mu_rods', spot(1010, -240, 20), 'thin', 1, .1], ['mu_rods', spot(0, -330, 10), 'middle', 1, .06]],
