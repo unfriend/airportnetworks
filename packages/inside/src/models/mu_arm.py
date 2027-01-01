@@ -25,7 +25,7 @@ def lifted(w, p, arm=1.): _, _, _, el, hinge, fore = joints(w); q = ((p - el) @ 
 def skin(w):
     """The figure's skin round the right arm, the forearm lifted, in the branch's frame; whether a corner is the arm's; how far its opening must go to reach it (0 to 1; over 1: it stays)."""
     l = H_['meshes'][w][0]; A = {n: arr(e) for n, e in l['arrays'].items()}; p = A['position'].reshape(-1, 3) / 65535 * np.array(l['box'][1]) + np.array(l['box'][0]); I = A['index'].astype(np.int64).reshape(-1, 3)
-    arm = A['aBake'].reshape(-1, 4)[:, 1] / 255; return lifted(w, p, arm), I, arm, arr(H_['arrays'][w + '_stage0']).reshape(-1, 4)[:, 3] / 32767.5
+    arm = A['aBake'].reshape(-1, 4)[:, 1] / 255; return lifted(w, p, arm), I, arm, arr(H_['arrays'][w + '_stage0']).reshape(-1, 4)[:, 3] / 32767.5, A['aBake'].reshape(-1, 4)[:, 0] / 255
 def ring(w):
     """The window's own edge when it stands open: 192 places."""
     r = arr(H_['arrays'][w + '_ring']).reshape(4, 17, 192, 12)[3, 16] / 32767; return lifted(w, r[:, :3] * .5 + np.array(H_['meta'][w]['mid'])[3])
@@ -65,7 +65,7 @@ for k, (V, T) in raw.items():
     CUT_[k] = (smooth(V, T, 3 if k in VEIN or k == 'art' else 8), T)
 def into(w):
     """All parts in a figure's arm: drawn out from the arm's line until the muscles lie right under the figure's fat; {name: corners}, and what carries them."""
-    go, ax = mapping(w); P = {k: go(V) for k, (V, T) in CUT_.items()}; te = ax['te']; ts = np.linspace(-60, ax['L'][-1] - 4, NT); V, I, arm, _ = skin(w); ok = (arm > .5)[I].all(1); solid_ = join([Mesh(P[k], CUT_[k][1]) for k in P if k not in VEIN])
+    go, ax = mapping(w); P = {k: go(V) for k, (V, T) in CUT_.items()}; te = ax['te']; ts = np.linspace(-60, ax['L'][-1] - 4, NT); V, I, arm, _ = skin(w)[:4]; ok = (arm > .5)[I].all(1); solid_ = join([Mesh(P[k], CUT_[k][1]) for k in P if k not in VEIN])
     b2 = dict(ax); b2['C'] = ax['C'] - ax['n'] * ((8. if w == 'w' else 2.) * np.clip(1 - (ax['L'] / te - .55) ** 2 / .36, 0, 1))[:, None]     # (their arms are fuller in front, or behind, than the atlas's)
     rs = far_out(Mesh(V, I[ok]), b2, ts, True); rs = whole(np.where(rs > 95, np.nan, rs), 45.); re = far_out(solid_, ax, ts, False); env = whole(np.where(re < 4, np.nan, re), 30.); env = gaussian_filter(maximum_filter(env, (5, 13), mode=RIM), (3., 2.5), mode=RIM); f = FAT[w] + 1.0
     k = np.clip(gaussian_filter(rs - f, (2.5, 2.), mode=RIM) / env, .5, 1.7); lim = gaussian_filter(rs, .8, mode=RIM) - f + .8; k[ts < 18] = k[np.argmin(abs(ts - 18))]; per = lambda a: RegularGridInterpolator((ts, np.r_[TH, np.pi]), np.c_[a, a[:, :1]], bounds_error=False, fill_value=None); K, Lm, Rs = per(k), per(lim), per(rs); O = {}
@@ -152,21 +152,22 @@ def cape(rows=(23, 5.), up=10, na=60):
     """For her and for him the same net round the shoulder: along the arm's line, and over its end as over a ball. How far out it lies: where the arm has its own skin, right under that; elsewhere drawn on from there, evenly, as a shoulder is round. What lies in the window is cut away in the picture (kind's fourth number)."""
     a_ = np.linspace(-np.pi, np.pi, na, endpoint=False); out = {}; miss = np.zeros((rows[0] + up, na), bool)
     for w in 'wm':
-        S, E = joints(w)[:2]; ax = ARM[w][1]; V, I, arm, _ = skin(w); t = np.r_[np.arange(rows[0])[::-1] * rows[1], np.zeros(up)]; f = np.r_[np.zeros(rows[0]), (np.arange(up) + 1) * (np.pi / 2 - .02) / up]; C, l, n, T = (along(ax, t, k) for k in ('C', 'lat', 'n', 'T'))
+        S, E = joints(w)[:2]; ax = ARM[w][1]; V, I, arm, _, _ = skin(w); t = np.r_[np.arange(rows[0])[::-1] * rows[1], np.zeros(up)]; f = np.r_[np.zeros(rows[0]), (np.arange(up) + 1) * (np.pi / 2 - .02) / up]; C, l, n, T = (along(ax, t, k) for k in ('C', 'lat', 'n', 'T'))
         D = norm((np.cos(a_)[None, :, None] * n[:, None] + np.sin(a_)[None, :, None] * l[:, None]) * np.cos(f)[:, None, None] - np.sin(f)[:, None, None] * T[:, None]); O = np.broadcast_to(C[:, None], D.shape)
-        r = Scene([Mesh(V, I[(arm > .74)[I].all(1)])]).e.run(O.reshape(-1, 3).astype(F), D.reshape(-1, 3).astype(F), query='DISTANCE').reshape(D.shape[:2]); no = ~(r < 118); r0 = (45. if w == 'w' else 56.)
+        r = Scene([Mesh(V, I[(arm > .88)[I].all(1)])]).e.run(O.reshape(-1, 3).astype(F), D.reshape(-1, 3).astype(F), query='DISTANCE').reshape(D.shape[:2]); no = ~(r < 118) | (np.sin(f) > .62)[:, None];     # (and over the top: there the figure's skin runs on into the neck)
+        r0 = (45. if w == 'w' else 56.) + (25. if w == 'w' else 34.) * smoothstep(.0, .6, np.sin(f))[:, None] * np.ones(na)
         R9 = ring(w); tr, ar, rr = polar(np.concatenate([R9 + (np.roll(R9, -1, 0) - R9) * v for v in np.linspace(0, 1, 5, endpoint=False)]), ax); d9, i9 = cKDTree(np.c_[tr, ar * 36]).query(np.stack([np.repeat(t, na), np.tile(a_ * 36, len(t))], 1)); held = (d9.reshape(no.shape) < 4.5) & (f[:, None] == 0) & no; r = np.where(held, rr[i9].reshape(no.shape), r); free = no & ~held; q = np.where(free, r0, r)     # (at the window's edge it lies where that lies)
         for _ in range(3000): p = np.pad(np.pad(q, ((0, 0), (1, 1)), mode='wrap'), ((1, 1), (0, 0)), mode='edge'); p[-1] = q[-1].mean(); q = np.where(free, ((p[2:, 1:-1] + p[:-2, 1:-1] + p[1:-1, 2:] + p[1:-1, :-2]) / 4 + .012 * r0) / 1.012, r)
         miss |= no; out[w] = [C, D, q, no]
-    near9 = maximum_filter(miss, (3, 3), mode=RIM); take = near9[:-1] & near9[1:]; take &= np.roll(take, -1, 1); i, j = np.where(take); k = (j + 1) % na; I = np.concatenate([np.c_[i * na + j, i * na + k, (i + 1) * na + j], np.c_[i * na + k, (i + 1) * na + k, (i + 1) * na + j]]); M = {}
+    near9 = maximum_filter(miss, (5, 5), mode=RIM); take = near9[:-1] & near9[1:]; take &= np.roll(take, -1, 1); i, j = np.where(take); k = (j + 1) % na; I = np.concatenate([np.c_[i * na + j, i * na + k, (i + 1) * na + j], np.c_[i * na + k, (i + 1) * na + k, (i + 1) * na + j]]); M = {}
     for w, (C, D, q, no) in out.items():
-        far9 = gaussian_filter(no.astype(float), (1.2, 1.2), mode=RIM); P = (C[:, None] + D * (q - np.where(no, 0, .9))[..., None]).reshape(-1, 3); m = Mesh(P.astype(F), I); V, I3, arm, _ = skin(w); d3, j3 = cKDTree(V[arm > .74]).query(P); w3 = np.exp(-(d3 / 20.) ** 2)[:, None]; N3 = norm(w3 * Mesh(V, I3).nrm[arm > .74][j3] + (1 - w3) * m.nrm * (1 if (m.nrm * D.reshape(-1, 3))[I[:, 0]].sum() > 0 else -1)); T = I if (m.nrm * D.reshape(-1, 3))[I[:, 0]].sum() > 0 else I[:, ::-1]; n = len(P); d = inside(w, P)[0]
-        M[w] = tidy(Mesh(P.astype(F), T, N3.astype(F)).set(kind=np.stack([np.full(n, 9.), np.zeros(n), np.full(n, 128.), np.clip(np.round(128 + 6 * d), 0, 255)], 1).astype(F), uv=np.full((n, 2), .5, F), ao=(.78 + .2 * smoothstep(.45, .95, far9)).ravel().astype(F), key=np.ones(n, F))); say('the shoulder of', w, M[w].tris, 'triangles, from', P.min(0).round(), 'to', P.max(0).round())
+        far9 = gaussian_filter(no.astype(float), (1.2, 1.2), mode=RIM); P = (C[:, None] + D * (q - np.where(no | (np.sin(f) > .3)[:, None], -.5, .5))[..., None]).reshape(-1, 3); m = Mesh(P.astype(F), I); V, I3, arm, _, sky = skin(w); d3, j3 = cKDTree(V[arm > .86]).query(P); w3 = np.exp(-(d3 / 20.) ** 2)[:, None]; N3 = norm(w3 * Mesh(V, I3).nrm[arm > .86][j3] + (1 - w3) * m.nrm * (1 if (m.nrm * D.reshape(-1, 3))[I[:, 0]].sum() > 0 else -1)); T = I if (m.nrm * D.reshape(-1, 3))[I[:, 0]].sum() > 0 else I[:, ::-1]; n = len(P); d = inside(w, P)[0]
+        M[w] = tidy(Mesh(P.astype(F), T, N3.astype(F)).set(kind=np.stack([np.full(n, 9.), np.zeros(n), np.full(n, 128.), np.clip(np.round(128 + 6 * d), 0, 255)], 1).astype(F), uv=np.full((n, 2), .5, F), ao=(w3[:, 0] * sky[arm > .86][j3] + (1 - w3[:, 0]) * (.78 + .2 * smoothstep(.45, .95, far9)).ravel()).astype(F), key=np.ones(n, F))); say('the shoulder of', w, M[w].tris, 'triangles, from', P.min(0).round(), 'to', P.max(0).round())
     return M
 CAPE = cape()
 if '--cape' in sys.argv:
     for w in 'wm':
-        V, I, arm, st = skin(w); sk = Mesh(V, I[((arm > .74) & (st > 1.0))[I].all(1)]); sk.normals(); [look([(CAPE[w], '#c08060'), (sk, '#e8c8b0')], f'cape_{w}_{nm}.png', cam=c, at=(0, 90, -20), size=(520, 520), high=300, ao=24) for nm, c in (('f', (-.3, .1, .95)), ('i', (.8, .1, .6)), ('u', (.3, .8, .5)))]
+        V, I, arm, st, _ = skin(w); sk = Mesh(V, I[((arm > .74) & (st > 1.0))[I].all(1)]); sk.normals(); [look([(CAPE[w], '#c08060'), (sk, '#e8c8b0')], f'cape_{w}_{nm}.png', cam=c, at=(0, 90, -20), size=(520, 520), high=300, ao=24) for nm, c in (('f', (-.3, .1, .95)), ('i', (.8, .1, .6)), ('u', (.3, .8, .5)))]
     sys.exit()
 # ----------------------------------------------------------------- what is seen, and its light --
 KEYL = norm(np.array([-.45, .62, .64], F)); al = join([seen(join(BI + B), Scene(BI + B), 60), seen(join([BI[0]] + B), Scene([BI[0]] + B), 60)][:1] + [seen(join(B), Scene([BI[0]] + B), 60)] + B[-6:]);     # (the vein that joins the two at the elbow is left out: most of it lies under the skin's lip, and what one saw of it was a stump)

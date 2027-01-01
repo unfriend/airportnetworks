@@ -337,7 +337,7 @@ yield;const MU=(()=>{
  const turns=t=>FLESH.pull(t/3.2+400),glide=t=>FLESH.slide(turns(t)),act=t=>FLESH.arm(t);
  const SKIN=`
 void muFibre(vec2 at, float px, float chance, float close, vec3 N, vec3 T, vec3 ax, vec3 V, inout vec3 col, inout vec3 n, inout float rough) {
-chance = floor(chance * 255.0 + 0.5) / 255.0; vec4 t = texture2D(uTile, at * 3.0 + chance), t2 = texture2D(uTile, vec2(at.y * 1.1 + chance, at.x * 9.0)), t3 = px < 0.0045 ? texture2D(uTile, vec2(at.y * 13.0 + chance, at.x * 37.0)) : vec4(0.5); float k2 = 1.0 - smoothstep(0.0004, 0.0020, px), k1 = 1.0 - smoothstep(0.0012, 0.0060, px), r9 = 1.0 - clamp(dot(N, V), 0.0, 1.0);
+chance = floor(chance * 255.0 + 0.5) / 255.0; vec4 t = texture2D(uTile, at * 3.0 + chance), t2 = texture2D(uTile, vec2(at.y * 1.1 + chance, at.x * 9.0)), t3 = px < 0.0045 && px > 0.00005 ? texture2D(uTile, vec2(at.y * 13.0 + chance, at.x * 37.0)) : vec4(0.5); float k2 = smoothstep(0.00005, 0.00012, px) - smoothstep(0.0004, 0.0020, px), k1 = 1.0 - smoothstep(0.0012, 0.0060, px), r9 = 1.0 - clamp(dot(N, V), 0.0, 1.0);
 vec3 c = mix(vec3(0.215, 0.023, 0.023), vec3(0.445, 0.080, 0.066), clamp(chance * 0.75 + 0.30 * t.a, 0.0, 1.0)) * (0.93 + 0.14 * smoothstep(0.3, 0.7, t2.b)); c = mix(c, vec3(0.500, 0.140, 0.112), 0.34 * smoothstep(0.62, 0.90, fract(chance * 7.3)));
 c += vec3(0.190, 0.056, 0.050) * r9 * r9;
 
@@ -642,7 +642,7 @@ if (close > 0.0 && (vKn.x > 0.5 || vSunk < 0.2 && cut < 0.5)) { vec4 f = flFur(u
 `});if(late())yield;
  const e=new THREE.Mesh(G,(late()?(yield):0,m));if(late())yield;e.frustumCulled=false;if(late())yield;L.g.add(e);if(late())yield;
  set.update=(S,t)=>{
- if(!L.put(S))return;L.g.visible=!S.aside;if(S.aside)return;set.mood=FLESH.air(o.mood);const b=o.beat(t,L.lw);if(o.open)uOpen.value=o.open(L.lw);else if(o.arm)uOpen.value=MU.open(L.lw);uBeat.value.set(b[0],b[1],o.sar*b[0],FLESH.smooth((-5.28-L.lw)/.42));{const f=FLESH.smooth((-5.7-L.lw)/(o.arm? .36:.5));uPress.value.set(1,1,4.6-1.3*f,9.5-3.2*f);}let near=1e9;if(o.arm&&G.userData.rings){const far=uPress.value.w*Math.pow(10,L.lw+6)+1.2;let n=1e9;for(const[r,c]of G.userData.rings)if(r>=far){n=c;break;}near=L.lw<-5.7?n:1e9;}if(o.arm)uGrow.value=FLESH.smooth((-4.60-L.lw)/.25);if(o.arm&&G.userData.plain&&L.lw>-4.60)G.setDrawRange(G.userData.all,G.userData.plain);else G.setDrawRange(0,near<1e9?near:L.lw<-6.3&&G.userData.near9?G.userData.near9:G.userData.tail&&L.lw>-4.74?G.userData.all-G.userData.tail:G.userData.all||1e9);
+ if(!L.put(S))return;L.g.visible=!S.aside;if(S.aside)return;set.mood=FLESH.air(o.mood);const b=o.beat(t,L.lw);if(o.open)uOpen.value=o.open(L.lw);else if(o.arm)uOpen.value=MU.open(L.lw);uBeat.value.set(b[0],b[1],o.sar*b[0],FLESH.smooth((-5.28-L.lw)/.42));{const f=FLESH.smooth((-5.7-L.lw)/(o.arm? .36:.5));uPress.value.set(1,1,4.6-1.3*f,9.5-3.2*f);}let near=1e9;if(o.arm&&G.userData.rings){const far=uPress.value.w*Math.pow(10,L.lw+6)+1.2;let n=1e9;for(const[r,c]of G.userData.rings)if(r>=far){n=c;break;}near=L.lw<-5.7?n:1e9;}if(o.arm)uGrow.value=FLESH.smooth((-4.72-L.lw)/.23);if(o.arm&&G.userData.plain&&L.lw>-4.72)G.setDrawRange(G.userData.all,G.userData.plain);else G.setDrawRange(0,near<1e9?near:L.lw<-6.3&&G.userData.near9?G.userData.near9:G.userData.tail&&L.lw>-4.74?G.userData.all-G.userData.tail:G.userData.all||1e9);
  uSink.value=FLESH.smooth((-5.5-L.lw)/.25);const far=FLESH.smooth((L.lw+5.0)/.7);fx.gain(1.12+.45*far,1.05+.15*far,.8-.35*far).fog(4.0,.20*FLESH.smooth((-4.6-L.lw)/.7));
  };if(late())yield;
  return set;

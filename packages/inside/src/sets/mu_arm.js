@@ -50,14 +50,14 @@ m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.10, 0.60, m.open) * e9 * e9; m
   // the shoulder's inner side, closed as the rest of the arm is and in the same skin (sets/shell.js, ARMSKIN): there once the person round the arm goes (uKeep, as there); before that it would be drawn for nothing, in chest and shirt.
   // It goes with the figure's: drawn round with the window's edges, word for word as in sets/shell.js, sway; what of it lies in the window is cut away
   const shoulder = (w, col) => {
-    const G = file.geo('cape_' + w), m = FX.solid(set, { geo: G, col, soft: true, rough: .64, coat: .07, wrap: .15, uniforms: { uSho, uElb, uWide }, head: `#ifdef attribute
+    const G = file.geo('cape_' + w), m = FX.solid(set, { geo: G, col, soft: true, rough: .64, coat: .07, wrap: .15, grain: { tile: 2, scale: .062, bump: .34, col: .07, rough: .16 }, uniforms: { uSho, uElb, uWide }, head: `#ifdef attribute
 attribute vec4 aKind; uniform float uWide;
 vec3 maTurn(vec3 v, vec3 r) { float a = length(r); if (a < 1e-5) return v; vec3 k = r / a; return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
 #endif
 uniform vec3 uSho, uElb; varying vec4 vRest;
 `, move: `vCol = vec4(uCol, uRM.x); vRest = vec4((p - uElb) * 0.1, (127.0 - aKind.w) / 6.0); vec3 a = uElb - uSho, u = normalize(a), r = p - uSho; float s = dot(r, u); r -= u * s; s /= length(a); vec3 e = normalize(cross(u, vec3(1.0, 0.0, 0.0))), f = cross(u, e); float w = atan(dot(r, f), dot(r, e)) - 0.54, b = abs(w); w = sign(w) * 1.13 * uWide * (b < 0.87 ? b / 0.87 : (3.1416 - b) / 2.2716) * smoothstep(0.08, 0.34, s) * (1.0 - smoothstep(0.74, 1.0, s)); p = p - r + maTurn(r, u * w) * (1.0 + 0.30 * abs(w)); n = maTurn(n, u * w);`,
       body: `fxCov *= fxEdge(vRest.w); vec3 e9 = vRest.xyz; float w1 = sin(e9.y * 1.30 + 1.7 * sin(e9.x * 1.10 + e9.z * 0.70)) * sin(e9.x * 1.70 + 1.3 * sin(e9.y * 0.90 + 2.0)), w2 = sin(e9.y * 3.70 + 1.9 * sin(e9.x * 2.90 + e9.z * 2.10 + 1.0)) * sin(e9.z * 3.10 + e9.x * 2.3 + 1.6 * sin(e9.y * 2.60)), lit9 = clamp(max(dot(m.n, uKey), 0.0) * 1.6, 0.0, 1.0);
-m.col *= (vec3(1.0, 0.945, 0.915) + vec3(0.045, -0.050, -0.055) * w1 + vec3(0.020, -0.030, -0.030) * w2) * mix(vec3(1.10, 0.86, 0.73), vec3(1.0), smoothstep(0.0, 0.7, lit9)); m.emi += m.col * vec3(0.050, 0.022, 0.014) * (1.0 - lit9);
+m.col *= (vec3(1.0, 0.945, 0.915) + vec3(0.045, -0.050, -0.055) * w1 + vec3(0.020, -0.030, -0.030) * w2) * mix(vec3(1.10, 0.86, 0.73), vec3(1.0), smoothstep(0.0, 0.7, lit9)); m.emi += m.col * vec3(0.050, 0.022, 0.014) * (1.0 - lit9); { float g9 = smoothstep(0.10, 0.70, dot(m.n, V)); m.coat *= g9; m.rough = mix(1.0, m.rough, g9); m.open *= 0.62 + 0.38 * g9; }     // (seen from its side it mirrors no sky: a pale line ran down the arm's back and across it)
 ` }), e = new THREE.Mesh(G, m); e.name = 'shoulder ' + w; e.frustumCulled = false; L.g.add(e); return e;
   }, cape = { w: shoulder('w', '#ecd3c1'), m: shoulder('m', '#e3c6b1') };
   home.w = make(file.geo('arm'), 'arm w'); home.m = make(his(), 'arm m');
