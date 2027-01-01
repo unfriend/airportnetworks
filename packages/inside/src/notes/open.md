@@ -15,10 +15,10 @@ about words and links). Nobody has scored it since, and nobody has worn it since
 - The liver: the outline of its first opening has corners (the organ's own net, cut); its second opening goes fast (-1.69 to -1.74); the blocks are alike at -2.1 to -2.7; few red cells.
 - The heart: the folds in the power stations at the seam are finer and quieter now, but in a headset at -5.6 they are too fine to be seen: plain brown ovals; a small dark shard at the seam's lower left at -5.6; many small cells with hard dark slits at -3.5 to -3.6; "one cell" could stand out more at -3.75.
 - The arm: a dark slab stands at the left of the one post (-7.98); the white sheath of the nerve ends in corners (-4.9); the nerve's ending is small at -4.45, the swellings beside the cut one glare white at -5.7, its network small and dim over the gap.
-- The flight: Austria's land is soft at 5.1 to 5.75, "Vienna" and "Danube" stand close there; the clouds' edges are soft.
+- The flight: Austria's land is soft at 5.1 to 5.75, "Vienna" and "Danube" stand close there.
 - Loading in a headset: 20 seconds the first time, 6 the second (q3u, networks-v410, 31 December). Of the 20: making the 153 graphics programs of the hall and all ways 11.8 (.7 the second time: the browser keeps them, until some fifty other stories have pushed them out), sending the scenes to the card 4.7 (then 2), building 3.6, downloading under 1. The Quest's browser has no `KHR_parallel_shader_compile`, so a program made later stops the picture for some 80 ms: they stay behind the loading card, which says so.
 - More networks: where one could still stand is listed in `docs/body-explorer/owners-round.md`. The links of `arm` and `ending` were read again on 1 January, paper by paper (`facts.md`); those of `heart` and `synapse` rest on the first reading of December.
-- The sharp final pictures were never made: the headsets' own pictures (`docs/body-explorer/tools/headset/shoot.mjs`) are the last look taken.
+- The sharp pictures of every stop (3,200 by 1,800, no panel) were made and looked at one by one on 1 January (part 166): what they showed is mended or stands above.
 
 ## Over our own measure on a Quest 3 (chip .88, 250,000 triangles an eye, 30 draws; all of these still hold 90 pictures a second)
 

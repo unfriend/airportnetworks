@@ -11,18 +11,21 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here
 // torn and not round; where it is thick there is a sheet in billows (q; q1 the same two kilometres nearer the sun, for its lit side and for its shade on the land), and among and round it the heaps of the photographed
 // clouds, each with its number against c. Together they have a depth, and what lies under them shows through as through so much mist (weOn): with an edge of its own for each they were white pebbles on a map.
 // (the same sum says where the sheet has squares: src/models/vienna/cells.py; after a change here, there too)
-const WEATHER_IN = `uniform sampler2D uCov; float weCover(highp vec2 m) { highp vec2 g = m / 1.4e6; return texture2D(uCov, 0.5 + g / (1.0 + abs(g))).r; }
+const WEATHER_IN = `uniform sampler2D uCov; float weFar = 0.0, weRel = 0.0; float weCover(highp vec2 m) { highp vec2 g = m / 1.4e6; return texture2D(uCov, 0.5 + g / (1.0 + abs(g))).r; }
 vec2 weSun() { return uKey.xz / max(length(uKey.xz), 0.01); }
 vec4 weBank(highp vec2 u) { vec2 A = texture2D(uNoise, vec2(0.8 * u.x + 0.6 * u.y, 0.8 * u.y - 0.6 * u.x) * 0.43).rg, B = texture2D(uNoise, vec2(0.8 * u.x - 0.6 * u.y, 0.8 * u.y + 0.6 * u.x) * 1.9).rg;
   float c = weCover(u * 3.6e5 + (6.5e4 * (A - 0.5) + 2.6e4 * (B - 0.5)) * smoothstep(0.139, 0.472, length(u))), k = 2.2 * smoothstep(0.06, 0.40, c), n = 0.40 * A.r + 0.34 * B.r - 0.5; highp vec2 v = u + 0.006 * weSun();
-  vec3 D = texture2D(uNoise, vec2(0.6 * u.x + 0.8 * u.y, 0.6 * u.y - 0.8 * u.x) * 9.7).rgb; float d = texture2D(uNoise, vec2(0.6 * v.x + 0.8 * v.y, 0.6 * v.y - 0.8 * v.x) * 9.7).r;
-  return vec4(clamp(1.30 * c - 0.26 + k * (n + 0.26 * vec2(D.r, d)), 0.0, 1.2), c, D.b); }
+  // (far from the town whole decks lie over the land, and the one fine noise was a plaster with flat plates in it, as it ran against its ceiling, and came round again every 37 km: weFar. There broad billows carry it, two patterns of them that never fall on each other, and its thickness has no ceiling, only less and less to add)
+  highp vec2 d = vec2(0.6 * u.x + 0.8 * u.y, 0.6 * u.y - 0.8 * u.x), d1 = vec2(0.6 * v.x + 0.8 * v.y, 0.6 * v.y - 0.8 * v.x), e = vec2(0.28 * u.x - 0.96 * u.y, 0.28 * u.y + 0.96 * u.x), s = weSun(), e1 = e + 0.018 * vec2(0.28 * s.x - 0.96 * s.y, 0.28 * s.y + 0.96 * s.x);
+  weFar = smoothstep(0.40, 1.10, length(u)); vec3 D = texture2D(uNoise, d * 9.7).rgb; vec2 r = 1.30 * c - 0.26 + k * (n + mix(0.26, 0.08, weFar) * vec2(D.r, texture2D(uNoise, d1 * 9.7).r) + 0.27 * weFar * vec2(dot(texture2D(uNoise, e * 2.1).rg, vec2(1.0)), dot(texture2D(uNoise, e1 * 2.1).rg, vec2(1.0)))), m = max(r, 0.0); weRel = r.x - r.y;
+  return vec4(mix(min(m, 1.2), 1.2 - 1.2 * exp(-0.833 * m * (1.0 + 0.35 * m)), weFar), c, D.b); }
 float weGate(float a, float c) { return smoothstep(-0.15, 0.45, 1.3 * c + 0.06 * min(20.0 * c, 1.0) - 0.60 * a); }
 float weDeep(float q, float r, float h, float b) { return 1.7 * q * q * (0.55 + 0.9 * r + 0.25 * b) + 2.0 * h * h + 0.30 * h; }
 float weOn(float t) { float a = 1.0 - exp(-t); return a * smoothstep(0.015, 0.20, a); }
 `;
-const WEATHER_LIT = `vec2 weAll(highp vec2 u, vec4 k) { vec4 w = texture2D(uWea, u); float g = weGate(w.a, k.z); return vec2(weDeep(k.x, w.r, (0.75 * w.r + 0.45 * texture2D(uWea, u, 2.0).r) * g, k.w), dot(w.gb - 0.5, weSun()) * g + k.x - k.y); }   // (how deep the cloud is; how its top leans to the sun)
-vec3 weLit(vec2 t, vec3 sun, vec3 sky) { float T = min(t.x / 2.2, 1.0);
+const WEATHER_LIT = `vec2 weAll(highp vec2 u, vec4 k) { vec4 w = texture2D(uWea, u), b = texture2D(uWea, u, 2.0); float g = weGate(w.a, k.z), d = weFar * smoothstep(0.30, 1.0, k.x), z = mix(w.r, b.r, 0.5 * d);
+  return vec2(weDeep(k.x, z, (0.75 * z + 0.45 * b.r) * g, k.w), dot(mix(w.gb, b.gb, 0.45 * weFar) - 0.5, weSun()) * g * (1.0 - 0.6 * d) * (1.0 + 0.1 * weFar) + mix(k.x - k.y, weRel * (0.28 + 0.43 * k.x), weFar)); }   // (how deep the cloud is; how its top leans to the sun)
+vec3 weLit(vec2 t, vec3 sun, vec3 sky) { float T = mix(min(t.x / 2.2, 1.0), 1.15 - 1.3 * exp(-t.x / 2.2), weFar);   // (in a deck the thick parts are the white ones)
   return sun * vec3(1.0, 0.99, 0.97) * ((0.02 + 0.20 * clamp(0.46 + 2.0 * t.y, 0.06, 1.1)) * (0.50 + 0.50 * T)) + sky * (0.26 + 0.14 * T); }
 `;
 // Water as one sees it at evening from a height, a pixel at a time, one text for the town's waters, the land's and the great river: down into it dark blue-green, along it the colour of the sky low down, and

@@ -30,8 +30,9 @@ SUN = np.array([-.866, .5])   # (towards the evening sun over the land: east, so
 def deep(W, C, N, e, s, px):   # e, s: metres east and south of the hall; px: how wide a pixel is there -> how much cloud stands there, the slope of its top to the sun, how clouded the sky is
     u, v = e/3.6e5, s/3.6e5; lb = np.log2(max(px/(3.6e5/1024), 1)); ln = lambda k: np.log2(max(px*k/3.6e5*256, 1)); A = at(N, (.8*u+.6*v)*.43, (.8*v-.6*u)*.43, ln(.43)); B = at(N, (.8*u-.6*v)*1.9, (.8*v+.6*u)*1.9, ln(1.9)); fine = lambda u, v: at(N, (.6*u+.8*v)*9.7, (.6*v-.8*u)*9.7, ln(9.7)); D, D1 = fine(u, v), fine(u+.006*SUN[0], v+.006*SUN[1])
     far = step(50e3, 170e3, np.hypot(e, s)); x = e+far*(6.5e4*(A[..., 0]-.5)+2.6e4*(B[..., 0]-.5)); y = s+far*(6.5e4*(A[..., 1]-.5)+2.6e4*(B[..., 1]-.5)); g = np.stack([x, y])/1.4e6; g = .5+g/(1+np.abs(g)); c = read(C, g[0], g[1], False)[..., 0]
-    k = 2.2*step(.06, .40, c); n = .40*A[..., 0]+.34*B[..., 0]-.5; q, q1 = [np.clip(1.30*c-.26+k*(n+.26*d[..., 0]), 0, 1.2) for d in (D, D1)]; w, b = at(W, u, v, lb), at(W, u, v, lb+2); gate = step(-.15, .45, 1.3*c+.06*np.minimum(20*c, 1)-.60*w[..., 3]); h = (.75*w[..., 0]+.45*b[..., 0])*gate
-    return 1.7*q*q*(.55+.9*w[..., 0]+.25*D[..., 2])+2*h*h+.30*h, (w[..., 1]-.5)*gate*SUN[0]+(w[..., 2]-.5)*gate*SUN[1]+(q-q1), c
+    wide = lambda u, v: at(N, (.28*u-.96*v)*2.1, (.28*v+.96*u)*2.1, ln(2.1)); F = step(.40, 1.10, np.hypot(u, v)); E, E1 = wide(u, v), wide(u+.018*SUN[0], v+.018*SUN[1])
+    k = 2.2*step(.06, .40, c); n = .40*A[..., 0]+.34*B[..., 0]-.5; r, r1 = [1.30*c-.26+k*(n+(.26-.18*F)*d[..., 0]+.27*F*(x[..., 0]+x[..., 1])) for d, x in ((D, E), (D1, E1))]; q, q1 = [np.clip(m, 0, 1.2)*(1-F)+(1.2-1.2*np.exp(-.833*np.maximum(m, 0)*(1+.35*np.maximum(m, 0))))*F for m in (r, r1)]; w, b = at(W, u, v, lb), at(W, u, v, lb+2); gate = step(-.15, .45, 1.3*c+.06*np.minimum(20*c, 1)-.60*w[..., 3]); d = F*step(.30, 1.0, q); z = w[..., 0]*(1-.5*d)+b[..., 0]*.5*d; h = (.75*z+.45*b[..., 0])*gate; G = w[..., 1:3]*(1-.45*F[..., None])+b[..., 1:3]*.45*F[..., None]-.5
+    return 1.7*q*q*(.55+.9*z+.25*D[..., 2])+2*h*h+.30*h, (G[..., 0]*SUN[0]+G[..., 1]*SUN[1])*gate*(1-.6*d)*(1+.1*F)+(q-q1)*(1-F)+(r-r1)*(.28+.43*q)*F, c
 def on(t): a = 1-np.exp(-t); return a*step(.015, .20, a)
 def load(): W, C = maps(DATA+'/weather.bin'); return small(W), C, small(noise())
 if __name__ == '__main__':
