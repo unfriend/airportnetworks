@@ -6,5 +6,5 @@ const ok = (c, what, got) => { n++; if (!c) bad++; console.log(`${c ? 'ok  ' : '
 for (const w of ['w', 'm']) { const F = fit[w]; ok(F.tall > 1.5 && F.tall < 1.95, `${w}: a person's height`, F.tall); for (const o of organs) { const s = F.site[o], p = Array.isArray(s) ? s : s && s.at; ok(p && p[1] > .5 && p[1] < F.tall && Math.hypot(p[0], p[2]) < .5, `${w}: the ${o}'s place lies in the body`, JSON.stringify(p)); } }
 for (const o of organs) ok(!!say['organ.' + o], `the ${o} has a name`);
 // (the sun's shade on the clothes evened out, models/shell_shade.py: with its edges left in there was a dark spot like a stain under her breast)
-{ const d = zlib.gunzipSync(fs.readFileSync(path.join(here, '..', 'data', 'shell.bin'))), h = JSON.parse(d.toString('utf8', 8, 8 + d.readUInt32LE(4))); ok(h.meta.shade === 1, 'the shade on the clothes is evened out'); }
+{ const d = zlib.gunzipSync(fs.readFileSync(path.join(here, '..', 'data', 'shell.bin'))), h = JSON.parse(d.toString('utf8', 8, 8 + d.readUInt32LE(4))); ok(h.meta.shade === 1, 'the shade on the clothes is evened out'); ok(h.meta.edge === 1, 'the line where the cloth ends is drawn anew'); }
 console.log(bad ? `${n - bad} of ${n} checks passed, ${bad} FAILED` : `${n} of ${n} checks passed`); process.exit(bad ? 1 : 0);
