@@ -1,5 +1,5 @@
 // What the virus's place at the cell's door gets from us (the set is the flu story's own, packages/infection/src/sets/virus.js; src/wings/nose.mjs puts this in): the net of actin close under the skin,
-// a few proteins in the clear cell instead of thousands, and over the skin the thin slime, its long threads winding through. Pieces are laid end to end; lengths nm.
+// and a few proteins in the clear cell instead of thousands. Pieces are laid end to end; lengths nm. The slime's threads over the skin: NOSESHORE.threads.
 const FLU = (() => {
   const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(), rnd = s => () => { s = Math.imul(s, 48271) % 2147483647; return (s & 0xffffff) / 16777216; };
   const piece = (geo, a, b, tint) => { d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); q.setFromUnitVectors(up, d); return { geo, at: [a[0], a[1], a[2], 1], q: [q.x, q.y, q.z, q.w], tint }; };
@@ -11,13 +11,6 @@ const FLU = (() => {
       for (let k = 0; k < n; k++) { a += (r() - .5) * .08; b += (r() - .5) * .06 + (y > -20 ? -.05 : y < -58 ? .05 : 0); const e = [x + step * Math.cos(a) * Math.cos(b), y + step * Math.sin(b), z + step * Math.sin(a) * Math.cos(b)]; if (e[2] > -6 || e[1] > -10 || e[2] < -27) break; const s = 1 - .15 * r(); out.push(piece(cream(geo(z)), [x, y, z], e, [255 * s, 255 * s, 255 * s, 255 * ((id * .37) % 1)])); if (deep < 2 && k && r() < .3) go(x, y, z, a + (r() < .5 ? 1.22 : -1.22), b + (r() - .5) * .3, 2 + Math.floor(3 * r()), deep + 1, id + .5 + k); [x, y, z] = e; } };
     for (let i = 0; i < 26; i++) go((r() - .5) * 620, -12 - 40 * Math.pow(r(), 1.4), -8 - 16 * r(), (r() < .5 ? 0 : 3.1416) + .9 * (r() - .5), (r() - .5) * .25, 4 + Math.floor(6 * r()), 0, i); return out;
   }
-  // the slime's threads: from one side to the other, over and behind the virus, never before it
-  function slime(geo, step) {
-    const r = rnd(77), out = []; for (let i = 0; i < 5; i++) {
-      let z = -230 - 420 * Math.pow((i + r()) / 5, 1.1), x = -(330 - .55 * z), y = 50 + (270 - .25 * z) * r(), a = (r() - .5) * .8, b = (r() - .5) * .8, da = 0, db = 0; const wide = 330 - .55 * z;
-      for (let k = 0; k < 80 && x < wide; k++) { da = .84 * da + (r() - .5) * .30 - .05 * a; db = .84 * db + (r() - .5) * .30 - .05 * b + (y < 40 ? .16 : y > 430 ? -.16 : 0); a += da; b += db; const e = [x + step * Math.cos(a) * Math.cos(b), y + step * Math.sin(b), z + step * Math.sin(a) * Math.cos(b)], m = [(x + e[0]) / 2, (y + e[1]) / 2 - 80, (z + e[2]) / 2 + 20]; if (Math.hypot(...m) > 112 && e[1] > 14 && e[2] < -30) { const s = (.92 + .08 * r()) * (1 + Math.max(-600, z) / 1500); const q = piece(geo(z), [x, y, z], e, [255 * s, 208 * s, 178 * s, 255 * ((i * .37) % 1)]); q.at[3] = 1.45; out.push(q); } [x, y, z] = e; }
-    } return out;
-  }
   // what fills the cell under its skin, in a layer some forty nanometres deep before the picture of it (which draws back for it): proteins and ribosomes by that story's tiles, in the section's own colours; and few outside, in the slime.
   // list of [x, y, z, size, colour (0 to 255, the square root of its light), tile, when it comes (0 to 1)]; T: the tiles' sizes
   function crowd(T) {
@@ -27,12 +20,13 @@ const FLU = (() => {
     for (let i = 0; i < 26; i++) { const k = 12 + i % 3, z = -30 - 330 * r(), y = 60 + 200 * r(), x = (r() - .5) * (520 - z * .6), q = .75 + .25 * r(); out.push([x, y, z, T[k], 226 * q, 178 * q, 152 * q, k, r()]); }
     return out;
   }
-  return { cortex, slime, crowd };
+  return { cortex, crowd };
 })();
 // The ground where the virus lands: the cell's own bristles (microvilli, a tenth of a micrometre thick, no two alike) crowded between the hairs, all of them furred with sugars, and in the cut itself the hairs that
 // stand on the feet the picture shows (data/ns_cut.bin, feet): cut open as far as they lie in the plane, whole where they bend back behind it, beating as that story's do (NOSELAWN.SWELL). In the cut's frame, micrometres.
 //   make(set, L, feet, U, clear)   in pieces: { all, update(unit) }   (clear: places to keep free, [x, z] by twos)
 const NOSESHORE = {
+  GRAIN: { value: null },      // (that skin close to, `studs`: the crowd under the cell's own skin wears it too, sets/ns_cut.js)
   ON: { value: 0 },      // (how much of the lawn's own bristles round the spot give way to these: the wing's edit of sets/carpet.js reads it)
   TUBE: `
 attribute vec4 iA, iB; uniform highp sampler2D uBeatT, uCells; uniform float uCalm; uniform vec3 uShow; varying highp vec3 vV; varying vec3 vN; varying vec4 vA, vB; varying highp float vZ;
@@ -83,6 +77,34 @@ c = c * E + (cut > 0.5 ? vec3(0.0) : mix(vec3(0.62, 0.27, 0.20), vec3(1.0, 0.66,
 gl_FragColor = done(wetted(c, N, V, uKey, g, 0.7), V, d, 0.02);
 }
 `,
+  // the slime between the bristles, close to: clear threads, each one smooth strand of uneven thickness that runs from one side to the other behind the virus and over it, never before it, and here and there one leaves
+  // another and joins the next, thickest where they meet (drawn after pictures of the slime on such cells, where it is a net of threads some ten to forty nanometres thick; which way each runs is ours). One mesh, seen through; micrometres
+  THREAD: `
+attribute vec4 iMid; attribute vec2 iTurn; attribute vec3 iAlong; uniform vec3 uShow; varying highp vec3 vV; varying vec3 vN; varying vec2 vS;
+FX_HEAD
+void main() {
+highp vec3 c = iMid.xyz; c += 0.007 * vec3(sin(uT * 0.31 + c.x * 5.0 + c.y * 3.0), sin(uT * 0.24 + c.x * 7.0), sin(uT * 0.27 + c.y * 6.0)); vec3 T = normalize(iAlong), X = normalize(cross(T, vec3(0.13, 0.96, 0.24))), Y = cross(X, T), o = X * cos(iTurn.x) + Y * sin(iTurn.x); mat4 M = uSI * modelMatrix; vN = o; vS = vec2(iTurn.y, iMid.w);
+highp vec3 P = (M * vec4(c + o * (iMid.w * uShow.x), 1.0)).xyz; vV = fxEye() - P; gl_Position = fxClip(P);
+}
+`,
+  CLEAR: `
+uniform vec3 uShow; varying highp vec3 vV; varying vec3 vN; varying vec2 vS;
+FX_HEAD
+void main() {
+highp float d = length(vV); vec3 V = vV / d, N = normalize(uTurn * normalize(vN)), H = normalize(uKey + V); float nv = clamp(dot(N, V), 0.0, 1.0), rim = 1.0 - nv, s = clamp(dot(N, H), 0.0, 1.0), e = rim * rim * (1.0 - smoothstep(0.93, 1.0, rim) * 0.5), glint = pow(s, 48.0) + 0.22 * pow(s, 9.0), a = clamp(0.17 + 0.66 * e + 0.75 * glint, 0.0, 0.92) * vS.x * uShow.y;   // (clear: one looks through its middle, its rims catch the light, and along its back lies the lamp's glint)
+vec3 c = mix(vec3(0.66, 0.36, 0.29), vec3(0.98, 0.76, 0.64), e) * (0.62 + 0.38 * N.y) + uKeyC * (0.42 * glint); gl_FragColor = done(c, V, d, 0.02) * a;
+}
+`,
+  * threads(rnd) {
+    const P = [], T = [], W = [], I = [], lines = [], sides = 6, lay = (C, r0, ends) => {   // C: corners of its middle line; r0: how thick; ends: whether it grows out of another at its ends
+      const n = (C.length - 3) * 7 + 1, base = P.length / 4, a0 = 6.28 * rnd(), a1 = 6.28 * rnd(); for (let i = 0; i < n; i++) { const k = Math.min(C.length - 4, Math.floor(i / 7)), u = i / 7 - k, [a, b, c, d] = [C[k], C[k + 1], C[k + 2], C[k + 3]], at = q => .5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u * u * u), go = q => .5 * ((c[q] - a[q]) + 2 * (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u + 3 * (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u * u), v = i / (n - 1), end = Math.min(v, 1 - v) * (n - 1), r = r0 * (1 + .30 * Math.sin(i * .37 + a0) + .20 * Math.sin(i * .83 + a1)) * (ends ? 1 + 1.3 * Math.exp(-end / 1.8) : 1), show = ends ? Math.min(1, .15 + end / 3) : 1;
+        for (let s = 0; s <= sides; s++) { P.push(at(0), at(1), at(2), r); T.push(go(0), go(1), go(2)); W.push(6.28319 * s / sides, show); if (i && s < sides) { const e = base + (i - 1) * (sides + 1) + s, f = e + sides + 1; I.push(e, f, e + 1, e + 1, f, f + 1); } } } };
+    const far = (x, y, z) => { const a = y - .08, b = z - .02, l = Math.hypot(x, a, b) || 1, k = l < .150 ? .150 / l : 1; return [x * k, Math.max(.045, .08 + a * k), Math.min(-.045, .02 + b * k)]; };   // (round the virus, not through it)
+    for (let i = 0; i < 9; i++) { const z = -.09 - .60 * Math.pow((i + .8 * rnd()) / 9, 1.15), wide = .34 - .62 * z, C = []; let x = -wide - .1, y = .13 + (.46 - .25 * z) * rnd(), dy = 0, Z = z, dz = 0; while (x < wide + .2) { C.push(far(x, y, Z)); dy = .55 * dy + .15 * (rnd() - .5) + (y < .10 ? .05 : y > .62 ? -.05 : 0); dz = .5 * dz + .10 * (rnd() - .5) + .3 * (z - Z); x += .075 + .05 * rnd(); y = Math.max(.05, y + dy); Z += dz; } lines.push(C); lay(C, .0050 + .0055 * rnd() * rnd() + .0015 * rnd(), false); yield; }
+    for (let i = 0; i < 12; i++) { const k = Math.floor(rnd() * 8), A = lines[k], B = lines[Math.min(8, k + 1 + Math.floor(1.4 * rnd()))], a = 2 + Math.floor((A.length - 8) * rnd()), p = A[a], b = B.reduce((m, e, j) => (j > 1 && j < B.length - 2 && Math.abs(e[0] - p[0] - .11) < Math.abs(B[m][0] - p[0] - .11) ? j : m), 2), q = B[b], back = A[a - 1], on = B[b + 1], mid = f => [0, 1, 2].map(c => p[c] + (q[c] - p[c]) * f + (c === 1 ? -.045 * Math.sin(3.1416 * f) : .02 * (rnd() - .5))); if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > .42) continue;
+      lay([back, p, far(...mid(.35)), far(...mid(.7)), q, on], .0034 + .0026 * rnd(), true); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(P.length / 4 * 3), 3)); g.setAttribute('iMid', new THREE.Float32BufferAttribute(P, 4)); g.setAttribute('iAlong', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('iTurn', new THREE.Float32BufferAttribute(W, 2)); g.setIndex(I); return g;
+  },
   // a skin close to: domes of many sizes, some of them darker, side by side without a seam (r, g how it faces, b how high, a which ones are dark)
   * studs(rnd) {
     const n = 256, h = new Float32Array(n * n), w = new Float32Array(n * n), a = new Uint8Array(4 * n * n);
@@ -103,7 +125,7 @@ gl_FragColor = done(wetted(c, N, V, uKey, g, 0.7), V, d, 0.02);
       const show = v1(new THREE.Vector3(1, 1, 1)), m = FX.shader(set, 'shore', S.TUBE.replace('POSED', NOSELAWN.POSE).replace('attribute vec4 iA', (FUR ? 'attribute vec2 aFur; ' : '') + 'attribute vec4 iA'), S.FRAG, { head: NOSELAWN.HILL + NOSELAWN.SWELL, fhead: NOSEPLATES.AIR }, { uBeatT: NOSELAWN.BEAT, uTopT: NOSELAWN.TOPT, uCells: NOSELAWN.CELLS, uGrain: skin, uCalm: calm, uShow: show, uTurn: U.uTurn, uHaze: U.uHaze, uAir: U.uAir, uAirT: U.uAirT }, FUR ? { FUR: 1 } : undefined); m.blending = THREE.NoBlending; if (FUR) m.side = THREE.DoubleSide;
       const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.visible = false; e.name = 'ns_cut ' + name; e.renderOrder = -1.5; L.g.add(e); all.push(e); return { e, g, show: show.value, list }; };
     // the hairs in the cut
-    const skin = v1(yield* S.studs(rnd)); yield; const hairs = []; for (let i = 0; i < feet.length; i += 2) hairs.push([feet[i] / 2000, .03 * feet[i + 1] / 2000, .121, 5.55 + 1.15 * rnd(), 2 * rnd() - 1, 2 * rnd() - 1, rnd(), 1]); hairs.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]));
+    const skin = S.GRAIN; skin.value = yield* S.studs(rnd); yield; const hairs = []; for (let i = 0; i < feet.length; i += 2) hairs.push([feet[i] / 2000, .03 * feet[i + 1] / 2000, .121, 5.55 + 1.15 * rnd(), 2 * rnd() - 1, 2 * rnd() - 1, rnd(), 1]); hairs.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]));
     const H = mesh('cut hairs', tube([0, .006, .013, .020, .028, .036, .044, .054, .066, .085, .12, .18, .26, .35, .45, .55, .65, .75, .84, .92, 1, 1.4, 1.75, 1.98], 12), hairs.filter(h => Math.abs(h[0]) < 7)); yield;
     const K = mesh('cut hairs further out', tube([0, .013, .028, .044, .066, .12, .26, .45, .65, .84, 1, 1.75, 1.98], 9), hairs.filter(h => Math.abs(h[0]) >= 7)); yield;   // (never seen from close to)
     // the bristles: thick in front, thinner behind, none where the virus sits; lower about it, so that one sees it
@@ -114,9 +136,11 @@ gl_FragColor = done(wetted(c, N, V, uKey, g, 0.7), V, d, 0.02);
     // (and short sparse ones on the cells full of slime near by, whose bald tops lie among the hairs: their middles, from that story's data/carpet.bin, goblets)
     const tops = []; for (const [x, z, r] of NOSELAWN.FULL) for (let i = 0, n = 5 * 3.14 * r * r; i < n; i++) { const a = 2.39996 * i + .5 * rnd(), q = 1.12 * r * Math.sqrt((i + rnd()) / n), Z = z + q * Math.sin(a); if (Z < -.04) tops.push([x + q * Math.cos(a), Z, .052 + .012 * rnd(), .30 + .34 * rnd() * rnd() + .12 * rnd(), .5 * (rnd() - .5), .5 * (rnd() - .5), rnd(), 2]); } tops.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0])); yield;
     const T = mesh('bristles on the slime cells', tube([0, .55, 1.4, 1.98], 3), tops); yield;
+    const slime = v1(new THREE.Vector3(1, 1, 0)), sm_ = FX.shader(set, 'slime', S.THREAD, S.CLEAR, { fhead: NOSEPLATES.AIR }, { uShow: slime, uTurn: U.uTurn, uHaze: U.uHaze, uAir: U.uAir, uAirT: U.uAirT }); sm_.transparent = true; sm_.depthWrite = false; sm_.blending = THREE.CustomBlending; sm_.blendSrc = THREE.OneFactor; sm_.blendDst = THREE.OneMinusSrcAlphaFactor;
+    const J = new THREE.Mesh(yield* S.threads(rnd), sm_); J.geometry.boundingSphere = ball; J.frustumCulled = false; J.visible = false; J.name = 'ns_cut slime threads'; J.renderOrder = 7; L.g.add(J); all.push(J); yield;
     const upTo = (M, r) => { let n = 0; const l = M.list; while (n < l.length && Math.hypot(l[n][0], l[n][1]) < r) n++; M.g.instanceCount = n; };
     return { all, update(unit, on) {
-      T.e.visible = unit > 2.2 && unit < 17; if (T.e.visible) { T.show.set(1 - sm(13, 17, unit), 1, 0); let n = 0; while (n < tops.length && Math.abs(tops[n][0]) < 2.6 * unit + 1) n++; T.g.instanceCount = n; T.e.visible = n > 0; } const s = on ? 1 - sm(7, 8, unit) : 0, r = 4.4 * unit + .3; S.ON.value = s; calm.value = 1 - sm(2.2, 8, unit); for (const M of [H, K, N, A]) { M.e.visible = s > 0; M.show.set(M === H || M === K ? sm(.4, 1, s) : .2 + .8 * s, 1, 1 - sm(.35, .9, unit)); } if (s <= 0) { W.e.visible = V.e.visible = false; return; }
+      T.e.visible = unit > 2.2 && unit < 17; if (T.e.visible) { T.show.set(1 - sm(13, 17, unit), 1, 0); let n = 0; while (n < tops.length && Math.abs(tops[n][0]) < 2.6 * unit + 1) n++; T.g.instanceCount = n; T.e.visible = n > 0; } const s = on ? 1 - sm(7, 8, unit) : 0, r = 4.4 * unit + .3; S.ON.value = s; calm.value = 1 - sm(2.2, 8, unit); for (const M of [H, K, N, A]) { M.e.visible = s > 0; M.show.set(M === H || M === K ? sm(.4, 1, s) : .2 + .8 * s, 1, 1 - sm(.35, .9, unit)); } { const f = s * (1 - sm(.75, 1.35, unit)); J.visible = f > 0; slime.value.set(.35 + .65 * f, f, 0); } if (s <= 0) { W.e.visible = V.e.visible = false; return; }
       upTo(H, 3.4 * unit + 1); upTo(K, 3.4 * unit + 1); K.e.visible = K.g.instanceCount > 0; upTo(N, r); upTo(A, r * (1 - .3 * sm(3.5, 5.5, unit))); A.e.visible = A.g.instanceCount > 0; const f = 1 - sm(.55, 1.0, unit), c = 1 - sm(.20, .32, unit); W.e.visible = f > 0; W.show.set(1, f, .0018 + .0045 * unit); upTo(W, 1.6 * unit + .35); V.e.visible = c > 0; V.show.set(1, c, .0009 + .0032 * unit); } };
   },
 };
