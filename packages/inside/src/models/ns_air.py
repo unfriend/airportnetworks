@@ -301,9 +301,9 @@ def pack_():
         arr[n + 'C'] = np.concatenate([by(np.sqrt(m.at['c'])).T.ravel(), by(e)]); arr[n + 'L'] = by(m.at['o'][:, :3]).T.ravel(); arr[n + 'A'] = np.round(np.clip(m.at['a'], -65000, 65000) / 2).astype(np.int16); de = lambda i: (np.diff(i.ravel().astype(np.int64), prepend=0) & 65535).astype(np.uint16); arr[n + 'I'] = de(m.idx); meta['nets'][n] = {'lo': lo.tolist(), 'size': s.tolist(), 'n': len(m.pos), 'mine': int((~k).sum())}
         if n in 'wfps': far = plainer(m, {'w': 7000, 'f': 1000, 'p': 260, 's': 1500}[n], np.ones(len(m.pos), bool) if n == 'p' else (np.abs(m.pos[:, 2]) > 1e-5) & (np.abs(m.pos[:, 0] - END[0]) > 1e-4) & (np.abs(m.pos[:, 0] - END[1]) > 1e-4) & (n != 's')); arr[n + 'F'] = de(far); say(n, 'further off', len(far))
     film(data_file(__file__, 'ns_air'), arrays=arr, meta=meta)
-def rounded(m, at=(-7.45, -.25), r=1.45):
+def rounded(m, at=(-2.80, 2.6), r=4.0):   # (the partition's front edge: one round line from the floor to the roof. Left as the net had it, it came into sight torn by the nostril and straight above)
     from scipy.spatial import cKDTree
-    k, _ = split(m, r - np.hypot(m.pos[:, 0] - at[0], m.pos[:, 1] - at[1])); i = cKDTree(m.pos).query(k.pos)[1]; return Mesh(k.pos, k.idx, k.nrm, **{q: m.at[q][i] for q in 'coab'})
+    k, _ = split(m, at[0] - np.sqrt(np.maximum(r * r - (m.pos[:, 1] - at[1]) ** 2, .01)) - m.pos[:, 0]); i = cKDTree(m.pos).query(k.pos)[1]; return Mesh(k.pos, k.idx, k.nrm, **{q: m.at[q][i] for q in 'coab'})
 def one(m):   # the triangles that hang together with the most of a net: behind the nostril's edge a leaf of 866 stood loose before the side wall, a splinter and a lump once the light fell on it
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     _, w = np.unique(np.round(m.pos * 2000).astype(np.int64), axis=0, return_inverse=True); J = w.ravel()[m.idx]; e = np.concatenate([J[:, :2], J[:, 1:]]); n = J.max() + 1; _, l = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), directed=False); L = l[J[:, 0]]; return L == np.bincount(L).argmax()

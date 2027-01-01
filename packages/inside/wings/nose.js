@@ -682,7 +682,7 @@ yield;const NOSEHEAD=(()=>{
  const AT=[-2.4714,1.1473284,-1.0532],T=-70*Math.PI/180,C=Math.cos(T),Z=Math.sin(T),ALONG=[C,0,Z],OUT=[-Z,0,C],FILE=PLATES.file('ns_air','the inside of the nose');
  const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);},v=new THREE.Vector3(),w=new THREE.Vector3(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
  const oct=(x,y,z,o,i)=>{const l=32767/(Math.abs(x)+Math.abs(y)+Math.abs(z)+1e-12);let a=x*l,b=y*l;if(z<0){const c=(32767-Math.abs(b))*(a<0?-1:1),e=(32767-Math.abs(a))*(b<0?-1:1);a=c;b=e;}o[i]=Math.round(a);o[i+1]=Math.round(b);};
- const H={FILE,AT,ALONG,OUT,tail:null,back:{value:0},nets:null,bend:{value:0},bendT:{value:null},who:0,
+ const H={FILE,AT,ALONG,OUT,tail:null,axis:{value:new THREE.Vector3(0,0,1)},back:{value:0},nets:null,bend:{value:0},bendT:{value:null},who:0,
  table(){if(H.B)return H.B;const F=FILE.F,a=F.arr('bend'),{lo,n:[w,h]}=F.meta.bend,n=w*h,half=THREE.DataUtils.toHalfFloat;H.B={a,lo,w,h,n,tex:[0,1].map(k=>{const o=new Uint16Array(4*n);for(let i=0;i<4*n;i++)o[i]=half(a[4*n*k+i]/1000);const t=new THREE.DataTexture(o,w,h,THREE.RGBAFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;})};H.bendT.value=H.B.tex[0];return H.B;},
  get BENT(){const{lo,w,h}=H.table();return`{ highp vec4 b9 = textureLod(uBendT, (vCm.xy - vec2(${lo[0].toFixed(1)}, ${lo[1].toFixed(1)}) + 0.5) / vec2(${w}.0, ${h}.0), 0.0); vNeck = b9.w; vP += (uSI * (modelMatrix * vec4(b9.xyz * mix(uBend, 1.0, smoothstep(5.6, 7.8, distance(vCm.xy, vec2(-3.5, 1.2)))), 0.0))).xyz; vP -= vV * uBack; }`;},
  bent(P,k){const{a,lo,w,h,n}=H.table(),o=new Float32Array(P.length);o.over=new Float32Array(P.length/3);for(let i=0;i<P.length;i+=3){const x=Math.min(w-1.001,Math.max(0,P[i]-lo[0])),y=Math.min(h-1.001,Math.max(0,P[i+1]-lo[1])),x0=x|0,y0=y|0,u=x-x0,v9=y-y0,q=4*(n*k+y0*w+x0);for(let c=0;c<4;c++)(c<3?o:o.over)[c<3?i+c:i/3]=((a[q+c]*(1-u)+a[q+4+c]*u)*(1-v9)+(a[q+4*w+c]*(1-u)+a[q+4*w+4+c]*u)*v9)/1000;}return o;},
@@ -705,13 +705,13 @@ yield;const NOSEHEAD=(()=>{
  const put=(k,a,s,u)=>r.setAttribute(k,new THREE.BufferAttribute(a,s,u));put('position',P,3,false);put('aN',N,2,true);put('aCol',K,4,true);put('aBake',B,4,true);put('aKind',D,4,false);yield;H.lists=[list(m=>m.I),list(m=>m.F),new THREE.BufferAttribute(new Uint16Array([...R.w.I.subarray(R.w.mine),...tube]),1)];yield;r.setIndex(H.lists[1]);
  r.userData={box:[[0,0,0],[1,1,1]]};r.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e3);H.from=[g,g2];H.to=r;H.done=false;return r;},
  *clear(){const sink=(g,i)=>{const o=g.attributes.aN.array,X=g.userData.box,P=g.attributes.position.array;let a=o[2*i]/32767,b=o[2*i+1]/32767;const c=1-Math.abs(a)-Math.abs(b),t=Math.max(-c,0);a+=a<0?t:-t;b+=b<0?t:-t;const l=Math.min(.12,.5*(.54-(P[3*i]/65535*X[1][0]+X[0][0])))/Math.hypot(a,b,c);[a,b,c].forEach((e,q)=>{P[3*i+q]=Math.max(0,Math.min(65535,P[3*i+q]-e*l/X[1][q]*65535));});};
- for(const g of H.from){const X=g.userData.box,P=g.attributes.position.array,n=P.length/3,I=g.index.array,J=[],a=(i,c)=>P[3*i+c]/65535*X[1][c]+X[0][c],own=new Uint8Array(n);for(let i=0;i<n;i++){const x=a(i,0),y=a(i,1);own[i]=x>-7.36&&x<.44&&y>-.8&&y<4.95&&!(x>-1.66&&y>3.3)?1:0;if(own[i])sink(g,i);if(i%6000===5999)yield;}
- yield;for(let i=0;i<I.length;i+=3){if(!(own[I[i]]&&own[I[i+1]]&&own[I[i+2]]))J.push(I[i],I[i+1],I[i+2]);if(i%24000===23997)yield;}g.setIndex(new THREE.BufferAttribute(new Uint16Array(J),1));yield;}},
+ for(const g of H.from){const X=g.userData.box,P=g.attributes.position.array,n=P.length/3,I=g.index.array,J=[],a=(i,c)=>P[3*i+c]/65535*X[1][c]+X[0][c],own=new Uint8Array(n);for(let i=0;i<n;i++){const x=a(i,0),y=a(i,1);own[i]=x>-7.36&&x<.44&&y>-.8&&y<4.95&&!(x>-1.66&&y>3.3)?x<.14?2:1:0;if(own[i])sink(g,i);if(i%6000===5999)yield;}
+ yield;for(let i=0;i<I.length;i+=3){if(Math.min(own[I[i]],own[I[i+1]],own[I[i+2]])<2)J.push(I[i],I[i+1],I[i+2]);if(i%24000===23997)yield;}g.setIndex(new THREE.BufferAttribute(new Uint16Array(J),1));yield;}},
  *bits(K){const s=yield*H.own(K);yield;if(!H.done){yield*H.clear();H.done=true;}return s;},
  turned:lw=>T*sm(1.32,1.76,-lw),along(L){L.g.quaternion.multiply(q.setFromAxisAngle(Y,H.turned(L.lw)-T));},
  turn(L,who){
  const lw=L.lw,a=H.turned(lw),g=L.g;
- v.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position);g.quaternion.multiply(q.setFromAxisAngle(Y,a));w.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion);g.position.copy(v).sub(w);
+ v.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position);g.quaternion.multiply(q.setFromAxisAngle(Y,a));w.set(...AT).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion);g.position.copy(v).sub(w);H.axis.value.set(0,0,1).applyQuaternion(g.quaternion);
  H.who=who?1:0;H.bendT.value=H.table().tex[H.who];H.bend.value=1-sm(1.20,1.44,-lw);
  H.back.value=.03*sm(1.40,1.46,-lw);if(H.tail){H.tail.visible=lw>-2.18;const i=H.lists[lw>-1.12?1:lw>-1.60?0:2];if(H.to.index!==i)H.to.setIndex(i);}
  }};
@@ -1034,7 +1034,8 @@ SETS.ns_cut.bits=function*(K){
  Q.skin.visible=on;Q.seam.visible=on&&unit>150;Q.front.visible=on&&unit>150;Q.skin.geometry.setDrawRange(unit<150?Q.patch:0,Infinity);Q.front.geometry.setDrawRange(here?0:Q.sinks,cut?Infinity:Q.sinks);
  Q.own.uK.value.set(k,0);blend(Q.skin.material,k<1);Q.skin.renderOrder=Q.front.renderOrder=k<1?4:-2;const e=1-sm(2.02,2.16,lw);Q.edge.uniforms.uK.value.set(k,e);blend(Q.edge,k<1||e>0);Q.seam.renderOrder=k<1||e>0?4:-2;
  Q.own.uMove.value.set(15500*sm(...SLIDE,lw),AWAY(lw)>59000?1e7:AWAY(lw));{Q.other.visible=AWAY(lw)<59000&&lw<3.06;Q.half.uniforms.uOver.value.w=10532+AWAY(lw);const b=.9*AWAY(lw);Q.own.uFrom.value.set(b*NOSEHEAD.ALONG[0],0,b*NOSEHEAD.OUT[0]);}
- Q.own.uDay.value.w=1-sm(2.45,2.90,lw);Q.own.uLamp.value.set(.10,sm(2.40,2.98,lw),1-.55*sm(2.4,2.98,lw),sm(1.86,1.96,lw));for(const e of Q.first){const o=e.userData.of;e.visible=o.visible&&o.material.blending!==THREE.NoBlending&&(o!==Q.seam||k<1);}if(!cut)for(const p of Q.all)p.visible=false;}
+ Q.own.uDay.value.w=1-sm(2.45,2.90,lw);Q.own.uLamp.value.set(.10,sm(2.40,2.98,lw),1-.55*sm(2.4,2.98,lw),sm(1.86,1.96,lw));for(const e of Q.first){const o=e.userData.of;e.visible=o.visible&&o.material.blending!==THREE.NoBlending&&o!==Q.seam&&k>=1;}
+ if(!cut)for(const p of Q.all)p.visible=false;}
  }});
 };
 SETS.ns_cut.world={unit:1e-6,at:WORLD.SITE,lw:[-1.36,-1.44,-12,-12]};
@@ -1042,7 +1043,7 @@ SETS.head=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('head');if(late())yield;const f=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.head.world);if(late())yield;const G=L.g;if(late())yield;f.fog(5,.09).gain(1,1.35,1.05,1);if(late())yield;
  const M=MODELS.meta('head');if(late())yield;const PIC=Object.keys(M.pics);if(late())yield;const v3=a=>new THREE.Vector3(...a);if(late())yield;const v4=a=>new THREE.Vector4(...a);if(late())yield;
  const fine={value:1};if(late())yield;
- const U={...GL.sets.shell.midline.uniforms,uBack:NOSEHEAD.back,uBendT:NOSEHEAD.bendT,uBend:NOSEHEAD.bend,uPale:{value:M.pale.map(v3)},uDark:{value:M.dark.map(v3)},uPicB:{value:PIC.map(k=>v4(M.pics[k]))},uFine:fine};if(late())yield;
+ const U={...GL.sets.shell.midline.uniforms,uCutN:NOSEHEAD.axis,uBack:NOSEHEAD.back,uBendT:NOSEHEAD.bendT,uBend:NOSEHEAD.bend,uPale:{value:M.pale.map(v3)},uDark:{value:M.dark.map(v3)},uPicB:{value:PIC.map(k=>v4(M.pics[k]))},uFine:fine};if(late())yield;
  yield*inTurn(PIC,function*(k,i){U['uPic'+i]={value:MODELS.tex('head',k)};U['uPic'+i].value.anisotropy=2;});
  const HEAD=`
 #ifdef attribute
@@ -1051,18 +1052,18 @@ uniform highp sampler2D uBendT; uniform highp float uBack, uBend;
 #endif
 varying highp float vNeck; flat varying vec4 vK; varying vec3 vCm;
 `;if(late())yield;const FHEAD=`
-uniform vec3 uPale[${M.pale.length}], uDark[${M.pale.length}]; uniform vec4 uPicB[3]; uniform sampler2D uPic0, uPic1, uPic2; uniform float uFine; ${GL.sets.shell.midline.head}
+uniform vec3 uPale[${M.pale.length}], uDark[${M.pale.length}]; uniform vec4 uPicB[3]; uniform sampler2D uPic0, uPic1, uPic2; uniform vec3 uCutN; uniform float uFine; ${GL.sets.shell.midline.head}
 float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size; return smoothstep(a, b, min(e.x, e.y)); }
 `;if(late())yield;const BODY=`
 ${NOSEHEAD.HEAD}
 { vec2 u0 = (vCm.xy - uPicB[0].xy) / uPicB[0].zw, u1 = (vCm.xy - uPicB[1].xy) / uPicB[1].zw, u2 = (vCm.xy - uPicB[2].xy) / uPicB[2].zw;
 float soft = 2.2 * (1.0 - uFine); vec3 s = mix(vec3(0.5), texture2D(uPic0, u0, soft).rgb, hIn(u0, uPicB[0].zw, 0.0, 1.5));
 s = mix(s, texture2D(uPic1, u1, soft).rgb, hIn(u1, uPicB[1].zw, 0.05, 0.9)); s = mix(s, texture2D(uPic2, u2, soft).rgb, hIn(u2, uPicB[2].zw, 0.03, 0.40));
-s = mix(vec3(0.5), s, smoothstep(0.02, 0.26, abs(m.n.z))); s = s * 2.0 - 1.0;
+s = mix(vec3(0.5), s, smoothstep(0.10, 0.42, abs(dot(m.n, uCutN)))); s = s * 2.0 - 1.0; { float w9 = 1.0 - smoothstep(0.10, 0.42, abs(dot(m.n, uCutN))); if (w9 > 0.0) { vec2 b9 = vec2(vCm.x + 0.8 * vCm.y, vCm.z); s.r += w9 * 0.9 * (0.6 * texture(uGrain, vec3(b9 * 0.23, 3.0)).z + 0.4 * texture(uGrain, vec3(b9.yx * 0.71 + 0.3, 3.0)).z - 0.5); } }
 if (uFine < 1.0) { vec2 b = vec2(vCm.x, vCm.y + 0.42 * vCm.x * vCm.x); float red = smoothstep(1.5, 2.6, m.col.r / max(m.col.g, 0.01)), f = 0.62 * texture(uGrain, vec3(b.x * 0.35, b.y * 0.9, 1.0)).z + 0.38 * texture(uGrain, vec3(b.x * 1.1 + 0.3, b.y * 3.1, 1.0)).z; s.r += (1.0 - uFine) * red * smoothstep(0.03, 0.01, abs(vCm.z)) * smoothstep(0.80, 0.95, m.n.z) * (f - 0.5) * 0.85; }
 int k = int(vK.x + 0.5); bool hair = k == HAIR; if (hair) s = vec3(0.0);
 if (k == 6) s = vec3(min(s.r, 0.0) * 1.25 + max(s.r, 0.0) * 0.25, s.gb * 1.8); m.col *= k == 12 ? vec3(1.30, 1.38, 1.34) : k == 13 || k == 14 ? vec3(0.74, 0.66, 0.68) : k == 15 ? vec3(1.12, 1.16, 1.10) : k == 22 ? vec3(0.70, 0.60, 0.62) : k == 3 || k == 4 ? vec3(1.06) : k == 6 ? vec3(1.10, 0.98, 0.96) : vec3(1.0); if (k > 22 && k < 27) m.col *= mix(vec3(0.30, 0.17, 0.17), vec3(1.16, 1.10, 1.10), smoothstep(0.10, 0.72, m.open)); m.col *= s.r > 0.0 ? mix(vec3(1.0), uPale[k], s.r) : mix(vec3(1.0), uDark[k], -s.r);
-${GL.sets.shell.midline.body("vCm.xy")} vec3 g = vec3(s.gb * RELIEF, 0.0); m.n = normalize(m.n - (g - dot(g, m.n) * m.n)); m.coat *= vK.y * (0.45 / 255.0); m.rough += 0.10; m.rough = clamp(m.rough * (1.0 - 0.18 * s.r), 0.08, 1.0);
+${GL.sets.shell.midline.body("vCm.xy")} vec3 g = (vec3(uCutN.z, 0.0, -uCutN.x) * s.g + vec3(0.0, 1.0, 0.0) * s.b) * RELIEF; m.n = normalize(m.n - (g - dot(g, m.n) * m.n)); m.coat *= vK.y * (0.45 / 255.0); m.rough += 0.10; m.rough = clamp(m.rough * (1.0 - 0.18 * s.r), 0.08, 1.0);
 if (k == PALATE) {
 float d = -vCm.y * 1.0e4, near = (1.0 - smoothstep(0.9, 2.1, abs(vCm.x))) * (1.0 - smoothstep(0.22, 0.45, -vCm.y)) * (1.0 - uFine);
 vec3 lay = mix(vec3(0.80, 0.47, 0.37), vec3(0.42, 0.12, 0.10), smoothstep(900.0, 1150.0, d));
@@ -1107,7 +1108,7 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
  fine.value=1;face.visible=L.lw>-2.06;face.material.polygonOffset=fine.value<1;
  const a=Math.max(0,Math.min(1,S.head_air)),c=Math.max(0,Math.min(1,S.head_catch)),P=drops.at.iPos,C=drops.at.iCol;
  mist.value=.30*a*L.win(9,9,-1.08,-1.22);air.visible=mist.value>.01;
- const few=L.win(9,9,-1.04,-1.2);
+ const few=L.win(9,9,-1.04,-1.2);if(few<=0){drops.visible=false;return;}
  const front=a*1.22,soft=.06;
  const BP=BENDS[NOSEHEAD.who],bk=NOSEHEAD.bend.value;
  for(let i=0;i<N;i++){
