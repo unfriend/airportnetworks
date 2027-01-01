@@ -1927,7 +1927,7 @@ float fc = max(dot(m.n, V), 0.0), look = smoothstep(0.30, 0.92, fc); m.open = ma
 SETS.shell.beyond=(()=>{let m=null;return(L,g,x,z)=>{m=m||L.g.matrix.clone();L.g.updateMatrix();g.updateMatrix();const e=m.multiplyMatrices(L.g.matrix,g.matrix).elements;return e[14]+Math.abs(x*e[2])+Math.abs(z*e[10])+1.9*Math.max(0,e[6])<1.74;};})();
 SETS.shell.given=(lw,open,turned)=>{const c=x=>Math.max(0,Math.min(1,x)),o=c((-.50-lw)/.17),e=c((open-.80)/.18)*c((9-Math.abs(((turned+540)%360)-180))/7);return .38*Math.pow(o*o*(3-2*o)*e*e*(3-2*e),1.5);};
 SETS.shell.foot=w=>{const V=TRIP.view,s=V.who===w&&V.lw<-.6&&V.organ&&FITS[w].site[V.organ];return s?Math.max(-9,s[1]-Math.pow(10,V.lw)*6.0-.18):-9;};
-SETS.shell.dusk=()=>{const m=SETS.shell.world.lw[2],x=Math.min(1,Math.max(0,(m+.21-TRIP.view.lw)/.19));return TRIP.view.organ?x*x*(3-2*x)*({liver:.5,muscle:0}[TRIP.view.organ]??1):0;};
+SETS.shell.dusk=()=>{const V=TRIP.view,o=V.organ,up=(a,b)=>{const x=Math.min(1,Math.max(0,(a-V.lw)/b));return x*x*(3-2*x);};return!o||o==='muscle'?0:up(SETS.shell.world.lw[2]+.21,.19)*(o==='liver'? .5:1)+(o==='liver'&&!V.xr? .5*up(-1.12,.28):0);};
 SETS.shell.milk=`{ float e = 1.0 - abs(dot(m.n, V)), f = MILK * (0.80 + 0.35 * e), rim = e * e * e * min(1.0, 0.2 + 1.3 * f) * LOW; vec4 n1 = vec4(m.n, 1.0); vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0), c = m.col * f * (all * 0.62 + uKeyC * (0.05 + 0.34 * max(dot(m.n, uKey), 0.0))) + m.emi * rim * 0.62; float a = clamp(f + 0.30 * rim, 0.0, 0.92); gl_FragColor = vec4(fxFin(c * uGain.w * LOW), a * LOW) * vOn * fxCov; return; }`;
 SETS.shell.prep=ms=>MODELS.prep('shell ns_head',ms);
 SETS.shell.world={unit:1,at:[0,0,0],lw:[2.2,1.6,-1.35,-1.6]};
