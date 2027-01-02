@@ -49,8 +49,8 @@ def smin2(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h)
 OWN = np.array([-.4, .2])     # (our cell's middle, um)
 class Cords:
     """the plates of cells and the blood's ways between them, the same for every plate. TI: the tissue (lv_cut.py): where the middle vein is, where the block's edge"""
-    def __init__(s, TI, half=3700.):
-        f = f'{WORK}/waves.pkl'; import pickle
+    def __init__(s, TI, half=3700., name='waves'):
+        f = f'{WORK}/{name}.pkl'; import pickle
         if os.path.exists(f): s.A, s.B = pickle.load(open(f, 'rb')); return
         def out(x, z): c = TI.middle(x, z); d = np.hypot(x - c[0], z - c[1]) + 1e-6; w = .55 * N1(P2(x / 240, z / 240, 5)); a = np.arctan2(z - c[1], x - c[0]) + w; return np.cos(a), np.sin(a)
         s.A = Waves(half, 21., lambda x, z: (lambda q: (-q[1], q[0]))(out(x, z)), WL, 61, 33., 62.); s.B = Waves(half, 34., out, WA, 62, 48., 52.); o = OWN[:, None]
