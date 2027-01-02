@@ -44,7 +44,7 @@ q3x is free for you (`--hs q3x` only; one run at a time, the tool holds a lock).
 # The second round: mend everything (2 January 2027, 13:40 UTC)
 
 Built and joined on `fullbodyexplorer` (`d6a524574`): A, B and C above. Three fresh experts judged them: the two people 4 -> 5.5, the liver 4 -> 6, the places over the limit 6.5 -> 7. Spent by then about 3.9 million tokens (written and freshly read), over the
-guess of 2 to 3; the owner, asked by dialog how far to go: **"Mend everything"** (guessed at 3 to 4 million more). So each of the 26 findings below is mended or stands here as not mended, with the reason. "For all three" above holds for all five; your worktree starts from the join.
+guess of 2 to 3; the owner, asked by dialog how far to go: **"Mend everything"** (guessed at 3 to 4 million more). So each of the 25 findings below is mended or stands here as not mended, with the reason. "For all three" above holds for all five; your worktree starts from the join.
 Work leaner than the first round: some fifty tool calls. Everything on the page is seen with `look.mjs` (`--ar` for one's own room; `--way <end> --from <lw> --to <lw> --step .01` or `--ride` for motion: look at neighbouring frames as a sheet, that is where the experts found the worst).
 
 ## D. The arm in one's own room
