@@ -108,8 +108,7 @@ a first full run of a part takes its whole time.
 
 ## Waiting for the owner
 
-- Their round through the third pass, stop by stop, with notes (`owners-round.md`); then whether and when `inside` goes to `main`.
-- Whether Jörg Menche's yes to the interactome covers this story and *The stowaway* (`infection`) too.
+- Notes, place by place, if they want to leave some (`owners-round.md`); then whether and when `inside` goes to `main`.
 - `docs/data-and-permissions.md`, "TO FILL": the yes to FreeSurfer's and the MNI's terms. Their text ships with `inside`, not yet with *The living neuron* (`cdk5live`).
 - Whether the authors' permissions for `ppicell`, `topo` and `pet` cover this story too: nothing is written down.
 - *All the way in 3* (`dive3`) leaves 131 MB at every opening (`test-again.mjs --story dive3 --times 8`): found on the side, not mended.

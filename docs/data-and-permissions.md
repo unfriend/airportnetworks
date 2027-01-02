@@ -131,6 +131,7 @@ narration is recorded so far (20 November 2026).
 | `exposome` | the Zenodo deposit (public, CC BY 4.0) and the paper (Nat Commun 2026, open access) | the Menche lab (Lombardo, Hütter, Unterlass, Menche), the owner's group | 25 November 2026: the owner asked for the story from the paper and its deposit | public, CC BY 4.0 (the deposit); DisGeNET's and IHME's terms to check | only derived numbers in the repository; the deposit stays out | **TO FILL (owner)** |
 | `flock`, `robots`, `tutorial` | the project's own code and, for the tutorial, words and moves written for it; the flock and robot rules after published papers (above) | the project's owner | the project's own | yes | none | not needed (no third-party data) |
 | `ppicell` | the interactome of Menche et al. (2015), Data S1 | Jörg Menche (an author; LBI for Network Medicine) | by 22 November 2026, as the owner relayed it; **TO FILL (owner):** how | yes (a published paper's supplement) | only derived numbers in the repository (gene symbols, gene numbers in the file's order, kinds of evidence); the file itself kept out | Jörg Menche |
+| `inside`, `infection` | the same interactome, as `ppicell` has it | Jörg Menche, through the project's owner | 2 January 2027, as the owner relayed it (asked whether the permission covers *Inside us* and *The stowaway* too: "Yes, both stories"); **TO FILL (owner):** how | yes, as for `ppicell` | as for `ppicell`: derived numbers only | Jörg Menche |
 
 `zoom` (One thread) reuses `ppicell`'s data and the tour's ATP synthase as they are (the permissions above) and adds only
 public annotation (Ensembl) and numbers with their sources (`packages/zoom/src/sets/facts.js`); it needs no row of its own.
@@ -160,8 +161,8 @@ authors have agreed; ten messages were written for the owner to send that day, n
 its name and day). `cdk5live`'s H01 nerve cells: *Keep it, credited*; its map's colours, which are ours and not the authors' textures:
 *Ask the authors first*. The German synthetic voice of `pass` and `pass3d`: *Keep it, say so* (below).
 **TO FILL (owner):** `pass3d`: who checked the German text; `cdk5live` (and `inside`, which shows the same averages): the terms of OPM, and a yes to FreeSurfer's and the MNI's (read on 26 December 2026: FreeSurfer's part B allows changed copies, sold ones too, if its text goes with every copy and the change is said; the MNI asks for its notice in every copy; `inside` ships both in `packages/inside/licences/`, `cdk5live` ships neither yet); `ppicell3d`: whether Jörg Menche's permission for `ppicell`, which its README cites, was asked for the remake
-too (`future`, `infection` and `inside` use that interactome as well; it is under no open licence, © AAAS 2015, read on 29 December 2026:
-the permission is all it rests on, and "CC BY 4.0" in `packages/infection/README.md` is wrong); the Complex Portal's terms (to
+too, and for `future` (`infection` and `inside` are covered: the owner, 2 January 2027; the interactome is under no open licence, © AAAS 2015, read on 29 December 2026:
+the permission is all it rests on); the Complex Portal's terms (to
 confirm before `main`, as for `ppicell`); `future`: whether the CC BY-NC 4.0 table of Guthrie et al. may be shown where it
 is hosted. Each outside source, its terms and its credit words: the package's `src/notes/`, `src/SPEC.md` or `README.md`.
 `drawlab` (the draw lab, on the Experiments set since 10 December 2026, hidden before: `#drawlab`, developer mode, the bench)

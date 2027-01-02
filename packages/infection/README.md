@@ -22,6 +22,6 @@ Only numbers and shapes worked out from these are in the package, never the down
 - The inside of the head: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International (this line travels with anything made from it).
 - The lining of the airway: drawn after open electron micrographs (Dartmouth Electron Microscope Facility, public domain; Wellcome Collection, CC BY). None of the pictures is in the files.
 - The virus, the hooks, the scissors, the motors, the threads, the gate and the ribosomes: Protein Data Bank (CC0): 3LZG, 4B7R, 1QU1, 6Y5G, 6Y5K, 4BBL, 4WSB, 1IGT, 7Z8F, 6DPU, 6WM2, 7R5J, 4UG0.
-- The map of proteins: Menche et al., *Science* 347:1257601 (2015) (CC BY 4.0). The flu's partners: IntAct, Del Toro et al., *Nucleic Acids Res.* 50:D648 (2022) (CC BY 4.0).
+- The map of proteins: Menche et al., *Science* 347:1257601 (2015), © AAAS 2015, used with the permission of Jörg Menche, an author. The flu's partners: IntAct, Del Toro et al., *Nucleic Acids Res.* 50:D648 (2022) (CC BY 4.0).
 - What the story says about flu: Lakdawala et al., *Nature* 526:122 (2015); Harris et al., *PNAS* 103:19123 (2006); Cohen et al., *Virology Journal* 10:321 (2013); Lakadamyali et al., *PNAS*
   100:9280 (2003); Benton et al., *Nature* 583:150 (2020).

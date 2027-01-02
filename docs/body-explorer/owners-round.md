@@ -25,7 +25,8 @@ A note keeps the exact place by itself: the story's shared state holds the way (
 
 | Day | Place (way, lw, look, network) | The owner's words | State |
 |---|---|---|---|
-| 30 December 2026 | whole story, a quick look | "just needs some polishing and more networks" | waiting for the round, place by place |
+| 30 December 2026 | whole story, a quick look | "just needs some polishing and more networks" | done with the third pass (1 January) |
+| 2 January 2027 | whole story, in a headset, in the morning (the third pass as it is on `dev`) | "i looked at it this morning, looks pretty good"; no note left. Asked what is next, by dialog: *Weak spots first*, then the spoken tour | the weak spots: in work, `fourth-pass.md` |
 
 ## The third pass, since 31 December 2026, 00:00 UTC (the owner: "go on tokens are back")
 

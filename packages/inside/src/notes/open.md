@@ -37,7 +37,6 @@ about words and links). Nobody has scored it since, and nobody has worn it since
 
 - A level of the brain that throws while it moves, asked for again ten times by hand, leaves some 6 MB each time (`test-long.mjs --faults`).
 - No longer used and may go on the owner's word: `models/clouds.mjs`, `clouds.py`, `town.mjs`, `town-paint.mjs`, `around.mjs`, `mol_nuc.py`; `NOSEBALL` and `bowl` in `sets/ns_cut.js`.
-- `packages/infection/README.md` line 25 calls the interactome CC BY 4.0; whether the permission given for it covers *Inside us* and *The stowaway* too is for the owner to confirm (NOTICE.txt, 13).
 
 ## Not checked by anybody
 
