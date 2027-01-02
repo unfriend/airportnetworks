@@ -9123,3 +9123,26 @@ The pictures for the end (3,200 by 1,800, every stop) were looked at one by one,
 | the clouds: 6.1; 5.75; 5.4; 5.1; 4.7; 4.4; 4.0 (18:20 UTC) | .60; .73; .78; .79; .84; .83; .80 | 4; 4; 0; 1; 0; 0; 0 | 12 to 19 | 44k to 109k |
 
 The five late ones at the two people came while an organ's net was being sent to the card. **The nerve's stop**: 193,000 triangles before the fibre's window was made to close on the way there, 100,000 since; the headset's own picture had shown its torn rim standing alone in the whole skin, which a page is too narrow to show.
+
+## Part 167: the weak spots mended, two rounds joined (q3x, 2 January 2027, 17:05, 17:25 and 17:45 UTC)
+
+`docs/body-explorer/fourth-pass.md`. Two runs of 19 places each on the joined state (nobody wearing it, one's own room behind; `docs/body-explorer/tools/headset/shoot.mjs --sec 1.5`), the second after the last changes to the liver and with the lists of graphics programs written anew. "Before" is the run of the morning
+(11:45 UTC, the state on `dev`).
+
+| Place (width lw) | Chip before | Chip now | Late frames (of some 140) | Triangles an eye |
+|---|---|---|---|---|
+| her liver -1.15; -1.3; -1.45; -1.5; -1.6; -1.74; -1.84; -2.3; -2.6 | -; .84; the rest - | .83; .85; .82; .83; .85; .84; .82; .82; .81 | 0 to 1 | 103k to 118k |
+| his liver -1.3 (two readings) | - | .87; .81 | 0 | 106k |
+| her arm -.95; -1.0; -1.03; **-1.08** | - | .82; .82; .82; .82 | 4; 1; 0; 0 | 129k; 126k; 126k; **47k** |
+| his arm -1.03; -1.16; -1.19 | -; -; .84 | .84; .85; .81 | 0 | 126k; 49k; 49k |
+| his head -.72; -.9; her head -.9 | - | .84; .82; .85 | 1; 5; 0 | 149k |
+| nerve -4.9; -5.2; -5.36; -5.4 | - | .82; .84; .83; .82 | 0; 0; 0; 1 | 114k; 106k; 226k; 226k |
+| one post -7.1; -7.98 | - | .81; .80 | 4; 2 | 205k |
+| **the seam -4.9; -5.45** | .93; .94 | .84; .83 | 0 | 173k; 114k |
+| **the brain -3.97; -5.2** | .92; .94 | .85; .81 | 0 | 207k; 204k |
+| **the fibre -5.1** | .92 | .82 | 0 | 104k |
+| the heart -1.42 | .82 | .83 | 1 | 112k |
+| his nose -.75; her nose -.6; the hall -.35; -.2 opened | - | .81; .81; .78; .83 | 3; 1; 0; 0 | 57k to 149k |
+| third run, 17:45 UTC, after the hair's last changes: her head -.72; -.9; his -.8; his nose -.75; hers -.75; the hall -.2 closed | - | .82; .82; .83; .80; .81; .76 | 5; 0; 0; 5; 0; 0 | 57k to 150k |
+
+The late frames came while another organ was being made or sent to the card. All places are within .86 but for one reading of his liver (.87, .81 when read again).

@@ -127,3 +127,17 @@ What the join itself showed, and what was done about it:
 | the wet points on the liver's face read as spilled salt | fewer, finer, paler, with a breath of broad light under them (`sets/organs.js`, `drops` in `sets/lv_cut.js`) |
 | in a headset at -1.84 the plates stood out beside the liver in a pointed corner | from -1.822 on they grow as a round (35 mm and on), not as the edge's own limits let out |
 | small orange flecks in the flesh beside the open arm's fat (older than this round) | the breath of blood on the fat's lobes lay on the flesh as well; now on the fat alone |
+
+One fresh expert then judged the joined state from 20 pictures (sheets, full size, the Quest 3's own): heads and hair 5.5, the liver's cut 6.5, the arm in one's own room 7, the nerve's ending 6.5 of 10. Of the ten findings:
+
+| Found | Done |
+|---|---|
+| a torn fringe round his cut head, on the headset | mended: the strip of hair stood 2 to 3 mm off the nose's own, smaller head, and the room showed between; it runs on under the scalp now (`combed` in `sets/shell.js`) |
+| her knot near black beside brown hair | mended (`kn9`) |
+| half a person while the arm is laid free (-.92 to -1.06) | stays: it is the way itself, seen for half a second in a ride at the normal speed; both stops beside it are whole (the person at -.75, the arm alone at -1.75). Whoever halts by hand there sees it |
+| a scrap of shirt beside her arm at -1.04 | open, gone by -1.06 |
+| a grey crescent between her ear and her hair | open, small |
+| lids and brows thin, a doll's look; his temple sharp | open |
+| blocks at -2.6 too even, their hatching too regular; the open vein a worm; the wet points | open: toned down twice already. In a person the borders are hardly to be seen: the card says so |
+| the nerve's swellings like putty, the nuclei like lozenges; bare of their cover (the last Schwann cells) until the cut | open. The cover is the clear cell of H1: it is there, as a film one hardly sees |
+| the liver's ligament hangs as a rounded end | open (-1.2) |

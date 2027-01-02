@@ -23,7 +23,7 @@ Not on `main`: that waits for the owner's word and for the permissions named in 
 ## Where it stands
 
 **1 January 2027, the third pass is joined.** Six new networks (Vienna's lines, the brain's bundles, the heart's beat, the seam of two heart cells, a muscle fibre's skin, the flu virus's own proteins), the two people, the panel with page and phone, the brain,
-the nose and the arm, each made anew, judged by a fresh expert and mended; then a last look over the whole by four fresh experts and one round of mending (`third-pass/last.md`). What is weak, over our measure or unchecked is
+the nose and the arm, each made anew, judged by a fresh expert and mended; then a last look over the whole by four fresh experts and one round of mending (`third-pass/last.md`). On 2 January 2027 the fourth pass mended the weak spots (`fourth-pass.md`); next is a spoken tour (`tour.md`: first words, nothing built). What is weak, over our measure or unchecked is
 `packages/inside/src/notes/open.md`, the worst first. Both Quest 3 are the measure: every part was photographed and timed there. The owner wore the version of 30 December once, for a quick look; nobody has worn anything since.
 
 ## What to do next, in this order
