@@ -92,3 +92,38 @@ Worktree `inside-fibres`, branch `inside-end`. Files: `models/mu_end.py` and its
 4. *(low)* -5.25: a clear dome and pale rims over the swellings as the knife comes in: a soap bubble. Gone by -5.15, or cut by the same plane with a thin solid rim.
 5. *(low)* `w.muscle.skin` -7.98: soft upright smear with faint steps where the slab was: a fine dither in the fade, rounder and quieter grain. And at -7.1 the disc's end as a patch with a straight edge (maker's own).
 6. *(low)* The fibre at -5.1 reads .86 of .86: three readings; if the middle one is over .84, make one more thing cheaper there (the rods' far end, the skin outside the window).
+
+# How the second round came out (joined 2 January 2027, 16:30 UTC)
+
+Of the 25 findings 23 are mended, two in part. Five builders, one a part, each in its own worktree; joined by hand in the order end, hair, face, cut, arm, then looked at again as one thing and five more faults mended (the last table). Spent: about 12 million tokens (written and
+freshly read) where 3 to 4 were guessed: the machine was started anew in the middle and all five began again, and long waits for pictures had every builder read its whole work again. Next time: two builders at most at once, each with pictures of its own.
+
+| Finding | State |
+|---|---|
+| D1 what is left above the arm | mended: the arm alone with its shoulder's round, closed by a cut face of its own (`models/shell_end.py`); no chest, no dome |
+| D2, D3 the running edge; shirt and skin | mended: one narrow edge from the front of the chest to the armpit, shirt, skin and lining at the same place; at no width is anybody undressed |
+| D4 the knot in the armhole, the notches | mended; a step of 3 mm stays at her armpit |
+| E1 to E4 the rim over the hair, his line, his forehead, her line | mended: single hairs, painted by rank; the scalp runs up to the cut and the wall begins behind it |
+| E5 the outline's fringe | **in part**: some 800 cards a head, seen on the page; the headset's pictures are too small to show it |
+| E6 the lines on her shoulder | mended (veins without an end; they fade above the elbow now) |
+| E7 steps in the shirt and the armholes | **in part**: the armholes' line is drawn anew; the kink at the back of his is a fold in the form, and the opened shirt's edge keeps its 1.7 mm steps |
+| F1, F2 the slivers and the ragged edge at the change-over | mended: skin and plates sink and end by the same measure |
+| F3 no depth | mended: two steep walls, a floor that sinks 4.5 mm towards them, two sides that run out flat |
+| F4 the milky film | mended: small hard points; toned down once more at the join, they read as spilled salt |
+| F5 the porthole | mended: the knife enters along the lower border and travels up (-1.06 to -1.32) |
+| F6 the change of tone at a plate's border | mended |
+| G1 the tubing | mended: vessels are met in section, each in one thin uneven skin; one vein alone lies open lengthwise |
+| G2, G4 the grain and the blocks | mended: both come and go in fields; only our own block is drawn plainly, and stays a nearly regular hexagon |
+| G3 the colour | mended: one red-brown from -1.3 to -2.6 |
+| G5 the twisted ribbon | mended |
+| H1 to H5 the clear cap, the sheath's end, the mottle, the dome, the post | mended |
+| H6 the fibre at -5.1 | read three times: .82, .79, .83 |
+
+What the join itself showed, and what was done about it:
+
+| Seen | Done |
+|---|---|
+| the vein that lies open lay level under two round holes: a smiling mouth | turned by 68 degrees and bent as an S (`turned` in `models/lv_trees.py`), plates 0 and 1 painted again |
+| the wet points on the liver's face read as spilled salt | fewer, finer, paler, with a breath of broad light under them (`sets/organs.js`, `drops` in `sets/lv_cut.js`) |
+| in a headset at -1.84 the plates stood out beside the liver in a pointed corner | from -1.822 on they grow as a round (35 mm and on), not as the edge's own limits let out |
+| small orange flecks in the flesh beside the open arm's fat (older than this round) | the breath of blood on the fat's lobes lay on the flesh as well; now on the fat alone |
