@@ -133,7 +133,7 @@ def opened_by():
     """the vessels as the fields face() asks: each kind's, without those that would come up where the finer plates lie (2.5 mm)"""
     global V_
     if V_ is None:
-        G = TR.grown(); v, q = TR.apart(*(TR.fewer(TR.steep(TR.kept(G[k], 2.5))) for k in 'vp')); a, b = (TR.steep(t, .42) for t in TR.tracts(q)); thin = lambda P, k: np.c_[P[:, :3], P[:, 3] * k, P[:, 4:]]; V_ = {k: TR.Field(P) for k, P in dict(v=v, vbig=v[v[:, 3] > 1.1], pv=q, pbig=q[q[:, 3] > .9], ha=a, ha_=thin(a, .42), bd=b, bd_=thin(b, .76)).items()}; say('vessels', len(v), len(q))
+        G = TR.grown(); v, q = TR.apart(*(TR.turned(TR.fewer(TR.steep(TR.kept(G[k], 2.5)))) for k in 'vp')); a, b = (TR.steep(t, .42) for t in TR.tracts(q)); thin = lambda P, k: np.c_[P[:, :3], P[:, 3] * k, P[:, 4:]]; V_ = {k: TR.Field(P) for k, P in dict(v=v, vbig=v[v[:, 3] > 1.1], pv=q, pbig=q[q[:, 3] > .9], ha=a, ha_=thin(a, .42), bd=b, bd_=thin(b, .76)).items()}; say('vessels', len(v), len(q))
     return V_
 def ways(C, half=78.):
     """the red cells in the channels near our cell: rows of places, each cell going on to the next one's. A row a stretch of channel between two forks"""

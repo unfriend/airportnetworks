@@ -31,6 +31,12 @@ def apart(a, b, room=.25):
     from lv_cut import slab
     def open_(P): h = P[:, 1] - slab(P[:, 0] * 1000, P[:, 2] * 1000) / 1000.; Q = P[np.abs(h) < P[:, 3]]; k, i = np.unique(Q[:, 7], return_inverse=True); n = np.bincount(i); m = lambda c: np.bincount(i, Q[:, c]) / n; return k, np.stack([m(0), m(2)], 1), m(3)
     (ka, pa, ra), (kb, pb, rb) = open_(a), open_(b); d = np.hypot(pa[:, None, 0] - pb[None, :, 0], pa[:, None, 1] - pb[None, :, 1]) - 1.15 * ra[:, None] - 1.75 * rb[None]; i, j = np.nonzero(d < room); less = ra[i] < rb[j]; keep = lambda P, k: P[~np.isin(P[:, 7], k)]; return keep(a, ka[i[less]]), keep(b, kb[j[~less]])
+GROOVE = [0]     # (how many pieces the one vein that runs along has, with its branches: the first ones)
+def turned(P, by=-68., to=(25.5, 21.5), sway=1.5):
+    """the one vein that runs along, turned in the face and a little bent both ways, after all dice are cast: lying level, its bow open to the top, under two round holes, it was a mouth"""
+    from lv_cut import slab
+    k = P[:, 7] < GROOVE[0]; y = lambda Q: slab(Q[:, 0] * 1000, Q[:, 2] * 1000) / 1000.; Q = P[k].copy(); o = Q[:, 1] - y(Q); c, n = np.cos(np.radians(by)), np.sin(np.radians(by)); u, v = Q[:, 0] - 21., Q[:, 2] - 20.5; v = v + sway * np.sin(u * .38); T = lambda a, b: (a * c - b * n, a * n + b * c)
+    Q[:, 0], Q[:, 2] = (a + b for a, b in zip(T(u, v), to)); Q[:, 4], Q[:, 6] = T(Q[:, 4], Q[:, 6]); Q[:, 1] = y(Q) + o; return np.concatenate([Q, P[~k]])
 def grown(seed=11, least=.10):
     """every vessel's points: {kind: (n x 8) place, half width, way, which piece}"""
     r = np.random.default_rng(seed); out = {'v': [], 'p': []}; n = [0]
@@ -41,7 +47,8 @@ def grown(seed=11, least=.10):
         L = R * r.uniform(5, 11) + 1.1; s = max(.06, min(.25, R * .4)); m = max(3, int(L / s)); Q = np.zeros((m, 4)); k = norm(r.normal(size=3)) * r.uniform(.3, 1.) / max(L, 2)
         for i in range(m): Q[i, :3] = p; Q[i, 3] = R * (1 - .10 * i / m); p = p + d * s; d = norm(d + k * s + r.normal(size=3) * .05 * np.sqrt(s))
         put(kind, Q); R = Q[-1, 3]; a = r.uniform(.30, .92); R1 = R / (1 + a ** 3) ** (1 / 3); R2 = R1 * a; side = norm(np.cross(d, norm(r.normal(size=3)))); t1, t2 = .62 * a * a * r.uniform(.7, 1.1), (1.25 - .55 * a) * r.uniform(.8, 1.15); go(kind, p, norm(d * np.cos(t1) + side * np.sin(t1)), R1, deep + 1); go(kind, p, norm(d * np.cos(t2) - side * np.sin(t2)), R2, deep + 1)
-    for kind, a in trunks(r):
+    for j, (kind, a) in enumerate(trunks(r)):
+        if j == 1: GROOVE[0] = n[0]
         q = spline(a); put(kind, q); w = norm(np.gradient(q[:, :3], axis=0)); i = int(r.uniform(4, 14))
         while i < len(q) - 4:
             R = q[i, 3]; f = np.clip(.16 + .22 * r.pareto(2.0), .16, .62); d = -w[i]; side = norm(np.cross(d, norm(r.normal(size=3)))); t = (1.15 - .5 * f) * r.uniform(.7, 1.1); go(kind, q[i, :3].copy(), norm(d * np.cos(t) + side * np.sin(t)), R * f, 3); i += int((.9 + .9 * R * r.uniform(.6, 1.5)) / .25)
