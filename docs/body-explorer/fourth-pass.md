@@ -38,3 +38,57 @@ Worktree `inside-fibres`. Files: the sets and wings of heart (`ht_cell.js`, `ht_
 2. **The white sheath of the nerve ends in corners** at `w.muscle.nerve` -4.9 (a faceted stump): round its end, as a cut or tapering sheath looks.
 3. If calls are left: the dark slab at the left of the one post at `w.muscle.skin` -7.98.
 q3x is free for you (`--hs q3x` only; one run at a time, the tool holds a lock). It is the only builder who measures often; A and B measure once at the end.
+
+---
+
+# The second round: mend everything (2 January 2027, 13:40 UTC)
+
+Built and joined on `fullbodyexplorer` (`d6a524574`): A, B and C above. Three fresh experts judged them: the two people 4 -> 5.5, the liver 4 -> 6, the places over the limit 6.5 -> 7. Spent by then about 3.9 million tokens (written and freshly read), over the
+guess of 2 to 3; the owner, asked by dialog how far to go: **"Mend everything"** (guessed at 3 to 4 million more). So each of the 26 findings below is mended or stands here as not mended, with the reason. "For all three" above holds for all five; your worktree starts from the join.
+Work leaner than the first round: some fifty tool calls. Everything on the page is seen with `look.mjs` (`--ar` for one's own room; `--way <end> --from <lw> --to <lw> --step .01` or `--ride` for motion: look at neighbouring frames as a sheet, that is where the experts found the worst).
+
+## D. The arm in one's own room
+Worktree `inside-shell`, branch `inside-arm`. Files: `sets/shell.js` (`SEAM`, `LEAVE`, `uKeep`, `uHide`), a new small data part or code for the end face; **not** `data/shell.bin` (E writes it). Pictures of the fault: `$FB/look/mine-ar.jpg`.
+1. *(high)* **What is left above the arm** (-1.08 to -1.16, her worst): a large dome of bare chest and shoulder that ends in a hard round line; on her it reads as a bare breast. Decided: what stays is the arm and the cap of the shoulder alone (deltoid), the end runs along the groove between deltoid and chest in front, through the fold of the armpit below, behind the deltoid at the back. Nothing of the chest stays.
+   It is **closed by a face in this story's own way of cutting** (thin line of skin, pale fat, dark red muscle with its bundles, the bone's round head in section), dim, calm, little contrast, so that someone who leans round the arm sees a finished model and no hollow, and from the front it is hardly seen. No wet red stump: a clean anatomical model.
+2. *(high)* **The running edge** (-1.02 to -1.05) is wide and blurred: it looks like a lens fault beside a sharp arm, and at the end a lump of chest stands alone beside the arm. Decided: a narrow edge, a few millimetres on the body, without blur (as the story's other openings have it), that travels from the far side in one smooth line about along the arm's own direction, so that nothing that juts out (breast, belly, back) is ever left alone. It may start earlier (-.85) and go more slowly.
+3. *(medium)* **Shirt and skin leave together**, at the same edge, up to the same last line: now all cloth is gone at once between -1.05 and -1.08 and bare skin stands where cloth was. At no width is anybody undressed.
+4. *(low)* The armhole's rim pinches into a knot where it meets the arm (her, -1.05, bottom); his last line has small notches.
+Proof: her and him, `--ar`, -.84 to -1.20 by .02 as a sheet, no jump between two frames; from the left and the right by 35 degrees (`--turn`); the page (not AR) unchanged or better; then the headset.
+
+## E. Hair, hers and his, and the rim above it
+Worktree `inside-brain`, branch `inside-hair`. Files: `data/shell.bin` and what packs it (`shell_crop.py`, `shell_hair.py`, `shell_shade.py`), in `sets/shell.js` only the hair (`fxHair`, `HAIRCUT`, `combed`) and the skull's rim; the rim may also lie in the brain's wing: find it.
+1. *(medium)* **The opened skull's under edge**, above the hair (-.72 to -.9, closed and opened, both): broken dark and pale slivers in a dashed line, like two faces in one place. It is where the eye goes. Close it: the scalp runs up under the rim, or one continuous thin band of skin's thickness.
+2. *(medium)* **His hairline** is a stencilled arc with an airbrushed blur, a wide bare band round the ear and a pointed tongue for a sideburn. A short cut ends close round the ear; the sideburn is square; the edge is made of single short hairs of uneven density over 5 to 8 mm, some scalp between them.
+3. *(medium)* **His forehead** from near: a hard scalloped rim like a moulded wig piece, dark clumps behind it, dark pits at the temple; the sides are long parallel streaks, brushed fur or wood grain. Stagger the locks' ends, single hairs before the line, lighter roots there, shorter strands on the sides, a few degrees' difference from lock to lock.
+4. *(medium)* **Hers**: a straight diagonal with a sharp point at the temple, a hard dark edge round the ear: a cap pulled on. The same feathered edge of single hairs, fine short ones at the temple, the point rounded off.
+5. *(low)* Both outlines are perfectly smooth. A thin fringe that stands off the head at crown and nape: some hundred small cards or a shifted rim, gone by its size in points from afar, no flicker.
+6. *(low)* Two faint straight lines down the skin of her shoulder into the armpit (-1.05 to -1.11): if they are meant as veins they must run as veins do (bend, fork, fade), else even them out.
+7. If calls are left: the shirt's cut edge has steps of 1.7 mm; a kink in the armhole at `m.brain` -.9 (headset).
+Cost: no dearer than now (.80 to .85 in the headset at the head).
+
+## F. The liver's cut: its edge, its depth, its motion
+Worktree `inside-liver`, branch `inside-cut`. Files: `sets/organs.js` (`SLAB`, `EDGE`, `FACE`, `slab9`), `sets/lv_cut.js`, `models/lv_edge.py` (`data/organs_fine.bin`); **not** `data/lv_cut.bin` nor the painting (G has them). `slab9` also stands in `lv_cut.py`: if you change its numbers, change them there too and tell the join, G paints with the new ones only if you agree on them early (`$FB/log/w5-cut.md`, first line: the final numbers of `slab9`, **within your first ten calls**, or leave them).
+1. *(high)* **-1.8 (her, page, lower left)**: two or three hard black slivers through the face. Which surface is open there as organ and plate change over? Plates past the old line, or the skin kept under them until they cover it. Then -1.76 to -1.86 by .01, her and him.
+2. *(high)* **-1.75, left edge**: the clean edge turns into a ragged zigzag with notches and a flap. The edge by distance (`aUv.x`) must hold all through the hand-over, the growing plates are cut by the same smooth line.
+3. *(high)* **The cut has no depth** (-1.3 to -1.66): the face lies flush, ringed by an even pale bead with a dark line, and looks glued on. Decided: show that a slab is gone. The face lies deeper, at the top and at one side a steep wall of some 8 to 15 mm stands over it, in shadow on the side away from the light, with the same flesh on it, and its shadow falls a little onto the face; where the cut runs out at the organ's lower border it stays open as now. The rim is bright only where it faces the light, almost nothing elsewhere; the even dark line goes.
+4. *(medium)* **The wet film** (-1.45 about the large vein; headset -2.3) is broad, milky, like frost. Wet liver has small hard bright points and short streaks that break along the relief, and full colour between them. Narrow the lobe, break it by the fine lie, keep its area small; in `plates.js` the same for the liver's plates at -2.1 to -2.3 (the nose uses that file too: only by a number of the liver's own).
+5. *(medium)* **The start** (-1.06 to -1.32): a small almond window with a finished rim that grows: a porthole scaling up. The cut must begin at the organ's border and travel: the front of the blade has no rim yet, the rim stands only behind it. Look at it as a film.
+6. *(low)* -1.75: a straight upright change of tone an eighth from the left: a plate's border. Match and feather it.
+
+## G. The liver's face: what is painted on it
+Worktree `inside-nerve`, branch `inside-face`. Files: `models/lv_cut.py`, `lv_trees.py`, `lv_light.py`, `data/lv_cut.bin`, `uTone` and the like in `sets/lv_cut.js`; **not** `sets/organs.js`, `plates.js` nor `organs_fine.bin` (F has them).
+1. *(high)* **The tracts** (-1.3 to -1.8) read as pink plastic tubing laid on top: thick even light rims, glossy rods inside, a zigzag with a sharp elbow, a wavy white stripe. On a real cut face most are small round or oval sections in a thin whitish sheath, flush with the flesh; now and then one lies open along its length as a shallow groove with a thin wall. Turn the trees so that the plane crosses most branches; one run along, curved, no elbow; rims a third as wide, nearer the flesh in tone, uneven; no rod, no stripe; the three ways of the two or three largest triads large enough to be told apart at -1.3.
+2. *(medium)* **The grain** (-1.6 to -2.1) is a regular lattice, in places a square cross-hatch, at one strength everywhere: orange peel. Two scales, bent, weaker, coming and going in patches. The dark holes at -1.9 to -2.1 are evenly dotted again: two thirds fewer, the rest gathered about the tracts.
+3. *(medium)* **The colour jumps** from brown red (-1.9) to salmon orange (-2.1 to -2.7): one material all the way: bring the finer plates down (by `uTone` where that does it, else by painting them anew in one go), easing to today's look only where single cells are told apart (-3.1, the stop: unchanged).
+4. *(medium)* **The blocks** at -2.3 to -2.7 are a honeycomb diagram: borders half as bright, the corners' yellow-green beads dull and different, the six blocks about ours with moved outer corners (ours stays: nine finer plates hang on it). The card says that the borders are fainter in a person; they are ours to draw, but quietly.
+5. *(low, maker's own)* The one vein that dips under the face in the middle looks like a twisted ribbon.
+
+## H. The nerve's end, and the one post
+Worktree `inside-fibres`, branch `inside-end`. Files: `models/mu_end.py` and its data, `sets/mu_gap.js`, `mu_fibre.js`, `mu_skin.js`, `flesh_cell.js`.
+1. *(high)* **The clear cap over the ending** (-4.5 to -4.87) is a sheet of cellophane with straight sides and corners. Round its outline and let it fade to nothing over its last micrometres: no edge is ever drawn.
+2. *(medium)* **The white sheath's end** looks like a screw thread on a plastic hose: take the rings out as relief (at most a very faint change of tone in the last 2 to 3 um), let it narrow further and more slowly and meet the thin fibre with a small rounded lip; rougher, no continuous line of light.
+3. *(medium)* **The mottle** where the bare fibre meets the first fork (-4.75, -4.9): a crumpled pale patch with a hard start and small notches. One welded surface with shared normals, or no two skins within some tens of nanometres.
+4. *(low)* -5.25: a clear dome and pale rims over the swellings as the knife comes in: a soap bubble. Gone by -5.15, or cut by the same plane with a thin solid rim.
+5. *(low)* `w.muscle.skin` -7.98: soft upright smear with faint steps where the slab was: a fine dither in the fade, rounder and quieter grain. And at -7.1 the disc's end as a patch with a straight edge (maker's own).
+6. *(low)* The fibre at -5.1 reads .86 of .86: three readings; if the middle one is over .84, make one more thing cheaper there (the rods' far end, the skin outside the window).
