@@ -58,37 +58,44 @@ MID = mids(); MID[0] = (0, UP + .825, 0.)
 STEM = [(-11.2, -9.6), (-9.2, -8.6)]
 # the branches: from the bare end of the fibre to each swelling in turn
 def ht(x, s, up=.42): return float(dome(x, s)) + up
-BR = [[(-13.6, 3.5, -11.6), (-11.6, 2.75, -9.9), (-9.6, 2.5, -8.9), (-7.4, 2.35, -8.5), MID[4], (-2.9, 2.35, -7.9), MID[5], (2.2, 2.35, -7.4), MID[6], (6.8, 2.3, -10.2), MID[7]],
+BR = [[(-9.6, 2.5, -8.9), (-7.4, 2.35, -8.5), MID[4], (-2.9, 2.35, -7.9), MID[5], (2.2, 2.35, -7.4), MID[6], (6.8, 2.3, -10.2), MID[7]],
       [(-9.6, 2.5, -8.9), (-9.0, 2.45, -6.6), (-8.2, 2.40, -4.4), MID[3], (-3.6, 2.55, -1.7), (-2.35, 2.42, -.85), (-1.7, 2.3, -.75)],
       [(1.7, 2.3, -.75), (2.45, 2.45, -.95), (4.0, 2.6, -1.8), MID[1], (8.7, 2.45, -4.0), MID[2]],
       [(-11.6, 2.75, -9.9), (-12.6, 2.5, -8.2), (-13.2, 2.35, -6.6), MID[8], (-13.9, 2.35, -2.8), MID[9]]]
 def curve(P, n): P = np.array(P, float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1) ** .5)]; return CubicSpline(d, P)(np.linspace(0, d[-1], n))
-BRC = [curve(b, 160) for b in BR]; BRR = [.40 + .05 * np.sin(np.linspace(0, 14, 160) + i) for i in range(4)]; BRR[0] = np.interp(np.linspace(0, 1, 160), [0, .06, 1], [.62, .46, .40])
+def unbend(P): P = np.asarray(P, float); y = P[..., 1] + R0 + UP + b0; th = np.arctan2(P[..., 2], y); return np.stack([P[..., 0], np.hypot(y, P[..., 2]) - base(P[..., 0], th), th * R0], -1)
+# (the fibre itself, in G: from the last fork out through the first bare piece into its white sheath and away over the neighbours. Its first piece is of one field with the branches: a pipe stuck into the branch's end had two skins within some tens of nanometres, and showed as mottles)
+AX = curve([tuple(bend(-9.6, 2.5, -8.9)), tuple(bend(-11.6, 2.75, -9.9)), tuple(bend(-13.6, 3.5, -11.6)), (-16.2, 3.6, -14.6), (-21, 6.6, -20.5), (-31, 11.4, -31), (-48, 15.0, -45), (-72, 15.5, -58), (-108, 11, -68), (-160, 2, -76), (-230, -12, -86)], 1600); al_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(AX, axis=0), axis=1))]; BARE = .46
+LIP = float(al_[np.argmin(np.linalg.norm(AX - bend(-13.6, 3.5, -11.6), axis=1))]) + 2.3; TRUNK = unbend(np.stack([np.interp(np.linspace(0, LIP + 1.2, 160), al_, AX[:, i]) for i in range(3)], 1)); say('the sheath ends', round(LIP, 2), 'from the fork')
+BRC = [TRUNK] + [curve(b, 160) for b in BR]; BRR = [np.linspace(.43, BARE, 160)] + [.40 + .05 * np.sin(np.linspace(0, 14, 160) + i) for i in range(4)]; BRR[1] = .40 + .05 * np.sin(np.linspace(0, 14, 160)) * np.linspace(0, 1, 160)
 _bt = cKDTree(np.concatenate(BRC)); _br = np.concatenate(BRR)
 def swell(i, X, more=0.):     # how far a place (x, h, s) is outside a swelling (about, um)
     x, s, a, c, up, dn, w = B[i]; m = MID[i]; w = np.radians(w); dx, ds = X[..., 0] - m[0], X[..., 2] - m[2]; u, v = dx * np.cos(w) + ds * np.sin(w), ds * np.cos(w) - dx * np.sin(w); y = X[..., 1] - m[1]; e = np.where(y > 0, up, dn) + more; ex = (2.7, 2.5) if i == 0 else (2.25, 2.15); q = (np.abs(u / (a + more)) ** ex[0] + np.abs(v / (c + more)) ** ex[1]); r = (q ** (3 / 2.6) + np.abs(y / e) ** 3 + 1e-9) ** (1 / 3); return (r - 1) * np.minimum(c, e) * .95
-def field(X, skip0=True):
-    sh = X.shape[:-1]; Q = X.reshape(-1, 3); d, i = _bt.query(Q); g = d - _br[i]
+_ts1 = [cKDTree(c) for c in BRC]
+def field(X, skip0=True):     # (branch by branch, each run softly into the next: the nearest of all at once left notches in the forks)
+    sh = X.shape[:-1]; Q = X.reshape(-1, 3); g = None
+    for t, r in zip(_ts1, BRR): d, i = t.query(Q); d = d - r[i]; g = d if g is None else smin(g, d, .26)
     for i in range(1 if skip0 else 0, len(B)): g = smin(g, swell(i, Q), .30)
-    return (g + .035 * N3(Q.astype(F), 1.1)).reshape(sh)
+    return (g + .035 * N3(Q.astype(F), 1.1) * smoothstep(-15.2, -12.5, Q[:, 0])).reshape(sh)
 # the patch with the gutters the swellings lie in: heights over the bare skin on a grid
 GX, GS = np.linspace(-22, 22, 353), np.linspace(-22, 10, 257); gx, gs = np.meshgrid(GX, GS, indexing='ij')
 def patch(x, s, fine=True):
     U = dome(x, s); e = np.full(np.shape(x), 9.)
     for i, (bx, bs, a, c, up, dn, w) in enumerate(B):
-        m = MID[i]; w = np.radians(w); u, v = (x - bx) * np.cos(w) + (s - bs) * np.sin(w), (s - bs) * np.cos(w) - (x - bx) * np.sin(w); ex = (2.7, 2.5) if i == 0 else (2.25, 2.15); q = np.abs(u / (a + .05)) ** ex[0] + np.abs(v / (c + .05)) ** ex[1]; r = q ** (3 / 2.6); y = m[1] - (dn + .05) * np.maximum(1 - r, 0) ** (1 / 3); lip = .16 * np.exp(-((q ** (1 / 2.6) - 1.10) / .10) ** 2); e = np.where(q < 1, np.minimum(e, y), e); U = U + lip
+        m = MID[i]; w = np.radians(w); u, v = (x - bx) * np.cos(w) + (s - bs) * np.sin(w), (s - bs) * np.cos(w) - (x - bx) * np.sin(w); ex = (2.7, 2.5) if i == 0 else (2.25, 2.15); q = np.abs(u / (a + .05)) ** ex[0] + np.abs(v / (c + .05)) ** ex[1]; r = q ** (3 / 2.6); y = m[1] - (dn + .05) * np.maximum(1 - r, 0) ** (1 / 3); lip = .16 * np.exp(-((q ** (1 / 2.6) - 1.10) / .10) ** 2) if i == 0 else .11 * np.exp(-((q ** (1 / 2.6) - 1.16) / .17) ** 2); e = np.where(q < 1, np.minimum(e, y), e); U = U + lip
     d, i = _bt.query(np.stack([x.ravel(), dome(x, s).ravel() + .42, s.ravel()], 1)); d = d.reshape(np.shape(x)); U = U - .22 * np.exp(-(d / .55) ** 2)
-    return smin(U, e, .10)
+    patch.low = e; return smin(U, e, .10)
 NUC = [(-8.6, 3.0, 2.5, 1.25, 12), (-3.2, 4.2, 2.7, 1.3, -8), (2.7, 3.6, 2.6, 1.2, 10), (8.4, 1.6, 2.5, 1.2, -22), (3.3, -4.9, 2.2, 1.1, 8), (-9.3, -.9, 2.3, 1.15, -30), (-2.0, -11.6, 2.5, 1.2, 5), (12.6, -1.6, 2.3, 1.1, 30)]     # (the fibre's own nuclei gathered under the patch: x, s, half their length and width, how they lie)
 def nuc(x, s): 
     o = np.zeros(np.shape(x))
     for a, b, l, w, t in NUC: t = np.radians(t); u, v = (x - a) * np.cos(t) + (s - b) * np.sin(t), (s - b) * np.cos(t) - (x - a) * np.sin(t); o = np.maximum(o, 1 - np.hypot(u / l, v / w))
     return o
-H = patch(gx, gs) + .42 * smoothstep(-.35, .75, nuc(gx, gs)) * smoothstep(.2, 1.2, dome(gx, gs))
+H = patch(gx, gs); H = lerp(gaussian_filter(H, 1.7), H, smoothstep(4.6, 3.7, np.abs(gx)) * smoothstep(1.3, .7, np.abs(gs)))     # (soft enough for the sheet's corners, .27 apart: their walls stood in notches; as it was round the cut)
+H = np.minimum(H + .42 * smoothstep(-.35, .75, nuc(gx, gs)) * smoothstep(.2, 1.2, dome(gx, gs)), patch.low)     # (nowhere higher than a swelling's underside: it stood through the cut one's floor)
 # the thin cap: over all swellings and branches, down to the patch round them
 TOP = np.full(gx.shape, -9.)
 for i, (bx, bs, a, c, up, dn, w) in enumerate(B): w_ = np.radians(w); u, v = (gx - bx) * np.cos(w_) + (gs - bs) * np.sin(w_), (gs - bs) * np.cos(w_) - (gx - bx) * np.sin(w_); q = np.abs(u / (a + .45)) ** 2.4 + np.abs(v / (c + .45)) ** 2.4; TOP = np.maximum(TOP, np.where(q < 1, MID[i][1] + (up + .20) * np.maximum(1 - q, 0) ** .42, -9))
-_ts = cKDTree(np.concatenate(BRC)[:, [0, 2]]); d2, i2 = _ts.query(np.stack([gx.ravel(), gs.ravel()], 1)); TOP = np.maximum(TOP, np.where(d2 < .95, np.concatenate(BRC)[i2, 1] + (.55 + 2.6 * np.maximum(_br[i2] - .47, 0)) * np.sqrt(np.maximum(1 - (d2 / .95) ** 2, 0)), -9).reshape(gx.shape))
+_low = np.concatenate([BRC[0][:96], *BRC[1:]]); _ts = cKDTree(_low[:, [0, 2]]); d2, i2 = _ts.query(np.stack([gx.ravel(), gs.ravel()], 1)); TOP = np.maximum(TOP, np.where(d2 < .95, _low[i2, 1] + .55 * np.sqrt(np.maximum(1 - (d2 / .95) ** 2, 0)), -9).reshape(gx.shape))
 SN = [(-2.75, -4.7, 1.55, .95, .62, 35), (7.2, -6.6, 1.5, .9, .6, -30), (-9.9, -6.2, 1.4, .9, .6, 70)]     # (the cap cell's own nuclei: x, s, half axes, how they lie)
 for x_, s_, a, c, e, w in SN: w_ = np.radians(w); u, v = (gx - x_) * np.cos(w_) + (gs - s_) * np.sin(w_), (gs - s_) * np.cos(w_) - (gx - x_) * np.sin(w_); q = (u / (a + .5)) ** 2 + (v / (c + .5)) ** 2; TOP = np.maximum(TOP, np.where(q < 1, dome(gx, gs) + .15 + (e + .55) * np.maximum(1 - q, 0) ** .5, -9))
 dd = distance_transform_edt(TOP < 0, sampling=(GX[1] - GX[0], GS[1] - GS[0])); near_ = 1 - smoothstep(.0, 1.5, dd); CAP = np.maximum(TOP, H); dx_ = GX[1] - GX[0]
@@ -105,29 +112,34 @@ CUT = '--cut' in sys.argv     # (only the cut, to try it)
 if not CUT:
     def unroll_mesh(m):     # a mesh made in the unrolled measure, laid on the fibre
         e = .02; P = m.pos.astype(float); Q = bend(P[:, 0], P[:, 1], P[:, 2]); n = m.nrm.astype(float); q2 = bend(P[:, 0] + n[:, 0] * e, P[:, 1] + n[:, 1] * e, P[:, 2] + n[:, 2] * e); m2 = Mesh(Q.astype(F), m.idx, norm(q2 - Q).astype(F), **m.at); return m2
-    lo, hi = np.array([-17, 0, -14.]), np.array([13.2, 4.4, 1.6])
-    arms = solid(lambda X: field(X).astype(F), lo, hi,   .13 if not QUICK else .24, 13000 if not QUICK else 6000, e=.05); say('the branches', arms.tris)
+    lo, hi = np.minimum([-17, 0, -14.], TRUNK.min(0) - .9), np.array([13.2, max(4.4, TRUNK[:, 1].max() + .9), 1.6])
+    arms = solid(lambda X: field(X).astype(F), lo, hi,   .12 if not QUICK else .24, 15000 if not QUICK else 7000, e=.05); say('the branches', arms.tris)
     arms = arms if arms is None else unroll_mesh(arms)
     # (what of a branch lies inside the cut swelling is not kept)
     c_ = np.array([0, .825, 0]); p_ = arms.pos - c_; in0 = (np.abs(p_[:, 0] / 2.5) ** 2.7 + np.abs(p_[:, 2] / 1.45) ** 2.5) ** (3 / 2.6) + np.abs(p_[:, 1] / np.where(p_[:, 1] > 0, .85, .7)) ** 3 < .86
     arms = tidy(Mesh(arms.pos, arms.idx[~in0[arms.idx].all(1)], arms.nrm, **arms.at)); k9 = N3.fbm(arms.pos, .8, 3); arms.set(col=lerp(BLUE, PALE, np.clip(.45 + .5 * k9, 0, 1)[:, None]), rough=.44 + .08 * k9, kind=np.tile([0., 0, 0, 0], (len(arms.pos), 1)))
-    # the fibre with its sheath: from behind, over the neighbours, to the patch
-    AX = curve([tuple(bend(-13.6, 3.5, -11.6)), (-16.2, 3.6, -14.6), (-21, 6.6, -20.5), (-31, 11.4, -31), (-48, 15.0, -45), (-72, 15.5, -58), (-108, 11, -68), (-160, 2, -76), (-230, -12, -86)], 1400); IN_ = np.stack([bend(*q) for q in BRC[0][9:0:-1]]); S1 = float(np.linalg.norm(np.diff(np.concatenate([IN_, AX[:1]]), axis=0), axis=1).sum()); AX = np.concatenate([IN_, AX]); al_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(AX, axis=0), axis=1))]; say('inside the branch', round(S1, 2))     # (its first piece lies in the middle of the branch, S1 um long)
-    at_ = np.concatenate([np.linspace(0, 3.1, 24), [3.199], np.linspace(3.2, 8.4, 66), np.linspace(8.6, 14, 15), np.linspace(15, 60, 30), np.linspace(62, al_[-1], 44)]); NODE = [3.2, 58.0, 118.0, 186.0]     # (where the sheath leaves the fibre bare, along it from the patch)
-    for q in NODE[1:]: at_ = np.concatenate([at_, q + np.array([-5, -3.2, -2.0, -1.3, -.85, -.55, -.2, .2, .55, .85, 1.3, 2.0, 3.2, 5])])
-    at_ = np.unique(at_.round(3)); C = np.stack([np.interp(at_, al_, AX[:, i]) for i in range(3)], 1); rad = np.full(len(at_), 2.95) + .12 * np.sin(at_ * .19) + .10 * np.sin(at_ * .47 + 1)
-    g_ = np.min([np.abs(at_ - q) for q in NODE[1:]], 0); rad = np.where(g_ < 30, .95 + (rad - .95) * np.clip((g_ - .55) / 1.5, 0, 1) ** .45, rad); rad = rad + np.where(g_ < 12, .35 * np.exp(-((g_ - 3.4) / 2.0) ** 2), 0)
-    for q, w in ((34, 6), (90, 7), (152, 7)): rad = rad + .55 * np.exp(-((at_ - q) / w) ** 2)     # (the sheath cell's own nucleus swells it in the middle of each piece)
-    # (its end, the one seen from near: it thins towards the patch over some 12 um, as its layers stop one after the other, each in a fine ring round the fibre, the last a low step on it; the bare fibre comes out of the branch's own end, thinner than it in there)
-    d_ = np.maximum(at_ - NODE[0], 0); u_ = np.clip(d_ / 12, 0, 1); t_ = d_ / .50 + .35 * np.sin(d_ * 1.7); roll = np.abs(np.sin(np.pi * t_)) ** .55; soft_ = 1 - smoothstep(.12, .42, u_); rad = np.where(at_ < NODE[0], lerp(.28, .60, smoothstep(S1 - .2, S1 + .55, at_)), .60 + .09 * np.sqrt(1 - (1 - np.clip(d_ / .12, 0, 1)) ** 2) + (rad - .69) * np.sin(np.pi / 2 * u_ ** .88) + .024 * soft_ * (roll - .6) * np.clip(d_ / .2, 0, 1))
-    sheath = tube(C.astype(F), rad.astype(F), 36 if not QUICK else 12, caps=True); s_ = np.repeat(at_, len(sheath.pos) // len(at_)); s_ = np.r_[s_, np.full(len(sheath.pos) - len(s_), 0.)][:len(sheath.pos)]
+    # (the far half of the cut swelling, seen from above over the lid: without it there was a dark slit. It ends at z = 0, where the lid begins, and is a hair wider than the inner wall)
+    a_ = np.linspace(-np.pi / 2, 1.5 * np.pi, 6001); q_ = np.stack([2.6 * np.sign(np.cos(a_)) * np.abs(np.cos(a_)) ** np.where(np.sin(a_) > 0, 2 / 2.7, 2 / 3.115), np.where(np.sin(a_) > 0, .95, .80) * np.sign(np.sin(a_)) * np.abs(np.sin(a_)) ** np.where(np.sin(a_) > 0, 2 / 2.5, 2 / 3.)], 1); k_ = np.r_[0, np.cumsum(np.hypot(*np.diff(q_, axis=0).T))]; q_ = np.stack([np.interp(np.linspace(0, k_[-1], 121)[:-1], k_, q_[:, i]) for i in (0, 1)], 1); nh = len(q_)     # (the same outline as OUT below)
+    z_ = np.r_[-.02, 1.55 * np.sin(np.linspace(0, 1, 15) * np.pi / 2)]; k_ = np.maximum(1e-5, 1 - (np.maximum(z_, 0) / 1.55) ** 2.5) ** (1 / 2.6)     # (row by row, as the lid's corners lie; its first a hair before the lid's own, or the join shows as a line of dots. The knife takes it)
+    hull = Mesh(np.stack([q_[:, None, 0] * k_ * 1.004, .825 + q_[:, None, 1] * k_ * 1.004, np.broadcast_to(-z_, (nh, 16))], -1).reshape(-1, 3).astype(F), np.concatenate([(lambda b, t: np.concatenate([np.stack([b[:-1], t[:-1], b[1:]], 1), np.stack([b[1:], t[:-1], t[1:]], 1)]))(np.arange(16) + 16 * i, np.arange(16) + 16 * ((i + 1) % nh)) for i in range(nh)])); hull.normals(); up_ = hull.pos - np.array([0, .825, 0]); f_ = np.sign((hull.nrm * up_).sum(1).mean()); hull = Mesh(hull.pos, hull.idx if f_ > 0 else hull.idx[:, ::-1], hull.nrm * f_); T_h = hull.pos[hull.idx]; hull = tidy(Mesh(hull.pos, hull.idx[T_h[:, :, 1].max(1) > .25], hull.nrm)); hull.set(col=np.tile(lerp(BLUE, PALE, .5), (len(hull.pos), 1)), rough=np.full(len(hull.pos), .46), kind=np.tile([3., 0, 0, 0], (len(hull.pos), 1)))
+    # the sheath: it begins at the lip, LIP along the fibre, and leaves it bare again at three places far behind
+    at_ = np.concatenate([[0, .0001], .29 * (1 - np.cos(np.linspace(0, np.pi / 2, 8)[1:])), np.linspace(.3, 3, 14), np.linspace(3.3, 30, 62), np.linspace(31, 62, 26), np.linspace(64, al_[-1] - LIP, 44)]); NODE = [55.0, 115.0, 183.0]
+    for q in NODE: at_ = np.concatenate([at_, q + np.array([-5, -3.2, -2.0, -1.3, -.85, -.55, -.2, .2, .55, .85, 1.3, 2.0, 3.2, 5])])
+    at_ = np.unique(at_.round(4)); C = np.stack([np.interp(at_ + LIP, al_, AX[:, i]) for i in range(3)], 1); rad = np.full(len(at_), 2.95) + .12 * np.sin(at_ * .19) + .10 * np.sin(at_ * .47 + 1)
+    g_ = np.min([np.abs(at_ - q) for q in NODE], 0); rad = np.where(g_ < 30, .95 + (rad - .95) * np.clip((g_ - .55) / 1.5, 0, 1) ** .45, rad); rad = rad + np.where(g_ < 12, .35 * np.exp(-((g_ - 3.4) / 2.0) ** 2), 0)
+    for q, w in ((33, 6.5), (87, 7), (149, 7)): rad = rad + .50 * np.exp(-((at_ - q) / w) ** 2)     # (the sheath cell's own nucleus swells it in the middle of each piece)
+    # (its end, the one seen from near: over some 24 um it thins as its layers stop one after the other, slowly first and last, to a skin of .13 um that closes round the bare fibre in a small round lip, farther out on one side than on the other: a straight one was a cable's cut end. No rings: as relief they were a screw thread)
+    END = BARE + .13; u_ = np.clip(at_ / 24, 0, 1); rad = np.where(at_ < .0005, BARE - .12, END - .13 * (1 - np.sqrt(1 - (1 - np.clip(at_ / .29, 0, 1)) ** 2)) + (rad - END) * (.75 * u_ * u_ * (3 - 2 * u_) + .25 * u_ ** 2.2))
+    sheath = tube(C.astype(F), rad.astype(F), 40 if not QUICK else 16, caps=True); s_ = np.repeat(at_, len(sheath.pos) // len(at_)); s_ = np.r_[s_, np.full(len(sheath.pos) - len(s_), 0.)][:len(sheath.pos)]
     if len(sheath.pos) != len(s_): raise SystemExit('the sheath')
-    out_ = sheath.nrm.copy(); own_ = smoothstep(NODE[0] + .1, NODE[0] + 2.5, s_); sheath.pos = (sheath.pos + out_ * (own_ * .15 * N3.fbm(sheath.pos, .24, 2))[:, None]).astype(F); sheath.normals(); sheath.nrm = sheath.nrm * np.sign((sheath.nrm * out_).sum(1).mean()); dip_ = np.interp(s_, at_, np.where(at_ < NODE[0], 0, soft_ * (1 - roll)))     # (never quite round; lit as it bends, not as a straight pipe)
-    bare = (s_ < NODE[0] + .15) | (np.min([np.abs(s_ - q) for q in NODE[1:]], 0) < .55); nn_ = np.max([np.exp(-((s_ - q) / w) ** 2) for q, w in ((34, 6), (90, 7), (152, 7))], 0); sheath.set(col=np.where(bare[:, None], lerp(BLUE, PALE, .4), lerp(IVORY, lin('#d9c6b4'), (.35 * np.clip(.5 + .7 * N3.fbm(sheath.pos, .3, 2), 0, 1))[:, None]) * (1 - .22 * nn_[:, None]) * (1 - .20 * dip_[:, None])), rough=np.where(bare, .46, .34), kind=np.stack([np.where(bare, 0., 1.), 0 * s_, 0 * s_, 0 * s_], 1))
+    k_ = 40 if not QUICK else 16; a_ = np.arange(len(at_) * k_) % k_ * 2 * np.pi / k_; o_ = (.30 * np.sin(a_ + .7) + .17 * np.sin(2 * a_ + 2.1) + .09 * np.sin(3 * a_ + .4)) * (1 - smoothstep(.1, 6., s_[:len(a_)])); sheath.pos[:len(a_)] += (np.repeat(norm(np.gradient(C, axis=0)), k_, 0) * o_[:, None]).astype(F)
+    out_ = sheath.nrm.copy(); own_ = smoothstep(.4, 9., s_); sheath.pos = (sheath.pos + out_ * (own_ * (.26 * N3.fbm(sheath.pos, .16, 2) + .07 * N3.fbm(sheath.pos + 40, .55, 2)))[:, None]).astype(F); sheath.normals(); sheath.nrm = sheath.nrm * np.sign((sheath.nrm * out_).sum(1).mean())     # (never quite round; lit as it bends, not as a straight pipe)
+    bare = np.min([np.abs(s_ - q) for q in NODE], 0) < .55; nn_ = np.max([np.exp(-((s_ - q) / w) ** 2) for q, w in ((33, 6.5), (87, 7), (149, 7))], 0); thin_ = 1 - smoothstep(0., 3.2, s_)     # (its last layers are so thin that the fibre shows through: a change of tone, no step)
+    sheath.set(col=np.where(bare[:, None], lerp(BLUE, PALE, .4), lerp(lerp(IVORY, lin('#d9c6b4'), (.45 * np.clip(.5 + .8 * N3.fbm(sheath.pos, .3, 2), 0, 1))[:, None]), lin('#c3cbd6'), .55 * thin_[:, None]) * (1 - .16 * nn_[:, None])), rough=np.where(bare, .46, .60), kind=np.stack([np.where(bare, 0., 1.), 0 * s_, 0 * s_, 0 * s_], 1))
     def egg(x, s, a, c, e, w, h):
         m = ball(3, 1.0); w = np.radians(w); P = m.pos * np.array([a, e, c]); n = norm(m.pos / np.array([a, e, c])); r_ = lambda v: np.stack([v[:, 0] * np.cos(w) - v[:, 2] * np.sin(w), v[:, 1], v[:, 0] * np.sin(w) + v[:, 2] * np.cos(w)], 1); return Mesh((r_(P) + np.array([x, h, s])).astype(F), m.idx, r_(n).astype(F))
     eggs = join([unroll_mesh(egg(x, s, a, c, e, w, float(dome(x, s)) + .15 + .1)) for x, s, a, c, e, w in SN]); eggs.set(col=np.tile(VIOLET, (len(eggs.pos), 1)), rough=np.full(len(eggs.pos), .55), kind=np.tile([2., 0, 0, 0], (len(eggs.pos), 1)))
-    nerve = join([arms, sheath, eggs])
+    nerve = join([arms, hull, sheath, eggs])
     # the ground they stand on, for the light's sake
     def ground(G, step=2): x, s = gx[::step, ::step], gs[::step, ::step]; P = bend(x.ravel(), G[::step, ::step].ravel(), s.ravel()); m = Mesh(P.astype(F), quads(*x.shape)); m.nrm = m.normals() if callable(getattr(m, 'normals', None)) and m.nrm is None else m.nrm; return m
     gr = ground(H); up_ = gr.nrm[:, 1].mean() if gr.nrm is not None else 0; say('the ground looks', 'up' if up_ > 0 else 'down', gr.tris)
