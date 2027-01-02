@@ -1,5 +1,5 @@
 """Where the knife comes out of the liver (sets/organs.js, SLAB and FACE; notes/lv_cut.md): the cut's outline is the line in which its face meets the liver's own skin, and that skin has triangles of up to 29 mm there. Here they are
-made small along that line (1.1 mm) and under the knife (5 mm), the skin between them fair, and every corner of it is told how far it is from the line: a smooth curve of its own, which the shader draws the edge by.
+made small along that line (1.1 mm), at the foot of the two walls the knife left (1.6 mm) and under it (5 mm), the skin between them fair, and every corner of it is told how far it is from the line: a smooth curve of its own, which the shader draws the edge by.
 Ours alone; the liver's form as models/organs.py has it (Human Reference Atlas, CC BY 4.0).
   python lv_edge.py            data/organs_fine.bin, in place: each time models/organs.py has written it anew, and once (a file that has been told is left alone)        look   the outlines as pictures, in $LV_WORK
 Told: aUv.x of the liver's skin, (d + 20) / 40, d mm: over 0 on the face, 0 (-20) where it does not matter."""
@@ -10,7 +10,12 @@ from scipy.sparse import coo_matrix, diags
 from scipy.sparse.linalg import spsolve
 SO, SZ, SX = np.array([-.276999, .060000, .958995]), np.array([-.016650, -.998198, .057643]), np.array([.960726, 0., .277499]); LIVER = 3
 R_ = {'u8': np.uint8, 's8': np.int8, 'u16': np.uint16, 's16': np.int16, 'u32': np.uint32, 'f32': np.float32}
-slab = lambda x, z: LC.slab(np.asarray(x, float) * 1000, np.asarray(z, float) * 1000).astype(float) / 1000
+# the knife's walls, mm: how steep, which way, how far off, how bent: above and to the right it went in steep (so one sees that a slab is gone), to the left and the lower left it comes out flat; towards the two walls the floor sinks by DROP. The same numbers stand in
+# sets/organs.js (WALLS). Inside 16 mm of our cell it is the face of models/lv_cut.py (slab), whose picture is laid on it and bent up the walls
+WALLS, DROP = ((2.0, -.16, -.987, 25., .0095), (1.5, .97, .2431, 34., .0085), (.60, -.98, .199, 38., .004), (.70, -.60, .80, 43., .004)), 4.5
+def feet(x, z): x, z = np.asarray(x, float), np.asarray(z, float); return [x * a + z * b - c + w * (x * b - z * a) ** 2 for _, a, b, c, w in WALLS]     # (how far beyond each wall's foot, mm)
+def slab(x, z):
+    u = feet(x, z); q = np.stack([k[0] * v for k, v in zip(WALLS, u)]); r = q * q; q = np.maximum(.5 * (q + np.sqrt(r + 4)) - 1 / np.sqrt(r + 16), 0); return np.sqrt((q * q).sum(0)) - DROP * (1 - (1 - smoothstep(-9, 0, u[0]) * smoothstep(-36, -14, np.asarray(x, float))) * (1 - smoothstep(-9, 0, u[1])))
 def unoct(e): z = 1 - np.abs(e).sum(1); t = np.maximum(-z, 0)[:, None]; n = np.c_[e - np.where(e >= 0, 1, -1) * t, z]; return norm(n)
 def split(T, cut):
     """every triangle parted at those of its sides that are to be cut. cut: {side: its new corner}. Gives the new ones and whose child each is"""
@@ -47,7 +52,7 @@ def one(k, at, V, N, T, free, more):
     over = lambda P: P[:, 1] - slab(P[:, 0], P[:, 2])
     for turn in range(12):
         o = over(P); q, length = outline(P, T, o) if turn in (0, 4) else (q, length); d = told(P, o, q); E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); a, b = E[:, 0], E[:, 1]; l = np.linalg.norm(P[a] - P[b], axis=1)
-        mids = [P[a] * (1 - f) + P[b] * f for f in np.linspace(0, 1, 9)]; ds = np.stack([told(m, over(m), q) for m in mids]); near, big = np.abs(ds).min(0) * np.where((ds.min(0) < 0) & (ds.max(0) > 0), 0, 1), ds.max(0); want = np.where(big > 0, np.minimum(5., 1.1 + .6 * np.maximum(near - .7, 0)), 1.1 + .9 * np.maximum(near - .7, 0)); want[big < -5] = 1e9; cut = l > want * 1.35
+        mids = [P[a] * (1 - f) + P[b] * f for f in np.linspace(0, 1, 9)]; ds = np.stack([told(m, over(m), q) for m in mids]); near, big = np.abs(ds).min(0) * np.where((ds.min(0) < 0) & (ds.max(0) > 0), 0, 1), ds.max(0); want = np.where(big > 0, np.minimum(5., 1.1 + .6 * np.maximum(near - .7, 0)), 1.1 + .9 * np.maximum(near - .7, 0)); foot = np.stack([np.minimum(np.abs(feet(m[:, 0], m[:, 2])[0]), np.abs(feet(m[:, 0], m[:, 2])[1])) for m in mids]).min(0); want = np.where(big > 0, np.minimum(want, 1.6 + .7 * np.maximum(foot - 2, 0)), want); want[big < -5] = 1e9; cut = l > want * 1.35
         if not cut.any(): break
         a, b = a[cut], b[cut]; m = (P[a] + P[b]) / 2; ta = m - M[a] * ((m - P[a]) * M[a]).sum(1, keepdims=True); tb = m - M[b] * ((m - P[b]) * M[b]).sum(1, keepdims=True); ok = (M[a] * M[b]).sum(1) > .6; m = np.where(ok[:, None], .4 * m + .6 * (ta + tb) / 2, m)     # (the new corner bows out with the skin)
         ids = len(P) + np.arange(len(a)); P = np.r_[P, m]; M = np.r_[M, norm(M[a] + M[b])]; more = np.r_[more, (more[a] + more[b]) / 2]; free = np.r_[free, free[a] & free[b]]; T, c = split(T, dict(zip(zip(a.tolist(), b.tolist()), ids.tolist()))); of = of[c]
@@ -59,6 +64,14 @@ def one(k, at, V, N, T, free, more):
         D_ = np.full(m, 0.); D_[w] = d; e = np.unique(np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1), axis=0); e = e[(D_[e[:, 0]] * D_[e[:, 1]] < 0) & (np.abs(D_[e]).min(1) < 2)]; say('sides across the line', len(e))
         if not len(e): break
         k_ = np.zeros(m, bool); k_[np.where(np.abs(D_[e[:, 0]]) < np.abs(D_[e[:, 1]]), e[:, 0], e[:, 1])] = True; k_ = k_[w] & free; P2[k_] = C.data[C.query(P2[k_])[1]]; d[k_] = 0
+    for turn in range(6):     # (a triangle with all its corners on the line belongs to neither side, and was a tooth in it: the corner that lies inmost goes half a millimetre in, to the side its neighbours are on)
+        D_ = np.full(m, 0.); D_[w] = d; X = np.zeros((m, 3)); X[w] = P2; Tz = np.unique(np.sort(I, 1), axis=0); flat = Tz[(np.abs(D_[Tz]) < 1e-6).all(1) & (Tz[:, 0] != Tz[:, 1]) & (Tz[:, 1] != Tz[:, 2])]; say('triangles on the line', len(flat))
+        if not len(flat): break
+        used = np.zeros(m, bool)
+        for t in flat:
+            if used[t].any(): continue
+            l = [np.linalg.norm(X[t[(j + 1) % 3]] - X[t[(j + 2) % 3]]) for j in range(3)]; j = t[int(np.argmax(l))]; nb = A[j].indices; r = D_[nb].sum(); side = 1. if r > 0 else -1.; c = X[nb[np.sign(D_[nb]) == side]] if (np.sign(D_[nb]) == side).any() else X[nb]; X[j] = X[j] + .35 * (c.mean(0) - X[j]); used[j] = True
+        k_ = used[w] & free; P2[k_] = X[w][k_]; d[k_] = told(P2[k_], over(P2[k_]), q)
     return P2 @ B.T + at, M @ B.T, more, T, of, d, q, P2
 def main(a):
     f = data_file(__file__, 'organs_fine'); D = gzip.decompress(open(f, 'rb').read()); m = struct.unpack('<I', D[4:8])[0]; H = json.loads(D[8:8 + m]); at0 = (8 + m + 3) // 4 * 4; FIT = json.load(open(os.path.join(HERE, 'fit.json'))); get = lambda r: np.frombuffer(D, R_[r[2]], r[1], at0 + r[0]).copy(); new = {}; lines = {}
