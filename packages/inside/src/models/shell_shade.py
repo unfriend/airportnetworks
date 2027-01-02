@@ -1,7 +1,7 @@
 # The key light's shade on the clothes, evened out. shell.py asks at each corner of the skin how much of the low sun arrives there, for eight ways the figure can stand (aCol, aKind); on the clothes what it found had the
 # outline of every fold and, under her right breast, of the breast itself: a dark spot like a stain. Cloth is thin and scatters light, and the hall's sun comes through a glass wall: a shade on it has no edge. Each of its
 # corners takes the mean of those within some four centimetres that look the same way, and never lies darker than a third.
-# shell.py pack ends with both steps; by themselves: node tools/forms/python.mjs packages/inside/src/models/shell_shade.py (once: `meta.shade` says that it is done)
+# shell.py pack ends with these steps; by themselves: node tools/forms/python.mjs packages/inside/src/models/shell_shade.py (once: `meta.shade` says that it is done)
 import os, io, gzip, json, struct, numpy as np; from PIL import Image
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/shell.bin')
 def even(path=FILE, wide=.020, least=.20, K=150):
@@ -45,4 +45,20 @@ def fold(path=FILE, wide=.017):
     o = B.H['meshes'][k][0]['arrays']['aN']; e = M/abs(M).sum(1)[:, None]; e = np.where(e[:, 2:] < 0, (1-abs(e[:, 1::-1]))*np.where(e[:, :2] < 0, -1, 1), e[:, :2]); was = np.frombuffer(bytes(B.d[B.base+o[0]:B.base+o[0]+2*o[1]]), np.int16).reshape(-1, 2).copy(); was[on] = np.round(e[on]*32767).astype(np.int16); B.d[B.base+o[0]:B.base+o[0]+2*o[1]] = was.tobytes()
     pic = B.pic(k).copy(); W = len(pic); T = I[np.isin(I, on).any(1)]; O, got = drawn(uv*W, np.c_[N, M, w].astype(np.float32), T, (W, W)); f = pic[:, :, :3]/127.5-1; hi = nz(O[..., :3]+f*abs(f)); m = got.astype(float); calm = nz(np.stack([G(hi[..., i]*m, 9) for i in range(3)], 2)); t = np.clip(O[..., 6:], 0, 1)*got[..., None]; n = nz(hi*(1-.9*t)+calm*.9*t); f2 = n-nz(O[..., 3:6]); f2 = np.sign(f2)*np.sqrt(np.clip(abs(f2), 0, 1))*.5+.5
     op = pic[:, :, 3]/255.; pale = G(op*m, 14)/np.maximum(G(m, 14), 1e-3); pic[:, :, :3] = np.where(got[..., None], np.round(f2*255), pic[:, :, :3]); pic[:, :, 3] = np.where(got, np.round(255*(op*(1-t[..., 0])+np.maximum(op, pale)*t[..., 0])), pic[:, :, 3]); B.put(k, pic, quality=90, exact=True, alpha_quality=86); B.H['meta']['fold'] = 1; B.save(path)
-if __name__ == '__main__': even(); edge(); fold()
+# And where two pieces of the sheet meet at an armhole, each had its own end of the cloth: steps of two millimetres, and at the back of his left shoulder a tooth of eight. Here the line is drawn anew on the body itself, over
+# the pieces' borders: a dot is cloth where most of what lies round it on the body is. (once: `meta.holes`)
+def holes(path=FILE, wide=dict(m=7., w=6.)):
+    from scipy.spatial import cKDTree; from scipy.ndimage import distance_transform_edt as edt; from shell_crop import Bin, drawn, nz
+    B = Bin(path)
+    if B.H['meta'].get('holes'): print('shell_shade, holes: done before'); return
+    for k in 'mw':
+        P, N, uv, I = B.mesh(k); c0 = np.array(B.H['meta'][k]['balls']['head'][0][:3]); cl = B.pic(k+'_cloth').copy(); h = len(cl); q = (P-c0)*1000; T = I[(abs(q[I][:, :, 0]).mean(1) > 55) & (abs(q[I][:, :, 1]+235).mean(1) < 130)]; O, on = drawn(uv*h, np.c_[q, N].astype(np.float32), T, (h, h))
+        ys, xs = np.where(on); p, n = O[ys, xs, :3], nz(O[ys, xs, 3:]); c = cl[ys, xs, 0]/255.; t = cKDTree(p); side = cKDTree(p[c < .5]), cKDTree(p[c >= .5]); e = np.maximum(side[0].query(p)[0], side[1].query(p)[0]); i = np.where(e < 15)[0]; s = wide[k]
+        room = 1/np.array([len(x) for x in t.query_ball_point(p, 4.)]); g = np.zeros(len(i)); c1 = c.copy()
+        for a in list(range(0, len(i), 4000))*(2 if k == 'w' else 1):
+            b = i[a:a+4000]; D, J = t.query(p[b], k=700, distance_upper_bound=3*s); J_ = np.minimum(J, len(p)-1); W = np.where(np.isfinite(D), np.exp(-.5*(D/s)**2)*np.clip((n[b][:, None]*n[J_]).sum(2)+.2, 0, 1)*room[J_], 0); g[a:a+4000] = (W*c1[J_]).sum(1)/W.sum(1)
+            if a+4000 >= len(i): c1[i] = np.clip((g-.5)*.75*s+.5, 0, 1)   # (hers twice over, the first leaves a dot's unrest; his skin lies close under the hem, and a second time counted it in)
+        out = np.clip((g-.5)*.75*s+.5, 0, 1); near = np.clip((15-e[i])/3, 0, 1)*np.clip((abs(p[i, 0])-86)/8, 0, 1); M = cl[:, :, 0].astype(float); M[ys[i], xs[i]] = 255*(c[i]*(1-near)+out*near); print(k, 'armholes: dots', len(i), 'changed', int((abs(out-c[i]) > .5).sum())); gap, (gi, gj) = edt(~on, return_indices=True); ed = (gap > 0) & (gap < 3); M[ed] = M[gi[ed], gj[ed]]
+        cl[:, :, 0] = np.round(M); B.put(k+'_cloth', cl, quality=92)
+    B.H['meta']['holes'] = 1; B.save(path)
+if __name__ == '__main__': even(); edge(); fold(); holes()
