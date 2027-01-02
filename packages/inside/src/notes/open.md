@@ -14,7 +14,7 @@ about words and links). Nobody has scored it since, and nobody has worn it since
 - The brain: small vein ends sit as dots on the skin's edge at -3.1 to -3.3; the grain of the grey rim changes a little where the two faces of the cut meet; the one thorn the card speaks of is small at -5.12 to -5.28; the section's picture arrives with a hard edge at -5.28; the lowest branch traces at -5.30 to -5.36 look traced.
 - The liver: the outline of its first opening has corners (the organ's own net, cut); its second opening goes fast (-1.69 to -1.74); the blocks are alike at -2.1 to -2.7; few red cells.
 - The heart: the folds in the power stations at the seam are finer and quieter now, but in a headset at -5.6 they are too fine to be seen: plain brown ovals; a small dark shard at the seam's lower left at -5.6; many small cells with hard dark slits at -3.5 to -3.6; "one cell" could stand out more at -3.75.
-- The arm: a dark slab stands at the left of the one post (-7.98); the white sheath of the nerve ends in corners (-4.9); the nerve's ending is small at -4.45, the swellings beside the cut one glare white at -5.7, its network small and dim over the gap.
+- The arm: the nerve's ending is small at -4.45, the swellings beside the cut one glare white at -5.7, its network small and dim over the gap.
 - The flight: Austria's land is soft at 5.1 to 5.75, "Vienna" and "Danube" stand close there.
 - Loading in a headset: 20 seconds the first time, 6 the second (q3u, networks-v410, 31 December). Of the 20: making the 153 graphics programs of the hall and all ways 11.8 (.7 the second time: the browser keeps them, until some fifty other stories have pushed them out), sending the scenes to the card 4.7 (then 2), building 3.6, downloading under 1. The Quest's browser has no `KHR_parallel_shader_compile`, so a program made later stops the picture for some 80 ms: they stay behind the loading card, which says so.
 - More networks: where one could still stand is listed in `docs/body-explorer/owners-round.md`. The links of `arm` and `ending` were read again on 1 January, paper by paper (`facts.md`); those of `heart` and `synapse` rest on the first reading of December.
@@ -22,8 +22,8 @@ about words and links). Nobody has scored it since, and nobody has worn it since
 
 ## Over our own measure on a Quest 3 (chip .88, 250,000 triangles an eye, 30 draws; all of these still hold 90 pictures a second)
 
-- Some 80 places on 1 January (q3x and q3u, everything joined; part 165 of `docs/headset-runs.md`): .68 to .88 at every stop. Over it, all between two stops: the seam at -4.9 (.94: the heart cell takes .13 of it, the wall's cells .07), one heart cell at -5.45
-  (.92), the brain at -5.2 (.91), the fibre at -5.0 and -5.2 (.91, .90); by the builder's own readings also the heart at -1.42 (.93; .82 in the joined run) and the arm at -5.1 (.92).
+- Some 80 places on 1 January (q3x and q3u, everything joined; part 165 of `docs/headset-runs.md`): .68 to .88 at every stop. The places between two stops that were over it (the seam at -4.9 and -5.45, the brain at -3.97, -5.2 and his
+  -1.75, the fibre at -5.0 to -5.2: .89 to .94) are at .79 to .86 since 2 January (q3x, steady; how: `mu_cell.md`, "What a pixel costs"). Not measured again since: the heart at -1.42 (.93 by the builder's own reading, .82 in the joined run).
 - Triangles: the heart's rod at -6.12 draws 256,000.
 
 ## While other organs load behind the scene

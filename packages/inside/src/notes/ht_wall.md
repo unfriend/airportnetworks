@@ -26,3 +26,5 @@ turn of its fibres). The turn itself: Streeter and others, Circ Res 1969;24:339 
 
 **What it costs** (Quest 3 and 3S, 90 Hz, the chip's share, 30 December 2026; it wavers by .02 to .03). With the figure: -1.0 .82, -1.14 .89, -1.175 .88 (before: up to .97). Alone: -1.25 .66, -1.5 .68, -2.0 .79, -2.5 .81, -3.0 .84, -3.25 .82, -3.5 .83, -3.75 .85, -4.0 .81, -4.25 .83, -4.5 .82, -4.75 .84, -5.0 .87; -5.3 .91 (the opened cell and its rods). At most 180,000 triangles an eye and 17 draws. The rules
 that brought it down: no `discard` on anything that fills the view; what lies in front is drawn first; the figure not drawn once it is dark; the net thinned to 111,000 triangles and only drawn as far as one sees (`put` in ht_net.js); its heights read only where they are still worn.
+
+**Half precision, and the seam's threads** (2 January 2027): the cells' net, the cell and the seam work out light and colour in 16 bits (`mu_cell.md`, "What a pixel costs"). The seam's threads, cables, rivets and doors, thinner than half a pixel until then, are drawn from -5.12 in: 59,000 triangles less at -4.9.
