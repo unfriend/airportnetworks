@@ -1,6 +1,6 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): own is a fingerprint of the story's own text, comments and spaces left out, and parts the names it takes. A change to a part's text alone changes no record: node tools/engine/reach.mjs names the stories it reaches. Not part of the package's fingerprint.",
-  "own": "40bff2f39dda22ba",
+  "own": "16f535473cb2c07b",
   "defaults": ["e2_scene"],
   "extends": ["e1_head","e5_xr","e6_panels","e7_app"],
   "takes": ["muscle/heart","muscle/head","dive3/places-data","dive3/places","dive3/forms","dive3/look","dive3/body","dive3/inner","dive3/scale","dive3/dive","dive/facts","infection/way","infection/world","infection/data","infection/head","infection/carpet","infection/virus"],
