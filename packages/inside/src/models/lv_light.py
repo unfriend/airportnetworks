@@ -106,7 +106,7 @@ def packed(ks, q):
         a = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); a = a if px is None or a.size[0] == px else a.resize((px, px), Image.LANCZOS); b = io.BytesIO(); a.save(b, 'WEBP', method=6, quality=quality); return b.getvalue()
     if ks[0]: above, w0, low_ = np.load(f'{WORK}/tone{ks[0] - 1}.npy'), WIDE[ks[0] - 1], np.load(f'{WORK}/net{ks[0] - 1}.npy')
     for k in ks:
-        z = got(k); n = z['h'].shape[0]; c = z['c'].astype(float); w = WIDE[k]
+        z = got(k); n = z['h'].shape[0]; c = z['c'].astype(float) * GAIN; w = WIDE[k]
         if above is not None:
             t = (np.arange(n) + .5) * w / n - w / 2; m = above.shape[0]; i = (t + w0 / 2) / w0 * m - .5; P0 = np.stack([ndimage.map_coordinates(above[..., j], np.meshgrid(i, i, indexing='ij'), order=1, mode='nearest') for j in range(3)], -1); g = n * .04; t = np.abs(np.linspace(-1, 1, n)); e = np.maximum(t[:, None], t[None]); f = np.maximum(smoothstep(.40, .82, e), BROAD.get(k, .35))[..., None]; low = lambda a: np.stack([ndimage.gaussian_filter(a[..., j], g, mode='nearest') for j in range(3)], -1) + 1e-4; c = c * np.clip(low(P0) / low(c), .5, 2.) ** f
         wide_ = w0; above, w0 = c, w; np.save(f'{WORK}/tone{k}.npy', c.astype(np.float32)); a, b, px = q[k]; im[f'c{k}'] = pic(np.sqrt(np.clip(c / 1.55, 0, 1)), a); N = z['n']; g = z['g'] * (.35 + .65 * z['a']); im[f'n{k}'] = pic(np.stack([N[..., 0] * .5 + .5, -N[..., 2] * .5 + .5, g], -1), b + 6, px // 2)
@@ -115,6 +115,6 @@ def packed(ks, q):
             u = np.linspace(-.5, .5, NET); i = (u * w / wide_ + .5) * (NET - 1); e = 2 * np.maximum(np.abs(u[:, None]), np.abs(u[None])); e = smoothstep(.66, .95, e); h = h * (1 - e) + e * ndimage.map_coordinates(low_, np.meshgrid(i, i, indexing='ij'), order=1, mode='nearest')
         low_ = h; np.save(f'{WORK}/net{k}.npy', h); lo, hi = float(h.min()), float(h.max()); v = np.round((h - lo) / (hi - lo) * 65535).astype(np.int64); d = np.diff(v, axis=0, prepend=0); d = np.diff(d, axis=1, prepend=0); arr[f'h{k}'] = (d & 65535).astype(np.uint16).ravel(); meta.append({'k': k, 'w': w, 'tilt': 90, 'lo': lo, 'hi': hi}); say(k, w, 'um: picture', len(im[f'c{k}']) // 1024, 'KB, faces', len(im[f'n{k}']) // 1024, 'KB, heights', round(lo, 2), round(hi, 2))
     return im, arr, meta
-FLAT = 1.
+FLAT = 1.; GAIN = np.ones(3)     # (GAIN: lv_cut.py, fronted)
 SOFT = {3.4: .022, 3.2: .022, 1.3: .013, 1.2: .013, .5: .0045, .4: .003}     # (um: finer than this the net does not follow the heap of spools: their picture tells them apart, and a net that catches one here, one there is a field of splinters)
 BROAD = {1: .9, 2: .8, 3: .7, 4: .7, 5: .7, 6: .6}
