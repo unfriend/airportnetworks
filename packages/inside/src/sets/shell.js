@@ -185,7 +185,7 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
     k = smoothstep(fat, fat + 0.0010, t); c = mix(c, nk, k); hh = mix(hh, 0.0003 * g.b, k); ro = mix(ro, 0.48, k); }
 #elif KIND == 3
   c = mix(yl, vec3(0.78, 0.62, 0.52), smoothstep(-0.0002, 0.0002, t - fat)); c = mix(c, vec3(0.190, 0.034, 0.030), smoothstep(0.0006, 0.0012, t - fat));   // (the arm: under the fat the muscles' white skin, and then the flesh, which sets/mu_arm.js draws)
-  { vec4 g3 = meat(w2 * 2.3 + 0.2, w1 * 2.3 + 0.2, up); c *= 0.90 + 0.18 * g3.g; c = mix(c, vec3(0.70, 0.24, 0.15), 0.30 * smoothstep(0.55, 0.95, g3.g) * smoothstep(0.4, 0.9, g.g)); }     // (looked at from a hand's breadth: small lobes in the large ones, and a breath of blood on them)
+  { vec4 g3 = meat(w2 * 2.3 + 0.2, w1 * 2.3 + 0.2, up); c *= 0.90 + 0.18 * g3.g; c = mix(c, vec3(0.70, 0.24, 0.15), 0.30 * smoothstep(0.55, 0.95, g3.g) * smoothstep(0.4, 0.9, g.g) * step(t, fat)); }     // (looked at from a hand's breadth: small lobes in the large ones, and a breath of blood on them, not on the flesh under them: there it was orange flecks)
 #endif
   vec3 skn = vec3(0.80, 0.54, 0.40); k = 0.80 * (1.0 - smoothstep(0.0012, 0.0036, s + 0.0014 * (g.r - 0.5)));   // (skin, seen on edge, is a hair's line and runs over into the fat: two millimetres of it, pale and even, was a stripe piped round every opening)
   c = mix(c, skn, k); hh = mix(hh, 0.0, k); ro = mix(ro, 0.5, k);
