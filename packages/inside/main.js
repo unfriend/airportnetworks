@@ -469,6 +469,16 @@ const hallLight=(()=>{
  round(u.uShR.value,base.r,HL.r,q,k);round(u.uShG.value,base.g,HL.g,q,k);round(u.uShB.value,base.b,HL.b,q,k);
  },{of:HL});
 })();
+FX.half=(()=>{
+ const LIT='vec3 fxLight(Mat m, vec3 V) {',END='return (c + m.emi) * uGain.w;\n}\n',OWN=[['uShR','hR'],['uShG','hG'],['uShB','hB'],['uGain','hK'],['uKeyC','hC'],['uKey','hD']];
+ const wide=(t,keep)=>{const R=/\b(float|vec2|vec3|vec4)\s+(?=[A-Za-z_]\w*\s*(?:[=;,)(\[]))/g;let o='',from=0,m;while((m=R.exec(t))){if(/\b(highp|mediump|lowp)\s+$/.test(t.slice(Math.max(0,m.index-9),m.index)))continue;let i=m.index+m[0].length,deep=0;const names=[],name=j=>{const w=/^\s*([A-Za-z_]\w*)/.exec(t.slice(j,j+60));if(w)names.push(w[1]);},given=/[(,][ \t]*(?:(?:in|out|inout|const)\s+)?$/.test(t.slice(Math.max(0,m.index-12),m.index));name(i);
+ for(;i<t.length;i++){const c=t[i];if(c==='('&&i===m.index+m[0].length+names[0].length)break;if(c==='('||c==='[')deep++;else if(c===')'||c===']'){if(--deep<0)break;}else if(c===';'&&!deep)break;else if(c===','&&!deep){if(given)break;name(i+1);}}if(names.some(n=>keep.has(n))){o+=t.slice(from,m.index)+'highp ';from=m.index;}}return o+t.slice(from);};
+ return(m,keep)=>{
+ let t=m.fragmentShader;const v=m.vertexShader,a=t.indexOf(LIT),e=a<0?-1:t.indexOf(END,a);if(e>0){let f=t.slice(a+LIT.length,e+END.length);for(const[n,h]of OWN)f=f.replace(new RegExp(`\\b${n}\\b`,'g'),h);t=t.slice(0,a)+LIT+`\nvec4 ${OWN.slice(0,4).map(([n,h])=>h+' = '+n).join(', ')}; vec3 hC = uKeyC, hD = uKey;`+f+t.slice(e+END.length);}t=t.replace('uniform highp samplerCube uEnv','uniform mediump samplerCube uEnv');
+ t=t.replace(/\buniform (?!highp |mediump |lowp )(\w+) ([^;]+);/g,(s,k,n)=>(n.split(',').some(w=>new RegExp(`\\buniform [^;]*\\b${w.trim().split('[')[0]}\\b`).test(v))?`uniform highp ${k} ${n};`:s));
+ m.fragmentShader='precision mediump float;\nprecision mediump sampler2D;\nprecision mediump samplerCube;\n'+wide(t,new Set(('vUv '+keep).split(' ')));m.needsUpdate=true;return m;
+ };
+})();
 const LATE_BAD=new Set(),LATE_ASKED=new Set(),lateFile=(name,ms)=>{if(LATE_BAD.has(name))return false;if(!LATE_ASKED.has(name)){LATE_ASKED.add(name);MODELS.open([name]);}try{return MODELS.prep(name,ms);}catch(e){LATE_BAD.add(name);console.error(e);return false;}};
 const PORTER=(()=>{
  function turns(){
@@ -682,7 +692,7 @@ const LADDER=(()=>{
  },
  xr(){
  panelsOver();
- const H=SHORT,mw=.229,FAR=1.07,side=29*D2R,low=20*D2R,P=Object.assign(makePanel(W,H,mw,draw,()=>signed()),{whole:true}),g=new THREE.Group();g.position.set(Math.sin(side)*Math.cos(low),-Math.sin(low),-Math.cos(side)*Math.cos(low)).multiplyScalar(FAR);g.rotation.set(-low,-side,0,'YXZ');P.mesh.material.depthTest=false;g.add(P.mesh);GL.rig.add(g);XR.panels.push(P);XR.panelMeshes.push(P.mesh);
+ const H=SHORT,mw=.229,FAR=1.07,side=29*D2R,low=20*D2R,P=Object.assign(makePanel(W,H,mw,draw,()=>signed()),{whole:true}),g=new THREE.Group();g.position.set(Math.sin(side)*Math.cos(low),-Math.sin(low),-Math.cos(side)*Math.cos(low)).multiplyScalar(FAR);g.rotation.set(-low,-side,0,'YXZ');P.mesh.material.depthTest=false;g.add(P.mesh);GL.rig.add(g);XR.panels.push(P);XR.panelMeshes.push(P.mesh);panelFirst(P,30/W);
  const flat=(w,h,mw,fn)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const tex=new THREE.CanvasTexture(cv),m=new THREE.Mesh(new THREE.PlaneGeometry(mw,mw*h/w),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));m.renderOrder=52;let c=null;return{m,draw(...a){if(!c){c=cv.getContext('2d');fontTag(c);}c.clearRect(0,0,w,h);fn(c,...a);tex.needsUpdate=true;}};};
  const k=mw/W,wide=flat(368,64,368*k,(c,t)=>{setFont(c,vfont(46,700));{const w=textW(c,t);if(w>298)setFont(c,vfont(Math.floor(46*298/w),700));}c.fillStyle=VC.ink;c.textBaseline='middle';c.textAlign='center';c.fillText(t,150,34);c.fillRect(302,0,10,64);c.beginPath();c.arc(340,32,20,0,7);c.fillStyle='rgba(3,8,16,0.7)';c.fill();c.beginPath();c.arc(340,32,14,0,7);c.fillStyle='#46d9ff';c.fill();});
  const gw=new THREE.BufferGeometry(),at=new Float32Array(60),quad=(i,cx,cy,w,h)=>{const a=12*i,l=cx-w/2,r=cx+w/2,t=cy+h/2,b=cy-h/2;at[a]=at[a+6]=l;at[a+3]=at[a+9]=r;at[a+1]=at[a+4]=t;at[a+7]=at[a+10]=b;},uv=(x0,y0,x1,y1)=>[x0/368,y0/64,x1/368,y0/64,x0/368,y1/64,x1/368,y1/64],ink=uv(305,40,309,24);gw.setAttribute('position',new THREE.BufferAttribute(at,3).setUsage(THREE.DynamicDrawUsage));gw.setAttribute('uv',new THREE.Float32BufferAttribute([...uv(0,64,300,0),...uv(313,60,368,4),...ink,...ink,...ink],2));gw.setIndex([0,1,2,3,4].flatMap(i=>[0,2,1,1,2,3].map(v=>4*i+v)));
@@ -3536,7 +3546,7 @@ const XR_NEAREST=1.2;
 //#use stats~3
 //#use drawSeg
 const FOOT9=124;function drawFootX(ctx,P){if(!P.low)footCut(P);ctx.clearRect(0,0,P.w,P.h);const alone=xrPanels()!=='shown';rr(ctx,0,alone?0:-40,P.w,FOOT9+(alone?0:40),26);ctx.fillStyle=XR.clear?VC.bg:'rgba(8,15,28,0.97)';ctx.fill();drawPane('bar',ctx,P,46,alone?14:8,P.w-92,P.h);}
-function footCut(P){P.low=true;const g=P.mesh.geometry,s=1-FOOT9/P.h,h=g.parameters.height,a=g.attributes.position,u=g.attributes.uv;for(const i of[2,3]){a.setY(i,-h/2+h*s);u.setY(i,s);}a.needsUpdate=u.needsUpdate=true;if(P.back){P.back.mesh.scale.y=1-s;P.back.mesh.position.y=h*s/2;}}
+function footCut(P){P.low=true;const g=P.mesh.geometry,s=1-FOOT9/P.h,h=g.parameters.height,a=g.attributes.position,u=g.attributes.uv;for(const i of[2,3]){a.setY(i,-h/2+h*s);u.setY(i,s);}a.needsUpdate=u.needsUpdate=true;if(P.back){P.back.mesh.scale.y=1-s;P.back.mesh.position.y=h*s/2;}if(P.first)P.first();}
 const sigMainX=()=>['x',audioLabel(),xrSig(),BODY.told,HAND.speed,BODY.sheet,BODY.knows,BODY.figure,!!BODY.flash,'\u0001'+BODY.head].join('|'),sigFootX=()=>BODY.told+'|'+BODY.sheet+'|'+xrPanels();
 const xrModeBtn=story=>(story?null:[T('x.again'),170]);
 function drawMain(ctx,P){
@@ -3552,7 +3562,13 @@ function drawMain(ctx,P){
  ctx.fillStyle=VC.line;ctx.fillRect(36,top+110,P.w-72,2);if(XR.stories)drawStoriesPane(ctx,P,44,136,P.w-88);else if(story)drawStoryPane(ctx,P,44,136,P.w-88);else drawExplorePane(ctx,P,40,top+HEAD9-6,P.w-80);
 }
 function panelCut(P,top){
- if(P.cut===top)return;P.cut=top;const g=P.mesh.geometry,s=top/P.h,h=g.parameters.height,a=g.attributes.position,u=g.attributes.uv;for(const i of[0,1]){a.setY(i,h/2-h*s);u.setY(i,1-s);}a.needsUpdate=u.needsUpdate=true;P.mesh.userData.cut=s;if(P.back){P.back.mesh.scale.y=Math.max(.01,1-s);P.back.mesh.position.y=-h*s/2;}
+ if(P.cut===top)return;P.cut=top;const g=P.mesh.geometry,s=top/P.h,h=g.parameters.height,a=g.attributes.position,u=g.attributes.uv;for(const i of[0,1]){a.setY(i,h/2-h*s);u.setY(i,1-s);}a.needsUpdate=u.needsUpdate=true;P.mesh.userData.cut=s;if(P.back){P.back.mesh.scale.y=Math.max(.01,1-s);P.back.mesh.position.y=-h*s/2;}if(P.first)P.first();
+}
+function panelFirst(P,r=26/1024){
+ const a=new THREE.BufferAttribute(new Float32Array(24),3),g=new THREE.BufferGeometry(),m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({colorWrite:false,depthFunc:THREE.AlwaysDepth,blending:THREE.NoBlending,fog:false}));g.setAttribute('position',a);g.setIndex([0,1,2,0,2,3,0,3,4,0,4,5,0,5,6,0,6,7]);
+ P.first=()=>{const p=P.mesh.geometry.attributes.position;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<p.count;i++){x0=Math.min(x0,p.getX(i));x1=Math.max(x1,p.getX(i));y0=Math.min(y0,p.getY(i));y1=Math.max(y1,p.getY(i));}const w=x1-x0,e=w*.003,c=w*r;x0+=e;x1-=e;y0+=e;y1-=e;const on=y1-y0>2*c;m.scale.setScalar(on?1:0);
+ [[x0+c,y0],[x1-c,y0],[x1,y0+c],[x1,y1-c],[x1-c,y1],[x0+c,y1],[x0,y1-c],[x0,y0+c]].forEach((v,i)=>a.setXY(i,v[0],v[1]));a.needsUpdate=true;};
+ m.name='what a board hides';m.renderOrder=-1e4;m.frustumCulled=false;m.raycast=()=>{};m.onBeforeRender=R=>R.getContext().depthRange(0,0);m.onAfterRender=R=>R.getContext().depthRange(0,1);P.first();P.mesh.add(m);
 }
 const LOW9=14,HEAD9=128,TALL=1130,FITS_AT=[[1,false,0],[1,true,0],[1,true,1],[1,true,2],[.94,true,2],[.88,true,2],[.82,true,2],[.76,true,2],[.70,true,2]],FITTED=new Map();let BLANK=null;drawExplorePane.over=0;drawExplorePane.at=0;
 function exploreFit(P){
@@ -3564,7 +3580,7 @@ function exploreFit(P){
  drawExplorePane.at=f[0];drawExplorePane.over=f[2];return f;
 }
 function drawExplorePane(ctx,P,x,y,W){[LAID.z,LAID.bare,LAID.cut]=FITS_AT[exploreFit(P)[0]];drawTabPane(ctx,P,x+6,y+6,W-12,P.h-LOW9);LAID.z=1;LAID.bare=false;LAID.cut=0;}
-function panelsOver(){XR.main.tick=[40,118,944,140];{const f=XR.foot.mesh.position,y=-(XR.main.mesh.geometry.parameters.height+XR.foot.mesh.geometry.parameters.height)/2;f.set(0,y*Math.cos(LEAN),-y*Math.sin(LEAN));XR.main.mesh.rotation.x=XR.foot.mesh.rotation.x=-LEAN;}for(const P of[XR.main,XR.foot]){P.lit=null;P.hover=null;Object.defineProperty(P,'hover',{configurable:true,get:()=>null,set(v){P.lit=v;}});panelDepth(P,false);Object.defineProperty(P,'inScene',{get:()=>XR.cm==='fixed',set(){}});}}
+function panelsOver(){XR.main.tick=[40,118,944,140];{const f=XR.foot.mesh.position,y=-(XR.main.mesh.geometry.parameters.height+XR.foot.mesh.geometry.parameters.height)/2;f.set(0,y*Math.cos(LEAN),-y*Math.sin(LEAN));XR.main.mesh.rotation.x=XR.foot.mesh.rotation.x=-LEAN;}for(const P of[XR.main,XR.foot]){P.lit=null;P.hover=null;Object.defineProperty(P,'hover',{configurable:true,get:()=>null,set(v){P.lit=v;}});panelDepth(P,false);Object.defineProperty(P,'inScene',{get:()=>XR.cm==='fixed',set(){}});panelFirst(P);}}
 //#from e7_app
 //#use AUD
 //#use narrationName narrationFile~2 hasNarration~2 audioInit~2 audioLang

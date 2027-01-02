@@ -327,7 +327,7 @@ yield;const FLESH=(()=>{
 yield;const HT=(()=>{
  const roll=17.797,deep=2.6e-3,open=[-20.5,-2.25,27,7.9],slant=.11,mline=-20,fall=[mline-.28,-2.9,5.6],c=Math.cos(roll*FLESH.D),s=Math.sin(roll*FLESH.D);
  const place=(x,y,z)=>[(x*c-y*s)*1e-6,(x*s+y*c)*1e-6,z*1e-6-deep];
- const TEAR=`float htTear(vec2 p, vec4 o) { vec2 q = p - o.xy; q.y -= ${slant.toFixed(3)} * q.x; float r = length(q / o.zw), h = max(1.8, 0.16 * o.w); if ((r - 1.145) * o.w > h) return (r - 1.145) * o.w; if ((0.855 - r) * o.w > h) return (r - 0.855) * o.w; float a = atan(q.y / o.w, q.x / o.z), e = 1.0 + 0.07 * sin(a * 5.0 + 1.3) + 0.05 * sin(a * 11.0 + 0.4) + 0.025 * sin(a * 23.0 + 2.0); return (r - e) * o.w; }
+ const TEAR=`highp float htTear(highp vec2 p, highp vec4 o) { highp vec2 q = p - o.xy; q.y -= ${slant.toFixed(3)} * q.x; highp float r = length(q / o.zw), h = max(1.8, 0.16 * o.w); if ((r - 1.145) * o.w > h) return (r - 1.145) * o.w; if ((0.855 - r) * o.w > h) return (r - 0.855) * o.w; highp float a = atan(q.y / o.w, q.x / o.z), e = 1.0 + 0.07 * sin(a * 5.0 + 1.3) + 0.05 * sin(a * 11.0 + 0.4) + 0.025 * sin(a * 23.0 + 2.0); return (r - e) * o.w; }
 `;
  const wave={on:0,from:0,pull(t){const B=NETMAP.BEAT,x=(Math.max(0,t-wave.from)/B.every%1)*B.every;return FLESH.smooth((x-B.pull[0])/.5)*(1-FLESH.smooth((x-B.pull[1])/1.1));}};
  const beat=(t,lw=-9)=>{const c=(FLESH.heart(t).c*(1-wave.on)+(wave.on>0?wave.pull(t)*wave.on:0))*(1-API.still),g=FLESH.smooth((-3.5-lw)/.7),s=FLESH.smooth((-5.1-lw)/.4),c2=(c*(1-s)+slow(t)*(1-API.still)*s)*(1-FLESH.smooth((-6.25-lw)/.5)),x=(1-.07*c)*(1-g)+(1.1-.2*c2)*g;return[x,1/Math.sqrt(x)];},mood={top:'#241012',low:'#1a0a0d',pool:'#46221f',size:1.5,up:.04};
@@ -587,9 +587,9 @@ FLESH.cell=inSlices(function*(K,name,o){
 attribute vec4 aKind;
 ${o.arm?HT.TEAR.replace('0.110','0.050'):''}
 #endif
-${FLESH.LOW}uniform float uOpen, uGrow; uniform vec4 uBeat; uniform vec3 uFall; flat varying vec3 vAx; varying float vSunk, vPx; varying vec4 vKn; varying vec3 vRest;
+${FLESH.LOW}uniform float uOpen, uGrow; uniform vec4 uBeat; uniform vec3 uFall; flat varying vec3 vAx; varying float vSunk; varying highp float vPx; varying highp vec4 vKn; varying highp vec3 vRest;
 `,fhead:`uniform sampler2D uTile, uFur, uStore; uniform float uSink, uEdge;
-${FLESH.FUR}float bandAt(float x, float w, float a) { return clamp((w - abs(x)) / a + 0.5, 0.0, 1.0); }
+${FLESH.FUR}float bandAt(highp float x, highp float w, float a) { return clamp((w - abs(x)) / a + 0.5, 0.0, 1.0); }
 `,move:'vKn = aKind; vRest = p; vSunk = aKind.w / 255.0; '+(o.lie||(o.arm?LIE:''))+'p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); n = normalize(n / vec3(uBeat.x, uBeat.y, uBeat.y));',last:'vAx = normalize(A[0]); vPx = length(eye - vP) / (uPx * projectionMatrix[1][1] * length(A[0])); '+FLESH.LOWED,
  body:`
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(N, vAx)); float nV = dot(N, V), px = vPx * 0.7 * sqrt(1.0 + 1.0 / max(nV * nV, 0.06)), chance = vKn.z / 255.0, cut = smoothstep(90.0, 200.0, vKn.y), close = 1.0 - smoothstep(0.0032, 0.0085, px); vec3 an = abs(N); vec2 on = an.z > max(an.x, an.y) ? vRest.xy : an.y > an.x ? vRest.xz : vRest.yz; float across = an.z > an.y ? vRest.y : vRest.z; cut *= vKn.x > 0.5 ? smoothstep(0.15, 0.45, N.z) : smoothstep(0.40, 0.65, abs(dot(N, vAx)));
@@ -651,6 +651,7 @@ if (close > 0.0 && (vKn.x > 0.5 || vSunk < 0.2 && cut < 0.5)) { vec4 f = flFur(u
 { float e9 = uEdge * (1.0 - smoothstep(0.12, 0.80, nV)); m.coat *= 1.0 - e9; m.rough = mix(m.rough, 0.98, e9); } m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.1, 0.7, m.open); { float w9 = smoothstep(0.012, 0.036, px); if (vKn.x < 0.5) m.col *= mix(1.0, ${o.arm?'0.86 + 0.14':'0.72 + 0.28'} * smoothstep(0.10, 0.60, nV), w9 * (1.0 - cut)); m.emi += vBk * (0.75 * (1.0 - 0.75 * w9) * (1.0 - smoothstep(0.0, 0.45, m.open))); }
 
 `});if(late())yield;
+ FX.half(m,'vRest vPx vKn chance on across ph f n9 v q qx qy qf d9 k9 on9');if(late())yield;
  const e=new THREE.Mesh(G,(late()?(yield):0,m));if(late())yield;e.frustumCulled=false;if(late())yield;L.g.add(e);if(late())yield;
  set.update=(S,t)=>{
  if(!L.put(S))return;L.g.visible=!S.aside;if(S.aside)return;set.mood=FLESH.air(o.mood);const b=o.beat(t,L.lw);if(o.open)uOpen.value=o.open(L.lw);else if(o.arm){uOpen.value=MU.open(L.lw);if(MU.shut)L.g.translateZ(-2.4*MU.shut*L.k);}uBeat.value.set(b[0],b[1],o.sar*b[0],FLESH.smooth((-5.28-L.lw)/.42));{const f=FLESH.smooth((-5.7-L.lw)/(o.arm? .36:.5));uPress.value.set(1,1,4.6-1.3*f,9.5-3.2*f);}let near=1e9;if(o.arm&&G.userData.rings){const far=uPress.value.w*Math.pow(10,L.lw+6)+1.2;let n=1e9;for(const[r,c]of G.userData.rings)if(r>=far){n=c;break;}near=L.lw<-5.7?n:1e9;}if(o.arm)uGrow.value=FLESH.smooth((-4.72-L.lw)/.23);if(o.arm&&G.userData.plain&&L.lw>-4.72)G.setDrawRange(G.userData.all,G.userData.plain);else G.setDrawRange(0,near<1e9?near:L.lw<-6.3&&G.userData.near9?G.userData.near9:G.userData.tail&&L.lw>-4.74?G.userData.all-G.userData.tail:G.userData.all||1e9);
@@ -964,7 +965,7 @@ SETS.mu_fibre=inSlices(function*(K){
  const make=(name,hero)=>{const G=hero?FLESH.finer(file.geo(name),FLESH.FINE):file.geo(name),m=FX.solid(set,{geo:G,uv:true,soft:hero||undefined,flat:hero?undefined:true,rough:.38,wrap:.16,thin:.5,uniforms:{uPull,uPress,uOpen,uFar,uSpread,uDusk,uTile:val(FLESH.tile()),uHeld},head:`#ifdef attribute
 attribute vec4 aKind;
 #endif
-${FLESH.LOW}uniform vec4 uPull;${name!=='hero'?' uniform vec2 uSpread;':''} varying vec4 vKn; varying vec3 vRest; varying float vPx, vFar; flat varying vec3 vAx;
+${FLESH.LOW}uniform vec4 uPull;${name!=='hero'?' uniform vec2 uSpread;':''} varying highp vec4 vKn; varying highp vec3 vRest; varying highp float vPx, vFar; flat varying vec3 vAx;
 `,fhead:'uniform sampler2D uTile; uniform float uOpen, uFar; uniform vec3 uDusk; uniform vec2 uHeld;\n'+HT.TEAR.replace('0.110','0.050')+MU.SKIN,move:'vKn = aKind; vRest = p;'+(name==='hero'?'':' if (aKind.x < 4.5) p -= n * uSpread.y;')+' p *= vec3(uPull.x, uPull.y, uPull.y);'+(name==='fibres'?' p.y += uSpread.x * clamp(p.y / 26.0, -1.0, 1.0);':''),last:'vAx = normalize(A[0]); vPx = length(eye - vP) / (uPx * projectionMatrix[1][1] * length(A[0])); vFar = length(vP - eye); '+FLESH.LOWED,
  body:`
 m.coat = 0.60;
@@ -986,7 +987,7 @@ m.n = normalize(m.n + Ng); if (kd > 6.5) m.sun = mix(m.sun, 0.72, 0.88);${hero?'
 float mine = kd > 6.5 && kd < 8.5 ? uHeld.x * step(90.0, vKn.w) : 0.0;
 m.rough = mix(m.rough, 0.24, 0.75 * m.coat * smoothstep(0.12, 0.65, m.open)); m.col *= mix(vec3(1.0), ${hero?'vec3(1.26, 1.20, 1.16)':'vec3(kd > 6.5 ? 0.66 : 0.95)'}, uPull.z);${hero?'':' if (kd > 6.5) m.col = mix(m.col, vec3(0.040, 0.026, 0.040), 0.14 * uPull.z);'} if (mine > 0.0) { m.col = mix(m.col, ${hero?'m.col * 1.15':MU.MINE[0].replace('GLOW','uHeld.y')}, mine); m.emi += m.col * (${hero?'0.55':MU.MINE[1]} * mine); }
 { float d9 = ${name==='fibres'?'max(smoothstep(uDusk.x, uDusk.y, vFar) * 0.86, smoothstep(uDusk.z, 1.3 * uDusk.z, vFar))':'smoothstep(uDusk.x, uDusk.y, vFar) * 0.86'}, k9 = ${name==='fibres'?'max(d9, 1.0 - (1.0 - uFar) * (1.0 - uFar) * (1.0 - uFar))':'d9'}; if (k9 > 0.0) { m.col *= 1.0 - k9; m.rough = mix(m.rough, 1.0, k9); m.sun *= 1.0 - k9; m.emi = mix(m.emi, vBk * ${name==='fibres'?'mix(vec3(0.80, 0.40, 0.40), vec3(1.0), smoothstep(0.6, 1.0, uFar))':'vec3(0.80, 0.40, 0.40)'}, k9); } }
-`}),e=new THREE.Mesh(G,m);e.frustumCulled=false;e.renderOrder=hero?-7:-6;
+`}),e=new THREE.Mesh(G,FX.half(m,'vRest vPx vKn vFar px chance q at s s9 i9 e9 p g h h2 f'));e.frustumCulled=false;e.renderOrder=hero?-7:-6;
  L.g.add(e);return e;};if(late())yield;
  const hero=make('hero',true).geometry;if(late())yield;let whole9=hero.index.count;if(late())yield;let round9=whole9;if(late())yield;{
  const I=hero.index.array;if(late())yield;const P=hero.attributes.position;if(late())yield;const[lo,size]=hero.userData.box;if(late())yield;const k=P.array instanceof Float32Array?0:1/65535;if(late())yield;const v=(i,c)=>k?lo[c]+size[c]*P.array[3*i+c]*k:P.array[3*i+c];if(late())yield;const on=new Uint8Array(P.count);if(late())yield;yield*(function*(){for(let i=0;i<P.count;i++){if(late())yield;const x=v(i,0)+HT.fall[0]+21,y=v(i,1)+HT.fall[1]+2.6-.05*x;on[i]=v(i,2)>-8&&Math.hypot(x/33,y/13.2)<.685?1:0;}})();if(late())yield;

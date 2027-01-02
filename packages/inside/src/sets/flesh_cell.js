@@ -12,9 +12,9 @@ FLESH.cell = /*cut*/ (K, name, o) => {
 attribute vec4 aKind;
 ${o.arm ? HT.TEAR.replace('0.110', '0.050') : ''}
 #endif
-${FLESH.LOW}uniform float uOpen, uGrow; uniform vec4 uBeat; uniform vec3 uFall; flat varying vec3 vAx; varying float vSunk, vPx; varying vec4 vKn; varying vec3 vRest;
+${FLESH.LOW}uniform float uOpen, uGrow; uniform vec4 uBeat; uniform vec3 uFall; flat varying vec3 vAx; varying float vSunk; varying highp float vPx; varying highp vec4 vKn; varying highp vec3 vRest;
 `, fhead: `uniform sampler2D uTile, uFur, uStore; uniform float uSink, uEdge;
-${FLESH.FUR}float bandAt(float x, float w, float a) { return clamp((w - abs(x)) / a + 0.5, 0.0, 1.0); }
+${FLESH.FUR}float bandAt(highp float x, highp float w, float a) { return clamp((w - abs(x)) / a + 0.5, 0.0, 1.0); }
 `, move: 'vKn = aKind; vRest = p; vSunk = aKind.w / 255.0; ' + (o.lie || (o.arm ? LIE : '')) + 'p = uFall + (p - uFall) * vec3(uBeat.x, uBeat.y, uBeat.y); n = normalize(n / vec3(uBeat.x, uBeat.y, uBeat.y));', last: 'vAx = normalize(A[0]); vPx = length(eye - vP) / (uPx * projectionMatrix[1][1] * length(A[0])); ' + FLESH.LOWED,
     body: `
 vec3 N = normalize(vN), Ng = m.n - N, T = normalize(cross(N, vAx)); float nV = dot(N, V), px = vPx * 0.7 * sqrt(1.0 + 1.0 / max(nV * nV, 0.06)), chance = vKn.z / 255.0, cut = smoothstep(90.0, 200.0, vKn.y), close = 1.0 - smoothstep(0.0032, 0.0085, px); vec3 an = abs(N); vec2 on = an.z > max(an.x, an.y) ? vRest.xy : an.y > an.x ? vRest.xz : vRest.yz; float across = an.z > an.y ? vRest.y : vRest.z; cut *= vKn.x > 0.5 ? smoothstep(0.15, 0.45, N.z) : smoothstep(0.40, 0.65, abs(dot(N, vAx)));     // (on: the plane it lies nearest to; across: across the cell)
@@ -76,6 +76,7 @@ if (close > 0.0 && (vKn.x > 0.5 || vSunk < 0.2 && cut < 0.5)) { vec4 f = flFur(u
 { float e9 = uEdge * (1.0 - smoothstep(0.12, 0.80, nV)); m.coat *= 1.0 - e9; m.rough = mix(m.rough, 0.98, e9); } m.n = normalize(m.n + Ng); m.coat *= smoothstep(0.1, 0.7, m.open); { float w9 = smoothstep(0.012, 0.036, px); if (vKn.x < 0.5) m.col *= mix(1.0, ${o.arm ? '0.86 + 0.14' : '0.72 + 0.28'} * smoothstep(0.10, 0.60, nV), w9 * (1.0 - cut)); m.emi += vBk * (0.75 * (1.0 - 0.75 * w9) * (1.0 - smoothstep(0.0, 0.45, m.open))); }     // (from further off each rod is round, and dark between two: with the air's light in every furrow, and the bands across, it was a tartan)
      // (no black: in the deepest place there is still the warm dark of the air)
 ` });
+  FX.half(m, 'vRest vPx vKn chance on across ph f n9 v q qx qy qf d9 k9 on9');
   const e = new THREE.Mesh(G, m); e.frustumCulled = false; L.g.add(e);
   set.update = (S, t) => {
     if (!L.put(S)) return; L.g.visible = !S.aside; if (S.aside) return; set.mood = FLESH.air(o.mood); const b = o.beat(t, L.lw); if (o.open) uOpen.value = o.open(L.lw); else if (o.arm) { uOpen.value = MU.open(L.lw); if (MU.shut) L.g.translateZ(-2.4 * MU.shut * L.k); }   /* (under the skin that closes over them the rods go down: flat as its net is, they stood through it) */  uBeat.value.set(b[0], b[1], o.sar * b[0], FLESH.smooth((-5.28 - L.lw) / .42)); { const f = FLESH.smooth((-5.7 - L.lw) / (o.arm ? .36 : .5)); uPress.value.set(1, 1, 4.6 - 1.3 * f, 9.5 - 3.2 * f); } let near = 1e9; if (o.arm && G.userData.rings) { const far = uPress.value.w * Math.pow(10, L.lw + 6) + 1.2; let n = 1e9; for (const [r, c] of G.userData.rings) if (r >= far) { n = c; break; } near = L.lw < -5.7 ? n : 1e9; } if (o.arm) uGrow.value = FLESH.smooth((-4.72 - L.lw) / .23); if (o.arm && G.userData.plain && L.lw > -4.72) G.setDrawRange(G.userData.all, G.userData.plain); else G.setDrawRange(0, near < 1e9 ? near : L.lw < -6.3 && G.userData.near9 ? G.userData.near9 : G.userData.tail && L.lw > -4.74 ? G.userData.all - G.userData.tail : G.userData.all || 1e9);     // (what lies past the edge the picture ends at is not drawn: rings round the fall, flesh_unit.js)
